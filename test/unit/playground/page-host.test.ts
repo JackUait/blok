@@ -813,7 +813,7 @@ describe('page trash', () => {
 
 describe('playground collaboration room per page', () => {
   const html = readFileSync(resolve(__dirname, '../../../index.html'), 'utf-8');
-  const from = html.indexOf('const DEV_SERVER_URL =');
+  const from = html.indexOf('function collaborationConfig(');
   const source = html.slice(from, html.indexOf('function buildConfig(', from));
 
   const roomFor = (search: string, call: string): unknown =>

@@ -17,7 +17,7 @@ const section = (start: string, end: string): string => {
 };
 
 const userFor = (search = ''): unknown => {
-  return structuredClone(runInNewContext(`${section('const DEV_SERVER_URL =', 'function buildConfig(')} userConfig();`, {
+  return structuredClone(runInNewContext(`${section('function collaborationConfig(', 'function buildConfig(')} userConfig();`, {
     window: { location: { search } },
     URLSearchParams,
     sessionStorage: window.sessionStorage,
@@ -26,7 +26,7 @@ const userFor = (search = ''): unknown => {
 };
 
 const configFor = (search = '', backend = true): unknown => {
-  return structuredClone(runInNewContext(`${section('const DEV_SERVER_URL =', 'function buildConfig(')} collaborationConfig();`, {
+  return structuredClone(runInNewContext(`${section('function collaborationConfig(', 'function buildConfig(')} collaborationConfig();`, {
     window: { location: { search } },
     URLSearchParams,
     sessionStorage: window.sessionStorage,

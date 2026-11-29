@@ -13,6 +13,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -168,6 +169,58 @@ export function vitePort(viteArgs) {
 }
 
 /**
+ * Whether nothing listens on `port` on either loopback address.
+ *
+ * @param {number} port
+ * @param {string} host
+ * @returns {Promise<boolean>}
+ */
+function canListen(port, host) {
+  return new Promise((resolveFree) => {
+    const probe = createServer();
+
+    probe.once('error', (error) => {
+      // A machine without IPv6 has nothing on ::1 to collide with.
+      resolveFree(error.code === 'EADDRNOTAVAIL' || error.code === 'EAFNOSUPPORT');
+    });
+    probe.listen(port, host, () => probe.close(() => resolveFree(true)));
+  });
+}
+
+/**
+ * The first port from `from` up that no server holds, so a second
+ * `yarn serve` runs beside the first instead of crashing on a taken port.
+ *
+ * Both loopbacks are probed: Vite's `localhost` lands on ::1 on macOS, which a
+ * 127.0.0.1 probe cannot see.
+ *
+ * @param {number} from
+ * @param {number} [attempts]
+ * @returns {Promise<number>}
+ */
+export async function findFreePort(from, attempts = 50) {
+  for (let port = from; port < from + attempts; port++) {
+    if (await canListen(port, '127.0.0.1') && await canListen(port, '::1')) {
+      return port;
+    }
+  }
+
+  throw new Error(`no free port in ${from}–${from + attempts - 1}`);
+}
+
+/**
+ * Where a sync service keeps its rooms. Every run wipes this folder, so a
+ * second `yarn serve` gets its own instead of erasing the first one's.
+ *
+ * @param {string} devDirectory
+ * @param {number} syncPort
+ * @returns {string}
+ */
+export function collabDirectory(devDirectory, syncPort) {
+  return join(devDirectory, syncPort === SYNC_PORT ? 'collab' : `collab-${syncPort}`);
+}
+
+/**
  * The sync service's command line.
  *
  * Ticket mode, so every write is journalled under a user and history can name
@@ -253,7 +306,17 @@ export function playgroundSeedFor({ showcase, pages }) {
 }
 
 async function main() {
-  const { noServer, viteArgs } = parseDevArgs(process.argv.slice(2));
+  const parsed = parseDevArgs(process.argv.slice(2));
+  const portGiven = parsed.viteArgs.some((argument) => argument === '--port' || argument.startsWith('--port='));
+  const { noServer } = parsed;
+  // A port the user named stays strict; the default moves to the next free one.
+  const viteArgs = portGiven
+    ? parsed.viteArgs
+    : ['--port', String(await findFreePort(DEFAULT_VITE_PORT)), ...parsed.viteArgs];
+
+  if (!portGiven && vitePort(viteArgs) !== DEFAULT_VITE_PORT) {
+    console.log(`[blok] port ${DEFAULT_VITE_PORT} is taken — this playground runs on ${vitePort(viteArgs)}.`);
+  }
   const mode = resolveBackendMode({ noServer, hasDotnet: noServer ? false : hasDotnet() });
 
   if (mode.reason === 'no-dotnet') {
@@ -290,6 +353,7 @@ async function main() {
 
   let backendRunning = false;
   let ticketUrl = null;
+  let syncUrl = null;
 
   if (mode.enabled && !buildSyncService()) {
     console.error('[blok] the sync service did not build — starting the playground without the backend.');
@@ -297,10 +361,14 @@ async function main() {
     // The shared document lives exactly as long as this command does, so the
     // playground opens on its showcase again after every restart. The room
     // would otherwise reload its own saved copy and ignore the store.
-    rmSync(join(DEV_DIRECTORY, 'collab'), { recursive: true, force: true });
+    const syncPort = await findFreePort(SYNC_PORT);
+    const documentPort = await findFreePort(DOCUMENT_PORT);
+    const collabDir = collabDirectory(DEV_DIRECTORY, syncPort);
+
+    rmSync(collabDir, { recursive: true, force: true });
 
     await startDocumentStore({
-      port: DOCUMENT_PORT,
+      port: documentPort,
       seedFor: playgroundSeedFor({
         showcase: { blocks: JSON.parse(readFileSync(PLAYGROUND_DOCUMENT, 'utf8')) },
         pages: JSON.parse(readFileSync(PLAYGROUND_PAGES, 'utf8')),
@@ -323,14 +391,15 @@ async function main() {
 
     if (ticketUrl !== null) {
       supervise('sync service', spawn(BINARY, syncServiceArgs({
-        listen: `127.0.0.1:${SYNC_PORT}`,
+        listen: `127.0.0.1:${syncPort}`,
         origins,
-        collabDir: join(DEV_DIRECTORY, 'collab'),
-        docEndpoint: `http://127.0.0.1:${DOCUMENT_PORT}/docs`,
+        collabDir,
+        docEndpoint: `http://127.0.0.1:${documentPort}/docs`,
         storageDir: join(DEV_DIRECTORY, 'uploads'),
       }), { cwd: ROOT, stdio: 'inherit', env: { ...process.env, BLOK_SECRET: secret } }));
 
       backendRunning = true;
+      syncUrl = `http://127.0.0.1:${syncPort}`;
       console.log(`[blok] collaboration is on — open the playground in two windows to see it. Passes come from ${ticketUrl}.`);
     }
   }
@@ -377,6 +446,7 @@ async function main() {
       ...process.env,
       BLOK_DEV_BACKEND: backendRunning ? '1' : '0',
       ...(ticketUrl !== null && { VITE_BLOK_TICKET_URL: ticketUrl }),
+      ...(syncUrl !== null && { VITE_BLOK_SYNC_URL: syncUrl }),
       ...(pageHost !== null && { VITE_BLOK_PAGE_HOST_URL: pageHost.url }),
       ...(ai !== null && { VITE_BLOK_AI_URL: ai.url }),
     },

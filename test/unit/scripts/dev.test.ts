@@ -1,7 +1,9 @@
 // @vitest-environment node
+import { createServer, type Server } from 'node:net';
+
 import { describe, expect, it } from 'vitest';
 
-import { isBuildStale, mintFailureMessage, parseDevArgs, playgroundSeedFor, resolveBackendMode, syncServiceArgs, vitePort } from '../../../scripts/dev.mjs';
+import { collabDirectory, findFreePort, isBuildStale, mintFailureMessage, parseDevArgs, playgroundSeedFor, resolveBackendMode, syncServiceArgs, vitePort } from '../../../scripts/dev.mjs';
 
 describe('parseDevArgs', () => {
   it('takes --no-server off the list Vite receives', () => {
@@ -178,5 +180,70 @@ describe('mintFailureMessage', () => {
 
     expect(message).toContain('listen EACCES: permission denied 127.0.0.1:4700');
     expect(message).not.toContain('Node');
+  });
+});
+
+describe('findFreePort', () => {
+  const occupy = (port: number, host: string): Promise<Server> => new Promise((resolveListen, reject) => {
+    const server = createServer();
+
+    server.once('error', reject);
+    server.listen(port, host, () => resolveListen(server));
+  });
+  const close = (server: Server): Promise<void> => new Promise((resolveClose) => {
+    server.close(() => resolveClose());
+  });
+  const freeBase = async (): Promise<number> => {
+    const probe = await occupy(0, '127.0.0.1');
+    const address = probe.address();
+
+    await close(probe);
+
+    return typeof address === 'object' && address !== null ? address.port : 0;
+  };
+
+  it('returns the first port when nothing holds it', async () => {
+    const base = await freeBase();
+
+    expect(await findFreePort(base)).toBe(base);
+  });
+
+  it('moves past a port another server holds', async () => {
+    const base = await freeBase();
+    const held = await occupy(base, '127.0.0.1');
+
+    try {
+      expect(await findFreePort(base)).toBe(base + 1);
+    } finally {
+      await close(held);
+    }
+  });
+
+  // Vite's `localhost` lands on ::1 on macOS, where a 127.0.0.1-only probe
+  // would call the port free.
+  it('moves past a port held only on IPv6 loopback', async () => {
+    const base = await freeBase();
+    const held = await occupy(base, '::1').catch(() => null);
+
+    if (held === null) {
+      return;
+    }
+
+    try {
+      expect(await findFreePort(base)).toBe(base + 1);
+    } finally {
+      await close(held);
+    }
+  });
+});
+
+describe('collabDirectory', () => {
+  it('keeps the usual folder for the default sync port', () => {
+    expect(collabDirectory('/r/.dev', 4000)).toBe('/r/.dev/collab');
+  });
+
+  // Each run wipes its folder, so a second `yarn serve` must not share it.
+  it('gives a sync service on another port its own folder', () => {
+    expect(collabDirectory('/r/.dev', 4001)).toBe('/r/.dev/collab-4001');
   });
 });

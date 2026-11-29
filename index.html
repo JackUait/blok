@@ -1890,7 +1890,7 @@
      * `yarn serve --no-server` (or a machine without .NET) leaves it off and the
      * playground works on its own local document, as it always did.
      */
-    const DEV_SERVER_URL = 'http://127.0.0.1:4000';
+    const DEV_SERVER_URL = import.meta.env.VITE_BLOK_SYNC_URL ?? 'http://127.0.0.1:4000';
 
     /**
      * Collaboration config for this tab, or null to stay local.

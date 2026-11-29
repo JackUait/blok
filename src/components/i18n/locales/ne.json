@@ -70,6 +70,7 @@
   "toolNames.todoList": "कार्य सूची",
   "toolNames.toggleList": "टगल सूची",
   "tools.link.addLink": "लिङ्क थप्नुहोस्",
+  "tools.link.addLinkOrPage": "लिङ्क टाँस्नुहोस् वा पृष्ठहरू खोज्नुहोस्",
   "tools.link.invalidLink": "अमान्य लिङ्क",
   "tools.link.invalidSpaces": "ठेगानामा खाली ठाउँ हुन सक्दैन",
   "tools.link.invalidUnsafe": "यो लिङ्क खोल्न सुरक्षित छैन",

@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Veritabanı - Tam sayfa",
   "toolNames.database": "Veritabanı",
   "tools.link.addLink": "Bağlantı ekle",
+  "tools.link.addLinkOrPage": "Bağlantı yapıştır veya sayfa ara",
   "tools.link.invalidLink": "Geçersiz bağlantı",
   "tools.link.invalidSpaces": "Adreste boşluk olamaz",
   "tools.link.invalidUnsafe": "Bu bağlantıyı açmak güvenli değil",

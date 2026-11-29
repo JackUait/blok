@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "ډیټابیس - بشپړه پاڼه",
   "toolNames.database": "ډیټابیس",
   "tools.link.addLink": "لینک اضافه کړئ",
+  "tools.link.addLinkOrPage": "لینک پېسټ کړئ یا پاڼې ولټوئ",
   "tools.link.invalidLink": "ناسم لینک",
   "tools.link.invalidSpaces": "په پته کې تشې نه شي کېدای",
   "tools.link.invalidUnsafe": "د دې لینک پرانیستل خوندي نه دي",

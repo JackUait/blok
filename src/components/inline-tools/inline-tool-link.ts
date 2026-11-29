@@ -387,7 +387,7 @@ export class LinkInlineTool implements InlineTool {
   private createInput(): HTMLInputElement {
     const input = document.createElement('input');
 
-    input.placeholder = this.i18n.t('tools.link.addLink');
+    input.placeholder = this.fieldPlaceholder();
     input.enterKeyHint = 'done';
     input.className = this.INPUT_BASE_CLASSES;
     input.setAttribute('data-blok-field', 'text');
@@ -411,6 +411,14 @@ export class LinkInlineTool implements InlineTool {
     input.addEventListener('input', () => this.refreshForValue());
 
     return input;
+  }
+
+  /**
+   * What the field takes. It promises a page search only when the host can
+   * run one: without it the field searches this document's headings alone.
+   */
+  private fieldPlaceholder(): string {
+    return this.i18n.t(this.pageHost() !== null ? 'tools.link.addLinkOrPage' : 'tools.link.addLink');
   }
 
   /**
@@ -1636,6 +1644,8 @@ export class LinkInlineTool implements InlineTool {
      * hidden — the selected text already serves as the link text.
      */
     this.setEditAffordancesVisible(hasAnchor, anchorTag?.textContent ?? '');
+    // The page tool may have been set up after the field was built.
+    this.nodes.input.placeholder = this.fieldPlaceholder();
 
     // Edit mode uses the labeled Page/Title fields, not the create-mode
     // suggestion chip — keep it hidden even though the URL is prefilled.

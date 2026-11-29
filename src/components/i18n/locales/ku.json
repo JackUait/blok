@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "داتابەیس - پەڕەی تەواو",
   "toolNames.database": "داتابەیس",
   "tools.link.addLink": "لینک زیاد بکە",
+  "tools.link.addLinkOrPage": "لینک بلکێنە یان بە پەڕەکاندا بگەڕێ",
   "tools.link.invalidLink": "لینکی نادروست",
   "tools.link.invalidSpaces": "ناونیشان نابێت بۆشایی تێدا بێت",
   "tools.link.invalidUnsafe": "کردنەوەی ئەم لینکە سەلامەت نییە",

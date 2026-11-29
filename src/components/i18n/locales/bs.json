@@ -70,6 +70,7 @@
   "toolNames.todoList": "Lista zadataka",
   "toolNames.toggleList": "Sklopiva lista",
   "tools.link.addLink": "Dodaj vezu",
+  "tools.link.addLinkOrPage": "Zalijepi vezu ili pretraži stranice",
   "tools.link.invalidLink": "Nevažeća veza",
   "tools.link.invalidSpaces": "Adresa ne može sadržavati razmake",
   "tools.link.invalidUnsafe": "Ovu vezu nije sigurno otvoriti",

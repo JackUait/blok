@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "מסד נתונים - דף מלא",
   "toolNames.database": "מסד נתונים",
   "tools.link.addLink": "הוסף קישור",
+  "tools.link.addLinkOrPage": "הדבק קישור או חפש דפים",
   "tools.link.invalidLink": "קישור לא תקין",
   "tools.link.invalidSpaces": "כתובת לא יכולה להכיל רווחים",
   "tools.link.invalidUnsafe": "לא בטוח לפתוח את הקישור הזה",

@@ -70,6 +70,7 @@
   "toolNames.todoList": "ລາຍການວຽກ",
   "toolNames.toggleList": "ລາຍການພັບ",
   "tools.link.addLink": "ເພີ່ມລິ້ງ",
+  "tools.link.addLinkOrPage": "ວາງລິ້ງ ຫຼື ຄົ້ນຫາໜ້າ",
   "tools.link.invalidLink": "ລິ້ງບໍ່ຖືກຕ້ອງ",
   "tools.link.invalidSpaces": "ທີ່ຢູ່ບໍ່ສາມາດມີຍະຫວ່າງໄດ້",
   "tools.link.invalidUnsafe": "ລິ້ງນີ້ບໍ່ປອດໄພທີ່ຈະເປີດ",

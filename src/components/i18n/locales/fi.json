@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Tietokanta - Koko sivu",
   "toolNames.database": "Tietokanta",
   "tools.link.addLink": "Lisää linkki",
+  "tools.link.addLinkOrPage": "Liitä linkki tai hae sivuja",
   "tools.link.invalidLink": "Virheellinen linkki",
   "tools.link.invalidSpaces": "Osoitteessa ei voi olla välilyöntejä",
   "tools.link.invalidUnsafe": "Tätä linkkiä ei ole turvallista avata",

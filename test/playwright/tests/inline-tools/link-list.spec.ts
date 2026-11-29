@@ -141,7 +141,7 @@ test.describe('link field: recent links as a list', () => {
     const input = await openLinkField(page, 'target');
 
     await expect(input).toBeFocused();
-    await expect(input).toHaveAttribute('placeholder', 'Paste link or search pages');
+    await expect(input).toHaveAttribute('placeholder', 'Paste link or search headings');
     await expect(input).toHaveCSS('height', '32px');
     await expect(input).toHaveCSS('border-radius', '6px');
     await expect(input).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.08)');

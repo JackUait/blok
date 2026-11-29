@@ -70,6 +70,7 @@
   "toolNames.todoList": "Listahan ng gagawin",
   "toolNames.toggleList": "Toggle na listahan",
   "tools.link.addLink": "Magdagdag ng link",
+  "tools.link.addLinkOrPage": "Mag-paste ng link o maghanap ng mga pahina",
   "tools.link.invalidLink": "Hindi valid ang link",
   "tools.link.invalidSpaces": "Hindi puwedeng may espasyo ang address",
   "tools.link.invalidUnsafe": "Hindi ligtas buksan ang link na ito",

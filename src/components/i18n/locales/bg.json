@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "База данни - цяла страница",
   "toolNames.database": "База данни",
   "tools.link.addLink": "Добавяне на връзка",
+  "tools.link.addLinkOrPage": "Поставете връзка или потърсете страници",
   "tools.link.invalidLink": "Невалидна връзка",
   "tools.link.invalidSpaces": "Адресът не може да съдържа интервали",
   "tools.link.invalidUnsafe": "Тази връзка не е безопасна за отваряне",

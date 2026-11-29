@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Տվյալների բազա - Ամբողջ էջ",
   "toolNames.database": "Տվյալների բազա",
   "tools.link.addLink": "Ավելացնել հղում",
+  "tools.link.addLinkOrPage": "Տեղադրեք հղում կամ որոնեք էջեր",
   "tools.link.invalidLink": "Սխալ հղում",
   "tools.link.invalidSpaces": "Հասցեն չի կարող բացատներ պարունակել",
   "tools.link.invalidUnsafe": "Այս հղումը բացելն անվտանգ չէ",

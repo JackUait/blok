@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "데이터베이스 - 전체 페이지",
   "toolNames.database": "데이터베이스",
   "tools.link.addLink": "링크 추가",
+  "tools.link.addLinkOrPage": "링크 붙여넣기 또는 페이지 검색",
   "tools.link.invalidLink": "잘못된 링크",
   "tools.link.invalidSpaces": "주소에는 공백을 넣을 수 없습니다",
   "tools.link.invalidUnsafe": "이 링크는 열기에 안전하지 않습니다",

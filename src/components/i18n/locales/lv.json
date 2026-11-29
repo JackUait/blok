@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Datubāze - pilna lapa",
   "toolNames.database": "Datubāze",
   "tools.link.addLink": "Pievienot saiti",
+  "tools.link.addLinkOrPage": "Ielīmējiet saiti vai meklējiet lapas",
   "tools.link.invalidLink": "Nederīga saite",
   "tools.link.invalidSpaces": "Adresē nedrīkst būt atstarpes",
   "tools.link.invalidUnsafe": "Šo saiti nav droši atvērt",

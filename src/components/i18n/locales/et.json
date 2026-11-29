@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Andmebaas - Täisleht",
   "toolNames.database": "Andmebaas",
   "tools.link.addLink": "Lisa link",
+  "tools.link.addLinkOrPage": "Kleebi link või otsi lehti",
   "tools.link.invalidLink": "Vigane link",
   "tools.link.invalidSpaces": "Aadressis ei tohi olla tühikuid",
   "tools.link.invalidUnsafe": "Seda linki pole turvaline avada",

@@ -70,6 +70,7 @@
   "toolNames.todoList": "செய்ய வேண்டியவை பட்டியல்",
   "toolNames.toggleList": "மடிப்பு பட்டியல்",
   "tools.link.addLink": "இணைப்பைச் சேர்",
+  "tools.link.addLinkOrPage": "இணைப்பை ஒட்டு அல்லது பக்கங்களைத் தேடு",
   "tools.link.invalidLink": "தவறான இணைப்பு",
   "tools.link.invalidSpaces": "முகவரியில் இடைவெளிகள் இருக்கக்கூடாது",
   "tools.link.invalidUnsafe": "இந்த இணைப்பைத் திறப்பது பாதுகாப்பானது அல்ல",

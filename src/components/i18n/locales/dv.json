@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "ޑޭޓާބޭސް - ފުރިހަމަ ޞަފްޙާ",
   "toolNames.database": "ޑޭޓާބޭސް",
   "tools.link.addLink": "ލިންކް އިތުރުކުރޭ",
+  "tools.link.addLinkOrPage": "ލިންކެއް ޕޭސްޓްކުރޭ ނުވަތަ ސަފްހާތައް ހޯދާ",
   "tools.link.invalidLink": "ރަނގަޅު ނޫން ލިންކެއް",
   "tools.link.invalidSpaces": "އެޑްރެހުގައި ހުސްތަންތަން ހުރެގެން ނުވާނެ",
   "tools.link.invalidUnsafe": "މި ލިންކް ހުޅުވުން ރައްކާތެރި ނޫން",

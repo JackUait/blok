@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "ฐานข้อมูล - เต็มหน้า",
   "toolNames.database": "ฐานข้อมูล",
   "tools.link.addLink": "เพิ่มลิงก์",
+  "tools.link.addLinkOrPage": "วางลิงก์หรือค้นหาหน้า",
   "tools.link.invalidLink": "ลิงก์ไม่ถูกต้อง",
   "tools.link.invalidSpaces": "ที่อยู่ต้องไม่มีช่องว่าง",
   "tools.link.invalidUnsafe": "ลิงก์นี้ไม่ปลอดภัยที่จะเปิด",

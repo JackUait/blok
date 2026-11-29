@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Basis data - Halaman penuh",
   "toolNames.database": "Basis data",
   "tools.link.addLink": "Tambahkan tautan",
+  "tools.link.addLinkOrPage": "Tempel tautan atau cari halaman",
   "tools.link.invalidLink": "Tautan tidak valid",
   "tools.link.invalidSpaces": "Alamat tidak boleh mengandung spasi",
   "tools.link.invalidUnsafe": "Tautan ini tidak aman untuk dibuka",

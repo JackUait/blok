@@ -70,6 +70,7 @@
   "toolNames.todoList": "Ediləcəklər siyahısı",
   "toolNames.toggleList": "Açılan siyahı",
   "tools.link.addLink": "Keçid əlavə et",
+  "tools.link.addLinkOrPage": "Keçid yapışdır və ya səhifələrdə axtar",
   "tools.link.invalidLink": "Yanlış keçid",
   "tools.link.invalidSpaces": "Ünvanda boşluq ola bilməz",
   "tools.link.invalidUnsafe": "Bu keçidi açmaq təhlükəsiz deyil",

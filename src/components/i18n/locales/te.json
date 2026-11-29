@@ -70,6 +70,7 @@
   "toolNames.todoList": "చేయవలసిన పనుల జాబితా",
   "toolNames.toggleList": "మడత జాబితా",
   "tools.link.addLink": "లింక్ జోడించండి",
+  "tools.link.addLinkOrPage": "లింక్ అతికించండి లేదా పేజీలను వెతకండి",
   "tools.link.invalidLink": "చెల్లని లింక్",
   "tools.link.invalidSpaces": "చిరునామాలో ఖాళీలు ఉండకూడదు",
   "tools.link.invalidUnsafe": "ఈ లింక్ తెరవడం సురక్షితం కాదు",

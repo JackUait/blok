@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Databáze - Celá stránka",
   "toolNames.database": "Databáze",
   "tools.link.addLink": "Přidat odkaz",
+  "tools.link.addLinkOrPage": "Vložte odkaz nebo hledejte stránky",
   "tools.link.invalidLink": "Neplatný odkaz",
   "tools.link.invalidSpaces": "Adresa nesmí obsahovat mezery",
   "tools.link.invalidUnsafe": "Tento odkaz není bezpečné otevřít",

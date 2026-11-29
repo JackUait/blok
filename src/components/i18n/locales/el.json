@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Βάση δεδομένων - Πλήρης σελίδα",
   "toolNames.database": "Βάση δεδομένων",
   "tools.link.addLink": "Προσθήκη συνδέσμου",
+  "tools.link.addLinkOrPage": "Επικόλληση συνδέσμου ή αναζήτηση σελίδων",
   "tools.link.invalidLink": "Μη έγκυρος σύνδεσμος",
   "tools.link.invalidSpaces": "Η διεύθυνση δεν μπορεί να περιέχει κενά",
   "tools.link.invalidUnsafe": "Δεν είναι ασφαλές να ανοίξετε αυτόν τον σύνδεσμο",

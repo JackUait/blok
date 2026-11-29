@@ -70,6 +70,7 @@
   "toolNames.todoList": "បញ្ជីកិច្ចការ",
   "toolNames.toggleList": "បញ្ជីបត់បាន",
   "tools.link.addLink": "បន្ថែមតំណ",
+  "tools.link.addLinkOrPage": "បិទភ្ជាប់តំណ ឬស្វែងរកទំព័រ",
   "tools.link.invalidLink": "តំណមិនត្រឹមត្រូវ",
   "tools.link.invalidSpaces": "អាសយដ្ឋានមិនអាចមានដកឃ្លាបានទេ",
   "tools.link.invalidUnsafe": "តំណនេះមិនមានសុវត្ថិភាពក្នុងការបើកទេ",

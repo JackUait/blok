@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Cơ sở dữ liệu - Toàn trang",
   "toolNames.database": "Cơ sở dữ liệu",
   "tools.link.addLink": "Thêm liên kết",
+  "tools.link.addLinkOrPage": "Dán liên kết hoặc tìm trang",
   "tools.link.invalidLink": "Liên kết không hợp lệ",
   "tools.link.invalidSpaces": "Địa chỉ không được chứa dấu cách",
   "tools.link.invalidUnsafe": "Mở liên kết này không an toàn",

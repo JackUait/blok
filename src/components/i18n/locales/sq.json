@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Baza e të dhënave - Faqe e plotë",
   "toolNames.database": "Baza e të dhënave",
   "tools.link.addLink": "Shto lidhje",
+  "tools.link.addLinkOrPage": "Ngjit lidhje ose kërko faqe",
   "tools.link.invalidLink": "Lidhje e pavlefshme",
   "tools.link.invalidSpaces": "Adresa nuk mund të ketë hapësira",
   "tools.link.invalidUnsafe": "Nuk është e sigurt ta hapni këtë lidhje",

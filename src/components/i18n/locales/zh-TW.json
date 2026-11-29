@@ -74,6 +74,7 @@
   "toolNames.todoList": "待辦清單",
   "toolNames.toggleList": "收合式清單",
   "tools.link.addLink": "新增連結",
+  "tools.link.addLinkOrPage": "貼上連結或搜尋頁面",
   "tools.link.invalidLink": "連結無效",
   "tools.link.invalidSpaces": "位址中不能有空格",
   "tools.link.invalidUnsafe": "開啟此連結並不安全",

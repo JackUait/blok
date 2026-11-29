@@ -70,6 +70,7 @@
   "toolNames.todoList": "කාර්ය ලැයිස්තුව",
   "toolNames.toggleList": "හැකිලෙන ලැයිස්තුව",
   "tools.link.addLink": "සබැඳියක් එක් කරන්න",
+  "tools.link.addLinkOrPage": "සබැඳියක් අලවන්න හෝ පිටු සොයන්න",
   "tools.link.invalidLink": "වලංගු නොවන සබැඳිය",
   "tools.link.invalidSpaces": "ලිපිනයක හිස්තැන් තිබිය නොහැක",
   "tools.link.invalidUnsafe": "මෙම සබැඳිය විවෘත කිරීම ආරක්ෂිත නොවේ",

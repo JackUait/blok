@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Database - Hel side",
   "toolNames.database": "Database",
   "tools.link.addLink": "Tilføj et link",
+  "tools.link.addLinkOrPage": "Indsæt link, eller søg i sider",
   "tools.link.invalidLink": "Ugyldigt link",
   "tools.link.invalidSpaces": "En adresse må ikke indeholde mellemrum",
   "tools.link.invalidUnsafe": "Dette link er ikke sikkert at åbne",

@@ -312,11 +312,46 @@ describe('LinkInlineTool', () => {
     expect(input.style.width).toBe('');
   });
 
-  it('tells the user the field takes a link and searches headings', () => {
-    const { tool } = createTool(undefined, { 'tools.link.addLink': defaultDictionary['tools.link.addLink'] });
-    const renderResult = tool.render() as unknown as LinkToolRenderResult;
+  describe('placeholder', () => {
+    const PLACEHOLDERS = {
+      'tools.link.addLink': defaultDictionary['tools.link.addLink'],
+      'tools.link.addLinkOrPage': defaultDictionary['tools.link.addLinkOrPage'],
+    };
 
-    expect(getInputFromWrapper(renderResult.children.items[0].element).placeholder).toBe('Paste link or search pages');
+    const placeholderOf = (tool: LinkInlineTool): string =>
+      getInputFromWrapper((tool.render() as unknown as LinkToolRenderResult).children.items[0].element).placeholder;
+
+    it('says the field takes a link and searches headings when the host offers no pages', () => {
+      const { tool } = createTool(undefined, PLACEHOLDERS);
+
+      expect(placeholderOf(tool)).toBe('Paste link or search headings');
+    });
+
+    it('says the field searches pages when the host can search them and give their addresses', () => {
+      pageHost.config = { search: vi.fn().mockResolvedValue([]), href: (pageId) => `https://app.test/p/${pageId}` };
+
+      const { tool } = createTool(undefined, PLACEHOLDERS);
+
+      expect(placeholderOf(tool)).toBe('Paste link or search pages');
+    });
+
+    it('does not promise pages when the host can search them but gives no address to link to', () => {
+      pageHost.config = { search: vi.fn().mockResolvedValue([]) };
+
+      const { tool } = createTool(undefined, PLACEHOLDERS);
+
+      expect(placeholderOf(tool)).toBe('Paste link or search headings');
+    });
+
+    it('follows a page tool that was set up after the field was built', () => {
+      const { tool } = createTool(undefined, PLACEHOLDERS);
+      const renderResult = tool.render() as unknown as LinkToolRenderResult;
+
+      pageHost.config = { search: vi.fn().mockResolvedValue([]), href: (pageId) => `https://app.test/p/${pageId}` };
+      renderResult.children.onOpen();
+
+      expect(getInputFromWrapper(renderResult.children.items[0].element).placeholder).toBe('Paste link or search pages');
+    });
   });
 
   it('renders actions input and invokes enter handler when Enter key is pressed', () => {

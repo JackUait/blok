@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Datenbank - Ganze Seite",
   "toolNames.database": "Datenbank",
   "tools.link.addLink": "Link hinzufügen",
+  "tools.link.addLinkOrPage": "Link einfügen oder Seiten suchen",
   "tools.link.invalidLink": "Ungültiger Link",
   "tools.link.invalidSpaces": "Eine Adresse darf keine Leerzeichen enthalten",
   "tools.link.invalidUnsafe": "Dieser Link kann nicht sicher geöffnet werden",

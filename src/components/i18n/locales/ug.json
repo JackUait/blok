@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "ساندان - تولۇق بەت",
   "toolNames.database": "ساندان",
   "tools.link.addLink": "ئۇلانما قوشۇش",
+  "tools.link.addLinkOrPage": "ئۇلانما چاپلاش ياكى بەت ئىزدەش",
   "tools.link.invalidLink": "ئىناۋەتسىز ئۇلانما",
   "tools.link.invalidSpaces": "ئادرېستا بوشلۇق بولسا بولمايدۇ",
   "tools.link.invalidUnsafe": "بۇ ئۇلانمىنى ئېچىش بىخەتەر ئەمەس",

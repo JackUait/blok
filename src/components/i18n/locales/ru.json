@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "База данных - на всю страницу",
   "toolNames.database": "База данных",
   "tools.link.addLink": "Добавить ссылку",
+  "tools.link.addLinkOrPage": "Вставьте ссылку или найдите страницу",
   "tools.link.invalidLink": "Некорректная ссылка",
   "tools.link.invalidSpaces": "В адресе не может быть пробелов",
   "tools.link.invalidUnsafe": "Эту ссылку небезопасно открывать",

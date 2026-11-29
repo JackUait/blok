@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "მონაცემთა ბაზა - სრული გვერდი",
   "toolNames.database": "მონაცემთა ბაზა",
   "tools.link.addLink": "ბმულის დამატება",
+  "tools.link.addLinkOrPage": "ჩასვით ბმული ან მოძებნეთ გვერდები",
   "tools.link.invalidLink": "არასწორი ბმული",
   "tools.link.invalidSpaces": "მისამართი არ შეიძლება შეიცავდეს ჰარებს",
   "tools.link.invalidUnsafe": "ამ ბმულის გახსნა უსაფრთხო არ არის",

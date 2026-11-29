@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Pangkalan data - Halaman penuh",
   "toolNames.database": "Pangkalan data",
   "tools.link.addLink": "Tambah pautan",
+  "tools.link.addLinkOrPage": "Tampal pautan atau cari halaman",
   "tools.link.invalidLink": "Pautan tidak sah",
   "tools.link.invalidSpaces": "Alamat tidak boleh mengandungi ruang",
   "tools.link.invalidUnsafe": "Pautan ini tidak selamat untuk dibuka",

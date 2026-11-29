@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Duomenų bazė - Visas puslapis",
   "toolNames.database": "Duomenų bazė",
   "tools.link.addLink": "Pridėti nuorodą",
+  "tools.link.addLinkOrPage": "Įklijuokite nuorodą arba ieškokite puslapių",
   "tools.link.invalidLink": "Netinkama nuoroda",
   "tools.link.invalidSpaces": "Adrese negali būti tarpų",
   "tools.link.invalidUnsafe": "Šią nuorodą atidaryti nesaugu",

@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "پایگاه داده - تمام‌صفحه",
   "toolNames.database": "پایگاه داده",
   "tools.link.addLink": "افزودن پیوند",
+  "tools.link.addLinkOrPage": "پیوند را جای‌گذاری کنید یا صفحه‌ها را جستجو کنید",
   "tools.link.invalidLink": "پیوند نامعتبر",
   "tools.link.invalidSpaces": "نشانی نمی‌تواند فاصله داشته باشد",
   "tools.link.invalidUnsafe": "باز کردن این پیوند ایمن نیست",

@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Databas - Helsida",
   "toolNames.database": "Databas",
   "tools.link.addLink": "Lägg till länk",
+  "tools.link.addLinkOrPage": "Klistra in länk eller sök sidor",
   "tools.link.invalidLink": "Ogiltig länk",
   "tools.link.invalidSpaces": "En adress får inte innehålla mellanslag",
   "tools.link.invalidUnsafe": "Den här länken är inte säker att öppna",

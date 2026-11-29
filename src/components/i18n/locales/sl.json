@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Podatkovna baza - Celotna stran",
   "toolNames.database": "Podatkovna baza",
   "tools.link.addLink": "Dodaj povezavo",
+  "tools.link.addLinkOrPage": "Prilepi povezavo ali poišči strani",
   "tools.link.invalidLink": "Neveljavna povezava",
   "tools.link.invalidSpaces": "Naslov ne sme vsebovati presledkov",
   "tools.link.invalidUnsafe": "Te povezave ni varno odpreti",

@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "База података - Цела страница",
   "toolNames.database": "База података",
   "tools.link.addLink": "Додај везу",
+  "tools.link.addLinkOrPage": "Налепи везу или претражи странице",
   "tools.link.invalidLink": "Неважећа веза",
   "tools.link.invalidSpaces": "Адреса не може да садржи размаке",
   "tools.link.invalidUnsafe": "Ову везу није безбедно отворити",

@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "База даних - Повна сторінка",
   "toolNames.database": "База даних",
   "tools.link.addLink": "Додати посилання",
+  "tools.link.addLinkOrPage": "Вставте посилання або знайдіть сторінку",
   "tools.link.invalidLink": "Недійсне посилання",
   "tools.link.invalidSpaces": "Адреса не може містити пробілів",
   "tools.link.invalidUnsafe": "Це посилання небезпечно відкривати",

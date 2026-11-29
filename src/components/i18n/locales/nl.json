@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Database - Volledige pagina",
   "toolNames.database": "Database",
   "tools.link.addLink": "Link toevoegen",
+  "tools.link.addLinkOrPage": "Plak een link of zoek pagina's",
   "tools.link.invalidLink": "Ongeldige link",
   "tools.link.invalidSpaces": "Een adres mag geen spaties bevatten",
   "tools.link.invalidUnsafe": "Deze link is niet veilig om te openen",

@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Мэдээллийн сан - Бүтэн хуудас",
   "toolNames.database": "Мэдээллийн сан",
   "tools.link.addLink": "Холбоос нэмэх",
+  "tools.link.addLinkOrPage": "Холбоос буулгах эсвэл хуудас хайх",
   "tools.link.invalidLink": "Буруу холбоос",
   "tools.link.invalidSpaces": "Хаягт зай байж болохгүй",
   "tools.link.invalidUnsafe": "Энэ холбоосыг нээх нь аюулгүй биш",

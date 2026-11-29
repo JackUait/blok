@@ -2848,6 +2848,7 @@ export type BlokMessageKey =
   | 'tools.image.zoomIn'
   | 'tools.image.zoomOut'
   | 'tools.link.addLink'
+  | 'tools.link.addLinkOrPage'
   | 'tools.link.copyFailed'
   | 'tools.link.copyUrl'
   | 'tools.link.edit'

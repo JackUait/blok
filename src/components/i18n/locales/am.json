@@ -70,6 +70,7 @@
   "toolNames.todoList": "የሚደረግ ዝርዝር",
   "toolNames.toggleList": "የሚሰበሰብ ዝርዝር",
   "tools.link.addLink": "አገናኝ ጨምር",
+  "tools.link.addLinkOrPage": "አገናኝ ለጥፍ ወይም ገጾችን ፈልግ",
   "tools.link.invalidLink": "ልክ ያልሆነ አገናኝ",
   "tools.link.invalidSpaces": "አድራሻ ክፍተቶች ሊኖሩት አይችልም",
   "tools.link.invalidUnsafe": "ይህን አገናኝ መክፈት ደህንነቱ የተጠበቀ አይደለም",

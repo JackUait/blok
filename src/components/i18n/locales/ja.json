@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "データベース - フルページ",
   "toolNames.database": "データベース",
   "tools.link.addLink": "リンクを追加",
+  "tools.link.addLinkOrPage": "リンクを貼り付けるかページを検索",
   "tools.link.invalidLink": "無効なリンク",
   "tools.link.invalidSpaces": "アドレスに空白は使用できません",
   "tools.link.invalidUnsafe": "このリンクを開くのは安全ではありません",

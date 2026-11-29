@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Hifadhidata - Ukurasa mzima",
   "toolNames.database": "Hifadhidata",
   "tools.link.addLink": "Ongeza kiungo",
+  "tools.link.addLinkOrPage": "Bandika kiungo au tafuta kurasa",
   "tools.link.invalidLink": "Kiungo batili",
   "tools.link.invalidSpaces": "Anwani haiwezi kuwa na nafasi",
   "tools.link.invalidUnsafe": "Si salama kufungua kiungo hiki",

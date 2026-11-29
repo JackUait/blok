@@ -82,6 +82,7 @@
   "toolNames.databaseFullPage": "Base de datos - Página completa",
   "toolNames.database": "Base de datos",
   "tools.link.addLink": "Añadir enlace",
+  "tools.link.addLinkOrPage": "Pega un enlace o busca páginas",
   "tools.link.invalidLink": "Enlace inválido",
   "tools.link.invalidSpaces": "Una dirección no puede tener espacios",
   "tools.link.invalidUnsafe": "No es seguro abrir este enlace",

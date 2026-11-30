@@ -131,7 +131,21 @@ test('shortcuts and submenu arrows sit close to the right edge', async ({ page }
 
   expect((await box(shortcut)).right).toBe((await box(row)).right - 8);
   expect(await style(shortcut, 'font-size')).toBe('12px');
-  expect((await box(arrow)).right).toBe((await box(row)).right - 5);
+  // The "›" ink, not its box, ends where the shortcut's text ends.
+  const arrowInk = await arrow.evaluate((el) => {
+    const svg = el.querySelector('svg');
+
+    if (svg === null) throw new Error('no svg');
+    const rect = svg.getBoundingClientRect();
+    const view = svg.viewBox.baseVal;
+    const path = svg.getBBox();
+    const scale = rect.width / view.width;
+    const stroke = Number.parseFloat(getComputedStyle(svg.querySelector('path') ?? svg).strokeWidth) * scale;
+
+    return rect.left + (path.x + path.width - view.x) * scale + stroke / 2;
+  });
+
+  expect(Math.abs(arrowInk - (await box(shortcut)).right)).toBeLessThanOrEqual(1);
 });
 
 test('divider lines run from edge to edge', async ({ page }) => {

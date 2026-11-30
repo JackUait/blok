@@ -217,8 +217,9 @@
           letter-spacing: 0.04em;
         }
 
+        /* The "›" drawing ends about 6px inside its box: its ink ends where a shortcut's text ends. */
         > [data-blok-popover-item-icon-chevron-right] {
-          margin-inline-end: -3px;
+          margin-inline-end: calc(-1 * var(--blok-space-1-5));
           color: var(--blok-block-menu-hint);
         }
 
@@ -228,9 +229,16 @@
         }
       }
 
-      > [role='separator'] {
+      /* A search group label is a separator too, but it is text, not a line. */
+      > [role='separator']:not([data-blok-promoted-group-label], [data-blok-top-level-group-label]) {
         margin-inline: calc(-1 * var(--_blok-block-menu-air));
         padding-block: var(--blok-space-1-25);
+      }
+
+      /* 7px: where the row icons' ink starts (8px row padding, the -3px pull, the drawing's inset). */
+      > :is([data-blok-promoted-group-label], [data-blok-top-level-group-label]) {
+        padding-block: var(--blok-space-1-25);
+        padding-inline-start: var(--blok-space-1-75);
       }
 
       /* One line: the label, then the date. */
@@ -266,6 +274,13 @@
   margin: var(--blok-space-1) 0 0;
 }
 
+/* A glyph's ink on the icons' line, the placeholder on the labels' line. The block menu's Turn into keeps its own field. */
+[data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item])):not([data-blok-testid='block-tunes-popover'] *) > [data-blok-testid='popover-search-field'] {
+  /* The 16px glyph keeps the shared field look; the space around it does the lining up. */
+  padding-inline-start: var(--blok-space-2-5);
+  gap: var(--blok-space-3);
+}
+
 /* A small menu says "Nothing found" in one quiet line, without the illustration. */
 [data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item])) > [data-blok-testid='popover-nothing-found'] {
   padding: var(--blok-space-2);
@@ -294,6 +309,33 @@
     > [data-blok-popover-items] > [data-blok-popover-item]:not([data-blok-hidden]) {
     min-height: 44px;
   }
+}
+
+/* ─── Menus that line up on ink ─────────────────────────────────────────── */
+
+/* -3px: a drawing starts about 3px inside its box, so the section labels and
+   the footer line up with the icons' ink. */
+[data-blok-testid='toolbox-popover'] [data-blok-popover-item] > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
+  margin-inline-start: calc(-1 * var(--blok-space-0-75));
+}
+
+/* Page picker ("@", Link to page): the same 3px, on drawings only. An emoji's
+   ink already sits there. The database's Move to menu has its own layout. */
+[data-blok-popover]:not([data-blok-popover-custom-class~='blok-database-move-menu']) [data-blok-page-picker-icon] > svg {
+  position: relative;
+  inset-inline-start: calc(-1 * var(--blok-space-0-75));
+}
+
+/* Link to page: the placeholder starts where the page titles do; the glyph stays on the icons' line. */
+[data-blok-popover]:not([data-blok-popover-custom-class~='blok-database-move-menu']) [data-blok-field='search'][data-blok-page-picker-search] {
+  gap: var(--blok-space-4);
+}
+
+/* Code language picker: the glyph starts on the logos' line, the placeholder where the language names do.
+   The logos fill their box, so they have no inset to match. */
+[data-blok-popover-container]:has([data-blok-code-language-section]) > [data-blok-field='search'] {
+  padding-inline-start: var(--blok-space-1-5);
+  gap: calc(var(--blok-space-4) + var(--blok-space-0-75));
 }
 
 /* ─── Inline link field: suggestion row & error reveal ──────────────────── */

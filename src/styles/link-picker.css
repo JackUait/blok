@@ -51,6 +51,8 @@
 /* The rows under the field start and end where the field does. */
 [data-link-field] > input[data-blok-field] {
   height: 32px;
+  /* No glyph: the placeholder starts on the rows' icons and labels, about 13px in. */
+  padding-inline-start: var(--blok-space-0-75);
   border-radius: var(--blok-radius-control);
 
   &::placeholder {

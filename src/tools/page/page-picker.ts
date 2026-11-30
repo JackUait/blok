@@ -562,6 +562,8 @@ export class PagePicker {
     const input = search.getInput();
 
     input.setAttribute(DATA_ATTR.testid, 'page-picker-search-input');
+    // Styled in popover-animation.css.
+    search.getElement().setAttribute('data-blok-page-picker-search', '');
     search.on(SearchInputEvent.Search, ({ query }) => {
       this.startSearch(query);
       field.onQuery(query);

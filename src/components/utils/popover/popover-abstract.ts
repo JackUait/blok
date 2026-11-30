@@ -1159,20 +1159,50 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
 
     scrollbarThumb.hidden = false;
 
-    const thumbHeight = Math.max(
-      PopoverAbstract.MIN_SCROLLBAR_THUMB_HEIGHT,
-      Math.round((viewportHeight * viewportHeight) / contentHeight)
-    );
+    const track = this.scrollbarTrack(items);
+    const thumbHeight = this.scrollbarThumbHeight(items, track.height);
     const maxScrollTop = contentHeight - viewportHeight;
-    const maxThumbTravel = viewportHeight - thumbHeight;
+    const maxThumbTravel = track.height - thumbHeight;
     const thumbTop = maxScrollTop > 0
       ? (items.scrollTop / maxScrollTop) * maxThumbTravel
       : 0;
 
     scrollbarThumb.style.height = `${thumbHeight}px`;
-    // Offset by the items' position within the container so the thumb tracks
-    // the scroll viewport (below the search input / context label, if any).
-    scrollbarThumb.style.transform = `translateY(${Math.round(this.scrollerTop(items) + thumbTop)}px)`;
+    scrollbarThumb.style.transform = `translateY(${Math.round(track.top + thumbTop)}px)`;
+  }
+
+  /**
+   * Where the thumb may travel, from the container's top: the scroller's box
+   * (below the search input / context label, if any), cut short where it
+   * reaches into the card's rounded corners. The thumb sits at the card's
+   * edge, so there it would be clipped by the curve.
+   * @param scroller - the element that scrolls
+   */
+  private scrollbarTrack(scroller: HTMLElement): { top: number; height: number } {
+    const { popoverContainer } = this.nodes;
+    const top = this.scrollerTop(scroller);
+    const height = scroller.clientHeight;
+    const style = popoverContainer === null ? null : getComputedStyle(popoverContainer);
+    const radius = (value: string | undefined): number => parseFloat(value ?? '') || 0;
+    const start = Math.max(0, radius(style?.borderTopRightRadius) - top);
+    const below = popoverContainer === null ? 0 : popoverContainer.clientHeight - top - height;
+    // A card not laid out yet reports no height: nothing to clear.
+    const end = below < 0 ? 0 : Math.max(0, radius(style?.borderBottomRightRadius) - below);
+
+    return { top: top + start,
+      height: Math.max(0, height - start - end) };
+  }
+
+  /**
+   * The thumb covers the same share of its track as the viewport does of the content.
+   * @param scroller - the element that scrolls
+   * @param trackHeight - the height the thumb may travel in
+   */
+  private scrollbarThumbHeight(scroller: HTMLElement, trackHeight: number): number {
+    return Math.max(
+      PopoverAbstract.MIN_SCROLLBAR_THUMB_HEIGHT,
+      Math.round((trackHeight * scroller.clientHeight) / scroller.scrollHeight)
+    );
   }
 
   /**
@@ -1242,11 +1272,8 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
 
     const viewportHeight = items.clientHeight;
     const contentHeight = items.scrollHeight;
-    const thumbHeight = Math.max(
-      PopoverAbstract.MIN_SCROLLBAR_THUMB_HEIGHT,
-      Math.round((viewportHeight * viewportHeight) / contentHeight)
-    );
-    const maxThumbTravel = viewportHeight - thumbHeight;
+    const trackHeight = this.scrollbarTrack(items).height;
+    const maxThumbTravel = trackHeight - this.scrollbarThumbHeight(items, trackHeight);
 
     if (maxThumbTravel <= 0) {
       return;

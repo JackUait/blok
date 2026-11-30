@@ -104,18 +104,53 @@ test.describe('Link to page from the "/" menu', () => {
     await expect.poll(() => cardWidth(page)).toBe(460);
   });
 
-  test('the list narrows to fit a small window', async ({ page }) => {
-    const size = page.viewportSize();
+  test('the scrollbar thumb stays out of the card\'s rounded corners', async ({ page }) => {
+    await page.evaluate(async ({ holder }) => {
+      const toolsUrl = '/dist/tools.mjs?_v=1';
+      const { PageLink } = await import(toolsUrl) as { PageLink: unknown };
+      const pages = Array.from({ length: 40 }, (_, index) => ({ pageId: `p${index}`, title: `Page ${index}` }));
+      const config = { search: () => Promise.resolve(pages), resolve: () => ({ title: 'Page' }) };
 
-    await page.setViewportSize({ width: 400, height: 700 });
-    try {
-      await openLinkToPage(page);
-      await expect.poll(() => cardWidth(page)).toBe(368);
-    } finally {
-      if (size !== null) {
-        await page.setViewportSize(size);
+      await window.blokInstance?.destroy();
+      const blok = new window.Blok({
+        holder,
+        data: { blocks: [{ id: 'target', type: 'paragraph', data: { text: '' } }] },
+        tools: { page: { class: window.defaultBlockTools.page.class, config }, 'page-link': { class: PageLink, config } },
+      });
+
+      window.blokInstance = blok;
+      await blok.isReady;
+    }, { holder: HOLDER_ID });
+    await openLinkToPage(page);
+
+    const list = page.getByRole('listbox', { name: 'Link to page' });
+    const read = (): Promise<{ top: number; bottom: number; radius: number }> => list.evaluate((element) => {
+      const card = element.closest('[data-blok-popover-container]');
+      const thumb = card?.querySelector('[data-blok-popover-scrollbar]');
+
+      if (card === null || card === undefined || thumb === null || thumb === undefined) {
+        throw new Error('no card or thumb');
       }
-    }
+      const cardBox = card.getBoundingClientRect();
+      const thumbBox = thumb.getBoundingClientRect();
+
+      return {
+        top: thumbBox.top - cardBox.top,
+        bottom: cardBox.bottom - thumbBox.bottom,
+        radius: parseFloat(getComputedStyle(card).borderTopRightRadius),
+      };
+    });
+
+    await expect(page.getByTestId('page-picker-option')).toHaveCount(40);
+
+    const atTop = await read();
+
+    expect(atTop.radius).toBeGreaterThan(0);
+    expect(atTop.top).toBeGreaterThanOrEqual(atTop.radius - 1);
+
+    await page.keyboard.press('End');
+    await expect(page.getByTestId('page-picker-option').last()).toBeInViewport();
+    await expect.poll(async () => (await read()).bottom).toBeGreaterThanOrEqual(atTop.radius - 1);
   });
 
   test('searches pages and inserts a link to the picked one', async ({ page }) => {

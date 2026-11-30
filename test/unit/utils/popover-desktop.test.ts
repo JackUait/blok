@@ -455,6 +455,67 @@ describe('PopoverDesktop', () => {
       expect(instance.nodes.scrollbarThumb.style.transform).toBe('translateY(140px)');
     });
 
+    describe('in a card with rounded corners', () => {
+      /** A 12px-radius card, `height` tall inside its border. */
+      const roundCard = (instance: PopoverDesktopInternal, height: number): void => {
+        instance.nodes.popoverContainer.style.setProperty('border-top-right-radius', '12px');
+        instance.nodes.popoverContainer.style.setProperty('border-bottom-right-radius', '12px');
+        Object.defineProperty(instance.nodes.popoverContainer, 'clientHeight', { configurable: true, get: () => height });
+      };
+
+      it('starts the thumb below the top corner when the list reaches the card top', () => {
+        const popover = createPopover();
+        const instance = popover as unknown as PopoverDesktopInternal;
+
+        roundCard(instance, 200);
+        // The list fills the card: the track is 200 - 12 - 12 = 176, half of it is the thumb.
+        stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 0 });
+        instance.updateScrollbar();
+
+        expect(instance.nodes.scrollbarThumb.style.transform).toBe('translateY(12px)');
+        expect(instance.nodes.scrollbarThumb.style.height).toBe('88px');
+      });
+
+      it('stops the thumb above the bottom corner when scrolled to the end', () => {
+        const popover = createPopover();
+        const instance = popover as unknown as PopoverDesktopInternal;
+
+        roundCard(instance, 200);
+        stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 200 });
+        instance.updateScrollbar();
+
+        // Thumb bottom = 100 + 88 = 188 = 200 - 12.
+        expect(instance.nodes.scrollbarThumb.style.height).toBe('88px');
+        expect(instance.nodes.scrollbarThumb.style.transform).toBe('translateY(100px)');
+      });
+
+      it('keeps the whole track when the list sits clear of both corners', () => {
+        const popover = createPopover();
+        const instance = popover as unknown as PopoverDesktopInternal;
+
+        roundCard(instance, 260);
+        // 40px of field above the list, 20px of footer under it.
+        stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 200, offsetTop: 40 });
+        instance.updateScrollbar();
+
+        expect(instance.nodes.scrollbarThumb.style.height).toBe('100px');
+        expect(instance.nodes.scrollbarThumb.style.transform).toBe('translateY(140px)');
+      });
+
+      it('trims only the part of a corner the list reaches into', () => {
+        const popover = createPopover();
+        const instance = popover as unknown as PopoverDesktopInternal;
+
+        roundCard(instance, 208);
+        // 4px of padding above and under the list: 8px of each corner is left to clear.
+        stubScrollMetrics(instance.nodes.items, { clientHeight: 200, scrollHeight: 400, scrollTop: 0, offsetTop: 4 });
+        instance.updateScrollbar();
+
+        expect(instance.nodes.scrollbarThumb.style.transform).toBe('translateY(12px)');
+        expect(instance.nodes.scrollbarThumb.style.height).toBe('92px');
+      });
+    });
+
     it('tracks a scroller an item declares inside the list, so what sits above it stays put', () => {
       const popover = createPopover();
       const instance = popover as unknown as PopoverDesktopInternal;

@@ -71,6 +71,9 @@
     /* Editor / Blok View split (dev comparison, toggled from Settings) */
     #editor-split { display: flex; gap: 48px; align-items: flex-start; }
     #editor-col, #blokview-col { flex: 1 1 0; min-width: 0; }
+    /* Uncapped like Notion's page: Blok centres the text column itself, and wide
+       tables and databases scroll out to the window's edges. */
+    #editor-sheet { max-width: none; }
     #editor-sheet.is-split { max-width: 1400px; }
     #editor-sheet.is-split #blokview-col { border-left: 1px solid #ebebeb; padding-left: 48px; }
     .dark-mode #editor-sheet.is-split #blokview-col { border-left-color: #2f2f2f; }

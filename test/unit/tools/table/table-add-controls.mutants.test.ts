@@ -40,8 +40,11 @@ const SCROLL_BOX = { left: 90, top: 190, right: 520, bottom: 570 };
 const ZERO_BOX = { left: 0, top: 0, right: 0, bottom: 0 };
 
 const GRID_PIXEL_WIDTH = 800;
-/** min(grid.right, scroll.right) - wrapper.left */
-const CLAMPED_WIDTH = 460;
+/** min(grid.right, scroll.right) - wrapper.left: where the grid's visible part ends. */
+const CLAMPED_END = 460;
+/** max(grid.left, scroll.left) - wrapper.left: where it starts. */
+const CLAMPED_START = 40;
+const CLAMPED_WIDTH = CLAMPED_END - CLAMPED_START;
 /** min(grid.right, wrapper.right) - wrapper.left, i.e. what a wrapper-as-scroller would give. */
 const WRAPPER_CLAMPED_WIDTH = 600;
 /** grid.bottom - wrapper.top, plus the 8px gap. */
@@ -480,7 +483,8 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       controls.syncRowButtonWidth();
 
       expect(rowButton().style.width).toBe(`${CLAMPED_WIDTH}px`);
-      expect(colButton().style.left).toBe(`${CLAMPED_WIDTH + 8}px`);
+      expect(rowButton().style.left).toBe(`${CLAMPED_START}px`);
+      expect(colButton().style.left).toBe(`${CLAMPED_END + 8}px`);
     });
 
     it('keeps the full grid width when the scroll container reports no layout', () => {

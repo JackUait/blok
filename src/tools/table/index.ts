@@ -62,6 +62,7 @@ import { renderTablePreview } from './preview';
 import { ownPastedCells, ownPastedRows } from './table-cell-paste';
 import { registerAdditionalRestrictedTools } from './table-restrictions';
 import { TableFullscreen } from './table-fullscreen';
+import { watchTableBleed } from './table-bleed';
 import { TableSubsystems } from './table-subsystems';
 import type { TableHost } from './table-subsystems';
 import type { LegacyCellContent, TableData, TableConfig, TableTextSize } from './types';
@@ -133,6 +134,7 @@ export class Table implements BlockTool {
   private isNewTable = false;
   private unregisterRestrictedTools: (() => void) | null = null;
   private keyboardNavCleanup: (() => void) | null = null;
+  private bleedCleanup: (() => void) | null = null;
 
   /**
    * Generation counter for setData calls.
@@ -684,6 +686,8 @@ export class Table implements BlockTool {
     sc.appendChild(gridEl);
     wrapper.appendChild(sc);
     this.scrollContainer = sc;
+    this.bleedCleanup?.();
+    this.bleedCleanup = watchTableBleed(wrapper);
 
     if (!this.readOnly) {
       const overlay = document.createElement('div');
@@ -1589,6 +1593,8 @@ export class Table implements BlockTool {
 
   public destroy(): void {
     this.fullscreen.destroy();
+    this.bleedCleanup?.();
+    this.bleedCleanup = null;
     this.unregisterRestrictedTools?.();
     this.unregisterRestrictedTools = null;
 

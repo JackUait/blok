@@ -139,14 +139,14 @@ test.describe('table horizontal overflow', () => {
     await expect(page.locator(RIGHT_HAZE_SELECTOR)).not.toHaveAttribute(HAZE_VISIBLE_ATTR, '');
   });
 
-  test('a table wider than its container still scrolls and shows the haze', async ({ page }) => {
-    await createBlok(page, { data: fluidTable(20) });
+  test('a table wider than the editor still scrolls, with no haze at the editor edge', async ({ page }) => {
+    await createBlok(page, { data: fluidTable(30) });
 
     const metrics = await measureScroll(page, SCROLL_SELECTOR);
 
     expect(metrics.scrollWidth).toBeGreaterThan(metrics.clientWidth + 1);
 
-    await expect(page.locator(RIGHT_HAZE_SELECTOR)).toHaveAttribute(HAZE_VISIBLE_ATTR, '');
+    await expect(page.locator(RIGHT_HAZE_SELECTOR)).toBeHidden();
   });
 
   for (const direction of ['ltr', 'rtl'] as const) {
@@ -180,7 +180,7 @@ test.describe('table horizontal overflow', () => {
   }
 
   test('a read-only wide table still scrolls', async ({ page }) => {
-    await createBlok(page, { data: fluidTable(20), readOnly: true });
+    await createBlok(page, { data: fluidTable(30), readOnly: true });
 
     const metrics = await measureScroll(page, SCROLL_SELECTOR);
 

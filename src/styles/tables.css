@@ -190,21 +190,39 @@
  * line, so its arc meets the table's arc as one ring. The lines are physical
  * in both directions, so the split logical corners mirror in RTL.
  */
+/* The bleed vars stop here and the hang vars are not inherited (registered in
+   table-bleed.ts), so the cells never carry them. */
 [data-blok-table-scroll] > table {
+  --_blok-table-bleed-start: initial;
+  --_blok-table-bleed-end: initial;
+  --_blok-table-hang: inherit;
+  --_blok-table-end-room: inherit;
+
   border-radius: var(--blok-radius-table);
+  margin-inline-end: calc(var(--_blok-table-end-room) - var(--_blok-table-hang));
 }
 
 /*
- * The cell pill is centred on the cell's inline-end border, so in the last
- * column half of it hangs past the table. This room keeps the scroll box
- * from clipping that half without narrowing the table. 8px = half the
- * hovered pill's width (PILL_WIDTH in table-cell-selection.ts).
+ * A top-level table scrolls across the whole editor, like Notion: the scroller
+ * hangs out to the editor's edges (bleed vars, from table-bleed.ts) and pads
+ * the table back to the text column. Scrolled to the end, the table stops
+ * 32px before the editor's end. The end padding equals the hang, so a percent
+ * table stays as wide as the wrapper's content box; the table's negative end
+ * margin (above) then trims the scroll range to the end room. A grid scroller
+ * would not work: Chrome leaves a grid's end padding out of its scroll range.
+ * The end room never drops below the pill room: the cell pill is centred on
+ * the last column's end border, and 8px is half the hovered pill's width
+ * (PILL_WIDTH in table-cell-selection.ts).
  */
 [data-blok-table-scroll] {
   --_blok-table-pill-room: 8px;
+  --_blok-table-hang: max(var(--_blok-table-pill-room), var(--_blok-table-bleed-end, 0px));
+  --_blok-table-end-room: max(var(--_blok-table-pill-room), min(var(--_blok-table-bleed-end, 0px), 32px));
 
-  margin-inline-end: calc(-1 * var(--_blok-table-pill-room));
-  padding-inline-end: var(--_blok-table-pill-room);
+  margin-inline-start: calc(-1 * var(--_blok-table-bleed-start, 0px));
+  padding-inline-start: var(--_blok-table-bleed-start, 0px);
+  margin-inline-end: calc(-1 * var(--_blok-table-hang));
+  padding-inline-end: var(--_blok-table-hang);
   /* No rubber-band at the scroll ends. The bounce moves the grid by a compositor
      transform that no scroll event or rect reports, so the add bars and grips,
      placed from those in JS, would stay behind while the table swings away. */
@@ -267,6 +285,11 @@
 }
 :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {
   color: var(--blok-table-add-pill-icon);
+}
+
+/* A table that spans the editor ends at the editor's edges, which fade nothing, like Notion. */
+[data-blok-table-bleed] > [data-blok-table-root] > [data-blok-table-haze] {
+  display: none;
 }
 
 /**
@@ -347,6 +370,9 @@
   gap (table-add-controls.ts).
 */
 [data-blok-table-fullscreen] [data-blok-table-scroll] {
+  --_blok-table-bleed-start: 0px;
+  --_blok-table-bleed-end: 0px;
+
   margin-inline-start: calc(-1 * var(--blok-space-4));
   padding-inline-start: var(--blok-space-4);
   padding-inline-end: calc(var(--_blok-table-pill-room) + 40px);

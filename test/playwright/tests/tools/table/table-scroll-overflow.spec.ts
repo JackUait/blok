@@ -260,7 +260,7 @@ test.describe('Table Scroll Overflow', () => {
   });
 
   test('table auto-scrolls when column added via drag-add', async ({ page }) => {
-    // 1. Init editor with 2x2 table with colWidths: [300, 300]
+    // 1. Init editor with a 2x2 table whose end is in view, but one more column will not fit
     await createBlok(page, {
       tools: defaultTools,
       data: {
@@ -270,7 +270,7 @@ test.describe('Table Scroll Overflow', () => {
             data: {
               withHeadings: false,
               content: [['A', 'B'], ['C', 'D']],
-              colWidths: [300, 300],
+              colWidths: [500, 500],
             },
           },
         ],
@@ -359,14 +359,13 @@ test.describe('Table Scroll Overflow', () => {
 
     await expect(addRowBtn).toBeVisible();
 
-    // 3. The add-row button's visible width should not exceed the wrapper width.
-    //    When the grid is wider than the wrapper, the button must be clipped.
+    // 3. When the grid is wider than the scroll container, the button must stop at its edge.
     const addRowBox = assertBoundingBox(await addRowBtn.boundingBox(), 'Add-row button');
-    const wrapperBox = assertBoundingBox(await table.boundingBox(), 'Table wrapper');
+    const scrollBox = assertBoundingBox(await table.locator('[data-blok-table-scroll]').boundingBox(), 'Scroll container');
 
     expect(
       addRowBox.x + addRowBox.width,
-      'add-row button right edge should not extend past the wrapper right edge'
-    ).toBeLessThanOrEqual(wrapperBox.x + wrapperBox.width + 1);
+      'add-row button right edge should not extend past the scroll container right edge'
+    ).toBeLessThanOrEqual(scrollBox.x + scrollBox.width + 1);
   });
 });

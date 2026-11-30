@@ -669,14 +669,17 @@ export class TableRowColControls {
       return;
     }
 
-    const visibleEnd = frame.visibleStart + frame.visibleWidth;
-    const isOutOfView = adjustedX < frame.visibleStart || adjustedX > visibleEnd;
+    // The overlay does not clip, and a hidden grip still takes up layout space.
+    // A grip must fit whole inside the visible strip: a top-level scroller ends
+    // at the editor's edge, and a grip hanging past it makes the page scroll sideways.
+    const half = grip.offsetWidth / 2;
+    const visibleStart = frame.visibleStart + half;
+    const visibleEnd = frame.visibleStart + frame.visibleWidth - half;
+    const isOutOfView = adjustedX < visibleStart || adjustedX > visibleEnd;
 
     style.visibility = isOutOfView ? 'hidden' : '';
 
-    // The overlay does not clip, and a hidden grip still takes up layout space.
-    // Left where its column is, it would make the page scroll sideways.
-    const left = isOutOfView ? Math.min(Math.max(adjustedX, frame.visibleStart), visibleEnd) : adjustedX;
+    const left = isOutOfView ? Math.min(Math.max(adjustedX, visibleStart), visibleEnd) : adjustedX;
 
     style.left = `${left + (fixed?.originLeft ?? 0)}px`;
   }
@@ -760,8 +763,9 @@ export class TableRowColControls {
    * Where the grid and the visible strip sit inside the grip container.
    * A frame line starts at the grid edge and runs inward, so a grip centred on
    * it sits BORDER_WIDTH / 2 inside that edge.
-   * Row grips ride the scroller's inline-start edge, so they stay put while
-   * the grid scrolls under them.
+   * Row grips ride the grid's visible inline-start edge: the grid's own edge,
+   * or the scroller's once the grid scrolls past it. A top-level scroller
+   * reaches past the wrapper to the editor's edge (table-bleed.ts).
    */
   private getGripFrame(direction: 'ltr' | 'rtl'): GripFrame {
     const scroller = this.overlay ? this.scrollContainer : undefined;
@@ -774,17 +778,21 @@ export class TableRowColControls {
     }
 
     if (direction === 'ltr') {
-      return this.pinToModalEdges({ gridOffset: -scroller.scrollLeft, visibleStart: 0, visibleWidth: scroller.clientWidth, rowGripX: BORDER_WIDTH / 2, colGripY }, direction);
+      const gridOffset = -scroller.scrollLeft;
+      const visibleStart = scroller.offsetLeft;
+
+      return this.pinToModalEdges({ gridOffset, visibleStart, visibleWidth: scroller.clientWidth, rowGripX: Math.max(gridOffset, visibleStart) + BORDER_WIDTH / 2, colGripY }, direction);
     }
 
     const containerLeft = (this.overlay ?? scroller).getBoundingClientRect().left;
     const scrollerRect = scroller.getBoundingClientRect();
+    const gridRect = this.grid.getBoundingClientRect();
 
     return this.pinToModalEdges({
-      gridOffset: this.grid.getBoundingClientRect().left - containerLeft,
+      gridOffset: gridRect.left - containerLeft,
       visibleStart: scrollerRect.left - containerLeft,
       visibleWidth: scroller.clientWidth,
-      rowGripX: scrollerRect.right - containerLeft - BORDER_WIDTH / 2,
+      rowGripX: Math.min(gridRect.right, scrollerRect.right) - containerLeft - BORDER_WIDTH / 2,
       colGripY,
     }, direction);
   }

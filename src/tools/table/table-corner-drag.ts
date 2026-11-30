@@ -4,6 +4,7 @@ import { createTooltipContent } from '../../components/modules/toolbar/tooltip';
 import { show as showTooltip, showReadout, hide as hideTooltip } from '../../components/utils/tooltip';
 import { getElementDirection } from '../../components/utils/direction';
 
+import { isTableBleeding } from './table-bleed';
 import { inlineAxis, measureLastColumnWidth, measureLastRowHeight, scrollToInlineEnd } from './table-direction';
 import { AUTO_SCROLL_GAIN_PER_SECOND, AUTO_SCROLL_VIEWPORT_BAND, COLUMN_HOLD_FIRST_STEP_MS, COLUMN_HOLD_STEP_MS, verticalPort } from './table-scroll-port';
 import type { InlineAxis } from './table-direction';
@@ -191,7 +192,7 @@ export class TableCornerDrag {
    * grid right edge moved 699px -> 816px while the handle stayed put).
    *
    * The right edge is clamped to the scroll container's visible right edge, the
-   * same rule TableAddControls.computeVisibleWidth() applies.
+   * same rule TableAddControls.visibleSpan() applies.
    */
   public syncPosition(): void {
     const gridRect = this.gridEl.getBoundingClientRect();
@@ -204,11 +205,14 @@ export class TableCornerDrag {
 
     const isRtl = getElementDirection(this.gridEl) === 'rtl';
     const axis = inlineAxis(isRtl ? 'rtl' : 'ltr');
-    const visibleEnd = this.scrollContainer !== null
-      ? Math.min(axis.end(gridRect), axis.end(this.scrollContainer.getBoundingClientRect()))
-      : axis.end(gridRect);
+    const scrollEnd = this.scrollContainer !== null ? axis.end(this.scrollContainer.getBoundingClientRect()) : Infinity;
+    const visibleEnd = Math.min(axis.end(gridRect), scrollEnd);
+    // A top-level scroller ends at the editor's edge: hanging past it would make the page scroll sideways.
+    const corner = isTableBleeding(this.wrapper)
+      ? Math.min(visibleEnd - CORNER_OFFSET, scrollEnd - this.hitZone.offsetWidth)
+      : visibleEnd - CORNER_OFFSET;
     // The corner sits at the inline end: measure from the wrapper's left in LTR, its right in RTL.
-    const fromStart = `${visibleEnd - axis.start(wrapperRect) - CORNER_OFFSET}px`;
+    const fromStart = `${corner - axis.start(wrapperRect)}px`;
 
     this.hitZone.style.bottom = '';
     this.hitZone.style.left = isRtl ? '' : fromStart;

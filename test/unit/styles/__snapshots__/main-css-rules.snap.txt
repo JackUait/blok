@@ -3463,13 +3463,22 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 [data-blok-table-scroll] > table {
+  --_blok-table-bleed-start: initial;
+  --_blok-table-bleed-end: initial;
+  --_blok-table-hang: inherit;
+  --_blok-table-end-room: inherit;
   border-radius: var(--blok-radius-table);
+  margin-inline-end: calc(var(--_blok-table-end-room) - var(--_blok-table-hang));
 }
 
 [data-blok-table-scroll] {
   --_blok-table-pill-room: 8px;
-  margin-inline-end: calc(-1 * var(--_blok-table-pill-room));
-  padding-inline-end: var(--_blok-table-pill-room);
+  --_blok-table-hang: max(var(--_blok-table-pill-room), var(--_blok-table-bleed-end, 0px));
+  --_blok-table-end-room: max(var(--_blok-table-pill-room), min(var(--_blok-table-bleed-end, 0px), 32px));
+  margin-inline-start: calc(-1 * var(--_blok-table-bleed-start, 0px));
+  padding-inline-start: var(--_blok-table-bleed-start, 0px);
+  margin-inline-end: calc(-1 * var(--_blok-table-hang));
+  padding-inline-end: var(--_blok-table-hang);
   overscroll-behavior-x: none;
 }
 
@@ -3523,6 +3532,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   color: var(--blok-table-add-pill-icon);
 }
 
+[data-blok-table-bleed] > [data-blok-table-root] > [data-blok-table-haze] {
+  display: none;
+}
+
 [@media (prefers-color-scheme: dark)] :root:not([data-blok-theme="light"]) [data-blok-interface] [data-blok-table-haze="left"] {
   background-image: linear-gradient(to right, var(--blok-dark), transparent);
 }
@@ -3566,6 +3579,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 [data-blok-table-fullscreen] [data-blok-table-scroll] {
+  --_blok-table-bleed-start: 0px;
+  --_blok-table-bleed-end: 0px;
   margin-inline-start: calc(-1 * var(--blok-space-4));
   padding-inline-start: var(--blok-space-4);
   padding-inline-end: calc(var(--_blok-table-pill-room) + 40px);
@@ -5741,8 +5756,9 @@ span[data-blok-slash-search] {
 
 [data-blok-database-board] {
   padding-top: var(--blok-space-2);
-  padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
-  padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
+  margin-inline: calc(-1 * var(--_blok-database-bleed-start, 0px)) calc(-1 * var(--_blok-database-bleed-end, 0px));
+  padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--_blok-database-bleed-start, 0px));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--_blok-database-bleed-end, 0px));
 }
 
 [@supports not selector(::-webkit-scrollbar)] [data-blok-database-board] {
@@ -8645,6 +8661,13 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-board-container] {
   position: relative;
   overflow: hidden;
+  margin-inline: calc(-1 * var(--_blok-database-bleed-start, 0px)) calc(-1 * var(--_blok-database-bleed-end, 0px));
+  padding-inline: var(--_blok-database-bleed-start, 0px) var(--_blok-database-bleed-end, 0px);
+}
+
+[data-blok-redactor] > [data-blok-component="database"] {
+  --_blok-database-bleed-start: var(--blok-editor-gutter-start, 0px);
+  --_blok-database-bleed-end: var(--blok-editor-gutter-end, 0px);
 }
 
 [data-blok-database-board-container]:has(> [data-blok-database-list]) {
@@ -13909,15 +13932,16 @@ textarea[data-blok-database-cell-input] {
 
 [data-blok-database-table-scroller] {
   overflow-x: auto;
-  margin-inline-start: calc(-1 * max(0px, var(--blok-database-table-row-gutter) - max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)))));
-  padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
-  padding-inline-start: max(var(--blok-database-table-row-gutter), calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
+  margin-inline-start: calc(-1 * max(0px, var(--blok-database-table-row-gutter) - max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)))) - var(--_blok-database-bleed-start, 0px));
+  margin-inline-end: calc(-1 * var(--_blok-database-bleed-end, 0px));
+  padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--_blok-database-bleed-end, 0px));
+  padding-inline-start: calc(max(var(--blok-database-table-row-gutter), calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--_blok-database-bleed-start, 0px));
   padding-block-end: var(--blok-space-3);
 }
 
 [data-blok-database-board-container]:has(> [data-blok-database-table], > [data-blok-database-list], > [data-blok-database-form]) {
-  margin-inline-start: calc(-1 * max(0px, var(--blok-database-table-row-gutter) - max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)))));
-  padding-inline-start: max(0px, var(--blok-database-table-row-gutter) - max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))));
+  margin-inline-start: calc(-1 * max(0px, var(--blok-database-table-row-gutter) - max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)))) - var(--_blok-database-bleed-start, 0px));
+  padding-inline-start: calc(max(0px, var(--blok-database-table-row-gutter) - max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)))) + var(--_blok-database-bleed-start, 0px));
 }
 
 [data-blok-database-table-grid] {

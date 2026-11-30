@@ -71,6 +71,14 @@ const tableData = (content: string[][], colWidths?: number[]): OutputData => ({
   ],
 });
 
+/** The table inside a callout: a top-level table spans the editor and shows no haze. */
+const nestedTableData = (content: string[][], colWidths?: number[]): OutputData => ({
+  blocks: [
+    { id: 'co', type: 'callout', data: { emoji: '' }, content: ['tb'] },
+    { id: 'tb', parent: 'co', type: 'table', data: { withHeadings: false, content, ...(colWidths ? { colWidths } : {}) } },
+  ],
+});
+
 const box = async (page: Page, selector: string): Promise<Box> => {
   const found = await page.locator(selector).first().boundingBox();
 
@@ -471,7 +479,7 @@ test.describe('table in RTL', () => {
     test(`${direction}: scroll haze marks the side with hidden columns`, async ({ page }) => {
       const wide = Array.from({ length: 8 }, (_, i) => `C${i}`);
 
-      await createBlok(page, tableData([wide, wide], Array(8).fill(200)), direction);
+      await createBlok(page, nestedTableData([wide, wide], Array(8).fill(200)), direction);
 
       const startSide = direction === 'rtl' ? 'right' : 'left';
       const endSide = direction === 'rtl' ? 'left' : 'right';
@@ -556,10 +564,16 @@ test.describe('table in RTL', () => {
 
     await createBlok(page, tableData([wide, wide], Array(8).fill(200)), 'rtl');
 
-    const grid = await box(page, GRID);
-    const scroller = await box(page, '[data-blok-table-scroll]');
+    // The table spans the editor, so its add-column bar shows once its end is scrolled into view.
+    await page.evaluate(() => {
+      const sc = document.querySelector<HTMLElement>('[data-blok-table-scroll]');
 
-    await page.mouse.move(scroller.x - 6, grid.y + grid.height / 2);
+      sc?.scrollTo({ left: sc.scrollWidth * -1 });
+    });
+
+    const grid = await box(page, GRID);
+
+    await page.mouse.move(grid.x - 16, grid.y + grid.height / 2);
     await expect(page.locator('[data-blok-table-add-col]')).toHaveCSS('opacity', '1');
     await page.locator('[data-blok-table-add-col]').click();
 
@@ -641,7 +655,7 @@ test.describe('table in RTL', () => {
 
       window.blokInstance = blok;
       await blok.isReady;
-    }, { holder: HOLDER_ID, data: tableData([row, row], row.map(() => 200)) });
+    }, { holder: HOLDER_ID, data: nestedTableData([row, row], row.map(() => 200)) });
 
     const haze = (side: string): string => `[data-blok-table-haze="${side}"]`;
 

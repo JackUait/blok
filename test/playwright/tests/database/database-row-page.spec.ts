@@ -533,18 +533,26 @@ test.describe('side peek width', () => {
     await expect(addIcon).toHaveCSS('opacity', '1');
   });
 
-  test('the side peek lies over the page instead of narrowing it', async ({ page }) => {
+  // notion-motion.md Round 56 §6: switching to a center peek widens the page over 200ms ease.
+  test('switching a side peek to a center peek widens the page over 200ms', async ({ page }) => {
     await mount(page, blocks());
-    const before = page.getByText('Before', { exact: true });
-    const width = async (): Promise<number> => (await before.boundingBox())?.width ?? -1;
-    const startWidth = await width();
-
     await openRow(page, 'r1');
-    await expect(peek(page)).toHaveAttribute('data-peek-mode', 'side');
-    // A narrowing page would still be in its transition.
-    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    const host = page.locator('[data-blok-database-peek]');
 
-    expect(await width()).toBe(startWidth);
+    await expect(host).toHaveCount(1);
+    const handle = await host.elementHandle();
+
+    if (handle === null) throw new Error('no host');
+    await page.getByRole('button', { name: 'Open pages in' }).click();
+    await page.getByText('Center peek').click();
+    await expect(peek(page)).toHaveAttribute('data-peek-mode', 'center');
+
+    const widening = await handle.evaluate((el) => el.getAnimations().map((a) => (a as CSSTransition).transitionProperty));
+
+    // Chromium names the running transition by its physical side.
+    expect(widening).toEqual(expect.arrayContaining(['padding-right']));
+    await expect.poll(() => handle.evaluate((el) => getComputedStyle(el).paddingInlineEnd)).toBe('0px');
+    await expect(host).toHaveCount(0);
   });
 });
 

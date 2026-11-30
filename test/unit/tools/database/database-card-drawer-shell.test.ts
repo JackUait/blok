@@ -419,14 +419,28 @@ describe('DatabaseCardDrawer shell', () => {
 
   // Clicks beside a side peek reach other databases, so one page holds one peek, as in Notion.
   describe('one peek per page', () => {
-    const shareHost = (): { options: () => CardDrawerOptions } => {
+    const shareHost = (): { host: HTMLElement; options: () => CardDrawerOptions } => {
       vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
         cb(0);
 
         return 0;
       });
+      vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1512);
+      const host = document.createElement('div');
 
-      return { options: () => createOptions() };
+      vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 1312, 800));
+      document.body.appendChild(host);
+
+      return {
+        host,
+        options: () => {
+          const options = createOptions({ peekHost: () => host });
+
+          host.appendChild(options.wrapper);
+
+          return options;
+        },
+      };
     };
 
     it('closes the peek another database has open', () => {
@@ -441,6 +455,22 @@ describe('DatabaseCardDrawer shell', () => {
       expect(first.isOpen).toBe(false);
       expect(onClose).toHaveBeenCalledOnce();
       expect(second.isOpen).toBe(true);
+      second.destroy();
+      first.destroy();
+    });
+
+    it('keeps the page narrowed for the new peek when the old one finishes sliding out', () => {
+      const { host, options } = shareHost();
+      const firstOptions = options();
+      const first = new DatabaseCardDrawer(firstOptions);
+      const second = new DatabaseCardDrawer(options());
+
+      first.open(ROW, 'side');
+      second.open({ ...ROW, id: 'row-2' }, 'side');
+      firstOptions.wrapper.querySelector('[data-blok-database-drawer]')?.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'transform' }));
+
+      expect(host.hasAttribute('data-blok-database-peek')).toBe(true);
+      expect(host.style.getPropertyValue('--_blok-peek-inset')).toBe('656px');
       second.destroy();
       first.destroy();
     });

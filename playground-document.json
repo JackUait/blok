@@ -66,6 +66,20 @@
     }
   },
   {
+    "id": "page-link-intro",
+    "type": "paragraph",
+    "data": {
+      "text": "A link to page points at a page that lives somewhere else, without making it a child. Type <code>/link</code> to add one. You can also mention a page inline with <code>@</code>, like this: <a data-blok-page-id=\"keyboard-shortcuts\">Page</a>."
+    }
+  },
+  {
+    "id": "page-link-example",
+    "type": "page-link",
+    "data": {
+      "pageId": "keyboard-shortcuts"
+    }
+  },
+  {
     "type": "header",
     "id": "7ItVl5biRo",
     "data": {
@@ -133,7 +147,14 @@
     "id": "inline-example",
     "type": "paragraph",
     "data": {
-      "text": "You can make text <b>bold</b>, <i>italic</i>, or add <a href=\"https://github.com/JackUait/blok\">links</a>. Select any text to see the inline toolbar."
+      "text": "You can make text <b>bold</b>, <i>italic</i>, <u>underlined</u>, <s>struck through</s>, or <code>inline code</code>, or add <a href=\"https://github.com/JackUait/blok\">links</a>. Select any text to see the inline toolbar."
+    }
+  },
+  {
+    "id": "inline-extra-example",
+    "type": "paragraph",
+    "data": {
+      "text": "Write math inline, like <span data-latex=\"E = mc^2\">E = mc^2</span>, and use superscript and subscript: x<sup>2</sup> + H<sub>2</sub>O. Hover the dotted text to read an <span data-blok-annotation=\"A note that shows on hover. Select text and pick Annotation to add one.\" data-blok-annotation-subtitle=\"Blok\">annotation</span>."
     }
   },
   {
@@ -516,6 +537,88 @@
     "parent": "columns-col-3"
   },
   {
+    "id": "tabs-section-header",
+    "type": "header",
+    "data": {
+      "text": "Tabs",
+      "level": 2
+    }
+  },
+  {
+    "id": "tabs-description",
+    "type": "paragraph",
+    "data": {
+      "text": "Tabs keep several panes in one place. Click a tab to switch to it. Right-click a tab to rename it."
+    }
+  },
+  {
+    "id": "tabs-example",
+    "type": "tabs",
+    "data": {},
+    "content": [
+      "tabs-tab-1",
+      "tabs-tab-2",
+      "tabs-tab-3"
+    ]
+  },
+  {
+    "id": "tabs-tab-1",
+    "type": "tab",
+    "data": {
+      "title": "Overview"
+    },
+    "parent": "tabs-example",
+    "content": [
+      "tabs-tab-1-body"
+    ]
+  },
+  {
+    "id": "tabs-tab-1-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Each tab holds its own blocks."
+    },
+    "parent": "tabs-tab-1"
+  },
+  {
+    "id": "tabs-tab-2",
+    "type": "tab",
+    "data": {
+      "title": "Setup"
+    },
+    "parent": "tabs-example",
+    "content": [
+      "tabs-tab-2-body"
+    ]
+  },
+  {
+    "id": "tabs-tab-2-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Put any block in a tab: lists, code, images."
+    },
+    "parent": "tabs-tab-2"
+  },
+  {
+    "id": "tabs-tab-3",
+    "type": "tab",
+    "data": {
+      "title": "FAQ"
+    },
+    "parent": "tabs-example",
+    "content": [
+      "tabs-tab-3-body"
+    ]
+  },
+  {
+    "id": "tabs-tab-3-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Drag a tab to reorder it."
+    },
+    "parent": "tabs-tab-3"
+  },
+  {
     "type": "header",
     "id": "table-section-header",
     "data": {
@@ -591,6 +694,40 @@
           "Row 3, Cell 2"
         ]
       ]
+    }
+  },
+  {
+    "id": "divider-section-header",
+    "type": "header",
+    "data": {
+      "text": "Dividers & Spacers",
+      "level": 2
+    }
+  },
+  {
+    "id": "divider-description",
+    "type": "paragraph",
+    "data": {
+      "text": "A divider draws a line between sections. Type <code>---</code> or <code>/divider</code>."
+    }
+  },
+  {
+    "id": "divider-example",
+    "type": "divider",
+    "data": {}
+  },
+  {
+    "id": "spacer-description",
+    "type": "paragraph",
+    "data": {
+      "text": "A spacer adds empty room. Drag an edge to change its height."
+    }
+  },
+  {
+    "id": "spacer-example",
+    "type": "spacer",
+    "data": {
+      "height": 48
     }
   },
   {
@@ -828,6 +965,67 @@
       "fileName": "README.md",
       "size": 8421,
       "mimeType": "text/markdown"
+    }
+  },
+  {
+    "id": "media-section-header",
+    "type": "header",
+    "data": {
+      "text": "Video & Audio",
+      "level": 2
+    }
+  },
+  {
+    "id": "media-section-intro",
+    "type": "paragraph",
+    "data": {
+      "text": "Upload a video or an audio file, or paste a link to one."
+    }
+  },
+  {
+    "id": "video-example",
+    "type": "video",
+    "data": {
+      "url": "/samples/sintel.mp4",
+      "fileName": "sintel.mp4",
+      "mimeType": "video/mp4",
+      "caption": "Sintel, by the Blender Foundation (CC BY 3.0).",
+      "captionVisible": true
+    }
+  },
+  {
+    "id": "audio-example",
+    "type": "audio",
+    "data": {
+      "url": "/samples/soundhelix-song-1.mp3",
+      "fileName": "soundhelix-song-1.mp3",
+      "mimeType": "audio/mpeg",
+      "title": "SoundHelix Song 1",
+      "artist": "SoundHelix",
+      "coverUrl": "/samples/soundhelix-song-1-cover.png",
+      "duration": 90,
+      "peaks": [
+        0.2,
+        0.3,
+        0.35,
+        0.3,
+        0.25,
+        0.85,
+        0.84,
+        0.86,
+        0.83,
+        0.97,
+        0.95,
+        0.96,
+        0.93,
+        0.98,
+        0.96,
+        0.94,
+        0.99,
+        0.96,
+        0.95,
+        0.83
+      ]
     }
   },
   {
@@ -1572,7 +1770,33 @@
           ]
         }
       }
-    }
+    },
+    "content": [
+      "list-row-1-comment-1"
+    ]
+  },
+  {
+    "id": "list-row-1-comment-1",
+    "type": "database-comment",
+    "data": {
+      "text": "Can we ship this one first?",
+      "createdAt": 1764000000000,
+      "authorName": "Ada Lovelace"
+    },
+    "parent": "list-row-1",
+    "content": [
+      "list-row-1-comment-2"
+    ]
+  },
+  {
+    "id": "list-row-1-comment-2",
+    "type": "database-comment",
+    "data": {
+      "text": "Yes, it is next in the queue.",
+      "createdAt": 1764003600000,
+      "authorName": "Alan Turing"
+    },
+    "parent": "list-row-1-comment-1"
   },
   {
     "id": "list-row-2",

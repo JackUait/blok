@@ -11668,6 +11668,7 @@ export class DatabaseTool implements BlockTool {
 
           return true;
         },
+        peekHost: () => this.element?.closest<HTMLElement>(`[${DATA_ATTR.editor}]`) ?? null,
         onPageLayoutChange: (edit, visibility, tabs) => {
           if (this.readOnly || this.structureLocked()) return;
           this.applyPageLayout(edit, visibility, tabs);

@@ -2685,7 +2685,7 @@ describe('DatabaseTool', () => {
   });
 
   describe('side peek', () => {
-    it('lays a card page over the editor and leaves the editor alone', () => {
+    it('narrows the editor the database sits in while a card page is open, and restores it on close', () => {
       vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
         cb(0);
 
@@ -2706,11 +2706,11 @@ describe('DatabaseTool', () => {
 
       queryAllByData(element, 'data-row-id', 'row-1').find((el) => el.hasAttribute('data-blok-database-card'))?.click();
 
-      expect(document.querySelector('[data-blok-database-drawer][data-peek-mode="side"]')).not.toBeNull();
-      expect(editor.hasAttribute('data-blok-database-peek')).toBe(false);
-      expect(editor.getAttribute('style')).toBeNull();
+      expect(editor.hasAttribute('data-blok-database-peek')).toBe(true);
 
       tool.destroy();
+
+      expect(editor.hasAttribute('data-blok-database-peek')).toBe(false);
       editor.remove();
     });
   });

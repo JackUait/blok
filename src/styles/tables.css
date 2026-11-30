@@ -17,6 +17,24 @@
   padding-bottom: var(--_blok-table-emoji-line-extra);
 }
 
+/* Chromium paints a row that starts on half a pixel half a pixel low, line above
+   included (TableRowSnap marks it). A transform and a gradient paint at device-pixel
+   precision, so they put both back where the layout has them. */
+[data-blok-table-row-half] > [data-blok-table-cell] > [data-blok-table-cell-blocks] {
+  transform: translateY(calc(-1 * var(--_blok-table-emoji-line-extra)));
+}
+[data-blok-table-row]:has(+ [data-blok-table-row-half]) > [data-blok-table-cell] {
+  border-bottom-color: transparent !important;
+  background-image: linear-gradient(
+    to top,
+    transparent var(--_blok-table-emoji-line-extra),
+    var(--blok-table-border) var(--_blok-table-emoji-line-extra),
+    var(--blok-table-border) calc(var(--_blok-table-emoji-line-extra) + 1px),
+    transparent calc(var(--_blok-table-emoji-line-extra) + 1px)
+  );
+  background-origin: border-box;
+}
+
 /* List items inside table cells use tight 2px top/bottom spacing */
 [data-blok-table-cell-blocks] [data-blok-tool="list"] {
   @apply py-0 mt-[2px] mb-[2px];
@@ -56,6 +74,7 @@
 [data-blok-table-cell] {
   font-size: var(--blok-table-font-size, 0.875rem);
   color: var(--blok-table-text);
+  --_blok-table-emoji-line-extra: 0.5px;
 }
 
 /*
@@ -98,7 +117,6 @@
      never on screen when it first shows. */
   content-visibility: auto;
   contain-intrinsic-size: auto 1.5em;
-  --_blok-table-emoji-line-extra: 0.5px;
 }
 
 [data-blok-table-cell-blocks][data-blok-cell-placement$="-center"] {

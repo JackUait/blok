@@ -2133,8 +2133,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const VIDEO_FRAME_CLIP_BYTES = 103;
     // tables.css + database.css: wide tables and databases scroll across the whole editor (measured growth).
     const WIDE_BLOCK_BLEED_BYTES = 2_612;
-    // tables.css + colors.css + block-preview + main.css: tables take the reference look — cell box, grips, add bars, table menus (measured growth since 5cab89f5).
-    const TABLE_REFERENCE_LOOK_BYTES = 3_173;
+    // tables.css + colors.css + block-preview + main.css: tables take the reference look — cell box, grips, add bars, table menus, emoji lines, Chromium half-pixel rows (measured growth since 5cab89f5).
+    const TABLE_REFERENCE_LOOK_BYTES = 4_414;
     // file.css: the object on a file card — pages, editor tab, filmstrip, record, folder, punch card (measured file.css growth).
     const FILE_CARD_OBJECT_BYTES = 27_626;
     // emoji-picker.css: the database icon pickers' keyboard highlight (measured emoji-picker.css growth).

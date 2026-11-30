@@ -124,7 +124,16 @@ describe('table card look', () => {
   // The reference grows a line holding an emoji by 0.5px at its bottom; nothing above moves.
   it('adds half a pixel under a cell block that shows an emoji', () => {
     expect(ruleBody('[data-blok-table-cell-blocks] > [data-blok-element] > [data-blok-element-content][data-blok-table-emoji-line]')).toMatch(/padding-bottom:\s*var\(--_blok-table-emoji-line-extra\)/);
-    expect(ruleBody('[data-blok-table-cell-blocks]')).toMatch(/--_blok-table-emoji-line-extra:\s*0\.5px/);
+    expect(ruleBody('[data-blok-table-cell]')).toMatch(/--_blok-table-emoji-line-extra:\s*0\.5px/);
+  });
+
+  // Chrome paints a row starting on half a pixel half a pixel low; these rules put it back.
+  it('paints a half-pixel row and the line above it where the layout put them', () => {
+    expect(ruleBody('[data-blok-table-row-half] > [data-blok-table-cell] > [data-blok-table-cell-blocks]')).toMatch(/transform:\s*translateY\(calc\(-1 \* var\(--_blok-table-emoji-line-extra\)\)\)/);
+    const line = ruleBody('[data-blok-table-row]:has(+ [data-blok-table-row-half]) > [data-blok-table-cell]') ?? '';
+
+    expect(line).toMatch(/border-bottom-color:\s*transparent\s*!important/);
+    expect(line).toMatch(/background-origin:\s*border-box/);
   });
 
   describe('table menus', () => {

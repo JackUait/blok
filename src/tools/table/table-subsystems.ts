@@ -21,6 +21,7 @@ import {
 } from './table-cell-clipboard';
 import type { CellColorMode } from './table-cell-color-picker';
 import { TableEmojiLines } from './table-emoji-lines';
+import { TableRowSnap } from './table-row-snap';
 import { TableCellSelection } from './table-cell-selection';
 import type { CellMark, FillDirection, SelectionRange } from './table-cell-selection';
 import type { TableGrid } from './table-core';
@@ -161,6 +162,7 @@ export class TableSubsystems {
   private gridPasteCleanup: (() => void) | null = null;
   private directionObserver: MutationObserver | null = null;
   private emojiLines: TableEmojiLines | null = null;
+  private rowSnap: TableRowSnap | null = null;
   private pendingHighlight: PendingHighlight | null = null;
   /** Whether a drag's undo transaction is open (see {@link closeDragTransaction}). */
   private dragTransactionOpen = false;
@@ -221,6 +223,8 @@ export class TableSubsystems {
   private watchEmojiLines(gridEl: HTMLElement): void {
     this.emojiLines?.destroy();
     this.emojiLines = new TableEmojiLines(gridEl);
+    this.rowSnap?.destroy();
+    this.rowSnap = new TableRowSnap(gridEl);
   }
 
   /**
@@ -249,6 +253,8 @@ export class TableSubsystems {
     this.directionObserver = null;
     this.emojiLines?.destroy();
     this.emojiLines = null;
+    this.rowSnap?.destroy();
+    this.rowSnap = null;
   }
 
   /**

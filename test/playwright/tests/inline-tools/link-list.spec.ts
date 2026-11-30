@@ -144,7 +144,7 @@ test.describe('link field: recent links as a list', () => {
     await expect(input).toHaveAttribute('placeholder', 'Paste link or search headings');
     await expect(input).toHaveCSS('height', '32px');
     await expect(input).toHaveCSS('border-radius', '6px');
-    await expect(input).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.08)');
+    await expect(input).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.055)');
     expect(await input.evaluate((element) => getComputedStyle(element, '::placeholder').color)).toBe('rgba(55, 53, 47, 0.7)');
 
     const popover = await box(page.locator('[data-blok-popover-container]', { has: input }).last());
@@ -220,7 +220,7 @@ test.describe('link field: recent links as a list', () => {
     const mark = row.locator('[data-link-option-enter-hint]');
 
     await expect(row).toHaveAttribute('aria-selected', 'true');
-    await expect(row).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.08)');
+    await expect(row).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.055)');
     await expect(row).toHaveCSS('border-radius', '6px');
     await expect(mark).toBeVisible();
     await expect(rows.nth(0).locator('[data-link-option-enter-hint]')).toBeHidden();

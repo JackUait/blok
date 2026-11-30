@@ -2258,7 +2258,7 @@
   --blok-selection-highlight: rgba(46, 170, 220, 0.2);
   --blok-bg-light: #eff2f5;
   --blok-stub-hatch: rgba(55, 53, 47, 0.07);
-  --blok-gray-text: #646a79;
+  --blok-gray-text: #6b6a65;
   --blok-menu-section-label: #73726e;
   --blok-dark: #1d202b;
   --blok-active-icon: #2383e2;
@@ -2269,7 +2269,7 @@
   --blok-icon-active-bg: rgba(55, 53, 47, 0.1);
   --blok-icon-active-text: var(--blok-text-primary);
   --blok-text-primary: black;
-  --blok-text-secondary: #646a79;
+  --blok-text-secondary: #6b6a65;
   --blok-block-control: #8e8b86;
   --blok-popover-border: rgba(55, 53, 47, 0.09);
   --blok-popover-shadow: rgba(13, 20, 33, 0.1);
@@ -2278,10 +2278,10 @@
   --blok-inline-toolbar-shadow: 0 20px 24px rgba(25, 25, 25, 0.05), 0 5px 8px rgba(25, 25, 25, 0.027), 0 0 0 1px rgba(42, 28, 0, 0.07);
   --blok-popover-border-icon: rgb(201 201 204 / 48%);
   --blok-popover-border-icon-disabled: #eff0f1;
-  --blok-item-focus-bg: rgba(55, 53, 47, 0.08);
+  --blok-item-focus-bg: rgba(55, 53, 47, 0.055);
   --blok-item-focus-shadow: rgba(55, 53, 47, 0.08);
   --blok-focus-ring: #2383e2;
-  --blok-item-hover-bg: rgba(55, 53, 47, 0.08);
+  --blok-item-hover-bg: rgba(55, 53, 47, 0.055);
   --blok-block-menu-label: #37352f;
   --blok-block-menu-hint: #6f6e69;
   --blok-block-menu-field-bg: rgba(55, 53, 47, 0.045);
@@ -2328,7 +2328,7 @@
   --blok-database-card-colored-overlay-hover: var(--blok-database-card-bg-hover);
   --blok-database-card-colored-border: var(--blok-database-card-border);
   --blok-database-column-bg: rgba(0, 0, 0, 0.04);
-  --blok-database-add-text: #646a79;
+  --blok-database-add-text: #6b6a65;
   --blok-database-add-border: rgba(55, 53, 47, 0.25);
   --blok-database-add-hover-bg: rgba(55, 53, 47, 0.06);
   --blok-database-delete-text: rgba(55, 53, 47, 0.35);

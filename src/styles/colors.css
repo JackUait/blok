@@ -135,7 +135,6 @@
   --blok-item-hover-bg: rgba(55, 53, 47, 0.08);
   /* Block menu: soft label, solid gray icons and hints. The gray stays above the 4.5:1 floor on the popover. */
   --blok-block-menu-label: #37352f;
-  --blok-block-menu-icon: #6f6e69;
   --blok-block-menu-hint: #6f6e69;
   --blok-block-menu-field-bg: rgba(55, 53, 47, 0.045);
   --blok-skeleton-bar: rgba(55, 53, 47, 0.07);
@@ -659,7 +658,6 @@
     --blok-focus-ring: #4c9fff;
     --blok-item-hover-bg: rgba(255, 255, 255, 0.055);
     --blok-block-menu-label: #d6d4cf;
-    --blok-block-menu-icon: #b4b3b0;
     --blok-block-menu-hint: #9a9893;
     --blok-block-menu-field-bg: rgba(255, 255, 255, 0.04);
     --blok-skeleton-bar: rgba(255, 255, 255, 0.06);
@@ -875,7 +873,6 @@
   --blok-focus-ring: #4c9fff;
   --blok-item-hover-bg: rgba(255, 255, 255, 0.055);
   --blok-block-menu-label: #d6d4cf;
-  --blok-block-menu-icon: #b4b3b0;
   --blok-block-menu-hint: #9a9893;
   --blok-block-menu-field-bg: rgba(255, 255, 255, 0.04);
   --blok-skeleton-bar: rgba(255, 255, 255, 0.06);

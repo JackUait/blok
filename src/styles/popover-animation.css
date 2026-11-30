@@ -146,7 +146,7 @@
   }
 }
 
-/* The block menu's quiet look: regular labels, small gray icons, 28px rows, lines from edge to edge.
+/* The block menu's quiet look: regular labels, small icons in the label ink, 28px rows, lines from edge to edge.
    Desktop only: a phone keeps the shared touch rows. Every block's menu takes it, a database's too. */
 @media (min-width: 651px) {
   /* The menu and its submenus. The doubled attributes outrank the dense-menu rule above, which sets the same properties. */
@@ -203,17 +203,12 @@
         > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
           width: 18px;
           margin-inline: -3px var(--blok-space-2);
-          color: var(--blok-block-menu-icon);
+          color: var(--blok-block-menu-label);
 
           svg {
             width: 18px;
             height: 18px;
           }
-        }
-
-        /* A pointed-at row's icon takes the label ink. */
-        &:not([data-blok-popover-item-destructive]):is(:hover, [data-blok-force-hover], [data-blok-focused='true']) > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
-          color: var(--blok-block-menu-label);
         }
 
         > [data-blok-popover-item-secondary-title] {

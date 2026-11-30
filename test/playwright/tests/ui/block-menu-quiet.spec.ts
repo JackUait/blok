@@ -106,7 +106,7 @@ test('row icons and the search text start on one line, 3px apart for the glyph i
   expect((await box(row.getByTestId('popover-item-title'))).x).toBe(left + 41);
 });
 
-test('rows are 28px tall with regular 14px labels and 18px gray icons', async ({ page }) => {
+test('rows are 28px tall with regular 14px labels and 18px icons in the label ink', async ({ page }) => {
   const container = await openMenu(page);
   const row = container.locator('[data-blok-item-name="copy-link"]');
   const next = container.locator('[data-blok-item-name="duplicate"]');
@@ -120,7 +120,7 @@ test('rows are 28px tall with regular 14px labels and 18px gray icons', async ({
   expect(await style(title, 'color')).toBe('rgb(55, 53, 47)');
   expect((await box(glyph)).width).toBe(18);
   expect((await box(glyph)).height).toBe(18);
-  expect(await style(glyph, 'color')).toBe('rgb(111, 110, 105)');
+  expect(await style(glyph, 'color')).toBe('rgb(55, 53, 47)');
 });
 
 test('shortcuts and submenu arrows sit close to the right edge', async ({ page }) => {
@@ -181,7 +181,7 @@ test('Delete turns red with its icon and shortcut when pointed at', async ({ pag
   await expect(row.getByTestId('popover-item-secondary-title')).toHaveCSS('color', red);
 });
 
-test('a row icon takes the label ink when pointed at or focused by keys', async ({ page }) => {
+test('a row icon keeps the label ink at rest, pointed at, and focused by keys', async ({ page }) => {
   const container = await openMenu(page);
   const row = container.locator('[data-blok-item-name="duplicate"]');
   const glyph = row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true });
@@ -191,7 +191,7 @@ test('a row icon takes the label ink when pointed at or focused by keys', async 
   await expect(glyph).toHaveCSS('color', label);
 
   await page.mouse.move(0, 0);
-  await expect(glyph).toHaveCSS('color', 'rgb(111, 110, 105)');
+  await expect(glyph).toHaveCSS('color', label);
 
   await page.keyboard.press('ArrowDown');
   const focused = container.locator('[data-blok-popover-item][data-blok-focused="true"]');
@@ -199,22 +199,13 @@ test('a row icon takes the label ink when pointed at or focused by keys', async 
   await expect(focused.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true })).toHaveCSS('color', label);
 });
 
-test('dark theme row icons take the light label ink when pointed at', async ({ page }) => {
-  await page.evaluate(() => document.documentElement.setAttribute('data-blok-theme', 'dark'));
-  const container = await openMenu(page);
-  const row = container.locator('[data-blok-item-name="duplicate"]');
-
-  await row.hover();
-  await expect(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true })).toHaveCSS('color', 'rgb(214, 212, 207)');
-});
-
-test('dark theme keeps the soft label and solid gray icons', async ({ page }) => {
+test('dark theme icons share the soft label ink', async ({ page }) => {
   await page.evaluate(() => document.documentElement.setAttribute('data-blok-theme', 'dark'));
   const container = await openMenu(page);
   const row = container.locator('[data-blok-item-name="copy-link"]');
 
   expect(await style(row.getByTestId('popover-item-title'), 'color')).toBe('rgb(214, 212, 207)');
-  expect(await style(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true }), 'color')).toBe('rgb(180, 179, 176)');
+  expect(await style(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true }), 'color')).toBe('rgb(214, 212, 207)');
 });
 
 test('a submenu has the same rows as the menu', async ({ page }) => {
@@ -227,7 +218,7 @@ test('a submenu has the same rows as the menu', async ({ page }) => {
   // Layout height: the submenu may still be scaling in.
   expect(await row.evaluate(el => el instanceof HTMLElement ? el.offsetHeight : 0)).toBe(28);
   await expect(row.getByTestId('popover-item-title')).toHaveCSS('font-weight', '400');
-  await expect(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true })).toHaveCSS('color', 'rgb(111, 110, 105)');
+  await expect(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true })).toHaveCSS('color', 'rgb(55, 53, 47)');
 });
 
 test('a submenu keeps the same 10px of air', async ({ page }) => {

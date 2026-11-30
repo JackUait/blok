@@ -161,5 +161,130 @@
         }
       }
     ]
+  },
+  "roadmap": {
+    "title": "Roadmap",
+    "icon": "🗺️",
+    "parentId": null,
+    "blocks": [
+      {
+        "id": "roadmap-db",
+        "type": "database",
+        "data": {
+          "fullPage": true,
+          "schema": [
+            {
+              "id": "title",
+              "name": "Name",
+              "type": "title",
+              "position": "a0"
+            },
+            {
+              "id": "status",
+              "name": "Status",
+              "type": "select",
+              "position": "a1",
+              "config": {
+                "options": [
+                  {
+                    "id": "todo",
+                    "label": "Todo",
+                    "color": "gray",
+                    "position": "a0"
+                  },
+                  {
+                    "id": "doing",
+                    "label": "Doing",
+                    "color": "yellow",
+                    "position": "a1"
+                  },
+                  {
+                    "id": "done",
+                    "label": "Done",
+                    "color": "green",
+                    "position": "a2"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "due",
+              "name": "Dates",
+              "type": "date",
+              "position": "a3"
+            }
+          ],
+          "views": [
+            {
+              "id": "roadmap-table",
+              "type": "table",
+              "name": "Table",
+              "position": "a0",
+              "sorts": [],
+              "filters": [],
+              "visibleProperties": [
+                "status",
+                "due"
+              ]
+            },
+            {
+              "id": "roadmap-board",
+              "type": "board",
+              "name": "Board",
+              "position": "a1",
+              "sorts": [],
+              "filters": [],
+              "visibleProperties": [],
+              "groupBy": "status"
+            }
+          ],
+          "activeViewId": "roadmap-table"
+        },
+        "content": [
+          "roadmap-row-1",
+          "roadmap-row-2",
+          "roadmap-row-3"
+        ]
+      },
+      {
+        "id": "roadmap-row-1",
+        "type": "database-row",
+        "parent": "roadmap-db",
+        "data": {
+          "properties": {
+            "title": "Comments",
+            "status": "done",
+            "due": "2026-11-20"
+          },
+          "position": "a0"
+        }
+      },
+      {
+        "id": "roadmap-row-2",
+        "type": "database-row",
+        "parent": "roadmap-db",
+        "data": {
+          "properties": {
+            "title": "Offline mode",
+            "status": "doing",
+            "due": "2026-12-10"
+          },
+          "position": "a1"
+        }
+      },
+      {
+        "id": "roadmap-row-3",
+        "type": "database-row",
+        "parent": "roadmap-db",
+        "data": {
+          "properties": {
+            "title": "Mobile app",
+            "status": "todo",
+            "due": "2027-01-15"
+          },
+          "position": "a2"
+        }
+      }
+    ]
   }
 }

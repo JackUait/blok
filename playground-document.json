@@ -66,6 +66,14 @@
     }
   },
   {
+    "id": "page-roadmap",
+    "type": "page",
+    "data": {
+      "pageId": "roadmap",
+      "kind": "database"
+    }
+  },
+  {
     "id": "page-link-intro",
     "type": "paragraph",
     "data": {
@@ -155,6 +163,37 @@
     "type": "paragraph",
     "data": {
       "text": "Write math inline, like <span data-latex=\"E = mc^2\">E = mc^2</span>, and use superscript and subscript: x<sup>2</sup> + H<sub>2</sub>O. Hover the dotted text to read an <span data-blok-annotation=\"A note that shows on hover. Select text and pick Annotation to add one.\" data-blok-annotation-subtitle=\"Blok\">annotation</span>."
+    }
+  },
+  {
+    "id": "colors-section-header",
+    "type": "header",
+    "data": {
+      "text": "Colors",
+      "level": 2
+    }
+  },
+  {
+    "id": "colors-intro",
+    "type": "paragraph",
+    "data": {
+      "text": "Color part of a line with the <mark style=\"color: var(--blok-color-red-text); background-color: transparent\">text color</mark> or a <mark style=\"background-color: var(--blok-color-blue-bg)\">highlight</mark>. Color a whole block from its menu: open ⋮⋮ and pick Color."
+    }
+  },
+  {
+    "id": "colors-text-example",
+    "type": "paragraph",
+    "data": {
+      "text": "This block has a purple text color.",
+      "textColor": "purple"
+    }
+  },
+  {
+    "id": "colors-background-example",
+    "type": "paragraph",
+    "data": {
+      "text": "This block has a yellow background.",
+      "backgroundColor": "yellow"
     }
   },
   {
@@ -431,6 +470,69 @@
     "parent": "toggle-h3-example"
   },
   {
+    "id": "toggle-h4-example",
+    "type": "header",
+    "data": {
+      "text": "Toggle Heading 4",
+      "level": 4,
+      "isToggleable": true,
+      "isOpen": false
+    },
+    "content": [
+      "toggle-h4-child-1"
+    ]
+  },
+  {
+    "id": "toggle-h4-child-1",
+    "type": "paragraph",
+    "data": {
+      "text": "Content hidden under a level 4 toggle heading."
+    },
+    "parent": "toggle-h4-example"
+  },
+  {
+    "id": "toggle-h5-example",
+    "type": "header",
+    "data": {
+      "text": "Toggle Heading 5",
+      "level": 5,
+      "isToggleable": true,
+      "isOpen": false
+    },
+    "content": [
+      "toggle-h5-child-1"
+    ]
+  },
+  {
+    "id": "toggle-h5-child-1",
+    "type": "paragraph",
+    "data": {
+      "text": "Content hidden under a level 5 toggle heading."
+    },
+    "parent": "toggle-h5-example"
+  },
+  {
+    "id": "toggle-h6-example",
+    "type": "header",
+    "data": {
+      "text": "Toggle Heading 6",
+      "level": 6,
+      "isToggleable": true,
+      "isOpen": false
+    },
+    "content": [
+      "toggle-h6-child-1"
+    ]
+  },
+  {
+    "id": "toggle-h6-child-1",
+    "type": "paragraph",
+    "data": {
+      "text": "Content hidden under a level 6 toggle heading."
+    },
+    "parent": "toggle-h6-example"
+  },
+  {
     "type": "header",
     "id": "columns-section-header",
     "data": {
@@ -535,6 +637,225 @@
       "text": "Resize columns by dragging the separator that appears between them."
     },
     "parent": "columns-col-3"
+  },
+  {
+    "id": "columns-2-example",
+    "type": "column_list",
+    "data": {},
+    "content": [
+      "columns-2-example-col-1",
+      "columns-2-example-col-2"
+    ]
+  },
+  {
+    "id": "columns-2-example-col-1",
+    "type": "column",
+    "data": {},
+    "parent": "columns-2-example",
+    "content": [
+      "columns-2-example-col-1-body"
+    ]
+  },
+  {
+    "id": "columns-2-example-col-1-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Left"
+    },
+    "parent": "columns-2-example-col-1"
+  },
+  {
+    "id": "columns-2-example-col-2",
+    "type": "column",
+    "data": {},
+    "parent": "columns-2-example",
+    "content": [
+      "columns-2-example-col-2-body"
+    ]
+  },
+  {
+    "id": "columns-2-example-col-2-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Right"
+    },
+    "parent": "columns-2-example-col-2"
+  },
+  {
+    "id": "columns-4-example",
+    "type": "column_list",
+    "data": {},
+    "content": [
+      "columns-4-example-col-1",
+      "columns-4-example-col-2",
+      "columns-4-example-col-3",
+      "columns-4-example-col-4"
+    ]
+  },
+  {
+    "id": "columns-4-example-col-1",
+    "type": "column",
+    "data": {},
+    "parent": "columns-4-example",
+    "content": [
+      "columns-4-example-col-1-body"
+    ]
+  },
+  {
+    "id": "columns-4-example-col-1-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Q1"
+    },
+    "parent": "columns-4-example-col-1"
+  },
+  {
+    "id": "columns-4-example-col-2",
+    "type": "column",
+    "data": {},
+    "parent": "columns-4-example",
+    "content": [
+      "columns-4-example-col-2-body"
+    ]
+  },
+  {
+    "id": "columns-4-example-col-2-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Q2"
+    },
+    "parent": "columns-4-example-col-2"
+  },
+  {
+    "id": "columns-4-example-col-3",
+    "type": "column",
+    "data": {},
+    "parent": "columns-4-example",
+    "content": [
+      "columns-4-example-col-3-body"
+    ]
+  },
+  {
+    "id": "columns-4-example-col-3-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Q3"
+    },
+    "parent": "columns-4-example-col-3"
+  },
+  {
+    "id": "columns-4-example-col-4",
+    "type": "column",
+    "data": {},
+    "parent": "columns-4-example",
+    "content": [
+      "columns-4-example-col-4-body"
+    ]
+  },
+  {
+    "id": "columns-4-example-col-4-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Q4"
+    },
+    "parent": "columns-4-example-col-4"
+  },
+  {
+    "id": "columns-5-example",
+    "type": "column_list",
+    "data": {},
+    "content": [
+      "columns-5-example-col-1",
+      "columns-5-example-col-2",
+      "columns-5-example-col-3",
+      "columns-5-example-col-4",
+      "columns-5-example-col-5"
+    ]
+  },
+  {
+    "id": "columns-5-example-col-1",
+    "type": "column",
+    "data": {},
+    "parent": "columns-5-example",
+    "content": [
+      "columns-5-example-col-1-body"
+    ]
+  },
+  {
+    "id": "columns-5-example-col-1-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Mon"
+    },
+    "parent": "columns-5-example-col-1"
+  },
+  {
+    "id": "columns-5-example-col-2",
+    "type": "column",
+    "data": {},
+    "parent": "columns-5-example",
+    "content": [
+      "columns-5-example-col-2-body"
+    ]
+  },
+  {
+    "id": "columns-5-example-col-2-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Tue"
+    },
+    "parent": "columns-5-example-col-2"
+  },
+  {
+    "id": "columns-5-example-col-3",
+    "type": "column",
+    "data": {},
+    "parent": "columns-5-example",
+    "content": [
+      "columns-5-example-col-3-body"
+    ]
+  },
+  {
+    "id": "columns-5-example-col-3-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Wed"
+    },
+    "parent": "columns-5-example-col-3"
+  },
+  {
+    "id": "columns-5-example-col-4",
+    "type": "column",
+    "data": {},
+    "parent": "columns-5-example",
+    "content": [
+      "columns-5-example-col-4-body"
+    ]
+  },
+  {
+    "id": "columns-5-example-col-4-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Thu"
+    },
+    "parent": "columns-5-example-col-4"
+  },
+  {
+    "id": "columns-5-example-col-5",
+    "type": "column",
+    "data": {},
+    "parent": "columns-5-example",
+    "content": [
+      "columns-5-example-col-5-body"
+    ]
+  },
+  {
+    "id": "columns-5-example-col-5-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Fri"
+    },
+    "parent": "columns-5-example-col-5"
   },
   {
     "id": "tabs-section-header",
@@ -2052,6 +2373,959 @@
           ]
         }
       }
+    }
+  },
+  {
+    "id": "database-views-header",
+    "type": "header",
+    "data": {
+      "text": "Database Views",
+      "level": 2
+    }
+  },
+  {
+    "id": "database-views-intro",
+    "type": "paragraph",
+    "data": {
+      "text": "One database, every view: table, gallery, calendar, timeline, chart, feed, map, form and dashboard. Switch views with the tabs above it."
+    }
+  },
+  {
+    "id": "database-views",
+    "type": "database",
+    "data": {
+      "title": "Project tracker",
+      "schema": [
+        {
+          "id": "title",
+          "name": "Name",
+          "type": "title",
+          "position": "a0"
+        },
+        {
+          "id": "status",
+          "name": "Status",
+          "type": "select",
+          "position": "a1",
+          "config": {
+            "options": [
+              {
+                "id": "todo",
+                "label": "Todo",
+                "color": "gray",
+                "position": "a0"
+              },
+              {
+                "id": "doing",
+                "label": "Doing",
+                "color": "yellow",
+                "position": "a1"
+              },
+              {
+                "id": "done",
+                "label": "Done",
+                "color": "green",
+                "position": "a2"
+              }
+            ]
+          }
+        },
+        {
+          "id": "tags",
+          "name": "Tags",
+          "type": "multiSelect",
+          "position": "a2",
+          "config": {
+            "options": [
+              {
+                "id": "tg-ui",
+                "label": "UI",
+                "color": "purple",
+                "position": "a0"
+              },
+              {
+                "id": "tg-api",
+                "label": "API",
+                "color": "blue",
+                "position": "a1"
+              },
+              {
+                "id": "tg-bug",
+                "label": "Bug",
+                "color": "red",
+                "position": "a2"
+              }
+            ]
+          }
+        },
+        {
+          "id": "due",
+          "name": "Dates",
+          "type": "date",
+          "position": "a3"
+        },
+        {
+          "id": "points",
+          "name": "Points",
+          "type": "number",
+          "position": "a4"
+        },
+        {
+          "id": "shipped",
+          "name": "Shipped",
+          "type": "checkbox",
+          "position": "a5"
+        },
+        {
+          "id": "notes",
+          "name": "Notes",
+          "type": "text",
+          "position": "a6"
+        },
+        {
+          "id": "link",
+          "name": "Link",
+          "type": "url",
+          "position": "a7"
+        },
+        {
+          "id": "email",
+          "name": "Email",
+          "type": "email",
+          "position": "a8"
+        },
+        {
+          "id": "phone",
+          "name": "Phone",
+          "type": "phone",
+          "position": "a9"
+        },
+        {
+          "id": "files",
+          "name": "Files",
+          "type": "files",
+          "position": "b0"
+        },
+        {
+          "id": "place",
+          "name": "Place",
+          "type": "place",
+          "position": "b1"
+        },
+        {
+          "id": "stage",
+          "name": "Stage",
+          "type": "status",
+          "position": "b2",
+          "status": {
+            "groups": [
+              {
+                "id": "todo",
+                "kind": "todo",
+                "name": "To-do",
+                "color": "gray",
+                "position": "a0"
+              },
+              {
+                "id": "inProgress",
+                "kind": "inProgress",
+                "name": "In progress",
+                "color": "blue",
+                "position": "a1"
+              },
+              {
+                "id": "complete",
+                "kind": "complete",
+                "name": "Complete",
+                "color": "green",
+                "position": "a2"
+              }
+            ]
+          },
+          "config": {
+            "options": [
+              {
+                "id": "st-ns",
+                "label": "Not started",
+                "position": "a0",
+                "groupId": "todo"
+              },
+              {
+                "id": "st-ip",
+                "label": "In progress",
+                "color": "blue",
+                "position": "a0",
+                "groupId": "inProgress"
+              },
+              {
+                "id": "st-dn",
+                "label": "Done",
+                "color": "green",
+                "position": "a0",
+                "groupId": "complete"
+              }
+            ]
+          }
+        },
+        {
+          "id": "owner",
+          "name": "Owner",
+          "type": "person",
+          "position": "b3"
+        },
+        {
+          "id": "brief",
+          "name": "Brief",
+          "type": "richText",
+          "position": "b4"
+        },
+        {
+          "id": "ref",
+          "name": "ID",
+          "type": "uniqueId",
+          "position": "b5",
+          "uniqueId": {
+            "prefix": "TASK"
+          }
+        },
+        {
+          "id": "double",
+          "name": "Double points",
+          "type": "formula",
+          "position": "b6",
+          "formula": {
+            "expression": "{{property:points}} * 2"
+          }
+        },
+        {
+          "id": "blockedBy",
+          "name": "Related",
+          "type": "relation",
+          "position": "b7",
+          "relation": {
+            "targetDatabaseId": "database-views"
+          }
+        },
+        {
+          "id": "blockedPoints",
+          "name": "Related points",
+          "type": "rollup",
+          "position": "b8",
+          "rollup": {
+            "relationPropertyId": "blockedBy",
+            "targetPropertyId": "points",
+            "function": "sum"
+          }
+        },
+        {
+          "id": "ship",
+          "name": "Action",
+          "type": "button",
+          "position": "b9",
+          "button": {
+            "label": "Mark shipped",
+            "buttonActions": [
+              {
+                "id": "ship-1",
+                "type": "editProperty",
+                "propertyId": "shipped",
+                "value": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "verified",
+          "name": "Verified",
+          "type": "verification",
+          "position": "c0"
+        },
+        {
+          "id": "createdTime",
+          "name": "Created",
+          "type": "createdTime",
+          "position": "c1"
+        },
+        {
+          "id": "createdBy",
+          "name": "Created by",
+          "type": "createdBy",
+          "position": "c2"
+        },
+        {
+          "id": "lastEditedTime",
+          "name": "Last edited",
+          "type": "lastEditedTime",
+          "position": "c3"
+        },
+        {
+          "id": "lastEditedBy",
+          "name": "Last edited by",
+          "type": "lastEditedBy",
+          "position": "c4"
+        }
+      ],
+      "views": [
+        {
+          "id": "tracker-table",
+          "type": "table",
+          "name": "Table",
+          "position": "a0",
+          "sorts": [],
+          "filters": [],
+          "visibleProperties": [
+            "ref",
+            "stage",
+            "owner",
+            "status",
+            "tags",
+            "due",
+            "points",
+            "shipped",
+            "notes",
+            "link",
+            "email",
+            "phone",
+            "files",
+            "place",
+            "brief",
+            "double",
+            "blockedBy",
+            "blockedPoints",
+            "ship",
+            "verified",
+            "createdTime",
+            "createdBy",
+            "lastEditedTime",
+            "lastEditedBy"
+          ]
+        },
+        {
+          "id": "tracker-gallery",
+          "type": "gallery",
+          "name": "Gallery",
+          "position": "a1",
+          "sorts": [],
+          "filters": [],
+          "visibleProperties": [
+            "status",
+            "tags"
+          ]
+        },
+        {
+          "id": "tracker-calendar",
+          "type": "calendar",
+          "name": "Calendar",
+          "position": "a2",
+          "sorts": [],
+          "filters": [],
+          "visibleProperties": [],
+          "calendarBy": "due"
+        },
+        {
+          "id": "tracker-timeline",
+          "type": "timeline",
+          "name": "Timeline",
+          "position": "a3",
+          "sorts": [],
+          "filters": [],
+          "visibleProperties": [],
+          "timelineBy": "due",
+          "timelineZoom": "week",
+          "timelineCenter": "2026-12-07"
+        },
+        {
+          "id": "tracker-chart",
+          "type": "chart",
+          "name": "Chart",
+          "position": "a4",
+          "sorts": [],
+          "filters": [],
+          "visibleProperties": [],
+          "groupBy": "status",
+          "chartType": "column"
+        },
+        {
+          "id": "tracker-feed",
+          "type": "feed",
+          "name": "Feed",
+          "position": "a5",
+          "sorts": [],
+          "filters": [],
+          "visibleProperties": []
+        },
+        {
+          "id": "tracker-map",
+          "type": "map",
+          "name": "Map",
+          "position": "a6",
+          "sorts": [],
+          "filters": [],
+          "visibleProperties": [],
+          "mapBy": "place"
+        },
+        {
+          "id": "tracker-form",
+          "type": "form",
+          "name": "Form",
+          "position": "a7",
+          "sorts": [],
+          "filters": [],
+          "visibleProperties": [
+            "status",
+            "notes"
+          ],
+          "form": {
+            "submitLabel": "Send"
+          }
+        },
+        {
+          "id": "tracker-dashboard",
+          "type": "dashboard",
+          "name": "Dashboard",
+          "position": "a8",
+          "sorts": [],
+          "filters": [],
+          "visibleProperties": [],
+          "dashboard": {
+            "rows": [
+              {
+                "id": "dash-row-1",
+                "widgets": [
+                  {
+                    "id": "dash-w-table",
+                    "viewId": "tracker-table",
+                    "width": 7
+                  },
+                  {
+                    "id": "dash-w-chart",
+                    "viewId": "tracker-chart",
+                    "width": 5
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "activeViewId": "tracker-table"
+    },
+    "content": [
+      "tracker-row-1",
+      "tracker-row-2",
+      "tracker-row-3",
+      "tracker-row-4"
+    ]
+  },
+  {
+    "id": "tracker-row-1",
+    "type": "database-row",
+    "parent": "database-views",
+    "data": {
+      "properties": {
+        "title": "Login page",
+        "status": "doing",
+        "tags": [
+          "tg-ui",
+          "tg-bug"
+        ],
+        "due": "2026-12-01/2026-12-04",
+        "points": 5,
+        "shipped": false,
+        "notes": "Waiting on copy",
+        "link": "https://example.com/login",
+        "email": "ada@example.com",
+        "phone": "+1 555 0100",
+        "files": [
+          {
+            "id": "f1",
+            "name": "spec.pdf",
+            "url": "https://example.com/spec.pdf"
+          }
+        ],
+        "place": {
+          "name": "London",
+          "lat": 51.5072,
+          "lon": -0.1276
+        },
+        "stage": "st-ip",
+        "owner": [
+          {
+            "id": "u-ada"
+          }
+        ],
+        "verified": {
+          "state": "unverified"
+        },
+        "brief": "Sign-in with email and SSO."
+      },
+      "position": "a0",
+      "bodyBlocks": true
+    },
+    "content": [
+      "tracker-row-1-body"
+    ],
+    "createdAt": 1795167000000,
+    "createdBy": "u-ada",
+    "lastEditedAt": 1795788300000,
+    "lastEditedBy": "u-alan"
+  },
+  {
+    "id": "tracker-row-1-body",
+    "type": "paragraph",
+    "data": {
+      "text": "The form is built. Copy is still in review."
+    },
+    "parent": "tracker-row-1"
+  },
+  {
+    "id": "tracker-row-2",
+    "type": "database-row",
+    "parent": "database-views",
+    "data": {
+      "properties": {
+        "title": "Search API",
+        "status": "done",
+        "tags": [
+          "tg-api"
+        ],
+        "due": "2026-11-23/2026-11-27",
+        "points": 8,
+        "shipped": true,
+        "notes": "",
+        "link": "",
+        "email": "",
+        "phone": "",
+        "files": [],
+        "place": {
+          "name": "Paris",
+          "lat": 48.8566,
+          "lon": 2.3522
+        },
+        "stage": "st-dn",
+        "owner": [
+          {
+            "id": "u-alan"
+          }
+        ],
+        "verified": {
+          "state": "verified",
+          "verifiedBy": "u-ada"
+        },
+        "brief": "Full-text search over pages."
+      },
+      "position": "a1",
+      "bodyBlocks": true
+    },
+    "content": [
+      "tracker-row-2-body"
+    ],
+    "createdAt": 1794846000000,
+    "createdBy": "u-alan",
+    "lastEditedAt": 1795604400000,
+    "lastEditedBy": "u-alan"
+  },
+  {
+    "id": "tracker-row-2-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Shipped search and fixed three bugs."
+    },
+    "parent": "tracker-row-2"
+  },
+  {
+    "id": "tracker-row-3",
+    "type": "database-row",
+    "parent": "database-views",
+    "data": {
+      "properties": {
+        "title": "Onboarding",
+        "status": "todo",
+        "tags": [
+          "tg-ui"
+        ],
+        "due": "2026-12-08/2026-12-12",
+        "points": 3,
+        "shipped": false,
+        "notes": "",
+        "link": "",
+        "email": "",
+        "phone": "",
+        "files": [],
+        "place": {
+          "name": "Berlin",
+          "lat": 52.52,
+          "lon": 13.405
+        },
+        "stage": "st-ns",
+        "owner": [],
+        "brief": "A first-run tour for new users.",
+        "blockedBy": [
+          {
+            "id": "tracker-row-1"
+          }
+        ]
+      },
+      "position": "a2",
+      "bodyBlocks": true
+    },
+    "content": [
+      "tracker-row-3-body"
+    ],
+    "createdAt": 1795507800000,
+    "createdBy": "u-ada",
+    "lastEditedAt": 1795507800000,
+    "lastEditedBy": "u-ada"
+  },
+  {
+    "id": "tracker-row-3-body",
+    "type": "paragraph",
+    "data": {
+      "text": "Starts after the login page ships."
+    },
+    "parent": "tracker-row-3"
+  },
+  {
+    "id": "tracker-row-4",
+    "type": "database-row",
+    "parent": "database-views",
+    "data": {
+      "properties": {
+        "title": "Release notes",
+        "status": "todo",
+        "tags": [],
+        "due": "2026-12-14",
+        "points": 2,
+        "shipped": false,
+        "notes": "",
+        "link": "",
+        "email": "",
+        "phone": "",
+        "files": [],
+        "stage": "st-ns",
+        "owner": [
+          {
+            "id": "u-ada"
+          }
+        ],
+        "brief": "A short note for each release."
+      },
+      "position": "a3",
+      "bodyBlocks": true
+    },
+    "content": [
+      "tracker-row-4-body"
+    ],
+    "createdAt": 1795687200000,
+    "createdBy": "u-alan",
+    "lastEditedAt": 1795887900000,
+    "lastEditedBy": "u-ada"
+  },
+  {
+    "id": "tracker-row-4-body",
+    "type": "paragraph",
+    "data": {
+      "text": "One page per release."
+    },
+    "parent": "tracker-row-4"
+  },
+  {
+    "id": "database-linked-intro",
+    "type": "paragraph",
+    "data": {
+      "text": "A linked database shows the same rows in its own views. Edit a row here and it changes above too."
+    }
+  },
+  {
+    "id": "database-linked",
+    "type": "database",
+    "data": {
+      "source": {
+        "databaseId": "database-views"
+      },
+      "schema": [
+        {
+          "id": "title",
+          "name": "Name",
+          "type": "title",
+          "position": "a0"
+        },
+        {
+          "id": "status",
+          "name": "Status",
+          "type": "select",
+          "position": "a1",
+          "config": {
+            "options": [
+              {
+                "id": "todo",
+                "label": "Todo",
+                "color": "gray",
+                "position": "a0"
+              },
+              {
+                "id": "doing",
+                "label": "Doing",
+                "color": "yellow",
+                "position": "a1"
+              },
+              {
+                "id": "done",
+                "label": "Done",
+                "color": "green",
+                "position": "a2"
+              }
+            ]
+          }
+        },
+        {
+          "id": "tags",
+          "name": "Tags",
+          "type": "multiSelect",
+          "position": "a2",
+          "config": {
+            "options": [
+              {
+                "id": "tg-ui",
+                "label": "UI",
+                "color": "purple",
+                "position": "a0"
+              },
+              {
+                "id": "tg-api",
+                "label": "API",
+                "color": "blue",
+                "position": "a1"
+              },
+              {
+                "id": "tg-bug",
+                "label": "Bug",
+                "color": "red",
+                "position": "a2"
+              }
+            ]
+          }
+        },
+        {
+          "id": "due",
+          "name": "Dates",
+          "type": "date",
+          "position": "a3"
+        },
+        {
+          "id": "points",
+          "name": "Points",
+          "type": "number",
+          "position": "a4"
+        },
+        {
+          "id": "shipped",
+          "name": "Shipped",
+          "type": "checkbox",
+          "position": "a5"
+        },
+        {
+          "id": "notes",
+          "name": "Notes",
+          "type": "text",
+          "position": "a6"
+        },
+        {
+          "id": "link",
+          "name": "Link",
+          "type": "url",
+          "position": "a7"
+        },
+        {
+          "id": "email",
+          "name": "Email",
+          "type": "email",
+          "position": "a8"
+        },
+        {
+          "id": "phone",
+          "name": "Phone",
+          "type": "phone",
+          "position": "a9"
+        },
+        {
+          "id": "files",
+          "name": "Files",
+          "type": "files",
+          "position": "b0"
+        },
+        {
+          "id": "place",
+          "name": "Place",
+          "type": "place",
+          "position": "b1"
+        },
+        {
+          "id": "stage",
+          "name": "Stage",
+          "type": "status",
+          "position": "b2",
+          "status": {
+            "groups": [
+              {
+                "id": "todo",
+                "kind": "todo",
+                "name": "To-do",
+                "color": "gray",
+                "position": "a0"
+              },
+              {
+                "id": "inProgress",
+                "kind": "inProgress",
+                "name": "In progress",
+                "color": "blue",
+                "position": "a1"
+              },
+              {
+                "id": "complete",
+                "kind": "complete",
+                "name": "Complete",
+                "color": "green",
+                "position": "a2"
+              }
+            ]
+          },
+          "config": {
+            "options": [
+              {
+                "id": "st-ns",
+                "label": "Not started",
+                "position": "a0",
+                "groupId": "todo"
+              },
+              {
+                "id": "st-ip",
+                "label": "In progress",
+                "color": "blue",
+                "position": "a0",
+                "groupId": "inProgress"
+              },
+              {
+                "id": "st-dn",
+                "label": "Done",
+                "color": "green",
+                "position": "a0",
+                "groupId": "complete"
+              }
+            ]
+          }
+        },
+        {
+          "id": "owner",
+          "name": "Owner",
+          "type": "person",
+          "position": "b3"
+        },
+        {
+          "id": "brief",
+          "name": "Brief",
+          "type": "richText",
+          "position": "b4"
+        },
+        {
+          "id": "ref",
+          "name": "ID",
+          "type": "uniqueId",
+          "position": "b5",
+          "uniqueId": {
+            "prefix": "TASK"
+          }
+        },
+        {
+          "id": "double",
+          "name": "Double points",
+          "type": "formula",
+          "position": "b6",
+          "formula": {
+            "expression": "{{property:points}} * 2"
+          }
+        },
+        {
+          "id": "blockedBy",
+          "name": "Related",
+          "type": "relation",
+          "position": "b7",
+          "relation": {
+            "targetDatabaseId": "database-views"
+          }
+        },
+        {
+          "id": "blockedPoints",
+          "name": "Related points",
+          "type": "rollup",
+          "position": "b8",
+          "rollup": {
+            "relationPropertyId": "blockedBy",
+            "targetPropertyId": "points",
+            "function": "sum"
+          }
+        },
+        {
+          "id": "ship",
+          "name": "Action",
+          "type": "button",
+          "position": "b9",
+          "button": {
+            "label": "Mark shipped",
+            "buttonActions": [
+              {
+                "id": "ship-1",
+                "type": "editProperty",
+                "propertyId": "shipped",
+                "value": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "verified",
+          "name": "Verified",
+          "type": "verification",
+          "position": "c0"
+        },
+        {
+          "id": "createdTime",
+          "name": "Created",
+          "type": "createdTime",
+          "position": "c1"
+        },
+        {
+          "id": "createdBy",
+          "name": "Created by",
+          "type": "createdBy",
+          "position": "c2"
+        },
+        {
+          "id": "lastEditedTime",
+          "name": "Last edited",
+          "type": "lastEditedTime",
+          "position": "c3"
+        },
+        {
+          "id": "lastEditedBy",
+          "name": "Last edited by",
+          "type": "lastEditedBy",
+          "position": "c4"
+        }
+      ],
+      "views": [
+        {
+          "id": "linked-board",
+          "type": "board",
+          "name": "Board",
+          "position": "a0",
+          "sorts": [],
+          "filters": [],
+          "visibleProperties": [],
+          "groupBy": "status"
+        }
+      ],
+      "activeViewId": "linked-board"
     }
   },
   {

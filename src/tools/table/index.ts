@@ -889,6 +889,27 @@ export class Table implements BlockTool {
     this.block?.dispatchChange();
   }
 
+  /**
+   * Where the grid's edges sit against the table root, so the + and drag
+   * handles ride along as the table scrolls sideways. Negative once the
+   * grid has scrolled past the root's edge.
+   *
+   * @returns physical insets of the grid from the table root
+   */
+  public getContentOffset(): { left: number; right: number } | undefined {
+    const root = this.element;
+    const grid = this.gridElement;
+
+    if (root === null || grid === null) {
+      return undefined;
+    }
+
+    const rootRect = root.getBoundingClientRect();
+    const gridRect = grid.getBoundingClientRect();
+
+    return { left: gridRect.left - rootRect.left, right: rootRect.right - gridRect.right };
+  }
+
   public rendered(): void {
     if (!this.element || this.initialContent === null) {
       return;

@@ -230,6 +230,7 @@ const SHARED_POSITION_CALL_CLASSIFICATIONS: Record<string, string> = {
 };
 
 const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
+  'components/modules/toolbar/positioning.ts': 'Capture-phase listener on the hovered block holder only: a wide table scrolling sideways inside it moves the content offset, so the + and drag handles re-place to ride along with the grid.',
   'tools/database/peek-page-pan.ts': 'Capture-phase listener reads only its own pan bar scroll and moves the page by a relative offset; it places no floating surface.',
   'components/ui/toolbox-preview.ts': 'Capture-phase scroll listener re-places the toolbox hover card when the menu list scrolls and closes it on any other scroll.',
   'components/utils/tooltip.ts': 'Capture-phase scroll listener intentionally dismisses the snapshot tooltip.',

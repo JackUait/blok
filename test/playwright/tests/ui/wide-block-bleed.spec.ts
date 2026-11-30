@@ -197,6 +197,36 @@ test.describe('a wide simple table', () => {
     expect((await box(page, TABLE_GRID)).left).toBeCloseTo(scroller.left, 0);
   });
 
+  for (const dir of ['ltr', 'rtl'] as const) {
+    test(`moves its + and drag handle along as it scrolls (${dir})`, async ({ page }) => {
+      await mount(page, [paragraph('Text'), wideTable()], { dir });
+      await page.locator(TABLE_GRID).waitFor();
+
+      // The toolbar opens on the table from a hovered cell.
+      await page.locator(`${TABLE_GRID} [data-blok-table-cell]`).nth(1).hover();
+      const actions = page.getByTestId('toolbar-actions');
+
+      await expect(actions).toBeVisible();
+
+      const edge = async (): Promise<number> => {
+        const grid = await box(page, TABLE_GRID);
+        const bar = await actions.boundingBox();
+
+        if (bar === null) {
+          throw new Error('toolbar actions have no box');
+        }
+
+        // The gap between the handles and the grid's inline-start edge.
+        return dir === 'rtl' ? bar.x - grid.right : grid.left - (bar.x + bar.width);
+      };
+      const before = await edge();
+
+      await page.locator(TABLE_SCROLL).evaluate((el, d) => el.scrollTo({ left: d === 'rtl' ? -200 : 200 }), dir);
+
+      await expect.poll(edge).toBeCloseTo(before, 0);
+    });
+  }
+
   test('keeps a table that fits as wide as the text, with nothing to scroll', async ({ page }) => {
     await mount(page, [paragraph('Text'), fluidTable()]);
     await page.locator(TABLE_GRID).waitFor();

@@ -25,6 +25,9 @@ export class ToolbarPositioner {
    */
   private targetResizeObserver: ResizeObserver | null = null;
 
+  /** Stops the scroll listener `watchTargetResize` adds. */
+  private stopWatchingTargetScroll: (() => void) | null = null;
+
   /**
    * Gets the current last toolbar Y position
    */
@@ -55,21 +58,43 @@ export class ToolbarPositioner {
 
   /**
    * Observe an element (e.g. the hovered block holder) and fire `onResize`
-   * when its box changes. Replaces any previous observer.
+   * when its box changes, or when something inside it scrolls: a wide table
+   * scrolls sideways under the handles, and its content offset moves with it.
+   * Replaces any previous watch.
    */
   public watchTargetResize(target: Element, onResize: () => void): void {
     this.stopWatchingTargetResize();
+
+    const frame = { id: 0 };
+    // Scroll does not bubble, so listen in the capture phase. One update per frame.
+    const onScroll = (): void => {
+      if (frame.id === 0) {
+        frame.id = requestAnimationFrame(() => {
+          frame.id = 0;
+          onResize();
+        });
+      }
+    };
+
+    target.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    this.stopWatchingTargetScroll = () => {
+      target.removeEventListener('scroll', onScroll, { capture: true });
+      cancelAnimationFrame(frame.id);
+    };
+
     if (typeof ResizeObserver === 'undefined') return;
     this.targetResizeObserver = new ResizeObserver(() => onResize());
     this.targetResizeObserver.observe(target);
   }
 
   /**
-   * Stops the current resize observer, if any.
+   * Stops the current resize observer and scroll listener, if any.
    */
   public stopWatchingTargetResize(): void {
     this.targetResizeObserver?.disconnect();
     this.targetResizeObserver = null;
+    this.stopWatchingTargetScroll?.();
+    this.stopWatchingTargetScroll = null;
   }
 
   /**
@@ -240,6 +265,7 @@ export class ToolbarPositioner {
     const inset = (physicallyRight ? contentOffset?.right : contentOffset?.left) ?? 0;
     const sign = physicallyRight ? -1 : 1;
 
-    actions.style.transform = inset > 0 ? `translateX(${sign * inset}px)` : '';
+    // Negative when the content moved past the block's edge: a scrolled table.
+    actions.style.transform = inset !== 0 ? `translateX(${sign * inset}px)` : '';
   }
 }

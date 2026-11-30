@@ -135,6 +135,10 @@ export interface BlockTool extends BaseTool {
    * content (the default in an RTL editor), `left` otherwise.
    *
    * @param hoveredElement - The element that is currently being hovered
+   * An inset may be negative: content scrolled past the block's edge (a wide
+   * table) takes the toolbar with it. The toolbar re-reads it when something
+   * inside the block scrolls.
+   *
    * @returns `left`: inset from the physical left edge in px; `right` (optional):
    *   inset from the physical right edge in px. Undefined if no offset applies.
    */

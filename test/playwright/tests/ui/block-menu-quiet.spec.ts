@@ -61,6 +61,26 @@ test('the block menu is a 264px card with 12px corners', async ({ page }) => {
   expect(await style(container, 'border-radius')).toBe('12px');
 });
 
+test('the card keeps 10px of air on every side', async ({ page }) => {
+  const container = await openMenu(page);
+  const card = await box(container);
+  const field = await box(container.getByTestId('popover-search-field'));
+  const row = await box(container.locator('[data-blok-item-name="copy-link"]'));
+  // The note's own box: the label sits inside it.
+  const note = await container.locator('[data-edit-meta-label]').evaluate((el) => {
+    const rect = (el.parentElement ?? el).getBoundingClientRect();
+
+    return { y: rect.y, height: rect.height };
+  });
+
+  expect(field.x - card.x).toBe(10);
+  expect(card.right - field.right).toBe(10);
+  expect(field.y - card.y).toBe(10);
+  expect(row.x - card.x).toBe(10);
+  expect(card.right - row.right).toBe(10);
+  expect(card.y + card.height - (note.y + note.height)).toBe(10);
+});
+
 test('the search field is a soft fill with no glyph, and keeps the fill under the blue focus ring while focused', async ({ page }) => {
   const container = await openMenu(page);
   const field = container.getByTestId('popover-search-field');
@@ -81,9 +101,9 @@ test('row icons and the search text start on one line, 3px apart for the glyph i
   const left = (await box(container)).x;
   const row = container.locator('[data-blok-item-name="copy-link"]');
 
-  expect((await box(container.getByTestId('popover-search-input'))).x).toBe(left + 14);
-  expect((await box(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true }))).x).toBe(left + 11);
-  expect((await box(row.getByTestId('popover-item-title'))).x).toBe(left + 37);
+  expect((await box(container.getByTestId('popover-search-input'))).x).toBe(left + 18);
+  expect((await box(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true }))).x).toBe(left + 15);
+  expect((await box(row.getByTestId('popover-item-title'))).x).toBe(left + 41);
 });
 
 test('rows are 28px tall with regular 14px labels and 18px gray icons', async ({ page }) => {
@@ -144,7 +164,7 @@ test('the edit note is one line under the last divider', async ({ page }) => {
   // The date follows the label on the same line.
   expect(date.y).toBe(label.y);
   expect(date.x).toBeGreaterThanOrEqual(label.right);
-  expect(label.x).toBe((await box(container)).x + 14);
+  expect(label.x).toBe((await box(container)).x + 18);
   expect(await style(note.locator('[data-edit-meta-label]'), 'font-size')).toBe('12px');
   await expect(note).toContainText(/Last edited\s*today, /);
 });
@@ -181,6 +201,32 @@ test('a submenu has the same rows as the menu', async ({ page }) => {
   expect(await row.evaluate(el => el instanceof HTMLElement ? el.offsetHeight : 0)).toBe(28);
   await expect(row.getByTestId('popover-item-title')).toHaveCSS('font-weight', '400');
   await expect(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true })).toHaveCSS('color', 'rgb(111, 110, 105)');
+});
+
+test('a submenu keeps the same 10px of air', async ({ page }) => {
+  const container = await openMenu(page);
+
+  await container.locator('[data-blok-item-name="convert-to"]').hover();
+  const sub = page.getByTestId('block-tunes-popover').locator('[data-blok-nested="true"]').getByTestId('popover-container');
+
+  await expect(sub.getByRole('menuitem', { name: 'Heading 1', exact: true })).toBeVisible();
+  // Layout offsets: the submenu may still be scaling in, which skews boxes but not offsets.
+  const air = await sub.evaluate((el) => {
+    if (!(el instanceof HTMLElement)) throw new Error('not an element');
+    const first = el.firstElementChild;
+    const items = el.querySelector('[data-blok-popover-items]');
+
+    if (!(first instanceof HTMLElement) || !(items instanceof HTMLElement)) throw new Error('empty submenu');
+    const style = getComputedStyle(first);
+
+    return {
+      side: getComputedStyle(el).paddingLeft,
+      top: first === items ? style.paddingTop : style.marginTop,
+      bottom: getComputedStyle(items).paddingBottom,
+    };
+  });
+
+  expect(air).toEqual({ side: '10px', top: '10px', bottom: '10px' });
 });
 
 test('a phone keeps the tall touch rows', async ({ page }) => {

@@ -139,6 +139,19 @@ test('the database ⋮⋮ menu looks like every block\'s ⋮⋮ menu', async ({ 
   expect(await lookOf(page)).toEqual(paragraph);
 });
 
+test('a submenu with no search field keeps 10px of air above its first row', async ({ page }) => {
+  await page.locator('[data-blok-database-title]').hover();
+  await page.getByTestId('settings-toggler').first().click();
+  await page.getByTestId('block-tunes-popover').locator('[data-blok-item-name="duplicate"]').hover();
+  const sub = page.getByTestId('block-tunes-popover').locator('[data-blok-nested="true"]').getByTestId('popover-container');
+
+  await expect(sub.getByTestId('popover-item').first()).toBeVisible();
+  await expect(sub.getByTestId('popover-search-field')).toHaveCount(0);
+  await expect(sub.locator('[data-blok-popover-items]')).toHaveCSS('padding-top', '10px');
+  await expect(sub.locator('[data-blok-popover-items]')).toHaveCSS('padding-bottom', '10px');
+  await expect(sub).toHaveCSS('padding-left', '10px');
+});
+
 test('the add-view heading starts on the "New data source" icon\'s line', async ({ page }) => {
   await page.locator('[data-blok-database-add-view]').first().click();
   const menu = page.locator("[data-blok-popover-custom-class~='blok-database-add-view-menu'] [data-blok-popover-container]");

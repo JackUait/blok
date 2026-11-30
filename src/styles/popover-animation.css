@@ -152,15 +152,17 @@
   /* The menu and its submenus. The doubled attributes outrank the dense-menu rule above, which sets the same properties. */
   [data-blok-popover][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container][data-blok-testid='popover-container'],
   [data-blok-popover][data-blok-testid='block-tunes-popover'] [data-blok-nested='true'] > [data-blok-popover-container][data-blok-testid='popover-container'] {
-    padding-inline: var(--blok-space-1-5);
+    /* The air between the card's edge and its field, rows and note. The lines run through it to the edge. */
+    --_blok-block-menu-air: var(--blok-space-2-5);
+    padding-inline: var(--_blok-block-menu-air);
     border-radius: var(--blok-radius-dialog);
-    --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-space-1-5)));
+    --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--_blok-block-menu-air)));
     /* Every row takes the soft label ink. */
     --blok-popover-item-label-text: var(--blok-block-menu-label);
 
     > [data-blok-testid='popover-search-field'] {
       min-height: 30px;
-      margin-top: var(--blok-space-1-5);
+      margin-top: var(--_blok-block-menu-air);
       /* 7px + the field's 1px border: the text starts 8px in, where the rows' padding ends. */
       padding-inline: var(--blok-space-1-75);
       border-radius: var(--blok-radius-control);
@@ -178,8 +180,13 @@
       }
     }
 
+    /* A submenu has no field, so its first row takes the air instead. */
+    &:not(:has(> [data-blok-testid='popover-search-field'])) > [data-blok-popover-items] {
+      padding-block-start: var(--_blok-block-menu-air);
+    }
+
     > [data-blok-popover-items] {
-      padding-block: var(--blok-space-1-5);
+      padding-block: var(--blok-space-1-5) var(--_blok-block-menu-air);
       row-gap: 0;
 
       > [data-blok-popover-item]:not([data-blok-hidden]) {
@@ -222,7 +229,7 @@
       }
 
       > [role='separator'] {
-        margin-inline: calc(-1 * var(--blok-space-1-5));
+        margin-inline: calc(-1 * var(--_blok-block-menu-air));
         padding-block: var(--blok-space-1-25);
       }
 

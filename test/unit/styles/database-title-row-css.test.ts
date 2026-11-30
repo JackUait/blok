@@ -176,7 +176,7 @@ describe('title row "+" and "…" (V02, V03)', () => {
 
 // notion-motion.md Round 23 §4 "Title row": "+" shows and hides at once; "⋯" fades in 200ms ease and goes at once.
 describe('title row "+" and "…" fades (notion-motion.md Round 23 §4)', () => {
-  const shown = '[data-blok-database-title-row]:hover [data-blok-database-add-view], [data-blok-database-title-row] [data-blok-database-add-view][data-popover-open], [data-blok-database-title-row]:hover [data-blok-database-title-more], [data-blok-database-title-more][data-popover-open], [data-blok-database-title-more]:focus-visible';
+  const shown = '[data-blok-database-title-row]:hover [data-blok-database-add-view], [data-blok-database-title-row]:has([data-blok-database-add-view][data-popover-open], [data-blok-database-title-more][aria-expanded="true"]) [data-blok-database-add-view], [data-blok-database-title-row]:hover [data-blok-database-title-more], [data-blok-database-title-row]:has([data-blok-database-add-view][data-popover-open], [data-blok-database-title-more][aria-expanded="true"]) [data-blok-database-title-more], [data-blok-database-title-more]:focus-visible';
 
   it('"+" shows and hides with no fade, its fill over 100ms ease-in-out', () => {
     expect(rule('[data-blok-database-title-row][data-single-view] [data-blok-database-add-view]')).toMatch(/transition: background-color 100ms ease-in-out;/);
@@ -185,7 +185,7 @@ describe('title row "+" and "…" fades (notion-motion.md Round 23 §4)', () => 
   it('"…" hides at once and fades in over 200ms ease', () => {
     expect(rule('[data-blok-database-title-more]')).toMatch(/transition: background-color 100ms ease-in-out;/);
     expect(rule(shown)).toMatch(/opacity: 1/);
-    expect(rule('[data-blok-database-title-row]:hover [data-blok-database-title-more], [data-blok-database-title-more][data-popover-open], [data-blok-database-title-more]:focus-visible')).toMatch(/transition: background-color 100ms ease-in-out, opacity 200ms ease;/);
+    expect(rule('[data-blok-database-title-row]:hover [data-blok-database-title-more], [data-blok-database-title-row]:has([data-blok-database-add-view][data-popover-open], [data-blok-database-title-more][aria-expanded="true"]) [data-blok-database-title-more], [data-blok-database-title-more]:focus-visible')).toMatch(/transition: background-color 100ms ease-in-out, opacity 200ms ease;/);
   });
 });
 

@@ -3522,7 +3522,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-title-more]:hover,
-[data-blok-database-title-more][data-popover-open] {
+[data-blok-database-title-more][aria-expanded="true"] {
   background-color: var(--blok-database-tab-bg-hover);
 }
 
@@ -3551,17 +3551,18 @@ button[data-blok-database-board-lane-count]:hover {
   margin-block: 0 auto;
 }
 
-/* When + button is inside the title row, show it on row hover */
+/* "+" and "⋯" show on row hover, and both stay while either menu is open.
+   "+" marks its open menu with data-popover-open, "⋯" with aria-expanded. */
 [data-blok-database-title-row]:hover [data-blok-database-add-view],
-[data-blok-database-title-row] [data-blok-database-add-view][data-popover-open],
+[data-blok-database-title-row]:has([data-blok-database-add-view][data-popover-open], [data-blok-database-title-more][aria-expanded="true"]) [data-blok-database-add-view],
 [data-blok-database-title-row]:hover [data-blok-database-title-more],
-[data-blok-database-title-more][data-popover-open],
+[data-blok-database-title-row]:has([data-blok-database-add-view][data-popover-open], [data-blok-database-title-more][aria-expanded="true"]) [data-blok-database-title-more],
 [data-blok-database-title-more]:focus-visible {
   opacity: 1;
 }
 
 [data-blok-database-title-row]:hover [data-blok-database-title-more],
-[data-blok-database-title-more][data-popover-open],
+[data-blok-database-title-row]:has([data-blok-database-add-view][data-popover-open], [data-blok-database-title-more][aria-expanded="true"]) [data-blok-database-title-more],
 [data-blok-database-title-more]:focus-visible {
   transition: background-color 100ms ease-in-out, opacity 200ms ease;
 }

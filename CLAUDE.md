@@ -196,6 +196,19 @@ A hint (tooltip) NEVER shows instantly. It shows only when the pointer hovers it
 - Hover cards with their own timer follow the same rule: the toolbox preview card (`src/components/ui/toolbox-preview.ts`) and the link hover card. No warm window. One exception (USER, 2026-10-07): an open toolbox preview card moves to the next row and swaps its drawing at once, and stays open over a section label; only its first open waits.
 - `test/unit/architecture/hint-delay-law.test.ts` enforces this. A new `showReadout` user goes in its `READOUT_USERS` with a reason.
 
+### Menus line up on what the eye sees
+A Blok Line drawing starts about 3px inside its box. Boxes can line up while the ink does not. So menus line up on ink, not boxes (USER, 2026-11-30):
+
+- **Left edge:** a heading, the search text and a footer note start where the row icons' ink starts. Pull an icon left by its inset (`-3px`) rather than pushing text right. A search placeholder starts where the row labels start.
+- **Right edge:** a submenu "›" ends where a shortcut's text ends. A rule meant for a row's leading icon must exclude the chevron: `[data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right])`. The chevron carries the same attribute.
+- **Measure before you change.** Read real ink edges in a browser before deciding: `getBBox()` plus half the stroke for a drawing, canvas `measureText` for text. Use the DOM text box for a right edge, because canvas measures symbols like ⌃⌘ in a fallback font. A test asserts ink edges within 1px. `test/playwright/tests/database/database-menus-look.spec.ts` shows how.
+
+### One block menu, one look
+Every block's ⋮⋮ menu is the same component with the same look (USER, 2026-11-30). A tool may change its items and their behaviour (a Trash prompt, a lead group). It never gets a look of its own: no `blockMenu.class` restyle, no `minWidth`, no `:not(...)` carve-out from the shared look in `src/styles/popover-animation.css`.
+
+- Space from the card's edge comes from one value, `--_blok-block-menu-air` (10px). It sets the sides, the gap above the search field, and the gap under the last line. A submenu with no search field takes it above its first row. Divider lines run through it to the card's edge.
+- `test/unit/styles/database-table-menus-css.test.ts` fails if a stylesheet names `blok-database-block-menu`. `database-menus-look.spec.ts` checks the database menu matches a paragraph's menu, style for style. `test/playwright/tests/ui/block-menu-quiet.spec.ts` checks the 10px.
+
 
 ## Testing
 

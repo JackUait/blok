@@ -5,6 +5,62 @@ from the same few frames, so a circle icon, a square icon and a tall icon look
 equally big. Design each icon for a menu at 20 px, not for a large
 illustration. Keep silhouettes familiar and interiors open.
 
+## Size-true rules
+
+These rules are binding for every new drawing. Existing drawings are being
+redrawn to them; until that lands, some exports still break them.
+
+An icon must look the same weight and the same size as its neighbours, in
+every menu and at every size. Seven rules make that hold.
+
+1. **Three sizes.** An icon is shown at 16, 20 or 24 px and nothing else. Use
+   16 for dense rows, chips and small toolbars, 20 for menus and toolbars, 24
+   for large empty states. Never set a size in between in CSS.
+2. **One line weight.** The line is 1.25 px at every size. A drawing is never
+   scaled to another size, because scaling changes the weight of the line.
+3. **A 16 px icon has its own drawing.** It is drawn on a 16-unit canvas with
+   the same 1.25 stroke. It is the 20 drawing with detail removed and gaps
+   opened, not a new idea. It has at most three features.
+4. **Fill the box.** The ink of a full-size drawing spans 13.5 to 15.3 units on
+   its longer side on the 20 canvas, and 11.5 to 13.3 on the 16 canvas. Only
+   chevrons, pause, the small text-size mark, the "Small" arrows and the thick
+   close are small on purpose. A diagonal single-stroke icon spans 11 units of
+   geometry (9.5 on the 16 canvas).
+5. **Centre on the box.** The ink box sits on the centre of the canvas, within
+   0.4 units. The play triangle keeps its nudge to the right.
+6. **One frame per family.** Icons that stand for the same kind of thing share
+   one frame and one construction. Every screen icon is the landscape panel.
+   Every page and file is the page. Arrows share one head. Check a family in a
+   row at true size, not one icon at a time.
+7. **Ink budget.** A drawing covers at most 20% of the 20 canvas and 28% of
+   the 16 canvas. A heavier one loses a detail. Filled twins and the table
+   header bands are exempt.
+
+### The 16 canvas
+
+| Part | Rule |
+| --- | --- |
+| Canvas | `viewBox="0 0 16 16"`, width and height 16 |
+| Stroke | 1.25 units, `currentColor`, round caps and joins |
+| Live area | x/y 2–14; coordinates snap to 0.25, prefer .0 and .5 |
+| Circle | Center (8, 8), radius 5.5 |
+| Square | x 2.5, y 2.5, 11 × 11, radius 2 |
+| Landscape panel | x 2, y 3.5, 12 × 9, radius 2 |
+| Page | x 3.5, y 2, 9 × 12, radius 1.5 |
+| Dots | Radius 1.25 when the dots are the whole icon. Accent dot radius 1 |
+| Gaps | Separate strokes at least 1.5 clear apart (2.75 centre to centre) |
+
+The wider gap is what forces the simpler drawing. Drop the second hill, the
+sun dot, the extra row, the inner tick. Keep the one or two things that make
+the icon recognisable.
+
+### Why these rules exist
+
+One 20-unit drawing used to be scaled to 17 different pixel sizes, from 12 to
+24 px. Its line landed anywhere from 0.8 to 1.5 px, so the same family looked
+thin in one toolbar and bold in the next. At 16 px the gaps closed and detail
+clotted. About 50 drawings also filled less of the box than their neighbours.
+
 ## Construction
 
 | Part | Rule |
@@ -47,7 +103,8 @@ where they meet.
 
 ## Optical sizes
 
-Existing exports keep their sizing contracts:
+These are older contracts that the size-true rules replace. Do not add to
+them. Existing exports keep them until they are redrawn:
 
 - Standard icons: 20-unit canvas / 1.25 stroke, intrinsic width and height 20.
 - Overlay icons: 24-unit canvas / 1.5 stroke and no intrinsic width or height,

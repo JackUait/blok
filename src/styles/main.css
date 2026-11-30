@@ -725,10 +725,21 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   isolation: isolate;
 }
 
+/*
+ * A tool whose drawing leaves the content box (a table scrolling across the
+ * editor) moves the layer's edges with the --_blok-selection-* vars, written on
+ * the content element. They are registered without inheritance so a write
+ * restyles only this layer, not the whole tool; `inherit` pulls them in here.
+ */
 [data-blok-selected="true"] > [data-blok-element-content]::after {
+  --_blok-selection-top: inherit;
+  --_blok-selection-right: inherit;
+  --_blok-selection-bottom: inherit;
+  --_blok-selection-left: inherit;
+
   content: '';
   position: absolute;
-  inset: 0;
+  inset: var(--_blok-selection-top, 0px) var(--_blok-selection-right, 0px) var(--_blok-selection-bottom, 0px) var(--_blok-selection-left, 0px);
   z-index: 2147483647;
   border-radius: inherit;
   background-color: var(--blok-selection);

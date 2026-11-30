@@ -3332,9 +3332,13 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 [data-blok-selected="true"] > [data-blok-element-content]::after {
+  --_blok-selection-top: inherit;
+  --_blok-selection-right: inherit;
+  --_blok-selection-bottom: inherit;
+  --_blok-selection-left: inherit;
   content: '';
   position: absolute;
-  inset: 0;
+  inset: var(--_blok-selection-top, 0px) var(--_blok-selection-right, 0px) var(--_blok-selection-bottom, 0px) var(--_blok-selection-left, 0px);
   z-index: 2147483647;
   border-radius: inherit;
   background-color: var(--blok-selection);

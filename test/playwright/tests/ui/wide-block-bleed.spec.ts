@@ -301,3 +301,115 @@ test.describe('a wide board', () => {
     expect(end).toBeCloseTo(text.right, 0);
   });
 });
+
+type Rect = { left: number; right: number; top: number; bottom: number };
+
+/** Selects every block, the way a user does: click text, then select all. */
+const selectAll = async (page: Page): Promise<void> => {
+  await page.locator(PARAGRAPH).first().click();
+  for (let press = 0; press < 3 && await page.locator('[data-blok-component="table"][data-blok-selected="true"]').count() === 0; press++) {
+    await page.keyboard.press('ControlOrMeta+a');
+  }
+  await expect(page.locator('[data-blok-component="table"][data-blok-selected="true"]')).toHaveCount(1);
+};
+
+/** Where the selected table's tint lies, and the part of the grid a user sees. */
+const tintAndVisibleGrid = async (page: Page): Promise<{ tint: Rect; grid: Rect }> =>
+  page.locator('[data-blok-component="table"]').locator('[data-blok-element-content]').first().evaluate((content) => {
+    const scroller = content.querySelector('[data-blok-table-scroll]');
+    const table = scroller?.querySelector('table');
+
+    if (!(scroller instanceof HTMLElement) || !(table instanceof HTMLElement)) {
+      throw new Error('no table');
+    }
+    const after = getComputedStyle(content, '::after');
+    const c = content.getBoundingClientRect();
+    const tint = {
+      left: c.left + content.clientLeft + parseFloat(after.left),
+      right: c.left + content.clientLeft + content.clientWidth - parseFloat(after.right),
+      top: c.top + content.clientTop + parseFloat(after.top),
+      bottom: c.top + content.clientTop + content.clientHeight - parseFloat(after.bottom),
+    };
+    const s = scroller.getBoundingClientRect();
+    const t = table.getBoundingClientRect();
+    const clipLeft = s.left + scroller.clientLeft;
+    const clipTop = s.top + scroller.clientTop;
+    const grid = {
+      left: Math.max(t.left, clipLeft),
+      right: Math.min(t.right, clipLeft + scroller.clientWidth),
+      top: Math.max(t.top, clipTop),
+      bottom: Math.min(t.bottom, clipTop + scroller.clientHeight),
+    };
+
+    return { tint, grid };
+  });
+
+/** Per edge (left, right, top, bottom): whether the tint lies on the visible grid's edge. */
+const tintEdgesOnGrid = async (page: Page): Promise<boolean[]> => {
+  const { tint, grid } = await tintAndVisibleGrid(page);
+
+  return [ tint.left - grid.left, tint.right - grid.right, tint.top - grid.top, tint.bottom - grid.bottom ].map((d) => Math.abs(d) <= 1);
+};
+
+const ALL_EDGES = [ true, true, true, true ];
+
+test.describe('a selected table', () => {
+  test('tints the columns that run past the text column, and nothing past the grid', async ({ page }) => {
+    await mount(page, [paragraph('Text'), wideTable()]);
+    await page.locator(TABLE_GRID).waitFor();
+    await selectAll(page);
+
+    await expect.poll(() => tintEdgesOnGrid(page)).toEqual(ALL_EDGES);
+  });
+
+  test('tints the grid as it shows when scrolled to the end', async ({ page }) => {
+    await mount(page, [paragraph('Text'), wideTable()]);
+    await page.locator(TABLE_GRID).waitFor();
+    await scrollToEnd(page, TABLE_SCROLL);
+    await selectAll(page);
+
+    await expect.poll(() => tintEdgesOnGrid(page)).toEqual(ALL_EDGES);
+  });
+
+  test('tints the grid as it shows when scrolled to the end, right to left', async ({ page }) => {
+    await mount(page, [paragraph('Text'), wideTable()], { dir: 'rtl' });
+    await page.locator(TABLE_GRID).waitFor();
+    await scrollToEnd(page, TABLE_SCROLL);
+    await selectAll(page);
+
+    await expect.poll(() => tintEdgesOnGrid(page)).toEqual(ALL_EDGES);
+  });
+
+  test('leaves the scrollbar under the grid untinted', async ({ page }) => {
+    // Headless Chromium hides scrollbars even when styled, so room under the
+    // grid stands in for a classic scrollbar (a Mac with a mouse).
+    await page.addStyleTag({ content: '[data-blok-table-scroll] { padding-bottom: 16px; }' });
+    await mount(page, [paragraph('Text'), wideTable()]);
+    await page.locator(TABLE_GRID).waitFor();
+    await selectAll(page);
+
+    await expect.poll(() => tintEdgesOnGrid(page)).toEqual(ALL_EDGES);
+  });
+
+  test('draws the tint with the grid\'s corners, square by default', async ({ page }) => {
+    await mount(page, [paragraph('Text'), wideTable()]);
+    await page.locator(TABLE_GRID).waitFor();
+    await selectAll(page);
+
+    const radii = await page.locator('[data-blok-component="table"]').locator('[data-blok-element-content]').first().evaluate((content) => {
+      const grid = content.querySelector('table');
+
+      return { tint: getComputedStyle(content, '::after').borderTopLeftRadius, grid: grid === null ? '' : getComputedStyle(grid).borderTopLeftRadius };
+    });
+
+    expect(radii).toEqual({ tint: '0px', grid: '0px' });
+  });
+
+  test('ends the tint at the end of a narrow grid', async ({ page }) => {
+    await mount(page, [paragraph('Text'), fluidTable()]);
+    await page.locator(TABLE_GRID).waitFor();
+    await selectAll(page);
+
+    await expect.poll(() => tintEdgesOnGrid(page)).toEqual(ALL_EDGES);
+  });
+});

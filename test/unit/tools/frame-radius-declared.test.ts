@@ -14,6 +14,7 @@ import { Bookmark } from '../../../src/tools/link/bookmark';
 import { Embed } from '../../../src/tools/link/embed';
 import { Paragraph } from '../../../src/tools/paragraph';
 import { Stub } from '../../../src/tools/stub';
+import { Table } from '../../../src/tools/table';
 import { VideoTool } from '../../../src/tools/video';
 
 const readFrame = (tool: unknown): unknown => (tool as { frameRadius?: unknown }).frameRadius;
@@ -34,6 +35,10 @@ describe('built-in block frames', () => {
 
   it('video declares its own, rounder player frame radius', () => {
     expect(readFrame(VideoTool)).toBe('var(--blok-radius-player)');
+  });
+
+  it('table takes its grid\'s radius, so the tint is square like the grid', () => {
+    expect(readFrame(Table)).toBe('var(--blok-radius-table)');
   });
 
   it('a square text block declares no frame', () => {

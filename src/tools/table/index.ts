@@ -63,6 +63,7 @@ import { ownPastedCells, ownPastedRows } from './table-cell-paste';
 import { registerAdditionalRestrictedTools } from './table-restrictions';
 import { TableFullscreen } from './table-fullscreen';
 import { watchTableBleed } from './table-bleed';
+import { watchTableTint } from './table-selection-tint';
 import { TableSubsystems } from './table-subsystems';
 import type { TableHost } from './table-subsystems';
 import type { LegacyCellContent, TableData, TableConfig, TableTextSize } from './types';
@@ -135,6 +136,7 @@ export class Table implements BlockTool {
   private unregisterRestrictedTools: (() => void) | null = null;
   private keyboardNavCleanup: (() => void) | null = null;
   private bleedCleanup: (() => void) | null = null;
+  private tintCleanup: (() => void) | null = null;
 
   /**
    * Generation counter for setData calls.
@@ -553,6 +555,11 @@ export class Table implements BlockTool {
     return true;
   }
 
+  /** The tint fits the grid (table-selection-tint.ts), so it takes the grid's corners. */
+  public static get frameRadius(): string {
+    return 'var(--blok-radius-table)';
+  }
+
   /**
    * A table's child blocks ARE its cell contents — it places every one of them
    * into a cell. Core must never let a user gesture nest an outside block into
@@ -691,6 +698,8 @@ export class Table implements BlockTool {
     this.scrollContainer = sc;
     this.bleedCleanup?.();
     this.bleedCleanup = watchTableBleed(wrapper);
+    this.tintCleanup?.();
+    this.tintCleanup = watchTableTint(wrapper, sc);
 
     if (!this.readOnly) {
       const overlay = document.createElement('div');
@@ -1598,6 +1607,8 @@ export class Table implements BlockTool {
     this.fullscreen.destroy();
     this.bleedCleanup?.();
     this.bleedCleanup = null;
+    this.tintCleanup?.();
+    this.tintCleanup = null;
     this.unregisterRestrictedTools?.();
     this.unregisterRestrictedTools = null;
 

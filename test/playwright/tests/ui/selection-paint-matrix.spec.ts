@@ -133,7 +133,21 @@ const shootAll = async (page: Page, ids: string[]): Promise<Shot> => {
   const layout = await page.evaluate((list) => ({
     pageWidth: document.documentElement.scrollWidth,
     boxes: list.flatMap((id) => {
-      const rect = document.querySelector(`[data-blok-id="${id}"] > [data-blok-element-content]`)?.getBoundingClientRect();
+      const content = document.querySelector(`[data-blok-id="${id}"] > [data-blok-element-content]`);
+      // A table's tint covers only the grid a user sees, not the blank room around it.
+      const scroller = content?.querySelector(':scope > [data-blok-table-root] > [data-blok-table-scroll]');
+      const grid = scroller?.querySelector(':scope > table');
+      const own = content?.getBoundingClientRect();
+      const rect = scroller instanceof HTMLElement && grid instanceof HTMLElement
+        ? (() => {
+          const s = scroller.getBoundingClientRect();
+          const g = grid.getBoundingClientRect();
+          const left = Math.max(g.left, s.left + scroller.clientLeft);
+          const top = Math.max(g.top, s.top + scroller.clientTop);
+
+          return new DOMRect(left, top, Math.min(g.right, s.left + scroller.clientLeft + scroller.clientWidth) - left, Math.min(g.bottom, s.top + scroller.clientTop + scroller.clientHeight) - top);
+        })()
+        : own;
 
       return rect === undefined || rect.width < 4 || rect.height < 4
         ? []

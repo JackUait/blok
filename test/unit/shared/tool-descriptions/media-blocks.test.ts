@@ -252,7 +252,7 @@ const mediaConfigs: Array<{
   {
     name: 'video',
     describeTool: describeVideo,
-    config: { sources: 'upload', types: ['video/webm'], maxSize: 1, glow: 'none', captionPlaceholder: 'Caption' },
+    config: { sources: 'upload', types: ['video/webm'], maxSize: 1, captionPlaceholder: 'Caption' },
     sample: { url: 'u', mimeType: 'video/mp4' },
   },
   {

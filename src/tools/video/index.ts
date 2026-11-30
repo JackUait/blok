@@ -864,7 +864,6 @@ export class VideoTool implements BlockTool {
         this.controlsHandle = attachControls({
           video,
           figure,
-          glow: this.config.glow ?? 'minimal',
           loop: this.data.loop === true,
           loopOverride: this.loopOverrideActive ? this.data.loop === true : undefined,
           onLoopChange: () => {

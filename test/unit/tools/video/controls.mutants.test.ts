@@ -151,7 +151,6 @@ describe('video controls — built DOM contract', () => {
     expect(cls('[data-role="buffer-spinner"]')).toBe('blok-video-controls__spinner');
     expect(cls('[data-role="mini-progress"]')).toBe('blok-video-controls__mini');
     expect(cls('[data-role="video-title"]')).toBe('blok-video-controls__title');
-    expect(cls('[data-role="video-ambient"]')).toBe('blok-video-controls__ambient');
     expect(cls('[data-role="video-stats"]')).toBe('blok-video-controls__stats');
     expect(q(h.controls, '[data-role="play-burst"]').parentElement).toBe(h.controls);
   });
@@ -160,7 +159,6 @@ describe('video controls — built DOM contract', () => {
     for (const role of ['play-burst', 'speed-badge', 'seek-flash', 'buffer-spinner', 'seek-buffered', 'seek-thumb', 'mini-progress']) {
       expect(q(h.figure, `[data-role="${role}"]`).getAttribute('aria-hidden')).toBe('true');
     }
-    expect(q(h.figure, '[data-role="video-ambient"]').getAttribute('aria-hidden')).toBe('true');
   });
 
   it('gives every bar button the single shared button class, with no trailing modifier slot', () => {
@@ -537,9 +535,7 @@ describe('video controls — smooth scrubber frame loop', () => {
     caf = vi.fn();
     vi.stubGlobal('requestAnimationFrame', raf);
     vi.stubGlobal('cancelAnimationFrame', caf);
-    // Glow off: the ambient sampler owns a second frame loop, and its frames would
-    // be indistinguishable from the scrubber's in these counts.
-    h = mount({ glow: 'none' });
+    h = mount();
   });
   afterEach(() => { h.destroy(); document.body.innerHTML = ''; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
@@ -745,7 +741,7 @@ describe('video controls — preview frame painting', () => {
     h.destroy();
     document.body.innerHTML = '';
     // Restore jsdom's own accessor: deleting it would break every later mount that
-    // samples the ambient canvas.
+    // paints the seek preview canvas.
     if (realGetContext) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', realGetContext);
     vi.restoreAllMocks();
   });
@@ -1295,124 +1291,6 @@ describe('video controls — speed control', () => {
 
 });
 
-describe('video controls — ambient glow', () => {
-  let h: Harness;
-  let raf: ReturnType<typeof vi.fn>;
-  let caf: ReturnType<typeof vi.fn>;
-  let queue: FrameRequestCallback[];
-  let drawImage: ReturnType<typeof vi.fn>;
-  let getContext: ReturnType<typeof vi.fn>;
-  const realGetContext = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'getContext');
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-    queue = [];
-    raf = vi.fn((cb: FrameRequestCallback) => { queue.push(cb); return queue.length; });
-    caf = vi.fn();
-    drawImage = vi.fn();
-    getContext = vi.fn(() => ({ drawImage } as unknown as CanvasRenderingContext2D));
-    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
-      configurable: true, writable: true, value: getContext,
-    });
-    vi.stubGlobal('requestAnimationFrame', raf);
-    vi.stubGlobal('cancelAnimationFrame', caf);
-  });
-  afterEach(() => {
-    h.destroy();
-    document.body.innerHTML = '';
-    if (realGetContext) Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', realGetContext);
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-
-  const canvas = (): HTMLCanvasElement => q<HTMLCanvasElement>(h.figure, '[data-role="video-ambient"]');
-  const frame = (): void => { const cbs = queue; queue = []; cbs.forEach((cb) => cb(0)); };
-
-  it('samples a low-resolution frame of the video behind the player', () => {
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
-    h = mount();
-    setProp(h.video, 'videoWidth', 640);
-    h.video.dispatchEvent(new Event('play'));
-    expect(canvas().getAttribute('data-active')).toBe('true');
-    frame();
-    expect(getContext).toHaveBeenCalledWith('2d');
-    expect(canvas().width).toBe(32);
-    expect(canvas().height).toBe(18);
-    expect(drawImage).toHaveBeenCalledWith(h.video, 0, 0, 32, 18);
-  });
-
-  it('samples nothing until the video reports a frame size', () => {
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
-    h = mount();
-    setProp(h.video, 'videoWidth', 0);
-    h.video.dispatchEvent(new Event('play'));
-    frame();
-    expect(drawImage).not.toHaveBeenCalled();
-    expect(canvas().width).toBe(300);
-  });
-
-  it('keeps sampling frame after frame while the video plays', () => {
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
-    h = mount();
-    setProp(h.video, 'videoWidth', 640);
-    h.video.dispatchEvent(new Event('play'));
-    frame();
-    frame();
-    expect(drawImage).toHaveBeenCalledTimes(2);
-  });
-
-  it('keeps a single sampler when play fires twice', () => {
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
-    h = mount();
-    h.video.dispatchEvent(new Event('play'));
-    raf.mockClear();
-    h.video.dispatchEvent(new Event('play'));
-    expect(raf).not.toHaveBeenCalled();
-  });
-
-  it('cancels the sampler it holds when playback pauses', () => {
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
-    h = mount({ glow: 'more' });
-    h.video.dispatchEvent(new Event('play'));
-    const samplerId = raf.mock.results[raf.mock.results.length - 1].value as number;
-
-    caf.mockClear();
-    h.video.dispatchEvent(new Event('pause'));
-    expect(caf).toHaveBeenCalledWith(samplerId);
-    expect(canvas().getAttribute('data-active')).toBe('false');
-  });
-
-  it('cancels nothing on a pause that never sampled', () => {
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
-    h = mount();
-    h.video.dispatchEvent(new Event('pause'));
-    expect(caf).not.toHaveBeenCalled();
-  });
-
-  it('marks the canvas off and never samples under reduced motion', () => {
-    vi.stubGlobal('matchMedia', vi.fn((query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' })));
-    h = mount();
-    expect(canvas().getAttribute('data-ambient')).toBe('off');
-    h.video.dispatchEvent(new Event('play'));
-    frame();
-    expect(drawImage).not.toHaveBeenCalled();
-    expect(canvas().getAttribute('data-active')).toBe('false');
-  });
-
-  it('marks the canvas on when motion is allowed and records the chosen intensity', () => {
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
-    h = mount({ glow: 'more' });
-    expect(canvas().getAttribute('data-ambient')).toBe('on');
-    expect(canvas().getAttribute('data-glow')).toBe('more');
-  });
-
-  it('treats a browser that answers no media query as motion-allowed', () => {
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue(null));
-    h = mount();
-    expect(canvas().getAttribute('data-ambient')).toBe('on');
-  });
-});
-
 describe('video controls — theater without the Popover API', () => {
   let h: Harness;
 
@@ -1722,7 +1600,7 @@ describe('video controls — picture-in-picture', () => {
 describe('video controls — idle auto-hide', () => {
   let h: Harness;
 
-  beforeEach(() => { vi.clearAllMocks(); vi.useFakeTimers(); h = mount({ glow: 'none' }); });
+  beforeEach(() => { vi.clearAllMocks(); vi.useFakeTimers(); h = mount(); });
   afterEach(() => { h.destroy(); document.body.innerHTML = ''; vi.useRealTimers(); vi.restoreAllMocks(); });
 
   const hidden = (): string | null => h.figure.getAttribute('data-controls-hidden');
@@ -1773,7 +1651,7 @@ describe('video controls — idle auto-hide', () => {
     h.video.dispatchEvent(new Event('play'));
     h.destroy();
     expect(vi.getTimerCount()).toBe(0);
-    h = mount({ glow: 'none' });
+    h = mount();
   });
 });
 
@@ -2022,14 +1900,6 @@ describe('video controls — teardown detaches every listener', () => {
     expect(raf).not.toHaveBeenCalled();
   });
 
-  it('stops the ambient sampler', () => {
-    const canvas = q(h.figure, '[data-role="video-ambient"]');
-
-    h.destroy();
-    h.video.dispatchEvent(new Event('play'));
-    expect(canvas.getAttribute('data-active')).toBe('false');
-  });
-
   it('arms no idle countdown after teardown', () => {
     vi.useFakeTimers();
     h.destroy();
@@ -2065,13 +1935,11 @@ describe('video controls — teardown detaches every listener', () => {
     h = mount();
     setProp(h.video, 'videoWidth', 640);
     h.video.dispatchEvent(new Event('play'));
-    const canvas = q(h.figure, '[data-role="video-ambient"]');
 
     caf.mockClear();
     h.destroy();
     vi.unstubAllGlobals();
     expect(caf).toHaveBeenCalledWith(9);
-    expect(canvas.getAttribute('data-active')).toBe('false');
   });
 
   it('stops re-evaluating the centre play affordance', () => {

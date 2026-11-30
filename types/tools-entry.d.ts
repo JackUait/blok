@@ -127,7 +127,7 @@ export { DatabaseData, DatabaseConfig, DatabaseAdapter, DatabaseViewConfig, Data
 export { ImageData, ImageConfig, ImageUploader, ImageAlignment, ImageSize, ImageFrame, ImageCrop, ImageCropShape, ImageRotation, ImageFilterPreset, ImageFilterDefinition, ImageAdjust } from './tools/image';
 export { FileData, FileConfig, FileUploader, FileUploadContext, FileUploadResult } from './tools/file';
 export { AudioData, AudioConfig, AudioUploader, AudioUploadContext, AudioAlignment } from './tools/audio';
-export { VideoData, VideoConfig, VideoUploader, VideoUploadContext, VideoAlignment, VideoGlow } from './tools/video';
+export { VideoData, VideoConfig, VideoUploader, VideoUploadContext, VideoAlignment } from './tools/video';
 export { CodeData } from './tools/code';
 export { EmbedData, EmbedKind, EmbedAlignment, EmbedMatch, EmbedServiceType } from './tools/embed';
 // Embed-registry lookup for migrating stored links; the registry data stays private.

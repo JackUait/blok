@@ -1870,47 +1870,18 @@ describe('video controls — theater entrance/exit (FLIP via Web Animations)', (
   });
 });
 
-describe('video controls — ambient mode', () => {
+describe('video controls — no ambient glow', () => {
   let h: Harness;
-  let raf: ReturnType<typeof vi.fn>;
-  let caf: ReturnType<typeof vi.fn>;
   beforeEach(() => {
     vi.clearAllMocks();
-    raf = vi.fn().mockReturnValue(1);
-    caf = vi.fn();
-    vi.stubGlobal('requestAnimationFrame', raf);
-    vi.stubGlobal('cancelAnimationFrame', caf);
     vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }));
     h = mount();
   });
   afterEach(() => { h.destroy(); document.body.innerHTML = ''; vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-  it('renders an ambient canvas scaffold behind the figure', () => {
-    const canvas = h.figure.querySelector('[data-role="video-ambient"]');
-    expect(canvas).toBeInstanceOf(HTMLCanvasElement);
-    expect(canvas?.getAttribute('aria-hidden')).toBe('true');
-  });
-
-  it('does not sample while paused, starts on play, stops on pause', () => {
-    expect(raf).not.toHaveBeenCalled();
+  it('draws nothing behind the player while it plays', () => {
     h.video.dispatchEvent(new Event('play'));
-    expect(raf).toHaveBeenCalled();
-    h.video.dispatchEvent(new Event('pause'));
-    expect(caf).toHaveBeenCalled();
-  });
-
-  it('keeps the glow inactive until the video plays, then fades it out on pause', () => {
-    const canvas = h.figure.querySelector('[data-role="video-ambient"]');
-    expect(canvas?.getAttribute('data-active')).toBe('false');
-    h.video.dispatchEvent(new Event('play'));
-    expect(canvas?.getAttribute('data-active')).toBe('true');
-    h.video.dispatchEvent(new Event('pause'));
-    expect(canvas?.getAttribute('data-active')).toBe('false');
-  });
-
-  it('defaults the glow level to "minimal"', () => {
-    const canvas = h.figure.querySelector('[data-role="video-ambient"]');
-    expect(canvas?.getAttribute('data-glow')).toBe('minimal');
+    expect(h.figure.querySelector('[data-role="video-ambient"]')).toBeNull();
   });
 
   it('seeds the loop control from the persisted loop option so the gear stays in sync', () => {
@@ -1919,34 +1890,6 @@ describe('video controls — ambient mode', () => {
     expect(h.video.loop).toBe(true);
     const loopRow = q(h.figure, '[data-action="loop"]');
     expect(loopRow.getAttribute('aria-checked')).toBe('true');
-  });
-
-  it('reflects an explicit glow level on the ambient canvas', () => {
-    h.destroy();
-    h = mount({ glow: 'more' });
-    const canvas = h.figure.querySelector('[data-role="video-ambient"]');
-    expect(canvas?.getAttribute('data-glow')).toBe('more');
-  });
-
-  it('never samples when the glow is turned off', () => {
-    h.destroy();
-    h = mount({ glow: 'none' });
-    h.video.dispatchEvent(new Event('play'));
-    expect(h.figure.querySelector('[data-role="video-ambient"]')?.getAttribute('data-active')).toBe('false');
-  });
-
-  it('never samples under prefers-reduced-motion', () => {
-    h.destroy();
-    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }));
-    h = mount();
-    h.video.dispatchEvent(new Event('play'));
-    expect(h.figure.querySelector('[data-role="video-ambient"]')?.getAttribute('data-active')).toBe('false');
-  });
-
-  it('cancels the sampling loop on destroy', () => {
-    h.video.dispatchEvent(new Event('play'));
-    h.destroy();
-    expect(caf).toHaveBeenCalled();
   });
 });
 

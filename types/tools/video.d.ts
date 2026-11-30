@@ -12,9 +12,6 @@ import { MediaVariant } from '../configs/media';
 /** Horizontal alignment of the video within its container. */
 export type VideoAlignment = 'left' | 'center' | 'right';
 
-/** Ambient glow intensity behind the player. Default 'minimal'. */
-export type VideoGlow = 'more' | 'less' | 'minimal' | 'none';
-
 /**
  * Persisted data shape for the Video block tool.
  */
@@ -101,8 +98,6 @@ export interface VideoConfig {
   sources?: MediaSource;
   /** Caption placeholder. Default "Write a caption…" */
   captionPlaceholder?: string;
-  /** Ambient glow intensity behind every player. Default 'minimal'. */
-  glow?: VideoGlow;
 }
 
 /**

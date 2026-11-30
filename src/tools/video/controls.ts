@@ -28,7 +28,6 @@ import { SPEED_MAX, SPEED_MIN, SPEED_PEGS, SPEED_SLIDER_STEP, clampRate, rateToF
 import { createSpeedEntry } from './speed-entry';
 import { createSpeedWire } from './speed-wire';
 import type { I18nInstance } from '../../components/utils/tools';
-import type { VideoGlow } from '../../../types/tools/video';
 
 /** Minimal storage seam (localStorage-shaped) for volume + position persistence. */
 export interface VideoStorage {
@@ -42,8 +41,6 @@ export interface ControlsOptions {
   figure: HTMLElement;
   /** Defaults to window.localStorage; pass null to disable persistence. */
   storage?: VideoStorage | null;
-  /** Ambient glow intensity behind the player. Default 'minimal'. */
-  glow?: VideoGlow;
   /** Initial loop state (persisted via the block's Loop tune). Default false. */
   loop?: boolean;
   /** Explicit block choice wins over the shared preference on attach. */
@@ -149,7 +146,7 @@ function button(action: string, label: string, icon: string, extraClass = ''): H
  * fullscreen). Returns the control element plus a teardown that detaches every
  * media listener.
  */
-export function attachControls({ video, figure, storage, glow = 'minimal', loop = false, loopOverride, onLoopChange, i18n, readOnly = false }: ControlsOptions): ControlsHandle {
+export function attachControls({ video, figure, storage, loop = false, loopOverride, onLoopChange, i18n, readOnly = false }: ControlsOptions): ControlsHandle {
   // Resolve a control label through i18n with an English fallback (mirrors the
   // block's tunes). Named `i18nLabel` to avoid shadowing the local `t`/`label`
   // loop variables used by the speed glide + seek-flash helpers below.
@@ -743,7 +740,7 @@ export function attachControls({ video, figure, storage, glow = 'minimal', loop 
   // two panes: a main list (Playback speed, Loop) and the speed submenu it opens.
   // Built here so it shares the player's closure state.
   const SPEED_LABEL = (rate: number): string => `${rate}×`;
-  // Honoured by the speed wire and the ambient sampler — both opt out of motion.
+  // Honoured by the speed wire — it opts out of motion.
   const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
   const menuIcon = (svg: string, extraClass = ''): HTMLSpanElement => {
@@ -1153,45 +1150,7 @@ export function attachControls({ video, figure, storage, glow = 'minimal', loop 
     closeMenuToGear();
   });
 
-  // ----- view modes: ambient glow / theater / picture-in-picture -----
-  // Ambient — a blurred canvas behind the figure sampled from the current frame.
-  // Off under reduced motion; the pixel sampling itself is live-verify only.
-  const ambientCanvas = document.createElement('canvas');
-  ambientCanvas.className = 'blok-video-controls__ambient';
-  ambientCanvas.setAttribute('data-role', 'video-ambient');
-  ambientCanvas.setAttribute('aria-hidden', 'true');
-  figure.insertBefore(ambientCanvas, figure.firstChild);
-
-  ambientCanvas.setAttribute('data-ambient', reducedMotion ? 'off' : 'on');
-  // `data-glow` is the user's chosen intensity (more / less / none) — drives the
-  // peak opacity in CSS; 'none' hides the canvas and skips sampling entirely.
-  ambientCanvas.setAttribute('data-glow', glow);
-  // `data-active` drives the glow's opacity: it fades in when the video starts
-  // and fades back out the instant it pauses, so a frozen frame never lingers.
-  ambientCanvas.setAttribute('data-active', 'false');
-  const ambient = { raf: 0 };
-  const sampleAmbient = (): void => {
-    const ctx = ambientCanvas.getContext('2d');
-    if (ctx && video.videoWidth) {
-      ambientCanvas.width = 32;
-      ambientCanvas.height = 18;
-      ctx.drawImage(video, 0, 0, 32, 18);
-    }
-    ambient.raf = requestAnimationFrame(sampleAmbient);
-  };
-  const startAmbient = (): void => {
-    if (reducedMotion || glow === 'none') return;
-    ambientCanvas.setAttribute('data-active', 'true');
-    if (ambient.raf) return;
-    ambient.raf = requestAnimationFrame(sampleAmbient);
-  };
-  const stopAmbient = (): void => {
-    ambientCanvas.setAttribute('data-active', 'false');
-    if (!ambient.raf) return;
-    cancelAnimationFrame(ambient.raf);
-    ambient.raf = 0;
-  };
-
+  // ----- view modes: theater / picture-in-picture -----
   // Theater — an ephemeral presentation toggle. Promotes the figure into the
   // browser top layer via the Popover API (manual mode) so it sits above all
   // editor chrome, centres in the viewport, and gets a real ::backdrop. Dismiss
@@ -1670,10 +1629,8 @@ export function attachControls({ video, figure, storage, glow = 'minimal', loop 
   seek.addEventListener('pointerdown', onSeekScrubStart);
   document.addEventListener('pointerup', onSeekScrubEnd);
   document.addEventListener('pointercancel', onSeekScrubEnd);
-  video.addEventListener('play', startAmbient);
   video.addEventListener('play', updateCenter);
   video.addEventListener('play', scheduleHide);
-  video.addEventListener('pause', stopAmbient);
   video.addEventListener('pause', onPause);
   video.addEventListener('pause', updateCenter);
   video.addEventListener('pause', revealControls);
@@ -1708,11 +1665,8 @@ export function attachControls({ video, figure, storage, glow = 'minimal', loop 
     seek.removeEventListener('pointerdown', onSeekScrubStart);
     document.removeEventListener('pointerup', onSeekScrubEnd);
     document.removeEventListener('pointercancel', onSeekScrubEnd);
-    stopAmbient();
-    video.removeEventListener('play', startAmbient);
     video.removeEventListener('play', updateCenter);
     video.removeEventListener('play', scheduleHide);
-    video.removeEventListener('pause', stopAmbient);
     video.removeEventListener('pause', updateCenter);
     video.removeEventListener('pause', revealControls);
     video.removeEventListener('timeupdate', updateCenter);

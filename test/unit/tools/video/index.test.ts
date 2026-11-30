@@ -493,16 +493,10 @@ describe('VideoTool — editor actions (block settings)', () => {
     expect(tool.save().captionVisible).toBe(false);
   });
 
-  it('applies the configured glow level to the player (Blok config, not a block tune)', () => {
-    const tool = new VideoTool(createOptions({ url: 'u' }, { glow: 'more' }));
-    const root = tool.render();
-    expect(root.querySelector('[data-role="video-ambient"]')?.getAttribute('data-glow')).toBe('more');
-  });
-
-  it('defaults the glow level to "minimal" when the config omits it', () => {
+  it('draws no ambient glow behind the player', () => {
     const tool = new VideoTool(createOptions({ url: 'u' }));
     const root = tool.render();
-    expect(root.querySelector('[data-role="video-ambient"]')?.getAttribute('data-glow')).toBe('minimal');
+    expect(root.querySelector('[data-role="video-ambient"]')).toBeNull();
   });
 
   it('does not expose a Glow block tune (it lives in the Blok config now)', () => {

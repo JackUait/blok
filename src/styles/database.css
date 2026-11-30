@@ -2366,8 +2366,41 @@
   The host is the editor wrapper. Its isolation reset is `all: initial !important`
   (isolation.css), so only an !important rule with more specificity gets through.
 */
+/* Written on every pan; inherited, it would restyle the whole page each time. */
+@property --_blok-peek-offset {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* The host is already position: relative, so the pan offset never reflows the page. */
 [data-blok-interface=blok][data-blok-database-peek] {
   padding-inline-end: var(--_blok-peek-inset, 0px) !important;
+  inset-inline-start: calc(-1 * var(--_blok-peek-offset, 0px)) !important;
+}
+
+/*
+  Pans the page the peek still covers past the push cap (peek-page-pan.ts). It spans only the
+  uncovered part; its child is wider by that travel. The top layer reset in main.css (0,2,0)
+  clears inset, margin, size and overflow, so the box is set here.
+*/
+[data-blok-database-peek-scrollbar][data-blok-top-layer][popover] {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: calc(100vw - min(var(--_blok-peek-width, 756px), 100vw));
+  /* An overlay scrollbar (macOS) paints inside the box, so the box must fit a hovered one. */
+  min-height: 15px;
+  /* A standard value makes Chrome skip the ::-webkit-scrollbar rules in main.css, which leave no visible thumb. */
+  scrollbar-width: thin;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: transparent;
+}
+
+[data-blok-database-peek-scrollbar] > div {
+  width: calc(100% + var(--_blok-peek-travel, 0px));
+  height: 1px;
 }
 
 /* Only the widen for a center peek or full page eases; beside a side peek the page jumps, as in Notion. */

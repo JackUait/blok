@@ -557,7 +557,7 @@ test.describe('side peek width', () => {
 
   // Notion: the page jumps to the space left of the peek and back, with no squeeze.
   test('the page beside a side peek narrows and widens at once', async ({ page }) => {
-    await mount(page, blocks());
+    await mount(page, blocks().map((block) => (block.id !== 'db-1' ? block : { ...block, data: { ...block.data, peekPush: 'all' } })));
     const host = page.locator('[data-blok-editor]').first();
     const before = page.getByText('Before', { exact: true });
     const right = async (): Promise<number> => {
@@ -589,6 +589,82 @@ test.describe('side peek width', () => {
     await page.mouse.wheel(0, 600);
 
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  });
+
+  test.describe('how far the page is pushed', () => {
+    const withPush = (push: number | 'all'): OutputBlockData[] =>
+      blocks().map((block) => (block.id !== 'db-1' ? block : { ...block, data: { ...block.data, peekPush: push } }));
+    const host = (page: Page): Locator => page.locator('[data-blok-editor]').first();
+    const pushed = async (page: Page): Promise<number> =>
+      host(page).evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingInlineEnd));
+    const beforeRight = async (page: Page): Promise<number> => {
+      const box = await page.getByText('Before', { exact: true }).boundingBox();
+
+      return box === null ? -1 : Math.round(box.x + box.width);
+    };
+    const peekEdge = (page: Page): Promise<number> => page.evaluate(() => window.innerWidth - 756);
+    const panAll = async (page: Page): Promise<void> => {
+      // Over the page text, not the empty margin.
+      await page.getByText('After', { exact: true }).hover();
+      for (let step = 0; step < 10; step++) await page.mouse.wheel(300, 0);
+    };
+
+    test('pushes the page by at most the cap and pans the rest out from under the peek', async ({ page }) => {
+      await mount(page, withPush(160));
+      await openRow(page, 'r1');
+      await expect(peek(page)).toHaveAttribute('data-open', '');
+
+      expect(await pushed(page)).toBe(160);
+      expect(await beforeRight(page)).toBeGreaterThan(await peekEdge(page));
+
+      await panAll(page);
+      await expect.poll(() => beforeRight(page)).toBeLessThanOrEqual(await peekEdge(page));
+    });
+
+    test('a wider peek covers more of the page instead of squeezing it further', async ({ page }) => {
+      await mount(page, withPush(160));
+      await openRow(page, 'r1');
+      await expect(peek(page)).toHaveAttribute('data-open', '');
+      // A handle read mid-slide is off to the right of where it stops.
+      await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+      const handle = await peek(page).getByRole('separator', { name: 'Side peek' }).boundingBox();
+
+      if (handle === null) throw new Error('no resize handle');
+      await page.mouse.move(handle.x + handle.width / 2, handle.y + 200);
+      await page.mouse.down();
+      await page.mouse.move(504, handle.y + 200, { steps: 8 });
+      await page.mouse.up();
+
+      expect(await pushed(page)).toBe(160);
+    });
+
+    test('"All the way" pushes the page up to the peek with nothing to pan', async ({ page }) => {
+      await mount(page, withPush('all'));
+      await openRow(page, 'r1');
+      await expect(peek(page)).toHaveAttribute('data-open', '');
+
+      expect(await beforeRight(page)).toBeLessThanOrEqual(await peekEdge(page));
+      await expect(page.locator('[data-blok-database-peek-scrollbar]')).toHaveCount(0);
+    });
+
+    test('the block menu sets the push and saves it', async ({ page }) => {
+      await mount(page, blocks());
+      await page.locator('[data-blok-database-title]').hover();
+      await page.getByTestId('settings-toggler').first().click();
+      const menu = page.getByTestId('block-tunes-popover');
+
+      await menu.locator('[data-blok-item-name="database-peek-push"]').click();
+      await menu.locator('[data-blok-item-name="database-peek-push-160"]').click();
+
+      const db = (await saved(page)).find((block) => block.id === 'db-1');
+
+      expect(db?.data.peekPush).toBe(160);
+
+      await mount(page, withPush(160));
+      await openRow(page, 'r1');
+      await expect(peek(page)).toHaveAttribute('data-open', '');
+      expect(await pushed(page)).toBe(160);
+    });
   });
 });
 

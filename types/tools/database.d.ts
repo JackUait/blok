@@ -1083,6 +1083,11 @@ export interface DatabaseData extends BlockToolData {
   source?: DatabaseSourceRef;
   /** "Hide data source titles": the title line above the tabs is hidden for every view. */
   hideDataSourceTitles?: boolean;
+  /**
+   * How far the page beside a side peek narrows, in px, before the peek covers the rest
+   * and a scrollbar pans it out. `'all'` narrows the page up to the peek. Absent: 320.
+   */
+  peekPush?: number | 'all';
   /** The database is a whole page ("Database - Full page"): it hides its own title, since the page title is it. */
   fullPage?: boolean;
   /**

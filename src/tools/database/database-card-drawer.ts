@@ -66,6 +66,7 @@ import { NoEditorConstructorError, loadEditorConstructor } from '../../component
 import { logLabeled } from '../../components/utils/logger';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import type { BuilderTabs, PageLayoutModuleEntry } from './page-layout-builder';
+import { PeekPagePan } from './peek-page-pan';
 
 /** Where a property made from a builder menu goes. */
 type AddedPlace = 'pin' | 'group' | 'page' | 'panel' | { sectionId: string };
@@ -374,6 +375,8 @@ export interface CardDrawerOptions {
    * the drawer leaves uncovered, as Notion's page does.
    */
   peekHost?: () => HTMLElement | null;
+  /** How far the page beside the side peek may narrow, in px; the rest pans. Absent: all the way. */
+  peekPush?: () => number;
   /**
    * "Apply to all pages" or a reset. The tool applies the edit to the model's
    * own layout, so a peer's change the drawer has not seen yet survives.
@@ -515,6 +518,8 @@ const PAGE_ACTIONS_MENU_WINDOW_GAP = 12;
 export class DatabaseCardDrawer {
   private readonly wrapper: HTMLElement;
   private readonly findPeekHost: (() => HTMLElement | null) | undefined;
+  private readonly findPeekPush: (() => number) | undefined;
+  private readonly pagePan = new PeekPagePan();
   /** The page the open drawer moved, so close and destroy undo that one. */
   private peekHost: HTMLElement | null = null;
   private readonly takeover: RowPageTakeover;
@@ -651,6 +656,7 @@ export class DatabaseCardDrawer {
     this.wrapper = options.wrapper;
     this.takeover = new RowPageTakeover(options.wrapper);
     this.findPeekHost = options.peekHost;
+    this.findPeekPush = options.peekPush;
     this.readOnly = options.readOnly;
     this.i18n = options.i18n;
     this.toolsConfig = options.toolsConfig;
@@ -1102,6 +1108,7 @@ export class DatabaseCardDrawer {
       drawer.removeAttribute('data-open');
       this.peekHost?.style.setProperty('--_blok-peek-inset', '0px');
       this.peekHost?.style.setProperty('--_blok-peek-gap', '0px');
+      this.pagePan.release();
       afterSlide(drawer, () => {
         this.releaseLeavingBody();
         drawer.remove();
@@ -1324,10 +1331,12 @@ export class DatabaseCardDrawer {
       return;
     }
     const width = Math.min(this.peekWidth, peekMaxWidth());
-    // Padding leaves the border box alone, so a resize drag re-measures the same rect.
+    const rtl = getElementDirection(this.wrapper) === 'rtl';
+    // Padding leaves the border box alone, so a resize drag re-measures the same rect once the pan is added back.
+    const pan = this.peekHost === host ? this.pagePan.offset : 0;
     const rect = host.getBoundingClientRect();
-    const covered = getElementDirection(this.wrapper) === 'rtl' ? width - rect.left : rect.right - (window.innerWidth - width);
-    const inset = Math.max(0, Math.round(covered));
+    const covered = Math.max(0, Math.round(rtl ? width - (rect.left - pan) : rect.right + pan - (window.innerWidth - width)));
+    const inset = Math.min(covered, Math.max(0, this.findPeekPush?.() ?? Infinity));
 
     this.peekHost = host;
     peekHostOwners.set(host, this);
@@ -1336,6 +1345,14 @@ export class DatabaseCardDrawer {
     host.setAttribute('data-blok-database-peek', '');
     host.style.setProperty('--_blok-peek-inset', `${inset}px`);
     host.style.setProperty('--_blok-peek-gap', `${inset > 0 ? PEEK_TOOLBAR_GAP : 0}px`);
+    this.pagePan.fit(host, this.wrapper, width, rtl, covered - inset);
+  }
+
+  /** The database changed how far the page may narrow: fit an open side peek again. */
+  refitPeekHost(): void {
+    if (this.mode === 'side' && this.drawer?.hasAttribute('data-open') === true) {
+      this.narrowPeekHost();
+    }
   }
 
   /**
@@ -1352,6 +1369,7 @@ export class DatabaseCardDrawer {
     }
     this.cancelHostWiden();
     host.setAttribute('data-blok-database-peek-widening', '');
+    this.pagePan.release();
     host.style.setProperty('--_blok-peek-inset', '0px');
     host.style.setProperty('--_blok-peek-gap', '0px');
     const done = (): void => this.releasePeekHost();
@@ -1383,6 +1401,7 @@ export class DatabaseCardDrawer {
     }
     this.peekHost?.removeAttribute('data-blok-database-peek');
     this.peekHost?.removeAttribute('data-blok-database-peek-widening');
+    this.pagePan.release();
     this.peekHost?.style.removeProperty('--_blok-peek-inset');
     this.peekHost?.style.removeProperty('--_blok-peek-gap');
     this.peekHost = null;

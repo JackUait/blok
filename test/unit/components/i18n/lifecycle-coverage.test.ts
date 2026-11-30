@@ -302,7 +302,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2265 + 146 + 611 + 12 closure for all 3034 keys', () => {
+  it('rebuilds a disjoint 2265 + 146 + 614 + 12 closure for all 3037 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -316,7 +316,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3034);
+    expect(lifecycle.size).toBe(3037);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -717,7 +717,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +1: tools.database.subGroupBy, the Sub-group page's "Sub-group by", via the panel's prefix.
       // +1: tools.database.groupWeekOf, above.
       // +1: tools.database.settingsHint, the toolbar Settings hint, via the view controls' prefix.
-      'registered-namespace-compatible': 611,
+      // +3: the database block menu's Push page aside row and its All the way / Don't push choices (peekPush*), via the tools.database. prefix.
+      'registered-namespace-compatible': 614,
       // +1: Settings › Group's pin button names itself with groupPin through the panel's tools.database. prefix.
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.

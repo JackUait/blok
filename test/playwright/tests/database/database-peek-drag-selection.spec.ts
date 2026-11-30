@@ -176,8 +176,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('side peek', () => {
-  test('narrows the page beside it, keeping the toolbar in view 24px clear of the peek', async ({ page }) => {
-    await mount(page, blocks());
+  test('pushed all the way, narrows the page beside it, keeping the toolbar in view 24px clear of the peek', async ({ page }) => {
+    await mount(page, blocks().map((block) => (block.id !== 'db-1' ? block : { ...block, data: { ...block.data, peekPush: 'all' } })));
     const database = page.locator('[data-blok-database-wrapper]');
     const wrapper = page.locator('[data-blok-interface=blok]').first();
     const newButton = database.locator('[data-blok-database-new]');

@@ -6562,6 +6562,24 @@ span[data-blok-slash-search] {
 
 [data-blok-interface=blok][data-blok-database-peek] {
   padding-inline-end: var(--_blok-peek-inset, 0px) !important;
+  inset-inline-start: calc(-1 * var(--_blok-peek-offset, 0px)) !important;
+}
+
+[data-blok-database-peek-scrollbar][data-blok-top-layer][popover] {
+  position: fixed;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+  width: calc(100vw - min(var(--_blok-peek-width, 756px), 100vw));
+  min-height: 15px;
+  scrollbar-width: thin;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: transparent;
+}
+
+[data-blok-database-peek-scrollbar] > div {
+  width: calc(100% + var(--_blok-peek-travel, 0px));
+  height: 1px;
 }
 
 [data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-widening] {

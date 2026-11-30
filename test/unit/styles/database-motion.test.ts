@@ -216,7 +216,14 @@ describe('side peek', () => {
 
     expect(host).toContain('padding-inline-end: var(--_blok-peek-inset, 0px) !important');
     expect(host).not.toContain('transition');
-    expect(host).not.toContain('inset-inline-start');
+  });
+
+  // Past the push cap the page pans by an offset instead of narrowing further.
+  it('pans the rest of the page by an offset, with a bar beside the peek', () => {
+    expect(body(outsideReducedMotion, '[data-blok-interface=blok][data-blok-database-peek]'))
+      .toContain('inset-inline-start: calc(-1 * var(--_blok-peek-offset, 0px)) !important');
+    expect(body(outsideReducedMotion, '[data-blok-database-peek-scrollbar][data-blok-top-layer][popover]'))
+      .toContain('width: calc(100vw - min(var(--_blok-peek-width, 756px), 100vw))');
   });
 
   it('widens the page for a center peek over 200ms', () => {
@@ -241,11 +248,6 @@ describe('side peek', () => {
     expect(body(outsideReducedMotion, row)).toContain('margin-inline-end: var(--_blok-peek-gap, 0px)');
     expect(body(outsideReducedMotion, widening)).toContain('transition: margin-inline-end 200ms ease');
     expect(body(reducedMotion, widening)).toContain('transition: none');
-  });
-
-  it('has no pan scrollbar', () => {
-    expect(database).not.toContain('data-blok-database-peek-scrollbar');
-    expect(database).not.toContain('--_blok-peek-offset');
   });
 
   it('fades the open row\'s ring in and out over 200ms ease', () => {

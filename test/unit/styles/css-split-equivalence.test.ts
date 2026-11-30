@@ -2133,6 +2133,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const VIDEO_FRAME_CLIP_BYTES = 103;
     // database.css: the page beside a side peek jumps; only the widen for a center peek eases. Measured growth.
     const DATABASE_PEEK_JUMP_BYTES = 300;
+    // database.css: past the push cap the page beside a side peek pans by an offset, with its own bar. Measured growth.
+    const DATABASE_PEEK_PAN_BYTES = 1247;
     // file.css: the object on a file card — pages, editor tab, filmstrip, record, folder, punch card (measured file.css growth).
     const FILE_CARD_OBJECT_BYTES = 27_626;
     // emoji-picker.css: the database icon pickers' keyboard highlight (measured emoji-picker.css growth).
@@ -2827,7 +2829,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + DATABASE_R329_BYTES
       + DATABASE_R330_BYTES
       + VIDEO_FRAME_CLIP_BYTES
-      + DATABASE_PEEK_JUMP_BYTES;
+      + DATABASE_PEEK_JUMP_BYTES
+      + DATABASE_PEEK_PAN_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

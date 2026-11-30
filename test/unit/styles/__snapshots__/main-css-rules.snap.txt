@@ -32123,7 +32123,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   border: 1px solid var(--blok-border-subtle);
   border-radius: var(--blok-radius-block);
   background: var(--blok-bg-primary);
-  box-shadow: var(--blok-image-shadow-resting);
   font: inherit;
   text-align: start;
   color: inherit;

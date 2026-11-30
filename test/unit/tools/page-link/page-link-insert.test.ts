@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconArrowDiagonal } from '../../../../src/components/icons';
+import { IconPageLink } from '../../../../src/components/icons';
 import { PageLink } from '../../../../src/tools';
 import type { PageConfig, PageSearchResult } from '../../../../src/tools/page/types';
 import type { API, ToolboxConfigEntry } from '../../../../types';
@@ -44,13 +44,13 @@ describe('PageLink toolbox entry', () => {
     vi.restoreAllMocks();
   });
 
-  it('is "Link to page" in Basic blocks, with the arrow icon and a drawing', () => {
+  it('is "Link to page" in Basic blocks, with the page-link icon and a drawing', () => {
     const [entry] = entries();
 
     expect(entries()).toHaveLength(1);
     expect(entry.titleKey).toBe('pageLink');
     expect(entry.section).toBe('basic');
-    expect(entry.icon).toBe(IconArrowDiagonal);
+    expect(entry.icon).toBe(IconPageLink);
     expect(entry.searchTerms).toEqual(expect.arrayContaining(['link to page', 'link', 'page']));
     expect(entry.preview?.descriptionKey).toBe('toolbox.preview.pageLink');
   });

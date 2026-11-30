@@ -11,7 +11,7 @@ import type {
   ToolboxPickContext,
 } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconArrowDiagonal, IconLock } from '../../components/icons';
+import { IconLock, IconPageLink } from '../../components/icons';
 import { safeHref } from '../../components/utils/sanitize-url';
 import {
   PAGE_ICON_CLASSES,
@@ -68,7 +68,7 @@ export class PageLink implements BlockTool {
   public static get toolbox(): ToolboxConfig {
     return [
       {
-        icon: IconArrowDiagonal,
+        icon: IconPageLink,
         titleKey: 'pageLink',
         searchTerms: ['link to page', 'link', 'page', 'reference', 'mention'],
         section: 'basic',

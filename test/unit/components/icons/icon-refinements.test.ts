@@ -282,7 +282,24 @@ describe('icon refinements', () => {
 
       expect(svg.querySelector('rect')).toBeNull();
       expect(paths).toHaveLength(1);
-      expect(paths[0].getAttribute('d')).toBe('M10 17v-5.5C10 9 7.25 7.75 5.25 5.75M10 11.5C10 9 12.75 7.75 14.75 5.75M5.25 9.25v-3.5h3.5M14.75 9.25v-3.5h-3.5');
+      expect(paths[0].getAttribute('d')).toBe('M10 17V9.5C10 6.5 7.25 5 5.25 3M10 9.5C10 6.5 12.75 5 14.75 3M5.25 6.5V3h3.5M14.75 6.5V3h-3.5');
+    });
+
+    it('should draw split as tall as merge', () => {
+      const mergeD = parseSvg(IconMergeCells).querySelector('path')?.getAttribute('d') ?? '';
+      const splitD = parseSvg(IconSplitCell).querySelector('path')?.getAttribute('d') ?? '';
+      const merge = /^M10 ([\d.]+)v[\d.]+Q[\d. ]+ ([\d.]+)M/.exec(mergeD);
+      const split = /^M10 ([\d.]+)V[\d.]+C[\d. ]+ ([\d.]+)M/.exec(splitD);
+
+      if (merge === null || split === null) {
+        throw new Error('Merge or split no longer starts with its stem and first leg');
+      }
+
+      const [mergeTop, mergeBottom] = merge.slice(1).map(Number);
+      const [splitBottom, splitTop] = split.slice(1).map(Number);
+
+      expect(splitTop).toBe(mergeTop);
+      expect(splitBottom).toBe(mergeBottom);
     });
   });
 

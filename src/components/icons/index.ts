@@ -1250,9 +1250,10 @@ export const IconMergeCells = `
 
 // Unmerge cells — IconMergeCells turned over: one stem opens into two arrows.
 // The legs end at 45° so each head is a square corner; tilted heads read lopsided.
+// Spans y 3–17 like IconMergeCells, so the two rows match in a menu.
 export const IconSplitCell = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M10 17v-5.5C10 9 7.25 7.75 5.25 5.75M10 11.5C10 9 12.75 7.75 14.75 5.75M5.25 9.25v-3.5h3.5M14.75 9.25v-3.5h-3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 17V9.5C10 6.5 7.25 5 5.25 3M10 9.5C10 6.5 12.75 5 14.75 3M5.25 6.5V3h3.5M14.75 6.5V3h-3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

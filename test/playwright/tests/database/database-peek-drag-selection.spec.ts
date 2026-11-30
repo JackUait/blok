@@ -176,44 +176,22 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('side peek', () => {
-  test('pushed all the way, narrows the page beside it, keeping the toolbar in view 24px clear of the peek', async ({ page }) => {
-    await mount(page, blocks().map((block) => (block.id !== 'db-1' ? block : { ...block, data: { ...block.data, peekPush: 'all' } })));
+  test('keeps the database at its width beside the peek, and the window never scrolls sideways', async ({ page }) => {
+    await mount(page, blocks());
     const database = page.locator('[data-blok-database-wrapper]');
-    const wrapper = page.locator('[data-blok-interface=blok]').first();
-    const newButton = database.locator('[data-blok-database-new]');
     const drawer = page.locator('[data-blok-database-drawer]');
-    const before = await wrapper.boundingBox();
-    // The 756px peek's inner edge at a 1400px window (research/22 §10).
-    const edge = 1400 - 756;
-
-    expect((before?.x ?? 0) + (before?.width ?? 0)).toBeGreaterThan(edge);
+    const before = await database.boundingBox();
 
     await tableRow(page, 'r1').hover();
     await tableRow(page, 'r1').locator('[data-blok-database-table-open]').click();
     await expect(drawer).toHaveAttribute('data-peek-mode', 'side');
     expect(Math.round((await drawer.boundingBox())?.width ?? 0)).toBe(756);
 
-    // The database ends at the peek, and New ends 24px before it, as in Notion (731 against 756).
-    await expect.poll(async () => {
-      const box = await database.boundingBox();
-
-      return Math.round((box?.x ?? 0) + (box?.width ?? 0));
-    }).toBe(edge);
-    await expect.poll(async () => {
-      const box = await newButton.boundingBox();
-
-      return Math.round((box?.x ?? 0) + (box?.width ?? 0));
-    }).toBe(edge - 24);
-    // Nothing moves sideways: the page keeps its place and the window never scrolls.
-    expect(Math.round((await wrapper.boundingBox())?.x ?? 0)).toBe(Math.round(before?.x ?? 0));
+    expect(Math.round((await database.boundingBox())?.width ?? 0)).toBe(Math.round(before?.width ?? -1));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(1400);
 
     await page.keyboard.press('Escape');
-    await expect.poll(async () => {
-      const box = await database.boundingBox();
-
-      return Math.round((box?.x ?? 0) + (box?.width ?? 0));
-    }).toBe(Math.round((before?.x ?? 0) + (before?.width ?? 0)));
+    await expect.poll(async () => Math.round((await database.boundingBox())?.x ?? 0)).toBe(Math.round(before?.x ?? -1));
   });
 });
 

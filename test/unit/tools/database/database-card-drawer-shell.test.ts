@@ -459,7 +459,7 @@ describe('DatabaseCardDrawer shell', () => {
       first.destroy();
     });
 
-    it('keeps the page narrowed for the new peek when the old one finishes sliding out', () => {
+    it('keeps the page moved for the new peek when the old one finishes sliding out', () => {
       const { host, options } = shareHost();
       const firstOptions = options();
       const first = new DatabaseCardDrawer(firstOptions);
@@ -470,7 +470,8 @@ describe('DatabaseCardDrawer shell', () => {
       firstOptions.wrapper.querySelector('[data-blok-database-drawer]')?.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'transform' }));
 
       expect(host.hasAttribute('data-blok-database-peek')).toBe(true);
-      expect(host.style.getPropertyValue('--_blok-peek-inset')).toBe('656px');
+      // The page has no block, so its own left edge (100) is the column: it moves 4px, to the 96px margin.
+      expect(host.style.getPropertyValue('inset-inline-start')).toBe('-4px');
       second.destroy();
       first.destroy();
     });

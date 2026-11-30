@@ -2362,16 +2362,7 @@
 }
 
 /*
-  The page beside the side peek narrows to the part the peek leaves uncovered, as Notion's does.
-  The host is the editor wrapper. Its isolation reset is `all: initial !important`
-  (isolation.css), so only an !important rule with more specificity gets through.
-*/
-[data-blok-interface=blok][data-blok-database-peek] {
-  padding-inline-end: var(--_blok-peek-inset, 0px) !important;
-}
-
-/*
-  Pans the page the peek still covers past the push cap (peek-page-pan.ts). It spans only the
+  Pans the page the peek still covers (peek-page-pan.ts). It spans only the
   uncovered part; its child is wider by that travel. The top layer reset in main.css (0,2,0)
   clears inset, margin, size and overflow, so the box is set here.
 */
@@ -2392,23 +2383,6 @@
 [data-blok-database-peek-scrollbar] > div {
   width: calc(100% + var(--_blok-peek-travel, 0px));
   height: 1px;
-}
-
-/* Only the widen for a center peek or full page eases; beside a side peek the page jumps, as in Notion. */
-[data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-widening] {
-  transition: padding-inline-end 200ms ease !important;
-}
-
-/* The table runs up to the peek; the toolbar stops short of it (notion-live-8/62-close-hover.png).
-   With one view the toolbar sits in the title row (peek-top.png). */
-[data-blok-database-peek] [data-blok-database-view-bar]:not([data-blok-database-drawer] *),
-[data-blok-database-peek] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *) {
-  margin-inline-end: var(--_blok-peek-gap, 0px);
-}
-
-[data-blok-database-peek-widening] [data-blok-database-view-bar]:not([data-blok-database-drawer] *),
-[data-blok-database-peek-widening] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *) {
-  transition: margin-inline-end 200ms ease;
 }
 
 /**
@@ -8234,15 +8208,6 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 
 /* The drawer has a timeout fallback for the transitionend this removes (database-card-drawer.ts). */
 @media (prefers-reduced-motion: reduce) {
-  [data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-widening] {
-    transition: none !important;
-  }
-
-  [data-blok-database-peek-widening] [data-blok-database-view-bar]:not([data-blok-database-drawer] *),
-  [data-blok-database-peek-widening] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *) {
-    transition: none;
-  }
-
   [data-blok-database-confirm],
   [data-blok-database-confirm-dialog],
   [data-blok-database-confirm][data-blok-closing],

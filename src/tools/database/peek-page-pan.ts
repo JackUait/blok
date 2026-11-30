@@ -19,25 +19,33 @@ const canScrollBy = (el: Element, delta: number): boolean => {
 const innerScrollerTakes = (el: Element | null, host: Element, delta: number): boolean =>
   el !== null && el !== host && ((isHorizontalScroller(el) && canScrollBy(el, delta)) || innerScrollerTakes(el.parentElement, host, delta));
 
+/** How far the text column starts from the window's start edge: a block's content box, else the page's own. */
+export const pageColumnStart = (host: HTMLElement, rtl: boolean): number => {
+  const rect = (host.querySelector<HTMLElement>('[data-blok-element-content]') ?? host).getBoundingClientRect();
+
+  return rtl ? window.innerWidth - rect.right : rect.left;
+};
+
 /**
- * Pans the part of the page the side peek still covers once the page is pushed as far
- * as the database allows. A scrollbar under the uncovered part pans it. The page moves by
- * a relative offset, never by a document scroll, so no scrollbar runs under the peek.
+ * Moves the page beside a side peek without narrowing it: first by a resting `shift`,
+ * then a scrollbar under the uncovered part pans the rest out from under the peek.
+ * The page moves by a relative offset, never by a document scroll, so no scrollbar runs under the peek.
  */
 export class PeekPagePan {
   private host: HTMLElement | null = null;
   private bar: HTMLElement | null = null;
+  private shift = 0;
   private pan = 0;
   private travel = 0;
   private rtl = false;
 
-  /** How far the page is panned now. A resize re-measures the page with this added back. */
+  /** How far the page is moved now. A resize re-measures the page with this added back. */
   get offset(): number {
-    return this.pan;
+    return this.shift + this.pan;
   }
 
-  /** Places the page and its bar for `travel` px of page under a peek `width` wide. */
-  fit(host: HTMLElement, mount: HTMLElement, width: number, rtl: boolean, travel: number): void {
+  /** Moves the page by `shift`, then lets the bar pan it `travel` px further, beside a peek `width` wide. */
+  fit(host: HTMLElement, mount: HTMLElement, width: number, rtl: boolean, shift: number, travel: number): void {
     if (this.host !== host) {
       this.release();
       this.host = host;
@@ -46,6 +54,7 @@ export class PeekPagePan {
       window.addEventListener('scroll', this.onScroll, { capture: true, passive: true });
     }
     this.rtl = rtl;
+    this.shift = Math.max(0, Math.round(shift));
     this.travel = Math.max(0, Math.round(travel));
     this.pan = Math.min(this.pan, this.travel);
     this.syncBar(mount, width);
@@ -61,6 +70,7 @@ export class PeekPagePan {
     this.removeBar();
     host?.style.removeProperty('inset-inline-start');
     this.host = null;
+    this.shift = 0;
     this.pan = 0;
     this.travel = 0;
   }
@@ -101,12 +111,12 @@ export class PeekPagePan {
    * !important beats the host's `all: initial !important` reset (isolation.css).
    */
   private apply(): void {
-    if (this.pan === 0) {
+    if (this.offset === 0) {
       this.host?.style.removeProperty('inset-inline-start');
 
       return;
     }
-    this.host?.style.setProperty('inset-inline-start', `${-this.pan}px`, 'important');
+    this.host?.style.setProperty('inset-inline-start', `${-this.offset}px`, 'important');
   }
 
   private panTo(next: number): void {

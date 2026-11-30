@@ -213,8 +213,13 @@ describe('DatabaseCardDrawer', () => {
     });
   });
 
-  describe('side peek narrows the page beside it', () => {
-    const openWithHost = (hostRect: { left: number; right: number }): { host: HTMLElement; drawer: DatabaseCardDrawer; options: CardDrawerOptions } => {
+  // The page keeps its width: it slides aside by at most the push, never past the 96px margin, and pans the rest.
+  describe('side peek moves the page aside', () => {
+    const openWithHost = (
+      hostRect: { left: number; right: number },
+      columnLeft: number,
+      push?: number,
+    ): { host: HTMLElement; drawer: DatabaseCardDrawer; options: CardDrawerOptions } => {
       vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
         cb(0);
 
@@ -223,11 +228,15 @@ describe('DatabaseCardDrawer', () => {
       vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1512);
 
       const host = document.createElement('div');
+      const column = document.createElement('div');
 
+      column.setAttribute('data-blok-element-content', '');
+      host.appendChild(column);
       vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(hostRect.left, 0, hostRect.right - hostRect.left, 800));
+      vi.spyOn(column, 'getBoundingClientRect').mockReturnValue(new DOMRect(columnLeft, 0, 720, 20));
       document.body.appendChild(host);
 
-      const options = createOptions({ peekHost: () => host });
+      const options = createOptions({ peekHost: () => host, ...(push === undefined ? {} : { peekPush: () => push }) });
       const drawer = new DatabaseCardDrawer(options);
 
       host.appendChild(options.wrapper);
@@ -235,146 +244,90 @@ describe('DatabaseCardDrawer', () => {
 
       return { host, drawer, options };
     };
-
-    const inset = (host: HTMLElement): string => host.style.getPropertyValue('--_blok-peek-inset');
-    const gap = (host: HTMLElement): string => host.style.getPropertyValue('--_blok-peek-gap');
+    const moved = (host: HTMLElement): string => host.style.getPropertyValue('inset-inline-start');
+    const bar = (): HTMLElement | null => document.querySelector('[data-blok-database-peek-scrollbar]');
 
     afterEach(() => {
       document.body.innerHTML = '';
     });
 
-    it('ends the page at the 756px drawer and keeps the toolbar 24px clear of it', () => {
-      const { host, drawer } = openWithHost({ left: 100, right: 1412 });
+    it('moves the page by the push and leaves the rest under the peek to pan, 96px past its end', () => {
+      // The peek covers x 756..1512; the page reaches 1412, so 656px is under it.
+      const { host, drawer } = openWithHost({ left: 100, right: 1412 }, 400, 160);
 
-      // The drawer covers x 756..1512; the page reaches 1412, so it gives up its last 656px.
       expect(host.hasAttribute('data-blok-database-peek')).toBe(true);
-      expect(inset(host)).toBe('656px');
-      expect(gap(host)).toBe('24px');
-      expect(document.querySelector('[data-blok-database-peek-scrollbar]')).toBeNull();
+      expect(host.style.getPropertyValue('padding-inline-end')).toBe('');
+      expect(moved(host)).toBe('-160px');
+      expect(bar()?.style.getPropertyValue('--_blok-peek-travel')).toBe(`${656 - 160 + 96}px`);
+
+      drawer.destroy();
+    });
+
+    it('never moves the text column past 96px from the window edge', () => {
+      const { host, drawer } = openWithHost({ left: 100, right: 1412 }, 400);
+
+      expect(moved(host)).toBe(`-${400 - 96}px`);
 
       drawer.destroy();
     });
 
     it('leaves a page that ends before the drawer as it is', () => {
-      const { host, drawer } = openWithHost({ left: 0, right: 200 });
+      const { host, drawer } = openWithHost({ left: 0, right: 200 }, 50);
 
-      expect(inset(host)).toBe('0px');
-      expect(gap(host)).toBe('0px');
+      expect(moved(host)).toBe('');
+      expect(bar()).toBeNull();
 
       drawer.destroy();
     });
 
     it('measures from the left edge in RTL, where the drawer sits on the left', () => {
-      const { host, drawer, options } = openWithHost({ left: 100, right: 900 });
+      const { host, drawer, options } = openWithHost({ left: 100, right: 900 }, 100, 160);
 
       drawer.close();
       options.wrapper.setAttribute('dir', 'rtl');
       drawer.open(makeRow());
 
       // The drawer covers x 0..756; the page starts at 100, so 656px is under it.
-      expect(inset(host)).toBe('656px');
+      expect(moved(host)).toBe('-160px');
+      expect(bar()?.style.getPropertyValue('--_blok-peek-travel')).toBe(`${656 - 160 + 96}px`);
 
       drawer.destroy();
     });
 
-    it('widens the page back as the drawer slides out, then drops its marks', () => {
-      const { host, drawer, options } = openWithHost({ left: 100, right: 900 });
+    it('puts the page back at once as the drawer slides out, then drops its marks', () => {
+      const { host, drawer, options } = openWithHost({ left: 100, right: 1412 }, 400, 160);
 
       drawer.close();
 
-      expect(inset(host)).toBe('0px');
-      expect(gap(host)).toBe('0px');
+      expect(moved(host)).toBe('');
+      expect(bar()).toBeNull();
       expect(host.hasAttribute('data-blok-database-peek')).toBe(true);
 
       options.wrapper.querySelector('[data-blok-database-drawer]')?.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'transform' }));
 
       expect(host.hasAttribute('data-blok-database-peek')).toBe(false);
-      expect(inset(host)).toBe('');
-      expect(gap(host)).toBe('');
     });
 
-    // notion-motion.md Round 56 §6: the page widens over 200ms when the side peek turns into a center peek.
-    describe('switching to a center peek', () => {
-      const pickCenter = (options: CardDrawerOptions): void => {
-        options.wrapper.querySelector<HTMLElement>('[data-blok-database-peek-mode]')?.click();
-        document.querySelector<HTMLElement>('[data-blok-popover-custom-class~="blok-database-peek-mode-menu"] [data-blok-popover-item]:nth-child(2)')?.click();
-      };
+    it('puts the page back at once on a switch to a center peek', () => {
+      const { host, drawer, options } = openWithHost({ left: 100, right: 1412 }, 400, 160);
 
-      beforeEach(() => {
-        vi.useFakeTimers();
-      });
+      options.wrapper.querySelector<HTMLElement>('[data-blok-database-peek-mode]')?.click();
+      document.querySelector<HTMLElement>('[data-blok-popover-custom-class~="blok-database-peek-mode-menu"] [data-blok-popover-item]:nth-child(2)')?.click();
 
-      afterEach(() => {
-        vi.useRealTimers();
-      });
-
-      it('keeps the page marked while it widens, then drops the marks', () => {
-        const { host, drawer, options } = openWithHost({ left: 100, right: 1412 });
-
-        expect(host.hasAttribute('data-blok-database-peek-widening')).toBe(false);
-        pickCenter(options);
-
-        expect(options.wrapper.querySelector('[data-blok-database-drawer]')?.getAttribute('data-peek-mode')).toBe('center');
-        expect(host.hasAttribute('data-blok-database-peek')).toBe(true);
-        expect(host.hasAttribute('data-blok-database-peek-widening')).toBe(true);
-        expect(inset(host)).toBe('0px');
-        expect(gap(host)).toBe('0px');
-
-        host.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'padding-right' }));
-
-        expect(host.hasAttribute('data-blok-database-peek')).toBe(false);
-        expect(inset(host)).toBe('');
-        drawer.destroy();
-      });
-
-      it('drops the marks after the fallback when no transitionend comes', () => {
-        const { host, drawer, options } = openWithHost({ left: 100, right: 1412 });
-
-        pickCenter(options);
-        vi.advanceTimersByTime(300);
-
-        expect(host.hasAttribute('data-blok-database-peek')).toBe(false);
-        drawer.destroy();
-      });
-
-      it('keeps a side peek picked again mid-widen narrowed', () => {
-        const { host, drawer, options } = openWithHost({ left: 100, right: 1412 });
-
-        pickCenter(options);
-        options.wrapper.querySelector<HTMLElement>('[data-blok-database-peek-mode]')?.click();
-        document.querySelector<HTMLElement>('[data-blok-popover-custom-class~="blok-database-peek-mode-menu"] [data-blok-popover-item]:nth-child(1)')?.click();
-        vi.advanceTimersByTime(300);
-
-        expect(host.hasAttribute('data-blok-database-peek')).toBe(true);
-        expect(inset(host)).toBe('656px');
-        drawer.destroy();
-      });
-    });
-
-    // notion-motion.md Round 72 §4: the full page widens with its frame while the empty panel slides out.
-    it('widens the full page over the host\'s transition when a side peek expands', () => {
-      const { host, drawer, options } = openWithHost({ left: 100, right: 1412 });
-
-      options.wrapper.querySelector<HTMLElement>('[data-blok-database-peek-expand]')?.click();
-
-      expect(options.wrapper.querySelector('[data-blok-database-drawer]')?.getAttribute('data-peek-mode')).toBe('full');
-      expect(host.hasAttribute('data-blok-database-peek')).toBe(true);
-      expect(inset(host)).toBe('0px');
-
-      host.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'padding-right' }));
-
+      expect(options.wrapper.querySelector('[data-blok-database-drawer]')?.getAttribute('data-peek-mode')).toBe('center');
+      expect(moved(host)).toBe('');
       expect(host.hasAttribute('data-blok-database-peek')).toBe(false);
       drawer.destroy();
     });
 
     it('drops its marks at once on destroy', () => {
-      const { host, drawer } = openWithHost({ left: 100, right: 900 });
+      const { host, drawer } = openWithHost({ left: 100, right: 1412 }, 400, 160);
 
       drawer.destroy();
 
       expect(host.hasAttribute('data-blok-database-peek')).toBe(false);
-      expect(inset(host)).toBe('');
-      expect(gap(host)).toBe('');
+      expect(moved(host)).toBe('');
+      expect(bar()).toBeNull();
     });
   });
 

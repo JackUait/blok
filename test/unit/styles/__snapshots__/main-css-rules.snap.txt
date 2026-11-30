@@ -6560,10 +6560,6 @@ span[data-blok-slash-search] {
   background-color: var(--blok-database-peek-hover-bg);
 }
 
-[data-blok-interface=blok][data-blok-database-peek] {
-  padding-inline-end: var(--_blok-peek-inset, 0px) !important;
-}
-
 [data-blok-database-peek-scrollbar][data-blok-top-layer][popover] {
   position: fixed;
   inset-block-end: 0;
@@ -6579,18 +6575,6 @@ span[data-blok-slash-search] {
 [data-blok-database-peek-scrollbar] > div {
   width: calc(100% + var(--_blok-peek-travel, 0px));
   height: 1px;
-}
-
-[data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-widening] {
-  transition: padding-inline-end 200ms ease !important;
-}
-
-[data-blok-database-peek] [data-blok-database-view-bar]:not([data-blok-database-drawer] *), [data-blok-database-peek] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *) {
-  margin-inline-end: var(--_blok-peek-gap, 0px);
-}
-
-[data-blok-database-peek-widening] [data-blok-database-view-bar]:not([data-blok-database-drawer] *), [data-blok-database-peek-widening] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *) {
-  transition: margin-inline-end 200ms ease;
 }
 
 [data-blok-database-drawer-toolbar] {
@@ -11646,14 +11630,6 @@ th[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon], td[data
 
 [data-blok-database-csv-corner]:hover, [data-blok-database-csv-clear]:hover, [data-blok-database-csv-secondary]:hover, [data-blok-database-csv-type]:hover, [data-blok-database-csv-choose]:hover {
   background-color: var(--blok-database-hover-bg);
-}
-
-[@media (prefers-reduced-motion: reduce)] [data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-widening] {
-  transition: none !important;
-}
-
-[@media (prefers-reduced-motion: reduce)] [data-blok-database-peek-widening] [data-blok-database-view-bar]:not([data-blok-database-drawer] *), [data-blok-database-peek-widening] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *) {
-  transition: none;
 }
 
 [@media (prefers-reduced-motion: reduce)] [data-blok-database-confirm], [data-blok-database-confirm-dialog], [data-blok-database-confirm][data-blok-closing], [data-blok-database-confirm][data-blok-closing] > [data-blok-database-confirm-dialog] {

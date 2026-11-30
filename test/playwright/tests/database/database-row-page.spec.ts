@@ -533,48 +533,38 @@ test.describe('side peek width', () => {
     await expect(addIcon).toHaveCSS('opacity', '1');
   });
 
-  // notion-motion.md Round 56 §6: switching to a center peek widens the page over 200ms ease.
-  test('switching a side peek to a center peek widens the page over 200ms', async ({ page }) => {
+  // Notion: the page jumps aside and back, with no animation.
+  test('the page beside a side peek slides aside and back at once', async ({ page }) => {
     await mount(page, blocks());
-    await openRow(page, 'r1');
-    const host = page.locator('[data-blok-database-peek]');
-
-    await expect(host).toHaveCount(1);
-    const handle = await host.elementHandle();
-
-    if (handle === null) throw new Error('no host');
-    await page.getByRole('button', { name: 'Open pages in' }).click();
-    await page.getByText('Center peek').click();
-    await expect(peek(page)).toHaveAttribute('data-peek-mode', 'center');
-
-    const widening = await handle.evaluate((el) => el.getAnimations().map((a) => (a as CSSTransition).transitionProperty));
-
-    // Chromium names the running transition by its physical side.
-    expect(widening).toEqual(expect.arrayContaining(['padding-right']));
-    await expect.poll(() => handle.evaluate((el) => getComputedStyle(el).paddingInlineEnd)).toBe('0px');
-    await expect(host).toHaveCount(0);
-  });
-
-  // Notion: the page jumps to the space left of the peek and back, with no squeeze.
-  test('the page beside a side peek narrows and widens at once', async ({ page }) => {
-    await mount(page, blocks().map((block) => (block.id !== 'db-1' ? block : { ...block, data: { ...block.data, peekPush: 'all' } })));
     const host = page.locator('[data-blok-editor]').first();
-    const before = page.getByText('Before', { exact: true });
-    const right = async (): Promise<number> => {
-      const box = await before.boundingBox();
-
-      return box === null ? -1 : box.x + box.width;
-    };
-    const startRight = await right();
+    const left = async (): Promise<number> => Math.round((await host.boundingBox())?.x ?? -1);
+    const start = await left();
 
     await openRow(page, 'r1');
     await expect(peek(page)).toHaveAttribute('data-open', '');
     expect(await host.evaluate((el) => el.getAnimations().length)).toBe(0);
-    expect(await right()).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth - 756));
+    expect(await left()).toBeLessThan(start);
 
     await peek(page).getByRole('button', { name: 'Close' }).first().click();
-    await expect.poll(() => right()).toBe(startRight);
+    await expect.poll(() => left()).toBe(start);
     expect(await host.evaluate((el) => el.getAnimations().length)).toBe(0);
+  });
+
+  test('switching a side peek to a center peek puts the page back at once', async ({ page }) => {
+    await mount(page, blocks());
+    const host = page.locator('[data-blok-editor]').first();
+    const left = async (): Promise<number> => Math.round((await host.boundingBox())?.x ?? -1);
+    const start = await left();
+
+    await openRow(page, 'r1');
+    await expect.poll(() => left()).toBeLessThan(start);
+    await page.getByRole('button', { name: 'Open pages in' }).click();
+    await page.getByText('Center peek').click();
+    await expect(peek(page)).toHaveAttribute('data-peek-mode', 'center');
+
+    expect(await left()).toBe(start);
+    await expect(page.locator('[data-blok-database-peek]')).toHaveCount(0);
+    await expect(page.locator('[data-blok-database-peek-scrollbar]')).toHaveCount(0);
   });
 
   test('the page still scrolls beside a side peek', async ({ page }) => {
@@ -595,8 +585,8 @@ test.describe('side peek width', () => {
     const withPush = (push: number | 'all'): OutputBlockData[] =>
       blocks().map((block) => (block.id !== 'db-1' ? block : { ...block, data: { ...block.data, peekPush: push } }));
     const host = (page: Page): Locator => page.locator('[data-blok-editor]').first();
-    const pushed = async (page: Page): Promise<number> =>
-      host(page).evaluate((el) => Number.parseFloat(getComputedStyle(el).paddingInlineEnd));
+    // The holder sits at x 306 (900 wide, centred in 1512) until the page moves.
+    const pushed = async (page: Page): Promise<number> => 306 - Math.round((await host(page).boundingBox())?.x ?? 306);
     const beforeRight = async (page: Page): Promise<number> => {
       const box = await page.getByText('Before', { exact: true }).boundingBox();
 
@@ -608,6 +598,20 @@ test.describe('side peek width', () => {
       await page.getByText('After', { exact: true }).hover();
       for (let step = 0; step < 10; step++) await page.mouse.wheel(300, 0);
     };
+
+    for (const push of [160, 'all'] as const) {
+      test(`the page keeps its width beside a side peek (push ${push})`, async ({ page }) => {
+        await mount(page, withPush(push));
+        const width = async (): Promise<number> => (await page.getByText('Before', { exact: true }).boundingBox())?.width ?? -1;
+        const start = await width();
+
+        await openRow(page, 'r1');
+        await expect(peek(page)).toHaveAttribute('data-open', '');
+        await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+
+        expect(await width()).toBe(start);
+      });
+    }
 
     test('pushes the page by at most the cap and pans the rest out from under the peek', async ({ page }) => {
       await mount(page, withPush(160));
@@ -664,13 +668,13 @@ test.describe('side peek width', () => {
       expect(await pushed(page)).toBe(160);
     });
 
-    test('"All the way" pushes the page up to the peek with nothing to pan', async ({ page }) => {
+    test('"All the way" slides the text column up to 96px from the window edge, and pans the rest', async ({ page }) => {
       await mount(page, withPush('all'));
       await openRow(page, 'r1');
       await expect(peek(page)).toHaveAttribute('data-open', '');
 
-      expect(await beforeRight(page)).toBeLessThanOrEqual(await peekEdge(page));
-      await expect(page.locator('[data-blok-database-peek-scrollbar]')).toHaveCount(0);
+      expect(Math.round((await page.getByText('Before', { exact: true }).boundingBox())?.x ?? -1)).toBe(96);
+      await expect(page.locator('[data-blok-database-peek-scrollbar]')).toHaveCount(1);
     });
 
     test('the block menu sets the push and saves it', async ({ page }) => {

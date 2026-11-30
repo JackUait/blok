@@ -3945,6 +3945,23 @@ button[data-blok-database-board-lane-count]:hover {
     margin-block-end: var(--blok-space-0-25);
   }
 
+  /* The field lays out like a row: with its 1px border the glyph's box starts where the row icons' do,
+     it is their 20px size, and the placeholder starts where the row labels do. */
+  [data-blok-popover][data-blok-popover-custom-class~='blok-database-block-menu'][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container] > [data-blok-testid='popover-search-field'] {
+    gap: var(--blok-space-2-5);
+    padding-inline-start: calc(var(--blok-space-2) + 1px);
+  }
+
+  [data-blok-popover][data-blok-popover-custom-class~='blok-database-block-menu'][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container] > [data-blok-testid='popover-search-field']::before {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* "Last edited" starts on the row icons' ink, about 3px inside their box. */
+  [data-blok-popover][data-blok-popover-custom-class~='blok-database-block-menu'][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-item-name='edit-metadata'] > div {
+    padding-inline: var(--blok-space-3);
+  }
+
   /* The separator already gives the 37. */
   [data-blok-popover][data-blok-popover-custom-class~='blok-database-block-menu'][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container] > [data-blok-popover-items]:not([data-blok-hidden]) > [data-blok-popover-item]:not([data-blok-hidden]):has(+ [data-blok-popover-item-separator]) {
     margin-block-end: 0;
@@ -4695,6 +4712,11 @@ button[data-blok-database-board-lane-count]:hover {
   height: 28px;
   padding: 0 var(--blok-space-2);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
+}
+
+/* -3px: the drawing starts about 3px inside its box; this puts its ink under the heading's text. */
+[data-blok-database-view-new-source] [data-blok-database-view-option-icon] {
+  margin-inline-start: calc(-1 * var(--blok-space-0-75));
 }
 
 [data-blok-database-view-new-source] [data-blok-database-view-option-icon] svg {

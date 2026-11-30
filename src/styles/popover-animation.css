@@ -119,8 +119,13 @@
 
       padding-block: var(--blok-space-1);
 
-      > [data-blok-popover-item-icon] {
+      > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
         margin-inline-end: var(--blok-space-2);
+      }
+
+      /* The "›" drawing ends about 6px inside its box: this puts its ink where a shortcut's text ends. */
+      > [data-blok-popover-item-icon-chevron-right] {
+        margin-inline-end: calc(-1 * var(--blok-space-1-5));
       }
 
       > [data-blok-popover-item-secondary-title] {

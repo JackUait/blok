@@ -77,6 +77,7 @@
   margin-block: 0;
   padding-block: var(--blok-space-1);
   margin-inline-end: var(--blok-space-2);
+  margin-inline-end: calc(-1 * var(--blok-space-1-5));
   padding-inline-start: var(--blok-space-3);
   font-size: 11px;
   padding-block: var(--blok-space-1);
@@ -7981,6 +7982,20 @@ button[data-blok-database-board-lane-count]:hover {
   margin-block-end: var(--blok-space-0-25);
 }
 
+[@media (min-width: 651px)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-block-menu'][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container] > [data-blok-testid='popover-search-field'] {
+  gap: var(--blok-space-2-5);
+  padding-inline-start: calc(var(--blok-space-2) + 1px);
+}
+
+[@media (min-width: 651px)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-block-menu'][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container] > [data-blok-testid='popover-search-field']::before {
+  width: 20px;
+  height: 20px;
+}
+
+[@media (min-width: 651px)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-block-menu'][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-item-name='edit-metadata'] > div {
+  padding-inline: var(--blok-space-3);
+}
+
 [@media (min-width: 651px)] [data-blok-popover][data-blok-popover-custom-class~='blok-database-block-menu'][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container] > [data-blok-popover-items]:not([data-blok-hidden]) > [data-blok-popover-item]:not([data-blok-hidden]):has(+ [data-blok-popover-item-separator]) {
   margin-block-end: 0;
 }
@@ -8602,6 +8617,10 @@ button[data-blok-database-board-lane-count]:hover {
   height: 28px;
   padding: 0 var(--blok-space-2);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
+}
+
+[data-blok-database-view-new-source] [data-blok-database-view-option-icon] {
+  margin-inline-start: calc(-1 * var(--blok-space-0-75));
 }
 
 [data-blok-database-view-new-source] [data-blok-database-view-option-icon] svg {

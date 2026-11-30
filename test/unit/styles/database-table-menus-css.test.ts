@@ -851,7 +851,7 @@ describe('database block menu', () => {
   it('leaves a phone its 44px touch rows: every block-menu rule sits in the desktop query', () => {
     const count = (css: string): number => css.split("[data-blok-popover-custom-class~='blok-database-block-menu']").length - 1;
 
-    expect(count(desktop)).toBe(7);
+    expect(count(desktop)).toBe(10);
     expect(count(database)).toBe(count(desktop));
   });
 

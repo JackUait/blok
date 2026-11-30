@@ -5329,7 +5329,11 @@
           toggle: Toggle,
           callout: Callout,
           // OpenFreeMap: a public style that needs no key.
-          database: { class: Database, config: { map: { styleUrl: 'https://tiles.openfreemap.org/styles/liberty' } } },
+          database: {
+            class: Database,
+            // peekPush: how far a side peek moves the page aside, in px or 'all'.
+            config: { map: { styleUrl: 'https://tiles.openfreemap.org/styles/liberty' }, peekPush: 320 },
+          },
           'database-row': DatabaseRow,
           'database-comment': DatabaseComment,
           divider: Divider,

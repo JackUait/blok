@@ -199,7 +199,8 @@ A hint (tooltip) NEVER shows instantly. It shows only when the pointer hovers it
 ### Menus line up on what the eye sees
 A Blok Line drawing starts about 3px inside its box. Boxes can line up while the ink does not. So menus line up on ink, not boxes (USER, 2026-11-30):
 
-- **Left edge:** a heading, the search text and a footer note start where the row icons' ink starts. Pull an icon left by its inset (`-3px`) rather than pushing text right. A search placeholder starts where the row labels start.
+- **Left edge:** a heading, a section label and a footer note start where the row icons' ink starts. Pull an icon left by its inset (`-3px`) rather than pushing text right.
+- **Search field:** with a glyph, the glyph's ink starts on the icons' line and the placeholder on the labels' line. With no glyph, the placeholder starts on the icons' line, as in the block menu.
 - **Right edge:** a submenu "›" ends where a shortcut's text ends. A rule meant for a row's leading icon must exclude the chevron: `[data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right])`. The chevron carries the same attribute.
 - **Measure before you change.** Read real ink edges in a browser before deciding: `getBBox()` plus half the stroke for a drawing, canvas `measureText` for text. Use the DOM text box for a right edge, because canvas measures symbols like ⌃⌘ in a fallback font. A test asserts ink edges within 1px. `test/playwright/tests/database/database-menus-look.spec.ts` shows how.
 

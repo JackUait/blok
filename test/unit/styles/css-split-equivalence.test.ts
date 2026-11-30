@@ -2135,6 +2135,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const WIDE_BLOCK_BLEED_BYTES = 2_612;
     // tables.css + colors.css + block-preview + main.css: tables take the reference look — cell box, grips, add bars, table menus, emoji lines, Chromium half-pixel rows (measured growth since 5cab89f5).
     const TABLE_REFERENCE_LOOK_BYTES = 4_414;
+    // database.css + popover-animation.css + link-picker.css + video.css: menus line up on glyph ink (measured growth).
+    const MENU_INK_ALIGNMENT_BYTES = 7_658;
     // file.css: the object on a file card — pages, editor tab, filmstrip, record, folder, punch card (measured file.css growth).
     const FILE_CARD_OBJECT_BYTES = 27_626;
     // emoji-picker.css: the database icon pickers' keyboard highlight (measured emoji-picker.css growth).
@@ -2830,7 +2832,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + DATABASE_R330_BYTES
       + VIDEO_FRAME_CLIP_BYTES
       + WIDE_BLOCK_BLEED_BYTES
-      + TABLE_REFERENCE_LOOK_BYTES;
+      + TABLE_REFERENCE_LOOK_BYTES
+      + MENU_INK_ALIGNMENT_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

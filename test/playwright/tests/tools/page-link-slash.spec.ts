@@ -93,15 +93,29 @@ test.describe('Link to page from the "/" menu', () => {
     expect(list?.y ?? 0).toBeGreaterThanOrEqual((block?.y ?? 0) + (block?.height ?? 0) - 1);
   });
 
-  test('the list is 320px wide, so a title and its path have room', async ({ page }) => {
+  const cardWidth = (page: Page): Promise<number> => page.getByRole('listbox', { name: 'Link to page' }).evaluate(
+    (element) => element.closest('[data-blok-popover-container]')?.getBoundingClientRect().width ?? 0
+  );
+
+  test('the list is 460px wide, so a title and its path have room', async ({ page }) => {
     await openLinkToPage(page);
 
-    const list = page.getByRole('listbox', { name: 'Link to page' });
-
     // Polled: the card scales in as it opens.
-    await expect.poll(() => list.evaluate(
-      (element) => element.closest('[data-blok-popover-container]')?.getBoundingClientRect().width ?? 0
-    )).toBe(320);
+    await expect.poll(() => cardWidth(page)).toBe(460);
+  });
+
+  test('the list narrows to fit a small window', async ({ page }) => {
+    const size = page.viewportSize();
+
+    await page.setViewportSize({ width: 400, height: 700 });
+    try {
+      await openLinkToPage(page);
+      await expect.poll(() => cardWidth(page)).toBe(368);
+    } finally {
+      if (size !== null) {
+        await page.setViewportSize(size);
+      }
+    }
   });
 
   test('searches pages and inserts a link to the picked one', async ({ page }) => {

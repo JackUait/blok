@@ -59,7 +59,7 @@ export class PeekPagePan {
     host?.removeEventListener('wheel', this.onWheel);
     window.removeEventListener('scroll', this.onScroll, { capture: true });
     this.removeBar();
-    host?.style.removeProperty('--_blok-peek-offset');
+    host?.style.removeProperty('inset-inline-start');
     this.host = null;
     this.pan = 0;
     this.travel = 0;
@@ -95,8 +95,18 @@ export class PeekPagePan {
     this.bar = null;
   }
 
+  /**
+   * Written as the offset itself: any custom property on the editor host, even a registered
+   * non-inherited one, makes Chrome restyle every element under it (~95ms a step on the playground).
+   * !important beats the host's `all: initial !important` reset (isolation.css).
+   */
   private apply(): void {
-    this.host?.style.setProperty('--_blok-peek-offset', `${this.pan}px`);
+    if (this.pan === 0) {
+      this.host?.style.removeProperty('inset-inline-start');
+
+      return;
+    }
+    this.host?.style.setProperty('inset-inline-start', `${-this.pan}px`, 'important');
   }
 
   private panTo(next: number): void {

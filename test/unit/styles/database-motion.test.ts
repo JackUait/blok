@@ -218,10 +218,10 @@ describe('side peek', () => {
     expect(host).not.toContain('transition');
   });
 
-  // Past the push cap the page pans by an offset instead of narrowing further.
-  it('pans the rest of the page by an offset, with a bar beside the peek', () => {
-    expect(body(outsideReducedMotion, '[data-blok-interface=blok][data-blok-database-peek]'))
-      .toContain('inset-inline-start: calc(-1 * var(--_blok-peek-offset, 0px)) !important');
+  // Past the push cap the page pans; peek-page-pan.ts writes the offset itself,
+  // since a custom property on the editor host restyles the whole page on every step.
+  it('pans the rest of the page with a bar beside the peek, and no offset variable', () => {
+    expect(database).not.toContain('--_blok-peek-offset');
     expect(body(outsideReducedMotion, '[data-blok-database-peek-scrollbar][data-blok-top-layer][popover]'))
       .toContain('width: calc(100vw - min(var(--_blok-peek-width, 756px), 100vw))');
   });

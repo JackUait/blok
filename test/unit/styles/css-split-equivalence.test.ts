@@ -2134,7 +2134,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // database.css: the page beside a side peek jumps; only the widen for a center peek eases. Measured growth.
     const DATABASE_PEEK_JUMP_BYTES = 300;
     // database.css: past the push cap the page beside a side peek pans by an offset, with its own bar. Measured growth.
-    const DATABASE_PEEK_PAN_BYTES = 1247;
+    const DATABASE_PEEK_PAN_BYTES = 904;
     // file.css: the object on a file card — pages, editor tab, filmstrip, record, folder, punch card (measured file.css growth).
     const FILE_CARD_OBJECT_BYTES = 27_626;
     // emoji-picker.css: the database icon pickers' keyboard highlight (measured emoji-picker.css growth).

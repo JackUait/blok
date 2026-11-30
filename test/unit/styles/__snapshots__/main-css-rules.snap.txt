@@ -6562,7 +6562,6 @@ span[data-blok-slash-search] {
 
 [data-blok-interface=blok][data-blok-database-peek] {
   padding-inline-end: var(--_blok-peek-inset, 0px) !important;
-  inset-inline-start: calc(-1 * var(--_blok-peek-offset, 0px)) !important;
 }
 
 [data-blok-database-peek-scrollbar][data-blok-top-layer][popover] {

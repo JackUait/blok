@@ -2366,17 +2366,8 @@
   The host is the editor wrapper. Its isolation reset is `all: initial !important`
   (isolation.css), so only an !important rule with more specificity gets through.
 */
-/* Written on every pan; inherited, it would restyle the whole page each time. */
-@property --_blok-peek-offset {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-/* The host is already position: relative, so the pan offset never reflows the page. */
 [data-blok-interface=blok][data-blok-database-peek] {
   padding-inline-end: var(--_blok-peek-inset, 0px) !important;
-  inset-inline-start: calc(-1 * var(--_blok-peek-offset, 0px)) !important;
 }
 
 /*

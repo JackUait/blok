@@ -621,6 +621,31 @@ test.describe('side peek width', () => {
       await expect.poll(() => beforeRight(page)).toBeLessThanOrEqual(await peekEdge(page));
     });
 
+    // A custom property written on the editor host restyles every element under it, registered or not.
+    test('a pan step restyles only the page box, not every element on the page', async ({ page }) => {
+      await mount(page, withPush(160), false);
+      await openRow(page, 'r1');
+      await expect(peek(page)).toHaveAttribute('data-open', '');
+      await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+      await page.getByText('After', { exact: true }).hover();
+      const pageElements = await host(page).evaluate((el) => el.querySelectorAll('*').length);
+      const cdp = await page.context().newCDPSession(page);
+      const events: Array<{ name?: string; args?: { elementCount?: number } }> = [];
+
+      cdp.on('Tracing.dataCollected', ({ value }) => events.push(...(value as typeof events)));
+      const done = new Promise((resolve) => cdp.once('Tracing.tracingComplete', resolve));
+
+      await cdp.send('Tracing.start', { categories: 'devtools.timeline', transferMode: 'ReportEvents' });
+      await page.mouse.wheel(60, 0);
+      await expect.poll(() => host(page).evaluate((el) => el.getBoundingClientRect().x)).toBeLessThan(306);
+      await cdp.send('Tracing.end');
+      await done;
+      await cdp.detach();
+      const styled = events.reduce((sum, event) => sum + (event.name === 'UpdateLayoutTree' ? event.args?.elementCount ?? 0 : 0), 0);
+
+      expect(styled).toBeLessThan(pageElements / 4);
+    });
+
     test('a wider peek covers more of the page instead of squeezing it further', async ({ page }) => {
       await mount(page, withPush(160));
       await openRow(page, 'r1');

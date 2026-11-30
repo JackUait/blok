@@ -305,17 +305,33 @@ describe('Blok Line small-detail geometry', () => {
     });
   });
 
-  it('draws split as one cell frame with a full divider and chevrons pointing out', () => {
-    const rect = svgOf(IconSplitCell).querySelector('rect');
-    const [frameX, frameY, frameWidth, frameHeight] = rect === null ? [] : attributesOf(rect, ['x', 'y', 'width', 'height', 'rx']);
-    const [splitLeft, splitRight] = subpathsOf(pathOf(IconSplitCell, 1));
-    const [splitDivider] = subpathsOf(pathOf(IconSplitCell));
+  it('draws split as one stem that opens into two mirrored arrows with square heads', () => {
+    const [[stemBottom, fork, leftTip], [rightStart, rightTip], leftHead, rightHead] = subpathsOf(pathOf(IconSplitCell));
+    const [leftCurve, rightCurve] = segmentsOf(pathOf(IconSplitCell)).filter(segment => segment.cmd === 'C');
+    const [leftArmEnd, leftCorner, leftArmOther] = leftHead;
 
-    expect(splitRight).toEqual(splitLeft.map(([x, y]) => [20 - x, y]));
-    expect(splitLeft[1][0]).toBeLessThan(splitLeft[0][0]);
-    expect(splitDivider).toEqual([[10, frameY], [10, frameY + frameHeight]]);
-    expect(10 - Math.max(...splitLeft.map(([x]) => x)) - STROKE).toBeGreaterThanOrEqual(CLEAR);
-    expect(Math.min(...splitLeft.map(([x]) => x)) - frameX - STROKE).toBeGreaterThanOrEqual(CLEAR);
-    expect(frameX + frameWidth).toBe(20 - frameX);
+    expect(svgOf(IconSplitCell).querySelector('rect')).toBeNull();
+    expect(stemBottom[0]).toBe(10);
+    expect(fork[0]).toBe(10);
+    expect(stemBottom[1]).toBeGreaterThan(fork[1]);
+    expect(rightStart).toEqual(fork);
+    expect(rightTip).toEqual([20 - leftTip[0], leftTip[1]]);
+    expect(rightCurve.points.slice(0, 2)).toEqual(leftCurve.points.slice(0, 2).map(([x, y]) => [20 - x, y]));
+    // Each leg ends at 45°, so its head can be a square corner: one upright arm, one flat arm.
+    const [control] = leftCurve.points.slice(1, 2);
+
+    expect(control[0] - leftTip[0]).toBe(control[1] - leftTip[1]);
+    expect(leftCorner).toEqual(leftTip);
+    expect(rightHead[1]).toEqual(rightTip);
+    expect(leftArmEnd[0]).toBe(leftCorner[0]);
+    expect(leftArmOther[1]).toBe(leftCorner[1]);
+    expect(leftArmEnd[1] - leftCorner[1]).toBe(leftArmOther[0] - leftCorner[0]);
+    expect(rightHead).toEqual(leftHead.map(([x, y]) => [20 - x, y]));
+    // The two heads stay clear of each other, and everything sits in the 3–17 live area.
+    expect(rightHead[2][0] - leftArmOther[0] - STROKE).toBeGreaterThanOrEqual(CLEAR);
+    [stemBottom, fork, leftTip, rightTip, ...leftHead, ...rightHead].flat().forEach(value => {
+      expect(value).toBeGreaterThanOrEqual(3);
+      expect(value).toBeLessThanOrEqual(17);
+    });
   });
 });

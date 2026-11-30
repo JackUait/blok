@@ -266,9 +266,6 @@ describe('icon refinements', () => {
   });
 
   describe('IconMergeCells / IconSplitCell', () => {
-    // Keyline: neighbouring features sit at least 1 unit of clear space apart.
-    const CLEARANCE = 1;
-
     it('should draw merge as two legs that join into one upward arrow, with no cell frame', () => {
       const svg = parseSvg(IconMergeCells);
       const paths = Array.from(svg.querySelectorAll('path'));
@@ -279,32 +276,13 @@ describe('icon refinements', () => {
       expect(paths[0].getAttribute('d')).toBe('M10 3v8.5Q9 15 5.25 17M10 11.5Q11 15 14.75 17M6.25 6.75 10 3l3.75 3.75');
     });
 
-    it('should draw split as an opened wall\'s mirror: a full wall with chevrons pointing out', () => {
+    it('should draw split as merge turned over: one stem that opens into two square-headed arrows, with no cell frame', () => {
       const svg = parseSvg(IconSplitCell);
-      const frame = svg.querySelector('rect');
       const paths = Array.from(svg.querySelectorAll('path'));
 
-      expect(['x', 'y', 'width', 'height', 'rx'].map(name => Number(frame?.getAttribute(name)))).toEqual([3, 4.5, 14, 11, 2.5]);
-      expect(paths).toHaveLength(2);
-      expect(paths[0].getAttribute('d')).toBe('M10 4.5v11');
-
-      const stroke = Number(paths[1].getAttribute('stroke-width'));
-      const chevrons = (paths[1].getAttribute('d') ?? '').split(/(?=M)/).map(part => part.match(/-?(?:\d*\.)?\d+/g)?.map(Number) ?? []);
-
-      expect(chevrons).toHaveLength(2);
-      expect(chevrons[0][0] + chevrons[1][0]).toBe(20);
-
-      for (const [x, y, dx1, dy1, dx2, dy2] of chevrons) {
-        const tipX = x + dx1;
-
-        expect(y + dy1).toBe(10);
-        expect(dx2).toBe(-dx1);
-        expect(dy2).toBe(dy1);
-        expect(Math.abs(tipX - 10) > Math.abs(x - 10)).toBe(true);
-        expect(Math.min(tipX, x) - 3 - stroke).toBeGreaterThanOrEqual(CLEARANCE - 1e-9);
-        expect(17 - Math.max(tipX, x) - stroke).toBeGreaterThanOrEqual(CLEARANCE - 1e-9);
-        expect(Math.min(Math.abs(tipX - 10), Math.abs(x - 10)) - stroke).toBeGreaterThanOrEqual(CLEARANCE - 1e-9);
-      }
+      expect(svg.querySelector('rect')).toBeNull();
+      expect(paths).toHaveLength(1);
+      expect(paths[0].getAttribute('d')).toBe('M10 17v-5.5C10 9 7.25 7.75 5.25 5.75M10 11.5C10 9 12.75 7.75 14.75 5.75M5.25 9.25v-3.5h3.5M14.75 9.25v-3.5h-3.5');
     });
   });
 

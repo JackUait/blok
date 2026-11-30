@@ -99,6 +99,8 @@ const openPeek: { drawer: DatabaseCardDrawer | null } = { drawer: null };
 const peekHostOwners = new WeakMap<HTMLElement, DatabaseCardDrawer>();
 /** Notion's New ends 24px before the side peek: last blue px at x 731, peek at 756 (notion-live-8/62-close-hover.png). */
 const PEEK_TOOLBAR_GAP = 24;
+/** How far a pan runs past the page's end, so the page can rest clear of the peek: the 96px Blok keeps at a window edge. */
+const PEEK_PAN_ROOM = 96;
 
 /**
  * Runs `done` once, when the drawer's slide ends. Reduced motion turns that
@@ -1345,7 +1347,7 @@ export class DatabaseCardDrawer {
     host.setAttribute('data-blok-database-peek', '');
     host.style.setProperty('--_blok-peek-inset', `${inset}px`);
     host.style.setProperty('--_blok-peek-gap', `${inset > 0 ? PEEK_TOOLBAR_GAP : 0}px`);
-    this.pagePan.fit(host, this.wrapper, width, rtl, covered - inset);
+    this.pagePan.fit(host, this.wrapper, width, rtl, covered > inset ? covered - inset + PEEK_PAN_ROOM : 0);
   }
 
   /** The database changed how far the page may narrow: fit an open side peek again. */

@@ -618,7 +618,8 @@ test.describe('side peek width', () => {
       expect(await beforeRight(page)).toBeGreaterThan(await peekEdge(page));
 
       await panAll(page);
-      await expect.poll(() => beforeRight(page)).toBeLessThanOrEqual(await peekEdge(page));
+      // The pan runs 96px past the page's end, so the page can rest clear of the peek.
+      await expect.poll(() => beforeRight(page)).toBeLessThanOrEqual(await peekEdge(page) - 96);
     });
 
     // A custom property written on the editor host restyles every element under it, registered or not.

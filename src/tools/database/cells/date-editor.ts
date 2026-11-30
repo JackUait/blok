@@ -1,3 +1,4 @@
+import { ScrollThumb } from '../../../components/utils/scroll-thumb';
 import { IconCheck, IconChevronRight } from '../../../components/icons';
 import { getElementDirection } from '../../../components/utils/direction';
 import { promoteToTopLayer, removeFromTopLayer } from '../../../components/utils/top-layer';
@@ -940,6 +941,8 @@ class DateEditor {
       }
     });
     menu.append(search, list);
+    // The native bar would run into the card's rounded corners.
+    new ScrollThumb({ host: menu, scroller: list });
     renderRows();
     this.root.appendChild(menu);
     this.menu = { element: menu, kind: 'timeZone' };

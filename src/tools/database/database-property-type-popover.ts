@@ -1,3 +1,4 @@
+import { ScrollThumb } from '../../components/utils/scroll-thumb';
 import { IconEmojiSmile, IconGlobe, IconHelp, IconSearch } from '../../components/icons';
 import { overlayMountFor, promoteToTopLayer, removeFromTopLayer } from '../../components/utils/top-layer';
 import { EmojiPicker } from '../callout/emoji-picker';
@@ -206,6 +207,8 @@ export class DatabasePropertyTypePopover {
     }
     body.append(heading, grid);
     popover.appendChild(body);
+    // The native bar would run into the card's rounded corners.
+    new ScrollThumb({ host: popover, scroller: body });
 
     for (const type of this.grid ? headerPickerTypes(this.hasPeople) : addablePropertyTypes(this.hasPeople)) {
       if (this.grid && GRID_GROUP_STARTS.includes(type)) {

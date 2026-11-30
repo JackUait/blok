@@ -31,6 +31,15 @@ describe('DatabasePropertyTypePopover', () => {
     vi.restoreAllMocks();
   });
 
+  it('draws its scrollbar with the shared thumb, which stays out of the rounded corners', () => {
+    popover.open(anchor);
+
+    const card = document.querySelector('[data-blok-database-property-type-popover]');
+
+    expect(card?.querySelector(':scope > [data-blok-scroll-thumb]')).not.toBeNull();
+    expect(card?.querySelector('[data-blok-database-property-type-body]')?.hasAttribute('data-blok-thumb-scroller')).toBe(true);
+  });
+
   // notion-motion.md Round 26 §5 (r26-type-qtip.raw): a "?" on the type row hints what the type does. Only Number's
   // text was recorded, so only Number has one. The hint waits Blok's 500ms, on hover only.
   describe('type help', () => {

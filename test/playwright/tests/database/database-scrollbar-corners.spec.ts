@@ -119,7 +119,7 @@ test('select editor: a long option list scrolls under the popover thumb, clear o
   await list.evaluate((element) => {
     element.scrollTo({ top: element.scrollHeight });
   });
-  await expect.poll(async () => (await read(page)).bottom).toBeGreaterThanOrEqual(atTop.radius - 1);
-  // It did travel: the thumb is not parked at the top.
-  expect((await read(page)).top).toBeGreaterThan(atTop.top);
+  // Wait for the thumb to travel, then it must stop above the corner.
+  await expect.poll(async () => (await read(page)).top).toBeGreaterThan(atTop.top);
+  expect((await read(page)).bottom).toBeGreaterThanOrEqual(atTop.radius - 1);
 });

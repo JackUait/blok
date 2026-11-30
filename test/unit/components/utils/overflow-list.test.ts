@@ -61,6 +61,13 @@ describe('OverflowList keyboard (research/21 §2)', () => {
     vi.restoreAllMocks();
   });
 
+  it('draws its scrollbar with the shared thumb, which stays out of the rounded corners', () => {
+    const dropdown = document.querySelector(`[${P}-dropdown]`);
+
+    expect(dropdown?.querySelector(':scope > [data-blok-scroll-thumb]')).not.toBeNull();
+    expect(dropdown?.querySelector('[role="listbox"]')?.hasAttribute('data-blok-thumb-scroller')).toBe(true);
+  });
+
   // Customize layout sits in the top layer: a list below it could not be reached.
   it('opens in the top layer, above a builder that is there already', () => {
     expect(document.querySelector(`[${P}-dropdown]`)?.getAttribute('data-blok-top-layer')).toBe('true');

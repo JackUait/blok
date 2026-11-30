@@ -1,3 +1,4 @@
+import { ScrollThumb } from '../../components/utils/scroll-thumb';
 import { IconArrowDiagonal, IconCross, IconTable, IconTemplates } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 
@@ -249,6 +250,8 @@ export const openTemplateGallery = (options: TemplateGalleryOptions): { close: (
   close.addEventListener('click', () => finish());
   body.appendChild(column);
   surface.append(header, body);
+  // The native bar would run into the surface's rounded bottom corner.
+  new ScrollThumb({ host: surface, scroller: body });
   backdrop.appendChild(surface);
   draw();
 

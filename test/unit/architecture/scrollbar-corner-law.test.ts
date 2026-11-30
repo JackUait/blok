@@ -48,7 +48,7 @@ const SCROLL_AREAS: Record<string, Verdict> = {
   [`${DB} :: [data-blok-database-peek-scrollbar][data-blok-top-layer][popover]`]: clear('fixed at the window edge, no radius'),
   [`${DB} :: [data-blok-database-drawer-content]`]: broken('center peek: reaches the 12px drawer bottom'),
   [`${DB} :: [data-blok-database-title-row] > [data-blok-database-title]:focus:not([hidden])`]: hidden('[data-blok-database-title]:focus'),
-  [`${DB} :: [data-blok-database-tab-overflow-dropdown] > [role="listbox"]`]: broken('4px from the 10px dropdown bottom'),
+  [`${DB} :: [data-blok-database-tab-overflow-dropdown] > [role="listbox"]`]: thumb('ScrollThumb in components/utils/overflow-list.ts'),
   [`${DB} :: [data-blok-database-layout-canvas]`]: broken('its own 12px top corners'),
   [`${DB} :: [data-blok-database-layout-panel-column]`]: clear('the builder fills the window, no radius'),
   [`${DB} :: [data-blok-database-layout-side]`]: clear('the builder fills the window, no radius'),
@@ -57,19 +57,19 @@ const SCROLL_AREAS: Record<string, Verdict> = {
   [`${DB} :: [data-blok-database-drawer][data-peek-mode="center"] [data-blok-database-drawer-details]`]: broken('reaches the 12px drawer bottom'),
   [`${DB} :: [data-blok-database-drawer][data-peek-mode="side"] [data-blok-database-drawer-details]`]: clear('the side drawer has no radius'),
   [`${DB} :: [data-blok-database-drawer-tabs]`]: unchecked('where the tabs row lands inside the layout builder'),
-  [`${DB} :: [data-blok-database-property-type-body]`]: broken('4px from the 10px popover bottom'),
+  [`${DB} :: [data-blok-database-property-type-body]`]: thumb('ScrollThumb in database-property-type-popover.ts'),
   [`${DB} :: [data-blok-database-form-preview]`]: broken('scrolls itself, 12px corners'),
   [`${DB} :: [data-blok-database-confirm-dialog]`]: broken('scrolls itself, 12px corners'),
   [`${DB} :: [data-blok-database-csv-columns]`]: clear('24px of padding and buttons around it, against 12px'),
   [`${DB} :: textarea[data-blok-database-property-description][data-blok-field]`]: broken('a textarea with 8px corners'),
   [`${DB} :: [data-blok-database-options-editor]`]: unchecked('what follows it in the property submenu'),
   [`${DB} :: [data-blok-database-select-list]`]: thumb('data-blok-popover-scroller'),
-  [`${DB} :: [data-blok-database-date-zone-list]`]: broken('reaches the 10px menu bottom'),
+  [`${DB} :: [data-blok-database-date-zone-list]`]: thumb('ScrollThumb in cells/date-editor.ts'),
   [`${DB} :: [data-blok-database-table-scroller]`]: clear('no rounded ancestor'),
   [`${DB} :: [data-blok-database-comment-mention-menu], [data-blok-database-comment-mention-menu][data-blok-top-layer][popover]`]: broken('scrolls itself, 10px corners'),
   [`${DB} :: [data-blok-database-filter-pills]`]: hidden('[data-blok-database-filter-pills]'),
   [`${DB} :: [data-blok-database-panel]`]: thumb('data-blok-popover-scroller'),
-  [`${DB} :: [data-blok-database-tpl-gallery-body]`]: broken('reaches the 12px gallery bottom'),
+  [`${DB} :: [data-blok-database-tpl-gallery-body]`]: thumb('ScrollThumb in database-template-gallery.ts'),
   [`${DB} :: [data-blok-database-picker-list]`]: clear('a search field above and a separator and row below'),
   [`${DB} :: [data-blok-database-timeline-scroller]`]: clear('no rounded ancestor'),
   [`${DB} :: [data-blok-database-relation-editor] [role="listbox"]`]: thumb('data-blok-popover-scroller'),
@@ -114,7 +114,7 @@ const SCROLL_AREAS: Record<string, Verdict> = {
 };
 
 /** Never raise it. Lower it with each fix. */
-const BROKEN_BUDGET = 25;
+const BROKEN_BUDGET = 21;
 
 const walk = (dir: string, extension: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

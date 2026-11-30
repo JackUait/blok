@@ -186,6 +186,21 @@ describe('ScrollThumb', () => {
     expect(thumb.element).not.toHaveAttribute('data-blok-scrolling');
   });
 
+  it('measures again when the rows change, as a filter does without resizing the list', async () => {
+    const metrics = { clientHeight: 200, scrollHeight: 400, scrollTop: 0 };
+    const { scroller, thumb } = mount(metrics);
+
+    thumb.update();
+    expect(thumb.element.style.height).toBe('100px');
+
+    metrics.scrollHeight = 800;
+    scroller.append(document.createElement('div'));
+    // A MutationObserver reports in a microtask.
+    await Promise.resolve();
+
+    expect(thumb.element.style.height).toBe('50px');
+  });
+
   it('scrolls the list when the thumb is dragged', () => {
     const metrics = { clientHeight: 200, scrollHeight: 400, scrollTop: 0 };
     const { thumb } = mount(metrics);

@@ -122,6 +122,10 @@ describe('Popover custom scrollbar (identical on all platforms)', () => {
       expect(ruleBody('[data-blok-scroll-thumb]')).toMatch(/position\s*:\s*absolute/);
     });
 
+    it('positions a host that has no position of its own, and never a top-layer popover', () => {
+      expect(ruleBody(':where(:has(> [data-blok-scroll-thumb]):not([popover]))')).toMatch(/position\s*:\s*relative/);
+    });
+
     it('is transparent at rest (auto-hides like a native scrollbar)', () => {
       expect(ruleBody('[data-blok-scroll-thumb]')).toMatch(/opacity\s*:\s*0/);
     });

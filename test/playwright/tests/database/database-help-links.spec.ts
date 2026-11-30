@@ -155,6 +155,54 @@ test('"Learn about imports" sits 8px under Map CSV headers, centred and gray', a
   await expect(link).toHaveCSS('justify-content', 'center');
 });
 
+// Scrollbar corner law (CLAUDE.md): the list runs to the menu's rounded bottom, so Blok's thumb draws the bar.
+test('time zone list: its scrollbar is the shared thumb and stays out of the menu\'s rounded corners', async ({ page }) => {
+  await mount(page, table, false);
+  await openDate(page);
+  await page.locator('[data-blok-database-date-time-toggle]').click();
+  await page.locator('[data-blok-database-date-setting="timeZone"]').click();
+  const menu = page.locator('[data-blok-database-date-setting-menu="timeZone"]');
+  const list = menu.locator('[data-blok-database-date-zone-list]');
+  const read = (): Promise<{ lane: number; hidden: boolean; top: number; bottom: number; radius: number; inside: boolean }> =>
+    menu.evaluate((card) => {
+      const scroller = card.querySelector('[data-blok-database-date-zone-list]');
+      const thumb = card.querySelector(':scope > [data-blok-scroll-thumb]');
+
+      if (!(scroller instanceof HTMLElement) || !(thumb instanceof HTMLElement)) {
+        throw new Error('no list or thumb');
+      }
+      const cardBox = card.getBoundingClientRect();
+      const thumbBox = thumb.getBoundingClientRect();
+
+      return {
+        lane: scroller.offsetWidth - scroller.clientWidth,
+        hidden: thumb.hidden,
+        top: thumbBox.top - cardBox.top,
+        bottom: cardBox.bottom - thumbBox.bottom,
+        radius: parseFloat(getComputedStyle(card).borderBottomRightRadius),
+        inside: thumbBox.right <= cardBox.right && thumbBox.left >= cardBox.left,
+      };
+    });
+
+  await expect(list).toBeVisible();
+  await expect.poll(async () => (await read()).hidden).toBe(false);
+
+  const atTop = await read();
+
+  expect(atTop.radius).toBeGreaterThan(0);
+  expect(atTop.lane).toBe(0);
+  expect(atTop.inside).toBe(true);
+  // The search field sits above the list, so the top corner is clear already.
+  expect(atTop.top).toBeGreaterThanOrEqual(atTop.radius - 1);
+
+  await list.evaluate((element) => {
+    element.scrollTo({ top: element.scrollHeight });
+  });
+  // Wait for the thumb to travel, then it must stop above the corner.
+  await expect.poll(async () => (await read()).top).toBeGreaterThan(atTop.top);
+  expect((await read()).bottom).toBeGreaterThanOrEqual(atTop.radius - 1);
+});
+
 // research/23 §1: "tok" found Vostok, Tokyo, Vladivostok, then Khartoum…; it is not a substring search.
 test('time zone search: "tok" lists exact matches first, then near ones like Khartoum', async ({ page }) => {
   await mount(page, table, false);

@@ -52,6 +52,15 @@ describe('"More templates" gallery (research/26 §2, research/27 §1e)', () => {
     document.body.innerHTML = '';
   });
 
+  it('draws its scrollbar with the shared thumb, which stays out of the rounded corners', () => {
+    open();
+
+    const surface = document.querySelector('[data-blok-database-tpl-gallery]');
+
+    expect(surface?.querySelector(':scope > [data-blok-scroll-thumb]')).not.toBeNull();
+    expect(surface?.querySelector('[data-blok-database-tpl-gallery-body]')?.hasAttribute('data-blok-thumb-scroller')).toBe(true);
+  });
+
   it('is a dialog with the search focused, then Empty database, Existing data sources and Templates', () => {
     open();
 

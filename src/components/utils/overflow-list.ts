@@ -1,3 +1,4 @@
+import { ScrollThumb } from './scroll-thumb';
 import { IconCheck, IconDotsHorizontal, IconMenu, IconPlus } from '../icons';
 import { DATA_ATTR } from '../constants/data-attributes';
 import { syncPortalDirection } from './portal-direction';
@@ -162,6 +163,8 @@ export class OverflowList {
     }
     // Outside the listbox: only options belong in it.
     dropdown.append(search.getElement(), empty, listbox);
+    // The native bar would run into the card's rounded corners.
+    new ScrollThumb({ host: dropdown, scroller: listbox });
 
     document.body.appendChild(dropdown);
     // Above Customize layout, which is in the top layer too.

@@ -4089,6 +4089,10 @@ span[data-blok-slash-search] {
   cursor: default;
 }
 
+:where(:has(> [data-blok-scroll-thumb]):not([popover])) {
+  position: relative;
+}
+
 [data-blok-popover-container]:hover [data-blok-popover-scrollbar], [data-blok-scrolling] ~ [data-blok-popover-scrollbar], :hover > [data-blok-scroll-thumb], [data-blok-scroll-thumb][data-blok-scrolling], [data-blok-scroll-thumb][data-blok-dragging] {
   opacity: 1;
 }

@@ -41,6 +41,7 @@ export class ScrollThumb {
   private readonly find: () => HTMLElement | null;
   private readonly ownsThumb: boolean;
   private readonly resizeObserver: ResizeObserver | null;
+  private readonly rowsObserver: MutationObserver;
   private drag: { startY: number; startScrollTop: number; pointerId: number } | null = null;
   private activityTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -63,6 +64,9 @@ export class ScrollThumb {
     // A list can change size with no scroll, as when a filter hides rows.
     this.resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.update());
     this.resizeObserver?.observe(scroller);
+    // Rows can change under a capped height, which resizes nothing.
+    this.rowsObserver = new MutationObserver(() => this.update());
+    this.rowsObserver.observe(scroller, { childList: true, subtree: true });
   }
 
   /** Sizes and places the thumb from the scroller's metrics. Hides it when the content fits. */
@@ -98,6 +102,7 @@ export class ScrollThumb {
     this.element.removeEventListener('pointerdown', this.startDrag);
     this.endDrag();
     this.resizeObserver?.disconnect();
+    this.rowsObserver.disconnect();
     if (this.activityTimeout !== null) {
       clearTimeout(this.activityTimeout);
       this.activityTimeout = null;

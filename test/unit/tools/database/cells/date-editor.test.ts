@@ -1225,6 +1225,14 @@ describe('date cell editor', () => {
         expect(zoneMenu()?.style.top).toBe('110px');
       });
 
+      it('draws its scrollbar with the shared thumb, which stays out of the rounded corners', () => {
+        openRows('2026-10-09T14:00');
+        setting('timeZone').click();
+
+        expect(zoneMenu()?.querySelector(':scope > [data-blok-scroll-thumb]')).not.toBeNull();
+        expect(zoneMenu()?.querySelector('[data-blok-database-date-zone-list]')?.hasAttribute('data-blok-thumb-scroller')).toBe(true);
+      });
+
       it('opens with a focused search field, the current timezone pinned on top, then every other zone', () => {
         openRows('2026-10-09T14:00');
         setting('timeZone').click();

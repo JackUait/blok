@@ -83,10 +83,12 @@ export class PageLink implements BlockTool {
   }
 
   /**
-   * Asks which page to link after "/" Link to page. Resolves with the picked
-   * page; rejects on every other close, so the toolbox inserts nothing.
+   * Asks which page to link after "/" Link to page. The search is typed in the
+   * block, as with "/"; a block with no text field gets a search field in the
+   * picker. Resolves with the picked page; rejects on every other close, so
+   * the toolbox inserts nothing.
    */
-  public static pickInsert(config: PageConfig, { api, anchor, signal }: ToolboxPickContext): Promise<PageLinkData> {
+  public static pickInsert(config: PageConfig, { api, anchor, signal, search }: ToolboxPickContext): Promise<PageLinkData> {
     return new Promise<PageLinkData>((resolve, reject) => {
       if (config.search === undefined || signal.aborted) {
         reject(new Error('Link to page was cancelled'));
@@ -96,28 +98,65 @@ export class PageLink implements BlockTool {
 
       const t = (key: string, vars?: Record<string, string | number>): string => api.i18n.t(key, vars);
       const picker = new PagePicker(t('toolNames.pageLink'), t('tools.page.unresolved'), t('tools.page.draft'), t('popover.nothingFound'), t);
-      const search = { token: 0 };
-      const onAbort = (): void => picker.close();
+      const latest = { token: 0, query: '' };
       const show = async (query: string): Promise<void> => {
-        const token = ++search.token;
+        const token = ++latest.token;
         const results = await searchVisiblePages(config, query).catch((): [] => []);
 
-        if (token === search.token && picker.opened) {
+        if (token === latest.token && picker.opened) {
           picker.setResults(results);
         }
+      };
+      const onAbort = (): void => picker.close();
+      const onKey = (event: KeyboardEvent): void => {
+        if (!(event.target instanceof Node) || !anchor.contains(event.target)) {
+          return;
+        }
+        // Backspace with nothing typed would delete the block under the open picker.
+        const leaves = event.key === 'Backspace' && latest.query === '';
+
+        if (leaves) {
+          event.preventDefault();
+          picker.close();
+        }
+        if (leaves || picker.handleKeydown(event)) {
+          event.stopPropagation();
+        }
+      };
+      const onPointer = (event: Event): void => {
+        const root = picker.getElement();
+
+        if (root !== null && event.target instanceof Node && !root.contains(event.target)) {
+          picker.close();
+        }
+      };
+      const stop = (): void => {
+        signal.removeEventListener('abort', onAbort);
+        window.removeEventListener('keydown', onKey, true);
+        document.removeEventListener('pointerdown', onPointer, true);
       };
 
       signal.addEventListener('abort', onAbort, { once: true });
       picker.open('', anchor, (pageId) => {
-        signal.removeEventListener('abort', onAbort);
+        stop();
         resolve({ pageId });
       }, {
-        searchField: { placeholder: t('tools.page.search'), onQuery: (query) => void show(query) },
+        ...(search === undefined ? { searchField: { placeholder: t('tools.page.search'), onQuery: (query: string) => void show(query) } } : {}),
         onClose: () => {
-          signal.removeEventListener('abort', onAbort);
+          stop();
           reject(new Error('Link to page was cancelled'));
         },
       });
+      if (search !== undefined) {
+        // The caret stays in the block, so its keys are taken before the editor sees them.
+        window.addEventListener('keydown', onKey, true);
+        document.addEventListener('pointerdown', onPointer, true);
+        search(t('tools.page.search'), (query) => {
+          latest.query = query;
+          picker.startSearch(query);
+          void show(query);
+        });
+      }
       picker.startSearch('');
       void show('');
     });

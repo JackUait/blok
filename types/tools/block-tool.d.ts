@@ -18,8 +18,17 @@ export interface ToolboxPickContext {
   api: API;
   /** The block input "/" was typed in. Anchor a picker to it. */
   anchor: HTMLElement;
-  /** Aborts when the editor goes away. Settle the promise then. */
+  /** Aborts when the editor goes away, or the user leaves `search`. Settle the promise then. */
   signal: AbortSignal;
+  /**
+   * Lets the user type a search in the block, as with "/". The "/query" is
+   * removed and an otherwise empty block shows `placeholder`. Each change of
+   * the typed text reaches `onQuery`. The typed text is removed on a pick and
+   * stays as the block's text on a cancel. Keys still go to the block, so
+   * listen for the ones your picker needs. Missing when the block has no text
+   * field: show your own search field then.
+   */
+  search?: (placeholder: string, onQuery: (query: string) => void) => void;
 }
 
 /**

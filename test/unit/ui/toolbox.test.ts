@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Toolbox, ToolboxEvent } from '../../../src/components/ui/toolbox';
 import type { API, BlockToolData, ToolboxConfigEntry, BlockAPI } from '@/types';
 import type { BlockToolAdapter } from '../../../src/components/tools/block';
@@ -2352,7 +2352,7 @@ describe('Toolbox', () => {
       await Promise.resolve();
 
       expect(pickInsert).toHaveBeenCalledWith(
-        { api: mocks.api, anchor: input(), signal: expect.any(AbortSignal) },
+        { api: mocks.api, anchor: input(), signal: expect.any(AbortSignal), search: expect.any(Function) },
         { kind: 'x' }
       );
       expect(toolbox.opened).toBe(false);
@@ -2411,6 +2411,219 @@ describe('Toolbox', () => {
       expect(seen.signal?.aborted).toBe(true);
       expect(mocks.api.blocks.insert).not.toHaveBeenCalled();
       expect(mocks.api.caret.setToBlock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('pickInsert search typed in the block', () => {
+    type PickInsert = BlockToolAdapter['pickInsert'];
+
+    const pickingTools = (pickInsert: PickInsert): ToolsCollection<BlockToolAdapter> => createToolsCollection([
+      ['testTool', mocks.blockToolAdapter],
+      ['page-link', {
+        name: 'page-link',
+        toolbox: [{ title: 'Link to page', icon: '<svg>link</svg>' }],
+        prepareInsert: () => undefined,
+        picksInsert: true,
+        pickInsert,
+      } as unknown as BlockToolAdapter],
+    ]);
+
+    const field = (): HTMLElement => {
+      const found = mocks.blockAPI.holder.querySelector<HTMLElement>('[contenteditable="true"]');
+
+      if (found === null) {
+        throw new Error('no field');
+      }
+
+      return found;
+    };
+
+    /** Sets the field's text with the caret at `caret`, as typing does. */
+    const type = (text: string, caret: number): void => {
+      field().textContent = text;
+      const range = document.createRange();
+
+      range.setStart(field().firstChild ?? field(), caret);
+      range.collapse(true);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      field().dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    /** A pick that starts the block search and settles when the test says so. */
+    const searchingPick = (): {
+      pickInsert: PickInsert;
+      onQuery: ReturnType<typeof vi.fn>;
+      seen: { signal?: AbortSignal };
+      resolve: () => void;
+      reject: () => void;
+    } => {
+      const onQuery = vi.fn();
+      const seen: { signal?: AbortSignal } = {};
+      const settle: { resolve?: () => void; reject?: () => void } = {};
+      const pickInsert: PickInsert = ({ search, signal }) => new Promise((resolve, reject) => {
+        seen.signal = signal;
+        settle.resolve = () => resolve({ pageId: 'p1' });
+        settle.reject = () => reject(new Error('cancelled'));
+        search?.('Search pages…', onQuery);
+      });
+
+      return {
+        pickInsert,
+        onQuery,
+        seen,
+        resolve: () => settle.resolve?.(),
+        reject: () => settle.reject?.(),
+      };
+    };
+
+    beforeEach(() => {
+      vi.mocked(mocks.api.blocks.getById).mockImplementation((id: string) => id === mocks.blockAPI.id ? mocks.blockAPI : null);
+      // The selection only persists in jsdom for an attached subtree.
+      document.body.appendChild(mocks.blockAPI.holder);
+    });
+
+    afterEach(() => {
+      mocks.blockAPI.holder.remove();
+    });
+
+    it('swaps the "/query" for a placeholder and hands on what is typed', async () => {
+      const pick = searchingPick();
+      const toolbox = new Toolbox({ api: mocks.api, tools: pickingTools(pick.pickInsert), i18nLabels, i18n: mockI18n });
+
+      field().textContent = '/link';
+      void toolbox.toolButtonActivated('page-link');
+      await Promise.resolve();
+
+      expect(field().textContent).toBe('');
+      expect(field().getAttribute('data-blok-slash-search')).toBe('Search pages…');
+
+      type('road', 4);
+
+      expect(pick.onQuery).toHaveBeenLastCalledWith('road');
+      expect(field().getAttribute('data-blok-slash-search')).toBe('');
+
+      type('', 0);
+
+      expect(pick.onQuery).toHaveBeenLastCalledWith('');
+      expect(field().getAttribute('data-blok-slash-search')).toBe('Search pages…');
+    });
+
+    it('removes the typed search and inserts the block on a pick', async () => {
+      const pick = searchingPick();
+      const toolbox = new Toolbox({ api: mocks.api, tools: pickingTools(pick.pickInsert), i18nLabels, i18n: mockI18n });
+
+      field().textContent = '/link';
+      const picking = toolbox.toolButtonActivated('page-link');
+
+      await Promise.resolve();
+      type('road', 4);
+      pick.resolve();
+      await picking;
+
+      expect(field().textContent).toBe('');
+      expect(field().hasAttribute('data-blok-slash-search')).toBe(false);
+      expect(mocks.api.blocks.insert).toHaveBeenCalledWith(
+        'page-link', { pageId: 'p1' }, undefined, 0, undefined, true, undefined, undefined, 'user'
+      );
+    });
+
+    it('keeps the typed text as the block text on a cancel', async () => {
+      const pick = searchingPick();
+      const toolbox = new Toolbox({ api: mocks.api, tools: pickingTools(pick.pickInsert), i18nLabels, i18n: mockI18n });
+
+      field().textContent = '/link';
+      const picking = toolbox.toolButtonActivated('page-link');
+
+      await Promise.resolve();
+      type('road', 4);
+      pick.reject();
+      await picking;
+
+      expect(field().textContent).toBe('road');
+      expect(field().hasAttribute('data-blok-slash-search')).toBe(false);
+      expect(mocks.api.blocks.insert).not.toHaveBeenCalled();
+
+      type('roads', 5);
+
+      expect(pick.onQuery).toHaveBeenLastCalledWith('road');
+    });
+
+    it('searches in the middle of a text and leaves the text on both sides', async () => {
+      const pick = searchingPick();
+      const toolbox = new Toolbox({ api: mocks.api, tools: pickingTools(pick.pickInsert), i18nLabels, i18n: mockI18n });
+
+      Object.defineProperty(mocks.blockAPI, 'isEmpty', { value: false });
+      toolbox.open();
+      type('Before /link after', 12);
+      const picking = toolbox.toolButtonActivated('page-link');
+
+      await Promise.resolve();
+
+      expect(field().textContent).toBe('Before  after');
+      // No room for a placeholder between the words.
+      expect(field().hasAttribute('data-blok-slash-search')).toBe(false);
+
+      type('Before road after', 11);
+
+      expect(pick.onQuery).toHaveBeenLastCalledWith('road');
+
+      pick.resolve();
+      await picking;
+
+      expect(field().textContent).toBe('Before  after');
+      expect(mocks.api.blocks.insert).toHaveBeenCalledWith(
+        'page-link', { pageId: 'p1' }, undefined, 1, undefined, false, undefined, undefined, 'user'
+      );
+    });
+
+    it('gives up when the caret leaves the search', async () => {
+      const pick = searchingPick();
+      const toolbox = new Toolbox({ api: mocks.api, tools: pickingTools(pick.pickInsert), i18nLabels, i18n: mockI18n });
+
+      Object.defineProperty(mocks.blockAPI, 'isEmpty', { value: false });
+      toolbox.open();
+      type('Before /link after', 12);
+      void toolbox.toolButtonActivated('page-link');
+      await Promise.resolve();
+      type('Before road after', 11);
+      type('Befores road after', 7);
+
+      expect(pick.seen.signal?.aborted).toBe(true);
+      expect(pick.onQuery).toHaveBeenLastCalledWith('road');
+    });
+
+    it('gives up when text outside the search is deleted', async () => {
+      const pick = searchingPick();
+      const toolbox = new Toolbox({ api: mocks.api, tools: pickingTools(pick.pickInsert), i18nLabels, i18n: mockI18n });
+
+      Object.defineProperty(mocks.blockAPI, 'isEmpty', { value: false });
+      toolbox.open();
+      type('Before /link after', 12);
+      void toolbox.toolButtonActivated('page-link');
+      await Promise.resolve();
+      type('Before  afte', 7);
+
+      expect(pick.seen.signal?.aborted).toBe(true);
+    });
+
+    it('offers no search when the block has no text field', async () => {
+      const seen: { search?: unknown } = { search: 'unset' };
+      const toolbox = new Toolbox({
+        api: mocks.api,
+        tools: pickingTools((context) => {
+          seen.search = context.search;
+
+          return Promise.reject(new Error('cancelled'));
+        }),
+        i18nLabels,
+        i18n: mockI18n,
+      });
+
+      field().remove();
+      await toolbox.toolButtonActivated('page-link');
+
+      expect(seen.search).toBeUndefined();
     });
   });
 

@@ -1,8 +1,8 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { ensureBlokBundleBuilt, HOLDER_ID, resetBlok, saveRaw } from './columns-blocks/_helpers';
 
-/** "/" Link to page: pick a page from a list with its own search field. */
+/** "/" Link to page: the search is typed in the block, and the pages list under it. */
 
 declare global {
   interface Window {
@@ -46,18 +46,50 @@ const createEditor = async (page: Page): Promise<void> => {
   }, { holder: HOLDER_ID });
 };
 
+const paragraphOf = (page: Page): Locator => page.locator('[data-blok-element-content] [contenteditable="true"]').first();
+
 const openLinkToPage = async (page: Page): Promise<void> => {
-  await page.locator('[data-blok-element-content] [contenteditable="true"]').first().click();
+  await paragraphOf(page).click();
   await page.keyboard.type('/link');
   await expect(page.getByRole('option', { name: 'Link to page' })).toBeVisible();
   await page.keyboard.press('Enter');
-  await expect(page.getByTestId('page-picker-search-input')).toBeFocused();
+  await expect(page.getByTestId('page-picker-option').first()).toBeVisible();
 };
 
 test.describe('Link to page from the "/" menu', () => {
   test.beforeEach(async ({ page }) => {
     await gotoTestPage(page);
     await createEditor(page);
+  });
+
+  test('the block becomes the search: "/link" goes, a placeholder shows, the caret stays', async ({ page }) => {
+    await openLinkToPage(page);
+
+    const paragraph = paragraphOf(page);
+
+    await expect(page.getByTestId('page-picker-search-input')).toHaveCount(0);
+    await expect(paragraph).toBeFocused();
+    await expect(paragraph).toHaveText('');
+    await expect(paragraph).toHaveAttribute('data-blok-slash-search', 'Search pages…');
+
+    const shown = await paragraph.evaluate((element) => getComputedStyle(element, '::after').content);
+
+    expect(shown).toContain('Search pages');
+
+    await page.keyboard.type('meet');
+    await expect(paragraph).toHaveText('meet');
+    await expect(paragraph).toHaveAttribute('data-blok-slash-search', '');
+  });
+
+  test('the list opens under the block', async ({ page }) => {
+    await openLinkToPage(page);
+
+    const block = await paragraphOf(page).boundingBox();
+    const list = await page.getByRole('listbox', { name: 'Link to page' }).boundingBox();
+
+    expect(block).not.toBeNull();
+    expect(list).not.toBeNull();
+    expect(list?.y ?? 0).toBeGreaterThanOrEqual((block?.y ?? 0) + (block?.height ?? 0) - 1);
   });
 
   test('searches pages and inserts a link to the picked one', async ({ page }) => {
@@ -74,7 +106,7 @@ test.describe('Link to page from the "/" menu', () => {
     await expect(options.first()).toContainText('Meeting notes');
     await page.keyboard.press('Enter');
 
-    await expect(page.getByTestId('page-picker-search-input')).toHaveCount(0);
+    await expect(options).toHaveCount(0);
     await expect(page.getByTestId('page-link')).toContainText('Meeting notes');
 
     const saved = await saveRaw(page);
@@ -86,26 +118,74 @@ test.describe('Link to page from the "/" menu', () => {
     ]);
   });
 
-  test('Escape inserts nothing and puts the caret back in the paragraph', async ({ page }) => {
+  test('the arrows move through the pages and Enter picks the active one', async ({ page }) => {
     await openLinkToPage(page);
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByTestId('page-picker-option').nth(1)).toHaveAttribute('aria-selected', 'true');
+    await page.keyboard.press('Enter');
+
+    await expect(page.getByTestId('page-link')).toContainText('Meeting notes');
+  });
+
+  test('a click picks a page', async ({ page }) => {
+    await openLinkToPage(page);
+    await page.getByTestId('page-picker-option').filter({ hasText: 'Roadmap' }).click();
+
+    await expect(page.getByTestId('page-link')).toContainText('Roadmap');
+  });
+
+  test('Escape inserts nothing and leaves the typed text in the paragraph', async ({ page }) => {
+    await openLinkToPage(page);
+    await page.keyboard.type('meet');
     await page.keyboard.press('Escape');
 
-    await expect(page.getByTestId('page-picker-search-input')).toHaveCount(0);
+    await expect(page.getByTestId('page-picker-option')).toHaveCount(0);
     await expect(page.getByTestId('page-link')).toHaveCount(0);
 
-    const paragraph = page.locator('[data-blok-element-content] [contenteditable="true"]').first();
+    const paragraph = paragraphOf(page);
 
     await expect(paragraph).toBeFocused();
+    await expect(paragraph).not.toHaveAttribute('data-blok-slash-search');
     await page.keyboard.type('x');
-    await expect(paragraph).toHaveText('/linkx');
+    await expect(paragraph).toHaveText('meetx');
 
     const saved = await saveRaw(page);
 
     expect(saved.blocks.map((block) => block.type)).toEqual(['paragraph']);
   });
 
+  test('Backspace with nothing typed closes the list and keeps the block', async ({ page }) => {
+    await openLinkToPage(page);
+    await page.keyboard.press('Backspace');
+
+    await expect(page.getByTestId('page-picker-option')).toHaveCount(0);
+
+    const paragraph = paragraphOf(page);
+
+    await expect(paragraph).toBeFocused();
+    await expect(paragraph).not.toHaveAttribute('data-blok-slash-search');
+
+    // An empty paragraph is not saved, so the block is read from the editor.
+    const ids = await page.evaluate(() => {
+      const count = window.blokInstance?.blocks.getBlocksCount() ?? 0;
+
+      return Array.from({ length: count }, (_, index) => window.blokInstance?.blocks.getBlockByIndex(index)?.id);
+    });
+
+    expect(ids).toEqual(['target']);
+  });
+
+  test('a press outside closes the list and inserts nothing', async ({ page }) => {
+    await openLinkToPage(page);
+    await page.mouse.click(5, 5);
+
+    await expect(page.getByTestId('page-picker-option')).toHaveCount(0);
+    await expect(page.getByTestId('page-link')).toHaveCount(0);
+    await expect(paragraphOf(page)).not.toHaveAttribute('data-blok-slash-search');
+  });
+
   test('a "/link" typed mid-text removes only "/link" and keeps the text on both sides', async ({ page }) => {
-    const paragraph = page.locator('[data-blok-element-content] [contenteditable="true"]').first();
+    const paragraph = paragraphOf(page);
 
     await paragraph.click();
     await page.keyboard.type('Before after');
@@ -115,11 +195,13 @@ test.describe('Link to page from the "/" menu', () => {
     await page.keyboard.type('/link');
     await expect(page.getByRole('option', { name: 'Link to page' })).toBeVisible();
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('page-picker-search-input')).toBeFocused();
+    await expect(page.getByTestId('page-picker-option')).toHaveCount(2);
+    await expect(paragraph).toHaveText('Before after');
     await page.keyboard.type('road');
+    await expect(paragraph).toHaveText('Before roadafter');
     await expect(page.getByTestId('page-picker-option')).toHaveCount(1);
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('page-picker-search-input')).toHaveCount(0);
+    await expect(page.getByTestId('page-picker-option')).toHaveCount(0);
 
     const saved = await saveRaw(page);
 

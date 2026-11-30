@@ -45,6 +45,9 @@ span[data-blok-slash-search] {
   vertical-align: baseline;
 }
 
+/* The long selector outranks the empty editable's zero-width ::after in
+   main.css, which would hide the placeholder of an empty search. */
+[data-blok-redactor] [data-blok-slash-search][contenteditable]:not([contenteditable="false"]):empty::after,
 [data-blok-slash-search]::after {
   content: attr(data-blok-slash-search);
   @apply text-gray-text font-medium pointer-events-none;

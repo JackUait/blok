@@ -1355,6 +1355,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   /**
    * Closes the menu, lets the tool ask the user for its data, then inserts it
    * where "/" was typed. A cancel inserts nothing and leaves the "/query".
+   * A tool that calls `search` gets its query typed in the block instead: the
+   * "/query" goes at once, and a cancel leaves the typed text.
    * @param toolName - the picked tool
    * @param blockDataOverrides - the picked entry's data
    */
@@ -1374,29 +1376,83 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     // Closing resets the span, and the insert needs it to strip only the "/query".
     const slashQuerySpan = this.openedWithSlash ? this.resolveSlashQuerySpan(anchor) : null;
     const abort = new AbortController();
+    // With no "/" (the + button) the whole text is the query.
+    const querySpan = slashQuerySpan ?? { start: 0, end: (anchor.textContent ?? '').length };
+    const typed = { on: false, before: '', after: '', length: 0, read: (): void => undefined };
+    const search = !(field instanceof HTMLElement) ? undefined : (placeholder: string, onQuery: (query: string) => void): void => {
+      if (typed.on || abort.signal.aborted) {
+        return;
+      }
+      this.stripSlashQuery(field, querySpan);
+      typed.on = true;
+      typed.before = (field.textContent ?? '').slice(0, querySpan.start);
+      typed.after = (field.textContent ?? '').slice(querySpan.start);
+      this.api.caret.setToBlock(block, 'default', querySpan.start);
+
+      const paint = (): void => {
+        // Only an otherwise empty block has room for the placeholder.
+        if (typed.before === '' && typed.after === '') {
+          field.setAttribute(DATA_ATTR.slashSearch, typed.length === 0 ? placeholder : '');
+        }
+      };
+
+      typed.read = (): void => {
+        // The browser's filler <br> would break the line before the placeholder.
+        if (field.childNodes.length === 1 && field.firstChild instanceof HTMLBRElement) {
+          field.firstChild.remove();
+        }
+
+        const text = field.textContent ?? '';
+        const length = text.length - typed.before.length - typed.after.length;
+
+        // The user edits the block's own text now, not the search.
+        if (length < 0 || !text.startsWith(typed.before) || !text.endsWith(typed.after)) {
+          abort.abort();
+
+          return;
+        }
+        typed.length = length;
+        paint();
+        onQuery(text.slice(typed.before.length, typed.before.length + length).replace(/\u00a0/g, ' '));
+      };
+      paint();
+      this.listeners.on(field, 'input', typed.read);
+    };
 
     this.insertPending = true;
     this.pickAbort = abort;
     this.close();
 
-    const data = await tool.pickInsert({ api: this.api, anchor, signal: abort.signal }, blockDataOverrides)
+    const data = await tool.pickInsert({ api: this.api, anchor, signal: abort.signal, search }, blockDataOverrides)
       .then((answer) => answer, () => null);
 
     this.insertPending = false;
     this.pickAbort = null;
+    if (typed.on) {
+      this.listeners.off(anchor, 'input', typed.read);
+      anchor.removeAttribute(DATA_ATTR.slashSearch);
+    }
 
     const live = abort.signal.aborted ? null : this.api.blocks.getById(block.id);
 
     if (live === null) {
       return;
     }
-    // The picker held focus, so the caret is not in the block any more.
-    this.api.caret.setToBlock(live, 'default', offset);
     if (data === null) {
+      // A picker with its own field held focus. A search in the block left the caret where the user typed.
+      if (!typed.on) {
+        this.api.caret.setToBlock(live, 'default', offset);
+      }
+
       return;
     }
+    if (typed.on) {
+      this.stripSlashQuery(anchor, { start: typed.before.length, end: typed.before.length + typed.length });
+    }
+    this.api.caret.setToBlock(live, 'default', typed.on ? typed.before.length : offset);
 
-    this.slashQuerySpan = slashQuerySpan;
+    // The search already took the "/query" out, so nothing is left to strip.
+    this.slashQuerySpan = typed.on ? { start: typed.before.length, end: typed.before.length } : slashQuerySpan;
     try {
       await this.insertBlock(toolName, { ...blockDataOverrides, ...data });
     } finally {

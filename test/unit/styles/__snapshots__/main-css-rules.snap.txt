@@ -4039,7 +4039,7 @@ span[data-blok-slash-search] {
   vertical-align: baseline;
 }
 
-[data-blok-slash-search]::after {
+[data-blok-redactor] [data-blok-slash-search][contenteditable]:not([contenteditable="false"]):empty::after, [data-blok-slash-search]::after {
   content: attr(data-blok-slash-search);
 }
 

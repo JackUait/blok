@@ -26,8 +26,9 @@ export declare class PageLink implements BlockTool {
   static filterToolbox(entries: ToolboxConfigEntry[], config: PageConfig): ToolboxConfigEntry[];
 
   /**
-   * Opens a page picker with its own search field. Resolves with the picked
-   * page; rejects when the picker closes any other way. Toolbox only.
+   * Opens a page picker. The search is typed in the block, as with "/"; a
+   * block with no text field gets a search field in the picker. Resolves with
+   * the picked page; rejects when the picker closes any other way. Toolbox only.
    */
   static pickInsert(config: PageConfig, context: ToolboxPickContext): Promise<PageLinkData>;
 

@@ -237,7 +237,7 @@
   "tools.table.copySelection": "Kopiëren",
   "tools.table.cellColor": "Kleur",
   "tools.table.mergeCells": "Cellen samenvoegen",
-  "tools.table.splitCell": "Cel splitsen",
+  "tools.table.splitCell": "Samenvoeging van cellen opheffen",
   "tools.table.rowLockedByMerge": "Splits samengevoegde cellen om deze rij te verplaatsen",
   "tools.table.columnLockedByMerge": "Splits samengevoegde cellen om deze kolom te verplaatsen",
   "tools.table.headerColumn": "Koptekstkolom",

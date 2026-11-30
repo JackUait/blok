@@ -225,7 +225,7 @@
   "tools.table.copySelection": "පිටපත් කරන්න",
   "tools.table.cellColor": "වර්ණය",
   "tools.table.mergeCells": "කොටු ඒකාබද්ධ කරන්න",
-  "tools.table.splitCell": "කොටුව බෙදන්න",
+  "tools.table.splitCell": "කොටු ඒකාබද්ධ කිරීම අවලංගු කරන්න",
   "tools.table.rowLockedByMerge": "මෙම පේළිය ගෙන යාමට ඒකාබද්ධ කළ කොටු බෙදන්න",
   "tools.table.columnLockedByMerge": "මෙම තීරුව ගෙන යාමට ඒකාබද්ධ කළ කොටු බෙදන්න",
   "tools.table.headerColumn": "ශීර්ෂ තීරුව",

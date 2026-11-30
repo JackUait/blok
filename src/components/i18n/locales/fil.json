@@ -118,7 +118,7 @@
   "tools.table.copySelection": "Kopyahin",
   "tools.table.cellColor": "Kulay",
   "tools.table.mergeCells": "Pagsamahin ang mga cell",
-  "tools.table.splitCell": "Hatiin ang cell",
+  "tools.table.splitCell": "Paghiwalayin ang mga cell",
   "tools.table.rowLockedByMerge": "Hatiin ang mga pinagsamang cell para mailipat ang hanay na ito",
   "tools.table.columnLockedByMerge": "Hatiin ang mga pinagsamang cell para mailipat ang kolum na ito",
   "tools.table.headerColumn": "Header na kolum",

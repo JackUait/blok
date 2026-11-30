@@ -130,7 +130,7 @@
   "tools.table.copySelection": "کاپي کړئ",
   "tools.table.cellColor": "رنګ",
   "tools.table.mergeCells": "حجرې یوځای کړئ",
-  "tools.table.splitCell": "حجره ووېشئ",
+  "tools.table.splitCell": "د حجرو یوځای کول لغوه کړئ",
   "tools.table.rowLockedByMerge": "د دې قطار د خوځولو لپاره یوځای شوې حجرې ووېشئ",
   "tools.table.columnLockedByMerge": "د دې کالم د خوځولو لپاره یوځای شوې حجرې ووېشئ",
   "tools.table.headerColumn": "د سرلیک کالم",

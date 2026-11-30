@@ -189,7 +189,7 @@ const hoverCellAt = async (page: Page, row: number, col: number): Promise<void> 
  * Cell selection only engages once the pointer LEAVES the anchor cell (a drag
  * that stays inside it is ordinary text selection), so a single-cell rectangle
  * is produced by dragging out to a neighbour and back. This is the gesture that
- * offers "Split cell" on a merged origin.
+ * offers "Unmerge cells" on a merged origin.
  */
 const selectSingleCell = async (
   page: Page,
@@ -262,13 +262,13 @@ const mergeTopLeft2x2 = async (page: Page): Promise<void> => {
   await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(4);
 
   await openPill(page);
-  await page.getByText('Merge cells').click();
+  await page.getByText('Merge cells', { exact: true }).click();
 
   await expect(getCellAt(page, 0, 0)).toHaveAttribute('colspan', '2');
 
   // Wait for the popover to close: pressing into a cell while it is still up
   // would be swallowed by it, and the next gesture would select nothing.
-  await expect(page.getByText('Merge cells')).toHaveCount(0);
+  await expect(page.getByText('Merge cells', { exact: true })).toHaveCount(0);
   // The caret then lands in the merged cell, which boxes it alone.
   await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(1);
 };
@@ -314,10 +314,10 @@ test.describe('Table merge and split', () => {
     expect(merged[1][1].mergedInto).toEqual([0, 0]);
 
     // Split it again from the merged cell. Selecting the origin alone expands
-    // the rectangle to its span, which is what offers "Split cell".
+    // the rectangle to its span, which is what offers "Unmerge cells".
     await selectSingleCell(page, { row: 0, col: 0 }, { row: 0, col: 2 });
     await openPill(page);
-    await page.getByText('Split cell').click();
+    await page.getByText('Unmerge cells').click();
 
     await expect(page.locator(`${TABLE_SELECTOR} [data-blok-table-cell]`)).toHaveCount(9);
     await expect(getCellAt(page, 0, 0)).not.toHaveAttribute('colspan', '2');
@@ -356,7 +356,7 @@ test.describe('Table merge and split', () => {
     await selectCells(page, 1, 0, 3, 1);
     await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(6);
     await openPill(page);
-    await page.getByText('Merge cells').click();
+    await page.getByText('Merge cells', { exact: true }).click();
     await expect(getCellAt(page, 1, 0)).toHaveAttribute('rowspan', '3');
     // The caret lands in the merged cell, which boxes it alone.
     await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(1);
@@ -371,7 +371,7 @@ test.describe('Table merge and split', () => {
     await page.mouse.up();
 
     await openPill(page);
-    await page.getByText('Merge cells').click();
+    await page.getByText('Merge cells', { exact: true }).click();
 
     await expect(getCellAt(page, 0, 0)).toHaveAttribute('rowspan', '5');
     await expect(getCellAt(page, 0, 0)).toHaveAttribute('colspan', '2');
@@ -395,7 +395,7 @@ test.describe('Table merge and split', () => {
     await selectCells(page, 1, 0, 1, 1);
     await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(2);
     await openPill(page);
-    await page.getByText('Merge cells').click();
+    await page.getByText('Merge cells', { exact: true }).click();
     await expect(getCellAt(page, 1, 0)).toHaveAttribute('colspan', '2');
     // The caret lands in the merged cell, which boxes it alone.
     await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(1);
@@ -411,12 +411,34 @@ test.describe('Table merge and split', () => {
     await page.mouse.up();
 
     await openPill(page);
-    await page.getByText('Merge cells').click();
+    await page.getByText('Merge cells', { exact: true }).click();
 
     // The rectangle grows left to swallow the merge origin, so the whole grid
     // collapses into one cell.
     await expect(getCellAt(page, 0, 0)).toHaveAttribute('colspan', '3');
     await expect(getCellAt(page, 0, 0)).toHaveAttribute('rowspan', '3');
+  });
+
+  test('a selection that only partly holds a merge offers Unmerge cells and undoes the merge', async ({ page }) => {
+    await create3x3Table(page);
+    await mergeTopLeft2x2(page);
+
+    // The merged 2x2 cell plus the free column beside it.
+    const startBox = assertBoundingBox(await getCellAt(page, 0, 0).boundingBox(), 'cell [0,0]');
+    const endBox = assertBoundingBox(await getCellAt(page, 2, 2).boundingBox(), 'cell [2,2]');
+
+    await page.mouse.move(startBox.x + startBox.width / 2, startBox.y + startBox.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(endBox.x + endBox.width / 2, endBox.y + endBox.height / 2, { steps: 10 });
+    await page.mouse.up();
+
+    await openPill(page);
+    await expect(page.getByText('Merge cells', { exact: true })).toBeVisible();
+    await page.getByText('Unmerge cells').click();
+
+    await expect(page.locator(`${TABLE_SELECTOR} [data-blok-table-cell]`)).toHaveCount(9);
+    await expect(getCellAt(page, 0, 0)).not.toHaveAttribute('colspan', '2');
+    await expect(getCellAt(page, 0, 0)).not.toHaveAttribute('rowspan', '2');
   });
 
   test('every cell of a merged table stays editable and addressable after a split', async ({ page }) => {
@@ -425,7 +447,7 @@ test.describe('Table merge and split', () => {
 
     await selectSingleCell(page, { row: 0, col: 0 }, { row: 0, col: 2 });
     await openPill(page);
-    await page.getByText('Split cell').click();
+    await page.getByText('Unmerge cells').click();
 
     await expect(page.locator(`${TABLE_SELECTOR} [data-blok-table-cell]`)).toHaveCount(9);
 

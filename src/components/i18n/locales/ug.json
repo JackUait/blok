@@ -130,7 +130,7 @@
   "tools.table.copySelection": "كۆچۈر",
   "tools.table.cellColor": "رەڭ",
   "tools.table.mergeCells": "كاتەكچىلەرنى بىرلەشتۈرۈش",
-  "tools.table.splitCell": "كاتەكچىنى بۆلۈش",
+  "tools.table.splitCell": "كاتەكچە بىرلەشتۈرۈشنى بىكار قىلىش",
   "tools.table.rowLockedByMerge": "بۇ قۇرنى يۆتكەش ئۈچۈن بىرلەشتۈرۈلگەن كاتەكچىلەرنى بۆلۈڭ",
   "tools.table.columnLockedByMerge": "بۇ ئىستوننى يۆتكەش ئۈچۈن بىرلەشتۈرۈلگەن كاتەكچىلەرنى بۆلۈڭ",
   "tools.table.headerColumn": "ماۋزۇ ئىستونى",

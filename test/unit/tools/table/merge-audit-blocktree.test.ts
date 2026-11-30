@@ -24,7 +24,7 @@ interface Range {
 
 interface SelectionHandle {
   onMergeCells: ((range: Range) => void) | undefined;
-  onSplitCell: ((row: number, col: number) => void) | undefined;
+  onSplitCell: ((range: { minRow: number; maxRow: number; minCol: number; maxCol: number }) => void) | undefined;
 }
 
 interface GridCell {
@@ -121,7 +121,7 @@ const split = async (tableId: string, row: number, col: number): Promise<void> =
   if (fn === undefined) {
     throw new Error('no split callback');
   }
-  fn(row, col);
+  fn({ minRow: row, maxRow: row, minCol: col, maxCol: col });
   await settle();
 };
 

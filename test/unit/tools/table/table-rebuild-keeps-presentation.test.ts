@@ -100,10 +100,10 @@ const subsystemsOf = (table: Table): SubsystemsView =>
 
 const selectionCallbacks = (table: Table): {
   onMergeCells: (range: SelectionRange) => void;
-  onSplitCell: (row: number, col: number) => void;
+  onSplitCell: (range: { minRow: number; maxRow: number; minCol: number; maxCol: number }) => void;
 } => subsystemsOf(table).cellSelectionSubsystem as {
   onMergeCells: (range: SelectionRange) => void;
-  onSplitCell: (row: number, col: number) => void;
+  onSplitCell: (range: { minRow: number; maxRow: number; minCol: number; maxCol: number }) => void;
 };
 
 const cellAt = (gridEl: HTMLElement, row: number, col: number): HTMLElement => {
@@ -173,7 +173,7 @@ describe('Table rebuild keeps model presentation', () => {
   it('split keeps header alignment, colors, heading row and heading column', () => {
     const { table, gridEl } = createTable(styledData(true));
 
-    selectionCallbacks(table).onSplitCell(1, 1);
+    selectionCallbacks(table).onSplitCell({ minRow: 1, maxRow: 1, minCol: 1, maxCol: 1 });
 
     expectPresentationKept(gridEl);
   });

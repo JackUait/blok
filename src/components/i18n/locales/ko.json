@@ -130,7 +130,7 @@
   "tools.table.copySelection": "복사",
   "tools.table.cellColor": "색상",
   "tools.table.mergeCells": "셀 병합",
-  "tools.table.splitCell": "셀 분할",
+  "tools.table.splitCell": "셀 병합 해제",
   "tools.table.rowLockedByMerge": "이 행을 이동하려면 병합된 셀을 분할하세요",
   "tools.table.columnLockedByMerge": "이 열을 이동하려면 병합된 셀을 분할하세요",
   "tools.table.headerColumn": "머리글 열",

@@ -209,7 +209,7 @@ test.describe('table undo/redo chains in a real browser', () => {
 
     await page.locator('[data-blok-id="b"] [contenteditable="true"]').click();
     await pill.click();
-    await page.getByRole('menuitem', { name: 'Split cell', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Unmerge cells', exact: true }).click();
     await wait(page, 700);
     const split = await savedTexts(page);
 

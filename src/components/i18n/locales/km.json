@@ -118,7 +118,7 @@
   "tools.table.copySelection": "ចម្លង",
   "tools.table.cellColor": "ពណ៌",
   "tools.table.mergeCells": "បញ្ចូលក្រឡាចូលគ្នា",
-  "tools.table.splitCell": "បំបែកក្រឡា",
+  "tools.table.splitCell": "បោះបង់ការបញ្ចូលក្រឡា",
   "tools.table.rowLockedByMerge": "បំបែកក្រឡាដែលបានបញ្ចូលគ្នា ដើម្បីផ្លាស់ទីជួរដេកនេះ",
   "tools.table.columnLockedByMerge": "បំបែកក្រឡាដែលបានបញ្ចូលគ្នា ដើម្បីផ្លាស់ទីជួរឈរនេះ",
   "tools.table.headerColumn": "ជួរឈរចំណងជើង",

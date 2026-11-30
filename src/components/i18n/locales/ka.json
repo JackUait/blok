@@ -237,7 +237,7 @@
   "tools.table.copySelection": "კოპირება",
   "tools.table.cellColor": "ფერი",
   "tools.table.mergeCells": "უჯრედების გაერთიანება",
-  "tools.table.splitCell": "უჯრედის გაყოფა",
+  "tools.table.splitCell": "უჯრედების გაერთიანების გაუქმება",
   "tools.table.rowLockedByMerge": "ამ სტრიქონის გადასატანად გაყავით გაერთიანებული უჯრედები",
   "tools.table.columnLockedByMerge": "ამ სვეტის გადასატანად გაყავით გაერთიანებული უჯრედები",
   "tools.table.headerColumn": "სათაურის სვეტი",

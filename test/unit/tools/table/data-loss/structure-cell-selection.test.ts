@@ -144,7 +144,7 @@ describe('cell selection gestures keep cell data', () => {
     selectionOf(instance).selectRange({ minRow: 0, maxRow: 1, minCol: 0, maxCol: 1 });
     await pillAction('Merge cells');
     selectionOf(instance).selectRange({ minRow: 0, maxRow: 0, minCol: 0, maxCol: 0 });
-    await pillAction('Split cell');
+    await pillAction('Unmerge cells');
     const out = savedAsHtml(await instance.save());
 
     expect(savedTexts(out).flat().join('|').split('|').filter(t => t !== '').sort()).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I']);

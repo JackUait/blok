@@ -122,7 +122,7 @@
   "tools.table.copySelection": "Copy",
   "tools.table.cellColor": "Color",
   "tools.table.mergeCells": "Merge cells",
-  "tools.table.splitCell": "Split cell",
+  "tools.table.splitCell": "Unmerge cells",
   "tools.table.rowLockedByMerge": "Split merged cells to move this row",
   "tools.table.columnLockedByMerge": "Split merged cells to move this column",
   "tools.table.headerColumn": "Header column",

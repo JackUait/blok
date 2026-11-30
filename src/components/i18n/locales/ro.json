@@ -237,7 +237,7 @@
   "tools.table.copySelection": "Copiază",
   "tools.table.cellColor": "Culoare",
   "tools.table.mergeCells": "Îmbină celulele",
-  "tools.table.splitCell": "Scindează celula",
+  "tools.table.splitCell": "Anulează îmbinarea celulelor",
   "tools.table.rowLockedByMerge": "Scindați celulele îmbinate pentru a muta acest rând",
   "tools.table.columnLockedByMerge": "Scindați celulele îmbinate pentru a muta această coloană",
   "tools.table.headerColumn": "Coloană antet",

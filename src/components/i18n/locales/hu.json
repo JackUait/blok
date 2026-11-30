@@ -130,7 +130,7 @@
   "tools.table.copySelection": "Másolás",
   "tools.table.cellColor": "Szín",
   "tools.table.mergeCells": "Cellák egyesítése",
-  "tools.table.splitCell": "Cella felosztása",
+  "tools.table.splitCell": "Cellák szétválasztása",
   "tools.table.rowLockedByMerge": "Ennek a sornak az áthelyezéséhez ossza fel az egyesített cellákat",
   "tools.table.columnLockedByMerge": "Ennek az oszlopnak az áthelyezéséhez ossza fel az egyesített cellákat",
   "tools.table.headerColumn": "Fejlécoszlop",

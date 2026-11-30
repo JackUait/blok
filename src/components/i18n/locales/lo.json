@@ -245,7 +245,7 @@
   "tools.table.copySelection": "ສຳເນົາ",
   "tools.table.cellColor": "ສີ",
   "tools.table.mergeCells": "ຮວມເຊລ",
-  "tools.table.splitCell": "ແຍກເຊລ",
+  "tools.table.splitCell": "ຍົກເລີກການຮວມເຊລ",
   "tools.table.rowLockedByMerge": "ແຍກເຊລທີ່ຮວມກັນເພື່ອຍ້າຍແຖວນີ້",
   "tools.table.columnLockedByMerge": "ແຍກເຊລທີ່ຮວມກັນເພື່ອຍ້າຍຖັນນີ້",
   "tools.table.headerColumn": "ຖັນຫົວຂໍ້",

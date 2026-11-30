@@ -237,7 +237,7 @@
   "tools.table.copySelection": "کپی",
   "tools.table.cellColor": "رنگ",
   "tools.table.mergeCells": "ادغام سلول‌ها",
-  "tools.table.splitCell": "تقسیم سلول",
+  "tools.table.splitCell": "لغو ادغام سلول‌ها",
   "tools.table.rowLockedByMerge": "برای جابه‌جایی این سطر، سلول‌های ادغام‌شده را تقسیم کنید",
   "tools.table.columnLockedByMerge": "برای جابه‌جایی این ستون، سلول‌های ادغام‌شده را تقسیم کنید",
   "tools.table.headerColumn": "ستون سرآیند",

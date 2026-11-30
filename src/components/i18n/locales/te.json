@@ -225,7 +225,7 @@
   "tools.table.copySelection": "కాపీ చేయి",
   "tools.table.cellColor": "రంగు",
   "tools.table.mergeCells": "సెల్‌లను విలీనం చేయి",
-  "tools.table.splitCell": "సెల్‌ను విభజించు",
+  "tools.table.splitCell": "సెల్‌ల విలీనాన్ని రద్దు చేయి",
   "tools.table.rowLockedByMerge": "ఈ వరుసను తరలించడానికి విలీనం చేసిన సెల్‌లను విభజించండి",
   "tools.table.columnLockedByMerge": "ఈ స్తంభాన్ని తరలించడానికి విలీనం చేసిన సెల్‌లను విభజించండి",
   "tools.table.headerColumn": "శీర్ష స్తంభం",

@@ -130,7 +130,7 @@
   "tools.table.copySelection": "Копирај",
   "tools.table.cellColor": "Боја",
   "tools.table.mergeCells": "Споји ћелије",
-  "tools.table.splitCell": "Раздвој ћелију",
+  "tools.table.splitCell": "Опозови спајање ћелија",
   "tools.table.rowLockedByMerge": "Раздвојите спојене ћелије да бисте преместили овај ред",
   "tools.table.columnLockedByMerge": "Раздвојите спојене ћелије да бисте преместили ову колону",
   "tools.table.headerColumn": "Колона заглавља",

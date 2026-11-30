@@ -130,7 +130,7 @@
   "tools.table.copySelection": "Kopiraj",
   "tools.table.cellColor": "Barva",
   "tools.table.mergeCells": "Združi celice",
-  "tools.table.splitCell": "Razdeli celico",
+  "tools.table.splitCell": "Razdruži celice",
   "tools.table.rowLockedByMerge": "Razdelite združene celice, da premaknete to vrstico",
   "tools.table.columnLockedByMerge": "Razdelite združene celice, da premaknete ta stolpec",
   "tools.table.headerColumn": "Stolpec z glavo",

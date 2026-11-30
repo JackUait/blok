@@ -237,7 +237,7 @@
   "tools.table.copySelection": "Copier",
   "tools.table.cellColor": "Couleur",
   "tools.table.mergeCells": "Fusionner les cellules",
-  "tools.table.splitCell": "Diviser la cellule",
+  "tools.table.splitCell": "Annuler la fusion des cellules",
   "tools.table.rowLockedByMerge": "Diviser les cellules fusionnées pour déplacer cette ligne",
   "tools.table.columnLockedByMerge": "Diviser les cellules fusionnées pour déplacer cette colonne",
   "tools.table.headerColumn": "Colonne d’en-tête",

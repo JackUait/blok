@@ -293,7 +293,7 @@ test.describe('W4B merge / split', () => {
       await page.mouse.move(a.x + a.width * 0.25, a.y + a.height * 0.75, { steps: 8 });
       await page.mouse.up();
       await openPill(page);
-      await page.getByText('Split cell', { exact: true }).click();
+      await page.getByText('Unmerge cells', { exact: true }).click();
       await expect(cell(page, 0, 1)).toHaveCount(1);
     });
   });

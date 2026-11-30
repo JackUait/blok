@@ -245,7 +245,7 @@
   "tools.table.copySelection": "कॉपी करा",
   "tools.table.cellColor": "रंग",
   "tools.table.mergeCells": "सेल विलीन करा",
-  "tools.table.splitCell": "सेल विभाजित करा",
+  "tools.table.splitCell": "सेल विलीनीकरण रद्द करा",
   "tools.table.rowLockedByMerge": "ही पंक्ती हलवण्यासाठी विलीन केलेले सेल विभाजित करा",
   "tools.table.columnLockedByMerge": "हा स्तंभ हलवण्यासाठी विलीन केलेले सेल विभाजित करा",
   "tools.table.headerColumn": "हेडर स्तंभ",

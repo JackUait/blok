@@ -130,7 +130,7 @@
   "tools.table.copySelection": "Sao chép",
   "tools.table.cellColor": "Màu",
   "tools.table.mergeCells": "Gộp ô",
-  "tools.table.splitCell": "Tách ô",
+  "tools.table.splitCell": "Hủy gộp ô",
   "tools.table.rowLockedByMerge": "Tách các ô đã gộp để di chuyển hàng này",
   "tools.table.columnLockedByMerge": "Tách các ô đã gộp để di chuyển cột này",
   "tools.table.headerColumn": "Cột tiêu đề",

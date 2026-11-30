@@ -237,7 +237,7 @@
   "tools.table.copySelection": "Kopyala",
   "tools.table.cellColor": "Renk",
   "tools.table.mergeCells": "Hücreleri birleştir",
-  "tools.table.splitCell": "Hücreyi böl",
+  "tools.table.splitCell": "Hücreleri çöz",
   "tools.table.rowLockedByMerge": "Bu satırı taşımak için birleştirilmiş hücreleri böl",
   "tools.table.columnLockedByMerge": "Bu sütunu taşımak için birleştirilmiş hücreleri böl",
   "tools.table.headerColumn": "Başlık sütunu",

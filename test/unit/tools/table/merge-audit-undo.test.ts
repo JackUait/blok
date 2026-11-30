@@ -76,7 +76,7 @@ const merge = (range: Range): void => {
 };
 
 const split = (row: number, col: number): void => {
-  activateCellAction([row, col], [row, col], 'Split cell');
+  activateCellAction([row, col], [row, col], 'Unmerge cells');
 };
 
 const addColumn = (): void => {

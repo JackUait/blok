@@ -130,7 +130,7 @@
   "tools.table.copySelection": "Kopírovat",
   "tools.table.cellColor": "Barva",
   "tools.table.mergeCells": "Sloučit buňky",
-  "tools.table.splitCell": "Rozdělit buňku",
+  "tools.table.splitCell": "Zrušit sloučení buněk",
   "tools.table.rowLockedByMerge": "Chcete-li přesunout tento řádek, rozdělte sloučené buňky",
   "tools.table.columnLockedByMerge": "Chcete-li přesunout tento sloupec, rozdělte sloučené buňky",
   "tools.table.headerColumn": "Sloupec záhlaví",

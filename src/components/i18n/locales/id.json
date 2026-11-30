@@ -130,7 +130,7 @@
   "tools.table.copySelection": "Salin",
   "tools.table.cellColor": "Warna",
   "tools.table.mergeCells": "Gabungkan sel",
-  "tools.table.splitCell": "Pisahkan sel",
+  "tools.table.splitCell": "Batalkan penggabungan sel",
   "tools.table.rowLockedByMerge": "Pisahkan sel yang digabung untuk memindahkan baris ini",
   "tools.table.columnLockedByMerge": "Pisahkan sel yang digabung untuk memindahkan kolom ini",
   "tools.table.headerColumn": "Kolom judul",

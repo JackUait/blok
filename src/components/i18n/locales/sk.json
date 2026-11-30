@@ -237,7 +237,7 @@
   "tools.table.copySelection": "Kopírovať",
   "tools.table.cellColor": "Farba",
   "tools.table.mergeCells": "Zlúčiť bunky",
-  "tools.table.splitCell": "Rozdeliť bunku",
+  "tools.table.splitCell": "Zrušiť zlúčenie buniek",
   "tools.table.rowLockedByMerge": "Ak chcete presunúť tento riadok, rozdeľte zlúčené bunky",
   "tools.table.columnLockedByMerge": "Ak chcete presunúť tento stĺpec, rozdeľte zlúčené bunky",
   "tools.table.headerColumn": "Stĺpec hlavičky",

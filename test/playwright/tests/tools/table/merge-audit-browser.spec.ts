@@ -182,7 +182,7 @@ const hoverCellAt = async (page: Page, row: number, col: number): Promise<void> 
  * Cell selection only engages once the pointer LEAVES the anchor cell (a drag
  * that stays inside it is ordinary text selection), so a single-cell rectangle
  * is produced by dragging out to a neighbour and back. This is the gesture that
- * offers "Split cell" on a merged origin.
+ * offers "Unmerge cells" on a merged origin.
  */
 const selectSingleCell = async (
   page: Page,
@@ -243,13 +243,13 @@ const mergeTopLeft2x2 = async (page: Page): Promise<void> => {
   await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(4);
 
   await openPill(page);
-  await page.getByText('Merge cells').click();
+  await page.getByText('Merge cells', { exact: true }).click();
 
   await expect(getCellAt(page, 0, 0)).toHaveAttribute('colspan', '2');
 
   // Wait for the popover to close: pressing into a cell while it is still up
   // would be swallowed by it, and the next gesture would select nothing.
-  await expect(page.getByText('Merge cells')).toHaveCount(0);
+  await expect(page.getByText('Merge cells', { exact: true })).toHaveCount(0);
   // The caret then lands in the merged cell, which boxes it alone.
   await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(1);
 };
@@ -352,7 +352,7 @@ test.describe('Table merge browser audit', () => {
     await mergeTopLeft2x2(page);
     await selectSingleCell(page, { row: 0, col: 0 }, { row: 0, col: 2 });
     await openPill(page);
-    await page.getByText('Split cell').click();
+    await page.getByText('Unmerge cells').click();
     await expect(page.locator(`${TABLE_SELECTOR} [data-blok-table-cell]`)).toHaveCount(9);
     // The caret lands in the split's top-left cell, which gets the usual one-cell box.
     await expect(page.locator(SELECTED)).toHaveCount(1);
@@ -376,9 +376,9 @@ test.describe('Table merge browser audit', () => {
     await expect(page.locator(SELECTED)).toHaveCount(4);
     console.log('AUD5 active before pill', JSON.stringify(await activeInfo(page)));
     await openPill(page);
-    await expect(page.getByText('Merge cells')).toBeVisible();
+    await expect(page.getByText('Merge cells', { exact: true })).toBeVisible();
     console.log('AUD5 active with menu open', JSON.stringify(await activeInfo(page)));
-    await page.getByText('Merge cells').click();
+    await page.getByText('Merge cells', { exact: true }).click();
     await expect(getCellAt(page, 0, 0)).toHaveAttribute('colspan', '2');
     await expect(getCellAt(page, 0, 0)).toHaveAttribute('rowspan', '2');
     // The caret lands in the merged cell, so only that cell stays boxed.
@@ -398,7 +398,7 @@ test.describe('Table merge browser audit', () => {
     await page.keyboard.press('Shift+ArrowDown');
     await expect(page.locator(SELECTED)).toHaveCount(4);
     await openPill(page);
-    await expect(page.getByText('Merge cells')).toBeVisible();
+    await expect(page.getByText('Merge cells', { exact: true })).toBeVisible();
     await page.evaluate(() => {
       const log: string[] = [];
       const w = window as unknown as { __focusLog: string[]; __restoreFocusProbe: () => void };
@@ -434,7 +434,7 @@ test.describe('Table merge browser audit', () => {
         document.removeEventListener('focusout', onFocusOut, true);
       };
     });
-    await page.getByText('Merge cells').click();
+    await page.getByText('Merge cells', { exact: true }).click();
     await expect(getCellAt(page, 0, 0)).toHaveAttribute('colspan', '2');
     await pace(page);
     const log = await page.evaluate(() => {
@@ -534,7 +534,7 @@ test.describe('Table merge browser audit', () => {
     });
     await expect(page.locator(SELECTED)).toHaveCount(4);
     await openPill(page);
-    await page.getByText('Merge cells').click();
+    await page.getByText('Merge cells', { exact: true }).click();
     await expect(getCellAt(page, 0, 0)).toHaveAttribute('colspan', '2');
     await pace(page);
     await page.keyboard.press(undoKey);
@@ -559,7 +559,7 @@ test.describe('Table merge browser audit', () => {
     await pace(page);
     await selectSingleCell(page, { row: 0, col: 0 }, { row: 0, col: 2 });
     await openPill(page);
-    await page.getByText('Split cell').click();
+    await page.getByText('Unmerge cells').click();
     await expect(page.locator(`${TABLE_SELECTOR} [data-blok-table-cell]`)).toHaveCount(9);
     await pace(page);
     await page.keyboard.press(undoKey);
@@ -641,7 +641,7 @@ test.describe('Table merge browser audit', () => {
     expect(Math.abs((overlay.y + overlay.height) - (merged.y + merged.height))).toBeLessThanOrEqual(2);
 
     await openPill(page);
-    await page.getByText('Merge cells').click();
+    await page.getByText('Merge cells', { exact: true }).click();
     await expect(getCellAt(page, 0, 0)).toHaveAttribute('colspan', '3');
     await expect(getCellAt(page, 0, 0)).toHaveAttribute('rowspan', '2');
   });
@@ -713,7 +713,7 @@ test.describe('Table merge browser audit', () => {
     await selectCells(page, 1, 0, 2, 1);
     await expect(page.locator(SELECTED)).toHaveCount(4);
     await openPill(page);
-    await page.getByText('Merge cells').click();
+    await page.getByText('Merge cells', { exact: true }).click();
     await expect(getCellAt(page, 1, 0)).toHaveAttribute('rowspan', '2');
     await expect(page.locator(SELECTED)).toHaveCount(1);
 
@@ -791,7 +791,7 @@ test.describe('Table merge browser audit', () => {
     console.log('AUD19 selected', JSON.stringify(sel));
     expect(sel).toEqual(['0,0', '0,2', '1,2']);
     await openPill(page);
-    await expect(page.getByText('Merge cells')).toBeVisible();
+    await expect(page.getByText('Merge cells', { exact: true })).toBeVisible();
   });
 
   test('AUD20 ArrowDown from the merged cell last line lands in the row below; Tab goes to C1', async ({ page }) => {
@@ -818,7 +818,7 @@ test.describe('Table merge browser audit', () => {
     await selectCells(page, 0, 2, 1, 2);
     await expect(page.locator(SELECTED)).toHaveCount(2);
     await openPill(page);
-    await page.getByText('Merge cells').click();
+    await page.getByText('Merge cells', { exact: true }).click();
     await expect(getCellAt(page, 0, 2)).toHaveAttribute('rowspan', '2');
     await expect(page.locator(SELECTED)).toHaveCount(1);
     // The add-column button hides unless the pointer is within 40px of the right edge.
@@ -843,9 +843,9 @@ test.describe('Table merge browser audit', () => {
     await getCellAt(page, 0, 0).locator('[contenteditable="true"]').first().click({ position: { x: 8, y: 8 } });
     await expect(page.locator(SELECTED)).toHaveCount(1);
     await openPill(page);
-    await expect(page.getByText('Split cell')).toBeVisible();
-    await expect(page.getByText('Merge cells')).toHaveCount(0);
-    await page.getByText('Split cell').click();
+    await expect(page.getByText('Unmerge cells')).toBeVisible();
+    await expect(page.getByText('Merge cells', { exact: true })).toHaveCount(0);
+    await page.getByText('Unmerge cells').click();
     await expect(page.locator(`${TABLE_SELECTOR} [data-blok-table-cell]`)).toHaveCount(9);
     const info = await activeInfo(page);
 

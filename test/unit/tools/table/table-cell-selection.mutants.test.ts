@@ -2932,7 +2932,7 @@ describe('TableCellSelection — mutation gaps', () => {
 
       activate('tools.table.splitCell');
 
-      expect(onSplitCell).toHaveBeenCalledWith(0, 0);
+      expect(onSplitCell).toHaveBeenCalledWith({ minRow: 0, maxRow: 1, minCol: 0, maxCol: 1 });
       expect(selection.getSelectedRange()).toBeNull();
     });
 
@@ -2945,10 +2945,10 @@ describe('TableCellSelection — mutation gaps', () => {
       expect(itemNamed('tools.table.splitCell')).toBeUndefined();
     });
 
-    it('hides split for a multi-cell rectangle whose origin is merged', () => {
+    it('offers split for a multi-cell rectangle that holds a merge', () => {
       openMenu({ onSplitCell: vi.fn(), isMergedCell: () => true });
 
-      expect(itemNamed('tools.table.splitCell')).toBeUndefined();
+      expect(itemNamed('tools.table.splitCell')).toBeDefined();
     });
 
     it('hides split without a split handler', () => {
@@ -5094,12 +5094,7 @@ describe('TableCellSelection — mutation gaps', () => {
       ]);
     });
 
-    /**
-     * A rectangle the user dragged across two rows is not a single cell, so the
-     * merged cell inside it must not offer Split — the gesture would undo a
-     * merge the user only brushed past.
-     */
-    it('offers no split entry for a dragged rectangle that merely contains a merge', () => {
+    it('offers a split entry for a dragged rectangle that only partly holds a merge', () => {
       grid = createGrid(3, 3);
       mockRects(grid, PAINT_ROW_HEIGHT, 3, 3);
       selection = makeSelection({
@@ -5122,6 +5117,7 @@ describe('TableCellSelection — mutation gaps', () => {
       openPillMenu(grid);
 
       expect(itemTitles()).toStrictEqual([
+        'tools.table.splitCell',
         'tools.table.clearSelection',
       ]);
     });

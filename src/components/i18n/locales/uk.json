@@ -237,7 +237,7 @@
   "tools.table.copySelection": "Копіювати",
   "tools.table.cellColor": "Колір",
   "tools.table.mergeCells": "Об'єднати клітинки",
-  "tools.table.splitCell": "Розділити клітинку",
+  "tools.table.splitCell": "Скасувати об'єднання клітинок",
   "tools.table.rowLockedByMerge": "Розділіть об'єднані клітинки, щоб перемістити цей рядок",
   "tools.table.columnLockedByMerge": "Розділіть об'єднані клітинки, щоб перемістити цю колонку",
   "tools.table.headerColumn": "Колонка-заголовок",

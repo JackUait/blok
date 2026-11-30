@@ -130,7 +130,7 @@
   "tools.table.copySelection": "Kopiera",
   "tools.table.cellColor": "Färg",
   "tools.table.mergeCells": "Slå ihop celler",
-  "tools.table.splitCell": "Dela cell",
+  "tools.table.splitCell": "Dela upp celler",
   "tools.table.rowLockedByMerge": "Dela ihopslagna celler för att flytta den här raden",
   "tools.table.columnLockedByMerge": "Dela ihopslagna celler för att flytta den här kolumnen",
   "tools.table.headerColumn": "Rubrikkolumn",

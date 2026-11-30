@@ -237,7 +237,7 @@
   "tools.table.copySelection": "کاپی کریں",
   "tools.table.cellColor": "رنگ",
   "tools.table.mergeCells": "خانے ضم کریں",
-  "tools.table.splitCell": "خانہ تقسیم کریں",
+  "tools.table.splitCell": "خانوں کا انضمام ختم کریں",
   "tools.table.rowLockedByMerge": "اس قطار کو منتقل کرنے کے لیے ضم شدہ خانے تقسیم کریں",
   "tools.table.columnLockedByMerge": "اس کالم کو منتقل کرنے کے لیے ضم شدہ خانے تقسیم کریں",
   "tools.table.headerColumn": "ہیڈر کالم",

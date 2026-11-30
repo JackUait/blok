@@ -206,8 +206,8 @@ interface CellSelectionOptions {
   onMergeCells?: (range: SelectionRange) => void;
   /** Called to check if the cell at (row, col) is a merge origin that can be split. */
   isMergedCell?: (row: number, col: number) => boolean;
-  /** Called when user requests to split a merged cell. */
-  onSplitCell?: (row: number, col: number) => void;
+  /** Called when user requests to unmerge every merged cell in the range. */
+  onSplitCell?: (range: SelectionRange) => void;
   /** Returns the colspan and rowspan of the cell at (row, col). Used to expand the selection rect to full merged-cell spans. */
   getCellSpan?: (row: number, col: number) => { colspan: number; rowspan: number };
   /** Returns the origin of the merge covering (row, col), or null when the cell is not merged. Used to expand the rect UP/LEFT onto merge origins. */
@@ -248,7 +248,7 @@ export class TableCellSelection {
   private canMergeCells: ((range: SelectionRange) => boolean) | undefined;
   private onMergeCells: ((range: SelectionRange) => void) | undefined;
   private isMergedCell: ((row: number, col: number) => boolean) | undefined;
-  private onSplitCell: ((row: number, col: number) => void) | undefined;
+  private onSplitCell: ((range: SelectionRange) => void) | undefined;
   private getCellSpan: ((row: number, col: number) => { colspan: number; rowspan: number }) | undefined;
   private getMergeOrigin: ((row: number, col: number) => [number, number] | null) | undefined;
   private onFormatCells: ((cells: HTMLElement[], mark: CellMark) => void) | undefined;
@@ -1238,6 +1238,17 @@ export class TableCellSelection {
     return span.colspan === range.maxCol - range.minCol + 1 && span.rowspan === range.maxRow - range.minRow + 1;
   }
 
+  /**
+   * True when any merge sits in the range. The painted range already holds
+   * every merge it touches whole, so each merge's origin is inside it.
+   */
+  private hasMergedCell(range: SelectionRange): boolean {
+    const rows = Array.from({ length: range.maxRow - range.minRow + 1 }, (_, i) => range.minRow + i);
+    const cols = Array.from({ length: range.maxCol - range.minCol + 1 }, (_, i) => range.minCol + i);
+
+    return rows.some(row => cols.some(col => this.isMergedCell?.(row, col) === true));
+  }
+
   private paintSelection(): void {
     if (!this.anchorCell || !this.extentCell) {
       return;
@@ -1512,15 +1523,15 @@ export class TableCellSelection {
 
     if (this.lastPaintedRange && this.onSplitCell) {
       const range = this.lastPaintedRange;
-      const isSingleCell = range.minRow === range.maxRow && range.minCol === range.maxCol;
-      if ((isSingleCell || this.isSingleMergedCell(range)) && this.isMergedCell?.(range.minRow, range.minCol)) {
+
+      if (this.hasMergedCell(range)) {
         mergeItems.push({
           icon: IconSplitCell,
           name: 'table-split-cell',
           title: this.i18n.t('tools.table.splitCell'),
           closeOnActivate: true,
           onActivate: (): void => {
-            this.onSplitCell?.(range.minRow, range.minCol);
+            this.onSplitCell?.(range);
             this.clearSelection();
           },
         });

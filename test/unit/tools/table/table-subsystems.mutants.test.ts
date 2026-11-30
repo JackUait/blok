@@ -227,7 +227,7 @@ interface CellSelectionOptions {
   canMergeCells: (range: SelectionRange) => boolean;
   onMergeCells: (range: SelectionRange) => void;
   isMergedCell: (row: number, col: number) => boolean;
-  onSplitCell: (row: number, col: number) => void;
+  onSplitCell: (range: { minRow: number; maxRow: number; minCol: number; maxCol: number }) => void;
   getCellSpan: (row: number, col: number) => { colspan: number; rowspan: number };
   getMergeOrigin: (row: number, col: number) => [number, number] | null;
   onFormatCells: (cells: HTMLElement[], mark: CellMark) => void;
@@ -2823,7 +2823,7 @@ describe('cell-selection wiring', () => {
   it('splits through the model and rebuilds the body and the grips', () => {
     const harness = createHarness({ merges: [{ minRow: 0, maxRow: 0, minCol: 0, maxCol: 1 }] });
 
-    cellSelectionOptions().onSplitCell(0, 0);
+    cellSelectionOptions().onSplitCell({ minRow: 0, maxRow: 0, minCol: 0, maxCol: 0 });
 
     expect(harness.model.hasMerges()).toBe(false);
     expect(harness.host.rebuildTableBody).toHaveBeenCalledTimes(1);
@@ -3527,7 +3527,7 @@ describe('wiring that must survive missing collaborators', () => {
 
     expect(harness.model.getCellSpan(0, 0)).toEqual({ colspan: 2, rowspan: 1 });
 
-    cellSelectionOptions().onSplitCell(0, 0);
+    cellSelectionOptions().onSplitCell({ minRow: 0, maxRow: 0, minCol: 0, maxCol: 0 });
 
     expect(harness.model.hasMerges()).toBe(false);
   });
@@ -3988,7 +3988,7 @@ describe('gestures that outlive their subsystems', () => {
     harness.subsystems.teardown();
 
     expect(() => cellSelectionOptions().onMergeCells({ minRow: 0, maxRow: 0, minCol: 0, maxCol: 1 })).not.toThrow();
-    expect(() => cellSelectionOptions().onSplitCell(0, 0)).not.toThrow();
+    expect(() => cellSelectionOptions().onSplitCell({ minRow: 0, maxRow: 0, minCol: 0, maxCol: 0 })).not.toThrow();
     expect(harness.model.hasMerges()).toBe(false);
   });
 

@@ -1714,15 +1714,15 @@ export class TableSubsystems {
       isMergedCell: (row, col) => {
         return this.host.model.isMergedCell(row, col);
       },
-      onSplitCell: (row, col) => {
+      onSplitCell: (range) => {
+        // One transaction, so unmerging several merges is one undo step.
         this.host.runTransactedStructuralOp(() => {
-          this.host.model.splitCell(row, col);
-          this.host.rebuildTableBody();
+          this.splitMergesInRegion(range.minRow, range.minCol, range.maxRow - range.minRow + 1, range.maxCol - range.minCol + 1);
           // Splitting frees the rows/columns again — refresh so their grips
           // become draggable.
           this.rowColControls?.refresh();
         });
-        this.focusCellAfterMenuAction(row, col);
+        this.focusCellAfterMenuAction(range.minRow, range.minCol);
       },
       getCellSpan: (row, col) => {
         return this.host.model.getCellSpan(row, col);

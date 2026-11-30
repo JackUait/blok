@@ -237,7 +237,7 @@
   "tools.table.copySelection": "Պատճենել",
   "tools.table.cellColor": "Գույն",
   "tools.table.mergeCells": "Միավորել բջիջները",
-  "tools.table.splitCell": "Բաժանել բջիջը",
+  "tools.table.splitCell": "Ապամիավորել բջիջները",
   "tools.table.rowLockedByMerge": "Բաժանեք միավորված բջիջները՝ այս տողը տեղափոխելու համար",
   "tools.table.columnLockedByMerge": "Բաժանեք միավորված բջիջները՝ այս սյունակը տեղափոխելու համար",
   "tools.table.headerColumn": "Վերնագրի սյունակ",

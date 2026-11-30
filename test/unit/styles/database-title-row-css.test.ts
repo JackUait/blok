@@ -160,7 +160,7 @@ describe("Add view is Notion's tile grid (V04)", () => {
 });
 
 describe('title row "+" and "…" (V02, V03)', () => {
-  it('both are 24px buttons with 16px glyphs, shown on row hover', () => {
+  it('both are 24px buttons with 20px glyphs, shown on row hover', () => {
     const plus = rule('[data-blok-database-title-row][data-single-view] [data-blok-database-add-view]');
 
     expect(plus).toMatch(/width: 24px; height: 24px/);
@@ -169,7 +169,7 @@ describe('title row "+" and "…" (V02, V03)', () => {
     expect(more).toMatch(/width: 24px/);
     expect(more).toMatch(/height: 24px/);
     expect(more).toMatch(/opacity: 0/);
-    expect(rule('[data-blok-database-title-more] svg')).toMatch(/width: 16px/);
+    expect(rule('[data-blok-database-title-more] svg')).toMatch(/width: 20px/);
     expect(database).toMatch(/\[data-blok-database-title-row\]:hover \[data-blok-database-title-more\]/);
   });
 });
@@ -197,7 +197,7 @@ describe('tab row sizes (V26, V32, V33)', () => {
     expect(plus).toMatch(/height: 28px/);
     // The bar's 1px gap is the whole space after the last tab (notion-motion.md Round 9: x 831.6 after 830.6).
     expect(plus).not.toMatch(/margin-inline-start/);
-    expect(rule('[data-blok-database-add-view] svg')).toMatch(/width: 16px; height: 16px/);
+    expect(rule('[data-blok-database-add-view] svg')).toMatch(/width: 20px; height: 20px/);
   });
 
   // notion-motion.md Round 9 "View tab bar +": round, 142,139,134 glyph, fades in over 200ms ease.

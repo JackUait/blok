@@ -21,7 +21,8 @@ const blocks: OutputData['blocks'] = [{
   type: 'database',
   data: {
     title: 'Projects',
-    schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }],
+    // A title-only database hides Filter and Sort.
+    schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }, { id: 's', name: 'Notes', type: 'text', position: 'a1' }],
     views: [{ id: 'v1', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], properties: [{ id: 't', visible: true, width: 280 }] }],
     activeViewId: 'v1',
   },
@@ -89,6 +90,19 @@ test.describe('Database — the title row keeps "+" and "⋯" while a menu is op
     await expect(more(page)).toHaveCSS('opacity', '1');
     expect(await fill(page, 'plus')).not.toBe('rgba(0, 0, 0, 0)');
     expect(await fill(page, 'more')).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  test('"+" and "⋯" are drawn at the toolbar icons\' size, so their lines are as heavy', async ({ page }) => {
+    const width = (selector: string): Promise<number> =>
+      page.locator(ROW).locator(selector).first().evaluate((el) => el.getBoundingClientRect().width);
+
+    await page.locator(ROW).hover();
+    await expect(page.locator(ROW).getByTestId('database-toolbar-sort')).toBeVisible();
+    const toolbar = await width('[data-blok-testid="database-toolbar-sort"] svg');
+
+    expect(toolbar).toBe(20);
+    expect(await width('[data-blok-database-add-view] svg')).toBe(toolbar);
+    expect(await width('[data-blok-database-title-more] svg')).toBe(toolbar);
   });
 
   test('with no menu open, both hide when the pointer leaves', async ({ page }) => {

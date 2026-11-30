@@ -3516,9 +3516,10 @@ button[data-blok-database-board-lane-count]:hover {
   opacity: 0;
 }
 
+/* 20px like the toolbar icons: the 1.25 stroke thins to 1px at 16. */
 [data-blok-database-title-more] svg {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
 }
 
 [data-blok-database-title-more]:hover,
@@ -4451,8 +4452,9 @@ button[data-blok-database-board-lane-count]:hover {
   opacity: 1;
 }
 
+/* 20px like the toolbar icons: the 1.25 stroke thins to 1px at 16. */
 [data-blok-database-add-view] svg {
-  width: 16px; height: 16px;
+  width: 20px; height: 20px;
   flex-shrink: 0;
 }
 

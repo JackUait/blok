@@ -503,6 +503,8 @@ export class TableRowColDrag {
 
     // Cells lay out and align by the ghost's dir, like the grid's.
     syncPortalDirection(ghost, { source: this.grid });
+    // Body-mounted, it would take the page font and wrap its text unlike the row.
+    style.fontFamily = getComputedStyle(this.grid).fontFamily;
     document.body.appendChild(ghost);
 
     if (sourceRect) {

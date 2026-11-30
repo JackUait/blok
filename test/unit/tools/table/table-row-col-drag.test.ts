@@ -195,6 +195,23 @@ describe('TableRowColDrag', () => {
 
       drag.cleanup();
     });
+
+    // Body-mounted, the ghost would set its text in the page font and wrap it unlike the row.
+    it('sets its text in the grid font, not the page font', () => {
+      grid = createGrid(3, 3);
+      grid.style.fontFamily = 'Inter, sans-serif';
+      document.body.style.fontFamily = 'serif';
+      const drag = new TableRowColDrag({ grid, onAction: vi.fn() });
+
+      startDrag(drag, 'row', 1, 50, 50);
+
+      const ghost = document.querySelector<HTMLElement>('[data-blok-table-drag-ghost]');
+
+      expect(ghost?.style.fontFamily).toBe('Inter, sans-serif');
+
+      drag.cleanup();
+      document.body.style.fontFamily = '';
+    });
   });
 
   describe('source cell highlighting during column drag', () => {

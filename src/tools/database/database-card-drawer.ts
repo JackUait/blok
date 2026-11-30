@@ -94,10 +94,6 @@ const PIN_SCROLL_STEP = 400;
 const PEEK_MODE_ICONS: Record<OpenPagesIn, string> = { side: IconPeekSide, center: IconPeekCenter, full: IconPeekFull };
 /** One peek per page: opening one closes the other database's. */
 const openPeek: { drawer: DatabaseCardDrawer | null } = { drawer: null };
-/** The drawer whose inset a page shows; a peek still sliding out must not undo a newer one's. */
-const peekHostOwners = new WeakMap<HTMLElement, DatabaseCardDrawer>();
-/** Notion's New ends 24px before the side peek: last blue px at x 731, peek at 756 (notion-live-8/62-close-hover.png). */
-const PEEK_TOOLBAR_GAP = 24;
 
 /**
  * Runs `done` once, when the drawer's slide ends. Reduced motion turns that
@@ -370,11 +366,6 @@ export interface CardDrawerOptions {
   /** The expand button. True when the host took the page (its full page); else the drawer goes full. */
   onExpand?: (rowId: string) => boolean;
   /**
-   * The page beside the side peek (the editor wrapper). It narrows to the part
-   * the drawer leaves uncovered, as Notion's page does.
-   */
-  peekHost?: () => HTMLElement | null;
-  /**
    * "Apply to all pages" or a reset. The tool applies the edit to the model's
    * own layout, so a peer's change the drawer has not seen yet survives.
    * Apply also hands the eye edits, which write each property; both are one
@@ -514,9 +505,6 @@ const PAGE_ACTIONS_MENU_WINDOW_GAP = 12;
 
 export class DatabaseCardDrawer {
   private readonly wrapper: HTMLElement;
-  private readonly findPeekHost: (() => HTMLElement | null) | undefined;
-  /** The page the open drawer moved, so close and destroy undo that one. */
-  private peekHost: HTMLElement | null = null;
   private readonly takeover: RowPageTakeover;
   /** Held while a side or center peek shows: the page under it does not scroll. */
   private readonly pageScroll = new ScrollLocker();
@@ -595,8 +583,6 @@ export class DatabaseCardDrawer {
   /** The side peek's width, with the panel's 280px while it widens the peek. */
   private peekWidth = PEEK_WIDTH;
   private peekWidened = false;
-  /** Ends a page widening after the switch to a center peek (widenPeekHost). */
-  private hostWiden: (() => void) | null = null;
   /** Folds of this session. Local storage holds them across reloads when it can (plan Q3). */
   private readonly collapsedSections = new Set<string>();
   private readonly databaseId: string | undefined;
@@ -650,7 +636,6 @@ export class DatabaseCardDrawer {
   constructor(options: CardDrawerOptions) {
     this.wrapper = options.wrapper;
     this.takeover = new RowPageTakeover(options.wrapper);
-    this.findPeekHost = options.peekHost;
     this.readOnly = options.readOnly;
     this.i18n = options.i18n;
     this.toolsConfig = options.toolsConfig;
@@ -892,9 +877,6 @@ export class DatabaseCardDrawer {
 
     requestAnimationFrame(() => {
       drawer.setAttribute('data-open', '');
-      if (this.drawer === drawer && this.mode === 'side') {
-        this.narrowPeekHost();
-      }
       afterSlide(drawer, () => {
         this.autoResizeTitle(titleInput);
 
@@ -1100,16 +1082,9 @@ export class DatabaseCardDrawer {
 
       this.drawer = null;
       drawer.removeAttribute('data-open');
-      this.peekHost?.style.setProperty('--_blok-peek-inset', '0px');
-      this.peekHost?.style.setProperty('--_blok-peek-gap', '0px');
       afterSlide(drawer, () => {
         this.releaseLeavingBody();
         drawer.remove();
-
-        // A drawer opened meanwhile owns the inset now.
-        if (this.drawer === null) {
-          this.releasePeekHost();
-        }
       });
     }
 
@@ -1129,7 +1104,6 @@ export class DatabaseCardDrawer {
     this.events?.off('i18n:changed', this.followOuterDirection);
     this.pageScroll.unlock();
     this.stopWatchingPins();
-    this.releasePeekHost();
     this.closeModeMenu();
     // Destroyed mid-draft is a discard too (research/11 §1).
     if (this.draft !== null) this.discardTabDraft();
@@ -1208,8 +1182,6 @@ export class DatabaseCardDrawer {
       if (typeof handle.setPointerCapture === 'function') {
         handle.setPointerCapture(event.pointerId);
       }
-      // The page beside the peek follows the pointer at once, not over its 200ms ease.
-      this.peekHost?.setAttribute('data-blok-database-peek-resizing', '');
       const press = { moved: false };
       const onMove = (move: PointerEvent): void => {
         const rect = drawer.getBoundingClientRect();
@@ -1222,7 +1194,6 @@ export class DatabaseCardDrawer {
         handle.removeEventListener('pointermove', onMove);
         handle.removeEventListener('pointerup', onEnd);
         handle.removeEventListener('pointercancel', onEnd);
-        this.peekHost?.removeAttribute('data-blok-database-peek-resizing');
         // research/35 §12: only a press with no pointer move closes; any move, even 0px, resized.
         if (end.type === 'pointerup' && !press.moved) {
           this.close();
@@ -1285,9 +1256,6 @@ export class DatabaseCardDrawer {
     this.peekWidth = clampPeekWidth(width);
     this.drawer?.style.setProperty('--_blok-peek-width', `${this.peekWidth}px`);
     this.drawer?.querySelector('[data-blok-database-peek-resize]')?.setAttribute('aria-valuenow', String(this.peekWidth));
-    if (this.mode === 'side' && this.drawer?.hasAttribute('data-open') === true) {
-      this.narrowPeekHost();
-    }
     if (save) {
       this.savePeekWidth();
     }
@@ -1316,78 +1284,6 @@ export class DatabaseCardDrawer {
     }
     this.peekWidened = widen;
     this.setPeekWidth(this.peekWidth + (widen ? PEEK_DETAILS_WIDTH : -PEEK_DETAILS_WIDTH), !widen);
-  }
-
-  /** Ends the page beside the side peek at the drawer's inner edge; database.css turns the inset into padding. */
-  private narrowPeekHost(): void {
-    this.cancelHostWiden();
-    const host = this.findPeekHost?.() ?? null;
-
-    if (host === null) {
-      return;
-    }
-    const width = Math.min(this.peekWidth, peekMaxWidth());
-    // Padding leaves the border box alone, so a resize drag re-measures the same rect.
-    const rect = host.getBoundingClientRect();
-    const covered = getElementDirection(this.wrapper) === 'rtl' ? width - rect.left : rect.right - (window.innerWidth - width);
-    const inset = Math.max(0, Math.round(covered));
-
-    this.peekHost = host;
-    peekHostOwners.set(host, this);
-    host.setAttribute('data-blok-database-peek', '');
-    host.style.setProperty('--_blok-peek-inset', `${inset}px`);
-    host.style.setProperty('--_blok-peek-gap', `${inset > 0 ? PEEK_TOOLBAR_GAP : 0}px`);
-  }
-
-  /**
-   * notion-motion.md Round 56 §6: switched to a center peek, the page widens over the
-   * host's 200ms padding transition (database.css), so its marks stay until that ends.
-   */
-  private widenPeekHost(): void {
-    const host = this.peekHost;
-
-    if (host === null || peekHostOwners.get(host) !== this) {
-      this.releasePeekHost();
-
-      return;
-    }
-    this.cancelHostWiden();
-    // It turns the transition off.
-    host.removeAttribute('data-blok-database-peek-resizing');
-    host.style.setProperty('--_blok-peek-inset', '0px');
-    host.style.setProperty('--_blok-peek-gap', '0px');
-    const done = (): void => this.releasePeekHost();
-    const onEnd = (event: TransitionEvent): void => {
-      // Chromium reports the logical padding by its physical side.
-      if (event.target === host && /^padding-(inline-end|right|left)$/.test(event.propertyName)) done();
-    };
-    // No transitionend comes when the inset was already 0 or motion is reduced.
-    const timer = window.setTimeout(done, DRAWER_TRANSITION_FALLBACK_MS);
-
-    host.addEventListener('transitionend', onEnd);
-    this.hostWiden = () => {
-      host.removeEventListener('transitionend', onEnd);
-      window.clearTimeout(timer);
-    };
-  }
-
-  private cancelHostWiden(): void {
-    this.hostWiden?.();
-    this.hostWiden = null;
-  }
-
-  private releasePeekHost(): void {
-    this.cancelHostWiden();
-    if (this.peekHost !== null && peekHostOwners.get(this.peekHost) !== this) {
-      this.peekHost = null;
-
-      return;
-    }
-    this.peekHost?.removeAttribute('data-blok-database-peek');
-    this.peekHost?.removeAttribute('data-blok-database-peek-resizing');
-    this.peekHost?.style.removeProperty('--_blok-peek-inset');
-    this.peekHost?.style.removeProperty('--_blok-peek-gap');
-    this.peekHost = null;
   }
 
   /** Icon row above the title: the page icon, or "Add icon" for a writer. */
@@ -2406,17 +2302,11 @@ export class DatabaseCardDrawer {
     } else if (!isPromotedToTopLayer(drawer)) {
       promoteToTopLayer(drawer);
     }
-    // Before narrowPeekHost: it measures the page without its scrollbar.
     if (mode === 'full') {
       this.pageScroll.unlock();
     } else {
       this.pageScroll.lock();
     }
-    if (mode === 'side' && drawer.hasAttribute('data-open')) {
-      this.narrowPeekHost();
-    }
-    // A full page widens like a centre peek; with no host marked, this releases at once.
-    if (mode !== 'side') this.widenPeekHost();
 
     const close = drawer.querySelector<HTMLElement>('[data-blok-database-drawer-close]');
 

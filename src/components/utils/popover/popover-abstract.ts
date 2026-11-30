@@ -15,6 +15,7 @@ import { leanPreview } from '../media-preview-3d';
 import type { SearchInput } from './components/search-input';
 import { PopoverRegistry } from './popover-registry';
 import { ScrollLocker } from '../scroll-locker';
+import { ScrollThumb } from '../scroll-thumb';
 import { css } from './popover.const';
 
 import type { PopoverEventMap, PopoverMessages, PopoverParams, PopoverNodes } from '@/types/utils/popover/popover';
@@ -133,26 +134,20 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
       });
     }
 
-    // Scroll moves the custom scrollbar and marks activity to reveal it.
+    // Scroll marks activity to reveal the custom scrollbar.
     // Captured: scroll does not bubble, and an item may declare its own scroller.
     if (this.nodes.items) {
-      this.listeners.on(this.nodes.items, 'scroll', () => {
-        this.updateScrollbar();
-        this.markScrollActivity();
-      }, true);
+      this.listeners.on(this.nodes.items, 'scroll', () => this.markScrollActivity(), true);
     }
 
-    // An item can show or hide its own list (the link field does), which no
-    // scroll or filter reports. The list's box changes size, so measure then.
-    if (this.nodes.items && typeof ResizeObserver !== 'undefined') {
-      this.itemsResizeObserver = new ResizeObserver(() => this.updateScrollbar());
-      this.itemsResizeObserver.observe(this.nodes.items);
-    }
-
-    // Drag-to-scroll on the custom scrollbar thumb (parity with a native bar).
-    if (this.nodes.scrollbarThumb) {
-      this.listeners.on(this.nodes.scrollbarThumb, 'pointerdown', (event: Event) => {
-        this.startScrollbarDrag(event as PointerEvent);
+    // The thumb also measures when the list's box changes size: an item can
+    // show or hide its own list (the link field does), which no scroll reports.
+    if (this.nodes.items && this.nodes.scrollbarThumb && this.nodes.popoverContainer) {
+      this.scrollThumb = new ScrollThumb({
+        host: this.nodes.popoverContainer,
+        scroller: this.nodes.items,
+        find: () => this.scroller,
+        thumb: this.nodes.scrollbarThumb,
       });
     }
   }
@@ -549,8 +544,8 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
     this.items.forEach(item => item.destroy());
     this.listeners.removeAll();
     this.search?.destroy();
-    this.itemsResizeObserver?.disconnect();
-    this.itemsResizeObserver = null;
+    this.scrollThumb?.destroy();
+    this.scrollThumb = null;
 
     if (this.scrollActivityTimeout !== null) {
       clearTimeout(this.scrollActivityTimeout);
@@ -1120,89 +1115,15 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
     }
   }
 
-  /**
-   * Minimum rendered height (px) of the custom scrollbar thumb, so it stays
-   * grabbable even when the list is very long.
-   */
-  private static readonly MIN_SCROLLBAR_THUMB_HEIGHT = 24;
-
-  /**
-   * Active scrollbar-thumb drag session, or null when not dragging.
-   */
-  private scrollbarDrag: { pointerId: number; startY: number; startScrollTop: number } | null = null;
-
-  private itemsResizeObserver: ResizeObserver | null = null;
+  /** Draws and drags the custom scrollbar thumb; null until the nodes exist. */
+  private scrollThumb: ScrollThumb | null = null;
 
   /**
    * Sizes and positions the custom scrollbar thumb from the items' scroll
-   * metrics. Because Blok draws the thumb itself (the native scrollbar is
-   * hidden in every engine), the result is identical on Chromium, WebKit and
-   * Firefox, on classic and overlay scrollbar settings alike. Hidden entirely
-   * when the content does not overflow.
+   * metrics. Hidden entirely when the content does not overflow.
    */
   protected updateScrollbar(): void {
-    const { scrollbarThumb } = this.nodes;
-    const items = this.scroller;
-
-    if (!items || !scrollbarThumb) {
-      return;
-    }
-
-    const viewportHeight = items.clientHeight;
-    const contentHeight = items.scrollHeight;
-
-    if (contentHeight <= viewportHeight || viewportHeight === 0) {
-      scrollbarThumb.hidden = true;
-
-      return;
-    }
-
-    scrollbarThumb.hidden = false;
-
-    const track = this.scrollbarTrack(items);
-    const thumbHeight = this.scrollbarThumbHeight(items, track.height);
-    const maxScrollTop = contentHeight - viewportHeight;
-    const maxThumbTravel = track.height - thumbHeight;
-    const thumbTop = maxScrollTop > 0
-      ? (items.scrollTop / maxScrollTop) * maxThumbTravel
-      : 0;
-
-    scrollbarThumb.style.height = `${thumbHeight}px`;
-    scrollbarThumb.style.transform = `translateY(${Math.round(track.top + thumbTop)}px)`;
-  }
-
-  /**
-   * Where the thumb may travel, from the container's top: the scroller's box
-   * (below the search input / context label, if any), cut short where it
-   * reaches into the card's rounded corners. The thumb sits at the card's
-   * edge, so there it would be clipped by the curve.
-   * @param scroller - the element that scrolls
-   */
-  private scrollbarTrack(scroller: HTMLElement): { top: number; height: number } {
-    const { popoverContainer } = this.nodes;
-    const top = this.scrollerTop(scroller);
-    const height = scroller.clientHeight;
-    const style = popoverContainer === null ? null : getComputedStyle(popoverContainer);
-    const radius = (value: string | undefined): number => parseFloat(value ?? '') || 0;
-    const start = Math.max(0, radius(style?.borderTopRightRadius) - top);
-    const below = popoverContainer === null ? 0 : popoverContainer.clientHeight - top - height;
-    // A card not laid out yet reports no height: nothing to clear.
-    const end = below < 0 ? 0 : Math.max(0, radius(style?.borderBottomRightRadius) - below);
-
-    return { top: top + start,
-      height: Math.max(0, height - start - end) };
-  }
-
-  /**
-   * The thumb covers the same share of its track as the viewport does of the content.
-   * @param scroller - the element that scrolls
-   * @param trackHeight - the height the thumb may travel in
-   */
-  private scrollbarThumbHeight(scroller: HTMLElement, trackHeight: number): number {
-    return Math.max(
-      PopoverAbstract.MIN_SCROLLBAR_THUMB_HEIGHT,
-      Math.round((trackHeight * scroller.clientHeight) / scroller.scrollHeight)
-    );
+    this.scrollThumb?.update();
   }
 
   /**
@@ -1218,90 +1139,6 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
     return declared ?? items ?? null;
   }
 
-  /**
-   * Distance from the container's top to the scroller's top, walking the
-   * offset parents in between.
-   * @param scroller - the items list or a scroller declared inside it
-   */
-  private scrollerTop(scroller: HTMLElement): number {
-    const { items } = this.nodes;
-    const parent = scroller === items ? null : scroller.offsetParent;
-
-    return scroller.offsetTop + (parent instanceof HTMLElement && items.contains(parent) ? this.scrollerTop(parent) : 0);
-  }
-
-  /**
-   * Begins a drag-to-scroll session on the custom scrollbar thumb: pointer
-   * movement is mapped back to `items.scrollTop` through the content/viewport
-   * ratio, mirroring how dragging a native scrollbar behaves.
-   * @param event - the pointerdown event on the thumb
-   */
-  private startScrollbarDrag(event: PointerEvent): void {
-    const { scrollbarThumb } = this.nodes;
-    const items = this.scroller;
-
-    if (!items || !scrollbarThumb) {
-      return;
-    }
-
-    event.preventDefault();
-
-    this.scrollbarDrag = {
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      startScrollTop: items.scrollTop,
-    };
-    scrollbarThumb.setAttribute(DATA_ATTR.popoverScrollbarDragging, '');
-    scrollbarThumb.setPointerCapture?.(event.pointerId);
-
-    this.listeners.on(scrollbarThumb, 'pointermove', this.handleScrollbarDragMove);
-    this.listeners.on(scrollbarThumb, 'pointerup', this.handleScrollbarDragEnd);
-    this.listeners.on(scrollbarThumb, 'pointercancel', this.handleScrollbarDragEnd);
-  }
-
-  /**
-   * Maps thumb pointer movement to a scroll offset while dragging.
-   */
-  private handleScrollbarDragMove = (event: Event): void => {
-    const pointerEvent = event as PointerEvent;
-    const items = this.scroller;
-
-    if (this.scrollbarDrag === null || !items) {
-      return;
-    }
-
-    const viewportHeight = items.clientHeight;
-    const contentHeight = items.scrollHeight;
-    const trackHeight = this.scrollbarTrack(items).height;
-    const maxThumbTravel = trackHeight - this.scrollbarThumbHeight(items, trackHeight);
-
-    if (maxThumbTravel <= 0) {
-      return;
-    }
-
-    const deltaY = pointerEvent.clientY - this.scrollbarDrag.startY;
-    const scrollRatio = (contentHeight - viewportHeight) / maxThumbTravel;
-
-    items.scrollTop = this.scrollbarDrag.startScrollTop + deltaY * scrollRatio;
-  };
-
-  /**
-   * Ends a scrollbar drag session and tears down its transient listeners.
-   */
-  private handleScrollbarDragEnd = (event: Event): void => {
-    const pointerEvent = event as PointerEvent;
-    const { scrollbarThumb } = this.nodes;
-
-    this.scrollbarDrag = null;
-
-    if (scrollbarThumb) {
-      scrollbarThumb.removeAttribute(DATA_ATTR.popoverScrollbarDragging);
-      scrollbarThumb.releasePointerCapture?.(pointerEvent.pointerId);
-      this.listeners.off(scrollbarThumb, 'pointermove', this.handleScrollbarDragMove);
-      this.listeners.off(scrollbarThumb, 'pointerup', this.handleScrollbarDragEnd);
-      this.listeners.off(scrollbarThumb, 'pointercancel', this.handleScrollbarDragEnd);
-    }
-  };
 
   /**
    * Checks if popover contains the node

@@ -157,7 +157,7 @@ describe('field and slash search', () => {
       'rounded-(--blok-radius-control)',
       'rounded-(--blok-radius-control)',
     ]);
-    expect(squash(ruleBody(slashSearch, '[data-blok-popover-scrollbar]'))).toContain('border-radius: var(--blok-radius-pill);');
+    expect(squash(ruleBody(slashSearch, '[data-blok-scroll-thumb]'))).toContain('border-radius: var(--blok-radius-pill);');
   });
 });
 

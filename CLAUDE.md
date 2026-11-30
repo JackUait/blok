@@ -204,6 +204,14 @@ A Blok Line drawing starts about 3px inside its box. Boxes can line up while the
 - **Right edge:** a submenu "›" ends where a shortcut's text ends. A rule meant for a row's leading icon must exclude the chevron: `[data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right])`. The chevron carries the same attribute.
 - **Measure before you change.** Read real ink edges in a browser before deciding: `getBBox()` plus half the stroke for a drawing, canvas `measureText` for text. Use the DOM text box for a right edge, because canvas measures symbols like ⌃⌘ in a fallback font. A test asserts ink edges within 1px. `test/playwright/tests/database/database-menus-look.spec.ts` shows how.
 
+### A scrollbar never runs into a rounded corner
+A scroll area that fills a rounded card puts the ends of its scrollbar under the card's corner curves, and the curve clips them (USER, 2026-12-01). The bar stops where the straight edge stops.
+
+- Do not let a native scrollbar show inside a rounded card. Use Blok's own thumb, `ScrollThumb` in `src/components/utils/scroll-thumb.ts`: pass it the scroll area and the card, and its track stops short of each corner the list reaches into. The card must be positioned.
+- Inside a popover, mark the scroll area `data-blok-popover-scroller` instead. The popover's thumb follows it.
+- Do not write a second thumb, and do not fix a corner with padding picked by eye.
+- `test/unit/architecture/scrollbar-corner-law.test.ts` lists every scroll area in `src/` with a verdict. A new `overflow: auto` fails it until you add the area with its verdict. Its `broken` entries are debt: fix one, move it to `thumb`, lower `BROKEN_BUDGET`. Never add one.
+
 ### One block menu, one look
 Every block's ⋮⋮ menu is the same component with the same look (USER, 2026-11-30). A tool may change its items and their behaviour (a Trash prompt, a lead group). It never gets a look of its own: no `blockMenu.class` restyle, no `minWidth`, no `:not(...)` carve-out from the shared look in `src/styles/popover-animation.css`.
 

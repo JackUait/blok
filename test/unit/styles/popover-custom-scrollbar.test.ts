@@ -107,6 +107,11 @@ describe('Popover custom scrollbar (identical on all platforms)', () => {
       expect(ruleBody('[data-blok-popover-scroller]::-webkit-scrollbar')).toMatch(/display\s*:\s*none/);
     });
 
+    it('hides the native scrollbar of any scroll area that has a thumb of its own', () => {
+      expect(ruleBody('[data-blok-thumb-scroller]')).toMatch(/scrollbar-width\s*:\s*none/);
+      expect(ruleBody('[data-blok-thumb-scroller]::-webkit-scrollbar')).toMatch(/display\s*:\s*none/);
+    });
+
     it('does NOT depend on the native scrollbar-gutter (it is engine-inconsistent)', () => {
       expect(ruleBody('[data-blok-popover-items]')).not.toMatch(/scrollbar-gutter/);
     });
@@ -114,11 +119,17 @@ describe('Popover custom scrollbar (identical on all platforms)', () => {
 
   describe('the custom thumb', () => {
     it('is an absolutely positioned overlay', () => {
-      expect(ruleBody('[data-blok-popover-scrollbar]')).toMatch(/position\s*:\s*absolute/);
+      expect(ruleBody('[data-blok-scroll-thumb]')).toMatch(/position\s*:\s*absolute/);
     });
 
     it('is transparent at rest (auto-hides like a native scrollbar)', () => {
-      expect(ruleBody('[data-blok-popover-scrollbar]')).toMatch(/opacity\s*:\s*0/);
+      expect(ruleBody('[data-blok-scroll-thumb]')).toMatch(/opacity\s*:\s*0/);
+    });
+
+    it('is revealed outside a popover too: on a hovered host, while scrolling, while dragged', () => {
+      expect(css).toMatch(/:hover\s*>\s*\[data-blok-scroll-thumb\][^{]*\{[^}]*opacity\s*:\s*1/);
+      expect(css).toMatch(/\[data-blok-scroll-thumb\]\[data-blok-scrolling\][^{]*\{[^}]*opacity\s*:\s*1/);
+      expect(css).toMatch(/\[data-blok-scroll-thumb\]\[data-blok-dragging\][^{]*\{[^}]*opacity\s*:\s*1/);
     });
 
     it('is revealed while the popover is hovered', () => {

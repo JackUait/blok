@@ -231,6 +231,10 @@ export const DATA_ATTR: {
   readonly popoverScrollbar: 'data-blok-popover-scrollbar';
   /** Stamped on the custom scrollbar thumb while it is being dragged (keeps it revealed) */
   readonly popoverScrollbarDragging: 'data-blok-dragging';
+  /** Blok's own scrollbar thumb, drawn over a card's edge (utils/scroll-thumb.ts) */
+  readonly scrollThumb: 'data-blok-scroll-thumb';
+  /** A scroll area whose native scrollbar is hidden because a scroll thumb stands in for it */
+  readonly thumbScroller: 'data-blok-thumb-scroller';
   /** Stamped on a scroll container while it is actively scrolling (reveals the auto-hidden scrollbar thumb) */
   readonly scrolling: 'data-blok-scrolling';
   /** Popover overlay element */

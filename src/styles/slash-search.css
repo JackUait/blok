@@ -95,14 +95,26 @@ span[data-blok-slash-search] {
   padding-right: var(--blok-space-1);
 }
 
-/* The custom thumb. Transparent at rest — revealed while the popover is
-   hovered, while the list is actively scrolling ([data-blok-scrolling] is
-   stamped by the popover on scroll, so keyboard scrolling reveals it too), or
-   while being dragged. */
-[data-blok-popover-scrollbar] {
+/* A scroll area with a thumb of its own (utils/scroll-thumb.ts) hides its
+   native scrollbar in every engine, as the popover list does. */
+[data-blok-thumb-scroller] {
+  scrollbar-width: none;
+}
+[data-blok-thumb-scroller]::-webkit-scrollbar {
+  display: none;
+}
+
+/* The custom thumb (utils/scroll-thumb.ts): the popover's and every other
+   card's. Its host must be positioned. Transparent at rest — revealed while
+   the host is hovered, while the list is actively scrolling
+   ([data-blok-scrolling], so keyboard scrolling reveals it too), or while
+   being dragged. */
+[data-blok-scroll-thumb] {
   position: absolute;
   top: 0;
   right: var(--blok-space-0-25);
+  /* Over rows that are positioned themselves. */
+  z-index: 1;
   width: var(--blok-space-1);
   border-radius: var(--blok-radius-pill);
   background: var(--blok-popover-border);
@@ -113,11 +125,13 @@ span[data-blok-slash-search] {
 }
 [data-blok-popover-container]:hover [data-blok-popover-scrollbar],
 [data-blok-scrolling] ~ [data-blok-popover-scrollbar],
-[data-blok-popover-scrollbar][data-blok-dragging] {
+:hover > [data-blok-scroll-thumb],
+[data-blok-scroll-thumb][data-blok-scrolling],
+[data-blok-scroll-thumb][data-blok-dragging] {
   opacity: 1;
 }
-[data-blok-popover-scrollbar]:hover,
-[data-blok-popover-scrollbar][data-blok-dragging] {
+[data-blok-scroll-thumb]:hover,
+[data-blok-scroll-thumb][data-blok-dragging] {
   background: var(--blok-gray-text);
 }
 

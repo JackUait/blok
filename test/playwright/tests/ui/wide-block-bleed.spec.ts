@@ -415,7 +415,7 @@ test.describe('a selected table', () => {
 });
 
 test.describe('the add-column bar of a wide table', () => {
-  const ADD_BAR_GAP = 8;
+  const ADD_BAR_GAP = 6;
 
   /** The bar's offset from the grid's end, and how far its box runs past the scroller's end. */
   const barPlace = async (page: Page): Promise<{ gap: number; overhang: number }> => page.locator(TABLE_SCROLL).first().evaluate((scroller) => {

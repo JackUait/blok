@@ -538,8 +538,8 @@ test.describe('Add Controls Edge Cases', () => {
 
     // The add-column bar sits past the grid while its end is in view, and hides while it is not.
     expect(safeGaps.colHidden).toBe(!safeGaps.gridEndInView);
-    // A hidden bar has no gap to check, so it counts as the usual 8px.
-    const shownColGap = safeGaps.gridEndInView ? safeGaps.colGap : 8;
+    // A hidden bar has no gap to check, so it counts as the usual 6px.
+    const shownColGap = safeGaps.gridEndInView ? safeGaps.colGap : 6;
 
     expect(shownColGap).toBeGreaterThanOrEqual(0);
     expect(shownColGap).toBeLessThanOrEqual(10);
@@ -620,7 +620,7 @@ test.describe('Add Controls Edge Cases', () => {
     // inflates the scroll container's height, which propagates to the wrapper. The add-row button
     // used bottom:-36px which tied it to the wrapper's bottom — as the wrapper grew, the button
     // shifted down by the same amount.
-    // Fix: syncRowButtonWidth() must set top = gridHeight + 4px (grid bottom relative to wrapper
+    // Fix: syncRowButtonWidth() must set top = gridHeight + 6px (grid bottom relative to wrapper
     // top) so the button position is independent of wrapper height inflation.
     await createBlok(page, {
       tools: defaultTools,
@@ -655,7 +655,7 @@ test.describe('Add Controls Edge Cases', () => {
       return rows.length > 0 && (rows[0] as HTMLElement).querySelectorAll('[data-blok-table-cell]').length === 4;
     });
 
-    // syncRowButtonWidth() must set addRowBtn.style.top = gridHeight + 4px
+    // syncRowButtonWidth() must set addRowBtn.style.top = gridHeight + 6px
     // so it stays anchored to the grid bottom, not the wrapper bottom.
     const positions = await page.evaluate(() => {
       const wrapper = document.querySelector<HTMLElement>('[data-blok-tool="table"]');
@@ -667,7 +667,7 @@ test.describe('Add Controls Edge Cases', () => {
 
       const wrapperRect = wrapper.getBoundingClientRect();
       const gridRect = grid.getBoundingClientRect();
-      const expectedTop = gridRect.bottom - wrapperRect.top + 8;
+      const expectedTop = gridRect.bottom - wrapperRect.top + 6;
 
       return {
         // Parsed numeric value of btn.style.top (NaN if '' or unset)

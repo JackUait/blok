@@ -14,8 +14,8 @@ import { AUTO_SCROLL_GAIN_PER_SECOND, AUTO_SCROLL_VIEWPORT_BAND, COLUMN_HOLD_FIR
 const ADD_ROW_ATTR = 'data-blok-table-add-row';
 const ADD_COL_ATTR = 'data-blok-table-add-col';
 const HIDE_DELAY_MS = 150;
-/** Space between the grid and each add bar. The bar overhangs the tool root's 20px end padding by 4px. */
-const ADD_BAR_GAP = 8;
+/** Space between the grid and each add bar. The bar overhangs the tool root's 20px end padding by 2px. */
+const ADD_BAR_GAP = 6;
 /** The add bars' hit area across the bar. */
 const ADD_BAR_HIT = 32;
 const ADD_BAR_OFFSET = `-${ADD_BAR_HIT + ADD_BAR_GAP}px`;
@@ -291,7 +291,7 @@ export class TableAddControls {
     // consumes layout height in the scroll container; the wrapper inherits that extra
     // height. Without explicit pinning:
     //   - add-col button: `bottom: 0` stretches it taller than the grid
-    //   - add-row button: `bottom: -40px` shifts it further below the grid
+    //   - add-row button: `bottom: -38px` shifts it further below the grid
     const gridRect = this.grid.getBoundingClientRect();
     const wrapperRect = this.wrapper.getBoundingClientRect();
     const gridHeight = gridRect.height;

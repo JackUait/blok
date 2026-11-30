@@ -47,8 +47,8 @@ const CLAMPED_START = 40;
 const CLAMPED_WIDTH = CLAMPED_END - CLAMPED_START;
 /** min(grid.right, wrapper.right) - wrapper.left, i.e. what a wrapper-as-scroller would give. */
 const WRAPPER_CLAMPED_WIDTH = 600;
-/** grid.bottom - wrapper.top, plus the 8px gap. */
-const ROW_BUTTON_TOP = 338;
+/** grid.bottom - wrapper.top, plus the 6px gap. */
+const ROW_BUTTON_TOP = 336;
 const GRID_HEIGHT = GRID_BOX.bottom - GRID_BOX.top;
 
 /** Distinct per row/column so a wrong index is a different number, not the same one. */
@@ -484,7 +484,7 @@ describe('TableAddControls — surviving-mutant coverage', () => {
 
       expect(rowButton().style.width).toBe(`${CLAMPED_WIDTH}px`);
       expect(rowButton().style.left).toBe(`${CLAMPED_START}px`);
-      expect(colButton().style.left).toBe(`${CLAMPED_END + 8}px`);
+      expect(colButton().style.left).toBe(`${CLAMPED_END + 6}px`);
     });
 
     it('keeps the full grid width when the scroll container reports no layout', () => {
@@ -543,7 +543,7 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       const controls = build();
 
       controls.syncRowButtonWidth();
-      expect(colButton().style.right).toBe('-40px');
+      expect(colButton().style.right).toBe('-38px');
 
       grid.style.width = `${GRID_PIXEL_WIDTH}px`;
       controls.syncRowButtonWidth();
@@ -581,7 +581,7 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       expect(colButton().style.height).toBe('');
       expect(colButton().style.bottom).toBe('0px');
       expect(rowButton().style.top).toBe('');
-      expect(rowButton().style.bottom).toBe('-40px');
+      expect(rowButton().style.bottom).toBe('-38px');
     });
   });
 
@@ -1371,20 +1371,20 @@ describe('TableAddControls — surviving-mutant coverage', () => {
       expect(seen[0].left).toBe('0px');
     });
 
-    it('hands the add-row affordance to the tooltip hanging 40px below the grid', () => {
+    it('hands the add-row affordance to the tooltip hanging 38px below the grid', () => {
       const seen = captureAffordancesAtTooltip();
 
       build();
 
-      expect(seen[0].bottom).toBe('-40px');
+      expect(seen[0].bottom).toBe('-38px');
     });
 
-    it('hands the add-column affordance to the tooltip 40px right of the grid', () => {
+    it('hands the add-column affordance to the tooltip 38px right of the grid', () => {
       const seen = captureAffordancesAtTooltip();
 
       build();
 
-      expect(seen[1].right).toBe('-40px');
+      expect(seen[1].right).toBe('-38px');
     });
 
     it('hands the add-column affordance to the tooltip flush with the grid top', () => {

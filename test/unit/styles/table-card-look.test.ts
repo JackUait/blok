@@ -114,9 +114,9 @@ describe('table card look', () => {
     });
   });
 
-  // The add-column bar is 16px wide and sits 8px past the grid; its hit area is 32px.
-  it('keeps the full-screen end room for the add-column bar and its 8px gap', () => {
-    expect(ruleBody('[data-blok-table-fullscreen] [data-blok-table-scroll]')).toMatch(/padding-inline-end:\s*calc\(var\(--_blok-table-pill-room\) \+ 40px\)/);
+  // The add-column bar is 16px wide and sits 6px past the grid; its hit area is 32px.
+  it('keeps the full-screen end room for the add-column bar and its 6px gap', () => {
+    expect(ruleBody('[data-blok-table-fullscreen] [data-blok-table-scroll]')).toMatch(/padding-inline-end:\s*calc\(var\(--_blok-table-pill-room\) \+ 38px\)/);
   });
 
   // Measured from the reference column menu (2.17x capture): 265 wide, 29px row pitch,

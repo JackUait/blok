@@ -964,6 +964,11 @@
   transform: scaleX(var(--_blok-inline-sign, 1));
 }
 [data-blok-tool="video"] .blok-video-controls__menu-chevron svg { width: 16px; height: 16px; }
+/* The "›" drawing ends 6px inside its box; pull it out so its ink ends where the switch and values end.
+   Not the back row: its chevron leads the row. */
+[data-blok-tool="video"] .blok-video-controls__menu-row:not(.blok-video-controls__menu-back) .blok-video-controls__menu-chevron {
+  margin-inline-end: calc(-1 * var(--blok-space-1-5));
+}
 [data-blok-tool="video"] .blok-video-controls__menu-back {
   gap: var(--blok-space-1-5);
   padding-inline-start: var(--blok-space-1-5);

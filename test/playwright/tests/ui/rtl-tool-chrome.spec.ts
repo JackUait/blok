@@ -424,7 +424,7 @@ for (const direction of DIRECTIONS) {
         return style.direction === 'rtl' ? style.paddingRight : style.paddingLeft;
       });
 
-      expect(startPadding).toBe('8px');
+      expect(startPadding).toBe('9px');
     });
     test('a markdown preview lays its table cells and footnotes out from the inline start', async ({ page }) => {
       const body = direction === 'rtl'

@@ -63,6 +63,12 @@ describe('a long title stays one line', () => {
     expect(rest()).toMatch(/white-space: break-spaces/);
   });
 
+  it('an empty title does not clamp, so no "…" shows under its placeholder', () => {
+    const empty = rule('[data-blok-database-title-row] > [data-blok-database-title]:is(:empty, [data-blok-empty="true"]):not([hidden])');
+
+    expect(empty).toMatch(/-webkit-line-clamp: none/);
+  });
+
   it('stays one line while edited and scrolls sideways with no scrollbar', () => {
     expect(editing()).toMatch(/display: block/);
     expect(editing()).toMatch(/-webkit-line-clamp: none/);

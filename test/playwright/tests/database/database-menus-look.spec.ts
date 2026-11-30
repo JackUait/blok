@@ -1,6 +1,6 @@
 /**
- * The database's ⋮⋮ menu and its add-view menu line up on what the eye sees: glyph ink and text, not boxes.
- * A Blok Line drawing starts about 3px inside its box, so box edges alone would pass while the ink is off.
+ * The database's ⋮⋮ menu is every block's ⋮⋮ menu: only its items differ, never its look.
+ * The add-view menu lines up on what the eye sees: glyph ink and text, not boxes.
  */
 
 import type { Locator, Page } from '@playwright/test';
@@ -17,6 +17,7 @@ declare global {
 }
 
 const database = (): OutputBlockData[] => [
+  { id: 'p-1', type: 'paragraph', data: { text: 'Every block has this menu.' } },
   {
     id: 'db-1',
     type: 'database',
@@ -96,65 +97,46 @@ test.beforeEach(async ({ page }) => {
   await mount(page);
 });
 
-test.describe('the ⋮⋮ menu', () => {
-  const open = async (page: Page): Promise<Locator> => {
-    await page.locator('[data-blok-database-title]').hover();
-    await page.getByTestId('settings-toggler').first().click();
-    const menu = page.getByTestId('block-tunes-popover').getByTestId('popover-container').first();
+/** The look of a ⋮⋮ menu: everything a reader sees that is not an item's own words or icon. */
+const lookOf = async (page: Page): Promise<Record<string, string>> => {
+  const menu = page.getByTestId('block-tunes-popover').getByTestId('popover-container').first();
 
-    await expect(menu).toBeVisible();
-    await settle(page);
+  await expect(menu).toBeVisible();
+  await settle(page);
 
-    return menu;
-  };
+  return menu.evaluate((el) => {
+    const read = (node: Element | null, props: string[], pseudo?: string): string => {
+      if (node === null) return 'missing';
+      const style = getComputedStyle(node, pseudo);
 
-  const firstRow = (menu: Locator): Locator => menu.locator('[data-blok-popover-item]').first();
+      return props.map((prop) => `${prop}=${style.getPropertyValue(prop)}`).join(' ');
+    };
+    const row = el.querySelector('[data-blok-popover-item]');
+    const footer = el.querySelector('[data-edit-meta-label]');
 
-  test('the search glyph and the row icons start on one line, and so do the placeholder and the row labels', async ({ page }) => {
-    const menu = await open(page);
-    const field = menu.getByTestId('popover-search-field');
-    const row = firstRow(menu);
-    const rowIcon = await svgInk(row.locator('[data-blok-popover-item-icon]').first());
-    const rowLabel = await textInk(row.locator('[data-blok-popover-item-title]'));
-    // The glyph is the field's ::before: it starts at the field's content edge and has no path to read.
-    const glyph = await field.evaluate((el) => {
-      const style = getComputedStyle(el);
-      const before = getComputedStyle(el, '::before');
-      const left = el.getBoundingClientRect().left + Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft);
-
-      // The mask's circle starts at 3.5 - 0.625 of a 20 viewBox.
-      return { ink: left + (2.875 / 20) * Number.parseFloat(before.width) };
-    });
-    const placeholder = await menu.getByTestId('popover-search-input').evaluate((input) => {
-      if (!(input instanceof HTMLInputElement)) throw new Error('not an input');
-      const context = document.createElement('canvas').getContext('2d');
-      const style = getComputedStyle(input);
-
-      if (context === null) throw new Error('no canvas');
-      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-
-      return input.getBoundingClientRect().left - context.measureText(input.placeholder).actualBoundingBoxLeft;
-    });
-
-    expect(Math.abs(glyph.ink - rowIcon.left)).toBeLessThanOrEqual(1);
-    expect(Math.abs(placeholder - rowLabel.left)).toBeLessThanOrEqual(1);
+    return {
+      card: read(el, ['width', 'border-radius', 'padding-left', 'padding-right']),
+      field: read(el.querySelector('[data-blok-field="search"]'), ['height', 'font-size', 'padding-left', 'background-color', 'border-radius']),
+      glyph: read(el.querySelector('[data-blok-field="search"]'), ['display'], '::before'),
+      row: read(row, ['height', 'padding-left', 'padding-right', 'margin-bottom']),
+      label: read(row?.querySelector('[data-blok-popover-item-title]') ?? null, ['font-size', 'font-weight', 'color']),
+      icon: read(row?.querySelector('[data-blok-popover-item-icon]') ?? null, ['width', 'margin-left', 'margin-right', 'color']),
+      separator: read(el.querySelector('[role="separator"]'), ['margin-left', 'padding-top', 'padding-bottom']),
+      footer: read(footer, ['display', 'font-size', 'color']),
+    };
   });
+};
 
-  test('"Last edited" starts on the row icons\' line', async ({ page }) => {
-    const menu = await open(page);
-    const rowIcon = await svgInk(firstRow(menu).locator('[data-blok-popover-item-icon]').first());
-    const footer = await textInk(menu.locator('[data-edit-meta-label]'));
+test('the database ⋮⋮ menu looks like every block\'s ⋮⋮ menu', async ({ page }) => {
+  await page.getByText('Every block has this menu.').click();
+  await page.getByTestId('settings-toggler').first().click();
+  const paragraph = await lookOf(page);
 
-    expect(Math.abs(footer.left - rowIcon.left)).toBeLessThanOrEqual(1);
-  });
+  await page.keyboard.press('Escape');
+  await page.locator('[data-blok-database-title]').hover();
+  await page.getByTestId('settings-toggler').first().click();
 
-  test('a row\'s "›" ends where a shortcut ends', async ({ page }) => {
-    const menu = await open(page);
-    const chevron = await svgInk(menu.locator('[data-blok-item-name="duplicate"] [data-blok-popover-item-icon-chevron-right]'));
-    const shortcut = await textInk(menu.locator('[data-blok-item-name="copy-link"] [data-blok-popover-item-secondary-title]'));
-
-    expect(Math.abs(chevron.right - shortcut.right)).toBeLessThanOrEqual(1);
-  });
+  expect(await lookOf(page)).toEqual(paragraph);
 });
 
 test('the add-view heading starts on the "New data source" icon\'s line', async ({ page }) => {

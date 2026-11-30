@@ -1,7 +1,6 @@
 /**
- * The database block's ⋮⋮ menu and its Delete, against notion-motion.md Round 65 §1:
- * a 265 menu with 28px rows 29 apart, and a "Move database to Trash?" prompt
- * (324x181, the red button focused) before the block goes. No toast after.
+ * The database block's ⋮⋮ menu Delete, against notion-motion.md Round 65 §1: a "Move database to Trash?"
+ * prompt (324x181, the red button focused) before the block goes. No toast after.
  */
 
 import type { Page } from '@playwright/test';
@@ -66,23 +65,6 @@ test.beforeEach(async ({ page }) => {
   await gotoTestPage(page);
   await page.waitForFunction(() => typeof window.Blok === 'function');
   await mount(page);
-});
-
-test('the database block menu is 265 wide with 28px rows 29 apart', async ({ page }) => {
-  await openMenu(page);
-  await settle(page);
-  const menu = page.getByTestId('block-tunes-popover');
-  const box = await menu.locator('[data-blok-popover-container]').boundingBox();
-  const rows = await menu.locator('[data-blok-popover-item]:visible').evaluateAll((items) => items.map((item) => {
-    const rect = item.getBoundingClientRect();
-
-    return { y: rect.y, height: rect.height, name: item.getAttribute('data-blok-item-name') };
-  }));
-  const lock = rows.findIndex((row) => row.name === 'database-lock');
-
-  expect(box?.width).toBe(265);
-  expect(rows.every((row) => row.height === 28)).toBe(true);
-  expect(rows[lock + 1].y - rows[lock].y).toBe(29);
 });
 
 test('Delete asks first; Move to Trash removes it with no toast, and undo brings it back', async ({ page }) => {

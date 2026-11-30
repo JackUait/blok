@@ -147,11 +147,11 @@
 }
 
 /* The block menu's quiet look: regular labels, small gray icons, 28px rows, lines from edge to edge.
-   Desktop only: a phone keeps the shared touch rows. The database block menu has its own measured look. */
+   Desktop only: a phone keeps the shared touch rows. Every block's menu takes it, a database's too. */
 @media (min-width: 651px) {
   /* The menu and its submenus. The doubled attributes outrank the dense-menu rule above, which sets the same properties. */
-  [data-blok-popover][data-blok-testid='block-tunes-popover']:not([data-blok-popover-custom-class~='blok-database-block-menu']) > [data-blok-popover-container][data-blok-testid='popover-container'],
-  [data-blok-popover][data-blok-testid='block-tunes-popover']:not([data-blok-popover-custom-class~='blok-database-block-menu']) [data-blok-nested='true'] > [data-blok-popover-container][data-blok-testid='popover-container'] {
+  [data-blok-popover][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container][data-blok-testid='popover-container'],
+  [data-blok-popover][data-blok-testid='block-tunes-popover'] [data-blok-nested='true'] > [data-blok-popover-container][data-blok-testid='popover-container'] {
     padding-inline: var(--blok-space-1-5);
     border-radius: var(--blok-radius-dialog);
     --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-space-1-5)));

@@ -33,6 +33,9 @@ import * as icons from '../../../src/components/icons';
 const FILL_ONLY_ICONS: Readonly<Record<string, string>> = {
   IconCheckboxFilled: 'the inset square is solid with the check cut out of it; the outer square is stroked',
   IconQuote: 'quotation marks are solid punctuation; an outlined pair reads as the digits "66"',
+  IconHeaderRow: 'the header band is filled solid, as in the reference table menu; the frame and lines are stroked',
+  IconHeaderColumn: 'the header band is filled solid, as in the reference table menu; the frame and lines are stroked',
+  IconClearContentsFilled: 'a solid disc with the cross cut out, the twin of the stroked IconClearContents',
 };
 
 /** Every exported icon markup string, keyed by its export name. */

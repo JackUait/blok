@@ -48,10 +48,6 @@ vi.mock('../../../../src/tools/table/table-cell-color-picker', () => ({
   createCellColorPicker: () => ({ element: document.createElement('div') }),
 }));
 
-vi.mock('../../../../src/tools/table/table-cell-placement-picker', () => ({
-  createCellPlacementPicker: () => ({ element: document.createElement('div') }),
-}));
-
 import { TableCellSelection } from '../../../../src/tools/table/table-cell-selection';
 import type { CellMark, FillDirection, SelectionRange } from '../../../../src/tools/table/table-cell-selection';
 import type { I18n } from '../../../../types/api';

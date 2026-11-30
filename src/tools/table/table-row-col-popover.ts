@@ -2,7 +2,7 @@ import type { I18n } from '../../../types/api';
 import {
   IconCopy,
   IconArrowUp,
-  IconClearContents,
+  IconClearContentsFilled,
   IconMoveDown,
   IconMoveLeft,
   IconMoveRight,
@@ -11,6 +11,7 @@ import {
   IconHeaderRow,
   IconHeaderColumn,
 } from '../../components/icons';
+import { MODIFIER_KEY } from '../../components/constants';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
 
 import { createCellColorPicker } from './table-cell-color-picker';
@@ -100,13 +101,14 @@ const buildEditItems = (
     icon: IconCopy,
     name: `table-duplicate-${type}`,
     title: options.i18n.t(type === 'row' ? 'tools.table.duplicateRow' : 'tools.table.duplicateColumn'),
+    secondaryLabel: MODIFIER_KEY === 'Meta' ? '⌘D' : 'Ctrl+D',
     closeOnActivate: true,
     onActivate: (): void => {
       options.onAction({ type: type === 'row' ? 'duplicate-row' : 'duplicate-col', index, ...spanCount(count) });
     },
   },
   {
-    icon: IconClearContents,
+    icon: IconClearContentsFilled,
     name: `table-clear-${type}`,
     title: options.i18n.t('tools.table.clearSelection'),
     isDestructive: true,
@@ -291,10 +293,24 @@ export const createGripPopover = (
     trigger: grip,
     flippable: true,
     searchable: true,
+    class: 'blok-table-menu',
     messages: {
       search: menuOptions.i18n.t('tools.database.searchActions'),
       nothingFound: menuOptions.i18n.t('popover.nothingFound'),
     },
+  });
+
+  // Cmd/Ctrl+D runs Duplicate while the menu is open, as its label shows.
+  popover.getElement().addEventListener('keydown', (event: KeyboardEvent) => {
+    const modifier = MODIFIER_KEY === 'Meta' ? event.metaKey : event.ctrlKey;
+
+    if (!modifier || event.shiftKey || event.altKey || event.key.toLowerCase() !== 'd') {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    popover.activateItemByName(`table-duplicate-${type}`);
   });
 
   popover.on(PopoverEvent.Closed, () => {

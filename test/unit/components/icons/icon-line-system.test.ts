@@ -115,6 +115,10 @@ describe('Blok Line authoring contract', () => {
       'IconPlayerPlay', 'IconPlayerPause', 'IconPlayerBackward', 'IconPlayerForward',
       // Quotation marks are printed punctuation; an outline reads as the digits "66".
       'IconQuote',
+      // The reference table menu marks Clear contents with a solid disc.
+      'IconClearContentsFilled',
+      // Table grip and cell-menu dots, sized from the reference.
+      'IconTableGripDots', 'IconTableCellMenuDots',
     ];
 
     if (!solidControls.includes(name)) {

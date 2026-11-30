@@ -23,7 +23,7 @@ import {
 } from '../../../../src/tools';
 import { buildClipboardHtml, serializeCellsToClipboard } from '../../../../src/tools/table/table-cell-clipboard';
 import { isCellWithBlocks } from '../../../../src/tools/table/types';
-import type { CellContent, CellPlacement, TableCellsClipboard, TableConfig, TableData } from '../../../../src/tools/table/types';
+import type { CellContent, TableCellsClipboard, TableConfig, TableData } from '../../../../src/tools/table/types';
 import type { API, BlockToolConstructorOptions, ConversionConfig, OutputBlockData, OutputData, PasteConfig } from '../../../../types';
 import { htmlToSegmentsDom } from '../../../../src/components/utils/rich-text-dom';
 import { savedAsHtml } from '../../helpers/saved-as-html';
@@ -93,7 +93,6 @@ const settle = (ms = 0): Promise<void> => new Promise(resolve => {
 
 const boot = async (
   data: OutputData,
-  onChange?: () => void,
   direction?: 'ltr' | 'rtl',
   pageConfig?: PageConfig & Record<string, unknown>,
   withPageLink = true,
@@ -120,7 +119,6 @@ const boot = async (
       link: Link,
     },
     data,
-    ...(onChange === undefined ? {} : { onChange }),
     ...(direction === undefined ? {} : { i18n: { direction } }),
   }) as unknown as TestEditor;
 
@@ -278,7 +276,7 @@ describe('table cells through a real Blok', { timeout: 30_000 }, () => {
         cellParagraph('d1', 'dst', ''),
         cellParagraph('d2', 'dst', ''),
       ],
-    }, undefined, undefined, { open: () => undefined });
+    }, undefined, { open: () => undefined });
 
     await pasteHtml(cellEditable('dst', 0, 0), copyRow('src', 0));
     await settle();
@@ -301,7 +299,7 @@ describe('table cells through a real Blok', { timeout: 30_000 }, () => {
         cellParagraph('d1', 'dst', ''),
         cellParagraph('d2', 'dst', ''),
       ],
-    }, undefined, undefined, { open: () => undefined }, false);
+    }, undefined, { open: () => undefined }, false);
 
     await pasteHtml(cellEditable('dst', 0, 0), copyRow('src', 0));
     await settle();
@@ -324,7 +322,7 @@ describe('table cells through a real Blok', { timeout: 30_000 }, () => {
         cellParagraph('d1', 'dst', ''),
         cellParagraph('d2', 'dst', ''),
       ],
-    }, undefined, undefined, { open: () => undefined }, false, 'code');
+    }, undefined, { open: () => undefined }, false, 'code');
 
     await pasteHtml(cellEditable('dst', 0, 0), copyRow('src', 0));
     await settle();
@@ -350,7 +348,7 @@ describe('table cells through a real Blok', { timeout: 30_000 }, () => {
         cellParagraph('d1', 'dst', ''),
         cellParagraph('d2', 'dst', ''),
       ],
-    }, undefined, undefined, { open: () => undefined }, false, 'custom', paragraphCanImport);
+    }, undefined, { open: () => undefined }, false, 'custom', paragraphCanImport);
 
     await pasteHtml(cellEditable('dst', 0, 0), copyRow('src', 0));
     await settle();
@@ -522,7 +520,7 @@ describe('table cells through a real Blok', { timeout: 30_000 }, () => {
           cellParagraph('d1', 'dst', ''),
           cellParagraph('d2', 'dst', ''),
         ],
-      }, undefined, direction);
+      }, direction);
 
       const html = copyRow('src', 0);
       const [end, start] = direction === 'rtl' ? ['left', 'right'] : ['right', 'left'];
@@ -540,33 +538,4 @@ describe('table cells through a real Blok', { timeout: 30_000 }, () => {
       expect(savedCell(saved, 'dst', 0, 1).placement).toBe('middle-left');
     });
   }
-
-  it('changing a cell placement reports a change by itself', async () => {
-    const onChange = vi.fn();
-    const editor = await boot({
-      blocks: [
-        ...cellsTable('tbl', [[{ id: 'c1' }, { id: 'c2' }]]),
-        cellParagraph('c1', 'tbl', 'a'),
-        cellParagraph('c2', 'tbl', 'b'),
-      ],
-    }, onChange);
-
-    await settle(300);
-    onChange.mockClear();
-
-    const selection = selectionOf('tbl');
-    const cells = Array.from(holder.querySelectorAll<HTMLElement>('[data-blok-id="tbl"] [data-blok-table-cell]'));
-    const placementHandler = (selection as unknown as {
-      onPlacementChange: (cells: HTMLElement[], placement: CellPlacement) => void;
-    }).onPlacementChange;
-
-    placementHandler(cells, 'middle-center');
-    await settle(300);
-
-    expect(onChange).toHaveBeenCalledTimes(1);
-
-    const saved = savedAsHtml(await editor.save());
-
-    expect(savedCell(saved, 'tbl', 0, 0).placement).toBe('middle-center');
-  });
 });

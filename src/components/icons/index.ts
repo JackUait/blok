@@ -27,6 +27,13 @@ export const IconClearContents = `
 </svg>
 `;
 
+// Clear contents, solid: the twin of IconClearContents with the cross cut out of a filled disc
+export const IconClearContentsFilled = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M2.375 10a7.625 7.625 0 1 0 15.25 0a7.625 7.625 0 1 0 -15.25 0ZM11.06 10L12.86 11.8L11.8 12.86L10 11.06L8.2 12.86L7.14 11.8L8.94 10L7.14 8.2L8.2 7.14L10 8.94L11.8 7.14L12.86 8.2Z" fill="currentColor" fill-rule="evenodd"/>
+</svg>
+`;
+
 // Bold icon
 export const IconBold = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -334,7 +341,8 @@ export const IconTable = `
 export const IconHeaderRow = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="3" y="4.5" width="14" height="11" rx="2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M3 9h14M3 12.25h14M7.5 9v6.5M5.5 6.75h4.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3 12.25h14M7.5 9v6.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 9V7a2.5 2.5 0 0 0-2.5-2.5h-9A2.5 2.5 0 0 0 3 7v2Z" fill="currentColor"/>
 </svg>
 `;
 
@@ -366,7 +374,8 @@ export const IconEyeClosed = `
 export const IconHeaderColumn = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="3" y="4.5" width="14" height="11" rx="2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M7.5 4.5v11M7.5 9h9.5M7.5 12.25h9.5M5.25 7v6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.5 9h9.5M7.5 12.25h9.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.5 4.5H5.5A2.5 2.5 0 0 0 3 7v6a2.5 2.5 0 0 0 2.5 2.5h2Z" fill="currentColor"/>
 </svg>
 `;
 
@@ -511,6 +520,27 @@ export const IconDotsHorizontal = `
   <circle cx="5" cy="10" r="1.25" fill="currentColor"/>
   <circle cx="10" cy="10" r="1.25" fill="currentColor"/>
   <circle cx="15" cy="10" r="1.25" fill="currentColor"/>
+</svg>
+`;
+
+// Table grip dots: the reference handle's 2 x 3 grid, 4 apart across and 5 along, smaller than IconMenu
+export const IconTableGripDots = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <circle cx="8" cy="5" r="1.0625" fill="currentColor"/>
+  <circle cx="12" cy="5" r="1.0625" fill="currentColor"/>
+  <circle cx="8" cy="10" r="1.0625" fill="currentColor"/>
+  <circle cx="12" cy="10" r="1.0625" fill="currentColor"/>
+  <circle cx="8" cy="15" r="1.0625" fill="currentColor"/>
+  <circle cx="12" cy="15" r="1.0625" fill="currentColor"/>
+</svg>
+`;
+
+// Table cell menu dots: three, 4 apart
+export const IconTableCellMenuDots = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <circle cx="6" cy="10" r="1.0625" fill="currentColor"/>
+  <circle cx="10" cy="10" r="1.0625" fill="currentColor"/>
+  <circle cx="14" cy="10" r="1.0625" fill="currentColor"/>
 </svg>
 `;
 

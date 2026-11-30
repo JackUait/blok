@@ -1,8 +1,7 @@
 import type { I18n } from '../../../types/api';
 import { isGridBusy } from './table-grid-busy';
 import { Dom } from '../../components/dom';
-import { IconClearContents, IconCopy, IconDotsHorizontal, IconPaintRoller, IconMergeCells, IconPlacement, IconSplitCell } from '../../components/icons';
-import { MODIFIER_KEY } from '../../components/constants';
+import { IconClearContents, IconTableCellMenuDots, IconPaintRoller, IconMergeCells, IconSplitCell } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
 import { twMerge } from '../../components/utils/tw';
@@ -15,10 +14,8 @@ import { CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ROW_ATTR } from './table-core'
 import { CELL_BLOCKS_ATTR } from './table-cell-blocks';
 import { createCellColorPicker } from './table-cell-color-picker';
 import type { CellColorMode } from './table-cell-color-picker';
-import { createCellPlacementPicker } from './table-cell-placement-picker';
 import { inlineAxis } from './table-direction';
 import type { InlineAxis } from './table-direction';
-import type { CellPlacement } from './types';
 
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
@@ -34,7 +31,7 @@ const PILL_IDLE_WIDTH = 2;
 const PILL_IDLE_HEIGHT = 8;
 
 const createCellMenuDotsSvg = (): SVGElement => {
-  const svg = Dom.make('div', null, { innerHTML: IconDotsHorizontal }).firstElementChild as SVGElement;
+  const svg = Dom.make('div', null, { innerHTML: IconTableCellMenuDots }).firstElementChild as SVGElement;
 
   svg.setAttribute('width', '4');
   svg.setAttribute('height', '14');
@@ -196,10 +193,7 @@ interface CellSelectionOptions {
   onClearContent?: (cells: HTMLElement[], options?: { keepRange: true }) => void;
   onCopy?: (cells: HTMLElement[], clipboardData: DataTransfer) => void;
   onCut?: (cells: HTMLElement[], clipboardData: DataTransfer) => void;
-  onCopyViaButton?: (cells: HTMLElement[]) => void;
   onColorChange?: (cells: HTMLElement[], color: string | null, mode: CellColorMode) => void;
-  onPlacementChange?: (cells: HTMLElement[], placement: CellPlacement) => void;
-  getCellPlacement?: (row: number, col: number) => CellPlacement | undefined;
   /** Current background color of the cell at (row, col), or undefined if none. */
   getCellColor?: (row: number, col: number) => string | undefined;
   /** Current text color of the cell at (row, col), or undefined if none. */
@@ -245,10 +239,7 @@ export class TableCellSelection {
 
   private onCopy: ((cells: HTMLElement[], clipboardData: DataTransfer) => void) | undefined;
   private onCut: ((cells: HTMLElement[], clipboardData: DataTransfer) => void) | undefined;
-  private onCopyViaButton: ((cells: HTMLElement[]) => void) | undefined;
   private onColorChange: ((cells: HTMLElement[], color: string | null, mode: CellColorMode) => void) | undefined;
-  private onPlacementChange: ((cells: HTMLElement[], placement: CellPlacement) => void) | undefined;
-  private getCellPlacement: ((row: number, col: number) => CellPlacement | undefined) | undefined;
   private getCellColor: ((row: number, col: number) => string | undefined) | undefined;
   private getCellTextColor: ((row: number, col: number) => string | undefined) | undefined;
   private onSelectionRangeChange: ((range: SelectionRange) => void) | undefined;
@@ -294,10 +285,7 @@ export class TableCellSelection {
     this.onClearContent = options.onClearContent;
     this.onCopy = options.onCopy;
     this.onCut = options.onCut;
-    this.onCopyViaButton = options.onCopyViaButton;
     this.onColorChange = options.onColorChange;
-    this.onPlacementChange = options.onPlacementChange;
-    this.getCellPlacement = options.getCellPlacement;
     this.getCellColor = options.getCellColor;
     this.getCellTextColor = options.getCellTextColor;
     this.onSelectionRangeChange = options.onSelectionRangeChange;
@@ -1463,8 +1451,6 @@ export class TableCellSelection {
 
     this.focusBeforeMenu = active instanceof HTMLElement && this.grid.contains(active) ? active : null;
 
-    const copyShortcut = MODIFIER_KEY === 'Meta' ? '⌘C' : 'Ctrl+C';
-
     const colorPickerItems: PopoverItemParams[] = [];
 
     if (this.onColorChange !== undefined) {
@@ -1499,36 +1485,6 @@ export class TableCellSelection {
           onOpen: () => {
             queueMicrotask(focusActiveSwatch);
           },
-        },
-      });
-    }
-
-    const placementItems: PopoverItemParams[] = [];
-
-    if (this.onPlacementChange !== undefined) {
-      const currentPlacement: CellPlacement | undefined = this.lastPaintedRange && this.getCellPlacement
-        ? this.getCellPlacement(this.lastPaintedRange.minRow, this.lastPaintedRange.minCol)
-        : undefined;
-
-      const { element: pickerElement } = createCellPlacementPicker({
-        i18n: this.i18n,
-        direction: getElementDirection(this.grid),
-        currentPlacement,
-        onPlacementSelect: (placement: CellPlacement): void => {
-          this.onPlacementChange?.([...this.selectedCells], placement);
-        },
-      });
-
-      placementItems.push({
-        icon: IconPlacement,
-        title: this.i18n.t('tools.table.placement'),
-        name: 'cellPlacement',
-        children: {
-          items: [{
-            type: PopoverItemType.Html,
-            element: pickerElement,
-          }],
-          isFlippable: false,
         },
       });
     }
@@ -1573,23 +1529,11 @@ export class TableCellSelection {
 
     const items: PopoverItemParams[] = [
       ...colorPickerItems,
-      ...placementItems,
       ...mergeItems,
-      {
-        icon: IconCopy,
-        name: 'table-copy-selection',
-        title: this.i18n.t('tools.table.copySelection'),
-        secondaryLabel: copyShortcut,
-        closeOnActivate: true,
-        onActivate: (): void => {
-          this.onCopyViaButton?.([...this.selectedCells]);
-        },
-      },
       {
         icon: IconClearContents,
         name: 'table-clear-selection',
         title: this.i18n.t('tools.table.clearSelection'),
-        secondaryLabel: 'Del',
         isDestructive: true,
         closeOnActivate: true,
         onActivate: (): void => {
@@ -1599,10 +1543,17 @@ export class TableCellSelection {
       },
     ];
 
+    const pillBox = this.pill.getBoundingClientRect();
+
     this.pillPopover = new PopoverDesktop({
       items,
       trigger: this.pill,
       flippable: true,
+      class: 'blok-table-menu',
+      // The reference menu tucks its top-left corner under the pill's centre.
+      cover: true,
+      position: new DOMRect(pillBox.left + pillBox.width / 2, pillBox.top + pillBox.height / 2, 0, 0),
+      positionContext: this.grid,
     });
 
     this.pillPopover.on(PopoverEvent.Closed, () => {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { IconMenu } from '../../../../src/components/icons';
+import { IconTableGripDots } from '../../../../src/components/icons';
 import { TableRowColControls } from '../../../../src/tools/table/table-row-col-controls';
 
 const CELL_ATTR = 'data-blok-table-cell';
@@ -547,7 +547,7 @@ describe('TableRowColControls', () => {
       const colGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`);
       const circles = colGrips[0].querySelectorAll('circle');
 
-      const canonical = new DOMParser().parseFromString(IconMenu, 'image/svg+xml');
+      const canonical = new DOMParser().parseFromString(IconTableGripDots, 'image/svg+xml');
       const canonicalRadii = Array.from(canonical.querySelectorAll('circle'), circle => circle.getAttribute('r'));
 
       expect(circles).toHaveLength(6);
@@ -1010,6 +1010,42 @@ describe('TableRowColControls', () => {
       const input = document.querySelector<HTMLInputElement>('[data-blok-popover-opened] input');
 
       expect(input?.placeholder).toBe('tools.database.searchActions');
+      expect(document.querySelector('[data-blok-popover-opened]')?.getAttribute('data-blok-popover-custom-class')).toBe('blok-table-menu');
+    });
+  });
+
+  describe('grip menu shortcut', () => {
+    it('Cmd/Ctrl+D in the open column menu duplicates the column', async () => {
+      const onAction = vi.fn();
+
+      grid = createGrid(2, 2);
+      controls = new TableRowColControls({
+        grid,
+        getColumnCount: () => 2,
+        getRowCount: () => 2,
+        isHeadingRow: () => false,
+        isHeadingColumn: () => false,
+        onAction,
+        onClearContents: vi.fn(),
+        onColorChange: vi.fn(),
+        i18n: mockI18n,
+      });
+
+      const grip = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`)[1];
+
+      grip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 0, clientY: 0 }));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+
+      await vi.waitFor(() => {
+        expect(document.querySelector('[data-blok-popover-opened]')).not.toBeNull();
+      });
+
+      const input = document.querySelector<HTMLInputElement>('[data-blok-popover-opened] input');
+      const isMac = process.platform === 'darwin';
+
+      input?.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', metaKey: isMac, ctrlKey: !isMac, bubbles: true, cancelable: true }));
+
+      expect(onAction).toHaveBeenCalledWith({ type: 'duplicate-col', index: 1 });
     });
   });
 

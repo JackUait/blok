@@ -221,10 +221,7 @@ interface CellSelectionOptions {
   onClearContent: (cells: HTMLElement[], options?: { keepRange: true }) => void;
   onCopy: (cells: HTMLElement[], clipboardData: DataTransfer) => void;
   onCut: (cells: HTMLElement[], clipboardData: DataTransfer) => void;
-  onCopyViaButton: (cells: HTMLElement[]) => void;
   onColorChange: (cells: HTMLElement[], color: string | null, mode: CellColorMode) => void;
-  onPlacementChange: (cells: HTMLElement[], placement: CellPlacement) => void;
-  getCellPlacement: (row: number, col: number) => CellPlacement | undefined;
   getCellColor: (row: number, col: number) => string | undefined;
   getCellTextColor: (row: number, col: number) => string | undefined;
   canMergeCells: (range: SelectionRange) => boolean;
@@ -746,9 +743,6 @@ afterEach(() => {
   document.body.innerHTML = '';
   window.getSelection()?.removeAllRanges();
   vi.restoreAllMocks();
-  // restoreAllMocks does NOT undo vi.stubGlobal; the clipboard stub would leak
-  // into whatever test runs next.
-  vi.unstubAllGlobals();
 });
 
 describe('grid paste — guards', () => {
@@ -2792,11 +2786,9 @@ describe('cell-selection wiring', () => {
 
     harness.model.setCellColor(1, 0, 'rgb(1, 1, 1)');
     harness.model.setCellTextColor(1, 0, 'rgb(2, 2, 2)');
-    harness.model.setCellPlacement(1, 0, 'bottom-right');
 
     expect(cellSelectionOptions().getCellColor(1, 0)).toBe('rgb(1, 1, 1)');
     expect(cellSelectionOptions().getCellTextColor(1, 0)).toBe('rgb(2, 2, 2)');
-    expect(cellSelectionOptions().getCellPlacement(1, 0)).toBe('bottom-right');
     expect(cellSelectionOptions().getCellColor(0, 0)).toBeUndefined();
   });
 
@@ -3140,36 +3132,6 @@ describe('copy and cut', () => {
     expect(setData).not.toHaveBeenCalled();
   });
 
-  it('writes both flavours to the system clipboard from the copy button', async () => {
-    const harness = createHarness();
-    const write = vi.fn<(items: Array<{ items: Record<string, Blob> }>) => Promise<void>>(() => Promise.resolve());
-
-    vi.stubGlobal('ClipboardItem', class {
-      public constructor(public readonly items: Record<string, Blob>) {}
-    });
-    Object.defineProperty(navigator, 'clipboard', { value: { write }, configurable: true });
-
-    cellSelectionOptions().onCopyViaButton([harness.cellOf(0, 0)]);
-
-    expect(write).toHaveBeenCalledTimes(1);
-
-    const items = write.mock.calls[0][0];
-
-    expect(Object.keys(items[0].items)).toEqual(['text/html', 'text/plain']);
-    await expect(items[0].items['text/plain'].text()).resolves.toBe('r0c0');
-  });
-
-  it('does not touch the system clipboard when there is nothing to copy', () => {
-    const harness = createHarness();
-    const write = vi.fn<(items: Array<{ items: Record<string, Blob> }>) => Promise<void>>(() => Promise.resolve());
-
-    Object.defineProperty(navigator, 'clipboard', { value: { write }, configurable: true });
-    harness.host.gridElement = null;
-    cellSelectionOptions().onCopyViaButton([harness.cellOf(0, 0)]);
-
-    expect(write).not.toHaveBeenCalled();
-  });
-
   it('carries the cell colours, placement and spans into the payload', () => {
     const harness = createHarness({ merges: [{ minRow: 0, maxRow: 0, minCol: 0, maxCol: 1 }] });
 
@@ -3286,7 +3248,7 @@ describe('copy and cut', () => {
   });
 });
 
-describe('cell colour and placement', () => {
+describe('cell colour', () => {
   it('paints the selected cells and records the colour', () => {
     const harness = createHarness();
 
@@ -3339,57 +3301,6 @@ describe('cell colour and placement', () => {
     cellSelectionOptions().onColorChange([harness.cellOf(0, 0)], 'rgb(1, 2, 3)', 'backgroundColor');
 
     expect(harness.model.getCellColor(0, 0)).toBeUndefined();
-  });
-
-  it('writes the 9-way placement to the model and the container', () => {
-    const harness = createHarness();
-
-    cellSelectionOptions().onPlacementChange([harness.cellOf(1, 0)], 'bottom-right');
-
-    expect(harness.model.getCellPlacement(1, 0)).toBe('bottom-right');
-    expect(harness.cellOf(1, 0).querySelector('[data-blok-cell-placement]')?.getAttribute('data-blok-cell-placement'))
-      .toBe('bottom-right');
-  });
-
-  it('treats the default top-left as no placement at all', () => {
-    const harness = createHarness();
-
-    cellSelectionOptions().onPlacementChange([harness.cellOf(1, 0)], 'middle-center');
-    cellSelectionOptions().onPlacementChange([harness.cellOf(1, 0)], 'top-left');
-
-    expect(harness.model.getCellPlacement(1, 0)).toBeUndefined();
-    expect(harness.cellOf(1, 0).querySelector('[data-blok-cell-placement]')).toBeNull();
-  });
-
-  it('skips a placement change on a cell of another grid', () => {
-    const harness = createHarness();
-    const stray = document.createElement('td');
-
-    stray.setAttribute(CELL_ATTR, '');
-    document.body.appendChild(stray);
-
-    cellSelectionOptions().onPlacementChange([stray], 'bottom-right');
-
-    expect(harness.model.getCellPlacement(0, 0)).toBeUndefined();
-  });
-
-  it('records a placement even when the cell has no block container', () => {
-    const harness = createHarness();
-    const cell = harness.cellOf(0, 0);
-
-    cell.querySelector(`[${CELL_BLOCKS_ATTR}]`)?.remove();
-    cellSelectionOptions().onPlacementChange([cell], 'bottom-right');
-
-    expect(harness.model.getCellPlacement(0, 0)).toBe('bottom-right');
-  });
-
-  it('changes no placement when the grid element is gone', () => {
-    const harness = createHarness();
-
-    harness.host.gridElement = null;
-    cellSelectionOptions().onPlacementChange([harness.cellOf(0, 0)], 'bottom-right');
-
-    expect(harness.model.getCellPlacement(0, 0)).toBeUndefined();
   });
 });
 
@@ -4377,23 +4288,6 @@ describe('gaps a second mutation pass found', () => {
     expect(harness.model.colWidths).toEqual([11, 22]);
   });
 
-  it('labels each clipboard blob with its MIME type', () => {
-    const harness = createHarness();
-    const write = vi.fn<(items: Array<{ items: Record<string, Blob> }>) => Promise<void>>(() => Promise.resolve());
-
-    vi.stubGlobal('ClipboardItem', class {
-      public constructor(public readonly items: Record<string, Blob>) {}
-    });
-    Object.defineProperty(navigator, 'clipboard', { value: { write }, configurable: true });
-
-    cellSelectionOptions().onCopyViaButton([harness.cellOf(0, 0)]);
-
-    const items = write.mock.calls[0][0];
-
-    expect(items[0].items['text/html'].type).toBe('text/html');
-    expect(items[0].items['text/plain'].type).toBe('text/plain');
-  });
-
   it('fills only the rows the rectangle covers', () => {
     const harness = createHarness({ rows: 5, cols: 3 });
 
@@ -4687,26 +4581,6 @@ describe('gestures that run after their collaborators are gone', () => {
     expect(() => onResizeDragEnd()).not.toThrow();
   });
 });
-
-describe('the copy button puts the payload in the blobs', () => {
-  it('writes the html and the plain text, not two empty blobs', () => {
-    const harness = createHarness();
-    const write = vi.fn<(items: Array<{ items: Record<string, Blob> }>) => Promise<void>>(() => Promise.resolve());
-
-    vi.stubGlobal('ClipboardItem', class {
-      public constructor(public readonly items: Record<string, Blob>) {}
-    });
-    Object.defineProperty(navigator, 'clipboard', { value: { write }, configurable: true });
-
-    cellSelectionOptions().onCopyViaButton([harness.cellOf(0, 0)]);
-
-    const items = write.mock.calls[0][0];
-
-    expect(items[0].items['text/plain'].size).toBe('r0c0'.length);
-    expect(items[0].items['text/html'].size).toBeGreaterThan('r0c0'.length);
-  });
-});
-
 
 describe('grid paste — the exceptions jsdom swallows', () => {
   it('ignores a grid paste whose focus is not inside any cell', () => {

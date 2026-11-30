@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { IconClearContents } from '../../../../src/components/icons';
+import { IconClearContents, IconClearContentsFilled } from '../../../../src/components/icons';
 
 const svg = (markup: string): SVGSVGElement => {
   const root = new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('svg');
@@ -32,5 +32,16 @@ describe('IconClearContents', () => {
 
     // 7 radius - reach must leave at least 2.25 (centre to centre) to the ring.
     expect(7 - reach).toBeGreaterThanOrEqual(2.25);
+  });
+
+  it('has a solid twin: the outline\'s outer disc with a cross cut out of it', () => {
+    const path = svg(IconClearContentsFilled).querySelector('path');
+    const d = path?.getAttribute('d') ?? '';
+
+    expect(path?.getAttribute('fill')).toBe('currentColor');
+    expect(path?.getAttribute('fill-rule')).toBe('evenodd');
+    // 7 radius + half the 1.25 stroke: the same size as the outline icon.
+    expect(d.startsWith('M2.375 10a7.625 7.625 0 1 0 15.25 0a7.625 7.625 0 1 0 -15.25 0Z')).toBe(true);
+    expect(d.match(/L/g)).toHaveLength(11);
   });
 });

@@ -1,5 +1,5 @@
 import { Dom } from '../../components/dom';
-import { IconMenu } from '../../components/icons';
+import { IconTableGripDots } from '../../components/icons';
 
 /** Thickness of a hovered or open grip. */
 export const GRIP_HOVER_SIZE = 15;
@@ -35,7 +35,7 @@ export const sizeGrip = (grip: HTMLElement, type: 'col' | 'row', open: boolean):
  * Column grips get a horizontal 3×2 layout; row grips get a vertical 2×3 layout.
  */
 export const createGripDotsSvg = (orientation: 'horizontal' | 'vertical'): SVGElement => {
-  const svg = Dom.make('div', null, { innerHTML: IconMenu }).firstElementChild as SVGElement;
+  const svg = Dom.make('div', null, { innerHTML: IconTableGripDots }).firstElementChild as SVGElement;
   const isHorizontal = orientation === 'horizontal';
 
   svg.setAttribute('width', isHorizontal ? '14' : '10');

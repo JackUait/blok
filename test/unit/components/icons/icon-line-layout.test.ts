@@ -182,7 +182,7 @@ describe('Blok Line layout geometry', () => {
     }
   );
 
-  it('gives the table a header band over two equal body rows, shared by both header icons', () => {
+  it('gives the table a header band over two equal body rows, and fills that band in both header icons', () => {
     const contours = linePoints(required(svgOf(IconTable), 'path[stroke="currentColor"]'));
     const [x, y, width, height] = PANEL;
     const [band, row, column] = contours;
@@ -194,24 +194,15 @@ describe('Blok Line layout geometry', () => {
     expect(row[0][1] - band[0][1]).toBe(y + height - row[0][1]);
     expect(band[0][1] - y).toBeGreaterThan(row[0][1] - band[0][1]);
 
-    // A header is a text rule centred in its band; the grid lines stop at the band. No fills.
-    const headerRow = linePoints(required(svgOf(IconHeaderRow), 'path[stroke="currentColor"]'));
+    // A header is its band filled solid, as in the reference menu; the other grid lines stop at it.
+    const headerRow = svgOf(IconHeaderRow);
+    const headerColumn = svgOf(IconHeaderColumn);
 
-    expect(headerRow.slice(0, 2)).toStrictEqual([band, row]);
-    expect(headerRow[2]).toStrictEqual([[column[0][0], band[0][1]], column[1]]);
-    expect(headerRow[3][0][1]).toBe((y + band[0][1]) / 2);
-    expect(headerRow[3][1][1]).toBe(headerRow[3][0][1]);
-
-    const headerColumn = linePoints(required(svgOf(IconHeaderColumn), 'path[stroke="currentColor"]'));
-
-    expect(headerColumn[0]).toStrictEqual(column);
-    expect(headerColumn.slice(1, 3)).toStrictEqual([band, row].map(([, end]) => [[column[0][0], end[1]], end]));
-    expect(headerColumn[3][0][0]).toBe((x + column[0][0]) / 2);
-    expect(headerColumn[3][1][0]).toBe(headerColumn[3][0][0]);
-
-    for (const icon of [IconTable, IconHeaderRow, IconHeaderColumn]) {
-      expect(svgOf(icon).querySelectorAll('[fill="currentColor"]')).toHaveLength(0);
-    }
+    expect(linePoints(required(headerRow, 'path[stroke="currentColor"]'))).toStrictEqual([row, [[column[0][0], band[0][1]], column[1]]]);
+    expect(required(headerRow, '[fill="currentColor"]').getAttribute('d')).toBe(`M${x + width} ${band[0][1]}V7a2.5 2.5 0 0 0-2.5-2.5h-9A2.5 2.5 0 0 0 ${x} 7v2Z`);
+    expect(linePoints(required(headerColumn, 'path[stroke="currentColor"]'))).toStrictEqual([band, row].map(([, end]) => [[column[0][0], end[1]], end]));
+    expect(required(headerColumn, '[fill="currentColor"]').getAttribute('d')).toBe(`M${column[0][0]} ${y}H5.5A2.5 2.5 0 0 0 ${x} 7v6a2.5 2.5 0 0 0 2.5 2.5h2Z`);
+    expect(svgOf(IconTable).querySelectorAll('[fill="currentColor"]')).toHaveLength(0);
   });
 
   it('keeps a full pixel between the preview pupil and both eyelids at 16px', () => {

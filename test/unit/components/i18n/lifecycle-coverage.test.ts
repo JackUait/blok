@@ -302,7 +302,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2265 + 146 + 614 + 12 closure for all 3037 keys', () => {
+  it('rebuilds a disjoint 2254 + 146 + 625 + 12 closure for all 3037 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -593,7 +593,10 @@ describe('current English catalog lifecycle coverage', () => {
       // +3: the link field calls its three refusal reasons (tools.link.invalidSpaces, invalidUnsafe, invalidKind) by literal.
       // -1: tools.database.groupWeekOf, now that a week group reads Intl's day range; still shipped.
       // +2: Card preview's Page properties group and Page content hint call their tools.database.galleryCardPreview* keys by literal.
-      'executable-literal': 2265,
+      // -11: the table cell menu dropped Copy and Alignment (tools.table.copySelection,
+      // tools.table.placement and its nine placement* option labels). They stay in every
+      // locale for the same digest reason as tools.bookmark.error.
+      'executable-literal': 2254,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -718,7 +721,7 @@ describe('current English catalog lifecycle coverage', () => {
       // +1: tools.database.groupWeekOf, above.
       // +1: tools.database.settingsHint, the toolbar Settings hint, via the view controls' prefix.
       // +3: the database block menu's Push page aside row and its All the way / Don't push choices (peekPush*), via the tools.database. prefix.
-      'registered-namespace-compatible': 614,
+      'registered-namespace-compatible': 625,
       // +1: Settings › Group's pin button names itself with groupPin through the panel's tools.database. prefix.
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.

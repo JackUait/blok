@@ -21,11 +21,11 @@ illustration. Keep silhouettes familiar and interiors open.
 | Chevron | 3.5-unit arms at 90°, e.g. `M8.25 6.5 11.75 10l-3.5 3.5`; rotate or mirror the same skeleton |
 | Arrow | 12-unit shaft with a 3.5-unit 90° head. Short arrows: an 8-unit shaft. The timeline's small arrows are the exception: a 12.5-unit shaft and 5.5-unit head, so they still read in a 14 × 12 px box |
 | Plus, cross | Plus 12 long; cross 9 per axis |
-| Dots | Accent dot radius 1. Radius 1.25 when the dots are the whole icon (more menu, grips) |
+| Dots | Accent dot radius 1. Radius 1.25 when the dots are the whole icon (more menu, block grip). The table's grip and cell-menu dots are 1.0625, 4 apart, as in the reference |
 | Type | Cap 4.5, baseline 15.5. H stems at x 3.5 and 10. Heading numerals sit in x 12.75–16.25, y 9.5–15.5 at the same 1.25 stroke |
 | Toggle headings | The toggle-list triangle at x 3–6, H stems at x 8.25 and 11.75, numerals in x 14–17 |
 | Lists | Bulleted and checklist: three rows at y 5, 10 and 15, rules from x 9 to 16.5. Numbered and toggle lists: two rows at y 6.5 and 13.5 |
-| Table | Grid lines at y 9 and 12.25, column at x 7.5. A header row or column is marked by a short rule inside its band, never a solid bar |
+| Table | Grid lines at y 9 and 12.25, column at x 7.5. A header row or column is its band filled solid, as in the table menu |
 | Gaps | Neighboring features at least 2.25 apart centre to centre (one stroke of clear space) |
 
 These are key shapes. They do not mean every icon must sit in a box. A document
@@ -35,8 +35,8 @@ a framed tool icon.
 Use one path per continuous stroke. Do not draw a shared edge twice.
 
 Solid fills are allowed only where they carry meaning: accent dots, play and
-toggle triangles, the quote marks, and the filled state of a twin (star, pin,
-checkbox). A filled twin is the same outline with `fill="currentColor"` added,
+toggle triangles, the quote marks, the header band of the table header icons,
+and the filled state of a twin (star, pin, checkbox, the Clear contents disc). A filled twin is the same outline with `fill="currentColor"` added,
 so both states are the same size. Never use a solid bar or panel for structure.
 Do not use opacity tints, gradients, font glyphs, embedded images, or external
 SVG references.

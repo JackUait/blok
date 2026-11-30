@@ -57,15 +57,6 @@ const createBlokWithTable = async (page: Page): Promise<void> => {
   });
 };
 
-const assertBoundingBox = (
-  box: { x: number; y: number; width: number; height: number } | null,
-  label: string
-): { x: number; y: number; width: number; height: number } => {
-  expect(box, `${label} should have a bounding box`).toBeTruthy();
-
-  return box as { x: number; y: number; width: number; height: number };
-};
-
 test.describe('Native copy paste diagnostic', () => {
   test.beforeAll(() => {
     ensureBlokBundleBuilt();
@@ -314,93 +305,6 @@ test.describe('Native copy paste diagnostic', () => {
     console.log('After Ctrl+V paste:', JSON.stringify(afterPaste, null, 2));
 
     // CRITICAL: no extra blocks should have been inserted
-    expect(afterPaste.blockCount).toBe(beforePaste.blockCount);
-    expect(afterPaste.blockTypes.filter((t) => t === 'table')).toHaveLength(1);
-  });
-
-  test('pill copy button (navigator.clipboard.write) then Ctrl+V into another cell — no new table block', async ({ page }) => {
-    // Reproduction of the reported bug:
-    // 1. Drag-select cells to activate the pill
-    // 2. Open pill popover and click "Copy Selection" (uses navigator.clipboard.write)
-    // 3. Focus another cell and press Ctrl+V
-    // 4. Verify no new table block was inserted at the document level
-
-    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await createBlokWithTable(page);
-
-    const table = page.locator(TABLE_SELECTOR);
-    await expect(table).toBeVisible({ timeout: 5000 });
-
-    const cells = table.locator('[data-blok-table-cell]');
-    await expect(cells).toHaveCount(4); // 2x2 table
-
-    // Step 1: Drag-select the first cell to create a selection
-    const cell00 = cells.filter({ hasText: 'Hello World' });
-    const cell00Box = assertBoundingBox(await cell00.boundingBox(), 'cell [0,0]');
-    const startX = cell00Box.x + cell00Box.width / 2;
-    const startY = cell00Box.y + cell00Box.height / 2;
-
-    await page.mouse.move(startX, startY);
-    await page.mouse.down();
-    await page.mouse.move(startX + 1, startY + 1, { steps: 3 }); // tiny drag = single-cell selection
-    await page.mouse.up();
-
-    // Wait for the selection pill to appear
-    const pill = page.locator('[data-blok-table-selection-pill]');
-    await expect(pill).toBeAttached({ timeout: 3000 });
-
-    // Step 2: Hover over pill to expand it and open the popover
-    const pillBox = assertBoundingBox(await pill.boundingBox(), 'selection pill');
-    await page.mouse.move(pillBox.x + pillBox.width / 2, pillBox.y + pillBox.height / 2);
-    await page.waitForTimeout(200);
-
-    // Click the pill to open the popover
-    await page.mouse.click(pillBox.x + pillBox.width / 2, pillBox.y + pillBox.height / 2);
-    await page.waitForTimeout(200);
-
-    // Look for the "Copy" popover item and click it
-    // (the pill popover shows "Copy" with ⌘C shortcut hint, not "Copy Selection")
-    const copyItem = page.getByText('Copy', { exact: true });
-    await expect(copyItem).toBeVisible({ timeout: 3000 });
-    await copyItem.click();
-    await page.waitForTimeout(300);
-
-    // Count blocks BEFORE paste
-    const beforePaste = await page.evaluate(async () => {
-      const blok = window.diagBlok;
-      if (!blok?.save) throw new Error('diagBlok not initialized');
-      const saved = await blok.save();
-      return {
-        blockCount: saved.blocks.length,
-        blockTypes: saved.blocks.map((b) => b.type),
-      };
-    });
-
-    // Step 3: Click on target cell (0,1) and paste
-    const cell01 = cells.filter({ hasText: 'Target Cell' }).locator('[contenteditable="true"]');
-    await cell01.click();
-    await expect(cell01).toBeFocused({ timeout: 2000 });
-
-    await page.keyboard.press('ControlOrMeta+v');
-    await page.waitForTimeout(500);
-
-    // Step 4: Check result
-    const afterPaste = await page.evaluate(async () => {
-      const blok = window.diagBlok;
-      if (!blok?.save) throw new Error('diagBlok not initialized');
-      const saved = await blok.save();
-      return {
-        blockCount: saved.blocks.length,
-        blockTypes: saved.blocks.map((b) => b.type),
-      };
-    });
-
-     
-    console.log('Before pill-copy paste:', JSON.stringify(beforePaste));
-     
-    console.log('After pill-copy paste:', JSON.stringify(afterPaste));
-
-    // CRITICAL: no new table block should be inserted at the document level
     expect(afterPaste.blockCount).toBe(beforePaste.blockCount);
     expect(afterPaste.blockTypes.filter((t) => t === 'table')).toHaveLength(1);
   });

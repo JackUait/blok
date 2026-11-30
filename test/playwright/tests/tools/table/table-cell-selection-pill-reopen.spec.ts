@@ -234,11 +234,11 @@ test.describe('Pill popover reopens for different cell', () => {
 
     await expect(pill).toBeAttached();
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
 
     // 2. Close the popover by clicking outside the table
     await page.mouse.click(10, 10);
-    await expect(page.getByText('Copy')).not.toBeVisible();
+    await expect(page.getByText('Clear contents')).not.toBeVisible();
 
     // 3. Select cell (2,2)
     await selectSingleCell(page, 2, 2);
@@ -251,7 +251,7 @@ test.describe('Pill popover reopens for different cell', () => {
     await openPillPopover(page);
 
     // 5. Verify the popover opened
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
   });
 
   test('opens pill popover for second cell after clicking another cell while popover is open', async ({ page }) => {
@@ -261,7 +261,7 @@ test.describe('Pill popover reopens for different cell', () => {
     await selectSingleCell(page, 0, 0);
     await expect(page.locator('[data-blok-table-selection-pill]')).toBeAttached();
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
 
     // 2. Click cell (2,2) while popover is still open
     await selectSingleCell(page, 2, 2);
@@ -269,7 +269,7 @@ test.describe('Pill popover reopens for different cell', () => {
 
     // 3. Open pill popover for new cell
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
   });
 
   test('opens pill popover for second cell after using color picker on first cell', async ({ page }) => {
@@ -302,7 +302,7 @@ test.describe('Pill popover reopens for different cell', () => {
 
     // 4. Open pill popover for new cell
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
   });
 
   test('opens pill popover after closing color picker with outside click then selecting adjacent cell', async ({ page }) => {
@@ -335,7 +335,7 @@ test.describe('Pill popover reopens for different cell', () => {
 
     // 4. Open pill popover
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
   });
 
   test('opens pill popover for second drag-selection after first drag-selection popover', async ({ page }) => {
@@ -345,11 +345,11 @@ test.describe('Pill popover reopens for different cell', () => {
     await selectCells(page, 0, 0, 0, 1);
     await expect(page.locator('[data-blok-table-cell-selected]')).toHaveCount(2);
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
 
     // 2. Close by clicking outside
     await page.mouse.click(10, 10);
-    await expect(page.getByText('Copy')).not.toBeVisible();
+    await expect(page.getByText('Clear contents')).not.toBeVisible();
 
     // 3. Drag-select (2,0)→(2,1)
     await selectCells(page, 2, 0, 2, 1);
@@ -357,7 +357,7 @@ test.describe('Pill popover reopens for different cell', () => {
 
     // 4. Open popover for new selection
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
   });
 
   test('opens pill popover rapidly switching between cells', async ({ page }) => {
@@ -368,7 +368,7 @@ test.describe('Pill popover reopens for different cell', () => {
       await selectSingleCell(page, row, col);
       await expect(page.locator('[data-blok-table-selection-pill]')).toBeAttached();
       await openPillPopover(page);
-      await expect(page.getByText('Copy')).toBeVisible();
+      await expect(page.getByText('Clear contents')).toBeVisible();
     }
   });
 
@@ -401,7 +401,7 @@ test.describe('Pill popover reopens for different cell', () => {
 
     // 2. Dismiss any remaining popover by clicking outside the table
     await page.mouse.click(10, 10);
-    await expect(page.getByText('Copy')).not.toBeVisible();
+    await expect(page.getByText('Clear contents')).not.toBeVisible();
 
     // 3. Select the adjacent cell (0,1)
     await selectSingleCell(page, 0, 1);
@@ -409,7 +409,7 @@ test.describe('Pill popover reopens for different cell', () => {
 
     // 4. Open pill popover for cell (0,1)
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
   });
 
   test('opens pill popover for cell after opening and closing popover twice for same cell', async ({ page }) => {
@@ -421,22 +421,22 @@ test.describe('Pill popover reopens for different cell', () => {
 
     // First open/close
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
     await page.mouse.click(10, 10);
-    await expect(page.getByText('Copy')).not.toBeVisible();
+    await expect(page.getByText('Clear contents')).not.toBeVisible();
 
     // Second open/close — re-select the same cell since selection was cleared
     await selectSingleCell(page, 0, 0);
     await expect(page.locator('[data-blok-table-selection-pill]')).toBeAttached();
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
     await page.mouse.click(10, 10);
-    await expect(page.getByText('Copy')).not.toBeVisible();
+    await expect(page.getByText('Clear contents')).not.toBeVisible();
 
     // 2. Now select cell (2,2) and open its popover
     await selectSingleCell(page, 2, 2);
     await expect(page.locator('[data-blok-table-selection-pill]')).toBeAttached();
     await openPillPopover(page);
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
   });
 });

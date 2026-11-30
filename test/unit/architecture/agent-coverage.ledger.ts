@@ -369,7 +369,6 @@ export const LEDGER: Record<CapabilityId, Coverage> = {
   'menu:table/table-open-fullscreen': exempt('view-only', 'Shows the table in a full-screen modal; the document does not change.'),
   'menu:table/table-text-compact': fld('table.textSize'),
   'menu:table/table-text-comfortable': fld('table.textSize'),
-  'menu:table/table-copy-selection': exempt('clipboard', 'Copies the selected cells to the OS clipboard; agents read cells with doc.read.'),
   // Named with a template (`table-duplicate-${type}`, `table-clear-${type}`), so one wildcard id each.
   'menu:tabs/tabs-rename': fld('tab.title'),
   'menu:tabs/tabs-edit-icon': fld('tab.icon'),

@@ -72,10 +72,6 @@ vi.mock('../../../../src/tools/table/table-cell-color-picker', () => ({
   createCellColorPicker: () => ({ element: document.createElement('div') }),
 }));
 
-vi.mock('../../../../src/tools/table/table-cell-placement-picker', () => ({
-  createCellPlacementPicker: () => ({ element: document.createElement('div') }),
-}));
-
 import { TableCellSelection } from '../../../../src/tools/table/table-cell-selection';
 import { TableModel } from '../../../../src/tools/table/table-model';
 import type { CellContent } from '../../../../src/tools/table/types';
@@ -227,8 +223,6 @@ const mount = (model: TableModel): Harness => {
     onSplitCell,
     getCellSpan: (row, col) => model.getCellSpan(row, col),
     getMergeOrigin: (row, col) => model.getMergeOrigin(row, col),
-    getCellPlacement: (row, col) => model.getCellPlacement(row, col),
-    onPlacementChange: () => undefined,
   });
 
   return { grid, selection, onMergeCells, onSplitCell };
@@ -577,7 +571,7 @@ describe('merge audit — selection → Merge/Split menu gate', () => {
       return last;
     };
 
-    it('Copy from the menu returns focus to the cell and keeps a pointer rectangle', () => {
+    it('closing the menu returns focus to the cell and keeps a pointer rectangle', () => {
       const model = makeModel(3, 3);
 
       harness = mount(model);
@@ -587,11 +581,10 @@ describe('merge audit — selection → Merge/Split menu gate', () => {
       editable.focus();
       drag(harness.grid, [0, 0], [[1, 1]]);
 
-      const items = openMenu(harness.grid);
+      openMenu(harness.grid);
 
-      // Pressing a menu item moves focus into the popover.
+      // Using the menu moves focus into the popover.
       popover().getElement().focus();
-      findItem(items, 'tools.table.copySelection').onActivate?.();
       popover().hide();
 
       expect(editable).toHaveFocus();

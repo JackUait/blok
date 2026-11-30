@@ -449,22 +449,6 @@ test.describe('Table merge browser audit', () => {
     expect(log.some(l => l.startsWith('appendChild moved focused node'))).toBe(false);
   });
 
-  test('AUD5c keyboard selection then Copy from the pill keeps the caret in the table', async ({ page }) => {
-    await create3x3Table(page);
-    await cellEditable(page, 0, 0).click();
-    await page.keyboard.press('End');
-    await page.keyboard.press('Shift+ArrowRight');
-    await page.keyboard.press('Shift+ArrowDown');
-    await expect(page.locator(SELECTED)).toHaveCount(4);
-    await openPill(page);
-    await page.getByRole('menuitem', { name: 'Copy', exact: true }).click();
-    await expect(page.locator('[data-blok-popover-opened]')).toHaveCount(0);
-    const info = await activeInfo(page);
-
-    console.log('AUD5c active after copy item', JSON.stringify(info));
-    expect(info.inTable).toBe(true);
-  });
-
   test('AUD6 undo right after merge restores the 3x3 grid with content in place', async ({ page }) => {
     await create3x3Table(page);
     await mergeTopLeft2x2(page);

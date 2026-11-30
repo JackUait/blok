@@ -293,8 +293,8 @@ test.describe('Cell color picker hover behavior', () => {
 
     await expect(colorPicker).toBeVisible();
 
-    // Get the parent popover container (the one with Copy item, not the nested color picker)
-    const parentContainer = page.locator('[data-blok-popover-container]').filter({ has: page.getByText('Copy') });
+    // Get the parent popover container (the one with Clear contents, not the nested color picker)
+    const parentContainer = page.locator('[data-blok-popover-container]').filter({ has: page.getByText('Clear contents') });
     const parentBox = assertBoundingBox(await parentContainer.boundingBox(), 'parent popover');
 
     // Get the color picker bounding box

@@ -31,7 +31,7 @@ afterEach(() => {
 describe('mirrors', () => {
   it('actions mirror the menu items and row/column actions they perform', () => {
     expect(mirrored).toEqual(expect.arrayContaining([
-      'menu:table/table-insert-row-above', 'menu:table/table-merge-cells', 'ui-file:src/tools/table/table-cell-placement-picker.ts',
+      'menu:table/table-insert-row-above', 'menu:table/table-merge-cells',
       'action:table/move-row', 'menu:database/database-view-rename', 'menu:tabs/tabs-delete', 'menu:page/page-rename',
     ]));
   });

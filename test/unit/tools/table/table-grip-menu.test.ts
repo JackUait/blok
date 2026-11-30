@@ -7,7 +7,7 @@ import { PopoverItemType } from '../../../../src/components/utils/popover';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { IconArrowUp, IconClearContents, IconMoveDown, IconMoveLeft, IconMoveRight, IconPaintRoller } from '../../../../src/components/icons';
+import { IconArrowUp, IconClearContentsFilled, IconMoveDown, IconMoveLeft, IconMoveRight, IconPaintRoller } from '../../../../src/components/icons';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import type { I18n } from '../../../../types/api';
 
@@ -101,13 +101,20 @@ describe('table grip menu (row/column popover items)', () => {
     ['row', 'tools.table.insertRowBelow', IconMoveDown],
     ['col', 'tools.table.insertColumnLeft', IconMoveLeft],
     ['col', 'tools.table.insertColumnRight', IconMoveRight],
-    ['row', 'tools.table.clearSelection', IconClearContents],
-    ['col', 'tools.table.clearSelection', IconClearContents],
+    ['row', 'tools.table.clearSelection', IconClearContentsFilled],
+    ['col', 'tools.table.clearSelection', IconClearContentsFilled],
   ] as const)('the %s menu draws %s with a plain icon', (type, title, icon) => {
     const items = type === 'row' ? buildRowMenuItems(1, createOptions()) : buildColumnMenuItems(1, createOptions());
     const item = findByTitle(items, title);
 
     expect(item && 'icon' in item ? item.icon : undefined).toBe(icon);
+  });
+
+  it.each(['row', 'col'] as const)('shows the duplicate shortcut in the %s menu', (type) => {
+    const items = type === 'row' ? buildRowMenuItems(1, createOptions()) : buildColumnMenuItems(1, createOptions());
+    const item = findByTitle(items, type === 'row' ? 'tools.table.duplicateRow' : 'tools.table.duplicateColumn');
+
+    expect(item && 'secondaryLabel' in item ? item.secondaryLabel : undefined).toMatch(/^(⌘D|Ctrl\+D)$/);
   });
 
   it('names the inserts by direction alone in English', () => {
@@ -281,6 +288,7 @@ describe('table grip menu (row/column popover items)', () => {
       const second = buildColumnMenuItems(1, createOptions());
 
       expect(first.some(item => item.type === PopoverItemType.Html)).toBe(true);
+      expect(first.some(item => item.type === PopoverItemType.Html && item.element.hasAttribute('data-blok-table-heading-toggle'))).toBe(true);
       expect(titles(second)).not.toContain('tools.table.headerColumn');
     });
   });

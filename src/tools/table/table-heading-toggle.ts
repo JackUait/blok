@@ -98,6 +98,7 @@ export const createHeadingToggle = (options: HeadingToggleOptions): HTMLElement 
 
   row.type = 'button';
   row.setAttribute('role', 'switch');
+  row.setAttribute('data-blok-table-heading-toggle', '');
   row.className = twMerge(TOGGLE_ROW_CLASSES);
 
   // Icon

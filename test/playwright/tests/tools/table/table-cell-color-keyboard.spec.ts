@@ -236,7 +236,7 @@ test.describe('Color Picker Keyboard Accessibility', () => {
     // 3. Hover over the pill to expand it, then click the pill to open the popover
     await openPillPopover(page);
 
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
     await expect(page.getByText('Clear')).toBeVisible();
     await expect(page.getByText('Color')).toBeVisible();
 
@@ -257,7 +257,7 @@ test.describe('Color Picker Keyboard Accessibility', () => {
     await expect(colorPicker).not.toBeVisible();
 
     // expect: The parent pill popover is also closed (entire tree closes on one Escape)
-    await expect(page.getByText('Copy')).not.toBeVisible();
+    await expect(page.getByText('Clear contents')).not.toBeVisible();
     await expect(page.getByText('Color')).not.toBeVisible();
   });
 
@@ -285,7 +285,7 @@ test.describe('Color Picker Keyboard Accessibility', () => {
     await expect(colorPicker).not.toBeVisible();
 
     // expect: The pill popover is also closed
-    await expect(page.getByText('Copy')).not.toBeVisible();
+    await expect(page.getByText('Clear contents')).not.toBeVisible();
 
     // expect: The cell selection is cleared — no data-blok-table-cell-selected attribute on any cell
     const selectedCells = page.locator('[data-blok-table-cell-selected]');

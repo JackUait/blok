@@ -17,6 +17,10 @@ interface MockPopoverArgs {
   items?: MockPopoverItem[];
   trigger?: HTMLElement;
   flippable?: boolean;
+  class?: string;
+  cover?: boolean;
+  position?: DOMRect;
+  positionContext?: HTMLElement;
 }
 
 let lastPopoverArgs: MockPopoverArgs | null = null;
@@ -231,7 +235,6 @@ describe('TableCellSelection', () => {
     t: vi.fn((key: string) => {
       const translations: Record<string, string> = {
         'tools.table.clearSelection': 'Clear contents',
-        'tools.table.copySelection': 'Copy',
       };
 
       return translations[key] || key;
@@ -707,7 +710,7 @@ describe('TableCellSelection', () => {
       expect(grid.querySelector(`[${OVERLAY_ATTR}]`)).not.toBeNull();
     });
 
-    it('clicking pill opens PopoverDesktop with Copy and Clear items', () => {
+    it('clicking pill opens PopoverDesktop with only the Clear item, without a shortcut hint', () => {
       vi.useFakeTimers();
 
       simulateDrag(grid, 0, 0, 1, 1);
@@ -721,15 +724,30 @@ describe('TableCellSelection', () => {
       vi.useRealTimers();
 
       expect(lastPopoverArgs).not.toBeNull();
-      expect(lastPopoverArgs?.items).toHaveLength(2);
-      expect(lastPopoverArgs?.items?.[0]?.title).toBe('Copy');
-      expect(lastPopoverArgs?.items?.[0]?.secondaryLabel).toMatch(/[⌘C]|Ctrl\+C/);
-      expect(lastPopoverArgs?.items?.[1]?.title).toBe('Clear contents');
-      expect(lastPopoverArgs?.items?.[1]?.secondaryLabel).toBe('Del');
+      expect(lastPopoverArgs?.items).toHaveLength(1);
+      expect(lastPopoverArgs?.items?.[0]?.title).toBe('Clear contents');
+      expect(lastPopoverArgs?.items?.[0]?.secondaryLabel).toBeUndefined();
       expect(document.querySelector('[data-blok-popover-opened]')).not.toBeNull();
+      expect(lastPopoverArgs?.class).toBe('blok-table-menu');
     });
 
-    it('marks Clear contents as destructive so it turns red on hover, and leaves Copy neutral', () => {
+    it('opens the cell menu with its corner on the pill centre, like the reference', () => {
+      vi.useFakeTimers();
+      simulateDrag(grid, 0, 0, 1, 1);
+      vi.runAllTimers();
+
+      const pill = grid.querySelector(`[${PILL_ATTR}]`) as HTMLElement;
+
+      vi.spyOn(pill, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 200, 12, 18));
+      pill.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+      vi.useRealTimers();
+
+      expect(lastPopoverArgs?.cover).toBe(true);
+      expect([lastPopoverArgs?.position?.x, lastPopoverArgs?.position?.y]).toEqual([106, 209]);
+      expect(lastPopoverArgs?.positionContext).toBe(grid);
+    });
+
+    it('marks Clear contents as destructive so it turns red on hover', () => {
       vi.useFakeTimers();
 
       simulateDrag(grid, 0, 0, 1, 1);
@@ -742,68 +760,9 @@ describe('TableCellSelection', () => {
 
       vi.useRealTimers();
 
-      const [copy, clear] = lastPopoverArgs?.items ?? [];
+      const [clear] = lastPopoverArgs?.items ?? [];
 
       expect(clear !== undefined && 'isDestructive' in clear && clear.isDestructive).toBe(true);
-      expect(copy !== undefined && 'isDestructive' in copy && copy.isDestructive).toBeFalsy();
-    });
-
-    it('fires onCopyViaButton with selected cells when Copy action activates', () => {
-      const onCopyViaButton = vi.fn();
-
-      selection.destroy();
-      selection = new TableCellSelection({
-        grid,
-        i18n: mockI18n,
-        onCopyViaButton,
-      });
-
-      vi.useFakeTimers();
-
-      simulateDrag(grid, 0, 0, 1, 1);
-
-      vi.runAllTimers();
-
-      const pill = grid.querySelector(`[${PILL_ATTR}]`) as HTMLElement;
-
-      pill.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
-
-      const items = lastPopoverArgs?.items;
-
-      items?.[0]?.onActivate?.();
-
-      vi.useRealTimers();
-
-      expect(onCopyViaButton).toHaveBeenCalledTimes(1);
-      expect(onCopyViaButton.mock.calls[0][0]).toHaveLength(4);
-    });
-
-    it('does not clear selection after Copy action activates', () => {
-      const onCopyViaButton = vi.fn();
-
-      selection.destroy();
-      selection = new TableCellSelection({
-        grid,
-        i18n: mockI18n,
-        onCopyViaButton,
-      });
-
-      vi.useFakeTimers();
-
-      simulateDrag(grid, 0, 0, 1, 1);
-
-      vi.runAllTimers();
-
-      const pill = grid.querySelector(`[${PILL_ATTR}]`) as HTMLElement;
-
-      pill.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
-
-      lastPopoverArgs?.items?.[0]?.onActivate?.();
-
-      vi.useRealTimers();
-
-      expect(grid.querySelectorAll(`[${SELECTED_ATTR}]`).length).toBeGreaterThan(0);
-      expect(grid.querySelector(`[${OVERLAY_ATTR}]`)).not.toBeNull();
     });
 
     it('fires onClearContent with selected cells when Clear action activates', () => {
@@ -828,7 +787,7 @@ describe('TableCellSelection', () => {
 
       const items = lastPopoverArgs?.items;
 
-      items?.[1]?.onActivate?.();
+      items?.[0]?.onActivate?.();
 
       vi.useRealTimers();
 
@@ -866,8 +825,7 @@ describe('TableCellSelection', () => {
 
       const items = lastPopoverArgs?.items;
 
-      // Clear is at index 1 (after Copy)
-      items?.[1]?.onActivate?.();
+      items?.[0]?.onActivate?.();
 
       vi.useRealTimers();
 
@@ -934,8 +892,7 @@ describe('TableCellSelection', () => {
 
       pill.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
 
-      // Clear is at index 1 (after Copy)
-      lastPopoverArgs?.items?.[1]?.onActivate?.();
+      lastPopoverArgs?.items?.[0]?.onActivate?.();
 
       vi.useRealTimers();
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconDotsHorizontal, IconMenu } from '../../../../src/components/icons';
+import { IconTableCellMenuDots, IconTableGripDots } from '../../../../src/components/icons';
 import { TableCellSelection } from '../../../../src/tools/table/table-cell-selection';
 import { TableRowColControls } from '../../../../src/tools/table/table-row-col-controls';
 
@@ -90,11 +90,11 @@ describe('table micro icons in the Blok Line family', () => {
   it.each([
     { type: 'row', width: '10', height: '14', viewBox: '5 3 10 14', rotation: null, dimension: 'width' },
     { type: 'col', width: '14', height: '10', viewBox: '3 5 14 10', rotation: 'rotate(90 10 10)', dimension: 'height' },
-  ] as const)('$type grips crop IconMenu without thickening dots or changing pill expansion', ({ type, width, height, viewBox, rotation, dimension }) => {
+  ] as const)('$type grips crop IconTableGripDots without thickening dots or changing pill expansion', ({ type, width, height, viewBox, rotation, dimension }) => {
     const grip = requiredElement<HTMLElement>(grid, `[data-blok-table-grip-${type}="0"]`);
     const svg = requiredElement<SVGSVGElement>(grip, 'svg');
 
-    expect(dotsOf(svg)).toStrictEqual(dotsOf(svgOf(IconMenu)));
+    expect(dotsOf(svg)).toStrictEqual(dotsOf(svgOf(IconTableGripDots)));
     expect(svg.querySelectorAll(':scope > circle')).toHaveLength(6);
     expect(svg.getAttribute('viewBox')).toBe(viewBox);
     expect(svg.getAttribute('width')).toBe(width);
@@ -120,13 +120,13 @@ describe('table micro icons in the Blok Line family', () => {
     expect(svg).toHaveClass('opacity-0');
   });
 
-  it('the cell menu crops rotated IconDotsHorizontal while keeping its white compact pill', () => {
+  it('the cell menu crops rotated IconTableCellMenuDots while keeping its white compact pill', () => {
     selection.selectRow(0);
 
     const pill = requiredElement<HTMLElement>(grid, '[data-blok-table-cell-menu]');
     const svg = requiredElement<SVGSVGElement>(pill, 'svg');
 
-    expect(dotsOf(svg)).toStrictEqual(dotsOf(svgOf(IconDotsHorizontal)));
+    expect(dotsOf(svg)).toStrictEqual(dotsOf(svgOf(IconTableCellMenuDots)));
     expect(svg.querySelectorAll(':scope > circle')).toHaveLength(3);
     expect(svg.getAttribute('viewBox')).toBe('8 3 4 14');
     expect(svg.getAttribute('width')).toBe('4');

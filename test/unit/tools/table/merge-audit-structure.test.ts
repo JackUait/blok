@@ -690,17 +690,17 @@ describe('merge audit: color and placement on a merged cell', () => {
     vi.restoreAllMocks();
   });
 
-  it('color and placement set on a merged cell land on the origin, paint the whole span, and survive a rebuild and save/load', () => {
+  it('color set on a merged cell lands on the origin, and color and placement paint the whole span and survive a rebuild and save/load', () => {
     const { table, gridEl } = createTable(flat3x3(false, false));
     const model = getModel(table);
 
     model.mergeCells({ minRow: 1, maxRow: 2, minCol: 1, maxCol: 2 });
+    model.setCellPlacement(1, 1, 'middle-center');
     rebuild(table);
 
     const subsystems = (table as unknown as {
       subsystems: {
         handleCellColorChange: (cells: HTMLElement[], color: string | null, mode: 'backgroundColor' | 'color') => void;
-        handleCellPlacementChange: (cells: HTMLElement[], placement: 'middle-center') => void;
         handleRowColAction: (g: HTMLElement, a: { type: 'insert-row-above'; index: number }) => void;
       };
     }).subsystems;
@@ -712,13 +712,12 @@ describe('merge audit: color and placement on a merged cell', () => {
 
     subsystems.handleCellColorChange([origin], '#ff0000', 'backgroundColor');
     subsystems.handleCellColorChange([origin], '#0000ff', 'color');
-    subsystems.handleCellPlacementChange([origin], 'middle-center');
 
     expect(model.getCellColor(1, 1)).toBe('#ff0000');
     expect(model.getCellTextColor(1, 1)).toBe('#0000ff');
-    expect(model.getCellPlacement(1, 1)).toBe('middle-center');
-    // The one <td> carries the paint for the whole span.
+    // The one <td> carries the paint and the placement for the whole span.
     expect(origin.style.backgroundColor).not.toBe('');
+    expect(origin.querySelector('[data-blok-cell-placement="middle-center"]')).not.toBeNull();
 
     // Insert a row INSIDE the merge: rebuild path.
     subsystems.handleRowColAction(gridEl, { type: 'insert-row-above', index: 2 });
@@ -739,6 +738,7 @@ describe('merge audit: color and placement on a merged cell', () => {
     const reloaded = createTable(saved);
 
     expect(tdAt(reloaded.gridEl, 1, 1)?.style.backgroundColor).not.toBe('');
+    expect(tdAt(reloaded.gridEl, 1, 1)?.querySelector('[data-blok-cell-placement="middle-center"]')).not.toBeNull();
   });
 });
 

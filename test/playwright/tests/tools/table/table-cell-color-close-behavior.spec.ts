@@ -255,7 +255,7 @@ test.describe('Color Picker Closing Behavior', () => {
     await openPillPopover(page);
 
     // expect: Both the pill popover and color picker nested popover are visible
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
     await expect(page.getByText('Color')).toBeVisible();
 
     await hoverColorItem(page);
@@ -275,7 +275,7 @@ test.describe('Color Picker Closing Behavior', () => {
 
     // expect: The parent pill popover is also closed (entire tree closes on one Escape)
     await expect(page.getByText('Color')).not.toBeVisible();
-    await expect(page.getByText('Copy')).not.toBeVisible();
+    await expect(page.getByText('Clear contents')).not.toBeVisible();
   });
 
   test('Color picker closes and no color is applied when dismissed without selecting a swatch', async ({ page }) => {
@@ -302,7 +302,7 @@ test.describe('Color Picker Closing Behavior', () => {
     await expect(colorPicker).not.toBeVisible();
 
     // expect: The parent pill popover is also closed (entire tree closes on one Escape)
-    await expect(page.getByText('Copy')).not.toBeVisible();
+    await expect(page.getByText('Clear contents')).not.toBeVisible();
 
     // Inspect cell (0,0)'s backgroundColor and color styles
     const styles = await getCell(page, 0, 0).evaluate(
@@ -359,7 +359,7 @@ test.describe('Color Picker Closing Behavior', () => {
     await openPillPopover(page);
 
     // expect: Pill popover is open with Copy, Clear, Color visible
-    await expect(page.getByText('Copy')).toBeVisible();
+    await expect(page.getByText('Clear contents')).toBeVisible();
     await expect(page.getByText('Clear')).toBeVisible();
     await expect(page.getByText('Color')).toBeVisible();
 
@@ -367,7 +367,7 @@ test.describe('Color Picker Closing Behavior', () => {
     await selectCells(page, 2, 0, 2, 2);
 
     // expect: The original pill popover from cell (0,0) is closed
-    await expect(page.getByText('Copy')).not.toBeVisible();
+    await expect(page.getByText('Clear contents')).not.toBeVisible();
 
     // expect: 3 cells in row 2 are selected (data-blok-table-cell-selected count is 3)
     const selectedCells = page.locator('[data-blok-table-cell-selected]');

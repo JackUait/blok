@@ -447,58 +447,6 @@ test.describe('table round trips', () => {
     expect.soft(canonRegion(after, t2, 1, 1, 2, 2)).toEqual(source);
   });
 
-  test('R12 copy range via the selection pill Copy button → paste into another table', async ({ page }) => {
-    test.fixme(true, 'table-R12-pill-copy: the pill menu Copy item sometimes never shows (1 of 3 runs under load); not traced');
-    await createEditor(page, [...richTable('t1'), plainTable('t2', 4, 4, 'z')]);
-    await page.evaluate(() => {
-      const w = window as unknown as { __pillClip?: Record<string, string> };
-
-      Object.defineProperty(navigator, 'clipboard', {
-        configurable: true,
-        value: {
-          write: async (items: ClipboardItem[]): Promise<void> => {
-            const out: Record<string, string> = {};
-
-            for (const item of items) {
-              for (const t of item.types) {
-                out[t] = await (await item.getType(t)).text();
-              }
-            }
-            w.__pillClip = out;
-          },
-          writeText: async (): Promise<void> => undefined,
-          readText: async (): Promise<string> => '',
-        },
-      });
-    });
-    const beforeSaved = await saveRaw(page);
-    const source = canonRegion(beforeSaved, tables(beforeSaved)[0], 1, 0, 2, 1);
-
-    await selectCellRange(page, 't1', 1, 0, 2, 1);
-    const pill = page.locator('[data-blok-table-selection-pill]');
-
-    await expect(pill).toBeAttached();
-    const pb = await box(pill, 'pill');
-
-    await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2);
-    // eslint-disable-next-line playwright/no-wait-for-timeout -- paste and save settle with no event to wait on
-    await page.waitForTimeout(200);
-    await page.mouse.click(pb.x + pb.width / 2, pb.y + pb.height / 2);
-    await page.getByText('Copy', { exact: true }).click();
-    // eslint-disable-next-line playwright/no-wait-for-timeout -- paste and save settle with no event to wait on
-    await page.waitForTimeout(300);
-    const clip = await page.evaluate(() => (window as unknown as { __pillClip?: Record<string, string> }).__pillClip ?? {});
-
-    await page.keyboard.press('Escape');
-    await focusCell(page, 't2', 0, 0);
-    await firePaste(page, clip);
-    const after = await saveRaw(page);
-    const t2 = after.find(b => b.id === 't2') as SavedBlock;
-
-    expect.soft(integrityProblems(after)).toEqual([]);
-    expect.soft(canonRegion(after, t2, 0, 0, 1, 1)).toEqual(source);
-  });
-
   test('R13 copy range from a heading-column table → paste into another table keeps text', async ({ page }) => {
     await createEditor(page, [
       plainTable('t1', 3, 3, 'h', { withHeadingColumn: true, withHeadings: true }),

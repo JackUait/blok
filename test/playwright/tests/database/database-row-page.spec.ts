@@ -554,6 +554,42 @@ test.describe('side peek width', () => {
     await expect.poll(() => handle.evaluate((el) => getComputedStyle(el).paddingInlineEnd)).toBe('0px');
     await expect(host).toHaveCount(0);
   });
+
+  // Notion: the page jumps to the space left of the peek and back, with no squeeze.
+  test('the page beside a side peek narrows and widens at once', async ({ page }) => {
+    await mount(page, blocks());
+    const host = page.locator('[data-blok-editor]').first();
+    const before = page.getByText('Before', { exact: true });
+    const right = async (): Promise<number> => {
+      const box = await before.boundingBox();
+
+      return box === null ? -1 : box.x + box.width;
+    };
+    const startRight = await right();
+
+    await openRow(page, 'r1');
+    await expect(peek(page)).toHaveAttribute('data-open', '');
+    expect(await host.evaluate((el) => el.getAnimations().length)).toBe(0);
+    expect(await right()).toBeLessThanOrEqual(await page.evaluate(() => window.innerWidth - 756));
+
+    await peek(page).getByRole('button', { name: 'Close' }).first().click();
+    await expect.poll(() => right()).toBe(startRight);
+    expect(await host.evaluate((el) => el.getAnimations().length)).toBe(0);
+  });
+
+  test('the page still scrolls beside a side peek', async ({ page }) => {
+    await mount(page, blocks());
+    await page.evaluate(() => {
+      document.body.style.minHeight = '4000px';
+    });
+    await openRow(page, 'r1');
+    await expect(peek(page)).toHaveAttribute('data-open', '');
+
+    await page.mouse.move(100, 400);
+    await page.mouse.wheel(0, 600);
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  });
 });
 
 // notion-motion.md Round 57 §6 and Round 58 §1, read at 1512×717 (and 530 / 900 tall for the cover height).

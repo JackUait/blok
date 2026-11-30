@@ -712,10 +712,19 @@ describe('DatabaseCardDrawer shell', () => {
   describe('page scroll under a peek', () => {
     const pageOverflow = (): string => document.body.style.overflow;
 
-    it('locks the page while the side peek is open and frees it at once on close', () => {
+    // Notion: the page keeps scrolling beside a side peek.
+    it('leaves the page scrolling beside the side peek', () => {
       const drawer = new DatabaseCardDrawer(createOptions());
 
       drawer.open(ROW, 'side');
+      expect(pageOverflow()).toBe('');
+      drawer.destroy();
+    });
+
+    it('locks the page under the center peek and frees it at once on close', () => {
+      const drawer = new DatabaseCardDrawer(createOptions());
+
+      drawer.open(ROW, 'center');
       expect(pageOverflow()).toBe('hidden');
 
       drawer.close();
@@ -723,30 +732,25 @@ describe('DatabaseCardDrawer shell', () => {
       drawer.destroy();
     });
 
-    it('locks the page under the center peek', () => {
+    it('frees the page on a full page or side peek and locks it again back in the center peek', () => {
       const drawer = new DatabaseCardDrawer(createOptions());
 
       drawer.open(ROW, 'center');
-      expect(pageOverflow()).toBe('hidden');
-      drawer.destroy();
-    });
-
-    it('frees the page on a full page and locks it again back in a peek', () => {
-      const drawer = new DatabaseCardDrawer(createOptions());
-
-      drawer.open(ROW, 'side');
       drawer.open(ROW, 'full');
       expect(pageOverflow()).toBe('');
 
-      drawer.open(ROW, 'side');
+      drawer.open(ROW, 'center');
       expect(pageOverflow()).toBe('hidden');
+
+      drawer.open(ROW, 'side');
+      expect(pageOverflow()).toBe('');
       drawer.destroy();
     });
 
     it('frees the page when destroyed while open', () => {
       const drawer = new DatabaseCardDrawer(createOptions());
 
-      drawer.open(ROW, 'side');
+      drawer.open(ROW, 'center');
       drawer.destroy();
       expect(pageOverflow()).toBe('');
     });
@@ -755,7 +759,7 @@ describe('DatabaseCardDrawer shell', () => {
       const drawer = new DatabaseCardDrawer(createOptions());
 
       document.body.style.overflow = 'clip';
-      drawer.open(ROW, 'side');
+      drawer.open(ROW, 'center');
       drawer.close();
       expect(pageOverflow()).toBe('clip');
       drawer.destroy();

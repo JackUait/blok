@@ -1208,8 +1208,6 @@ export class DatabaseCardDrawer {
       if (typeof handle.setPointerCapture === 'function') {
         handle.setPointerCapture(event.pointerId);
       }
-      // The page beside the peek follows the pointer at once, not over its 200ms ease.
-      this.peekHost?.setAttribute('data-blok-database-peek-resizing', '');
       const press = { moved: false };
       const onMove = (move: PointerEvent): void => {
         const rect = drawer.getBoundingClientRect();
@@ -1222,7 +1220,6 @@ export class DatabaseCardDrawer {
         handle.removeEventListener('pointermove', onMove);
         handle.removeEventListener('pointerup', onEnd);
         handle.removeEventListener('pointercancel', onEnd);
-        this.peekHost?.removeAttribute('data-blok-database-peek-resizing');
         // research/35 §12: only a press with no pointer move closes; any move, even 0px, resized.
         if (end.type === 'pointerup' && !press.moved) {
           this.close();
@@ -1334,6 +1331,8 @@ export class DatabaseCardDrawer {
 
     this.peekHost = host;
     peekHostOwners.set(host, this);
+    // Notion's page jumps beside the side peek; only the widen to a center peek eases.
+    host.removeAttribute('data-blok-database-peek-widening');
     host.setAttribute('data-blok-database-peek', '');
     host.style.setProperty('--_blok-peek-inset', `${inset}px`);
     host.style.setProperty('--_blok-peek-gap', `${inset > 0 ? PEEK_TOOLBAR_GAP : 0}px`);
@@ -1352,8 +1351,7 @@ export class DatabaseCardDrawer {
       return;
     }
     this.cancelHostWiden();
-    // It turns the transition off.
-    host.removeAttribute('data-blok-database-peek-resizing');
+    host.setAttribute('data-blok-database-peek-widening', '');
     host.style.setProperty('--_blok-peek-inset', '0px');
     host.style.setProperty('--_blok-peek-gap', '0px');
     const done = (): void => this.releasePeekHost();
@@ -1384,7 +1382,7 @@ export class DatabaseCardDrawer {
       return;
     }
     this.peekHost?.removeAttribute('data-blok-database-peek');
-    this.peekHost?.removeAttribute('data-blok-database-peek-resizing');
+    this.peekHost?.removeAttribute('data-blok-database-peek-widening');
     this.peekHost?.style.removeProperty('--_blok-peek-inset');
     this.peekHost?.style.removeProperty('--_blok-peek-gap');
     this.peekHost = null;
@@ -2406,11 +2404,11 @@ export class DatabaseCardDrawer {
     } else if (!isPromotedToTopLayer(drawer)) {
       promoteToTopLayer(drawer);
     }
-    // Before narrowPeekHost: it measures the page without its scrollbar.
-    if (mode === 'full') {
-      this.pageScroll.unlock();
-    } else {
+    // Notion's page keeps scrolling beside a side peek; only the center peek's backdrop holds it.
+    if (mode === 'center') {
       this.pageScroll.lock();
+    } else {
+      this.pageScroll.unlock();
     }
     if (mode === 'side' && drawer.hasAttribute('data-open')) {
       this.narrowPeekHost();

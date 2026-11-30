@@ -311,12 +311,12 @@ describe('DatabaseCardDrawer', () => {
       it('keeps the page marked while it widens, then drops the marks', () => {
         const { host, drawer, options } = openWithHost({ left: 100, right: 1412 });
 
-        host.setAttribute('data-blok-database-peek-resizing', '');
+        expect(host.hasAttribute('data-blok-database-peek-widening')).toBe(false);
         pickCenter(options);
 
         expect(options.wrapper.querySelector('[data-blok-database-drawer]')?.getAttribute('data-peek-mode')).toBe('center');
         expect(host.hasAttribute('data-blok-database-peek')).toBe(true);
-        expect(host.hasAttribute('data-blok-database-peek-resizing')).toBe(false);
+        expect(host.hasAttribute('data-blok-database-peek-widening')).toBe(true);
         expect(inset(host)).toBe('0px');
         expect(gap(host)).toBe('0px');
 

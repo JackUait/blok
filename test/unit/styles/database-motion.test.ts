@@ -209,34 +209,38 @@ describe('side peek', () => {
     expect(body(outsideReducedMotion, '[dir="rtl"] [data-blok-database-drawer]')).toContain('transform: translateX(-100%)');
   });
 
-  it('narrows the page beside it over the same 200ms', () => {
+  // Notion: the page jumps beside a side peek, and eases only while it widens for a center peek.
+  it('narrows the page beside it at once', () => {
     // The host is the editor wrapper; its `all: initial !important` reset beats anything weaker.
     const host = body(outsideReducedMotion, '[data-blok-interface=blok][data-blok-database-peek]');
 
     expect(host).toContain('padding-inline-end: var(--_blok-peek-inset, 0px) !important');
-    expect(host).toContain('transition: padding-inline-end 200ms ease !important');
+    expect(host).not.toContain('transition');
     expect(host).not.toContain('inset-inline-start');
+  });
+
+  it('widens the page for a center peek over 200ms', () => {
+    expect(body(outsideReducedMotion, '[data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-widening]'))
+      .toContain('transition: padding-inline-end 200ms ease !important');
   });
 
   it('keeps the database toolbar of the narrowed page clear of the peek, but not one inside the peek', () => {
     const bar = body(outsideReducedMotion, '[data-blok-database-peek] [data-blok-database-view-bar]:not([data-blok-database-drawer] *)');
 
     expect(bar).toContain('margin-inline-end: var(--_blok-peek-gap, 0px)');
-    expect(bar).toContain('transition: margin-inline-end 200ms ease');
+    expect(bar).not.toContain('transition');
+    expect(body(outsideReducedMotion, '[data-blok-database-peek-widening] [data-blok-database-view-bar]:not([data-blok-database-drawer] *)'))
+      .toContain('transition: margin-inline-end 200ms ease');
   });
 
   // peek-top.png: with one view the toolbar sits in the title row, and New ⌄ still ends 24px short of the peek.
   it('keeps a one-view title row toolbar clear of the peek too, and still under reduced motion', () => {
     const row = '[data-blok-database-peek] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *)';
+    const widening = '[data-blok-database-peek-widening] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *)';
 
     expect(body(outsideReducedMotion, row)).toContain('margin-inline-end: var(--_blok-peek-gap, 0px)');
-    expect(body(outsideReducedMotion, row)).toContain('transition: margin-inline-end 200ms ease');
-    expect(body(reducedMotion, row)).toContain('transition: none');
-  });
-
-  it('lets the page follow a resize drag at once', () => {
-    expect(body(outsideReducedMotion, '[data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-resizing]'))
-      .toContain('transition: none !important');
+    expect(body(outsideReducedMotion, widening)).toContain('transition: margin-inline-end 200ms ease');
+    expect(body(reducedMotion, widening)).toContain('transition: none');
   });
 
   it('has no pan scrollbar', () => {
@@ -268,8 +272,8 @@ describe('side peek', () => {
 
   it('neither slides nor narrows gradually under reduced motion', () => {
     expect(body(reducedMotion, '[data-blok-database-drawer]')).toContain('transition: none');
-    expect(body(reducedMotion, '[data-blok-interface=blok][data-blok-database-peek]')).toContain('transition: none !important');
-    expect(body(reducedMotion, '[data-blok-database-peek] [data-blok-database-view-bar]:not([data-blok-database-drawer] *)')).toContain('transition: none');
+    expect(body(reducedMotion, '[data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-widening]')).toContain('transition: none !important');
+    expect(body(reducedMotion, '[data-blok-database-peek-widening] [data-blok-database-view-bar]:not([data-blok-database-drawer] *)')).toContain('transition: none');
   });
 });
 

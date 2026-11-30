@@ -2368,11 +2368,11 @@
 */
 [data-blok-interface=blok][data-blok-database-peek] {
   padding-inline-end: var(--_blok-peek-inset, 0px) !important;
-  transition: padding-inline-end 200ms ease !important;
 }
 
-[data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-resizing] {
-  transition: none !important;
+/* Only the widen for a center peek or full page eases; beside a side peek the page jumps, as in Notion. */
+[data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-widening] {
+  transition: padding-inline-end 200ms ease !important;
 }
 
 /* The table runs up to the peek; the toolbar stops short of it (notion-live-8/62-close-hover.png).
@@ -2380,6 +2380,10 @@
 [data-blok-database-peek] [data-blok-database-view-bar]:not([data-blok-database-drawer] *),
 [data-blok-database-peek] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *) {
   margin-inline-end: var(--_blok-peek-gap, 0px);
+}
+
+[data-blok-database-peek-widening] [data-blok-database-view-bar]:not([data-blok-database-drawer] *),
+[data-blok-database-peek-widening] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *) {
   transition: margin-inline-end 200ms ease;
 }
 
@@ -8206,12 +8210,12 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 
 /* The drawer has a timeout fallback for the transitionend this removes (database-card-drawer.ts). */
 @media (prefers-reduced-motion: reduce) {
-  [data-blok-interface=blok][data-blok-database-peek] {
+  [data-blok-interface=blok][data-blok-database-peek][data-blok-database-peek-widening] {
     transition: none !important;
   }
 
-  [data-blok-database-peek] [data-blok-database-view-bar]:not([data-blok-database-drawer] *),
-  [data-blok-database-peek] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *) {
+  [data-blok-database-peek-widening] [data-blok-database-view-bar]:not([data-blok-database-drawer] *),
+  [data-blok-database-peek-widening] [data-blok-database-title-row][data-single-view]:not([data-blok-database-drawer] *) {
     transition: none;
   }
 

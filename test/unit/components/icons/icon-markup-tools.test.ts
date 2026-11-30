@@ -220,23 +220,40 @@ describe('Blok Line markup tool icons', () => {
     expect(markX).toBeGreaterThanOrEqual(3);
   });
 
-  it('eraser body is a rectangle with a divider parallel to its short sides, standing on a baseline', () => {
-    const paths = svgOf('IconEraser').querySelectorAll('path');
-    // p4 p1 p2 p3 p4 then the baseline end; the divider is its own subpath.
-    const [[[x4, y4], [x1, y1], [x2, y2], [x3, y3], [x4b, y4b], [baseEnd, baseY]], [[dx0, dy0], [dx1, dy1]]] = subpathsOf(paths[0]);
-    const short = [x1 - x4, y1 - y4];
-    const long = [x2 - x1, y2 - y1];
+  it('eraser body is a round-cornered rectangle with a divider parallel to its short sides, standing on a baseline', () => {
+    const paths = Array.from(svgOf('IconEraser').querySelectorAll('path'));
+    const body = segmentsOf(paths[0]?.getAttribute('d') ?? '');
+    const vectorOf = ({ from, points }: Segment): Point => [points[0][0] - from[0], points[0][1] - from[1]];
+    const unitOf = ([x, y]: Point): Point => [x / Math.hypot(x, y), y / Math.hypot(x, y)];
+    const dot = (a: Point, b: Point): number => a[0] * b[0] + a[1] * b[1];
+    const cross = (a: Point, b: Point): number => a[0] * b[1] - a[1] * b[0];
+    // Distance from a point to the line a side lies on.
+    const offLine = (point: Point, side: Segment): number =>
+      Math.abs(cross([point[0] - side.from[0], point[1] - side.from[1]], unitOf(vectorOf(side))));
+    const [shortA, longA, shortB, longB, base] = body.filter(segment => segment.cmd === 'L');
+    const arcs = body.filter(segment => segment.cmd === 'A');
+    const [[dividerStart, dividerEnd]] = subpathsOf(paths[1]);
+    const divider = unitOf([dividerEnd[0] - dividerStart[0], dividerEnd[1] - dividerStart[1]]);
 
-    expect(paths).toHaveLength(1);
-    expect([x4b, y4b]).toEqual([x4, y4]);
-    expect([x3 - x2, y3 - y2]).toEqual([-short[0], -short[1]]);
-    expect(short[0] * long[0] + short[1] * long[1]).toBe(0);
-    expect(baseY).toBe(y4);
-    expect(baseEnd).toBeGreaterThan(x4);
-    expect((dx1 - dx0) / (dy1 - dy0)).toBe(short[0] / short[1]);
-    // Divider ends sit on the two long sides.
-    expect((dx0 - x1) * long[1] - (dy0 - y1) * long[0]).toBe(0);
-    expect((dx1 - x4) * long[1] - (dy1 - y4) * long[0]).toBe(0);
+    expect(paths).toHaveLength(2);
+    // The corner on the baseline stays square; the other three are rounded alike.
+    expect(body.map(({ cmd }) => cmd).join('')).toBe('MLALALALL');
+    for (const { arc } of arcs) {
+      expect(arc?.rx).toBe(arcs[0].arc?.rx);
+      expect(arc?.ry).toBe(arc?.rx);
+    }
+    // Opposite sides run parallel, neighbours meet square.
+    expect(cross(unitOf(vectorOf(shortA)), unitOf(vectorOf(shortB)))).toBeCloseTo(0, 2);
+    expect(cross(unitOf(vectorOf(longA)), unitOf(vectorOf(longB)))).toBeCloseTo(0, 2);
+    expect(dot(unitOf(vectorOf(shortA)), unitOf(vectorOf(longA)))).toBeCloseTo(0, 2);
+    expect(Math.hypot(...vectorOf(shortB))).toBeLessThan(Math.hypot(...vectorOf(longA)));
+    expect(base.points[0][1]).toBe(body[0].points[0][1]);
+    expect(base.from[1]).toBe(base.points[0][1]);
+    expect(base.points[0][0]).toBeGreaterThan(body[0].points[0][0]);
+    expect(cross(divider, unitOf(vectorOf(shortB)))).toBeCloseTo(0, 2);
+    // Divider ends sit on the two long sides; coordinates are rounded to 0.01.
+    expect(offLine(dividerStart, longA)).toBeLessThan(0.05);
+    expect(offLine(dividerEnd, longB)).toBeLessThan(0.05);
   });
 
   it('fill is a droplet with a level line across the widest point of its round body, and no solid fill', () => {

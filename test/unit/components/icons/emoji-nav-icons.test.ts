@@ -35,13 +35,13 @@ describe('Emoji picker category row', () => {
     vi.restoreAllMocks();
   });
 
-  it.each(NAV_ICONS)('%s is drawn on the 20-unit grid at the row weight of 1.5', (name) => {
+  it.each(NAV_ICONS)('%s is drawn on the 20-unit grid at the house weight of 1.25', (name) => {
     const svg = parse(markupOf(name));
     const widths = [...svg.querySelectorAll('[stroke-width]')].map(node => Number(node.getAttribute('stroke-width')));
 
     expect(svg.getAttribute('viewBox')).toBe('0 0 20 20');
     expect(widths.length).toBeGreaterThan(0);
-    expect(new Set(widths)).toEqual(new Set([1.5]));
+    expect(new Set(widths)).toEqual(new Set([1.25]));
   });
 
   it('gives every category its own drawing', () => {

@@ -248,6 +248,30 @@ const signatureOf = (markup: string): string | null => {
   return parts.sort().join('\n');
 };
 
+/**
+ * Two names that are deliberately ONE drawing. The second name must be declared
+ * as an alias of the first (`export const IconB = IconA`), so a redraw lands on
+ * both. Each `Icon<Name>16` follows its 20-unit name.
+ */
+const ALIASES: Readonly<Record<string, { of: string; reason: string }>> = {
+  IconRowGrip: { of: 'IconMenu', reason: 'the row grip and the block menu handle are the same six-dot grip' },
+  IconEmojiNavBulb: { of: 'IconEmojiLightbulb', reason: 'the picker tab shows the same bulb as the emoji set' },
+  IconEmojiNavHeart: { of: 'IconEmojiHeart', reason: 'the picker tab shows the same heart as the emoji set' },
+  IconEmojiNavFlag: { of: 'IconEmojiFlag', reason: 'the picker tab shows the same flag as the emoji set' },
+};
+
+/** The name an icon is an alias of, or null. */
+const aliasTarget = (name: string): string | null => {
+  const is16 = name.endsWith('16');
+  const alias = ALIASES[is16 ? name.slice(0, -2) : name];
+
+  if (alias === undefined) {
+    return null;
+  }
+
+  return is16 ? `${alias.of}16` : alias.of;
+};
+
 const iconEntries = Object.entries(icons).filter(
   (entry): entry is [string, string] => entry[0].startsWith('Icon') && typeof entry[1] === 'string'
 );
@@ -284,7 +308,7 @@ describe('icon duplication law', () => {
     for (const [name, markup] of iconEntries) {
       const signature = signatureOf(markup);
 
-      if (signature === null) {
+      if (signature === null || aliasTarget(name) !== null) {
         continue;
       }
       const bucket = bySignature.get(signature) ?? [];
@@ -299,5 +323,15 @@ describe('icon duplication law', () => {
       .sort();
 
     expect(duplicates).toEqual([]);
+  });
+
+  it('declares every alias as the very same string as its target', () => {
+    const byName = new Map(iconEntries);
+    const broken = iconEntries
+      .map(([name]) => [name, aliasTarget(name)] as const)
+      .filter(([name, target]) => target !== null && byName.get(name) !== byName.get(target))
+      .map(([name, target]) => `${name} != ${target}`);
+
+    expect(broken).toEqual([]);
   });
 });

@@ -175,7 +175,7 @@ describe('Blok Line layout geometry', () => {
     }
   });
 
-  it.each(Object.entries({ IconImage, IconTable, IconHeaderRow, IconHeaderColumn, IconColumns, IconCallout, IconCalendar, IconSelect }))(
+  it.each(Object.entries({ IconImage, IconTable, IconHeaderRow, IconHeaderColumn, IconColumns, IconCallout, IconSelect }))(
     '%s shares the panel keyline instead of changing size between menu rows',
     (_name, icon) => {
       expect(frameOf(icon)).toStrictEqual(PANEL);
@@ -188,9 +188,10 @@ describe('Blok Line layout geometry', () => {
     const [band, row, column] = contours;
 
     expect(contours).toHaveLength(3);
-    expect(band).toStrictEqual([[x, band[0][1]], [x + width, band[0][1]]]);
-    expect(row).toStrictEqual([[x, row[0][1]], [x + width, row[0][1]]]);
-    expect(column).toStrictEqual([[column[0][0], y], [column[0][0], y + height]]);
+    // Grid lines stop 0.5 short of the frame.
+    expect(band).toStrictEqual([[x + 0.5, band[0][1]], [x + width - 0.5, band[0][1]]]);
+    expect(row).toStrictEqual([[x + 0.5, row[0][1]], [x + width - 0.5, row[0][1]]]);
+    expect(column).toStrictEqual([[column[0][0], y + 0.5], [column[0][0], y + height - 0.5]]);
     expect(row[0][1] - band[0][1]).toBe(y + height - row[0][1]);
     expect(band[0][1] - y).toBeGreaterThan(row[0][1] - band[0][1]);
 
@@ -221,27 +222,30 @@ describe('Blok Line layout geometry', () => {
     expect(coordinates).toHaveLength(14);
   });
 
-  it('layers a small hill on the big slope and keeps the sun one unit clear of both', () => {
+  it('draws one hill from the left edge to the bottom edge and keeps the sun one unit clear of it', () => {
     const svg = svgOf(IconImage);
     const sun = required(svg, 'circle');
     const center: Point = [numberOf(sun, 'cx'), numberOf(sun, 'cy')];
     const radius = numberOf(sun, 'r');
-    const [mountain, hill] = linePoints(required(svg, 'path'));
-    const gaps = [mountain, hill].flatMap(ridge =>
-      ridge.slice(1).map((point, index) => distanceToSegment(center, ridge[index], point) - radius - 1.25 / 2));
+    const ridges = linePoints(required(svg, 'path'));
+    const [hill] = ridges;
+    const gaps = hill.slice(1).map((point, index) => distanceToSegment(center, hill[index], point) - radius - 1.25 / 2);
 
-    // Keyline's accent dot, one clear unit from both ridges.
+    // Keyline's accent dot, one clear unit from the ridge.
     expect(radius).toBe(1);
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(1);
-    // The hill starts on the mountain's far slope, so it reads as standing in front.
-    expect(distanceToSegment(hill[0], mountain[1], mountain[2])).toBeCloseTo(0, 5);
-    // Both ridges end on the panel: the left and bottom edges, then the right edge above the corner.
+    expect(ridges).toHaveLength(1);
+    expect(hill).toHaveLength(3);
+    // Both slopes run at 45 degrees.
+    expect(hill[1][0] - hill[0][0]).toBe(hill[0][1] - hill[1][1]);
+    expect(hill[2][0] - hill[1][0]).toBe(hill[2][1] - hill[1][1]);
+    // The ridge starts under the left edge's stroke and ends on the straight part of the bottom edge.
     const [x, y, width, height, rx] = frameOf(IconImage);
 
-    expect(mountain[0][0]).toBe(x);
-    expect(mountain[2][1]).toBe(y + height);
-    expect(hill[2][0]).toBe(x + width);
-    expect(hill[2][1]).toBeLessThanOrEqual(y + height - rx);
+    expect(hill[0][0] - x).toBeGreaterThanOrEqual(0);
+    expect(hill[0][0] - x).toBeLessThanOrEqual(1.25 / 2);
+    expect(hill[2][1]).toBe(y + height);
+    expect(hill[2][0]).toBeLessThanOrEqual(x + width - rx);
   });
 
 
@@ -397,8 +401,10 @@ describe('Blok Line layout geometry', () => {
     expect(start[1]).toBe(y);
     expect(end[0]).toBe(x + width);
     expect(notch.getAttribute('d')).toMatch(/A/i);
-    // It stops at the open tab, so it is not the calendar's full-width line.
-    expect(calendarHeader[0][0]).toBe(x);
+    // It stops at the open tab, so it is not the calendar's line across its whole frame.
+    const [calendarX, , calendarWidth] = frameOf(IconCalendar);
+
+    expect(calendarHeader.map(([px]) => px)).toStrictEqual([calendarX + 0.5, calendarX + calendarWidth - 0.5]);
     expect(Math.min(...points.map(([px]) => px))).toBeGreaterThan(x);
     // The open tab is at least a third of the panel wide.
     expect(start[0] - x).toBeGreaterThanOrEqual(width / 3);

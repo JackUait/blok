@@ -22,9 +22,14 @@ describe('IconClearContents', () => {
 
   it('centers a cross that keeps one stroke of clear space from the circle', () => {
     const d = svg(IconClearContents).querySelector('path')?.getAttribute('d') ?? '';
-    const n = [...d.matchAll(/-?(?:\d*\.)?\d+/g)].map((m) => Number(m[0]));
-    // M x1 y1 L x2 y2 M x3 y3 L x4 y4
-    const [x1, y1, x2, y2, x3, y3, x4, y4] = n;
+    const arm = '([\\d.]+) ([\\d.]+)l(-?[\\d.]+) ?(-?[\\d.]+)';
+    const n = (d.match(new RegExp(`^M${arm}M${arm}$`)) ?? []).slice(1).map(Number);
+
+    expect(n).toHaveLength(8);
+
+    // Each arm is a start point and a relative step.
+    const [x1, y1, dx1, dy1, x3, y3, dx2, dy2] = n;
+    const [x2, y2, x4, y4] = [x1 + dx1, y1 + dy1, x3 + dx2, y3 + dy2];
 
     expect([x1 + x2, y1 + y2, x3 + x4, y3 + y4]).toEqual([20, 20, 20, 20]);
 

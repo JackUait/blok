@@ -45,7 +45,8 @@ const serialized = (svg: string): string => {
 
   host.innerHTML = svg;
 
-  return host.innerHTML;
+  // The icon string has line breaks around the <svg>; compare the element alone.
+  return host.querySelector('svg')?.outerHTML ?? '';
 };
 
 const clickCapturingWindowErrors = (button: HTMLButtonElement): string[] => {
@@ -105,7 +106,7 @@ describe('renderErrorState mutants', () => {
       const root = renderErrorState({ variant: 'upload' });
 
       expect(root.getAttribute('data-variant')).toBe('upload');
-      expect(childAt(root, 0).innerHTML).toBe(serialized(IconUploadFailed));
+      expect(childAt(root, 0).querySelector('svg')?.outerHTML).toBe(serialized(IconUploadFailed));
     });
   });
 

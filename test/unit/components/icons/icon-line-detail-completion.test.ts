@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  IconClearFormat, IconCode, IconCodeBlock, IconDatabase,
-  IconEmojiFlag, IconEmojiSmile, IconEmojiSprout, IconEmojiStar, IconEquation, IconInfo,
+  IconCode, IconCodeBlock, IconDatabase,
+  IconEmojiFlag, IconEmojiSmile, IconEmojiSprout, IconEmojiStar, IconEquation, IconHeading, IconInfo,
   IconMergeCells, IconSplitCell, IconText,
 } from '../../../../src/components/icons';
 
@@ -89,7 +89,7 @@ const attributesOf = (element: Element, names: string[]): number[] =>
 const STROKE = 1.25;
 // Keyline: neighbouring strokes keep one unit of clear space between their ink.
 const CLEAR = 1;
-// Keyline type: cap top and baseline shared by every letter glyph.
+// Top and bottom shared by the radical and the code-block slash.
 const CAP = 4.5;
 const BASELINE = 15.5;
 
@@ -101,20 +101,23 @@ afterEach(() => {
 });
 
 describe('Blok Line small-detail geometry', () => {
-  it('gives the text cap short matching shoulders without a baseline serif', () => {
+  it('gives the text cap short matching shoulders without a baseline serif, as tall as the heading H', () => {
     const [[leftShoulder, leftCap, rightCap, rightShoulder], stem, ...rest] = subpathsOf(pathOf(IconText));
+    const [[[, capTop], [, baseline]]] = subpathsOf(pathOf(IconHeading));
 
     expect(rest).toHaveLength(0);
-    expect([leftCap[1], rightCap[1]]).toEqual([CAP, CAP]);
+    expect(baseline - capTop).toBe(13);
+    expect([leftCap[1], rightCap[1]]).toEqual([capTop, capTop]);
     expect(leftShoulder[1] - leftCap[1]).toBe(rightShoulder[1] - rightCap[1]);
+    expect(leftShoulder[1]).toBeGreaterThan(leftCap[1]);
     expect(leftCap[0] + rightCap[0]).toBe(20);
-    expect(stem).toEqual([[10, CAP], [10, BASELINE]]);
+    expect(stem).toEqual([[10, capTop], [10, baseline]]);
   });
 
   it('aligns the radical with the type cap and baseline, leaving space above the radicand', () => {
     const [radical] = subpathsOf(pathOf(IconEquation));
-    const radicand = subpathsOf(pathOf(IconEquation, 1)).flat();
-    const clearCross = subpathsOf(pathOf(IconClearFormat, 1)).flat();
+    const arms = subpathsOf(pathOf(IconEquation, 1));
+    const radicand = arms.flat();
     const [, bottom, top, barEnd] = radical;
     const width = (points: Point[]): number => Math.max(...points.map(([x]) => x)) - Math.min(...points.map(([x]) => x));
     const height = (points: Point[]): number => Math.max(...points.map(([, y]) => y)) - Math.min(...points.map(([, y]) => y));
@@ -122,8 +125,11 @@ describe('Blok Line small-detail geometry', () => {
 
     expect([top[1], bottom[1]]).toEqual([CAP, BASELINE]);
     expect(barEnd[1]).toBe(top[1]);
-    expect(width(radicand)).toBeCloseTo(width(clearCross));
-    expect(height(radicand)).toBeCloseTo(height(clearCross));
+    // The radicand is a square cross: two equal 45-degree arms.
+    expect(arms).toHaveLength(2);
+    arms.forEach(arm => expect(width(arm)).toBe(height(arm)));
+    expect(width(arms[0])).toBe(width(arms[1]));
+    expect(width(radicand)).toBe(height(radicand));
     expect((Math.min(...radicand.map(([x]) => x)) + Math.max(...radicand.map(([x]) => x))) / 2).toBe((top[0] + barEnd[0]) / 2);
     expect(radicandTop - top[1] - STROKE).toBeGreaterThan(STROKE);
   });
@@ -224,26 +230,33 @@ describe('Blok Line small-detail geometry', () => {
     }
   });
 
-  it('keeps matching flag waves and constant cloth height on an upright pole', () => {
+  it('hangs a notched cloth of constant height from an upright pole', () => {
     const svg = svgOf(IconEmojiFlag);
-    const segments = segmentsOf(pathOf(IconEmojiFlag));
+    const [pole, ...extraPole] = subpathsOf(pathOf(IconEmojiFlag));
+    const [cloth, ...extraCloth] = subpathsOf(pathOf(IconEmojiFlag, 1));
 
     expect(svg.querySelector('g, [transform]')).toBeNull();
-    expect(svg.querySelectorAll('path')).toHaveLength(1);
-    expect(segments.map(({ cmd }) => cmd)).toStrictEqual(['M', 'L', 'C', 'C', 'L', 'C', 'C']);
-    const [[poleBottom], [poleTop]] = [segments[0].points, segments[1].points];
-    const top = [poleTop, ...segments[2].points, ...segments[3].points];
-    const bottom = [segments[4].points[0], ...segments[5].points, ...segments[6].points].reverse();
-    const height = bottom[0][1] - top[0][1];
+    expect(svg.querySelectorAll('path')).toHaveLength(2);
+    expect(extraPole).toHaveLength(0);
+    expect(extraCloth).toHaveLength(0);
+    expect(cloth).toHaveLength(5);
+    const [poleBottom, poleTop] = pole;
+    const [hoistTop, flyTop, notch, flyBottom, hoistBottom] = cloth;
+    const height = hoistBottom[1] - hoistTop[1];
 
-    // The pole is upright, and the cloth hangs from its top and returns to it.
+    // The pole is upright, and the cloth leaves it and returns to it.
     expect(poleBottom[0]).toBe(poleTop[0]);
-    expect(bottom[0][0]).toBe(poleTop[0]);
+    expect([hoistTop[0], hoistBottom[0]]).toEqual([poleTop[0], poleTop[0]]);
+    expect(hoistTop[1]).toBeGreaterThanOrEqual(poleTop[1]);
+    expect(hoistBottom[1]).toBeLessThan(poleBottom[1]);
     expect(height).toBeGreaterThanOrEqual(7.5);
-    top.forEach(([x, y], index) => {
-      expect(bottom[index][0]).toBe(x);
-      expect(bottom[index][1] - y).toBe(height);
-    });
+    // Both edges are level and end above each other.
+    expect(flyTop).toEqual([flyBottom[0], hoistTop[1]]);
+    expect(flyBottom[1]).toBe(hoistBottom[1]);
+    // The notch cuts in at half height.
+    expect(notch[1]).toBe(hoistTop[1] + height / 2);
+    expect(notch[0]).toBeLessThan(flyTop[0]);
+    expect(notch[0]).toBeGreaterThan(hoistTop[0]);
   });
 
   it('gives the database three evenly spaced shallow shelves', () => {

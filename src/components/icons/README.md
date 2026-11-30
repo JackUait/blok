@@ -7,8 +7,17 @@ illustration. Keep silhouettes familiar and interiors open.
 
 ## Size-true rules
 
-These rules are binding for every new drawing. Existing drawings are being
-redrawn to them; until that lands, some exports still break them.
+These rules are binding for every drawing.
+
+Each icon has two exports:
+
+- `Icon<Name>` is the 20-unit drawing. Use it at 20 and 24 px.
+- `Icon<Name>16` is the icon's own 16-unit drawing. Use it at 16 px.
+
+Never show `Icon<Name>` at 16 px, and never show `Icon<Name>16` at any other
+size. `test/unit/components/icons/icon-size-true-drawings.test.ts` pins every
+drawing to the approved set in `size-true-drawings.fixture.json`. To change a
+drawing, change the fixture and the source together.
 
 An icon must look the same weight and the same size as its neighbours, in
 every menu and at every size. Seven rules make that hold.
@@ -71,18 +80,19 @@ clotted. About 50 drawings also filled less of the box than their neighbours.
 | Live area | x/y 3–17; coordinates snap to 0.25 |
 | Circle | Center (10, 10), radius 7 |
 | Square | x 3.5, y 3.5, 13 × 13, radius 2.5 |
-| Landscape panel | x 3, y 4.5, 14 × 11, radius 2.5 (table, image, callout, calendar, views, layouts) |
+| Landscape panel | x 3, y 4.5, 14 × 11, radius 2.5 (table, image, callout, views, layouts) |
+| Divider in a frame | Stops 0.5 short of the frame's edge at each end, so its round cap stays inside the frame's stroke |
 | Page | x 4.5, y 3, 11 × 14, radius 2, no fold. A Blok page |
 | File | The page with a folded corner (`M11 3v2.5a2 2 0 0 0 2 2h2.5`). A file on disk; every file type uses it |
 | Inner content | Inside a panel: x 5.5–14.5, y 7–13. Small inner rects use radius 1.5 |
 | Chevron | 3.5-unit arms at 90°, e.g. `M8.25 6.5 11.75 10l-3.5 3.5`; rotate or mirror the same skeleton |
-| Arrow | 12-unit shaft with a 3.5-unit 90° head. Short arrows: an 8-unit shaft. The timeline's small arrows are the exception: a 12.5-unit shaft and 5.5-unit head, so they still read in a 14 × 12 px box |
-| Plus, cross | Plus 12 long; cross 9 per axis |
+| Arrow | 13-unit shaft (x 3.5–16.5) with a 3.5-unit 90° head. Short arrows: an 8-unit shaft. The timeline's small arrows are the exception: a 12.5-unit shaft and 5.5-unit head, so they still read in a 14 × 12 px box |
+| Plus, cross | Plus and minus 13 long (3.5–16.5); cross 11 per axis (4.5–15.5) |
 | Dots | Accent dot radius 1. Radius 1.25 when the dots are the whole icon (more menu, block grip). The table's grip and cell-menu dots are 1.0625, 4 apart, as in the reference |
-| Type | Cap 4.5, baseline 15.5. H stems at x 3.5 and 10. Heading numerals sit in x 12.75–16.25, y 9.5–15.5 at the same 1.25 stroke |
+| Type | Lone letters (heading, text, underline) run from 3.5 to 16.5. An H with a numeral: cap 4.5, baseline 15.5, stems at x 3.5 and 10. Heading numerals sit in x 12.75–16.25, y 9.5–15.5 at the same 1.25 stroke |
 | Toggle headings | The toggle-list triangle at x 3–6, H stems at x 8.25 and 11.75, numerals in x 14–17 |
 | Lists | Bulleted and checklist: three rows at y 5, 10 and 15, rules from x 9 to 16.5. Numbered and toggle lists: two rows at y 6.5 and 13.5 |
-| Table | Grid lines at y 9 and 12.25, column at x 7.5. A header row or column is its band filled solid, as in the table menu |
+| Table | Grid lines at y 9 and 12.25, column at x 7.5, each 0.5 short of the frame. A header row or column is its band filled solid, as in the table menu |
 | Gaps | Neighboring features at least 2.25 apart centre to centre (one stroke of clear space) |
 
 These are key shapes. They do not mean every icon must sit in a box. A document
@@ -102,28 +112,22 @@ The quote marks are one filled shape each: a round bowl with a tail that
 tapers to a point. Draw the bowl and the tail as one outline, so no seam shows
 where they meet.
 
-## Optical sizes
+## Canvases and weight
 
-These are older contracts that the size-true rules replace. Do not add to
-them. Existing exports keep them until they are redrawn:
+- `Icon<Name>`: 20-unit canvas, 1.25 stroke, intrinsic width and height 20.
+- `Icon<Name>16`: 16-unit canvas, 1.25 stroke, intrinsic width and height 16.
+- Four overlay icons (`IconImageBroken`, `IconUploadFailed`,
+  `IconLinkExternal`, `IconArrowDownLine`) have no intrinsic width or height
+  on their 20-unit drawing, because the overlay's CSS sizes them.
+- The digit in a 16-unit toggle heading uses a 1.1 stroke. A triangle, an H
+  and a digit share 16 units there, and the lighter digit stays open. Nothing
+  else may use another weight.
 
-- Standard icons: 20-unit canvas / 1.25 stroke, intrinsic width and height 20.
-- Overlay icons: 24-unit canvas / 1.5 stroke and no intrinsic width or height,
-  so CSS sizes them. They use the same 6.25% stroke ratio, so they look
-  identical to the 20-unit icons at the same display size. This is why an
-  overlay icon must never be a 1.2x copy of one. Import the 20-unit export
-  instead. The overlay container already sets a pixel size.
-- Heading and script numerals may use 1.1 or 1.05; numbered-list markers use 1.05.
-  These small counters need more space than full-size letters.
+Two names may be one drawing only as an alias (`export const IconRowGrip =
+IconMenu`), listed with a reason in
+`test/unit/architecture/icon-no-duplicate-drawings.test.ts`.
 
-One family has its own weight: the emoji picker's category row
-(`IconEmojiNav*`) uses a 1.5 stroke. The row is read at 18 and 20 px with no
-labels, and a 1.25 stroke smudges there. Where a category has an `IconEmoji*`
-twin, the nav icon reuses its geometry; check the gaps at 1.5, because they
-shrink by a quarter unit. Do not use the 1.5 weight anywhere else.
-
-Do not copy a micro-icon's thicker proportional stroke into a normal menu
-icon. Do not change a published icon's intrinsic dimensions to fix a drawing.
+Do not change a published icon's intrinsic dimensions to fix a drawing.
 Adjust its geometry instead.
 
 ## Authoring

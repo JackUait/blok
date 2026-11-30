@@ -189,7 +189,7 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
     expect(xs).toHaveLength(2);
   });
 
-  it('the button cursor is IconCursor scaled down, clear of the button', () => {
+  it('the button cursor is IconCursor\'s shape scaled down, clear of the button', () => {
     const offsets = (d: string): Point[] => {
       const points = pointsOf(d);
       const [x0 = 0, y0 = 0] = points[0] ?? [];
@@ -202,10 +202,18 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
 
     expect(cursor).toHaveLength(base.length);
     expect(scale).toBeLessThan(1);
+    // Both snap to the grid, so the scaled copy matches to 0.05, not exactly.
     cursor.forEach(([x, y], i) => {
-      expect(x).toBeCloseTo((base[i]?.[0] ?? 0) * scale, 5);
-      expect(y).toBeCloseTo((base[i]?.[1] ?? 0) * scale, 5);
+      expect(x).toBeCloseTo((base[i]?.[0] ?? 0) * scale, 1);
+      expect(y).toBeCloseTo((base[i]?.[1] ?? 0) * scale, 1);
     });
+    // Like IconCursor, the arrow mirrors across its own diagonal.
+    for (const shape of [cursor, base]) {
+      [0, 3, 2, 1].forEach((twin, i) => {
+        expect(shape[i]?.[0]).toBeCloseTo(shape[twin]?.[1] ?? NaN, 5);
+        expect(shape[i]?.[1]).toBeCloseTo(shape[twin]?.[0] ?? NaN, 5);
+      });
+    }
 
     // The button's open ends keep a stroke plus clear air from every cursor edge.
     const outline = pointsOf(dOf(icons.IconCursorButton, 1));

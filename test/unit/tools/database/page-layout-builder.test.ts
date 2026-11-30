@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { IconUndo } from '../../../../src/components/icons';
+import { IconCheck, IconUndo } from '../../../../src/components/icons';
 
 import { DatabaseCardDrawer } from '../../../../src/tools/database/database-card-drawer';
 import type { CardDrawerOptions } from '../../../../src/tools/database/database-card-drawer';
@@ -245,7 +245,7 @@ describe('PageLayoutBuilder', () => {
 
       previewButton()?.click();
 
-      const check = 'M4 10 8 14 16 6';
+      const check = /<path d="([^"]+)"/.exec(IconCheck)?.[1] ?? 'missing check path';
 
       expect(pageItem('row-1')?.innerHTML).toContain(check);
       expect(pageItem('row-1')?.hasAttribute('data-blok-popover-item-active')).toBe(false);

@@ -5,9 +5,8 @@ const entries = Object.entries(icons).filter(
   (entry): entry is [string, string] => entry[0].startsWith('Icon') && typeof entry[1] === 'string'
 );
 
-const overlays = new Set([
-  'IconImageBroken', 'IconUploadFailed', 'IconLinkExternal', 'IconArrowDownLine',
-]);
+/** A 16-unit drawing is exported as `Icon<Name>16`; rules that name an icon apply to both. */
+const baseName = (name: string): string => name.replace(/16$/, '');
 
 const parse = (markup: string): SVGSVGElement => {
   const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
@@ -83,7 +82,7 @@ describe('Blok Line authoring contract', () => {
 
   it.each(entries)('%s keeps its intrinsic grid and decorative accessibility', (name, markup) => {
     const svg = parse(markup);
-    const grid = overlays.has(name) ? 24 : 20;
+    const grid = name.endsWith('16') ? 16 : 20;
 
     expect(svg.getAttribute('viewBox')).toBe(`0 0 ${grid} ${grid}`);
     expect(svg.getAttribute('aria-hidden')).toBe('true');
@@ -101,14 +100,14 @@ describe('Blok Line authoring contract', () => {
     }
   });
 
-  it.each(entries)('%s uses the Keyline weight: 1.25 on the 20 grid, 1.5 on 24-grid overlays and the emoji category row', (name, markup) => {
+  it.each(entries)('%s uses the one Keyline weight, 1.25, on both canvases', (name, markup) => {
     const svg = parse(markup);
     const widths = [svg, ...svg.querySelectorAll('[stroke-width]')]
       .map(node => node.getAttribute('stroke-width'))
       .filter((width): width is string => width !== null)
       .map(Number);
-    // The emoji picker's category row is read at 18-20 px only; 1.25 smudges there.
-    const allowed = overlays.has(name) || name.startsWith('IconEmojiNav') ? [1.5] : [1.25];
+    // A toggle heading fits a triangle, an H and a digit in 16 units; the digit is drawn lighter to stay open.
+    const allowed = /^IconToggleH[1-6]16$/.test(name) ? [1.25, 1.1] : [1.25];
 
     const solidControls = [
       'IconMenu', 'IconRowGrip', 'IconDotsHorizontal', 'IconPlacement',
@@ -121,7 +120,7 @@ describe('Blok Line authoring contract', () => {
       'IconTableGripDots', 'IconTableCellMenuDots',
     ];
 
-    if (!solidControls.includes(name)) {
+    if (!solidControls.includes(baseName(name))) {
       expect(widths.length, `${name}: outlines must not become solid silhouettes`).toBeGreaterThan(0);
     }
 

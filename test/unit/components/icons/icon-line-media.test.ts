@@ -106,11 +106,7 @@ const imageFrame = (): Element => {
 // Keyline: neighbouring strokes keep one unit of clear space between their ink.
 const CLEAR = 1;
 
-/**
- * No icon is a rescaled copy of another any more. The overlay family exists
- * only to be CSS-sized; a drawing that also exists at 20 units is imported
- * from there instead of redrawn here.
- */
+// These four carry no width/height: CSS sizes them.
 const overlayIcons = {
   IconImageBroken: Icons.IconImageBroken,
   IconUploadFailed: Icons.IconUploadFailed,
@@ -130,7 +126,7 @@ describe('Blok Line media family', () => {
   it.each(Object.entries(overlayIcons))('%s retains CSS sizing and uses the same optical stroke as menu icons', (_name, icon) => {
     const svg = svgOf(icon);
 
-    expect(svg.getAttribute('viewBox')).toBe('0 0 24 24');
+    expect(svg.getAttribute('viewBox')).toBe('0 0 20 20');
     expect(svg.hasAttribute('width')).toBe(false);
     expect(svg.hasAttribute('height')).toBe(false);
 
@@ -142,7 +138,7 @@ describe('Blok Line media family', () => {
       }
 
       expect(shape.getAttribute('stroke')).toBe('currentColor');
-      expect(Number(required(shape, 'stroke-width')) / 24).toBe(1.25 / 20);
+      expect(Number(required(shape, 'stroke-width'))).toBe(1.25);
       expect(shape.getAttribute('stroke-linecap') ?? svg.getAttribute('stroke-linecap')).toBe('round');
       expect(shape.getAttribute('stroke-linejoin') ?? svg.getAttribute('stroke-linejoin')).toBe('round');
     }
@@ -176,7 +172,7 @@ describe('Blok Line media family', () => {
 
     expect(svg.children).toHaveLength(2);
     expect(boxOf(frame)).toEqual(boxOf(imageFrame()));
-    expect(window.getAttribute('rx')).toBe('1');
+    expect(window.getAttribute('rx')).toBe('1.25');
     expect(window.getAttribute('stroke')).toBe('currentColor');
     expect(window.getAttribute('fill')).toBeNull();
     // The window sits in the bottom-right quarter, one Keyline gap inside the frame.
@@ -200,15 +196,15 @@ describe('Blok Line media family', () => {
       return ['x', 'y', 'width', 'height', 'rx'].map(name => Number(required(rects[0], name)));
     });
 
-    // Left edge, centre and right edge of the text lines (x 3.5 to 16.5).
-    expect(blocks[0][0]).toBe(3.5);
+    // Left edge, centre and right edge of the text lines (x 3 to 17).
+    expect(blocks[0][0]).toBe(3);
     expect(blocks[1][0] + blocks[1][2] / 2).toBe(10);
-    expect(blocks[2][0] + blocks[2][2]).toBe(16.5);
+    expect(blocks[2][0] + blocks[2][2]).toBe(17);
     blocks.forEach(block => expect(block.slice(1)).toEqual(blocks[0].slice(1)));
 
     icons.forEach((svg) => {
       expect(svg.querySelectorAll('[fill="currentColor"]')).toHaveLength(0);
-      expect(Array.from(svg.querySelectorAll('path'), path => path.getAttribute('d'))).toEqual(['M3.5 4.5h13M3.5 15.5h13']);
+      expect(Array.from(svg.querySelectorAll('path'), path => path.getAttribute('d'))).toEqual(['M3 4.5h14M3 15.5h14']);
     });
 
     const [, y, , height] = blocks[0];
@@ -217,7 +213,7 @@ describe('Blok Line media family', () => {
     expect(15.5 - stroke / 2 - (y + height + stroke / 2)).toBeGreaterThanOrEqual(stroke);
   });
 
-  it('points the theater arrows outward from the centre of the wide screen', () => {
+  it('points two mirrored theater arrows outward from the centre of the image frame', () => {
     const svg = svgOf(Icons.IconPlayerTheater);
     const screen = svg.querySelector('rect');
     const arrows = svg.querySelector('path');
@@ -226,113 +222,105 @@ describe('Blok Line media family', () => {
       throw new Error('Missing theater parts');
     }
 
-    const [, y, width, height] = ['x', 'y', 'width', 'height'].map(name => Number(required(screen, name)));
+    const [frameX] = boxOf(screen);
+    const [leftShaft, leftHead, rightShaft, rightHead] = subpathsOf(arrows);
+    const mirror = (points: Point[]): Point[] => points.map(([x, y]): Point => [20 - x, y]);
 
-    expect(width).toBeGreaterThan(height * 1.5);
-    expect(y + height / 2).toBe(10);
-    expect(required(arrows, 'd')).toBe('M8.5 10h-3M7 8.5 5.5 10 7 11.5M11.5 10h3M13 8.5l1.5 1.5-1.5 1.5');
+    expect(boxOf(screen)).toEqual(boxOf(imageFrame()));
+    expect(subpathsOf(arrows)).toHaveLength(4);
+    expect(rightShaft).toEqual(mirror(leftShaft));
+    expect(rightHead).toEqual(mirror(leftHead));
+    // The shaft runs along the centre line, away from the centre, and ends at the head's tip.
+    expect(leftShaft.map(([, y]) => y)).toEqual([10, 10]);
+    expect(leftShaft[1][0]).toBeLessThan(leftShaft[0][0]);
+    expect(leftShaft[0][0]).toBeLessThan(10);
+    expect(leftHead[1]).toEqual(leftShaft[1]);
+    expect([leftHead[0][0], leftHead[2][0]]).toEqual([leftHead[1][0] + 1.5, leftHead[1][0] + 1.5]);
+    expect([leftHead[0][1], leftHead[2][1]]).toEqual([10 - 1.5, 10 + 1.5]);
+    expect(leftHead[1][0] - frameX - 1.25).toBeGreaterThanOrEqual(CLEAR);
   });
 
-  it('slides two pieces of IconImage apart and keeps them inside the overlay drawing area', () => {
+  it('cracks the IconImage frame from its top edge to its bottom edge, clear of the sun', () => {
     const broken = svgOf(Icons.IconImageBroken);
-    const [left, right] = Array.from(broken.querySelectorAll('path'))
-      .map(path => required(path, 'd'))
-      .filter(d => d.endsWith('Z'));
+    const frame = broken.querySelector('rect');
+    const paths = Array.from(broken.querySelectorAll('path'));
     const sun = broken.querySelector('circle');
-    const piece = /^M([\d.]+) ([\d.]+)H([\d.]+)a([\d.]+) \4 0 0 [01] ?-?\4 \4v([\d.]+)a\4 \4 0 0 [01] ?-?\4 \4H([\d.]+)l([^Z]+)Z$/;
-    const leftParts = left?.match(piece)?.slice(1);
-    const rightParts = right?.match(piece)?.slice(1);
+    const imageSun = svgOf(Icons.IconImage).querySelector('circle');
 
-    if (leftParts === undefined || rightParts === undefined || sun === null) {
-      throw new Error('Missing broken image pieces');
+    if (frame === null || sun === null || imageSun === null) {
+      throw new Error('Missing broken image parts');
     }
 
-    const [leftTopX, top, leftCornerX, radius, side] = leftParts.map(Number);
-    const [rightTopX, rightTop, rightCornerX] = rightParts.map(Number);
-    const bottom = top + side + 2 * radius;
-    const crack = (leftParts[6].match(/-?(?:\d*\.)?\d+/g) ?? []).map(Number);
-    const slide = rightTopX - leftTopX;
-    const stroke = 1.5;
+    const [, top, , height] = boxOf(frame);
+    const sunX = Number(required(sun, 'cx'));
+    const sunY = Number(required(sun, 'cy'));
+    const sunRadius = Number(required(sun, 'r'));
 
-    // The pieces are IconImage scaled to fit: its 14×12 panel and radius 2 keep their proportions.
-    expect(radius / (bottom - top)).toBeCloseTo(2 / 12, 2);
-    // Both pieces stay inside the overlay drawing area, 3.6–20.4.
-    expect(leftCornerX - radius).toBeGreaterThanOrEqual(3.6 - 0.01);
-    expect(rightCornerX + radius).toBeLessThanOrEqual(20.4 + 0.01);
-    expect(rightTop).toBe(top);
-    expect(top + bottom).toBeCloseTo(24, 1);
-    // Across every crack segment the slide leaves a full stroke of space between the pieces.
-    for (let index = 0; index < crack.length; index += 2) {
-      const [dx, dy] = [crack[index], crack[index + 1]];
+    expect(broken.children).toHaveLength(3);
+    expect(boxOf(frame)).toEqual(boxOf(imageFrame()));
+    expect(paths).toHaveLength(1);
 
-      expect(slide * Math.abs(dy) / Math.hypot(dx, dy) - stroke).toBeGreaterThanOrEqual(stroke - 0.05);
-    }
-    // The sun is IconImage's accent at the same scale, which keeps it a stroke clear of the crack and the edge.
-    expect(Number(sun.getAttribute('r'))).toBeCloseTo(0.85 * radius / 2, 2);
+    const [crack, ...extra] = subpathsOf(paths[0]);
+
+    expect(extra).toHaveLength(0);
+    expect(crack[0][1]).toBe(top);
+    expect(crack[crack.length - 1][1]).toBe(top + height);
+    // A zigzag: it always goes down, and turns the other way at every corner.
+    const steps = crack.slice(1).map(([x, y], index) => [x - crack[index][0], y - crack[index][1]]);
+
+    expect(steps.length).toBeGreaterThanOrEqual(3);
+    steps.forEach(([, dy]) => expect(dy).toBeGreaterThan(0));
+    steps.slice(1).forEach(([dx], index) => expect(Math.sign(dx)).toBe(-Math.sign(steps[index][0])));
+
+    expect(sunRadius).toBe(Number(required(imageSun, 'r')));
+    expect(sun.getAttribute('fill')).toBe(imageSun.getAttribute('fill'));
+    steps.forEach(([dx, dy], index) => {
+      const [startX, startY] = crack[index];
+      const projection = Math.max(0, Math.min(1, ((sunX - startX) * dx + (sunY - startY) * dy) / (dx * dx + dy * dy)));
+      const distance = Math.hypot(sunX - startX - projection * dx, sunY - startY - projection * dy);
+
+      expect(distance - sunRadius - 1.25 / 2).toBeGreaterThanOrEqual(CLEAR);
+    });
   });
 
-
-  it('breaks the image into two pieces along one crack, so the pieces fit back together', () => {
-    const pieces = Array.from(svgOf(Icons.IconImageBroken).querySelectorAll('path'))
-      .map(path => required(path, 'd'))
-      .filter(d => d.endsWith('Z'));
-
-    expect(pieces).toHaveLength(2);
-    expect(pieces[0].match(/l[^Z]+Z$/)?.[0]).toBe(pieces[1].match(/l[^Z]+Z$/)?.[0]);
-  });
-
-
-  it('separates one left-aligned caption from the panel and its sun from the ridge', () => {
+  it('separates one left-aligned caption from a shorter image panel with one hill and no sun', () => {
     const svg = svgOf(Icons.IconCaption);
     const frame = svg.querySelector('rect');
-    const sun = svg.querySelector('circle');
     const paths = Array.from(svg.querySelectorAll('path'));
-    const image = svgOf(Icons.IconImage);
-    const imageSun = image.querySelector('circle');
-    const imageRidge = image.querySelector('path');
+    const imageRidge = svgOf(Icons.IconImage).querySelector('path');
 
     expect(paths).toHaveLength(2);
+    expect(svg.querySelector('circle')).toBeNull();
 
-    if (frame === null || sun === null || imageSun === null || imageRidge === null) {
+    if (frame === null || imageRidge === null) {
       throw new Error('Missing caption image');
     }
 
     const ridges = subpathsOf(paths[0]);
     const [[captionStart, captionEnd], ...extra] = subpathsOf(paths[1]);
     const [frameX, frameTop, frameWidth, frameHeight, frameRadius] = boxOf(frame);
-    const sunX = Number(required(sun, 'cx'));
-    const sunY = Number(required(sun, 'cy'));
-    const sunRadius = Number(required(sun, 'r'));
+    const [, , , imageHeight] = boxOf(imageFrame());
+    const [imageHill] = subpathsOf(imageRidge);
 
     expect(extra).toHaveLength(0);
     expect(captionStart[0]).toBe(frameX);
     expect(captionStart[1]).toBe(captionEnd[1]);
     expect(captionStart[1] - (frameTop + frameHeight) - 1.25).toBeGreaterThanOrEqual(1.5);
     expect(captionEnd[0] - captionStart[0]).toBeLessThan(frameWidth);
-    // A shorter IconImage: same frame width and radius, same accent sun, same 45-degree hills.
+    // A shorter IconImage: same frame width and radius, same 45-degree hill from the same edge.
     expect([frameX, frameWidth, frameRadius]).toEqual([0, 2, 4].map((index) => boxOf(imageFrame())[index]));
-    expect(sunRadius).toBe(Number(required(imageSun, 'r')));
-    expect(sun.getAttribute('fill')).toBe(imageSun.getAttribute('fill'));
-    [...ridges, ...subpathsOf(imageRidge)].forEach((ridge) => {
+    expect(frameHeight).toBeLessThan(imageHeight);
+    expect(ridges).toHaveLength(1);
+    expect(ridges[0]).toHaveLength(3);
+    [ridges[0], imageHill].forEach((ridge) => {
       ridge.slice(1).forEach(([x, y], index) => {
         expect(Math.abs(x - ridge[index][0])).toBeCloseTo(Math.abs(y - ridge[index][1]), 5);
       });
     });
-    expect(ridges[0][0][0]).toBe(frameX);
-    // One Keyline gap between the sun and the panel top.
-    expect(sunY - sunRadius - (frameTop + 1.25 / 2)).toBeGreaterThanOrEqual(CLEAR);
-
-    ridges.forEach((ridge) => {
-      for (let index = 1; index < ridge.length; index++) {
-        const [startX, startY] = ridge[index - 1];
-        const dx = ridge[index][0] - startX;
-        const dy = ridge[index][1] - startY;
-        const projection = Math.max(0, Math.min(1, ((sunX - startX) * dx + (sunY - startY) * dy) / (dx * dx + dy * dy)));
-        const distance = Math.hypot(sunX - startX - projection * dx, sunY - startY - projection * dy);
-
-        expect(distance - sunRadius - 1.25 / 2).toBeGreaterThanOrEqual(CLEAR);
-      }
-    });
+    expect(ridges[0][0][0]).toBe(imageHill[0][0]);
+    // The hill ends on the panel's bottom edge and its peak stays clear of the top.
+    expect(ridges[0][2][1]).toBe(frameTop + frameHeight);
+    expect(ridges[0][1][1] - frameTop - 1.25).toBeGreaterThanOrEqual(CLEAR);
   });
 
   it('draws download as the Keyline arrow over a rounded tray, with clear bottom spacing', () => {
@@ -408,6 +396,9 @@ describe('Blok Line media family', () => {
   });
 
   describe('player settings gear', () => {
+    // Distance from the middle to a tooth's outer corners and to the corners between teeth.
+    const TIP = 6.5;
+    const ROOT = 4.75;
     const gear = (): { rim: Element; hub: Element } => {
       const svg = svgOf(Icons.IconPlayerSettings);
       const [rim] = Array.from(svg.querySelectorAll('path'));
@@ -418,8 +409,8 @@ describe('Blok Line media family', () => {
     /** Where each straight or curved stroke of the rim ends, as distance and angle from the middle. */
     const corners = (): { radius: number; angle: number }[] =>
       segmentsOf(required(gear().rim, 'd'))
-        // The start point is also where the last curve ends, so it is not counted twice.
-        .filter(({ cmd }) => cmd !== 'Z' && cmd !== 'M')
+        // Z only closes the outline back to the first corner.
+        .filter(({ cmd }) => cmd !== 'Z')
         .map(({ points }) => {
           const [x, y] = points[points.length - 1];
 
@@ -435,8 +426,8 @@ describe('Blok Line media family', () => {
     });
 
     it('has six teeth: twelve corners on the tip circle and twelve on the root circle', () => {
-      const tips = corners().filter(({ radius }) => Math.abs(radius - 7) < 0.02);
-      const roots = corners().filter(({ radius }) => Math.abs(radius - 5) < 0.02);
+      const tips = corners().filter(({ radius }) => Math.abs(radius - TIP) < 0.02);
+      const roots = corners().filter(({ radius }) => Math.abs(radius - ROOT) < 0.02);
 
       expect(tips).toHaveLength(12);
       expect(roots).toHaveLength(12);
@@ -444,11 +435,12 @@ describe('Blok Line media family', () => {
     });
 
     it('spaces the teeth evenly, a sixth of a turn apart, with one pointing straight up', () => {
-      const tips = corners().filter(({ radius }) => Math.abs(radius - 7) < 0.02).map(({ angle }) => angle).sort((a, b) => a - b);
-      // Each tooth is 20 degrees wide at the tip: its two corners sit 10 either side of its middle.
+      const tips = corners().filter(({ radius }) => Math.abs(radius - TIP) < 0.02).map(({ angle }) => angle).sort((a, b) => a - b);
+      // Each tooth is 18 degrees wide at the tip: its two corners sit 9 either side of its middle.
       const middles = [0, 60, 120, 180, 240, 300];
-      const expected = middles.flatMap((middle) => [(middle + 350) % 360, (middle + 10) % 360]).sort((a, b) => a - b);
+      const expected = middles.flatMap((middle) => [(middle + 351) % 360, (middle + 9) % 360]).sort((a, b) => a - b);
 
+      expect(tips).toHaveLength(expected.length);
       tips.forEach((angle, index) => {
         expect(Math.abs(angle - expected[index])).toBeLessThan(0.5);
       });
@@ -461,14 +453,15 @@ describe('Blok Line media family', () => {
         // The pair around 0 degrees wraps, so measure the pair around 60.
         return angles.filter((angle) => angle > 30 && angle < 90).sort((a, b) => a - b);
       };
-      const [tipStart, tipEnd] = widths(7);
-      const [rootStart, rootEnd] = widths(5);
+      const [tipStart, tipEnd] = widths(TIP);
+      const [rootStart, rootEnd] = widths(ROOT);
 
-      expect(tipEnd - tipStart).toBeCloseTo(20, 0);
-      expect(rootEnd - rootStart).toBeCloseTo(32, 0);
+      expect(tipEnd - tipStart).toBeCloseTo(18, 0);
+      expect(rootEnd - rootStart).toBeCloseTo(33.6, 0);
     });
 
     it('stays inside the 3 to 17 content box', () => {
+      expect(corners()).toHaveLength(24);
       corners().forEach(({ radius }) => expect(radius).toBeLessThanOrEqual(7.01));
     });
 
@@ -477,9 +470,9 @@ describe('Blok Line media family', () => {
       const radius = Number(required(hub, 'r'));
 
       expect([required(hub, 'cx'), required(hub, 'cy')]).toEqual(['10', '10']);
-      expect(radius).toBe(2.25);
-      // Root circle 5 and hub 2.25, each losing half a stroke to its own line.
-      expect(5 - radius - 1.25).toBeGreaterThanOrEqual(1.25);
+      expect(radius).toBe(2);
+      // Root circle and hub each lose half a stroke to their own line.
+      expect(ROOT - radius - 1.25).toBeGreaterThanOrEqual(1.25);
     });
   });
 });

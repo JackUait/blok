@@ -136,7 +136,7 @@ describe('emoji category icon relationships', () => {
     }
   });
 
-  it('centers the bulb base under its broad neck with clear space', () => {
+  it('centers the bulb base just under its broad open neck, without touching it', () => {
     const paths = pathsOf(IconEmojiLightbulb);
     const glass = pointsOf(paths[0] ?? '');
     const neckY = Math.max(...glass.map(([, y]) => y));
@@ -148,6 +148,7 @@ describe('emoji category icon relationships', () => {
     expect(left + width / 2).toBe(10);
     expect(width).toBeGreaterThanOrEqual(4);
     expect(left).toBeGreaterThanOrEqual(neckLeft);
-    expect(baseline - neckY - STROKE).toBeGreaterThanOrEqual(CLEAR);
+    expect(baseline - neckY - STROKE).toBeGreaterThan(0);
+    expect(baseline - neckY - STROKE).toBeLessThan(CLEAR);
   });
 });

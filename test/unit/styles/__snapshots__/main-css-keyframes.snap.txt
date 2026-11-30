@@ -78,7 +78,7 @@
 }
 
 @keyframes blok-assistant-draw {
-  from { stroke-dashoffset: 17 }
+  from { stroke-dashoffset: 19 }
 }
 
 @keyframes blok-assistant-in {

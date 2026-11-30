@@ -95,14 +95,19 @@ describe('IconUTurnLeft', () => {
 
   it('centres its ink on the 20 canvas, inside the live area', () => {
     const [a, tip, b] = head;
-    const arc = /h(-?[\d.]+)a([\d.]+)/.exec(paths(IconUTurnLeft)[0]);
-    const right = shaft[0][0] + Number(arc?.[1]) + Number(arc?.[2]) + STROKE / 2;
+    const arc = /H([\d.]+)a([\d.]+)/.exec(paths(IconUTurnLeft)[0]);
+
+    expect(arc).not.toBeNull();
+
+    // The half circle bulges one radius past the end of the top stroke.
+    const right = Number(arc?.[1]) + Number(arc?.[2]) + STROKE / 2;
     const left = tip[0] - STROKE / 2;
     const top = Math.min(a[1], shaft[0][1]) - STROKE / 2;
     const bottom = b[1] + STROKE / 2;
 
     expect((left + right) / 2).toBe(10);
-    expect((top + bottom) / 2).toBe(10);
+    // Size-true rule 5: the ink box sits on the centre within 0.4.
+    expect(Math.abs((top + bottom) / 2 - 10)).toBeLessThanOrEqual(0.4);
     expect(left + STROKE / 2).toBeGreaterThanOrEqual(3);
     expect(right - STROKE / 2).toBeLessThanOrEqual(17);
   });

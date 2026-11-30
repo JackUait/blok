@@ -145,6 +145,9 @@ const boxOf = (points: Point[]): Box => {
 const SNAP = 0.25;
 const CAP = 4.5;
 const BASELINE = 15.5;
+// Lone letters fill the box; the heading H and the digits keep the shorter band.
+const LETTER_CAP = 3.5;
+const LETTER_BASELINE = 16.5;
 
 const INLINE_ICONS = {
   IconBold,
@@ -186,19 +189,19 @@ describe('inline-toolbar icon unity', () => {
   });
 
   it.each(Object.entries({ IconBold, IconItalic, IconUnderline, IconStrikethrough }))(
-    '%s sits on the shared cap line (y4.5) and baseline (y15.5)',
+    '%s sits on the shared letter cap line (y3.5) and baseline (y16.5)',
     (_name, icon) => {
       const box = boxOf(dsOf(icon).flatMap(inkOf));
 
-      expect(box.top).toBeCloseTo(CAP, 10);
-      expect(box.bottom).toBeCloseTo(BASELINE, 10);
+      expect(box.top).toBeCloseTo(LETTER_CAP, 10);
+      expect(box.bottom).toBeCloseTo(LETTER_BASELINE, 10);
     },
   );
 
-  it('the T of clear-format sits on the shared cap line and baseline', () => {
+  it('the T of clear-format sits on the shared letter cap line and baseline', () => {
     const box = boxOf(inkOf(dsOf(IconClearFormat)[0]));
 
-    expect([box.top, box.bottom]).toStrictEqual([CAP, BASELINE]);
+    expect([box.top, box.bottom]).toStrictEqual([LETTER_CAP, LETTER_BASELINE]);
   });
 
   it('symbol outlines stay centred on (10,10) inside the letterform band', () => {
@@ -217,13 +220,13 @@ describe('inline-toolbar icon unity', () => {
     }
   });
 
-  it('the small × subglyphs of Tx and √x are the same 3.5-unit glyph', () => {
-    for (const icon of [IconClearFormat, IconEquation]) {
-      const box = lastBox(icon);
+  it('the small × of Tx is a 4-unit square on the letter baseline, the × of √x a 3.5-unit square', () => {
+    const clear = lastBox(IconClearFormat);
+    const root = lastBox(IconEquation);
 
-      expect(box.right - box.left).toBe(3.5);
-      expect(box.bottom - box.top).toBe(3.5);
-    }
+    expect([clear.right - clear.left, clear.bottom - clear.top]).toStrictEqual([4, 4]);
+    expect(clear.bottom).toBe(LETTER_BASELINE);
+    expect([root.right - root.left, root.bottom - root.top]).toStrictEqual([3.5, 3.5]);
   });
 
   it('sup/sub × crosses are the same 6.5-unit glyph, one on the baseline, one under the cap', () => {

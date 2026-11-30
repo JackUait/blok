@@ -3241,6 +3241,8 @@
       'Link Types': ['IconVideo', 'IconMusic', 'IconMap', 'IconChart', 'IconMessage', 'IconFile'],
       'File Types': ['IconFile', 'IconFileDoc', 'IconFileSheet', 'IconFileSlides', 'IconFileArchive'],
       'Markup': ['IconCursor', 'IconPencil', 'IconHighlighter', 'IconText', 'IconRectangle', 'IconRoundedRectangle', 'IconEllipse', 'IconHexagon', 'IconSpotlight', 'IconArrowDiagonal', 'IconLineDiagonal', 'IconEraser', 'IconFill'],
+      // Every icon's own 16-unit drawing, `Icon<Name>16`. Derived, so a new one shows up by itself.
+      '16 px drawings': Object.keys(Icons).filter((name) => /^Icon.+16$/.test(name)).sort(),
       // Decoded from presence.css, which owns this artwork — they are masks,
       // not exports of the icon module.
       [PRESENCE_GLYPH_GROUP]: Object.keys(PRESENCE_GLYPH_ICONS),

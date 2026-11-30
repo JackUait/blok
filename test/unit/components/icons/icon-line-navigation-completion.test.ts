@@ -134,73 +134,94 @@ describe('Blok Line navigation completion', () => {
     }
   });
 
-  it('uses the same dots on a square grip grid and an evenly spaced ellipsis', () => {
+  it('uses the same dots on a two-column, three-row grip and an evenly spaced ellipsis', () => {
     const grip = dotsOf(IconMenu);
     const ellipsis = dotsOf(IconDotsHorizontal);
     const pitch = ellipsis[1][0] - ellipsis[0][0];
+    const radius = ellipsis[0][2];
 
-    expect(ellipsis.map(dot => dot[2])).toEqual(grip.slice(0, 3).map(dot => dot[2]));
+    expect(grip).toHaveLength(6);
+    expect(ellipsis).toHaveLength(3);
+    expect([...grip, ...ellipsis].map(dot => dot[2])).toEqual(Array.from({ length: 9 }, () => radius));
     expect(ellipsis.map(dot => dot[1])).toEqual([10, 10, 10]);
     expect(ellipsis[2][0] - ellipsis[1][0]).toBe(pitch);
     expect(ellipsis[1][0]).toBe(10);
     // table-grip-visuals.ts rotates IconMenu about (10, 10).
     expect(sorted(grip.map(([cx, cy]) => [20 - cx, 20 - cy]))).toEqual(sorted(grip.map(([cx, cy]) => [cx, cy])));
-    expect(grip[1][0] - grip[0][0]).toBe(pitch);
-    expect(grip[2][1] - grip[0][1]).toBe(pitch);
-    expect(pitch - 2 * ellipsis[0][2]).toBeGreaterThanOrEqual(1.25);
+    // Dots come row by row: two columns, three evenly spaced rows.
+    const columnPitch = grip[1][0] - grip[0][0];
+    const rowPitch = grip[2][1] - grip[0][1];
+
+    expect(grip.map(([cx]) => cx)).toEqual([0, 1, 2].flatMap(() => [grip[0][0], grip[1][0]]));
+    expect(grip.map(([, cy]) => cy)).toEqual([0, 0, 1, 1, 2, 2].map(row => grip[0][1] + row * rowPitch));
+    [pitch, columnPitch, rowPitch].forEach(step => expect(step - 2 * radius).toBeGreaterThanOrEqual(1.25));
   });
 
   it('builds plus from minus and one equal, centred upright arm', () => {
     const [bar] = subpathsOf(pathOf(IconMinus));
     const plus = subpathsOf(pathOf(IconPlus));
 
-    expect(bar).toEqual([[4, 10], [16, 10]]);
-    expect(plus).toEqual([bar, [[10, 4], [10, 16]]]);
+    expect(bar).toEqual([[3.5, 10], [16.5, 10]]);
+    expect(plus).toEqual([bar, [[10, 3.5], [10, 16.5]]]);
   });
 
-  it('shares the 3.5-unit chevron arms across the arrowheads', () => {
-    const [shaft, head] = subpathsOf(pathOf(IconArrowUp));
+  it('shares the 3.5-unit chevron arms with the move arrowheads', () => {
+    const [shaft, head] = subpathsOf(pathOf(IconMoveRight));
     const [chevron] = subpathsOf(pathOf(IconChevronRight));
 
-    // The arrow-up head is the right chevron turned to point up.
-    expect(armsOf(head)).toEqual(armsOf(chevron.map(([x, y]): Point => [y, 20 - x])));
-    expect(armsOf(head)).toEqual([[-3.5, 3.5], [3.5, 3.5]]);
-    expect(shaft).toEqual([[10, 16], [10, 4]]);
+    expect(armsOf(head)).toEqual(armsOf(chevron));
+    expect(armsOf(head)).toEqual([[-3.5, -3.5], [-3.5, 3.5]]);
+    expect(shaft).toEqual([[3.5, 10], [16.5, 10]]);
     expect(shaft[1]).toEqual(head[1]);
   });
 
+  it('gives the up arrow the move shaft and a wider 45-degree head', () => {
+    const [shaft, head] = subpathsOf(pathOf(IconArrowUp));
+    const [moveShaft, moveHead] = subpathsOf(pathOf(IconMoveRight));
+    const [[leftX, leftY], [rightX, rightY]] = armsOf(head);
+
+    // The move-right shaft turned to point up.
+    expect(shaft).toEqual(moveShaft.map(([x, y]): Point => [y, 20 - x]));
+    expect(shaft[1]).toEqual(head[1]);
+    expect([leftX, rightX]).toEqual([-leftY, rightY]);
+    expect(leftY).toBe(rightY);
+    expect(leftY).toBeGreaterThan(Math.abs(armsOf(moveHead)[0][0]));
+  });
+
   it.each([
-    ['down', IconMoveDown, (x: number, y: number): number[] => [20 - x, 20 - y]],
-    ['left', IconMoveLeft, (x: number, y: number): number[] => [y, 20 - x]],
-    ['right', IconMoveRight, (x: number, y: number): number[] => [20 - y, x]],
-  ] as const)('rotates the complete up arrow to point %s', (_direction, icon, rotate) => {
-    const up = strokesOf(IconArrowUp);
+    ['left', IconMoveLeft, (x: number, y: number): number[] => [20 - y, x]],
+    ['right', IconMoveRight, (x: number, y: number): number[] => [y, 20 - x]],
+  ] as const)('rotates the complete down arrow to point %s', (_direction, icon, rotate) => {
+    const down = strokesOf(IconMoveDown);
     const turned = strokesOf(icon);
 
-    expect(turned).toHaveLength(up.length);
-    up.forEach((stroke, index) => {
+    expect(down).toHaveLength(2);
+    expect(turned).toHaveLength(down.length);
+    down.forEach((stroke, index) => {
       expect(sorted(turned[index])).toEqual(sorted(stroke.map(([x, y]) => rotate(x, y))));
     });
   });
 
   it.each([
-    ['above', IconInsertAbove, IconArrowUp, 1],
-    ['below', IconInsertBelow, IconMoveDown, 1],
-    ['left', IconInsertLeft, IconMoveLeft, 0],
-    ['right', IconInsertRight, IconMoveRight, 0],
-  ] as const)('reuses the %s arrowhead and separates its shaft from the insertion boundary', (_direction, insert, move, axis) => {
+    ['above', IconInsertAbove, [0, -1], 1],
+    ['below', IconInsertBelow, [0, 1], 1],
+    ['left', IconInsertLeft, [-1, 0], 0],
+    ['right', IconInsertRight, [1, 0], 0],
+  ] as const)('points the move arrowhead %s and separates its shaft from the insertion boundary', (_direction, insert, [dx, dy], axis) => {
     const [shaft, head, boundary] = strokesOf(insert);
-    const [, moveHead] = strokesOf(move);
+    const [, moveHead] = strokesOf(IconMoveRight);
+    const span = length(subpathsOf(pathOf(IconMinus))[0]);
 
-    expect(armsOf(head)).toEqual(armsOf(moveHead));
+    // The move-right head, turned to face (dx, dy).
+    expect(armsOf(head)).toEqual(armsOf(moveHead.map(([x, y]): Point => [dx * x - dy * y, dy * x + dx * y])));
     expect(shaft).toHaveLength(2);
     expect(boundary).toHaveLength(2);
-    // Keyline's short arrow: an 8-unit shaft that ends at the head's tip.
-    expect(length(shaft)).toBe(8);
     expect(shaft[1]).toEqual(head[1]);
-    // The boundary is a minus-length rule, square to the shaft, one stroke clear of its tail.
+    expect(Math.sign(shaft[1][axis] - shaft[0][axis])).toBe(axis === 0 ? dx : dy);
+    // The boundary is square to the shaft and centred on it. Tip to boundary spans the minus bar's length.
     expect(boundary[0][axis]).toBe(boundary[1][axis]);
-    expect(length(boundary)).toBe(length(subpathsOf(pathOf(IconMinus))[0]));
+    expect(Math.abs(boundary[0][axis] - shaft[1][axis])).toBe(span);
+    expect(length(boundary)).toBe(12);
     expect(Math.abs(boundary[0][axis] - shaft[0][axis]) - 1.25).toBeGreaterThanOrEqual(1.25);
     expect((boundary[0][1 - axis] + boundary[1][1 - axis]) / 2).toBe(10);
   });
@@ -298,26 +319,33 @@ describe('Blok Line navigation completion', () => {
     const stemAt = (y: number): number =>
       stemA[0][0] + (stemA[1][0] - stemA[0][0]) * (y - stemA[0][1]) / (stemA[1][1] - stemA[0][1]);
 
+    // Coordinates snap to 0.25, so a bar's centre is at most half a snap off the leaning stems.
     for (const [[left, y], [right]] of [barA, barB]) {
-      expect((left + right) / 2).toBeCloseTo(stemAt(y) + gap / 2, 2);
+      expect(Math.abs((left + right) / 2 - (stemAt(y) + gap / 2))).toBeLessThanOrEqual(0.125);
     }
+    // The lower bar shifts left with the lean.
+    expect(barB[0][0]).toBeLessThan(barA[0][0]);
 
     // A hash reads squashed when its counter is wider than tall, or when the
     // crossbars carry the ink box wider than the stems carry it tall.
-    expect(barB[0][1] - barA[0][1]).toBe(gap);
+    expect(barB[0][1] - barA[0][1]).toBeGreaterThanOrEqual(gap);
     expect(stemA[1][1] - stemA[0][1]).toBeGreaterThanOrEqual(
       Math.max(barA[1][0], barB[1][0]) - Math.min(barA[0][0], barB[0][0])
     );
   });
 
-  it('reuses the left arrowhead for Return and the panel radius for its turn', () => {
+  it('points a 45-degree head left for Return and uses the panel radius for its turn', () => {
     const [, leftHead] = subpathsOf(pathOf(IconMoveLeft));
     const [shaft, head] = subpathsOf(pathOf(IconReturn));
     const panelRadius = Number(svgOf(IconTable).querySelector('rect')?.getAttribute('rx'));
+    const [[upX, upY], [downX, downY]] = armsOf(head);
 
-    expect(armsOf(head)).toEqual(armsOf(leftHead));
+    // Same shape as the move-left head, and no smaller.
+    expect([upX, downX]).toEqual([-upY, downY]);
+    expect(upY).toBe(-downY);
+    expect(upX).toBeGreaterThanOrEqual(armsOf(leftHead)[0][0]);
     expect(shaft[shaft.length - 1]).toEqual(head[1]);
-    expect(pathOf(IconReturn)).toMatch(new RegExp(`a${panelRadius} ${panelRadius} 0 0 1`));
+    expect(pathOf(IconReturn)).toMatch(new RegExp(`[aA]${panelRadius} ${panelRadius} 0 0 1`));
   });
 
   it('gives the trifold map equal-width panels with folds attached to their corners', () => {

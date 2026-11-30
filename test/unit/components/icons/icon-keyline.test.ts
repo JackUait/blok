@@ -18,7 +18,7 @@ const CIRCLE = '<circle cx="10" cy="10" r="7"';
 const FILE_FOLD = 'M11 3v2.5a2 2 0 0 0 2 2h2.5';
 
 describe('Keyline: every icon sits on the same few frames', () => {
-  it.each(['IconTable', 'IconHeaderRow', 'IconImage', 'IconCallout', 'IconCalendar'])('%s uses the landscape panel', (name) => {
+  it.each(['IconTable', 'IconHeaderRow', 'IconImage', 'IconCallout', 'IconViewCalendar'])('%s uses the landscape panel', (name) => {
     expect(icon(name)).toContain(PANEL);
   });
 
@@ -60,15 +60,28 @@ describe('Keyline: the icons the user refined in the lab', () => {
     expect(icon('IconFanDeck')).toMatch(/<circle cx="5.75" cy="14.75" r="0.85" fill="currentColor"/);
   });
 
-  it('Image hills end on the straight edges of the frame', () => {
-    expect(icon('IconImage')).toContain('M3 12.5l4-4 7 7M11.25 12.75 14 10l3 3');
+  // A hill is one ridge: up at 45 degrees from the left edge, down at 45 degrees to the frame's bottom edge.
+  const expectHill = (name: string, bottom: number): void => {
+    const d = /<path d="(M[\d. ]+)"/.exec(icon(name))?.[1] ?? '';
+    const [x0, y0, x1, y1, x2, y2] = d.slice(1).split(' ').map(Number);
+
+    expect(x0).toBe(3.25);
+    expect(x1 - x0).toBe(y0 - y1);
+    expect(x2 - x1).toBe(y2 - y1);
+    expect(y2).toBe(bottom);
+  };
+
+  it('Image has one hill that ends on the bottom edge of the frame', () => {
+    expect(icon('IconImage')).toContain(PANEL);
+    expectHill('IconImage', 4.5 + 11);
   });
 
-  it('Caption is a short photo with the Image hills and a rule under it', () => {
+  it('Caption is a short photo with the Image hill and a rule under it', () => {
     const caption = icon('IconCaption');
 
-    expect(caption).toContain('<rect x="3" y="3" width="14" height="9" rx="2.5"');
-    expect(caption).toContain('M3 15.5h9');
+    expect(caption).toContain('<rect x="3" y="3.5" width="14" height="9" rx="2.5"');
+    expectHill('IconCaption', 3.5 + 9);
+    expect(caption).toContain('M3 16.5h10.5');
   });
 
   it('Toggle list has two rows, so it never reads as Bulleted list', () => {
@@ -76,10 +89,13 @@ describe('Keyline: the icons the user refined in the lab', () => {
   });
 });
 
-describe('Keyline: the emoji category row keeps its heavier stroke', () => {
+describe('Keyline: the emoji category row uses the family stroke', () => {
   const nav = Object.keys(Icons).filter((name) => name.startsWith('IconEmojiNav'));
 
-  it.each(nav)('%s strokes at 1.5', (name) => {
-    expect(icon(name)).not.toContain('stroke-width="1.25"');
+  it.each(nav)('%s strokes at 1.25 only', (name) => {
+    const widths = [...icon(name).matchAll(/stroke-width="([^"]+)"/g)].map((match) => match[1]);
+
+    expect(widths.length).toBeGreaterThan(0);
+    expect(new Set(widths)).toEqual(new Set(['1.25']));
   });
 });

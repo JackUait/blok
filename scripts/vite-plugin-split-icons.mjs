@@ -9,7 +9,8 @@
  * file into one virtual module per export. The source stays one file because
  * its tests, its README and scripts/generate-icons-dts.mjs read it as written.
  * Any statement other than a single `const` throws, so a new shape cannot be
- * split wrong in silence.
+ * split wrong in silence. An export that is a second name for another export
+ * (`export const IconRowGrip = IconMenu`) imports that export's module.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -31,6 +32,8 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
     const program = parseAst(code, { lang: 'ts' });
     const helpers = new Map();
     const exports = new Map();
+    // export name -> the export it is a second name for
+    const aliases = new Map();
 
     for (const node of program.body) {
       const text = code.slice(node.start, node.end);
@@ -40,13 +43,22 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
         throw new Error(`blok:split-icons: unexpected statement in ${target}: ${text.slice(0, 80)}`);
       }
 
-      (node === declaration ? helpers : exports).set(declaration.declarations[0].id.name, text);
+      const { id, init } = declaration.declarations[0];
+
+      (node === declaration ? helpers : exports).set(id.name, text);
+
+      if (node !== declaration && init?.type === 'Identifier') {
+        aliases.set(id.name, init.name);
+      }
     }
 
     modules = new Map([...exports].map(([name, text]) => {
       const used = [...helpers].filter(([helper]) => new RegExp(`\\b${helper}\\b`).test(text));
 
-      return [name, [...used.map(([, helper]) => helper), text].join('\n')];
+      // An alias names another export, which lives in its own module.
+      const target = exports.has(aliases.get(name)) ? [`import { ${aliases.get(name)} } from ${JSON.stringify(PREFIX + aliases.get(name))};`] : [];
+
+      return [name, [...target, ...used.map(([, helper]) => helper), text].join('\n')];
     }));
 
     return [...modules.keys()].map((name) => `export { ${name} } from ${JSON.stringify(PREFIX + name)};`).join('\n');

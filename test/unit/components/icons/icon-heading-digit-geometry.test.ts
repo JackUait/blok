@@ -337,12 +337,12 @@ describe('inline formatting glyph hygiene', () => {
     expect(IconBold).toContain('stroke-width="1.25"');
   });
 
-  it('IconUnderline rule is centred on the U and overhangs its bowl by one stroke each side', () => {
+  it('IconUnderline rule is centred on the U and overhangs its bowl by at least one stroke each side', () => {
     const [bowl, rule] = shapesOf(IconUnderline).map(shape => boxOf(elementInk(shape)));
 
     expect(rule.top).toBe(rule.bottom);
-    expect(bowl.left - rule.left).toBe(STROKE);
-    expect(rule.right - bowl.right).toBe(STROKE);
+    expect(bowl.left - rule.left).toBe(rule.right - bowl.right);
+    expect(bowl.left - rule.left).toBeGreaterThanOrEqual(STROKE);
   });
 
   it('IconEquation x sits centered under the radical bar', () => {

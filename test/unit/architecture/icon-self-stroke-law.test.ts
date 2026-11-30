@@ -36,6 +36,8 @@ const FILL_ONLY_ICONS: Readonly<Record<string, string>> = {
   IconHeaderRow: 'the header band is filled solid, as in the reference table menu; the frame and lines are stroked',
   IconHeaderColumn: 'the header band is filled solid, as in the reference table menu; the frame and lines are stroked',
   IconClearContentsFilled: 'a solid disc with the cross cut out, the twin of the stroked IconClearContents',
+  IconEmojiHearts: 'the small heart is solid so the pair reads as two hearts, not two outlines tangled together',
+  IconPeekSide16: 'the docked side panel is a solid band; an outlined panel this small is a pinhole',
 };
 
 /** Every exported icon markup string, keyed by its export name. */
@@ -86,7 +88,8 @@ describe('icon self-stroke law', () => {
 
   it.each(iconEntries)('%s declares its own stroke or is an approved fill-only glyph', (name, markup) => {
     const offenders = unstrokedPaths(markup);
-    const isExempt = name in FILL_ONLY_ICONS;
+    // A 16-unit drawing, `Icon<Name>16`, is fill-only wherever its 20-unit twin is.
+    const isExempt = name in FILL_ONLY_ICONS || name.replace(/16$/, '') in FILL_ONLY_ICONS;
 
     if (isExempt) {
       return;

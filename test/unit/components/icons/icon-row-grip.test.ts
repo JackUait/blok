@@ -16,10 +16,7 @@ describe('IconRowGrip', () => {
     expect([...new Set(grip.map(([, cy]) => cy))].sort((a, b) => a - b)).toEqual([4.5, 10, 15.5]);
   });
 
-  it('is taller than the editor block handle, which keeps IconMenu', () => {
-    const tall = Math.max(...dots(icons.IconRowGrip).map(([, cy]) => cy)) - Math.min(...dots(icons.IconRowGrip).map(([, cy]) => cy));
-    const menu = Math.max(...dots(icons.IconMenu).map(([, cy]) => cy)) - Math.min(...dots(icons.IconMenu).map(([, cy]) => cy));
-
-    expect(tall).toBeGreaterThan(menu);
+  it('is the same drawing as the editor block handle', () => {
+    expect(icons.IconRowGrip).toBe(icons.IconMenu);
   });
 });

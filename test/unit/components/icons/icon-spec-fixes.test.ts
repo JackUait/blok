@@ -59,7 +59,7 @@ describe('icon house-spec fixes', () => {
   });
 
   describe('IconUnderline', () => {
-    it('should keep the bottom rule inside the 3-17 content inset', () => {
+    it('should keep the bottom rule centred inside the 3-17 content inset, on the type baseline', () => {
       const rule = parseSvg(IconUnderline).querySelectorAll('path')[1];
       const line = rule?.getAttribute('d')?.match(/^M([\d.]+) ([\d.]+)h([\d.]+)$/);
 
@@ -68,7 +68,7 @@ describe('icon house-spec fixes', () => {
       const [left, baseline, width] = line?.slice(1).map(Number) ?? [];
       const halfStroke = Number(rule?.getAttribute('stroke-width')) / 2;
 
-      expect(baseline).toBe(15.5);
+      expect(baseline).toBe(16.5);
       expect(left - halfStroke).toBeGreaterThanOrEqual(3);
       expect(left + width + halfStroke).toBeLessThanOrEqual(17);
       expect(left + width / 2).toBe(10);
@@ -81,30 +81,29 @@ describe('icon house-spec fixes', () => {
       const paths = Array.from(svg.querySelectorAll('path'));
 
       expect(paths.length).toBeGreaterThanOrEqual(2);
-      expect(svg.getAttribute('stroke-width')).toBe('1.5');
 
       for (const path of paths) {
         expect(path.getAttribute('stroke')).toBe('currentColor');
-        expect(path.getAttribute('stroke-width')).toBe(svg.getAttribute('stroke-width'));
+        expect(path.getAttribute('stroke-width')).toBe('1.25');
       }
     });
   });
 
   describe('IconText', () => {
-    it('should center the T stem on its cap and keep the heading height (4.5-15.5)', () => {
+    it('should center the T stem on its cap and keep the heading height (3.5-16.5)', () => {
       const path = parseSvg(IconText).querySelector('path');
-      const geometry = path?.getAttribute('d')?.match(/^M([\d.]+) ([\d.]+)V([\d.]+)h([\d.]+)v([\d.]+)M([\d.]+) ([\d.]+)v([\d.]+)$/);
+      const geometry = path?.getAttribute('d')?.match(/^M([\d.]+) ([\d.]+)V([\d.]+)h([\d.]+)V([\d.]+)M([\d.]+) ([\d.]+)v([\d.]+)$/);
 
       expect(geometry).toBeTruthy();
 
-      const [left, terminalY, capY, width, terminalHeight, stemX, stemY, stemHeight] = geometry?.slice(1).map(Number) ?? [];
+      const [left, terminalY, capY, width, otherTerminalY, stemX, stemY, stemHeight] = geometry?.slice(1).map(Number) ?? [];
 
-      expect(capY).toBe(4.5);
+      expect(capY).toBe(3.5);
       expect(stemY).toBe(capY);
-      expect(stemY + stemHeight).toBe(15.5);
+      expect(stemY + stemHeight).toBe(16.5);
       expect(stemX).toBe(left + width / 2);
-      expect(capY + terminalHeight).toBe(terminalY);
-      expect(terminalHeight).toBeGreaterThan(0);
+      expect(otherTerminalY).toBe(terminalY);
+      expect(terminalY).toBeGreaterThan(capY);
       expect(terminalY).toBeLessThan(stemY + stemHeight / 2);
     });
   });

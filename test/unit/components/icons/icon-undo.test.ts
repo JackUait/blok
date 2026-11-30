@@ -1,10 +1,10 @@
 /**
  * The Ask AI bar's Undo: a hooked arrow that turns back. Its head is the
- * return icon's head, so the two arrows read as one family.
+ * move-left arrow's head, so the two arrows read as one family.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconReturn, IconUndo } from '../../../../src/components/icons';
+import { IconMoveLeft, IconUndo } from '../../../../src/components/icons';
 
 const paths = (markup: string): string[] =>
   [...new DOMParser().parseFromString(markup, 'image/svg+xml').querySelectorAll('path')]
@@ -72,16 +72,16 @@ describe('IconUndo', () => {
     vi.restoreAllMocks();
   });
 
-  it('points left with the return icon\'s arrowhead', () => {
+  it('points left with the move-left arrowhead', () => {
     const head = headOf(IconUndo);
-    const returnHead = headOf(IconReturn);
+    const moveHead = headOf(IconMoveLeft);
 
     expect(head).toBeDefined();
-    expect(returnHead).toBeDefined();
+    expect(moveHead).toBeDefined();
 
     const undoArms = arms(head ?? []);
 
-    expect(undoArms).toEqual(arms(returnHead ?? []));
+    expect(undoArms).toEqual(arms(moveHead ?? []));
     // Both arms go right of the tip: the arrow points left.
     undoArms.forEach(([dx]) => expect(dx).toBeGreaterThan(0));
   });

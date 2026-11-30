@@ -167,13 +167,18 @@ describe('IconChevronDoubleRight', () => {
 });
 
 describe('IconExpandDiagonal', () => {
-  it('is IconArrowDiagonal with the same head turned onto the other end', () => {
+  it('is IconArrowDiagonal\'s shaft with an equal, shorter head on each end', () => {
     const paths = [...svgOf(iconOf('IconExpandDiagonal')).querySelectorAll('path')];
     const [shaft, head, tail] = subpathsOf(paths[0]?.getAttribute('d') ?? '');
-    const arrow = subpathsOf(svgOf(Icons.IconArrowDiagonal).querySelector('path')?.getAttribute('d') ?? '');
+    const [arrowShaft, arrowHead] = subpathsOf(svgOf(Icons.IconArrowDiagonal).querySelector('path')?.getAttribute('d') ?? '');
+    const arms = ([from, corner, to]: Point[]): number[] => [Math.hypot(corner[0] - from[0], corner[1] - from[1]), Math.hypot(to[0] - corner[0], to[1] - corner[1])];
 
     expect(paths).toHaveLength(1);
-    expect([shaft, head]).toStrictEqual(arrow);
+    expect(shaft).toStrictEqual(arrowShaft);
+    // Same corner as the one-way arrow, both arms equal, and shorter so two heads fit.
+    expect(head[1]).toStrictEqual(arrowHead[1]);
+    expect(arms(head)[0]).toBe(arms(head)[1]);
+    expect(arms(head)[0]).toBeLessThan(arms(arrowHead)[0]);
     // A half turn about the centre: equal heads, one on each end of the shaft.
     expect(tail).toStrictEqual(head.map(([x, y]) => [20 - x, 20 - y]));
     expect(head[1]).toStrictEqual(shaft[1]);

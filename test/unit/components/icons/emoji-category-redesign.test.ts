@@ -272,9 +272,9 @@ describe('expressive emoji categories', () => {
 
     expect(outline?.getAttribute('stroke')).toBe('currentColor');
     expect(outline?.hasAttribute('fill')).toBe(false);
-    // Keyline filled twin: fill added, stroke kept.
+    // The small heart is a solid fill with no outline.
     expect(solid?.getAttribute('fill')).toBe('currentColor');
-    expect(solid?.getAttribute('stroke')).toBe('currentColor');
+    expect(solid?.hasAttribute('stroke')).toBe(false);
 
     const shapes = paths.map(path => pointsOf(path.getAttribute('d') ?? ''));
 
@@ -291,6 +291,7 @@ describe('expressive emoji categories', () => {
     const gap = nearest(samplesOf(outline?.getAttribute('d') ?? ''), samplesOf(solid?.getAttribute('d') ?? ''));
 
     expect(widthOf(small)).toBeLessThan(widthOf(big));
-    expect(gap - STROKE).toBeGreaterThanOrEqual(CLEAR);
+    // Only the outline has a stroke, so only its half width eats into the gap.
+    expect(gap - STROKE / 2).toBeGreaterThanOrEqual(CLEAR);
   });
 });

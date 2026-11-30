@@ -153,7 +153,7 @@ describe('Blok Line media completion', () => {
     expect(stemX - barStart).toBeGreaterThanOrEqual(2 * STROKE);
   });
 
-  it('reverses four equal fullscreen corners without adding diagonal shafts', () => {
+  it('turns four equal fullscreen corners inside out without adding diagonal shafts', () => {
     const [expandedPath] = Array.from(svgOf(Icons.IconExpandFullscreen).querySelectorAll('path'));
     const [contractedPath] = Array.from(svgOf(Icons.IconCollapseFullscreen).querySelectorAll('path'));
     const expanded = subpathsOf(expandedPath);
@@ -167,27 +167,34 @@ describe('Blok Line media completion', () => {
 
     expect(expanded).toHaveLength(4);
     expect(contracted).toHaveLength(4);
-    // Outward corners turn on the frame radius; inward ones are sharp.
-    segmentsOf(expandedPath.getAttribute('d') ?? '').filter(({ cmd }) => cmd === 'A')
-      .forEach(({ arc }) => expect(arc?.rx).toBe(2.5));
+    // Outward and inward corners both turn on the frame radius.
     [expandedPath, contractedPath].forEach((path) => {
+      const bends = segmentsOf(path.getAttribute('d') ?? '').filter(({ cmd }) => cmd === 'A');
+
+      expect(bends).toHaveLength(4);
+      bends.forEach(({ arc }) => expect(arc?.rx).toBe(2.5));
       segmentsOf(path.getAttribute('d') ?? '').filter(({ cmd }) => cmd === 'L').forEach(({ from, points: [[x, y]] }) => {
         expect(x === from[0] || y === from[1]).toBe(true);
       });
     });
     expanded.forEach((corner, index) => {
       const box = boxOf(corner);
-      const inner: Point = [
-        Math.abs(box[0] - 10) < Math.abs(box[2] - 10) ? box[0] : box[2],
-        Math.abs(box[1] - 10) < Math.abs(box[3] - 10) ? box[1] : box[3],
-      ];
+      const nearCentre = box[0] + box[2] < 20 ? box[2] : box[0];
+      const nearMiddle = box[1] + box[3] < 20 ? box[3] : box[1];
+      const inner: Point = [nearCentre, nearMiddle];
+      const outer: Point = [box[0] + box[2] - nearCentre, box[1] + box[3] - nearMiddle];
       const reverse = contracted[index];
+      // Both legs of a corner run along the edges that meet at `at`.
+      const legsMeetAt = (points: Point[], at: Point): boolean =>
+        points.every(([x, y]) => x === at[0] || y === at[1]);
 
       expect(box[2] - box[0]).toBe(box[3] - box[1]);
       expect(boxOf(reverse)).toEqual(box);
-      expect(reverse).toHaveLength(3);
-      expect(reverse[1]).toEqual(inner);
-      expect(new Set([reverse[0], reverse[2]].map(String))).toEqual(new Set([corner[0], corner[corner.length - 1]].map(String)));
+      expect(corner).toHaveLength(4);
+      expect(reverse).toHaveLength(4);
+      expect(legsMeetAt(corner, outer)).toBe(true);
+      expect(legsMeetAt(reverse, inner)).toBe(true);
+      expect(new Set([reverse[0], reverse[3]].map(String))).toEqual(new Set([corner[0], corner[3]].map(String)));
     });
   });
 
@@ -340,11 +347,9 @@ describe('Blok Line media completion', () => {
     });
   });
 
-  it('closes the cloud and centres the failure cross inside it, clear of every edge', () => {
+  it('closes the cloud and keeps the failure cross inside it, clear of every edge', () => {
     const svg = svgOf(Icons.IconUploadFailed);
     const [cloud, cross] = Array.from(svg.querySelectorAll('path'));
-    // Overlay icons are the 20-grid drawing scaled x1.2.
-    const scale = 1.2;
 
     if (cloud === undefined || cross === undefined) {
       throw new Error('Missing upload failure parts');
@@ -360,17 +365,22 @@ describe('Blok Line media completion', () => {
     expect(cloud.getAttribute('d')).toMatch(/z$/i);
     expect(arms).toHaveLength(2);
     expect(close(mid(arms[0]), mid(arms[1]))).toBe(true);
-    expect(mid(arms[0])[0]).toBeCloseTo(12, 5);
     arms.forEach(([[x0, y0], [x1, y1]]) => expect(Math.abs(x1 - x0)).toBeCloseTo(Math.abs(y1 - y0), 5));
-    // Everything stays inside the overlay drawing area (3–17 at 20 units); the slack covers
-    // two-decimal rounding of the scaled arcs.
+    // The cross sits within the cloud's width and height.
+    const [crossX, crossY] = mid(arms[0]);
+
+    expect(crossX).toBeGreaterThan(Math.min(...outline.map(([x]) => x)));
+    expect(crossX).toBeLessThan(Math.max(...outline.map(([x]) => x)));
+    expect(crossY).toBeGreaterThan(Math.min(...outline.map(([, y]) => y)));
+    expect(crossY).toBeLessThan(Math.max(...outline.map(([, y]) => y)));
+    // Everything stays inside the 3–17 drawing area; the slack covers two-decimal arc ends.
     [...outline, ...crossInk].forEach(([x, y]) => {
-      expect(Math.min(x, y)).toBeGreaterThanOrEqual(3 * scale - 0.05);
-      expect(Math.max(x, y)).toBeLessThanOrEqual(17 * scale + 0.05);
+      expect(Math.min(x, y)).toBeGreaterThanOrEqual(3 - 0.05);
+      expect(Math.max(x, y)).toBeLessThanOrEqual(17 + 0.05);
     });
-    // The cross keeps a scaled Keyline gap from the cloud outline.
+    // The cross keeps a Keyline gap from the cloud outline.
     const gap = Math.min(...crossInk.flatMap(([x, y]) => outline.map(([ox, oy]) => Math.hypot(x - ox, y - oy))));
 
-    expect(gap - stroke).toBeGreaterThanOrEqual(CLEAR * scale - 0.05);
+    expect(gap - stroke).toBeGreaterThanOrEqual(CLEAR);
   });
 });

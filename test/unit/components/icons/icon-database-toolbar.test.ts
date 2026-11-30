@@ -95,7 +95,7 @@ describe('database toolbar icons', () => {
     expect(new Set(keys(pointsOf(down)))).toEqual(new Set(keys(flipped)));
   });
 
-  it('Sigma: one stroke on the type cap and baseline, centred on x 10, its halves mirrored', () => {
+  it('Sigma: one stroke that fills the box, centred on x 10, its halves mirrored', () => {
     const all = paths(IconSigma);
     const points = pointsOf(all[0] ?? '');
     const ys = points.map(([, y]) => y);
@@ -103,8 +103,11 @@ describe('database toolbar icons', () => {
 
     expect(all).toHaveLength(1);
     expect(strokesOf(IconSigma)).toHaveLength(1);
-    // Keyline type grid: cap 4.5, baseline 15.5.
-    expect([Math.min(...ys), Math.max(...ys)]).toEqual([4.5, 15.5]);
+    // Fill the box: the ink of the longer side spans 13.5 to 15.3.
+    const ink = Math.max(...ys) - Math.min(...ys) + 1.25;
+
+    expect(ink).toBeGreaterThanOrEqual(13.5);
+    expect(ink).toBeLessThanOrEqual(15.3);
     expect((Math.min(...xs) + Math.max(...xs)) / 2).toBe(10);
     expect(keys(points.map(([x, y]) => [x, 20 - y]))).toEqual(keys(points));
   });

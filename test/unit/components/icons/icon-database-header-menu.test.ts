@@ -128,16 +128,19 @@ describe('unwrap glyph', () => {
     const [insertShaft, insertLine] = paths(IconInsertLeft);
 
     expect(line).toBe(insertLine);
-    const ends = (d: string): number[] => (/M(\d+(?:\.\d+)?) 10h(-?\d+(?:\.\d+)?)/.exec(d) ?? []).slice(1).map(Number);
-    const [start, run] = ends(shaft);
-    const [insertStart, insertRun] = ends(insertShaft);
+    const ends = (d: string): number[] => (/M(\d+(?:\.\d+)?) 10H(\d+(?:\.\d+)?)/.exec(d) ?? []).slice(1).map(Number);
+    const [tail, tip] = ends(shaft);
+    const [insertTail, insertTip] = ends(insertShaft);
+    const lineX = Number(/^M(\d+(?:\.\d+)?) /.exec(line)?.[1]);
 
-    // An 8-unit short arrow over the same span.
-    expect(run).toBe(8);
-    expect([start, start + run].sort()).toEqual([insertStart + insertRun, insertStart].sort());
-    // The head points right, at the tip, one stroke and more clear of the line.
-    expect(shaft).toMatch(/M9 6\.5l3\.5 3\.5L9 13\.5/);
-    expect(15.5 - (start + run)).toBeGreaterThanOrEqual(2.25);
+    // The same span, walked the other way.
+    expect([tail, tip]).toEqual([insertTip, insertTail]);
+    expect(tip).toBeGreaterThan(tail);
+    // The head points right, at the tip, with IconInsertLeft's 3.5 arms.
+    expect(insertShaft).toContain(`M${insertTip + 3.5} 6.5 ${insertTip} 10 ${insertTip + 3.5} 13.5`);
+    expect(shaft).toContain(`M${tip - 3.5} 6.5 ${tip} 10l-3.5 3.5`);
+    // One stroke and more clear of the line.
+    expect(lineX - tip).toBeGreaterThanOrEqual(2.25);
   });
 });
 

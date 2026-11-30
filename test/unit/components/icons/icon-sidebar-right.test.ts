@@ -41,20 +41,20 @@ describe('IconSidebarRight', () => {
     expect(frameOf(icon)).toStrictEqual(frameOf(Icons.IconColumns));
   });
 
-  it('splits off a narrow panel at the inline end with one full-height divider', () => {
+  it('splits off a narrow panel at the inline end with one divider', () => {
     const paths = [...svgOf(iconOf('IconSidebarRight')).querySelectorAll('path')];
 
     const [frameStart, top, width, height] = frameOf(iconOf('IconSidebarRight')).slice(0, 4).map(Number);
     const frameEnd = frameStart + width;
 
     expect(paths).toHaveLength(1);
-    // One divider from the frame's top edge to its bottom edge.
+    // The divider stops 0.5 short of the frame's top and bottom edges.
     const match = /^M([\d.]+) ([\d.]+)v([\d.]+)$/.exec(paths[0].getAttribute('d') ?? '');
 
     expect(match).not.toBeNull();
     const x = Number(match?.[1]);
 
-    expect([Number(match?.[2]), Number(match?.[3])]).toEqual([top, height]);
+    expect([Number(match?.[2]), Number(match?.[3])]).toEqual([top + 0.5, height - 1]);
 
     // Narrower than half: a side panel, not IconColumns' two equal columns.
     expect(frameEnd - x).toBeLessThan(x - frameStart);

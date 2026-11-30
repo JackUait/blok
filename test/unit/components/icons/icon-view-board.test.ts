@@ -21,7 +21,7 @@ describe('IconViewBoard', () => {
     expect(panelOf(icons.IconViewBoard)).toEqual(panelOf(icons.IconTable));
   });
 
-  it('cuts the panel into three equal columns with two full-height dividers', () => {
+  it('cuts the panel into three equal columns with two dividers that stop 0.5 short of the frame', () => {
     const [panel] = [...parse(icons.IconViewBoard).querySelectorAll('rect')].map(rect => ['x', 'y', 'width', 'height'].map(name => Number(rect.getAttribute(name))));
     const [x = 0, y = 0, width = 0, height = 0] = panel ?? [];
     const d = [...parse(icons.IconViewBoard).querySelectorAll('path')].map((path) => path.getAttribute('d')).join(' ');
@@ -29,8 +29,8 @@ describe('IconViewBoard', () => {
 
     expect(dividers).toHaveLength(2);
     for (const [, top, length] of dividers) {
-      expect(top).toBe(y);
-      expect(length).toBe(height);
+      expect(top).toBe(y + 0.5);
+      expect(length).toBe(height - 1);
     }
     const [first = 0, second = 0] = dividers.map(([left]) => left ?? 0);
 

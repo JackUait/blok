@@ -35,8 +35,8 @@ describe('IconAnnotation', () => {
     expect([num(card, 'x'), num(card, 'width'), num(card, 'rx')]).toEqual([3, 14, 2.5]);
   });
 
-  // The dotted word spans Underline's rule and uses the (i) dot.
-  it('draws the dotted word as evenly spaced dots across the underline rule', () => {
+  // The dotted word uses the (i) dot and sits one grid snap inside Underline's rule.
+  it('draws the dotted word as evenly spaced dots, centred, one snap inside the underline rule', () => {
     const svg = svgOf(IconAnnotation);
     const dots = [...svg.querySelectorAll('circle')];
     const infoDot = [...svgOf(IconInfo).querySelectorAll('circle')].find((c) => c.getAttribute('fill') === 'currentColor');
@@ -48,9 +48,9 @@ describe('IconAnnotation', () => {
     expect(dots.length).toBeGreaterThanOrEqual(3);
     expect(new Set(dots.map((d) => d.getAttribute('cy'))).size).toBe(1);
     expect(new Set(dots.map((d) => d.getAttribute('r')))).toEqual(new Set([infoDot?.getAttribute('r')]));
-    expect([xs[0], xs[xs.length - 1]]).toEqual([ruleStart, ruleStart + ruleLength]);
-    // Thirds of the rule are not exact in two decimals.
-    steps.forEach((step) => expect(step).toBeCloseTo(steps[0], 1));
+    expect([xs[0], xs[xs.length - 1]]).toEqual([ruleStart + 0.25, ruleStart + ruleLength - 0.25]);
+    expect(xs[0] + xs[xs.length - 1]).toBe(20);
+    steps.forEach((step) => expect(step).toBe(steps[0]));
     // Neighbouring dots stay one stroke apart, so the row reads as dots at 16 px.
     expect(steps[0] - 2 * num(dots[0], 'r')).toBeGreaterThanOrEqual(1.25);
   });

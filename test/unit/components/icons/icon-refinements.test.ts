@@ -226,21 +226,30 @@ describe('icon refinements', () => {
       const panel = svg.querySelector('rect');
       const paths = Array.from(svg.querySelectorAll('path'));
       const caption = paths[1]?.getAttribute('d')?.match(/^M([\d.]+) ([\d.]+)h([\d.]+)$/);
+      const hill = paths[0]?.getAttribute('d')?.match(/^M([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)$/);
 
       expect(panel).not.toBeNull();
-      expect(svg.querySelector('circle')?.getAttribute('fill')).toBe('currentColor');
       expect(paths).toHaveLength(2);
       expect(paths[0]?.getAttribute('stroke')).toBe('currentColor');
+      expect(hill).toBeTruthy();
       expect(caption).toBeTruthy();
 
       const [left, y, width] = caption?.slice(1).map(Number) ?? [];
-      const panelBottom = Number(panel?.getAttribute('y')) + Number(panel?.getAttribute('height'));
+      const panelTop = Number(panel?.getAttribute('y'));
+      const panelBottom = panelTop + Number(panel?.getAttribute('height'));
+      const [, startY, , peakY, , endY] = hill?.slice(1).map(Number) ?? [];
+
+      // The image content is one hill: a peak inside the panel, above both of its ends.
+      expect(peakY).toBeLessThan(Math.min(startY, endY));
+      expect(peakY).toBeGreaterThan(panelTop);
+      expect(endY).toBeLessThanOrEqual(panelBottom);
 
       expect(left).toBe(Number(panel?.getAttribute('x')));
       expect(width).toBeGreaterThan(Number(panel?.getAttribute('width')) / 2);
       expect(width).toBeLessThan(Number(panel?.getAttribute('width')));
       expect(y - panelBottom - 1.25).toBeGreaterThanOrEqual(1.25);
-      expect(y + 0.625).toBeLessThanOrEqual(17);
+      // The live area bounds coordinates, not ink.
+      expect(y).toBeLessThanOrEqual(17);
     });
   });
 

@@ -152,16 +152,22 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
     expect(icons.IconDatabaseLinked).not.toBe(icons.IconDatabase);
   });
 
-  it('draws the calendar view as IconCalendar without its binder rings', () => {
+  it('draws the calendar view on the shared panel: a header rule, no binder rings', () => {
     const view = parse(icons.IconViewCalendar);
-    const calendar = parse(icons.IconCalendar);
-    const [band = ''] = subpaths(icons.IconViewCalendar);
-    const circles = (doc: Document): string[] => [...doc.querySelectorAll('circle')].map((dot) => dot.outerHTML);
+    const [x, y, width, height] = boxOf(view.querySelector('rect')).map(Number);
+    const strokes = subpaths(icons.IconViewCalendar).map(pointsOf);
+    const [[from, to] = []] = strokes;
 
     expect(hasPanel(icons.IconViewCalendar)).toBe(true);
-    expect(subpaths(icons.IconViewCalendar)).toEqual([band]);
-    expect(subpaths(icons.IconCalendar)[0]).toBe(band);
-    expect(circles(view)).toEqual(circles(calendar));
+    // The rings are the vertical strokes IconCalendar has and the view does not.
+    expect(strokes).toHaveLength(1);
+    expect(subpaths(icons.IconCalendar).filter((d) => /v/i.test(d))).toHaveLength(2);
+    // The rule stops 0.5 short of the frame and sits in the panel's top half.
+    expect(strokes[0]).toHaveLength(2);
+    expect([from?.[0], to?.[0]]).toEqual([x + 0.5, x + width - 0.5]);
+    expect(to?.[1]).toBe(from?.[1]);
+    expect(from?.[1]).toBeGreaterThan(y);
+    expect(from?.[1]).toBeLessThan(y + height / 2);
     // Keyline: the header is a rule across the panel, not a filled band.
     expect(view.querySelector('path[fill]')).toBeNull();
   });
@@ -250,10 +256,18 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
     expect(paths(icons.IconViewTimeline)).toEqual(['M6 8.5h5M9 11.5h5']);
   });
 
-  it('keeps the linked view on the table glyph\'s header row and first column', () => {
-    const [header = '', , column = ''] = subpaths(icons.IconTable);
+  it('keeps the linked view on the table glyph\'s header height and first column', () => {
+    const [, tableTop] = boxOf(parse(icons.IconTable).querySelector('rect')).map(Number);
+    const [header = [], , column = []] = subpaths(icons.IconTable).map(pointsOf);
+    const [outline = '', , linkedColumn = ''] = paths(icons.IconDatabaseLinked);
+    const frame = pointsOf(outline);
+    const ys = frame.map(([, py]) => py);
+    const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
 
-    expect(subpaths(icons.IconDatabaseLinked)).toContain(header);
-    expect(subpaths(icons.IconDatabaseLinked)).toContain(column);
+    // The outline opens with the header rule, as deep under the top edge as the table's.
+    expect(frame[1]?.[1]).toBe(frame[0]?.[1]);
+    expect((frame[0]?.[1] ?? 0) - top).toBe((header[0]?.[1] ?? 0) - tableTop);
+    // The column sits on the table's x and stops 0.5 short of the top and bottom edges.
+    expect(pointsOf(linkedColumn)).toEqual([[column[0]?.[0], top + 0.5], [column[0]?.[0], bottom - 0.5]]);
   });
 });

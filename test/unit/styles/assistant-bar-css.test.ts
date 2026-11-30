@@ -161,15 +161,18 @@ describe('Ask AI bar colours', () => {
   it('Keep hides the whole check before redrawing it', () => {
     const d = new DOMParser().parseFromString(IconCheck, 'image/svg+xml').querySelector('path')?.getAttribute('d') ?? '';
     const points = (d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+    // IconCheck is `M x y l dx dy dx dy`: after the start point, each pair is one leg.
+    const legs = points.slice(2);
     let length = 0;
 
-    for (let i = 2; i + 1 < points.length; i += 2) {
-      length += Math.hypot(points[i] - points[i - 2], points[i + 1] - points[i - 1]);
+    for (let i = 0; i + 1 < legs.length; i += 2) {
+      length += Math.hypot(legs[i], legs[i + 1]);
     }
 
     const dash = Number(bodyOf('[data-blok-assistant-keep]:hover svg path').match(/stroke-dasharray:\s*([\d.]+)/)?.[1]);
     const offset = Number(ASSISTANT_CSS.match(/@keyframes blok-assistant-draw\s*\{\s*from\s*\{\s*stroke-dashoffset:\s*([\d.]+)/)?.[1]);
 
+    expect(d).toMatch(/^M[\d. ]+l[\d. -]+$/);
     expect(points.length).toBe(6);
     expect(dash).toBeGreaterThanOrEqual(length);
     expect(offset).toBe(dash);

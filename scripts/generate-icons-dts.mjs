@@ -58,6 +58,11 @@ function declaredTypeFor(name, rhs) {
     return 'string';
   }
 
+  // A second name for another icon constant, e.g. `IconRowGrip = IconMenu;`
+  if (/^Icon[A-Za-z0-9]+;/.test(trimmed)) {
+    return 'string';
+  }
+
   throw new Error(
     `generate-icons-dts: cannot infer a type for exported const "${name}". ` +
       `RHS starts with: ${trimmed.slice(0, 40)}…\n` +

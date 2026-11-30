@@ -108,6 +108,14 @@ describe('formula editor', () => {
   });
 
   // notion-spec-2 §22.5, `formula-editor.png`: a property reference shows as a "# Number" token.
+  it('hands the help pane\'s scrolling to the popover thumb, which stays out of the rounded corner', () => {
+    open();
+
+    expect(document.querySelector('[data-blok-database-formula-help]')?.hasAttribute('data-blok-popover-scroller')).toBe(true);
+    // The reference pane's bar sits on the divider, away from any corner.
+    expect(document.querySelector('[data-blok-database-formula-reference]')?.hasAttribute('data-blok-popover-scroller')).toBe(false);
+  });
+
   it('shows the stored formula with its property as a token', () => {
     open();
 

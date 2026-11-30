@@ -63,18 +63,18 @@ const SCROLL_AREAS: Record<string, Verdict> = {
   [`${DB} :: [data-blok-database-csv-columns]`]: clear('24px of padding and buttons around it, against 12px'),
   [`${DB} :: textarea[data-blok-database-property-description][data-blok-field]`]: broken('a textarea with 8px corners'),
   [`${DB} :: [data-blok-database-options-editor]`]: unchecked('what follows it in the property submenu'),
-  [`${DB} :: [data-blok-database-select-list]`]: broken('reaches the 6px cell editor bottom'),
+  [`${DB} :: [data-blok-database-select-list]`]: thumb('data-blok-popover-scroller'),
   [`${DB} :: [data-blok-database-date-zone-list]`]: broken('reaches the 10px menu bottom'),
   [`${DB} :: [data-blok-database-table-scroller]`]: clear('no rounded ancestor'),
   [`${DB} :: [data-blok-database-comment-mention-menu], [data-blok-database-comment-mention-menu][data-blok-top-layer][popover]`]: broken('scrolls itself, 10px corners'),
   [`${DB} :: [data-blok-database-filter-pills]`]: hidden('[data-blok-database-filter-pills]'),
-  [`${DB} :: [data-blok-database-panel]`]: broken('fills the 10px panel popover'),
+  [`${DB} :: [data-blok-database-panel]`]: thumb('data-blok-popover-scroller'),
   [`${DB} :: [data-blok-database-tpl-gallery-body]`]: broken('reaches the 12px gallery bottom'),
   [`${DB} :: [data-blok-database-picker-list]`]: clear('a search field above and a separator and row below'),
   [`${DB} :: [data-blok-database-timeline-scroller]`]: clear('no rounded ancestor'),
-  [`${DB} :: [data-blok-database-relation-editor] [role="listbox"]`]: broken('reaches the 6px cell editor bottom'),
+  [`${DB} :: [data-blok-database-relation-editor] [role="listbox"]`]: thumb('data-blok-popover-scroller'),
   [`${DB} :: [data-blok-database-formula-reference]`]: clear('its bar sits on the divider between the two panes'),
-  [`${DB} :: [data-blok-database-formula-help]`]: broken('reaches the 12px editor bottom'),
+  [`${DB} :: [data-blok-database-formula-help]`]: thumb('data-blok-popover-scroller'),
   [`${DB} :: [data-blok-database-drilldown-scroller]`]: broken('reaches the 12px panel bottom, both bars'),
   [`${DB} :: [data-blok-database-group-modal-body]`]: broken('reaches the 12px modal bottom, both bars'),
   [`${DB} :: [data-blok-database-dashboard-widget-header] ~ *`]: clear('12px of widget padding against a 10px radius'),
@@ -114,7 +114,7 @@ const SCROLL_AREAS: Record<string, Verdict> = {
 };
 
 /** Never raise it. Lower it with each fix. */
-const BROKEN_BUDGET = 29;
+const BROKEN_BUDGET = 25;
 
 const walk = (dir: string, extension: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

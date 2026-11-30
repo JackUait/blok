@@ -61,6 +61,12 @@ describe('DatabasePanel', () => {
     }
   });
 
+  it('hands its scrolling to the popover thumb, which stays out of the rounded corners', () => {
+    open({ build: () => [] });
+
+    expect(document.querySelector('[data-blok-database-panel]')?.hasAttribute('data-blok-popover-scroller')).toBe(true);
+  });
+
   it('pages forward on a row and back on Escape, then closes', () => {
     const onClose = vi.fn();
     const second: PanelPage = { title: 'Layout', build: () => [panelRow({ label: 'Board', testId: 'row-board', onClick: vi.fn() })] };

@@ -65,6 +65,8 @@ class RelationEditor implements CellEditorHandle {
     hint.textContent = ctx.i18n.t(property.relation?.limit === 1 ? 'tools.database.relationHintOne' : 'tools.database.relationHint');
     this.list.id = this.listId;
     this.list.setAttribute('role', 'listbox');
+    // The popover's thumb follows it and stays out of the card's rounded corners.
+    this.list.setAttribute('data-blok-popover-scroller', '');
     this.list.setAttribute('aria-multiselectable', property.relation?.limit === 1 ? 'false' : 'true');
     this.list.setAttribute('aria-label', property.name);
     // The row page keeps the plain search and hint; a table cell and a form name the database.

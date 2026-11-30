@@ -33,6 +33,12 @@ describe('relation editor', () => {
     document.body.innerHTML = '';
   });
 
+  it('hands its scrolling to the popover thumb, which stays out of the rounded corners', () => {
+    openCellEditor(relation(), [{ id: 'r2' }], makeAnchor(), makeEditorContext({ relationCandidates: () => candidates }));
+
+    expect(document.querySelector('[data-blok-database-relation-editor] [role="listbox"]')?.hasAttribute('data-blok-popover-scroller')).toBe(true);
+  });
+
   it('lists the target rows by title and marks the related ones', () => {
     openCellEditor(relation(), [{ id: 'r2' }], makeAnchor(), makeEditorContext({ relationCandidates: () => candidates }));
 

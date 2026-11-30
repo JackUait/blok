@@ -86,6 +86,12 @@ describe('select cell editor', () => {
   });
 
   // notion-spec-2 §19.14: the current value shows only as the pill in the top field, never as a check.
+  it('hands its scrolling to the popover thumb, which stays out of the rounded corners', () => {
+    openSelect('o2');
+
+    expect(document.querySelector('[data-blok-database-select-list]')?.hasAttribute('data-blok-popover-scroller')).toBe(true);
+  });
+
   it('lists options in position order and draws no check mark on the selected one', () => {
     openSelect('o2');
 

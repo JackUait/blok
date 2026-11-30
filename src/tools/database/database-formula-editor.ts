@@ -115,6 +115,8 @@ class FormulaEditor implements FormulaEditorHandle {
     this.list.setAttribute('aria-label', t('tools.database.formulaReference'));
     this.type.setAttribute('data-blok-database-formula-type', '');
     this.help.setAttribute('data-blok-database-formula-help', '');
+    // Only this pane reaches a rounded corner; the popover's thumb follows one scroller.
+    this.help.setAttribute('data-blok-popover-scroller', '');
 
     const head = document.createElement('div');
     const title = document.createElement('span');

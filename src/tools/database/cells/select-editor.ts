@@ -357,6 +357,8 @@ class SelectEditor {
 
     list.id = this.listId;
     list.setAttribute('data-blok-database-select-list', '');
+    // The popover's thumb follows it and stays out of the card's rounded corners.
+    list.setAttribute('data-blok-popover-scroller', '');
     list.setAttribute('role', 'listbox');
     list.setAttribute('aria-label', this.property.name);
     if (this.multi) {

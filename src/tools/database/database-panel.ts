@@ -129,6 +129,8 @@ export class DatabasePanel {
     this.stack = [options.root];
     this.element = document.createElement('div');
     this.element.setAttribute('data-blok-database-panel', '');
+    // The popover's thumb follows it and stays out of the card's rounded corners.
+    this.element.setAttribute('data-blok-popover-scroller', '');
     panels.set(this.element, this);
     this.element.setAttribute('data-blok-testid', options.testId);
     this.element.style.width = `${options.width}px`;

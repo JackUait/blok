@@ -200,7 +200,7 @@ describe('PageLink.pickInsert', () => {
     expect(document.querySelectorAll('[data-blok-testid="page-picker-skeleton"]')).toHaveLength(0);
   });
 
-  it('draws the "@" rows: icon, six rows and a more-results row, and no New page section', async () => {
+  it('draws the "@" rows with their icons, lists every page with no more-results row, and has no New page section', async () => {
     const results = Array.from({ length: 8 }, (_, index) => ({
       pageId: `p${index}`, title: `Page ${index}`, icon: { type: 'emoji' as const, value: '🗺️' },
     }));
@@ -208,12 +208,10 @@ describe('PageLink.pickInsert', () => {
     void pick({ search: () => Promise.resolve(results), createFromMention: true, create: vi.fn() }).catch(() => undefined);
     await flush();
 
-    expect(options()).toHaveLength(6);
+    expect(options()).toHaveLength(8);
+    expect(document.querySelector('[data-blok-testid="page-picker-more"]')).toBeNull();
     expect(options()[0]?.querySelector('[data-blok-testid="page-picker-option-icon"]')?.textContent).toBe('🗺️');
     expect(document.querySelector('[data-blok-testid="page-picker-new-sub-page"]')).toBeNull();
-    document.querySelector<HTMLElement>('[data-blok-testid="page-picker-more"]')?.click();
-
-    expect(options()).toHaveLength(8);
   });
 
   it('shows Nothing found when the search fails', async () => {
@@ -275,6 +273,16 @@ describe('PageLink.pickInsert with the search typed in the block', () => {
     expect(document.querySelector('[data-blok-page-picker-section="link"]')?.textContent).toBe('tools.database.filterSelectPage');
     expect(options().map((option) => option.textContent)).toEqual(['Roadmap', 'Notes']);
     expect(document.getElementById(anchor.getAttribute('aria-controls') ?? '')?.getAttribute('role')).toBe('listbox');
+  });
+
+  it('lists every page right away, with no more-results row', async () => {
+    const many = Array.from({ length: 30 }, (_, index) => ({ pageId: `p${index}`, title: `Page ${index}` }));
+
+    void pick({ search: () => Promise.resolve(many) }).catch(() => undefined);
+    await flush();
+
+    expect(options()).toHaveLength(30);
+    expect(document.querySelector('[data-blok-testid="page-picker-more"]')).toBeNull();
   });
 
   it('searches for what is typed in the block', async () => {

@@ -16,15 +16,15 @@
   padding: var(--blok-preview-space-4) var(--blok-preview-space-6);
   border-right: 1px solid var(--blok-table-border);
   border-bottom: 1px solid var(--blok-table-border);
+  color: var(--blok-table-text);
   white-space: nowrap;
   overflow: hidden;
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='table'] [data-cell='heading'] {
   background-color: var(--blok-table-heading-bg);
-  border-bottom-color: color-mix(in srgb, var(--blok-table-border) 75%, var(--blok-text-primary));
-  color: var(--blok-text-secondary);
-  font-weight: 600;
+  color: var(--blok-table-text);
+  font-weight: 500;
 }
 
 /* Same card corners as the real table (see tables.css for the split-corner

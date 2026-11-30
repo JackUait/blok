@@ -13,6 +13,11 @@ import { AUTO_SCROLL_GAIN_PER_SECOND, AUTO_SCROLL_VIEWPORT_BAND, COLUMN_HOLD_FIR
 const ADD_ROW_ATTR = 'data-blok-table-add-row';
 const ADD_COL_ATTR = 'data-blok-table-add-col';
 const HIDE_DELAY_MS = 150;
+/** Space between the grid and each add bar. The bar overhangs the tool root's 20px end padding by 4px. */
+const ADD_BAR_GAP = 8;
+/** The add bars' hit area across the bar. */
+const ADD_BAR_HIT = 32;
+const ADD_BAR_OFFSET = `-${ADD_BAR_HIT + ADD_BAR_GAP}px`;
 const DRAG_THRESHOLD = 5;
 
 /**
@@ -241,7 +246,7 @@ export class TableAddControls {
       setInlineInsets(this.addRowBtn, isRtl, '0px', '');
       this.addRowBtn.style.transform = '';
 
-      setInlineInsets(this.addColBtn, isRtl, `${visibleWidth + 4}px`, '');
+      setInlineInsets(this.addColBtn, isRtl, `${visibleWidth + ADD_BAR_GAP}px`, '');
     } else {
       this.addRowBtn.style.width = '';
       this.addRowBtn.style.transform = '';
@@ -258,10 +263,10 @@ export class TableAddControls {
 
         this.addRowBtn.style.width = `${visibleWidth}px`;
         setInlineInsets(this.addRowBtn, isRtl, '0px', '');
-        setInlineInsets(this.addColBtn, isRtl, `${visibleWidth + 4}px`, '');
+        setInlineInsets(this.addColBtn, isRtl, `${visibleWidth + ADD_BAR_GAP}px`, '');
       } else {
         setInlineInsets(this.addRowBtn, isRtl, '0px', `${paddingEnd}px`);
-        setInlineInsets(this.addColBtn, isRtl, '', `${paddingEnd - 36}px`);
+        setInlineInsets(this.addColBtn, isRtl, '', `${paddingEnd - ADD_BAR_HIT - ADD_BAR_GAP}px`);
       }
     }
 
@@ -272,7 +277,7 @@ export class TableAddControls {
     // consumes layout height in the scroll container; the wrapper inherits that extra
     // height. Without explicit pinning:
     //   - add-col button: `bottom: 0` stretches it taller than the grid
-    //   - add-row button: `bottom: -36px` shifts it further below the grid
+    //   - add-row button: `bottom: -40px` shifts it further below the grid
     const gridRect = this.grid.getBoundingClientRect();
     const wrapperRect = this.wrapper.getBoundingClientRect();
     const gridHeight = gridRect.height;
@@ -282,10 +287,10 @@ export class TableAddControls {
       this.addColBtn.style.height = `${gridHeight}px`;
       this.addColBtn.style.bottom = '';
 
-      // add-row: fix top to grid bottom (relative to wrapper top) + 4px gap
+      // add-row: fix top to grid bottom (relative to wrapper top) + the gap
       const gridBottomRelativeToWrapper = gridRect.bottom - wrapperRect.top;
 
-      this.addRowBtn.style.top = `${gridBottomRelativeToWrapper + 4}px`;
+      this.addRowBtn.style.top = `${gridBottomRelativeToWrapper + ADD_BAR_GAP}px`;
       this.addRowBtn.style.bottom = '';
     } else {
       // Pre-layout fallback (e.g. JSDOM where getBoundingClientRect returns zeros)
@@ -293,7 +298,7 @@ export class TableAddControls {
       this.addColBtn.style.bottom = '0px';
 
       this.addRowBtn.style.top = '';
-      this.addRowBtn.style.bottom = '-36px';
+      this.addRowBtn.style.bottom = ADD_BAR_OFFSET;
     }
   }
 
@@ -943,9 +948,9 @@ export class TableAddControls {
     btn.style.pointerEvents = 'none';
     btn.style.position = 'absolute';
     btn.style.left = '0';
-    btn.style.bottom = '-36px';
+    btn.style.bottom = ADD_BAR_OFFSET;
     btn.style.zIndex = '1';
-    btn.style.height = '32px';
+    btn.style.height = `${ADD_BAR_HIT}px`;
 
     const visual = document.createElement('div');
 
@@ -975,10 +980,10 @@ export class TableAddControls {
     btn.style.opacity = '0';
     btn.style.pointerEvents = 'none';
     btn.style.position = 'absolute';
-    btn.style.right = '-36px';
+    btn.style.right = ADD_BAR_OFFSET;
     btn.style.top = '0px';
     btn.style.bottom = '0px';
-    btn.style.width = '32px';
+    btn.style.width = `${ADD_BAR_HIT}px`;
 
     const visual = document.createElement('div');
 

@@ -373,8 +373,8 @@ describe('TableAddControls drag follows the live grid', () => {
     pointer(btn, 'pointerdown', 'col', 190);
     pointer(btn, 'pointermove', 'col', 280);
 
-    expect(before).toBe('184px');
-    expect(btn.style.left).toBe('274px');
+    expect(before).toBe('188px');
+    expect(btn.style.left).toBe('278px');
   });
 
   it('shows the size readout after the button has moved', () => {
@@ -398,7 +398,7 @@ describe('TableAddControls drag follows the live grid', () => {
     pointer(btn, 'pointerdown', 'col', 190);
     pointer(btn, 'pointermove', 'col', 240);
 
-    expect(leftAtReadout.at(-1)).toBe('229px');
+    expect(leftAtReadout.at(-1)).toBe('233px');
   });
 
   it('opens the drag before the first column is added', () => {

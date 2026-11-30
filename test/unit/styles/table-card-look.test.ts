@@ -98,6 +98,43 @@ describe('table card look', () => {
     expect(colors).toMatch(/--blok-table-border:\s*#e6e5e3;/);
   });
 
+  describe('toolbox preview matches the real table', () => {
+    const heading = "[data-blok-interface='block-preview'] [data-blok-preview='table'] [data-cell='heading']";
+
+    it('sets the heading in the cell ink at medium weight, with no darker line under it', () => {
+      const body = ruleBody(heading);
+
+      expect(body).toMatch(/color:\s*var\(--blok-table-text\)/);
+      expect(body).toMatch(/font-weight:\s*500/);
+      expect(body).not.toMatch(/border-bottom-color/);
+    });
+
+    it('sets body cells in the cell ink', () => {
+      expect(ruleBody("[data-blok-interface='block-preview'] [data-blok-preview='table'] [data-cell]")).toMatch(/color:\s*var\(--blok-table-text\)/);
+    });
+  });
+
+  // The add-column bar is 16px wide and sits 8px past the grid; its hit area is 32px.
+  it('keeps the full-screen end room for the add-column bar and its 8px gap', () => {
+    expect(ruleBody('[data-blok-table-fullscreen] [data-blok-table-scroll]')).toMatch(/padding-inline-end:\s*calc\(var\(--_blok-table-pill-room\) \+ 40px\)/);
+  });
+
+  describe('add bars', () => {
+    it.each([
+      ['--blok-table-add-pill-border', '#ededeb'],
+      ['--blok-table-add-pill-bg-hover', '#f7f7f7'],
+    ])('the light theme sets %s to %s', (token, value) => {
+      expect(colors).toMatch(new RegExp(`${escape(token)}:\\s*${value};`));
+    });
+
+    it('paints the bars from the tokens in every theme', () => {
+      const bar = ':is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300';
+
+      expect(ruleBody(bar)).toMatch(/border-color:\s*var\(--blok-table-add-pill-border\)/);
+      expect(ruleBody(`:is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300`)).toMatch(/background-color:\s*var\(--blok-table-add-pill-bg-hover\)/);
+    });
+  });
+
   describe('handles', () => {
     it.each([
       ['--blok-table-grip-bg', '#ada9a3'],

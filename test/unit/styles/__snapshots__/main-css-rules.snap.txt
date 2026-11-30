@@ -2393,7 +2393,7 @@
   --blok-table-grip-hover-bg: #ffffff;
   --blok-table-grip-dot: #ada9a3;
   --blok-table-add-pill-bg: transparent;
-  --blok-table-add-pill-bg-hover: transparent;
+  --blok-table-add-pill-bg-hover: #f7f7f7;
   --blok-table-add-pill-icon: currentColor;
   --blok-text-on-dark: #ffffff;
   --blok-database-card-actions-bg: #1e2533;
@@ -2402,7 +2402,7 @@
   --blok-dnd-drop-indicator-lead-bg: #dcdcda;
   --blok-dnd-drop-indicator-thickness: 6px;
   --blok-dnd-drop-indicator-thickness-vertical: 5px;
-  --blok-table-add-pill-border: rgba(55, 53, 47, 0.17);
+  --blok-table-add-pill-border: #ededeb;
   --blok-database-card-menu-hover-bg: rgba(0, 0, 0, 0.04);
   --blok-database-column-pill-text: rgba(55, 53, 47, 0.9);
   --blok-database-card-actions-icon: rgba(55, 53, 47, 0.55);
@@ -3510,16 +3510,16 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   background-color: var(--blok-table-accent);
 }
 
-[@media (prefers-color-scheme: dark)] :root:not([data-blok-theme="light"]) [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
+:is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
   border-color: var(--blok-table-add-pill-border);
   background-color: var(--blok-table-add-pill-bg);
 }
 
-[@media (prefers-color-scheme: dark)] :root:not([data-blok-theme="light"]) [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300 {
+:is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300 {
   background-color: var(--blok-table-add-pill-bg-hover);
 }
 
-[@media (prefers-color-scheme: dark)] :root:not([data-blok-theme="light"]) [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {
+:is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {
   color: var(--blok-table-add-pill-icon);
 }
 
@@ -3529,19 +3529,6 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 [@media (prefers-color-scheme: dark)] :root:not([data-blok-theme="light"]) [data-blok-interface] [data-blok-table-haze="right"] {
   background-image: linear-gradient(to left, var(--blok-dark), transparent);
-}
-
-[data-blok-theme="dark"] [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
-  border-color: var(--blok-table-add-pill-border);
-  background-color: var(--blok-table-add-pill-bg);
-}
-
-[data-blok-theme="dark"] [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300 {
-  background-color: var(--blok-table-add-pill-bg-hover);
-}
-
-[data-blok-theme="dark"] [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {
-  color: var(--blok-table-add-pill-icon);
 }
 
 [data-blok-theme="dark"] [data-blok-interface] [data-blok-table-haze="left"] {
@@ -3581,7 +3568,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 [data-blok-table-fullscreen] [data-blok-table-scroll] {
   margin-inline-start: calc(-1 * var(--blok-space-4));
   padding-inline-start: var(--blok-space-4);
-  padding-inline-end: calc(var(--_blok-table-pill-room) + 36px);
+  padding-inline-end: calc(var(--_blok-table-pill-room) + 40px);
 }
 
 [data-blok-table-fullscreen] > [data-blok-table-root]::after {
@@ -35545,15 +35532,15 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   padding: var(--blok-preview-space-4) var(--blok-preview-space-6);
   border-right: 1px solid var(--blok-table-border);
   border-bottom: 1px solid var(--blok-table-border);
+  color: var(--blok-table-text);
   white-space: nowrap;
   overflow: hidden;
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='table'] [data-cell='heading'] {
   background-color: var(--blok-table-heading-bg);
-  border-bottom-color: color-mix(in srgb, var(--blok-table-border) 75%, var(--blok-text-primary));
-  color: var(--blok-text-secondary);
-  font-weight: 600;
+  color: var(--blok-table-text);
+  font-weight: 500;
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='table'] [data-cell]:first-child {

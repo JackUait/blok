@@ -330,15 +330,14 @@
   --blok-inline-code-text: #b93a35;
 
   /*
-    Table UI chrome — grip handles and add-row/col pills. The add pills'
-    light theme uses Tailwind utility classes directly on the elements;
-    their vars only have to exist for the dark overrides to reference them.
+    Table UI chrome — grip handles and add-row/col bars. Every theme
+    paints them from these vars (tables.css).
   */
   --blok-table-grip-bg: #ada9a3;
   --blok-table-grip-hover-bg: #ffffff;
   --blok-table-grip-dot: #ada9a3;
   --blok-table-add-pill-bg: transparent;
-  --blok-table-add-pill-bg-hover: transparent;
+  --blok-table-add-pill-bg-hover: #f7f7f7;
   --blok-table-add-pill-icon: currentColor;
 
   /* Foreground used on tinted dark surfaces (card hover, database actions). */
@@ -361,7 +360,7 @@
 
   /* Direct-usage surface tokens extracted in B1.6. Light-theme values match
      the dark overrides below; they are rarely applied outside the dark theme. */
-  --blok-table-add-pill-border: rgba(55, 53, 47, 0.17);
+  --blok-table-add-pill-border: #ededeb;
   --blok-database-card-menu-hover-bg: rgba(0, 0, 0, 0.04);
   --blok-database-column-pill-text: rgba(55, 53, 47, 0.9);
   --blok-database-card-actions-icon: rgba(55, 53, 47, 0.55);

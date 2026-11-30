@@ -779,7 +779,7 @@
   --blok-table-grip-hover-bg: #ffffff;
   --blok-table-grip-dot: #ada9a3;
   --blok-table-add-pill-bg: transparent;
-  --blok-table-add-pill-bg-hover: transparent;
+  --blok-table-add-pill-bg-hover: #f7f7f7;
   --blok-table-add-pill-icon: currentColor;
   --blok-text-on-dark: #ffffff;
   --blok-database-card-actions-bg: #1e2533;
@@ -788,7 +788,7 @@
   --blok-dnd-drop-indicator-lead-bg: #dcdcda;
   --blok-dnd-drop-indicator-thickness: 6px;
   --blok-dnd-drop-indicator-thickness-vertical: 5px;
-  --blok-table-add-pill-border: rgba(55, 53, 47, 0.17);
+  --blok-table-add-pill-border: #ededeb;
   --blok-database-card-menu-hover-bg: rgba(0, 0, 0, 0.04);
   --blok-database-column-pill-text: rgba(55, 53, 47, 0.9);
   --blok-database-card-actions-icon: rgba(55, 53, 47, 0.55);

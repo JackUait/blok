@@ -257,26 +257,24 @@
   background-color: var(--blok-table-accent);
 }
 
+/* Add row/col bars. border-gray-300 is the hook; every theme sets the tokens. */
+:is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
+  border-color: var(--blok-table-add-pill-border);
+  background-color: var(--blok-table-add-pill-bg);
+}
+:is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300 {
+  background-color: var(--blok-table-add-pill-bg-hover);
+}
+:is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {
+  color: var(--blok-table-add-pill-icon);
+}
+
 /**
  * Dark theme overrides for table UI chrome.
- * Add-row/col pills and scroll haze use hardcoded
- * Tailwind light-gray/white classes that are too bright on dark backgrounds.
+ * The scroll haze uses a hardcoded white gradient that is too bright on dark backgrounds.
  * Rules are written for both dark entry points (media query + explicit attr).
  */
 @media (prefers-color-scheme: dark) {
-  /* Add row/col pill: border + subtle rest-state fill */
-  :root:not([data-blok-theme="light"]) [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
-    border-color: var(--blok-table-add-pill-border);
-    background-color: var(--blok-table-add-pill-bg);
-  }
-  /* Add row/col pill hover background */
-  :root:not([data-blok-theme="light"]) [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300 {
-    background-color: var(--blok-table-add-pill-bg-hover);
-  }
-  /* Add row/col icon color */
-  :root:not([data-blok-theme="light"]) [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {
-    color: var(--blok-table-add-pill-icon);
-  }
   /* Scroll haze: dark background gradient instead of white */
   :root:not([data-blok-theme="light"]) [data-blok-interface] [data-blok-table-haze="left"] {
     background-image: linear-gradient(to right, var(--blok-dark), transparent);
@@ -287,16 +285,6 @@
 }
 
 /* Explicit dark theme attribute — same overrides */
-[data-blok-theme="dark"] [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
-  border-color: var(--blok-table-add-pill-border);
-  background-color: var(--blok-table-add-pill-bg);
-}
-[data-blok-theme="dark"] [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]):hover .border-gray-300 {
-  background-color: var(--blok-table-add-pill-bg-hover);
-}
-[data-blok-theme="dark"] [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 svg {
-  color: var(--blok-table-add-pill-icon);
-}
 [data-blok-theme="dark"] [data-blok-interface] [data-blok-table-haze="left"] {
   background-image: linear-gradient(to right, var(--blok-dark), transparent);
 }
@@ -355,13 +343,13 @@
 
 /*
   The scroller reaches the box's start edge and holds the start gap itself, so the gap
-  scrolls away like the top one. The end holds the add-column bar's room: its 32px + 4px
+  scrolls away like the top one. The end holds the add-column bar's room: its 32px + 8px
   gap (table-add-controls.ts).
 */
 [data-blok-table-fullscreen] [data-blok-table-scroll] {
   margin-inline-start: calc(-1 * var(--blok-space-4));
   padding-inline-start: var(--blok-space-4);
-  padding-inline-end: calc(var(--_blok-table-pill-room) + 36px);
+  padding-inline-end: calc(var(--_blok-table-pill-room) + 40px);
 }
 
 [data-blok-table-fullscreen] > [data-blok-table-root]::after {

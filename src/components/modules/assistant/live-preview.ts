@@ -643,7 +643,7 @@ interface View {
 const TABLE_BORDER = '1px solid var(--blok-table-border)';
 const TABLE_MIN_COL_WIDTH = 50;
 const TABLE_WRAPPER_CLASSES = ['my-2', 'pe-5', 'relative', 'mb-7'];
-const TABLE_CELL_CLASSES = ['py-1', 'px-2', 'min-h-[2em]', 'outline-hidden', 'leading-none'];
+const TABLE_CELL_CLASSES = ['pt-1.5', 'pb-[7px]', 'ps-[9px]', 'pe-2', 'min-h-[2em]', 'outline-hidden', 'leading-none'];
 
 const tableCell = (): { cell: HTMLTableCellElement; text: HTMLElement } => {
   const cell = document.createElement('td');

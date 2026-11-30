@@ -41,6 +41,7 @@ import {
 } from '../../components/icons';
 import { DEFAULT_RELOAD_ATTEMPTS, IMAGE_SNAP_POINTS, RESEND_STAGE_MS, URL_PATTERN } from './constants';
 import { syncMediaHeight } from './media-height';
+import { clearSelectionTint } from './selection-tint';
 import { applyTones, pictureKey, sampleToneGrid, stampTones, type ToneMap } from './tone-sampler';
 import type { ToneGrid } from './tone';
 import { renderEmptyState, type EmptyStateElement } from './empty-state';
@@ -1168,6 +1169,7 @@ export class ImageTool implements BlockTool {
     }
     this.overlayResizeObserver?.disconnect();
     this.overlayResizeObserver = null;
+    if (this.root) clearSelectionTint(this.root);
   }
 
   private syncRootAttributes(): void {

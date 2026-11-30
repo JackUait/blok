@@ -211,6 +211,11 @@
           }
         }
 
+        /* A pointed-at row's icon takes the label ink. */
+        &:not([data-blok-popover-item-destructive]):is(:hover, [data-blok-force-hover], [data-blok-focused='true']) > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
+          color: var(--blok-block-menu-label);
+        }
+
         > [data-blok-popover-item-secondary-title] {
           color: var(--blok-block-menu-hint);
           font-size: 12px;

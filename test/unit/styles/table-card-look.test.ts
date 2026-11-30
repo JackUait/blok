@@ -121,6 +121,12 @@ describe('table card look', () => {
 
   // Measured from the reference column menu (2.17x capture): 265 wide, 29px row pitch,
   // 14px regular labels 41px in, a 244x30 search field with no glyph.
+  // The reference grows a line holding an emoji by 0.5px at its bottom; nothing above moves.
+  it('adds half a pixel under a cell block that shows an emoji', () => {
+    expect(ruleBody('[data-blok-table-cell-blocks] > [data-blok-element] > [data-blok-element-content][data-blok-table-emoji-line]')).toMatch(/padding-bottom:\s*var\(--_blok-table-emoji-line-extra\)/);
+    expect(ruleBody('[data-blok-table-cell-blocks]')).toMatch(/--_blok-table-emoji-line-extra:\s*0\.5px/);
+  });
+
   describe('table menus', () => {
     const MENU = "[data-blok-popover][data-blok-popover-custom-class~='blok-table-menu']";
 

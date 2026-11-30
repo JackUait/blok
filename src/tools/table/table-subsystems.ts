@@ -20,6 +20,7 @@ import {
   withPlainPageReferences,
 } from './table-cell-clipboard';
 import type { CellColorMode } from './table-cell-color-picker';
+import { TableEmojiLines } from './table-emoji-lines';
 import { TableCellSelection } from './table-cell-selection';
 import type { CellMark, FillDirection, SelectionRange } from './table-cell-selection';
 import type { TableGrid } from './table-core';
@@ -159,6 +160,7 @@ export class TableSubsystems {
   private scrollHaze: TableScrollHaze | null = null;
   private gridPasteCleanup: (() => void) | null = null;
   private directionObserver: MutationObserver | null = null;
+  private emojiLines: TableEmojiLines | null = null;
   private pendingHighlight: PendingHighlight | null = null;
   /** Whether a drag's undo transaction is open (see {@link closeDragTransaction}). */
   private dragTransactionOpen = false;
@@ -203,6 +205,7 @@ export class TableSubsystems {
     this.initGridPasteListener(gridEl);
     this.initScrollHaze();
     this.observeDirection(gridEl);
+    this.watchEmojiLines(gridEl);
   }
 
   /**
@@ -212,6 +215,12 @@ export class TableSubsystems {
   public initScrollHazeOnly(gridEl: HTMLElement): void {
     this.initScrollHaze();
     this.observeDirection(gridEl);
+    this.watchEmojiLines(gridEl);
+  }
+
+  private watchEmojiLines(gridEl: HTMLElement): void {
+    this.emojiLines?.destroy();
+    this.emojiLines = new TableEmojiLines(gridEl);
   }
 
   /**
@@ -238,6 +247,8 @@ export class TableSubsystems {
     this.gridPasteCleanup = null;
     this.directionObserver?.disconnect();
     this.directionObserver = null;
+    this.emojiLines?.destroy();
+    this.emojiLines = null;
   }
 
   /**

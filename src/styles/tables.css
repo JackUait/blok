@@ -11,6 +11,12 @@
   @apply p-0 m-0 min-h-[1.5em];
 }
 
+/* The reference grows a line holding an emoji by half a pixel at its bottom; the text
+   above stays put. Core-free: TableEmojiLines marks the block. */
+[data-blok-table-cell-blocks] > [data-blok-element] > [data-blok-element-content][data-blok-table-emoji-line] {
+  padding-bottom: var(--_blok-table-emoji-line-extra);
+}
+
 /* List items inside table cells use tight 2px top/bottom spacing */
 [data-blok-table-cell-blocks] [data-blok-tool="list"] {
   @apply py-0 mt-[2px] mb-[2px];
@@ -92,6 +98,7 @@
      never on screen when it first shows. */
   content-visibility: auto;
   contain-intrinsic-size: auto 1.5em;
+  --_blok-table-emoji-line-extra: 0.5px;
 }
 
 [data-blok-table-cell-blocks][data-blok-cell-placement$="-center"] {

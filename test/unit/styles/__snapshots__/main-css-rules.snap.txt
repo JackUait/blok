@@ -3371,6 +3371,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 }
 
+[data-blok-table-cell-blocks] > [data-blok-element] > [data-blok-element-content][data-blok-table-emoji-line] {
+  padding-bottom: var(--_blok-table-emoji-line-extra);
+}
+
 [data-blok-table-cell-blocks] [data-blok-tool="list"] {
 
 }
@@ -3396,6 +3400,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   text-align: var(--_blok-start-side, left);
   content-visibility: auto;
   contain-intrinsic-size: auto 1.5em;
+  --_blok-table-emoji-line-extra: 0.5px;
 }
 
 [data-blok-table-cell-blocks][data-blok-cell-placement$="-center"] {

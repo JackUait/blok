@@ -58,8 +58,8 @@ const withSection = (data: OutputBlockData[]): OutputBlockData[] => data.map((bl
   },
 }));
 
-const mount = async (page: Page, data: OutputBlockData[], readOnly = false): Promise<void> => {
-  await page.evaluate(async ({ data: input, readOnly: ro }) => {
+const mount = async (page: Page, data: OutputBlockData[], readOnly = false, peekPush?: number | 'all'): Promise<void> => {
+  await page.evaluate(async ({ data: input, readOnly: ro, push }) => {
     if (window.blokInstance) {
       await window.blokInstance.destroy?.();
       window.blokInstance = undefined;
@@ -70,9 +70,16 @@ const mount = async (page: Page, data: OutputBlockData[], readOnly = false): Pro
     holder.id = 'blok';
     holder.style.cssText = 'max-width:900px;margin:40px auto 0';
     document.body.appendChild(holder);
-    window.blokInstance = new window.Blok({ holder, data: { blocks: input }, readOnly: ro });
+    const tools = push === undefined ? {} : {
+      tools: {
+        database: { class: window.BlokDatabase, config: { peekPush: push } },
+        'database-row': { class: window.BlokDatabaseRow },
+      },
+    };
+
+    window.blokInstance = new window.Blok({ holder, data: { blocks: input }, readOnly: ro, ...tools });
     await window.blokInstance.isReady;
-  }, { data, readOnly });
+  }, { data, readOnly, push: peekPush });
   await expect(page.getByRole('grid')).toBeVisible();
 };
 
@@ -582,8 +589,6 @@ test.describe('side peek width', () => {
   });
 
   test.describe('how far the page is pushed', () => {
-    const withPush = (push: number | 'all'): OutputBlockData[] =>
-      blocks().map((block) => (block.id !== 'db-1' ? block : { ...block, data: { ...block.data, peekPush: push } }));
     const host = (page: Page): Locator => page.locator('[data-blok-editor]').first();
     // The holder sits at x 306 (900 wide, centred in 1512) until the page moves.
     const pushed = async (page: Page): Promise<number> => 306 - Math.round((await host(page).boundingBox())?.x ?? 306);
@@ -601,7 +606,7 @@ test.describe('side peek width', () => {
 
     for (const push of [160, 'all'] as const) {
       test(`the page keeps its width beside a side peek (push ${push})`, async ({ page }) => {
-        await mount(page, withPush(push));
+        await mount(page, blocks(), false, push);
         const width = async (): Promise<number> => (await page.getByText('Before', { exact: true }).boundingBox())?.width ?? -1;
         const start = await width();
 
@@ -614,7 +619,7 @@ test.describe('side peek width', () => {
     }
 
     test('pushes the page by at most the cap and pans the rest out from under the peek', async ({ page }) => {
-      await mount(page, withPush(160));
+      await mount(page, blocks(), false, 160);
       await openRow(page, 'r1');
       await expect(peek(page)).toHaveAttribute('data-open', '');
 
@@ -628,7 +633,7 @@ test.describe('side peek width', () => {
 
     // A custom property written on the editor host restyles every element under it, registered or not.
     test('a pan step restyles only the page box, not every element on the page', async ({ page }) => {
-      await mount(page, withPush(160), false);
+      await mount(page, blocks(), false, 160);
       await openRow(page, 'r1');
       await expect(peek(page)).toHaveAttribute('data-open', '');
       await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
@@ -652,7 +657,7 @@ test.describe('side peek width', () => {
     });
 
     test('a wider peek covers more of the page instead of squeezing it further', async ({ page }) => {
-      await mount(page, withPush(160));
+      await mount(page, blocks(), false, 160);
       await openRow(page, 'r1');
       await expect(peek(page)).toHaveAttribute('data-open', '');
       // A handle read mid-slide is off to the right of where it stops.
@@ -669,7 +674,7 @@ test.describe('side peek width', () => {
     });
 
     test('"All the way" slides the text column up to 96px from the window edge, and pans the rest', async ({ page }) => {
-      await mount(page, withPush('all'));
+      await mount(page, blocks(), false, 'all');
       await openRow(page, 'r1');
       await expect(peek(page)).toHaveAttribute('data-open', '');
 
@@ -677,23 +682,30 @@ test.describe('side peek width', () => {
       await expect(page.locator('[data-blok-database-peek-scrollbar]')).toHaveCount(1);
     });
 
-    test('the block menu sets the push and saves it', async ({ page }) => {
+    test('the push is the developer\'s setting: the block menu has no row for it', async ({ page }) => {
       await mount(page, blocks());
       await page.locator('[data-blok-database-title]').hover();
       await page.getByTestId('settings-toggler').first().click();
       const menu = page.getByTestId('block-tunes-popover');
 
-      await menu.locator('[data-blok-item-name="database-peek-push"]').click();
-      await menu.locator('[data-blok-item-name="database-peek-push-160"]').click();
+      await expect(menu.locator('[data-blok-item-name="database-open-as-page"]')).toBeVisible();
+      await expect(menu.locator('[data-blok-item-name="database-peek-push"]')).toHaveCount(0);
+    });
 
-      const db = (await saved(page)).find((block) => block.id === 'db-1');
+    test('a push saved on the block is ignored', async ({ page }) => {
+      const pushOf = async (data: OutputBlockData[]): Promise<number> => {
+        await mount(page, data);
+        await openRow(page, 'r1');
+        await expect(peek(page)).toHaveAttribute('data-open', '');
+        await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
 
-      expect(db?.data.peekPush).toBe(160);
+        return pushed(page);
+      };
+      const withSaved = await pushOf(blocks().map((block) => (block.id !== 'db-1' ? block : { ...block, data: { ...block.data, peekPush: 160 } })));
+      const plain = await pushOf(blocks());
 
-      await mount(page, withPush(160));
-      await openRow(page, 'r1');
-      await expect(peek(page)).toHaveAttribute('data-open', '');
-      expect(await pushed(page)).toBe(160);
+      expect(withSaved).not.toBe(160);
+      expect(withSaved).toBe(plain);
     });
   });
 });

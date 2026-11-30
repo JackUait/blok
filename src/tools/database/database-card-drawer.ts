@@ -1344,13 +1344,6 @@ export class DatabaseCardDrawer {
     this.pagePan.fit(host, this.wrapper, width, rtl, shift, covered > shift ? covered - shift + PEEK_PAN_ROOM : 0);
   }
 
-  /** The database changed how far the page may move: fit an open side peek again. */
-  refitPeekHost(): void {
-    if (this.mode === 'side' && this.drawer?.hasAttribute('data-open') === true) {
-      this.narrowPeekHost();
-    }
-  }
-
   private releasePeekHost(): void {
     if (this.peekHost !== null && peekHostOwners.get(this.peekHost) !== this) {
       this.peekHost = null;

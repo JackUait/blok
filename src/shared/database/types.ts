@@ -1094,11 +1094,6 @@ export interface DatabaseData extends BlockToolData {
   source?: DatabaseSourceRef;
   /** "Hide data source titles": the title line above the tabs is hidden for every view. */
   hideDataSourceTitles?: boolean;
-  /**
-   * How far the page beside a side peek slides aside, in px. The page keeps its width; the
-   * part the peek still covers pans out with a scrollbar. `'all'`: as far as the window allows. Absent: 320.
-   */
-  peekPush?: number | 'all';
   /** The database is a whole page ("Database - Full page"): it hides its own title, since the page title is it. */
   fullPage?: boolean;
   /**
@@ -1689,6 +1684,11 @@ export interface DatabaseConfig {
   calendar?: DatabaseCalendar;
   /** "Learn about reminders" and "Learn about imports". */
   helpLinks?: DatabaseHelpLinks;
+  /**
+   * How far the page beside a side peek slides aside, in px. The page keeps its width; the
+   * part the peek still covers pans out with a scrollbar. `'all'`: as far as the window allows. Default: 320.
+   */
+  peekPush?: number | 'all';
   /**
    * ⤢ "Open as full page" on an inline database: show it on the host's own
    * page. Without it, the database takes over the editor and the URL gets

@@ -466,7 +466,6 @@ export const LEDGER: Record<CapabilityId, Coverage> = {
   'menu:database/database-rename': exempt('chrome', 'Puts the caret in the database title, as menu:database/database-title-edit does.'),
   'menu:database/database-merge-csv': cmds(['database.addRow'], 'Opens the CSV merge dialog; an agent adds the rows itself.'),
   'menu:database/database-open-in-new-tab': exempt('view-only', 'Opens the database\'s full-page link in a new browser tab; the document does not change.'),
-  'menu:database/database-peek-push-*': fld('database.peekPush'),
   'menu:database/database-open-as-page': exempt('view-only', 'Opens the database as a full page, as menu:database/database-view-full-page does; the document does not change.'),
   'menu:database/database-title-hide': fld('database.hideDataSourceTitles'),
   'menu:database/database-autofill-summary-paragraph': cmd('database.updateProperty'),

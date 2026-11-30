@@ -183,7 +183,6 @@ const savedData: Record<string, Record<string, unknown>> = {
     automations: { version: 1 as const, definitions: [] },
     source: { databaseId: 'db-source' },
     hideDataSourceTitles: true,
-    peekPush: 160,
     description: 'Sprint <b>goals</b>',
     icon: { glyph: 'check', color: 'green' },
     emoji: '🚀',

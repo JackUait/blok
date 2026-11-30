@@ -147,7 +147,7 @@ import { relatedTabSources, thisPageFilter } from './layout-tab-relations';
 import { DatabaseKeyboard } from './database-keyboard';
 import { DatabaseTabBar, VIEW_ICONS } from './database-tab-bar';
 import { foldTitleRow } from './database-view-bar-fold';
-import { IconArrowDiagonal, IconCalendar, IconReplace, IconCreditCard, IconCurrency, IconDatabase, IconDatabaseInline, IconDatabaseLinked, IconFolderQuestion, IconFanDeck, IconPackage, IconPaintBrush, IconTicket, IconEmojiFlag, IconEmojiLightbulb, IconEmojiSmile, IconFileDoc, IconMap, IconMessage, IconTrash, IconCheck, IconChevronRight, IconDownload, IconImage, IconForm, IconViewForm, IconMergeCells, IconLock, IconPencil, IconExpandDiagonal, IconPageLayout, IconReturn, IconTable, IconTimeline, IconUpload, IconWand, IconInfo, IconPeekSide } from '../../components/icons';
+import { IconArrowDiagonal, IconCalendar, IconReplace, IconCreditCard, IconCurrency, IconDatabase, IconDatabaseInline, IconDatabaseLinked, IconFolderQuestion, IconFanDeck, IconPackage, IconPaintBrush, IconTicket, IconEmojiFlag, IconEmojiLightbulb, IconEmojiSmile, IconFileDoc, IconMap, IconMessage, IconTrash, IconCheck, IconChevronRight, IconDownload, IconImage, IconForm, IconViewForm, IconMergeCells, IconLock, IconPencil, IconExpandDiagonal, IconPageLayout, IconReturn, IconTable, IconTimeline, IconUpload, IconWand, IconInfo } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
 import type { PopoverDesktopParams } from '../../components/utils/popover/popover-desktop';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
@@ -557,16 +557,14 @@ const refocusButton = (root: Element, key: ButtonKey | null): void => {
 const cleanDescription = (value: unknown): string =>
   typeof value === 'string' ? cleanHtml(value, { ...INLINE_TEXT_SANITIZE }) : '';
 
-/** The px steps the ⋮⋮ menu offers for how far a side peek pushes the page; 'all' follows them. */
-const PEEK_PUSH_STEPS = [0, 160, 320, 480] as const;
 const PEEK_PUSH_DEFAULT = 320;
-const peekPushOf = (data: unknown): number | 'all' | undefined => {
-  const value = (data as DatabaseData | undefined)?.peekPush;
+const peekPushOf = (value: unknown): number => {
+  if (value === 'all') return Infinity;
 
-  return value === 'all' || (typeof value === 'number' && Number.isFinite(value) && value >= 0) ? value : undefined;
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : PEEK_PUSH_DEFAULT;
 };
 
-const KNOWN_KEYS: ReadonlySet<string> = new Set(['emoji', 'title', 'description', 'schema', 'views', 'activeViewId', 'deletedProperties', 'source', 'automations', 'hideDataSourceTitles', 'peekPush', 'fullPage', INITIAL_VIEW_KEY, LINK_PICKER_KEY, ALONE_SKIPS_PANEL_KEY]);
+const KNOWN_KEYS: ReadonlySet<string> = new Set(['emoji', 'title', 'description', 'schema', 'views', 'activeViewId', 'deletedProperties', 'source', 'automations', 'hideDataSourceTitles', 'fullPage', INITIAL_VIEW_KEY, LINK_PICKER_KEY, ALONE_SKIPS_PANEL_KEY]);
 
 const sourceRefOf = (data: DatabaseData | undefined): DatabaseSourceRef | undefined => {
   const source = data?.source as unknown;
@@ -773,8 +771,6 @@ export class DatabaseTool implements BlockTool {
   private readonly pageMoves = new Set<string>();
   /** "Hide data source titles": one setting for the whole block (per view is unmeasured). */
   private dataSourceTitlesHidden: boolean;
-  /** How far a side peek pushes the page; absent is PEEK_PUSH_DEFAULT. */
-  private peekPush: number | 'all' | undefined;
   /** The database is the whole page: the page title is its title. */
   private fullPage: boolean;
   /** Inline HTML under the title; '' when there is none. */
@@ -966,7 +962,6 @@ export class DatabaseTool implements BlockTool {
     this.title = (data as DatabaseData | undefined)?.title ?? '';
     this.unknown = unknownKeys(data);
     this.dataSourceTitlesHidden = data?.hideDataSourceTitles === true;
-    this.peekPush = peekPushOf(data);
     this.fullPage = data?.fullPage === true;
     this.description = cleanDescription(data?.description);
     this.databaseIcon = iconOf(data);
@@ -2912,28 +2907,7 @@ export class DatabaseTool implements BlockTool {
       },
     }];
 
-    const current = this.peekPush ?? PEEK_PUSH_DEFAULT;
-    const pushLabel = (value: number | 'all'): string => {
-      if (value === 'all') return t('peekPushAll');
-
-      return value === 0 ? t('peekPushNone') : `${value} px`;
-    };
-    const pushChoice = (value: number | 'all'): MenuConfigItem => ({
-      title: pushLabel(value),
-      name: `database-peek-push-${value}`,
-      isActive: (): boolean => (this.peekPush ?? PEEK_PUSH_DEFAULT) === value,
-      closeOnActivate: true,
-      onActivate: (): void => this.setPeekPush(value),
-    });
-    const peekPush: MenuConfigItem[] = locked ? [] : [{
-      icon: IconPeekSide,
-      title: t('peekPush'),
-      name: 'database-peek-push',
-      valueLabel: pushLabel(current),
-      children: { items: [...PEEK_PUSH_STEPS, 'all' as const].map(pushChoice) },
-    }];
-
-    return [[...turnIntoPage, ...editIcon, ...lock, ...rename, ...merge], [...openAsPage, ...openInNewTab, ...peekPush]]
+    return [[...turnIntoPage, ...editIcon, ...lock, ...rename, ...merge], [...openAsPage, ...openInNewTab]]
       .filter((group) => group.length > 0)
       .flatMap((group, index) => index === 0 ? group : [{ type: PopoverItemType.Separator }, ...group]);
   }
@@ -3243,7 +3217,6 @@ export class DatabaseTool implements BlockTool {
       // Linked: a reference, never a copy of the source's schema.
       ...(this.source !== undefined ? { schema: structuredClone(this.stubSchema), source: { ...this.source } } : {}),
       ...(this.dataSourceTitlesHidden ? { hideDataSourceTitles: true } : {}),
-      ...(this.peekPush !== undefined ? { peekPush: this.peekPush } : {}),
       ...(this.fullPage ? { fullPage: true } : {}),
       ...(description !== '' ? { description } : {}),
       ...(this.databaseIcon !== undefined ? { icon: { ...this.databaseIcon } } : {}),
@@ -3415,8 +3388,6 @@ export class DatabaseTool implements BlockTool {
 
     this.unknown = unknownKeys(data);
     this.dataSourceTitlesHidden = data.hideDataSourceTitles === true;
-    this.peekPush = peekPushOf(data);
-    this.cardDrawer?.refitPeekHost();
     this.fullPage = data.fullPage === true;
     this.element?.toggleAttribute('data-blok-database-page', this.fullPage);
     this.description = cleanDescription(data.description);
@@ -7946,14 +7917,6 @@ export class DatabaseTool implements BlockTool {
     this.controls.openSettings(tab?.isConnected === true ? tab : anchor, start, onClose);
   }
 
-  /** The ⋮⋮ menu's push choice: saved on the block and applied to an open side peek at once. */
-  private setPeekPush(value: number | 'all'): void {
-    if (this.readOnly || this.isLocked()) return;
-    this.peekPush = value === PEEK_PUSH_DEFAULT ? undefined : value;
-    this.block.dispatchChange();
-    this.cardDrawer?.refitPeekHost();
-  }
-
   private setDatabaseLocked(locked: boolean): void {
     // Locking or unlocking for everyone ends this viewer's own unlock. The lock may already be saved.
     if (this.unlockedForMe && !this.readOnly && !this.structureDenied) {
@@ -11713,11 +11676,7 @@ export class DatabaseTool implements BlockTool {
           return true;
         },
         peekHost: () => this.element?.closest<HTMLElement>(`[${DATA_ATTR.editor}]`) ?? null,
-        peekPush: () => {
-          const push = this.peekPush ?? PEEK_PUSH_DEFAULT;
-
-          return push === 'all' ? Infinity : push;
-        },
+        peekPush: () => peekPushOf(this.config.peekPush),
         onPageLayoutChange: (edit, visibility, tabs) => {
           if (this.readOnly || this.structureLocked()) return;
           this.applyPageLayout(edit, visibility, tabs);

@@ -420,7 +420,7 @@ describe('the selection bar on the tab row starts left of the tabs, as in Notion
 // 20px icon at +8 and text at +36; a rule 176 wide, 12 in from the menu, 4 under the row above and 4 over the next.
 describe('the title "…" menu', () => {
   it('draws 20px icons with 8 after them', () => {
-    expect(database).toMatch(/\[data-blok-popover\]\[data-blok-popover-custom-class~='blok-database-title-menu'\] \[data-blok-popover-item-icon\] ?[,{]/);
+    expect(database).toMatch(/\[data-blok-popover\]\[data-blok-popover-custom-class~='blok-database-title-menu'\] \[data-blok-popover-item-icon\]:where\(:not\(\[data-blok-popover-item-icon-chevron-right\]\)\) ?[,{]/);
   });
 
   it('spaces its rules 4 from the rows, 12 in from the menu', () => {

@@ -3712,9 +3712,11 @@ button[data-blok-database-board-lane-count]:hover {
   color: var(--blok-database-ink-secondary);
 }
 
+/* -3px: the plus starts about 3px inside its box, so its ink starts on the header's line. The end margin
+   gives the 3px back, so the label stays put. */
 [data-blok-database-template-menu] [data-blok-item-name='template-add'] [data-blok-popover-item-icon] {
   width: 20px;
-  margin-inline-end: var(--blok-space-2);
+  margin-inline: calc(-1 * var(--blok-space-0-75)) calc(var(--blok-space-2) + var(--blok-space-0-75));
   color: var(--blok-database-table-header-icon);
 }
 
@@ -3966,14 +3968,13 @@ button[data-blok-database-board-lane-count]:hover {
   padding-inline: var(--blok-space-1);
 }
 
-/* notion-motion.md, Round 8b "Board group ⋯ menu": the 20px icon at x 8, the text at x 36.
-   Round 9: the column menu and its Edit property flyout too. Round 112 §1 #2: the title ⋯ menu. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu'] [data-blok-popover-item-icon],
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-popover-item-icon],
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] [data-blok-popover-item-icon],
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] [data-blok-popover-item-icon],
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu'] [data-blok-popover-item-icon],
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-title-menu'] [data-blok-popover-item-icon] {
+/* A 20px leading icon slot, the text 8px after it. The chevron keeps the shared slot. */
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])),
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])),
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])),
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])),
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])),
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-title-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])) {
   width: 20px;
   margin-inline-end: var(--blok-space-2);
 }
@@ -4031,16 +4032,22 @@ button[data-blok-database-board-lane-count]:hover {
   font-weight: 400;
 }
 
-/* notion-motion.md Round 82 §1 (r82-n-a4-bd-cardmenu-chev.raw): Edit property / Open in chevrons are 16x16
-   at +233 of the 257 row, in the header icon grey. Must come after the 20px icon slot rule above. */
+/* A 16px chevron in the header icon grey. -2px: its drawing ends 2px inside its box, so its ink ends where the shortcuts end. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-popover-item][data-blok-has-children] {
   padding-inline-end: var(--blok-space-2);
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-popover-item-icon-chevron-right] {
   width: 16px;
-  margin-inline-end: 0;
+  margin-inline-end: calc(-1 * var(--blok-space-0-5));
   color: var(--blok-database-table-header-icon);
+}
+
+/* -2px: the drawings start about 2px inside their box, so their ink starts on the heading's and footer's line.
+   The end margin grows by the same 2px, so the labels stay put. */
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]),
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
+  margin-inline: calc(-1 * var(--blok-space-0-5)) calc(var(--blok-space-2) + var(--blok-space-0-5));
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-popover-item-icon-chevron-right] svg {
@@ -4295,8 +4302,10 @@ button[data-blok-database-board-lane-count]:hover {
   margin-inline-start: var(--blok-space-1-5);
 }
 
+/* Every row with a "›" pads the same, so the chevrons end on one line. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item]:has(> [data-blok-popover-item-value]),
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item][data-blok-item-name="editFormula"] {
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item][data-blok-item-name="editFormula"],
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item][data-blok-has-children] {
   padding-inline-end: var(--blok-space-2);
 }
 
@@ -4341,17 +4350,18 @@ button[data-blok-database-board-lane-count]:hover {
   margin-block-start: var(--blok-space-0-5);
 }
 
-/* Round 35 (r35-rowmenu, r35-cardmenu, r35-peekmenu): the search field 12 from the box's top and sides, the first row
+/* Round 35 (r35-rowmenu, r35-cardmenu, r35-peekmenu): the search field 12 from the box's top, the first row
    12 under it (the list pads 4). Only the menu's own list: a submenu is a popover of its own. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search'],
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] > [data-blok-popover-container] > [data-blok-field='search'] {
   margin: var(--blok-space-3) var(--blok-space-2) var(--blok-space-2);
 }
 
-/* notion-motion.md Round 81 §2 (r81-n-bd-cardmenu.raw): the card menu's field has no glyph, and its 14px text
-   is 229x20 at +18,+16. 5px plus the 1px border puts it 6 into the field. */
+/* No glyph: the field's sides on the rows' fill, and 7px plus the 1px border puts the placeholder on the row
+   icons' ink line. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search'] {
-  padding-inline: var(--blok-space-1-25);
+  margin-inline: 0;
+  padding-inline: var(--blok-space-1-75);
   font-size: 14px;
 }
 
@@ -4362,6 +4372,14 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search'] > input {
   height: 20px;
   line-height: 20px;
+}
+
+/* The glyph's ink on the row icons' line (6px plus the border and its 2.3px inset), and 13px after it puts the
+   placeholder on the labels' line. */
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] > [data-blok-popover-container] > [data-blok-field='search'] {
+  margin-inline: 0;
+  padding-inline-start: var(--blok-space-1-5);
+  gap: var(--blok-space-3-25);
 }
 
 /* Round 35: a line takes 8px, 3 above and 4 below, and stops 12 from the box's sides. */
@@ -7021,9 +7039,9 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   box-shadow: none;
 }
 
-/* notion-motion.md Round 44 §3: section labels at the box's x + 19 (box 4, body 4, label 11). */
+/* 10px: the section labels start on the type icons' ink line. */
 [data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-heading] {
-  padding-inline: var(--blok-space-2-75);
+  padding-inline: var(--blok-space-2-5);
 }
 
 /* notion-motion.md Round 44 §3: 8 from the search button to the first type. */
@@ -7031,9 +7049,14 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   padding-bottom: var(--blok-space-2);
 }
 
-/* notion-motion.md Round 44 §3: the field sits 2 under where the first type was; the types move down 34. */
+/* notion-motion.md Round 44 §3: the field sits 2 under where the first type was; the types move down 34.
+   No glyph: the field's sides on the rows' fill, and 9px inside its 1px border, put the placeholder on the
+   type icons' ink line. */
 [data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-body] > [data-blok-database-property-type-search-input] {
+  width: 100%;
   margin-top: var(--blok-space-0-5);
+  margin-inline: 0;
+  padding-inline-start: var(--blok-space-2-25);
 }
 
 /* notion-motion.md Round 44 §3: "Select icon", a 24 box with a 19.2 gray emoji glyph. */
@@ -9429,7 +9452,7 @@ textarea[data-blok-database-cell-input] {
   inline-size: 100%;
 }
 
-/* The all-views note: 30px in from the panel (§2), 18px in from the header submenu (§9). */
+/* The all-views note: on the panel's row icons' line, 18px in from the header submenu (§9). */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-database-property-menu-note],
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested] [data-blok-database-property-menu-note] {
   line-height: 18px;
@@ -9437,6 +9460,7 @@ textarea[data-blok-database-cell-input] {
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-database-property-menu-note] {
   padding: var(--blok-space-3) calc(var(--blok-space-5) + var(--blok-space-0-5)) 0;
+  padding-inline-start: var(--blok-space-3);
 }
 
 /* notion-motion.md Round 113 §1 #9: Notion's 12 above is a margin; under the text sit 6 padding,
@@ -11833,9 +11857,12 @@ a[data-blok-database-comment-mention-chip] {
   flex-shrink: 0;
 }
 
+/* -2px: the clock and page drawings start 2.4-3.9px inside their box, so -2 puts both within 1px of the
+   section labels' line. The end margin gives the 2px back, so the titles stay put. */
 [data-blok-database-comment-mention-icon] {
   display: inline-flex;
   flex-shrink: 0;
+  margin-inline: calc(-1 * var(--blok-space-0-5)) var(--blok-space-0-5);
   color: var(--blok-database-ink-secondary);
 }
 
@@ -15034,8 +15061,9 @@ button[data-blok-database-table-group-count]:hover {
   margin-block-start: var(--blok-database-settings-head-drop);
 }
 
+/* 14px: the title starts on the row icons' ink line. The icons stay, so every settings page keeps one icon line. */
 [data-blok-database-panel-page="root"] > [data-blok-database-panel-header] {
-  padding-inline: var(--blok-space-3);
+  padding-inline: var(--blok-space-3-5) var(--blok-space-3);
 }
 
 [data-blok-database-panel-page="root"] > [data-blok-database-view-name-row] {
@@ -15056,10 +15084,12 @@ button[data-blok-database-table-group-count]:hover {
   margin: var(--blok-database-settings-gap) var(--blok-space-3) var(--blok-space-1);
 }
 
+/* 10px start: the label starts on the row icons' ink line. */
 [data-blok-database-panel-page="root"] > [data-blok-database-panel-separator] + [data-blok-database-panel-section] {
   flex: none;
   margin: var(--blok-space-2) var(--blok-space-1) 9px;
   padding: var(--blok-space-1) var(--blok-space-2) 0;
+  padding-inline-start: var(--blok-space-2-5);
   line-height: 15px;
 }
 
@@ -15072,8 +15102,10 @@ button[data-blok-database-table-group-count]:hover {
   --blok-database-settings-row-gap: 1px;
 }
 
+/* 10px start: the labels start on the row icons' ink line. */
 [data-blok-database-panel-page="manage-sources"] > [data-blok-database-panel-section] {
   padding-block: 13.3px 9.2px;
+  padding-inline-start: var(--blok-space-2-5);
 }
 
 [data-blok-database-panel-page="manage-sources"] > [data-blok-database-panel-separator] + [data-blok-database-panel-section] {
@@ -15225,10 +15257,24 @@ button[data-blok-database-table-group-count]:hover {
   min-height: 45px;
 }
 
-/* Round 10 "Group by list": "None" has no icon and keeps its text at x+12. */
+/* Round 10 "Group by list": "None" has no icon and keeps its text at x+12.
+   A search page's icon rows start 12 in, so their icons' ink sits on the placeholder's line (no glyph).
+   The footer rows (Advanced filter, New property) too, and the search pages Edit properties, Sub-group by
+   and the tab menu's Source. */
 [data-blok-database-panel-page="pick"] [data-blok-database-property-picker-list] > [data-blok-database-panel-row]:has(> [data-blok-database-panel-icon]),
-[data-blok-database-panel-page="picker"] [data-blok-database-picker-list] > [data-blok-database-panel-row]:has(> [data-blok-database-panel-icon]) {
+[data-blok-database-panel-page="picker"] [data-blok-database-picker-list] > [data-blok-database-panel-row]:has(> [data-blok-database-panel-icon]),
+[data-blok-database-panel-page="pick"] > [data-blok-database-panel-row]:has(> [data-blok-database-panel-icon]),
+[data-blok-database-panel-page="picker"] > [data-blok-database-panel-row]:has(> [data-blok-database-panel-icon]),
+:is([data-blok-database-panel-page="edit-properties"], [data-blok-database-panel-page="sub-pick"], [data-blok-database-panel-page="source-pick"]) > [data-blok-database-panel-row]:has(> [data-blok-database-panel-icon]),
+:is([data-blok-database-panel-page="edit-properties"], [data-blok-database-panel-page="sub-pick"], [data-blok-database-panel-page="source-pick"]) > * > [data-blok-database-panel-row]:has(> [data-blok-database-panel-icon]) {
   padding-inline-start: var(--blok-space-3);
+}
+
+/* On those pages a title with no back button, and a section label, start on the icons' ink line: the rows'
+   12px plus the drawing's ~1.5px inset. */
+:is([data-blok-database-panel-page="edit-properties"], [data-blok-database-panel-page="sub-pick"], [data-blok-database-panel-page="source-pick"]) > [data-blok-database-panel-header]:not(:has(> [data-blok-database-panel-back])),
+:is([data-blok-database-panel-page="edit-properties"], [data-blok-database-panel-page="sub-pick"], [data-blok-database-panel-page="source-pick"]) > * > [data-blok-database-panel-section] {
+  padding-inline-start: calc(var(--blok-space-3) + var(--blok-space-0-75) / 2);
 }
 
 /* notion-motion.md Round 10 (r10-picker-addsort.raw, r10-picker-addfilter.raw): the Sort and Filter pickers put
@@ -18855,12 +18901,13 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 /* A form question's page picker (research/19 §3b, 77-link-dropdown.png). */
-/* notion-spec-2 §18.3 (b4-rel-dlg.txt): a 33px tinted head, 10px in, a line under it. */
+/* A 33px tinted head, a line under it. No glyph: 17px in puts the placeholder on the page icons' line. */
 [data-blok-database-relation-search-bar] {
   display: flex;
   align-items: center;
   gap: var(--blok-space-1);
   padding: var(--blok-space-1-5) 10px;
+  padding-inline-start: 17px;
   background-color: var(--blok-database-panel-input-bg);
   box-shadow: var(--blok-database-table-control-border) 0 1px 0 0;
   line-height: 21px;
@@ -18919,8 +18966,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   color: var(--blok-database-ink);
 }
 
+/* 18px: the text starts on the page icons' ink line. */
 [data-blok-database-relation-heading] {
   padding: var(--blok-space-4) var(--blok-space-4) 12.6px;
+  padding-inline-start: var(--blok-space-4-5);
   font-size: 12px;
   font-weight: 500;
   line-height: 14.4px;
@@ -19774,11 +19823,14 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   height: 100%;
 }
 
+/* -2px: the drawings start 2-3px inside their box, so their ink starts on the section labels' line.
+   The end margin gives the 2px back, so the names stay put. */
 [data-blok-database-formula-reference-icon] {
   display: inline-flex;
   flex: none;
   width: 16px;
   height: 16px;
+  margin-inline: calc(-1 * var(--blok-space-0-5)) var(--blok-space-0-5);
   color: var(--blok-database-ink-secondary);
 }
 

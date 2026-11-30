@@ -263,20 +263,24 @@ describe('row menu (T15)', () => {
 describe('row, card and peek ⋯ menus (Round 35)', () => {
   // notion-motion.md Round 36 §6 (r36-peekmenu-x.raw): every peek ⋯ row has its icon at +12 and its text at +40,
   // as the card menu: a 20px icon box and 8 to the text, from the row at +4 and its 8px padding.
-  it('puts the peek ⋯ menu icon at +12 and its text at +40, as the card menu', () => {
-    const icon = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] [data-blok-popover-item-icon]";
+  // The icon box at +12 is pulled 2 left, so its ink starts on the footer's line; the text stays at +40.
+  it('puts the peek ⋯ menu icon ink on the footer\'s line and its text at +40, as the card menu', () => {
+    const icon = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right]))";
+    const pulled = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right])";
 
     expect(declared(icon, 'width')).toEqual(['20px']);
     expect(declared(icon, 'margin-inline-end')).toEqual(['var(--blok-space-2)']);
+    expect(declared(pulled, 'margin-inline')).toEqual(['calc(-1 * var(--blok-space-0-5)) calc(var(--blok-space-2) + var(--blok-space-0-5))']);
   });
 
   const MENUS = ['blok-database-card-menu', 'blok-database-page-actions-menu'].map((name) => `[data-blok-popover][data-blok-popover-custom-class~='${name}'] > [data-blok-popover-container]`);
 
-  // Notion: the field 241 wide in a 265 box, 12 from its top and sides; the first row (peek) 12 under it.
-  // Blok's list pads 4 on each side and on top.
-  it('keeps 12px around the search field', () => {
+  // The field 12 from the box's top and 8 above the first row; its sides sit on the rows' fill, so the
+  // placeholder (card) or the glyph (peek) lines up with the row icons' ink.
+  it('keeps 12px above the search field and puts its sides on the rows\' fill', () => {
     for (const menu of MENUS) {
       expect(declared(`${menu} > [data-blok-field='search']`, 'margin')).toEqual(['var(--blok-space-3) var(--blok-space-2) var(--blok-space-2)']);
+      expect(declared(`${menu} > [data-blok-field='search']`, 'margin-inline')).toEqual(['0']);
     }
   });
 
@@ -414,7 +418,9 @@ describe('row page property menu (research parity row 9)', () => {
   it('insets the all-views note as Notion, on the panel and in the header submenu', () => {
     const note = (menu: string): string => `${menu} [data-blok-database-property-menu-note]`;
 
+    // The panel's note starts on its row icons' ink line.
     expect(declared(note(ROW_PAGE), 'padding')).toEqual(['var(--blok-space-3) calc(var(--blok-space-5) + var(--blok-space-0-5)) 0']);
+    expect(declared(note(ROW_PAGE), 'padding-inline-start')).toEqual(['var(--blok-space-3)']);
     // notion-motion.md Round 113 §1 #9: Notion's 12 above is a margin, and 6 + 4 + 4 sit under the text.
     // Box 264 wide at the text's x; the menu's own 4 is the last of the three.
     expect(declared(note(SUB), 'margin')).toEqual(['var(--blok-space-3) var(--blok-space-3-5) var(--blok-space-1)']);
@@ -589,7 +595,8 @@ describe('Color list (notion-spec-2 §12)', () => {
 // in the column menu and its Edit property flyout the 20px icon sits 8px into the row, the text 36px in.
 describe('column menu row icon', () => {
   it('draws the icon 20px wide with 8px after it', () => {
-    const COLUMN = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] [data-blok-popover-item-icon]";
+    // The chevron keeps the shared slot: its ink ends where a row's text would.
+    const COLUMN = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right]))";
 
     expect(declared(COLUMN, 'width')).toEqual(['20px']);
     expect(declared(COLUMN, 'margin-inline-end')).toEqual(['var(--blok-space-2)']);
@@ -755,8 +762,9 @@ describe('header "+" type picker (Round 44)', () => {
   const GRID = "[data-blok-database-property-type-layout='grid']";
 
   // "AI Autofill" and "Select type" text at popover x + 19: the box pads 4, the body 4, the label 11.
-  it('starts its section labels 19 in from the box', () => {
-    expect(declared(`${GRID} [data-blok-database-property-type-heading]`, 'padding-inline')).toEqual(['var(--blok-space-2-75)']);
+  // 10 in from the body: the labels start on the type icons' ink line.
+  it('starts its section labels on the type icons\' ink line', () => {
+    expect(declared(`${GRID} [data-blok-database-property-type-heading]`, 'padding-inline')).toEqual(['var(--blok-space-2-5)']);
   });
 
   // The 20px search button ends at 130.9 and the first cell starts at 138.9.
@@ -844,8 +852,8 @@ describe('the Unlock menu (Round 69)', () => {
   const LOCK = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu']";
 
   it('has a 20px icon and 8 to the text, as the card menu', () => {
-    expect(declared(`${LOCK} [data-blok-popover-item-icon]`, 'width')).toEqual(['20px']);
-    expect(declared(`${LOCK} [data-blok-popover-item-icon]`, 'margin-inline-end')).toEqual(['var(--blok-space-2)']);
+    expect(declared(`${LOCK} [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right]))`, 'width')).toEqual(['20px']);
+    expect(declared(`${LOCK} [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right]))`, 'margin-inline-end')).toEqual(['var(--blok-space-2)']);
   });
 
   it('pads its rows 0 8, with no gap under the last row', () => {
@@ -864,9 +872,11 @@ describe('the Unlock menu (Round 69)', () => {
 describe('card menu search field (Round 81)', () => {
   const FIELD = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search']";
 
-  it('puts the 14px text 18 in: no search glyph, 5px padding inside the 1px border', () => {
+  // No glyph: the field on the rows' fill and 7px inside its border put the placeholder on the row icons' ink line.
+  it('puts the 14px placeholder on the row icons\' ink line: no search glyph, 7px padding inside the 1px border', () => {
     expect(declared(`${FIELD}::before`, 'display')).toEqual(['none']);
-    expect(declared(FIELD, 'padding-inline')).toEqual(['var(--blok-space-1-25)']);
+    expect(declared(FIELD, 'margin-inline')).toEqual(['0']);
+    expect(declared(FIELD, 'padding-inline')).toEqual(['var(--blok-space-1-75)']);
     expect(declared(FIELD, 'font-size')).toEqual(['14px']);
   });
 
@@ -922,7 +932,8 @@ describe('card menu chevrons (Round 82)', () => {
 
   it('draws the chevron 16px in a 16px slot, in the header icon grey', () => {
     expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right]`, 'width')).toEqual(['16px']);
-    expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right]`, 'margin-inline-end')).toEqual(['0']);
+    // -2px: the drawing ends 2px inside its box, so its ink ends where the shortcuts end.
+    expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right]`, 'margin-inline-end')).toEqual(['calc(-1 * var(--blok-space-0-5))']);
     expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right]`, 'color')).toEqual(['var(--blok-database-table-header-icon)']);
     expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right] svg`, 'width')).toEqual(['16px']);
     expect(declared(`${CARD} [data-blok-popover-item-icon-chevron-right] svg`, 'height')).toEqual(['16px']);

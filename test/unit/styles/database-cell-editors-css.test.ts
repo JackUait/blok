@@ -927,15 +927,18 @@ describe('cell editor CSS', () => {
   describe('relation picker in a table cell', () => {
     const REL = '[data-blok-database-relation-editor]';
 
+    // 17px start: no glyph, so the placeholder starts on the page icons' ink line.
     it('draws the head as a 33px tinted bar with a line under it', () => {
       expect(declared('[data-blok-database-relation-search-bar]', 'padding')).toEqual(['var(--blok-space-1-5) 10px']);
+      expect(declared('[data-blok-database-relation-search-bar]', 'padding-inline-start')).toEqual(['17px']);
       expect(declared('[data-blok-database-relation-search-bar]', 'background-color')).toEqual(['var(--blok-database-panel-input-bg)']);
       expect(declared('[data-blok-database-relation-search-bar]', 'box-shadow')).toEqual(['var(--blok-database-table-control-border) 0 1px 0 0']);
       expect(declared(`${REL} [data-blok-database-relation-search-bar] [data-blok-database-relation-search]`, 'padding')).toEqual(['0']);
     });
 
-    it('puts "Select a page" 16px in, the first row 43px under the head', () => {
+    it('puts "Select a page" 18px in, on the page icons\' ink line, the first row 43px under the head', () => {
       expect(declared('[data-blok-database-relation-heading]', 'padding')).toEqual(['var(--blok-space-4) var(--blok-space-4) 12.6px']);
+      expect(declared('[data-blok-database-relation-heading]', 'padding-inline-start')).toEqual(['var(--blok-space-4-5)']);
       expect(declared('[data-blok-database-relation-heading]', 'line-height')).toEqual(['14.4px']);
     });
 

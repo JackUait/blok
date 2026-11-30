@@ -819,6 +819,7 @@ export class ViewSettingsPages {
 
     return {
       title: this.t('settingsSource'),
+      name: 'source-pick',
       build: (panel) => {
         const search = panelInput({
           value: state.query,
@@ -1705,6 +1706,7 @@ export class ViewSettingsPages {
 
     return {
       title: this.t('propertiesSection'),
+      name: 'edit-properties',
       build: (panel) => {
         const search = panelInput({
           value: state.query,
@@ -2922,7 +2924,7 @@ export class ViewSettingsPages {
         return t(ungrouped() ? 'groupBy' : 'settingsGroup');
       },
       get name() {
-        if (sub) return undefined;
+        if (sub) return ungrouped() ? 'sub-pick' : undefined;
 
         return ungrouped() ? 'pick' : 'group';
       },

@@ -624,7 +624,7 @@ describe('round 13: research/35 §1.1-§1.3, §1.8', () => {
     const ADD = "[data-blok-database-template-menu] [data-blok-item-name='template-add']";
 
     expect(ruleBody(`${ADD} [data-blok-popover-item-icon]`)).toContain('width: 20px');
-    expect(ruleBody(`${ADD} [data-blok-popover-item-icon]`)).toContain('margin-inline-end: var(--blok-space-2)');
+    expect(ruleBody(`${ADD} [data-blok-popover-item-icon]`)).toContain('margin-inline: calc(-1 * var(--blok-space-0-75)) calc(var(--blok-space-2) + var(--blok-space-0-75))');
     expect(ruleBody(`${ADD} [data-blok-popover-item-title]`)).toContain('font-size: 14px');
     expect(ruleBody(`${ADD} [data-blok-popover-item-title]`)).toContain('font-weight: 400');
     expect(ruleBody(`${ADD} [data-blok-popover-item-title]`)).toContain('line-height: 16.8px');

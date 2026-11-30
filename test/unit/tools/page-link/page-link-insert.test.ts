@@ -271,7 +271,8 @@ describe('PageLink.pickInsert with the search typed in the block', () => {
     await flush();
 
     expect(searchInput()).toBeNull();
-    expect(search).toHaveBeenCalledWith('tools.page.search', expect.any(Function));
+    expect(search).toHaveBeenCalledWith('tools.database.relationSearchPlaceholder', expect.any(Function));
+    expect(document.querySelector('[data-blok-page-picker-section="link"]')?.textContent).toBe('tools.database.filterSelectPage');
     expect(options().map((option) => option.textContent)).toEqual(['Roadmap', 'Notes']);
     expect(document.getElementById(anchor.getAttribute('aria-controls') ?? '')?.getAttribute('role')).toBe('listbox');
   });

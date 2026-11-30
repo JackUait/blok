@@ -70,11 +70,12 @@ test.describe('Link to page from the "/" menu', () => {
     await expect(page.getByTestId('page-picker-search-input')).toHaveCount(0);
     await expect(paragraph).toBeFocused();
     await expect(paragraph).toHaveText('');
-    await expect(paragraph).toHaveAttribute('data-blok-slash-search', 'Search pages…');
+    await expect(paragraph).toHaveAttribute('data-blok-slash-search', 'Search for a page…');
+    await expect(page.getByText('Select a page', { exact: true })).toBeVisible();
 
     const shown = await paragraph.evaluate((element) => getComputedStyle(element, '::after').content);
 
-    expect(shown).toContain('Search pages');
+    expect(shown).toContain('Search for a page');
 
     await page.keyboard.type('meet');
     await expect(paragraph).toHaveText('meet');
@@ -90,6 +91,17 @@ test.describe('Link to page from the "/" menu', () => {
     expect(block).not.toBeNull();
     expect(list).not.toBeNull();
     expect(list?.y ?? 0).toBeGreaterThanOrEqual((block?.y ?? 0) + (block?.height ?? 0) - 1);
+  });
+
+  test('the list is 320px wide, so a title and its path have room', async ({ page }) => {
+    await openLinkToPage(page);
+
+    const list = page.getByRole('listbox', { name: 'Link to page' });
+
+    // Polled: the card scales in as it opens.
+    await expect.poll(() => list.evaluate(
+      (element) => element.closest('[data-blok-popover-container]')?.getBoundingClientRect().width ?? 0
+    )).toBe(320);
   });
 
   test('searches pages and inserts a link to the picked one', async ({ page }) => {

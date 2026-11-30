@@ -141,7 +141,9 @@ export class PageLink implements BlockTool {
         stop();
         resolve({ pageId });
       }, {
-        ...(search === undefined ? { searchField: { placeholder: t('tools.page.search'), onQuery: (query: string) => void show(query) } } : {}),
+        ...(search === undefined
+          ? { searchField: { placeholder: t('tools.page.search'), onQuery: (query: string) => void show(query) } }
+          : { heading: t('tools.database.filterSelectPage'), popover: { width: '320px' } }),
         onClose: () => {
           stop();
           reject(new Error('Link to page was cancelled'));
@@ -151,7 +153,7 @@ export class PageLink implements BlockTool {
         // The caret stays in the block, so its keys are taken before the editor sees them.
         window.addEventListener('keydown', onKey, true);
         document.addEventListener('pointerdown', onPointer, true);
-        search(t('tools.page.search'), (query) => {
+        search(t('tools.database.relationSearchPlaceholder'), (query) => {
           latest.query = query;
           picker.startSearch(query);
           void show(query);

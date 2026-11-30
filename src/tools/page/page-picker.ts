@@ -67,6 +67,8 @@ export interface PagePickerOptions {
    * text. Each typed query starts a search and reaches `onQuery`; answer it with `setResults`.
    */
   searchField?: { placeholder: string; onQuery: (query: string) => void };
+  /** Without `searchField`: the label over the pages. "Link to page" when left out. */
+  heading?: string;
   /** Adds the "New page" section under the pages. Not with `searchField`. */
   newPage?: PagePickerNewPage;
   /** Called once when the picker closes without a pick. */
@@ -177,6 +179,7 @@ export class PagePicker {
   private newPage: PagePickerNewPage | null = null;
   /** Section headers show only in the inline menu, not under a search field. */
   private sectioned = false;
+  private heading: string | null = null;
   private sections: PagePickerOptions['sections'] | null = null;
   private highlightIdle = true;
   private showAll = false;
@@ -245,6 +248,7 @@ export class PagePicker {
     this.onActiveRow = options.onActiveRow ?? null;
     this.beforePick = options.beforePick ?? null;
     this.sectioned = options.searchField === undefined;
+    this.heading = options.heading ?? null;
     this.sections = options.searchField === undefined ? null : options.sections ?? null;
     this.highlightIdle = options.highlightIdle ?? true;
     this.showAll = options.showAll ?? false;
@@ -437,6 +441,7 @@ export class PagePicker {
     this.beforePick = null;
     this.holding = false;
     this.newPage = null;
+    this.heading = null;
     this.sections = null;
     this.highlightIdle = true;
     this.showAll = false;
@@ -607,7 +612,7 @@ export class PagePicker {
     };
 
     if (this.sectioned && (visible.length > 0 || this.loading)) {
-      rows.push(this.buildHeader('link', this.t('toolNames.pageLink')));
+      rows.push(this.buildHeader('link', this.heading ?? this.t('toolNames.pageLink')));
     }
     if (this.sections !== null && this.sections !== undefined && (visible.length > 0 || this.loading)) {
       rows.push(this.buildHeader('link', this.query === '' ? this.sections.idle : this.sections.query));

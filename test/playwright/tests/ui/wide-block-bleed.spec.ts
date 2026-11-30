@@ -227,6 +227,26 @@ test.describe('a wide simple table', () => {
     });
   }
 
+  test('drives its handles from its own scroll timeline, so they never lag a frame behind', async ({ page }) => {
+    await mount(page, [paragraph('Text'), wideTable()]);
+    await page.locator(TABLE_GRID).waitFor();
+    await page.locator(`${TABLE_GRID} [data-blok-table-cell]`).nth(1).hover();
+    await expect(page.getByTestId('toolbar-actions')).toBeVisible();
+
+    // A scroll timeline animates on the compositor, in the same frame as the scroll.
+    const drivenByScroller = await page.getByTestId('toolbar-actions').evaluate((actions) => {
+      const scroller = document.querySelector('[data-blok-table-scroll]');
+
+      return actions.getAnimations().some((animation) => {
+        const { timeline } = animation;
+
+        return timeline instanceof ScrollTimeline && timeline.source === scroller;
+      });
+    });
+
+    expect(drivenByScroller).toBe(true);
+  });
+
   test('keeps a table that fits as wide as the text, with nothing to scroll', async ({ page }) => {
     await mount(page, [paragraph('Text'), fluidTable()]);
     await page.locator(TABLE_GRID).waitFor();

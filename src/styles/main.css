@@ -524,6 +524,39 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 /*
+ * The + and drag handles ride the open block's sideways scroller (a wide table),
+ * 1px per 1px scrolled. A scroll timeline runs on the compositor, in the same
+ * frame as the scroll; a scroll handler would lag a frame behind. The range in
+ * px makes progress equal the scroll offset. Only the open block's own scroller
+ * is named: two of the same name in one scope leave the timeline inactive.
+ * The scope sits on the editor wrapper, in isolation.css. Browsers without
+ * scroll timelines get the same ride from toolbar/index.ts.
+ */
+[data-blok-toolbar-target] > [data-blok-element-content] > * > [data-blok-toolbar-scroller] {
+  scroll-timeline: --blok-toolbar-ride inline;
+}
+
+@keyframes blok-toolbar-ride {
+  to { translate: -100000px 0; }
+}
+
+@keyframes blok-toolbar-ride-rtl {
+  to { translate: 100000px 0; }
+}
+
+@supports (animation-timeline: --blok-toolbar-ride) {
+  [data-blok-toolbar-actions][data-blok-toolbar-riding] {
+    animation: blok-toolbar-ride linear both;
+    animation-timeline: --blok-toolbar-ride;
+    animation-range: 0px 100000px;
+  }
+
+  [dir="rtl"] [data-blok-toolbar-actions][data-blok-toolbar-riding] {
+    animation-name: blok-toolbar-ride-rtl;
+  }
+}
+
+/*
  * ...and the bar itself follows, to the inline-end side of the content column.
  * Mobile is excluded because below 650px the buttons are free-standing overlay
  * pills, not a gutter bar.

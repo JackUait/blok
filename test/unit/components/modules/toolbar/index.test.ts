@@ -1026,6 +1026,60 @@ describe('Plus button interactions', () => {
       vi.spyOn(positioner, 'resetCachedPosition').mockImplementation(() => {});
     });
 
+    describe('riding a block\'s sideways scroller without scroll timelines', () => {
+      const buildTableLikeBlock = (): { block: ReturnType<typeof buildBlockWithContentMargin>; scroller: HTMLElement } => {
+        const block = buildBlockWithContentMargin('0px', false);
+        const root = document.createElement('div');
+        const scroller = document.createElement('div');
+
+        scroller.setAttribute('data-blok-toolbar-scroller', '');
+        root.appendChild(scroller);
+        block.holder.querySelector('[data-blok-element-content]')?.appendChild(root);
+        // jsdom lays nothing out: make it overflow, as a wide table does.
+        Object.defineProperty(scroller, 'scrollWidth', { value: 2000, configurable: true });
+        Object.defineProperty(scroller, 'clientWidth', { value: 700, configurable: true });
+
+        return { block, scroller };
+      };
+
+      const actions = (): HTMLElement | undefined =>
+        (toolbar as unknown as { nodes: { actions?: HTMLElement } }).nodes.actions;
+
+      it('moves the handles with the scroll in the scroll event itself', () => {
+        const { block, scroller } = buildTableLikeBlock();
+
+        getBlok().BlockManager.currentBlock = block as never;
+        document.body.appendChild(block.holder);
+        toolbar.moveAndOpen(block as never);
+
+        scroller.scrollLeft = 120;
+        scroller.dispatchEvent(new Event('scroll'));
+
+        expect(block.holder.hasAttribute('data-blok-toolbar-target')).toBe(true);
+        expect(actions()?.style.translate).toBe('-120px 0');
+        document.body.removeChild(block.holder);
+      });
+
+      it('lets go of the scroller when the toolbar closes, but keeps the timeline on the holder', () => {
+        const { block, scroller } = buildTableLikeBlock();
+
+        getBlok().BlockManager.currentBlock = block as never;
+        document.body.appendChild(block.holder);
+        toolbar.moveAndOpen(block as never);
+        Object.assign(getBlok().UI, { resetBlockHoverState: vi.fn() });
+        toolbar.close();
+
+        scroller.scrollLeft = 120;
+        scroller.dispatchEvent(new Event('scroll'));
+
+        expect(actions()?.style.translate).toBe('');
+        expect(actions()?.hasAttribute('data-blok-toolbar-riding')).toBe(false);
+        // Dropping the timeline's name would restyle the whole editor.
+        expect(block.holder.hasAttribute('data-blok-toolbar-target')).toBe(true);
+        document.body.removeChild(block.holder);
+      });
+    });
+
     it('sets toolbar content marginLeft using getBoundingClientRect offset for non-stretched blocks', () => {
       const block = buildBlockWithContentMargin('40px', false);
       const blok = getBlok();

@@ -897,7 +897,8 @@ test.describe('Table full screen', () => {
 
     await page.evaluate(() => {
       document.querySelector<HTMLElement>('[data-blok-table-fullscreen-toggle]')?.click();
-      document.getAnimations().forEach((a) => {
+      // Timed motion only: the toolbar's scroll-driven ride has no clock to rewind.
+      document.getAnimations().filter(a => !(a.timeline instanceof ScrollTimeline)).forEach((a) => {
         a.pause();
         Object.assign(a, { currentTime: 0 });
       });
@@ -916,7 +917,8 @@ test.describe('Table full screen', () => {
     const properties = await page.evaluate(() => {
       document.querySelector<HTMLElement>('[data-blok-table-fullscreen-toggle]')?.click();
 
-      return [...new Set(document.getAnimations().flatMap(a => ((a.effect as KeyframeEffect | null)?.getKeyframes() ?? [])
+      // Timed motion only: the toolbar's scroll-driven ride moves only when the table scrolls.
+      return [...new Set(document.getAnimations().filter(a => !(a.timeline instanceof ScrollTimeline)).flatMap(a => ((a.effect as KeyframeEffect | null)?.getKeyframes() ?? [])
         .flatMap(k => Object.keys(k))
         .filter(k => !['offset', 'computedOffset', 'easing', 'composite'].includes(k))))];
     });

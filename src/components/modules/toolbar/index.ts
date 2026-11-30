@@ -84,6 +84,12 @@ export class Toolbar extends Module<ToolbarNodes> {
    */
   private hoveredBlock: Block | null = null;
 
+  /** The holder whose sideways scroller carries the ride timeline's name, see rideScroller(). */
+  private ridingHolder: HTMLElement | null = null;
+
+  /** Detaches the scroll-listener ride in browsers without scroll timelines. */
+  private stopRidingListener: (() => void) | null = null;
+
   /**
    * Flag to track if toolbar was explicitly closed (e.g., after block deletion).
    * This prevents the toolbar from reopening on subsequent block-hovered events.
@@ -793,6 +799,7 @@ export class Toolbar extends Module<ToolbarNodes> {
      * Apply content offset for nested elements (e.g., nested list items)
      */
     this.positioner.applyContentOffset(this.nodes, targetBlock, this.isPositionedRight, this.isDockedPhysicallyRight);
+    this.rideScroller(targetBlockHolder);
 
     /**
      * Keep the toolbar aligned with the block's current bounds while its size
@@ -1039,6 +1046,7 @@ export class Toolbar extends Module<ToolbarNodes> {
      * Reset content offset for multi-block selection
      */
     this.positioner.applyContentOffset(this.nodes, targetBlock, this.isPositionedRight, this.isDockedPhysicallyRight);
+    this.stopRiding();
 
     /**
      * Always show the settings toggler for multi-block selection
@@ -1057,6 +1065,7 @@ export class Toolbar extends Module<ToolbarNodes> {
    * @param options - Optional configuration
    */
   public close(options?: ToolbarCloseOptions): void {
+    this.stopRiding();
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     this.nodes.wrapper?.classList.remove(this.CSS.toolbarOpened);
     // eslint-disable-next-line @typescript-eslint/no-deprecated
@@ -1327,6 +1336,60 @@ export class Toolbar extends Module<ToolbarNodes> {
    * swallowed emoji click has no other route, an unreachable "+" does.
    * @param targetBlock - block the toolbar is being opened beside
    */
+  /**
+   * Let the + and drag handles ride the block's sideways scroller, if its tool
+   * marked one (a wide table), so they move with its content. main.css drives
+   * them from a scroll timeline; without one, a scroll listener does it.
+   *
+   * The timeline's name stays on the last wide block ridden, even after the
+   * toolbar closes: adding or dropping a named timeline restyles the whole
+   * editor, so it moves only when another wide block is hovered.
+   *
+   * @param holder - The holder of the block the toolbar opened on
+   */
+  private rideScroller(holder: HTMLElement): void {
+    this.stopRiding();
+
+    const actions = this.nodes.actions;
+    const scroller = holder.querySelector<HTMLElement>(
+      `:scope > [${DATA_ATTR.elementContent}] > * > [${DATA_ATTR.toolbarScroller}]`
+    );
+
+    if (actions === undefined || scroller === null || scroller.scrollWidth <= scroller.clientWidth) {
+      return;
+    }
+
+    if (this.ridingHolder !== holder) {
+      this.ridingHolder?.removeAttribute(DATA_ATTR.toolbarTarget);
+      holder.setAttribute(DATA_ATTR.toolbarTarget, '');
+      this.ridingHolder = holder;
+    }
+    actions.setAttribute(DATA_ATTR.toolbarRiding, '');
+
+    if (typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timeline', '--blok-toolbar-ride')) {
+      return;
+    }
+
+    // In the scroll event itself, not a frame later.
+    const follow = (): void => {
+      actions.style.translate = `${-scroller.scrollLeft}px 0`;
+    };
+
+    follow();
+    scroller.addEventListener('scroll', follow, { passive: true });
+    this.stopRidingListener = () => {
+      scroller.removeEventListener('scroll', follow);
+      actions.style.translate = '';
+    };
+  }
+
+  /** Stops the handles riding. The timeline's name stays put, see rideScroller(). */
+  private stopRiding(): void {
+    this.nodes.actions?.removeAttribute(DATA_ATTR.toolbarRiding);
+    this.stopRidingListener?.();
+    this.stopRidingListener = null;
+  }
+
   private shieldLeftEdgeControl(targetBlock: Block): void {
     const { actions } = this.nodes;
 
@@ -2068,6 +2131,9 @@ export class Toolbar extends Module<ToolbarNodes> {
    * It is used in Read-Only mode
    */
   private destroy(): void {
+    this.stopRiding();
+    this.ridingHolder?.removeAttribute(DATA_ATTR.toolbarTarget);
+    this.ridingHolder = null;
     this.removeAllNodes();
     if (this.toolboxInstance) {
       this.toolboxInstance.destroy();

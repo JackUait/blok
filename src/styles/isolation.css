@@ -75,6 +75,8 @@
   box-sizing: border-box !important;
   display: block !important;
   z-index: var(--blok-z-relative) !important;
+  /* The toolbar rides the open block's scroller through this scope (main.css). */
+  timeline-scope: --blok-toolbar-ride !important;
 }
 
 /*

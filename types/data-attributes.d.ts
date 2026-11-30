@@ -201,6 +201,13 @@ export const DATA_ATTR: {
    *  inside the toolbar. Public styling hook — the side it docks to is driven
    *  from the wrapper's `data-blok-toolbar-position`. */
   readonly toolbarActions: 'data-blok-toolbar-actions';
+  /** On a tool's sideways scroller, a direct child of its tool root: the + and
+   *  drag handles ride its scroll while the toolbar is open on the block. */
+  readonly toolbarScroller: 'data-blok-toolbar-scroller';
+  /** On the holder of the block the toolbar is open on. */
+  readonly toolbarTarget: 'data-blok-toolbar-target';
+  /** On the actions bar while it rides a toolbar scroller. */
+  readonly toolbarRiding: 'data-blok-toolbar-riding';
   /** Settings toggler button */
   readonly settingsToggler: 'data-blok-settings-toggler';
   /** Toolbox is open */

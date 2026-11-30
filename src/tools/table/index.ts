@@ -621,6 +621,8 @@ export class Table implements BlockTool {
     const sc = document.createElement('div');
 
     sc.setAttribute('data-blok-table-scroll', '');
+    // The + and drag handles ride this scroll (main.css).
+    sc.setAttribute(DATA_ATTR.toolbarScroller, '');
     sc.tabIndex = 0;
 
     const grid = this.gridElement;
@@ -681,6 +683,7 @@ export class Table implements BlockTool {
     const sc = document.createElement('div');
 
     sc.setAttribute('data-blok-table-scroll', '');
+    sc.setAttribute(DATA_ATTR.toolbarScroller, '');
     sc.tabIndex = 0;
     sc.classList.add(...SCROLL_OVERFLOW_CLASSES);
     sc.appendChild(gridEl);
@@ -887,27 +890,6 @@ export class Table implements BlockTool {
     applyFluidWidths(gridEl);
     this.subsystems.refreshResize(gridEl);
     this.block?.dispatchChange();
-  }
-
-  /**
-   * Where the grid's edges sit against the table root, so the + and drag
-   * handles ride along as the table scrolls sideways. Negative once the
-   * grid has scrolled past the root's edge.
-   *
-   * @returns physical insets of the grid from the table root
-   */
-  public getContentOffset(): { left: number; right: number } | undefined {
-    const root = this.element;
-    const grid = this.gridElement;
-
-    if (root === null || grid === null) {
-      return undefined;
-    }
-
-    const rootRect = root.getBoundingClientRect();
-    const gridRect = grid.getBoundingClientRect();
-
-    return { left: gridRect.left - rootRect.left, right: rootRect.right - gridRect.right };
   }
 
   public rendered(): void {

@@ -38,6 +38,8 @@ export default defineConfig({
     __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
   },
   test: {
+    // Off: Vitest never prunes this cache, so it grows without bound.
+    fsModuleCache: false,
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

@@ -16,6 +16,8 @@ enableJsdomWebStorageGuard();
 
 export default defineConfig({
   test: {
+    // Off: Vitest never prunes this cache, so it grows without bound.
+    fsModuleCache: false,
     globals: true,
     testTimeout: 30_000,
     environment: 'jsdom',

@@ -13,6 +13,8 @@ const dirname = path.dirname(fileURLToPath(import.meta.url));
 export default defineConfig({
   cacheDir: path.resolve(dirname, '../../node_modules/.vite/blok-presets-pkg'),
   test: {
+    // Off: Vitest never prunes this cache, so it grows without bound.
+    fsModuleCache: false,
     root: dirname,
     environment: 'node',
     include: ['src/**/*.test.ts'],

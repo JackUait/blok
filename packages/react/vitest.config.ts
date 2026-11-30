@@ -22,6 +22,8 @@ export default defineConfig({
   // .gitignore only covers top-level node_modules), so keep vite's cache out.
   cacheDir: path.resolve(dirname, '../../node_modules/.vite/blok-react-pkg'),
   test: {
+    // Off: Vitest never prunes this cache, so it grows without bound.
+    fsModuleCache: false,
     root: dirname,
     globals: true,
     environment: 'jsdom',

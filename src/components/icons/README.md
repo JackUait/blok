@@ -20,21 +20,22 @@ every menu and at every size. Seven rules make that hold.
    scaled to another size, because scaling changes the weight of the line.
 3. **A 16 px icon has its own drawing.** It is drawn on a 16-unit canvas with
    the same 1.25 stroke. It is the 20 drawing with detail removed and gaps
-   opened, not a new idea. It has at most three features.
+   opened, not a new idea. It has at most three features. A group of dots counts as one.
 4. **Fill the box.** The ink of a full-size drawing spans 13.5 to 15.3 units on
-   its longer side on the 20 canvas, and 11.5 to 13.3 on the 16 canvas. Only
-   chevrons, pause, the small text-size mark, the "Small" arrows and the thick
-   close are small on purpose. A diagonal single-stroke icon spans 11 units of
-   geometry (9.5 on the 16 canvas).
+   its longer side on the 20 canvas, and 11.5 to 13.3 on the 16 canvas. Chevrons,
+   pause, play, the small text-size mark, the "Small" arrows, the thick close
+   and the table's dot grips are small on purpose. A diagonal mark (the cross,
+   a diagonal arrow or line) spans 11 units of geometry, 9 on the 16 canvas.
 5. **Centre on the box.** The ink box sits on the centre of the canvas, within
    0.4 units. The play triangle keeps its nudge to the right.
 6. **One frame per family.** Icons that stand for the same kind of thing share
    one frame and one construction. Every screen icon is the landscape panel.
    Every page and file is the page. Arrows share one head. Check a family in a
    row at true size, not one icon at a time.
-7. **Ink budget.** A drawing covers at most 20% of the 20 canvas and 28% of
+7. **Ink budget.** A drawing covers at most 25% of the 20 canvas and 30% of
    the 16 canvas. A heavier one loses a detail. Filled twins and the table
-   header bands are exempt.
+   header bands are exempt. The cap only stops outliers; the gap rule is what
+   keeps a small icon open.
 
 ### The 16 canvas
 

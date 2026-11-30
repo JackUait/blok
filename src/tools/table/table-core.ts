@@ -57,9 +57,12 @@ export const applyFluidMinWidth = (table: HTMLElement, colCount: number): void =
   el.style.minWidth = `${colCount * MIN_COL_WIDTH}px`;
 };
 
+// The end padding is 1px short of the start on purpose: it is the design's text width.
 const CELL_CLASSES = [
-  'py-1',
-  'px-2',
+  'pt-1.5',
+  'pb-[7px]',
+  'ps-[9px]',
+  'pe-2',
   'min-h-[2em]',
   'outline-hidden',
   'leading-none',

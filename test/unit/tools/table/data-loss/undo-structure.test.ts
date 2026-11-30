@@ -62,7 +62,7 @@ describe('undo probes: row / column structure', () => {
   it('insert row, type in the new cell, undo x2, redo x2: typed text comes back', async () => {
     const editor = await boot(buildDoc(STD_2X2, STD_TEXTS));
 
-    gripAction('row', 1, 'Insert row below');
+    gripAction('row', 1, 'Insert below');
     await sleep(CAPTURE);
     const withRow = contentOf(await editor.save());
     const newId = withRow[2][0].blocks?.[0];

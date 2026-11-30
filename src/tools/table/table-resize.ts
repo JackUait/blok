@@ -148,7 +148,7 @@ export class TableResize {
     handle.style.cursor = 'col-resize';
     handle.style.zIndex = '2';
     handle.style.setProperty('--blok-table-resize-line-x', `${this.getLineOffsetPx(colIndex)}px`);
-    handle.style.background = `linear-gradient(to right, transparent var(--blok-table-resize-line-x), #3b82f6 var(--blok-table-resize-line-x), #3b82f6 calc(var(--blok-table-resize-line-x) + ${RESIZE_LINE_WIDTH}px), transparent calc(var(--blok-table-resize-line-x) + ${RESIZE_LINE_WIDTH}px))`;
+    handle.style.background = `linear-gradient(to right, transparent var(--blok-table-resize-line-x), var(--blok-table-accent) var(--blok-table-resize-line-x), var(--blok-table-accent) calc(var(--blok-table-resize-line-x) + ${RESIZE_LINE_WIDTH}px), transparent calc(var(--blok-table-resize-line-x) + ${RESIZE_LINE_WIDTH}px))`;
     handle.style.opacity = '0';
     handle.style.transition = 'opacity 150ms ease';
     handle.setAttribute('contenteditable', 'false');

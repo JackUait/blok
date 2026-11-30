@@ -171,9 +171,14 @@
   --blok-popover-icon-active-bg: rgba(55, 53, 47, 0.08);
 
   /* Table */
-  --blok-table-border: #d1d5db;
+  --blok-table-border: #e6e5e3;
   --blok-table-heading-bg: #f7f6f3;
-  --blok-table-grip-outline: transparent;
+  --blok-table-text: #2c2c2b;
+  /* Page-colored ring around an idle grip, so it reads as cut out of the line. */
+  --blok-table-grip-outline: #ffffff;
+  --blok-table-grip-hover-border: #e6e5e3;
+  /* Selection border, active grip, cell pill, resize line, drop line. */
+  --blok-table-accent: #2883de;
   --blok-table-drag-source-bg: #f3f4f6;
 
   /* Database / Kanban */
@@ -325,13 +330,13 @@
   --blok-inline-code-text: #b93a35;
 
   /*
-    Table UI chrome — grip handles and add-row/col pills. The light theme
-    uses Tailwind utility classes directly on the elements (see table.ts);
-    these vars only have to exist for the dark overrides to reference them.
+    Table UI chrome — grip handles and add-row/col pills. The add pills'
+    light theme uses Tailwind utility classes directly on the elements;
+    their vars only have to exist for the dark overrides to reference them.
   */
-  --blok-table-grip-bg: transparent;
-  --blok-table-grip-hover-bg: transparent;
-  --blok-table-grip-dot: currentColor;
+  --blok-table-grip-bg: #ada9a3;
+  --blok-table-grip-hover-bg: #ffffff;
+  --blok-table-grip-dot: #ada9a3;
   --blok-table-add-pill-bg: transparent;
   --blok-table-add-pill-bg-hover: transparent;
   --blok-table-add-pill-icon: currentColor;
@@ -406,9 +411,8 @@
   --blok-radius-floor: var(--blok-radius-4);
   /* Below the scale on purpose: chevron and caret stroke ends, and the find lens. */
   --blok-radius-notch: 0.09375rem;
-  /* Table frame. Corner cells reuse it as is: at this size the 1px inside-the-line
-     difference is not visible. */
-  --blok-radius-table: var(--blok-radius-2);
+  /* Table frame. */
+  --blok-radius-table: var(--blok-radius-0);
 
   /* Image resize-handle surface colors (Notion-style dark pill + white rim). */
   --blok-handle-bg-default: rgba(15, 15, 15, 0.6);
@@ -689,7 +693,10 @@
     /* Table */
     --blok-table-border: #3e3e3d;
     --blok-table-heading-bg: #272725;
+    --blok-table-text: var(--blok-text-primary);
     --blok-table-grip-outline: rgba(255, 255, 255, 0.12);
+    --blok-table-grip-hover-border: transparent;
+    --blok-table-accent: #3b82f6;
     --blok-table-drag-source-bg: rgba(255, 255, 255, 0.07);
 
     /* Database / Kanban */
@@ -902,7 +909,10 @@
   /* Table */
   --blok-table-border: #3e3e3d;
   --blok-table-heading-bg: #272725;
+  --blok-table-text: var(--blok-text-primary);
   --blok-table-grip-outline: rgba(255, 255, 255, 0.12);
+  --blok-table-grip-hover-border: transparent;
+  --blok-table-accent: #3b82f6;
   --blok-table-drag-source-bg: rgba(255, 255, 255, 0.07);
 
   /* Database / Kanban */

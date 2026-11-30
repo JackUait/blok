@@ -373,7 +373,7 @@ test.describe('table tool', () => {
         };
       });
 
-      const blue = 'rgb(59, 130, 246)';
+      const blue = 'rgb(40, 131, 222)';
 
       expect(styles.borderRightColor).not.toBe(blue);
       expect(styles.borderBottomColor).not.toBe(blue);
@@ -909,8 +909,8 @@ test.describe('table tool', () => {
       await visibleGrip.click();
 
       // Popover should appear with column menu items
-      await expect(page.getByText('Insert Column Left')).toBeVisible();
-      await expect(page.getByText('Insert Column Right')).toBeVisible();
+      await expect(page.getByText('Insert left')).toBeVisible();
+      await expect(page.getByText('Insert right')).toBeVisible();
       await expect(page.getByText('Delete')).toBeVisible();
     });
 
@@ -929,7 +929,7 @@ test.describe('table tool', () => {
       await colGrip.click();
 
       // Popover should be open
-      await expect(page.getByText('Insert Column Left')).toBeVisible();
+      await expect(page.getByText('Insert left')).toBeVisible();
 
       // Move options should NOT exist
       await expect(page.getByText('Move Column Left')).toHaveCount(0);
@@ -944,7 +944,7 @@ test.describe('table tool', () => {
 
       await expect(colGrip).toBeVisible();
       await colGrip.click();
-      await expect(page.getByText('Insert Column Left')).toBeVisible();
+      await expect(page.getByText('Insert left')).toBeVisible();
 
       await page.evaluate(() => {
         Object.assign(window, { firstMenu: document.querySelector('[data-blok-popover-opened]') });
@@ -1019,8 +1019,8 @@ test.describe('table tool', () => {
       await visibleGrip.click();
 
       // Popover should appear with row menu items
-      await expect(page.getByText('Insert Row Above')).toBeVisible();
-      await expect(page.getByText('Insert Row Below')).toBeVisible();
+      await expect(page.getByText('Insert above')).toBeVisible();
+      await expect(page.getByText('Insert below')).toBeVisible();
       await expect(page.getByText('Delete')).toBeVisible();
     });
 
@@ -1039,7 +1039,7 @@ test.describe('table tool', () => {
       await rowGrip.click();
 
       // Popover should be open
-      await expect(page.getByText('Insert Row Above')).toBeVisible();
+      await expect(page.getByText('Insert above')).toBeVisible();
 
       // Move options should NOT exist
       await expect(page.getByText('Move Row Up')).toHaveCount(0);
@@ -1060,7 +1060,7 @@ test.describe('table tool', () => {
 
       await expect(visibleGrip).toBeVisible();
       await visibleGrip.click();
-      await page.getByText('Insert Row Below').click();
+      await page.getByText('Insert below').click();
 
       const rows = page.locator('[data-blok-table-row]');
 
@@ -1081,7 +1081,7 @@ test.describe('table tool', () => {
 
       await expect(visibleGrip).toBeVisible();
       await visibleGrip.click();
-      await page.getByText('Insert Column Right').click();
+      await page.getByText('Insert right').click();
 
        
       const firstRow = page.locator('[data-blok-table-row]').first();
@@ -1124,7 +1124,7 @@ test.describe('table tool', () => {
       await colGrip.click();
 
       // First insertion
-      await page.getByText('Insert Column Right').click();
+      await page.getByText('Insert right').click();
 
        
       const firstRow = page.locator('[data-blok-table-row]').first();
@@ -1145,7 +1145,7 @@ test.describe('table tool', () => {
       await activeGrip.dispatchEvent('click');
 
       // Second insertion from the newly created column
-      await page.getByText('Insert Column Right').click();
+      await page.getByText('Insert right').click();
 
       await expect(firstRow.locator(CELL_SELECTOR)).toHaveCount(5);
 
@@ -1194,7 +1194,7 @@ test.describe('table tool', () => {
 
       await expect(colGrip).toBeVisible();
       await colGrip.click();
-      await page.getByText('Insert Column Left').click();
+      await page.getByText('Insert left').click();
 
       // After insertion, scroll the scroll container to left edge so the new column's grip is visible
       const scrollContainer = page.locator(`${TABLE_SELECTOR} [data-blok-table-scroll]`);
@@ -1248,7 +1248,7 @@ test.describe('table tool', () => {
 
       await expect(colGrip).toBeVisible();
       await colGrip.click();
-      await page.getByText('Insert Column Left').click();
+      await page.getByText('Insert left').click();
 
       // Wait for rAF that sets up the grip unlock listener, then click outside
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
@@ -1342,9 +1342,9 @@ test.describe('table tool', () => {
 
       const colBox = await colGrip.boundingBox();
 
-      // Column pill: ~24px wide x 4px tall (matches COL_PILL_WIDTH constant)
-      expect(colBox?.width).toBe(24);
-      expect(colBox?.height).toBe(4);
+      // Column pill: 14px wide x 2px tall (GRIP_PILL_LENGTH x GRIP_PILL_THICKNESS)
+      expect(colBox?.width).toBe(14);
+      expect(colBox?.height).toBe(2);
     });
 
     test('row pill has vertical capsule dimensions', async ({ page }) => {
@@ -1363,9 +1363,9 @@ test.describe('table tool', () => {
 
       const rowBox = await rowGrip.boundingBox();
 
-      // Row pill: ~4px wide x 20px tall
-      expect(rowBox?.width).toBe(4);
-      expect(rowBox?.height).toBe(20);
+      // Row pill: 2px wide x 14px tall
+      expect(rowBox?.width).toBe(2);
+      expect(rowBox?.height).toBe(14);
     });
 
     test('grips not present in readOnly mode', async ({ page }) => {
@@ -1414,8 +1414,8 @@ test.describe('table tool', () => {
 
       // Open popover and click a menu item (which closes it via closeOnActivate)
       await rowGrip.click();
-      await expect(page.getByText('Insert Row Below')).toBeVisible();
-      await page.getByText('Insert Row Below').click();
+      await expect(page.getByText('Insert below')).toBeVisible();
+      await page.getByText('Insert below').click();
 
       // Wait for action to take effect (row inserted)
       await expect(page.locator('[data-blok-table-row]')).toHaveCount(3);
@@ -1436,7 +1436,7 @@ test.describe('table tool', () => {
       await rowGripAfter.click({ force: true });
 
       // Popover should reopen with row menu items
-      await expect(page.getByText('Insert Row Above')).toBeVisible();
+      await expect(page.getByText('Insert above')).toBeVisible();
 
       // No stack overflow errors should have occurred
       const stackErrors = errors.filter(e => e.includes('stack'));
@@ -1460,7 +1460,7 @@ test.describe('table tool', () => {
       await rowGrip.click();
 
       // Popover should be open
-      await expect(page.getByText('Insert Row Below')).toBeVisible();
+      await expect(page.getByText('Insert below')).toBeVisible();
 
       // Click outside the popover (on the page body, away from the table)
       await page.mouse.click(10, 10);
@@ -2677,7 +2677,7 @@ test.describe('table tool', () => {
 
       const borderColor = await overlay.evaluate(el => getComputedStyle(el).borderColor);
 
-      expect(borderColor).toBe('rgb(59, 130, 246)');
+      expect(borderColor).toBe('rgb(40, 131, 222)');
 
       // Verify overlay position matches the selected 2x2 area
       const overlayBox = assertBoundingBox(await overlay.boundingBox(), 'selection overlay');
@@ -2780,7 +2780,7 @@ test.describe('table tool', () => {
         (el) => getComputedStyle(el).borderColor
       );
 
-      expect(borderColor).toBe('rgb(59, 130, 246)');
+      expect(borderColor).toBe('rgb(40, 131, 222)');
 
       // Get bounding boxes to compare overlay size against selected area vs full grid
       const overlayBox = assertBoundingBox(await overlay.boundingBox(), 'selection overlay');

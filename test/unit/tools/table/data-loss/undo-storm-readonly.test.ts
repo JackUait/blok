@@ -27,13 +27,13 @@ describe('undo probes: storms and read-only', () => {
 
     await typeInto('a', 'A1');
     await sleep(CAPTURE);
-    gripAction('col', 1, 'Insert column right');
+    gripAction('col', 1, 'Insert right');
     await sleep(CAPTURE);
     await closeMenus();
     selectionAction([0, 0], [1, 0], 'Merge cells');
     await sleep(CAPTURE);
     await closeMenus();
-    gripAction('row', 1, 'Insert row below');
+    gripAction('row', 1, 'Insert below');
     await sleep(CAPTURE);
     const final = await editor.save();
     const finalIds = await yjsIds(editor);

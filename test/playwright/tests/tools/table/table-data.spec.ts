@@ -370,8 +370,8 @@ test.describe('Data Save and Load', () => {
     await expect(rowGrip).toBeVisible({ timeout: 2000 });
     await rowGrip.click();
 
-    // 4. Click 'Insert Row Below'
-    await page.getByText('Insert Row Below').click();
+    // 4. Click 'Insert below'
+    await page.getByText('Insert below').click();
 
     // Verify 3 rows are now rendered
     const rows = page.locator('[data-blok-table-row]');

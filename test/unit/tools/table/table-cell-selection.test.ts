@@ -292,11 +292,7 @@ describe('TableCellSelection', () => {
 
       const overlay = grid.querySelector(`[${OVERLAY_ATTR}]`) as HTMLElement;
 
-      // jsdom converts hex to rgb when setting style.border
-      expect(overlay.style.borderWidth).toBe('2px');
-      expect(overlay.style.borderStyle).toBe('solid');
-      // jsdom converts hex #3b82f6 to rgb(59, 130, 246)
-      expect(overlay.style.borderColor).toBe('rgb(59, 130, 246)');
+      expect(overlay.style.border).toBe('2px solid var(--blok-table-accent)');
     });
 
     it('overlay has pointer-events: none', () => {
@@ -634,7 +630,7 @@ describe('TableCellSelection', () => {
 
       const pill = grid.querySelector(`[${PILL_ATTR}]`) as HTMLElement;
 
-      expect(pill.style.width).toBe('4px');
+      expect(pill.style.width).toBe('2px');
       expect(pill.style.transform).toBe('translate(-50%, -50%)');
     });
 
@@ -645,11 +641,11 @@ describe('TableCellSelection', () => {
 
       simulateHover(pill);
 
-      expect(pill.style.width).toBe('16px');
+      expect(pill.style.width).toBe('12px');
 
       simulateUnhover(pill);
 
-      expect(pill.style.width).toBe('4px');
+      expect(pill.style.width).toBe('2px');
     });
 
     it('pill has pointer-events auto so it is clickable', () => {

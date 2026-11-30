@@ -8,7 +8,7 @@ import type { EditorFactoryOptions } from './helpers';
 
 import type { OutputData, ToolSettings } from '@/types';
 import { GRIP_ACTIVE_CLASSES, GRIP_IDLE_CLASSES, GRIP_VISIBLE_CLASSES } from '../tools/table/table-row-col-controls';
-import { GRIP_HOVER_SIZE } from '../tools/table/table-grip-visuals';
+import { sizeGrip } from '../tools/table/table-grip-visuals';
 
 // ── Constants ────────────────────────────────────────────────────────
 
@@ -92,11 +92,7 @@ const forceGripActive = (grip: Element): void => {
   const el = grip as HTMLElement;
   const isCol = grip.hasAttribute('data-blok-table-grip-col');
 
-  if (isCol) {
-    el.style.height = `${GRIP_HOVER_SIZE}px`;
-  } else {
-    el.style.width = `${GRIP_HOVER_SIZE}px`;
-  }
+  sizeGrip(el, isCol ? 'col' : 'row', true);
 
   const svg = grip.querySelector('svg');
 

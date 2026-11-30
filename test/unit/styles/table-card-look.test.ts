@@ -56,8 +56,25 @@ describe('table card look', () => {
     expect(body).toMatch(new RegExp(`${property}:\\s*${escape(value)};`));
   });
 
-  it('sets heading text in the muted heading ink', () => {
-    expect(ruleBody('[data-blok-table-heading-col]')).toMatch(/color:\s*var\(--blok-text-secondary\)/);
+  it('sets heading text in the cell ink at medium weight', () => {
+    const body = ruleBody('[data-blok-table-heading-col]');
+
+    expect(body).toMatch(/color:\s*var\(--blok-table-text\)/);
+    expect(body).toMatch(/font-weight:\s*500/);
+  });
+
+  it('sets cell text in the warm near-black ink', () => {
+    expect(ruleBody('[data-blok-table-cell]')).toMatch(/color:\s*var\(--blok-table-text\)/);
+    expect(colors).toMatch(/--blok-table-text:\s*#2c2c2b;/);
+  });
+
+  // An empty paragraph is one 21px line, so a plain row is 1 + 6 + 21 + 7 = 35px.
+  it('keeps an empty cell paragraph one line tall', () => {
+    expect(ruleBody('[data-blok-table-cell-blocks] .blok-block')).toMatch(/min-h-\[1\.5em\]/);
+  });
+
+  it('draws square corners', () => {
+    expect(colors).toMatch(/--blok-radius-table:\s*var\(--blok-radius-0\);/);
   });
 
   // The heading row is set apart by its fill alone; its bottom line is a plain grid line.
@@ -77,8 +94,34 @@ describe('table card look', () => {
     expect(colors).not.toMatch(/--blok-table-(?:heading-text|heading-divider|row-hover-bg):/);
   });
 
-  it('keeps the existing border value, so host overrides still apply', () => {
-    expect(colors).toMatch(/--blok-table-border:\s*#d1d5db;/);
+  it('draws grid lines in the warm light gray', () => {
+    expect(colors).toMatch(/--blok-table-border:\s*#e6e5e3;/);
+  });
+
+  describe('handles', () => {
+    it.each([
+      ['--blok-table-grip-bg', '#ada9a3'],
+      ['--blok-table-grip-hover-bg', '#ffffff'],
+      ['--blok-table-grip-hover-border', '#e6e5e3'],
+      ['--blok-table-grip-dot', '#ada9a3'],
+      ['--blok-table-grip-outline', '#ffffff'],
+      ['--blok-table-accent', '#2883de'],
+    ])('the light theme sets %s to %s', (token, value) => {
+      expect(colors).toMatch(new RegExp(`${escape(token)}:\\s*${value};`));
+    });
+
+    it('the dark theme keeps the old blue for selections', () => {
+      expect(colors.match(/--blok-table-accent:\s*#3b82f6;/g)).toHaveLength(2);
+    });
+
+    it('paints idle, hovered and active grips from the tokens in every theme', () => {
+      expect(ruleBody('[data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500)')).toMatch(/background-color:\s*var\(--blok-table-grip-bg\)/);
+      expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/background-color:\s*var\(--blok-table-grip-hover-bg\)/);
+      expect(ruleBody('[data-blok-table-grip].bg-gray-200')).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--blok-table-grip-hover-border\)/);
+      expect(ruleBody('[data-blok-table-grip]:not(.bg-blue-500) svg')).toMatch(/color:\s*var\(--blok-table-grip-dot\)/);
+      expect(ruleBody('[data-blok-table-grip].bg-blue-500')).toMatch(/background-color:\s*var\(--blok-table-accent\)/);
+      expect(ruleBody('[data-blok-table-selection-pill]')).toMatch(/background-color:\s*var\(--blok-table-accent\)/);
+    });
   });
 
   it('fills the heading row with the warm light gray', () => {

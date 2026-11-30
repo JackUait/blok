@@ -758,13 +758,13 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 /**
  * Table cell block minimum height.
- * Keeps .blok-block inside table cells above 1.6em so empty non-contenteditable
- * paragraphs in readonly mode match edit-mode height (leading-[1.6em] parity).
+ * Keeps .blok-block inside table cells one line (1.5em) tall so empty non-contenteditable
+ * paragraphs in readonly mode match edit-mode height.
  * Kept inline in main.css because the unit test reads main.css directly via
  * readFileSync (test/unit/tools/table/table-core.test.ts).
  */
 [data-blok-table-cell-blocks] .blok-block {
-  @apply p-0 m-0 min-h-[1.6em];
+  @apply p-0 m-0 min-h-[1.5em];
 }
 
 /* Submenus open toward the inline end, so the chevron points left in RTL.

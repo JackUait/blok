@@ -320,7 +320,7 @@ test.describe('Edge Cases and Error Handling', () => {
 
     // First insertion: insert column right
     await colGrip.click();
-    await page.getByText('Insert Column Right').click();
+    await page.getByText('Insert right').click();
 
     const firstRow = page.locator('[data-blok-table-row] >> nth=0');
 
@@ -336,7 +336,7 @@ test.describe('Edge Cases and Error Handling', () => {
     await activeGrip.dispatchEvent('pointerup');
     await activeGrip.dispatchEvent('click');
 
-    await page.getByText('Insert Column Right').click();
+    await page.getByText('Insert right').click();
 
     // Verify 5 columns exist after two consecutive insertions
     await expect(firstRow.locator(CELL_SELECTOR)).toHaveCount(5);
@@ -466,7 +466,7 @@ test.describe('Edge Cases and Error Handling', () => {
 
     // Insert a row via grip
     await rowGrip.click();
-    await page.getByText('Insert Row Below').click();
+    await page.getByText('Insert below').click();
 
     await expect(page.locator('[data-blok-table-row]')).toHaveCount(3);
 
@@ -495,7 +495,7 @@ test.describe('Edge Cases and Error Handling', () => {
     await rowGripAfterDelete.click({ force: true });
 
     // Popover should reopen cleanly
-    await expect(page.getByText('Insert Row Above')).toBeVisible();
+    await expect(page.getByText('Insert above')).toBeVisible();
 
     // Dismiss popover
     await page.mouse.click(10, 10);

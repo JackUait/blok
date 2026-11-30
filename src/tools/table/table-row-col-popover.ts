@@ -1,11 +1,11 @@
 import type { I18n } from '../../../types/api';
 import {
   IconCopy,
-  IconCross,
-  IconInsertAbove,
-  IconInsertBelow,
-  IconInsertLeft,
-  IconInsertRight,
+  IconArrowUp,
+  IconClearContents,
+  IconMoveDown,
+  IconMoveLeft,
+  IconMoveRight,
   IconPaintRoller,
   IconTrash,
   IconHeaderRow,
@@ -15,7 +15,7 @@ import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover'
 
 import { createCellColorPicker } from './table-cell-color-picker';
 import type { CellColorMode } from './table-cell-color-picker';
-import { GRIP_HOVER_SIZE } from './table-grip-visuals';
+import { sizeGrip } from './table-grip-visuals';
 import { createHeadingToggle } from './table-heading-toggle';
 import type { RowColAction } from './table-row-col-controls';
 
@@ -106,7 +106,7 @@ const buildEditItems = (
     },
   },
   {
-    icon: IconCross,
+    icon: IconClearContents,
     name: `table-clear-${type}`,
     title: options.i18n.t('tools.table.clearSelection'),
     isDestructive: true,
@@ -151,14 +151,13 @@ export const buildColumnMenuItems = (colIndex: number, options: PopoverMenuOptio
           },
         }),
       },
-      { type: PopoverItemType.Separator },
     ]
     : [];
 
   const baseItems: PopoverItemParams[] = [
     buildColorItem('col', colIndex, count, options),
     {
-      icon: IconInsertLeft,
+      icon: IconMoveLeft,
       name: 'table-insert-column-left',
       title: options.i18n.t('tools.table.insertColumnLeft'),
       closeOnActivate: true,
@@ -167,7 +166,7 @@ export const buildColumnMenuItems = (colIndex: number, options: PopoverMenuOptio
       },
     },
     {
-      icon: IconInsertRight,
+      icon: IconMoveRight,
       name: 'table-insert-column-right',
       title: options.i18n.t('tools.table.insertColumnRight'),
       closeOnActivate: true,
@@ -180,7 +179,6 @@ export const buildColumnMenuItems = (colIndex: number, options: PopoverMenuOptio
 
   const canDelete = options.getColumnCount() > count;
   const deleteItems: PopoverItemParams[] = [
-    { type: PopoverItemType.Separator },
     {
       icon: IconTrash,
       name: 'table-delete-column',
@@ -215,14 +213,13 @@ export const buildRowMenuItems = (rowIndex: number, options: PopoverMenuOptions,
           },
         }),
       },
-      { type: PopoverItemType.Separator },
     ]
     : [];
 
   const baseItems: PopoverItemParams[] = [
     buildColorItem('row', rowIndex, count, options),
     {
-      icon: IconInsertAbove,
+      icon: IconArrowUp,
       name: 'table-insert-row-above',
       title: options.i18n.t('tools.table.insertRowAbove'),
       closeOnActivate: true,
@@ -231,7 +228,7 @@ export const buildRowMenuItems = (rowIndex: number, options: PopoverMenuOptions,
       },
     },
     {
-      icon: IconInsertBelow,
+      icon: IconMoveDown,
       name: 'table-insert-row-below',
       title: options.i18n.t('tools.table.insertRowBelow'),
       closeOnActivate: true,
@@ -244,7 +241,6 @@ export const buildRowMenuItems = (rowIndex: number, options: PopoverMenuOptions,
 
   const canDelete = options.getRowCount() > count;
   const deleteItems: PopoverItemParams[] = [
-    { type: PopoverItemType.Separator },
     {
       icon: IconTrash,
       name: 'table-delete-row',
@@ -294,6 +290,11 @@ export const createGripPopover = (
     items,
     trigger: grip,
     flippable: true,
+    searchable: true,
+    messages: {
+      search: menuOptions.i18n.t('tools.database.searchActions'),
+      nothingFound: menuOptions.i18n.t('popover.nothingFound'),
+    },
   });
 
   popover.on(PopoverEvent.Closed, () => {
@@ -311,11 +312,7 @@ export const createGripPopover = (
   callbacks.applyActiveClasses(grip);
 
   // Expand the grip to hover size so it remains visible while popover is open
-  if (type === 'col') {
-    grip.style.height = `${GRIP_HOVER_SIZE}px`;
-  } else {
-    grip.style.width = `${GRIP_HOVER_SIZE}px`;
-  }
+  sizeGrip(grip, type, true);
 
   return { popover, grip };
 };

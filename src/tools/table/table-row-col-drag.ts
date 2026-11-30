@@ -362,7 +362,7 @@ export class TableRowColDrag {
     const style = this.dropIndicator.style;
 
     style.position = 'absolute';
-    style.backgroundColor = '#3b82f6';
+    style.backgroundColor = 'var(--blok-table-accent)';
     style.borderRadius = 'var(--blok-radius-pill)';
     style.zIndex = '5';
     style.pointerEvents = 'none';

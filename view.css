@@ -668,9 +668,12 @@
   --blok-link-input-border: rgba(226, 226, 229, 0.2);
   --blok-popover-icon-bg: rgba(55, 53, 47, 0.04);
   --blok-popover-icon-active-bg: rgba(55, 53, 47, 0.08);
-  --blok-table-border: #d1d5db;
+  --blok-table-border: #e6e5e3;
   --blok-table-heading-bg: #f7f6f3;
-  --blok-table-grip-outline: transparent;
+  --blok-table-text: #2c2c2b;
+  --blok-table-grip-outline: #ffffff;
+  --blok-table-grip-hover-border: #e6e5e3;
+  --blok-table-accent: #2883de;
   --blok-table-drag-source-bg: #f3f4f6;
   --blok-database-card-bg: #ffffff;
   --blok-database-card-bg-hover: #f7f7f5;
@@ -772,9 +775,9 @@
   --blok-color-red-bg: #fdebec;
   --blok-inline-code-bg: rgba(135, 131, 120, 0.15);
   --blok-inline-code-text: #b93a35;
-  --blok-table-grip-bg: transparent;
-  --blok-table-grip-hover-bg: transparent;
-  --blok-table-grip-dot: currentColor;
+  --blok-table-grip-bg: #ada9a3;
+  --blok-table-grip-hover-bg: #ffffff;
+  --blok-table-grip-dot: #ada9a3;
   --blok-table-add-pill-bg: transparent;
   --blok-table-add-pill-bg-hover: transparent;
   --blok-table-add-pill-icon: currentColor;
@@ -818,7 +821,7 @@
   --blok-radius-selection-bar: 0.3125rem;
   --blok-radius-floor: var(--blok-radius-4);
   --blok-radius-notch: 0.09375rem;
-  --blok-radius-table: var(--blok-radius-2);
+  --blok-radius-table: var(--blok-radius-0);
   --blok-handle-bg-default: rgba(15, 15, 15, 0.6);
   --blok-handle-bg-hover: rgba(15, 15, 15, 0.85);
   --blok-handle-bg-active: rgba(15, 15, 15, 1);
@@ -985,7 +988,10 @@
     --blok-popover-icon-active-bg: rgba(255, 255, 255, 0.08);
     --blok-table-border: #3e3e3d;
     --blok-table-heading-bg: #272725;
+    --blok-table-text: var(--blok-text-primary);
     --blok-table-grip-outline: rgba(255, 255, 255, 0.12);
+    --blok-table-grip-hover-border: transparent;
+    --blok-table-accent: #3b82f6;
     --blok-table-drag-source-bg: rgba(255, 255, 255, 0.07);
     --blok-database-card-bg: #2d2d2c;
     --blok-database-card-bg-hover: #353534;
@@ -1162,7 +1168,10 @@
   --blok-popover-icon-active-bg: rgba(255, 255, 255, 0.08);
   --blok-table-border: #3e3e3d;
   --blok-table-heading-bg: #272725;
+  --blok-table-text: var(--blok-text-primary);
   --blok-table-grip-outline: rgba(255, 255, 255, 0.12);
+  --blok-table-grip-hover-border: transparent;
+  --blok-table-accent: #3b82f6;
   --blok-table-drag-source-bg: rgba(255, 255, 255, 0.07);
   --blok-database-card-bg: #2d2d2c;
   --blok-database-card-bg-hover: #353534;

@@ -18,8 +18,8 @@ describe('table cells off screen', () => {
     const body = bodiesOf('[data-blok-table-cell-blocks]').join(' ');
 
     expect(body).toMatch(/content-visibility:\s*auto/);
-    // `auto` keeps the size the cell last rendered at; 1.6em is an empty paragraph's
+    // `auto` keeps the size the cell last rendered at; 1.5em is an empty paragraph's
     // height, so a never-shown empty row is as tall as a shown one.
-    expect(body).toMatch(/contain-intrinsic-size:\s*auto\s+1\.6em/);
+    expect(body).toMatch(/contain-intrinsic-size:\s*auto\s+1\.5em/);
   });
 });

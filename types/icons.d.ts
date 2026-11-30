@@ -12,6 +12,7 @@
 export declare const IconCheck: string;
 export declare const IconWand: string;
 export declare const IconCross: string;
+export declare const IconClearContents: string;
 export declare const IconBold: string;
 export declare const IconItalic: string;
 export declare const IconLink: string;

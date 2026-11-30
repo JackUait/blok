@@ -252,7 +252,7 @@ test.describe('W5X table columns', () => {
     await mount(page, DOC_3x3());
     await undoWithCaretIn(page, 1, 3, async () => {
       await openColGrip(page, 2);
-      await menuItem(page, 'Insert column right').click();
+      await menuItem(page, 'Insert right').click();
     }, 4);
     expect(errors.filter(e => e.includes('setData failed'))).toEqual([]);
   });
@@ -263,7 +263,7 @@ test.describe('W5X table columns', () => {
     await mount(page, DOC_3x3());
     await undoWithCaretIn(page, 1, 0, async () => {
       await openColGrip(page, 2);
-      await menuItem(page, 'Insert column right').click();
+      await menuItem(page, 'Insert right').click();
     }, 4);
     expect(await canUndo(page)).toBe(true);
   });

@@ -1,6 +1,6 @@
 /**
  * Table cell block wrapper overrides
- * Strip all nested spacing so only the cell's own padding (py-1 px-2) provides spacing.
+ * Strip all nested spacing so only the cell's own padding provides spacing.
  * Targets: block wrapper (py/my), .blok-block (py/px), and tool elements (mt/mb).
  */
 [data-blok-table-cell-blocks] > [data-blok-element] {
@@ -8,7 +8,7 @@
 }
 
 [data-blok-table-cell-blocks] .blok-block {
-  @apply p-0 m-0 min-h-[1.6em];
+  @apply p-0 m-0 min-h-[1.5em];
 }
 
 /* List items inside table cells use tight 2px top/bottom spacing */
@@ -49,6 +49,7 @@
  */
 [data-blok-table-cell] {
   font-size: var(--blok-table-font-size, 0.875rem);
+  color: var(--blok-table-text);
 }
 
 /*
@@ -86,11 +87,11 @@
 [data-blok-table-cell-blocks] {
   text-align: var(--_blok-start-side, left);
   /* Off-screen cells skip style and layout: a 100x100 table has 10k of them.
-     `auto` keeps each cell's last rendered size while it is skipped. 1.6em is
+     `auto` keeps each cell's last rendered size while it is skipped. 1.5em is
      an empty paragraph's height here; another value moves every row that was
      never on screen when it first shows. */
   content-visibility: auto;
-  contain-intrinsic-size: auto 1.6em;
+  contain-intrinsic-size: auto 1.5em;
 }
 
 [data-blok-table-cell-blocks][data-blok-cell-placement$="-center"] {
@@ -172,9 +173,9 @@
  */
 [data-blok-table-heading] [data-blok-table-cell],
 [data-blok-table-heading-col] {
-  @apply font-semibold;
+  font-weight: 500;
   background-color: var(--blok-table-heading-bg);
-  color: var(--blok-text-secondary);
+  color: var(--blok-table-text);
 }
 
 /*
@@ -234,25 +235,35 @@
   @apply opacity-100;
 }
 
+/*
+ * Grips and the cell pill. The bg-gray-300 / bg-gray-200 / bg-blue-500 classes
+ * the controls toggle are state hooks (idle, hovered, active); the paint comes
+ * from tokens here, which every theme sets. These un-layered rules beat the
+ * layered utilities.
+ */
+[data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500) {
+  background-color: var(--blok-table-grip-bg);
+}
+[data-blok-table-grip].bg-gray-200 {
+  background-color: var(--blok-table-grip-hover-bg);
+  box-shadow: inset 0 0 0 1px var(--blok-table-grip-hover-border);
+}
+/* Not the active grip: its dots stay text-white. */
+[data-blok-table-grip]:not(.bg-blue-500) svg {
+  color: var(--blok-table-grip-dot);
+}
+[data-blok-table-grip].bg-blue-500,
+[data-blok-table-selection-pill] {
+  background-color: var(--blok-table-accent);
+}
+
 /**
  * Dark theme overrides for table UI chrome.
- * Grip handles, add-row/col pills, and scroll haze all use hardcoded
+ * Add-row/col pills and scroll haze use hardcoded
  * Tailwind light-gray/white classes that are too bright on dark backgrounds.
  * Rules are written for both dark entry points (media query + explicit attr).
  */
 @media (prefers-color-scheme: dark) {
-  /* Grip pills — collapsed/idle state */
-  :root:not([data-blok-theme="light"]) [data-blok-interface] [data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500) {
-    background-color: var(--blok-table-grip-bg);
-  }
-  /* Grip pills — hover-expanded state */
-  :root:not([data-blok-theme="light"]) [data-blok-interface] [data-blok-table-grip].bg-gray-200 {
-    background-color: var(--blok-table-grip-hover-bg);
-  }
-  /* Grip dot SVG (exclude active/blue state — text-white must win there) */
-  :root:not([data-blok-theme="light"]) [data-blok-interface] [data-blok-table-grip]:not(.bg-blue-500) svg {
-    color: var(--blok-table-grip-dot);
-  }
   /* Add row/col pill: border + subtle rest-state fill */
   :root:not([data-blok-theme="light"]) [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
     border-color: var(--blok-table-add-pill-border);
@@ -276,15 +287,6 @@
 }
 
 /* Explicit dark theme attribute — same overrides */
-[data-blok-theme="dark"] [data-blok-interface] [data-blok-table-grip]:not(.bg-gray-200):not(.bg-blue-500) {
-  background-color: var(--blok-table-grip-bg);
-}
-[data-blok-theme="dark"] [data-blok-interface] [data-blok-table-grip].bg-gray-200 {
-  background-color: var(--blok-table-grip-hover-bg);
-}
-[data-blok-theme="dark"] [data-blok-interface] [data-blok-table-grip]:not(.bg-blue-500) svg {
-  color: var(--blok-table-grip-dot);
-}
 [data-blok-theme="dark"] [data-blok-interface] :is([data-blok-table-add-row], [data-blok-table-add-col]) .border-gray-300 {
   border-color: var(--blok-table-add-pill-border);
   background-color: var(--blok-table-add-pill-bg);

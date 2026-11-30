@@ -350,7 +350,7 @@ test.describe('CON table', () => {
 
     await gap(page);
     await openRowGrip(page, 0);
-    await page.getByRole('menuitem', { name: 'Insert row below', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Insert below', exact: true }).click();
     await gap(page);
     await expect.poll(async () => (await tableCellTexts(page)).length).toBe(4);
 

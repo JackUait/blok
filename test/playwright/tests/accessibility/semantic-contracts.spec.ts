@@ -384,7 +384,7 @@ test.describe('semantic contracts', () => {
 
       await lockedGrip.click();
 
-      await expect(page.getByText('Insert row above', { exact: true })).toBeVisible();
+      await expect(page.getByText('Insert above', { exact: true })).toBeVisible();
     });
   });
 

@@ -107,7 +107,7 @@ describe('undo probes: mixed chains', () => {
     const editor = await boot(buildDoc(STD_2X2, STD_TEXTS));
     const before = await editor.save();
 
-    gripAction('col', 1, 'Insert column right');
+    gripAction('col', 1, 'Insert right');
     await sleep(CAPTURE);
     const newId = contentOf(await editor.save())[0][2].blocks?.[0] ?? '';
 
@@ -166,7 +166,7 @@ describe('undo probes: mixed chains', () => {
     await sleep(CAPTURE);
     await typeInto('d', 'D1');
     await sleep(CAPTURE);
-    gripAction('row', 0, 'Insert row above');
+    gripAction('row', 0, 'Insert above');
     await sleep(CAPTURE);
     await typeInto('b', 'B1');
     await sleep(CAPTURE);

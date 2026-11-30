@@ -7,7 +7,7 @@ import { twMerge } from '../../components/utils/tw';
 import type { CellColorMode } from './table-cell-color-picker';
 import { BORDER_WIDTH, CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ownRows } from './table-core';
 import { colEdgeX, gridX } from './table-direction';
-import { collapseGrip, createGripDotsSvg, expandGrip, GRIP_HOVER_SIZE, setGripPillSize } from './table-grip-visuals';
+import { collapseGrip, createGripDotsSvg, expandGrip, GRIP_PILL_LENGTH, sizeGrip } from './table-grip-visuals';
 import { getCumulativeColEdges, TableRowColDrag } from './table-row-col-drag';
 import { createGripPopover } from './table-row-col-popover';
 import type { PopoverState } from './table-row-col-popover';
@@ -50,10 +50,6 @@ interface Ride {
 }
 
 const CENTRED = 'translate(-50%, -50%)';
-const COL_PILL_WIDTH = 24;
-const COL_PILL_HEIGHT = 4;
-const ROW_PILL_WIDTH = 4;
-const ROW_PILL_HEIGHT = 20;
 
 /**
  * Actions that can be performed on rows/columns
@@ -255,12 +251,7 @@ export class TableRowColControls {
     this.popoverState.grip = newGrip;
     this.hideAllGripsExcept(newGrip);
     this.applyActiveClasses(newGrip);
-
-    if (popoverGripInfo.type === 'col') {
-      newGrip.style.height = `${GRIP_HOVER_SIZE}px`;
-    } else {
-      newGrip.style.width = `${GRIP_HOVER_SIZE}px`;
-    }
+    sizeGrip(newGrip, popoverGripInfo.type, true);
   }
 
   /**
@@ -280,12 +271,7 @@ export class TableRowColControls {
     this.clearHideTimeout();
     this.hideAllGripsExcept(grip);
     this.applyActiveClasses(grip);
-
-    if (type === 'col') {
-      grip.style.height = `${GRIP_HOVER_SIZE}px`;
-    } else {
-      grip.style.width = `${GRIP_HOVER_SIZE}px`;
-    }
+    sizeGrip(grip, type, true);
 
     this.lockedGrip = grip;
 
@@ -553,12 +539,7 @@ export class TableRowColControls {
       grip.style.cursor = 'pointer';
     }
 
-    const idleWidth = type === 'col' ? COL_PILL_WIDTH : ROW_PILL_WIDTH;
-    const idleHeight = type === 'col' ? COL_PILL_HEIGHT : ROW_PILL_HEIGHT;
-    const pillSize = type === 'col' ? COL_PILL_HEIGHT : ROW_PILL_WIDTH;
-
-    grip.style.width = `${idleWidth}px`;
-    grip.style.height = `${idleHeight}px`;
+    sizeGrip(grip, type, false);
     grip.style.transform = CENTRED;
     grip.style.outline = '2px solid var(--blok-table-grip-outline, transparent)';
 
@@ -577,7 +558,7 @@ export class TableRowColControls {
       if (this.isGripInteractionLocked()) {
         return;
       }
-      collapseGrip(grip, type, pillSize);
+      collapseGrip(grip, type);
       if (this.overlay) {
         this.scheduleHideAll();
       }
@@ -602,7 +583,7 @@ export class TableRowColControls {
       if (this.isGripInteractionLocked()) {
         return;
       }
-      collapseGrip(grip, type, pillSize);
+      collapseGrip(grip, type);
       this.scheduleHideAll();
     });
 
@@ -727,7 +708,7 @@ export class TableRowColControls {
     }
 
     const y = fixed.top + centerY - fixed.scrollTop;
-    const half = ROW_PILL_HEIGHT / 2;
+    const half = GRIP_PILL_LENGTH / 2;
     // Fixed, so the modal no longer clips it: a row out of view would show over the backdrop.
     const isOutOfView = y - half < fixed.bandTop || y + half > fixed.bandBottom;
     const rides = !isOutOfView && this.rideScroll(grip, fixed);
@@ -1051,9 +1032,8 @@ export class TableRowColControls {
     const el = grip;
     const isCol = el.hasAttribute(GRIP_COL_ATTR);
     const type: 'col' | 'row' = isCol ? 'col' : 'row';
-    const pillSize = isCol ? COL_PILL_HEIGHT : ROW_PILL_WIDTH;
 
-    setGripPillSize(el, type, pillSize);
+    sizeGrip(el, type, false);
 
     if (instant) {
       el.style.transition = 'none';
@@ -1101,13 +1081,12 @@ export class TableRowColControls {
     const type: 'col' | 'row' = isCol ? 'col' : 'row';
     // Same size as the visible pill: size is in the transition list, so any
     // difference would play on reveal as a blob shrinking into the pill.
-    const pillSize = isCol ? COL_PILL_HEIGHT : ROW_PILL_WIDTH;
 
     if (this.isInsideTable) {
       el.style.transition = 'none';
     }
 
-    setGripPillSize(el, type, pillSize);
+    sizeGrip(el, type, false);
     el.className = twMerge(GRIP_CAPSULE_CLASSES, GRIP_IDLE_CLASSES);
     el.removeAttribute('data-blok-table-grip-visible');
 

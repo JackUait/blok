@@ -246,7 +246,7 @@ test.describe('Delete Button Disabled State and Heading Toggle Position', () => 
     await rowGripForRow1.click({ position: { x: 1, y: 1 } });
 
     // Row 1 popover should NOT contain the heading toggle.
-    await expect(page.getByRole('menuitem', { name: 'Insert row above', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Insert above', exact: true })).toBeVisible();
     await expect(page.getByText('Header row', { exact: true })).toHaveCount(0);
 
     // Close the popover and wait for its grip to finish hiding.
@@ -299,7 +299,7 @@ test.describe('Delete Button Disabled State and Heading Toggle Position', () => 
     await colGripForCol1.click({ position: { x: 1, y: 1 } });
 
     // Column 1 popover should NOT contain the heading column toggle.
-    await expect(page.getByRole('menuitem', { name: 'Insert column left', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Insert left', exact: true })).toBeVisible();
     await expect(page.getByText('Header column', { exact: true })).toHaveCount(0);
 
     // Close the popover and wait for its grip to finish hiding.

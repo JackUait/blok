@@ -179,7 +179,7 @@ describe('outer table row and column actions beside a nested table', () => {
       cancelable: true,
     }));
     const insertItem = Array.from(document.querySelectorAll<HTMLElement>('[data-blok-popover-item]'))
-      .find(item => item.querySelector('[data-blok-popover-item-title]')?.textContent === 'Insert row below');
+      .find(item => item.querySelector('[data-blok-popover-item-title]')?.textContent === 'Insert below');
 
     if (!insertItem) {
       throw new Error('insert row below action is missing');

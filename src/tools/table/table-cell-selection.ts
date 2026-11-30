@@ -1,7 +1,7 @@
 import type { I18n } from '../../../types/api';
 import { isGridBusy } from './table-grid-busy';
 import { Dom } from '../../components/dom';
-import { IconCopy, IconCross, IconDotsHorizontal, IconPaintRoller, IconMergeCells, IconPlacement, IconSplitCell } from '../../components/icons';
+import { IconClearContents, IconCopy, IconDotsHorizontal, IconPaintRoller, IconMergeCells, IconPlacement, IconSplitCell } from '../../components/icons';
 import { MODIFIER_KEY } from '../../components/constants';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
@@ -25,12 +25,13 @@ import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 
 const SELECTED_ATTR = 'data-blok-table-cell-selected';
 
-const SELECTION_BORDER = '2px solid #3b82f6';
+const SELECTION_BORDER = '2px solid var(--blok-table-accent)';
 
 const PILL_ATTR = 'data-blok-table-selection-pill';
-const PILL_WIDTH = 16;
-const PILL_HEIGHT = 20;
-const PILL_IDLE_SIZE = 4;
+const PILL_WIDTH = 12;
+const PILL_HEIGHT = 18;
+const PILL_IDLE_WIDTH = 2;
+const PILL_IDLE_HEIGHT = 8;
 
 const createCellMenuDotsSvg = (): SVGElement => {
   const svg = Dom.make('div', null, { innerHTML: IconDotsHorizontal }).firstElementChild as SVGElement;
@@ -54,7 +55,7 @@ const PILL_CLASSES = [
   'z-3',
   'rounded-(--blok-radius-control-sm)',
   'select-none',
-  'transition-[opacity,background-color,width]',
+  'transition-[opacity,background-color,width,height]',
   'duration-150',
   'flex',
   'items-center',
@@ -1420,8 +1421,8 @@ export class TableCellSelection {
     pill.setAttribute('data-blok-table-cell-menu', '');
     pill.setAttribute('contenteditable', 'false');
     pill.className = twMerge(PILL_CLASSES);
-    pill.style.width = `${PILL_IDLE_SIZE}px`;
-    pill.style.height = `${PILL_HEIGHT}px`;
+    pill.style.width = `${PILL_IDLE_WIDTH}px`;
+    pill.style.height = `${PILL_IDLE_HEIGHT}px`;
     pill.style.pointerEvents = 'auto';
     pill.style.transform = 'translate(-50%, -50%)';
     pill.style.outline = '2px solid var(--blok-table-grip-outline, transparent)';
@@ -1585,7 +1586,7 @@ export class TableCellSelection {
         },
       },
       {
-        icon: IconCross,
+        icon: IconClearContents,
         name: 'table-clear-selection',
         title: this.i18n.t('tools.table.clearSelection'),
         secondaryLabel: 'Del',
@@ -1655,6 +1656,9 @@ export class TableCellSelection {
     }
 
     this.pill.style.width = `${PILL_WIDTH}px`;
+    this.pill.style.height = `${PILL_HEIGHT}px`;
+    // Only the thin idle pill wears the page-colored ring.
+    this.pill.style.setProperty('--blok-table-grip-outline', 'transparent');
 
     const svg = this.pill.querySelector('svg');
 
@@ -1669,7 +1673,9 @@ export class TableCellSelection {
       return;
     }
 
-    this.pill.style.width = `${PILL_IDLE_SIZE}px`;
+    this.pill.style.width = `${PILL_IDLE_WIDTH}px`;
+    this.pill.style.height = `${PILL_IDLE_HEIGHT}px`;
+    this.pill.style.removeProperty('--blok-table-grip-outline');
 
     const svg = this.pill.querySelector('svg');
 

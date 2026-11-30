@@ -584,7 +584,7 @@ describe('TableRowColDrag mutation coverage', () => {
       const indicator = getIndicator(grid);
 
       expect(indicator.style.position).toBe('absolute');
-      expect(indicator.style.backgroundColor).toBe('rgb(59, 130, 246)');
+      expect(indicator.style.backgroundColor).toBe('var(--blok-table-accent)');
       expect(indicator.style.borderRadius).toBe('var(--blok-radius-pill)');
       expect(indicator.style.zIndex).toBe('5');
       expect(indicator.style.pointerEvents).toBe('none');

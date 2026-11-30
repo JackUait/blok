@@ -2393,13 +2393,13 @@ describe('TableCellSelection — mutation gaps', () => {
       expect(overlay?.style.pointerEvents).toBe('none');
       expect(overlay?.style.boxSizing).toBe('border-box');
       expect(overlay?.style.borderRadius).toBe('var(--blok-radius-mark)');
-      expect(overlay?.style.border).toBe('2px solid rgb(59, 130, 246)');
+      expect(overlay?.style.border).toBe('2px solid var(--blok-table-accent)');
       expect(pill?.getAttribute('data-blok-table-cell-menu')).toBe('');
       expect(pill?.getAttribute('contenteditable')).toBe('false');
       expect(pill?.style.pointerEvents).toBe('auto');
       expect(pill?.style.transform).toBe('translate(-50%, -50%)');
-      expect(pill?.style.height).toBe('20px');
-      expect(pill?.style.width).toBe('4px');
+      expect(pill?.style.height).toBe('8px');
+      expect(pill?.style.width).toBe('2px');
     });
 
     it('draws the pill menu dots as a cropped three-dot glyph', () => {
@@ -3065,13 +3065,13 @@ describe('TableCellSelection — mutation gaps', () => {
 
       pill.dispatchEvent(new MouseEvent('mouseenter'));
 
-      expect(pill.style.width).toBe('16px');
+      expect(pill.style.width).toBe('12px');
       expect(svg.classList.contains('opacity-100')).toBe(true);
       expect(svg.classList.contains('opacity-0')).toBe(false);
 
       pill.dispatchEvent(new MouseEvent('mouseleave'));
 
-      expect(pill.style.width).toBe('4px');
+      expect(pill.style.width).toBe('2px');
       expect(svg.classList.contains('opacity-0')).toBe(true);
       expect(svg.classList.contains('opacity-100')).toBe(false);
     });
@@ -3091,11 +3091,11 @@ describe('TableCellSelection — mutation gaps', () => {
       const pill = paintSingleCell();
 
       sendPointer('pointerdown', pill);
-      expect(pill.style.width).toBe('16px');
+      expect(pill.style.width).toBe('12px');
 
       pill.dispatchEvent(new MouseEvent('mouseleave'));
 
-      expect(pill.style.width).toBe('16px');
+      expect(pill.style.width).toBe('12px');
     });
 
     it('dismisses an open menu when the user clicks away', () => {
@@ -4392,7 +4392,7 @@ describe('TableCellSelection — mutation gaps', () => {
       (popoverState.closed as () => void)();
 
       expect(popoverState.destroyed).toBe(1);
-      expect(pill.style.width).toBe('4px');
+      expect(pill.style.width).toBe('2px');
     });
 
     it('keeps the pill press away from the document listeners', () => {

@@ -49,7 +49,7 @@ const ROLES: Record<string, string> = {
   'control-sm': '4',
   mark: '2',
   floor: '4',
-  table: '2',
+  table: '0',
 };
 
 describe('radius primitives', () => {

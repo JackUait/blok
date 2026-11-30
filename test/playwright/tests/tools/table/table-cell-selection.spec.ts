@@ -605,9 +605,11 @@ test.describe('Cell Selection', () => {
     });
 
     const handles = page.locator(`${TABLE_SELECTOR} [data-blok-table-resize]`);
+    const tableRadius = await page.locator(`${TABLE_SELECTOR} [data-blok-table-scroll]`)
+      .evaluate((scroll) => (scroll.firstElementChild ? getComputedStyle(scroll.firstElementChild).borderTopRightRadius : ''));
 
-    await expect(handles.last()).toHaveCSS('border-top-right-radius', '2px');
-    await expect(handles.last()).toHaveCSS('border-bottom-right-radius', '2px');
+    await expect(handles.last()).toHaveCSS('border-top-right-radius', tableRadius);
+    await expect(handles.last()).toHaveCSS('border-bottom-right-radius', tableRadius);
     await expect(handles.first()).toHaveCSS('border-top-right-radius', '0px');
   });
 

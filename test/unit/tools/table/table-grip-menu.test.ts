@@ -4,7 +4,10 @@ import { buildColumnMenuItems, buildRowMenuItems } from '../../../../src/tools/t
 import type { PopoverMenuOptions } from '../../../../src/tools/table/table-row-col-popover';
 import type { RowColAction } from '../../../../src/tools/table/table-row-col-controls';
 import { PopoverItemType } from '../../../../src/components/utils/popover';
-import { IconPaintRoller } from '../../../../src/components/icons';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { IconArrowUp, IconClearContents, IconMoveDown, IconMoveLeft, IconMoveRight, IconPaintRoller } from '../../../../src/components/icons';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import type { I18n } from '../../../../types/api';
 
@@ -85,6 +88,33 @@ describe('table grip menu (row/column popover items)', () => {
 
     expect(rowColor && 'icon' in rowColor ? rowColor.icon : undefined).toBe(IconPaintRoller);
     expect(colColor && 'icon' in colColor ? colColor.icon : undefined).toBe(IconPaintRoller);
+  });
+
+  it('draws no separators, the first row and column included', () => {
+    for (const items of [buildRowMenuItems(0, createOptions()), buildColumnMenuItems(0, createOptions())]) {
+      expect(items.some(item => item.type === PopoverItemType.Separator)).toBe(false);
+    }
+  });
+
+  it.each([
+    ['row', 'tools.table.insertRowAbove', IconArrowUp],
+    ['row', 'tools.table.insertRowBelow', IconMoveDown],
+    ['col', 'tools.table.insertColumnLeft', IconMoveLeft],
+    ['col', 'tools.table.insertColumnRight', IconMoveRight],
+    ['row', 'tools.table.clearSelection', IconClearContents],
+    ['col', 'tools.table.clearSelection', IconClearContents],
+  ] as const)('the %s menu draws %s with a plain icon', (type, title, icon) => {
+    const items = type === 'row' ? buildRowMenuItems(1, createOptions()) : buildColumnMenuItems(1, createOptions());
+    const item = findByTitle(items, title);
+
+    expect(item && 'icon' in item ? item.icon : undefined).toBe(icon);
+  });
+
+  it('names the inserts by direction alone in English', () => {
+    const en = JSON.parse(readFileSync(resolve(__dirname, '../../../../src/components/i18n/locales/en.json'), 'utf-8')) as Record<string, string>;
+
+    expect([en['tools.table.insertColumnLeft'], en['tools.table.insertColumnRight'], en['tools.table.insertRowAbove'], en['tools.table.insertRowBelow']])
+      .toEqual(['Insert left', 'Insert right', 'Insert above', 'Insert below']);
   });
 
   describe('row menu', () => {

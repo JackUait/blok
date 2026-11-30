@@ -1,17 +1,32 @@
 import { Dom } from '../../components/dom';
 import { IconMenu } from '../../components/icons';
 
-export const GRIP_HOVER_SIZE = 16;
+/** Thickness of a hovered or open grip. */
+export const GRIP_HOVER_SIZE = 15;
+/** Length of a hovered or open grip. */
+export const GRIP_HOVER_LENGTH = 24;
+/** The idle grip is a thin pill. */
+export const GRIP_PILL_THICKNESS = 2;
+export const GRIP_PILL_LENGTH = 14;
 
 /**
- * Sets only the size dimension of a grip pill (height for col, width for row).
+ * Size a grip as the thin idle pill or the open handle (column grips lie
+ * along the top line, row grips along the start line). Only the pill wears
+ * the page-colored ring.
  * Use this in full-state resets where the bg class is already handled by a className overwrite.
  */
-export const setGripPillSize = (grip: HTMLElement, type: 'col' | 'row', size: number): void => {
-  if (type === 'col') {
-    Object.assign(grip.style, { height: `${size}px` });
+export const sizeGrip = (grip: HTMLElement, type: 'col' | 'row', open: boolean): void => {
+  const thickness = `${open ? GRIP_HOVER_SIZE : GRIP_PILL_THICKNESS}px`;
+  const length = `${open ? GRIP_HOVER_LENGTH : GRIP_PILL_LENGTH}px`;
+
+  Object.assign(grip.style, type === 'col'
+    ? { width: length, height: thickness }
+    : { width: thickness, height: length });
+
+  if (open) {
+    grip.style.setProperty('--blok-table-grip-outline', 'transparent');
   } else {
-    Object.assign(grip.style, { width: `${size}px` });
+    grip.style.removeProperty('--blok-table-grip-outline');
   }
 };
 
@@ -47,14 +62,10 @@ export const createGripDotsSvg = (orientation: 'horizontal' | 'vertical'): SVGEl
 
 /**
  * Expand a grip element to the hover state.
- * Column grips expand height; row grips expand width.
+ * It grows from the thin pill to the 24 × 15 handle.
  */
 export const expandGrip = (grip: HTMLElement, type: 'col' | 'row'): void => {
-  if (type === 'col') {
-    Object.assign(grip.style, { height: `${GRIP_HOVER_SIZE}px` });
-  } else {
-    Object.assign(grip.style, { width: `${GRIP_HOVER_SIZE}px` });
-  }
+  sizeGrip(grip, type, true);
 
   grip.classList.add('bg-gray-200');
   grip.classList.remove('bg-gray-300');
@@ -69,10 +80,9 @@ export const expandGrip = (grip: HTMLElement, type: 'col' | 'row'): void => {
 
 /**
  * Collapse a grip element back to its idle pill size.
- * Column grips shrink height; row grips shrink width.
  */
-export const collapseGrip = (grip: HTMLElement, type: 'col' | 'row', pillSize: number): void => {
-  setGripPillSize(grip, type, pillSize);
+export const collapseGrip = (grip: HTMLElement, type: 'col' | 'row'): void => {
+  sizeGrip(grip, type, false);
 
   grip.classList.remove('bg-gray-200');
   grip.classList.add('bg-gray-300');

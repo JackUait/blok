@@ -213,8 +213,8 @@ test.describe('Row and Column Grip Controls', () => {
     await colGrip.click();
 
     // Verify popover with column menu items
-    await expect(page.getByText('Insert Column Left')).toBeVisible();
-    await expect(page.getByText('Insert Column Right')).toBeVisible();
+    await expect(page.getByText('Insert left')).toBeVisible();
+    await expect(page.getByText('Insert right')).toBeVisible();
     await expect(page.getByText('Delete')).toBeVisible();
   });
 
@@ -232,7 +232,7 @@ test.describe('Row and Column Grip Controls', () => {
     await colGrip.click();
 
     // Click Insert Column Left
-    await page.getByText('Insert Column Left').click();
+    await page.getByText('Insert left').click();
 
     // Verify 3 cells per row - new column at index 0
     const firstRow = page.locator('[data-blok-table-row] >> nth=0');
@@ -260,7 +260,7 @@ test.describe('Row and Column Grip Controls', () => {
     await colGrip.click();
 
     // Click Insert Column Right
-    await page.getByText('Insert Column Right').click();
+    await page.getByText('Insert right').click();
 
     // Verify first row has 3 cells
     const firstRow = page.locator('[data-blok-table-row] >> nth=0');
@@ -313,8 +313,8 @@ test.describe('Row and Column Grip Controls', () => {
     await rowGrip.click();
 
     // Verify popover with row menu items
-    await expect(page.getByText('Insert Row Above')).toBeVisible();
-    await expect(page.getByText('Insert Row Below')).toBeVisible();
+    await expect(page.getByText('Insert above')).toBeVisible();
+    await expect(page.getByText('Insert below')).toBeVisible();
     await expect(page.getByText('Delete')).toBeVisible();
   });
 
@@ -332,7 +332,7 @@ test.describe('Row and Column Grip Controls', () => {
     await rowGrip.click();
 
     // Click Insert Row Above
-    await page.getByText('Insert Row Above').click();
+    await page.getByText('Insert above').click();
 
     // Verify 3 rows
     const rows = page.locator('[data-blok-table-row]');
@@ -360,7 +360,7 @@ test.describe('Row and Column Grip Controls', () => {
     await rowGrip.click();
 
     // Click Insert Row Below
-    await page.getByText('Insert Row Below').click();
+    await page.getByText('Insert below').click();
 
     // Verify 3 rows
     const rows = page.locator('[data-blok-table-row]');
@@ -397,7 +397,7 @@ test.describe('Row and Column Grip Controls', () => {
 
     await expect(firstRowGrip).toBeVisible();
     await firstRowGrip.click();
-    await page.getByText('Insert Row Below').click();
+    await page.getByText('Insert below').click();
 
     await expect(page.locator('[data-blok-table-row]')).toHaveCount(3);
 
@@ -490,8 +490,8 @@ test.describe('Row and Column Grip Controls', () => {
     await middleColGrip.click();
 
     // Verify popover shows column action items
-    await expect(page.getByText('Insert Column Left')).toBeVisible();
-    await expect(page.getByText('Insert Column Right')).toBeVisible();
+    await expect(page.getByText('Insert left')).toBeVisible();
+    await expect(page.getByText('Insert right')).toBeVisible();
 
     // Move Column options are not available via popover (drag-only)
     await expect(page.getByText('Move Column Left')).toHaveCount(0);
@@ -526,8 +526,8 @@ test.describe('Row and Column Grip Controls', () => {
     await middleRowGrip.click();
 
     // Verify popover shows row action items
-    await expect(page.getByText('Insert Row Above')).toBeVisible();
-    await expect(page.getByText('Insert Row Below')).toBeVisible();
+    await expect(page.getByText('Insert above')).toBeVisible();
+    await expect(page.getByText('Insert below')).toBeVisible();
 
     // Move Row options are not available via popover (drag-only)
     await expect(page.getByText('Move Row Up')).toHaveCount(0);
@@ -635,10 +635,10 @@ test.describe('Row and Column Grip Controls', () => {
     await expect(rowGrip).toBeVisible();
     await rowGrip.click();
 
-    await expect(page.getByText('Insert Row Below')).toBeVisible();
+    await expect(page.getByText('Insert below')).toBeVisible();
 
     // Click Insert Row Below to close popover via menu action
-    await page.getByText('Insert Row Below').click();
+    await page.getByText('Insert below').click();
 
     // Wait for row to be inserted
     await expect(page.locator('[data-blok-table-row]')).toHaveCount(3);
@@ -658,10 +658,10 @@ test.describe('Row and Column Grip Controls', () => {
     await rowGripAfter.click({ force: true });
 
     // Verify popover reopens correctly
-    await expect(page.getByText('Insert Row Above')).toBeVisible();
+    await expect(page.getByText('Insert above')).toBeVisible();
   });
 
-  test('Column grip has 24x4 dimensions and row grip has 4x20 dimensions', async ({ page }) => {
+  test('Column grip has 14x2 dimensions and row grip has 2x14 dimensions', async ({ page }) => {
     // Initialize 2x2 table
     await createTable2x2(page);
 
@@ -677,9 +677,9 @@ test.describe('Row and Column Grip Controls', () => {
 
     const colBox = assertBoundingBox(await colGrip.boundingBox(), 'Column grip');
 
-    // Column pill: 24px wide x 4px tall
-    expect(colBox.width).toBe(24);
-    expect(colBox.height).toBe(4);
+    // Column pill: 14px wide x 2px tall
+    expect(colBox.width).toBe(14);
+    expect(colBox.height).toBe(2);
 
     // Measure row grip dimensions
     const rowGrip = page.locator(`${ROW_GRIP_SELECTOR} >> nth=0`);
@@ -688,9 +688,9 @@ test.describe('Row and Column Grip Controls', () => {
 
     const rowBox = assertBoundingBox(await rowGrip.boundingBox(), 'Row grip');
 
-    // Row pill: 4px wide x 20px tall
-    expect(rowBox.width).toBe(4);
-    expect(rowBox.height).toBe(20);
+    // Row pill: 2px wide x 14px tall
+    expect(rowBox.width).toBe(2);
+    expect(rowBox.height).toBe(14);
   });
 
   test('Pressing Escape closes an open grip popover', async ({ page }) => {
@@ -728,7 +728,7 @@ test.describe('Row and Column Grip Controls', () => {
     await colGrip.click();
 
     // Verify the popover is visible
-    await expect(page.getByText('Insert Column Left')).toBeVisible();
+    await expect(page.getByText('Insert left')).toBeVisible();
 
     // Press Escape key
     await page.keyboard.press('Escape');

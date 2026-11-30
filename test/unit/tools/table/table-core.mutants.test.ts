@@ -128,7 +128,7 @@ describe('TableGrid — mutation coverage', () => {
       const cell = must(table.querySelector<HTMLElement>(`[${CELL_ATTR}]`), 'a cell');
 
       expect(cell.className.split(' ').filter(Boolean)).toEqual(
-        expect.arrayContaining(['py-1', 'px-2', 'min-h-[2em]', 'outline-hidden', 'leading-none', 'cursor-text'])
+        expect.arrayContaining(['pt-1.5', 'pb-[7px]', 'ps-[9px]', 'pe-2', 'min-h-[2em]', 'outline-hidden', 'leading-none', 'cursor-text'])
       );
     });
 

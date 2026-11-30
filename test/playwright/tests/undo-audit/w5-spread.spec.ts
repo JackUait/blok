@@ -769,7 +769,7 @@ test.describe('W5F: spread of the wave-4 families', () => {
 
         await expect(grip).toBeVisible();
         await grip.click();
-        await page.getByRole('menuitem', { name: 'Insert row below', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'Insert below', exact: true }).click();
       },
     },
   ];

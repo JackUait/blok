@@ -194,8 +194,8 @@ describe('row/column grip actions keep cell data', () => {
   it('insert row above/below and column left/right on a merged grid keep every cell', async () => {
     const instance = await boot(merged());
 
-    await menuAction('row', 1, 'Insert row above');
-    await menuAction('col', 2, 'Insert column left');
+    await menuAction('row', 1, 'Insert above');
+    await menuAction('col', 2, 'Insert left');
     const out = savedAsHtml(await instance.save());
 
     expect(savedTexts(out)).toEqual([

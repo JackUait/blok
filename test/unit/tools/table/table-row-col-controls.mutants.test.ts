@@ -15,9 +15,9 @@ const GRIP_ROW_ATTR = 'data-blok-table-grip-row';
 const GRIP_VISIBLE_ATTR = 'data-blok-table-grip-visible';
 const HIDE_DELAY_MS = 150;
 /** GRIP_HOVER_SIZE from table-grip-visuals. */
-const HOVER_SIZE_PX = '16px';
+const HOVER_SIZE_PX = '15px';
 /** COL_PILL_HEIGHT / ROW_PILL_WIDTH: idle matches the visible pill, so a reveal only fades. */
-const IDLE_PILL_PX = '4px';
+const IDLE_PILL_PX = '2px';
 const CELL_WIDTH = 100;
 
 const mockI18n = {
@@ -1118,7 +1118,7 @@ describe('TableRowColControls — geometry and grip state', () => {
 
       // The revealed pill is 4px tall; a width write would leave the hover
       // sliver in place and the grip would cover its column.
-      expect(grip.style.height).toBe('4px');
+      expect(grip.style.height).toBe(IDLE_PILL_PX);
     });
 
     it('marks a grip visible with an empty-valued attribute', () => {
@@ -1293,7 +1293,7 @@ describe('TableRowColControls — geometry and grip state', () => {
 
       grip.dispatchEvent(new FocusEvent('focus'));
 
-      expect(grip.style.height).toBe('4px');
+      expect(grip.style.height).toBe(IDLE_PILL_PX);
     });
 
     it('collapses the focused grip on blur', () => {
@@ -1308,7 +1308,7 @@ describe('TableRowColControls — geometry and grip state', () => {
 
       grip.dispatchEvent(new FocusEvent('blur'));
 
-      expect(grip.style.height).toBe('4px');
+      expect(grip.style.height).toBe(IDLE_PILL_PX);
       expect(grip.classList.contains('bg-gray-300')).toBe(true);
     });
 

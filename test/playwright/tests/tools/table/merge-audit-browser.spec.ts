@@ -712,7 +712,7 @@ test.describe('Table merge browser audit', () => {
   test('AUD14 insert row below the origin row grows the merge', async ({ page }) => {
     await create3x3Table(page);
     await mergeTopLeft2x2(page);
-    await gripAction(page, 'row', 0, [0, 2], 'Insert row below');
+    await gripAction(page, 'row', 0, [0, 2], 'Insert below');
     await expect(page.locator(`${TABLE_SELECTOR} [data-blok-table-row]`)).toHaveCount(4);
     const counts = await rowCellCounts(page);
 

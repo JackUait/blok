@@ -351,7 +351,7 @@ describe('Bookmark tool', () => {
       expect(card.querySelector('[data-role="bookmark-host"]')).toBeNull();
     });
 
-    it('shows the cover three times: sharp at the end, blurred as the backdrop, and as the glow under the card', () => {
+    it('shows the cover twice, sharp at the end and blurred as the backdrop, with no glow under the card', () => {
       const card = renderCard(fullMeta);
       const srcOf = (role: string): string | null | undefined =>
         card.querySelector(`[data-role="${role}"] img`)?.getAttribute('src');
@@ -359,19 +359,16 @@ describe('Bookmark tool', () => {
       expect(card.classList.contains('blok-bookmark--bare')).toBe(false);
       expect(srcOf('bookmark-image')).toBe('https://example.com/og.png');
       expect(srcOf('bookmark-wash')).toBe('https://example.com/og.png');
-      expect(srcOf('bookmark-glow')).toBe('https://example.com/og.png');
+      expect(card.querySelector('[data-role="bookmark-glow"]')).toBeNull();
     });
 
-    it('hides the backdrop and the glow from assistive tech and loads them lazily', () => {
+    it('hides the backdrop from assistive tech and loads it lazily', () => {
       const card = renderCard(fullMeta);
+      const layer = card.querySelector('[data-role="bookmark-wash"]');
 
-      for (const role of ['bookmark-wash', 'bookmark-glow']) {
-        const layer = card.querySelector(`[data-role="${role}"]`);
-
-        expect(layer?.getAttribute('aria-hidden'), role).toBe('true');
-        expect(layer?.querySelector('img')?.getAttribute('alt'), role).toBe('');
-        expect(layer?.querySelector('img')?.getAttribute('loading'), role).toBe('lazy');
-      }
+      expect(layer?.getAttribute('aria-hidden')).toBe('true');
+      expect(layer?.querySelector('img')?.getAttribute('alt')).toBe('');
+      expect(layer?.querySelector('img')?.getAttribute('loading')).toBe('lazy');
     });
 
     it('colours a link with no cover from its favicon', () => {
@@ -380,7 +377,6 @@ describe('Bookmark tool', () => {
       expect(card.classList.contains('blok-bookmark--bare')).toBe(true);
       expect(card.querySelector('[data-role="bookmark-image"]')).toBeNull();
       expect(card.querySelector('[data-role="bookmark-wash"] img')?.getAttribute('src')).toBe('https://example.com/favicon.ico');
-      expect(card.querySelector('[data-role="bookmark-glow"] img')?.getAttribute('src')).toBe('https://example.com/favicon.ico');
     });
 
     it('leaves a link with no cover and no favicon without colour layers', () => {
@@ -399,7 +395,6 @@ describe('Bookmark tool', () => {
       expect(card.classList.contains('blok-bookmark--bare')).toBe(true);
       expect(card.querySelector('[data-role="bookmark-image"]')).toBeNull();
       expect(card.querySelector('[data-role="bookmark-wash"] img')?.getAttribute('src')).toBe('https://example.com/favicon.ico');
-      expect(card.querySelector('[data-role="bookmark-glow"] img')?.getAttribute('src')).toBe('https://example.com/favicon.ico');
     });
 
     it('drops the colour layers when the cover fails and there is no favicon', () => {
@@ -428,7 +423,7 @@ describe('Bookmark tool', () => {
       const card = renderCard(fullMeta);
 
       expect(Array.from(card.children, (child) => child.getAttribute('data-role'))).toEqual([
-        'bookmark-glow', 'bookmark-wash', 'bookmark-image', 'bookmark-content',
+        'bookmark-wash', 'bookmark-image', 'bookmark-content',
       ]);
     });
 

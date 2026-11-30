@@ -71,11 +71,17 @@ const whiteOver = (surface: number, alpha: number): number => surface * (1 - alp
  */
 const worstSurface = (): number => 255 * Number(cardToken('dim')) * (1 - tokenAlpha('scrim', 0));
 
+describe('bookmark card edge', () => {
+  it('casts no shadow around the card', () => {
+    expect(ruleBody(CARD)).not.toMatch(/box-shadow/);
+    expect(BOOKMARK_CSS).not.toContain('__glow');
+  });
+});
+
 describe('bookmark text contrast over any picture', () => {
   it('holds the bound the numbers assume: the wash is dimmed by --bookmark-dim, with or without a cover', () => {
     expect(ruleBody(`${CARD}__wash img`)).toContain('brightness(var(--bookmark-dim))');
-    expect(ruleBody(`${CARD}--bare .blok-bookmark__glow img`)).toContain('brightness(var(--bookmark-dim))');
-    expect(BOOKMARK_CSS).toContain(`${CARD}--bare .blok-bookmark__wash img,\n${CARD}--bare .blok-bookmark__glow img {`);
+    expect(ruleBody(`${CARD}--bare .blok-bookmark__wash img`)).toContain('brightness(var(--bookmark-dim))');
   });
 
   it('keeps the full scrim under the whole text column', () => {

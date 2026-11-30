@@ -1,5 +1,12 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+vi.mock('../../../../src/components/utils/tooltip', () => ({
+  onHover: vi.fn(),
+}));
+
 import { renderEmbedOverlay, type EmbedOverlayOptions } from '../../../../src/tools/link/embed/overlay';
+import * as tooltip from '../../../../src/components/utils/tooltip';
+import { DATA_ATTR } from '../../../../src/components/constants/data-attributes';
 
 const baseOptions = (overrides: Partial<EmbedOverlayOptions> = {}): EmbedOverlayOptions => ({
   alignment: 'center',
@@ -15,6 +22,14 @@ const q = (root: HTMLElement, action: string): HTMLElement | null =>
   root.querySelector(`[data-action="${action}"]`);
 
 describe('renderEmbedOverlay', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('renders the overlay toolbar with the four controls', () => {
     const overlay = renderEmbedOverlay(baseOptions());
 
@@ -33,6 +48,15 @@ describe('renderEmbedOverlay', () => {
     expect(anchor?.getAttribute('href')).toBe('https://vimeo.com/123');
     expect(anchor?.getAttribute('target')).toBe('_blank');
     expect(anchor?.getAttribute('rel')).toContain('noreferrer');
+  });
+
+  it('keeps the editor link card off "open original" and gives it a delayed hint instead', () => {
+    const overlay = renderEmbedOverlay(baseOptions());
+    const anchor = q(overlay, 'open-original');
+
+    // The editor-wide link card skips any anchor inside a link owner.
+    expect(anchor?.hasAttribute(DATA_ATTR.linkOwner)).toBe(true);
+    expect(tooltip.onHover).toHaveBeenCalledWith(anchor, 'tools.embed.openOriginal');
   });
 
   it('reflects caption visibility on the toggle', () => {

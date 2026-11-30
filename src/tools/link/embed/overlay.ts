@@ -6,7 +6,9 @@ import {
   IconLinkExternal,
   IconDotsHorizontal,
 } from '../../../components/icons';
+import { DATA_ATTR } from '../../../components/constants/data-attributes';
 import { registerLayer } from '../../../components/utils/dismissable-layer';
+import { onHover as tooltipOnHover } from '../../../components/utils/tooltip';
 import { setSafeLinkHref } from '../registry';
 
 export type EmbedAlignment = 'left' | 'center' | 'right';
@@ -123,7 +125,12 @@ function appendOpenOriginal(root: HTMLElement, opts: EmbedOverlayOptions): void 
   setSafeLinkHref(anchor, opts.source);
   anchor.target = '_blank';
   anchor.rel = 'noreferrer nofollow';
-  anchor.setAttribute('aria-label', opts.i18n.t('tools.embed.openOriginal'));
+  const label = opts.i18n.t('tools.embed.openOriginal');
+
+  anchor.setAttribute('aria-label', label);
+  // Without it, the editor's link card (URL, copy, Edit) opens on this button.
+  anchor.setAttribute(DATA_ATTR.linkOwner, '');
+  tooltipOnHover(anchor, label);
   anchor.innerHTML = IconLinkExternal;
   anchor.addEventListener('click', (event) => event.stopPropagation());
   root.appendChild(anchor);

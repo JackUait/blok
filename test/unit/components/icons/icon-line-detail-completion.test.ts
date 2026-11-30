@@ -273,35 +273,49 @@ describe('Blok Line small-detail geometry', () => {
     expect(shelfDepth(pathOf(IconDatabase)) - bottomY).toBeCloseTo(ry, 5);
   });
 
-  it('makes merge and split one cell frame with mirrored chevrons, pointing in to merge and out to split', () => {
-    const frameOf = (icon: string): number[] => {
-      const rect = svgOf(icon).querySelector('rect');
+  it('draws merge as two mirrored legs that join one stem under a 45° arrowhead', () => {
+    const svg = svgOf(IconMergeCells);
+    // The stem runs on into the left leg as one stroke.
+    const [[stemTop, stemBottom, leftEnd], [rightStart, rightEnd], head] = subpathsOf(pathOf(IconMergeCells));
+    const [leftCurve, rightCurve] = segmentsOf(pathOf(IconMergeCells)).filter(segment => segment.cmd === 'Q');
+    const [armStart, apex, armEnd] = head;
 
-      return rect === null ? [] : attributesOf(rect, ['x', 'y', 'width', 'height', 'rx']);
-    };
-    const chevronsOf = (icon: string): Point[][] => subpathsOf(pathOf(icon, 1));
-    const [mergeLeft, mergeRight] = chevronsOf(IconMergeCells);
-    const [splitLeft, splitRight] = chevronsOf(IconSplitCell);
-    const mergeDivider = subpathsOf(pathOf(IconMergeCells));
-    const [splitDivider] = subpathsOf(pathOf(IconSplitCell));
-    const [frameX, frameY, frameWidth, frameHeight] = frameOf(IconMergeCells);
-
-    expect(frameOf(IconSplitCell)).toStrictEqual(frameOf(IconMergeCells));
-    expect(mergeRight).toEqual(mergeLeft.map(([x, y]) => [20 - x, y]));
-    expect(splitRight).toEqual(splitLeft.map(([x, y]) => [20 - x, y]));
-    // Merge: the apex points at the centre. Split: it points away.
-    expect(mergeLeft[1][0]).toBeGreaterThan(mergeLeft[0][0]);
-    expect(splitLeft[1][0]).toBeLessThan(splitLeft[0][0]);
-    // Split keeps one full divider; merge's divider stops at both edges, open in the middle.
-    expect(splitDivider).toEqual([[10, frameY], [10, frameY + frameHeight]]);
-    expect(mergeDivider.map(([start]) => start)).toEqual([[10, frameY], [10, frameY + frameHeight]]);
-    mergeDivider.forEach(([, end]) => {
-      expect(end[0]).toBe(10);
-      // The gap spans the chevrons' rows.
-      expect(Math.abs(end[1] - 10)).toBeGreaterThan(Math.abs(mergeLeft[0][1] - 10));
+    expect(svg.querySelector('rect')).toBeNull();
+    // The arrowhead tips the top of the stem.
+    expect(apex).toEqual(stemTop);
+    expect(stemBottom[0]).toBe(10);
+    expect(apex[0]).toBe(10);
+    expect(apex[1] - armStart[1]).toBe(armStart[0] - apex[0]);
+    expect(armEnd).toEqual([20 - armStart[0], armStart[1]]);
+    // Both legs leave the bottom of the stem and mirror each other.
+    expect(leftCurve.from).toEqual(stemBottom);
+    expect(rightCurve.from).toEqual(stemBottom);
+    expect(rightStart).toEqual(stemBottom);
+    expect(rightEnd).toEqual([20 - leftEnd[0], leftEnd[1]]);
+    expect(rightCurve.points[0]).toEqual([20 - leftCurve.points[0][0], leftCurve.points[0][1]]);
+    // Each leg starts steep and flattens outward, as the reference's legs do.
+    expect(leftCurve.points[0][1]).toBeGreaterThan(leftCurve.from[1]);
+    expect(leftCurve.points[0][0]).toBeLessThan(10);
+    expect(leftEnd[1] - leftCurve.points[0][1]).toBeLessThan(leftCurve.points[0][0] - leftEnd[0]);
+    // The arrowhead clears the legs, and everything stays in the 3–17 live area.
+    expect(stemBottom[1] - armStart[1] - STROKE).toBeGreaterThanOrEqual(CLEAR);
+    [stemTop, stemBottom, leftEnd, rightEnd, ...head].flat().forEach(value => {
+      expect(value).toBeGreaterThanOrEqual(3);
+      expect(value).toBeLessThanOrEqual(17);
     });
+  });
+
+  it('draws split as one cell frame with a full divider and chevrons pointing out', () => {
+    const rect = svgOf(IconSplitCell).querySelector('rect');
+    const [frameX, frameY, frameWidth, frameHeight] = rect === null ? [] : attributesOf(rect, ['x', 'y', 'width', 'height', 'rx']);
+    const [splitLeft, splitRight] = subpathsOf(pathOf(IconSplitCell, 1));
+    const [splitDivider] = subpathsOf(pathOf(IconSplitCell));
+
+    expect(splitRight).toEqual(splitLeft.map(([x, y]) => [20 - x, y]));
+    expect(splitLeft[1][0]).toBeLessThan(splitLeft[0][0]);
+    expect(splitDivider).toEqual([[10, frameY], [10, frameY + frameHeight]]);
     expect(10 - Math.max(...splitLeft.map(([x]) => x)) - STROKE).toBeGreaterThanOrEqual(CLEAR);
-    expect(Math.min(...mergeLeft.map(([x]) => x)) - frameX - STROKE).toBeGreaterThanOrEqual(CLEAR);
+    expect(Math.min(...splitLeft.map(([x]) => x)) - frameX - STROKE).toBeGreaterThanOrEqual(CLEAR);
     expect(frameX + frameWidth).toBe(20 - frameX);
   });
 });

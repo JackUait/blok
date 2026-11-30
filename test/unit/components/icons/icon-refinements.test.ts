@@ -269,17 +269,24 @@ describe('icon refinements', () => {
     // Keyline: neighbouring features sit at least 1 unit of clear space apart.
     const CLEARANCE = 1;
 
-    it.each([
-      ['merge', IconMergeCells, 'M10 4.5V7M10 15.5V13'],
-      ['split', IconSplitCell, 'M10 4.5v11'],
-    ])('should draw the %s result: an opened wall or a full one, with mirrored chevrons', (action, icon, wall) => {
-      const svg = parseSvg(icon);
+    it('should draw merge as two legs that join into one upward arrow, with no cell frame', () => {
+      const svg = parseSvg(IconMergeCells);
+      const paths = Array.from(svg.querySelectorAll('path'));
+
+      // A selection merges sideways, downward or both, so the icon draws no cells.
+      expect(svg.querySelector('rect')).toBeNull();
+      expect(paths).toHaveLength(1);
+      expect(paths[0].getAttribute('d')).toBe('M10 3v8.5Q9 15 5.25 17M10 11.5Q11 15 14.75 17M6.25 6.75 10 3l3.75 3.75');
+    });
+
+    it('should draw split as an opened wall\'s mirror: a full wall with chevrons pointing out', () => {
+      const svg = parseSvg(IconSplitCell);
       const frame = svg.querySelector('rect');
       const paths = Array.from(svg.querySelectorAll('path'));
 
       expect(['x', 'y', 'width', 'height', 'rx'].map(name => Number(frame?.getAttribute(name)))).toEqual([3, 4.5, 14, 11, 2.5]);
       expect(paths).toHaveLength(2);
-      expect(paths[0].getAttribute('d')).toBe(wall);
+      expect(paths[0].getAttribute('d')).toBe('M10 4.5v11');
 
       const stroke = Number(paths[1].getAttribute('stroke-width'));
       const chevrons = (paths[1].getAttribute('d') ?? '').split(/(?=M)/).map(part => part.match(/-?(?:\d*\.)?\d+/g)?.map(Number) ?? []);
@@ -293,13 +300,10 @@ describe('icon refinements', () => {
         expect(y + dy1).toBe(10);
         expect(dx2).toBe(-dx1);
         expect(dy2).toBe(dy1);
-        expect(Math.abs(tipX - 10) < Math.abs(x - 10)).toBe(action === 'merge');
-        // Clear of the frame sides, and of the wall where the wall is drawn.
+        expect(Math.abs(tipX - 10) > Math.abs(x - 10)).toBe(true);
         expect(Math.min(tipX, x) - 3 - stroke).toBeGreaterThanOrEqual(CLEARANCE - 1e-9);
         expect(17 - Math.max(tipX, x) - stroke).toBeGreaterThanOrEqual(CLEARANCE - 1e-9);
-        if (action === 'split') {
-          expect(Math.min(Math.abs(tipX - 10), Math.abs(x - 10)) - stroke).toBeGreaterThanOrEqual(CLEARANCE - 1e-9);
-        }
+        expect(Math.min(Math.abs(tipX - 10), Math.abs(x - 10)) - stroke).toBeGreaterThanOrEqual(CLEARANCE - 1e-9);
       }
     });
   });

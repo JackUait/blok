@@ -1240,16 +1240,15 @@ export const IconFanDeck = `
 </svg>
 `;
 
-// Merge cells — the wall between two cells opens up
+// Merge cells — two legs join one stem under an arrowhead. No cells drawn,
+// because a merge can run across, down, or both.
 export const IconMergeCells = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <rect x="3" y="4.5" width="14" height="11" rx="2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10 4.5V7M10 15.5V13" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M5.5 8l2 2-2 2M14.5 8l-2 2 2 2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 3v8.5Q9 15 5.25 17M10 11.5Q11 15 14.75 17M6.25 6.75 10 3l3.75 3.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
-// Split cell — a full wall with the halves pushed apart; mirror of IconMergeCells
+// Split cell — a full wall with the halves pushed apart
 export const IconSplitCell = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="3" y="4.5" width="14" height="11" rx="2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>

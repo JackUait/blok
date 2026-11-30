@@ -226,6 +226,7 @@ export class TableAddControls {
 
     if (!isTableBleeding(this.wrapper)) {
       this.addColBtn.style.visibility = '';
+      this.addColBtn.style.width = `${ADD_BAR_HIT}px`;
       setInlineInsets(this.addColBtn, isRtl, `${span.end + ADD_BAR_GAP}px`, '');
 
       return;
@@ -233,14 +234,14 @@ export class TableAddControls {
 
     const room = span.scrollEnd - span.gridEnd;
     const endOutOfView = room < -1;
-    // With room for it, the bar stays inside the scroller, giving up its gap at the very end.
+    // With room for it, the bar keeps its gap and its hit area narrows to end at the
+    // scroller's end: the 16px bar is drawn at the hit area's start, so it still fits.
     // Without (the text column reaches the editor's end), it hangs past, as on a nested table.
-    const start = room >= ADD_BAR_HIT
-      ? Math.min(span.gridEnd + ADD_BAR_GAP, span.scrollEnd - ADD_BAR_HIT)
-      : span.gridEnd + ADD_BAR_GAP;
+    const width = !endOutOfView && room >= ADD_BAR_HIT ? Math.min(ADD_BAR_HIT, room - ADD_BAR_GAP) : ADD_BAR_HIT;
 
     this.addColBtn.style.visibility = endOutOfView && this.dragState?.axis !== 'col' ? 'hidden' : '';
-    setInlineInsets(this.addColBtn, isRtl, `${endOutOfView ? span.scrollEnd - ADD_BAR_HIT : start}px`, '');
+    this.addColBtn.style.width = `${width}px`;
+    setInlineInsets(this.addColBtn, isRtl, `${endOutOfView ? span.scrollEnd - ADD_BAR_HIT : span.gridEnd + ADD_BAR_GAP}px`, '');
   }
 
   /**

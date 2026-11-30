@@ -413,3 +413,39 @@ test.describe('a selected table', () => {
     await expect.poll(() => tintEdgesOnGrid(page)).toEqual(ALL_EDGES);
   });
 });
+
+test.describe('the add-column bar of a wide table', () => {
+  const ADD_BAR_GAP = 8;
+
+  /** The bar's offset from the grid's end, and how far its box runs past the scroller's end. */
+  const barPlace = async (page: Page): Promise<{ gap: number; overhang: number }> => page.locator(TABLE_SCROLL).first().evaluate((scroller) => {
+    const bar = scroller.parentElement?.querySelector('[data-blok-table-add-col]');
+    const grid = scroller.querySelector('table');
+
+    if (!(bar instanceof HTMLElement) || grid === null) {
+      throw new Error('no add-column bar');
+    }
+    const b = bar.getBoundingClientRect();
+
+    return { gap: Math.round(b.left - grid.getBoundingClientRect().right), overhang: Math.round(b.right - scroller.getBoundingClientRect().right) };
+  });
+
+  test('keeps its gap from the grid when the table is scrolled to its end', async ({ page }) => {
+    await mount(page, [paragraph('Text'), wideTable()]);
+    await page.locator(TABLE_GRID).waitFor();
+    await scrollToEnd(page, TABLE_SCROLL);
+
+    await expect.poll(async () => (await barPlace(page)).gap).toBe(ADD_BAR_GAP);
+    expect((await barPlace(page)).overhang).toBeLessThanOrEqual(0);
+  });
+
+  test('keeps its gap from the grid at rest', async ({ page }) => {
+    await mount(page, [paragraph('Text'), wideTable()]);
+    await page.locator(TABLE_GRID).waitFor();
+    await page.locator(TABLE_SCROLL).first().evaluate((el) => {
+      el.scrollTo({ left: 0 });
+    });
+
+    await expect.poll(async () => (await barPlace(page)).overhang).toBeLessThanOrEqual(0);
+  });
+});

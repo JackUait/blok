@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  IconList,
   IconListBulleted,
   IconUnderline,
   IconUploadFailed,
@@ -29,30 +28,8 @@ describe('icon house-spec fixes', () => {
     vi.restoreAllMocks();
   });
 
-  describe('IconList (database list view)', () => {
-    it('should draw stacked row rects, not a bulleted list', () => {
-      const svg = parseSvg(IconList);
-
-      const rows = Array.from(svg.querySelectorAll('rect'));
-
-      expect(rows).toHaveLength(2);
-      expect(svg.querySelectorAll('circle')).toHaveLength(0);
-      expect(rows.map((row) => row.getAttribute('x'))).toEqual(['3', '3']);
-      expect(rows.map((row) => row.getAttribute('width'))).toEqual(['14', '14']);
-      expect(rows.map((row) => row.getAttribute('height'))).toEqual(['4.25', '4.25']);
-      expect(rows.map((row) => row.getAttribute('rx'))).toEqual(['1.5', '1.5']);
-
-      const topBottom = Number(rows[0].getAttribute('y')) + Number(rows[0].getAttribute('height'));
-      const stroke = Number(rows[0].getAttribute('stroke-width'));
-
-      // The pair fills the landscape panel band, y 4.5-15.5.
-      expect(Number(rows[0].getAttribute('y'))).toBe(4.5);
-      expect(Number(rows[1].getAttribute('y')) + Number(rows[1].getAttribute('height'))).toBe(15.5);
-      expect(Number(rows[1].getAttribute('y')) - topBottom - stroke).toBeGreaterThanOrEqual(1);
-    });
-
-    it('should be visually distinct from IconListBulleted', () => {
-      expect(IconList).not.toBe(IconListBulleted);
+  describe('IconListBulleted', () => {
+    it('should draw three dots and no row rects', () => {
       expect(parseSvg(IconListBulleted).querySelectorAll('circle')).toHaveLength(3);
       expect(parseSvg(IconListBulleted).querySelectorAll('rect')).toHaveLength(0);
     });

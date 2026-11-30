@@ -7,10 +7,6 @@ import {
   IconDotsHorizontal,
   IconGlobe,
   IconHash,
-  IconInsertAbove,
-  IconInsertBelow,
-  IconInsertLeft,
-  IconInsertRight,
   IconMail,
   IconMap,
   IconMenu,
@@ -29,8 +25,7 @@ import {
 
 const standardIcons = {
   IconBookmark, IconChart, IconDotsHorizontal, IconGlobe, IconHash,
-  IconArrowUp, IconInsertAbove, IconInsertBelow, IconInsertLeft, IconInsertRight,
-  IconMail, IconMap, IconMenu, IconMessage, IconMinus, IconMoveDown,
+  IconArrowUp, IconMail, IconMap, IconMenu, IconMessage, IconMinus, IconMoveDown,
   IconMoveLeft, IconMoveRight, IconPencil, IconPlus,
   IconReturn, IconWarning,
 };
@@ -200,30 +195,6 @@ describe('Blok Line navigation completion', () => {
     down.forEach((stroke, index) => {
       expect(sorted(turned[index])).toEqual(sorted(stroke.map(([x, y]) => rotate(x, y))));
     });
-  });
-
-  it.each([
-    ['above', IconInsertAbove, [0, -1], 1],
-    ['below', IconInsertBelow, [0, 1], 1],
-    ['left', IconInsertLeft, [-1, 0], 0],
-    ['right', IconInsertRight, [1, 0], 0],
-  ] as const)('points the move arrowhead %s and separates its shaft from the insertion boundary', (_direction, insert, [dx, dy], axis) => {
-    const [shaft, head, boundary] = strokesOf(insert);
-    const [, moveHead] = strokesOf(IconMoveRight);
-    const span = length(subpathsOf(pathOf(IconMinus))[0]);
-
-    // The move-right head, turned to face (dx, dy).
-    expect(armsOf(head)).toEqual(armsOf(moveHead.map(([x, y]): Point => [dx * x - dy * y, dy * x + dx * y])));
-    expect(shaft).toHaveLength(2);
-    expect(boundary).toHaveLength(2);
-    expect(shaft[1]).toEqual(head[1]);
-    expect(Math.sign(shaft[1][axis] - shaft[0][axis])).toBe(axis === 0 ? dx : dy);
-    // The boundary is square to the shaft and centred on it. Tip to boundary spans the minus bar's length.
-    expect(boundary[0][axis]).toBe(boundary[1][axis]);
-    expect(Math.abs(boundary[0][axis] - shaft[1][axis])).toBe(span);
-    expect(length(boundary)).toBe(12);
-    expect(Math.abs(boundary[0][axis] - shaft[0][axis]) - 1.25).toBeGreaterThanOrEqual(1.25);
-    expect((boundary[0][1 - axis] + boundary[1][1 - axis]) / 2).toBe(10);
   });
 
   it('leaves a clear unit between the warning stem and dot', () => {

@@ -131,16 +131,6 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
     expect(gap).toBeGreaterThanOrEqual(1.25);
   });
 
-  it('the checked box is the 13-unit box, filled, with the check cut out', () => {
-    const root = svg(icons.IconCheckboxFilled);
-    const frame = root.querySelector('rect');
-    const fill = root.querySelector('path');
-
-    expect([num(frame, 'x'), num(frame, 'y'), num(frame, 'width'), num(frame, 'height')]).toEqual([3.5, 3.5, 13, 13]);
-    expect(fill?.getAttribute('fill')).toBe('currentColor');
-    expect(fill?.getAttribute('fill-rule')).toBe('evenodd');
-  });
-
   it('Select\'s mark is IconChevronDown, a line chevron, not a filled caret', () => {
     const mark = svg(icons.IconSelectCircle).querySelector('path');
 

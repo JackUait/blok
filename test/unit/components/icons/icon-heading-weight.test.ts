@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
-  IconHeading, IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
+  IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
   IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6,
   IconText,
 } from '../../../../src/components/icons';
@@ -22,7 +22,7 @@ describe('heading icon weight', () => {
   });
 
   const family = {
-    IconHeading, IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
+    IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
     IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6,
   };
 

@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  IconHeading, IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
+  IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
   IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6,
   IconToggleList, IconListNumbered,
 } from '../../../../src/components/icons';
@@ -186,14 +186,6 @@ describe('heading, list and toggle icon structure', () => {
       expect(path.getAttribute('fill')).toBeNull();
       expect(path.getAttribute('stroke-linecap')).toBe('round');
     }
-  });
-
-  it('IconHeading has a single stroked H glyph', () => {
-    const all = paths(IconHeading);
-
-    expect(all).toHaveLength(1);
-    expect(all[0]?.getAttribute('stroke')).toBe('currentColor');
-    expect(all[0]?.getAttribute('fill')).toBeNull();
   });
 
   it('toggle list keeps a solid disclosure triangle beside each of its two rows', () => {

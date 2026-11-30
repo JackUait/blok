@@ -113,9 +113,6 @@ const samplesOf = (d: string): Point[] => segmentsOf(d).flatMap((segment) => {
 /** On-curve and control points: every coordinate the path draws through or bends toward. */
 const pointsOf = (d: string): Point[] => segmentsOf(d).flatMap(({ command, controls, to }) => (command === 'Z' ? [] : [...controls, to]));
 
-const nearest = (a: Point[], b: Point[]): number =>
-  Math.min(...a.flatMap(([x, y]) => b.map(([bx, by]) => Math.hypot(x - bx, y - by))));
-
 /** Keyline keeps neighbouring strokes at least one unit of clear space apart. */
 const CLEAR = 1;
 const STROKE = 1.25;
@@ -134,7 +131,7 @@ afterEach(() => {
 
 describe('compact emoji picker artwork', () => {
   it.each([
-    'Star', 'Smile', 'Sprout', 'Utensils', 'Ball', 'Globe', 'Lightbulb', 'Heart', 'Flag', 'Dice',
+    'Star', 'Smile', 'Lightbulb', 'Heart', 'Flag', 'Dice',
   ])('%s keeps the standard canvas, self-contained paint and decorative accessibility', (name) => {
     const svg = parse(`IconEmoji${name}`);
 
@@ -216,95 +213,6 @@ describe('compact emoji picker artwork', () => {
       throw new Error('IconEmojiSmile lost its frame');
     }
     expect(numeric(frame, 'cy') + numeric(frame, 'r') - bottom - STROKE).toBeGreaterThanOrEqual(CLEAR);
-  });
-
-  it('joins both leaves at the top of a centered vertical stem', () => {
-    const svg = parse('IconEmojiSprout');
-    const stem = segmentsOf(pathOf(svg, 2));
-
-    expect(stem.map(({ command }) => command).join('')).toBe('ML');
-    expect(svg.querySelectorAll('path')).toHaveLength(3);
-    const [[stemX, stemBottom] = [0, 0], [topX, stemTop] = [0, 0]] = stem.map(({ to }) => to);
-
-    expect(stemX).toBe(10);
-    expect(topX).toBe(stemX);
-    expect(stemTop).toBeLessThan(stemBottom);
-
-    const leaves = [pathOf(svg, 0), pathOf(svg, 1)].map((outline) => {
-      expect(commandsOf(outline)).toBe('MCCZ');
-      const [start, tip] = segmentsOf(outline).map(({ to }) => to);
-      const points = pointsOf(outline);
-
-      expect(points.at(-1)).toStrictEqual(start);
-      expect(start).toStrictEqual([stemX, stemTop]);
-      expect(stemBottom - lowest(points) - STROKE).toBeGreaterThanOrEqual(CLEAR);
-
-      return { start: start ?? [0, 0], tip: tip ?? [0, 0] };
-    });
-    const [left, right] = leaves;
-
-    expect(left?.tip[0]).toBeLessThan(stemX);
-    expect(right?.tip[0]).toBeGreaterThan(stemX);
-    for (const leaf of leaves) {
-      expect(leaf.tip[1]).toBeLessThan(stemTop);
-    }
-  });
-
-  it('aligns the spoon handle with its bowl and the fork baseline', () => {
-    const svg = parse('IconEmojiUtensils');
-    const bowl = svg.querySelector('ellipse');
-
-    expect(bowl).not.toBeNull();
-    if (bowl === null) {
-      return;
-    }
-    const fork = pointsOf(pathOf(svg, 0));
-    const [[x, top] = [0, 0], [, bottom] = [0, 0]] = pointsOf(pathOf(svg, 1));
-
-    expect(x).toBe(numeric(bowl, 'cx'));
-    expect(top).toBe(numeric(bowl, 'cy') + numeric(bowl, 'ry'));
-    expect(bottom).toBe(lowest(fork));
-    expect(x - numeric(bowl, 'rx') - Math.max(...fork.map(([forkX]) => forkX)) - STROKE).toBeGreaterThanOrEqual(CLEAR);
-  });
-
-  it('keeps the ball interior open between its two curved seams', () => {
-    const seams = pathOf(parse('IconEmojiBall')).match(/M[^M]+/g) ?? [];
-
-    expect(seams).toHaveLength(2);
-    for (const seam of seams) {
-      expect(commandsOf(seam)).toBe('MA');
-    }
-    const [first = [], second = []] = seams.map(seam => samplesOf(seam));
-
-    expect(nearest(first, second) - STROKE).toBeGreaterThanOrEqual(CLEAR);
-  });
-
-  it('anchors smooth continental edges to the shared circular frame', () => {
-    const globe = parse('IconEmojiGlobe');
-    const face = parse('IconEmojiSmile').querySelector('circle');
-    const frame = globe.querySelector('circle');
-
-    for (const attribute of ['cx', 'cy', 'r']) {
-      expect(frame?.getAttribute(attribute)).toBe(face?.getAttribute(attribute));
-    }
-    if (frame === null) {
-      throw new Error('IconEmojiGlobe lost its frame');
-    }
-    const radius = numeric(frame, 'r');
-
-    expect(globe.querySelectorAll('path')).toHaveLength(2);
-    for (const element of globe.querySelectorAll('path')) {
-      const outline = element.getAttribute('d') ?? '';
-
-      expect(outline).toMatch(/^M[\d. ]+(C[\d. ]+){2,3}$/);
-      const path = numbers(outline);
-
-      expect(Math.hypot(path[0] - 10, path[1] - 10)).toBeCloseTo(radius, 1);
-      expect(Math.hypot(path[path.length - 2] - 10, path[path.length - 1] - 10)).toBeCloseTo(radius, 1);
-      for (const [x, y] of samplesOf(outline)) {
-        expect(Math.hypot(x - 10, y - 10)).toBeLessThanOrEqual(radius + 0.01);
-      }
-    }
   });
 
   it('sets two centred base lines under the open neck of symmetric glass, the first as wide as the neck, the lower one shorter', () => {

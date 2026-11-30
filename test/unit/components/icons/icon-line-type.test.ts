@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   IconBold, IconItalic, IconUnderline, IconClearFormat, IconStrikethrough,
-  IconHeading, IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
+  IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
   IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6,
   IconListBulleted, IconListNumbered, IconListChecklist, IconToggleList,
   IconQuote, IconTextSizeSmall, IconTextSizeLarge, IconSuperscript, IconSubscript,
@@ -205,11 +205,10 @@ describe('Blok Line type family', () => {
     }
   });
 
-  it('uses the same cap and baseline for inline letters and the plain heading', () => {
+  it('uses the same cap and baseline for every inline letter', () => {
     expect(pathOf(IconItalic)).toBe('M8.5 3.5H15M5 16.5h6.5M11.75 3.5l-3.5 13');
-    expect(pathOf(IconHeading)).toBe('M6 3.5v13M14 3.5v13M6 10h8');
 
-    for (const icon of [IconBold, IconItalic, IconUnderline, IconClearFormat, IconHeading]) {
+    for (const icon of [IconBold, IconItalic, IconUnderline, IconClearFormat]) {
       const box = boxOf(pathsOf(icon).flatMap(path => inkOf(path.getAttribute('d') ?? '')));
 
       expect([box.top, box.bottom]).toStrictEqual([LETTER_CAP, LETTER_BASELINE]);

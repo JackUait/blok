@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
-  IconText, IconHeading, IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
+  IconText, IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
   IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6,
   IconListBulleted, IconListNumbered, IconListChecklist, IconToggleList,
   IconCallout, IconQuote, IconCode,
 } from '../../../../src/components/icons';
 
 const menuIcons = {
-  IconText, IconHeading, IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
+  IconText, IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
   IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6,
   IconListBulleted, IconListNumbered, IconListChecklist, IconToggleList,
   IconCallout, IconQuote, IconCode,

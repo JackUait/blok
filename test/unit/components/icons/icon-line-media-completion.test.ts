@@ -135,24 +135,6 @@ describe('Blok Line media completion', () => {
     vi.restoreAllMocks();
   });
 
-  it('crop is two rounded L rails, a half turn apart, crossing near each corner', () => {
-    const paths = Array.from(svgOf(Icons.IconCrop).querySelectorAll('path'));
-    const [first, second] = subpathsOf(paths[0]);
-    const corners = segmentsOf(paths[0].getAttribute('d') ?? '').filter(({ cmd }) => cmd === 'A');
-
-    expect(paths).toHaveLength(1);
-    expect(corners.map(({ arc }) => arc?.rx)).toEqual([1, 1]);
-    expect([...second].reverse()).toEqual(first.map(([x, y]) => [20 - x, 20 - y]));
-    // The first rail's stem crosses the second rail's bar and runs a full stroke past it.
-    const [[stemX, stemTop]] = first;
-    const [[barStart, barY], [barEnd]] = second;
-
-    expect(stemX).toBeGreaterThan(barStart);
-    expect(stemX).toBeLessThan(barEnd);
-    expect(barY - stemTop).toBeGreaterThanOrEqual(2 * STROKE);
-    expect(stemX - barStart).toBeGreaterThanOrEqual(2 * STROKE);
-  });
-
   it('turns four equal fullscreen corners inside out without adding diagonal shafts', () => {
     const [expandedPath] = Array.from(svgOf(Icons.IconExpandFullscreen).querySelectorAll('path'));
     const [contractedPath] = Array.from(svgOf(Icons.IconCollapseFullscreen).querySelectorAll('path'));

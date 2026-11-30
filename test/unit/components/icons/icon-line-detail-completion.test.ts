@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   IconCode, IconCodeBlock, IconDatabase,
-  IconEmojiFlag, IconEmojiSmile, IconEmojiSprout, IconEmojiStar, IconEquation, IconHeading, IconInfo,
+  IconEmojiFlag, IconEmojiSmile, IconEmojiStar, IconEquation, IconInfo,
   IconMergeCells, IconSplitCell, IconText,
 } from '../../../../src/components/icons';
 
@@ -101,12 +101,12 @@ afterEach(() => {
 });
 
 describe('Blok Line small-detail geometry', () => {
-  it('gives the text cap short matching shoulders without a baseline serif, as tall as the heading H', () => {
+  it('gives the text cap short matching shoulders without a baseline serif, from y 3.5 to 16.5', () => {
     const [[leftShoulder, leftCap, rightCap, rightShoulder], stem, ...rest] = subpathsOf(pathOf(IconText));
-    const [[[, capTop], [, baseline]]] = subpathsOf(pathOf(IconHeading));
+    // The type-letter cap and baseline.
+    const [capTop, baseline] = [3.5, 16.5];
 
     expect(rest).toHaveLength(0);
-    expect(baseline - capTop).toBe(13);
     expect([leftCap[1], rightCap[1]]).toEqual([capTop, capTop]);
     expect(leftShoulder[1] - leftCap[1]).toBe(rightShoulder[1] - rightCap[1]);
     expect(leftShoulder[1]).toBeGreaterThan(leftCap[1]);
@@ -200,33 +200,6 @@ describe('Blok Line small-detail geometry', () => {
       const [cy, radius] = attributesOf(eye, ['cy', 'r']);
 
       expect(startY - cy - radius - STROKE / 2).toBeGreaterThan(STROKE);
-    }
-  });
-
-  it('keeps both nature leaves open on opposite sides of their tip-to-base chords', () => {
-    expect(svgOf(IconEmojiSprout).querySelectorAll('path')).toHaveLength(3);
-
-    for (const index of [0, 1]) {
-      const segments = segmentsOf(pathOf(IconEmojiSprout, index));
-
-      expect(segments.map(({ cmd }) => cmd)).toStrictEqual(['M', 'C', 'C', 'Z']);
-      const [base] = segments[0].points;
-      const [first, second] = [segments[1], segments[2]];
-      const tip = first.points[2];
-
-      expect(second.points[2]).toStrictEqual(base);
-      const dx = tip[0] - base[0];
-      const dy = tip[1] - base[1];
-      // Opposite signs reject a second curve that retraces the first.
-      const clearances = [first, second].map(({ from, points: [c1, c2, end] }) => {
-        const x = (from[0] + 3 * c1[0] + 3 * c2[0] + end[0]) / 8;
-        const y = (from[1] + 3 * c1[1] + 3 * c2[1] + end[1]) / 8;
-
-        return ((x - base[0]) * dy - (y - base[1]) * dx) / Math.hypot(dx, dy);
-      });
-
-      expect(clearances[0] * clearances[1]).toBeLessThan(0);
-      expect(Math.abs(clearances[0] - clearances[1]) - STROKE).toBeGreaterThanOrEqual(STROKE);
     }
   });
 

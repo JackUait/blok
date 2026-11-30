@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { IconArrowRightLine, IconChangeType, IconColumnInsertLeft, IconColumnInsertRight, IconGroup, IconInsertLeft } from '../../../../src/components/icons';
+import { IconArrowRightLine, IconChangeType, IconColumnInsertLeft, IconColumnInsertRight, IconGroup } from '../../../../src/components/icons';
 
 const svgOf = (markup: string): Element => {
   const svg = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
@@ -123,21 +123,16 @@ describe('change type glyph', () => {
 
 // notion-motion.md Round 29 §2, r29-wrapmenu.png: Unwrap is an arrow pointing right into a line (→|).
 describe('unwrap glyph', () => {
-  it('keeps IconInsertLeft\'s line and shaft span, with the head at the line end', () => {
+  it('runs the shaft from 3.5 to 13 with the head at the tip, a stroke clear of the line at x 16.5', () => {
     const [shaft, line] = paths(IconArrowRightLine);
-    const [insertShaft, insertLine] = paths(IconInsertLeft);
 
-    expect(line).toBe(insertLine);
+    expect(line).toBe('M16.5 4v12');
     const ends = (d: string): number[] => (/M(\d+(?:\.\d+)?) 10H(\d+(?:\.\d+)?)/.exec(d) ?? []).slice(1).map(Number);
     const [tail, tip] = ends(shaft);
-    const [insertTail, insertTip] = ends(insertShaft);
     const lineX = Number(/^M(\d+(?:\.\d+)?) /.exec(line)?.[1]);
 
-    // The same span, walked the other way.
-    expect([tail, tip]).toEqual([insertTip, insertTail]);
-    expect(tip).toBeGreaterThan(tail);
-    // The head points right, at the tip, with IconInsertLeft's 3.5 arms.
-    expect(insertShaft).toContain(`M${insertTip + 3.5} 6.5 ${insertTip} 10 ${insertTip + 3.5} 13.5`);
+    expect([tail, tip]).toEqual([3.5, 13]);
+    // The head points right, at the tip, with 3.5 arms.
     expect(shaft).toContain(`M${tip - 3.5} 6.5 ${tip} 10l-3.5 3.5`);
     // One stroke and more clear of the line.
     expect(lineX - tip).toBeGreaterThanOrEqual(2.25);

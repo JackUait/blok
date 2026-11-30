@@ -6,23 +6,17 @@ import {
   IconCallout,
   IconColumns,
   IconDatabase,
-  IconEmojiBall,
   IconEmojiFlag,
   IconEmojiLightbulb,
   IconEmojiSmile,
-  IconEmojiSprout,
   IconEmojiStar,
-  IconEmojiUtensils,
   IconGallery,
   IconHeaderColumn,
   IconHeaderRow,
   IconImage,
-  IconList,
   IconMergeCells,
-  IconMultiSelect,
   IconPageLayout,
   IconPaintRoller,
-  IconPlacement,
   IconPreview,
   IconSelect,
   IconSpacer,
@@ -37,10 +31,9 @@ import {
 
 const layoutIcons = {
   IconBoard, IconCalendar, IconCallout, IconColumns, IconDatabase,
-  IconEmojiBall, IconEmojiFlag, IconEmojiLightbulb, IconEmojiSmile,
-  IconEmojiSprout, IconEmojiStar, IconEmojiUtensils, IconGallery,
-  IconHeaderColumn, IconHeaderRow, IconImage, IconList, IconMergeCells,
-  IconMultiSelect, IconPageLayout, IconPaintRoller, IconPlacement, IconPreview, IconSelect,
+  IconEmojiFlag, IconEmojiLightbulb, IconEmojiSmile, IconEmojiStar, IconGallery,
+  IconHeaderColumn, IconHeaderRow, IconImage, IconMergeCells,
+  IconPageLayout, IconPaintRoller, IconPreview, IconSelect,
   IconSpacer, IconSplitCell, IconSplitView, IconTable, IconTabs, IconUpload,
 };
 
@@ -310,7 +303,7 @@ describe('Blok Line layout geometry', () => {
     });
   });
 
-  it.each(Object.entries({ IconGallery, IconList, IconMultiSelect, IconPageLayout, IconSplitView }))(
+  it.each(Object.entries({ IconGallery, IconPageLayout, IconSplitView }))(
     '%s keeps miniature cards open and separated at 16px',
     (_name, icon) => {
       const cards = Array.from(svgOf(icon).querySelectorAll('rect'));
@@ -335,56 +328,19 @@ describe('Blok Line layout geometry', () => {
     }
   );
 
-  it('uses two full-width list rows on the gallery tile rows, distinct from gallery tiles and split panels', () => {
-    const rows = Array.from(svgOf(IconList).querySelectorAll('rect'));
+  it('sets the gallery tiles in two rows, at y 4.5 and 11.25, 4.25 tall', () => {
     const tiles = Array.from(svgOf(IconGallery).querySelectorAll('rect'));
-    const [x, , width] = PANEL;
 
-    expect(rows).toHaveLength(2);
-    rows.forEach(row => {
-      expect(numberOf(row, 'x')).toBe(x);
-      expect(numberOf(row, 'width')).toBe(width);
-      expect(numberOf(row, 'height')).toBe(numberOf(tiles[0], 'height'));
-    });
-    expect(rows.map(row => numberOf(row, 'y'))).toStrictEqual([...new Set(tiles.map(tile => numberOf(tile, 'y')))]);
+    tiles.forEach(tile => expect(numberOf(tile, 'height')).toBe(4.25));
+    expect([...new Set(tiles.map(tile => numberOf(tile, 'y')))]).toStrictEqual([4.5, 11.25]);
   });
 
-  it('keeps circular category keylines aligned and removes the crowded ball polygon', () => {
-    for (const icon of [IconEmojiSmile, IconEmojiBall]) {
-      const outline = required(svgOf(icon), 'circle[stroke="currentColor"]');
+  it('keeps the smile on the circular category keyline', () => {
+    const outline = required(svgOf(IconEmojiSmile), 'circle[stroke="currentColor"]');
 
-      expect(['cx', 'cy', 'r'].map(attribute => numberOf(outline, attribute))).toStrictEqual([10, 10, 7]);
-    }
-    const ball = svgOf(IconEmojiBall);
-    const seams = Array.from(ball.querySelectorAll('path'))
-      .flatMap(path => path.getAttribute('d')?.match(/M[^M]+/g) ?? []);
-
-    expect(ball.querySelector('polygon, [fill="currentColor"]')).toBeNull();
-    expect(seams).toHaveLength(2);
-    for (const seam of seams) {
-      expect(seam).not.toMatch(/[zZ]/);
-    }
+    expect(['cx', 'cy', 'r'].map(attribute => numberOf(outline, attribute))).toStrictEqual([10, 10, 7]);
   });
 
-  it('keeps placement dots lighter than the gaps between them', () => {
-    const dots = Array.from(svgOf(IconPlacement).querySelectorAll('circle'));
-    const xs = [...new Set(dots.map(dot => numberOf(dot, 'cx')))].sort((a, b) => a - b);
-    const ys = [...new Set(dots.map(dot => numberOf(dot, 'cy')))].sort((a, b) => a - b);
-    const radius = numberOf(dots[0], 'r');
-
-    expect(dots).toHaveLength(9);
-    dots.forEach(dot => {
-      expect(numberOf(dot, 'r')).toBe(radius);
-      expect(dot.getAttribute('fill')).toBe('currentColor');
-    });
-    expect(xs).toHaveLength(3);
-    expect(ys).toHaveLength(3);
-    expect(xs[1]).toBe(10);
-    expect(ys[1]).toBe(10);
-    // Each gap is wider than a dot, so the grid reads as points, not a block.
-    expect(xs[1] - xs[0] - 2 * radius).toBeGreaterThan(2 * radius);
-    expect(ys[1] - ys[0] - 2 * radius).toBeGreaterThan(2 * radius);
-  });
   it('cuts the open tab as a notch whose floor curves into its edge, unlike the calendar header', () => {
     const svg = svgOf(IconTabs);
     const notch = required(svg, 'path');

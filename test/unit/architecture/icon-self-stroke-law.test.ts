@@ -31,12 +31,10 @@ import * as icons from '../../../src/components/icons';
  * broadcast caused.
  */
 const FILL_ONLY_ICONS: Readonly<Record<string, string>> = {
-  IconCheckboxFilled: 'the inset square is solid with the check cut out of it; the outer square is stroked',
   IconQuote: 'quotation marks are solid punctuation; an outlined pair reads as the digits "66"',
   IconHeaderRow: 'the header band is filled solid, as in the reference table menu; the frame and lines are stroked',
   IconHeaderColumn: 'the header band is filled solid, as in the reference table menu; the frame and lines are stroked',
   IconClearContentsFilled: 'a solid disc with the cross cut out, the twin of the stroked IconClearContents',
-  IconEmojiHearts: 'the small heart is solid so the pair reads as two hearts, not two outlines tangled together',
   IconPeekSide16: 'the docked side panel is a solid band; an outlined panel this small is a pinhole',
 };
 

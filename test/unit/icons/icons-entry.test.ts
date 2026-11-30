@@ -21,4 +21,14 @@ describe('@bloklabs/core/icons public entry', () => {
       expect((entry[name] as string).length).toBeGreaterThan(0)
     }
   })
+
+  it('no longer exports the icons nothing draws', () => {
+    const removed = [
+      'InsertAbove', 'InsertBelow', 'InsertLeft', 'InsertRight',
+      'EmojiBall', 'EmojiBowl', 'EmojiGamepad', 'EmojiGlobe', 'EmojiHearts', 'EmojiSprout', 'EmojiUtensils', 'EmojiWink',
+      'CheckboxFilled', 'Crop', 'Heading', 'List', 'MultiSelect', 'Placement',
+    ].flatMap((name) => [`Icon${name}`, `Icon${name}16`])
+
+    expect(Object.keys(iconsEntry).filter((name) => removed.includes(name))).toEqual([])
+  })
 })

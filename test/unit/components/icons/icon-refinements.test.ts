@@ -5,7 +5,6 @@ import {
   IconPencil,
   IconMergeCells,
   IconSplitCell,
-  IconHeading,
   IconH1,
   IconH2,
   IconH3,
@@ -314,7 +313,6 @@ describe('icon refinements', () => {
 
   describe('heading family grid snap', () => {
     const family: Record<string, string> = {
-      IconHeading,
       IconH1,
       IconH2,
       IconH3,

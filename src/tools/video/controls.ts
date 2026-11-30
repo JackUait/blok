@@ -1127,6 +1127,8 @@ export function attachControls({ video, figure, storage, glow = 'minimal', loop 
     gear.setAttribute('aria-expanded', 'false');
     document.removeEventListener('mousedown', onMenuOutside);
     window.removeEventListener('resize', positionMenu);
+    // The idle timer skipped hiding while the card was up; start it again.
+    if (state.playing) scheduleHide();
   };
   gear.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -1453,7 +1455,8 @@ export function attachControls({ video, figure, storage, glow = 'minimal', loop 
   const IDLE_MS = 3000;
   figure.setAttribute('data-controls-hidden', 'false');
   const hideControls = (): void => {
-    if (state.playing && figure.isConnected) figure.setAttribute('data-controls-hidden', 'true');
+    // The settings card rises from the bar, so the bar stays while the card is open.
+    if (state.playing && menu.hidden && figure.isConnected) figure.setAttribute('data-controls-hidden', 'true');
   };
   const scheduleHide = (): void => {
     if (state.idleTimer) clearTimeout(state.idleTimer);

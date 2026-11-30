@@ -1441,6 +1441,19 @@ describe('video controls — idle auto-hide', () => {
     expect(h.figure.getAttribute('data-controls-hidden')).toBe('false');
   });
 
+  it('keeps the bar up while the settings menu is open, and hides again after it closes', () => {
+    vi.useFakeTimers();
+    const gear = q(h.controls, '[data-action="gear"]');
+    h.video.dispatchEvent(new Event('play'));
+    gear.click();
+    vi.advanceTimersByTime(5000);
+    expect(h.figure.getAttribute('data-controls-hidden')).toBe('false');
+
+    gear.click();
+    vi.advanceTimersByTime(3000);
+    expect(h.figure.getAttribute('data-controls-hidden')).toBe('true');
+  });
+
   it('never hides while paused', () => {
     vi.useFakeTimers();
     vi.advanceTimersByTime(5000);

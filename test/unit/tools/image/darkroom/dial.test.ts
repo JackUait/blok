@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createDial, type Dial, type DialOptions } from '../../../../../src/tools/image/darkroom/dial';
 
-const PX_PER_UNIT = 6;
-
 const key = (el: HTMLElement, k: string, init: KeyboardEventInit = {}): KeyboardEvent => {
   const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...init });
 
@@ -36,15 +34,24 @@ describe('createDial', () => {
     return dial;
   };
 
-  const ruler = (): HTMLElement => {
-    const el = dial.el.querySelector<HTMLElement>('[data-role="dial-ruler"]');
+  const part = (role: string): HTMLElement => {
+    const el = dial.el.querySelector<HTMLElement>(`[data-role="${role}"]`);
 
-    if (el === null) throw new Error('no ruler');
+    if (el === null) throw new Error(`no ${role}`);
 
     return el;
   };
 
-  const shown = (): string => dial.el.querySelector('[data-role="dial-value"]')?.textContent ?? '';
+  /** A 200px track starting at x = 100: with the −45..45 range, x = 200 is 0 and 20px is 9 units. */
+  const sized = (): HTMLElement => {
+    const track = part('dial-track');
+
+    vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 200, 16));
+
+    return track;
+  };
+
+  const shown = (): string => part('dial-value').textContent ?? '';
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -105,7 +112,7 @@ describe('createDial', () => {
     key(dial.el, 'Home');
     expect(onInput).toHaveBeenLastCalledWith(0);
     dial.destroy();
-    dial.el.remove();
+    dial.box.remove();
 
     make({ min: 10, max: 50, value: 30 });
     key(dial.el, 'Home');
@@ -164,24 +171,22 @@ describe('createDial', () => {
 
     key(dial.el, 'ArrowRight');
     onInput.mockClear();
-    dial.set(-12);
+    dial.set(-9);
     vi.advanceTimersByTime(1000);
     expect(onCommit).not.toHaveBeenCalled();
     expect(onInput).not.toHaveBeenCalled();
-    expect(dial.el.getAttribute('aria-valuenow')).toBe('-12');
-    expect(ruler().style.transform).toBe(`translateX(${12 * PX_PER_UNIT}px)`);
+    expect(dial.el.getAttribute('aria-valuenow')).toBe('-9');
+    expect(part('dial-thumb').style.left).toBe('40%');
   });
 
-  it('the ruler scrolls under the needle by six px per unit and the label shows the value', () => {
+  it('the number shows a plus above zero, a minus below, and a bare 0 at zero', () => {
     make({ value: 7 });
 
-    expect(ruler().style.transform).toBe(`translateX(${-7 * PX_PER_UNIT}px)`);
     expect(shown()).toBe('+7');
     dial.set(-3);
     expect(shown()).toBe('−3');
     dial.set(0);
     expect(shown()).toBe('0');
-    expect(dial.el.querySelector('[data-role="dial-needle"]')).not.toBeNull();
   });
 
   it('shows a plain number when the range has no negatives, so a strength reads 60, not +60', () => {
@@ -192,143 +197,107 @@ describe('createDial', () => {
     expect(shown()).toBe('+5');
   });
 
-  it('draws a tick every 5 units, a long one every 15', () => {
-    make();
-    const ticks = [...dial.el.querySelectorAll<HTMLElement>('[data-role="dial-tick"]')];
-
-    expect(ticks).toHaveLength(19);
-    expect(ticks.filter((t) => t.hasAttribute('data-major'))).toHaveLength(7);
-    const zero = ticks.find((t) => t.dataset.value === '0');
-    const fifteen = ticks.find((t) => t.dataset.value === '15');
-
-    expect(zero?.hasAttribute('data-major')).toBe(true);
-    expect(fifteen?.style.left).toBe(`${15 * PX_PER_UNIT}px`);
-    expect(ticks.find((t) => t.dataset.value === '5')?.hasAttribute('data-major')).toBe(false);
-  });
-
-  it('dragging the ruler left raises the value, one unit per 6 px, then commits once', () => {
+  it('a press on the track captures the pointer and focuses the slider', () => {
     make();
     const capture = vi.fn();
 
     dial.el.setPointerCapture = capture;
-    pointer(dial.el, 'pointerdown', { clientX: 300, pointerType: 'mouse', button: 0 });
-    pointer(dial.el, 'pointermove', { clientX: 300 - 6 * 4 });
-    expect(onInput).toHaveBeenLastCalledWith(4);
-    pointer(dial.el, 'pointermove', { clientX: 300 + 6 * 10 });
-    expect(onInput).toHaveBeenLastCalledWith(-10);
-    expect(onCommit).not.toHaveBeenCalled();
-    pointer(dial.el, 'pointerup', { clientX: 300 + 6 * 10 });
-    expect(onCommit).toHaveBeenCalledTimes(1);
-    expect(onCommit).toHaveBeenCalledWith(-10);
+    pointer(sized(), 'pointerdown', { clientX: 220, pointerType: 'mouse', button: 0 });
+
     expect(capture).toHaveBeenCalledWith(1);
+    expect(dial.el).toHaveFocus();
   });
 
-  it('with shiftSnap, a Shift drag lands on whole multiples of it; without Shift it moves freely', () => {
+  it('with shiftSnap, a Shift drag rounds to the nearest multiple and stays in range; without Shift it moves freely', () => {
     make({ shiftSnap: 15 });
+    const track = sized();
 
-    pointer(dial.el, 'pointerdown', { clientX: 0 });
-    pointer(dial.el, 'pointermove', { clientX: -6 * 22, shiftKey: true });
-    expect(onInput).toHaveBeenLastCalledWith(15);
-    pointer(dial.el, 'pointermove', { clientX: -6 * 23, shiftKey: true });
+    pointer(track, 'pointerdown', { clientX: 200 });
+    pointer(track, 'pointermove', { clientX: 260, shiftKey: true });
     expect(onInput).toHaveBeenLastCalledWith(30);
-    pointer(dial.el, 'pointermove', { clientX: 6 * 50, shiftKey: true });
+    pointer(track, 'pointermove', { clientX: 0, shiftKey: true });
     expect(onInput).toHaveBeenLastCalledWith(-45);
-    pointer(dial.el, 'pointermove', { clientX: -6 * 22 });
-    expect(onInput).toHaveBeenLastCalledWith(22);
+    pointer(track, 'pointermove', { clientX: 240 });
+    expect(onInput).toHaveBeenLastCalledWith(18);
   });
 
   it('a Shift drag snaps to the grid, not to steps from where it started', () => {
     make({ value: 7, shiftSnap: 15 });
 
-    pointer(dial.el, 'pointerdown', { clientX: 0 });
-    pointer(dial.el, 'pointermove', { clientX: -6 * 2, shiftKey: true });
+    pointer(sized(), 'pointerdown', { clientX: 220, shiftKey: true });
     expect(onInput).toHaveBeenLastCalledWith(15);
   });
 
   it('without shiftSnap, Shift does not change a drag', () => {
     make();
 
-    pointer(dial.el, 'pointerdown', { clientX: 0 });
-    pointer(dial.el, 'pointermove', { clientX: -6 * 22, shiftKey: true });
-    expect(onInput).toHaveBeenLastCalledWith(22);
+    pointer(sized(), 'pointerdown', { clientX: 240, shiftKey: true });
+    expect(onInput).toHaveBeenLastCalledWith(18);
   });
 
-  it('a drag stays in range', () => {
-    make();
-
-    pointer(dial.el, 'pointerdown', { clientX: 0 });
-    pointer(dial.el, 'pointermove', { clientX: -6 * 100 });
-    expect(onInput).toHaveBeenLastCalledWith(45);
-  });
-
-  it('a drag snaps to zero within one unit (detent)', () => {
-    make({ value: 5, step: 0.1 });
-
-    pointer(dial.el, 'pointerdown', { clientX: 0 });
-    pointer(dial.el, 'pointermove', { clientX: 6 * 4.4 });
-    expect(onInput).toHaveBeenLastCalledWith(0);
-    pointer(dial.el, 'pointermove', { clientX: 6 * 3.5 });
-    expect(onInput).toHaveBeenLastCalledWith(1.5);
-  });
-
-  it('the detent never leaves a range that excludes zero', () => {
+  it('the catch at zero never leaves a range that excludes zero', () => {
     make({ min: 0.5, max: 10, value: 5, step: 0.1 });
 
-    pointer(dial.el, 'pointerdown', { clientX: 0 });
-    pointer(dial.el, 'pointermove', { clientX: 6 * 4.5 });
+    pointer(sized(), 'pointerdown', { clientX: 100 });
     expect(onInput).toHaveBeenLastCalledWith(0.5);
   });
 
   it('a cancelled drag still commits', () => {
     make();
+    const track = sized();
 
-    pointer(dial.el, 'pointerdown', { clientX: 0 });
-    pointer(dial.el, 'pointermove', { clientX: -12 });
-    pointer(dial.el, 'pointercancel', {});
-    expect(onCommit).toHaveBeenCalledWith(2);
-    pointer(dial.el, 'pointermove', { clientX: -60 });
-    expect(onInput).toHaveBeenLastCalledWith(2);
+    pointer(track, 'pointerdown', { clientX: 220 });
+    pointer(track, 'pointermove', { clientX: 240 });
+    pointer(track, 'pointercancel', {});
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith(18);
+    pointer(track, 'pointermove', { clientX: 280 });
+    expect(onInput).toHaveBeenLastCalledWith(18);
   });
 
-  it('a press without movement commits nothing', () => {
+  it('a press where the thumb already is commits nothing', () => {
     make();
+    const track = sized();
 
-    pointer(dial.el, 'pointerdown', { clientX: 0 });
-    pointer(dial.el, 'pointerup', { clientX: 0 });
+    pointer(track, 'pointerdown', { clientX: 200 });
+    pointer(track, 'pointerup', { clientX: 200 });
+    expect(onInput).not.toHaveBeenCalled();
     expect(onCommit).not.toHaveBeenCalled();
   });
 
   it('a pending key commit lands before a drag starts', () => {
     make();
+    const track = sized();
 
     key(dial.el, 'ArrowRight');
-    pointer(dial.el, 'pointerdown', { clientX: 0 });
+    pointer(track, 'pointerdown', { clientX: 220 });
     expect(onCommit).toHaveBeenCalledWith(1);
-    pointer(dial.el, 'pointermove', { clientX: -6 });
-    pointer(dial.el, 'pointerup', {});
+    pointer(track, 'pointerup', { clientX: 220 });
     vi.advanceTimersByTime(1000);
-    expect(onCommit.mock.calls).toEqual([[1], [2]]);
+    expect(onCommit.mock.calls).toEqual([[1], [9]]);
   });
 
   it('ignores a right click and a second finger', () => {
     make();
+    const track = sized();
 
-    pointer(dial.el, 'pointerdown', { clientX: 0, pointerType: 'mouse', button: 2 });
-    pointer(dial.el, 'pointermove', { clientX: -60 });
+    pointer(track, 'pointerdown', { clientX: 240, pointerType: 'mouse', button: 2 });
+    pointer(track, 'pointermove', { clientX: 280 });
     expect(onInput).not.toHaveBeenCalled();
 
-    pointer(dial.el, 'pointerdown', { clientX: 0, pointerType: 'touch' });
-    pointer(dial.el, 'pointerdown', { clientX: 0, pointerType: 'touch', pointerId: 2 });
-    pointer(dial.el, 'pointermove', { clientX: -600, pointerId: 2 });
+    pointer(track, 'pointerdown', { clientX: 200, pointerType: 'touch' });
+    pointer(track, 'pointerdown', { clientX: 280, pointerType: 'touch', pointerId: 2 });
+    pointer(track, 'pointermove', { clientX: 300, pointerId: 2 });
     expect(onInput).not.toHaveBeenCalled();
-    pointer(dial.el, 'pointermove', { clientX: -6 });
-    expect(onInput).toHaveBeenLastCalledWith(1);
+    pointer(track, 'pointermove', { clientX: 220 });
+    expect(onInput).toHaveBeenLastCalledWith(9);
   });
 
   it('configure() swaps range, name and value on the same element without callbacks', () => {
-    make();
+    make({ min: 0, max: 100, value: 60 });
     const el = dial.el;
 
+    expect(el.querySelector('[data-role="dial-zero"]')).toBeNull();
     dial.configure({ min: -100, max: 100, value: 40, label: 'Contrast', valueText: (v) => `${v}%` });
     expect(dial.el).toBe(el);
     expect(el.getAttribute('aria-valuemin')).toBe('-100');
@@ -336,7 +305,10 @@ describe('createDial', () => {
     expect(el.getAttribute('aria-valuenow')).toBe('40');
     expect(el.getAttribute('aria-valuetext')).toBe('40%');
     expect(el.getAttribute('aria-label')).toBe('Contrast');
-    expect(el.querySelectorAll('[data-role="dial-tick"]')).toHaveLength(41);
+    expect(part('dial-name').textContent).toBe('Contrast');
+    expect(part('dial-thumb').style.left).toBe('70%');
+    // The new range goes through zero, so the track gains its notch.
+    expect(part('dial-zero').style.left).toBe('50%');
     expect(onInput).not.toHaveBeenCalled();
   });
 
@@ -352,6 +324,7 @@ describe('createDial', () => {
 
   it('destroy() drops timers and listeners', () => {
     make();
+    const track = sized();
 
     key(dial.el, 'ArrowRight');
     dial.destroy();
@@ -359,108 +332,48 @@ describe('createDial', () => {
     expect(onCommit).not.toHaveBeenCalled();
     onInput.mockClear();
     key(dial.el, 'ArrowRight');
-    pointer(dial.el, 'pointerdown', { clientX: 0 });
-    pointer(dial.el, 'pointermove', { clientX: -60 });
+    pointer(track, 'pointerdown', { clientX: 240 });
+    pointer(track, 'pointermove', { clientX: 280 });
     expect(onInput).not.toHaveBeenCalled();
   });
 
-  describe('reset control', () => {
-    const resetBtn = (): HTMLButtonElement => {
-      if (!dial.reset) throw new Error('no reset');
+  it('a double-click returns to resetTo when set, so a strength dial goes back to full, not off', () => {
+    make({ min: 0, max: 100, value: 40, resetTo: 100 });
 
-      return dial.reset;
-    };
-    const makeWithReset = (value = 0): Dial => {
-      make({ value, resetLabel: 'Reset straighten' });
+    dial.el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
 
-      return dial;
-    };
+    expect(dial.el.getAttribute('aria-valuenow')).toBe('100');
+    expect(onCommit).toHaveBeenCalledWith(100);
+  });
 
-    it('is absent without a resetLabel', () => {
-      make();
+  it('a double-click on the dial resets to 0 and commits once, at once', () => {
+    make({ value: -7 });
 
-      expect(dial.reset).toBeNull();
-    });
+    dial.el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
 
-    it('is a labelled button outside the slider, shown only while the value is off zero', () => {
-      makeWithReset();
+    expect(dial.el.getAttribute('aria-valuenow')).toBe('0');
+    expect(onInput).toHaveBeenLastCalledWith(0);
+    expect(onCommit).toHaveBeenCalledTimes(1);
+    expect(onCommit).toHaveBeenCalledWith(0);
+  });
 
-      expect(resetBtn().getAttribute('aria-label')).toBe('Reset straighten');
-      expect(dial.el.contains(resetBtn())).toBe(false);
-      expect(dial.box.contains(resetBtn())).toBe(true);
-      expect(dial.box.contains(dial.el)).toBe(true);
-      expect(resetBtn().getAttribute('data-shown')).toBe('false');
-      key(dial.el, 'ArrowRight');
-      expect(resetBtn().getAttribute('data-shown')).toBe('true');
-    });
+  it('a double-click lands a pending key commit first, so the reset is its own step', () => {
+    make();
 
-    it('a click sets 0 and commits once, at once', () => {
-      makeWithReset(12);
+    key(dial.el, 'ArrowRight');
+    dial.el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    vi.advanceTimersByTime(1000);
 
-      resetBtn().click();
+    expect(onCommit.mock.calls).toEqual([[1], [0]]);
+  });
 
-      expect(dial.el.getAttribute('aria-valuenow')).toBe('0');
-      expect(onInput).toHaveBeenLastCalledWith(0);
-      expect(onCommit).toHaveBeenCalledTimes(1);
-      expect(onCommit).toHaveBeenCalledWith(0);
-      expect(resetBtn().getAttribute('data-shown')).toBe('false');
-    });
+  it('a double-click at 0 does nothing', () => {
+    make();
 
-    it('a click drops a pending key commit so the reset is the only step', () => {
-      makeWithReset();
+    dial.el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
 
-      key(dial.el, 'ArrowRight');
-      resetBtn().click();
-      vi.advanceTimersByTime(1000);
-
-      expect(onCommit.mock.calls).toEqual([[1], [0]]);
-    });
-
-    it('a double-click returns to resetTo when set, so a strength dial goes back to full, not off', () => {
-      make({ min: 0, max: 100, value: 40, resetTo: 100 });
-
-      dial.el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-
-      expect(dial.el.getAttribute('aria-valuenow')).toBe('100');
-      expect(onCommit).toHaveBeenCalledWith(100);
-    });
-
-    it('a double-click on the dial resets to 0', () => {
-      makeWithReset(-7);
-
-      dial.el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-
-      expect(dial.el.getAttribute('aria-valuenow')).toBe('0');
-      expect(onCommit).toHaveBeenCalledWith(0);
-    });
-
-    it('a reset at 0 does nothing', () => {
-      makeWithReset();
-
-      dial.el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
-
-      expect(onInput).not.toHaveBeenCalled();
-      expect(onCommit).not.toHaveBeenCalled();
-    });
-
-    it('a focused reset that disappears hands focus to the slider', () => {
-      makeWithReset(5);
-
-      resetBtn().focus();
-      resetBtn().click();
-
-      expect(dial.el).toHaveFocus();
-    });
-
-    it('set() and configure() update its visibility and configure() can rename it', () => {
-      makeWithReset();
-
-      dial.set(3);
-      expect(resetBtn().getAttribute('data-shown')).toBe('true');
-      dial.configure({ min: -100, max: 100, value: 0, label: 'Contrast', valueText: String, resetLabel: 'Reset contrast' });
-      expect(resetBtn().getAttribute('data-shown')).toBe('false');
-      expect(resetBtn().getAttribute('aria-label')).toBe('Reset contrast');
-    });
+    expect(onInput).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
   });
 });
 

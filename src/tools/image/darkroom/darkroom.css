@@ -20,17 +20,43 @@
   --blok-darkroom-bar-pad: 14px 16px;
   --blok-darkroom-btn-pad: 8px 14px;
   --blok-darkroom-pill-gap: 2px;
+  /* The panel is cut from Blok's dark menu paper, in every host theme. */
+  --blok-darkroom-paper: #252525;
+  --blok-darkroom-paper-edge: rgba(255, 255, 255, 0.14);
+  --blok-darkroom-paper-line: rgba(255, 255, 255, 0.09);
+  --blok-darkroom-row: rgba(255, 255, 255, 0.055);
+  --blok-darkroom-row-on: rgba(255, 255, 255, 0.1);
+  --blok-darkroom-soft: #a39e98;
+  --blok-darkroom-thumb-bg: #0c0c0e;
+  /* Solid grays, not see-through white: a notch over a rail must not show the rail through it. */
+  --blok-darkroom-rail: #484848;
+  --blok-darkroom-notch: #666666;
+  --blok-darkroom-scroll: #616161;
+  --blok-darkroom-scroll-hover: #8a8a8a;
+  --blok-darkroom-tag-edge: #474747;
+  --blok-darkroom-grip-edge: #1a1a1a;
+  --blok-darkroom-shade: #000;
+  --blok-darkroom-studio-shadow: 0 1px 2px rgba(0, 0, 0, 0.24), 0 8px 24px rgba(0, 0, 0, 0.6);
+  --blok-darkroom-knob-shadow: 0 0 0 1px rgba(0, 0, 0, 0.2), 0 1px 3px rgba(0, 0, 0, 0.5);
+  --blok-darkroom-studio-width: 320px;
+  --blok-darkroom-studio-gap: var(--blok-space-3);
+  --blok-darkroom-plate-gap: var(--blok-space-0-5);
+  /* Half the slider thumb. dial.ts starts a fill this far before the track (RAIL_OVERHANG). */
+  --blok-darkroom-thumb-half: var(--blok-space-1-75);
 }
 
 /*
-  Chips sit on dark glass in every host theme, so the light theme's black ink would vanish.
+  The panel is dark in every host theme, so the light theme's black ink would vanish.
   icon-active-text is re-declared here because a var() in a custom property resolves
   where it is declared: the top-layer palette's copy is already black by the time it inherits.
+  The shared scroll thumb takes its two colours from the popover tokens.
 */
-.blok-darkroom__pill {
-  --blok-icon-active-bg: rgba(255, 255, 255, 0.14);
+.blok-darkroom__studio {
+  --blok-icon-active-bg: var(--blok-darkroom-row-on);
   --blok-text-primary: var(--blok-darkroom-ink);
   --blok-icon-active-text: var(--blok-text-primary);
+  --blok-popover-border: var(--blok-darkroom-scroll);
+  --blok-gray-text: var(--blok-darkroom-scroll-hover);
 }
 
 /*
@@ -78,58 +104,54 @@
   to { opacity: 1; transform: none; }
 }
 
-.blok-darkroom__bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--blok-darkroom-bar-pad);
-  transition: opacity 120ms ease;
-}
-
-.blok-darkroom__bar-lead {
-  display: flex;
-  gap: var(--blok-space-1);
-}
-
+/* Buttons are menu plates: one row tall, 4px corners clear of the card. */
 .blok-darkroom__btn {
   appearance: none;
-  border: 0;
-  border-radius: var(--blok-radius-pill);
-  padding: var(--blok-darkroom-btn-pad);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1;
-  cursor: pointer;
-  background: transparent;
-  color: var(--blok-darkroom-ink-muted);
-}
-
-.blok-darkroom__btn--icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: var(--blok-space-1-5);
+  height: var(--blok-menu-row);
+  border: 0;
+  border-radius: var(--blok-radius-control);
+  padding: 0 var(--blok-menu-plate-pad);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  background: transparent;
+  color: var(--blok-darkroom-soft);
 }
 
-.blok-darkroom__btn--icon svg { width: 20px; height: 20px; }
+/* An icon is drawn in full ink, idle or not. */
+.blok-darkroom__btn--icon {
+  width: var(--blok-menu-row);
+  padding: 0;
+  color: var(--blok-darkroom-ink);
+}
 
-.blok-darkroom__btn--ghost:hover { color: var(--blok-darkroom-ink); background: var(--blok-darkroom-btn-hover-bg); }
-.blok-darkroom__btn:disabled { opacity: 0.4; cursor: default; }
+.blok-darkroom__btn--icon svg { display: block; width: 20px; height: 20px; }
+
+.blok-darkroom__btn--ghost:hover { color: var(--blok-darkroom-ink); background: var(--blok-darkroom-row); }
+.blok-darkroom__btn[aria-pressed="true"] { background: var(--blok-darkroom-row-on); }
 
 .blok-darkroom__btn--primary {
+  padding: 0 var(--blok-space-3);
   background: var(--blok-darkroom-done-bg);
   color: var(--blok-darkroom-done-ink);
   font-weight: 600;
 }
 
+.blok-darkroom__studio-foot .blok-darkroom__btn { font-size: 13px; }
+
+/* Hidden by visibility, not display: the heading keeps its width when a reset comes and goes. */
+.blok-darkroom__section-reset[data-shown="false"] {
+  visibility: hidden;
+}
+
 .blok-darkroom__btn:focus-visible,
-.blok-darkroom__chip:focus-visible,
+.blok-darkroom__shape:focus-visible,
 .blok-darkroom__stage:focus-visible {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 2px;
@@ -277,132 +299,211 @@
   cursor: default;
 }
 
-/* The dial reset sits just right of the dial's centred value label. */
-.blok-darkroom__dial-box {
-  position: relative;
-  width: min(360px, 100%);
+/*
+  The studio panel: crop, light, markup and looks in one card beside the picture.
+  Menu geometry: content on the 12px edge, plates 4px from the card, rows 28px tall.
+*/
+.blok-darkroom__studio {
+  position: absolute;
+  top: var(--blok-darkroom-studio-gap);
+  bottom: var(--blok-darkroom-studio-gap);
+  inset-inline-end: var(--blok-darkroom-studio-gap);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  width: var(--blok-darkroom-studio-width);
+  border-radius: var(--blok-radius-dialog);
+  background: var(--blok-darkroom-paper);
+  box-shadow: 0 0 0 1px var(--blok-darkroom-paper-edge), var(--blok-darkroom-studio-shadow);
+  font-family: var(--blok-font-family, system-ui, sans-serif);
+  transition: opacity 120ms ease;
 }
 
-.blok-darkroom__dial-box[hidden] { display: none; }
+.blok-darkroom__studio-body {
+  flex: 1;
+  min-height: 0;
+  padding-block: var(--blok-menu-plate-inset);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 
-.blok-darkroom__dial-reset {
+.blok-darkroom__section { padding-bottom: var(--blok-space-3); }
+
+/* A line between sections, from edge to edge of the content, 4px clear of the heading under it. */
+.blok-darkroom__section + .blok-darkroom__section::before {
+  content: '';
+  display: block;
+  height: 1px;
+  margin: 0 var(--blok-menu-edge) var(--blok-menu-line-clear);
+  background: var(--blok-darkroom-paper-line);
+}
+
+.blok-darkroom__section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--blok-menu-row);
+  padding-inline: var(--blok-menu-edge) var(--blok-space-2);
+}
+
+.blok-darkroom__section-head h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--blok-darkroom-soft);
+}
+
+.blok-darkroom__section-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--blok-darkroom-plate-gap);
+}
+
+/* Crop shapes: six tiles, a drawing over its name. */
+.blok-darkroom__shapes {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: var(--blok-darkroom-plate-gap);
+  padding: 0 var(--blok-menu-plate-inset) var(--blok-space-1);
+}
+
+.blok-darkroom__shape {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--blok-space-1-25);
+  min-width: 0;
+  border: 0;
+  border-radius: var(--blok-radius-control);
+  padding: var(--blok-space-2) 0 var(--blok-space-1-75);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.1;
+  cursor: pointer;
+  background: transparent;
+  color: var(--blok-darkroom-soft);
+}
+
+.blok-darkroom__shape-glyph { display: block; color: var(--blok-darkroom-ink); }
+.blok-darkroom__shape-glyph svg { display: block; }
+.blok-darkroom__shape:hover { background: var(--blok-darkroom-row); color: var(--blok-darkroom-ink); }
+
+.blok-darkroom__shape[data-active="true"] {
+  background: var(--blok-darkroom-row-on);
+  color: var(--blok-darkroom-ink);
+}
+
+.blok-darkroom__studio-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--blok-space-2);
+  border-top: 1px solid var(--blok-darkroom-paper-line);
+}
+
+.blok-darkroom__studio-foot-group { display: flex; gap: var(--blok-darkroom-plate-gap); }
+.blok-darkroom__studio-foot-group:last-child { gap: var(--blok-space-1-5); }
+
+/* A phone lays the panel under the picture. */
+@media (max-width: 760px) {
+  .blok-darkroom__studio {
+    top: auto;
+    inset-inline-start: var(--blok-darkroom-studio-gap);
+    width: auto;
+    height: 46%;
+  }
+}
+
+/*
+  Comparing with the original: it shows left of a line, the edited picture right of it.
+  The box sits on the crop frame and takes its corners, so a round crop cuts the line too.
+*/
+.blok-darkroom__compare,
+.blok-darkroom__compare-tags {
   position: absolute;
-  top: -4px;
-  left: calc(50% + 24px);
-  display: inline-flex;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+}
+
+.blok-darkroom__compare {
+  --blok-radius-darkroom-frame: 0;
+  overflow: hidden;
+  border-radius: var(--blok-radius-darkroom-frame);
+}
+.blok-darkroom__compare-clip { position: absolute; inset: 0; }
+
+.blok-darkroom__compare-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--blok-space-0-5);
+  translate: -50% 0;
+  background: var(--blok-darkroom-ink);
+  box-shadow: 0 0 var(--blok-space-0-75) var(--blok-darkroom-shade);
+}
+
+/* Placed by its transform; `translate` centres it on that point and leaves the transform free. */
+.blok-darkroom__compare-grip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: 0;
+  width: var(--blok-menu-row);
+  height: var(--blok-menu-row);
+  translate: -50% -50%;
   border-radius: var(--blok-radius-pill);
-  background: transparent;
-  color: var(--blok-darkroom-ink-muted);
-  cursor: pointer;
+  background: var(--blok-darkroom-ink);
+  color: var(--blok-darkroom-done-ink);
+  box-shadow: 0 0 0 1px var(--blok-darkroom-grip-edge), 0 2px 6px var(--blok-darkroom-shade);
+  cursor: ew-resize;
+  touch-action: none;
+  transition: width 160ms cubic-bezier(0.3, 1.5, 0.5, 1), height 160ms cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 
-.blok-darkroom__dial-reset svg { width: 16px; height: 16px; }
-.blok-darkroom__dial-reset:hover { color: var(--blok-darkroom-ink); background: var(--blok-darkroom-btn-hover-bg); }
+/* Swells while held. */
+.blok-darkroom__compare-grip[data-held] { width: 34px; height: 34px; }
+.blok-darkroom__compare-grip svg { display: block; flex: none; width: 16px; height: 16px; margin-inline: calc(-1 * var(--blok-space-0-75)); }
 
-.blok-darkroom__panel-reset {
-  font-size: 12px;
-}
-
-/* Hidden by visibility, not display: the panel keeps its height when a reset comes and goes. */
-.blok-darkroom__dial-reset[data-shown="false"],
-.blok-darkroom__panel-reset[data-shown="false"] {
-  visibility: hidden;
-}
-
-.blok-darkroom__dial-reset:focus-visible {
+.blok-darkroom__compare-grip:focus-visible {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 2px;
 }
 
-/* Mode tabs under the active panel. Clicks pass through the gaps to the stage below. */
-.blok-darkroom__dock {
+.blok-darkroom__compare-tag {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 20px;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  row-gap: var(--blok-space-3);
-  padding: 0 16px;
-  pointer-events: none;
-  transition: opacity 120ms ease;
-}
-
-.blok-darkroom__dock > * { pointer-events: auto; }
-
-/* One cell for every panel: the dock is as tall as the tallest, so the frame keeps its place across tabs. */
-.blok-darkroom__dock > .blok-darkroom__panel {
-  grid-row: 1;
-  grid-column: 1;
-  align-self: end;
-}
-
-/* Keeps its box but not its paint, focus or presses. Beats `.blok-darkroom [hidden]`. */
-.blok-darkroom__dock > .blok-darkroom__panel[hidden] {
-  display: flex;
-  visibility: hidden;
-}
-
-.blok-darkroom__dock > .blok-darkroom__tabs { grid-row: 2; grid-column: 1; }
-
-/* Shares the tabs' cell, pinned to the right edge. Without grid-column on both, auto-placement pushes the tabs into a new column. */
-.blok-darkroom__dock > .blok-darkroom__help {
-  grid-row: 2;
-  grid-column: 1;
-  justify-self: end;
-  align-self: center;
-  /* The 20px icon plus padding of the other icon buttons; equal sides make the pill radius a circle. */
-  width: 32px;
-  height: 32px;
-  padding: 0;
-}
-
-.blok-darkroom__panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--blok-space-3);
-  max-width: 100%;
-}
-
-.blok-darkroom__pill {
-  display: flex;
-  gap: var(--blok-darkroom-pill-gap);
-  padding: var(--blok-space-1);
-  border-radius: var(--blok-radius-pill);
-  background: var(--blok-darkroom-pill-bg);
-  box-shadow: inset 0 0 0 0.5px var(--blok-darkroom-pill-edge), 0 8px 24px var(--blok-darkroom-pill-shadow);
-  backdrop-filter: blur(20px) saturate(1.6);
-}
-
-.blok-darkroom__chip {
-  appearance: none;
-  border: 0;
-  border-radius: var(--blok-radius-pill);
-  padding: 7px 12px;
-  font-family: inherit;
+  top: var(--blok-space-3);
+  height: var(--blok-space-6);
+  padding: 0 var(--blok-space-2-25);
+  border-radius: var(--blok-radius-control);
+  background: var(--blok-darkroom-paper);
+  box-shadow: 0 0 0 1px var(--blok-darkroom-tag-edge), 0 2px 8px var(--blok-darkroom-shade);
+  font-family: var(--blok-font-family, system-ui, sans-serif);
   font-size: 12px;
   font-weight: 500;
-  line-height: 1;
+  line-height: var(--blok-space-6);
   white-space: nowrap;
-  cursor: pointer;
-  background: transparent;
-  color: var(--blok-darkroom-chip-ink);
+  transition: opacity 140ms ease;
 }
 
-.blok-darkroom__chip:hover { color: var(--blok-darkroom-ink); }
+.blok-darkroom__compare-tag[data-side="start"] { left: var(--blok-space-3); }
+.blok-darkroom__compare-tag[data-side="end"] { right: var(--blok-space-3); }
+.blok-darkroom__compare-tag[data-off] { opacity: 0; }
 
-.blok-darkroom__chip[data-active="true"] {
-  background: var(--blok-icon-active-bg);
-  color: var(--blok-icon-active-text);
+/* The line belongs to the finished picture, not to the crop frame. */
+.blok-darkroom__surface[data-mode="crop"] .blok-darkroom__compare,
+.blok-darkroom__surface[data-mode="crop"] .blok-darkroom__compare-grip,
+.blok-darkroom__surface[data-mode="crop"] .blok-darkroom__compare-tags {
+  display: none;
+}
+
+.blok-darkroom__surface[data-compare]:not([data-mode="crop"], [data-mode="markup"]) .blok-darkroom__stage {
+  cursor: ew-resize;
 }
 
 .blok-darkroom__live {
@@ -459,42 +560,175 @@
   .blok-darkroom,
   .blok-darkroom[data-blok-top-layer][popover],
   .blok-darkroom__surface[data-entering="fade"] .blok-darkroom__stage { animation: none; }
-  .blok-darkroom__bar,
-  .blok-darkroom__dock,
+  .blok-darkroom__studio,
+  .blok-darkroom__compare-grip,
+  .blok-darkroom__compare-tag,
+  .blok-darkroom__dial-thumb,
   .blok-darkroom__grid,
   .blok-darkroom__frame,
   .blok-darkroom__handle,
   .blok-darkroom__surface[data-mode="crop"] .blok-darkroom__handle { transition: none; }
 }
 
-/* Panels: dial, mode tabs, adjust, filters */
+/* Panels: sliders, light, looks */
 
-/* Same dark-glass ink as .blok-darkroom__pill: these panels may sit outside it. */
-.blok-darkroom__tabs,
-.blok-darkroom__adjust,
-.blok-darkroom__filters,
-.blok-darkroom__dial {
-  --blok-icon-active-bg: rgba(255, 255, 255, 0.14);
-  --blok-text-primary: var(--blok-darkroom-ink);
-  --blok-icon-active-text: var(--blok-text-primary);
+/* A slider: its name and number on one line, the track under them. */
+.blok-darkroom__dial-box {
+  position: relative;
+  padding: var(--blok-space-1-5) var(--blok-menu-edge) var(--blok-space-0-5);
 }
 
-.blok-darkroom__tabs,
-.blok-darkroom__adjust-tools {
-  display: inline-flex;
-  gap: var(--blok-darkroom-pill-gap);
-  padding: var(--blok-space-1);
+.blok-darkroom__dial {
+  display: flex;
+  flex-direction: column;
+  gap: var(--blok-space-1-25);
+  min-width: 0;
+  outline: none;
+  user-select: none;
+}
+
+.blok-darkroom__dial-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  line-height: var(--blok-space-4);
+  color: var(--blok-darkroom-soft);
+}
+
+.blok-darkroom__dial-value {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+}
+
+.blok-darkroom__dial-value[data-set] { color: var(--blok-darkroom-ink); }
+.blok-darkroom__dial-value[data-editing] { visibility: hidden; }
+
+/* Lies over the number, in the same type. */
+.blok-darkroom__dial-input {
+  position: absolute;
+  top: var(--blok-space-1-5);
+  inset-inline-end: var(--blok-menu-edge);
+  width: 6ch;
+  height: var(--blok-space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--blok-darkroom-soft);
+  background: transparent;
+  font: 500 13px/1 var(--blok-font-family, system-ui, sans-serif);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--blok-darkroom-ink);
+  outline: none;
+}
+
+/* The track is inset by half the thumb, so the thumb's centre runs from end to end of the rail. */
+.blok-darkroom__dial-track {
+  position: relative;
+  height: var(--blok-space-4);
+  margin-inline: var(--blok-darkroom-thumb-half);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.blok-darkroom__dial-track::before {
+  content: '';
+  position: absolute;
+  inset: var(--blok-space-1-75) calc(-1 * var(--blok-darkroom-thumb-half));
+  border-radius: var(--blok-radius-mark);
+  background: var(--blok-darkroom-rail);
+}
+
+.blok-darkroom__dial-zero {
+  position: absolute;
+  top: var(--blok-space-1);
+  width: var(--blok-space-0-5);
+  height: var(--blok-space-2);
+  translate: -50% 0;
+  border-radius: var(--blok-radius-notch);
+  background: var(--blok-darkroom-notch);
+}
+
+.blok-darkroom__dial-fill {
+  position: absolute;
+  top: var(--blok-space-1-75);
+  height: var(--blok-space-0-5);
+  border-radius: var(--blok-radius-mark);
+  background: var(--blok-darkroom-ink);
+}
+
+/* Beside the notch the fill ends flat, so the two meet edge to edge. */
+.blok-darkroom__dial-zero ~ .blok-darkroom__dial-fill { border-radius: 0; }
+
+.blok-darkroom__dial-thumb {
+  position: absolute;
+  top: var(--blok-space-0-25);
+  width: var(--blok-space-3-5);
+  height: var(--blok-space-3-5);
+  translate: -50% 0;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-darkroom-pill-bg);
-  box-shadow: inset 0 0 0 0.5px var(--blok-darkroom-pill-edge), 0 8px 24px var(--blok-darkroom-pill-shadow);
-  backdrop-filter: blur(20px) saturate(1.6);
+  background: var(--blok-darkroom-ink);
+  box-shadow: var(--blok-darkroom-knob-shadow);
+  transition: scale 150ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+/* Swells while held. */
+.blok-darkroom__dial[data-held] .blok-darkroom__dial-thumb { scale: 1.22; }
+
+.blok-darkroom__dial:focus-visible .blok-darkroom__dial-thumb {
+  outline: 2px solid var(--blok-focus-ring);
+  outline-offset: 2px;
+}
+
+/* In a heading row: name, a short track and the number on one line, the number ending on the 12px edge. */
+.blok-darkroom__dial-box--inline { padding: 0 var(--blok-space-1) 0 0; }
+.blok-darkroom__dial-box--inline[hidden] { display: none; }
+
+.blok-darkroom__dial-box--inline .blok-darkroom__dial {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--blok-space-2);
+}
+
+.blok-darkroom__dial-box--inline .blok-darkroom__dial-head { display: contents; font-size: 12px; }
+.blok-darkroom__dial-box--inline .blok-darkroom__dial-name { order: 1; font-size: 12px; color: var(--blok-darkroom-soft); }
+.blok-darkroom__dial-box--inline .blok-darkroom__dial-track { order: 2; flex: none; width: 104px; }
+
+.blok-darkroom__dial-box--inline .blok-darkroom__dial-value {
+  order: 3;
+  min-width: 34px;
+  font-size: 12px;
+  text-align: end;
+}
+
+.blok-darkroom__dial-box--inline .blok-darkroom__dial-input {
+  top: var(--blok-space-1-5);
+  inset-inline-end: var(--blok-space-1);
+  font-size: 12px;
+}
+
+/* Looks: six family words, then that family's looks three across, Original always first. */
+.blok-darkroom__filter-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.blok-darkroom__tabs--families {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  row-gap: var(--blok-menu-row-gap);
+  padding: 0 var(--blok-space-2) var(--blok-space-1-5);
 }
 
 .blok-darkroom__tab {
   appearance: none;
+  height: var(--blok-menu-row);
   border: 0;
-  border-radius: var(--blok-radius-pill);
-  padding: var(--blok-space-2) var(--blok-space-3);
+  border-radius: var(--blok-radius-control);
+  padding: 0 var(--blok-space-1-5);
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -502,285 +736,76 @@
   white-space: nowrap;
   cursor: pointer;
   background: transparent;
-  color: var(--blok-darkroom-chip-ink);
-  transition: background-color 120ms ease, color 120ms ease;
+  color: var(--blok-darkroom-soft);
 }
 
-.blok-darkroom__tab:hover { color: var(--blok-darkroom-ink); }
+.blok-darkroom__tab:hover { background: var(--blok-darkroom-row); color: var(--blok-darkroom-ink); }
 
 .blok-darkroom__tab[data-active="true"] {
-  background: var(--blok-icon-active-bg);
-  color: var(--blok-icon-active-text);
+  background: var(--blok-darkroom-row-on);
+  color: var(--blok-darkroom-ink);
 }
 
 .blok-darkroom__tab:focus-visible,
-.blok-darkroom__filter:focus-visible,
-.blok-darkroom__dial:focus-visible,
-.blok-darkroom__adjust-reset:focus-visible {
+.blok-darkroom__filter:focus-visible {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 2px;
 }
 
-.blok-darkroom__adjust {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--blok-space-3);
-}
-
-/*
-  A reset may not nest inside a radio, so the resets are a sibling layer stacked on the chips.
-  Both share one grid cell and the same three equal columns, so each reset lands on its chip's corner.
-*/
-.blok-darkroom__adjust-row {
-  display: inline-grid;
-}
-
-.blok-darkroom__adjust-row > * {
-  grid-area: 1 / 1;
-}
-
-.blok-darkroom__adjust-tools {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-}
-
-/* backdrop-filter paints the chip row like a positioned box, so an unpositioned layer would sit under it. */
-.blok-darkroom__adjust-resets {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--blok-darkroom-pill-gap);
-  padding: var(--blok-space-1);
-  pointer-events: none;
-}
-
-.blok-darkroom__adjust-reset {
-  justify-self: end;
-  align-self: start;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin: calc(-1 * var(--blok-space-1-5)) calc(-1 * var(--blok-space-1-5)) 0 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--blok-radius-pill);
-  background: var(--blok-darkroom-ink);
-  color: var(--blok-darkroom-done-ink);
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-.blok-darkroom__adjust-reset svg { width: 16px; height: 16px; }
-
-.blok-darkroom__adjust-reset[data-shown="false"] {
-  visibility: hidden;
-}
-
-.blok-darkroom__dial {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--blok-space-1-5);
-  width: min(360px, 100%);
-  touch-action: none;
-  user-select: none;
-  cursor: ew-resize;
-  border-radius: var(--blok-radius-control);
-}
-
-.blok-darkroom__dial-value {
-  font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-variant-numeric: tabular-nums;
-  color: var(--blok-darkroom-ink);
-  cursor: text;
-}
-
-.blok-darkroom__dial-value[data-editing] {
-  visibility: hidden;
-}
-
-/* Lies over the dial's number (the first line of the dial-box) in the same type. */
-.blok-darkroom__dial-input {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 6ch;
-  height: 12px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-bottom: 1px solid var(--blok-darkroom-ink-muted);
-  transform: translateX(-50%);
-  background: transparent;
-  font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  color: var(--blok-darkroom-ink);
-  outline: none;
-}
-
-/* Fade the ruler out at both ends so the scale reads as endless. */
-.blok-darkroom__dial-track {
-  position: relative;
-  width: 100%;
-  height: 28px;
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, var(--blok-darkroom-ink) 25%, var(--blok-darkroom-ink) 75%, transparent);
-}
-
-/* Origin at the centre: a tick at value t sits t * 6px from the needle, then the JS transform scrolls it. */
-.blok-darkroom__dial-ruler {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  bottom: 0;
-  width: 0;
-  will-change: transform;
-}
-
-.blok-darkroom__dial-tick {
-  position: absolute;
-  bottom: 4px;
-  width: 1px;
-  height: 8px;
-  background: var(--blok-darkroom-ink-faint);
-  transform: translateX(-50%);
-}
-
-.blok-darkroom__dial-tick[data-major] {
-  height: 14px;
-  background: var(--blok-darkroom-ink-muted);
-}
-
-.blok-darkroom__dial-needle {
-  position: absolute;
-  left: 50%;
-  top: 2px;
-  bottom: 2px;
-  width: 2px;
-  border-radius: var(--blok-radius-pill);
-  background: var(--blok-darkroom-ink);
-  transform: translateX(-50%);
-}
-
-.blok-darkroom__filter-panel {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--blok-space-3);
-  min-width: 0;
-  max-width: 100%;
-}
-
 .blok-darkroom__filters {
-  display: flex;
-  gap: var(--blok-space-2);
-  max-width: 100%;
-  padding: var(--blok-space-1);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x proximity;
-  scrollbar-width: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--blok-darkroom-plate-gap);
+  padding: 0 var(--blok-space-2);
 }
-
-.blok-darkroom__filters::-webkit-scrollbar { display: none; }
-
-/* Auto margins centre a short row; justify-content: center would clip an overflowing one at the start. */
-.blok-darkroom__filters > :first-child { margin-inline-start: auto; }
-
-.blok-darkroom__filters > :last-child { margin-inline-end: auto; }
-
-.blok-darkroom__filter-divider {
-  flex: none;
-  width: 1px;
-  margin: var(--blok-space-2) var(--blok-space-1) var(--blok-space-6);
-  background: var(--blok-darkroom-pill-edge);
-}
-
-/* Lighter than the mode tabs below, so the two rows never read as the same control. */
-.blok-darkroom__tabs--families {
-  display: flex;
-  max-width: 100%;
-  padding: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
-.blok-darkroom__tabs--families::-webkit-scrollbar { display: none; }
-
-.blok-darkroom__tabs--families > :first-child { margin-inline-start: auto; }
-
-.blok-darkroom__tabs--families > :last-child { margin-inline-end: auto; }
 
 .blok-darkroom__filter {
   appearance: none;
-  flex: none;
-  width: 72px;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--blok-space-1-5);
+  gap: var(--blok-space-1-25);
+  min-width: 0;
   border: 0;
-  border-radius: var(--blok-radius-control);
-  padding: var(--blok-space-1);
+  /* One corner inside another: the picture takes the tile's radius less the space between them. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-field) - var(--blok-space-0-75)));
+  border-radius: var(--blok-radius-field);
+  padding: var(--blok-space-1) var(--blok-space-0-5) var(--blok-space-1-5);
   font-family: inherit;
   font-size: 11px;
   font-weight: 500;
-  line-height: 1;
+  line-height: var(--blok-space-3-5);
   cursor: pointer;
-  scroll-snap-align: center;
   background: transparent;
-  color: var(--blok-darkroom-chip-ink);
-  transition: background-color 120ms ease, color 120ms ease;
+  color: var(--blok-darkroom-soft);
 }
 
 .blok-darkroom__filter[hidden] { display: none; }
 
 .blok-darkroom__filter-name {
-  display: -webkit-box;
-  max-width: 100%;
-  min-height: 2.4em;
   overflow: hidden;
-  line-height: 1.2;
   text-align: center;
-  overflow-wrap: anywhere;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.blok-darkroom__filter:hover { color: var(--blok-darkroom-ink); }
+.blok-darkroom__filter:hover { background: var(--blok-darkroom-row); color: var(--blok-darkroom-ink); }
 
 .blok-darkroom__filter[data-active="true"] {
-  background: var(--blok-icon-active-bg);
-  color: var(--blok-icon-active-text);
+  background: var(--blok-darkroom-row-on);
+  color: var(--blok-darkroom-ink);
 }
 
+/* The picture has a clear ground, so the tile gives it the room's black to sit on. */
 .blok-darkroom__filter-thumb {
   display: block;
-  width: 56px;
-  height: 56px;
+  box-sizing: border-box;
+  width: calc(100% - var(--blok-space-1));
+  margin-inline: var(--blok-space-0-5);
+  aspect-ratio: 1;
   object-fit: cover;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control-sm));
+  background: var(--blok-darkroom-thumb-bg);
   pointer-events: none;
-}
-
-/* Original plus five looks must fit a 390px phone. */
-@media (max-width: 480px) {
-  .blok-darkroom__filters { gap: var(--blok-space-1); }
-  .blok-darkroom__filter { width: 56px; }
-  .blok-darkroom__filter-thumb { width: 48px; height: 48px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .blok-darkroom__tab,
-  .blok-darkroom__filter { transition: none; }
 }
 
 /* The ? sheet: one dark-glass card in the middle of the darkroom. It is a top-layer

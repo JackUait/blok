@@ -64,8 +64,8 @@ const SIZES: [string, string, number][] = [
   ['styles/block-preview/media.css', `${P}='video'] [data-part='icon'] svg`, 16],
   ['styles/block-preview/media.css', `${P}='file'] [data-part='download'] svg`, 20],
   ['tools/image/darkroom/darkroom.css', '.blok-darkroom__btn--icon svg', 20],
-  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__dial-reset svg', 16],
-  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__adjust-reset svg', 16],
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__compare-grip svg', 16],
+  ['tools/image/darkroom/markup-panel.css', '.blok-darkroom__studio .blok-darkroom__markup-tool svg', 20],
   ['tools/image/darkroom/markup-panel.css', '.blok-darkroom__markup-swatch svg', 16],
 ];
 

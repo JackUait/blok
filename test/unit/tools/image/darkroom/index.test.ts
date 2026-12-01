@@ -78,6 +78,18 @@ const button = (action: string): HTMLButtonElement => {
   return el;
 };
 
+const sectionOf = (mode: string): HTMLElement => {
+  const el = document.querySelector<HTMLElement>(`[data-section="${mode}"]`);
+
+  if (!el) throw new Error(`no ${mode} section`);
+
+  return el;
+};
+
+const enter = (mode: string): void => {
+  sectionOf(mode).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 9 }));
+};
+
 describe('openDarkroom', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -179,13 +191,14 @@ describe('openDarkroom', () => {
     expect(document.querySelector('[data-role="darkroom-stage"]')?.hasAttribute('data-settled')).toBe(true);
   });
 
-  it('shows no pixel readout: the bar holds the lead buttons and Done only', () => {
+  it('shows no pixel readout: the footer holds its buttons only', () => {
     open({ initial: { x: 0, y: 0, w: 50, h: 50 } });
-    const bar = button('done').parentElement;
+    const foot = document.querySelector('[data-role="studio-foot"]');
 
     expect(document.querySelector('[data-role="darkroom-readout"]')).toBeNull();
-    expect(bar?.textContent).not.toMatch(/px/);
-    expect([...(bar?.children ?? [])]).toEqual([button('cancel').parentElement, button('done')]);
+    expect(foot?.textContent).not.toMatch(/px/);
+    expect([...(foot?.children ?? [])]).toEqual([button('cancel').parentElement, button('done').parentElement]);
+    expect([...(button('done').parentElement?.children ?? [])]).toEqual([button('compare'), button('done')]);
   });
 
   it('screen readers still hear the crop size once it settles', () => {
@@ -234,7 +247,8 @@ describe('openDarkroom', () => {
     expect(button('done').disabled).toBe(true);
     expect(button('done').hidden).toBe(true);
     expect(button('reset').hidden).toBe(true);
-    expect(document.querySelector<HTMLElement>('[role="radiogroup"]')?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>('[data-role="studio-body"]')?.hidden).toBe(true);
+    expect(document.querySelector('[role="radiogroup"]')?.closest('[hidden]')).not.toBeNull();
     expect(button('cancel').hidden).toBe(false);
     button('cancel').click();
     expect(onCancel).toHaveBeenCalledTimes(1);
@@ -286,8 +300,8 @@ describe('openDarkroom', () => {
 });
 
 const NATURAL = { w: 800, h: 534 };
-// Room the Darkroom leaves for the top bar and the bottom dock.
-const PAD = { top: 72, right: 32, bottom: 200, left: 32 };
+// Room the Darkroom leaves for the side panel when it cannot measure it.
+const PAD = { top: 36, right: 368, bottom: 36, left: 36 };
 
 const px = (v: string): number => Number.parseFloat(v);
 
@@ -938,8 +952,8 @@ describe('openDarkroom geometry, adjust and filters', () => {
 
     return call as DarkroomResult;
   };
-  const q = <T extends Element = HTMLElement>(selector: string): T => {
-    const found = document.querySelector<T>(selector);
+  const q = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T => {
+    const found = root.querySelector<T>(selector);
 
     if (!found) throw new Error(`no ${selector}`);
 
@@ -954,49 +968,32 @@ describe('openDarkroom geometry, adjust and filters', () => {
     return ['x', 'y', 'w', 'h'].every((k) => Math.abs(fitted[k as 'x'] - crop[k as 'x']) < 0.01);
   };
 
-  describe('mode tabs', () => {
-    it('a tablist of Crop, Adjust, Filters and Markup, each tab controlling its panel', () => {
+  describe('sections', () => {
+    it('the Crop section holds the shape tiles and the straighten slider; the other sections stay in view', () => {
       open();
-      const list = q('[role="tablist"][aria-label="Edit modes"]');
-      const tabs = [...list.querySelectorAll<HTMLElement>('[role="tab"]')];
+      const crop = sectionOf('crop');
 
-      expect(tabs.map((t) => t.textContent)).toEqual(['Crop', 'Adjust', 'Filters', 'Markup']);
-      tabs.forEach((tab) => {
-        const panel = document.getElementById(tab.getAttribute('aria-controls') ?? '');
-
-        expect(panel?.getAttribute('role')).toBe('tabpanel');
-      });
-      expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+      expect(crop.querySelector('[data-ratio="free"]')).not.toBeNull();
+      expect(crop.querySelector('[role="slider"]')?.getAttribute('aria-label')).toBe('Straighten');
+      for (const mode of ['adjust', 'markup', 'filters']) expect(sectionOf(mode).closest('[hidden]'), mode).toBeNull();
     });
 
-    it('the crop panel holds the ratio pill and the straighten dial; other panels are hidden', () => {
+    it('pressing Light keeps its sliders and the Crop section in view', () => {
       open();
-      const cropPanel = q('[role="tab"][data-mode="crop"]').getAttribute('aria-controls') ?? '';
-      const panel = document.getElementById(cropPanel);
+      enter('adjust');
 
-      expect(panel?.querySelector('[data-ratio="free"]')).not.toBeNull();
-      expect(panel?.querySelector('[role="slider"]')?.getAttribute('aria-label')).toBe('Straighten');
-      expect(document.getElementById(q('[role="tab"][data-mode="adjust"]').getAttribute('aria-controls') ?? '')?.hidden).toBe(true);
+      expect(dialog().getAttribute('data-mode')).toBe('adjust');
+      expect(sectionOf('adjust').closest('[hidden]')).toBeNull();
+      expect(sectionOf('crop').closest('[hidden]')).toBeNull();
+      expect(sectionOf('adjust').querySelector('[role="group"]')?.getAttribute('aria-label')).toBe('Adjustments');
     });
 
-    it('picking Adjust shows its panel and hides the crop panel', () => {
+    it('the selected shape and preset carry only the neutral active hook, no inline paint', () => {
       open();
-      q<HTMLButtonElement>('[role="tab"][data-mode="adjust"]').click();
-
-      const panelOf = (mode: string): HTMLElement | null =>
-        document.getElementById(q(`[role="tab"][data-mode="${mode}"]`).getAttribute('aria-controls') ?? '');
-
-      expect(panelOf('adjust')?.hidden).toBe(false);
-      expect(panelOf('crop')?.hidden).toBe(true);
-      expect(panelOf('adjust')?.querySelector('[role="radiogroup"]')?.getAttribute('aria-label')).toBe('Adjustments');
-    });
-
-    it('the selected tab, tool and preset carry only the neutral active hook, no inline paint', () => {
-      open();
-      q<HTMLButtonElement>('[role="tab"][data-mode="filters"]').click();
+      enter('filters');
       q<HTMLButtonElement>('[data-preset="mono"]').click();
 
-      for (const selected of [q('[role="tab"][data-mode="filters"]'), q('[data-preset="mono"]'), q('[data-tool="brightness"]')]) {
+      for (const selected of [q('[data-ratio="free"]'), q('[data-preset="mono"]')]) {
         expect(selected.getAttribute('data-active')).toBe('true');
         expect(selected.style.background).toBe('');
         expect(selected.style.color).toBe('');
@@ -1005,15 +1002,13 @@ describe('openDarkroom geometry, adjust and filters', () => {
   });
 
   describe('outside Crop mode', () => {
-    const tab = (mode: string): void => q<HTMLButtonElement>(`[role="tab"][data-mode="${mode}"]`).click();
-
     it.each(['adjust', 'filters', 'markup'])('the surface says it is in %s mode, and Crop again on return', (mode) => {
       open();
 
       expect(dialog().getAttribute('data-mode')).toBe('crop');
-      tab(mode);
+      enter(mode);
       expect(dialog().getAttribute('data-mode')).toBe(mode);
-      tab('crop');
+      enter('crop');
       expect(dialog().getAttribute('data-mode')).toBe('crop');
     });
 
@@ -1023,7 +1018,7 @@ describe('openDarkroom geometry, adjust and filters', () => {
       const { onApply, advance } = open({ initial });
       const handle = q('[data-handle="se"]');
 
-      tab('adjust');
+      enter('adjust');
       pointer('pointerdown', 600, 400);
       pointer('pointermove', 700, 480);
       pointer('pointerup', 700, 480);
@@ -1042,16 +1037,16 @@ describe('openDarkroom geometry, adjust and filters', () => {
 
     it('a pan outside Crop mode does not fade the chrome', () => {
       open();
-      tab('filters');
+      enter('filters');
       pointer('pointerdown', 600, 400);
       pointer('pointermove', 700, 480);
 
-      expect(q('[role="tablist"]').closest<HTMLElement>('[data-darkroom-chrome]')?.style.opacity).toBe('');
+      expect(q('[data-role="darkroom-studio"]').style.opacity).toBe('');
     });
 
     it('hold-to-peek is off outside Crop mode', () => {
       open();
-      tab('adjust');
+      enter('adjust');
       key(stageEl(), { key: '\\' });
 
       expect(dialog().hasAttribute('data-peek')).toBe(false);
@@ -1061,8 +1056,8 @@ describe('openDarkroom geometry, adjust and filters', () => {
       const initial = { x: 25, y: 25, w: 50, h: 50 };
       const { onApply, advance } = open({ initial });
 
-      tab('adjust');
-      tab('crop');
+      enter('adjust');
+      enter('crop');
       pointer('pointerdown', 600, 400);
       pointer('pointermove', 700, 480);
       pointer('pointerup', 700, 480);
@@ -1074,12 +1069,13 @@ describe('openDarkroom geometry, adjust and filters', () => {
   });
 
   describe('rotate and flip', () => {
-    it('both buttons lead the top bar after Reset, labelled, with icons', () => {
+    it('both buttons follow Reset in the Crop heading, labelled, with icons', () => {
       open();
-      const lead = button('reset').parentElement;
-      const actions = [...(lead?.children ?? [])].map((c) => c.getAttribute('data-action'));
+      const acts = button('reset-crop').parentElement;
+      const actions = [...(acts?.children ?? [])].map((c) => c.getAttribute('data-action'));
 
-      expect(actions).toEqual(['cancel', 'reset', 'rotate-left', 'flip']);
+      expect(sectionOf('crop').contains(acts)).toBe(true);
+      expect(actions).toEqual(['reset-crop', 'rotate-left', 'flip']);
       expect(button('rotate-left').getAttribute('aria-label')).toBe('Rotate left');
       expect(button('flip').getAttribute('aria-label')).toBe('Flip');
       expect(button('rotate-left').querySelector('svg')).not.toBeNull();
@@ -1231,15 +1227,18 @@ describe('openDarkroom geometry, adjust and filters', () => {
       expect(isCovered(crop, NATURAL, 10)).toBe(true);
     });
 
-    it('a Shift drag on the dial snaps the straighten to 15° steps', () => {
+    it('a Shift drag on the slider snaps the straighten to 15° steps', () => {
       const { onApply, advance } = open();
+      const track = q('[data-role="dial-track"]', slider());
       const drag = (type: string, x: number, shiftKey: boolean): void => {
-        slider().dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, clientX: x, shiftKey }));
+        track.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, clientX: x, shiftKey }));
       };
 
-      drag('pointerdown', 0, true);
-      drag('pointermove', -6 * 20, true);
-      drag('pointerup', -6 * 20, true);
+      // A 900px track over −45…45 is 10px per degree: 650 is 20°, which snaps to 15.
+      vi.spyOn(track, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 900, 20));
+      drag('pointerdown', 450, true);
+      drag('pointermove', 650, true);
+      drag('pointerup', 650, true);
       advance(3000);
       button('done').click();
 
@@ -1359,13 +1358,13 @@ describe('openDarkroom geometry, adjust and filters', () => {
   });
 
   describe('adjust and filters', () => {
-    it('an adjust dial change shows live on the photo and lands in the result', () => {
+    it('a Light slider change shows live on the photo and lands in the result', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const { onApply } = open();
 
-      q<HTMLButtonElement>('[role="tab"][data-mode="adjust"]').click();
-      q<HTMLButtonElement>('[data-tool="contrast"]').click();
-      key(q('[role="slider"][aria-label="Contrast"]'), { key: 'ArrowRight', shiftKey: true });
+      enter('adjust');
+      expect(q('[data-tool="contrast"] [role="slider"]').getAttribute('aria-label')).toBe('Contrast');
+      key(q('[data-tool="contrast"] [role="slider"]'), { key: 'ArrowRight', shiftKey: true });
       vi.advanceTimersByTime(1000);
 
       expect(photoImg().style.filter).toBe('contrast(1.025)');
@@ -1377,7 +1376,7 @@ describe('openDarkroom geometry, adjust and filters', () => {
     it('a filter preset applies live, saves, and is one undo step', () => {
       const { onApply, advance } = open();
 
-      q<HTMLButtonElement>('[role="tab"][data-mode="filters"]').click();
+      enter('filters');
       q<HTMLButtonElement>('[data-preset="noir"]').click();
 
       expect(photoImg().style.filter).toBe('grayscale(1) contrast(1.4) brightness(0.9)');
@@ -1397,7 +1396,7 @@ describe('openDarkroom geometry, adjust and filters', () => {
       advance(3000);
       button('rotate-left').click();
       advance(3000);
-      q<HTMLButtonElement>('[role="tab"][data-mode="filters"]').click();
+      enter('filters');
       q<HTMLButtonElement>('[data-preset="sepia"]').click();
       undo();
       undo();
@@ -1420,7 +1419,7 @@ describe('openDarkroom geometry, adjust and filters', () => {
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       const { onApply, advance } = open();
 
-      q<HTMLButtonElement>('[role="tab"][data-mode="filters"]').click();
+      enter('filters');
       q<HTMLButtonElement>('[data-preset="mono"]').click();
       for (let i = 0; i < 10; i++) key(q('[role="slider"][aria-label="Strength"]'), { key: 'ArrowLeft', shiftKey: true });
       vi.advanceTimersByTime(1000);
@@ -1436,17 +1435,6 @@ describe('openDarkroom geometry, adjust and filters', () => {
       expect(result(onApply)).toMatchObject({ filter: 'mono', strength: 50 });
     });
 
-    it('opening Filters scrolls the strip to the selected look', () => {
-      open({ initialFilter: 'retro' });
-      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-        return this.matches('[data-preset="retro"]') ? new DOMRect(1500, 0, 60, 80) : new DOMRect(0, 0, 1200, 800);
-      });
-
-      q<HTMLButtonElement>('[role="tab"][data-mode="filters"]').click();
-
-      expect(q('[role="radiogroup"][aria-label="Filters"]').scrollLeft).toBe(930);
-    });
-
     it('opens with the saved strength applied', () => {
       open({ initialFilter: 'mono', initialStrength: 30 });
 
@@ -1456,7 +1444,7 @@ describe('openDarkroom geometry, adjust and filters', () => {
     it('offers the host filters and renders their look', () => {
       const { onApply } = open({ filters: resolveFilters([{ name: 'brand', title: 'Brand', css: 'sepia(0.6)' }, 'noir']) });
 
-      q<HTMLButtonElement>('[role="tab"][data-mode="filters"]').click();
+      enter('filters');
       expect([...document.querySelectorAll('[data-preset]')].map((c) => c.getAttribute('data-preset'))).toEqual(['none', 'brand', 'noir']);
       q<HTMLButtonElement>('[data-preset="brand"]').click();
       expect(photoImg().style.filter).toBe('sepia(0.6)');
@@ -1464,17 +1452,10 @@ describe('openDarkroom geometry, adjust and filters', () => {
       expect(result(onApply).filter).toBe('brand');
     });
 
-    it('has no Filters tab when the host offers no filters', () => {
-      open({ filters: resolveFilters([]) });
-
-      expect(document.querySelector('[role="tab"][data-mode="filters"]')).toBeNull();
-      expect([...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(['Crop', 'Adjust', 'Markup']);
-    });
-
-    it('keeps the Filters tab when the image uses a look the empty host list leaves out', () => {
+    it('keeps the Looks section when the image uses a look the empty host list leaves out', () => {
       open({ filters: resolveFilters([]), initialFilter: 'noir' });
 
-      expect(document.querySelector('[role="tab"][data-mode="filters"]')).not.toBeNull();
+      expect(document.querySelector('[data-section="filters"]')).not.toBeNull();
     });
   });
 
@@ -1512,7 +1493,7 @@ describe('openDarkroom geometry, adjust and filters', () => {
     expect(result(onApply)).toEqual({ ...IDENTITY_RESULT, crop: initial, geometry: initialGeometry, filter: 'noir' });
   });
 
-  it('the chrome dissolve fades the dock by opacity and never touches hidden or aria-hidden', () => {
+  it('the chrome dissolve fades the panel by opacity and never touches hidden or aria-hidden', () => {
     open();
     const chrome = [...document.querySelectorAll<HTMLElement>('[data-darkroom-chrome], [data-darkroom-chrome] *')];
     const flags = (): string[] => chrome.map((n) => `${n.hidden}|${n.getAttribute('aria-hidden')}`);
@@ -1521,19 +1502,19 @@ describe('openDarkroom geometry, adjust and filters', () => {
     pointer('pointerdown', 600, 400);
     pointer('pointermove', 640, 420);
 
-    expect(q('[role="tablist"]').closest<HTMLElement>('[data-darkroom-chrome]')?.style.opacity).toBe('0');
+    expect(q('[data-role="darkroom-studio"]').style.opacity).toBe('0');
     expect(flags()).toEqual(before);
     pointer('pointerup', 640, 420);
     expect(flags()).toEqual(before);
   });
 
-  it('a photo that fails to load hides rotate, flip and the dock', () => {
+  it('a photo that fails to load hides rotate, flip and every section', () => {
     track(openDarkroom({ url: 'x.png', onApply: vi.fn(), onCancel: vi.fn(), clock: fakeFrameClock().clock }));
     photoImg().dispatchEvent(new Event('error'));
 
-    expect(button('rotate-left').hidden).toBe(true);
-    expect(button('flip').hidden).toBe(true);
-    expect(q('[role="tablist"]').closest<HTMLElement>('[data-darkroom-chrome]')?.hidden).toBe(true);
+    expect(button('rotate-left').closest('[hidden]')).not.toBeNull();
+    expect(button('flip').closest('[hidden]')).not.toBeNull();
+    expect(q('[data-role="studio-body"]').hidden).toBe(true);
   });
 
   it('the fly-out clone carries the new geometry and filter', () => {
@@ -1544,7 +1525,7 @@ describe('openDarkroom geometry, adjust and filters', () => {
 
     button('rotate-left').click();
     advance(3000);
-    q<HTMLButtonElement>('[role="tab"][data-mode="filters"]').click();
+    enter('filters');
     q<HTMLButtonElement>('[data-preset="mono"]').click();
     button('done').click();
     advance(16);
@@ -1606,7 +1587,6 @@ describe('openDarkroom local resets', () => {
     return call as DarkroomResult;
   };
   const undo = (): void => key(dialog(), { key: 'z', metaKey: true });
-  const tab = (mode: string): void => q<HTMLButtonElement>(`[role="tab"][data-mode="${mode}"]`).click();
   const edited = {
     initial: { x: 40, y: 40, w: 20, h: 20 },
     initialGeometry: { rotation: 90 as const, flipX: true, straighten: 10 },
@@ -1614,37 +1594,41 @@ describe('openDarkroom local resets', () => {
     initialAdjust: { brightness: 20, contrast: -15, saturation: 0 },
   };
 
-  it('every local reset has its own accessible name', () => {
+  const slider = (name: string): HTMLElement => q(`[role="slider"][aria-label="${name}"]`);
+  const isSet = (name: string): boolean => slider(name).querySelector('[data-role="dial-value"]')?.hasAttribute('data-set') === true;
+  const doubleClick = (name: string): void => { slider(name).dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); };
+
+  it('every section reset has its own accessible name', () => {
     open(edited);
-    const names = ['Reset straighten', 'Reset crop', 'Reset brightness', 'Reset adjustments', 'Reset filter'];
+    const names = ['Reset crop', 'Reset adjustments', 'Clear markup'];
 
     names.forEach((n) => expect(named(n)).toBeInstanceOf(HTMLButtonElement));
     expect(new Set(names.map((n) => named(n))).size).toBe(names.length);
-    expect(button('reset').textContent).toBe('Reset');
+    expect(button('reset').textContent).toBe('Reset all');
   });
 
   it('each one shows only while its state is off default', () => {
     open();
 
-    for (const n of ['Reset straighten', 'Reset crop', 'Reset brightness', 'Reset adjustments', 'Reset filter']) {
+    for (const n of ['Reset crop', 'Reset adjustments', 'Clear markup']) {
       expect(shown(n), n).toBe(false);
       expect(named(n).hidden, n).toBe(false);
     }
   });
 
   describe('straighten reset', () => {
-    it('sets straighten to 0 in one undo step and leaves the rest', () => {
+    it('a double-click sets straighten to 0 in one undo step and leaves the rest', () => {
       const { onApply, advance } = open(edited);
 
-      expect(shown('Reset straighten')).toBe(true);
-      named('Reset straighten').click();
+      expect(isSet('Straighten')).toBe(true);
+      doubleClick('Straighten');
       advance(3000);
 
-      expect(shown('Reset straighten')).toBe(false);
-      expect(q('[role="slider"][aria-label="Straighten"]').getAttribute('aria-valuenow')).toBe('0');
+      expect(isSet('Straighten')).toBe(false);
+      expect(slider('Straighten').getAttribute('aria-valuenow')).toBe('0');
       undo();
       advance(3000);
-      expect(q('[role="slider"][aria-label="Straighten"]').getAttribute('aria-valuenow')).toBe('10');
+      expect(slider('Straighten').getAttribute('aria-valuenow')).toBe('10');
       key(dialog(), { key: 'z', metaKey: true, shiftKey: true });
       advance(3000);
       button('done').click();
@@ -1656,10 +1640,10 @@ describe('openDarkroom local resets', () => {
       expect(r.adjust).toEqual(edited.initialAdjust);
     });
 
-    it('a double-click on the dial does the same', () => {
+    it('Done right after the double-click saves 0', () => {
       const { onApply } = open(edited);
 
-      q('[role="slider"][aria-label="Straighten"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      doubleClick('Straighten');
       button('done').click();
 
       expect(result(onApply).geometry.straighten).toBe(0);
@@ -1722,18 +1706,18 @@ describe('openDarkroom local resets', () => {
   });
 
   describe('adjust resets', () => {
-    it('a chip reset clears only its tool, in one step', () => {
+    it('a double-click on one slider clears only its tool, in one step', () => {
       const { onApply, advance } = open(edited);
 
-      tab('adjust');
-      expect(shown('Reset brightness')).toBe(true);
-      named('Reset brightness').click();
+      enter('adjust');
+      expect(isSet('Brightness')).toBe(true);
+      doubleClick('Brightness');
 
-      expect(shown('Reset brightness')).toBe(false);
-      expect(q('[data-tool="contrast"]').getAttribute('data-changed')).toBe('true');
+      expect(isSet('Brightness')).toBe(false);
+      expect(isSet('Contrast')).toBe(true);
       undo();
       advance(3000);
-      expect(q('[role="slider"][aria-label="Brightness"]').getAttribute('aria-valuenow')).toBe('20');
+      expect(slider('Brightness').getAttribute('aria-valuenow')).toBe('20');
       key(dialog(), { key: 'z', metaKey: true, shiftKey: true });
       advance(3000);
       button('done').click();
@@ -1745,31 +1729,30 @@ describe('openDarkroom local resets', () => {
       expect(r.geometry).toEqual(edited.initialGeometry);
     });
 
-    it('every changed tool has its own reset whichever tool is selected, and using one keeps the selection', () => {
+    it('every changed slider is marked as set, and clearing one leaves the others', () => {
       open(edited);
-      tab('adjust');
+      enter('adjust');
 
-      expect(shown('Reset brightness')).toBe(true);
-      expect(shown('Reset contrast')).toBe(true);
-      expect(shown('Reset saturation')).toBe(false);
-      named('Reset contrast').click();
+      expect(isSet('Brightness')).toBe(true);
+      expect(isSet('Contrast')).toBe(true);
+      expect(isSet('Saturation')).toBe(false);
+      doubleClick('Contrast');
 
-      expect(q('[role="radio"][data-tool="brightness"]').getAttribute('aria-checked')).toBe('true');
-      expect(q('[role="radio"][data-tool="contrast"]').getAttribute('data-changed')).toBe('false');
-      expect(q('[role="radio"][data-tool="brightness"]').getAttribute('data-changed')).toBe('true');
+      expect(isSet('Contrast')).toBe(false);
+      expect(isSet('Brightness')).toBe(true);
     });
 
-    it('the adjust dial has no reset of its own; straighten keeps its', () => {
+    it('no slider has a reset button of its own', () => {
       open(edited);
 
-      expect(document.querySelectorAll('[data-role="dial-reset"]')).toHaveLength(1);
-      expect(q('[data-role="dial-reset"]').getAttribute('aria-label')).toBe('Reset straighten');
+      expect(document.querySelector('[data-role="dial-reset"]')).toBeNull();
+      expect(document.querySelector('[data-role="adjust-reset"]')).toBeNull();
     });
 
     it('Reset adjustments clears all three in one step and leaves filter and geometry', () => {
       const { onApply, advance } = open(edited);
 
-      tab('adjust');
+      enter('adjust');
       expect(shown('Reset adjustments')).toBe(true);
       named('Reset adjustments').click();
 
@@ -1785,26 +1768,28 @@ describe('openDarkroom local resets', () => {
       expect(result(onApply)).toEqual({ crop: edited.initial, geometry: edited.initialGeometry, filter: 'noir', strength: 100, adjust: { brightness: 0, contrast: 0, saturation: 0 }, markup: [] });
     });
 
-    it('a focused Reset adjustments that disappears hands focus to the adjust dial', () => {
+    it('a focused Reset adjustments that disappears hands focus to the first Light slider', () => {
       open(edited);
-      tab('adjust');
+      enter('adjust');
       named('Reset adjustments').focus();
       named('Reset adjustments').click();
 
-      expect(q('[role="slider"][aria-label="Brightness"]')).toHaveFocus();
+      expect(slider('Brightness')).toHaveFocus();
     });
   });
 
-  describe('filter reset', () => {
+  describe('Original is the look reset', () => {
+    const original = (): HTMLButtonElement => q<HTMLButtonElement>('[data-preset="none"]');
+
     it('sets the preset to none in one step and leaves adjust and geometry', () => {
       const { onApply, advance } = open(edited);
 
-      tab('filters');
-      expect(shown('Reset filter')).toBe(true);
-      named('Reset filter').click();
+      enter('filters');
+      expect(original().getAttribute('aria-checked')).toBe('false');
+      original().click();
 
-      expect(shown('Reset filter')).toBe(false);
-      expect(q('[data-preset="none"]').getAttribute('aria-checked')).toBe('true');
+      expect(original().getAttribute('aria-checked')).toBe('true');
+      expect(q('[data-preset="noir"]').getAttribute('aria-checked')).toBe('false');
       undo();
       advance(3000);
       expect(q('[data-preset="noir"]').getAttribute('aria-checked')).toBe('true');
@@ -1818,29 +1803,24 @@ describe('openDarkroom local resets', () => {
     it('brings the strength back to full', () => {
       const { onApply } = open({ ...edited, initialStrength: 40 });
 
-      tab('filters');
-      named('Reset filter').click();
+      enter('filters');
+      expect(slider('Strength').getAttribute('aria-valuenow')).toBe('40');
+      original().click();
 
-      expect(q('[role="slider"][aria-label="Strength"]').getAttribute('aria-valuenow')).toBe('100');
+      expect(slider('Strength').getAttribute('aria-valuenow')).toBe('100');
       button('done').click();
       expect(result(onApply).strength).toBe(100);
     });
 
-    it('a focused reset that disappears hands focus to the selected preset', () => {
-      open(edited);
-      tab('filters');
-      named('Reset filter').focus();
-      named('Reset filter').click();
-
-      expect(q('[data-preset="none"]')).toHaveFocus();
-    });
-
-    it('shows once a preset is picked', () => {
+    it('the Strength slider shows once a preset is picked', () => {
       open();
-      tab('filters');
+      enter('filters');
+      const box = slider('Strength').closest<HTMLElement>('[data-role="dial-box"]');
+
+      expect(box?.hidden).toBe(true);
       q<HTMLButtonElement>('[data-preset="fade"]').click();
 
-      expect(shown('Reset filter')).toBe(true);
+      expect(box?.hidden).toBe(false);
     });
   });
 });
@@ -1858,23 +1838,47 @@ describe('openDarkroom frame room', () => {
     vi.restoreAllMocks();
   });
 
-  it('fits the frame between the measured top bar and bottom dock, so the dock never covers it', () => {
-    // A tall dock (ratio pill, dial, reset, tabs) and a 60px bar inside an 800px stage.
-    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function height(this: HTMLElement) {
-      if (this.classList.contains('blok-darkroom__bar')) return 60;
-      if (this.classList.contains('blok-darkroom__dock')) return 300;
-      if (this.classList.contains('blok-darkroom__stage')) return 800;
+  /** A 1200 × 800 stage with the panel laid out as given. */
+  const layOut = (panel: { width: number; left: number; top: number }): void => {
+    const isPanel = (node: HTMLElement): boolean => node.classList.contains('blok-darkroom__studio');
+    const isStage = (node: HTMLElement): boolean => node.classList.contains('blok-darkroom__stage');
 
-      return 0;
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function width(this: HTMLElement) {
+      if (isPanel(this)) return panel.width;
+
+      return isStage(this) ? 1200 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function height(this: HTMLElement) {
+      return isStage(this) ? 800 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function left(this: HTMLElement) {
+      return isPanel(this) ? panel.left : 0;
     });
     vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function top(this: HTMLElement) {
-      return this.classList.contains('blok-darkroom__dock') ? 480 : 0;
+      return isPanel(this) ? panel.top : 0;
     });
+  };
+
+  it('fits the frame beside the measured panel, so the panel never covers it', () => {
+    layOut({ width: 400, left: 780, top: 12 });
     open();
     const { frame } = painted();
 
-    expect(frame.y + frame.h).toBeLessThanOrEqual(480);
-    expect(frame.y).toBeGreaterThanOrEqual(60);
+    expect(frame.x + frame.w).toBeLessThanOrEqual(780 - 36);
+    expect(frame.x).toBeGreaterThanOrEqual(36);
+    expect(frame.y).toBeGreaterThanOrEqual(36);
+    expect(frame.y + frame.h).toBeLessThanOrEqual(800 - 36);
+  });
+
+  it('fits the frame above a panel laid under the picture, so the panel never covers it', () => {
+    layOut({ width: 1200, left: 0, top: 480 });
+    open();
+    const { frame } = painted();
+
+    expect(frame.y + frame.h).toBeLessThanOrEqual(480 - 24);
+    expect(frame.y).toBeGreaterThanOrEqual(24);
+    expect(frame.x).toBeGreaterThanOrEqual(24);
+    expect(frame.x + frame.w).toBeLessThanOrEqual(1200 - 24);
   });
 });
 
@@ -1905,7 +1909,6 @@ describe('openDarkroom markup', () => {
 
     return found;
   };
-  const tab = (mode: string): void => q<HTMLButtonElement>(`[role="tab"][data-mode="${mode}"]`).click();
   const layer = (): HTMLElement => q('[data-role="markup-layer"]');
   const at = (type: string, x: number, y: number, init: PointerEventInit = {}): void => {
     layer().dispatchEvent(new PointerEvent(type, {
@@ -1946,9 +1949,9 @@ describe('openDarkroom markup', () => {
 
   it('Markup mode gives the stage its own label, and Crop gives the crop label back', () => {
     open();
-    tab('markup');
+    enter('markup');
     expect(stageEl()?.getAttribute('aria-label')).toContain('V selects, P pen');
-    tab('crop');
+    enter('crop');
 
     expect(stageEl()?.getAttribute('aria-label')).toContain('Arrow keys move');
   });
@@ -1956,7 +1959,7 @@ describe('openDarkroom markup', () => {
   it('the drawing layer takes pointers only in Markup mode', () => {
     open();
     expect(layer().hidden).toBe(true);
-    tab('markup');
+    enter('markup');
 
     expect(layer().hidden).toBe(false);
   });
@@ -1978,7 +1981,7 @@ describe('openDarkroom markup', () => {
   it('a pen stroke lands in the result and leaves the crop alone', () => {
     const { onApply } = open();
 
-    tab('markup');
+    enter('markup');
     strokeO([100, 100], [300, 200]);
     button('done').click();
 
@@ -1991,7 +1994,7 @@ describe('openDarkroom markup', () => {
 
   it('each mark is one undo step, and redo brings it back', () => {
     open();
-    tab('markup');
+    enter('markup');
     strokeO([100, 100], [300, 200]);
     strokeO([100, 300], [300, 400]);
     expect(planeMarks()).toHaveLength(2);
@@ -2032,7 +2035,7 @@ describe('openDarkroom markup', () => {
 
   it('the Clear markup reset clears every mark in one step', () => {
     open({ initialMarkup: [PEN, RECT] });
-    tab('markup');
+    enter('markup');
     q<HTMLButtonElement>('[data-blok-testid="markup-reset"]').click();
     expect(planeMarks()).toHaveLength(0);
     key(dialog(), { key: 'z', metaKey: true });
@@ -2046,7 +2049,7 @@ describe('openDarkroom markup', () => {
     document.body.appendChild(target);
     const { advance, onCancel } = open({ getTargetEl: () => target, initialMarkup: [PEN] });
 
-    tab('markup');
+    enter('markup');
     strokeO([100, 100], [300, 200]);
     button('cancel').click();
     advance(16);
@@ -2063,7 +2066,7 @@ describe('openDarkroom markup', () => {
     document.body.appendChild(target);
     const { advance } = open({ getTargetEl: () => target });
 
-    tab('markup');
+    enter('markup');
     strokeO([100, 100], [300, 200]);
     button('done').click();
     advance(16);
@@ -2073,7 +2076,7 @@ describe('openDarkroom markup', () => {
 
   it('a photo that fails to load hides the markup panel and the drawing layer', () => {
     open();
-    tab('markup');
+    enter('markup');
     const photo = q<HTMLImageElement>('[data-role="darkroom-photo"]');
     const panel = q('[data-blok-testid="markup-tool-pen"]');
 
@@ -2085,7 +2088,7 @@ describe('openDarkroom markup', () => {
 
   it('the spotlight and magnifier tiles in the shape picker show the photo being edited', () => {
     open();
-    tab('markup');
+    enter('markup');
     q<HTMLButtonElement>('[data-blok-testid="markup-tool-shapes"]').click();
 
     expect(q('[data-blok-testid="markup-shape-spotlight"] img').getAttribute('src')).toBe('x.png');
@@ -2094,7 +2097,7 @@ describe('openDarkroom markup', () => {
 
   it('a tool key on the stage picks the tool in the panel', () => {
     open();
-    tab('markup');
+    enter('markup');
     key(stageEl(), { key: 'r' });
 
     expect(q('[data-blok-testid="markup-tool-shapes"]').getAttribute('aria-checked')).toBe('true');
@@ -2103,7 +2106,7 @@ describe('openDarkroom markup', () => {
 
   it('the eraser key swaps in the eraser size and the pen key swaps the pen size back', () => {
     open();
-    tab('markup');
+    enter('markup');
     q<HTMLButtonElement>('[data-blok-testid="markup-size-2"]').click();
     key(stageEl(), { key: 'e' });
     expect(q('[data-blok-testid="markup-size-1"]').getAttribute('aria-checked')).toBe('true');
@@ -2115,7 +2118,7 @@ describe('openDarkroom markup', () => {
 
   it('selecting a mark shows its colour in the panel, and the Delete button removes it', () => {
     open({ initialMarkup: [RECT] });
-    tab('markup');
+    enter('markup');
     tool('select');
     clickO(200, 200);
     expect(q('[data-blok-testid="markup-color-0a84ff"]').getAttribute('aria-checked')).toBe('true');
@@ -2127,10 +2130,10 @@ describe('openDarkroom markup', () => {
   it('leaving Markup mode commits an open text and drops the selection', () => {
     const { onApply } = open();
 
-    tab('markup');
+    enter('markup');
     openText(400, 267);
     typeText('Hello');
-    tab('crop');
+    enter('crop');
     expect(textarea()).toBeNull();
     expect(document.querySelector('[data-role="markup-selection"]')).toBeNull();
     button('done').click();
@@ -2142,7 +2145,7 @@ describe('openDarkroom markup', () => {
     it('Enter in the text editor types a newline and does not close the darkroom', () => {
       const { onApply } = open();
 
-      tab('markup');
+      enter('markup');
       openText(400, 267);
       typeText('Hi');
       textarea()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
@@ -2153,7 +2156,7 @@ describe('openDarkroom markup', () => {
 
     it('Cmd+Z in the text editor does not run the darkroom undo', () => {
       open();
-      tab('markup');
+      enter('markup');
       strokeO([100, 100], [300, 200]);
       openText(400, 400);
       typeText('Hi');
@@ -2166,7 +2169,7 @@ describe('openDarkroom markup', () => {
     it('Escape commits the text, a second Escape deselects, a third cancels', () => {
       const { onCancel, onApply } = open();
 
-      tab('markup');
+      enter('markup');
       openText(400, 267);
       typeText('Hi');
       key(dialog(), { key: 'Escape' });
@@ -2185,7 +2188,7 @@ describe('openDarkroom markup', () => {
     it('Cmd+Enter in the text editor commits the text, not the darkroom', () => {
       const { onApply } = open();
 
-      tab('markup');
+      enter('markup');
       openText(400, 267);
       typeText('Hi');
       textarea()?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', metaKey: true, bubbles: true, cancelable: true }));
@@ -2220,7 +2223,6 @@ describe('openDarkroom photo editor keys', () => {
 
     return found;
   };
-  const tabOf = (mode: string): HTMLElement => q(`[role="tab"][data-mode="${mode}"]`);
   const result = (onApply: ReturnType<typeof vi.fn>): DarkroomResult => {
     const call: unknown = onApply.mock.calls.at(-1)?.[0];
 
@@ -2233,30 +2235,32 @@ describe('openDarkroom photo editor keys', () => {
     target?.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, ...init }));
   };
 
-  describe('C, A and F pick a tab, as in Apple Photos', () => {
+  describe('C, A and F pick a section, as in Apple Photos', () => {
     it.each([['a', 'adjust'], ['f', 'filters'], ['c', 'crop']])('%s opens %s', (letter, mode) => {
       open();
-      if (mode === 'crop') tabOf('adjust').click();
+      if (mode === 'crop') enter('adjust');
+      expect(dialog().getAttribute('data-mode')).not.toBe(mode);
       key(stageEl(), { key: letter });
 
-      expect(tabOf(mode).getAttribute('aria-selected')).toBe('true');
       expect(dialog().getAttribute('data-mode')).toBe(mode);
     });
 
-    it('the key does the same work as a click: the filter strip is revealed and the stage relabelled', () => {
+    it('the key does the same work as a press, and brings its section into view; the stage is relabelled', () => {
       open();
       const cropLabel = stageEl()?.getAttribute('aria-label');
+      const intoView = vi.fn();
 
+      sectionOf('filters').scrollIntoView = intoView;
       key(stageEl(), { key: 'f' });
 
-      expect(document.getElementById(tabOf('filters').getAttribute('aria-controls') ?? '')?.hidden).toBe(false);
-      tabOf('markup').click();
+      expect(intoView).toHaveBeenCalledTimes(1);
+      enter('markup');
       expect(stageEl()?.getAttribute('aria-label')).not.toBe(cropLabel);
       key(stageEl(), { key: 'c' });
       expect(stageEl()?.getAttribute('aria-label')).toBe(cropLabel);
     });
 
-    it('Cmd+C, Ctrl+F and Alt+A are not tab keys', () => {
+    it('Cmd+C, Ctrl+F and Alt+A are not section keys', () => {
       open();
       key(stageEl(), { key: 'c', metaKey: true });
       key(stageEl(), { key: 'f', ctrlKey: true });
@@ -2272,7 +2276,7 @@ describe('openDarkroom photo editor keys', () => {
       expect(dialog().getAttribute('data-mode')).toBe('adjust');
     });
 
-    it('typing in a text field never switches tabs', () => {
+    it('typing in a text field never switches sections', () => {
       open();
       const input = document.createElement('input');
 
@@ -2284,7 +2288,7 @@ describe('openDarkroom photo editor keys', () => {
 
     it('in Markup, A is the Arrow tool, even when Arrow is already picked', () => {
       open();
-      tabOf('markup').click();
+      enter('markup');
       key(stageEl(), { key: 'a' });
       key(stageEl(), { key: 'a' });
       key(stageEl(), { key: 'ф', code: 'KeyA' });
@@ -2296,7 +2300,7 @@ describe('openDarkroom photo editor keys', () => {
 
     it('C and F still leave Markup', () => {
       open();
-      tabOf('markup').click();
+      enter('markup');
       key(stageEl(), { key: 'f' });
 
       expect(dialog().getAttribute('data-mode')).toBe('filters');
@@ -2309,14 +2313,15 @@ describe('openDarkroom photo editor keys', () => {
       expect(dialog().getAttribute('data-mode')).toBe('crop');
     });
 
-    it('focus on a control in the panel being hidden moves to the new tab, not to <body>', () => {
+    it('focus on a control in the panel moves into the new section', () => {
       open();
       const chip = q<HTMLButtonElement>('[data-ratio="free"]');
 
       chip.focus();
       key(chip, { key: 'a' });
 
-      expect(tabOf('adjust')).toHaveFocus();
+      expect(q('[role="slider"][aria-label="Brightness"]')).toHaveFocus();
+      expect(dialog().getAttribute('data-mode')).toBe('adjust');
     });
 
     it('focus on the stage stays on the stage', () => {
@@ -2327,13 +2332,6 @@ describe('openDarkroom photo editor keys', () => {
       key(stage, { key: 'a' });
 
       expect(stage).toHaveFocus();
-    });
-
-    it('each tab names its key', () => {
-      open();
-
-      expect(['crop', 'adjust', 'filters'].map((m) => tabOf(m).getAttribute('aria-keyshortcuts'))).toEqual(['C', 'A', 'F']);
-      expect(tabOf('adjust').getAttribute('title')).toBe('Adjust (A)');
     });
   });
 
@@ -2352,9 +2350,9 @@ describe('openDarkroom photo editor keys', () => {
       expect(dialog().hasAttribute('data-original')).toBe(false);
     });
 
-    it('works in every tab, on a non-Latin layout too', () => {
+    it('works in every section, on a non-Latin layout too', () => {
       open({ initialFilter: 'mono' });
-      tabOf('markup').click();
+      enter('markup');
       key(stageEl(), { key: 'ь', code: 'KeyM' });
 
       expect(photoImg().style.filter).toBe('');
@@ -2442,10 +2440,10 @@ describe('openDarkroom photo editor keys', () => {
       expect(result(onApply).geometry.rotation).toBe(0);
     });
 
-    it('the bracket keys work by physical key and in every tab', () => {
+    it('the bracket keys work by physical key and in every section', () => {
       const { onApply, advance } = open();
 
-      tabOf('markup').click();
+      enter('markup');
       key(stageEl(), { key: 'х', code: 'BracketLeft', metaKey: true });
       advance(3000);
       button('done').click();
@@ -2465,15 +2463,15 @@ describe('openDarkroom photo editor keys', () => {
 
     it('R opens Crop, as in Lightroom', () => {
       open();
-      tabOf('adjust').click();
+      enter('adjust');
       key(stageEl(), { key: 'r' });
 
       expect(dialog().getAttribute('data-mode')).toBe('crop');
     });
 
-    it('in Markup, R is still the rectangle and no tool letter switches tabs', () => {
+    it('in Markup, R is still the rectangle and no tool letter switches sections', () => {
       open();
-      tabOf('markup').click();
+      enter('markup');
       ['r', 'v', 'p', 'h', 't', 'o', 'a', 'l', 'e', 'b'].forEach((k) => key(stageEl(), { key: k }));
       key(q('[data-blok-testid="markup-size-1"]'), { key: 'r' });
 
@@ -2482,7 +2480,7 @@ describe('openDarkroom photo editor keys', () => {
 
     it('B picks the pen, as Photoshop\'s brush', () => {
       open();
-      tabOf('markup').click();
+      enter('markup');
       key(stageEl(), { key: 'v' });
       key(stageEl(), { key: 'b' });
 
@@ -2491,7 +2489,7 @@ describe('openDarkroom photo editor keys', () => {
 
     it('U picks the last shape used', () => {
       open();
-      tabOf('markup').click();
+      enter('markup');
       key(stageEl(), { key: 'o' });
       key(stageEl(), { key: 'v' });
       key(stageEl(), { key: 'u' });
@@ -2504,7 +2502,7 @@ describe('openDarkroom photo editor keys', () => {
       open();
       key(stageEl(), { key: 'b' });
       key(stageEl(), { key: 'u' });
-      tabOf('markup').click();
+      enter('markup');
 
       expect(picked()).not.toBe('markup-tool-shapes');
     });
@@ -2582,7 +2580,7 @@ describe('openDarkroom photo editor keys', () => {
 
     it('does nothing outside Crop', () => {
       open();
-      tabOf('adjust').click();
+      enter('adjust');
       key(stageEl(), { key: 'x' });
 
       expect(chip(String(4 / 3)).textContent).toBe('4:3');
@@ -2698,7 +2696,7 @@ describe('openDarkroom photo editor keys', () => {
     it('in Markup a zoomed drag draws; with Space held on the stage it pans and draws nothing', () => {
       const { onApply, advance } = open();
 
-      tabOf('markup').click();
+      enter('markup');
       q<HTMLButtonElement>('[data-blok-testid="markup-tool-pen"]').click();
       key(stageEl(), { key: 'z' });
       advance(3000);
@@ -2733,7 +2731,7 @@ describe('openDarkroom photo editor keys', () => {
     it('leaving the window lets go of Space', () => {
       const { onApply, advance } = open();
 
-      tabOf('markup').click();
+      enter('markup');
       q<HTMLButtonElement>('[data-blok-testid="markup-tool-pen"]').click();
       key(stageEl(), { key: ' ', code: 'Space' });
       window.dispatchEvent(new Event('blur'));
@@ -2843,34 +2841,6 @@ describe('openDarkroom photo editor keys', () => {
       expect(sheet()?.querySelector('[data-shortcut="tools.image.editModeFilters"]')).toBeNull();
     });
 
-    it('a button in the bottom right opens it too and names its key', () => {
-      open();
-      const btn = button('shortcuts');
-      const dock = q('[role="tablist"]').closest<HTMLElement>('[data-darkroom-chrome]');
-
-      expect(btn.closest('[data-darkroom-chrome]')).toBe(dock);
-      expect(dock?.lastElementChild).toBe(btn);
-      expect(btn.classList.contains('blok-darkroom__help')).toBe(true);
-
-      expect(btn.getAttribute('aria-label')).toBe('Keyboard shortcuts');
-      expect(btn.getAttribute('aria-keyshortcuts')).toBe('Shift+?');
-      btn.click();
-
-      expect(sheet()).not.toBeNull();
-    });
-
-    it('a second press on the ? button closes the sheet instead of reopening it', () => {
-      open();
-      const btn = button('shortcuts');
-
-      btn.click();
-      btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, button: 0 }));
-      btn.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, button: 0 }));
-      btn.click();
-
-      expect(sheet()).toBeNull();
-    });
-
     it('closing hands focus back to the stage', () => {
       open();
       const stage = q('[data-role="darkroom-stage"]');
@@ -2884,10 +2854,10 @@ describe('openDarkroom photo editor keys', () => {
   });
 
   describe('Shift+H flips the photo', () => {
-    it('flips like the button, in any tab, and leaves the markup tool alone', () => {
+    it('flips like the button, in any section, and leaves the markup tool alone', () => {
       const { onApply, advance } = open({ initial: { x: 10, y: 20, w: 30, h: 40 } });
 
-      tabOf('markup').click();
+      enter('markup');
       const toolBefore = q('[data-blok-testid^="markup-tool-"][aria-checked="true"]').getAttribute('data-blok-testid');
 
       key(stageEl(), { key: 'H', code: 'KeyH', shiftKey: true });
@@ -2920,7 +2890,7 @@ describe('openDarkroom photo editor keys', () => {
       expect(result(onApply).geometry.flipX).toBe(true);
     });
 
-    it('Shift with a tab letter is not a tab key', () => {
+    it('Shift with a section letter is not a section key', () => {
       open();
       key(stageEl(), { key: 'A', code: 'KeyA', shiftKey: true });
 
@@ -2933,7 +2903,7 @@ describe('openDarkroom photo editor keys', () => {
 
     it('] steps up, [ steps down, and both stop at the ends', () => {
       open();
-      tabOf('markup').click();
+      enter('markup');
       q<HTMLButtonElement>('[data-blok-testid="markup-tool-pen"]').click();
 
       expect(size()).toBe('1');
@@ -2951,7 +2921,7 @@ describe('openDarkroom photo editor keys', () => {
     it('outside Markup the brackets do nothing', () => {
       open();
       key(stageEl(), { key: ']', code: 'BracketRight' });
-      tabOf('markup').click();
+      enter('markup');
 
       expect(size()).toBe('1');
     });

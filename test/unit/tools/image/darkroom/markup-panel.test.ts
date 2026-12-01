@@ -51,6 +51,7 @@ const LABELS: Record<string, string> = {
   'tools.image.markupTextBackground': 'Background',
   'tools.image.markupFill': 'Fill',
   'tools.image.resetMarkup': 'Clear markup',
+  'tools.image.cropReset': 'Reset',
   'blockSettings.delete': 'Delete',
 };
 
@@ -88,7 +89,8 @@ describe('markup panel', () => {
   const make = (state: Partial<MarkupPanelState> = {}, url?: string): MarkupPanel => {
     panel = createMarkupPanel({ i18n, url, state: { ...DEFAULT_MARKUP_STATE, ...state }, onChange, onDelete, onClear });
     created.push(panel);
-    document.body.appendChild(panel.el);
+    // The reset is mounted by the host, in the section heading.
+    document.body.append(panel.reset, panel.el);
 
     return panel;
   };
@@ -273,15 +275,18 @@ describe('markup panel', () => {
       expect(q('markup-delete').querySelector('svg')).not.toBeNull();
     });
 
-    it('renders the Clear markup reset like the other panel resets, hidden at first', () => {
+    it('hands out the Clear markup reset for the section heading, styled like the other section resets, hidden at first', () => {
       make();
-      const reset = q('markup-reset');
+      const reset = panel.reset;
 
-      expect(reset.className).toBe('blok-darkroom__btn blok-darkroom__btn--ghost blok-darkroom__panel-reset');
+      expect(reset.className).toBe('blok-darkroom__btn blok-darkroom__btn--ghost blok-darkroom__section-reset');
+      expect(reset.type).toBe('button');
       expect(reset.getAttribute('data-action')).toBe('reset-markup');
-      expect(reset.textContent).toBe('Clear markup');
+      expect(reset.getAttribute('data-blok-testid')).toBe('markup-reset');
+      expect(reset.textContent).toBe('Reset');
+      expect(reset.getAttribute('aria-label')).toBe('Clear markup');
       expect(reset.getAttribute('data-shown')).toBe('false');
-      expect(reset.parentElement).toBe(panel.el);
+      expect(panel.el.contains(reset)).toBe(false);
     });
 
     it('gives every button an accessible name and type=button', () => {
@@ -361,7 +366,7 @@ describe('markup panel', () => {
       panel.setSelection(['pen']);
       panel.setHasMarkup(true);
       q('markup-delete').click();
-      q('markup-reset').click();
+      panel.reset.click();
 
       expect(onDelete).toHaveBeenCalledTimes(1);
       expect(onClear).toHaveBeenCalledTimes(1);
@@ -770,15 +775,16 @@ describe('markup panel', () => {
       make();
       panel.setHasMarkup(true);
 
-      expect(q('markup-reset').getAttribute('data-shown')).toBe('true');
+      expect(panel.reset.getAttribute('data-shown')).toBe('true');
       panel.setHasMarkup(false);
-      expect(q('markup-reset').getAttribute('data-shown')).toBe('false');
+      expect(panel.reset.getAttribute('data-shown')).toBe('false');
     });
 
     it('hands focus to the checked tool when the focused reset hides', () => {
       make({ tool: 'arrow' });
       panel.setHasMarkup(true);
-      q('markup-reset').focus();
+      panel.reset.focus();
+      expect(panel.reset).toHaveFocus();
       panel.setHasMarkup(false);
 
       expect(tool('shapes')).toHaveFocus();

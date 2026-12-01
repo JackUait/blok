@@ -1,4 +1,3 @@
-import { IconCross16 } from '../../../components/icons';
 import { registerLayer } from '../../../components/utils/dismissable-layer';
 
 export interface DialOptions {
@@ -17,22 +16,23 @@ export interface DialOptions {
   onInput(v: number): void;
   /** On pointerup, or 250 ms after the last key. */
   onCommit(v: number): void;
-  /** Adds a reset-to-0 button with this accessible name, shown while the value is off 0. */
-  resetLabel?: string;
-  /** Where a double-click goes. Default 0. */
+  /** Where a double-click goes, and the value that does not count as set. Default 0. */
   resetTo?: number;
+  /** Shown after the number, like "°" or "%". */
+  unit?: string;
+  /** Name, track and number on one line, for a heading row. */
+  inline?: boolean;
   /** A Shift drag lands on whole multiples of this. */
   shiftSnap?: number;
 }
 
-export type DialSetup = Pick<DialOptions, 'min' | 'max' | 'label' | 'valueText' | 'resetLabel'> & { value: number };
+export type DialSetup = Pick<DialOptions, 'min' | 'max' | 'label' | 'valueText'> & { value: number };
 
 export interface Dial {
   /** The slider itself. */
   el: HTMLElement;
-  /** The slider plus its reset button; mount this one. A button may not sit inside a slider. */
+  /** The slider plus the field for a typed value; mount this one. A text field may not sit inside a slider. */
   box: HTMLElement;
-  reset: HTMLButtonElement | null;
   /** Moves the dial without callbacks and drops a pending key commit. */
   set(v: number): void;
   /** Commits a pending key burst first, then swaps range, name and value. */
@@ -42,11 +42,11 @@ export interface Dial {
   destroy(): void;
 }
 
-export const PX_PER_UNIT = 6;
 export const KEY_COMMIT_MS = 250;
-const TICK_EVERY = 5;
-const MAJOR_EVERY = 15;
-const DETENT = 1;
+/** The thumb catches at zero within this share of the range. */
+const DETENT = 0.012;
+/** Half the thumb. The rail runs this far past the track at each end; darkroom.css uses the same number. */
+const RAIL_OVERHANG = 7;
 
 const el = (cls: string, role: string): HTMLElement => {
   const node = document.createElement('div');
@@ -72,71 +72,68 @@ const format = (v: number, signed: boolean): string => {
 export function createDial(o: DialOptions): Dial {
   const step = o.step ?? 1;
   const bigStep = o.bigStep ?? 5;
-  const setup: DialSetup = { min: o.min, max: o.max, value: o.value, label: o.label, valueText: o.valueText, resetLabel: o.resetLabel };
-  const st = { value: o.value, keyTimer: 0, pointerId: -1, startX: 0, startValue: 0 };
+  const setup: DialSetup = { min: o.min, max: o.max, value: o.value, label: o.label, valueText: o.valueText };
+  const st = { value: o.value, keyTimer: 0, pointerId: -1, startValue: 0 };
   const edit: { input: HTMLInputElement | null; unlayer: (() => void) | null } = { input: null, unlayer: null };
 
+  const rest = o.resetTo ?? 0;
   const root = el('blok-darkroom__dial', 'dial');
+  const head = el('blok-darkroom__dial-head', 'dial-head');
+  const name = el('blok-darkroom__dial-name', 'dial-name');
   const label = el('blok-darkroom__dial-value', 'dial-value');
   const track = el('blok-darkroom__dial-track', 'dial-track');
-  const ruler = el('blok-darkroom__dial-ruler', 'dial-ruler');
-  const needle = el('blok-darkroom__dial-needle', 'dial-needle');
+  const zero = el('blok-darkroom__dial-zero', 'dial-zero');
+  const fill = el('blok-darkroom__dial-fill', 'dial-fill');
+  const thumb = el('blok-darkroom__dial-thumb', 'dial-thumb');
 
   root.setAttribute('role', 'slider');
   root.setAttribute('tabindex', '0');
   root.setAttribute('aria-orientation', 'horizontal');
-  label.setAttribute('aria-hidden', 'true');
+  head.setAttribute('aria-hidden', 'true');
   track.setAttribute('aria-hidden', 'true');
-  track.append(ruler, needle);
-  root.append(label, track);
-  const box = el('blok-darkroom__dial-box', 'dial-box');
-  const reset = o.resetLabel === undefined ? null : document.createElement('button');
+  head.append(name, label);
+  root.append(head, track);
+  const box = el(`blok-darkroom__dial-box${o.inline === true ? ' blok-darkroom__dial-box--inline' : ''}`, 'dial-box');
 
   box.appendChild(root);
-  if (reset) {
-    reset.type = 'button';
-    reset.className = 'blok-darkroom__dial-reset';
-    reset.setAttribute('data-role', 'dial-reset');
-    reset.innerHTML = IconCross16;
-    box.appendChild(reset);
-  }
 
   const clamp = (v: number): number => Math.min(setup.max, Math.max(setup.min, v));
   // Rounds away float dust (0.1 + 0.2) so aria-valuenow and the saved value stay clean.
   const snap = (v: number): number => Number((Math.round(v / step) * step).toFixed(decimals(step)));
+  const share = (v: number): number => (v - setup.min) / (setup.max - setup.min);
+  /** Zero lies inside the range, so there is a notch to fill from and to catch at. */
+  const throughZero = (): boolean => setup.min < 0 && setup.max > 0;
+  const pct = (n: number): string => `${Number((n * 100).toFixed(3))}%`;
 
-  const drawTicks = (): void => {
-    const first = Math.ceil(setup.min / TICK_EVERY) * TICK_EVERY;
-    const count = Math.max(0, Math.floor((setup.max - first) / TICK_EVERY) + 1);
-    const ticks = Array.from({ length: count }, (_, i) => {
-      const t = first + i * TICK_EVERY;
-      const tick = el('blok-darkroom__dial-tick', 'dial-tick');
-
-      tick.setAttribute('data-value', String(t));
-      tick.style.left = `${t * PX_PER_UNIT}px`;
-      if (t % MAJOR_EVERY === 0) tick.setAttribute('data-major', '');
-
-      return tick;
-    });
-
-    ruler.replaceChildren(...ticks);
+  const drawTrack = (): void => {
+    track.replaceChildren(...(throughZero() ? [zero] : []), fill, thumb);
+    zero.style.left = pct(share(0));
   };
 
   const render = (): void => {
+    const at = share(st.value);
+    const origin = share(0);
+
     root.setAttribute('aria-label', setup.label);
     root.setAttribute('aria-valuemin', String(setup.min));
     root.setAttribute('aria-valuemax', String(setup.max));
     root.setAttribute('aria-valuenow', String(st.value));
     root.setAttribute('aria-valuetext', setup.valueText(st.value));
-    label.textContent = format(st.value, setup.min < 0);
-    ruler.style.transform = `translateX(${-st.value * PX_PER_UNIT + 0}px)`;
-    if (!reset) return;
-    const shown = st.value !== 0;
+    name.textContent = setup.label;
+    label.textContent = `${format(st.value, setup.min < 0)}${o.unit ?? ''}`;
+    label.toggleAttribute('data-set', st.value !== rest);
+    thumb.style.left = pct(at);
+    if (!throughZero()) {
+      // From the rail's own start, which lies under the thumb's left half at the low end.
+      fill.style.left = `${-RAIL_OVERHANG}px`;
+      fill.style.width = `calc(${pct(at)} + ${RAIL_OVERHANG}px)`;
 
-    reset.setAttribute('aria-label', setup.resetLabel ?? '');
-    // An attribute, not [hidden]: darkroom.css keeps its box so the row never jumps.
-    reset.setAttribute('data-shown', String(shown));
-    if (!shown && document.activeElement === reset) root.focus({ preventScroll: true });
+      return;
+    }
+    // The fill stops at the notch's edge (the notch is 2px wide), so the two never overlap.
+    fill.style.left = at > origin ? `calc(${pct(origin)} + 1px)` : pct(at);
+    // A width below zero computes to 0, so the fill is simply gone at rest.
+    fill.style.width = `calc(${pct(Math.abs(at - origin))} - 1px)`;
   };
 
   const change = (v: number): boolean => {
@@ -176,8 +173,6 @@ export function createDial(o: DialOptions): Dial {
 
   // One step: drops a pending key burst, then commits the rest value at once.
   const resetToRest = (): void => {
-    const rest = o.resetTo ?? 0;
-
     if (st.value === rest) return;
     flush();
     change(rest);
@@ -260,37 +255,41 @@ export function createDial(o: DialOptions): Dial {
     }, KEY_COMMIT_MS);
   };
 
+  const valueAt = (e: PointerEvent): number => {
+    const r = track.getBoundingClientRect();
+    const raw = clamp(snap(setup.min + Math.min(1, Math.max(0, (e.clientX - r.left) / (r.width || 1))) * (setup.max - setup.min)));
+
+    if (e.shiftKey && o.shiftSnap !== undefined) return clamp(Math.round(raw / o.shiftSnap) * o.shiftSnap);
+
+    return throughZero() && Math.abs(raw) <= (setup.max - setup.min) * DETENT ? 0 : raw;
+  };
+
   const onDown = (e: PointerEvent): void => {
     if (st.pointerId !== -1) return;
-    // The number opens the field on click; it is not a grip.
-    if (e.target instanceof Node && label.contains(e.target)) return;
+    // Only the track is a grip: the number opens the field on click.
+    if (!(e.target instanceof Node) || !track.contains(e.target)) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     flush();
     st.pointerId = e.pointerId;
-    st.startX = e.clientX;
     st.startValue = st.value;
     root.setPointerCapture?.(e.pointerId);
+    root.setAttribute('data-held', '');
     e.preventDefault();
     root.focus({ preventScroll: true });
+    // The thumb comes to the pointer at once.
+    change(valueAt(e));
   };
 
   const onMove = (e: PointerEvent): void => {
     if (e.pointerId !== st.pointerId) return;
-    // The ruler moves under a fixed needle: dragging it left brings higher values to the centre.
-    const raw = clamp(snap(st.startValue - (e.clientX - st.startX) / PX_PER_UNIT));
-
-    if (e.shiftKey && o.shiftSnap !== undefined) {
-      change(clamp(Math.round(raw / o.shiftSnap) * o.shiftSnap));
-
-      return;
-    }
-    change(clamp(Math.abs(raw) < DETENT ? 0 : raw));
+    change(valueAt(e));
   };
 
   // pointercancel ends the drag too, or a taken-over touch would never commit.
   const onEnd = (e: PointerEvent): void => {
     if (e.pointerId !== st.pointerId) return;
     st.pointerId = -1;
+    root.removeAttribute('data-held');
     if (st.value !== st.startValue) o.onCommit(st.value);
   };
 
@@ -300,17 +299,15 @@ export function createDial(o: DialOptions): Dial {
   root.addEventListener('pointerup', onEnd);
   root.addEventListener('pointercancel', onEnd);
   root.addEventListener('dblclick', resetToRest);
-  reset?.addEventListener('click', resetToRest);
   const onLabelClick = (): void => openEditor(String(st.value));
 
   label.addEventListener('click', onLabelClick);
-  drawTicks();
+  drawTrack();
   render();
 
   return {
     el: root,
     box,
-    reset,
     set(v: number): void {
       cancelKeyCommit();
       st.value = v;
@@ -320,7 +317,7 @@ export function createDial(o: DialOptions): Dial {
       flush();
       Object.assign(setup, next);
       st.value = next.value;
-      drawTicks();
+      drawTrack();
       render();
     },
     flush,
@@ -335,7 +332,6 @@ export function createDial(o: DialOptions): Dial {
       root.removeEventListener('pointerup', onEnd);
       root.removeEventListener('pointercancel', onEnd);
       root.removeEventListener('dblclick', resetToRest);
-      reset?.removeEventListener('click', resetToRest);
     },
   };
 }

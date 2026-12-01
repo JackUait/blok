@@ -1,9 +1,10 @@
 import type { ImageAdjust, ImageCrop, ImageCropShape, ImageMarkup } from '../../../../types/tools/image';
 import { DATA_ATTR } from '../../../components/constants/data-attributes';
-import { IconFlipHorizontal20, IconRotateLeft20 } from '../../../components/icons';
+import { IconFlipHorizontal20, IconRotateLeft20, IconSplitView20 } from '../../../components/icons';
 import { openModalDialog, type ModalDialogHandle } from '../../../components/utils/modal-dialog';
 import { historyKeyOf } from '../../../components/utils/history-keys';
 import { rovingRadioGroup } from '../../../components/utils/roving-radio-group';
+import { ScrollThumb } from '../../../components/utils/scroll-thumb';
 import { beautifyShortcut } from '../../../components/utils/string';
 import { createSpring, prefersReducedMotion, type SpringClock } from '../../../components/utils/spring';
 import type { I18nInstance } from '../../../components/utils/tools';
@@ -17,6 +18,7 @@ import { tr } from '../i18n';
 import { applyImageFilter } from '../image-view';
 import { flipMarkup, readMarkup, turnMarkupLeft } from '../markup/model';
 import { createAdjustPanel } from './adjust-panel';
+import { createCompare } from './compare';
 import {
   cameraToRect, clampCamera, fitFrame, percentRatio, rectAspect, rectToCamera, rectToFrame,
   rubberCamera, zoomAt, type Box, type Camera, type Insets, type Size,
@@ -27,7 +29,7 @@ import { attachGestures } from './gestures';
 import { createHistory, type Snapshot } from './history';
 import { createMarkupEditor, stateForMark, TOOL_KEYS } from './markup-editor';
 import { createMarkupPanel, DEFAULT_MARKUP_STATE, type MarkupPanelState } from './markup-panel';
-import { createModeTabs } from './mode-tabs';
+import { freeCornersPath, shapeGlyph } from './shape-glyph';
 import { openShortcutSheet } from './shortcuts';
 import { clampView, FIT, panView, toView, zoomViewAt, type View } from './view-zoom';
 import { cameraPlane, createDissolve, createVeil, fitCameraPlane, flyOut, isOnScreen } from './motion';
@@ -79,10 +81,12 @@ const RATIOS: RatioDef[] = [
 
 const HANDLES: Handle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const CORNERS = new Set<Handle>(['nw', 'ne', 'se', 'sw']);
-// Fallback room for the top bar and bottom dock when they cannot be measured.
-const PAD: Insets = { top: 72, right: 32, bottom: 200, left: 32 };
-// Clear space between the frame and the chrome around it.
-const CHROME_GAP = 16;
+// Clear space around the frame. darkroom.css sets the panel's width and gap; these are measured, not repeated.
+const FRAME_GAP = 36;
+// A phone lays the panel under the picture, where room is short.
+const SHEET_GAP = 24;
+// Fallback when the panel cannot be measured: the gap, plus a 320px panel 12px from the edge.
+const PAD: Insets = { top: FRAME_GAP, right: 368, bottom: FRAME_GAP, left: FRAME_GAP };
 // Stand-in size for an SVG without intrinsic dimensions.
 const FALLBACK_NATURAL = 1000;
 const NUDGE = 0.01;
@@ -99,6 +103,8 @@ const MAX_VIEW_ZOOM = 8;
 const NO_ADJUST: Required<ImageAdjust> = { brightness: 0, contrast: 0, saturation: 0 };
 // Apple Photos' edit keys, plus Lightroom's R. In Markup its tool letters win (A = Arrow, R = rectangle).
 const MODE_KEYS: Record<string, string> = { c: 'crop', r: 'crop', a: 'adjust', f: 'filters' };
+
+const counter = { dialogs: 0 };
 
 type ViewKey = 's' | 'tx' | 'ty' | 'x' | 'y' | 'w' | 'h' | 'round' | 'theta' | 'spin';
 
@@ -190,9 +196,6 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   // darkroom.css hides the crop chrome outside Crop mode and shows the cropped result.
   surface.setAttribute('data-mode', st.mode);
 
-  const bar = el('div', 'blok-darkroom__bar');
-
-  bar.setAttribute('data-darkroom-chrome', '');
   const makeBtn = (action: string, key: string, variant: string): HTMLButtonElement => {
     const b = el('button', `blok-darkroom__btn blok-darkroom__btn--${variant}`);
 
@@ -213,7 +216,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     return b;
   };
   const cancelBtn = makeBtn('cancel', 'tools.image.cropCancel', 'ghost');
-  const resetBtn = makeBtn('reset', 'tools.image.cropReset', 'ghost');
+  const resetBtn = makeBtn('reset', 'tools.image.cropResetAll', 'ghost');
   const rotateBtn = makeIconBtn('rotate-left', 'tools.image.rotateLeft', IconRotateLeft20);
 
   rotateBtn.title = `${tr(opts.i18n, 'tools.image.rotateLeft')} (${beautifyShortcut('CMD+[')})`;
@@ -223,18 +226,10 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   flipBtn.title = `${tr(opts.i18n, 'tools.image.flip')} (${beautifyShortcut('SHIFT+H')})`;
   flipBtn.setAttribute('aria-keyshortcuts', 'Shift+H');
   const doneBtn = makeBtn('done', 'tools.image.cropDone', 'primary');
-  const lead = el('div', 'blok-darkroom__bar-lead');
+  const compareBtn = makeIconBtn('compare', 'tools.image.compareOriginal', IconSplitView20);
 
-  const shortcutsBtn = el('button', 'blok-darkroom__btn blok-darkroom__btn--ghost blok-darkroom__btn--icon blok-darkroom__help');
-
-  shortcutsBtn.type = 'button';
-  shortcutsBtn.setAttribute('data-action', 'shortcuts');
-  shortcutsBtn.setAttribute('aria-label', tr(opts.i18n, 'tools.image.shortcutsTitle'));
-  shortcutsBtn.setAttribute('aria-keyshortcuts', 'Shift+?');
-  shortcutsBtn.title = `${tr(opts.i18n, 'tools.image.shortcutsTitle')} (?)`;
-  shortcutsBtn.textContent = '?';
-  lead.append(cancelBtn, resetBtn, rotateBtn, flipBtn);
-  bar.append(lead, doneBtn);
+  compareBtn.setAttribute('aria-pressed', 'false');
+  compareBtn.hidden = true;
 
   const stage = el('div', 'blok-darkroom__stage', 'darkroom-stage');
 
@@ -268,26 +263,35 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   // The view zoom scales this, so the crop maths below stay in unzoomed stage space.
   const viewport = el('div', 'blok-darkroom__viewport', 'darkroom-viewport');
 
-  viewport.append(plane, frame);
+  const compare = createCompare({ url: opts.url, i18n: opts.i18n, clock: opts.clock });
+
+  viewport.append(plane, frame, ...compare.els);
   stage.append(viewport);
 
-  const pill = el('div', 'blok-darkroom__pill');
+  const pill = el('div', 'blok-darkroom__shapes');
 
   pill.setAttribute('role', 'radiogroup');
   pill.setAttribute('aria-label', tr(opts.i18n, 'tools.image.cropAspectRatio'));
   const chips = RATIOS.map((r) => {
-    const chip = el('button', 'blok-darkroom__chip');
+    const chip = el('button', 'blok-darkroom__shape');
+    const glyph = el('span', 'blok-darkroom__shape-glyph');
+    const name = el('span', 'blok-darkroom__shape-name');
 
     chip.type = 'button';
     chip.setAttribute('role', 'radio');
     chip.setAttribute('data-ratio', r.key);
-    chip.textContent = tr(opts.i18n, r.i18nKey);
-    chip.setAttribute('data-label', chip.textContent);
+    glyph.setAttribute('aria-hidden', 'true');
+    glyph.innerHTML = shapeGlyph(r.shape, r.value, false);
+    name.textContent = tr(opts.i18n, r.i18nKey);
+    chip.setAttribute('data-label', name.textContent);
+    chip.append(glyph, name);
     chip.addEventListener('click', () => { flushAll(); setRatio(r); commit(); });
     pill.appendChild(chip);
 
-    return chip;
+    return { chip, glyph, name };
   });
+  // The Free tile draws the crop's own shape, live.
+  const free = { path: chips[0].glyph.querySelector('[data-role="shape-free"]'), d: '' };
 
   const o = (): Size => orientedSize(st.natural, st.geometry);
   const theta = (): number => st.geometry.straighten;
@@ -349,6 +353,14 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     frame.style.height = `${v.h}px`;
     frame.style.setProperty('--blok-radius-darkroom-frame', `${v.round * 50}%`);
     if (st.ready) photo.style.transform = planeImageStyle(st.natural, { ...st.geometry, straighten: v.theta }).transform;
+    compare.paint(v);
+    compare.turn(photo.style.transform);
+    const d = freeCornersPath(v.w / v.h);
+
+    if (d !== free.d) {
+      free.d = d;
+      free.path?.setAttribute('d', d);
+    }
     markupEditor.refresh();
   };
 
@@ -364,20 +376,23 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   });
 
   /**
-   * Room left by the bar and the dock as laid out now. The dock's height depends on the
-   * panel, its wrapping and the font, so a fixed inset let it cover the frame.
-   * Offsets ignore the fly-in transform; the bar and dock share the stage's origin.
+   * Room the panel leaves, as laid out now. Offsets ignore the fly-in transform;
+   * the panel and the stage share one origin.
    */
   const pad = (): Insets => {
-    const top = bar.offsetHeight;
-    const dockTop = dock.offsetTop;
-    const stageH = stage.offsetHeight;
+    const stageW = stage.offsetWidth;
+    const w = studio.offsetWidth;
 
-    return {
-      ...PAD,
-      top: top > 0 ? top + CHROME_GAP : PAD.top,
-      bottom: dockTop > 0 && stageH > dockTop ? stageH - dockTop + CHROME_GAP : PAD.bottom,
-    };
+    if (w === 0 || stageW === 0) return PAD;
+    // Wider than half the stage: the panel lies under the picture.
+    if (w > stageW / 2) {
+      return { top: SHEET_GAP, right: SHEET_GAP, bottom: stage.offsetHeight - studio.offsetTop + SHEET_GAP, left: SHEET_GAP };
+    }
+    // In a right-to-left page the panel is on the left.
+    const onRight = studio.offsetLeft + w / 2 > stageW / 2;
+    const taken = (onRight ? stageW - studio.offsetLeft : studio.offsetLeft + w) + FRAME_GAP;
+
+    return { top: FRAME_GAP, bottom: FRAME_GAP, left: onRight ? FRAME_GAP : taken, right: onRight ? taken : FRAME_GAP };
   };
 
   /** Target layout for the current rect: frame fitted and centred, camera showing the rect in it. */
@@ -394,17 +409,22 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   };
 
   const syncChips = (): void => {
-    chips.forEach((chip, i) => {
+    chips.forEach(({ chip }, i) => {
       const on = RATIOS[i].key === st.def.key;
 
       chip.setAttribute('data-active', String(on));
       chip.setAttribute('aria-checked', String(on));
     });
     roving.refresh();
-    chips.forEach((chip, i) => {
+    chips.forEach(({ chip, glyph, name }, i) => {
+      const def = RATIOS[i];
+
+      if (!hasPortrait(def)) return;
       const label = chip.getAttribute('data-label') ?? '';
 
-      chip.replaceChildren(st.portrait && hasPortrait(RATIOS[i]) ? swapLabel(label) : label);
+      name.replaceChildren(st.portrait ? swapLabel(label) : label);
+      glyph.replaceChildren();
+      glyph.insertAdjacentHTML('afterbegin', shapeGlyph(def.shape, def.value, st.portrait));
     });
     const freeform = st.def.value === null;
 
@@ -426,6 +446,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   const refitPlane = (): void => {
     if (!st.ready) return;
     fitCameraPlane(plane, photo, st.natural, st.geometry);
+    compare.fit(st.natural, st.geometry);
     paint(view.values());
   };
 
@@ -447,7 +468,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     value: st.geometry.straighten,
     label: tr(opts.i18n, 'tools.image.straighten'),
     shiftSnap: STRAIGHTEN_SNAP,
-    resetLabel: tr(opts.i18n, 'tools.image.resetStraighten'),
+    unit: '°',
     valueText: (v) => `${v}°`,
     onInput: (v) => {
       if (st.straightenFrom === null) {
@@ -468,20 +489,17 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     },
   });
 
-  const makePanelReset = (action: string, key: string): HTMLButtonElement => {
-    const b = makeBtn(action, key, 'ghost');
+  /** Reads "Reset"; its name says what it resets. */
+  const makeSectionReset = (action: string, nameKey: string): HTMLButtonElement => {
+    const b = makeBtn(action, 'tools.image.cropReset', 'ghost');
 
-    b.classList.add('blok-darkroom__panel-reset');
+    b.classList.add('blok-darkroom__section-reset');
+    b.setAttribute('aria-label', tr(opts.i18n, nameKey));
 
     return b;
   };
-  const cropReset = makePanelReset('reset-crop', 'tools.image.resetCrop');
-  const adjustReset = makePanelReset('reset-adjust', 'tools.image.resetAdjustments');
-  const filterReset = makePanelReset('reset-filter', 'tools.image.resetFilter');
-
-  const cropPanel = el('div', 'blok-darkroom__panel blok-darkroom__panel--crop');
-
-  cropPanel.append(pill, straightenDial.box, cropReset);
+  const cropReset = makeSectionReset('reset-crop', 'tools.image.resetCrop');
+  const adjustReset = makeSectionReset('reset-adjust', 'tools.image.resetAdjustments');
 
   const adjustPanel = createAdjustPanel({
     i18n: opts.i18n,
@@ -489,10 +507,6 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     onInput: (a) => { st.adjust = a; applyFilter(); syncResets(); },
     onCommit: (a) => { st.adjust = a; applyFilter(); commit(); },
   });
-  const adjustWrap = el('div', 'blok-darkroom__panel');
-
-  adjustWrap.append(adjustPanel.el, adjustReset);
-
   const filterStrip = createFilterStrip({
     i18n: opts.i18n,
     url: opts.url,
@@ -500,13 +514,11 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     value: st.filter,
     strength: st.strength,
     onSelect: (p) => { flushAll(); st.filter = p; st.strength = 100; applyFilter(); commit(); },
+    // Another look shows at full strength; the chosen one as it is set.
+    onPreview: (p) => (p === null || p === st.filter ? applyFilter() : applyImageFilter(photo, p, st.adjust, 100, filters)),
     onStrengthInput: (v) => { st.strength = v; applyFilter(); },
     onStrengthCommit: (v) => { st.strength = v; applyFilter(); commit(); },
   });
-  const filterWrap = el('div', 'blok-darkroom__panel');
-
-  filterWrap.append(filterStrip.el, filterReset);
-
   const markupPanel = createMarkupPanel({
     i18n: opts.i18n,
     url: opts.url,
@@ -524,6 +536,21 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     },
   });
 
+  /** With no look, no light change and no mark, both sides of the line would be the same picture. */
+  const edited = (): boolean => st.filter !== 'none' || Object.values(st.adjust).some((v) => v !== 0) || st.markup.length > 0;
+
+  const syncCompare = (): void => {
+    const can = edited();
+
+    if (!can && compare.on) compare.hide();
+    // A browser drops focus to <body> from a control that hides.
+    if (!can && document.activeElement === compareBtn) doneBtn.focus();
+    compareBtn.hidden = !can;
+    compareBtn.setAttribute('aria-pressed', String(compare.on));
+    // darkroom.css shows the drag cursor over the picture.
+    surface.toggleAttribute('data-compare', compare.on);
+  };
+
   /** An attribute, not [hidden]: darkroom.css keeps the box so the panel never jumps. */
   const showReset = (btn: HTMLButtonElement, shown: boolean, fallback: () => HTMLElement | null): void => {
     btn.setAttribute('data-shown', String(shown));
@@ -536,42 +563,64 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
 
     showReset(cropReset, cropDirty, () => pill.querySelector<HTMLElement>('[aria-checked="true"]'));
     showReset(adjustReset, Object.values(st.adjust).some((v) => v !== 0), () => adjustPanel.el.querySelector<HTMLElement>('[role="slider"]'));
-    showReset(filterReset, st.filter !== 'none', () => filterStrip.el.querySelector<HTMLElement>('[aria-checked="true"]'));
     markupPanel.setHasMarkup(st.markup.length > 0);
+    syncCompare();
   };
 
-  const tabs = createModeTabs({
-    modes: [
-      { key: 'crop', label: tr(opts.i18n, 'tools.image.editModeCrop'), shortcut: 'C' },
-      { key: 'adjust', label: tr(opts.i18n, 'tools.image.editModeAdjust'), shortcut: 'A' },
-      ...(showFilters ? [{ key: 'filters', label: tr(opts.i18n, 'tools.image.editModeFilters'), shortcut: 'F' }] : []),
-      { key: 'markup', label: tr(opts.i18n, 'tools.image.editModeMarkup') },
-    ],
-    panels: { crop: cropPanel, adjust: adjustWrap, ...(showFilters ? { filters: filterWrap } : {}), markup: markupPanel.el },
-    selected: 'crop',
-    label: tr(opts.i18n, 'tools.image.editModes'),
-    onSelect: (mode) => {
-      flushAll();
-      if (mode !== 'markup') markupEditor.deselect();
-      markupEditor.setActive(mode === 'markup');
-      st.mode = mode;
-      surface.setAttribute('data-mode', mode);
-      // The tabs unhide the panel before onSelect, so the strip has a layout box here.
-      if (mode === 'filters') filterStrip.reveal();
-      stage.setAttribute('aria-label', tr(opts.i18n, mode === 'markup' ? 'tools.image.markupStageLabel' : 'tools.image.cropStageLabel'));
-    },
-  });
+  /** The section last touched decides what the picture shows: the crop frame, or the finished picture. */
+  const setMode = (mode: string): void => {
+    if (st.mode === mode) return;
+    flushAll();
+    if (mode !== 'markup') markupEditor.deselect();
+    markupEditor.setActive(mode === 'markup');
+    st.mode = mode;
+    surface.setAttribute('data-mode', mode);
+    stage.setAttribute('aria-label', tr(opts.i18n, mode === 'markup' ? 'tools.image.markupStageLabel' : 'tools.image.cropStageLabel'));
+  };
 
-  /** A tab key does what a click on the tab does. */
+  const uid = `blok-darkroom-${++counter.dialogs}`;
+  const makeSection = (mode: string, titleKey: string, acts: HTMLElement[], content: HTMLElement[]): HTMLElement => {
+    const sec = el('div', 'blok-darkroom__section');
+    const head = el('div', 'blok-darkroom__section-head');
+    const title = document.createElement('h3');
+    const actsEl = el('div', 'blok-darkroom__section-acts');
+
+    title.id = `${uid}-${mode}`;
+    title.textContent = tr(opts.i18n, titleKey);
+    sec.setAttribute('data-section', mode);
+    sec.setAttribute('role', 'group');
+    sec.setAttribute('aria-labelledby', title.id);
+    actsEl.append(...acts);
+    head.append(title, actsEl);
+    sec.append(head, ...content);
+    // Capture: the mode is set before the pressed control acts.
+    sec.addEventListener('pointerdown', () => setMode(mode), true);
+    sec.addEventListener('focusin', () => setMode(mode));
+
+    return sec;
+  };
+
+  const sections = new Map<string, HTMLElement>([
+    // Crop goes first so the shape tiles stay the first radiogroup in the dialog.
+    ['crop', makeSection('crop', 'tools.image.editModeCrop', [cropReset, rotateBtn, flipBtn], [pill, straightenDial.box])],
+    ['adjust', makeSection('adjust', 'tools.image.editSectionLight', [adjustReset], [adjustPanel.el])],
+    ['markup', makeSection('markup', 'tools.image.editModeMarkup', [markupPanel.reset], [markupPanel.el])],
+    ...(showFilters
+      ? [['filters', makeSection('filters', 'tools.image.editSectionLooks', [filterStrip.strength], [filterStrip.el])] as const]
+      : []),
+  ]);
+
+  /** A mode key does what a press on the section does, and brings the section into view. */
   const pickMode = (mode: string): void => {
-    const tab = tabs.el.querySelector<HTMLElement>(`[data-mode="${mode}"]`);
+    const sec = sections.get(mode);
 
-    if (!tab || st.mode === mode || dock.hidden) return;
+    if (!sec || st.mode === mode || body.hidden) return;
     const focused = document.activeElement;
 
-    tabs.pick(mode);
-    // A browser drops focus to <body> from a control its panel just hid; the stage keeps its own.
-    if (focused !== stage && (dock.contains(focused) || document.activeElement === document.body)) tab.focus();
+    setMode(mode);
+    sec.scrollIntoView?.({ block: 'nearest' });
+    // Focus inside the panel moves with the mode; the stage keeps its own.
+    if (focused instanceof Node && body.contains(focused)) sec.querySelector<HTMLElement>('[tabindex="0"]')?.focus();
   };
 
   /** Hold M: the photo without filter, adjustments or marks. A view only, never a history step. */
@@ -582,16 +631,24 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     else applyFilter();
   };
 
-  const dock = el('div', 'blok-darkroom__dock');
+  const studio = el('div', 'blok-darkroom__studio', 'darkroom-studio');
+  const body = el('div', 'blok-darkroom__studio-body', 'studio-body');
+  const foot = el('div', 'blok-darkroom__studio-foot', 'studio-foot');
+  const footLead = el('div', 'blok-darkroom__studio-foot-group');
+  const footTrail = el('div', 'blok-darkroom__studio-foot-group');
 
-  dock.setAttribute('data-darkroom-chrome', '');
-  // The crop panel goes first so the ratio pill stays the first radiogroup in the dialog.
-  dock.append(cropPanel, adjustWrap, ...(showFilters ? [filterWrap] : []), markupPanel.el, tabs.el, shortcutsBtn);
+  studio.setAttribute('data-darkroom-chrome', '');
+  body.append(...sections.values());
+  footLead.append(cancelBtn, resetBtn);
+  footTrail.append(compareBtn, doneBtn);
+  foot.append(footLead, footTrail);
+  studio.append(body, foot);
+  const thumb = new ScrollThumb({ host: studio, scroller: body });
 
   const live = el('div', 'blok-darkroom__live', 'darkroom-live');
 
   live.setAttribute('aria-live', 'polite');
-  surface.append(bar, stage, dock, live);
+  surface.append(stage, studio, live);
   backdrop.appendChild(surface);
 
   const restore = (s: Snapshot | null): void => {
@@ -620,7 +677,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   };
 
   const roving = rovingRadioGroup({
-    radios: chips,
+    radios: chips.map((c) => c.chip),
     getSelectedIndex: () => RATIOS.findIndex((r) => r.key === st.def.key),
     onSelect: (i) => { flushAll(); setRatio(RATIOS[i]); commit(); },
   });
@@ -628,7 +685,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   syncChips();
   syncResets();
 
-  const dissolve = createDissolve([bar, dock], grid);
+  const dissolve = createDissolve([studio], grid);
 
   // A nudge commits after a short idle; undo, a gesture, a chip and Reset must see it recorded first.
   const flushKeyCommit = (): void => {
@@ -712,15 +769,6 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     applyFilter();
     commit();
   });
-  filterReset.addEventListener('click', () => {
-    flushAll();
-    st.filter = 'none';
-    st.strength = 100;
-    filterStrip.set(st.filter, st.strength);
-    applyFilter();
-    commit();
-  });
-
   rotateBtn.addEventListener('click', () => turn(false));
 
   /** Lightroom's X. A square crop has nothing to swap. */
@@ -918,6 +966,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     hist.stack = createHistory(snapshot());
     st.ready = true;
     fitCameraPlane(plane, photo, st.natural, st.geometry);
+    compare.fit(st.natural, st.geometry);
     markupEditor.refresh();
     flyIn();
     announce();
@@ -927,7 +976,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     if (st.closed) return;
     // Read first: a browser drops focus to <body> the moment its control is disabled or hidden.
     const focused = document.activeElement;
-    const gone = [doneBtn, resetBtn, rotateBtn, flipBtn, pill, dock, markupPanel.el];
+    const gone = [doneBtn, resetBtn, compareBtn, body];
 
     markupEditor.setActive(false);
     setView({ ...FIT }, false);
@@ -953,12 +1002,12 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     : null;
 
   resize?.observe(stage);
-  // A dock that grows (wrapping chips, a font swap) must push the frame up, not cover it.
+  // A panel that grows (a phone's sheet, a font swap) must push the frame away, not cover it.
   // The first observation only repeats the current height; acting on it would retarget the fly-in.
   const dockSeen = { h: -1 };
   const dockResize = typeof ResizeObserver === 'function'
     ? new ResizeObserver(() => {
-      const h = dock.offsetHeight;
+      const h = studio.offsetHeight;
       const changed = dockSeen.h !== -1 && h !== dockSeen.h;
 
       dockSeen.h = h;
@@ -966,7 +1015,7 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     })
     : null;
 
-  dockResize?.observe(dock);
+  dockResize?.observe(studio);
 
   const finish = (): DarkroomResult => {
     const rect = roundRect(st.rect);
@@ -1175,7 +1224,6 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
       i18n: opts.i18n,
       container: surface,
       showFilters,
-      trigger: shortcutsBtn,
       onClose: () => {
         st.sheet = null;
         if (back instanceof HTMLElement && back.isConnected) back.focus();
@@ -1183,7 +1231,56 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
     });
   };
 
-  shortcutsBtn.addEventListener('click', toggleSheet);
+  // A click on the picture brings the crop frame back. In Markup a press draws; while comparing it moves the line.
+  stage.addEventListener('click', () => {
+    if (!compare.on && (st.mode === 'adjust' || st.mode === 'filters')) setMode('crop');
+  });
+
+  compareBtn.addEventListener('click', () => {
+    // The line belongs to the finished picture, not to the crop frame.
+    if (!compare.on && st.mode === 'crop') setMode('adjust');
+    compare.set(!compare.on);
+    syncCompare();
+  });
+
+  const wipe = { id: -1 };
+  const shareAt = (e: PointerEvent): number => {
+    const r = frame.getBoundingClientRect();
+
+    return r.width > 0 ? (e.clientX - r.left) / r.width : 0;
+  };
+  const beginWipe = (e: PointerEvent): void => {
+    wipe.id = e.pointerId;
+    compare.hold(true);
+    compare.aim(shareAt(e));
+  };
+  const endWipe = (e: PointerEvent): void => {
+    if (e.pointerId !== wipe.id) return;
+    wipe.id = -1;
+    compare.hold(false);
+  };
+
+  // Anywhere on the picture, so nobody has to hit a thin line. Zoomed in, a drag pans instead.
+  stage.addEventListener('pointerdown', (e) => {
+    if (!compare.on || (st.mode !== 'adjust' && st.mode !== 'filters') || st.view.z !== 1) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    beginWipe(e);
+  });
+  compare.grip.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    // Not for the stage: in Markup its presses draw.
+    e.stopPropagation();
+    compare.grip.setPointerCapture?.(e.pointerId);
+    beginWipe(e);
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (e.pointerId === wipe.id) compare.aim(shareAt(e));
+  });
+  stage.addEventListener('pointerup', endWipe);
+  stage.addEventListener('pointercancel', endWipe);
+  stage.addEventListener('dblclick', () => {
+    if (compare.on && st.mode !== 'crop') compare.centre();
+  });
 
   surface.addEventListener('keydown', (e) => {
     const mod = e.metaKey || e.ctrlKey;
@@ -1294,7 +1391,8 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
       filterStrip.destroy();
       markupEditor.destroy();
       markupPanel.destroy();
-      tabs.destroy();
+      thumb.destroy();
+      compare.destroy();
       window.removeEventListener('blur', endHolds);
       st.sheet?.close();
       zoom.stop();

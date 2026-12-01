@@ -63,7 +63,9 @@ const openMarkup = async (page: Page): Promise<{ dialog: Locator; frame: { x: nu
 
   await expect(dialog).toBeVisible();
   await expect(page.locator('[data-role="darkroom-stage"][data-settled]')).toHaveCount(1);
-  await dialog.getByRole('tab', { name: 'Markup' }).click();
+  // A press anywhere in the section makes the picture take marks.
+  await dialog.getByRole('heading', { name: 'Markup', exact: true }).click();
+  await expect(page.locator('[data-role="darkroom-stage"]')).toHaveAccessibleName(/Draw with the selected tool/);
   const box = await page.locator('[data-role="darkroom-frame"]').boundingBox();
 
   if (!box) throw new Error('no frame');
@@ -245,7 +247,9 @@ test('a drag on empty space selects what it crosses, and dragging one moves them
 test('Z zooms the view only: a rectangle drawn zoomed lands where the pointer was, and 100% is one image px per CSS px', async ({ page }) => {
   await seedImage(page);
   const { dialog } = await openMarkup(page);
-  const plane = page.locator('[data-role="darkroom-stage"] [data-role="image-plane"]');
+  // The compare view holds a second plane, with the untouched original.
+  const plane = page.locator('[data-role="darkroom-stage"] [data-role="image-plane"]')
+    .filter({ has: page.locator('[data-role="darkroom-photo"]') });
   const fit = await plane.boundingBox();
 
   if (!fit) throw new Error('no plane');
@@ -291,7 +295,7 @@ test('? opens the keyboard shortcuts sheet; Escape closes only the sheet', async
   await expect(dialog).toBeVisible();
 });
 
-test('the ? button opens the sheet and a second click closes it; a click outside closes it without touching the photo', async ({ page }) => {
+test('a second ? closes the sheet; a click outside closes it without touching the photo', async ({ page }) => {
   await seedImage(page);
   const image = page.locator(IMAGE_BLOCK_SELECTOR);
 
@@ -301,17 +305,22 @@ test('the ? button opens the sheet and a second click closes it; a click outside
 
   await expect(page.locator('[data-role="darkroom-stage"][data-settled]')).toHaveCount(1);
   const frameBefore = await page.locator('[data-role="darkroom-frame"]').boundingBox();
-  const btn = dialog.getByRole('button', { name: 'Keyboard shortcuts' });
   const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
 
-  await btn.click();
+  await expect(dialog.getByRole('button', { name: 'Keyboard shortcuts' })).toHaveCount(0);
+  await page.keyboard.press('?');
   await expect(sheet).toBeVisible();
-  await btn.click();
+  await page.keyboard.press('?');
   await expect(sheet).toHaveCount(0);
 
-  await btn.click();
+  await page.keyboard.press('?');
   await expect(sheet).toBeVisible();
-  await page.mouse.click(640, 690);
+  const sheetBox = await sheet.boundingBox();
+
+  if (!sheetBox || !frameBefore) throw new Error('no box');
+  // Without room above the sheet, the click below would land on it.
+  expect(sheetBox.y).toBeGreaterThan(16);
+  await page.mouse.click(frameBefore.x + frameBefore.width / 2, sheetBox.y / 2);
   await expect(sheet).toHaveCount(0);
   await expect(dialog).toBeVisible();
   expect(await page.locator('[data-role="darkroom-frame"]').boundingBox()).toEqual(frameBefore);

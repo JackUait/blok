@@ -135,6 +135,7 @@ const ROOT_MOUNT_CLASSIFICATIONS: Record<string, string> = {
 const MANUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
   'tools/file/code-view.ts': 'The hover band and minimap window are positioned inside their own scroll box, from that box\'s own lines and scroll offset; nothing floats over other content.',
   'tools/file/pptx/renderer/TextRenderer.ts': 'Measures pptx text and bullet boxes to fit text to its shape; the rects size slide content, they never place a floating element.',
+  'tools/image/darkroom/dial.ts': 'Reads its own track rect to turn a pointer into a value; the thumb and fill are placed inside that track in percent. Nothing floats.',
   'tools/image/darkroom/markup-editor.ts': 'Markup selection box and text editor convert the camera plane rect into offsets local to the stage overlay they live in; refresh() re-places them on every camera paint and stage resize.',
   'tools/image/alt-popover.ts': 'The alt field takes the place of its tag: same inline-start and bottom edge, sized from the picture. The shared engine only places beside an anchor, never over it. A position tracker re-places it on scroll and resize.',
   'tools/image/tone-sampler.ts': 'Reads control and picture rects only to find which pixels sit under each control; it positions nothing.',

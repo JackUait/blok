@@ -11,7 +11,7 @@ export interface ShortcutRow {
   label: string;
   /** Alternatives. CMD and SHIFT go through beautifyShortcut; anything else shows as written. */
   keys: string[];
-  /** Only offered when the darkroom shows a Filters tab. */
+  /** Only offered when the darkroom shows a Looks section. */
   filters?: boolean;
 }
 
@@ -22,8 +22,8 @@ export const SHORTCUTS: readonly ShortcutRow[] = [
   { group: 'general', label: 'tools.image.shortcutUndo', keys: ['CMD+Z'] },
   { group: 'general', label: 'tools.image.shortcutRedo', keys: ['CMD+SHIFT+Z'] },
   { group: 'general', label: 'tools.image.editModeCrop', keys: ['C', 'R'] },
-  { group: 'general', label: 'tools.image.editModeAdjust', keys: ['A'] },
-  { group: 'general', label: 'tools.image.editModeFilters', keys: ['F'], filters: true },
+  { group: 'general', label: 'tools.image.editSectionLight', keys: ['A'] },
+  { group: 'general', label: 'tools.image.editSectionLooks', keys: ['F'], filters: true },
   { group: 'general', label: 'tools.image.shortcutShowOriginal', keys: ['M'] },
   { group: 'general', label: 'tools.image.shortcutZoomActual', keys: ['Z'] },
   { group: 'general', label: 'tools.image.zoomIn', keys: ['CMD+='] },

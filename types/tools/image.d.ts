@@ -333,7 +333,7 @@ export interface ImageConfig {
   /**
    * Looks offered in the image editor's filter strip, in order. Entries are
    * built-in names or {@link ImageFilterDefinition}s. Default: every built-in.
-   * Original always comes first; `[]` hides the Filters tab. Built-ins left out
+   * Original always comes first; `[]` hides the Looks section. Built-ins left out
    * still render on images that already use them.
    */
   filters?: Array<ImageFilterPreset | ImageFilterDefinition>;

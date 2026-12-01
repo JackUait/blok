@@ -159,6 +159,7 @@ const UI_FILE_ROWS: Record<CapabilityId, Coverage> = {
   'ui-file:src/tools/header/index.ts': exempt('cut-v1', 'Opens and closes a toggle heading. View-state control is cut from v1 by D6 (user can revisit).'),
   'ui-file:src/tools/image/alt-popover.ts': cmds(['block.update'], 'Alt text: image.alt.'),
   'ui-file:src/tools/image/darkroom/adjust-panel.ts': cmds(['block.update'], 'image.adjust sliders.'),
+  'ui-file:src/tools/image/darkroom/compare.ts': exempt('chrome', 'The compare line shows the original beside the edit; nothing is saved.'),
   'ui-file:src/tools/image/darkroom/dial.ts': cmds(['block.update'], 'Shared dial of the adjust and filter panels: image.adjust and image.filterStrength.'),
   'ui-file:src/tools/image/darkroom/filter-strip.ts': cmds(['block.update'], 'image.filter and image.filterStrength.'),
   'ui-file:src/tools/image/darkroom/gestures.ts': cmds(['image.crop'], 'Crop handles and pan.'),

@@ -2,8 +2,9 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+const read = (path: string): string => readFileSync(resolve(__dirname, '../../../../../', path), 'utf8');
 const full = readFileSync(resolve(__dirname, '../../../../../src/tools/image/darkroom/darkroom.css'), 'utf8');
-const MARKER = '/* Panels: dial, mode tabs, adjust, filters */';
+const MARKER = '/* Panels: sliders, light, looks */';
 const section = full.includes(MARKER) ? full.slice(full.indexOf(MARKER)) : '';
 
 /** selector → joined declarations of every rule naming exactly that selector. */
@@ -25,7 +26,8 @@ const SELECTED = [
   '.blok-darkroom__tab[data-active="true"]',
   '.blok-darkroom__filter[data-active="true"]',
 ];
-const SCOPES = ['.blok-darkroom__tabs', '.blok-darkroom__adjust', '.blok-darkroom__filters', '.blok-darkroom__dial'];
+const HEX = /^#[0-9a-f]{6}$/i;
+const token = (name: string): string => new RegExp(`${name}:\\s*([^;]+);`).exec(full)?.[1].trim() ?? '';
 
 describe('darkroom.css panels', () => {
   beforeEach(() => {
@@ -40,121 +42,103 @@ describe('darkroom.css panels', () => {
     expect(section).not.toBe('');
   });
 
-  it.each(SELECTED)('%s is neutral: active tokens, never blue', (selector) => {
+  it.each(SELECTED)('%s is neutral: a lighter row and full ink, never blue', (selector) => {
     const rule = body(section, selector);
 
-    expect(rule).toMatch(/background:\s*var\(--blok-icon-active-bg\)/);
-    expect(rule).toMatch(/color:\s*var\(--blok-icon-active-text\)/);
+    expect(rule).toMatch(/background:\s*var\(--blok-darkroom-row-on\)/);
+    expect(rule).toMatch(/color:\s*var\(--blok-darkroom-ink\)/);
     expect(rule).not.toMatch(BLUE);
   });
 
-  it('the selected adjust chip reuses the neutral chip rule', () => {
-    expect(body(full, '.blok-darkroom__chip[data-active="true"]')).toContain('var(--blok-icon-active-bg)');
-  });
+  it('the panel re-declares light ink and the scroll thumb colours for its dark paper, whatever the host theme', () => {
+    const rule = body(full, '.blok-darkroom__studio');
 
-  it.each(SCOPES)('%s re-declares light ink for the dark glass, whatever the host theme', (scope) => {
-    const rule = body(section, scope);
-
-    expect(rule).toMatch(/--blok-icon-active-bg:\s*rgba\(255, 255, 255, 0?\.\d+\)/);
+    expect(rule).toMatch(/--blok-icon-active-bg:\s*var\(--blok-darkroom-row-on\)/);
+    expect(token('--blok-darkroom-row-on')).toMatch(/^rgba\(255, 255, 255, 0?\.\d+\)$/);
     expect(rule).toMatch(/--blok-text-primary:\s*var\(--blok-darkroom-ink\)/);
     expect(rule).toMatch(/--blok-icon-active-text:\s*var\(--blok-text-primary\)/);
+    expect(rule).toMatch(/--blok-popover-border:\s*var\(--blok-darkroom-scroll\)/);
+    expect(rule).toMatch(/--blok-gray-text:\s*var\(--blok-darkroom-scroll-hover\)/);
   });
 
   it('nothing but the focus ring is blue', () => {
     expect(section.replace(/outline:\s*2px solid var\(--blok-focus-ring\);/g, '')).not.toMatch(BLUE);
   });
 
-  it('the dial owns touch so a drag never scrolls the page', () => {
-    expect(body(section, '.blok-darkroom__dial')).toMatch(/touch-action:\s*none/);
+  it('the slider track owns touch so a drag never scrolls the page', () => {
+    expect(body(section, '.blok-darkroom__dial-track')).toMatch(/touch-action:\s*none/);
   });
 
-  it('the filter strip scrolls sideways when it overflows', () => {
-    expect(body(section, '.blok-darkroom__filters')).toMatch(/overflow-x:\s*auto/);
+  it('the rail and the notch are solid colours, so the notch never shows the rail through it', () => {
+    expect(token('--blok-darkroom-rail')).toMatch(HEX);
+    expect(token('--blok-darkroom-notch')).toMatch(HEX);
+    expect(body(section, '.blok-darkroom__dial-track::before')).toMatch(/background:\s*var\(--blok-darkroom-rail\)/);
+    expect(body(section, '.blok-darkroom__dial-zero')).toMatch(/background:\s*var\(--blok-darkroom-notch\)/);
   });
 
-  it('stacks the strength slider under the strip, and a hidden one takes no room', () => {
+  it('beside the notch the fill ends flat, so the two meet edge to edge', () => {
+    expect(body(section, '.blok-darkroom__dial-zero ~ .blok-darkroom__dial-fill')).toMatch(/border-radius:\s*0(?:;|\s*$)/);
+  });
+
+  it('the track is inset by half the thumb, the same 7px dial.ts starts a fill before the track', () => {
+    expect(token('--blok-darkroom-thumb-half')).toBe('var(--blok-space-1-75)');
+    expect(body(section, '.blok-darkroom__dial-track')).toMatch(/margin-inline:\s*var\(--blok-darkroom-thumb-half\)/);
+    expect(body(section, '.blok-darkroom__dial-track::before')).toMatch(/inset:\s*var\(--blok-space-1-75\) calc\(-1 \* var\(--blok-darkroom-thumb-half\)\)/);
+    expect(read('src/styles/colors.css')).toMatch(/--blok-space-1-75:\s*7px;/);
+    expect(read('src/tools/image/darkroom/dial.ts')).toMatch(/const RAIL_OVERHANG = 7;/);
+  });
+
+  it('the thumb swells while it is held', () => {
+    expect(body(section, '.blok-darkroom__dial[data-held] .blok-darkroom__dial-thumb')).toMatch(/scale:\s*1\.22(?:;|\s*$)/);
+    expect(body(section, '.blok-darkroom__dial-thumb')).toMatch(/transition:\s*scale /);
+  });
+
+  it('the looks sit three across', () => {
+    const looks = body(section, '.blok-darkroom__filters');
+
+    expect(looks).toMatch(/display:\s*grid/);
+    expect(looks).toMatch(/grid-template-columns:\s*repeat\(3, 1fr\)/);
+  });
+
+  it('the family words sit above the looks, and a hidden strength slider takes no room', () => {
     expect(body(section, '.blok-darkroom__filter-panel')).toMatch(/flex-direction:\s*column/);
-    expect(body(full, '.blok-darkroom__dial-box[hidden]')).toMatch(/display:\s*none/);
+    expect(body(section, '.blok-darkroom__dial-box--inline[hidden]')).toMatch(/display:\s*none/);
   });
 
-  it('every filter chip is the same width, and a long name wraps to two lines instead of widening it', () => {
+  it('every look is one column wide, and a long name is cut short instead of widening it', () => {
     const chip = body(section, '.blok-darkroom__filter');
     const name = body(section, '.blok-darkroom__filter-name');
 
-    expect(chip).toMatch(/\bwidth:\s*\d+px/);
-    expect(name).toMatch(/-webkit-line-clamp:\s*2/);
+    // A grid item is at least as wide as its content unless min-width is 0.
+    expect(chip).toMatch(/min-width:\s*0/);
+    expect(name).toMatch(/overflow:\s*hidden/);
+    expect(name).toMatch(/text-overflow:\s*ellipsis/);
+    expect(name).toMatch(/white-space:\s*nowrap/);
     expect(name).toMatch(/text-align:\s*center/);
   });
 
-  it('centres a short row but still scrolls from the first chip when it overflows', () => {
-    // justify-content: center would cut off the start of an overflowing row.
-    expect(body(section, '.blok-darkroom__filters')).not.toMatch(/justify-content:\s*center/);
-    expect(body(section, '.blok-darkroom__filters > :first-child')).toMatch(/margin-inline-start:\s*auto/);
-    expect(body(section, '.blok-darkroom__filters > :last-child')).toMatch(/margin-inline-end:\s*auto/);
-  });
-
-  it('the family tabs are plain text tabs, not a second glass pill', () => {
+  it('the family tabs wrap to a second row instead of clipping', () => {
     const rule = body(section, '.blok-darkroom__tabs--families');
 
-    expect(rule).toMatch(/background:\s*transparent/);
-    expect(rule).toMatch(/box-shadow:\s*none/);
-    expect(rule).toMatch(/backdrop-filter:\s*none/);
-  });
-
-  it('the family tabs scroll sideways on a narrow screen instead of clipping', () => {
-    const rule = body(section, '.blok-darkroom__tabs--families');
-
-    expect(rule).toMatch(/max-width:\s*100%/);
-    expect(rule).toMatch(/overflow-x:\s*auto/);
-    expect(body(section, '.blok-darkroom__tabs--families > :first-child')).toMatch(/margin-inline-start:\s*auto/);
-    expect(body(section, '.blok-darkroom__tabs--families > :last-child')).toMatch(/margin-inline-end:\s*auto/);
-  });
-
-  it('the divider after Original is a hairline in the glass edge token', () => {
-    expect(body(section, '.blok-darkroom__filter-divider')).toMatch(/background:\s*var\(--blok-darkroom-pill-edge\)/);
-  });
-
-  it('a phone fits a five-look family: smaller chips and gaps under 480px', () => {
-    const narrow = /@media \(max-width: 480px\)\s*\{([\s\S]*?)\n\}/.exec(section)?.[1] ?? '';
-
-    expect(body(narrow, '.blok-darkroom__filter')).toMatch(/width:\s*56px/);
-    expect(body(narrow, '.blok-darkroom__filter-thumb')).toMatch(/width:\s*48px/);
-    expect(body(narrow, '.blok-darkroom__filters')).toMatch(/gap:\s*var\(--blok-space-1\)/);
+    expect(rule).toMatch(/display:\s*flex/);
+    expect(rule).toMatch(/flex-wrap:\s*wrap/);
+    expect(rule).not.toMatch(/overflow(?:-x)?:\s*hidden/);
   });
 
   it('a hidden chip takes no room', () => {
     expect(body(section, '.blok-darkroom__filter[hidden]')).toMatch(/display:\s*none/);
   });
 
-  it('shows a tool reset only for a changed value, keeping its cell', () => {
-    const off = body(section, '.blok-darkroom__adjust-reset[data-shown="false"]');
-
-    expect(off).toMatch(/visibility:\s*hidden/);
-    expect(off).not.toMatch(/display:\s*none/);
-    expect(body(section, '.blok-darkroom__adjust-dot')).toBe('');
-  });
-
-  it('the reset layer lies over the chips on the same three-column grid', () => {
-    const cols = /grid-template-columns:\s*repeat\(3, 1fr\)/;
-
-    expect(body(section, '.blok-darkroom__adjust-tools')).toMatch(cols);
-    expect(body(section, '.blok-darkroom__adjust-resets')).toMatch(cols);
-    expect(body(section, '.blok-darkroom__adjust-row > *')).toMatch(/grid-area:\s*1 \/ 1/);
-    // The layer covers the chips, so only its buttons may take a press.
-    expect(body(section, '.blok-darkroom__adjust-resets')).toMatch(/pointer-events:\s*none/);
-    expect(body(section, '.blok-darkroom__adjust-reset')).toMatch(/pointer-events:\s*auto/);
-    expect(body(section, '.blok-darkroom__adjust-reset')).not.toMatch(BLUE);
-  });
-
   it('keyboard focus is visible on every new control', () => {
-    ['.blok-darkroom__tab:focus-visible', '.blok-darkroom__filter:focus-visible', '.blok-darkroom__dial:focus-visible', '.blok-darkroom__adjust-reset:focus-visible']
+    ['.blok-darkroom__tab:focus-visible', '.blok-darkroom__filter:focus-visible', '.blok-darkroom__dial:focus-visible .blok-darkroom__dial-thumb']
       .forEach((selector) => expect(body(section, selector)).toMatch(/outline:\s*2px solid var\(--blok-focus-ring\)/));
+    // The ring is drawn on the thumb, so the slider itself has none.
+    expect(body(section, '.blok-darkroom__dial')).toMatch(/outline:\s*none/);
   });
 
-  it('turns transitions off for reduced motion', () => {
-    const reduced = section.slice(section.indexOf('@media (prefers-reduced-motion: reduce)'));
+  it('turns the thumb transition off for reduced motion', () => {
+    const reduced = /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/.exec(full)?.[1] ?? '';
 
-    expect(section).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(reduced).toMatch(/\.blok-darkroom__tab[\s\S]*transition:\s*none/);
+    expect(body(reduced, '.blok-darkroom__dial-thumb')).toMatch(/transition:\s*none/);
   });
 });

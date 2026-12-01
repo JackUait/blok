@@ -302,7 +302,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2254 + 146 + 622 + 12 closure for all 3034 keys', () => {
+  it('rebuilds a disjoint 2252 + 146 + 629 + 12 closure for all 3039 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -316,7 +316,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3034);
+    expect(lifecycle.size).toBe(3039);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -596,7 +596,11 @@ describe('current English catalog lifecycle coverage', () => {
       // -11: the table cell menu dropped Copy and Alignment (tools.table.copySelection,
       // tools.table.placement and its nine placement* option labels). They stay in every
       // locale for the same digest reason as tools.bookmark.error.
-      'executable-literal': 2254,
+      // +6 / -8: the image studio calls editSectionLight, editSectionLooks, cropResetAll, compareOriginal
+      // and compareEdited by literal, and the compare label calls tools.image.filterNone by literal.
+      // Its mode tabs and local resets (tools.image.editModes, editModeAdjust, editModeFilters,
+      // resetStraighten, resetBrightness, resetContrast, resetSaturation, resetFilter) lost their callers.
+      'executable-literal': 2252,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -720,7 +724,9 @@ describe('current English catalog lifecycle coverage', () => {
       // +1: tools.database.subGroupBy, the Sub-group page's "Sub-group by", via the panel's prefix.
       // +1: tools.database.groupWeekOf, above.
       // +1: tools.database.settingsHint, the toolbar Settings hint, via the view controls' prefix.
-      'registered-namespace-compatible': 622,
+      // +8 / -1: the eight image keys above have no caller now; still shipped in every locale.
+      // tools.image.filterNone is now called by literal.
+      'registered-namespace-compatible': 629,
       // +1: Settings › Group's pin button names itself with groupPin through the panel's tools.database. prefix.
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.

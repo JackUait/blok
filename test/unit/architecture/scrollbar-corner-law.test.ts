@@ -96,8 +96,7 @@ const SCROLL_AREAS: Record<string, Verdict> = {
   'src/styles/tabs.css :: [data-blok-tabs-scroller]': hidden('[data-blok-tabs-scroller]'),
   'src/styles/video.css :: [data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu': broken('scrolls itself, 14px corners'),
 
-  [`${DARKROOM}/darkroom.css :: .blok-darkroom__filters`]: hidden('.blok-darkroom__filters'),
-  [`${DARKROOM}/darkroom.css :: .blok-darkroom__tabs--families`]: hidden('.blok-darkroom__tabs--families'),
+  [`${DARKROOM}/darkroom.css :: .blok-darkroom__studio-body`]: thumb('ScrollThumb in darkroom/index.ts'),
   [`${DARKROOM}/darkroom.css :: .blok-darkroom__shortcuts, .blok-darkroom__shortcuts[data-blok-top-layer][popover]`]: broken('scrolls itself, 10px corners'),
   [`${DARKROOM}/markup-panel.css :: .blok-darkroom__markup-rail`]: hidden('.blok-darkroom__markup-rail'),
   [`${DARKROOM}/markup-panel.css :: .blok-darkroom__markup-context`]: hidden('.blok-darkroom__markup-context'),

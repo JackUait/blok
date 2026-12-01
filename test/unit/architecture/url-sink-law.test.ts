@@ -110,6 +110,8 @@ const EXEMPT_SINKS: Record<string, string> = {
     'HTMLImageElement src (darkroom photo) — <img> is not a script-execution sink',
   'tools/image/darkroom/motion.ts » opts.url':
     'HTMLImageElement src (fly-out clone) — <img> is not a script-execution sink',
+  'tools/image/darkroom/compare.ts » o.url':
+    'HTMLImageElement src (the original beside the edit, same url as the darkroom photo) — <img> is not a script-execution sink',
   'tools/image/darkroom/filter-strip.ts » o.url':
     'HTMLImageElement src (filter preset thumbnails, same url as the darkroom photo) — <img> is not a script-execution sink',
   'tools/image/darkroom/markup-panel.ts » url':

@@ -12,6 +12,26 @@ const rule = (selector: string): string => {
 
   return css.slice(at, css.indexOf('}', at));
 };
+const markupPanelCss = readFileSync(resolve(__dirname, '../../../../../src/tools/image/darkroom/markup-panel.css'), 'utf8');
+const noComments = (source: string): string => source.replace(/\/\*[\s\S]*?\*\//g, '');
+const selectorsOf = (list: string): string[] => list.split(/,(?![^(]*\))/).map((x) => x.trim().replace(/\s+/g, ' '));
+
+/** selector → joined declarations of every rule in `source` naming exactly that selector, grouped or not. */
+const bodyOf = (selector: string, source: string = css): string => {
+  const bodies = [...noComments(source).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, list]) => selectorsOf(list).includes(selector))
+    .map(([, , declarations]) => declarations);
+
+  if (bodies.length === 0) throw new Error(`missing ${selector}`);
+
+  return bodies.join(';');
+};
+
+const PHONE = /@media \(max-width: 760px\)\s*\{([\s\S]*?)\n\}/;
+const phone = PHONE.exec(css)?.[1] ?? '';
+/** The sheet without its phone block, so a base rule is read on its own. */
+const desktop = css.replace(PHONE, '');
+const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'), css.indexOf('/* Panels:'));
 const BLUE = /#(?:3b82f6|2563eb|1d4ed8|0a84ff|007aff|4a90e2)|\bblue\b|--blok-(?:link|focus)/i;
 
 describe('darkroom.css', () => {
@@ -23,31 +43,91 @@ describe('darkroom.css', () => {
     vi.restoreAllMocks();
   });
 
-  it('the selected shape chip is neutral: active tokens, never blue', () => {
-    const selected = rule('.blok-darkroom__chip[data-active="true"]');
+  it('the selected shape tile is neutral: a lighter row and full ink, never blue', () => {
+    const selected = rule('.blok-darkroom__shape[data-active="true"]');
 
-    expect(selected).toContain('var(--blok-icon-active-bg)');
+    expect(selected).toMatch(/background:\s*var\(--blok-darkroom-row-on\);/);
+    expect(selected).toMatch(/color:\s*var\(--blok-darkroom-ink\);/);
     expect(selected).not.toMatch(BLUE);
   });
 
-  it('the selected chip reads light-on-dark whatever the host theme', () => {
-    const chipScope = rule('.blok-darkroom__pill');
-    const bg = /--blok-icon-active-bg:\s*([^;]+);/.exec(chipScope)?.[1] ?? '';
+  it('a selected state inside the panel reads light-on-dark whatever the host theme', () => {
+    const scope = rule('.blok-darkroom__studio');
 
-    expect(bg).toMatch(/^rgba\(255, 255, 255, 0?\.\d+\)$/);
+    expect(scope).toMatch(/--blok-icon-active-bg:\s*var\(--blok-darkroom-row-on\);/);
+    expect(rule('.blok-darkroom')).toMatch(/--blok-darkroom-row-on:\s*rgba\(255, 255, 255, 0?\.\d+\);/);
     // Ink must be re-declared under the dark scope, or it keeps the host's black.
-    expect(chipScope).toMatch(/--blok-text-primary:\s*var\(--blok-darkroom-ink\);/);
-    expect(chipScope).toMatch(/--blok-icon-active-text:\s*var\(--blok-text-primary\);/);
+    expect(scope).toMatch(/--blok-text-primary:\s*var\(--blok-darkroom-ink\);/);
+    expect(scope).toMatch(/--blok-icon-active-text:\s*var\(--blok-text-primary\);/);
     expect(rule('.blok-darkroom')).toMatch(/--blok-darkroom-ink:\s*#fff;/);
-    expect(chipScope).not.toMatch(BLUE);
+    expect(scope).not.toMatch(BLUE);
   });
 
-  it('the ? button is a circle, as big as the icon buttons beside Reset', () => {
-    const help = rule('.blok-darkroom__dock > .blok-darkroom__help');
+  it('the panel is cut from dark paper in every host theme', () => {
+    expect(bodyOf('.blok-darkroom__studio', desktop)).toMatch(/background:\s*var\(--blok-darkroom-paper\);/);
+    expect(rule('.blok-darkroom')).toMatch(/--blok-darkroom-paper:\s*#252525;/);
+  });
 
-    expect(help).toMatch(/width:\s*32px;/);
-    expect(help).toMatch(/height:\s*32px;/);
-    expect(rule('.blok-darkroom__btn')).toMatch(/border-radius:\s*var\(--blok-radius-pill\)/);
+  it('the studio panel is a fixed-width card on the end side, so it flips in a right-to-left page', () => {
+    const studio = bodyOf('.blok-darkroom__studio', desktop);
+
+    expect(studio).toMatch(/position:\s*absolute;/);
+    expect(studio).toMatch(/(?:^|[\s;])width:\s*var\(--blok-darkroom-studio-width\);/);
+    expect(studio).toMatch(/inset-inline-end:\s*var\(--blok-darkroom-studio-gap\);/);
+    expect(studio).not.toMatch(/(?:^|[\s;])(?:left|right|inset-inline-start):/);
+    expect(rule('.blok-darkroom')).toMatch(/--blok-darkroom-studio-width:\s*320px;/);
+  });
+
+  it('a phone lays the panel under the picture', () => {
+    const studio = bodyOf('.blok-darkroom__studio', phone);
+
+    expect(css).toContain('@media (max-width: 760px)');
+    expect(studio).toMatch(/top:\s*auto;/);
+    expect(studio).toMatch(/(?:^|[\s;])width:\s*auto;/);
+    expect(studio).toMatch(/(?:^|[\s;])height:\s*46%;/);
+  });
+
+  it('a section heading is one menu row tall and starts on the menu edge', () => {
+    const head = bodyOf('.blok-darkroom__section-head');
+
+    expect(head).toMatch(/(?:^|[\s;])height:\s*var\(--blok-menu-row\);/);
+    expect(head).toMatch(/padding-inline:\s*var\(--blok-menu-edge\) /);
+  });
+
+  it('a line runs between sections, edge to edge of the content and clear of the heading under it', () => {
+    const line = bodyOf('.blok-darkroom__section + .blok-darkroom__section::before');
+
+    expect(line).toMatch(/(?:^|[\s;])height:\s*1px;/);
+    expect(line).toMatch(/margin:\s*0 var\(--blok-menu-edge\) var\(--blok-menu-line-clear\);/);
+    expect(line).toMatch(/background:\s*var\(--blok-darkroom-paper-line\);/);
+  });
+
+  it('an icon button is drawn in full ink', () => {
+    expect(bodyOf('.blok-darkroom__btn--icon')).toMatch(/(?:^|[\s;])color:\s*var\(--blok-darkroom-ink\);/);
+  });
+
+  it.each([
+    ['darkroom.css', css],
+    ['markup-panel.css', markupPanelCss],
+  ])('%s never dims an icon: no opacity below 1 on an icon button, a shape drawing or a markup tool', (_name, source) => {
+    const ICONS = ['btn--icon', 'shape-glyph', 'markup-tool', 'markup-btn'];
+    const dimmed = [...noComments(source).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, list]) => ICONS.some((part) => list.includes(part)))
+      .filter(([, , declarations]) => [...declarations.matchAll(/(?<![\w-])opacity:\s*([\d.]+)/g)].some((m) => Number(m[1]) < 1))
+      .map(([, list]) => list.trim());
+
+    expect(dimmed).toEqual([]);
+  });
+
+  it('the compare line, grip and tags are gone in Crop: they belong to the finished picture', () => {
+    ['.blok-darkroom__compare', '.blok-darkroom__compare-grip', '.blok-darkroom__compare-tags'].forEach((part) => {
+      expect(bodyOf(`.blok-darkroom__surface[data-mode="crop"] ${part}`)).toMatch(/display:\s*none;/);
+    });
+  });
+
+  it('a compare tag that is switched off fades out', () => {
+    expect(bodyOf('.blok-darkroom__compare-tag[data-off]')).toMatch(/(?:^|[\s;])opacity:\s*0;/);
+    expect(bodyOf('.blok-darkroom__compare-tag')).toMatch(/transition:\s*opacity /);
   });
 
   it('Done is white on black, not blue', () => {
@@ -106,47 +186,26 @@ describe('darkroom.css', () => {
     expect(css).toMatch(/\.blok-darkroom-flight\[data-blok-top-layer\]\[popover\],\s*\.blok-darkroom-flight \{/);
   });
 
-  it('the bottom dock fades by opacity like the bar, and stops for reduced motion', () => {
-    expect(rule('.blok-darkroom__dock')).toMatch(/transition:\s*opacity 120ms ease/);
-    expect(rule('.blok-darkroom__dock')).toMatch(/position:\s*absolute/);
-    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-
-    expect(reduced).toMatch(/\.blok-darkroom__dock[,\s]/);
-  });
-
-  it('the ratio pill flows inside the dock instead of pinning itself to the bottom', () => {
-    const pillRules = [...css.matchAll(/(?:^|\n)\.blok-darkroom__pill \{([^}]*)\}/g)].map((m) => m[1]);
-
-    expect(pillRules.length).toBeGreaterThan(1);
-    pillRules.forEach((body) => expect(body).not.toMatch(/position:\s*absolute/));
-  });
-
-  it('all tab panels share one dock cell and a hidden one keeps its box, so the frame does not jump between tabs', () => {
-    expect(rule('.blok-darkroom__dock')).toMatch(/display:\s*grid/);
-    const panel = rule('.blok-darkroom__dock > .blok-darkroom__panel');
-
-    expect(panel).toMatch(/grid-row:\s*1/);
-    expect(panel).toMatch(/grid-column:\s*1/);
-    const hidden = rule('.blok-darkroom__dock > .blok-darkroom__panel[hidden]');
-
-    expect(hidden).toMatch(/display:\s*flex/);
-    expect(hidden).toMatch(/visibility:\s*hidden/);
-    expect(rule('.blok-darkroom__dock > .blok-darkroom__tabs')).toMatch(/grid-row:\s*2/);
-  });
-
-  it('the adjust resets stack above the chip row, whose backdrop-filter paints it like a positioned box', () => {
-    const layer = rule('.blok-darkroom__adjust-resets');
-
-    expect(layer).toMatch(/position:\s*relative/);
-    expect(layer).toMatch(/z-index:\s*1/);
+  it('the studio panel fades by opacity, and stops for reduced motion', () => {
+    expect(bodyOf('.blok-darkroom__studio', desktop)).toMatch(/transition:\s*opacity 120ms ease/);
+    expect(reduced).toMatch(/\.blok-darkroom__studio[,\s]/);
   });
 
   it('the typed-value field lies over the number in the same type, and the number hides under it', () => {
     const field = rule('.blok-darkroom__dial-input');
+    const box = rule('.blok-darkroom__dial-box');
 
+    expect(box).toMatch(/position:\s*relative/);
     expect(field).toMatch(/position:\s*absolute/);
-    expect(field).toMatch(/top:\s*0/);
-    expect(field).toMatch(/ui-monospace/);
+    // The field's offsets are the box's own padding, so it lands on the number.
+    expect(box).toMatch(/padding:\s*var\(--blok-space-1-5\) var\(--blok-menu-edge\) /);
+    expect(field).toMatch(/top:\s*var\(--blok-space-1-5\);/);
+    expect(field).toMatch(/inset-inline-end:\s*var\(--blok-menu-edge\);/);
+    expect(field).toMatch(/font:\s*500 13px\//);
+    expect(field).toMatch(/font-variant-numeric:\s*tabular-nums/);
+    expect(rule('.blok-darkroom__dial-head')).toMatch(/font-size:\s*13px/);
+    expect(rule('.blok-darkroom__dial-value')).toMatch(/font-weight:\s*500/);
+    expect(rule('.blok-darkroom__dial-value')).toMatch(/font-variant-numeric:\s*tabular-nums/);
     expect(field).not.toMatch(BLUE);
     expect(rule('.blok-darkroom__dial-value')).toMatch(/cursor:\s*text/);
     expect(rule('.blok-darkroom__dial-value[data-editing]')).toMatch(/visibility:\s*hidden/);
@@ -207,29 +266,27 @@ describe('darkroom.css', () => {
     });
   });
 
-  describe('local reset controls', () => {
-    const bodyOf = (selector: string): string => {
-      const hit = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
-        .find(([, list]) => list.replace(/\/\*[\s\S]*?\*\//g, '').split(',').map((x) => x.trim()).includes(selector));
+  it('a section reset hides by visibility so the heading keeps its box', () => {
+    const off = bodyOf('.blok-darkroom__section-reset[data-shown="false"]');
 
-      if (!hit) throw new Error(`missing ${selector}`);
+    expect(off).toMatch(/visibility:\s*hidden/);
+    expect(off).not.toMatch(/display:\s*none/);
+  });
 
-      return hit[2];
-    };
+  it('keyboard focus shows a ring on the buttons, the shape tiles, the stage and the compare grip', () => {
+    ['.blok-darkroom__btn:focus-visible', '.blok-darkroom__shape:focus-visible', '.blok-darkroom__stage:focus-visible', '.blok-darkroom__compare-grip:focus-visible']
+      .forEach((selector) => expect(bodyOf(selector)).toMatch(/outline:\s*2px solid var\(--blok-focus-ring\)/));
+  });
 
-    it.each(['.blok-darkroom__dial-reset', '.blok-darkroom__panel-reset'])('%s hides by visibility so the layout keeps its box', (sel) => {
-      const off = bodyOf(`${sel}[data-shown="false"]`);
+  it('every rule that moves is stilled for reduced motion', () => {
+    const still = [...noComments(reduced).matchAll(/([^{}]+)\{\s*(?:transition|animation):\s*none;\s*\}/g)]
+      .flatMap(([, list]) => selectorsOf(list.replace(/^[^{]*\{/, '')));
+    const moving = [...noComments(css.replace(reduced, '')).matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, , declarations]) => /(?:^|[\s;])(?:transition|animation):/.test(declarations))
+      .flatMap(([, list]) => selectorsOf(list));
 
-      expect(off).toMatch(/visibility:\s*hidden/);
-      expect(off).not.toMatch(/display:\s*none/);
-    });
-
-    it('the dial reset sits beside the value label, and nothing is blue', () => {
-      expect(bodyOf('.blok-darkroom__dial-box')).toMatch(/position:\s*relative/);
-      expect(bodyOf('.blok-darkroom__dial-reset')).toMatch(/position:\s*absolute/);
-      expect(bodyOf('.blok-darkroom__dial-reset')).not.toMatch(BLUE);
-      expect(bodyOf('.blok-darkroom__panel-reset')).not.toMatch(BLUE);
-    });
+    expect(moving).toContain('.blok-darkroom__dial-thumb');
+    expect(moving.filter((selector) => !still.includes(selector))).toEqual([]);
   });
 
   it('is imported by the lazy media sheet instead of the old crop styles', () => {

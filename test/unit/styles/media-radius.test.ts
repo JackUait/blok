@@ -87,9 +87,16 @@ const RADII: Array<[string, string, string]> = [
   ['styles/main.css', '.blok-image-lightbox__nav', role('surface')],
   ['styles/main.css', '.blok-image-lightbox__btn', nested('control')],
   ['tools/image/alt-popover.css', '.blok-image-alt-popover', role('surface')],
-  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__btn', role('pill')],
-  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__pill', role('pill')],
-  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__chip', role('pill')],
+  // The studio panel is a card of menu plates: the card is a dialog, every plate a control.
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__studio', role('dialog')],
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__btn', role('control')],
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__shape', role('control')],
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__tab', role('control')],
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__filter', role('field')],
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__filter-thumb', nested('control-sm')],
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__compare-tag', role('control')],
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__compare-grip', role('pill')],
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__dial-thumb', role('pill')],
   ['tools/image/darkroom/darkroom.css', '.blok-darkroom__handle--edge::before', role('pill')],
   // The frame and the fly-out clone morph between 0 and 50% through one channel.
   ['tools/image/darkroom/darkroom.css', '.blok-darkroom__frame', 'var(--blok-radius-darkroom-frame)'],
@@ -158,6 +165,7 @@ const RADII: Array<[string, string, string]> = [
 
 /** Containers publish --blok-radius-inner from their own role, border and padding tokens. */
 const INNER: Array<[string, string, string]> = [
+  ['tools/image/darkroom/darkroom.css', '.blok-darkroom__filter', inner('field', '--blok-space-0-75')],
   ['styles/main.css', '[data-blok-tool="image"] .blok-image-toolbar', inner('surface', '--blok-space-0-75')],
   ['styles/image.css', '.blok-image-uploading__header', inner('block', BORDER, '--blok-space-2')],
   ['styles/main.css', '[data-blok-tool="image"] .blok-image-toolbar__align-popover', inner('surface', '--blok-space-1')],

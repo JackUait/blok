@@ -13,24 +13,31 @@ export interface FilterStripOptions {
   value: string;
   strength: number;
   onSelect(p: string): void;
+  /** The pointer is over a look, or null once it is not. A view only, never a choice. */
+  onPreview?(p: string | null): void;
   onStrengthInput(s: number): void;
   onStrengthCommit(s: number): void;
 }
 
 export interface FilterStrip {
   el: HTMLElement;
+  /** The strength slider, laid out for a heading row. Mount it yourself; it is hidden on Original. */
+  strength: HTMLElement;
   /** Selects, opens that look's family and moves the slider, without callbacks. */
   set(p: string, strength: number): void;
   /** Commits a pending slider key burst now. Call before undo, Reset or Done. */
   flush(): void;
-  /** Scrolls the selected chip to the strip's middle. Call once the strip is visible. */
-  reveal(): void;
   destroy(): void;
 }
 
 const FULL = 100;
 
-/** Up to this many looks fit one row; more are split into families. */
+/** The family already says Vivid or Dramatic, so its warm and cool looks read as Warm and Cool. */
+const BRIEF: Record<string, string> = {
+  'vivid-warm': 'warm', 'vivid-cool': 'cool', 'dramatic-warm': 'warm', 'dramatic-cool': 'cool',
+};
+
+/** Up to this many looks fit without families; more are split into them. */
 const ONE_ROW_LOOKS = 7;
 
 const GROUP_LABEL_KEYS: Record<FilterGroupKey, string> = {
@@ -44,14 +51,6 @@ const GROUP_LABEL_KEYS: Record<FilterGroupKey, string> = {
 };
 
 const counter = { instances: 0 };
-
-/** How far the row must scroll to centre the item. Not scrollIntoView: that would also scroll the page behind the dialog. */
-const centreOffset = (row: HTMLElement, item: HTMLElement): number => {
-  const box = row.getBoundingClientRect();
-  const r = item.getBoundingClientRect();
-
-  return r.left + r.width / 2 - (box.left + box.width / 2);
-};
 
 const labelKey = (p: string): string =>
   `tools.image.filter${p.split('-').map((w) => w[0].toUpperCase() + w.slice(1)).join('')}`;
@@ -97,28 +96,22 @@ export function createFilterStrip(o: FilterStripOptions): FilterStrip {
     img.src = o.url;
     img.style.filter = cssFilter(p, {}, FULL, filters);
     name.className = 'blok-darkroom__filter-name';
-    name.textContent = nameOf(p);
+    name.textContent = grouped && BRIEF[p] !== undefined && filters.title(p) === undefined ? nameOf(BRIEF[p]) : nameOf(p);
+    chip.setAttribute('aria-label', nameOf(p));
     chip.append(img, name);
     group.appendChild(chip);
 
     return chip;
   });
 
-  if (chips.length > 1) {
-    const divider = document.createElement('span');
-
-    divider.className = 'blok-darkroom__filter-divider';
-    divider.setAttribute('data-role', 'filter-divider');
-    divider.setAttribute('aria-hidden', 'true');
-    chips[0].after(divider);
-  }
-
   const dial = createDial({
     min: 0,
     max: FULL,
     value: o.strength,
     label: tr(o.i18n, 'tools.image.filterStrength'),
-    valueText: String,
+    valueText: (v) => `${v}%`,
+    unit: '%',
+    inline: true,
     resetTo: FULL,
     onInput: (v) => o.onStrengthInput(v),
     onCommit: (v) => o.onStrengthCommit(v),
@@ -142,7 +135,15 @@ export function createFilterStrip(o: FilterStripOptions): FilterStrip {
     nav.roving?.refresh();
   };
 
+  const preview = { on: null as string | null };
+  const endPreview = (): void => {
+    if (preview.on === null) return;
+    preview.on = null;
+    o.onPreview?.(null);
+  };
+
   const choose = (p: string): void => {
+    endPreview();
     if (p === st.current) return;
     dial.flush();
     st.current = p;
@@ -152,6 +153,8 @@ export function createFilterStrip(o: FilterStripOptions): FilterStrip {
   };
 
   const openFamily = (family: FilterGroupKey): void => {
+    // The look under the pointer is about to leave the screen.
+    endPreview();
     st.family = family;
     nav.roving?.destroy();
     nav.visible = names.filter(shown);
@@ -178,7 +181,7 @@ export function createFilterStrip(o: FilterStripOptions): FilterStrip {
     tabs.el.querySelectorAll('[role="tab"]').forEach((tab) => tab.setAttribute('aria-controls', group.id));
     root.append(tabs.el);
   }
-  root.append(group, dial.box);
+  root.append(group);
 
   const onClick = (e: MouseEvent): void => {
     const p = (e.currentTarget as HTMLElement).getAttribute('data-preset');
@@ -186,11 +189,25 @@ export function createFilterStrip(o: FilterStripOptions): FilterStrip {
     if (p !== null) choose(p);
   };
 
-  chips.forEach((chip) => chip.addEventListener('click', onClick));
+  const onEnter = (e: PointerEvent): void => {
+    const p = (e.currentTarget as HTMLElement).getAttribute('data-preset');
+
+    // A touch has no hover to leave, so it would stick.
+    if (p === null || e.pointerType === 'touch') return;
+    preview.on = p;
+    o.onPreview?.(p);
+  };
+
+  chips.forEach((chip) => {
+    chip.addEventListener('click', onClick);
+    chip.addEventListener('pointerenter', onEnter);
+    chip.addEventListener('pointerleave', endPreview);
+  });
   openFamily(st.family);
 
   return {
     el: root,
+    strength: dial.box,
     set(p: string, strength: number): void {
       st.current = p;
       dial.set(strength);
@@ -202,19 +219,15 @@ export function createFilterStrip(o: FilterStripOptions): FilterStrip {
       }
     },
     flush: dial.flush,
-    reveal(): void {
-      const tab = tabs?.el.querySelector<HTMLElement>('[aria-selected="true"]');
-
-      if (tabs && tab) tabs.el.scrollLeft += centreOffset(tabs.el, tab);
-      const on = chips[names.indexOf(st.current)];
-
-      if (on !== undefined && !on.hidden) group.scrollLeft += centreOffset(group, on);
-    },
     destroy(): void {
       dial.destroy();
       nav.roving?.destroy();
       tabs?.destroy();
-      chips.forEach((chip) => chip.removeEventListener('click', onClick));
+      chips.forEach((chip) => {
+        chip.removeEventListener('click', onClick);
+        chip.removeEventListener('pointerenter', onEnter);
+        chip.removeEventListener('pointerleave', endPreview);
+      });
     },
   };
 }

@@ -69,6 +69,8 @@ export interface MarkupPanel {
   stepSize(delta: 1 | -1): void;
   /** Picks the shape the Shapes button shows. */
   pickShape(): void;
+  /** The Clear markup reset. It reads "Reset"; mount it in the section's heading. */
+  reset: HTMLButtonElement;
   /** Shows or hides the Clear markup reset. */
   setHasMarkup(has: boolean): void;
   destroy(): void;
@@ -348,13 +350,14 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
   const reset = document.createElement('button');
 
   reset.type = 'button';
-  reset.className = 'blok-darkroom__btn blok-darkroom__btn--ghost blok-darkroom__panel-reset';
+  reset.className = 'blok-darkroom__btn blok-darkroom__btn--ghost blok-darkroom__section-reset';
   reset.setAttribute('data-action', 'reset-markup');
   reset.setAttribute('data-blok-testid', 'markup-reset');
   reset.setAttribute('data-shown', 'false');
-  reset.textContent = t('tools.image.resetMarkup');
+  reset.textContent = t('tools.image.cropReset');
+  reset.setAttribute('aria-label', t('tools.image.resetMarkup'));
 
-  root.append(rail, context, reset);
+  root.append(rail, context);
 
   /* State → DOM */
 
@@ -625,6 +628,7 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     pickShape(): void {
       pickTool(ui.shape);
     },
+    reset,
     setHasMarkup(has: boolean): void {
       // An attribute, not [hidden]: the reset keeps its box so the panel never jumps.
       reset.setAttribute('data-shown', String(has));

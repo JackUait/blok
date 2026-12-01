@@ -4,8 +4,8 @@
  * are pinned in test/unit/styles/media-icon-sizes.test.ts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createAdjustPanel } from '../../../../src/tools/image/darkroom/adjust-panel';
-import { createDial } from '../../../../src/tools/image/darkroom/dial';
+import { createCompare } from '../../../../src/tools/image/darkroom/compare';
+import { shapeGlyph } from '../../../../src/tools/image/darkroom/shape-glyph';
 import { createMarkupPanel, DEFAULT_MARKUP_STATE } from '../../../../src/tools/image/darkroom/markup-panel';
 import { renderErrorState } from '../../../../src/tools/image/error-state';
 import { openLightbox, renderOverlay } from '../../../../src/tools/image/ui';
@@ -75,18 +75,22 @@ describe('image tool — the drawing fits the size', () => {
     }
   });
 
-  it('draws the dial reset cross from the 16 set', () => {
-    const dial = createDial({ min: -45, max: 45, value: 0, label: 'Straighten', valueText: String, onInput: noop, onCommit: noop, resetLabel: 'Reset' });
+  it('draws the compare grip\'s two chevrons from the 16 set', () => {
+    const compare = createCompare({ url: 'x.png' });
 
-    expect(canvases(dial.box, '.blok-darkroom__dial-reset svg')).toEqual([SMALL]);
-    dial.destroy();
+    expect(canvases(compare.grip, 'svg')).toEqual([SMALL, SMALL]);
+    compare.destroy();
   });
 
-  it('draws the adjust reset crosses from the 16 set', () => {
-    const panel = createAdjustPanel({ value: { brightness: 0, contrast: 0, saturation: 0 }, onInput: noop, onCommit: noop });
+  it('draws every crop shape on the 20 canvas', () => {
+    const host = document.createElement('div');
 
-    expect(canvases(panel.el, '.blok-darkroom__adjust-reset svg')).toEqual([SMALL, SMALL, SMALL]);
-    panel.destroy();
+    host.innerHTML = [
+      shapeGlyph('rect', null, false), shapeGlyph('rect', 1, false), shapeGlyph('rect', 4 / 3, true),
+      shapeGlyph('circle', 1, false), shapeGlyph('ellipse', null, false),
+    ].join('');
+
+    expect(canvases(host, 'svg')).toEqual([FULL, FULL, FULL, FULL, FULL]);
   });
 
   it('draws the colour swatch ticks from the 16 set', () => {

@@ -9,6 +9,11 @@ const NAMES: Record<ImageFilterPreset, string> = Object.fromEntries(
   FILTER_PRESETS.map((p) => [p, p === 'none' ? 'Original' : pascal(p)])
 ) as Record<ImageFilterPreset, string>;
 
+/** Inside its family a warm or cool look drops the family word. */
+const BRIEF: Partial<Record<ImageFilterPreset, string>> = {
+  'vivid-warm': NAMES.warm, 'vivid-cool': NAMES.cool, 'dramatic-warm': NAMES.warm, 'dramatic-cool': NAMES.cool,
+};
+
 const LABELS: Record<string, string> = {
   'tools.image.filterPresets': 'Filters',
   'tools.image.filterGroups': 'Filter groups',
@@ -49,7 +54,7 @@ describe('createFilterStrip', () => {
       onStrengthInput,
       onStrengthCommit,
     });
-    document.body.appendChild(strip.el);
+    document.body.append(strip.el, strip.strength);
 
     return strip;
   };
@@ -63,7 +68,7 @@ describe('createFilterStrip', () => {
   };
 
   const slider = (): HTMLElement => {
-    const el = strip.el.querySelector<HTMLElement>('[role="slider"]');
+    const el = strip.strength.querySelector<HTMLElement>('[role="slider"]');
 
     if (el === null) throw new Error('no slider');
 
@@ -112,7 +117,8 @@ describe('createFilterStrip', () => {
     const radios = [...group().querySelectorAll<HTMLElement>('[role="radio"]')];
 
     expect(radios.map((r) => r.getAttribute('data-preset'))).toEqual([...FILTER_PRESETS]);
-    expect(radios.map((r) => r.textContent)).toEqual(FILTER_PRESETS.map((p) => NAMES[p]));
+    expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(FILTER_PRESETS.map((p) => NAMES[p]));
+    expect(radios.map((r) => r.textContent)).toEqual(FILTER_PRESETS.map((p) => BRIEF[p] ?? NAMES[p]));
     radios.forEach((r) => expect(r.getAttribute('type')).toBe('button'));
   });
 
@@ -185,7 +191,8 @@ describe('createFilterStrip', () => {
   it('names each chip once, with kebab names read as words', () => {
     make();
 
-    expect(chip('vivid-warm').textContent).toBe('VividWarm');
+    expect(chip('vivid-warm').getAttribute('aria-label')).toBe('VividWarm');
+    expect(chip('vivid-warm').textContent).toBe('Warm');
     expect(chip('high-key').textContent).toBe('HighKey');
   });
 
@@ -271,17 +278,6 @@ describe('createFilterStrip', () => {
     expect(onStrengthCommit).not.toHaveBeenCalled();
   });
 
-  it('reveal() scrolls the strip so the selected chip sits in the middle', () => {
-    make('retro');
-    vi.spyOn(group(), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 400, 80));
-    vi.spyOn(chip('retro'), 'getBoundingClientRect').mockReturnValue(new DOMRect(900, 0, 60, 80));
-    group().scrollLeft = 100;
-
-    strip.reveal();
-    // Chip centre 930, strip centre 200: scroll 730 further right.
-    expect(group().scrollLeft).toBe(830);
-  });
-
   describe('families', () => {
     it('a labelled tab row names the six built-in families', () => {
       make();
@@ -345,26 +341,6 @@ describe('createFilterStrip', () => {
       expect(visible()).toEqual(['none', 'vivid', 'noir', 'sepia', 'fade']);
     });
 
-    it('reveal() also scrolls the family row to the open family', () => {
-      make('noir');
-      const row = strip.el.querySelector<HTMLElement>('[role="tablist"]');
-
-      if (row === null) throw new Error('no family row');
-      vi.spyOn(row, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 30));
-      vi.spyOn(family('bw'), 'getBoundingClientRect').mockReturnValue(new DOMRect(500, 0, 40, 30));
-
-      strip.reveal();
-      // Tab centre 520, row centre 150.
-      expect(row.scrollLeft).toBe(370);
-    });
-
-    it('a divider sets Original apart, hidden from screen readers', () => {
-      make();
-      const divider = group().querySelector('[data-role="filter-divider"]');
-
-      expect(divider?.previousElementSibling).toBe(chip('none'));
-      expect(divider?.getAttribute('aria-hidden')).toBe('true');
-    });
   });
 
   it('destroy() detaches click and keyboard handling', () => {

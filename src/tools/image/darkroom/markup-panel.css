@@ -593,3 +593,67 @@
   .blok-darkroom__markup-style:active,
   .blok-darkroom__markup-btn:active { transform: none; }
 }
+
+/*
+  In the studio panel the toolbar is a row of menu plates on the paper, not glass pills.
+  The puck's offset is built from these same variables, so it still lands on its tool.
+*/
+.blok-darkroom__studio .blok-darkroom__markup {
+  --blok-markup-size: var(--blok-menu-row);
+  --blok-markup-pad: 0px;
+  --blok-markup-sep: 0px;
+  --blok-markup-bleed: 0px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--blok-space-1);
+  padding-inline: var(--blok-space-2);
+}
+
+.blok-darkroom__studio .blok-darkroom__markup[data-context-empty] {
+  --blok-markup-grow: 0px;
+  --blok-markup-drop: 0px;
+}
+
+.blok-darkroom__studio .blok-darkroom__markup-rail,
+.blok-darkroom__studio .blok-darkroom__markup-cluster {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* Kept in the row at no width: the puck counts each one as a gap. */
+.blok-darkroom__studio .blok-darkroom__markup-rail .blok-darkroom__markup-sep {
+  width: 0;
+  margin-inline: 0;
+  background: none;
+}
+
+/* An icon is drawn in full ink, idle or not. */
+.blok-darkroom__studio .blok-darkroom__markup-tool,
+.blok-darkroom__studio .blok-darkroom__markup-btn {
+  border-radius: var(--blok-radius-control);
+  color: var(--blok-darkroom-ink);
+}
+
+.blok-darkroom__studio .blok-darkroom__markup-tool svg,
+.blok-darkroom__studio .blok-darkroom__markup-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.blok-darkroom__studio .blok-darkroom__markup-puck {
+  border-radius: var(--blok-radius-control);
+  box-shadow: none;
+}
+
+.blok-darkroom__studio .blok-darkroom__markup-context { padding-inline: 0; }
+
+.blok-darkroom__studio .blok-darkroom__markup-grid {
+  display: flex;
+  gap: var(--blok-space-2);
+}
+
+.blok-darkroom__studio .blok-darkroom__markup-grid > :empty { display: none; }
+

@@ -74,6 +74,13 @@ describe('markup-panel.css: the tray', () => {
       expect(lip).toMatch(/pointer-events:\s*none/);
     });
 
+    it('draws that front edge over the tools, so they sit in a pocket', () => {
+      // Seen in the editor: the tools were painted over the edge, as if standing in front of the tray.
+      const z = (decls: string): number => Number(/z-index:\s*(\d+)/.exec(decls)?.[1] ?? 0);
+
+      expect(z(body(`${M}-rail::after`))).toBeGreaterThan(z(body(`${M}-tool`)));
+    });
+
     it('never scrolls sideways: the cut-off widths were a scrolling row', () => {
       expect(css).not.toMatch(/overflow(?:-x)?:\s*(?:auto|scroll)/);
     });

@@ -1251,6 +1251,7 @@
   background: linear-gradient(var(--blok-markup-lip-top), var(--blok-markup-lip-bottom));
   box-shadow: 0 -1px 0 var(--blok-markup-lip-edge), 0 -5px 8px var(--blok-markup-tool-shadow);
   pointer-events: none;
+  z-index: 2;
 }
 
 .blok-darkroom__markup-set {
@@ -1281,6 +1282,7 @@
   display: flex;
   justify-content: center;
   gap: var(--blok-space-1);
+  margin-bottom: var(--blok-markup-lip);
 }
 
 .blok-darkroom__markup-shapes-icon {

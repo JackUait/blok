@@ -174,4 +174,64 @@ describe('a local add inside a table cell survives a read-only round trip', () =
     expect(viewTable(out)?.grid[0]?.[0]?.texts).toEqual(['paragraph:A1', 'paragraph:solo']);
     expect(viewTable(out)?.rootTexts).toEqual([]);
   });
+
+  describe('when the cell block is the last table child in flat order', () => {
+    /** Cell (1,0) holds 'a', listed after cell (1,1) in the flat order. */
+    const lastInFlatOrder = (text: string): OutputData => ({
+      blocks: [
+        {
+          id: 't',
+          type: 'table',
+          data: { withHeadings: false, content: [[{ blocks: ['b'] }, { blocks: ['c'] }], [{ blocks: ['a'] }, { blocks: ['d'] }]] },
+        },
+        { id: 'b', type: 'paragraph', parent: 't', data: { text: 'B' } },
+        { id: 'c', type: 'paragraph', parent: 't', data: { text: 'C' } },
+        { id: 'd', type: 'paragraph', parent: 't', data: { text: 'D' } },
+        { id: 'a', type: 'paragraph', parent: 't', data: { text } },
+        { id: 'after', type: 'paragraph', data: { text: 'After' } },
+      ] as OutputBlockData[],
+    });
+
+    const pressEnter = (offset: number): void => {
+      const editable = booted?.holder.querySelector('[data-blok-id="a"] [contenteditable="true"]');
+      const textNode = editable?.firstChild;
+
+      if (!(editable instanceof HTMLElement) || textNode === null || textNode === undefined) {
+        throw new Error('cell paragraph not rendered');
+      }
+
+      editable.focus();
+
+      const range = document.createRange();
+
+      range.setStart(textNode, offset);
+      range.collapse(true);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+      editable.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
+    };
+
+    it('Enter in the middle keeps the tail in that cell', async () => {
+      booted = await boot(lastInFlatOrder('onetwo'));
+      pressEnter(3);
+      await settle();
+
+      const out = await readOnlyRoundTrip(booted);
+
+      expect(viewTable(out)?.grid[1]?.[0]?.texts).toEqual(['paragraph:one', 'paragraph:two']);
+      expect(viewTable(out)?.grid[0]?.[0]?.texts).toEqual(['paragraph:B']);
+      expect(viewTable(out)?.rootTexts).toEqual(['paragraph:After']);
+    });
+
+    it('Enter at the end puts the new block in that cell, not the first one', async () => {
+      booted = await boot(lastInFlatOrder('one'));
+      pressEnter(3);
+      await settle();
+
+      const out = await readOnlyRoundTrip(booted);
+
+      expect(viewTable(out)?.grid[1]?.[0]?.texts).toEqual(['paragraph:one', 'paragraph:']);
+      expect(viewTable(out)?.grid[0]?.[0]?.texts).toEqual(['paragraph:B']);
+    });
+  });
 });

@@ -61,7 +61,7 @@ const createTableWithCellBlock = async (page: Page, type: 'paragraph' | 'list'):
           },
         ],
       },
-    } as never);
+    });
 
     window.blokInstance = blok;
     await blok.isReady;
@@ -93,7 +93,7 @@ const save = async (page: Page): Promise<Saved> => page.evaluate(async () => {
     throw new Error('blokInstance is not initialized');
   }
 
-  return await window.blokInstance.save() as unknown as Saved;
+  return await window.blokInstance.save();
 });
 
 const firstCellBlockIds = (saved: Saved): string[] => {
@@ -234,5 +234,79 @@ test.describe('a split in a table cell belongs to the cell model', () => {
     const texts = saved.blocks.map(block => textOf(saved, block.id ?? ''));
 
     expect(texts.filter(text => text.includes('two'))).toStrictEqual([]);
+  });
+
+  test('lines typed after the last flat cell block stay in that cell through Enter, splits and read-only', async ({ page }) => {
+    // Legacy string cells mint their blocks at load, so the block cell (1,0)
+    // is the table's last child in flat order.
+    await page.evaluate(async ({ holder, tableId }) => {
+      if (window.blokInstance) {
+        await window.blokInstance.destroy?.();
+        window.blokInstance = undefined;
+      }
+
+      document.getElementById(holder)?.remove();
+
+      const container = document.createElement('div');
+
+      container.id = holder;
+      container.setAttribute('data-blok-testid', holder);
+      document.body.appendChild(container);
+
+      const tools = (window as unknown as { Blok: Record<string, unknown> }).Blok;
+      const blok = new window.Blok({
+        holder,
+        tools: { table: { class: tools.Table }, paragraph: { class: tools.Paragraph } },
+        data: {
+          blocks: [
+            { id: tableId, type: 'table', data: { withHeadings: false, content: [['Да', 'Нет'], [{ blocks: ['c10'] }, 'x']] } },
+            { id: 'c10', type: 'paragraph', parent: tableId, data: { text: 'Объясни' } },
+            { id: 'after', type: 'paragraph', data: { text: 'after' } },
+          ],
+        },
+      });
+
+      window.blokInstance = blok;
+      await blok.isReady;
+    }, { holder: HOLDER_ID, tableId: TABLE_ID });
+
+    await page.locator('[data-blok-id="c10"] [contenteditable="true"]').click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('one');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('two');
+    await page.keyboard.press('Shift+Enter');
+    await page.keyboard.type('three');
+    await caretAfterFirstBreak(page);
+    await page.keyboard.press('Enter');
+    await caretAfterFirstBreak(page);
+    await page.keyboard.press('Enter');
+
+    const cell = cellAt(page, 1, 0);
+
+    await expect(cell).toContainText('three');
+
+    await page.evaluate(async () => {
+      await window.blokInstance?.readOnly.toggle(true);
+    });
+
+    const readOnlyCell = page.getByTestId(HOLDER_ID).getByRole('row').nth(1).getByRole('cell').first();
+
+    await expect(readOnlyCell).toContainText('Объясни');
+    await expect(readOnlyCell).toContainText('two');
+    await expect(readOnlyCell).toContainText('three');
+
+    await page.evaluate(async () => {
+      await window.blokInstance?.readOnly.toggle(false);
+    });
+
+    const saved = await save(page);
+    const table = saved.blocks.find(block => block.type === 'table');
+    const content = table?.data.content as SavedCell[][] | undefined;
+    const cellTexts = (content?.[1]?.[0]?.blocks ?? []).map(id => textOf(saved, id));
+
+    expect(cellTexts).toEqual(['Объясни', 'one', 'two', 'three']);
+    expect(saved.blocks.filter(block => block.parent === undefined).map(block => block.type)).toEqual(['table', 'paragraph']);
   });
 });

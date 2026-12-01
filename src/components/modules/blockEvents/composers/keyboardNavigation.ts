@@ -16,6 +16,7 @@ import { BlockEventComposer } from './__base';
 import { canOutdent, getAdoptedSiblings, getIndentTarget } from './structural-siblings';
 import { carriesReadOnly } from '../../../utils/read-only-blocks';
 import { hiddenAncestors } from '../../blockManager/new-block-placement';
+import { SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 
 /**
  * Checks if the keyboard event is a block movement shortcut (Cmd/Ctrl+Shift+Arrow)
@@ -792,7 +793,7 @@ export class KeyboardNavigation extends BlockEventComposer {
       const isToggleOpen = toggleWrapper?.getAttribute('data-blok-toggle-open') === 'true';
       const forceTopLevelCase2 = isCurrentTopLevel && !isToggleOpen;
 
-      const newBlock = this.Blok.BlockManager.insertDefaultBlockAtIndex(this.Blok.BlockManager.currentBlockIndex + 1, false, false, forceTopLevelCase2);
+      const newBlock = this.insertNextSibling(currentBlock, forceTopLevelCase2);
 
       if (isToggleOpen) {
         this.Blok.BlockManager.setBlockParent(newBlock, currentBlock.id);
@@ -815,6 +816,32 @@ export class KeyboardNavigation extends BlockEventComposer {
     const tailTool = resetsToTextOnEmptyEnter && !isToggleHeading ? this.Blok.Tools.defaultTool.name : undefined;
 
     return this.Blok.BlockManager.split(tailTool);
+  }
+
+  /**
+   * Inserts the default block right after `currentBlock`.
+   * @param currentBlock - the block Enter was pressed in
+   * @param forceTopLevel - see insertDefaultBlockAtIndex
+   */
+  private insertNextSibling(currentBlock: Block, forceTopLevel: boolean): Block {
+    const { BlockManager, Tools } = this.Blok;
+    const parent = currentBlock.parentId === null ? undefined : BlockManager.getBlockById(currentBlock.parentId);
+
+    if (parent === undefined || !SELF_PLACING_PARENTS.has(parent.name)) {
+      return BlockManager.insertDefaultBlockAtIndex(BlockManager.currentBlockIndex + 1, false, false, forceTopLevel);
+    }
+
+    // A table or database places its children itself. After its last flat
+    // child the new holder lands outside the grid, so the table needs the
+    // parent named to claim it into this cell, not the first one.
+    return BlockManager.insert({
+      tool: Tools.defaultTool.name,
+      index: BlockManager.currentBlockIndex + 1,
+      needToFocus: false,
+      forceTopLevel,
+      origin: 'user',
+      eventParentId: parent.id,
+    });
   }
 
   /**

@@ -2184,8 +2184,12 @@ export class TableCellBlocks {
         ? this.api.blocks.getBlockByIndex(blockIndex + 1)
         : undefined;
       const isInsertAboveCurrentCellBlock = nextBlock != null && nextBlock.id === currentBlock.id;
+      // The caller names this table as the block's parent (Enter or a split
+      // after the table's last flat child, whose holder lands after the
+      // whole table). It goes into the cell of its flat neighbour.
+      const isNamedChildOfThisTable = detail.parentId === this.tableBlockId;
 
-      if (holderOutsideWrapper && !isInsertAboveCurrentCellBlock) {
+      if (holderOutsideWrapper && !isInsertAboveCurrentCellBlock && !isNamedChildOfThisTable) {
         return;
       }
 
@@ -2551,6 +2555,7 @@ export class TableCellBlocks {
       detail: {
         target: { id: string; holder: HTMLElement };
         index?: number;
+        parentId?: string | null;
         replaySource?: 'history' | 'remote';
       };
     };

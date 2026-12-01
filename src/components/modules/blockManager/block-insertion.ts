@@ -872,7 +872,10 @@ export class BlockInsertion {
         skipYjsSync: true,
         // Only reachable from the Enter key handler.
         origin: 'user',
-        ...(placement !== undefined ? { placement } : { index: insertIndex }),
+        // Under a table the tail keeps the index path. Naming the parent lets
+        // the table claim it into the split block's cell: when that block is
+        // the table's last flat child the holder lands outside the grid.
+        ...(placement !== undefined ? { placement } : { index: insertIndex, eventParentId: currentBlock.parentId }),
       }, blocksStore);
 
       // Update the current block AFTER insert (and handleBlockMutation) completes.

@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "จะสร้างคอลัมน์ทางซ้าย",
   "a11y.dropCreateColumnRight": "จะสร้างคอลัมน์ทางขวา",
   "blockSettings.clickAction": "คลิก",
-  "blockSettings.orConjunction": " หรือกด ",
+  "blockSettings.orConjunction": " หรือ ",
   "blockSettings.openMenuAction": " เพื่อเปิดเมนู",
   "a11y.back": "ย้อนกลับ",
   "notifier.dismiss": "ปิด",

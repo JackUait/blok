@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "बाईं ओर एक कॉलम बनेगा",
   "a11y.dropCreateColumnRight": "दाईं ओर एक कॉलम बनेगा",
   "blockSettings.clickAction": "एक क्लिक",
-  "blockSettings.orConjunction": " या कीबोर्ड शॉर्टकट ",
+  "blockSettings.orConjunction": " या ",
   "blockSettings.openMenuAction": " से मेनू खोलें",
   "a11y.back": "वापस",
   "notifier.dismiss": "खारिज करें",

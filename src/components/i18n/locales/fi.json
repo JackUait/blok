@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "Kun pudotat, vasemmalle luodaan sarake",
   "a11y.dropCreateColumnRight": "Kun pudotat, oikealle luodaan sarake",
   "blockSettings.clickAction": "Napsauta",
-  "blockSettings.orConjunction": " tai paina ",
+  "blockSettings.orConjunction": " tai ",
   "blockSettings.openMenuAction": " avataksesi valikon",
   "a11y.back": "Takaisin",
   "notifier.dismiss": "Sulje",

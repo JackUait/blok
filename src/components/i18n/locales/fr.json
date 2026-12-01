@@ -1108,7 +1108,7 @@
   "a11y.dropCreateColumnLeft": "Une colonne sera créée à gauche",
   "a11y.dropCreateColumnRight": "Une colonne sera créée à droite",
   "blockSettings.clickAction": "Cliquer",
-  "blockSettings.orConjunction": " ou appuyer sur ",
+  "blockSettings.orConjunction": " ou ",
   "blockSettings.openMenuAction": " pour ouvrir le menu",
   "a11y.back": "Retour",
   "notifier.dismiss": "Fermer",

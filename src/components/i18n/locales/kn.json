@@ -274,7 +274,7 @@
   "a11y.dropCreateColumnLeft": "ಎಡಭಾಗದಲ್ಲಿ ಕಾಲಮ್ ರಚಿಸಲಾಗುವುದು",
   "a11y.dropCreateColumnRight": "ಬಲಭಾಗದಲ್ಲಿ ಕಾಲಮ್ ರಚಿಸಲಾಗುವುದು",
   "blockSettings.clickAction": "ಒಂದು ಕ್ಲಿಕ್",
-  "blockSettings.orConjunction": " ಅಥವಾ ಕೀಬೋರ್ಡ್ ಶಾರ್ಟ್‌ಕಟ್ ",
+  "blockSettings.orConjunction": " ಅಥವಾ ",
   "blockSettings.openMenuAction": " ಮೂಲಕ ಮೆನು ತೆರೆಯಿರಿ",
   "blockSettings.convertWithChildrenWarning": "ಒಳಗಿನ ಬ್ಲಾಕ್‌ಗಳು: {count}. ಈ ಬ್ಲಾಕ್ ಅನ್ನು ಪರಿವರ್ತಿಸಿದರೆ ಒಳಗಿನ ವಿಷಯವು ಮೇಲ್ಮಟ್ಟಕ್ಕೆ ಸರಿಯುತ್ತದೆ. ಮುಂದುವರಿಸುವುದೇ?",
   "toolNames.underline": "ಅಂಡರ್‌ಲೈನ್",

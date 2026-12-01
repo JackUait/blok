@@ -1108,7 +1108,7 @@
   "a11y.dropCreateColumnLeft": "Stvorit će se stupac s lijeve strane",
   "a11y.dropCreateColumnRight": "Stvorit će se stupac s desne strane",
   "blockSettings.clickAction": "Klikni",
-  "blockSettings.orConjunction": " ili pritisni ",
+  "blockSettings.orConjunction": " ili ",
   "blockSettings.openMenuAction": " za otvaranje izbornika",
   "a11y.back": "Natrag",
   "notifier.dismiss": "Odbaci",

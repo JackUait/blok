@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "Vasakule luuakse veerg",
   "a11y.dropCreateColumnRight": "Paremale luuakse veerg",
   "blockSettings.clickAction": "Klõpsa",
-  "blockSettings.orConjunction": " või vajuta ",
+  "blockSettings.orConjunction": " või ",
   "blockSettings.openMenuAction": " menüü avamiseks",
   "a11y.back": "Tagasi",
   "notifier.dismiss": "Sulge",

@@ -286,7 +286,7 @@
   "a11y.dropCreateColumnLeft": "Ќе се создаде колона од левата страна",
   "a11y.dropCreateColumnRight": "Ќе се создаде колона од десната страна",
   "blockSettings.clickAction": "Кликнете",
-  "blockSettings.orConjunction": " или притиснете ",
+  "blockSettings.orConjunction": " или ",
   "blockSettings.openMenuAction": " за отворање на менито",
   "blockSettings.convertWithChildrenWarning": "Вгнездени блокови: {count}. Претворањето на овој блок ќе ја премести вгнездената содржина на највисоко ниво. Продолжете?",
   "toolNames.underline": "Подвлечено",

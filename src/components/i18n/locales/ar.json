@@ -1138,7 +1138,7 @@
   "a11y.dropCreateColumnLeft": "سيتم إنشاء عمود على اليسار",
   "a11y.dropCreateColumnRight": "سيتم إنشاء عمود على اليمين",
   "blockSettings.clickAction": "انقر",
-  "blockSettings.orConjunction": " أو اضغط على ",
+  "blockSettings.orConjunction": " أو ",
   "blockSettings.openMenuAction": " لفتح القائمة",
   "a11y.back": "رجوع",
   "notifier.dismiss": "إغلاق",

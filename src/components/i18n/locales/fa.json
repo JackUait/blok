@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "یک ستون در سمت چپ ایجاد می‌شود",
   "a11y.dropCreateColumnRight": "یک ستون در سمت راست ایجاد می‌شود",
   "blockSettings.clickAction": "با کلیک",
-  "blockSettings.orConjunction": " یا میان‌بر ",
+  "blockSettings.orConjunction": " یا ",
   "blockSettings.openMenuAction": " منو را باز کنید",
   "a11y.back": "بازگشت",
   "notifier.dismiss": "بستن",

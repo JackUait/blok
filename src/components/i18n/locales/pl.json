@@ -1118,7 +1118,7 @@
   "a11y.dropCreateColumnLeft": "Po upuszczeniu zostanie utworzona kolumna po lewej stronie",
   "a11y.dropCreateColumnRight": "Po upuszczeniu zostanie utworzona kolumna po prawej stronie",
   "blockSettings.clickAction": "Kliknij",
-  "blockSettings.orConjunction": " lub naciśnij ",
+  "blockSettings.orConjunction": " lub ",
   "blockSettings.openMenuAction": ", aby otworzyć menu",
   "a11y.back": "Wstecz",
   "notifier.dismiss": "Zamknij",

@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "Կստեղծվի սյունակ ձախ կողմում",
   "a11y.dropCreateColumnRight": "Կստեղծվի սյունակ աջ կողմում",
   "blockSettings.clickAction": "Սեղմեք",
-  "blockSettings.orConjunction": " կամ օգտագործեք այս ստեղնաշարի դյուրանցումը՝ ",
+  "blockSettings.orConjunction": " կամ ",
   "blockSettings.openMenuAction": " մենյուն բացելու համար",
   "a11y.back": "Հետ",
   "notifier.dismiss": "Փակել",

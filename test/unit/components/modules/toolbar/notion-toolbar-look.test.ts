@@ -80,4 +80,15 @@ describe('Notion block toolbar look', () => {
     expect(tokenIn(css, selector, '--blok-toolbar-icon')).toBe(ink);
     expect(tokenIn(css, selector, '--blok-toolbar-hover-bg')).toBe(fill);
   });
+
+  it('hints read word for word like Notion\'s', () => {
+    const en = JSON.parse(read('src/components/i18n/locales/en.json')) as Record<string, string>;
+
+    expect(en['blockSettings.dragToMove']).toBe('Drag to move');
+    expect(en['blockSettings.clickAction'] + en['blockSettings.orConjunction'] + en['blockSettings.menuShortcutMac'] + en['blockSettings.openMenuAction'])
+      .toBe('Click or ⌘/ to open menu');
+    expect(en['blockSettings.clickToOpenMenu']).toBe('Click to open menu');
+    expect(en['toolbox.addBelow']).toBe('Click to add below');
+    expect(en['toolbox.optionAddAbove']).toBe('Option-click to add above');
+  });
 });

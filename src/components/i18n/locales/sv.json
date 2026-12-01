@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "En kolumn skapas till vänster när du släpper",
   "a11y.dropCreateColumnRight": "En kolumn skapas till höger när du släpper",
   "blockSettings.clickAction": "Klicka",
-  "blockSettings.orConjunction": " eller tryck på ",
+  "blockSettings.orConjunction": " eller ",
   "blockSettings.openMenuAction": " för att öppna menyn",
   "a11y.back": "Tillbaka",
   "notifier.dismiss": "Stäng",

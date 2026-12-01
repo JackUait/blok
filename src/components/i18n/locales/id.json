@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "Akan membuat kolom di kiri",
   "a11y.dropCreateColumnRight": "Akan membuat kolom di kanan",
   "blockSettings.clickAction": "Klik",
-  "blockSettings.orConjunction": " atau tekan ",
+  "blockSettings.orConjunction": " atau ",
   "blockSettings.openMenuAction": " untuk membuka menu",
   "a11y.back": "Kembali",
   "notifier.dismiss": "Tutup",

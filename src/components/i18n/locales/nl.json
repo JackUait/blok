@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "Bij loslaten wordt links een kolom gemaakt",
   "a11y.dropCreateColumnRight": "Bij loslaten wordt rechts een kolom gemaakt",
   "blockSettings.clickAction": "Klik",
-  "blockSettings.orConjunction": " of druk op ",
+  "blockSettings.orConjunction": " of ",
   "blockSettings.openMenuAction": " om het menu te openen",
   "a11y.back": "Terug",
   "notifier.dismiss": "Sluiten",

@@ -1108,7 +1108,7 @@
   "a11y.dropCreateColumnLeft": "Bit će dodana kolona s lijeve strane",
   "a11y.dropCreateColumnRight": "Bit će dodana kolona s desne strane",
   "blockSettings.clickAction": "Kliknite",
-  "blockSettings.orConjunction": " ili pritisnite ",
+  "blockSettings.orConjunction": " ili ",
   "blockSettings.openMenuAction": " za otvaranje menija",
   "a11y.back": "Nazad",
   "notifier.dismiss": "Zatvori",

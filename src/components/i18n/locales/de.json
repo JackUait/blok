@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "Beim Ablegen wird links eine Spalte erstellt",
   "a11y.dropCreateColumnRight": "Beim Ablegen wird rechts eine Spalte erstellt",
   "blockSettings.clickAction": "Mit einem Klick",
-  "blockSettings.orConjunction": " oder durch Drücken von ",
+  "blockSettings.orConjunction": " oder ",
   "blockSettings.openMenuAction": " das Menü öffnen",
   "a11y.back": "Zurück",
   "notifier.dismiss": "Schließen",

@@ -157,8 +157,8 @@ const GLOBAL_FINDING_KEYS = new Set([
 
 const ENGLISH_GUIDELINE_EXPECTATIONS: Readonly<Record<string, string>> = {
   'popover.search': 'Find an action…',
-  'blockSettings.openMenuAction': ' to open the menu',
-  'blockSettings.orConjunction': ' or press ',
+  'blockSettings.openMenuAction': ' to open menu',
+  'blockSettings.orConjunction': ' or ',
   'blockSettings.convertWithChildrenWarning':
     'Nested blocks: {count}. Converting this block will move the nested content to the top level. Continue?',
   'tools.marker.textColor': 'Text color',
@@ -488,7 +488,7 @@ const KANNADA_REVIEWED_EXPECTATIONS: Readonly<Record<string, string>> = {
 
 const SORANI_REVIEWED_EXPECTATIONS: Readonly<Record<string, string>> = {
   'blockSettings.orConjunction': ' یان ',
-  'blockSettings.openMenuAction': ' دابگرە بۆ کردنەوەی مێنیو',
+  'blockSettings.openMenuAction': ' بۆ کردنەوەی مێنیو',
   'tools.table.textSize': 'قەبارەی دەق',
   'tools.table.compactText': 'دەقی چڕ',
   'tools.table.comfortableText': 'دەقی فراوان',
@@ -2669,7 +2669,7 @@ const RUSSIAN_REVIEWED_EXPECTATIONS: Readonly<Record<string, string>> = {
   'a11y.navigationModeEntered': 'Режим навигации. Используйте клавиши со стрелками для перехода между блоками, Enter — для редактирования, Esc — для выхода.',
   'a11y.navigationModeExited': 'Режим навигации завершён',
   'a11y.navigatedToBlock': 'Вы перешли к блоку',
-  'blockSettings.orConjunction': ' или используйте ',
+  'blockSettings.orConjunction': ' или ',
   'blockSettings.openMenuAction': ', чтобы открыть меню',
   'tools.video.seek': 'Позиция воспроизведения',
   'tools.video.toggleTimeDisplay': 'Переключить отображение прошедшего и оставшегося времени',
@@ -3654,7 +3654,7 @@ const UKRAINIAN_REVIEWED_EXPECTATIONS: Readonly<Record<string, string>> = {
 
 const URDU_REVIEWED_EXPECTATIONS: Readonly<Record<string, string>> = {
   'blockSettings.clickAction': 'مینو کھولنے کے لیے کلک کریں',
-  'blockSettings.orConjunction': ' یا کی بورڈ پر ',
+  'blockSettings.orConjunction': ' یا ',
   'blockSettings.openMenuAction': ' دبائیں',
   'toolbox.optionAddAbove': 'اوپر شامل کرنے کے لیے Option دبا کر کلک کریں',
   'toolbox.ctrlAddAbove': 'اوپر شامل کرنے کے لیے Ctrl دبا کر کلک کریں',
@@ -3912,7 +3912,7 @@ const SIMPLIFIED_CHINESE_REVIEWED_EXPECTATIONS: Readonly<Record<string, string>>
   'tools.video.toggleTimeDisplay': '在已播放时间和剩余时间之间切换',
   'tools.video.ctxCopyUrlAtTime': '复制当前播放位置的视频网址',
   'tools.video.ctxStats': '播放统计信息',
-  'blockSettings.orConjunction': ' 或按 ',
+  'blockSettings.orConjunction': ' 或 ',
   'blockSettings.openMenuAction': ' 以打开菜单',
   'a11y.dropPosition': '将放置在第 {position} 位，共 {total} 个',
   'blockSettings.convertWithChildrenWarning': '嵌套内容块：{count} 个。转换此内容块会将嵌套内容移至顶层。是否继续？',
@@ -3941,7 +3941,7 @@ const SIMPLIFIED_CHINESE_REVIEWED_EXPECTATIONS: Readonly<Record<string, string>>
 
 const TAIWAN_TRADITIONAL_CHINESE_REVIEWED_EXPECTATIONS: Readonly<Record<string, string>> = {
   'toolNames.clearFormat': '清除格式',
-  'blockSettings.orConjunction': ' 或按下 ',
+  'blockSettings.orConjunction': ' 或 ',
   'blockSettings.openMenuAction': ' 以開啟選單',
   'tools.marker.textColor': '文字顏色',
   'tools.toggle.bodyPlaceholder': '空白收合區塊。按一下以新增區塊，或將區塊拖曳至此。',

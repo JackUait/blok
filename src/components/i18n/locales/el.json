@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "Θα δημιουργηθεί στήλη στα αριστερά",
   "a11y.dropCreateColumnRight": "Θα δημιουργηθεί στήλη στα δεξιά",
   "blockSettings.clickAction": "Κάντε κλικ",
-  "blockSettings.orConjunction": " ή πατήστε ",
+  "blockSettings.orConjunction": " ή ",
   "blockSettings.openMenuAction": " για να ανοίξετε το μενού",
   "a11y.back": "Πίσω",
   "notifier.dismiss": "Κλείσιμο",

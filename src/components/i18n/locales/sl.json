@@ -1118,7 +1118,7 @@
   "a11y.dropCreateColumnLeft": "Ustvarjen bo stolpec na levi",
   "a11y.dropCreateColumnRight": "Ustvarjen bo stolpec na desni",
   "blockSettings.clickAction": "Kliknite",
-  "blockSettings.orConjunction": " ali pritisnite ",
+  "blockSettings.orConjunction": " ali ",
   "blockSettings.openMenuAction": " za odpiranje menija",
   "a11y.back": "Nazaj",
   "notifier.dismiss": "Opusti",

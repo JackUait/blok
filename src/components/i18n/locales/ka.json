@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "შექმნის სვეტს მარცხნივ",
   "a11y.dropCreateColumnRight": "შექმნის სვეტს მარჯვნივ",
   "blockSettings.clickAction": "დააწკაპუნეთ",
-  "blockSettings.orConjunction": " ან დააჭირეთ ",
+  "blockSettings.orConjunction": " ან ",
   "blockSettings.openMenuAction": " მენიუს გასახსნელად",
   "a11y.back": "უკან",
   "notifier.dismiss": "დახურვა",

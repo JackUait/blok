@@ -1118,7 +1118,7 @@
   "a11y.dropCreateColumnLeft": "Vytvoří se sloupec vlevo",
   "a11y.dropCreateColumnRight": "Vytvoří se sloupec vpravo",
   "blockSettings.clickAction": "Kliknutím",
-  "blockSettings.orConjunction": " nebo stisknutím ",
+  "blockSettings.orConjunction": " nebo ",
   "blockSettings.openMenuAction": " otevřete nabídku",
   "a11y.back": "Zpět",
   "notifier.dismiss": "Zavřít",

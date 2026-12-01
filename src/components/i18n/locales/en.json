@@ -1,9 +1,9 @@
 {
   "blockSettings.dragToMove": "Drag to move",
-  "blockSettings.clickToOpenMenu": "Click to open the menu",
+  "blockSettings.clickToOpenMenu": "Click to open menu",
   "blockSettings.clickAction": "Click",
-  "blockSettings.orConjunction": " or press ",
-  "blockSettings.openMenuAction": " to open the menu",
+  "blockSettings.orConjunction": " or ",
+  "blockSettings.openMenuAction": " to open menu",
   "blockSettings.menuShortcutMac": "⌘/",
   "blockSettings.menuShortcutWin": "Ctrl+/",
   "blockSettings.convertWithChildrenWarning": "Nested blocks: {count}. Converting this block will move the nested content to the top level. Continue?",

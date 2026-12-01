@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "Ще се създаде колона вляво",
   "a11y.dropCreateColumnRight": "Ще се създаде колона вдясно",
   "blockSettings.clickAction": "Щракнете",
-  "blockSettings.orConjunction": " или натиснете ",
+  "blockSettings.orConjunction": " или ",
   "blockSettings.openMenuAction": " за отваряне на менюто",
   "a11y.back": "Назад",
   "notifier.dismiss": "Затвори",

@@ -232,7 +232,7 @@
   "a11y.dropCreateColumnLeft": "ຈະສ້າງຖັນຢູ່ເບື້ອງຊ້າຍ",
   "a11y.dropCreateColumnRight": "ຈະສ້າງຖັນຢູ່ເບື້ອງຂວາ",
   "blockSettings.clickAction": "ຄລິກ",
-  "blockSettings.orConjunction": " ຫຼືກົດ ",
+  "blockSettings.orConjunction": " ຫຼື ",
   "blockSettings.openMenuAction": " ເພື່ອເປີດເມນູ",
   "tools.paragraph.placeholder": "ຂຽນບາງສິ່ງ ຫຼື ກົດ / ເພື່ອເລືອກເຄື່ອງມື",
   "tools.paragraph.placeholderAi": "ກົດ “ຍະຫວ່າງ” ສຳລັບ AI ຫຼື “/” ສຳລັບຄຳສັ່ງ",

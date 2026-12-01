@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "Oszlopot hoz létre balra",
   "a11y.dropCreateColumnRight": "Oszlopot hoz létre jobbra",
   "blockSettings.clickAction": "Kattintson",
-  "blockSettings.orConjunction": " vagy használja ezt a billentyűparancsot: ",
+  "blockSettings.orConjunction": " vagy ",
   "blockSettings.openMenuAction": " a menü megnyitásához",
   "a11y.back": "Vissza",
   "notifier.dismiss": "Bezárás",

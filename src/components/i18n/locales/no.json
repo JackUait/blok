@@ -1098,7 +1098,7 @@
   "a11y.dropCreateColumnLeft": "En kolonne opprettes til venstre når du slipper",
   "a11y.dropCreateColumnRight": "En kolonne opprettes til høyre når du slipper",
   "blockSettings.clickAction": "Klikk",
-  "blockSettings.orConjunction": " eller trykk på ",
+  "blockSettings.orConjunction": " eller ",
   "blockSettings.openMenuAction": " for å åpne menyen",
   "a11y.back": "Tilbake",
   "notifier.dismiss": "Lukk",

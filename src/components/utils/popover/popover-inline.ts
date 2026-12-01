@@ -188,7 +188,10 @@ export class PopoverInline extends PopoverDesktop {
 
       convertEl
         .querySelectorAll('[data-blok-testid="popover-item-title"]')
-        .forEach((title) => title.classList.replace('font-medium', 'font-normal'));
+        .forEach((title) => {
+          title.classList.replace('font-medium', 'font-normal');
+          title.classList.replace('text-[13px]', 'text-[14px]');
+        });
 
       convertEl
         .querySelectorAll('[data-blok-testid="popover-item-chevron-right"]')

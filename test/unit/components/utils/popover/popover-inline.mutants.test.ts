@@ -229,6 +229,14 @@ describe('PopoverInline — mutation residue', () => {
 
       expect(title?.classList.contains('font-medium')).toBe(false);
     });
+
+    it('renders the convert label at the block menu row size, not the 13px default', () => {
+      const popover = makeConvert();
+      const title = popover.getElement().querySelector('[data-blok-testid="popover-item-title"]');
+
+      expect(title?.classList.contains('text-[14px]')).toBe(true);
+      expect(title?.classList.contains('text-[13px]')).toBe(false);
+    });
   });
 
   describe('auto-opened submenu', () => {

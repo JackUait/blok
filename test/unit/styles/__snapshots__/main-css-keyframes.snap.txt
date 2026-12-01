@@ -1116,6 +1116,18 @@
   to { opacity: 0; transform: translate(-50%, -50%) scale(0.6) }
 }
 
+@keyframes blok-video-ctx-in {
+  from { opacity: 0; transform: scale(0.96) }
+}
+
+@keyframes blok-video-ctx-out {
+  to { opacity: 0; transform: scale(0.98) }
+}
+
+@keyframes blok-video-ctx-page-in {
+  from { opacity: 0; transform: translateX(calc(var(--_blok-ctx-from) * var(--_blok-inline-sign, 1))) }
+}
+
 @keyframes blok-video-loop-spin {
   from { transform: rotate(0deg) }
   to { transform: rotate(360deg) }

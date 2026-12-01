@@ -37,7 +37,6 @@ const NOT_A_MENU: Record<string, string> = {
  */
 const PENDING: Record<string, string> = {
   'src/tools/database/database-comments.ts': 'database lane: shared-popover database menus',
-  'src/tools/video/controls.ts': 'blok-9f: the video Paper settings card, rebuilt on the menu tokens',
 };
 
 const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

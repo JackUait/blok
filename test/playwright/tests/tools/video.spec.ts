@@ -1,7 +1,7 @@
 // test/playwright/tests/tools/video.spec.ts
 
 import { join } from 'node:path';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
@@ -862,5 +862,104 @@ test.describe('resizing a video down', () => {
     expect(width).toBeGreaterThan(176);
     expect(width).toBeLessThan(185);
     expect(height).toBeGreaterThan(300);
+  });
+});
+
+test.describe('read-only right-click menu', () => {
+  const openReadOnly = async (page: Page): Promise<void> => {
+    await resetBlok(page);
+    await page.waitForFunction(() => typeof window.Blok === 'function');
+    await page.evaluate(async ({ holder, url }) => {
+      const blok = new window.Blok({ holder, readOnly: true, data: { blocks: [{ type: 'video', data: { url } }] } });
+
+      window.blokInstance = blok;
+      await blok.isReady;
+    }, { holder: HOLDER_ID, url: SAMPLE_VIDEO_URL });
+    const player = page.getByTestId('video-player');
+
+    await expect(player).toBeVisible();
+    // The picture's box settles once the clip's size is known.
+    await expect.poll(() => player.evaluate((el: HTMLVideoElement) => el.readyState)).toBeGreaterThanOrEqual(1);
+  };
+  // offsetWidth/offsetHeight ignore the open animation's scale.
+  const size = (card: Locator): Promise<{ width: number; height: number }> => card.evaluate((el: HTMLElement) => ({ width: el.offsetWidth, height: el.offsetHeight }));
+
+  test('opens where the pointer is, 265px wide, and spills past a short picture instead of clipping', async ({ page }) => {
+    await openReadOnly(page);
+    const video = page.getByTestId('video-player');
+
+    await video.click({ button: 'right', position: { x: 40, y: 30 } });
+    const card = page.getByRole('menu');
+
+    await expect(card).toBeVisible();
+    const v = await video.boundingBox();
+    const c = await card.boundingBox();
+
+    expect(v).not.toBeNull();
+    expect(c).not.toBeNull();
+    if (v === null || c === null) return;
+    // The card grows from its corner under the pointer, so that corner holds still while it opens.
+    expect(Math.abs(c.x - v.x - 40)).toBeLessThanOrEqual(1);
+    expect(Math.abs(c.y - v.y - 30)).toBeLessThanOrEqual(1);
+    expect((await size(card)).width).toBe(265);
+  });
+
+  test('flips to the pointer\'s left and above it near the picture\'s far corner', async ({ page }) => {
+    await openReadOnly(page);
+    const video = page.getByTestId('video-player');
+    const v = await video.boundingBox();
+
+    expect(v).not.toBeNull();
+    if (v === null) return;
+    const x = v.width - 20;
+    const y = v.height - 20;
+
+    await video.click({ button: 'right', position: { x, y } });
+    const card = page.getByRole('menu');
+
+    await expect(card).toBeVisible();
+    const c = await card.boundingBox();
+
+    expect(c).not.toBeNull();
+    if (c === null) return;
+    expect(Math.abs(c.x + c.width - v.x - x)).toBeLessThanOrEqual(1);
+    expect(Math.abs(c.y + c.height - v.y - y)).toBeLessThanOrEqual(1);
+  });
+
+  test('statistics open in the same card, which grows to fit them and shrinks back', async ({ page }) => {
+    await openReadOnly(page);
+    await page.getByTestId('video-player').click({ button: 'right', position: { x: 40, y: 30 } });
+    const card = page.getByRole('menu');
+    await expect(card).toBeVisible();
+    const before = (await size(card)).height;
+
+    await card.getByRole('menuitem', { name: 'Playback statistics' }).click();
+    await expect(card.getByRole('group', { name: 'Playback statistics' })).toBeVisible();
+    await expect(card.getByText('640 × 360')).toBeVisible();
+    await expect.poll(async () => (await size(card)).height).toBeGreaterThan(before + 40);
+
+    await card.getByRole('menuitem', { name: 'Back' }).click();
+    await expect.poll(async () => (await size(card)).height).toBe(before);
+    await expect(card.getByRole('menuitem', { name: 'Copy link at 0:00' })).toBeVisible();
+  });
+
+  test('copying says Copied, then the card closes', async ({ page }) => {
+    await openReadOnly(page);
+    await page.evaluate(() => {
+      const copied: string[] = [];
+
+      (window as unknown as { copied: string[] }).copied = copied;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: (text: string) => { copied.push(text);
+
+        return Promise.resolve();
+      } } });
+    });
+    await page.getByTestId('video-player').click({ button: 'right', position: { x: 40, y: 30 } });
+    const card = page.getByRole('menu');
+
+    await card.getByRole('menuitem', { name: 'Copy link', exact: true }).click();
+    await expect(card.getByText('Copied')).toBeVisible();
+    await expect(card).toBeHidden();
+    expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual([SAMPLE_VIDEO_URL]);
   });
 });

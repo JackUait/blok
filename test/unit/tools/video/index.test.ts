@@ -154,6 +154,10 @@ describe('VideoTool — read-only playback menu', () => {
     const controls = root.querySelector<HTMLElement>('[data-role="video-controls"]');
     if (!playButton || !controls) throw new Error('video controls missing');
     vi.spyOn(controls, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 200, 400, 225));
+    // The card sits on the figure, outside the media clip; here the figure starts where the picture does.
+    const figure = root.querySelector<HTMLElement>('[data-role="video-menu"]')?.parentElement;
+    if (!figure) throw new Error('video menu missing');
+    vi.spyOn(figure, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 200, 400, 225));
     const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 135, clientY: 245 });
 
     playButton.dispatchEvent(event);
@@ -233,9 +237,11 @@ describe('VideoTool — read-only playback menu', () => {
     video.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
     root.querySelector<HTMLButtonElement>('[data-action="stats"]')?.click();
 
-    const stats = root.querySelector<HTMLElement>('[data-role="video-stats"]');
-    expect(stats?.hidden).toBe(false);
-    expect(stats?.textContent).toContain('1920×1080');
+    // Statistics open as the menu's second page; the overlay is for the editor's block menu.
+    const menu = root.querySelector<HTMLElement>('[data-role="video-menu"]');
+    expect(menu?.hidden).toBe(false);
+    expect(menu?.textContent).toContain('1920 × 1080');
+    expect(root.querySelector<HTMLElement>('[data-role="video-stats"]')?.hidden).toBe(true);
   });
 });
 

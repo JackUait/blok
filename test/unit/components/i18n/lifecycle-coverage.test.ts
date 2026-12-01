@@ -48,6 +48,9 @@ const CATALOG_ONLY_KEYS = new Set([
   // Kept for public BlokMessageKey compatibility: they shipped in 2.1.0.
   'tools.database.rowLastEditedBy',
   'tools.database.rowWordCount',
+  // The read-only video menu says "Copy link" now.
+  // Kept for public BlokMessageKey compatibility: it shipped in 2.1.0.
+  'tools.video.ctxCopyUrl',
 ]);
 
 const sourceFiles = (directory: string): string[] => {
@@ -302,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2253 + 146 + 628 + 12 closure for all 3039 keys', () => {
+  it('rebuilds a disjoint 2253 + 145 + 639 + 13 closure for all 3050 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -316,7 +319,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3039);
+    expect(lifecycle.size).toBe(3050);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -618,7 +621,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +2: a11y.blocksDeleted_one/_other, a plural of the selected-block delete call.
       // +1: the audio seek slider's tools.audio.seek, built by i18nLabel like play and volume.
       // +4: the video speed submenu's back, speedDecrease, speedIncrease and the new speedNormal, built by i18nLabel.
-      'finite-dynamic': 146,
+      // -1: tools.video.ctxCopyUrl left the read-only video menu (catalog-only below).
+      'finite-dynamic': 145,
       // 12 of the 20 image darkroom keys are called by literal. The 8 filter
       // names stay here: filter-strip.ts builds them from the preset name.
       // +9: the markup tool names; markup-panel.ts builds them from a short key.
@@ -728,11 +732,13 @@ describe('current English catalog lifecycle coverage', () => {
       // +8 / -1: the eight image keys above have no caller now; still shipped in every locale.
       // tools.image.filterNone is now called by literal.
       // -1: tools.image.size is now called by literal (see above).
-      'registered-namespace-compatible': 628,
+      // +11: the read-only video menu's copy rows, Copied, and its statistics page, through tools.video.
+      'registered-namespace-compatible': 639,
       // +1: Settings › Group's pin button names itself with groupPin through the panel's tools.database. prefix.
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.
-      'catalog-only': 12,
+      // +1: tools.video.ctxCopyUrl, above.
+      'catalog-only': 13,
     });
     expect(
       [...lifecycle.entries()]

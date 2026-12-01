@@ -106,6 +106,9 @@ const UNIVERSAL_EXACT_VALUES: Readonly<Record<string, string>> = {
   'tools.database.starterEventRow1': 'Make with Notion',
   // Two placeholders and a comma: the row menu footer's "1 word, 5 characters".
   'tools.database.rowCounts': '{words}, {characters}',
+  // Placeholders plus the SI seconds symbol "s", which many locales also write as "s".
+  'tools.video.statsTimeValue': '{current} / {total} s',
+  'tools.video.statsSecondsValue': '{seconds} s',
 };
 
 /**

@@ -70,6 +70,47 @@ const mountWith = async (page: Page, blocks: OutputBlockData[], extra: Extra): P
   }, { input: blocks, kind: extra });
 };
 
+/** A read-only page with one video, right-clicked near its top-left corner. Returns the card. */
+const videoContextMenu = async (page: Page): Promise<Locator> => {
+  await page.evaluate(async () => {
+    const win = window as unknown as {
+      Blok: new (config: unknown) => { isReady: Promise<void>; destroy?: () => Promise<void> | void };
+      blokInstance?: { isReady: Promise<void>; destroy?: () => Promise<void> | void };
+    };
+
+    if (win.blokInstance) {
+      await win.blokInstance.destroy?.();
+      win.blokInstance = undefined;
+    }
+    document.getElementById('blok')?.remove();
+    const holder = document.createElement('div');
+
+    holder.id = 'blok';
+    holder.style.cssText = 'max-width:650px;margin:200px auto 0';
+    document.body.appendChild(holder);
+    const url = `${location.origin}/public/samples/big-buck-bunny.mp4`;
+
+    win.blokInstance = new win.Blok({ holder, readOnly: true, data: { blocks: [{ type: 'video', data: { url } }] } });
+    await win.blokInstance.isReady;
+  });
+  const video = page.getByTestId('video-player');
+
+  await video.waitFor();
+  await video.click({ button: 'right', position: { x: 40, y: 30 } });
+
+  return page.locator('[data-role="video-menu"]');
+};
+
+/** The video right-click card: rows are buttons with a lead icon box, a label, then a switch or "›". */
+const VIDEO_CONTEXT_MENU = {
+  rows: '[data-action]',
+  icon: ':scope > span[aria-hidden="true"]:first-child',
+  label: ':scope > span:not([aria-hidden])',
+  trailing: ':scope > span[aria-hidden="true"]:not(:first-child)',
+  lines: '[role="separator"]',
+  texts: '[role="group"] > div > span:first-child',
+};
+
 /** Opens a block's ⋮⋮ menu by hovering `target`, then one of its submenus. */
 const toolSubmenu = async (page: Page, blocks: OutputBlockData[], target: (page: Page) => Locator, item: string): Promise<Locator> => {
   await mountBlocks(page, blocks);
@@ -400,5 +441,26 @@ export const CORE_REST: MenuSurface[] = [
       multiline: true,
     },
     pending: 'lead: the rows sit in the inline toolbar card, which pads 8px for its own buttons; plates on 4 need that card changed, which moves the toolbar.',
+  },
+  {
+    id: 'video-context-menu',
+    source: ['src/tools/video/context-menu.ts'],
+    open: videoContextMenu,
+    parts: VIDEO_CONTEXT_MENU,
+  },
+  {
+    id: 'video-context-menu-stats',
+    source: ['src/tools/video/context-menu.ts'],
+    open: async (page) => {
+      const card = await videoContextMenu(page);
+
+      await card.locator('[data-action="stats"]').click();
+      await card.locator('[data-action="stats-back"]').waitFor();
+      // The card's height eases to the new page, then its inline height is dropped.
+      await page.waitForFunction(() => document.querySelector('[data-role="video-menu"] > div')?.getAttribute('style') === '');
+
+      return card;
+    },
+    parts: VIDEO_CONTEXT_MENU,
   },
 ];

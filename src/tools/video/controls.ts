@@ -27,6 +27,7 @@ import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { tr } from './i18n';
 import { SPEED_PEGS, nearestPeg, rateToFraction } from './speed-scale';
 import { createPegWire } from './peg-wire';
+import { attachVideoContextMenu } from './context-menu';
 import type { I18nInstance } from '../../components/utils/tools';
 
 /** Minimal storage seam (localStorage-shaped) for volume + position persistence. */
@@ -1344,65 +1345,17 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   };
   const refreshStats = (): void => { if (!statsOverlay.hidden) renderStats(); };
 
-  const detachReadOnlyContextMenu = readOnly ? (() => {
-    const ctxMenu = document.createElement('div');
-    ctxMenu.className = 'blok-video-controls__ctx';
-    ctxMenu.setAttribute('data-role', 'video-menu');
-    ctxMenu.setAttribute('role', 'menu');
-    ctxMenu.hidden = true;
-    const ctxItem = (action: string, label: string): HTMLButtonElement => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'blok-video-controls__ctx-item';
-      item.setAttribute('data-action', action);
-      item.setAttribute('role', 'menuitem');
-      item.textContent = label;
-      return item;
-    };
-    const ctxLoop = ctxItem('ctx-loop', i18nLabel('loop', 'Loop'));
-    ctxLoop.setAttribute('role', 'menuitemcheckbox');
-    const ctxCopy = ctxItem('copy-url', i18nLabel('ctxCopyUrl', 'Copy video URL'));
-    const ctxCopyAt = ctxItem('copy-url-at-time', i18nLabel('ctxCopyUrlAtTime', 'Copy video URL at current time'));
-    const ctxStats = ctxItem('stats', i18nLabel('ctxStats', 'Playback statistics'));
-    ctxMenu.append(ctxLoop, ctxCopy, ctxCopyAt, ctxStats);
-    root.appendChild(ctxMenu);
-
-    const clipboardWrite = (value: string): void => { void navigator.clipboard?.writeText?.(value); };
-    const closeCtxMenu = (): void => {
-      ctxMenu.hidden = true;
-      document.removeEventListener('mousedown', onCtxOutside);
-      document.removeEventListener('keydown', onCtxKeydown);
-    };
-    const onCtxOutside = (event: MouseEvent): void => {
-      if (!ctxMenu.contains(event.target instanceof Node ? event.target : null)) closeCtxMenu();
-    };
-    const onCtxKeydown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') closeCtxMenu();
-    };
-    const onContextMenu = (event: MouseEvent): void => {
-      event.preventDefault();
-      event.stopPropagation();
-      const rect = root.getBoundingClientRect();
-      ctxLoop.setAttribute('aria-checked', String(media.loop));
-      ctxMenu.style.setProperty('--blok-ctx-x', `${event.clientX - rect.left}px`);
-      ctxMenu.style.setProperty('--blok-ctx-y', `${event.clientY - rect.top}px`);
-      ctxMenu.hidden = false;
-      document.addEventListener('mousedown', onCtxOutside);
-      document.addEventListener('keydown', onCtxKeydown);
-    };
-    ctxLoop.addEventListener('click', () => { setLoop(!media.loop); onLoopChange?.(); ctxLoop.setAttribute('aria-checked', String(media.loop)); closeCtxMenu(); });
-    ctxCopy.addEventListener('click', () => { clipboardWrite(video.currentSrc); closeCtxMenu(); });
-    ctxCopyAt.addEventListener('click', () => { clipboardWrite(`${video.currentSrc.split('#', 1)[0]}#t=${Math.floor(video.currentTime)}`); closeCtxMenu(); });
-    ctxStats.addEventListener('click', () => { toggleStats(); closeCtxMenu(); });
-    video.addEventListener('contextmenu', onContextMenu);
-    root.addEventListener('contextmenu', onContextMenu);
-    return (): void => {
-      document.removeEventListener('mousedown', onCtxOutside);
-      document.removeEventListener('keydown', onCtxKeydown);
-      video.removeEventListener('contextmenu', onContextMenu);
-      root.removeEventListener('contextmenu', onContextMenu);
-    };
-  })() : undefined;
+  // setLoop lives in the persistence section below; the menu only calls it on a click.
+  const detachReadOnlyContextMenu = readOnly
+    ? attachVideoContextMenu({
+      video,
+      overlay: root,
+      host: figure,
+      i18n,
+      formatTime,
+      setLoop: (next) => { setLoop(next); onLoopChange?.(); },
+    })
+    : undefined;
 
   // ----- volume / rate / loop / position persistence -----
   // Volume, rate and loop are shared across every video block; position is per-source.

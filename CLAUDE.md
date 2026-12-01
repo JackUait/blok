@@ -187,6 +187,15 @@ A selected, current, or active item is NEVER blue: no blue fill, no blue text, n
 - When you add a selected state, add a test asserting it has no fill and the same ink as an unselected row.
 - A database menu row with keyboard focus shows the blue focus ring (USER, 2026-11-23). It is a focus ring, not a selected state. Its selected or current marking stays neutral.
 
+### Icons are never half-transparent
+An icon is NEVER faded (USER, 2026-12-01). It is drawn in solid, full ink, in every state and on every surface.
+
+- No `opacity` below 1 on an icon or on the button that holds it.
+- No see-through colour as an icon's stroke or fill: no `rgba(...)` with alpha, no `color-mix(..., transparent)`.
+- No pale gray to make an idle icon look quiet. An idle icon has the same ink as a selected one (`--blok-text-primary`).
+- Mark a selected icon with the neutral plate behind it, not with brighter ink.
+- Text next to an icon may be secondary. The icon is not.
+
 ### Hints show on hover only, after a delay
 A hint (tooltip) NEVER shows instantly. It shows only when the pointer hovers its trigger, and only after a delay. Focus never shows a hint, because a click focuses its target and the hint would pop up at once.
 

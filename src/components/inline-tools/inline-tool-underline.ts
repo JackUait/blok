@@ -1,5 +1,5 @@
 import { BUILT_IN_INLINE_DESCRIPTIONS } from '../../shared/tool-descriptions/inline';
-import { IconUnderline } from '../icons';
+import { IconUnderline20 } from '../icons';
 
 import { createSimpleMarkTool } from './simple-mark-tool';
 
@@ -13,7 +13,7 @@ import { createSimpleMarkTool } from './simple-mark-tool';
  */
 export class UnderlineInlineTool extends createSimpleMarkTool({
   name: 'underline',
-  icon: IconUnderline,
+  icon: IconUnderline20,
   title: 'Underline',
   titleKey: 'underline',
   shortcut: 'CMD+U',

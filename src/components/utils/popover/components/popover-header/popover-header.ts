@@ -1,6 +1,6 @@
 import { DATA_ATTR } from '../../../../constants/data-attributes';
 import { Dom } from '../../../../dom';
-import { IconChevronLeft } from '../../../../icons';
+import { IconChevronLeft20 } from '../../../../icons';
 import { generateId } from '../../../id-generator';
 import { Listeners } from '../../../listeners';
 
@@ -64,7 +64,7 @@ export class PopoverHeader {
         [DATA_ATTR.popoverHeaderText]: '',
       }),
     };
-    this.nodes.backButton.innerHTML = IconChevronLeft;
+    this.nodes.backButton.innerHTML = IconChevronLeft20;
 
     // Name the icon-only back button for assistive tech.
     if (backButtonLabel !== undefined) {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IconEmojiSmile, IconHelp, IconInfo, IconWarning } from '../../../../src/components/icons';
+import { IconEmojiSmile20, IconHelp20, IconInfo20, IconWarning20 } from '../../../../src/components/icons';
 
 const svgOf = (icon: string): SVGSVGElement => {
   const doc = new DOMParser().parseFromString(icon, 'image/svg+xml');
@@ -60,7 +60,7 @@ const subpathsOf = (d: string): Point[][] => {
 
 const HALF_STROKE = 1.25 / 2;
 
-describe('IconInfo', () => {
+describe('IconInfo20', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -71,11 +71,11 @@ describe('IconInfo', () => {
 
   // The (i) is the warning's stem and dot, flipped, inside the keyline circle.
   it('draws the warning stem and dot, flipped, inside the standard circle', () => {
-    const svg = svgOf(IconInfo);
+    const svg = svgOf(IconInfo20);
     const [ring, dot] = [...svg.querySelectorAll('circle')];
     const [stem] = subpathsOf(svg.querySelector('path')?.getAttribute('d') ?? '');
-    const standard = svgOf(IconEmojiSmile).querySelector('circle');
-    const warningDot = svgOf(IconWarning).querySelector('circle');
+    const standard = svgOf(IconEmojiSmile20).querySelector('circle');
+    const warningDot = svgOf(IconWarning20).querySelector('circle');
 
     expect(['cx', 'cy', 'r', 'stroke-width'].map((a) => ring?.getAttribute(a))).toEqual(['cx', 'cy', 'r', 'stroke-width'].map((a) => standard?.getAttribute(a)));
     expect(['cx', 'cy', 'r'].map((a) => ring?.getAttribute(a))).toEqual(['10', '10', '7']);
@@ -87,7 +87,7 @@ describe('IconInfo', () => {
   });
 });
 
-describe('IconHelp', () => {
+describe('IconHelp20', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -97,10 +97,10 @@ describe('IconHelp', () => {
   });
 
   // The (?) shares the (i)'s ring and dot size, so the two read as one pair.
-  it('draws a hook and dot inside the same circle as IconInfo', () => {
-    const svg = svgOf(IconHelp);
+  it('draws a hook and dot inside the same circle as IconInfo20', () => {
+    const svg = svgOf(IconHelp20);
     const [ring, dot] = [...svg.querySelectorAll('circle')];
-    const [infoRing, infoDot] = [...svgOf(IconInfo).querySelectorAll('circle')];
+    const [infoRing, infoDot] = [...svgOf(IconInfo20).querySelectorAll('circle')];
     const d = svg.querySelector('path')?.getAttribute('d') ?? '';
     const [hook] = subpathsOf(d);
     const hookEnd = hook[hook.length - 1];

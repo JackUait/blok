@@ -1,23 +1,23 @@
 import type { ImageMarkup, ImageMarkupTextStyle } from '../../../../types/tools/image';
 import {
-  IconArrowDiagonal,
+  IconArrowDiagonal20,
   IconCheck16,
-  IconCursor,
-  IconEllipse,
-  IconEmojiStar,
-  IconEraser,
-  IconFill,
-  IconHexagon,
-  IconHighlighter,
-  IconLineDiagonal,
-  IconMessage,
-  IconPencil,
-  IconRectangle,
-  IconRoundedRectangle,
-  IconSearch,
-  IconSpotlight,
-  IconText,
-  IconTrash,
+  IconCursor20,
+  IconEllipse20,
+  IconEmojiStar20,
+  IconEraser20,
+  IconFill20,
+  IconHexagon20,
+  IconHighlighter20,
+  IconLineDiagonal20,
+  IconMessage20,
+  IconPencil20,
+  IconRectangle20,
+  IconRoundedRectangle20,
+  IconSearch20,
+  IconSpotlight20,
+  IconText20,
+  IconTrash20,
 } from '../../../components/icons';
 import { openModalDialog, type ModalDialogHandle } from '../../../components/utils/modal-dialog';
 import { createPositionTracker, positionFixedAnchored } from '../../../components/utils/popover/anchored-position';
@@ -98,16 +98,16 @@ interface ToolDef { tool: MarkupTool; key: string; icon: string; letter?: string
 
 /** Apple's shape grid order, two to a row. */
 const SHAPE_DEFS: ToolDef[] = [
-  { tool: 'line', key: 'markupLine', icon: IconLineDiagonal, letter: 'L' },
-  { tool: 'arrow', key: 'markupArrow', icon: IconArrowDiagonal, letter: 'A' },
-  { tool: 'rect', key: 'markupRectangle', icon: IconRectangle, letter: 'R' },
-  { tool: 'rounded-rect', key: 'markupRoundedRectangle', icon: IconRoundedRectangle },
-  { tool: 'ellipse', key: 'markupEllipse', icon: IconEllipse, letter: 'O' },
-  { tool: 'bubble', key: 'markupSpeechBubble', icon: IconMessage },
-  { tool: 'star', key: 'markupStar', icon: IconEmojiStar },
-  { tool: 'polygon', key: 'markupPolygon', icon: IconHexagon },
-  { tool: 'spotlight', key: 'markupSpotlight', icon: IconSpotlight },
-  { tool: 'magnifier', key: 'markupMagnifier', icon: IconSearch },
+  { tool: 'line', key: 'markupLine', icon: IconLineDiagonal20, letter: 'L' },
+  { tool: 'arrow', key: 'markupArrow', icon: IconArrowDiagonal20, letter: 'A' },
+  { tool: 'rect', key: 'markupRectangle', icon: IconRectangle20, letter: 'R' },
+  { tool: 'rounded-rect', key: 'markupRoundedRectangle', icon: IconRoundedRectangle20 },
+  { tool: 'ellipse', key: 'markupEllipse', icon: IconEllipse20, letter: 'O' },
+  { tool: 'bubble', key: 'markupSpeechBubble', icon: IconMessage20 },
+  { tool: 'star', key: 'markupStar', icon: IconEmojiStar20 },
+  { tool: 'polygon', key: 'markupPolygon', icon: IconHexagon20 },
+  { tool: 'spotlight', key: 'markupSpotlight', icon: IconSpotlight20 },
+  { tool: 'magnifier', key: 'markupMagnifier', icon: IconSearch20 },
 ];
 
 /** These frame the photo instead of drawing on it: no ink to pick, and a hairline above them in the grid. */
@@ -125,13 +125,13 @@ type Slot = ToolDef | typeof SHAPES_SLOT;
 
 /** Visual order, split into groups by hairlines. Arrow keys follow it. */
 const RAIL: Slot[][] = [
-  [{ tool: 'select', key: 'markupSelect', icon: IconCursor, letter: 'V' }],
+  [{ tool: 'select', key: 'markupSelect', icon: IconCursor20, letter: 'V' }],
   [
-    { tool: 'pen', key: 'markupPen', icon: IconPencil, letter: 'P' },
-    { tool: 'highlighter', key: 'markupHighlighter', icon: IconHighlighter, letter: 'H' },
-    { tool: 'eraser', key: 'markupEraser', icon: IconEraser, letter: 'E' },
+    { tool: 'pen', key: 'markupPen', icon: IconPencil20, letter: 'P' },
+    { tool: 'highlighter', key: 'markupHighlighter', icon: IconHighlighter20, letter: 'H' },
+    { tool: 'eraser', key: 'markupEraser', icon: IconEraser20, letter: 'E' },
   ],
-  [{ tool: 'text', key: 'markupText', icon: IconText, letter: 'T' }],
+  [{ tool: 'text', key: 'markupText', icon: IconText20, letter: 'T' }],
   [SHAPES_SLOT],
 ];
 
@@ -326,8 +326,8 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     return btn;
   };
 
-  const fillBtn = makeIconBtn('blok-darkroom__markup-fill', 'markup-fill', 'tools.image.markupFill', IconFill);
-  const deleteBtn = makeIconBtn('blok-darkroom__markup-delete', 'markup-delete', 'blockSettings.delete', IconTrash);
+  const fillBtn = makeIconBtn('blok-darkroom__markup-fill', 'markup-fill', 'tools.image.markupFill', IconFill20);
+  const deleteBtn = makeIconBtn('blok-darkroom__markup-delete', 'markup-delete', 'blockSettings.delete', IconTrash20);
 
   const extra = document.createElement('div');
 

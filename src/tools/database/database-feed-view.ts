@@ -10,7 +10,7 @@ import { htmlToPlainText } from '../../components/utils/plain-text';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import { onHover } from '../../components/utils/tooltip';
 import { onPropertyHover } from './property-hint';
-import { IconEmojiSmile, IconDotsHorizontal16, IconMoveDown16, IconPlus16 } from '../../components/icons';
+import { IconEmojiSmile20, IconDotsHorizontal16, IconMoveDown16, IconPlus16 } from '../../components/icons';
 
 /** A host's footer for one card: comments, reactions (Tier 3, D6). Returns its cleanup. */
 export type FeedFooter = (context: { rowId: string; holder: HTMLElement }) => (() => void) | void;
@@ -343,7 +343,7 @@ export class DatabaseFeedView implements DatabaseViewRenderer {
 
     toolbar.setAttribute('data-blok-database-feed-card-actions', '');
     if (pick !== undefined) {
-      toolbar.appendChild(this.iconButton('data-blok-database-feed-react', t('tools.database.feedReact'), IconEmojiSmile, (button) => pick(rowId, button)));
+      toolbar.appendChild(this.iconButton('data-blok-database-feed-react', t('tools.database.feedReact'), IconEmojiSmile20, (button) => pick(rowId, button)));
     }
     if (actions !== undefined) {
       toolbar.appendChild(this.iconButton('data-blok-database-feed-more-actions', t('tools.database.tableMoreActions'), IconDotsHorizontal16, (button, event) => actions(rowId, button, card, event)));
@@ -393,7 +393,7 @@ export class DatabaseFeedView implements DatabaseViewRenderer {
       holder.appendChild(pill);
     }
     if (pick !== undefined) {
-      holder.appendChild(this.iconButton('data-blok-database-feed-add-reaction', this.options.i18n.t('tools.database.feedAddReaction'), IconEmojiSmile, (button) => pick(row.id, button)));
+      holder.appendChild(this.iconButton('data-blok-database-feed-add-reaction', this.options.i18n.t('tools.database.feedAddReaction'), IconEmojiSmile20, (button) => pick(row.id, button)));
     }
 
     return holder;

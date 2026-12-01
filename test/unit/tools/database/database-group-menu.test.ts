@@ -4,7 +4,7 @@ import type { I18n } from '../../../../types';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { groupMenuItems, type GroupMenuParams } from '../../../../src/tools/database/database-group-menu';
 import { OPTION_COLORS } from '../../../../src/tools/database/cells/option-colors';
-import { IconCheck16, IconEyeSlash, IconGroup } from '../../../../src/components/icons';
+import { IconCheck16, IconEyeSlash20, IconGroup20 } from '../../../../src/components/icons';
 import { PopoverItemType } from '../../../../src/components/utils/popover/components/popover-item';
 
 const i18n = { t: (key: string) => key, has: () => true } as unknown as I18n;
@@ -93,9 +93,9 @@ describe('groupMenuItems', () => {
     expect(names.some((name) => name?.startsWith('color-'))).toBe(false);
   });
 
-  // notion-motion.md Round 30 §2: Edit groups draws `squareGridBelowLines`, the glyph of the header menu's Group (IconGroup).
+  // notion-motion.md Round 30 §2: Edit groups draws `squareGridBelowLines`, the glyph of the header menu's Group (IconGroup20).
   it('draws Edit groups with the Group glyph', () => {
-    expect(named(groupMenuItems(params()), 'edit-groups').icon).toBe(IconGroup);
+    expect(named(groupMenuItems(params()), 'edit-groups').icon).toBe(IconGroup20);
   });
 
   // findings-board B14: Edit groups opens the view settings Group page.
@@ -119,8 +119,8 @@ describe('groupMenuItems', () => {
   it('draws Hide aggregation and Hide group with the eye-slash', () => {
     const items = groupMenuItems(params());
 
-    expect(named(items, 'toggle-aggregation').icon).toBe(IconEyeSlash);
-    expect(named(items, 'hide-group').icon).toBe(IconEyeSlash);
+    expect(named(items, 'toggle-aggregation').icon).toBe(IconEyeSlash20);
+    expect(named(items, 'hide-group').icon).toBe(IconEyeSlash20);
   });
 
   it('offers to show the counts again once they are hidden', () => {

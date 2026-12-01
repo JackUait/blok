@@ -10,7 +10,7 @@ import type {
 } from '../../../types';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconEmojiSmile, IconPencil, IconPlus16, IconTabs, IconTrash } from '../../components/icons';
+import { IconEmojiSmile20, IconPencil20, IconPlus16, IconTabs20, IconTrash20 } from '../../components/icons';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { recordActionKey } from '../../components/utils/input-modality';
 import { PopoverDesktop } from '../../components/utils/popover';
@@ -460,7 +460,7 @@ export class TabsTool implements BlockTool, TabsHandle {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconTabs,
+      icon: IconTabs20,
       titleKey: 'tabs',
       searchTerms: ['tabs', 'tab', 'tabbed', 'switch', 'sections'],
       searchTermKeys: ['tabs'],
@@ -851,14 +851,14 @@ export class TabsTool implements BlockTool, TabsHandle {
     const t = (key: string): string => this.api.i18n.t(key);
     const items = [
       {
-        icon: IconPencil,
+        icon: IconPencil20,
         name: 'tabs-rename',
         title: t('tools.tabs.rename'),
         closeOnActivate: true,
         onActivate: () => this.startRename(id),
       },
       {
-        icon: IconEmojiSmile,
+        icon: IconEmojiSmile20,
         name: 'tabs-edit-icon',
         title: t('tools.tabs.editIcon'),
         closeOnActivate: true,
@@ -866,7 +866,7 @@ export class TabsTool implements BlockTool, TabsHandle {
       },
       { type: PopoverItemType.Separator as const },
       {
-        icon: IconTrash,
+        icon: IconTrash20,
         name: 'tabs-delete',
         title: t('tools.tabs.delete'),
         isDestructive: true,

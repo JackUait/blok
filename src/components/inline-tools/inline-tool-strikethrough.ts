@@ -1,5 +1,5 @@
 import { BUILT_IN_INLINE_DESCRIPTIONS } from '../../shared/tool-descriptions/inline';
-import { IconStrikethrough } from '../icons';
+import { IconStrikethrough20 } from '../icons';
 
 import { createSimpleMarkTool } from './simple-mark-tool';
 
@@ -13,7 +13,7 @@ import { createSimpleMarkTool } from './simple-mark-tool';
  */
 export class StrikethroughInlineTool extends createSimpleMarkTool({
   name: 'strikethrough',
-  icon: IconStrikethrough,
+  icon: IconStrikethrough20,
   title: 'Strikethrough',
   titleKey: 'strikethrough',
   shortcut: 'CMD+SHIFT+S',

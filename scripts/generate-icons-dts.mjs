@@ -58,7 +58,7 @@ function declaredTypeFor(name, rhs) {
     return 'string';
   }
 
-  // A second name for another icon constant, e.g. `IconRowGrip = IconMenu;`
+  // A second name for another icon constant, e.g. `IconRowGrip20 = IconMenu20;`
   if (/^Icon[A-Za-z0-9]+;/.test(trimmed)) {
     return 'string';
   }

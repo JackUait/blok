@@ -34,19 +34,19 @@ const redrawnAt20 = names.filter((name) => drawings[name].d20 !== undefined);
 describe('size-true drawings match the approved set exactly', () => {
   it('covers every icon', () => {
     const exported = Object.keys(Icons)
-      .filter((name) => name.startsWith('Icon') && !name.endsWith('16'))
-      .map((name) => name.replace(/^Icon/, ''))
+      .filter((name) => name.startsWith('Icon') && name.endsWith('20'))
+      .map((name) => name.replace(/^Icon/, '').replace(/20$/, ''))
       .sort();
 
     expect(exported).toEqual([...names].sort());
   });
 
-  it.each(redrawnAt20)('Icon%s carries its approved 20 drawing', (name) => {
-    expect(inner(icon(`Icon${name}`))).toBe(drawings[name].d20);
+  it.each(redrawnAt20)('Icon%s20 carries its approved 20 drawing', (name) => {
+    expect(inner(icon(`Icon${name}20`))).toBe(drawings[name].d20);
   });
 
-  it.each(redrawnAt20)('Icon%s sits on the 20 canvas', (name) => {
-    expect(root(icon(`Icon${name}`))).toContain('viewBox="0 0 20 20"');
+  it.each(redrawnAt20)('Icon%s20 sits on the 20 canvas', (name) => {
+    expect(root(icon(`Icon${name}20`))).toContain('viewBox="0 0 20 20"');
   });
 
   it.each(names)('Icon%s16 carries its approved 16 drawing', (name) => {

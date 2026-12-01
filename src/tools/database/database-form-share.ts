@@ -1,4 +1,4 @@
-import { IconLink, IconLock16 } from '../../components/icons';
+import { IconLink20, IconLock16 } from '../../components/icons';
 import type { I18n } from '../../../types';
 import { DatabasePanel, panelRow, panelSwitch } from './database-panel';
 import { propertyTypeMeta } from './database-property-types';
@@ -175,7 +175,7 @@ const linkRow = (i18n: Pick<I18n, 't'>, link: string, copy: (link: string) => vo
   button.setAttribute('data-blok-database-form-share-copy', '');
   button.setAttribute('data-blok-testid', 'database-form-share-copy');
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = IconLink;
+  icon.innerHTML = IconLink20;
   button.append(icon, i18n.t('tools.database.formCopyLink'));
   button.addEventListener('click', () => copy(link));
   row.append(field, button);

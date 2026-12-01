@@ -82,7 +82,7 @@ describe('Blok Line image transform icons', () => {
   });
 
   it('rotate left wraps its arc around the small panel corner and lands the head on the shaft', () => {
-    const svg = svgOf(Icons.IconRotateLeft);
+    const svg = svgOf(Icons.IconRotateLeft20);
     const panel = svg.querySelector('rect');
     const path = svg.querySelector('path');
     const stroke = Number(path?.getAttribute('stroke-width'));
@@ -127,7 +127,7 @@ describe('Blok Line image transform icons', () => {
   });
 
   it('flip horizontal mirrors two triangles across a dashed axis at x 10', () => {
-    const paths = Array.from(svgOf(Icons.IconFlipHorizontal).querySelectorAll('path'));
+    const paths = Array.from(svgOf(Icons.IconFlipHorizontal20).querySelectorAll('path'));
 
     expect(paths).toHaveLength(3);
 
@@ -163,7 +163,7 @@ describe('Blok Line image edit icon', () => {
   });
 
   it('stops each slider rail on its knob ring and staggers the knobs', () => {
-    const svg = svgOf(Icons.IconSliders);
+    const svg = svgOf(Icons.IconSliders20);
     const knobs = Array.from(svg.querySelectorAll('circle'));
     const rails = Array.from(svg.querySelectorAll('path'));
 

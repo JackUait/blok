@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderErrorState } from '../../../../src/tools/image/error-state';
-import { IconImage } from '../../../../src/components/icons';
+import { IconImage20 } from '../../../../src/components/icons';
 
 describe('renderErrorState', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -101,7 +101,7 @@ describe('renderErrorState', () => {
   it('a broken card carries the whole image under the broken one, to mend into and break from', () => {
     const tile = renderErrorState({ variant: 'broken' }).querySelector('.blok-image-error__icon');
     const whole = tile?.querySelector('[data-icon="whole"]');
-    const intact = new DOMParser().parseFromString(IconImage, 'image/svg+xml').querySelector('rect');
+    const intact = new DOMParser().parseFromString(IconImage20, 'image/svg+xml').querySelector('rect');
 
     expect(tile?.querySelector('[data-icon="broken"]')).not.toBeNull();
     expect(whole?.querySelector('rect')?.getAttribute('width')).toBe(intact?.getAttribute('width'));

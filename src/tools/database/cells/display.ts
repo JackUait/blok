@@ -1,4 +1,4 @@
-import { IconPageEmpty, IconAlarm16, IconCheck16, IconWarning16 } from '../../../components/icons';
+import { IconPageEmpty20, IconAlarm16, IconCheck16, IconWarning16 } from '../../../components/icons';
 import { DATA_ATTR } from '../../../components/constants/data-attributes';
 import { hide as hideHint, onHover, show as showHint } from '../../../components/utils/tooltip';
 import { safeHref, safeImageSrc, urlScheme } from '../../../components/utils/sanitize-url';
@@ -377,7 +377,7 @@ const renderRelation = (cell: HTMLElement, property: PropertyDefinition, value: 
       icon.setAttribute('data-emoji', emoji);
     } else {
       // Without the markup's whitespace, for the same reason.
-      icon.innerHTML = IconPageEmpty.trim().replace(/>\s+</g, '><');
+      icon.innerHTML = IconPageEmpty20.trim().replace(/>\s+</g, '><');
     }
     name.setAttribute('data-blok-database-relation-chip-title', '');
     name.textContent = title === undefined || title === '' ? ctx.i18n.t('tools.database.relationUntitled') : title;

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconCallout, IconCheck, IconDotsHorizontal, IconSearch, IconSearch16, IconSelect, IconUnderline, IconWand } from '../../../../src/components/icons';
+import { IconCallout20, IconCheck20, IconDotsHorizontal20, IconSearch20, IconSearch16, IconSelect20, IconUnderline20, IconWand20 } from '../../../../src/components/icons';
 
 const svgOf = (icon: string): Document => new DOMParser().parseFromString(icon, 'image/svg+xml');
 
@@ -101,7 +101,7 @@ describe('Blok Line core UI polish', () => {
   });
 
   it('centres the check tick on the canvas', () => {
-    const [points] = subpathsOf(pathOf(IconCheck));
+    const [points] = subpathsOf(pathOf(IconCheck20));
     const xs = points.map(point => point[0]);
     const ys = points.map(point => point[1]);
 
@@ -111,7 +111,7 @@ describe('Blok Line core UI polish', () => {
   });
 
   it('draws the sparkle with long, thin rays that meet the axes near its centre', () => {
-    const [points] = subpathsOf(pathOf(IconWand), true);
+    const [points] = subpathsOf(pathOf(IconWand20), true);
     const [top, control1, control2, right] = points;
 
     expect(top).toEqual([10, 3.5]);
@@ -131,9 +131,9 @@ describe('Blok Line core UI polish', () => {
   });
 
   it('centres the lens and handle together and keeps the handle on the lens diagonal', () => {
-    const lens = svgOf(IconSearch).querySelector('circle');
+    const lens = svgOf(IconSearch20).querySelector('circle');
     const [cx, cy, r] = ['cx', 'cy', 'r'].map(name => Number(lens?.getAttribute(name)));
-    const [[[sx, sy], [ex, ey]]] = [subpathsOf(pathOf(IconSearch))[0]];
+    const [[[sx, sy], [ex, ey]]] = [subpathsOf(pathOf(IconSearch20))[0]];
 
     // Keyline's lens: r 5.5 at (9, 9).
     expect([cx, cy, r]).toEqual([9, 9, 5.5]);
@@ -147,8 +147,8 @@ describe('Blok Line core UI polish', () => {
   });
 
   it('keeps a full stroke of space between the underline U and its rule', () => {
-    const [bowl] = subpathsOf(pathOf(IconUnderline));
-    const [[, rule]] = subpathsOf(pathOf(IconUnderline, 1))[0];
+    const [bowl] = subpathsOf(pathOf(IconUnderline20));
+    const [[, rule]] = subpathsOf(pathOf(IconUnderline20, 1))[0];
     const [, arcStart, arcEnd] = bowl;
     const bowlBottom = arcStart[1] + (arcEnd[0] - arcStart[0]) / 2;
 
@@ -156,7 +156,7 @@ describe('Blok Line core UI polish', () => {
     expect(rule - bowlBottom - 1.25).toBeGreaterThanOrEqual(1.25);
   });
 
-  it.each(Object.entries({ IconCallout, IconSelect }))('%s centres its contents inside the panel', (_name, icon) => {
+  it.each(Object.entries({ IconCallout20, IconSelect20 }))('%s centres its contents inside the panel', (_name, icon) => {
     const [left, right] = inkSpanOf(icon);
 
     // Content edges sit on the 0.25 grid but ink adds a 0.625 half stroke, so the
@@ -165,8 +165,8 @@ describe('Blok Line core UI polish', () => {
   });
 
   it('gives Select one stroked value rule and a down chevron, the single-choice sibling of Multi-select', () => {
-    const svg = svgOf(IconSelect);
-    const [value, chevron] = strokesOf(IconSelect);
+    const svg = svgOf(IconSelect20);
+    const [value, chevron] = strokesOf(IconSelect20);
     const halfStroke = 1.25 / 2;
 
     expect(svg.querySelectorAll('rect')).toHaveLength(1);
@@ -181,11 +181,11 @@ describe('Blok Line core UI polish', () => {
   });
 
   it('marks the callout with the stand-alone dot beside a long and a short text rule', () => {
-    const svg = svgOf(IconCallout);
+    const svg = svgOf(IconCallout20);
     const dot = svg.querySelector('circle');
     const [cx, cy, r] = ['cx', 'cy', 'r'].map(name => Number(dot?.getAttribute(name)));
-    const [long, short] = strokesOf(IconCallout);
-    const ellipsisDot = Number(svgOf(IconDotsHorizontal).querySelector('circle')?.getAttribute('r'));
+    const [long, short] = strokesOf(IconCallout20);
+    const ellipsisDot = Number(svgOf(IconDotsHorizontal20).querySelector('circle')?.getAttribute('r'));
     const halfStroke = 1.25 / 2;
 
     expect(svg.querySelectorAll('circle')).toHaveLength(1);

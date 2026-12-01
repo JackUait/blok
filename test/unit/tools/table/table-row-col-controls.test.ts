@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { IconTableGripDots } from '../../../../src/components/icons';
+import { IconTableGripDots20 } from '../../../../src/components/icons';
 import { TableRowColControls } from '../../../../src/tools/table/table-row-col-controls';
 
 const CELL_ATTR = 'data-blok-table-cell';
@@ -547,7 +547,7 @@ describe('TableRowColControls', () => {
       const colGrips = grid.querySelectorAll<HTMLElement>(`[${GRIP_COL_ATTR}]`);
       const circles = colGrips[0].querySelectorAll('circle');
 
-      const canonical = new DOMParser().parseFromString(IconTableGripDots, 'image/svg+xml');
+      const canonical = new DOMParser().parseFromString(IconTableGripDots20, 'image/svg+xml');
       const canonicalRadii = Array.from(canonical.querySelectorAll('circle'), circle => circle.getAttribute('r'));
 
       expect(circles).toHaveLength(6);

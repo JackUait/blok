@@ -82,12 +82,12 @@ describe('Notion template glyphs (database icons)', () => {
   });
 
   it('the currency coin is the Keyline circle frame', () => {
-    expect(attrs(parse(icons.IconCurrency).querySelector('circle'), ['cx', 'cy', 'r'])).toEqual({ cx: 10, cy: 10, r: 7 });
+    expect(attrs(parse(icons.IconCurrency20).querySelector('circle'), ['cx', 'cy', 'r'])).toEqual({ cx: 10, cy: 10, r: 7 });
   });
 
   it('the currency sign is stroked, with clear air between each stem cap and the coin', () => {
-    const [sign = ''] = pathData(icons.IconCurrency);
-    const coin = attrs(parse(icons.IconCurrency).querySelector('circle'), ['cy', 'r']);
+    const [sign = ''] = pathData(icons.IconCurrency20);
+    const coin = attrs(parse(icons.IconCurrency20).querySelector('circle'), ['cy', 'r']);
     const stems = segmentsOf(sign).filter(({ command, from, to }) => command === 'L' && from[0] === 10 && to[0] === 10);
     const ys = stems.flatMap(({ from, to }) => [from[1], to[1]]);
     const cap = STROKE / 2;
@@ -100,12 +100,12 @@ describe('Notion template glyphs (database icons)', () => {
   });
 
   it('the card is the Keyline landscape panel', () => {
-    expect(attrs(parse(icons.IconCreditCard).querySelector('rect'), BOX)).toEqual(attrs(parse(icons.IconTable).querySelector('rect'), BOX));
+    expect(attrs(parse(icons.IconCreditCard20).querySelector('rect'), BOX)).toEqual(attrs(parse(icons.IconTable20).querySelector('rect'), BOX));
   });
 
   it('the ticket shares the card box and cuts a notch of the same size into each side', () => {
-    const [outline = ''] = pathData(icons.IconTicket);
-    const card = attrs(parse(icons.IconCreditCard).querySelector('rect'), BOX);
+    const [outline = ''] = pathData(icons.IconTicket20);
+    const card = attrs(parse(icons.IconCreditCard20).querySelector('rect'), BOX);
     const segments = segmentsOf(outline);
     const ends = segments.map(({ to }) => to);
     const arcs = segments.filter(({ command }) => command === 'A');
@@ -127,7 +127,7 @@ describe('Notion template glyphs (database icons)', () => {
   });
 
   it('the paint brush is a handle centred on x = 10 over a wider head', () => {
-    const [handle = '', head = '', marks = ''] = pathData(icons.IconPaintBrush);
+    const [handle = '', head = '', marks = ''] = pathData(icons.IconPaintBrush20);
     const xs = (d: string): number[] => pointsOf(d).map(([x]) => x);
     const handleXs = xs(handle);
     const headXs = xs(head);
@@ -142,7 +142,7 @@ describe('Notion template glyphs (database icons)', () => {
   });
 
   it('the package is a box symmetric about x = 10, on the 3.5..16.5 width of the square frame', () => {
-    const [outline = '', edges = ''] = pathData(icons.IconPackage);
+    const [outline = '', edges = ''] = pathData(icons.IconPackage20);
     const points = pointsOf(outline);
     const xs = points.map(([x]) => x);
     const drawn = points.map((point) => point.join());
@@ -159,8 +159,8 @@ describe('Notion template glyphs (database icons)', () => {
   });
 
   it('the fan deck pivots on the dot at the centre of the upright swatch\'s rounded end', () => {
-    const svg = parse(icons.IconFanDeck);
-    const [upright] = pathData(icons.IconFanDeck);
+    const svg = parse(icons.IconFanDeck20);
+    const [upright] = pathData(icons.IconFanDeck20);
 
     expect(attrs(svg.querySelector('circle'), ['cx', 'cy'])).toEqual({ cx: 5.75, cy: 14.75 });
     // The upright swatch spans x 3.5..8, so its 2.25 end arc centres on x 5.75, y 14.75.

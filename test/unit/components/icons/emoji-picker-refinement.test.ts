@@ -133,7 +133,7 @@ describe('compact emoji picker artwork', () => {
   it.each([
     'Star', 'Smile', 'Lightbulb', 'Heart', 'Flag', 'Dice',
   ])('%s keeps the standard canvas, self-contained paint and decorative accessibility', (name) => {
-    const svg = parse(`IconEmoji${name}`);
+    const svg = parse(`IconEmoji${name}20`);
 
     expect(svg.getAttribute('viewBox')).toBe('0 0 20 20');
     expect(svg.getAttribute('width')).toBe('20');
@@ -150,15 +150,15 @@ describe('compact emoji picker artwork', () => {
   });
 
   it('mirrors the heart lobes about the canvas centre and spans the family circle box, within a snap step', () => {
-    const svg = parse('IconEmojiHeart');
+    const svg = parse('IconEmojiHeart20');
     const outline = pathOf(svg);
     const points = pointsOf(outline);
     const key = (x: number, y: number): string => `${round(x)},${round(y)}`;
     const drawn = points.map(([x, y]) => key(x, y));
-    const face = parse('IconEmojiSmile').querySelector('circle');
+    const face = parse('IconEmojiSmile20').querySelector('circle');
 
     if (face === null) {
-      throw new Error('IconEmojiSmile lost the family circle');
+      throw new Error('IconEmojiSmile20 lost the family circle');
     }
 
     expect(outline.endsWith('Z')).toBe(true);
@@ -177,18 +177,18 @@ describe('compact emoji picker artwork', () => {
     expect(Math.abs(Math.max(...xs) - (20 - edge))).toBeLessThanOrEqual(SNAP);
   });
 
-  it('draws the star as the outline IconStarFilled fills, without filling it', () => {
-    const svg = parse('IconEmojiStar');
+  it('draws the star as the outline IconStarFilled20 fills, without filling it', () => {
+    const svg = parse('IconEmojiStar20');
     const outline = svg.querySelector('path');
 
     expect(svg.querySelectorAll('path')).toHaveLength(1);
-    expect(outline?.getAttribute('d')).toBe(parse('IconStarFilled').querySelector('path')?.getAttribute('d'));
+    expect(outline?.getAttribute('d')).toBe(parse('IconStarFilled20').querySelector('path')?.getAttribute('d'));
     expect(outline?.hasAttribute('fill')).toBe(false);
     expect(svg.getAttribute('fill')).toBe('none');
   });
 
   it('centers one open smile curve with clear space below the eyes and above the frame', () => {
-    const svg = parse('IconEmojiSmile');
+    const svg = parse('IconEmojiSmile20');
     const mouth = pathOf(svg);
     const [frame, ...eyes] = Array.from(svg.querySelectorAll('circle'));
 
@@ -210,13 +210,13 @@ describe('compact emoji picker artwork', () => {
       expect(top - numeric(eye, 'cy') - numeric(eye, 'r') - STROKE / 2).toBeGreaterThanOrEqual(CLEAR);
     }
     if (frame === undefined) {
-      throw new Error('IconEmojiSmile lost its frame');
+      throw new Error('IconEmojiSmile20 lost its frame');
     }
     expect(numeric(frame, 'cy') + numeric(frame, 'r') - bottom - STROKE).toBeGreaterThanOrEqual(CLEAR);
   });
 
   it('sets two centred base lines under the open neck of symmetric glass, the first as wide as the neck, the lower one shorter', () => {
-    const svg = parse('IconEmojiLightbulb');
+    const svg = parse('IconEmojiLightbulb20');
 
     expect(svg.querySelectorAll('path')).toHaveLength(2);
     expect(svg.querySelector('line, polyline, polygon, circle, ellipse')).toBeNull();
@@ -251,7 +251,7 @@ describe('compact emoji picker artwork', () => {
   });
 
   it('draws a straight pole and a swallowtail cloth hung from it, with no transform', () => {
-    const svg = parse('IconEmojiFlag');
+    const svg = parse('IconEmojiFlag20');
 
     expect(svg.querySelector('g, [transform]')).toBeNull();
     expect(svg.hasAttribute('transform')).toBe(false);
@@ -280,7 +280,7 @@ describe('compact emoji picker artwork', () => {
   });
 
   it('hides the two side pips a six needs until the die rolls', () => {
-    const svg = parse('IconEmojiDice');
+    const svg = parse('IconEmojiDice20');
     const sides = Array.from(svg.querySelectorAll('[data-blok-dice-pip="side"]'));
 
     expect(sides.map(pip => [numeric(pip, 'cx'), numeric(pip, 'cy')])).toEqual([[7, 10], [13, 10]]);
@@ -292,7 +292,7 @@ describe('compact emoji picker artwork', () => {
   });
 
   it('centers five pips in a single tilted die with generous edge clearance', () => {
-    const svg = parse('IconEmojiDice');
+    const svg = parse('IconEmojiDice20');
     const group = svg.querySelector('[data-blok-dice-roll] > g');
     const frame = group?.querySelector('rect');
     const pips = Array.from(group?.querySelectorAll('circle:not([transform])') ?? []);

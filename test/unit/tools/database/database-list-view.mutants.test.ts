@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { IconDotsHorizontal16, IconPageEmpty, IconPencilLine16, IconPlayerPlay, IconPlus, IconPlus16, IconRowGrip } from '../../../../src/components/icons';
+import { IconDotsHorizontal16, IconPageEmpty20, IconPencilLine16, IconPlayerPlay20, IconPlus20, IconPlus16, IconRowGrip20 } from '../../../../src/components/icons';
 import { DatabaseListView } from '../../../../src/tools/database/database-list-view';
 import type { DatabaseRow, PropertyDefinition, SelectOption } from '../../../../src/tools/database/types';
 import type { I18n } from '../../../../types';
@@ -51,8 +51,8 @@ const serialized = (svg: string): string => {
 /** The editable row's "+" and ⋮⋮, as the DOM serializes them. */
 const gutterHtml = (rowId: string): string =>
   '<div data-blok-database-list-row-gutter="">'
-  + `<button type="button" data-blok-database-list-row-add="" aria-label="T(tools.database.tableAddBelow)" tabindex="-1">${serialized(IconPlus)}</button>`
-  + `<button type="button" data-blok-database-list-row-handle="" data-row-id="${rowId}" aria-label="T(tools.database.tableDragHandle)" tabindex="-1">${serialized(IconRowGrip)}</button>`
+  + `<button type="button" data-blok-database-list-row-add="" aria-label="T(tools.database.tableAddBelow)" tabindex="-1">${serialized(IconPlus20)}</button>`
+  + `<button type="button" data-blok-database-list-row-handle="" data-row-id="${rowId}" aria-label="T(tools.database.tableDragHandle)" tabindex="-1">${serialized(IconRowGrip20)}</button>`
   + '</div>';
 
 const EDIT_HTML = `<button type="button" data-blok-database-list-row-edit="" aria-label="T(tools.database.editCardTitle)" tabindex="-1">${serialized(IconPencilLine16)}</button>`;
@@ -60,7 +60,7 @@ const EDIT_HTML = `<button type="button" data-blok-database-list-row-edit="" ari
 const rowHtml = (rowId: string, title: string, tabindex = '0'): string =>
   `<div data-blok-database-list-row="" data-row-id="${rowId}" role="listitem" tabindex="${tabindex}">`
   + gutterHtml(rowId)
-  + `<span data-blok-database-page-icon-placeholder="" aria-hidden="true">${serialized(IconPageEmpty)}</span>`
+  + `<span data-blok-database-page-icon-placeholder="" aria-hidden="true">${serialized(IconPageEmpty20)}</span>`
   + `<div data-blok-database-list-row-main=""><div data-blok-database-list-row-title="">${title}</div>${EDIT_HTML}</div>`
   + rowPropsHtml(rowId)
   + '</div>';
@@ -195,7 +195,7 @@ describe('DatabaseListView — mutation coverage', () => {
 const caretHtml = (): string => {
   const span = document.createElement('span');
 
-  span.innerHTML = IconPlayerPlay;
+  span.innerHTML = IconPlayerPlay20;
 
   return span.innerHTML;
 };

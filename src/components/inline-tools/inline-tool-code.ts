@@ -2,7 +2,7 @@ import { BUILT_IN_INLINE_DESCRIPTIONS } from '../../shared/tool-descriptions/inl
 import { inlineCodeSanitize } from '../../shared/tool-descriptions/sanitize/inline';
 import type { InlineTool, SanitizerConfig } from '../../../types';
 import type { MenuConfig } from '../../../types/tools';
-import { IconCode } from '../icons';
+import { IconCode20 } from '../icons';
 
 import {
   isRangeFormatted,
@@ -59,7 +59,7 @@ export class CodeInlineTool implements InlineTool {
    */
   public render(): MenuConfig {
     return {
-      icon: IconCode,
+      icon: IconCode20,
       name: 'inlineCode',
       onActivate: () => {
         this.toggleCode();

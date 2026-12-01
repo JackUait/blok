@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconMoveLeft, IconUndo } from '../../../../src/components/icons';
+import { IconMoveLeft20, IconUndo20 } from '../../../../src/components/icons';
 
 const paths = (markup: string): string[] =>
   [...new DOMParser().parseFromString(markup, 'image/svg+xml').querySelectorAll('path')]
@@ -63,7 +63,7 @@ const arms = ([a, tip, b]: Point[]): number[][] =>
 const headOf = (markup: string): Point[] | undefined =>
   paths(markup).flatMap(subpathsOf).find((stroke) => stroke.length === 3);
 
-describe('IconUndo', () => {
+describe('IconUndo20', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -73,8 +73,8 @@ describe('IconUndo', () => {
   });
 
   it('points left with the move-left arrowhead', () => {
-    const head = headOf(IconUndo);
-    const moveHead = headOf(IconMoveLeft);
+    const head = headOf(IconUndo20);
+    const moveHead = headOf(IconMoveLeft20);
 
     expect(head).toBeDefined();
     expect(moveHead).toBeDefined();

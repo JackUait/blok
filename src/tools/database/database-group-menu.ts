@@ -1,7 +1,7 @@
 import type { I18n } from '../../../types';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
-import { IconEyeSlash, IconGroup, IconPreview, IconTrash, IconCheck16 } from '../../components/icons';
+import { IconEyeSlash20, IconGroup20, IconPreview20, IconTrash20, IconCheck16 } from '../../components/icons';
 import { OPTION_COLORS, optionColorLabelKey, optionSwatch, type OptionColor } from './cells/option-colors';
 
 /**
@@ -55,28 +55,28 @@ export const groupMenuItems = (params: GroupMenuParams): PopoverItemParams[] => 
     {
       name: 'edit-groups',
       title: t('tools.database.groupEditGroups'),
-      icon: IconGroup,
+      icon: IconGroup20,
       closeOnActivate: true,
       onActivate: params.onEditGroups,
     },
     ...(params.onToggleAggregation === undefined ? [] : [{
       name: 'toggle-aggregation',
       title: t(params.aggregationHidden === true ? 'tools.database.groupShowAggregation' : 'tools.database.groupHideAggregation'),
-      icon: params.aggregationHidden === true ? IconPreview : IconEyeSlash,
+      icon: params.aggregationHidden === true ? IconPreview20 : IconEyeSlash20,
       closeOnActivate: true,
       onActivate: params.onToggleAggregation,
     }]),
     {
       name: 'hide-group',
       title: t('tools.database.groupHide'),
-      icon: IconEyeSlash,
+      icon: IconEyeSlash20,
       closeOnActivate: true,
       onActivate: params.onHide,
     },
     {
       name: 'move-to-trash',
       title: t('tools.database.groupMoveToTrash'),
-      icon: IconTrash,
+      icon: IconTrash20,
       isDestructive: true,
       closeOnActivate: true,
       onActivate: params.onTrash,

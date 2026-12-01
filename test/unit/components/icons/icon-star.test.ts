@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconEmojiStar, IconStarFilled } from '../../../../src/components/icons';
+import { IconEmojiStar20, IconStarFilled20 } from '../../../../src/components/icons';
 
 const paths = (markup: string): Array<{ d: string; fill: string | null }> =>
   [...new DOMParser().parseFromString(markup, 'image/svg+xml').querySelectorAll('path')]
@@ -20,8 +20,8 @@ describe('star icons', () => {
   });
 
   it('fills the outline star\'s own path, so both states share one silhouette', () => {
-    const outline = paths(IconEmojiStar);
-    const filled = paths(IconStarFilled);
+    const outline = paths(IconEmojiStar20);
+    const filled = paths(IconStarFilled20);
 
     expect(outline).toHaveLength(1);
     expect(outline[0].fill).toBeNull();

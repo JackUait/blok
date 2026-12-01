@@ -81,9 +81,9 @@ describe('EmojiPicker category tooltips (inline picker)', () => {
   });
 
   it.each([
-    ['callout', 'IconEmojiNavSparkles'], ['people', 'IconEmojiNavSmile'], ['nature', 'IconEmojiNavCat'],
-    ['foods', 'IconEmojiNavBurger'], ['activity', 'IconEmojiNavBall'], ['places', 'IconEmojiNavCar'],
-    ['objects', 'IconEmojiNavBulb'], ['symbols', 'IconEmojiNavHeart'], ['flags', 'IconEmojiNavFlag'],
+    ['callout', 'IconEmojiNavSparkles20'], ['people', 'IconEmojiNavSmile20'], ['nature', 'IconEmojiNavCat20'],
+    ['foods', 'IconEmojiNavBurger20'], ['activity', 'IconEmojiNavBall20'], ['places', 'IconEmojiNavCar20'],
+    ['objects', 'IconEmojiNavBulb20'], ['symbols', 'IconEmojiNavHeart20'], ['flags', 'IconEmojiNavFlag20'],
   ])('pairs the %s category with its distinct pictogram', (id, name) => {
     const markup = Object.entries(icons).find(([key]) => key === name)?.[1];
 

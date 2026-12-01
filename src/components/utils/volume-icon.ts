@@ -1,7 +1,7 @@
-import { IconPlayerVolume, IconPlayerVolume16, IconPlayerVolumeMute, IconPlayerVolumeMute16 } from '../icons';
+import { IconPlayerVolume20, IconPlayerVolume16, IconPlayerVolumeMute20, IconPlayerVolumeMute16 } from '../icons';
 
 interface WaveSpec {
-  /** Chord x, half chord height and radius of the full wave in IconPlayerVolume. */
+  /** Chord x, half chord height and radius of the full wave in IconPlayerVolume20. */
   x: number;
   half: number;
   radius: number;
@@ -20,11 +20,11 @@ interface Drawing {
   waves: WaveSpec[];
 }
 
-// Full sizes mirror the two wave paths of IconPlayerVolume and IconPlayerVolume16. Change them together.
+// Full sizes mirror the two wave paths of IconPlayerVolume20 and IconPlayerVolume16. Change them together.
 const DRAWINGS: Record<VolumeIconSize, Drawing> = {
   20: {
-    on: IconPlayerVolume,
-    mute: IconPlayerVolumeMute,
+    on: IconPlayerVolume20,
+    mute: IconPlayerVolumeMute20,
     centerY: 10,
     waves: [
       { x: 12.25, half: 2.25, radius: 3.25, startRadius: 2.5, startSweep: 32 },
@@ -64,8 +64,8 @@ const wavePath = (spec: WaveSpec, grown: number, centerY: number): string => {
 /**
  * The speaker icon for a volume from 0 to 1. Each wave is a whole arc that grows
  * outward: the inner one over the first half of the range, the outer one over
- * the second. At 1 it is the IconPlayerVolume drawing. `muted` adds the cross,
- * so level 0 muted is the IconPlayerVolumeMute drawing. `size` 16 builds the
+ * the second. At 1 it is the IconPlayerVolume20 drawing. `muted` adds the cross,
+ * so level 0 muted is the IconPlayerVolumeMute20 drawing. `size` 16 builds the
  * same from the 16 drawings.
  */
 export const volumeLevelIcon = (level: number, muted = false, size: VolumeIconSize = 20): string => {

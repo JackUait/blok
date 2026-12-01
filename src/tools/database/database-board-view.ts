@@ -13,7 +13,7 @@ import { createCardPreview } from './database-card-preview';
 import type { BodyBlock } from './row-body';
 import { resolveBoardCardPreview, resolveCardLayout, resolveCardSize, resolveFitImage, resolveViewProperties } from './view-settings';
 import { getElementDirection } from '../../components/utils/direction';
-import { IconPlayerPlay, IconPage, IconPin, IconPinFilled16, IconPlus16, IconDotsHorizontal16, IconPencilLine16, IconSidebarRight16 } from '../../components/icons';
+import { IconPlayerPlay20, IconPage20, IconPin20, IconPinFilled16, IconPlus16, IconDotsHorizontal16, IconPencilLine16, IconSidebarRight16 } from '../../components/icons';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { onHover } from '../../components/utils/tooltip';
 import { onPropertyHover } from './property-hint';
@@ -470,7 +470,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
     toggle.type = 'button';
     toggle.setAttribute('data-blok-database-board-lane-toggle', '');
-    toggle.innerHTML = IconPlayerPlay;
+    toggle.innerHTML = IconPlayerPlay20;
     setCollapsed(lane.collapsed === true);
     toggle.addEventListener('click', () => {
       const collapsed = !section.hasAttribute('data-collapsed');
@@ -828,7 +828,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     header.type = 'button';
     header.setAttribute('data-blok-database-pinned-groups-header', '');
     headerIcon.setAttribute('aria-hidden', 'true');
-    headerIcon.innerHTML = IconPin;
+    headerIcon.innerHTML = IconPin20;
     header.append(headerIcon, this.i18n.t('tools.database.pinnedGroups'));
     section.appendChild(header);
 
@@ -1255,7 +1255,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
       glyph.setAttribute('data-blok-database-card-edit-glyph', '');
       glyph.setAttribute('aria-hidden', 'true');
-      glyph.innerHTML = IconPage;
+      glyph.innerHTML = IconPage20;
       input.before(glyph);
     }
     if (editBtn !== null) {

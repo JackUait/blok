@@ -661,7 +661,7 @@ describe('cell editor CSS', () => {
   });
 
   // notion-live-3 select-editor.png and multi-select-editor.png: the chip × inks 9x9; person-editor.png: about 7x7.
-  // IconCross spans 9.25 of its 20 units with the stroke, so 20px draws 9 and 16px draws 7.
+  // IconCross20 spans 9.25 of its 20 units with the stroke, so 20px draws 9 and 16px draws 7.
   describe('chip × in the pickers', () => {
     it('draws the Select and Multi-select chip × 20px, the person chip × 16px', () => {
       expect(declared('[data-blok-database-select-chip-remove] svg', 'width')).toEqual(['20px']);
@@ -900,7 +900,7 @@ describe('cell editor CSS', () => {
         expect(declared(CHEVRON, 'margin-inline-end')).toEqual(['var(--blok-space-0-75)']);
         expect(declared(CHEVRON, 'border-radius')).toEqual(['var(--blok-radius-control-sm)']);
         expect(declared(CHEVRON, 'color')).toEqual(['var(--blok-database-table-header-icon)']);
-        // notion-motion.md Round 65 §3: IconChevronRight at 20 paints Notion's 4.5 x 8 open chevron.
+        // notion-motion.md Round 65 §3: IconChevronRight20 at 20 paints Notion's 4.5 x 8 open chevron.
         expect(declared(`${CHEVRON} svg`, 'width')).toEqual(['20px']);
         expect(declared(`${TREE_ROW} [data-blok-page-picker-icon]`, 'width')).toEqual(['16px']);
         expect(declared(`${TREE_ROW} [data-blok-page-picker-icon]`, 'height')).toEqual(['16px']);

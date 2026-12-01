@@ -1,15 +1,15 @@
 import type { I18n } from '../../../types/api';
 import {
-  IconCopy,
-  IconArrowUp,
-  IconClearContentsFilled,
-  IconMoveDown,
-  IconMoveLeft,
-  IconMoveRight,
-  IconPaintRoller,
-  IconTrash,
-  IconHeaderRow,
-  IconHeaderColumn,
+  IconCopy20,
+  IconArrowUp20,
+  IconClearContentsFilled20,
+  IconMoveDown20,
+  IconMoveLeft20,
+  IconMoveRight20,
+  IconPaintRoller20,
+  IconTrash20,
+  IconHeaderRow20,
+  IconHeaderColumn20,
 } from '../../components/icons';
 import { MODIFIER_KEY } from '../../components/constants';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
@@ -71,7 +71,7 @@ const buildColorItem = (
   });
 
   return {
-    icon: IconPaintRoller,
+    icon: IconPaintRoller20,
     title: options.i18n.t('tools.table.cellColor'),
     name: 'cellColor',
     children: {
@@ -98,7 +98,7 @@ const buildEditItems = (
   options: PopoverMenuOptions
 ): PopoverItemParams[] => [
   {
-    icon: IconCopy,
+    icon: IconCopy20,
     name: `table-duplicate-${type}`,
     title: options.i18n.t(type === 'row' ? 'tools.table.duplicateRow' : 'tools.table.duplicateColumn'),
     secondaryLabel: MODIFIER_KEY === 'Meta' ? '⌘D' : 'Ctrl+D',
@@ -108,7 +108,7 @@ const buildEditItems = (
     },
   },
   {
-    icon: IconClearContentsFilled,
+    icon: IconClearContentsFilled20,
     name: `table-clear-${type}`,
     title: options.i18n.t('tools.table.clearSelection'),
     isDestructive: true,
@@ -145,7 +145,7 @@ export const buildColumnMenuItems = (colIndex: number, options: PopoverMenuOptio
       {
         type: PopoverItemType.Html,
         element: createHeadingToggle({
-          icon: IconHeaderColumn,
+          icon: IconHeaderColumn20,
           label: options.i18n.t('tools.table.headerColumn'),
           isActive: options.isHeadingColumn(),
           onToggle: () => {
@@ -159,7 +159,7 @@ export const buildColumnMenuItems = (colIndex: number, options: PopoverMenuOptio
   const baseItems: PopoverItemParams[] = [
     buildColorItem('col', colIndex, count, options),
     {
-      icon: IconMoveLeft,
+      icon: IconMoveLeft20,
       name: 'table-insert-column-left',
       title: options.i18n.t('tools.table.insertColumnLeft'),
       closeOnActivate: true,
@@ -168,7 +168,7 @@ export const buildColumnMenuItems = (colIndex: number, options: PopoverMenuOptio
       },
     },
     {
-      icon: IconMoveRight,
+      icon: IconMoveRight20,
       name: 'table-insert-column-right',
       title: options.i18n.t('tools.table.insertColumnRight'),
       closeOnActivate: true,
@@ -182,7 +182,7 @@ export const buildColumnMenuItems = (colIndex: number, options: PopoverMenuOptio
   const canDelete = options.getColumnCount() > count;
   const deleteItems: PopoverItemParams[] = [
     {
-      icon: IconTrash,
+      icon: IconTrash20,
       name: 'table-delete-column',
       title: options.i18n.t('tools.table.deleteColumn'),
       isDestructive: true,
@@ -207,7 +207,7 @@ export const buildRowMenuItems = (rowIndex: number, options: PopoverMenuOptions,
       {
         type: PopoverItemType.Html,
         element: createHeadingToggle({
-          icon: IconHeaderRow,
+          icon: IconHeaderRow20,
           label: options.i18n.t('tools.table.headerRow'),
           isActive: options.isHeadingRow(),
           onToggle: () => {
@@ -221,7 +221,7 @@ export const buildRowMenuItems = (rowIndex: number, options: PopoverMenuOptions,
   const baseItems: PopoverItemParams[] = [
     buildColorItem('row', rowIndex, count, options),
     {
-      icon: IconArrowUp,
+      icon: IconArrowUp20,
       name: 'table-insert-row-above',
       title: options.i18n.t('tools.table.insertRowAbove'),
       closeOnActivate: true,
@@ -230,7 +230,7 @@ export const buildRowMenuItems = (rowIndex: number, options: PopoverMenuOptions,
       },
     },
     {
-      icon: IconMoveDown,
+      icon: IconMoveDown20,
       name: 'table-insert-row-below',
       title: options.i18n.t('tools.table.insertRowBelow'),
       closeOnActivate: true,
@@ -244,7 +244,7 @@ export const buildRowMenuItems = (rowIndex: number, options: PopoverMenuOptions,
   const canDelete = options.getRowCount() > count;
   const deleteItems: PopoverItemParams[] = [
     {
-      icon: IconTrash,
+      icon: IconTrash20,
       name: 'table-delete-row',
       title: options.i18n.t('tools.table.deleteRow'),
       isDestructive: true,

@@ -8,7 +8,7 @@ import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
 import { Flipper } from '../../flipper';
-import { IconColumns, IconCopy, IconMoveTo, IconReplace, IconTrash } from '../../icons';
+import { IconColumns20, IconCopy20, IconMoveTo20, IconReplace20, IconTrash20 } from '../../icons';
 import { resolveColumnWrapRoots, wrapBlocksInColumns } from '../../../tools/column-drop';
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
@@ -848,7 +848,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
 
     if (hasMultipleBlocksSelected && resolveColumnWrapRoots(this.Blok.API.methods, selectedBlockIds) !== null) {
       convertToItems.push({
-        icon: IconColumns,
+        icon: IconColumns20,
         title: this.Blok.I18n.t('toolNames.columns'),
         name: 'turn-into-columns',
         dataset: { 'blok-convert-item': 'true' },
@@ -887,7 +887,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
 
     if (hasConvert) {
       items.push({
-        icon: IconReplace,
+        icon: IconReplace20,
         name: 'convert-to',
         title: this.Blok.I18n.t('popover.convertTo'),
         children: {
@@ -947,7 +947,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const content = hasMultipleBlocksSelected ? [] : currentBlock.contentBlockIds();
     const duplicateItem: MenuConfigItem = content.length === 0
       ? {
-        icon: IconCopy,
+        icon: IconCopy20,
         title: this.Blok.I18n.t('blockSettings.duplicate'),
         name: 'duplicate',
         secondaryLabel: beautifyShortcut('CMD+D'),
@@ -955,7 +955,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         onActivate: () => duplicate([]),
       }
       : {
-        icon: IconCopy,
+        icon: IconCopy20,
         title: this.Blok.I18n.t('blockSettings.duplicate'),
         name: 'duplicate',
         children: {
@@ -1028,7 +1028,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     } else {
       items.push(duplicateItem, ...moveTo, { type: PopoverItemType.Separator });
       items.push({
-        icon: IconTrash,
+        icon: IconTrash20,
         title: this.Blok.I18n.t('blockSettings.delete'),
         name: 'delete',
         isDestructive: true,
@@ -1113,7 +1113,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const anchor = roots[0].holder;
 
     return {
-      icon: IconMoveTo,
+      icon: IconMoveTo20,
       title: I18n.t('blockSettings.moveTo'),
       name: 'move-to',
       closeOnActivate: true,

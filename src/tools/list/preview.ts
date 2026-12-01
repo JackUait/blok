@@ -1,4 +1,4 @@
-import { IconCheck } from '../../components/icons';
+import { IconCheck20 } from '../../components/icons';
 import { createPreview, h } from '../../components/utils/block-preview';
 
 /**
@@ -25,7 +25,7 @@ const checkbox = (checked: boolean): HTMLElement => {
   if (checked) {
     const tick = h('span', { 'data-tick': '' });
 
-    tick.innerHTML = IconCheck;
+    tick.innerHTML = IconCheck20;
     // pathLength=1 lets the stylesheet draw the tick with one dash.
     tick.querySelector('path')?.setAttribute('pathLength', '1');
     box.append(tick);

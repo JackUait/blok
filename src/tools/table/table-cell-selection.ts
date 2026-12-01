@@ -1,7 +1,7 @@
 import type { I18n } from '../../../types/api';
 import { isGridBusy } from './table-grid-busy';
 import { Dom } from '../../components/dom';
-import { IconClearContents, IconTableCellMenuDots, IconPaintRoller, IconMergeCells, IconSplitCell } from '../../components/icons';
+import { IconClearContents20, IconTableCellMenuDots20, IconPaintRoller20, IconMergeCells20, IconSplitCell20 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
 import { twMerge } from '../../components/utils/tw';
@@ -31,7 +31,7 @@ const PILL_IDLE_WIDTH = 2;
 const PILL_IDLE_HEIGHT = 8;
 
 const createCellMenuDotsSvg = (): SVGElement => {
-  const svg = Dom.make('div', null, { innerHTML: IconTableCellMenuDots }).firstElementChild as SVGElement;
+  const svg = Dom.make('div', null, { innerHTML: IconTableCellMenuDots20 }).firstElementChild as SVGElement;
 
   svg.setAttribute('width', '4');
   svg.setAttribute('height', '14');
@@ -1484,7 +1484,7 @@ export class TableCellSelection {
       });
 
       colorPickerItems.push({
-        icon: IconPaintRoller,
+        icon: IconPaintRoller20,
         title: this.i18n.t('tools.table.cellColor'),
         name: 'cellColor',
         children: {
@@ -1509,7 +1509,7 @@ export class TableCellSelection {
 
       if (canMerge) {
         mergeItems.push({
-          icon: IconMergeCells,
+          icon: IconMergeCells20,
           name: 'table-merge-cells',
           title: this.i18n.t('tools.table.mergeCells'),
           closeOnActivate: true,
@@ -1526,7 +1526,7 @@ export class TableCellSelection {
 
       if (this.hasMergedCell(range)) {
         mergeItems.push({
-          icon: IconSplitCell,
+          icon: IconSplitCell20,
           name: 'table-split-cell',
           title: this.i18n.t('tools.table.splitCell'),
           closeOnActivate: true,
@@ -1542,7 +1542,7 @@ export class TableCellSelection {
       ...colorPickerItems,
       ...mergeItems,
       {
-        icon: IconClearContents,
+        icon: IconClearContents20,
         name: 'table-clear-selection',
         title: this.i18n.t('tools.table.clearSelection'),
         isDestructive: true,

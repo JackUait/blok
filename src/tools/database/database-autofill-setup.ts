@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconTrash, IconCross16, IconDotsHorizontal16 } from '../../components/icons';
+import { IconTrash20, IconCross16, IconDotsHorizontal16 } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { openDatabaseConfirm } from './database-confirm-dialog';
@@ -296,7 +296,7 @@ export const openAutofillSetup = (options: AutofillSetupOptions): { close: () =>
     type: PopoverItemType.Default,
     name: 'database-autofill-delete',
     title: i18n.t('tools.database.aiAutofillDelete'),
-    icon: IconTrash,
+    icon: IconTrash20,
     isDestructive: true,
     closeOnActivate: true,
     onActivate: () => {

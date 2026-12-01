@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  IconBold, IconItalic, IconUnderline, IconClearFormat, IconStrikethrough,
-  IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
-  IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6,
-  IconListBulleted, IconListNumbered, IconListChecklist, IconToggleList,
-  IconQuote, IconTextSizeSmall, IconTextSizeLarge, IconSuperscript, IconSubscript,
+  IconBold20, IconItalic20, IconUnderline20, IconClearFormat20, IconStrikethrough20,
+  IconH120, IconH220, IconH320, IconH420, IconH520, IconH620,
+  IconToggleH120, IconToggleH220, IconToggleH320, IconToggleH420, IconToggleH520, IconToggleH620,
+  IconListBulleted20, IconListNumbered20, IconListChecklist20, IconToggleList20,
+  IconQuote20, IconTextSizeSmall20, IconTextSizeLarge20, IconSuperscript20, IconSubscript20,
 } from '../../../../src/components/icons';
 
 type Point = { x: number; y: number };
@@ -163,8 +163,8 @@ const rulesOf = (icon: string): string => {
   return rules?.getAttribute('d') ?? '';
 };
 
-const headings = [IconH1, IconH2, IconH3, IconH4, IconH5, IconH6];
-const toggles = [IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6];
+const headings = [IconH120, IconH220, IconH320, IconH420, IconH520, IconH620];
+const toggles = [IconToggleH120, IconToggleH220, IconToggleH320, IconToggleH420, IconToggleH520, IconToggleH620];
 
 describe('Blok Line type family', () => {
   beforeEach(() => {
@@ -176,7 +176,7 @@ describe('Blok Line type family', () => {
   });
 
   it('uses the Keyline B with one spine and a middle bar drawn once', () => {
-    const d = pathOf(IconBold);
+    const d = pathOf(IconBold20);
 
     expect(d).toBe('M6 9.5h4.5a3.5 3.5 0 0 1 0 7H6V3.5h4a3 3 0 0 1 0 6');
     expect(d.match(/[vV]/g)).toHaveLength(1);
@@ -184,9 +184,9 @@ describe('Blok Line type family', () => {
   });
 
   it('draws all six heading levels on the one Keyline H with the house digit weight', () => {
-    expect(pathOf(IconH1, 1)).toBe('M13.5 11.25l2.25-1.75v6');
-    expect(pathOf(IconH2, 1)).toBe('M12.75 11a1.6 1.6 0 0 1 3.2.1c0 .75-.5 1.2-1.1 1.75L12.75 15.5h3.5');
-    expect(pathOf(IconH3, 1)).toBe('M12.75 9.5h3.25l-1.75 2.5a1.75 1.75 0 1 1-1.5 2.75');
+    expect(pathOf(IconH120, 1)).toBe('M13.5 11.25l2.25-1.75v6');
+    expect(pathOf(IconH220, 1)).toBe('M12.75 11a1.6 1.6 0 0 1 3.2.1c0 .75-.5 1.2-1.1 1.75L12.75 15.5h3.5');
+    expect(pathOf(IconH320, 1)).toBe('M12.75 9.5h3.25l-1.75 2.5a1.75 1.75 0 1 1-1.5 2.75');
 
     for (const icon of headings) {
       expect(pathOf(icon)).toBe(H);
@@ -198,17 +198,17 @@ describe('Blok Line type family', () => {
     for (const icon of toggles) {
       const h = boxOf(inkOf(pathOf(icon, 1)));
 
-      expect(pathOf(icon)).toBe(pathOf(IconToggleH1));
-      expect(pathOf(icon, 1)).toBe(pathOf(IconToggleH1, 1));
+      expect(pathOf(icon)).toBe(pathOf(IconToggleH120));
+      expect(pathOf(icon, 1)).toBe(pathOf(IconToggleH120, 1));
       expect([h.top, h.bottom]).toStrictEqual([CAP, BASELINE]);
       expect(pathsOf(icon).at(-1)?.getAttribute('stroke-width')).toBe('1.25');
     }
   });
 
   it('uses the same cap and baseline for every inline letter', () => {
-    expect(pathOf(IconItalic)).toBe('M8.5 3.5H15M5 16.5h6.5M11.75 3.5l-3.5 13');
+    expect(pathOf(IconItalic20)).toBe('M8.5 3.5H15M5 16.5h6.5M11.75 3.5l-3.5 13');
 
-    for (const icon of [IconBold, IconItalic, IconUnderline, IconClearFormat]) {
+    for (const icon of [IconBold20, IconItalic20, IconUnderline20, IconClearFormat20]) {
       const box = boxOf(pathsOf(icon).flatMap(path => inkOf(path.getAttribute('d') ?? '')));
 
       expect([box.top, box.bottom]).toStrictEqual([LETTER_CAP, LETTER_BASELINE]);
@@ -216,24 +216,24 @@ describe('Blok Line type family', () => {
   });
 
   it('keeps the S on the letterform cap and baseline around its centered strike', () => {
-    const all = pathsOf(IconStrikethrough);
+    const all = pathsOf(IconStrikethrough20);
 
     expect(all).toHaveLength(3);
-    expect(pathOf(IconStrikethrough)).toBe('M3.5 10h13');
-    expect(boxOf(inkOf(pathOf(IconStrikethrough, 1))).top).toBeCloseTo(LETTER_CAP, 10);
-    expect(boxOf(inkOf(pathOf(IconStrikethrough, 2))).bottom).toBeCloseTo(LETTER_BASELINE, 10);
+    expect(pathOf(IconStrikethrough20)).toBe('M3.5 10h13');
+    expect(boxOf(inkOf(pathOf(IconStrikethrough20, 1))).top).toBeCloseTo(LETTER_CAP, 10);
+    expect(boxOf(inkOf(pathOf(IconStrikethrough20, 2))).bottom).toBeCloseTo(LETTER_BASELINE, 10);
   });
 
   it.each([
-    ['bulleted', IconListBulleted],
-    ['checklist', IconListChecklist],
+    ['bulleted', IconListBulleted20],
+    ['checklist', IconListChecklist20],
   ])('%s list shares three evenly spaced rows', (_name, icon) => {
     expect(rulesOf(icon)).toBe('M9 5h7.5M9 10h7.5M9 15h7.5');
   });
 
   it.each([
-    ['numbered', IconListNumbered, 9],
-    ['toggle', IconToggleList, 10],
+    ['numbered', IconListNumbered20, 9],
+    ['toggle', IconToggleList20, 10],
   ])('%s list shares the two numbered-list rows', (_name, icon, left) => {
     const points = inkOf(rulesOf(icon));
 
@@ -242,12 +242,12 @@ describe('Blok Line type family', () => {
   });
 
   it('uses the two Keyline numbered markers at the house weight', () => {
-    expect(pathOf(IconListNumbered, 1)).toBe('M3.75 5.25l1.25-.75v4M3.5 12a1.25 1.25 0 0 1 2.5.1c0 .6-.4.95-.85 1.4L3.5 15h2.75');
-    expect(pathsOf(IconListNumbered)[1]?.getAttribute('stroke-width')).toBe('1.25');
+    expect(pathOf(IconListNumbered20, 1)).toBe('M3.75 5.25l1.25-.75v4M3.5 12a1.25 1.25 0 0 1 2.5.1c0 .6-.4.95-.85 1.4L3.5 15h2.75');
+    expect(pathsOf(IconListNumbered20)[1]?.getAttribute('stroke-width')).toBe('1.25');
   });
 
   it('centers the three bullets beside their rows without crowding the text', () => {
-    const doc = new DOMParser().parseFromString(IconListBulleted, 'image/svg+xml');
+    const doc = new DOMParser().parseFromString(IconListBulleted20, 'image/svg+xml');
     const bullets = Array.from(doc.querySelectorAll('circle'));
 
     expect(bullets).toHaveLength(3);
@@ -261,7 +261,7 @@ describe('Blok Line type family', () => {
   });
 
   it('keeps the approved tapered quotation marks, the second one moved sideways', () => {
-    const [first, second] = [pathOf(IconQuote), pathOf(IconQuote, 1)];
+    const [first, second] = [pathOf(IconQuote20), pathOf(IconQuote20, 1)];
 
     expect(first).toBe('M3.25 11.5C3.25 8 5 6 8 5.25A.75 .75 0 0 1 8.25 6.75C6.5 7.25 5.25 8 5 9.5A2.75 2.75 0 1 1 3.25 11.5Z');
     const a = inkOf(first);
@@ -277,15 +277,15 @@ describe('Blok Line type family', () => {
   });
 
   it('draws superscript and subscript numerals at the same weight as the letter', () => {
-    for (const icon of [IconSuperscript, IconSubscript]) {
+    for (const icon of [IconSuperscript20, IconSubscript20]) {
       expect(pathsOf(icon)[0]?.getAttribute('stroke-width')).toBe('1.25');
       expect(pathsOf(icon)[1]?.getAttribute('stroke-width')).toBe('1.25');
     }
   });
 
   it('makes text size choices scaled versions of the same A, both centred on the canvas', () => {
-    const large = inkOf(pathOf(IconTextSizeLarge));
-    const small = inkOf(pathOf(IconTextSizeSmall));
+    const large = inkOf(pathOf(IconTextSizeLarge20));
+    const small = inkOf(pathOf(IconTextSizeSmall20));
     const scale = (boxOf(small).bottom - boxOf(small).top) / (boxOf(large).bottom - boxOf(large).top);
 
     for (const box of [boxOf(large), boxOf(small)]) {

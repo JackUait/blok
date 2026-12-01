@@ -2,7 +2,7 @@ import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
 import { DATA_ATTR, TEST_ID } from '../../constants';
 import { Dom as $ } from '../../dom';
-import { IconPlus } from '../../icons';
+import { IconPlus20 } from '../../icons';
 import { SelectionUtils } from '../../selection/index';
 import { getUserOS } from '../../utils';
 import { PopoverRegistry } from '../../utils/popover/popover-registry';
@@ -137,7 +137,7 @@ export class PlusButtonHandler {
         'mobile:w-toolbox-btn-mobile mobile:h-toolbox-btn-mobile'
       ),
     ], {
-      innerHTML: IconPlus,
+      innerHTML: IconPlus20,
     });
 
     plusButton.setAttribute(DATA_ATTR.testid, TEST_ID.plusButton);

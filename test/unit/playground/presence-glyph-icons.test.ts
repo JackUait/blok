@@ -80,7 +80,7 @@ describe('playground icon gallery wiring', () => {
 
     runInNewContext(gallerySource, {
       document: { getElementById: (): unknown => ({}) },
-      Icons: { IconCheck: '<svg data-icon="check"></svg>' },
+      Icons: { IconCheck20: '<svg data-icon="check"></svg>' },
       PRESENCE_GLYPH_GROUP,
       PRESENCE_GLYPH_ICONS: GLYPH_STUB,
       BRAND_MARK_GROUP: 'Brand marks',
@@ -119,6 +119,6 @@ describe('playground icon gallery wiring', () => {
 
     expect(icons.astronaut).toBe(GLYPH_STUB.astronaut);
     expect(icons.youtube).toBe(BRAND_STUB.youtube);
-    expect(icons.IconCheck).toContain('data-icon="check"');
+    expect(icons.IconCheck20).toContain('data-icon="check"');
   });
 });

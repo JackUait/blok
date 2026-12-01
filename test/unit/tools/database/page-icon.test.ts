@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { IconPageEmpty } from '../../../../src/components/icons';
+import { IconPageEmpty20 } from '../../../../src/components/icons';
 import { fileChipIcon, pagePlaceholderIcon } from '../../../../src/tools/database/page-icon';
 
 const pathData = (root: ParentNode): Array<string | null> =>
@@ -8,7 +8,7 @@ const pathData = (root: ParentNode): Array<string | null> =>
 const emptyPage = (): Array<string | null> => {
   const holder = document.createElement('span');
 
-  holder.innerHTML = IconPageEmpty;
+  holder.innerHTML = IconPageEmpty20;
 
   return pathData(holder);
 };

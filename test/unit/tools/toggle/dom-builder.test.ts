@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
 
 import { DATA_ATTR } from '../../../../src/components/constants';
-import { IconChevronRight, IconChevronRight16 } from '../../../../src/components/icons';
+import { IconChevronRight20, IconChevronRight16 } from '../../../../src/components/icons';
 import {
   TOGGLE_ATTR,
   TOOL_NAME,
@@ -460,7 +460,7 @@ describe('Toggle DOM Builder', () => {
     });
 
     it('shows the 20-unit chevron at a fixed 20 px when asked', () => {
-      const house = new DOMParser().parseFromString(IconChevronRight, 'image/svg+xml');
+      const house = new DOMParser().parseFromString(IconChevronRight20, 'image/svg+xml');
       const arrow = buildArrow(false, vi.fn(), { iconSize: 20 });
       const svg = arrow.querySelector('svg');
 

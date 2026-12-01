@@ -10,7 +10,7 @@ import type {
 } from '../../../types';
 import type { DividerData } from './types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconMinus } from '../../components/icons';
+import { IconMinus20 } from '../../components/icons';
 import { renderDividerPreview } from './preview';
 import { twMerge } from '../../components/utils/tw';
 import { DIVIDER_RULE_CLASSES, DIVIDER_WRAPPER_CLASSES } from '../../shared/tool-classes/divider';
@@ -79,7 +79,7 @@ export class DividerTool implements BlockTool {
    */
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconMinus,
+      icon: IconMinus20,
       titleKey: 'divider',
       shortcut: '---',
       searchTerms: ['hr', 'line', 'separator', 'rule', '---', 'divider', 'delimiter', 'splitter'],

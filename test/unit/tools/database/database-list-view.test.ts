@@ -6,7 +6,7 @@ import type { I18n } from '../../../../types';
 import { createDefaultStatusSettings } from '../../../../src/tools/database/property-values';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
-import { IconExpandDiagonal16, IconPeekCenter16, IconPeekSide16, IconPencilLine16, IconPlayerPlay } from '../../../../src/components/icons';
+import { IconExpandDiagonal16, IconPeekCenter16, IconPeekSide16, IconPencilLine16, IconPlayerPlay20 } from '../../../../src/components/icons';
 
 const makeRow = (overrides: Partial<DatabaseRow> = {}): DatabaseRow => ({
   id: 'row-1', position: 'a0', properties: { title: 'Fix bug' }, ...overrides,
@@ -1484,7 +1484,7 @@ describe('DatabaseListView', () => {
         options, getRows,
       });
       const toggle = view.createView().querySelector('[data-blok-database-list-group-toggle]') as HTMLElement;
-      const caret = Object.assign(document.createElement('span'), { innerHTML: IconPlayerPlay });
+      const caret = Object.assign(document.createElement('span'), { innerHTML: IconPlayerPlay20 });
 
       expect(toggle.innerHTML).toBe(caret.innerHTML);
     });

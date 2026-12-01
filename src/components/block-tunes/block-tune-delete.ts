@@ -6,7 +6,7 @@
 import { BUILT_IN_TUNE_DESCRIPTIONS } from '../../shared/tool-descriptions/inline';
 import type { API, BlockTune } from '../../../types';
 import type { MenuConfig } from '../../../types/tools/menu-config';
-import { IconTrash } from '../icons';
+import { IconTrash20 } from '../icons';
 import { announceDeletedRoots } from '../utils/selection-roots';
 import { beautifyShortcut } from '../utils/string';
 
@@ -40,7 +40,7 @@ export class DeleteTune implements BlockTune {
    */
   public render(): MenuConfig {
     return {
-      icon: IconTrash,
+      icon: IconTrash20,
       title: this.api.i18n.t('blockSettings.delete'),
       name: 'delete',
       isDestructive: true,

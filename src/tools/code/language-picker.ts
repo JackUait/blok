@@ -1,6 +1,6 @@
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { PopoverItemType } from '@/types/utils/popover/popover-item-type';
-import { IconCheck } from '../../components/icons';
+import { IconCheck20 } from '../../components/icons';
 import type { LanguageLogo } from './language-logos';
 import type { DrawnLogo } from './language-logos-own';
 
@@ -353,7 +353,7 @@ export function buildLanguagePickerItems(options: LanguagePickerOptions): Popove
     name: id,
     icon: languageBadge(id, { theme, logos }),
     secondaryLabel: id === detectedId && id !== selectedId ? t(AUTO_DETECTED_KEY) : undefined,
-    trailingIcon: id === selectedId ? IconCheck : undefined,
+    trailingIcon: id === selectedId ? IconCheck20 : undefined,
     // One shared toggle group makes the rows a radio group, so assistive tech hears which is chosen.
     toggle: 'language',
     isActive: id === selectedId,

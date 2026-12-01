@@ -1,4 +1,4 @@
-import { IconCross, IconExpandDiagonal, IconHash16, IconMinus16, IconPlus16, IconTable, IconTable16 } from '../../components/icons';
+import { IconCross20, IconExpandDiagonal20, IconHash16, IconMinus16, IconPlus16, IconTable20, IconTable16 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants';
 import { ScrollLocker } from '../../components/utils/scroll-locker';
 import { promoteToTopLayer, removeFromTopLayer, TOP_LAYER_MARKER_ATTR } from '../../components/utils/top-layer';
@@ -239,7 +239,7 @@ export class TableFullscreen {
     header.setAttribute(DATA_ATTR.keyboardOwner, '');
     header.contentEditable = 'false';
     // The card's fields are steppers, not text boxes, so they skip the data-blok-field look.
-    header.innerHTML = `${IconTable}<span ${TITLE_ATTR}></span>`
+    header.innerHTML = `${IconTable20}<span ${TITLE_ATTR}></span>`
       + `<span ${SIZE_WRAP_ATTR}><button type="button" ${SIZE_ATTR} aria-expanded="false"></button>`
       + `<span ${SIZE_EDITOR_ATTR} role="group" hidden><span ${SIZE_NUMBERS_ATTR}>${stepperRow('cols')}${stepperRow('rows')}</span>`
       + `<span ${SIZE_READOUT_ATTR} aria-live="polite" hidden></span><span ${SIZE_GRID_ATTR} data-blok-testid="table-size-grid" tabindex="0" hidden></span>`
@@ -917,7 +917,7 @@ export class TableFullscreen {
   private syncButton(): void {
     const label = this.options.t(this.isOpen ? 'tools.table.closeFullScreen' : 'tools.table.openFullScreen');
 
-    this.button.innerHTML = this.isOpen ? `${IconCross}<kbd>Esc</kbd>` : IconExpandDiagonal;
+    this.button.innerHTML = this.isOpen ? `${IconCross20}<kbd>Esc</kbd>` : IconExpandDiagonal20;
     this.button.setAttribute('aria-label', label);
     onHover(this.button, label);
   }

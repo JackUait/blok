@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, getByRole } from '@testing-library/dom';
 import { renderIconGallery } from '../../../src/playground/icon-gallery';
-import { IconColumns, IconDownload } from '../../../src/components/icons';
+import { IconColumns20, IconDownload20 } from '../../../src/components/icons';
 
 // No exported icon carries a non-20 intrinsic size any more, so the native-size
 // restore needs a fixture to have anything to restore to.
@@ -16,8 +16,8 @@ describe('icon gallery working sizes', () => {
     document.body.appendChild(container);
     renderIconGallery({
       container,
-      iconGroups: { Sample: ['IconColumns', 'IconFixtureSmall', 'IconDownload'] },
-      icons: { IconColumns, IconFixtureSmall, IconDownload },
+      iconGroups: { Sample: ['IconColumns20', 'IconFixtureSmall', 'IconDownload20'] },
+      icons: { IconColumns20, IconFixtureSmall, IconDownload20 },
     });
   });
 

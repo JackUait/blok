@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import georgianDictionary from '../../../../src/components/i18n/locales/ka.json';
 import { buildPasteMenuItems, type PasteMenuI18n } from '../../../../src/tools/link/paste-menu/items';
 import type { PasteMenuOption } from '../../../../src/tools/link/paste-menu/options';
-import { IconImage, IconMusic, IconVideo } from '../../../../src/components/icons';
+import { IconImage20, IconMusic20, IconVideo20 } from '../../../../src/components/icons';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 
 const identityI18n: PasteMenuI18n = { t: (key: string): string => key };
@@ -384,9 +384,9 @@ describe('buildPasteMenuItems — media embed', () => {
   });
 
   it.each([
-    ['image', IconImage],
-    ['video', IconVideo],
-    ['audio', IconMusic],
+    ['image', IconImage20],
+    ['video', IconVideo20],
+    ['audio', IconMusic20],
   ] as const)('shows the %s icon', (media, icon) => {
     const [item] = buildPasteMenuItems([{ type: 'embed', media }], identityI18n, vi.fn(), 'https://example.com/a');
 

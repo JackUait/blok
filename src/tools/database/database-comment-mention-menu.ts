@@ -1,6 +1,6 @@
 import type { I18n } from '../../../types';
 import type { DatabaseCommentMention } from '../../../types/tools/database-comment';
-import { IconClock, IconPage } from '../../components/icons';
+import { IconClock20, IconPage20 } from '../../components/icons';
 import { markEscapeConsumed } from '../../components/utils/consumed-escape';
 import { promoteToTopLayer, removeFromTopLayer } from '../../components/utils/top-layer';
 import type { PageSearchResult } from '../page/types';
@@ -198,7 +198,7 @@ export const createMentionMenu = (options: MentionMenuOptions): MentionMenu => {
 
       sections.push(label(t('tools.database.propertyTypeDate')), option(
         { type: 'date', id: dayId(now), label: `@${day}` },
-        [icon(IconClock), span('data-blok-database-comment-mention-title', today), span('data-blok-database-comment-mention-hint', day)]
+        [icon(IconClock20), span('data-blok-database-comment-mention-title', today), span('data-blok-database-comment-mention-hint', day)]
       ));
     }
     if (people.length > 0) {
@@ -216,7 +216,7 @@ export const createMentionMenu = (options: MentionMenuOptions): MentionMenu => {
         text.append(span('data-blok-database-comment-mention-title', title));
         if (page.path !== undefined && page.path.length > 0) text.append(span('data-blok-database-comment-mention-hint', page.path.join(' / ')));
 
-        return option({ type: 'page', id: page.pageId, label: title }, [icon(IconPage), text]);
+        return option({ type: 'page', id: page.pageId, label: title }, [icon(IconPage20), text]);
       }));
     }
     menu.replaceChildren(...sections);

@@ -2,7 +2,7 @@ import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
 import { DATA_ATTR, TEST_ID } from '../../constants';
 import { Dom as $ } from '../../dom';
-import { IconMenu } from '../../icons';
+import { IconMenu20 } from '../../icons';
 import { getUserOS } from '../../utils';
 import { PopoverRegistry } from '../../utils/popover/popover-registry';
 import { hide, onHover } from '../../utils/tooltip';
@@ -141,7 +141,7 @@ export class SettingsTogglerHandler {
         'mobile:w-toolbox-btn-mobile mobile:h-toolbox-btn-mobile'
       ),
     ], {
-      innerHTML: IconMenu,
+      innerHTML: IconMenu20,
     });
 
     settingsToggler.setAttribute(DATA_ATTR.settingsToggler, '');

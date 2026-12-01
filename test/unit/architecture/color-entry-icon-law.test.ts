@@ -1,5 +1,5 @@
 /**
- * Every menu entry that opens a color picker shows IconPaintRoller.
+ * Every menu entry that opens a color picker shows IconPaintRoller20.
  *
  * The "A" glyph was drawn in four separate places (inline marker, both table
  * color menus, block settings), so fixing one left the rest. Every file that
@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import * as icons from '../../../src/components/icons';
-import { IconPaintRoller } from '../../../src/components/icons';
+import { IconPaintRoller20 } from '../../../src/components/icons';
 import { buildBlockColorTunes } from '../../../src/components/shared/block-color';
 import { MarkerInlineTool } from '../../../src/components/inline-tools/inline-tool-marker';
 
@@ -67,7 +67,7 @@ describe('color entry icon law', () => {
   it.each(Object.entries(SITES).filter(([, site]) => 'builds' in site).map(([path]) => path))(
     '%s gives its color entry the paint roller',
     (path) => {
-      expect(readFileSync(join(REPO_ROOT, path), 'utf8')).toContain('icon: IconPaintRoller');
+      expect(readFileSync(join(REPO_ROOT, path), 'utf8')).toContain('icon: IconPaintRoller20');
     }
   );
 
@@ -84,12 +84,12 @@ describe('color entry icon law', () => {
   ])('block settings Color entry shows the paint roller with %s', (_label, data) => {
     const [tune] = buildBlockColorTunes({ data, i18n, onPick: vi.fn() }) as Array<{ icon: string }>;
 
-    expect(tune.icon).toBe(IconPaintRoller);
+    expect(tune.icon).toBe(IconPaintRoller20);
   });
 
   it('inline toolbar color button shows the paint roller', () => {
     const tool = new MarkerInlineTool({ api: { i18n } } as never);
 
-    expect((tool.render() as { icon: string }).icon).toBe(IconPaintRoller);
+    expect((tool.render() as { icon: string }).icon).toBe(IconPaintRoller20);
   });
 });

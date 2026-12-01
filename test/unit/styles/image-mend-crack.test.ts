@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { IconImageBroken } from '../../../src/components/icons';
+import { IconImageBroken20 } from '../../../src/components/icons';
 
 const css = readFileSync(resolve(__dirname, '../../../src/styles/image.css'), 'utf8');
 
@@ -15,12 +15,12 @@ const ruleFor = (selector: string): string => {
   return css.slice(at, css.indexOf('}', at));
 };
 
-// The mend animation reaches into IconImageBroken. The icon is a whole frame with one crack.
+// The mend animation reaches into IconImageBroken20. The icon is a whole frame with one crack.
 describe('broken image mends by healing its one crack', () => {
   it('the broken icon has a frame, one crack and a sun', () => {
-    expect(IconImageBroken.match(/<path /g)).toHaveLength(1);
-    expect(IconImageBroken.match(/<rect /g)).toHaveLength(1);
-    expect(IconImageBroken.match(/<circle /g)).toHaveLength(1);
+    expect(IconImageBroken20.match(/<path /g)).toHaveLength(1);
+    expect(IconImageBroken20.match(/<rect /g)).toHaveLength(1);
+    expect(IconImageBroken20.match(/<circle /g)).toHaveLength(1);
   });
 
   it('no rule addresses pieces the icon does not have', () => {

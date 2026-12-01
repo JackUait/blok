@@ -511,7 +511,7 @@
   transform: scale(1.04);
 }
 
-/* 19 covers IconCheck's path length, so the stroke starts fully hidden. */
+/* 19 covers IconCheck20's path length, so the stroke starts fully hidden. */
 [data-blok-assistant-keep]:hover svg path {
   stroke-dasharray: 19;
   animation: blok-assistant-draw 0.45s cubic-bezier(0.6, 0, 0.2, 1) both;

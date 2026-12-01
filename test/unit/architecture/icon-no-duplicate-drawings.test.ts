@@ -254,22 +254,22 @@ const signatureOf = (markup: string): string | null => {
  * both. Each `Icon<Name>16` follows its 20-unit name.
  */
 const ALIASES: Readonly<Record<string, { of: string; reason: string }>> = {
-  IconRowGrip: { of: 'IconMenu', reason: 'the row grip and the block menu handle are the same six-dot grip' },
-  IconEmojiNavBulb: { of: 'IconEmojiLightbulb', reason: 'the picker tab shows the same bulb as the emoji set' },
-  IconEmojiNavHeart: { of: 'IconEmojiHeart', reason: 'the picker tab shows the same heart as the emoji set' },
-  IconEmojiNavFlag: { of: 'IconEmojiFlag', reason: 'the picker tab shows the same flag as the emoji set' },
+  IconRowGrip20: { of: 'IconMenu20', reason: 'the row grip and the block menu handle are the same six-dot grip' },
+  IconEmojiNavBulb20: { of: 'IconEmojiLightbulb20', reason: 'the picker tab shows the same bulb as the emoji set' },
+  IconEmojiNavHeart20: { of: 'IconEmojiHeart20', reason: 'the picker tab shows the same heart as the emoji set' },
+  IconEmojiNavFlag20: { of: 'IconEmojiFlag20', reason: 'the picker tab shows the same flag as the emoji set' },
 };
 
 /** The name an icon is an alias of, or null. */
 const aliasTarget = (name: string): string | null => {
   const is16 = name.endsWith('16');
-  const alias = ALIASES[is16 ? name.slice(0, -2) : name];
+  const alias = ALIASES[is16 ? name.replace(/16$/, '20') : name];
 
   if (alias === undefined) {
     return null;
   }
 
-  return is16 ? `${alias.of}16` : alias.of;
+  return is16 ? alias.of.replace(/20$/, '16') : alias.of;
 };
 
 const iconEntries = Object.entries(icons).filter(

@@ -13,7 +13,7 @@ import {
   PAGE_TITLE_MUTED_CLASSES,
   PAGE_WRAPPER_CLASSES,
 } from '../../../src/shared/tool-classes/page';
-import { IconPage } from '../../../src/components/icons';
+import { IconPage20 } from '../../../src/components/icons';
 
 import type { LooseOutputData, OutputBlockData, OutputData } from '../../../types';
 import type { LegacyCellContent } from '../../../src/tools/table/types';
@@ -973,7 +973,7 @@ describe('blocksToHtml', () => {
   describe('page', () => {
     const page = (data: Record<string, unknown>, extra: Partial<OutputBlockData> = {}): OutputBlockData =>
       ({ id: 'pg', type: 'page', data, ...extra });
-    const ICON = `<span aria-hidden="true">${IconPage.trim()}</span>`;
+    const ICON = `<span aria-hidden="true">${IconPage20.trim()}</span>`;
     const LOCK_ICON = `<span aria-hidden="true">${PAGE_LOCK_ICON.trim()}</span>`;
 
     it('renders a neutral, unlinked card instead of legacy cached metadata', () => {

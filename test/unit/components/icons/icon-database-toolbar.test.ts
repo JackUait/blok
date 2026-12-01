@@ -5,7 +5,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconChevronDoubleRight, IconChevronRight, IconFilter, IconSigma, IconSort } from '../../../../src/components/icons';
+import { IconChevronDoubleRight20, IconChevronRight20, IconFilter20, IconSigma20, IconSort20 } from '../../../../src/components/icons';
 
 const paths = (markup: string): string[] =>
   [ ...markup.matchAll(/<path d="([^"]+)"/g) ].map((m) => m[1]);
@@ -73,7 +73,7 @@ describe('database toolbar icons', () => {
   });
 
   it('Filter: three rules centred on x 10, each shorter, from the first to the last list row', () => {
-    const rules = strokesOf(IconFilter);
+    const rules = strokesOf(IconFilter20);
 
     expect(rules).toHaveLength(3);
     for (const [[x1, y1] = [0, 0], [x2, y2] = [0, 0], ...rest] of rules) {
@@ -89,20 +89,20 @@ describe('database toolbar icons', () => {
   });
 
   it('Sort: the down arrow is the up arrow turned over, same arm length', () => {
-    const [up = '', down = ''] = paths(IconSort);
+    const [up = '', down = ''] = paths(IconSort20);
     const flipped = pointsOf(up).map(([x, y]): Point => [x + 6, 20 - y]);
 
     expect(new Set(keys(pointsOf(down)))).toEqual(new Set(keys(flipped)));
   });
 
   it('Sigma: one stroke that fills the box, centred on x 10, its halves mirrored', () => {
-    const all = paths(IconSigma);
+    const all = paths(IconSigma20);
     const points = pointsOf(all[0] ?? '');
     const ys = points.map(([, y]) => y);
     const xs = points.map(([x]) => x);
 
     expect(all).toHaveLength(1);
-    expect(strokesOf(IconSigma)).toHaveLength(1);
+    expect(strokesOf(IconSigma20)).toHaveLength(1);
     // Fill the box: the ink of the longer side spans 13.5 to 15.3.
     const ink = Math.max(...ys) - Math.min(...ys) + 1.25;
 
@@ -112,12 +112,12 @@ describe('database toolbar icons', () => {
     expect(keys(points.map(([x, y]) => [x, 20 - y]))).toEqual(keys(points));
   });
 
-  it('Minimize: two copies of IconChevronRight\'s skeleton, 4 units apart and centred on the canvas', () => {
-    const [single = []] = strokesOf(IconChevronRight);
-    const [left, right] = strokesOf(IconChevronDoubleRight);
+  it('Minimize: two copies of IconChevronRight20\'s skeleton, 4 units apart and centred on the canvas', () => {
+    const [single = []] = strokesOf(IconChevronRight20);
+    const [left, right] = strokesOf(IconChevronDoubleRight20);
     const shift = (dx: number): Point[] => single.map(([x, y]) => [x + dx, y]);
 
-    expect(strokesOf(IconChevronDoubleRight)).toHaveLength(2);
+    expect(strokesOf(IconChevronDoubleRight20)).toHaveLength(2);
     expect(left).toEqual(shift(-2));
     expect(right).toEqual(shift(2));
   });

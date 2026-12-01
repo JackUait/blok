@@ -15,14 +15,14 @@ import type {
 } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import {
-  IconArrowDiagonal,
-  IconEmojiSmile,
-  IconLock,
-  IconPage,
-  IconPencil,
-  IconReplace,
-  IconSplitView,
-  IconTable,
+  IconArrowDiagonal20,
+  IconEmojiSmile20,
+  IconLock20,
+  IconPage20,
+  IconPencil20,
+  IconReplace20,
+  IconSplitView20,
+  IconTable20,
 } from '../../components/icons';
 import { buildBlockColorTunes, type BlockColorData } from '../../components/shared/block-color';
 import { COLOR_PRESETS, colorVarName } from '../../components/shared/color-presets';
@@ -213,14 +213,14 @@ export class PageTool implements BlockTool {
   public static get toolbox(): ToolboxConfig {
     return [
       {
-        icon: IconPage,
+        icon: IconPage20,
         titleKey: 'page',
         searchTerms: ['page', 'subpage', 'sub-page', 'doc', 'document', 'new page'],
         section: 'basic',
         preview: { render: renderPagePreview, descriptionKey: 'toolbox.preview.page' },
       },
       {
-        icon: IconTable,
+        icon: IconTable20,
         titleKey: 'databaseFullPage',
         name: 'databaseFullPage',
         searchTerms: ['database', 'full page', 'database full page'],
@@ -371,7 +371,7 @@ export class PageTool implements BlockTool {
 
     if (navigable && this.config.setIcon !== undefined) {
       edits.push({
-        icon: IconEmojiSmile,
+        icon: IconEmojiSmile20,
         title: t('tools.page.editIcon'),
         name: 'page-edit-icon',
         closeOnActivate: true,
@@ -380,7 +380,7 @@ export class PageTool implements BlockTool {
     }
     if (navigable && this.config.rename !== undefined) {
       edits.push({
-        icon: IconPencil,
+        icon: IconPencil20,
         title: t('tools.page.rename'),
         name: 'page-rename',
         secondaryLabel: beautifyShortcut('CMD+SHIFT+R'),
@@ -393,7 +393,7 @@ export class PageTool implements BlockTool {
 
     if (link !== null) {
       opens.push({
-        icon: IconArrowDiagonal,
+        icon: IconArrowDiagonal20,
         title: t('tools.file.previewOpenInNewTab'),
         name: 'page-open-new-tab',
         secondaryLabel: beautifyShortcut('CMD+SHIFT+ENTER'),
@@ -412,7 +412,7 @@ export class PageTool implements BlockTool {
       const click = t('blockSettings.clickAction');
 
       opens.push({
-        icon: IconSplitView,
+        icon: IconSplitView20,
         title: t('tools.page.openInSidePeek'),
         name: 'page-open-side-peek',
         secondaryLabel: getUserOS().mac ? `⌥${click}` : `Alt+${click}`,
@@ -488,7 +488,7 @@ export class PageTool implements BlockTool {
     if (this.state === 'no-access' || this.state === 'missing' || this.state === 'creating') return [];
 
     return [{
-      icon: IconReplace,
+      icon: IconReplace20,
       title: this.api.i18n.t('tools.page.turnIntoInlineDatabase'),
       name: 'page-turn-into-inline-database',
       closeOnActivate: true,
@@ -929,9 +929,9 @@ export class PageTool implements BlockTool {
     slot.setAttribute('aria-hidden', 'true');
 
     if (this.state === 'no-access') {
-      slot.innerHTML = IconLock;
+      slot.innerHTML = IconLock20;
     } else {
-      slot.replaceChildren(pageIconNode(this.isNavigable ? readIcon(this.info?.icon) : undefined, this.data.kind === 'database' ? IconTable : IconPage));
+      slot.replaceChildren(pageIconNode(this.isNavigable ? readIcon(this.info?.icon) : undefined, this.data.kind === 'database' ? IconTable20 : IconPage20));
     }
 
     return slot;

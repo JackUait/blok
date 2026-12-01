@@ -1,4 +1,4 @@
-import { IconPlus, IconDotsHorizontal } from '../../components/icons';
+import { IconPlus20, IconDotsHorizontal20 } from '../../components/icons';
 import { onHover } from '../../components/utils/tooltip';
 import type { DatabaseViewRenderer } from './database-view-renderer';
 import type { DashboardRow, DashboardWidget, DatabaseRow } from './types';
@@ -90,7 +90,7 @@ export class DatabaseDashboardView implements DatabaseViewRenderer {
       menu.setAttribute('data-blok-testid', 'database-dashboard-widget-menu');
       menu.setAttribute('aria-label', chrome.edit.menu);
       menu.setAttribute('aria-haspopup', 'menu');
-      menu.innerHTML = IconDotsHorizontal;
+      menu.innerHTML = IconDotsHorizontal20;
       header.appendChild(menu);
     }
 
@@ -155,7 +155,7 @@ function addWidgetButton(label: string): HTMLButtonElement {
   button.type = 'button';
   button.setAttribute('data-blok-database-dashboard-add-widget', '');
   button.setAttribute('data-blok-testid', 'database-dashboard-add-widget');
-  button.innerHTML = IconPlus;
+  button.innerHTML = IconPlus20;
   text.textContent = label;
   button.appendChild(text);
 

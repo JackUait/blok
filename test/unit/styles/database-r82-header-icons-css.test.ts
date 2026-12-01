@@ -93,7 +93,7 @@ describe('database Round 41 header ⋯', () => {
       .toContain('background-color: var(--blok-database-table-header-hover-bg)');
   });
 
-  // Notion's dots read 12 x 3 of ink, area 15.1; IconDotsHorizontal at 20px reads 13 x 3, area 15.0.
+  // Notion's dots read 12 x 3 of ink, area 15.1; IconDotsHorizontal20 at 20px reads 13 x 3, area 15.0.
   it('draws the ⋯ dots at Notion size', () => {
     expect(ruleBody('[data-blok-database-table-property-visibility] svg')).toContain('width: 20px');
   });

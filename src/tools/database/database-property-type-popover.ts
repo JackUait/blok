@@ -1,5 +1,5 @@
 import { ScrollThumb } from '../../components/utils/scroll-thumb';
-import { IconEmojiSmile, IconGlobe, IconHelp16, IconSearch16 } from '../../components/icons';
+import { IconEmojiSmile20, IconGlobe20, IconHelp16, IconSearch16 } from '../../components/icons';
 import { overlayMountFor, promoteToTopLayer, removeFromTopLayer } from '../../components/utils/top-layer';
 import { EmojiPicker } from '../callout/emoji-picker';
 import { onHover } from '../../components/utils/tooltip';
@@ -446,7 +446,7 @@ export class DatabasePropertyTypePopover {
     const presets = [
       // Notion draws Summarize with the same lines as Text.
       { mode: 'summary', icon: propertyTypeMeta('text').icon, labelKey: 'tools.database.aiAutofillSummarize' },
-      { mode: 'translate', icon: IconGlobe, labelKey: 'tools.database.aiAutofillTranslate' },
+      { mode: 'translate', icon: IconGlobe20, labelKey: 'tools.database.aiAutofillTranslate' },
     ] as const;
 
     for (const preset of presets) {
@@ -558,7 +558,7 @@ export class DatabasePropertyTypePopover {
     const label = this.i18n?.t('tools.database.propertyIcon') ?? 'tools.database.propertyIcon';
     const paint = (icon: string | undefined): void => {
       this.icon = icon;
-      if (icon === undefined) button.innerHTML = IconEmojiSmile;
+      if (icon === undefined) button.innerHTML = IconEmojiSmile20;
       else button.textContent = icon;
     };
     const handlers = { onSelect: (native: string): void => paint(native), onRemove: (): void => paint(undefined) };

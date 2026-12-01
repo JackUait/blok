@@ -5,9 +5,9 @@ const parse = (markup: string): Document => new DOMParser().parseFromString(mark
 
 const boxOf = (rect: Element | null | undefined): string[] => ['x', 'y', 'width', 'height', 'rx'].map((name) => rect?.getAttribute(name) ?? '');
 
-/** The shared Keyline panel, read from IconTable. */
+/** The shared Keyline panel, read from IconTable20. */
 const hasPanel = (markup: string): boolean => {
-  const panel = boxOf(parse(icons.IconTable).querySelector('rect')).join();
+  const panel = boxOf(parse(icons.IconTable20).querySelector('rect')).join();
 
   return [...parse(markup).querySelectorAll('rect')].some((rect) => boxOf(rect).join() === panel);
 };
@@ -120,15 +120,15 @@ const CLEAR = 1;
 const STROKE = 1.25;
 
 const glyphs = {
-  IconViewFeed: icons.IconViewFeed,
-  IconViewCalendar: icons.IconViewCalendar,
-  IconViewTimeline: icons.IconViewTimeline,
-  IconViewForm: icons.IconViewForm,
-  IconForm: icons.IconForm,
-  IconDatabaseInline: icons.IconDatabaseInline,
-  IconDatabaseLinked: icons.IconDatabaseLinked,
-  IconFolderQuestion: icons.IconFolderQuestion,
-  IconTemplates: icons.IconTemplates,
+  IconViewFeed20: icons.IconViewFeed20,
+  IconViewCalendar20: icons.IconViewCalendar20,
+  IconViewTimeline20: icons.IconViewTimeline20,
+  IconViewForm20: icons.IconViewForm20,
+  IconForm20: icons.IconForm20,
+  IconDatabaseInline20: icons.IconDatabaseInline20,
+  IconDatabaseLinked20: icons.IconDatabaseLinked20,
+  IconFolderQuestion20: icons.IconFolderQuestion20,
+  IconTemplates20: icons.IconTemplates20,
 };
 
 describe('database creation glyphs drawn after Notion (findings-creation N02, N08, N18)', () => {
@@ -147,21 +147,21 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
   });
 
   it('draws Database - Inline and Linked view apart from each other and from the cylinder', () => {
-    expect(icons.IconDatabaseInline).not.toBe(icons.IconDatabaseLinked);
-    expect(icons.IconDatabaseInline).not.toBe(icons.IconDatabase);
-    expect(icons.IconDatabaseLinked).not.toBe(icons.IconDatabase);
+    expect(icons.IconDatabaseInline20).not.toBe(icons.IconDatabaseLinked20);
+    expect(icons.IconDatabaseInline20).not.toBe(icons.IconDatabase20);
+    expect(icons.IconDatabaseLinked20).not.toBe(icons.IconDatabase20);
   });
 
   it('draws the calendar view on the shared panel: a header rule, no binder rings', () => {
-    const view = parse(icons.IconViewCalendar);
+    const view = parse(icons.IconViewCalendar20);
     const [x, y, width, height] = boxOf(view.querySelector('rect')).map(Number);
-    const strokes = subpaths(icons.IconViewCalendar).map(pointsOf);
+    const strokes = subpaths(icons.IconViewCalendar20).map(pointsOf);
     const [[from, to] = []] = strokes;
 
-    expect(hasPanel(icons.IconViewCalendar)).toBe(true);
-    // The rings are the vertical strokes IconCalendar has and the view does not.
+    expect(hasPanel(icons.IconViewCalendar20)).toBe(true);
+    // The rings are the vertical strokes IconCalendar20 has and the view does not.
     expect(strokes).toHaveLength(1);
-    expect(subpaths(icons.IconCalendar).filter((d) => /v/i.test(d))).toHaveLength(2);
+    expect(subpaths(icons.IconCalendar20).filter((d) => /v/i.test(d))).toHaveLength(2);
     // The rule stops 0.5 short of the frame and sits in the panel's top half.
     expect(strokes[0]).toHaveLength(2);
     expect([from?.[0], to?.[0]]).toEqual([x + 0.5, x + width - 0.5]);
@@ -173,14 +173,14 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
   });
 
   it('lays the calendar\'s accent dots in one even row, centred under the header rule', () => {
-    const dots = [...parse(icons.IconViewCalendar).querySelectorAll('circle')].map((dot) => ({
+    const dots = [...parse(icons.IconViewCalendar20).querySelectorAll('circle')].map((dot) => ({
       x: Number(dot.getAttribute('cx')),
       y: Number(dot.getAttribute('cy')),
       r: Number(dot.getAttribute('r')),
       fill: dot.getAttribute('fill'),
     }));
-    const [[, bandY] = [0, 0]] = pointsOf(subpaths(icons.IconViewCalendar)[0] ?? '');
-    const panel = parse(icons.IconViewCalendar).querySelector('rect');
+    const [[, bandY] = [0, 0]] = pointsOf(subpaths(icons.IconViewCalendar20)[0] ?? '');
+    const panel = parse(icons.IconViewCalendar20).querySelector('rect');
     const panelBottom = Number(panel?.getAttribute('y')) + Number(panel?.getAttribute('height'));
     const xs = dots.map((dot) => dot.x).sort((a, b) => a - b);
     const [row = 0] = dots.map((dot) => dot.y);
@@ -201,7 +201,7 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
 
   // r9-addview-svgs.raw (newspaper): text lines on the sheet, right of its fold-out column.
   it('draws the feed sheet with two equal lines centred between its inner column and its right edge', () => {
-    const [sheet = '', lines = ''] = paths(icons.IconViewFeed);
+    const [sheet = '', lines = ''] = paths(icons.IconViewFeed20);
     const rules = (lines.match(/M[^M]+/g) ?? []).map(pointsOf);
     const sheetPoints = pointsOf(sheet);
     const columnX = sheetPoints[0]?.[0] ?? 0;
@@ -211,7 +211,7 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
     const ys = rules.map((rule) => rule[0]?.[1] ?? 0);
     const left = lefts[0] ?? 0;
 
-    expect(parse(icons.IconViewFeed).querySelector('rect')).toBeNull();
+    expect(parse(icons.IconViewFeed20).querySelector('rect')).toBeNull();
     expect(rules).toHaveLength(2);
     expect(new Set(lefts).size).toBe(1);
     expect(new Set(ends).size).toBe(1);
@@ -221,8 +221,8 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
   });
 
   // r9-addview-menu.png, 81-scratch-form.png (Notion "form"): a sheet, two lines, a pencil in its open corner.
-  it('draws the form pencil with IconPencilLine\'s tip and width, clear of the sheet\'s open corner', () => {
-    const [sheet = '', lines = '', pencil = ''] = paths(icons.IconForm);
+  it('draws the form pencil with IconPencilLine20\'s tip and width, clear of the sheet\'s open corner', () => {
+    const [sheet = '', lines = '', pencil = ''] = paths(icons.IconForm20);
     /** Each vertex's offset from the tip, so a moved copy compares equal. */
     const offsets = (d: string): string[] => {
       const points = pointsOf(d);
@@ -230,7 +230,7 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
 
       return points.map(([x, y]) => `${x - tipX},${y - tipY}`);
     };
-    const line = offsets(paths(icons.IconPencilLine)[0] ?? '');
+    const line = offsets(paths(icons.IconPencilLine20)[0] ?? '');
     const form = offsets(pencil);
     const [shoulderX = 0, shoulderY = 0] = pointsOf(pencil)[1] ?? [];
     const [shaftX = 0, shaftY = 0] = pointsOf(pencil)[2] ?? [];
@@ -240,9 +240,9 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
     const openEnds = [sheetPoints[0] ?? [0, 0], sheetPoints.at(-1) ?? [0, 0]];
 
     expect(form).toHaveLength(line.length);
-    // Same tip: both edges leave the point at IconPencilLine's angles and lengths.
+    // Same tip: both edges leave the point at IconPencilLine20's angles and lengths.
     expect([form[1], form[4]]).toEqual([line[1], line[4]]);
-    // The shaft runs at 45 degrees, and its cap is as wide as IconPencilLine's.
+    // The shaft runs at 45 degrees, and its cap is as wide as IconPencilLine20's.
     expect(shaftX - shoulderX).toBe(shoulderY - shaftY);
     expect([capX - shaftX, capY - shaftY]).toEqual([2, 2]);
     expect(nearest(openEnds, samplesOf(pencil)) - STROKE).toBeGreaterThanOrEqual(CLEAR);
@@ -252,14 +252,14 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
   });
 
   it('draws the timeline as two staggered bars in the shared panel', () => {
-    expect(hasPanel(icons.IconViewTimeline)).toBe(true);
-    expect(paths(icons.IconViewTimeline)).toEqual(['M6 8.5h5M9 11.5h5']);
+    expect(hasPanel(icons.IconViewTimeline20)).toBe(true);
+    expect(paths(icons.IconViewTimeline20)).toEqual(['M6 8.5h5M9 11.5h5']);
   });
 
   it('keeps the linked view on the table glyph\'s header height and first column', () => {
-    const [, tableTop] = boxOf(parse(icons.IconTable).querySelector('rect')).map(Number);
-    const [header = [], , column = []] = subpaths(icons.IconTable).map(pointsOf);
-    const [outline = '', , linkedColumn = ''] = paths(icons.IconDatabaseLinked);
+    const [, tableTop] = boxOf(parse(icons.IconTable20).querySelector('rect')).map(Number);
+    const [header = [], , column = []] = subpaths(icons.IconTable20).map(pointsOf);
+    const [outline = '', , linkedColumn = ''] = paths(icons.IconDatabaseLinked20);
     const frame = pointsOf(outline);
     const ys = frame.map(([, py]) => py);
     const [top, bottom] = [Math.min(...ys), Math.max(...ys)];

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { IconChevronDown } from '../../../../src/components/icons';
+import { IconChevronDown20 } from '../../../../src/components/icons';
 import { PopoverItemType } from '../../../../src/components/utils/popover/components/popover-item';
 import { rollupSetupItems } from '../../../../src/tools/database/database-rollup-setup';
 import type { RollupSetupHost } from '../../../../src/tools/database/database-rollup-setup';
@@ -66,7 +66,7 @@ describe('rollup setup menu (notion-spec-2 §20.11, §18.3)', () => {
     const [rel, prop, calc] = rows(rollupSetupItems(rollup, makeHost()));
 
     for (const row of [rel, prop, calc]) {
-      expect(row.trailingIcon).toBe(IconChevronDown);
+      expect(row.trailingIcon).toBe(IconChevronDown20);
       expect('children' in row ? row.children?.hideChevron : undefined).toBe(true);
     }
     expect(rel.icon).toBeDefined();

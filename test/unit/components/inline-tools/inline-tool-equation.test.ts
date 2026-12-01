@@ -11,7 +11,7 @@ vi.mock('../../../../src/shared/katex', () => ({
   ),
 }));
 
-import { IconEquation } from '../../../../src/components/icons';
+import { IconEquation20 } from '../../../../src/components/icons';
 import { EquationInlineTool } from '../../../../src/components/inline-tools/inline-tool-equation';
 import { renderLatex } from '../../../../src/shared/katex';
 import { PopoverItemType } from '../../../../src/components/utils/popover';
@@ -63,7 +63,7 @@ describe('EquationInlineTool', () => {
   it('renders a MenuConfig with the equation icon, name and children popover', () => {
     const config = tool.render();
 
-    expect(config).toHaveProperty('icon', IconEquation);
+    expect(config).toHaveProperty('icon', IconEquation20);
     expect(config).toHaveProperty('name', 'equation');
     expect(config).toHaveProperty('children');
   });

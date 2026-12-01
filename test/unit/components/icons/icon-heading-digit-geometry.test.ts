@@ -1,25 +1,25 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
-  IconH1,
-  IconH2,
-  IconH3,
-  IconH4,
-  IconH5,
-  IconH6,
-  IconToggleH1,
-  IconToggleH2,
-  IconToggleH3,
-  IconToggleH4,
-  IconToggleH5,
-  IconToggleH6,
-  IconToggleList,
-  IconListBulleted,
-  IconListNumbered,
-  IconListChecklist,
-  IconBold,
-  IconEquation,
-  IconUnderline,
-  IconClearFormat,
+  IconH120,
+  IconH220,
+  IconH320,
+  IconH420,
+  IconH520,
+  IconH620,
+  IconToggleH120,
+  IconToggleH220,
+  IconToggleH320,
+  IconToggleH420,
+  IconToggleH520,
+  IconToggleH620,
+  IconToggleList20,
+  IconListBulleted20,
+  IconListNumbered20,
+  IconListChecklist20,
+  IconBold20,
+  IconEquation20,
+  IconUnderline20,
+  IconClearFormat20,
 } from '../../../../src/components/icons';
 
 type Point = { x: number; y: number };
@@ -199,28 +199,28 @@ const partsOf = (icon: string): { triangle: Element | undefined; h: Element; dig
 const digitBox = (icon: string): Box => boxOf(partsOf(icon).digit.flatMap(elementInk));
 
 const headings: Record<string, string> = {
-  IconH1,
-  IconH2,
-  IconH3,
-  IconH4,
-  IconH5,
-  IconH6,
+  IconH120,
+  IconH220,
+  IconH320,
+  IconH420,
+  IconH520,
+  IconH620,
 };
 
 const toggles: Record<string, string> = {
-  IconToggleH1,
-  IconToggleH2,
-  IconToggleH3,
-  IconToggleH4,
-  IconToggleH5,
-  IconToggleH6,
+  IconToggleH120,
+  IconToggleH220,
+  IconToggleH320,
+  IconToggleH420,
+  IconToggleH520,
+  IconToggleH620,
 };
 
 const listTriangle = (): Element => {
-  const triangle = shapesOf(IconToggleList).find(shape => shape.getAttribute('fill') === 'currentColor');
+  const triangle = shapesOf(IconToggleList20).find(shape => shape.getAttribute('fill') === 'currentColor');
 
   if (triangle === undefined) {
-    throw new Error('IconToggleList has no filled triangle');
+    throw new Error('IconToggleList20 has no filled triangle');
   }
 
   return triangle;
@@ -251,7 +251,7 @@ describe('heading digit skeleton geometry', () => {
     },
   );
 
-  it.each([['IconH4', IconH4], ['IconToggleH4', IconToggleH4]])(
+  it.each([['IconH420', IconH420], ['IconToggleH420', IconToggleH420]])(
     '%s stem is full-height from an apex shared with the diagonal',
     (_name, icon) => {
       const d = dOf(partsOf(icon).digit[0]);
@@ -328,25 +328,25 @@ describe('heading digit skeleton geometry', () => {
 });
 
 describe('inline formatting glyph hygiene', () => {
-  it('IconBold is grid-snapped with a single-drawn stem', () => {
-    expect(IconBold).not.toMatch(/\d\.\d{3}/);
-    expect(IconBold).not.toMatch(/Z/i);
+  it('IconBold20 is grid-snapped with a single-drawn stem', () => {
+    expect(IconBold20).not.toMatch(/\d\.\d{3}/);
+    expect(IconBold20).not.toMatch(/Z/i);
   });
 
-  it('IconBold shares the family hairline weight', () => {
-    expect(IconBold).toContain('stroke-width="1.25"');
+  it('IconBold20 shares the family hairline weight', () => {
+    expect(IconBold20).toContain('stroke-width="1.25"');
   });
 
-  it('IconUnderline rule is centred on the U and overhangs its bowl by at least one stroke each side', () => {
-    const [bowl, rule] = shapesOf(IconUnderline).map(shape => boxOf(elementInk(shape)));
+  it('IconUnderline20 rule is centred on the U and overhangs its bowl by at least one stroke each side', () => {
+    const [bowl, rule] = shapesOf(IconUnderline20).map(shape => boxOf(elementInk(shape)));
 
     expect(rule.top).toBe(rule.bottom);
     expect(bowl.left - rule.left).toBe(rule.right - bowl.right);
     expect(bowl.left - rule.left).toBeGreaterThanOrEqual(STROKE);
   });
 
-  it('IconEquation x sits centered under the radical bar', () => {
-    const [radicalShape, crossShape] = shapesOf(IconEquation);
+  it('IconEquation20 x sits centered under the radical bar', () => {
+    const [radicalShape, crossShape] = shapesOf(IconEquation20);
     const radical = inkOf(dOf(radicalShape));
     const cross = boxOf(inkOf(dOf(crossShape)));
     const [barStart, barEnd] = radical.slice(-2);
@@ -360,8 +360,8 @@ describe('inline formatting glyph hygiene', () => {
     expect(cross.top - barStart.y - stroke).toBeGreaterThanOrEqual(stroke);
   });
 
-  it('IconClearFormat is a hairline T with a strike-out x', () => {
-    const doc = new DOMParser().parseFromString(IconClearFormat, 'image/svg+xml');
+  it('IconClearFormat20 is a hairline T with a strike-out x', () => {
+    const doc = new DOMParser().parseFromString(IconClearFormat20, 'image/svg+xml');
     const paths = Array.from(doc.querySelectorAll('path'));
 
     expect(paths.length).toBeGreaterThanOrEqual(2);
@@ -375,8 +375,8 @@ describe('inline formatting glyph hygiene', () => {
 });
 
 describe('list icon family consistency', () => {
-  it('IconListNumbered digit curves are cubic arcs, not kink-prone quadratics', () => {
-    const doc = new DOMParser().parseFromString(IconListNumbered, 'image/svg+xml');
+  it('IconListNumbered20 digit curves are cubic arcs, not kink-prone quadratics', () => {
+    const doc = new DOMParser().parseFromString(IconListNumbered20, 'image/svg+xml');
 
     for (const p of Array.from(doc.querySelectorAll('path'))) {
       expect(p.getAttribute('d')).not.toMatch(/Q/i);
@@ -392,13 +392,13 @@ describe('list icon family consistency', () => {
   };
 
   it('all list icons share the same rule rows', () => {
-    const three = rowsOf(IconListBulleted);
-    const two = rowsOf(IconListNumbered);
+    const three = rowsOf(IconListBulleted20);
+    const two = rowsOf(IconListNumbered20);
 
     expect(three.map(([, y]) => y)).toStrictEqual([5, 10, 15]);
     expect(two.map(([, y]) => y)).toStrictEqual([6.5, 13.5]);
-    expect(rowsOf(IconListChecklist)).toStrictEqual(three);
+    expect(rowsOf(IconListChecklist20)).toStrictEqual(three);
     expect(two.map(([left, , right]) => [left, right])).toStrictEqual(three.slice(0, 2).map(([left, , right]) => [left, right]));
-    expect(rowsOf(IconToggleList).map(([, y, right]) => [y, right])).toStrictEqual(two.map(([, y, right]) => [y, right]));
+    expect(rowsOf(IconToggleList20).map(([, y, right]) => [y, right])).toStrictEqual(two.map(([, y, right]) => [y, right]));
   });
 });

@@ -1,4 +1,4 @@
-import { IconAlarm, IconCalendar, IconChangeType, IconCheck, IconClock, IconCopy, IconEyeSlash, IconMessage, IconPencil, IconPencilLine, IconPreview, IconReplace, IconSliders, IconSort, IconTrash, IconPageLayout, IconWand, IconInfo16, IconHelp16 } from '../../components/icons';
+import { IconAlarm20, IconCalendar20, IconChangeType20, IconCheck20, IconClock20, IconCopy20, IconEyeSlash20, IconMessage20, IconPencil20, IconPencilLine20, IconPreview20, IconReplace20, IconSliders20, IconSort20, IconTrash20, IconPageLayout20, IconWand20, IconInfo16, IconHelp16 } from '../../components/icons';
 import { nameTakenError } from './database-name-taken-error';
 import { PopoverDesktop } from '../../components/utils/popover';
 import type { ArrowTarget } from '../../components/flipper';
@@ -239,7 +239,7 @@ const TIME_FORMAT_LIST_CLASS = `${PANEL_LIST_CLASS} blok-database-time-format-li
 /** database.css: Date format scales in from its top right (notion-motion.md Round 88 §1 #1). */
 const DATE_FORMAT_LIST_CLASS = `${PANEL_LIST_CLASS} blok-database-date-format-list`;
 /** notion-spec-2 §17: a ✓ on the current choice. isActive keeps aria-checked; the panel list class drops its fill. */
-const checkedIf = (current: boolean): { isActive: boolean; trailingIcon?: string } => ({ isActive: current, ...(current ? { trailingIcon: IconCheck } : {}) });
+const checkedIf = (current: boolean): { isActive: boolean; trailingIcon?: string } => ({ isActive: current, ...(current ? { trailingIcon: IconCheck20 } : {}) });
 /** The column menu's Change type list; database.css gives its glyphs Notion's ink. */
 const CHANGE_TYPE_LIST_CLASS = 'blok-database-change-type';
 /** notion-spec-2 §17.2: a rollup's Relation and Target property lists are 280 wide and check nothing. */
@@ -508,9 +508,9 @@ export class DatabasePropertyMenu {
     const edit = (): void => this.openRowPageEdit(property, anchor, extras);
     const onComment = extras.onComment;
     const items: PopoverItemParams[] = [
-      { name: 'rename', title: this.t('tools.database.renameView'), icon: IconPencil, onActivate: edit },
-      { name: 'editProperty', title: this.t('tools.database.editProperty'), icon: IconSliders, onActivate: edit },
-      ...(onComment === undefined ? [] : [{ name: 'comment', title: this.t('tools.database.tableComment'), icon: IconMessage, closeOnActivate: true, onActivate: () => onComment() }]),
+      { name: 'rename', title: this.t('tools.database.renameView'), icon: IconPencil20, onActivate: edit },
+      { name: 'editProperty', title: this.t('tools.database.editProperty'), icon: IconSliders20, onActivate: edit },
+      ...(onComment === undefined ? [] : [{ name: 'comment', title: this.t('tools.database.tableComment'), icon: IconMessage20, closeOnActivate: true, onActivate: () => onComment() }]),
       { type: PopoverItemType.Separator },
       ...(has('visibility') ? [this.rowPageVisibility(property)] : []),
       ...(['duplicate', 'delete'] as const).filter(has).map((entry) => this.entry(entry, property)),
@@ -543,13 +543,13 @@ export class DatabasePropertyMenu {
       name: 'visibility',
       title: this.t('tools.database.pageVisibility'),
       // feel/findings-rowpage R07: the row page draws it with an eye-slash.
-      icon: IconEyeSlash,
+      icon: IconEyeSlash20,
       children: {
         width: '180px',
         items: VISIBILITY.map((visibility) => ({
           name: `visibility-${visibility}`,
           title: this.t(`tools.database.pageVisibility.${visibility}`),
-          ...(current === visibility ? { trailingIcon: IconCheck } : {}),
+          ...(current === visibility ? { trailingIcon: IconCheck20 } : {}),
           closeOnActivate: true,
           onActivate: () => this.options.onUpdate(property.id, { pageVisibility: visibility }),
         })),
@@ -605,7 +605,7 @@ export class DatabasePropertyMenu {
     return {
       name: 'changeType',
       title: this.t('tools.database.propertyTypeListHeading'),
-      icon: IconReplace,
+      icon: IconReplace20,
       valueLabel: this.t(propertyTypeMeta(property.type).labelKey),
       chevron: true,
       onActivate: () => this.openTypeList(property, anchor, extras),
@@ -642,7 +642,7 @@ export class DatabasePropertyMenu {
         title: this.t(propertyTypeMeta(type).labelKey),
         icon: propertyTypeMeta(type).icon,
         closeOnActivate: true,
-        ...(type === property.type ? { trailingIcon: IconCheck } : {}),
+        ...(type === property.type ? { trailingIcon: IconCheck20 } : {}),
         onActivate: (): void => {
           if (type !== property.type) this.options.onChangeType(property.id, type);
         },
@@ -669,7 +669,7 @@ export class DatabasePropertyMenu {
         title: this.t(propertyTypeMeta(type).labelKey),
         icon: propertyTypeMeta(type).icon,
         closeOnActivate: true,
-        ...(type === property.type ? { trailingIcon: IconCheck } : {}),
+        ...(type === property.type ? { trailingIcon: IconCheck20 } : {}),
         onActivate: (): void => {
           if (type !== property.type) this.options.onChangeType(property.id, type);
         },
@@ -731,7 +731,7 @@ export class DatabasePropertyMenu {
         type: PopoverItemType.Default,
         name: 'customize-layout',
         title: this.t('tools.database.layoutCustomize'),
-        icon: IconPageLayout,
+        icon: IconPageLayout20,
         closeOnActivate: true,
         onActivate: () => customize(),
       },
@@ -749,7 +749,7 @@ export class DatabasePropertyMenu {
       return [{
         name: 'aiAutofill',
         title: this.options.i18n.t('tools.database.aiAutofillProperty', { name: property.name }),
-        icon: IconWand,
+        icon: IconWand20,
         closeOnActivate: true,
         onActivate: open,
       }];
@@ -758,7 +758,7 @@ export class DatabasePropertyMenu {
     return [{
       name: 'aiAutofill',
       title: this.t('tools.database.aiAutofill'),
-      icon: IconWand,
+      icon: IconWand20,
       children: { items: [{ name: 'aiAutofill-basic', title: this.t('tools.database.aiAutofillBasic'), closeOnActivate: true, onActivate: open }] },
     }];
   }
@@ -969,7 +969,7 @@ export class DatabasePropertyMenu {
           name: entry,
           title: this.t(property.type === 'button' ? 'tools.database.editAutomation' : 'tools.database.editProperty'),
           // notion-live-8/80-menu-number.png: sliders. Edit automation's glyph is unmeasured: it keeps the pencil.
-          icon: property.type === 'button' ? IconPencil : IconSliders,
+          icon: property.type === 'button' ? IconPencil20 : IconSliders20,
           // research/27 §7: 300 wide. The all-views note wraps rather than widening it.
           // The submenu's rows mount right after onOpen.
           // notion-spec-2 §25.6: the submenu's top is the row's top; a divider follows Sort.
@@ -988,7 +988,7 @@ export class DatabasePropertyMenu {
           name: entry,
           title: this.t('tools.database.statusDisplayAs'),
           // notion-live-8/82-menu-status.png: an eye.
-          icon: IconPreview,
+          icon: IconPreview20,
           valueLabel: this.t(`tools.database.statusDisplayAs.${current}`),
           children: {
             ...VALUE_LIST,
@@ -1007,18 +1007,18 @@ export class DatabasePropertyMenu {
         return {
           name: entry,
           title: this.t('tools.database.changeType'),
-          icon: IconChangeType,
+          icon: IconChangeType20,
           // notion-motion.md Round 44 §3 (r44-tp-change.raw): a plain 200-wide list.
           // notion-motion.md R113 §1 #1: Escape from a clicked list puts focus on this row.
           children: { items: this.typeChoices(property), width: '200px', class: CHANGE_TYPE_LIST_CLASS, escapeFocusesRow: true },
         };
       case 'duplicate':
-        return { name: entry, title: this.t('tools.database.duplicateProperty'), icon: IconCopy, closeOnActivate: true, onActivate: () => this.options.onDuplicate(id) };
+        return { name: entry, title: this.t('tools.database.duplicateProperty'), icon: IconCopy20, closeOnActivate: true, onActivate: () => this.options.onDuplicate(id) };
       case 'delete':
         return {
           name: entry,
           title: this.t('tools.database.deleteProperty'),
-          icon: IconTrash,
+          icon: IconTrash20,
           isDestructive: true,
           closeOnActivate: true,
           onActivate: () => this.confirmDelete(id),
@@ -1385,7 +1385,7 @@ export class DatabasePropertyMenu {
       title: this.t(`tools.database.rollupFn.${fn}`),
       // §17.10: a check on the current one; database.css drops the checked fill in these lists.
       isActive: fn === current,
-      ...(fn === current ? { trailingIcon: IconCheck } : {}),
+      ...(fn === current ? { trailingIcon: IconCheck20 } : {}),
       closeOnActivate: true,
       onActivate: () => pick(fn),
     });
@@ -1422,7 +1422,7 @@ export class DatabasePropertyMenu {
     return {
       name,
       title: this.t(titleKey),
-      icon: own ? IconPencilLine : IconSliders,
+      icon: own ? IconPencilLine20 : IconSliders20,
       ...(own ? { chevron: true } : {}),
       closeOnActivate: true,
       onActivate: () => this.options.computed?.onEditFormula(propertyId),
@@ -1451,7 +1451,7 @@ export class DatabasePropertyMenu {
     return {
       name: 'optionSort',
       title: this.t('tools.database.groupSort'),
-      icon: IconSort,
+      icon: IconSort20,
       valueLabel: this.t(current[1]),
       children: {
         ...VALUE_LIST,
@@ -1559,7 +1559,7 @@ export class DatabasePropertyMenu {
         name: 'dateFormat',
         title: this.t('tools.database.dateFormat'),
         valueLabel: this.t(`tools.database.dateFormat.${shownDateFormat}`),
-        icon: IconCalendar,
+        icon: IconCalendar20,
         children: {
           ...VALUE_LIST,
           // notion-motion.md R113 §1 #1: Escape puts focus on this row.
@@ -1578,7 +1578,7 @@ export class DatabasePropertyMenu {
         name: 'timeFormat',
         title: this.t('tools.database.timeFormat'),
         valueLabel: this.t(`tools.database.timeFormat.${shownTimeFormat}`),
-        icon: IconClock,
+        icon: IconClock20,
         children: {
           ...VALUE_LIST,
           class: TIME_FORMAT_LIST_CLASS,
@@ -1632,7 +1632,7 @@ export class DatabasePropertyMenu {
       name: 'dateNotifications',
       title: this.t('tools.database.dateNotifications'),
       valueLabel: reminderLabel(t, chosen, false, hourCycle),
-      icon: IconAlarm,
+      icon: IconAlarm20,
       children: {
         ...VALUE_LIST,
         items: choices.map((choice) => ({
@@ -1697,14 +1697,14 @@ export class DatabasePropertyMenu {
               title: this.t('tools.database.decimalPlacesDefault'),
               // §17.7: a check on the current one; database.css drops the checked fill in these lists.
               isActive: number.decimals === undefined,
-              ...(number.decimals === undefined ? { trailingIcon: IconCheck } : {}),
+              ...(number.decimals === undefined ? { trailingIcon: IconCheck20 } : {}),
               onActivate: () => this.pickFrom('decimals', () => set(without(latest.number, 'decimals'))),
             },
             ...Array.from({ length: OFFERED_DECIMALS + 1 }, (_, decimals) => ({
               name: `decimals-${decimals}`,
               title: String(decimals),
               isActive: number.decimals === decimals,
-              ...(number.decimals === decimals ? { trailingIcon: IconCheck } : {}),
+              ...(number.decimals === decimals ? { trailingIcon: IconCheck20 } : {}),
               onActivate: () => this.pickFrom('decimals', () => set({ ...latest.number, decimals })),
             })),
           ],
@@ -1733,7 +1733,7 @@ export class DatabasePropertyMenu {
                 name: `color-${color}`,
                 title: this.t(optionColorLabelKey(color)),
                 icon: optionSwatch(color),
-                trailingIcon: (number.color ?? 'default') === color ? IconCheck : undefined,
+                trailingIcon: (number.color ?? 'default') === color ? IconCheck20 : undefined,
                 onActivate: () => set({ ...latest.number, color }),
               })),
             },

@@ -1,40 +1,40 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildIconColumnsCount,
-  IconBoard,
-  IconCalendar,
-  IconCallout,
-  IconColumns,
-  IconDatabase,
-  IconEmojiFlag,
-  IconEmojiLightbulb,
-  IconEmojiSmile,
-  IconEmojiStar,
-  IconGallery,
-  IconHeaderColumn,
-  IconHeaderRow,
-  IconImage,
-  IconMergeCells,
-  IconPageLayout,
-  IconPaintRoller,
-  IconPreview,
-  IconSelect,
-  IconSpacer,
-  IconSplitCell,
-  IconSplitView,
-  IconTable,
-  IconTableOfContents,
-  IconTabs,
-  IconTimeline,
-  IconUpload,
+  IconBoard20,
+  IconCalendar20,
+  IconCallout20,
+  IconColumns20,
+  IconDatabase20,
+  IconEmojiFlag20,
+  IconEmojiLightbulb20,
+  IconEmojiSmile20,
+  IconEmojiStar20,
+  IconGallery20,
+  IconHeaderColumn20,
+  IconHeaderRow20,
+  IconImage20,
+  IconMergeCells20,
+  IconPageLayout20,
+  IconPaintRoller20,
+  IconPreview20,
+  IconSelect20,
+  IconSpacer20,
+  IconSplitCell20,
+  IconSplitView20,
+  IconTable20,
+  IconTableOfContents20,
+  IconTabs20,
+  IconTimeline20,
+  IconUpload20,
 } from '../../../../src/components/icons';
 
 const layoutIcons = {
-  IconBoard, IconCalendar, IconCallout, IconColumns, IconDatabase,
-  IconEmojiFlag, IconEmojiLightbulb, IconEmojiSmile, IconEmojiStar, IconGallery,
-  IconHeaderColumn, IconHeaderRow, IconImage, IconMergeCells,
-  IconPageLayout, IconPaintRoller, IconPreview, IconSelect,
-  IconSpacer, IconSplitCell, IconSplitView, IconTable, IconTabs, IconUpload,
+  IconBoard20, IconCalendar20, IconCallout20, IconColumns20, IconDatabase20,
+  IconEmojiFlag20, IconEmojiLightbulb20, IconEmojiSmile20, IconEmojiStar20, IconGallery20,
+  IconHeaderColumn20, IconHeaderRow20, IconImage20, IconMergeCells20,
+  IconPageLayout20, IconPaintRoller20, IconPreview20, IconSelect20,
+  IconSpacer20, IconSplitCell20, IconSplitView20, IconTable20, IconTabs20, IconUpload20,
 };
 
 const svgOf = (icon: string): Document => new DOMParser().parseFromString(icon, 'image/svg+xml');
@@ -168,7 +168,7 @@ describe('Blok Line layout geometry', () => {
     }
   });
 
-  it.each(Object.entries({ IconImage, IconTable, IconHeaderRow, IconHeaderColumn, IconColumns, IconCallout, IconSelect }))(
+  it.each(Object.entries({ IconImage20, IconTable20, IconHeaderRow20, IconHeaderColumn20, IconColumns20, IconCallout20, IconSelect20 }))(
     '%s shares the panel keyline instead of changing size between menu rows',
     (_name, icon) => {
       expect(frameOf(icon)).toStrictEqual(PANEL);
@@ -176,7 +176,7 @@ describe('Blok Line layout geometry', () => {
   );
 
   it('gives the table a header band over two equal body rows, and fills that band in both header icons', () => {
-    const contours = linePoints(required(svgOf(IconTable), 'path[stroke="currentColor"]'));
+    const contours = linePoints(required(svgOf(IconTable20), 'path[stroke="currentColor"]'));
     const [x, y, width, height] = PANEL;
     const [band, row, column] = contours;
 
@@ -189,18 +189,18 @@ describe('Blok Line layout geometry', () => {
     expect(band[0][1] - y).toBeGreaterThan(row[0][1] - band[0][1]);
 
     // A header is its band filled solid, as in the reference menu; the other grid lines stop at it.
-    const headerRow = svgOf(IconHeaderRow);
-    const headerColumn = svgOf(IconHeaderColumn);
+    const headerRow = svgOf(IconHeaderRow20);
+    const headerColumn = svgOf(IconHeaderColumn20);
 
     expect(linePoints(required(headerRow, 'path[stroke="currentColor"]'))).toStrictEqual([row, [[column[0][0], band[0][1]], column[1]]]);
     expect(required(headerRow, '[fill="currentColor"]').getAttribute('d')).toBe(`M${x + width} ${band[0][1]}V7a2.5 2.5 0 0 0-2.5-2.5h-9A2.5 2.5 0 0 0 ${x} 7v2Z`);
     expect(linePoints(required(headerColumn, 'path[stroke="currentColor"]'))).toStrictEqual([band, row].map(([, end]) => [[column[0][0], end[1]], end]));
     expect(required(headerColumn, '[fill="currentColor"]').getAttribute('d')).toBe(`M${column[0][0]} ${y}H5.5A2.5 2.5 0 0 0 ${x} 7v6a2.5 2.5 0 0 0 2.5 2.5h2Z`);
-    expect(svgOf(IconTable).querySelectorAll('[fill="currentColor"]')).toHaveLength(0);
+    expect(svgOf(IconTable20).querySelectorAll('[fill="currentColor"]')).toHaveLength(0);
   });
 
   it('keeps a full pixel between the preview pupil and both eyelids at 16px', () => {
-    const svg = svgOf(IconPreview);
+    const svg = svgOf(IconPreview20);
     const eyelid = required(svg, 'path');
     const pupil = required(svg, 'circle');
     const coordinates = eyelid.getAttribute('d')?.match(/-?(?:\d*\.)?\d+/g)?.map(Number) ?? [];
@@ -216,7 +216,7 @@ describe('Blok Line layout geometry', () => {
   });
 
   it('draws one hill from the left edge to the bottom edge and keeps the sun one unit clear of it', () => {
-    const svg = svgOf(IconImage);
+    const svg = svgOf(IconImage20);
     const sun = required(svg, 'circle');
     const center: Point = [numberOf(sun, 'cx'), numberOf(sun, 'cy')];
     const radius = numberOf(sun, 'r');
@@ -233,7 +233,7 @@ describe('Blok Line layout geometry', () => {
     expect(hill[1][0] - hill[0][0]).toBe(hill[0][1] - hill[1][1]);
     expect(hill[2][0] - hill[1][0]).toBe(hill[2][1] - hill[1][1]);
     // The ridge starts under the left edge's stroke and ends on the straight part of the bottom edge.
-    const [x, y, width, height, rx] = frameOf(IconImage);
+    const [x, y, width, height, rx] = frameOf(IconImage20);
 
     expect(hill[0][0] - x).toBeGreaterThanOrEqual(0);
     expect(hill[0][0] - x).toBeLessThanOrEqual(1.25 / 2);
@@ -264,7 +264,7 @@ describe('Blok Line layout geometry', () => {
   });
 
   it('draws the timeline as three open pill bars that start later as they go down', () => {
-    const bars = Array.from(svgOf(IconTimeline).querySelectorAll('rect'));
+    const bars = Array.from(svgOf(IconTimeline20).querySelectorAll('rect'));
     const at = (bar: Element, attribute: string): number => numberOf(bar, attribute);
 
     expect(bars).toHaveLength(3);
@@ -284,7 +284,7 @@ describe('Blok Line layout geometry', () => {
   });
 
   it('gives board cards real interiors rather than filled specks inside a second frame', () => {
-    const svg = svgOf(IconBoard);
+    const svg = svgOf(IconBoard20);
     const cards = Array.from(svg.querySelectorAll('rect'));
     const heights = cards.map(card => numberOf(card, 'height'));
 
@@ -303,7 +303,7 @@ describe('Blok Line layout geometry', () => {
     });
   });
 
-  it.each(Object.entries({ IconGallery, IconPageLayout, IconSplitView }))(
+  it.each(Object.entries({ IconGallery20, IconPageLayout20, IconSplitView20 }))(
     '%s keeps miniature cards open and separated at 16px',
     (_name, icon) => {
       const cards = Array.from(svgOf(icon).querySelectorAll('rect'));
@@ -329,28 +329,28 @@ describe('Blok Line layout geometry', () => {
   );
 
   it('sets the gallery tiles in two rows, at y 4.5 and 11.25, 4.25 tall', () => {
-    const tiles = Array.from(svgOf(IconGallery).querySelectorAll('rect'));
+    const tiles = Array.from(svgOf(IconGallery20).querySelectorAll('rect'));
 
     tiles.forEach(tile => expect(numberOf(tile, 'height')).toBe(4.25));
     expect([...new Set(tiles.map(tile => numberOf(tile, 'y')))]).toStrictEqual([4.5, 11.25]);
   });
 
   it('keeps the smile on the circular category keyline', () => {
-    const outline = required(svgOf(IconEmojiSmile), 'circle[stroke="currentColor"]');
+    const outline = required(svgOf(IconEmojiSmile20), 'circle[stroke="currentColor"]');
 
     expect(['cx', 'cy', 'r'].map(attribute => numberOf(outline, attribute))).toStrictEqual([10, 10, 7]);
   });
 
   it('cuts the open tab as a notch whose floor curves into its edge, unlike the calendar header', () => {
-    const svg = svgOf(IconTabs);
+    const svg = svgOf(IconTabs20);
     const notch = required(svg, 'path');
     const points = arcAwarePoints(notch);
     const [start] = points;
     const end = points[points.length - 1];
     const [x, y, width] = PANEL;
-    const calendarHeader = linePoints(required(svgOf(IconCalendar), 'path'))[0];
+    const calendarHeader = linePoints(required(svgOf(IconCalendar20), 'path'))[0];
 
-    expect(frameOf(IconTabs)).toStrictEqual(PANEL);
+    expect(frameOf(IconTabs20)).toStrictEqual(PANEL);
     expect(svg.querySelectorAll('path')).toHaveLength(1);
     expect(svg.querySelector('[fill="currentColor"]')).toBeNull();
     // The tab edge drops from the panel's top, turns, and the floor runs out to the right edge.
@@ -358,7 +358,7 @@ describe('Blok Line layout geometry', () => {
     expect(end[0]).toBe(x + width);
     expect(notch.getAttribute('d')).toMatch(/A/i);
     // It stops at the open tab, so it is not the calendar's line across its whole frame.
-    const [calendarX, , calendarWidth] = frameOf(IconCalendar);
+    const [calendarX, , calendarWidth] = frameOf(IconCalendar20);
 
     expect(calendarHeader.map(([px]) => px)).toStrictEqual([calendarX + 0.5, calendarX + calendarWidth - 0.5]);
     expect(Math.min(...points.map(([px]) => px))).toBeGreaterThan(x);
@@ -368,7 +368,7 @@ describe('Blok Line layout geometry', () => {
   });
 
   it('steps each table of contents row right by the same amount, as a dash then a rule', () => {
-    const paths = Array.from(svgOf(IconTableOfContents).querySelectorAll('path'));
+    const paths = Array.from(svgOf(IconTableOfContents20).querySelectorAll('path'));
 
     expect(paths).toHaveLength(1);
 
@@ -400,11 +400,11 @@ describe('Blok Line layout geometry', () => {
   it('draws the page layout from the split view panel and the gallery column', () => {
     const rectsOf = (icon: string): string[] => Array.from(svgOf(icon).querySelectorAll('rect'))
       .map(rect => ['x', 'y', 'width', 'height', 'rx'].map(attribute => rect.getAttribute(attribute)).join(' '));
-    const [panel, ...squares] = rectsOf(IconPageLayout);
+    const [panel, ...squares] = rectsOf(IconPageLayout20);
 
-    expect(panel).toBe(rectsOf(IconSplitView)[0]);
-    const galleryXs = Array.from(svgOf(IconGallery).querySelectorAll('rect')).map(rect => numberOf(rect, 'x'));
+    expect(panel).toBe(rectsOf(IconSplitView20)[0]);
+    const galleryXs = Array.from(svgOf(IconGallery20).querySelectorAll('rect')).map(rect => numberOf(rect, 'x'));
 
-    expect(squares).toEqual(rectsOf(IconGallery).filter(rect => rect.startsWith(`${Math.max(...galleryXs)} `)));
+    expect(squares).toEqual(rectsOf(IconGallery20).filter(rect => rect.startsWith(`${Math.max(...galleryXs)} `)));
   });
 });

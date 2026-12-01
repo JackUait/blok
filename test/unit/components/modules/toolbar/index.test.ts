@@ -26,8 +26,8 @@ const BlockStub = vi.hoisted(() => {
 });
 
 vi.mock('../../../../../src/components/icons', () => ({
-  IconMenu: '<svg></svg>',
-  IconPlus: '<svg></svg>',
+  IconMenu20: '<svg></svg>',
+  IconPlus20: '<svg></svg>',
 }));
 
 vi.mock('../../../../../src/components/block', () => ({

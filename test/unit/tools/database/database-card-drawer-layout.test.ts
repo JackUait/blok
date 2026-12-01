@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { DatabaseCardDrawer } from '../../../../src/tools/database/database-card-drawer';
 import type { CardDrawerOptions, LayoutTabsHost } from '../../../../src/tools/database/database-card-drawer';
-import { IconSidebarRight } from '../../../../src/components/icons';
+import { IconSidebarRight20 } from '../../../../src/components/icons';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import { PAGE_LAYOUT_PIN_LIMIT, pageLayoutOf } from '../../../../src/tools/database/page-layout';
 import type { PageLayoutData } from '../../../../src/tools/database/page-layout';
@@ -516,7 +516,7 @@ describe('DatabaseCardDrawer — page layout', () => {
     const glyph = (selector: string): string | undefined => q(`[data-blok-database-drawer-toolbar] ${selector} svg`)?.outerHTML;
     const expected = document.createElement('div');
 
-    expected.innerHTML = IconSidebarRight;
+    expected.innerHTML = IconSidebarRight20;
     drawer.open(ROW);
 
     expect(glyph('[data-blok-database-peek-page-info]')).toBe(expected.querySelector('svg')?.outerHTML);

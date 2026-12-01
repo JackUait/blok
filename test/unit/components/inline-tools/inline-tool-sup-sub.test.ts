@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { beautifyShortcut } from '../../../../src/components/utils/string';
-import { IconSuperscript, IconSubscript } from '../../../../src/components/icons';
+import { IconSuperscript20, IconSubscript20 } from '../../../../src/components/icons';
 import { SupSubInlineTool } from '../../../../src/components/inline-tools/inline-tool-sup-sub';
 import { InlineToolEventManager } from '../../../../src/components/inline-tools/services/inline-tool-event-manager';
 import type { PopoverItemDefaultBaseParams, WithChildren } from '../../../../types/utils/popover';
@@ -72,7 +72,7 @@ describe('SupSubInlineTool', () => {
   it('renders a chevronless two-item nested popover', () => {
     const config = tool.render() as WithChildren<PopoverItemDefaultBaseParams>;
 
-    expect(config.icon).toBe(IconSuperscript);
+    expect(config.icon).toBe(IconSuperscript20);
     expect(config.name).toBe('sup-sub');
     expect(config.children.hideChevron).toBe(true);
     expect(config.children.items).toHaveLength(2);
@@ -80,11 +80,11 @@ describe('SupSubInlineTool', () => {
     const [supItem, subItem] = config.children.items as unknown as [ModeItemShape, ModeItemShape];
 
     expect(supItem.name).toBe('superscript');
-    expect(supItem.icon).toBe(IconSuperscript);
+    expect(supItem.icon).toBe(IconSuperscript20);
     expect(supItem.title).toBe('tools.supSub.superscript');
     expect(supItem.closeOnActivate).toBe(true);
     expect(subItem.name).toBe('subscript');
-    expect(subItem.icon).toBe(IconSubscript);
+    expect(subItem.icon).toBe(IconSubscript20);
     expect(subItem.title).toBe('tools.supSub.subscript');
     expect(subItem.closeOnActivate).toBe(true);
   });

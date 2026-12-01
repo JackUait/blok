@@ -6,7 +6,7 @@ import { loadTextPreview } from './text-preview';
 import { extToPrismLang } from './code-languages';
 import { tokenizePrism } from '../code/prism-loader';
 import { applyPrismHighlight, ensurePrismStyles } from '../code/prism-applier';
-import { IconCross, IconDownload, IconLinkExternal } from '../../components/icons';
+import { IconCross20, IconDownload20, IconLinkExternal20 } from '../../components/icons';
 import { buildErrorInto, buildExternalNoticeInto, createTypedPdfUrl } from './preview-error';
 import { renderCode } from './code-view';
 import { renderCsv } from './csv-view';
@@ -87,7 +87,7 @@ function buildOpenTabLink(opts: FilePreviewOptions): HTMLAnchorElement {
     open.setAttribute('aria-label', opts.labels.openInNewTab);
     open.title = opts.labels.openInNewTab;
   }
-  open.innerHTML = IconLinkExternal;
+  open.innerHTML = IconLinkExternal20;
 
   return open;
 }
@@ -107,7 +107,7 @@ function buildSaveLink(opts: FilePreviewOptions, href: string): HTMLAnchorElemen
   const label = opts.labels.download ?? 'Download';
   save.setAttribute('aria-label', label);
   save.title = label;
-  save.innerHTML = IconDownload;
+  save.innerHTML = IconDownload20;
 
   return save;
 }
@@ -279,7 +279,7 @@ function buildElements(opts: FilePreviewOptions): PreviewElements {
   closeButton.className = 'blok-file-preview-close';
   closeButton.setAttribute('data-action', 'close-preview');
   closeButton.setAttribute('aria-label', opts.labels.close);
-  closeButton.innerHTML = IconCross;
+  closeButton.innerHTML = IconCross20;
 
   const actions = document.createElement('div');
   actions.className = 'blok-file-preview-actions';

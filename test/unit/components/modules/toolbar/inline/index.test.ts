@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InlineToolbar } from '../../../../../../src/components/modules/toolbar/inline/index';
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import { SelectionUtils } from '../../../../../../src/components/selection/index';
-import { IconDotsHorizontal } from '../../../../../../src/components/icons';
+import { IconDotsHorizontal20 } from '../../../../../../src/components/icons';
 
 /**
  * Mock the helper classes that InlineToolbar instantiates in its constructor.
@@ -272,7 +272,7 @@ describe('InlineToolbar.tryToShow error recovery', () => {
     const items = (popoverHolder.params as { items: Array<{ name?: string; icon?: string; hint?: { title?: string } }> }).items;
 
     expect(items.map((item) => item.name)).toEqual(['bold', 'more']);
-    expect(items[1].icon).toBe(IconDotsHorizontal);
+    expect(items[1].icon).toBe(IconDotsHorizontal20);
     expect(items[1].hint?.title).toBe('a11y.moreOptions');
   });
 

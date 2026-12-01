@@ -4,7 +4,7 @@ import { DatabaseTableView, createTableState } from '../../../../src/tools/datab
 import type { TableHandlers, TableState, DatabaseTableViewOptions, TableGroup } from '../../../../src/tools/database/database-table-view';
 import { calculationItems } from '../../../../src/tools/database/database-table-menus';
 import { PROPERTY_TYPE_META } from '../../../../src/tools/database/database-property-types';
-import { IconFilter16, IconInfo, IconPeekSide, IconPlayerPlay, IconRowGrip } from '../../../../src/components/icons';
+import { IconFilter16, IconInfo20, IconPeekSide20, IconPlayerPlay20, IconRowGrip20 } from '../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { TOOLTIP_MUTED_INK } from '../../../../src/components/modules/toolbar/tooltip';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
@@ -197,12 +197,12 @@ describe('DatabaseTableView', () => {
       expect(icon?.getAttribute('data-type')).toBe('title');
     });
 
-    // Notion's row grip is 8x16 (rowhover.png); the editor's block handle keeps IconMenu.
+    // Notion's row grip is 8x16 (rowhover.png); the editor's block handle keeps IconMenu20.
     it('draws the row handle with the tall row grip', () => {
       const { root } = mount({});
       const expected = document.createElement('span');
 
-      expected.innerHTML = IconRowGrip;
+      expected.innerHTML = IconRowGrip20;
       expect(root.querySelector('[data-blok-database-table-row-handle]')?.innerHTML).toBe(expected.innerHTML);
     });
 
@@ -247,7 +247,7 @@ describe('DatabaseTableView', () => {
         const icon = header(root, 'p-notes').querySelector<HTMLElement>('[data-blok-database-table-column-description]');
         const expected = document.createElement('span');
 
-        expected.innerHTML = IconInfo;
+        expected.innerHTML = IconInfo20;
         expect(icon?.innerHTML).toBe(expected.innerHTML);
         expect(icon?.previousElementSibling?.hasAttribute('data-blok-database-table-column-name')).toBe(true);
         expect(icon?.parentElement).toBe(button);
@@ -1813,7 +1813,7 @@ describe('DatabaseTableView', () => {
 
       const expected = document.createElement('span');
 
-      expected.innerHTML = IconPeekSide;
+      expected.innerHTML = IconPeekSide20;
       expect(open?.firstElementChild?.innerHTML).toBe(expected.innerHTML);
       expect(open?.lastElementChild?.textContent).toBe('tools.database.tableOpen');
     });
@@ -2320,7 +2320,7 @@ describe('DatabaseTableView', () => {
 
       const expected = document.createElement('span');
 
-      expected.innerHTML = IconPlayerPlay;
+      expected.innerHTML = IconPlayerPlay20;
       expect(caret?.innerHTML).toBe(expected.innerHTML);
     });
 

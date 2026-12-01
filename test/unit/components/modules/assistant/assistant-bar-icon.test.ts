@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconRose } from '../../../../../src/components/icons';
+import { IconRose20 } from '../../../../../src/components/icons';
 import { AssistantBar } from '../../../../../src/components/modules/assistant/assistant-bar';
 
 const callbacks = {
@@ -30,7 +30,7 @@ describe('assistant bar: its mark', () => {
 
   it('draws the rose next to the field and next to the answer', () => {
     const marks = [...bar.element.querySelectorAll('[data-blok-assistant-icon]')];
-    const rose = new DOMParser().parseFromString(IconRose, 'image/svg+xml').querySelector('path')?.getAttribute('d');
+    const rose = new DOMParser().parseFromString(IconRose20, 'image/svg+xml').querySelector('path')?.getAttribute('d');
 
     expect(marks).toHaveLength(2);
     marks.forEach((mark) => expect(mark.querySelector('path')?.getAttribute('d')).toBe(rose));
@@ -39,7 +39,7 @@ describe('assistant bar: its mark', () => {
   it('lays one light over each rose, on the same line, coloured by its own gradient', () => {
     const other = new AssistantBar((key) => key, callbacks);
     const marks = [...bar.element.querySelectorAll('[data-blok-assistant-icon]'), ...other.element.querySelectorAll('[data-blok-assistant-icon]')];
-    const rose = new DOMParser().parseFromString(IconRose, 'image/svg+xml').querySelector('path')?.getAttribute('d');
+    const rose = new DOMParser().parseFromString(IconRose20, 'image/svg+xml').querySelector('path')?.getAttribute('d');
     const ids = marks.map((mark) => {
       const lights = mark.querySelectorAll('[data-blok-assistant-light]');
       const light = lights[0];

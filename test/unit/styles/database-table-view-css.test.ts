@@ -141,7 +141,7 @@ describe('database table view styles', () => {
     expect(ruleBody('[data-blok-database-list-row-add] svg')).toMatch(/width: 20px;\s*height: 20px/);
   });
 
-  // Notion's ⠿ inks 8x16 (rowhover.png, listhover.png); IconRowGrip draws that at 20px, one unit per pixel.
+  // Notion's ⠿ inks 8x16 (rowhover.png, listhover.png); IconRowGrip20 draws that at 20px, one unit per pixel.
   it('draws the table and list row grip at 20px', () => {
     expect(ruleBody('[data-blok-database-table-row-handle] svg')).toMatch(/width: 20px;\s*height: 20px/);
     expect(ruleBody('[data-blok-database-list-row-handle] svg')).toMatch(/width: 20px;\s*height: 20px/);

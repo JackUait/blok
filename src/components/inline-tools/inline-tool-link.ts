@@ -9,7 +9,7 @@ import type { BlokConfig } from '../../../types/configs/blok-config';
 import type { Blocks, Notifier, Toolbar, I18n, InlineToolbar, Tools } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR, createSelector, INLINE_TOOLBAR_INTERFACE_VALUE } from '../constants';
-import { IconLink, IconGlobe, IconGlobe16, IconMail, IconMail16, IconTableOfContents16, IconTrash, IconReturn16, IconWarning16, IconPage16, IconTable16, IconPhone16 } from '../icons';
+import { IconLink20, IconGlobe20, IconGlobe16, IconMail20, IconMail16, IconTableOfContents16, IconTrash20, IconReturn16, IconWarning16, IconPage16, IconTable16, IconPhone16 } from '../icons';
 import { SelectionUtils } from '../selection/index';
 import { log } from '../utils';
 import { PopoverItemType } from '../utils/popover';
@@ -64,8 +64,8 @@ const HEADING_MAX_DEPTH = 2;
  * types its prefix into the field.
  */
 const LINK_KINDS = [
-  { icon: IconGlobe, titleKey: 'tools.link.webPage', prefix: 'https://' },
-  { icon: IconMail, titleKey: 'tools.link.emailAddress', prefix: 'mailto:' },
+  { icon: IconGlobe20, titleKey: 'tools.link.webPage', prefix: 'https://' },
+  { icon: IconMail20, titleKey: 'tools.link.emailAddress', prefix: 'mailto:' },
 ] as const;
 
 /** A search hit, with the mark a host puts on a full-page database. */
@@ -359,7 +359,7 @@ export class LinkInlineTool implements InlineTool {
    */
   public render(): MenuConfig {
     return {
-      icon: IconLink,
+      icon: IconLink20,
       name: 'link',
       isActive: () => !!this.selection.findParentTag('A'),
       children: {
@@ -501,7 +501,7 @@ export class LinkInlineTool implements InlineTool {
     const iconEl = document.createElement('span');
 
     iconEl.className = 'shrink-0 flex text-gray-text transition-colors can-hover:group-hover/remove:text-red-500 in-focus-visible:text-red-500 [&>svg]:size-5';
-    iconEl.innerHTML = IconTrash;
+    iconEl.innerHTML = IconTrash20;
 
     const label = document.createElement('span');
 
@@ -1132,7 +1132,7 @@ export class LinkInlineTool implements InlineTool {
     const namesOnlySite = entry.title !== undefined && squash(entry.title) === squash(brand);
     const title = namesOnlySite && path !== '' ? path : entry.title ?? site;
     const meta = entry.title !== undefined ? site : path;
-    const icon = this.createIcon(IconLink, RECENT_ICON_CLASSES);
+    const icon = this.createIcon(IconLink20, RECENT_ICON_CLASSES);
 
     icon.setAttribute('data-link-recent-icon', '');
 

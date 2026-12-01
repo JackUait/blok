@@ -1,6 +1,6 @@
 import { createPreview, h } from '../../components/utils/block-preview';
 import SCENE from './preview-scene.svg?raw';
-import { IconExpandFullscreen16, IconPlayerPause16, IconPlayerPlay, IconPlayerVolume16 } from '../../components/icons';
+import { IconExpandFullscreen16, IconPlayerPause16, IconPlayerPlay20, IconPlayerVolume16 } from '../../components/icons';
 
 const glyph = (part: string, svg: string): HTMLElement => {
   const el = h('span', { 'data-part': part, 'aria-hidden': 'true' });
@@ -30,7 +30,7 @@ export const renderVideoPreview = (): HTMLElement => {
       'div',
       { 'data-part': 'frame' },
       scene,
-      glyph('disc', IconPlayerPlay),
+      glyph('disc', IconPlayerPlay20),
       h(
         'div',
         { 'data-part': 'bar' },

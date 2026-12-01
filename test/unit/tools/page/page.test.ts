@@ -7,7 +7,7 @@ import { sanitizeBlocks } from '../../../../src/components/utils/sanitizer';
 import { convertBlockDataToString } from '../../../../src/components/utils/blocks';
 import type { API, BlockOrigin, BlockToolConstructorOptions } from '../../../../types';
 import { log } from '../../../../src/components/utils/logger';
-import { IconTable } from '../../../../src/components/icons';
+import { IconTable20 } from '../../../../src/components/icons';
 import type * as Logger from '../../../../src/components/utils/logger';
 
 vi.mock('../../../../src/components/utils/logger', async (importOriginal) => ({
@@ -1647,7 +1647,7 @@ describe('Page tool', () => {
       expect(link.getAttribute('data-blok-page-kind')).toBe('database');
       const glyph = document.createElement('span');
 
-      glyph.innerHTML = IconTable;
+      glyph.innerHTML = IconTable20;
       expect(root.querySelector('[data-blok-testid="page-icon"]')?.innerHTML).toBe(glyph.innerHTML);
     });
 

@@ -8,7 +8,7 @@ import type {
 import type { I18n, MarkSpec } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR, createSelector } from '../constants';
-import { IconSubscript, IconSuperscript } from '../icons';
+import { IconSubscript20, IconSuperscript20 } from '../icons';
 import { applyMark, hasMark, removeMark, toggleMarkAtCaret } from '../marks/mark-engine';
 import { SelectionUtils } from '../selection/index';
 import { beautifyShortcut } from '../utils/string';
@@ -106,14 +106,14 @@ export class SupSubInlineTool implements InlineTool {
    */
   public render(): MenuConfig {
     return {
-      icon: IconSuperscript,
+      icon: IconSuperscript20,
       name: 'sup-sub',
       isActive: () => this.isModeActive('superscript') || this.isModeActive('subscript'),
       children: {
         hideChevron: true,
         items: [
-          this.modeItem('superscript', IconSuperscript, 'tools.supSub.superscript'),
-          this.modeItem('subscript', IconSubscript, 'tools.supSub.subscript'),
+          this.modeItem('superscript', IconSuperscript20, 'tools.supSub.superscript'),
+          this.modeItem('subscript', IconSubscript20, 'tools.supSub.subscript'),
         ],
         onOpen: () => {
           this.selection.setFakeBackground();

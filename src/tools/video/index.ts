@@ -18,18 +18,18 @@ import type {
 import type { MenuConfig } from '../../../types/tools/menu-config';
 import type { VideoAlignment, VideoConfig, VideoData } from '../../../types/tools/video';
 import {
-  IconAlignCenter,
-  IconAlignLeft,
-  IconAlignRight,
-  IconCaption,
-  IconChart,
-  IconCopy,
-  IconDownload,
-  IconPlayerLoop,
-  IconPlayerPlay,
-  IconPlayerSettings,
-  IconReplace,
-  IconVideo,
+  IconAlignCenter20,
+  IconAlignLeft20,
+  IconAlignRight20,
+  IconCaption20,
+  IconChart20,
+  IconCopy20,
+  IconDownload20,
+  IconPlayerLoop20,
+  IconPlayerPlay20,
+  IconPlayerSettings20,
+  IconReplace20,
+  IconVideo20,
 } from '../../components/icons';
 import { attachResizeHandle, type ResizeEdge } from '../image/resizer';
 import { figureInsets } from '../image/figure-insets';
@@ -166,7 +166,7 @@ export class VideoTool implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconVideo,
+      icon: IconVideo20,
       titleKey: 'video',
       searchTerms: ['video', 'movie', 'clip', 'player', 'mp4', 'media'],
       section: 'media',
@@ -234,9 +234,9 @@ export class VideoTool implements BlockTool {
     const current: VideoAlignment = this.data.alignment ?? 'center';
     const captionVisible = this.data.captionVisible !== false;
     const alignments: { value: VideoAlignment; title: string; icon: string }[] = [
-      { value: 'left', title: tr(i18n, 'tools.video.alignmentLeft', 'Align left'), icon: IconAlignLeft },
-      { value: 'center', title: tr(i18n, 'tools.video.alignmentCenter', 'Align center'), icon: IconAlignCenter },
-      { value: 'right', title: tr(i18n, 'tools.video.alignmentRight', 'Align right'), icon: IconAlignRight },
+      { value: 'left', title: tr(i18n, 'tools.video.alignmentLeft', 'Align left'), icon: IconAlignLeft20 },
+      { value: 'center', title: tr(i18n, 'tools.video.alignmentCenter', 'Align center'), icon: IconAlignCenter20 },
+      { value: 'right', title: tr(i18n, 'tools.video.alignmentRight', 'Align right'), icon: IconAlignRight20 },
     ];
     const alignIcon = alignments.find((a) => a.value === current)?.icon ?? alignments[1].icon;
 
@@ -257,7 +257,7 @@ export class VideoTool implements BlockTool {
         },
       },
       {
-        icon: IconCaption,
+        icon: IconCaption20,
         title: tr(i18n, 'tools.video.caption', 'Caption'),
         name: 'video-caption',
         isActive: captionVisible,
@@ -265,7 +265,7 @@ export class VideoTool implements BlockTool {
         onActivate: (): void => this.toggleCaption(),
       },
       {
-        icon: IconPlayerPlay,
+        icon: IconPlayerPlay20,
         title: tr(i18n, 'tools.video.autoplay', 'Autoplay'),
         name: 'video-autoplay',
         isActive: this.data.autoplay === true,
@@ -273,7 +273,7 @@ export class VideoTool implements BlockTool {
         onActivate: (): void => this.toggleAutoplay(),
       },
       {
-        icon: IconPlayerLoop,
+        icon: IconPlayerLoop20,
         title: tr(i18n, 'tools.video.loop', 'Loop'),
         name: 'video-loop',
         isActive: (this.root?.querySelector('video')?.loop ?? this.data.loop) === true,
@@ -281,7 +281,7 @@ export class VideoTool implements BlockTool {
         onActivate: (): void => this.toggleLoop(),
       },
       {
-        icon: IconPlayerSettings,
+        icon: IconPlayerSettings20,
         title: tr(i18n, 'tools.video.hideControls', 'Hide controls'),
         name: 'video-hide-controls',
         isActive: this.data.hideControls === true,
@@ -289,14 +289,14 @@ export class VideoTool implements BlockTool {
         onActivate: (): void => this.toggleHideControls(),
       },
       {
-        icon: IconReplace,
+        icon: IconReplace20,
         title: tr(i18n, 'tools.video.replace', 'Replace video'),
         name: 'video-replace',
         closeOnActivate: true,
         onActivate: (): void => this.transitionToEmpty(),
       },
       {
-        icon: IconDownload,
+        icon: IconDownload20,
         title: tr(i18n, 'tools.video.download', 'Download'),
         name: 'video-download',
         // A stored URL with a non-downloadable scheme (javascript:, data:text/html)
@@ -306,14 +306,14 @@ export class VideoTool implements BlockTool {
         onActivate: (): void => this.download(),
       },
       {
-        icon: IconCopy,
+        icon: IconCopy20,
         title: tr(i18n, 'tools.video.copyUrl', 'Copy URL'),
         name: 'video-copy-url',
         closeOnActivate: true,
         onActivate: (): void => this.copyUrl(),
       },
       {
-        icon: IconCopy,
+        icon: IconCopy20,
         title: tr(i18n, 'tools.video.ctxCopyUrlAtTime', 'Copy video URL at current time'),
         name: 'video-copy-url-at-time',
         isDisabled: !this.root?.querySelector('video'),
@@ -321,7 +321,7 @@ export class VideoTool implements BlockTool {
         onActivate: (): void => this.copyUrlAtCurrentTime(),
       },
       ...(this.controlsHandle ? [{
-        icon: IconChart,
+        icon: IconChart20,
         title: tr(i18n, 'tools.video.ctxStats', 'Playback statistics'),
         name: 'video-statistics',
         closeOnActivate: true,

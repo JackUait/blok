@@ -30,7 +30,7 @@ import {
 import { applyBlockColor, buildBlockColorTunes } from '../../components/shared/block-color';
 import { clean } from '../../components/utils/sanitizer';
 import { ARIA_LABEL_COLLAPSE_KEY, ARIA_LABEL_EXPAND_KEY, BODY_PLACEHOLDER_KEY, PLACEHOLDER_KEY, TOOL_NAME } from './constants';
-import { IconToggleList } from '../../components/icons';
+import { IconToggleList20 } from '../../components/icons';
 import { renderTogglePreview } from './preview';
 import { createArrowTooltip, renderToggleItem, updateArrowState, updateChildrenVisibility, updateBodyPlaceholderVisibility, updateToggleEmptyState } from './toggle-lifecycle';
 import { handleToggleEnter, handleToggleBackspace } from './toggle-keyboard';
@@ -521,7 +521,7 @@ export class ToggleItem implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconToggleList,
+      icon: IconToggleList20,
       titleKey: 'toggleList',
       name: TOOL_NAME,
       searchTerms: ['toggle', 'collapse', 'expand', 'accordion'],

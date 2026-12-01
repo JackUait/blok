@@ -1,6 +1,6 @@
 import type { ImageAdjust, ImageCrop, ImageCropShape, ImageMarkup } from '../../../../types/tools/image';
 import { DATA_ATTR } from '../../../components/constants/data-attributes';
-import { IconFlipHorizontal, IconRotateLeft } from '../../../components/icons';
+import { IconFlipHorizontal20, IconRotateLeft20 } from '../../../components/icons';
 import { openModalDialog, type ModalDialogHandle } from '../../../components/utils/modal-dialog';
 import { historyKeyOf } from '../../../components/utils/history-keys';
 import { rovingRadioGroup } from '../../../components/utils/roving-radio-group';
@@ -214,11 +214,11 @@ export function openDarkroom(opts: OpenDarkroomOptions): () => void {
   };
   const cancelBtn = makeBtn('cancel', 'tools.image.cropCancel', 'ghost');
   const resetBtn = makeBtn('reset', 'tools.image.cropReset', 'ghost');
-  const rotateBtn = makeIconBtn('rotate-left', 'tools.image.rotateLeft', IconRotateLeft);
+  const rotateBtn = makeIconBtn('rotate-left', 'tools.image.rotateLeft', IconRotateLeft20);
 
   rotateBtn.title = `${tr(opts.i18n, 'tools.image.rotateLeft')} (${beautifyShortcut('CMD+[')})`;
   rotateBtn.setAttribute('aria-keyshortcuts', 'Meta+[ Control+[');
-  const flipBtn = makeIconBtn('flip', 'tools.image.flip', IconFlipHorizontal);
+  const flipBtn = makeIconBtn('flip', 'tools.image.flip', IconFlipHorizontal20);
 
   flipBtn.title = `${tr(opts.i18n, 'tools.image.flip')} (${beautifyShortcut('SHIFT+H')})`;
   flipBtn.setAttribute('aria-keyshortcuts', 'Shift+H');

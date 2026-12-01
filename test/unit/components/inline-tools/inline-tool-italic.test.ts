@@ -1,6 +1,6 @@
  
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { IconItalic } from '../../../../src/components/icons';
+import { IconItalic20 } from '../../../../src/components/icons';
 
 import { ItalicInlineTool } from '../../../../src/components/inline-tools/inline-tool-italic';
 import type { PopoverItemDefaultBaseParams } from '../../../../types/utils/popover';
@@ -27,7 +27,7 @@ describe('ItalicInlineTool', () => {
     const config = tool.render() as PopoverItemDefaultBaseParams;
 
     expect(config).toHaveProperty('icon');
-    expect(config.icon).toBe(IconItalic);
+    expect(config.icon).toBe(IconItalic20);
     expect(config.name).toBe('italic');
     expect(config.onActivate).toBeInstanceOf(Function);
     expect(config.isActive).toBeInstanceOf(Function);

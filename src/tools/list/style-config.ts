@@ -3,7 +3,7 @@
  */
 
 import type { ToolboxConfig } from '../../../types';
-import { IconListBulleted, IconListNumbered, IconListChecklist } from '../../components/icons';
+import { IconListBulleted20, IconListNumbered20, IconListChecklist20 } from '../../components/icons';
 
 import { renderBulletedListPreview, renderNumberedListPreview, renderTodoListPreview } from './preview';
 import type { StyleConfig } from './types';
@@ -16,19 +16,19 @@ export const STYLE_CONFIGS: StyleConfig[] = [
     name: 'bulletedList',
     titleKey: 'bulletedList',
     style: 'unordered',
-    icon: IconListBulleted,
+    icon: IconListBulleted20,
   },
   {
     name: 'numberedList',
     titleKey: 'numberedList',
     style: 'ordered',
-    icon: IconListNumbered,
+    icon: IconListNumbered20,
   },
   {
     name: 'todoList',
     titleKey: 'todoList',
     style: 'checklist',
-    icon: IconListChecklist,
+    icon: IconListChecklist20,
   },
 ] as const;
 
@@ -37,7 +37,7 @@ export const STYLE_CONFIGS: StyleConfig[] = [
  */
 export const getToolboxConfig = (): ToolboxConfig => [
   {
-    icon: IconListBulleted,
+    icon: IconListBulleted20,
     titleKey: 'bulletedList',
     data: { style: 'unordered' },
     name: 'bulleted-list',
@@ -48,7 +48,7 @@ export const getToolboxConfig = (): ToolboxConfig => [
     preview: { render: renderBulletedListPreview, descriptionKey: 'toolbox.preview.bulletedList' },
   },
   {
-    icon: IconListNumbered,
+    icon: IconListNumbered20,
     titleKey: 'numberedList',
     data: { style: 'ordered' },
     name: 'numbered-list',
@@ -59,7 +59,7 @@ export const getToolboxConfig = (): ToolboxConfig => [
     preview: { render: renderNumberedListPreview, descriptionKey: 'toolbox.preview.numberedList' },
   },
   {
-    icon: IconListChecklist,
+    icon: IconListChecklist20,
     titleKey: 'todoList',
     data: { style: 'checklist' },
     name: 'check-list',

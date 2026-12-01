@@ -5,7 +5,7 @@ import { DatabaseTool } from '../../../../src/tools/database';
 import { loadStarterBuilder } from '../../../../src/tools/database/database-starters';
 import type { ToolboxConfigEntry } from '../../../../types';
 import { buildDatabase, makeDoc } from './structure-harness';
-import { IconMap, IconTable } from '../../../../src/components/icons';
+import { IconMap20, IconTable20 } from '../../../../src/components/icons';
 
 vi.mock('../../../../src/blok', () => ({
   Blok: class MockBlok {
@@ -514,8 +514,8 @@ describe('"New database" panel for every database toolbox entry', () => {
 
   // research/26 §2 dump "Table view · Database", research/20 §1a "Map view · Database".
   it('Table view and Map view are named as Notion names them, with the view-type icons', () => {
-    expect(entry('tableView')).toMatchObject({ titleKey: 'tableView', icon: IconTable, section: 'database', data: { initialView: 'table' } });
-    expect(entry('mapView')).toMatchObject({ titleKey: 'mapView', icon: IconMap, section: 'database', data: { initialView: 'map' } });
+    expect(entry('tableView')).toMatchObject({ titleKey: 'tableView', icon: IconTable20, section: 'database', data: { initialView: 'table' } });
+    expect(entry('mapView')).toMatchObject({ titleKey: 'mapView', icon: IconMap20, section: 'database', data: { initialView: 'map' } });
   });
 
   // research/28 §3: every entry but Form and Linked view opens the panel.

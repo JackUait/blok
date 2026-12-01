@@ -1,7 +1,7 @@
 import { BUILT_IN_TUNE_DESCRIPTIONS } from '../../shared/tool-descriptions/inline';
 import type { API, BlockAPI, BlockTune } from '../../../types';
 import type { MenuConfig } from '../../../types/tools/menu-config';
-import { IconLink } from '../icons';
+import { IconLink20 } from '../icons';
 import { beautifyShortcut } from '../utils/string';
 
 /** Live tunes, in creation order. Every block has one. */
@@ -84,7 +84,7 @@ export class CopyLinkTune implements BlockTune {
     const secondaryLabel = this.api.readOnly.isEnabled ? undefined : beautifyShortcut('CTRL+CMD+L');
 
     return {
-      icon: IconLink,
+      icon: IconLink20,
       title: this.api.i18n.t('blockSettings.copyLink'),
       name: 'copy-link',
       secondaryLabel,

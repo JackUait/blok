@@ -4,7 +4,7 @@ import type { PropertyDefinition, PropertyType } from '../../../../src/tools/dat
 import type { NumberDisplay } from '../../../../src/shared/database/types';
 import { createDefaultStatusSettings } from '../../../../src/tools/database/property-values';
 import { propertyTypeMeta } from '../../../../src/tools/database/database-property-types';
-import { IconAlarm, IconChangeType, IconCheck, IconClock, IconInfo16, IconPageLayout, IconPencil, IconPreview, IconReplace, IconSliders, IconSort } from '../../../../src/components/icons';
+import { IconAlarm20, IconChangeType20, IconCheck20, IconClock20, IconInfo16, IconPageLayout20, IconPencil20, IconPreview20, IconReplace20, IconSliders20, IconSort20 } from '../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 
 interface CapturedItem {
@@ -295,7 +295,7 @@ describe('DatabasePropertyMenu', () => {
     expect(items[items.length - 2]?.type).toBe('separator');
     expect(last?.name).toBe('customize-layout');
     expect(last?.title).toBe('tools.database.layoutCustomize');
-    expect(last?.icon).toBe(IconPageLayout);
+    expect(last?.icon).toBe(IconPageLayout20);
     last?.onActivate?.(last);
 
     expect(onCustomizeLayout).toHaveBeenCalledTimes(1);
@@ -440,7 +440,7 @@ describe('DatabasePropertyMenu', () => {
     const types = change.children?.items ?? [];
     const current = byName(types, 'type-text');
 
-    expect(current.trailingIcon).toBe(IconCheck);
+    expect(current.trailingIcon).toBe(IconCheck20);
     expect(types.filter((t) => t.trailingIcon !== undefined).map((t) => t.name)).toEqual(['type-text']);
     expect(change.children?.width).toBe('200px');
     current.onActivate?.(current);
@@ -618,15 +618,15 @@ describe('DatabasePropertyMenu', () => {
       menu.open(prop('status', { status: createDefaultStatusSettings() }), document.createElement('button'), []);
       const items = lastItems();
 
-      expect(byName(items, 'editProperty').icon).toBe(IconSliders);
-      expect(byName(items, 'changeType').icon).toBe(IconChangeType);
-      expect(byName(items, 'displayAs').icon).toBe(IconPreview);
+      expect(byName(items, 'editProperty').icon).toBe(IconSliders20);
+      expect(byName(items, 'changeType').icon).toBe(IconChangeType20);
+      expect(byName(items, 'displayAs').icon).toBe(IconPreview20);
       menu.destroy();
     });
 
     // Unmeasured in Notion: a formula's Edit property row takes the same sliders as every other
     // column; a button's "Edit automation" keeps the pencil.
-    it.each([['formula', IconSliders], ['button', IconPencil]] as const)('draws the %s Edit row glyph', (type, icon) => {
+    it.each([['formula', IconSliders20], ['button', IconPencil20]] as const)('draws the %s Edit row glyph', (type, icon) => {
       const menu = new DatabasePropertyMenu({ i18n: { t: (key: string) => key, getLocale: () => 'en' } as never, hasPeople: false, ...callbacks() });
 
       menu.open(prop(type), document.createElement('button'), []);
@@ -885,7 +885,7 @@ describe('DatabasePropertyMenu', () => {
       return { cb, items: byName(lastItems(), 'editProperty').children?.items ?? [] };
     };
     const choices = (row: CapturedItem): Array<[string | undefined, string | undefined, boolean]> =>
-      (row.children?.items ?? []).map((i) => [i.name, i.title, i.trailingIcon === IconCheck]);
+      (row.children?.items ?? []).map((i) => [i.name, i.title, i.trailingIcon === IconCheck20]);
 
     it('has Limit, Default and Notifications, each showing its current value', () => {
       const { items } = editItems(prop('person'));
@@ -932,9 +932,9 @@ describe('DatabasePropertyMenu', () => {
         'tools.database.propertyTypeCreatedBy',
         'tools.database.personNotificationsNone',
       ]);
-      expect(byName(byName(items, 'limit').children?.items ?? [], 'limit-one').trailingIcon).toBe(IconCheck);
-      expect(byName(byName(items, 'personDefault').children?.items ?? [], 'personDefault-createdBy').trailingIcon).toBe(IconCheck);
-      expect(byName(byName(items, 'personNotifications').children?.items ?? [], 'personNotifications-none').trailingIcon).toBe(IconCheck);
+      expect(byName(byName(items, 'limit').children?.items ?? [], 'limit-one').trailingIcon).toBe(IconCheck20);
+      expect(byName(byName(items, 'personDefault').children?.items ?? [], 'personDefault-createdBy').trailingIcon).toBe(IconCheck20);
+      expect(byName(byName(items, 'personNotifications').children?.items ?? [], 'personNotifications-none').trailingIcon).toBe(IconCheck20);
     });
 
     it('writes each choice and drops the key when the default comes back', () => {
@@ -971,7 +971,7 @@ describe('DatabasePropertyMenu', () => {
       const { items } = editItems(prop('files'));
 
       expect(items.map((i) => [i.name, i.title, i.valueLabel])).toEqual([['limit', 'tools.database.relationLimit', 'tools.database.relationLimitNone']]);
-      expect((byName(items, 'limit').children?.items ?? []).map((i) => [i.name, i.title, i.trailingIcon === IconCheck])).toEqual([
+      expect((byName(items, 'limit').children?.items ?? []).map((i) => [i.name, i.title, i.trailingIcon === IconCheck20])).toEqual([
         ['limit-one', 'tools.database.filesLimitOne', false],
         ['limit-none', 'tools.database.relationLimitNone', true],
       ]);
@@ -981,7 +981,7 @@ describe('DatabasePropertyMenu', () => {
       const { items } = editItems(prop('files', { files: { limit: 1 } }));
 
       expect(byName(items, 'limit').valueLabel).toBe('tools.database.filesLimitOne');
-      expect(byName(byName(items, 'limit').children?.items ?? [], 'limit-one').trailingIcon).toBe(IconCheck);
+      expect(byName(byName(items, 'limit').children?.items ?? [], 'limit-one').trailingIcon).toBe(IconCheck20);
     });
 
     it('saves 1 file as limit 1, and No limit drops the setting', () => {
@@ -1071,7 +1071,7 @@ describe('DatabasePropertyMenu', () => {
 
       expect(color.children?.placement).toBe('dropdown');
       expect(color.children?.minWidth).toBe('150px');
-      expect(byName(list, 'color-green').trailingIcon).toBe(IconCheck);
+      expect(byName(list, 'color-green').trailingIcon).toBe(IconCheck20);
       expect(byName(list, 'color-red').trailingIcon).toBeUndefined();
       // No row lights up on open: the check marks the current one.
       expect(list.some((item) => 'isActive' in item && item.isActive === true)).toBe(false);
@@ -1558,10 +1558,10 @@ describe('DatabasePropertyMenu', () => {
       expect(items[0]?.name).toBe('optionSort');
       expect(sort.title).toBe('tools.database.groupSort');
       // notion-spec-2 §25.6: the Sort row has the arrowUpDown glyph.
-      expect(sort.icon).toBe(IconSort);
+      expect(sort.icon).toBe(IconSort20);
       expect(sort.valueLabel).toBe('tools.database.groupSortManual');
       expect(sort.children).toMatchObject({ clickOnly: true, placement: 'under', width: '250px', class: 'blok-database-panel-list' });
-      expect(sort.children?.items.map((item) => [item.name, item.title, item.trailingIcon === IconCheck])).toEqual([
+      expect(sort.children?.items.map((item) => [item.name, item.title, item.trailingIcon === IconCheck20])).toEqual([
         ['optionSort-manual', 'tools.database.groupSortManual', true],
         ['optionSort-alphabetical', 'tools.database.groupSortAlphabetical', false],
         ['optionSort-reverseAlphabetical', 'tools.database.groupSortReverse', false],
@@ -1696,8 +1696,8 @@ describe('DatabasePropertyMenu', () => {
       open(prop('date'));
       const items = byName(lastItems(), 'editProperty').children?.items ?? [];
 
-      expect(byName(items, 'timeFormat').icon).toBe(IconClock);
-      expect(byName(items, 'dateNotifications').icon).toBe(IconAlarm);
+      expect(byName(items, 'timeFormat').icon).toBe(IconClock20);
+      expect(byName(items, 'dateNotifications').icon).toBe(IconAlarm20);
     });
 
     // database.css scales this list from .96 about its top right (notion-motion.md Round 87 §1 #3).
@@ -1812,7 +1812,7 @@ describe('DatabasePropertyMenu', () => {
         'dateNotifications-none', 'dateNotifications-on_day_of_event', 'dateNotifications-1_day_before',
         'dateNotifications-2_days_before', 'dateNotifications-1_week_before',
       ]);
-      expect(choices.map((c) => c.trailingIcon === IconCheck)).toEqual([true, false, false, false, false]);
+      expect(choices.map((c) => c.trailingIcon === IconCheck20)).toEqual([true, false, false, false, false]);
       byName(choices, 'dateNotifications-1_week_before').onActivate?.(byName(choices, 'dateNotifications-1_week_before'));
       expect(cb.onUpdate).toHaveBeenLastCalledWith('p', { date: { timeFormat: '24_hour', defaultReminder: '1_week_before' } });
     });
@@ -2076,7 +2076,7 @@ describe('row page property menu', () => {
 
     expect(type.title).toBe('tools.database.propertyTypeListHeading');
     expect(type.valueLabel).toBe('tools.database.propertyTypeNumber');
-    expect(type.icon).toBe(IconReplace);
+    expect(type.icon).toBe(IconReplace20);
     menu.destroy();
   });
 
@@ -2167,7 +2167,7 @@ describe('row page property menu', () => {
       const { cb, menu } = openTypes();
       const number = byName(lastItems(), 'type-number');
 
-      expect(number.trailingIcon).toBe(IconCheck);
+      expect(number.trailingIcon).toBe(IconCheck20);
       expect(byName(lastItems(), 'type-text').trailingIcon).toBeUndefined();
       number.onActivate?.(number);
 

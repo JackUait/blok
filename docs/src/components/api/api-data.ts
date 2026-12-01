@@ -255,16 +255,16 @@ document.querySelectorAll(createSelector(DATA_ATTR.selected, true));`,
         name: "icons",
         returnType: "string",
         description:
-          "Named exports of the `@bloklabs/core/icons` subpath, not members of the Blok class. They are Blok's own glyphs as SVG strings, one `Icon*` constant per glyph (`IconBold`, `IconPlus`, `IconTrash`, `IconWarning`, …).\n\nThey are plain strings, so they drop straight into the places a tool must supply markup: a tool's `static get toolbox()` icon and the entries returned by `renderSettings()`. The subpath ships a generated, self-contained declaration file (`types/icons.d.ts`) that lists every constant, so editor autocomplete is the reference for the full set.",
-        example: `import { IconBold, IconPlus } from '@bloklabs/core/icons';
+          "Named exports of the `@bloklabs/core/icons` subpath, not members of the Blok class. They are Blok's own glyphs as SVG strings, two `Icon*` constants per glyph: `Icon<Name>20` for 20 and 24 px, and `Icon<Name>16` for 16 px (`IconBold20`, `IconBold16`, `IconPlus20`, `IconTrash20`, …).\n\nThey are plain strings, so they drop straight into the places a tool must supply markup: a tool's `static get toolbox()` icon and the entries returned by `renderSettings()`. The subpath ships a generated, self-contained declaration file (`types/icons.d.ts`) that lists every constant, so editor autocomplete is the reference for the full set.",
+        example: `import { IconBold20, IconPlus20 } from '@bloklabs/core/icons';
 
 class Callout {
   static get toolbox() {
-    return { title: 'Callout', icon: IconPlus };
+    return { title: 'Callout', icon: IconPlus20 };
   }
 
   renderSettings() {
-    return [{ icon: IconBold, title: 'Bold text', onActivate: () => this.toggleBold() }];
+    return [{ icon: IconBold20, title: 'Bold text', onActivate: () => this.toggleBold() }];
   }
 }`,
       },
@@ -3883,13 +3883,13 @@ export const Segments = createReactBlock({
         returnType: "Promise<BlockToolData>",
         description:
           "A static on your tool class that gives a block picked from the toolbox its starting data. Use it for data only the host can give, like a page id from your backend.\n\nThe toolbox waits for it and shows the item as busy, then inserts the block. If it rejects, nothing is inserted. `blocks.create` calls it too. Other inserts never do.\n\nIt gets the tool's config and the picked toolbox entry's `data`, or the data passed to `blocks.create`. So each of a tool's entries can prepare something different. The built-in Page tool makes a full-page database when `data.kind` is `'database'`.",
-        example: `import { IconTable } from '@bloklabs/core/icons';
+        example: `import { IconTable20 } from '@bloklabs/core/icons';
 
 class Report {
   static get toolbox() {
     return [
-      { title: 'Sales report', icon: IconTable, data: { kind: 'sales' } },
-      { title: 'Stock report', icon: IconTable, data: { kind: 'stock' } },
+      { title: 'Sales report', icon: IconTable20, data: { kind: 'sales' } },
+      { title: 'Stock report', icon: IconTable20, data: { kind: 'stock' } },
     ];
   }
 

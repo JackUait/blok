@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EmojiPicker } from '../../../../../src/tools/callout/emoji-picker';
 import { loadEmojiData } from '../../../../../src/components/utils/emoji/emoji-data';
-import { IconEmojiNavHeart, IconHash } from '../../../../../src/components/icons';
+import { IconEmojiNavHeart20, IconHash20 } from '../../../../../src/components/icons';
 
 vi.mock('../../../../../src/components/utils/tooltip', () => ({
   onHover: vi.fn(),
@@ -118,8 +118,8 @@ describe('EmojiPicker motion', () => {
 
     // A hash is a letterform among pictograms: it is the only nav icon a
     // reader sees as text, so it reads as a foreign mark in the row.
-    expect(symbols.querySelector('svg')?.innerHTML).not.toBe(drawing(IconHash));
-    expect(symbols.querySelector('svg')?.innerHTML).toBe(drawing(IconEmojiNavHeart));
+    expect(symbols.querySelector('svg')?.innerHTML).not.toBe(drawing(IconHash20));
+    expect(symbols.querySelector('svg')?.innerHTML).toBe(drawing(IconEmojiNavHeart20));
     expect(symbols).toHaveAttribute('aria-label', 'tools.callout.emojiCategorySymbols');
   });
 

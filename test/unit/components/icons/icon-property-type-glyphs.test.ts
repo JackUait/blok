@@ -73,14 +73,14 @@ const circleOf = (el: Element | null | undefined): number[] => [num(el ?? null, 
 
 describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
   it('Select and Status share the Keyline circle frame: centre (10, 10), radius 7', () => {
-    const select = svg(icons.IconSelectCircle).querySelector('circle');
+    const select = svg(icons.IconSelectCircle20).querySelector('circle');
     const [, , radius] = circleOf(select);
 
     expect(circleOf(select)).toEqual([10, 10, 7]);
 
     // Status is that circle as eight dashes: each ends on Select's radius, so its
     // round cap reaches the same outer edge as Select's stroke.
-    const dashes = strokesOf(dOf(icons.IconStatusCircle));
+    const dashes = strokesOf(dOf(icons.IconStatusCircle20));
 
     expect(dashes).toHaveLength(8);
     for (const [, [x, y] = [0, 0]] of dashes) {
@@ -89,7 +89,7 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
   });
 
   it('Text is three rules, the last one shorter, like Notion', () => {
-    const rules = strokesOf(dOf(icons.IconTextLines));
+    const rules = strokesOf(dOf(icons.IconTextLines20));
     const ends = rules.map((rule) => rule[1]?.[0] ?? 0);
 
     expect(rules).toHaveLength(3);
@@ -99,7 +99,7 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
   });
 
   it('Title draws "Aa" from strokes: the A stands from the type cap to the baseline', () => {
-    const [legs = [], bar = []] = strokesOf(dOf(icons.IconLetterCase));
+    const [legs = [], bar = []] = strokesOf(dOf(icons.IconLetterCase20));
     const [leftFoot, apex, rightFoot] = legs;
 
     expect(legs).toHaveLength(3);
@@ -110,10 +110,10 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
   });
 
   it('Title "Aa" starts at the live-area edge, sits the a on the baseline, and keeps clear air between A and a', () => {
-    const root = svg(icons.IconLetterCase);
-    const [legs = []] = strokesOf(dOf(icons.IconLetterCase));
+    const root = svg(icons.IconLetterCase20);
+    const [legs = []] = strokesOf(dOf(icons.IconLetterCase20));
     const [cx = 0, cy = 0, r = 0] = circleOf(root.querySelector('circle'));
-    const [[stemX = 0, stemTop = 0] = [], [, stemBottom = 0] = []] = strokesOf(dOf(icons.IconLetterCase, 1))[0] ?? [];
+    const [[stemX = 0, stemTop = 0] = [], [, stemBottom = 0] = []] = strokesOf(dOf(icons.IconLetterCase20, 1))[0] ?? [];
     const aRight = Math.max(...legs.map(([x]) => x));
 
     expect(Math.min(...legs.map(([x]) => x))).toBe(3);
@@ -124,33 +124,33 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
   });
 
   it('the two people heads keep a full stroke of space between them', () => {
-    const [front, back] = [...svg(icons.IconPeople).querySelectorAll('circle')];
+    const [front, back] = [...svg(icons.IconPeople20).querySelectorAll('circle')];
     const gap = Math.hypot(num(back, 'cx') - num(front, 'cx'), num(back, 'cy') - num(front, 'cy'))
       - num(front, 'r') - num(back, 'r') - 1.25;
 
     expect(gap).toBeGreaterThanOrEqual(1.25);
   });
 
-  it('Select\'s mark is IconChevronDown, a line chevron, not a filled caret', () => {
-    const mark = svg(icons.IconSelectCircle).querySelector('path');
+  it('Select\'s mark is IconChevronDown20, a line chevron, not a filled caret', () => {
+    const mark = svg(icons.IconSelectCircle20).querySelector('path');
 
     expect(mark?.getAttribute('fill')).toBeNull();
-    expect(mark?.getAttribute('d')).toBe(dOf(icons.IconChevronDown));
+    expect(mark?.getAttribute('d')).toBe(dOf(icons.IconChevronDown20));
   });
 
   it('Clock and user circle sit on the Keyline circle frame', () => {
-    const frame = circleOf(svg(icons.IconSelectCircle).querySelector('circle'));
+    const frame = circleOf(svg(icons.IconSelectCircle20).querySelector('circle'));
 
-    for (const icon of [icons.IconClock, icons.IconUserCircle]) {
+    for (const icon of [icons.IconClock20, icons.IconUserCircle20]) {
       expect(circleOf(svg(icon).querySelector('circle'))).toEqual(frame);
     }
   });
 
   it('the user circle keeps clear air between head, ring and shoulders, and the shoulders meet the ring', () => {
-    const [ring, head] = [...svg(icons.IconUserCircle).querySelectorAll('circle')];
+    const [ring, head] = [...svg(icons.IconUserCircle20).querySelectorAll('circle')];
     const [ringX = 0, ringY = 0, ringR = 0] = circleOf(ring);
     const [, headY = 0, headR = 0] = circleOf(head);
-    const shoulders = pointsOf(dOf(icons.IconUserCircle));
+    const shoulders = pointsOf(dOf(icons.IconUserCircle20));
     const ends = [shoulders[0] ?? [0, 0], shoulders.at(-1) ?? [0, 0]];
     const shoulderTop = Math.min(...shoulders.map(([, y]) => y));
 
@@ -162,7 +162,7 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
   });
 
   it('the checkbox is the 13-unit box as a line, with a line check', () => {
-    const root = svg(icons.IconCheckbox);
+    const root = svg(icons.IconCheckbox20);
     const frame = root.querySelector('rect');
 
     expect([num(frame, 'x'), num(frame, 'y'), num(frame, 'width'), num(frame, 'height')]).toEqual([3.5, 3.5, 13, 13]);
@@ -171,7 +171,7 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
   });
 
   it('the numero N stands on the type grid', () => {
-    const [n = []] = strokesOf(dOf(icons.IconNumero));
+    const [n = []] = strokesOf(dOf(icons.IconNumero20));
     const xs = [...new Set(n.map(([x]) => x))];
 
     expect(n).toHaveLength(4);
@@ -179,15 +179,15 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
     expect(xs).toHaveLength(2);
   });
 
-  it('the button cursor is IconCursor\'s shape scaled down, clear of the button', () => {
+  it('the button cursor is IconCursor20\'s shape scaled down, clear of the button', () => {
     const offsets = (d: string): Point[] => {
       const points = pointsOf(d);
       const [x0 = 0, y0 = 0] = points[0] ?? [];
 
       return points.map(([x, y]) => [x - x0, y - y0]);
     };
-    const base = offsets(dOf(icons.IconCursor));
-    const cursor = offsets(dOf(icons.IconCursorButton, 1));
+    const base = offsets(dOf(icons.IconCursor20));
+    const cursor = offsets(dOf(icons.IconCursorButton20, 1));
     const scale = (cursor[1]?.[0] ?? 0) / (base[1]?.[0] ?? 1);
 
     expect(cursor).toHaveLength(base.length);
@@ -197,7 +197,7 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
       expect(x).toBeCloseTo((base[i]?.[0] ?? 0) * scale, 1);
       expect(y).toBeCloseTo((base[i]?.[1] ?? 0) * scale, 1);
     });
-    // Like IconCursor, the arrow mirrors across its own diagonal.
+    // Like IconCursor20, the arrow mirrors across its own diagonal.
     for (const shape of [cursor, base]) {
       [0, 3, 2, 1].forEach((twin, i) => {
         expect(shape[i]?.[0]).toBeCloseTo(shape[twin]?.[1] ?? NaN, 5);
@@ -206,8 +206,8 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
     }
 
     // The button's open ends keep a stroke plus clear air from every cursor edge.
-    const outline = pointsOf(dOf(icons.IconCursorButton, 1));
-    const button = pointsOf(dOf(icons.IconCursorButton, 0));
+    const outline = pointsOf(dOf(icons.IconCursorButton20, 1));
+    const button = pointsOf(dOf(icons.IconCursorButton20, 0));
     const ends = [button[0] ?? [0, 0], button.at(-1) ?? [0, 0]];
     const toSegment = ([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number => {
       const t = Math.max(0, Math.min(1, ((px - ax) * (bx - ax) + (py - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
@@ -224,7 +224,7 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
 
   it('the handset is symmetric about the anti-diagonal', () => {
     // Vertices only: arc segments keep their end points, not their bulge.
-    const points = segmentsOf(dOf(icons.IconPhone)).map(({ to }) => to);
+    const points = segmentsOf(dOf(icons.IconPhone20)).map(({ to }) => to);
     const key = ([x, y]: Point): string => `${Math.round(x * 10) / 10} ${Math.round(y * 10) / 10}`;
     const drawn = points.map(key);
 
@@ -237,8 +237,8 @@ describe('property type glyphs (Notion shapes on the Keyline grid)', () => {
 
 describe('toolbar bolt (Automations)', () => {
   it('turns onto itself a half turn about the centre', () => {
-    const vertices = pointsOf(dOf(icons.IconBolt)).map((point) => point.join(' '));
-    const turned = pointsOf(dOf(icons.IconBolt)).map(([x, y]) => `${20 - x} ${20 - y}`);
+    const vertices = pointsOf(dOf(icons.IconBolt20)).map((point) => point.join(' '));
+    const turned = pointsOf(dOf(icons.IconBolt20)).map(([x, y]) => `${20 - x} ${20 - y}`);
 
     expect(vertices.length).toBeGreaterThanOrEqual(6);
     expect(new Set(turned)).toEqual(new Set(vertices));

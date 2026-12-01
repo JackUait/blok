@@ -4,14 +4,14 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { IconTableCellMenuDots, IconTableGripDots } from '../../../../src/components/icons';
+import { IconTableCellMenuDots20, IconTableGripDots20 } from '../../../../src/components/icons';
 
 const dots = (markup: string): number[][] => [...new DOMParser().parseFromString(markup, 'image/svg+xml').querySelectorAll('circle')]
   .map((c) => ['cx', 'cy', 'r'].map((a) => Number(c.getAttribute(a))));
 
 describe('table dots', () => {
   it('draws the grip as two columns 4 apart and three rows 5 apart, centred', () => {
-    expect(dots(IconTableGripDots)).toEqual([
+    expect(dots(IconTableGripDots20)).toEqual([
       [8, 5, 1.0625], [12, 5, 1.0625],
       [8, 10, 1.0625], [12, 10, 1.0625],
       [8, 15, 1.0625], [12, 15, 1.0625],
@@ -19,6 +19,6 @@ describe('table dots', () => {
   });
 
   it('draws the cell menu as three dots 4 apart, centred', () => {
-    expect(dots(IconTableCellMenuDots)).toEqual([[6, 10, 1.0625], [10, 10, 1.0625], [14, 10, 1.0625]]);
+    expect(dots(IconTableCellMenuDots20)).toEqual([[6, 10, 1.0625], [10, 10, 1.0625], [14, 10, 1.0625]]);
   });
 });

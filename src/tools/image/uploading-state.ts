@@ -1,4 +1,4 @@
-import { IconCross16, IconImage } from '../../components/icons';
+import { IconCross16, IconImage20 } from '../../components/icons';
 import type { I18nInstance } from '../../components/utils/tools';
 import { tr } from './i18n';
 import { makePreview, setPreviewProgress, type MediaPreviewKind } from '../../components/utils/media-empty-preview';
@@ -76,7 +76,7 @@ export function renderUploadingState(opts: UploadingStateOptions): UploadingStat
   } else {
     tile.className = 'blok-image-uploading__tile';
     tile.setAttribute('aria-hidden', 'true');
-    tile.innerHTML = IconImage;
+    tile.innerHTML = IconImage20;
   }
 
   const content = document.createElement('div');

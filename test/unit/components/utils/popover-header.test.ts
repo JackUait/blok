@@ -6,7 +6,7 @@ const { iconMarkup } = vi.hoisted(() => ({
 }));
 
 vi.mock('../../../../src/components/icons', () => ({
-  IconChevronLeft: iconMarkup,
+  IconChevronLeft20: iconMarkup,
 }));
 
 const innerTextPolyfill = vi.hoisted(() => {

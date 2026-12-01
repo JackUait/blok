@@ -4,7 +4,7 @@ import { SupSubInlineTool } from '../../../../src/components/inline-tools/inline
 import { InlineToolEventManager } from '../../../../src/components/inline-tools/services/inline-tool-event-manager';
 import { SelectionUtils } from '../../../../src/components/selection/index';
 import { DATA_ATTR } from '../../../../src/components/constants';
-import { IconSubscript, IconSuperscript } from '../../../../src/components/icons';
+import { IconSubscript20, IconSuperscript20 } from '../../../../src/components/icons';
 
 interface ModeItem {
   icon: string;
@@ -99,10 +99,10 @@ describe('SupSubInlineTool mutants', () => {
       const { superscript, subscript, menu } = build();
 
       expect(superscript.name).toBe('superscript');
-      expect(superscript.icon).toBe(IconSuperscript);
+      expect(superscript.icon).toBe(IconSuperscript20);
       expect(superscript.title).toBe('tools.supSub.superscript');
       expect(subscript.name).toBe('subscript');
-      expect(subscript.icon).toBe(IconSubscript);
+      expect(subscript.icon).toBe(IconSubscript20);
       expect(subscript.title).toBe('tools.supSub.subscript');
       expect(menu.children.hideChevron).toBe(true);
     });

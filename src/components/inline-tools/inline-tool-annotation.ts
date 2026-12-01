@@ -7,7 +7,7 @@ import type { I18n, InlineToolbar } from '../../../types/api';
 import type { MarkSpec } from '../../../types/api/marks';
 import type { MenuConfig } from '../../../types/tools';
 import { ANNOTATION_ATTR, ANNOTATION_SUBTITLE_ATTR } from '../../shared/annotation-mark';
-import { IconAnnotation, IconCheck16, IconTrash16 } from '../icons';
+import { IconAnnotation20, IconCheck16, IconTrash16 } from '../icons';
 import { applyMark, removeMark } from '../marks/mark-engine';
 import { SelectionUtils } from '../selection/index';
 import { lightAnnotationPhrase } from '../utils/annotation-highlight';
@@ -104,7 +104,7 @@ export class AnnotationInlineTool implements InlineTool {
    */
   public render(): MenuConfig {
     return {
-      icon: IconAnnotation,
+      icon: IconAnnotation20,
       name: 'annotation',
       isActive: () => this.hintAtSelection() !== null,
       children: {

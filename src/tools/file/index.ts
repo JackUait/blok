@@ -18,7 +18,7 @@ import type { MenuConfig } from '../../../types/tools/menu-config';
 import type { FileConfig, FileData, FileUploadResult } from '../../../types/tools/file';
 import type { ImageData } from '../../../types/tools/image';
 import type { VideoData } from '../../../types/tools/video';
-import { IconCaption, IconCopy, IconDownload, IconFile, IconLinkExternal, IconReplace } from '../../components/icons';
+import { IconCaption20, IconCopy20, IconDownload20, IconFile20, IconLinkExternal20, IconReplace20 } from '../../components/icons';
 import { PASTE_EXTENSIONS, PASTE_MIME_TYPES } from './constants';
 import { renderEmptyState, type EmptyStateElement } from './empty-state';
 import { renderUploadingState, type UploadingStateElement } from '../image/uploading-state';
@@ -177,7 +177,7 @@ export class FileTool implements BlockTool {
     const href = this.data.url.trim() === '' ? null : safeHttpHref(this.data.url);
     return [
       {
-        icon: IconCaption,
+        icon: IconCaption20,
         title: i18n.t('tools.file.toggleCaption'),
         name: 'file-caption',
         isActive: captionVisible,
@@ -185,14 +185,14 @@ export class FileTool implements BlockTool {
         onActivate: (): void => this.toggleCaption(),
       },
       {
-        icon: IconReplace,
+        icon: IconReplace20,
         title: i18n.t('tools.file.replace'),
         name: 'file-replace',
         closeOnActivate: true,
         onActivate: (): void => this.transitionToEmpty(),
       },
       ...(!isPreviewable(this.data) && href !== null ? [{
-        icon: IconLinkExternal,
+        icon: IconLinkExternal20,
         title: i18n.t('tools.file.previewOpenInNewTab'),
         name: 'file-open-new-tab',
         closeOnActivate: true,
@@ -201,14 +201,14 @@ export class FileTool implements BlockTool {
         },
       }] : []),
       {
-        icon: IconDownload,
+        icon: IconDownload20,
         title: i18n.t('tools.file.download'),
         name: 'file-download',
         closeOnActivate: true,
         onActivate: (): void => this.download(),
       },
       {
-        icon: IconCopy,
+        icon: IconCopy20,
         title: i18n.t('tools.file.copyUrl'),
         name: 'file-copy-url',
         closeOnActivate: true,
@@ -224,7 +224,7 @@ export class FileTool implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconFile,
+      icon: IconFile20,
       titleKey: 'file',
       searchTerms: ['file', 'attachment', 'upload', 'download', 'pdf', 'document'],
       section: 'media',

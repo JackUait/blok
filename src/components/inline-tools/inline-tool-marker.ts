@@ -7,7 +7,7 @@ import type {
 } from '../../../types';
 import type { I18n, InlineToolbar, MarkSpec } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
-import { IconPaintRoller } from '../icons';
+import { IconPaintRoller20 } from '../icons';
 import { applyMark, findMark, hasMark, removeMark } from '../marks/mark-engine';
 import { SelectionUtils } from '../selection/index';
 import { PopoverItemType } from '../utils/popover';
@@ -172,7 +172,7 @@ export class MarkerInlineTool implements InlineTool {
    */
   public render(): MenuConfig {
     return {
-      icon: IconPaintRoller,
+      icon: IconPaintRoller20,
       name: 'marker',
       isActive: () => {
         const selection = window.getSelection();

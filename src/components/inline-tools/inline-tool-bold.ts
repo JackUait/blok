@@ -4,7 +4,7 @@ import type { InlineTool, SanitizerConfig } from '../../../types';
 import type { MarkSpec } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR, createSelector } from '../constants';
-import { IconBold } from '../icons';
+import { IconBold20 } from '../icons';
 import { hasMark, toggleMark } from '../marks/mark-engine';
 
 import { BoldNormalizationPass } from './services/bold-normalization-pass';
@@ -132,7 +132,7 @@ export class BoldInlineTool implements InlineTool {
    */
   public render(): MenuConfig {
     return {
-      icon: IconBold,
+      icon: IconBold20,
       name: 'bold',
       onActivate: () => {
         this.toggleBold();

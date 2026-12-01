@@ -11,7 +11,7 @@ import type {
 } from '../../../types';
 import type { TableOfContentsData } from './types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconTableOfContents } from '../../components/icons';
+import { IconTableOfContents20 } from '../../components/icons';
 import { applyBlockColor, buildBlockColorTunes, type BlockColorData } from '../../components/shared/block-color';
 import { COLOR_PRESETS } from '../../components/shared/color-presets';
 import { outlineDepths } from '../../shared/outline-depths';
@@ -103,7 +103,7 @@ export class TableOfContentsTool implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconTableOfContents,
+      icon: IconTableOfContents20,
       titleKey: 'tableOfContents',
       searchTerms: ['toc', 'table of contents', 'contents', 'outline', 'headings', 'navigation'],
       section: 'advanced',

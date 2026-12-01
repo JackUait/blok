@@ -16,7 +16,7 @@ describe('@bloklabs/core/icons public entry', () => {
 
   it('exposes the icon SVG string constants used by first-party tools', () => {
     const entry = iconsEntry as Record<string, unknown>
-    for (const name of ['IconText', 'IconQuote', 'IconListBulleted', 'IconH1', 'IconImage']) {
+    for (const name of ['IconText20', 'IconQuote20', 'IconListBulleted20', 'IconH120', 'IconImage20']) {
       expect(typeof entry[name], `${name} should be an exported SVG string`).toBe('string')
       expect((entry[name] as string).length).toBeGreaterThan(0)
     }
@@ -30,5 +30,18 @@ describe('@bloklabs/core/icons public entry', () => {
     ].flatMap((name) => [`Icon${name}`, `Icon${name}16`])
 
     expect(Object.keys(iconsEntry).filter((name) => removed.includes(name))).toEqual([])
+  })
+
+  it('names every drawing by its grid, 20 or 16, and pairs each 20 with a 16', () => {
+    const names = Object.keys(iconsEntry).filter((name) => name.startsWith('Icon'))
+    const unsized = names.filter((name) => !/(20|16)$/.test(name))
+    const unpaired = names
+      .filter((name) => name.endsWith('20'))
+      .filter((name) => !names.includes(name.replace(/20$/, '16')))
+
+    expect(unsized).toEqual([])
+    expect(unpaired).toEqual([])
+    expect(names).toContain('IconPaintRoller20')
+    expect(names).not.toContain('IconPaint' + 'Roller')
   })
 })

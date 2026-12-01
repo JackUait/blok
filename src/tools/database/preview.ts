@@ -1,4 +1,4 @@
-import { IconArrowDiagonal, IconBoard, IconCalendar, IconGallery, IconListBulleted, IconListChecklist, IconMap, IconMessage, IconSelect, IconTable, IconText, IconTimeline } from '../../components/icons';
+import { IconArrowDiagonal20, IconBoard20, IconCalendar20, IconGallery20, IconListBulleted20, IconListChecklist20, IconMap20, IconMessage20, IconSelect20, IconTable20, IconText20, IconTimeline20 } from '../../components/icons';
 import { createPreview, h } from '../../components/utils/block-preview';
 
 type Color = 'gray' | 'yellow' | 'green' | 'purple';
@@ -30,16 +30,16 @@ const row = (title: string, status: Color, statusLabel: string, date: string, is
 export const renderDatabasePreview = (): HTMLElement =>
   createPreview(
     'database',
-    h('div', { 'data-tabs': '' }, tab(IconTable, 'Table', true), tab(IconBoard, 'Board')),
+    h('div', { 'data-tabs': '' }, tab(IconTable20, 'Table', true), tab(IconBoard20, 'Board')),
     h(
       'div',
       { 'data-table': '' },
       h(
         'div',
         { 'data-head': '' },
-        h('span', { 'data-cell': 'title' }, icon(IconText), 'Name'),
-        h('span', { 'data-cell': 'status' }, icon(IconSelect), 'Status'),
-        h('span', { 'data-cell': 'date' }, icon(IconCalendar), 'Date')
+        h('span', { 'data-cell': 'title' }, icon(IconText20), 'Name'),
+        h('span', { 'data-cell': 'status' }, icon(IconSelect20), 'Status'),
+        h('span', { 'data-cell': 'date' }, icon(IconCalendar20), 'Date')
       ),
       row('Write brief', 'green', 'Done', 'Sep 12'),
       row('Pick a name', 'yellow', 'Doing', 'Sep 18'),
@@ -52,16 +52,16 @@ export const renderDatabasePreview = (): HTMLElement =>
 export const renderTableViewPreview = (): HTMLElement =>
   createPreview(
     'database',
-    h('div', { 'data-tabs': '' }, tab(IconTable, 'Table', true)),
+    h('div', { 'data-tabs': '' }, tab(IconTable20, 'Table', true)),
     h(
       'div',
       { 'data-table': '' },
       h(
         'div',
         { 'data-head': '' },
-        h('span', { 'data-cell': 'title' }, icon(IconText), 'Name'),
-        h('span', { 'data-cell': 'status' }, icon(IconSelect), 'Status'),
-        h('span', { 'data-cell': 'date' }, icon(IconCalendar), 'Date')
+        h('span', { 'data-cell': 'title' }, icon(IconText20), 'Name'),
+        h('span', { 'data-cell': 'status' }, icon(IconSelect20), 'Status'),
+        h('span', { 'data-cell': 'date' }, icon(IconCalendar20), 'Date')
       ),
       row('Plan trip', 'green', 'Done', 'Sep 3'),
       row('Book flights', 'yellow', 'Doing', 'Sep 9'),
@@ -74,13 +74,13 @@ export const renderTableViewPreview = (): HTMLElement =>
 export const renderMapViewPreview = (): HTMLElement =>
   createPreview(
     'database',
-    h('div', { 'data-tabs': '' }, tab(IconMap, 'Map view', true)),
+    h('div', { 'data-tabs': '' }, tab(IconMap20, 'Map view', true)),
     h(
       'div',
       { 'data-map': '' },
       h('span', { 'data-land': 'west' }),
       h('span', { 'data-land': 'east' }),
-      h('span', { 'data-add-pin': '' }, icon(IconMap)),
+      h('span', { 'data-add-pin': '' }, icon(IconMap20)),
       h('span', { 'data-pin': 'a' }),
       h('span', { 'data-pin': 'b' }),
       h('span', { 'data-pin': 'new' })
@@ -130,16 +130,16 @@ export const renderBoardPreview = (): HTMLElement =>
 export const renderLinkedDatabasePreview = (): HTMLElement =>
   createPreview(
     'database',
-    h('div', { 'data-tabs': '' }, h('span', { 'data-linked-source': '' }, icon(IconArrowDiagonal), 'Tasks'), tab(IconTable, 'My view', true)),
+    h('div', { 'data-tabs': '' }, h('span', { 'data-linked-source': '' }, icon(IconArrowDiagonal20), 'Tasks'), tab(IconTable20, 'My view', true)),
     h(
       'div',
       { 'data-table': '' },
       h(
         'div',
         { 'data-head': '' },
-        h('span', { 'data-cell': 'title' }, icon(IconText), 'Name'),
-        h('span', { 'data-cell': 'status' }, icon(IconSelect), 'Status'),
-        h('span', { 'data-cell': 'date' }, icon(IconCalendar), 'Date')
+        h('span', { 'data-cell': 'title' }, icon(IconText20), 'Name'),
+        h('span', { 'data-cell': 'status' }, icon(IconSelect20), 'Status'),
+        h('span', { 'data-cell': 'date' }, icon(IconCalendar20), 'Date')
       ),
       row('Write brief', 'green', 'Done', 'Sep 12'),
       row('Pick a name', 'yellow', 'Doing', 'Sep 18'),
@@ -166,7 +166,7 @@ const galleryCard = (title: string, tag: string, color: Color, created: string, 
 export const renderGalleryViewPreview = (): HTMLElement =>
   createPreview(
     'database',
-    h('div', { 'data-tabs': '' }, tab(IconGallery, 'Gallery view', true)),
+    h('div', { 'data-tabs': '' }, tab(IconGallery20, 'Gallery view', true)),
     h(
       'div',
       { 'data-gallery': '' },
@@ -187,7 +187,7 @@ const listRow = (title: string, tag: string, color: Color, created: string, isNe
 export const renderListViewPreview = (): HTMLElement =>
   createPreview(
     'database',
-    h('div', { 'data-tabs': '' }, tab(IconListBulleted, 'List view', true)),
+    h('div', { 'data-tabs': '' }, tab(IconListBulleted20, 'List view', true)),
     h(
       'div',
       { 'data-list': '' },
@@ -211,7 +211,7 @@ const feedCard = (title: string, author: string, time: string, body: string, isN
 export const renderFeedViewPreview = (): HTMLElement =>
   createPreview(
     'database',
-    h('div', { 'data-tabs': '' }, tab(IconMessage, 'Feed view', true)),
+    h('div', { 'data-tabs': '' }, tab(IconMessage20, 'Feed view', true)),
     h(
       'div',
       { 'data-feed': '' },
@@ -239,7 +239,7 @@ const calendarDays = (): HTMLElement[] => Array.from({ length: 21 }, (_, index) 
 export const renderCalendarViewPreview = (): HTMLElement =>
   createPreview(
     'database',
-    h('div', { 'data-tabs': '' }, tab(IconCalendar, 'Calendar view', true)),
+    h('div', { 'data-tabs': '' }, tab(IconCalendar20, 'Calendar view', true)),
     h('div', { 'data-calendar-head': '' }, h('span', { 'data-month': '' }, 'October 2026'), h('span', { 'data-muted': '' }, 'Today')),
     h(
       'div',
@@ -253,7 +253,7 @@ export const renderCalendarViewPreview = (): HTMLElement =>
 export const renderTimelineViewPreview = (): HTMLElement =>
   createPreview(
     'database',
-    h('div', { 'data-tabs': '' }, tab(IconTimeline, 'Timeline view', true)),
+    h('div', { 'data-tabs': '' }, tab(IconTimeline20, 'Timeline view', true)),
     h(
       'div',
       { 'data-timeline': '' },
@@ -273,7 +273,7 @@ const formOption = (label: string): HTMLElement =>
 export const renderFormPreview = (): HTMLElement =>
   createPreview(
     'database',
-    h('div', { 'data-tabs': '' }, tab(IconListChecklist, 'Form builder', true), tab(IconTable, 'Responses')),
+    h('div', { 'data-tabs': '' }, tab(IconListChecklist20, 'Form builder', true), tab(IconTable20, 'Responses')),
     h(
       'div',
       { 'data-form': '' },

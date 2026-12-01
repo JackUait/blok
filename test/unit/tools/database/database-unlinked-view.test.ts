@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { DatabaseData } from '../../../../src/tools/database/types';
-import { IconFolderQuestion, IconTable } from '../../../../src/components/icons';
+import { IconFolderQuestion20, IconTable20 } from '../../../../src/components/icons';
 import { buildDatabase, makeDoc } from './structure-harness';
 
 vi.mock('../../../../src/blok', () => ({
@@ -76,8 +76,8 @@ describe('a linked view with no source yet (findings-creation N18)', () => {
     const button = picker?.querySelector('button');
 
     expect(pill?.textContent?.trim()).toBe('tools.database.viewTypeTable');
-    expect(pill?.querySelector('svg')?.outerHTML).toBe(normalized(IconTable).trim());
-    expect(glyph?.innerHTML).toBe(normalized(IconFolderQuestion));
+    expect(pill?.querySelector('svg')?.outerHTML).toBe(normalized(IconTable20).trim());
+    expect(glyph?.innerHTML).toBe(normalized(IconFolderQuestion20));
     expect(caption?.textContent).toBe('tools.database.csvNewTable');
     expect(button?.textContent).toBe('tools.database.linkedLinkSource');
     expect([pill, glyph, caption, button].map((node) => node?.parentElement === picker || node?.parentElement?.parentElement === picker)).toEqual([true, true, true, true]);

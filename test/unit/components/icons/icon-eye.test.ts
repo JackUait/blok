@@ -1,11 +1,11 @@
 /**
  * The page layout builder's visibility glyphs (research/09 §5: Notion's
- * `eyeFill`, `eyeSlash`, `eyeClosed`). Always show reuses IconPreview; the
+ * `eyeFill`, `eyeSlash`, `eyeClosed`). Always show reuses IconPreview20; the
  * other two are drawn from its eye.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconEyeClosed, IconEyeSlash, IconPreview } from '../../../../src/components/icons';
+import { IconEyeClosed20, IconEyeSlash20, IconPreview20 } from '../../../../src/components/icons';
 
 const svg = (markup: string): SVGSVGElement => {
   const root = new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('svg');
@@ -73,12 +73,12 @@ describe('eye icons', () => {
   });
 
   it('slashes the open eye: same outline and iris, plus one diagonal', () => {
-    const [eye] = paths(IconPreview);
-    const slashed = paths(IconEyeSlash);
-    const iris = svg(IconPreview).querySelector('circle')?.outerHTML;
+    const [eye] = paths(IconPreview20);
+    const slashed = paths(IconEyeSlash20);
+    const iris = svg(IconPreview20).querySelector('circle')?.outerHTML;
 
     expect(slashed).toContain(eye);
-    expect(svg(IconEyeSlash).querySelector('circle')?.outerHTML).toBe(iris);
+    expect(svg(IconEyeSlash20).querySelector('circle')?.outerHTML).toBe(iris);
     const [slash] = slashed.filter((d) => d !== eye).flatMap(subpathsOf);
     const [[x1, y1], [x2, y2]] = slash;
 
@@ -88,13 +88,13 @@ describe('eye icons', () => {
   });
 
   it('closes the eye with the open eye lower lid curve, corner to corner', () => {
-    const [lid] = paths(IconEyeClosed);
+    const [lid] = paths(IconEyeClosed20);
     const [x0, y0, c1x, c1y, c2x, c2y, x3, y3] = numbers(lid);
-    // IconPreview's second curve is the lower lid, drawn right to left.
-    const eye = numbers(paths(IconPreview)[0]);
+    // IconPreview20's second curve is the lower lid, drawn right to left.
+    const eye = numbers(paths(IconPreview20)[0]);
     const lower = [[eye[12], eye[13]], [eye[10], eye[11]], [eye[8], eye[9]], [eye[6], eye[7]]];
 
-    expect(svg(IconEyeClosed).querySelector('circle')).toBeNull();
+    expect(svg(IconEyeClosed20).querySelector('circle')).toBeNull();
     // Same corners and handle inset as the open eye.
     expect([x0, c1x, c2x, x3]).toEqual(lower.map(([x]) => x));
     // Same depth: handles as far below the corners as on the open eye.
@@ -102,7 +102,7 @@ describe('eye icons', () => {
   });
 
   it('keeps every drawing inside x/y 3-17', () => {
-    for (const d of [...paths(IconEyeSlash), ...paths(IconEyeClosed)]) {
+    for (const d of [...paths(IconEyeSlash20), ...paths(IconEyeClosed20)]) {
       for (const n of subpathsOf(d).flat(2)) {
         expect(n).toBeGreaterThanOrEqual(3);
         expect(n).toBeLessThanOrEqual(17);

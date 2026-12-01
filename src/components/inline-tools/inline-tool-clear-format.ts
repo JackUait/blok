@@ -2,7 +2,7 @@ import { BUILT_IN_INLINE_DESCRIPTIONS } from '../../shared/tool-descriptions/inl
 import { clearFormatSanitize } from '../../shared/tool-descriptions/sanitize/inline';
 import type { InlineTool, SanitizerConfig } from '../../../types';
 import type { MenuConfig } from '../../../types/tools';
-import { IconClearFormat } from '../icons';
+import { IconClearFormat20 } from '../icons';
 
 import {
   findFormattingAncestor,
@@ -66,7 +66,7 @@ export class ClearFormatInlineTool implements InlineTool {
    */
   public render(): MenuConfig {
     return {
-      icon: IconClearFormat,
+      icon: IconClearFormat20,
       name: 'clearFormat',
       onActivate: () => {
         this.clearFormatting();

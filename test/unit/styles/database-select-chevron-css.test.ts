@@ -1,6 +1,6 @@
 /**
  * Up/down chevron in select-like fields: Notion's glyph is about 9x13 px
- * (research/31 §5a, research/12 §4), and IconChevronUpDown is drawn 1:1 for
+ * (research/31 §5a, research/12 §4), and IconChevronUpDown20 is drawn 1:1 for
  * a 20px box. jsdom has no CSS, so these read the authored source.
  */
 import { readFileSync } from 'node:fs';

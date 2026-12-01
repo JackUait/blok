@@ -1,6 +1,6 @@
 /**
  * Notion's `pencilLineSmall` (feel findings B08): a slim pencil whose tip sits
- * on a baseline, with its cap drawn apart. It must not read as IconPencil.
+ * on a baseline, with its cap drawn apart. It must not read as IconPencil20.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,7 +27,7 @@ const pathsOf = (markup: string): Map<string, string> => {
 
 const numbers = (d: string): number[] => (d.match(/-?[\d.]+/g) ?? []).map(Number);
 
-describe('IconPencilLine', () => {
+describe('IconPencilLine20', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -37,11 +37,11 @@ describe('IconPencilLine', () => {
   });
 
   it('draws a body, a separate cap and a baseline', () => {
-    expect([...pathsOf(iconOf('IconPencilLine')).keys()].sort()).toStrictEqual(['baseline', 'body', 'cap']);
+    expect([...pathsOf(iconOf('IconPencilLine20')).keys()].sort()).toStrictEqual(['baseline', 'body', 'cap']);
   });
 
   it('puts the pencil tip on the baseline, and starts the baseline past the body', () => {
-    const parts = pathsOf(iconOf('IconPencilLine'));
+    const parts = pathsOf(iconOf('IconPencilLine20'));
     const [tipX, tipY] = numbers(parts.get('body') ?? '');
     const [lineX, lineY] = numbers(parts.get('baseline') ?? '');
 
@@ -50,7 +50,7 @@ describe('IconPencilLine', () => {
   });
 
   it('keeps the cap at least one stroke clear of the body', () => {
-    const parts = pathsOf(iconOf('IconPencilLine'));
+    const parts = pathsOf(iconOf('IconPencilLine20'));
     const body = numbers(parts.get('body') ?? '');
     const [capX, capY] = numbers(parts.get('cap') ?? '');
     // The body's top end (its 3rd and 4th points) runs at 45°: x - y is constant along it.
@@ -60,7 +60,7 @@ describe('IconPencilLine', () => {
     expect(gap - STROKE).toBeGreaterThanOrEqual(STROKE * 0.9);
   });
 
-  it('is a different picture from IconPencil', () => {
-    expect(iconOf('IconPencilLine')).not.toBe(Icons.IconPencil);
+  it('is a different picture from IconPencil20', () => {
+    expect(iconOf('IconPencilLine20')).not.toBe(Icons.IconPencil20);
   });
 });

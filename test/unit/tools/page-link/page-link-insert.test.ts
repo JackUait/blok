@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconPageLink } from '../../../../src/components/icons';
+import { IconPageLink20 } from '../../../../src/components/icons';
 import { PageLink } from '../../../../src/tools';
 import type { PageConfig, PageSearchResult } from '../../../../src/tools/page/types';
 import type { API, ToolboxConfigEntry } from '../../../../types';
@@ -50,7 +50,7 @@ describe('PageLink toolbox entry', () => {
     expect(entries()).toHaveLength(1);
     expect(entry.titleKey).toBe('pageLink');
     expect(entry.section).toBe('basic');
-    expect(entry.icon).toBe(IconPageLink);
+    expect(entry.icon).toBe(IconPageLink20);
     expect(entry.searchTerms).toEqual(expect.arrayContaining(['link to page', 'link', 'page']));
     expect(entry.preview?.descriptionKey).toBe('toolbox.preview.pageLink');
   });

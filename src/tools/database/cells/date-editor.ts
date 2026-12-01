@@ -1,5 +1,5 @@
 import { ScrollThumb } from '../../../components/utils/scroll-thumb';
-import { IconChevronRight, IconCheck16 } from '../../../components/icons';
+import { IconChevronRight20, IconCheck16 } from '../../../components/icons';
 import { getElementDirection } from '../../../components/utils/direction';
 import { promoteToTopLayer, removeFromTopLayer } from '../../../components/utils/top-layer';
 import { helpLink } from '../database-help-link';
@@ -663,7 +663,7 @@ class DateEditor {
     value.setAttribute('data-blok-database-date-remind-value', '');
     value.textContent = this.remindLabel(this.remind, false);
     chevron.setAttribute('data-blok-database-date-remind-chevron', '');
-    chevron.innerHTML = IconChevronRight;
+    chevron.innerHTML = IconChevronRight20;
     row.append(label, value, chevron);
     row.addEventListener('click', () => this.toggleMenu('remind', () => this.openMenu(row, 'remind', [null, ...remindersFor(this.timeOn)].map((choice) => ({
       id: choice ?? 'none',
@@ -722,7 +722,7 @@ class DateEditor {
     value.setAttribute('data-blok-database-date-setting-value', '');
     value.textContent = valueText;
     chevron.setAttribute('data-blok-database-date-remind-chevron', '');
-    chevron.innerHTML = IconChevronRight;
+    chevron.innerHTML = IconChevronRight20;
     row.append(label, value, chevron);
     row.addEventListener('click', () => this.toggleMenu(kind, () => open(row)));
 

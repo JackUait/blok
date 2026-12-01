@@ -4,7 +4,7 @@ import { simulateKeydown } from '../../../helpers/simulate';
 import type { SelectOption, DatabaseRow, DatabaseViewConfig } from '../../../../src/tools/database/types';
 import type { I18n } from '../../../../types';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
-import { IconPlayerPlay } from '../../../../src/components/icons';
+import { IconPlayerPlay20 } from '../../../../src/components/icons';
 import { NO_VALUE_GROUP_KEY } from '../../../../src/tools/database/group-keys';
 
 const makeOption = (overrides: Partial<SelectOption> = {}): SelectOption => ({
@@ -114,7 +114,7 @@ describe('DatabaseBoardView', () => {
 
     // notion-motion.md Round 29 §6: the band toggle holds the table group's filled caret.
     it('draws the filled caret in the toggle', () => {
-      const caret = new DOMParser().parseFromString(IconPlayerPlay, 'image/svg+xml').querySelector('path')?.getAttribute('d');
+      const caret = new DOMParser().parseFromString(IconPlayerPlay20, 'image/svg+xml').querySelector('path')?.getAttribute('d');
 
       expect(toggleOf(lanesView([{ key: 'l1', label: 'High' }]), 'l1')?.querySelector('path')?.getAttribute('d')).toBe(caret);
     });

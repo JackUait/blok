@@ -1,4 +1,4 @@
-import { IconCopy, IconDownload, IconImage } from '../../components/icons';
+import { IconCopy20, IconDownload20, IconImage20 } from '../../components/icons';
 import { panelRow, panelSeparator, panelSwitch, type PanelPage } from './database-panel';
 
 export interface ChartExportActions {
@@ -31,7 +31,7 @@ export const chartExportPage = ({ t, copy, download }: ChartExportActions): Pane
       panelRow({
         label: t('chartCopyPng'),
         testId: 'database-settings-chart-copy',
-        icon: IconCopy,
+        icon: IconCopy20,
         onClick: () => {
           panel.close();
           copy(choice.background);
@@ -40,7 +40,7 @@ export const chartExportPage = ({ t, copy, download }: ChartExportActions): Pane
       panelRow({
         label: t('chartDownloadPng'),
         testId: 'database-settings-chart-png',
-        icon: IconImage,
+        icon: IconImage20,
         onClick: () => {
           panel.close();
           download('png', choice.background);
@@ -49,7 +49,7 @@ export const chartExportPage = ({ t, copy, download }: ChartExportActions): Pane
       panelRow({
         label: t('chartDownloadSvg'),
         testId: 'database-settings-chart-svg',
-        icon: IconDownload,
+        icon: IconDownload20,
         onClick: () => {
           panel.close();
           download('svg', choice.background);

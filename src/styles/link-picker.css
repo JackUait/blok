@@ -64,7 +64,7 @@
   }
 }
 
-/* The sign is IconLink drawn 12px wide: 20px would outweigh the title. */
+/* The sign is IconLink20 drawn 12px wide: 20px would outweigh the title. */
 [data-link-recent-icon] > svg {
   flex: none;
   width: 24px;

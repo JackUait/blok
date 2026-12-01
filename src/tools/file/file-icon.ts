@@ -1,13 +1,13 @@
 import {
-  IconCode,
-  IconFile,
-  IconFileArchive,
-  IconFileDoc,
-  IconFileSheet,
-  IconFileSlides,
-  IconImage,
-  IconMusic,
-  IconVideo,
+  IconCode20,
+  IconFile20,
+  IconFileArchive20,
+  IconFileDoc20,
+  IconFileSheet20,
+  IconFileSlides20,
+  IconImage20,
+  IconMusic20,
+  IconVideo20,
 } from '../../components/icons';
 import type { FileData } from '../../../types/tools/file';
 import { extToPrismLang } from './code-languages';
@@ -37,17 +37,17 @@ const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', '
 const TEXT_EXTS = new Set(['txt', 'md', 'markdown', 'log', 'ini', 'conf', 'env']);
 
 const CATEGORY_ICON: Record<FileIconCategory, string> = {
-  pdf: IconFile,
-  document: IconFileDoc,
-  spreadsheet: IconFileSheet,
-  presentation: IconFileSlides,
-  archive: IconFileArchive,
-  audio: IconMusic,
-  video: IconVideo,
-  image: IconImage,
-  code: IconCode,
-  text: IconFile,
-  generic: IconFile,
+  pdf: IconFile20,
+  document: IconFileDoc20,
+  spreadsheet: IconFileSheet20,
+  presentation: IconFileSlides20,
+  archive: IconFileArchive20,
+  audio: IconMusic20,
+  video: IconVideo20,
+  image: IconImage20,
+  code: IconCode20,
+  text: IconFile20,
+  generic: IconFile20,
 };
 
 /**

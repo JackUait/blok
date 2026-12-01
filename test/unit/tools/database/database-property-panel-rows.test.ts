@@ -4,7 +4,7 @@ import type { PropertyDefinition, PropertyType } from '../../../../src/tools/dat
 import { createDefaultStatusSettings } from '../../../../src/tools/database/property-values';
 import { propertyTypeMeta } from '../../../../src/tools/database/database-property-types';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
-import { IconCheck } from '../../../../src/components/icons';
+import { IconCheck20 } from '../../../../src/components/icons';
 
 interface CapturedItem {
   name?: string;
@@ -132,9 +132,9 @@ const panel = (property: PropertyDefinition, extras = computed()): CapturedItem[
 const names = (items: CapturedItem[]): Array<string | undefined> => items.map((item) => item.name);
 /** Notion marks the current choice with a ✓; it stays the one checked item for assistive tech. */
 const checked = (items: CapturedItem[]): Array<string | undefined> => {
-  expect(items.filter((item) => item.isActive === true).map((item) => item.name)).toEqual(items.filter((item) => item.trailingIcon === IconCheck).map((item) => item.name));
+  expect(items.filter((item) => item.isActive === true).map((item) => item.name)).toEqual(items.filter((item) => item.trailingIcon === IconCheck20).map((item) => item.name));
 
-  return items.filter((item) => item.trailingIcon === IconCheck).map((item) => item.name);
+  return items.filter((item) => item.trailingIcon === IconCheck20).map((item) => item.name);
 };
 
 const relation = prop('relation', { relation: { targetDatabaseId: 'db-tasks' } });

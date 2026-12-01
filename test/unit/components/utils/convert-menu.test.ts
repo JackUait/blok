@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildConvertMenuEntries, buildConvertMenuItems, type ConvertMenuEntry, type ConvertMenuI18n } from '../../../../src/components/utils/convert-menu';
 import type { BlockToolAdapter } from '../../../../src/components/tools/block';
 import { CURRENT_CONVERT_VARIANT } from '../../../../src/components/utils/blocks';
-import { IconCheck } from '../../../../src/components/icons';
+import { IconCheck20 } from '../../../../src/components/icons';
 import { PopoverDesktop } from '../../../../src/components/utils/popover/popover-desktop';
 import { PopoverItemType } from '../../../../types/utils/popover/popover-item-type';
 import type { MenuConfigItemDefaultParams } from '../../../../types/tools';
@@ -186,7 +186,7 @@ describe('buildConvertMenuItems', () => {
         throw new Error('Current heading is missing');
       }
 
-      expect(current.querySelector('[data-blok-testid="popover-item-trailing-icon"]')).toContainHTML(IconCheck);
+      expect(current.querySelector('[data-blok-testid="popover-item-trailing-icon"]')).toContainHTML(IconCheck20);
       expect(current).toHaveAttribute('data-blok-popover-item-active', 'true');
       expect(current).toHaveAttribute('aria-checked', 'true');
     } finally {

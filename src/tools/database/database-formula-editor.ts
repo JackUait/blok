@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconUTurnLeft, IconCheck16, IconChevronDown16, IconCopy16, IconCross16, IconPageEmpty16, IconCheckbox16, IconHash16 } from '../../components/icons';
+import { IconUTurnLeft20, IconCheck16, IconChevronDown16, IconCopy16, IconCross16, IconPageEmpty16, IconCheckbox16, IconHash16 } from '../../components/icons';
 import { propertyTypeMeta } from './database-property-types';
 import { FormulaField, paintFormulaInto, renderFormulaInto } from './database-formula-field';
 import { CellPopover } from './cells/cell-popover';
@@ -583,7 +583,7 @@ class FormulaEditor implements FormulaEditorHandle {
     }
     label.textContent = ref.label;
     // `32-formula-typed.png`: a ↩ at the row's end; CSS shows it on the highlighted row only.
-    item.append(icon, label, glyph('data-blok-database-formula-reference-return', IconUTurnLeft));
+    item.append(icon, label, glyph('data-blok-database-formula-reference-return', IconUTurnLeft20));
     item.addEventListener('mousedown', (event) => event.preventDefault());
     item.addEventListener('click', () => this.insert(ref.insert));
 

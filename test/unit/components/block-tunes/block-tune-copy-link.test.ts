@@ -1,4 +1,4 @@
-import { IconLink } from '../../../../src/components/icons';
+import { IconLink20 } from '../../../../src/components/icons';
 import type { Mock } from 'vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -69,7 +69,7 @@ describe('CopyLinkTune', () => {
     const config = tune.render() as MenuConfigItem;
 
     expect(i18n.t).toHaveBeenCalledWith('blockSettings.copyLink');
-    expect(config.icon).toBe(IconLink);
+    expect(config.icon).toBe(IconLink20);
     expect(config.title).toBe('blockSettings.copyLink');
     expect(config.name).toBe('copy-link');
     expect(config.isDestructive).toBeUndefined();

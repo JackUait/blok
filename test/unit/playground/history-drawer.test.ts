@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconBookmark, IconCheck } from '../../../src/components/icons';
+import { IconBookmark20, IconCheck20 } from '../../../src/components/icons';
 import { Paragraph } from '../../../src/tools/paragraph';
 
 import { blocksToHtml, blocksToPlainText, diffOutputData, foldUpdates } from '../../../src/view';
@@ -2227,7 +2227,7 @@ describe('history drawer selected row', () => {
   });
 
   it('draws the check mark in the row ink', () => {
-    expect(IconCheck).toContain('stroke="currentColor"');
+    expect(IconCheck20).toContain('stroke="currentColor"');
     expect(rules.find(({ selector }) => selector.includes('.pg-history__check') && selector.includes('aria-current'))?.body.trim()).toBe('opacity: 1;');
   });
 
@@ -2251,7 +2251,7 @@ describe('history drawer selected row', () => {
     const pressed = rules.filter(({ selector }) => selector.includes('[aria-pressed="true"]'));
 
     expect(pressed.length).toBeGreaterThan(0);
-    expect(IconBookmark).toContain('stroke="currentColor"');
+    expect(IconBookmark20).toContain('stroke="currentColor"');
     pressed.forEach(({ selector, body }) => {
       expect(body, selector).not.toMatch(/(^|[\s;])(color|stroke|background(?:-color)?)\s*:/);
       [...body.matchAll(/fill\s*:\s*([^;]+)/g)].forEach(([, value]) => expect(value.trim()).toBe('currentColor'));

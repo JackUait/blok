@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { IconPage } from '../../../../src/components/icons';
+import { IconPage20 } from '../../../../src/components/icons';
 import { renderPagePreview } from '../../../../src/tools/page/preview';
 
 const css = readFileSync(resolve(__dirname, '../../../../src/styles/block-preview/lists.css'), 'utf8');
@@ -27,7 +27,7 @@ describe('page toolbox preview', () => {
     const row = drawing.querySelector('[data-row]');
     const svg = row?.querySelector('[data-icon] svg');
 
-    expect(svg?.outerHTML).toBe(svgMarkup(IconPage));
+    expect(svg?.outerHTML).toBe(svgMarkup(IconPage20));
     expect(row?.querySelector('[data-title]')?.textContent).toBe('Project notes');
     expect(drawing.firstElementChild?.tagName).toBe('P');
     expect(drawing.lastElementChild?.tagName).toBe('P');

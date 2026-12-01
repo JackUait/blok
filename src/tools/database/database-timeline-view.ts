@@ -46,7 +46,7 @@ import { createRowGutter } from './database-row-gutter';
 import { openNoDatePanel } from './database-no-date';
 import type { NoDateControl } from './database-no-date';
 import type { DatabasePanel } from './database-panel';
-import { IconChevronDown, IconChevronLeft, IconChevronRight, IconArrowLeftSmall16, IconArrowRightSmall16, IconCalendar16, IconChevronDoubleRight16, IconMenu16, IconPlus16 } from '../../components/icons';
+import { IconChevronDown20, IconChevronLeft20, IconChevronRight20, IconArrowLeftSmall16, IconArrowRightSmall16, IconCalendar16, IconChevronDoubleRight16, IconMenu16, IconPlus16 } from '../../components/icons';
 
 export interface TimelineGroup {
   /** '' when the timeline is not grouped. */
@@ -407,7 +407,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     zoom.setAttribute('data-blok-database-timeline-zoom', '');
     zoom.setAttribute('aria-haspopup', 'menu');
     zoom.textContent = this.t(ZOOM_KEYS[this.zoom]);
-    zoom.insertAdjacentHTML('beforeend', IconChevronDown);
+    zoom.insertAdjacentHTML('beforeend', IconChevronDown20);
 
     const today = document.createElement('button');
 
@@ -442,9 +442,9 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
     }
     bar.append(
       zoom,
-      step('data-blok-database-timeline-prev', 'tools.database.timelinePrevious', IconChevronLeft),
+      step('data-blok-database-timeline-prev', 'tools.database.timelinePrevious', IconChevronLeft20),
       today,
-      step('data-blok-database-timeline-next', 'tools.database.timelineNext', IconChevronRight)
+      step('data-blok-database-timeline-next', 'tools.database.timelineNext', IconChevronRight20)
     );
 
     return bar;
@@ -1259,7 +1259,7 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       // Just past the end edge, so it never takes the resize zone.
       link.setAttribute('data-blok-database-timeline-link-handle', '');
       link.setAttribute('aria-hidden', 'true');
-      link.innerHTML = IconChevronRight;
+      link.innerHTML = IconChevronRight20;
       el.appendChild(link);
     }
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { IconListNumbered } from '../../../../src/components/icons';
+import { IconListNumbered20 } from '../../../../src/components/icons';
 
-describe('IconListNumbered', () => {
+describe('IconListNumbered20', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -11,18 +11,18 @@ describe('IconListNumbered', () => {
   });
 
   it('should be a valid SVG string with 20x20 viewBox', () => {
-    expect(IconListNumbered).toContain('viewBox="0 0 20 20"');
-    expect(IconListNumbered).toContain('<svg');
-    expect(IconListNumbered).toContain('</svg>');
+    expect(IconListNumbered20).toContain('viewBox="0 0 20 20"');
+    expect(IconListNumbered20).toContain('<svg');
+    expect(IconListNumbered20).toContain('</svg>');
   });
 
   it('should draw the list rules on the two numbered-list rows', () => {
-    expect(IconListNumbered).toContain('M9 6.5h7.5M9 13.5h7.5');
+    expect(IconListNumbered20).toContain('M9 6.5h7.5M9 13.5h7.5');
   });
 
   it('should render digit glyphs as stroked paths, never as text', () => {
     const parser = new DOMParser();
-    const doc = parser.parseFromString(IconListNumbered, 'image/svg+xml');
+    const doc = parser.parseFromString(IconListNumbered20, 'image/svg+xml');
     const svg = doc.querySelector('svg');
 
     expect(svg).not.toBeNull();

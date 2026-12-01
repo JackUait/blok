@@ -5,9 +5,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconRose } from '../../../../src/components/icons';
+import { IconRose20 } from '../../../../src/components/icons';
 
-const doc = (): Document => new DOMParser().parseFromString(IconRose, 'image/svg+xml');
+const doc = (): Document => new DOMParser().parseFromString(IconRose20, 'image/svg+xml');
 
 type Point = [number, number];
 
@@ -70,7 +70,7 @@ const segmentsOf = (d: string): Segment[] => {
 // Every end and control point, absolute, so the drawing's relative commands compare as coordinates.
 const points = (d: string): Point[] => segmentsOf(d).flatMap((segment) => segment.points);
 
-describe('IconRose', () => {
+describe('IconRose20', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });

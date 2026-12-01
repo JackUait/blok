@@ -281,8 +281,8 @@ describe('CalloutTool', () => {
       const settings = tool.renderSettings() as Array<{ title: string; icon: string; name: string }>;
       expect(settings[0].title).toBe('tools.callout.editIcon');
       expect(settings[0].name).toBe('callout-edit-icon');
-      const { IconEmojiSmile } = await import('../../../../src/components/icons');
-      expect(settings[0].icon).toBe(IconEmojiSmile);
+      const { IconEmojiSmile20 } = await import('../../../../src/components/icons');
+      expect(settings[0].icon).toBe(IconEmojiSmile20);
     });
 
     it('"Edit icon" button closes the settings popover on activate', async () => {
@@ -313,8 +313,8 @@ describe('CalloutTool', () => {
       const settings = tool.renderSettings() as Array<{ title: string; icon: string; name: string }>;
       expect(settings[1].title).toBe('tools.callout.color');
       expect(settings[1].name).toBe('callout-color');
-      const { IconPaintRoller } = await import('../../../../src/components/icons');
-      expect(settings[1].icon).toBe(IconPaintRoller);
+      const { IconPaintRoller20 } = await import('../../../../src/components/icons');
+      expect(settings[1].icon).toBe(IconPaintRoller20);
     });
 
     it('color picker children contain a single Html item with the shared color picker', async () => {

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../../../src/components/icons', () => ({
-  IconChevronRight: '<svg data-blok-testid="chevron-right"></svg>',
+  IconChevronRight20: '<svg data-blok-testid="chevron-right"></svg>',
 }));
 
 vi.mock('../../../src/components/utils/tooltip', () => ({

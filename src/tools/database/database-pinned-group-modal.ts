@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid';
 import type { I18n } from '../../../types';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
-import { IconArrowDiagonal, IconDatabase, IconArrowUp16, IconCross16, IconDotsHorizontal16, IconFilter16, IconSearch16, IconSort16 } from '../../components/icons';
+import { IconArrowDiagonal20, IconDatabase20, IconArrowUp16, IconCross16, IconDotsHorizontal16, IconFilter16, IconSearch16, IconSort16 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { DATABASE_HEADER_MENU_CLASS } from './database-table-menus';
@@ -171,7 +171,7 @@ const openMoreMenu = (anchor: HTMLElement, i18n: Pick<I18n, 't'>, target: { name
 
   title.setAttribute('data-blok-database-group-modal-open-title', '');
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = IconDatabase;
+  icon.innerHTML = IconDatabase20;
   title.append(i18n.t('tools.database.tableOpen'), icon, target.name);
   const menu = new PopoverDesktop({
     // The column menu's rows: 28 tall, the 20px icon at +8, the text at +36 (Notion's, r26-pm-more-menu.raw).
@@ -190,7 +190,7 @@ const openMoreMenu = (anchor: HTMLElement, i18n: Pick<I18n, 't'>, target: { name
       name: 'group-modal-open-database',
       title: i18n.t('tools.database.tableOpen'),
       titleEl: title,
-      icon: IconArrowDiagonal,
+      icon: IconArrowDiagonal20,
       closeOnActivate: true,
       onActivate: () => target.open(),
     }],

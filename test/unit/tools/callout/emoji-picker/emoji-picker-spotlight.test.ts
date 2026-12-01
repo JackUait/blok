@@ -10,7 +10,7 @@ import {
   CURRENT_ICON_KEY, EMOJI_CATEGORY_PEOPLE_KEY, EMOJI_CHIP_NATURE_KEY, EMOJI_CHIP_PEOPLE_KEY, NO_ICON_YET_KEY,
   PICK_ICON_KEY, RECENT_EMOJIS_KEY,
 } from '../../../../../src/tools/callout/constants';
-import { IconEmojiNavCat, IconEmojiNavSmile } from '../../../../../src/components/icons';
+import { IconEmojiNavCat20, IconEmojiNavSmile20 } from '../../../../../src/components/icons';
 
 vi.mock('../../../../../src/components/utils/tooltip', () => ({
   onHover: vi.fn(),
@@ -119,8 +119,8 @@ describe('EmojiPicker Spotlight + Showcase layout', () => {
     expect(people.querySelector('[data-emoji-nav-label]')?.textContent).toBe(EMOJI_CHIP_PEOPLE_KEY);
     expect(nature.querySelector('[data-emoji-nav-label]')?.textContent).toBe(EMOJI_CHIP_NATURE_KEY);
     expect(people.getAttribute('aria-label')).toBe(EMOJI_CATEGORY_PEOPLE_KEY);
-    expect(svgBody(people.querySelector('svg')?.outerHTML ?? '')).toBe(svgBody(IconEmojiNavSmile));
-    expect(svgBody(nature.querySelector('svg')?.outerHTML ?? '')).toBe(svgBody(IconEmojiNavCat));
+    expect(svgBody(people.querySelector('svg')?.outerHTML ?? '')).toBe(svgBody(IconEmojiNavSmile20));
+    expect(svgBody(nature.querySelector('svg')?.outerHTML ?? '')).toBe(svgBody(IconEmojiNavCat20));
   });
 
   it('shows no hover hint on a chip, because its name is already on it', async () => {
@@ -185,7 +185,7 @@ describe('EmojiPicker Spotlight + Showcase layout', () => {
 
     const glyph = query('[data-emoji-picker-stage-glyph]');
 
-    expect(svgBody(glyph.innerHTML)).toBe(svgBody(IconEmojiNavSmile));
+    expect(svgBody(glyph.innerHTML)).toBe(svgBody(IconEmojiNavSmile20));
     expect(query('[data-emoji-picker-stage]').hasAttribute('data-emoji-picker-stage-empty')).toBe(true);
     expect(stageText().kicker).toBe(NO_ICON_YET_KEY);
     expect(stageText().name).toBe(PICK_ICON_KEY);
@@ -207,7 +207,7 @@ describe('EmojiPicker Spotlight + Showcase layout', () => {
 
     query('[data-emoji-picker-body]').dispatchEvent(new PointerEvent('pointerleave'));
 
-    expect(svgBody(glyph.innerHTML)).toBe(svgBody(IconEmojiNavSmile));
+    expect(svgBody(glyph.innerHTML)).toBe(svgBody(IconEmojiNavSmile20));
     expect(stageText().name).toBe(PICK_ICON_KEY);
     Reflect.deleteProperty(Element.prototype, 'animate');
   });

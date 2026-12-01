@@ -1,4 +1,4 @@
-import { IconCheck, IconChevronDown } from '../../components/icons';
+import { IconCheck20, IconChevronDown20 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import type { PopoverItemParams } from '../../../types/utils/popover/popover-item';
@@ -47,7 +47,7 @@ const label = (text: string): PopoverItemParams => {
 };
 
 /** A dropdown row: its value, then a down chevron (rollup-editor.png). */
-const DROPDOWN = { trailingIcon: IconChevronDown } as const;
+const DROPDOWN = { trailingIcon: IconChevronDown20 } as const;
 
 /**
  * The menu a configured rollup's Configure button opens (notion-spec-2 §20.11):
@@ -68,7 +68,7 @@ export const rollupSetupItems = (property: PropertyDefinition, host: RollupSetup
     name: `rollupFunction-${fn}`,
     title: t(`tools.database.rollupFn.${fn}`),
     isActive: fn === settings.function,
-    ...(fn === settings.function ? { trailingIcon: IconCheck } : {}),
+    ...(fn === settings.function ? { trailingIcon: IconCheck20 } : {}),
     closeOnActivate: true,
     onActivate: () => host.update(rollupFunctionPatch(property, fn)),
   });

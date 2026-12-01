@@ -138,7 +138,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('expressive emoji categories', () => {
   it.each(['Sparkles', 'Map'])('%s stays legible in the house icon frame', (name) => {
-    const svg = svgOf(`IconEmoji${name}`);
+    const svg = svgOf(`IconEmoji${name}20`);
 
     expect(svg.getAttribute('viewBox')).toBe('0 0 20 20');
     expect(svg.getAttribute('aria-hidden')).toBe('true');
@@ -151,7 +151,7 @@ describe('expressive emoji categories', () => {
   });
 
   it('draws two symmetric four-point sparkles and a twinkle dot, each clear of the others', () => {
-    const sparkles = svgOf('IconEmojiSparkles');
+    const sparkles = svgOf('IconEmojiSparkles20');
     const stars = [pathOf(sparkles, 0), pathOf(sparkles, 1)];
 
     for (const star of stars) {
@@ -172,7 +172,7 @@ describe('expressive emoji categories', () => {
   });
 
   it('plants a centered location pin in an open ground ring that never crosses the pin', () => {
-    const pin = svgOf('IconEmojiMap');
+    const pin = svgOf('IconEmojiMap20');
     const outline = pathOf(pin, 0);
     const hole = pin.querySelector('circle');
     const ground = pointsOf(pathOf(pin, 1));

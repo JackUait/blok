@@ -2,12 +2,12 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { attachControls, bufferedPct, formatTime, timeAtRatio } from '../../../../src/tools/video/controls';
 import {
-  IconExpandFullscreen,
+  IconExpandFullscreen20,
   IconPlayerBackward16,
   IconPlayerForward16,
-  IconPlayerPause,
-  IconPlayerPlay,
-  IconPlayerVolumeMute,
+  IconPlayerPause20,
+  IconPlayerPlay20,
+  IconPlayerVolumeMute20,
 } from '../../../../src/components/icons';
 import { volumeLevelIcon } from '../../../../src/components/utils/volume-icon';
 import type { ControlsOptions } from '../../../../src/tools/video/controls';
@@ -805,7 +805,7 @@ describe('video controls — volume and mute', () => {
     h.video.volume = 0;
     h.video.dispatchEvent(new Event('volumechange'));
     expect(mute().getAttribute('aria-pressed')).toBe('true');
-    await vi.waitFor(() => expect(mute().innerHTML).toBe(iconHtml(IconPlayerVolumeMute)));
+    await vi.waitFor(() => expect(mute().innerHTML).toBe(iconHtml(IconPlayerVolumeMute20)));
   });
 
   it('shows the audible glyph while sound is on', async () => {
@@ -881,7 +881,7 @@ describe('video controls — fullscreen', () => {
     expect(h.figure.getAttribute('data-fullscreen')).toBe('true');
     setProp(document, 'fullscreenElement', null);
     document.dispatchEvent(new Event('fullscreenchange'));
-    expect(fullscreenBtn().innerHTML).toBe(iconHtml(IconExpandFullscreen));
+    expect(fullscreenBtn().innerHTML).toBe(iconHtml(IconExpandFullscreen20));
   });
 
   it('trims the caption it lifts into the fullscreen title bar', () => {
@@ -971,10 +971,10 @@ describe('video controls — burst and seek-flash animations', () => {
   it('shows the pause glyph in the burst when playback stops', () => {
     h.video.dispatchEvent(new Event('play'));
     h.video.click();
-    expect(burst().innerHTML).toBe(iconHtml(IconPlayerPause));
+    expect(burst().innerHTML).toBe(iconHtml(IconPlayerPause20));
     h.video.dispatchEvent(new Event('pause'));
     h.video.click();
-    expect(burst().innerHTML).toBe(iconHtml(IconPlayerPlay));
+    expect(burst().innerHTML).toBe(iconHtml(IconPlayerPlay20));
   });
 });
 
@@ -2528,7 +2528,7 @@ describe('video controls — play toggle identity', () => {
 
     h.video.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     // The centre burst mirrors the intent of the click: play glyph on a start.
-    expect(q(h.figure, '[data-role="play-burst"]').innerHTML).toBe(iconHtml(IconPlayerPlay));
+    expect(q(h.figure, '[data-role="play-burst"]').innerHTML).toBe(iconHtml(IconPlayerPlay20));
     expect(h.video.pause).not.toHaveBeenCalled();
     expect(h.video.play).toHaveBeenCalledTimes(1);
     h.destroy();

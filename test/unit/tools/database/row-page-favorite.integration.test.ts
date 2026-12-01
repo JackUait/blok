@@ -6,7 +6,7 @@ import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import type { DatabaseFavorites, OutputBlockData } from '../../../../types';
 import type * as Tooltip from '../../../../src/components/utils/tooltip';
-import { IconEmojiStar, IconStarFilled } from '../../../../src/components/icons';
+import { IconEmojiStar20, IconStarFilled20 } from '../../../../src/components/icons';
 
 const hover = vi.hoisted(() => vi.fn());
 
@@ -175,19 +175,19 @@ describe('row page Favorite star (research/21 §5)', () => {
   it('fills the star and says "Remove from your favorites" once favorited (research/22 §14)', async () => {
     await make({ favorites: host(['r2']) });
     await openRow('r1');
-    expect(star()?.innerHTML).toBe(svgOf(IconEmojiStar));
+    expect(star()?.innerHTML).toBe(svgOf(IconEmojiStar20));
     expect(hint()).toBe('Add to your favorites');
 
     await click(q('[data-blok-database-peek-next]'));
-    expect(star()?.innerHTML).toBe(svgOf(IconStarFilled));
+    expect(star()?.innerHTML).toBe(svgOf(IconStarFilled20));
     expect(hint()).toBe('Remove from your favorites');
 
     await click(star());
-    expect(star()?.innerHTML).toBe(svgOf(IconEmojiStar));
+    expect(star()?.innerHTML).toBe(svgOf(IconEmojiStar20));
     expect(hint()).toBe('Add to your favorites');
 
     await click(star());
-    expect(star()?.innerHTML).toBe(svgOf(IconStarFilled));
+    expect(star()?.innerHTML).toBe(svgOf(IconStarFilled20));
     expect(hint()).toBe('Remove from your favorites');
   });
 

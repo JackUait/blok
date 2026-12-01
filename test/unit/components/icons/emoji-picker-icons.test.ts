@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IconEmojiLightbulb } from '../../../../src/components/icons';
+import { IconEmojiLightbulb20 } from '../../../../src/components/icons';
 
 const svgOf = (icon: string): Document => new DOMParser().parseFromString(icon, 'image/svg+xml');
 const pathsOf = (icon: string): string[] => Array.from(svgOf(icon).querySelectorAll('path'))
@@ -67,7 +67,7 @@ afterEach(() => {
 
 describe('emoji category icon relationships', () => {
   it('centers the bulb base just under its broad open neck, without touching it', () => {
-    const paths = pathsOf(IconEmojiLightbulb);
+    const paths = pathsOf(IconEmojiLightbulb20);
     const glass = pointsOf(paths[0] ?? '');
     const neckY = Math.max(...glass.map(([, y]) => y));
     const neckLeft = Math.min(...glass.filter(([, y]) => y === neckY).map(([x]) => x));

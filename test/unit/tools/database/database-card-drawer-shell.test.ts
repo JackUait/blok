@@ -5,7 +5,7 @@ import type { DatabaseRow } from '../../../../src/tools/database/types';
 import type { I18n } from '../../../../types';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { IconChevronDoubleRight, IconChevronLeft, IconExpandDiagonal, IconPeekCenter, IconPeekFull, IconPeekSide } from '../../../../src/components/icons';
+import { IconChevronDoubleRight20, IconChevronLeft20, IconExpandDiagonal20, IconPeekCenter20, IconPeekFull20, IconPeekSide20 } from '../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
 
@@ -518,14 +518,14 @@ describe('DatabaseCardDrawer shell', () => {
 
       drawer.open(ROW, 'side');
 
-      expect(drawn('[data-blok-database-drawer-close]')).toBe(parsed(IconChevronDoubleRight));
-      expect(drawn('[data-blok-database-peek-expand]')).toBe(parsed(IconExpandDiagonal));
-      expect(drawn('[data-blok-database-peek-mode]')).toBe(parsed(IconPeekSide));
+      expect(drawn('[data-blok-database-drawer-close]')).toBe(parsed(IconChevronDoubleRight20));
+      expect(drawn('[data-blok-database-peek-expand]')).toBe(parsed(IconExpandDiagonal20));
+      expect(drawn('[data-blok-database-peek-mode]')).toBe(parsed(IconPeekSide20));
       drawer.open(ROW, 'center');
-      expect(drawn('[data-blok-database-peek-mode]')).toBe(parsed(IconPeekCenter));
+      expect(drawn('[data-blok-database-peek-mode]')).toBe(parsed(IconPeekCenter20));
       drawer.open(ROW, 'full');
-      expect(drawn('[data-blok-database-peek-mode]')).toBe(parsed(IconPeekFull));
-      expect(drawn('[data-blok-database-drawer-close]')).toBe(parsed(IconChevronLeft));
+      expect(drawn('[data-blok-database-peek-mode]')).toBe(parsed(IconPeekFull20));
+      expect(drawn('[data-blok-database-drawer-close]')).toBe(parsed(IconChevronLeft20));
       drawer.destroy();
     });
 

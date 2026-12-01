@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  IconCode, IconCodeBlock, IconDatabase,
-  IconEmojiFlag, IconEmojiSmile, IconEmojiStar, IconEquation, IconInfo,
-  IconMergeCells, IconSplitCell, IconText,
+  IconCode20, IconCodeBlock20, IconDatabase20,
+  IconEmojiFlag20, IconEmojiSmile20, IconEmojiStar20, IconEquation20, IconInfo20,
+  IconMergeCells20, IconSplitCell20, IconText20,
 } from '../../../../src/components/icons';
 
 const svgOf = (icon: string): Document => new DOMParser().parseFromString(icon, 'image/svg+xml');
@@ -102,7 +102,7 @@ afterEach(() => {
 
 describe('Blok Line small-detail geometry', () => {
   it('gives the text cap short matching shoulders without a baseline serif, from y 3.5 to 16.5', () => {
-    const [[leftShoulder, leftCap, rightCap, rightShoulder], stem, ...rest] = subpathsOf(pathOf(IconText));
+    const [[leftShoulder, leftCap, rightCap, rightShoulder], stem, ...rest] = subpathsOf(pathOf(IconText20));
     // The type-letter cap and baseline.
     const [capTop, baseline] = [3.5, 16.5];
 
@@ -115,8 +115,8 @@ describe('Blok Line small-detail geometry', () => {
   });
 
   it('aligns the radical with the type cap and baseline, leaving space above the radicand', () => {
-    const [radical] = subpathsOf(pathOf(IconEquation));
-    const arms = subpathsOf(pathOf(IconEquation, 1));
+    const [radical] = subpathsOf(pathOf(IconEquation20));
+    const arms = subpathsOf(pathOf(IconEquation20, 1));
     const radicand = arms.flat();
     const [, bottom, top, barEnd] = radical;
     const width = (points: Point[]): number => Math.max(...points.map(([x]) => x)) - Math.min(...points.map(([x]) => x));
@@ -135,7 +135,7 @@ describe('Blok Line small-detail geometry', () => {
   });
 
   it('uses mirrored four-unit 45-degree inline code chevrons', () => {
-    const [left, right] = subpathsOf(pathOf(IconCode));
+    const [left, right] = subpathsOf(pathOf(IconCode20));
 
     expect(right).toEqual(left.map(([x, y]) => [20 - x, y]));
     expect(left[0][0] - left[1][0]).toBe(4);
@@ -144,8 +144,8 @@ describe('Blok Line small-detail geometry', () => {
   });
 
   it('opens the code-block brackets around a narrower, centered slash', () => {
-    const [left, right] = subpathsOf(pathOf(IconCodeBlock));
-    const [[slashTopX, slashTopY], [slashBottomX, slashBottomY]] = subpathsOf(pathOf(IconCodeBlock, 1))[0];
+    const [left, right] = subpathsOf(pathOf(IconCodeBlock20));
+    const [[slashTopX, slashTopY], [slashBottomX, slashBottomY]] = subpathsOf(pathOf(IconCodeBlock20, 1))[0];
     const [bracketTopX, bracketTopY] = right[0];
     const slashAtTop = slashTopX + (slashBottomX - slashTopX) * (bracketTopY - slashTopY) / (slashBottomY - slashTopY);
 
@@ -156,7 +156,7 @@ describe('Blok Line small-detail geometry', () => {
   });
 
   it('balances the star around its vertical axis with open lower notches', () => {
-    const outline = pathOf(IconEmojiStar);
+    const outline = pathOf(IconEmojiStar20);
     const [corners] = subpathsOf(outline);
 
     // Sharp corners: the round line join softens them, not curves in the path.
@@ -178,15 +178,15 @@ describe('Blok Line small-detail geometry', () => {
   });
 
   it('keeps the smile centered and separated from the eyes', () => {
-    const eyes = Array.from(svgOf(IconEmojiSmile).querySelectorAll('circle')).slice(1);
-    const accent = Array.from(svgOf(IconInfo).querySelectorAll('circle')).find(circle => circle.getAttribute('fill') === 'currentColor');
+    const eyes = Array.from(svgOf(IconEmojiSmile20).querySelectorAll('circle')).slice(1);
+    const accent = Array.from(svgOf(IconInfo20).querySelectorAll('circle')).find(circle => circle.getAttribute('fill') === 'currentColor');
     const [eyeLeft, eyeRight] = eyes.map(eye => attributesOf(eye, ['cx', 'cy', 'r']));
 
     // The eyes are Keyline accent dots, placed in mirror.
     eyes.forEach(eye => expect(eye.getAttribute('r')).toBe(accent?.getAttribute('r')));
     expect(eyeLeft[0] + eyeRight[0]).toBe(20);
     expect(eyeLeft[1]).toBe(eyeRight[1]);
-    const segments = segmentsOf(pathOf(IconEmojiSmile));
+    const segments = segmentsOf(pathOf(IconEmojiSmile20));
 
     expect(segments.map(({ cmd }) => cmd)).toStrictEqual(['M', 'C']);
     const [[startX, startY]] = segments[0].points;
@@ -204,9 +204,9 @@ describe('Blok Line small-detail geometry', () => {
   });
 
   it('hangs a notched cloth of constant height from an upright pole', () => {
-    const svg = svgOf(IconEmojiFlag);
-    const [pole, ...extraPole] = subpathsOf(pathOf(IconEmojiFlag));
-    const [cloth, ...extraCloth] = subpathsOf(pathOf(IconEmojiFlag, 1));
+    const svg = svgOf(IconEmojiFlag20);
+    const [pole, ...extraPole] = subpathsOf(pathOf(IconEmojiFlag20));
+    const [cloth, ...extraCloth] = subpathsOf(pathOf(IconEmojiFlag20, 1));
 
     expect(svg.querySelector('g, [transform]')).toBeNull();
     expect(svg.querySelectorAll('path')).toHaveLength(2);
@@ -233,15 +233,15 @@ describe('Blok Line small-detail geometry', () => {
   });
 
   it('gives the database three evenly spaced shallow shelves', () => {
-    const svg = svgOf(IconDatabase);
+    const svg = svgOf(IconDatabase20);
     const ellipse = svg.querySelector('ellipse');
 
     if (ellipse === null) {
       throw new Error('Missing database lid');
     }
     const [cx, cy, rx, ry] = attributesOf(ellipse, ['cx', 'cy', 'rx', 'ry']);
-    const [body] = subpathsOf(pathOf(IconDatabase));
-    const [middle] = subpathsOf(pathOf(IconDatabase, 1));
+    const [body] = subpathsOf(pathOf(IconDatabase20));
+    const [middle] = subpathsOf(pathOf(IconDatabase20, 1));
     const shelfDepth = (d: string): number => Math.max(...segmentsOf(d).flatMap(({ points }) => points).map(([, y]) => y));
 
     expect(cx).toBe(10);
@@ -255,15 +255,15 @@ describe('Blok Line small-detail geometry', () => {
 
     expect(middle[0][1] - cy).toBe(bottomY - middle[0][1]);
     // Every shelf curves as deep as the lid's lower half.
-    expect(shelfDepth(pathOf(IconDatabase, 1)) - middle[0][1]).toBeCloseTo(ry, 5);
-    expect(shelfDepth(pathOf(IconDatabase)) - bottomY).toBeCloseTo(ry, 5);
+    expect(shelfDepth(pathOf(IconDatabase20, 1)) - middle[0][1]).toBeCloseTo(ry, 5);
+    expect(shelfDepth(pathOf(IconDatabase20)) - bottomY).toBeCloseTo(ry, 5);
   });
 
   it('draws merge as two mirrored legs that join one stem under a 45° arrowhead', () => {
-    const svg = svgOf(IconMergeCells);
+    const svg = svgOf(IconMergeCells20);
     // The stem runs on into the left leg as one stroke.
-    const [[stemTop, stemBottom, leftEnd], [rightStart, rightEnd], head] = subpathsOf(pathOf(IconMergeCells));
-    const [leftCurve, rightCurve] = segmentsOf(pathOf(IconMergeCells)).filter(segment => segment.cmd === 'Q');
+    const [[stemTop, stemBottom, leftEnd], [rightStart, rightEnd], head] = subpathsOf(pathOf(IconMergeCells20));
+    const [leftCurve, rightCurve] = segmentsOf(pathOf(IconMergeCells20)).filter(segment => segment.cmd === 'Q');
     const [armStart, apex, armEnd] = head;
 
     expect(svg.querySelector('rect')).toBeNull();
@@ -292,11 +292,11 @@ describe('Blok Line small-detail geometry', () => {
   });
 
   it('draws split as one stem that opens into two mirrored arrows with square heads', () => {
-    const [[stemBottom, fork, leftTip], [rightStart, rightTip], leftHead, rightHead] = subpathsOf(pathOf(IconSplitCell));
-    const [leftCurve, rightCurve] = segmentsOf(pathOf(IconSplitCell)).filter(segment => segment.cmd === 'C');
+    const [[stemBottom, fork, leftTip], [rightStart, rightTip], leftHead, rightHead] = subpathsOf(pathOf(IconSplitCell20));
+    const [leftCurve, rightCurve] = segmentsOf(pathOf(IconSplitCell20)).filter(segment => segment.cmd === 'C');
     const [leftArmEnd, leftCorner, leftArmOther] = leftHead;
 
-    expect(svgOf(IconSplitCell).querySelector('rect')).toBeNull();
+    expect(svgOf(IconSplitCell20).querySelector('rect')).toBeNull();
     expect(stemBottom[0]).toBe(10);
     expect(fork[0]).toBe(10);
     expect(stemBottom[1]).toBeGreaterThan(fork[1]);

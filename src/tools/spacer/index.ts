@@ -10,7 +10,7 @@ import type {
 } from '../../../types';
 import type { SpacerData } from './types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconSpacer } from '../../components/icons';
+import { IconSpacer20 } from '../../components/icons';
 import { twMerge } from '../../components/utils/tw';
 import { SPACER_WRAPPER_CLASSES } from '../../shared/tool-classes/spacer';
 import { AlignmentGuide, collectSiblingBlocks, findSnapTarget, measureEdgeOffsets } from './alignment-guide';
@@ -208,7 +208,7 @@ export class SpacerTool implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconSpacer,
+      icon: IconSpacer20,
       titleKey: 'spacer',
       searchTerms: ['spacer', 'space', 'gap', 'blank', 'whitespace', 'margin', 'padding'],
       searchTermKeys: ['spacer', 'space', 'gap'],

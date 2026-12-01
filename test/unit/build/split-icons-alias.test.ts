@@ -40,14 +40,14 @@ describe('split-icons build plugin', () => {
 
   // Each export becomes its own module. An alias names another export, which is not in scope there.
   it('imports the icon an alias points at', () => {
-    const code = moduleOf(dir, 'export const IconMenu = `<svg/>`;\nexport const IconRowGrip = IconMenu;\n', 'IconRowGrip');
+    const code = moduleOf(dir, 'export const IconMenu20 = `<svg/>`;\nexport const IconRowGrip20 = IconMenu20;\n', 'IconRowGrip20');
 
-    expect(code).toContain(`import { IconMenu } from ${JSON.stringify(`${PREFIX}IconMenu`)};`);
-    expect(code).toContain('export const IconRowGrip = IconMenu;');
+    expect(code).toContain(`import { IconMenu20 } from ${JSON.stringify(`${PREFIX}IconMenu20`)};`);
+    expect(code).toContain('export const IconRowGrip20 = IconMenu20;');
   });
 
   it('does not import an icon whose name is only part of another name', () => {
-    const code = moduleOf(dir, 'export const IconMenu = `<svg/>`;\nexport const IconMenu16 = `<svg/>`;\n', 'IconMenu16');
+    const code = moduleOf(dir, 'export const IconMenu20 = `<svg/>`;\nexport const IconMenu16 = `<svg/>`;\n', 'IconMenu16');
 
     expect(code).not.toContain('import');
   });

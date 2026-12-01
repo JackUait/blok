@@ -1,6 +1,6 @@
 /**
  * Icon size rules for the database (src/components/icons/README.md, "Size-true rules"):
- * a 16 px slot takes the `Icon<Name>16` drawing, a 20 or 24 px slot takes `Icon<Name>`.
+ * a 16 px slot takes the `Icon<Name>16` drawing, a 20 or 24 px slot takes `Icon<Name>20`.
  * The slot's size lives in database.css, so this reads both sources.
  */
 import { readdirSync, readFileSync } from 'node:fs';

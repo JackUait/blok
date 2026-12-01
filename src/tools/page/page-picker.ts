@@ -1,5 +1,5 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconArrowDiagonal, IconChevronRight, IconPage, IconPlus, IconTable } from '../../components/icons';
+import { IconArrowDiagonal20, IconChevronRight20, IconPage20, IconPlus20, IconTable20 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
@@ -676,13 +676,13 @@ export class PagePicker {
     rows.push(this.buildHeader('new', this.t('tools.page.mentionNewSection')));
     add({
       key: 'new:sub-page',
-      element: this.buildActionOption('page-picker-new-sub-page', IconPlus,
+      element: this.buildActionOption('page-picker-new-sub-page', IconPlus20,
         query === '' ? this.t('tools.page.mentionAddSubPage') : this.t('tools.page.mentionNewSubPage', { query: QUERY_MARK })),
       run: () => newPage.onSubPage(query),
     });
     add({
       key: 'new:page-in',
-      element: this.buildActionOption('page-picker-new-page-in', IconArrowDiagonal,
+      element: this.buildActionOption('page-picker-new-page-in', IconArrowDiagonal20,
         query === '' ? this.t('tools.page.mentionAddPageIn') : this.t('tools.page.mentionNewPageIn', { query: QUERY_MARK })),
       run: () => newPage.onPageIn(query),
     });
@@ -831,7 +831,7 @@ export class PagePicker {
   }
 
   private buildPageOption(result: PickerPage): HTMLElement {
-    const { option, body } = this.buildRow('page-picker-option', pageIconNode(result.icon, result.kind === 'database' ? IconTable : IconPage));
+    const { option, body } = this.buildRow('page-picker-option', pageIconNode(result.icon, result.kind === 'database' ? IconTable20 : IconPage20));
     const line = document.createElement('div');
     const title = document.createElement('span');
 
@@ -879,7 +879,7 @@ export class PagePicker {
 
     option.setAttribute('data-blok-page-picker-expanded', String(open));
     // A trusted constant from the icon module, not user input.
-    glyph.innerHTML = IconChevronRight.trim();
+    glyph.innerHTML = IconChevronRight20.trim();
     chevron.type = 'button';
     // Out of the Tab order: Tab in the search field closes the picker.
     chevron.tabIndex = -1;

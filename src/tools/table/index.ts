@@ -14,14 +14,14 @@ import type { ToolSanitizerConfig } from '../../../types/configs/sanitizer-confi
 import type { MenuConfig } from '../../../types/tools/menu-config';
 import { DATA_ATTR } from '../../components/constants';
 import {
-  IconCollapseFullscreen,
-  IconExpandDiagonal,
-  IconExpandFullscreen,
-  IconHeaderColumn,
-  IconHeaderRow,
-  IconTable,
-  IconTextSizeLarge,
-  IconTextSizeSmall,
+  IconCollapseFullscreen20,
+  IconExpandDiagonal20,
+  IconExpandFullscreen20,
+  IconHeaderColumn20,
+  IconHeaderRow20,
+  IconTable20,
+  IconTextSizeLarge20,
+  IconTextSizeSmall20,
 } from '../../components/icons';
 import { findOwn } from '../../components/utils/own-element';
 import { twMerge } from '../../components/utils/tw';
@@ -542,7 +542,7 @@ export class Table implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconTable,
+      icon: IconTable20,
       titleKey: 'tools.table.title',
       searchTerms: ['table', 'grid', 'spreadsheet'],
       searchTermKeys: ['table', 'grid', 'spreadsheet'],
@@ -775,7 +775,7 @@ export class Table implements BlockTool {
 
     return [
       {
-        icon: IconHeaderRow,
+        icon: IconHeaderRow20,
         title: i18n.t('tools.table.headerRow'),
         name: 'table-heading-row',
         // A switch: it toggles in place and the menu stays open (Notion U161).
@@ -783,7 +783,7 @@ export class Table implements BlockTool {
         onActivate: (): void => this.toggleHeadingRow(),
       },
       {
-        icon: IconHeaderColumn,
+        icon: IconHeaderColumn20,
         title: i18n.t('tools.table.headerColumn'),
         name: 'table-heading-column',
         // A switch: it toggles in place and the menu stays open (Notion U161).
@@ -791,14 +791,14 @@ export class Table implements BlockTool {
         onActivate: (): void => this.toggleHeadingColumn(),
       },
       {
-        icon: IconCollapseFullscreen,
+        icon: IconCollapseFullscreen20,
         title: i18n.t('tools.table.fitToPageWidth'),
         name: 'table-fit-to-page-width',
         closeOnActivate: true,
         onActivate: (): void => this.fitToPageWidth(),
       },
       {
-        icon: IconExpandFullscreen,
+        icon: IconExpandFullscreen20,
         title: i18n.t('tools.table.fullWidth'),
         name: 'table-full-width',
         isActive: this.model.stretched,
@@ -806,20 +806,20 @@ export class Table implements BlockTool {
         onActivate: (): void => this.toggleFullWidth(),
       },
       {
-        icon: IconExpandDiagonal,
+        icon: IconExpandDiagonal20,
         title: i18n.t('tools.table.openFullScreen'),
         name: 'table-open-fullscreen',
         closeOnActivate: true,
         onActivate: (): void => this.fullscreen.open(),
       },
       {
-        icon: IconTextSizeLarge,
+        icon: IconTextSizeLarge20,
         title: i18n.t('tools.table.textSize'),
         name: 'table-text-size',
         children: {
           items: [
             {
-              icon: IconTextSizeSmall,
+              icon: IconTextSizeSmall20,
               title: i18n.t('tools.table.compactText'),
               name: 'table-text-compact',
               isActive: this.model.textSize === 'compact',
@@ -827,7 +827,7 @@ export class Table implements BlockTool {
               onActivate: (): void => this.setTextSize('compact'),
             },
             {
-              icon: IconTextSizeLarge,
+              icon: IconTextSizeLarge20,
               title: i18n.t('tools.table.comfortableText'),
               name: 'table-text-comfortable',
               isActive: this.model.textSize === 'comfortable',

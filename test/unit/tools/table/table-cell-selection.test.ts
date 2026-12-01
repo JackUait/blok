@@ -66,7 +66,7 @@ vi.mock('../../../../src/tools/table/table-cell-color-picker', () => ({
 }));
 
 import { TableCellSelection } from '../../../../src/tools/table/table-cell-selection';
-import { IconPaintRoller } from '../../../../src/components/icons';
+import { IconPaintRoller20 } from '../../../../src/components/icons';
 
 /**
  * Creates a simple grid element with rows and columns for testing.
@@ -1913,7 +1913,7 @@ describe('TableCellSelection', () => {
       const items = lastPopoverArgs?.items as Array<{ name?: string; icon?: string }>;
       const cellColorItem = items?.find(item => item.name === 'cellColor');
 
-      expect(cellColorItem?.icon).toBe(IconPaintRoller);
+      expect(cellColorItem?.icon).toBe(IconPaintRoller20);
     });
   });
 

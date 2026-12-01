@@ -1,6 +1,6 @@
 import type { I18n } from '../../../types/api';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconPlus } from '../../components/icons';
+import { IconPlus20 } from '../../components/icons';
 import { createTooltipContent } from '../../components/modules/toolbar/tooltip';
 import { hide as hideTooltip, onHover, showReadout } from '../../components/utils/tooltip';
 import { twMerge } from '../../components/utils/tw';
@@ -1017,7 +1017,7 @@ export class TableAddControls {
   }
 
   private appendIcon(parent: HTMLElement): void {
-    parent.insertAdjacentHTML('beforeend', IconPlus);
+    parent.insertAdjacentHTML('beforeend', IconPlus20);
 
     const svg = parent.querySelector('svg');
 

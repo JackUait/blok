@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import postcss from 'postcss';
 
-import { IconCheck } from '../../../src/components/icons';
+import { IconCheck20 } from '../../../src/components/icons';
 
 const css = postcss.parse(readFileSync(resolve(__dirname, '../../../src/styles/checklist.css'), 'utf8'));
 const checkedSelector = '[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:checked';
@@ -60,7 +60,7 @@ describe('checklist micro check in the Blok Line family', () => {
     vi.restoreAllMocks();
   });
 
-  it('uses the half-scale IconCheck skeleton with a deliberate double-weight micro stroke', () => {
+  it('uses the half-scale IconCheck20 skeleton with a deliberate double-weight micro stroke', () => {
     const dataUrl = checkedValue('background-image').match(/data:image\/svg\+xml,([^"]+)/)?.[1];
 
     if (dataUrl === undefined) {
@@ -69,7 +69,7 @@ describe('checklist micro check in the Blok Line family', () => {
 
     const microSvg = svgOf(decodeURIComponent(dataUrl));
     const microPath = pathOf(microSvg);
-    const standardPath = pathOf(svgOf(IconCheck));
+    const standardPath = pathOf(svgOf(IconCheck20));
     const scale = 10 / 20;
 
     expect(commandsOf(microPath)).toStrictEqual(commandsOf(standardPath).map(({ command, values }) => ({

@@ -2,7 +2,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import type { FindConfig, FindPlacement } from '../../../../types';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
-import { IconCheck, IconChevronDown, IconChevronDown16, IconChevronRight, IconCross, IconPlayerSettings } from '../../icons';
+import { IconCheck20, IconChevronDown20, IconChevronDown16, IconChevronRight20, IconCross20, IconPlayerSettings20 } from '../../icons';
 import { hide as hideTooltip, onHover } from '../../utils/tooltip';
 import { PopoverDesktop } from '../../utils/popover';
 import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
@@ -202,7 +202,7 @@ export class FindBar {
 
     const row = build('div', { [ATTR.row]: '' });
 
-    this.replaceToggle = this.makeIconButton('find.toggleReplace', IconChevronRight, 'find-replace-toggle');
+    this.replaceToggle = this.makeIconButton('find.toggleReplace', IconChevronRight20, 'find-replace-toggle');
     this.replaceToggle.setAttribute(ATTR.replaceToggle, '');
     this.replaceToggle.setAttribute('aria-expanded', 'false');
     this.replaceToggle.setAttribute('aria-controls', replaceRowId);
@@ -229,17 +229,17 @@ export class FindBar {
 
     this.field.append(this.input, this.counter);
 
-    this.optionsButton = this.makeIconButton('find.options', IconPlayerSettings, 'find-options');
+    this.optionsButton = this.makeIconButton('find.options', IconPlayerSettings20, 'find-options');
     this.optionsButton.setAttribute(ATTR.options, '');
     this.optionsButton.setAttribute('aria-haspopup', 'menu');
     this.optionsButton.setAttribute('aria-expanded', 'false');
     this.optionsCount = build('span', { [ATTR.optionsCount]: '', 'data-blok-testid': 'find-options-count', 'aria-hidden': 'true' });
     this.optionsCount.hidden = true;
     this.optionsButton.append(this.optionsCount);
-    this.previousButton = this.makeIconButton('find.previous', IconChevronDown, 'find-previous');
+    this.previousButton = this.makeIconButton('find.previous', IconChevronDown20, 'find-previous');
     this.previousButton.setAttribute('data-blok-find-previous', '');
-    this.nextButton = this.makeIconButton('find.next', IconChevronDown, 'find-next');
-    this.closeButton = this.makeIconButton('find.close', IconCross, 'find-close');
+    this.nextButton = this.makeIconButton('find.next', IconChevronDown20, 'find-next');
+    this.closeButton = this.makeIconButton('find.close', IconCross20, 'find-close');
 
     const divider = build('span', { [ATTR.divider]: '', 'aria-hidden': 'true' });
 
@@ -604,7 +604,7 @@ export class FindBar {
       toggle: true,
       isActive: this[option],
       secondaryLabel: shortcut,
-      icon: IconCheck,
+      icon: IconCheck20,
       onActivate: () => this.toggleOption(option, true),
     });
 

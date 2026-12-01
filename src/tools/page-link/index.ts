@@ -11,7 +11,7 @@ import type {
   ToolboxPickContext,
 } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconLock, IconPageLink } from '../../components/icons';
+import { IconLock20, IconPageLink20 } from '../../components/icons';
 import { safeHref } from '../../components/utils/sanitize-url';
 import {
   PAGE_ICON_CLASSES,
@@ -68,7 +68,7 @@ export class PageLink implements BlockTool {
   public static get toolbox(): ToolboxConfig {
     return [
       {
-        icon: IconPageLink,
+        icon: IconPageLink20,
         titleKey: 'pageLink',
         searchTerms: ['link to page', 'link', 'page', 'reference', 'mention'],
         section: 'basic',
@@ -358,7 +358,7 @@ export class PageLink implements BlockTool {
     icon.className = PAGE_ICON_CLASSES;
     icon.setAttribute('aria-hidden', 'true');
     if (state === 'no-access') {
-      icon.innerHTML = IconLock;
+      icon.innerHTML = IconLock20;
     } else {
       icon.append(pageIconNode(this.isNavigable ? this.info?.icon : undefined));
     }

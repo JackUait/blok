@@ -79,10 +79,10 @@ vi.mock('@/types/utils/popover/popover-event', () => ({
 }));
 
 vi.mock('../../../../../src/components/icons', () => ({
-  IconColumns: '<svg data-blok-icon="columns" />',
-  IconReplace: '<svg data-blok-icon="replace" />',
-  IconTrash: '<svg data-blok-icon="trash" />',
-  IconCopy: '<svg data-blok-icon="copy" />',
+  IconColumns20: '<svg data-blok-icon="columns" />',
+  IconReplace20: '<svg data-blok-icon="replace" />',
+  IconTrash20: '<svg data-blok-icon="trash" />',
+  IconCopy20: '<svg data-blok-icon="copy" />',
 }));
 
 vi.mock('../../../../../src/components/dom', () => ({

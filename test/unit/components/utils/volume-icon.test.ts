@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createVolumeIcon, volumeLevelIcon } from '../../../../src/components/utils/volume-icon';
-import { IconPlayerVolume, IconPlayerVolume16, IconPlayerVolumeMute, IconPlayerVolumeMute16 } from '../../../../src/components/icons';
+import { IconPlayerVolume20, IconPlayerVolume16, IconPlayerVolumeMute20, IconPlayerVolumeMute16 } from '../../../../src/components/icons';
 
 interface Wave {
   x: number;
@@ -36,7 +36,7 @@ const peak = (w: Wave): number => {
 
 describe('volumeLevelIcon', () => {
   it('lands on the published two-wave drawing at full volume', () => {
-    expect(waves(1)).toEqual(wavesOf(IconPlayerVolume));
+    expect(waves(1)).toEqual(wavesOf(IconPlayerVolume20));
     expect(waves(1)).toEqual([
       { x: 12.25, top: 7.75, bottom: 12.25, r: 3.25, opacity: 1 },
       { x: 14.75, top: 5.5, bottom: 14.5, r: 6.5, opacity: 1 },
@@ -44,22 +44,22 @@ describe('volumeLevelIcon', () => {
   });
 
   it('keeps the published speaker body and svg root', () => {
-    const published = paths(IconPlayerVolume)[0];
+    const published = paths(IconPlayerVolume20)[0];
     const [body] = paths(volumeLevelIcon(0.4));
 
     expect(body.outerHTML).toBe(published.outerHTML);
-    expect(volumeLevelIcon(0.4).trim().split('\n')[0]).toBe(IconPlayerVolume.trim().split('\n')[0]);
+    expect(volumeLevelIcon(0.4).trim().split('\n')[0]).toBe(IconPlayerVolume20.trim().split('\n')[0]);
   });
 
   it('shows only the full inner wave at half volume', () => {
-    expect(waves(0.5)).toEqual([wavesOf(IconPlayerVolume)[0]]);
+    expect(waves(0.5)).toEqual([wavesOf(IconPlayerVolume20)[0]]);
   });
 
   it('draws a smaller, closer inner wave when quiet', () => {
     const [quiet, ...rest] = waves(0.25);
 
     expect(rest).toEqual([]);
-    expect(quiet.r).toBeLessThan(wavesOf(IconPlayerVolume)[0].r);
+    expect(quiet.r).toBeLessThan(wavesOf(IconPlayerVolume20)[0].r);
     expect(quiet.r).toBeGreaterThan(2.25);
     expect(peak(quiet)).toBeLessThan(peak(waves(0.5)[0]));
     expect(quiet.bottom - quiet.top).toBeLessThan(4.5);
@@ -111,14 +111,14 @@ describe('volumeLevelIcon', () => {
 
 describe('volumeLevelIcon — muted', () => {
   it('is the published muted drawing once no wave is left', () => {
-    expect(volumeLevelIcon(0, true)).toBe(IconPlayerVolumeMute);
+    expect(volumeLevelIcon(0, true)).toBe(IconPlayerVolumeMute20);
   });
 
   it('keeps the waves under the cross while they leave', () => {
     const drawn = paths(volumeLevelIcon(0.4, true)).map((path) => path.getAttribute('d'));
 
     expect(drawn).toHaveLength(3);
-    expect(drawn[2]).toBe(paths(IconPlayerVolumeMute)[1].getAttribute('d'));
+    expect(drawn[2]).toBe(paths(IconPlayerVolumeMute20)[1].getAttribute('d'));
     expect(drawn[1]).toBe(paths(volumeLevelIcon(0.4))[1].getAttribute('d'));
   });
 });
@@ -179,10 +179,10 @@ describe('createVolumeIcon', () => {
     icon.paint(1, true);
 
     expect(host.querySelectorAll('path')).toHaveLength(4);
-    expect(host.querySelector('path:last-of-type')?.getAttribute('d')).toBe(paths(IconPlayerVolumeMute)[1].getAttribute('d'));
+    expect(host.querySelector('path:last-of-type')?.getAttribute('d')).toBe(paths(IconPlayerVolumeMute20)[1].getAttribute('d'));
 
     vi.advanceTimersByTime(1000);
-    expect(host.innerHTML).toBe(markup(IconPlayerVolumeMute));
+    expect(host.innerHTML).toBe(markup(IconPlayerVolumeMute20));
     icon.destroy();
   });
 
@@ -190,7 +190,7 @@ describe('createVolumeIcon', () => {
     const icon = createVolumeIcon(host);
 
     icon.paint(0.8, true);
-    expect(host.innerHTML).toBe(markup(IconPlayerVolumeMute));
+    expect(host.innerHTML).toBe(markup(IconPlayerVolumeMute20));
 
     icon.paint(0.8, false);
     expect(host.innerHTML).not.toBe(markup(volumeLevelIcon(0.8)));

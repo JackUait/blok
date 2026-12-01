@@ -1,5 +1,5 @@
 import { BUILT_IN_INLINE_DESCRIPTIONS } from '../../shared/tool-descriptions/inline';
-import { IconItalic } from '../icons';
+import { IconItalic20 } from '../icons';
 
 import { createSimpleMarkTool } from './simple-mark-tool';
 
@@ -13,7 +13,7 @@ import { createSimpleMarkTool } from './simple-mark-tool';
  */
 export class ItalicInlineTool extends createSimpleMarkTool({
   name: 'italic',
-  icon: IconItalic,
+  icon: IconItalic20,
   title: 'Italic',
   titleKey: 'italic',
   shortcut: 'CMD+I',

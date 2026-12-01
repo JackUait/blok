@@ -5,7 +5,7 @@ import type { API, BlockAPI, SanitizerConfig } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import type { LazySheet } from '../../components/utils/lazy-styles';
 import { DATABASE_MESSAGES } from '../database/database-english';
-import { IconPage, IconPlus } from '../../components/icons';
+import { IconPage20, IconPlus20 } from '../../components/icons';
 import { isAnnotationBlock, mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
 import type { ConvertedValue, DatabaseRowData, DateReminder, PropertyValue, TemplateRepeat } from '../database/types';
 import { isReactionKey, reactionKey } from '../database/row-reactions';
@@ -222,9 +222,9 @@ export class DatabaseRowTool implements BlockTool {
     const rowId = this.block?.id ?? '';
     const entries: Array<[string, string, string, () => void]> = [
       ...prompt.list.map(({ id, title }): [string, string, string, () => void] =>
-        [id, IconPage, title === '' ? t('tools.database.templateUntitled') : title, () => this.callParent('applyTemplate', { rowId, templateId: id })]),
-      ['empty', IconPage, t('tools.database.cellEmpty'), () => this.startBody()],
-      ['new', IconPlus, t('tools.database.templateNew'), () => this.callParent('addTemplate')],
+        [id, IconPage20, title === '' ? t('tools.database.templateUntitled') : title, () => this.callParent('applyTemplate', { rowId, templateId: id })]),
+      ['empty', IconPage20, t('tools.database.cellEmpty'), () => this.startBody()],
+      ['new', IconPlus20, t('tools.database.templateNew'), () => this.callParent('addTemplate')],
     ];
 
     for (const [id, icon, label, action] of entries) {

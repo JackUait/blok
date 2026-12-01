@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { openCsvImportDialog } from '../../../../src/tools/database/database-csv-import-dialog';
 import type { CsvColumnTarget, CsvImportSettings, CsvMergeTarget } from '../../../../src/tools/database/database-csv';
 import type { PropertyDefinition } from '../../../../src/tools/database/types';
-import { IconChevronUpDown, IconPageEmpty16 } from '../../../../src/components/icons';
+import { IconChevronUpDown20, IconPageEmpty16 } from '../../../../src/components/icons';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 
 /** An icon string as the DOM serializes it once it is set as innerHTML. */
@@ -451,7 +451,7 @@ describe('openCsvImportDialog (research/26 §2, research/27 §2)', () => {
     it('ends "Import Location" with an up/down chevron', () => {
       openMerge();
 
-      expect(byTestId('database-csv-location')?.lastElementChild?.innerHTML).toBe(markup(IconChevronUpDown));
+      expect(byTestId('database-csv-location')?.lastElementChild?.innerHTML).toBe(markup(IconChevronUpDown20));
     });
 
     it('has no "Import Location" on a new import', () => {

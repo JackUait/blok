@@ -1,27 +1,27 @@
 import {
   IconChevronLeft16,
   IconChevronRight16,
-  IconExpandFullscreen,
+  IconExpandFullscreen20,
   IconExpandFullscreen16,
-  IconMinus,
+  IconMinus20,
   IconPlayerBackward16,
   IconPlayerForward16,
-  IconCollapseFullscreen,
+  IconCollapseFullscreen20,
   IconCollapseFullscreen16,
   IconCross16,
   IconDotsHorizontal16,
-  IconPlayerLoop,
+  IconPlayerLoop20,
   IconPlayerLoop16,
-  IconPlayerPause,
-  IconPlayerPip,
+  IconPlayerPause20,
+  IconPlayerPip20,
   IconPlayerPip16,
-  IconPlayerPlay,
-  IconPlayerSettings,
-  IconPlayerSpeed,
-  IconPlayerTheater,
+  IconPlayerPlay20,
+  IconPlayerSettings20,
+  IconPlayerSpeed20,
+  IconPlayerTheater20,
   IconPlayerTheater16,
-  IconPlayerVolume,
-  IconPlus,
+  IconPlayerVolume20,
+  IconPlus20,
 } from '../../components/icons';
 import { promoteToTopLayer, removeFromTopLayer, supportsPopoverAPI } from '../../components/utils/top-layer';
 import { isKeyboardModality } from '../../components/utils/input-modality';
@@ -193,7 +193,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   centerPlay.className = 'blok-video-controls__center';
   centerPlay.setAttribute('data-role', 'center-play');
   centerPlay.setAttribute('aria-label', i18nLabel('play', 'Play'));
-  centerPlay.innerHTML = IconPlayerPlay;
+  centerPlay.innerHTML = IconPlayerPlay20;
   root.appendChild(centerPlay);
 
   // Buffering spinner — toggled by the media's waiting/playing/canplay events.
@@ -208,7 +208,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const bar = document.createElement('div');
   bar.className = 'blok-video-controls__bar';
 
-  const playToggle = button('play-toggle', i18nLabel('play', 'Play'), IconPlayerPlay);
+  const playToggle = button('play-toggle', i18nLabel('play', 'Play'), IconPlayerPlay20);
 
   const seek = document.createElement('input');
   seek.type = 'range';
@@ -270,7 +270,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   timeTotal.textContent = ' / 0:00';
   time.append(timeCurrent, timeTotal);
 
-  const muteToggle = button('mute-toggle', i18nLabel('mute', 'Mute'), IconPlayerVolume);
+  const muteToggle = button('mute-toggle', i18nLabel('mute', 'Mute'), IconPlayerVolume20);
   muteToggle.setAttribute('aria-pressed', 'false');
 
   const volume = document.createElement('input');
@@ -284,7 +284,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   volume.setAttribute('data-role', 'volume');
   volume.setAttribute('aria-label', i18nLabel('volume', 'Volume'));
 
-  const fullscreen = button('fullscreen', i18nLabel('fullscreen', 'Full screen'), IconExpandFullscreen);
+  const fullscreen = button('fullscreen', i18nLabel('fullscreen', 'Full screen'), IconExpandFullscreen20);
 
   const volumeWrap = document.createElement('div');
   volumeWrap.className = 'blok-video-controls__volume-wrap';
@@ -328,7 +328,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const setPlaying = (next: boolean): void => {
     state.playing = next;
     figure.setAttribute('data-playing', String(next));
-    const icon = next ? IconPlayerPause : IconPlayerPlay;
+    const icon = next ? IconPlayerPause20 : IconPlayerPlay20;
     playToggle.innerHTML = icon;
     playToggle.setAttribute('aria-label', next ? i18nLabel('pause', 'Pause') : i18nLabel('play', 'Play'));
     // Shown whenever paused, at any position: a paused video with no play button
@@ -552,8 +552,8 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // The capsule shows this button at 16px, the bar at 20px.
   const paintFullscreen = (): void => {
     const small = figure.hasAttribute('data-capsule');
-    const collapse = small ? IconCollapseFullscreen16 : IconCollapseFullscreen;
-    const expand = small ? IconExpandFullscreen16 : IconExpandFullscreen;
+    const collapse = small ? IconCollapseFullscreen16 : IconCollapseFullscreen20;
+    const expand = small ? IconExpandFullscreen16 : IconExpandFullscreen20;
 
     fullscreen.innerHTML = document.fullscreenElement === figure ? collapse : expand;
   };
@@ -577,7 +577,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // Flash the just-taken action's glyph in the centre, restarting the CSS
   // animation each call (remove class → force reflow → re-add).
   const flashBurst = (willPlay: boolean): void => {
-    burst.innerHTML = willPlay ? IconPlayerPlay : IconPlayerPause;
+    burst.innerHTML = willPlay ? IconPlayerPlay20 : IconPlayerPause20;
     burst.classList.remove('is-active');
     playToggle.classList.remove('is-pop');
     const target = figure.getAttribute('data-flash') === 'pop' ? playToggle : burst;
@@ -777,7 +777,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     return row;
   };
 
-  const gear = button('gear', i18nLabel('settings', 'Settings'), IconPlayerSettings);
+  const gear = button('gear', i18nLabel('settings', 'Settings'), IconPlayerSettings20);
   gear.setAttribute('aria-haspopup', 'dialog');
   gear.setAttribute('aria-expanded', 'false');
 
@@ -803,7 +803,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const speedRowValue = menuText('blok-video-controls__menu-value');
   speedRowValue.setAttribute('data-role', 'speed-value');
   speedRow.append(
-    menuIcon(IconPlayerSpeed),
+    menuIcon(IconPlayerSpeed20),
     menuText('blok-video-controls__menu-label', i18nLabel('playbackSpeed', 'Playback speed')),
     speedRowValue,
     menuIcon(IconChevronRight16, 'blok-video-controls__menu-chevron')
@@ -815,7 +815,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const loopSwitch = document.createElement('span');
   loopSwitch.className = 'blok-video-controls__switch';
   loopSwitch.setAttribute('aria-hidden', 'true');
-  loopRow.append(menuIcon(IconPlayerLoop), menuText('blok-video-controls__menu-label', i18nLabel('loop', 'Loop')), loopSwitch);
+  loopRow.append(menuIcon(IconPlayerLoop20), menuText('blok-video-controls__menu-label', i18nLabel('loop', 'Loop')), loopSwitch);
   // setLoop lives in the persistence section below (it also stores the shared
   // preference); the listener only fires after attach, so the late const is safe.
   loopRow.addEventListener('click', () => { setLoop(!media.loop); onLoopChange?.(); });
@@ -853,8 +853,8 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     step.innerHTML = icon;
     return step;
   };
-  const speedDecrease = stepButton('speed-decrease', i18nLabel('speedDecrease', 'Decrease playback speed'), IconMinus);
-  const speedIncrease = stepButton('speed-increase', i18nLabel('speedIncrease', 'Increase playback speed'), IconPlus);
+  const speedDecrease = stepButton('speed-decrease', i18nLabel('speedDecrease', 'Decrease playback speed'), IconMinus20);
+  const speedIncrease = stepButton('speed-increase', i18nLabel('speedIncrease', 'Increase playback speed'), IconPlus20);
 
   // The live value. Clicking it opens a field to type any speed from 0.1× to 3×.
   const speedReadout = document.createElement('div');
@@ -1171,7 +1171,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // same with or without the Popover API and never races browser light-dismiss.
   // It never touches the inline width, so the saved resize width is preserved.
   const canPopover = supportsPopoverAPI();
-  const theaterBtn = button('theater', i18nLabel('theater', 'Theater mode'), IconPlayerTheater);
+  const theaterBtn = button('theater', i18nLabel('theater', 'Theater mode'), IconPlayerTheater20);
   theaterBtn.setAttribute('aria-pressed', 'false');
   // `inlineRect` is the VIDEO's grid-slot rect, captured on enter (before
   // data-theater promotes it to fixed/centre) and reused to land the exit morph.
@@ -1345,7 +1345,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // A narrow player has no room for the view-mode buttons, so the settings card
   // carries them too. CSS shows these rows only there.
   const theaterRow = menuRow('menu-theater');
-  theaterRow.append(menuIcon(IconPlayerTheater), menuText('blok-video-controls__menu-label', i18nLabel('theater', 'Theater mode')));
+  theaterRow.append(menuIcon(IconPlayerTheater20), menuText('blok-video-controls__menu-label', i18nLabel('theater', 'Theater mode')));
   theaterRow.addEventListener('click', () => { closeMenu(); setTheater(true); });
   mainPane.append(theaterRow);
   const theaterTile = tile('tile-theater', i18nLabel('theater', 'Theater mode'), IconPlayerTheater16);
@@ -1354,7 +1354,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
 
   // Picture-in-picture — only mounted when the browser supports it.
   const pipSupported = Boolean(document.pictureInPictureEnabled);
-  const pipBtn = pipSupported ? button('picture-in-picture', i18nLabel('pip', 'Picture-in-Picture'), IconPlayerPip) : null;
+  const pipBtn = pipSupported ? button('picture-in-picture', i18nLabel('pip', 'Picture-in-Picture'), IconPlayerPip20) : null;
   const onEnterPip = (): void => pipBtn?.setAttribute('aria-pressed', 'true');
   const onLeavePip = (): void => pipBtn?.setAttribute('aria-pressed', 'false');
   if (pipBtn) {
@@ -1365,7 +1365,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     });
     bar.insertBefore(pipBtn, fullscreen);
     const pipRow = menuRow('menu-pip');
-    pipRow.append(menuIcon(IconPlayerPip), menuText('blok-video-controls__menu-label', i18nLabel('pip', 'Picture-in-Picture')));
+    pipRow.append(menuIcon(IconPlayerPip20), menuText('blok-video-controls__menu-label', i18nLabel('pip', 'Picture-in-Picture')));
     pipRow.addEventListener('click', () => { closeMenu(); pipBtn.click(); });
     mainPane.append(pipRow);
     const pipTile = tile('tile-pip', i18nLabel('pip', 'Picture-in-Picture'), IconPlayerPip16);
@@ -1398,7 +1398,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     if (tier !== tierState.tier) {
       figure.setAttribute('data-tier', tier);
       figure.toggleAttribute('data-capsule', capsule);
-      gear.innerHTML = capsule ? IconDotsHorizontal16 : IconPlayerSettings;
+      gear.innerHTML = capsule ? IconDotsHorizontal16 : IconPlayerSettings20;
       paintFullscreen();
       volumeIcon.resize(capsule ? 16 : 20);
       if (capsule) sheet.insertBefore(menu, sheetClose);

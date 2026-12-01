@@ -4,7 +4,7 @@ import { EmojiPicker } from '../callout/emoji-picker';
 import { chooseLanding, playLanding } from '../callout/emoji-landing';
 import { isPageCover } from '../../shared/page-cover';
 import { readIcon } from '../page/page-values';
-import { IconChevronUpDown, IconMenu, IconPlus, IconTrash, IconCalendar16, IconDotsHorizontal16, IconLock16, IconChevronUpDown16 } from '../../components/icons';
+import { IconChevronUpDown20, IconMenu20, IconPlus20, IconTrash20, IconCalendar16, IconDotsHorizontal16, IconLock16, IconChevronUpDown16 } from '../../components/icons';
 import { formatBytes } from '../../components/utils/format-bytes';
 import { getUserOS } from '../../components/utils/browser';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
@@ -871,7 +871,7 @@ export class DatabaseFormView implements DatabaseViewRenderer {
     add.type = 'button';
     add.setAttribute('data-blok-database-form-add-option', '');
     add.setAttribute('data-blok-testid', 'database-form-add-option');
-    add.innerHTML = IconPlus;
+    add.innerHTML = IconPlus20;
     label.textContent = this.options.i18n.t('tools.database.formAddOption');
     add.appendChild(label);
     add.addEventListener('click', () => {
@@ -910,8 +910,8 @@ export class DatabaseFormView implements DatabaseViewRenderer {
 
       return button;
     };
-    const handle = control('data-blok-database-form-option-handle', IconMenu, 'blockSettings.dragToMove');
-    const remove = control('data-blok-database-form-option-delete', IconTrash, 'tools.database.formDeleteOption');
+    const handle = control('data-blok-database-form-option-handle', IconMenu20, 'blockSettings.dragToMove');
+    const remove = control('data-blok-database-form-option-delete', IconTrash20, 'tools.database.formDeleteOption');
 
     row.setAttribute('data-blok-database-form-option', '');
     row.appendChild(handle);
@@ -1072,7 +1072,7 @@ export class DatabaseFormView implements DatabaseViewRenderer {
 
     chevron.setAttribute('data-blok-database-form-dropdown-chevron', '');
     chevron.setAttribute('aria-hidden', 'true');
-    chevron.innerHTML = small ? IconChevronUpDown16 : IconChevronUpDown;
+    chevron.innerHTML = small ? IconChevronUpDown16 : IconChevronUpDown20;
 
     return chevron;
   }
@@ -1221,7 +1221,7 @@ export class DatabaseFormView implements DatabaseViewRenderer {
     const box = document.createElement('span');
 
     box.setAttribute('data-blok-database-form-insert-box', '');
-    box.innerHTML = IconPlus;
+    box.innerHTML = IconPlus20;
     add.appendChild(box);
     add.addEventListener('click', () => {
       const slot = document.createElement('div');
@@ -1247,7 +1247,7 @@ export class DatabaseFormView implements DatabaseViewRenderer {
     add.setAttribute('data-blok-database-form-add', '');
     add.setAttribute('data-blok-testid', 'database-form-add-question');
     add.setAttribute('aria-label', label);
-    add.innerHTML = IconPlus;
+    add.innerHTML = IconPlus20;
     onHover(add, label);
     add.addEventListener('click', () => {
       const slot = document.createElement('div');

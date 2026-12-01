@@ -1,7 +1,7 @@
 import { BUILT_IN_INLINE_DESCRIPTIONS } from '../../shared/tool-descriptions/inline';
 import type { API, InlineTool } from '../../../types';
 import type { MenuConfig } from '../../../types/tools';
-import { IconChevronDown16, IconRose } from '../icons';
+import { IconChevronDown16, IconRose20 } from '../icons';
 import { assistantActions } from '../modules/assistant/actions';
 import { dressSkillIcon } from '../modules/assistant/skill-icons';
 import { generateBlockId } from '../utils/id-generator';
@@ -76,7 +76,7 @@ export class AskAiInlineTool implements InlineTool {
     const t = (key: string): string => this.api.i18n.t(key);
     const root = document.createElement('div');
     const row = document.createElement('div');
-    const open = this.button(IconRose, t('assistant.label'), () => this.run());
+    const open = this.button(IconRose20, t('assistant.label'), () => this.run());
     const toggle = document.createElement('button');
     const skills = document.createElement('div');
     const rose = open.querySelector('svg');

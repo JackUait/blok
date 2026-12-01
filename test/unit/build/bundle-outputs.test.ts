@@ -607,15 +607,15 @@ describe('unbundled entries load only the icons they use', () => {
   const closureCode = (entry: string): string => codeOf(closureFiles(resolve(dist, entry)))
 
   it('blok.mjs leaves out an icon only the video player draws', async () => {
-    const { IconPlayerTheater, IconCross } = await import('../../../src/components/icons')
+    const { IconPlayerTheater20, IconCross20 } = await import('../../../src/components/icons')
     await initLexer()
     const code = closureCode('blok.mjs')
-    expect(code.includes(pathOf(IconPlayerTheater))).toBe(false)
-    expect(code.includes(pathOf(IconCross))).toBe(true)
+    expect(code.includes(pathOf(IconPlayerTheater20))).toBe(false)
+    expect(code.includes(pathOf(IconCross20))).toBe(true)
   })
 
   it('a lazy load from blok.mjs leaves out icons it never draws', async () => {
-    const { IconPlayerTheater, IconEmojiDice } = await import('../../../src/components/icons')
+    const { IconPlayerTheater20, IconEmojiDice20 } = await import('../../../src/components/icons')
     await initLexer()
     const eager = closureFiles(resolve(dist, 'blok.mjs'))
     const reached = new Set<string>()
@@ -637,8 +637,8 @@ describe('unbundled entries load only the icons they use', () => {
       const files = holders(icon)
       return [...targets].filter((target) => !eager.has(target) && [...closureFiles(target, eager)].some((file) => files.has(file)))
     }
-    const pulling = loading(IconPlayerTheater)
-    const drawing = loading(IconEmojiDice)
+    const pulling = loading(IconPlayerTheater20)
+    const drawing = loading(IconEmojiDice20)
     expect(pulling.map((target) => target.slice(dist.length + 1))).toEqual([])
     // The emoji picker loads lazily and draws the dice, so the check above saw lazy icons.
     expect(drawing.length).toBeGreaterThan(0)

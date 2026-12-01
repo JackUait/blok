@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { IconClearFormat } from '../../../../src/components/icons';
+import { IconClearFormat20 } from '../../../../src/components/icons';
 import { ClearFormatInlineTool } from '../../../../src/components/inline-tools/inline-tool-clear-format';
 import type { PopoverItemDefaultBaseParams } from '../../../../types/utils/popover';
 
@@ -55,7 +55,7 @@ describe('ClearFormatInlineTool', () => {
   it('renders menu config with the Tx icon', () => {
     const config = tool.render() as PopoverItemDefaultBaseParams;
 
-    expect(config.icon).toBe(IconClearFormat);
+    expect(config.icon).toBe(IconClearFormat20);
     expect(config.name).toBe('clearFormat');
     expect(config.onActivate).toBeInstanceOf(Function);
   });

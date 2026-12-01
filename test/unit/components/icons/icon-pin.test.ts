@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconPin, IconPinFilled, IconPinSlash } from '../../../../src/components/icons';
+import { IconPin20, IconPinFilled20, IconPinSlash20 } from '../../../../src/components/icons';
 
 const paths = (markup: string): Array<{ d: string; fill: string | null }> =>
   [...new DOMParser().parseFromString(markup, 'image/svg+xml').querySelectorAll('path')]
@@ -68,8 +68,8 @@ describe('pin icons', () => {
   });
 
   it('draws the filled pin on the outline pin, filling only its body', () => {
-    const outline = paths(IconPin);
-    const filled = paths(IconPinFilled);
+    const outline = paths(IconPin20);
+    const filled = paths(IconPinFilled20);
 
     expect(outline).toHaveLength(1);
     expect(outline[0].fill).toBeNull();
@@ -85,7 +85,7 @@ describe('pin icons', () => {
   });
 
   it('stands upright on the vertical centre line, inside x/y 3-17', () => {
-    const strokes = subpathsOf(paths(IconPin)[0].d);
+    const strokes = subpathsOf(paths(IconPin20)[0].d);
     const needle = strokes.find((stroke) => stroke.length === 2 && stroke[0][0] === stroke[1][0]);
     const points = strokes.flat();
 
@@ -100,7 +100,7 @@ describe('pin icons', () => {
 
   // notion-motion.md Round 30 §6: Notion's `pinSlash` has a wide base, a long needle and a steep slash that breaks the pin.
   describe('struck-out pin (Unfreeze)', () => {
-    const [pin, slash] = paths(IconPinSlash).map((p) => subpathsOf(p.d));
+    const [pin, slash] = paths(IconPinSlash20).map((p) => subpathsOf(p.d));
     const [[a, b]] = slash;
     const side = ([x, y]: Point): number => ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / Math.hypot(b[0] - a[0], b[1] - a[1]);
 

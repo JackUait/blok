@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { IconClearContents, IconClearContentsFilled } from '../../../../src/components/icons';
+import { IconClearContents20, IconClearContentsFilled20 } from '../../../../src/components/icons';
 
 const svg = (markup: string): SVGSVGElement => {
   const root = new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('svg');
@@ -13,15 +13,15 @@ const svg = (markup: string): SVGSVGElement => {
   return root;
 };
 
-describe('IconClearContents', () => {
+describe('IconClearContents20', () => {
   it('draws the standard circle', () => {
-    const circle = svg(IconClearContents).querySelector('circle');
+    const circle = svg(IconClearContents20).querySelector('circle');
 
     expect([circle?.getAttribute('cx'), circle?.getAttribute('cy'), circle?.getAttribute('r')]).toEqual(['10', '10', '7']);
   });
 
   it('centers a cross that keeps one stroke of clear space from the circle', () => {
-    const d = svg(IconClearContents).querySelector('path')?.getAttribute('d') ?? '';
+    const d = svg(IconClearContents20).querySelector('path')?.getAttribute('d') ?? '';
     const arm = '([\\d.]+) ([\\d.]+)l(-?[\\d.]+) ?(-?[\\d.]+)';
     const n = (d.match(new RegExp(`^M${arm}M${arm}$`)) ?? []).slice(1).map(Number);
 
@@ -40,7 +40,7 @@ describe('IconClearContents', () => {
   });
 
   it('has a solid twin: the outline\'s outer disc with a cross cut out of it', () => {
-    const path = svg(IconClearContentsFilled).querySelector('path');
+    const path = svg(IconClearContentsFilled20).querySelector('path');
     const d = path?.getAttribute('d') ?? '';
 
     expect(path?.getAttribute('fill')).toBe('currentColor');

@@ -1,4 +1,4 @@
-import { IconChevronDown, IconViewBoard, IconChart, IconGallery, IconListBulleted, IconTable, IconPencil, IconCopy, IconTrash, IconPlus, IconSliders, IconMap, IconTabs, IconPreview, IconDatabase, IconViewCalendar, IconViewFeed, IconForm, IconViewTimeline, IconViewDashboard, IconLink, IconDotsHorizontal, IconPageLayout, IconEyeSlash, IconExpandDiagonal, IconArrowDiagonal, IconEmojiSmile, IconChart16, IconForm16, IconGallery16, IconListBulleted16, IconMap16, IconTable16, IconViewBoard16, IconViewCalendar16, IconViewDashboard16, IconViewFeed16, IconViewTimeline16 } from '../../components/icons';
+import { IconChevronDown20, IconViewBoard20, IconChart20, IconGallery20, IconListBulleted20, IconTable20, IconPencil20, IconCopy20, IconTrash20, IconPlus20, IconSliders20, IconMap20, IconTabs20, IconPreview20, IconDatabase20, IconViewCalendar20, IconViewFeed20, IconForm20, IconViewTimeline20, IconViewDashboard20, IconLink20, IconDotsHorizontal20, IconPageLayout20, IconEyeSlash20, IconExpandDiagonal20, IconArrowDiagonal20, IconEmojiSmile20, IconChart16, IconForm16, IconGallery16, IconListBulleted16, IconMap16, IconTable16, IconViewBoard16, IconViewCalendar16, IconViewDashboard16, IconViewFeed16, IconViewTimeline16 } from '../../components/icons';
 import { ADD_VIEW_MENU_WIDTH, DatabaseViewPopover } from './database-view-popover';
 import type { ViewPopoverPlacement } from './database-view-popover';
 import { DATABASE_MENU_CLASS, DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
@@ -57,17 +57,17 @@ function activateOnEnterOrSpace(element: HTMLElement, action: () => void): void 
 }
 
 export const VIEW_ICONS: Record<string, string> = {
-  board: IconViewBoard,
-  list: IconListBulleted,
-  table: IconTable,
-  gallery: IconGallery,
-  calendar: IconViewCalendar,
-  timeline: IconViewTimeline,
-  chart: IconChart,
-  feed: IconViewFeed,
-  form: IconForm,
-  map: IconMap,
-  dashboard: IconViewDashboard,
+  board: IconViewBoard20,
+  list: IconListBulleted20,
+  table: IconTable20,
+  gallery: IconGallery20,
+  calendar: IconViewCalendar20,
+  timeline: IconViewTimeline20,
+  chart: IconChart20,
+  feed: IconViewFeed20,
+  form: IconForm20,
+  map: IconMap20,
+  dashboard: IconViewDashboard20,
 };
 
 /** The same glyphs drawn for a 16px slot. */
@@ -237,7 +237,7 @@ export class DatabaseTabBar {
     addBtn.setAttribute('aria-label', this.t('tools.database.addView', 'Add view'));
     // One view moves it out of the bar into the title row, so it carries its own owner: Blok's block Tab would keep the focus.
     addBtn.setAttribute(DATA_ATTR.keyboardOwner, '');
-    addBtn.innerHTML = IconPlus;
+    addBtn.innerHTML = IconPlus20;
     onHover(addBtn, this.t('tools.database.addNewView', 'Add a new view'));
     addBtn.addEventListener('click', () => {
       this.openViewPopover(addBtn);
@@ -494,7 +494,7 @@ export class DatabaseTabBar {
     name.textContent = view?.name ?? '';
     chevron.setAttribute('data-blok-database-tab-compact-chevron', '');
     chevron.setAttribute('aria-hidden', 'true');
-    chevron.innerHTML = IconChevronDown;
+    chevron.innerHTML = IconChevronDown20;
     button.append(icon, name, chevron);
     button.addEventListener('click', () => {
       this.openOverflowDropdown(button);
@@ -619,7 +619,7 @@ export class DatabaseTabBar {
     // Notion's order (feel/findings-toolbar V07).
     const editItems: PopoverItemParams[] = [
       {
-        icon: IconPencil,
+        icon: IconPencil20,
         name: 'database-view-rename',
         title: t('tools.database.renameView', 'Rename'),
         closeOnActivate: true,
@@ -627,7 +627,7 @@ export class DatabaseTabBar {
       },
       ...(menu.withDisplay ? this.displayItems() : []),
       ...(onEditView === undefined ? [] : [{
-        icon: IconSliders,
+        icon: IconSliders20,
         name: 'database-view-edit',
         title: t('tools.database.editView', 'Edit view'),
         closeOnActivate: true,
@@ -639,14 +639,14 @@ export class DatabaseTabBar {
     ];
     const shareItems: PopoverItemParams[] = [
       ...(onCopyLink === undefined ? [] : [{
-        icon: IconLink,
+        icon: IconLink20,
         name: 'database-view-copy-link',
         title: t('tools.database.layoutCopyLinkToView', 'Copy link to view'),
         closeOnActivate: true,
         onActivate: () => onCopyLink(viewId),
       }]),
       ...(onOpenFullPage === undefined || dashboard ? [] : [{
-        icon: IconExpandDiagonal,
+        icon: IconExpandDiagonal20,
         name: 'database-view-full-page',
         title: t('tools.database.peekExpand', 'Open as full page'),
         closeOnActivate: true,
@@ -656,7 +656,7 @@ export class DatabaseTabBar {
     ];
     const changeItems: PopoverItemParams[] = [
       {
-        icon: IconCopy,
+        icon: IconCopy20,
         name: 'database-view-duplicate',
         title: t('tools.database.layoutDuplicateView', 'Duplicate view'),
         closeOnActivate: true,
@@ -665,7 +665,7 @@ export class DatabaseTabBar {
         },
       },
       ...(canDelete ? [{
-        icon: IconTrash,
+        icon: IconTrash20,
         name: 'database-view-delete',
         title: t('tools.database.layoutDeleteView', 'Delete view'),
         isDestructive: true,
@@ -722,7 +722,7 @@ export class DatabaseTabBar {
     if (source === undefined || onSource === undefined) return [];
 
     return [{
-      icon: IconDatabase,
+      icon: IconDatabase20,
       name: 'database-view-source',
       title: this.t('tools.database.settingsSource', 'Source'),
       valueLabel: source.name,
@@ -764,7 +764,7 @@ export class DatabaseTabBar {
     const hidden = this.options.dataSourceTitlesHidden === true;
 
     return [{
-      icon: IconPreview,
+      icon: IconPreview20,
       name: 'database-view-data-source-titles',
       title: hidden
         ? this.t('tools.database.showDataSourceTitles', 'Show data source titles')
@@ -787,7 +787,7 @@ export class DatabaseTabBar {
     ];
 
     return [{
-      icon: IconTabs,
+      icon: IconTabs20,
       name: 'database-tab-display',
       title: this.t('tools.database.tabDisplayAs', 'Display as'),
       children: {
@@ -1030,7 +1030,7 @@ export class DatabaseTabBar {
         this.openViewPopover(row, 'aside-over', byKeyboard);
       },
       ...(this.readOnly || this.options.onNewDataSource === undefined ? {} : {
-        onNewSecond: { label: this.t('tools.database.newDataSource', 'New data source'), icon: IconDatabase, activate: this.options.onNewDataSource },
+        onNewSecond: { label: this.t('tools.database.newDataSource', 'New data source'), icon: IconDatabase20, activate: this.options.onNewDataSource },
       }),
       // The row menu mounts in <body>, outside the list, but belongs to it.
       ownsNode: (target) => this.contextPopover?.hasNode(target) === true || this.viewPopover?.contains(target) === true,
@@ -1265,7 +1265,7 @@ export class DatabaseTabBar {
     // Not the title row: its title is a text field that keeps Blok's keys.
     button.setAttribute(DATA_ATTR.keyboardOwner, '');
     button.setAttribute('aria-label', t('tools.database.tableMoreActions', 'More actions'));
-    button.innerHTML = IconDotsHorizontal;
+    button.innerHTML = IconDotsHorizontal20;
     button.addEventListener('click', () => {
       if (this.contextPopover !== null) return;
       const { onCopyLink, onEditTitle, onEditLayout, onEditIcon, onDataSourceTitlesToggle } = this.options;
@@ -1273,14 +1273,14 @@ export class DatabaseTabBar {
       const openFullPage = this.options.openFullPage?.();
       const view: PopoverItemParams[] = several ? [] : [
         ...(onCopyLink === undefined ? [] : [{
-          icon: IconLink,
+          icon: IconLink20,
           name: 'database-title-copy-link',
           title: t('tools.database.layoutCopyLinkToView', 'Copy link to view'),
           closeOnActivate: true,
           onActivate: () => onCopyLink(viewId),
         }]),
         {
-          icon: IconCopy,
+          icon: IconCopy20,
           name: 'database-title-duplicate',
           title: t('tools.database.layoutDuplicateView', 'Duplicate view'),
           closeOnActivate: true,
@@ -1290,21 +1290,21 @@ export class DatabaseTabBar {
       // A hidden title has nothing to edit.
       const edit: PopoverItemParams[] = [
         ...(openFullPage === undefined ? [] : [{
-          icon: IconArrowDiagonal,
+          icon: IconArrowDiagonal20,
           name: 'database-title-view-database',
           title: t('tools.database.viewDatabase', 'View database'),
           closeOnActivate: true,
           onActivate: () => openFullPage(viewId),
         }]),
         ...(onEditTitle === undefined || hidden ? [] : [{
-          icon: IconPencil,
+          icon: IconPencil20,
           name: 'database-title-edit',
           title: t('tools.database.editCardTitle', 'Edit title'),
           closeOnActivate: true,
           onActivate: onEditTitle,
         }]),
         ...(onEditIcon === undefined || hidden ? [] : [{
-          icon: IconEmojiSmile,
+          icon: IconEmojiSmile20,
           name: 'database-title-edit-icon',
           title: t('tools.database.tableEditIcon', 'Edit icon'),
           closeOnActivate: true,
@@ -1313,7 +1313,7 @@ export class DatabaseTabBar {
             .querySelector('[data-blok-item-name="database-title-edit-icon"]')?.getBoundingClientRect()),
         }]),
         ...(onEditLayout === undefined ? [] : [{
-          icon: IconPageLayout,
+          icon: IconPageLayout20,
           name: 'database-title-edit-layout',
           title: t('tools.database.editLayout', 'Edit layout'),
           closeOnActivate: true,
@@ -1321,7 +1321,7 @@ export class DatabaseTabBar {
         }]),
       ];
       const title: PopoverItemParams[] = onDataSourceTitlesToggle === undefined ? [] : [{
-        icon: IconEyeSlash,
+        icon: IconEyeSlash20,
         name: 'database-title-hide',
         title: hidden ? t('tools.database.showTitle', 'Show title') : t('tools.database.hideTitle', 'Hide title'),
         closeOnActivate: true,

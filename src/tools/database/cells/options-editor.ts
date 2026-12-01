@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 
-import { IconPlus, IconCheck16, IconChevronRight16, IconMenu16, IconPlus16 } from '../../../components/icons';
+import { IconPlus20, IconCheck16, IconChevronRight16, IconMenu16, IconPlus16 } from '../../../components/icons';
 import type { I18n } from '../../../../types';
 import { DatabaseModel } from '../database-model';
 import { orderedStatusOptions, statusGroupOf, statusGroupsOf } from '../property-values';
@@ -195,7 +195,7 @@ class OptionsEditor {
     row.type = 'button';
     row.setAttribute('data-blok-database-options-add-row', '');
     row.setAttribute('data-group-id', groupId);
-    row.innerHTML = IconPlus;
+    row.innerHTML = IconPlus20;
     row.append(this.t('tools.database.addOption'));
     row.addEventListener('click', () => {
       this.adding = groupId;

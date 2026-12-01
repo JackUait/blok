@@ -21,7 +21,7 @@ import type {
 } from '../../../types';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR } from '../../components/constants';
-import { IconText } from '../../components/icons';
+import { IconText20 } from '../../components/icons';
 import { applyBlockColor, buildBlockColorTunes, type BlockColorData } from '../../components/shared/block-color';
 import { stripFakeBackgroundElements } from '../../components/utils';
 import { getPlaceholderClasses, isContentEmpty, setupPlaceholder } from '../../components/utils/placeholder';
@@ -524,7 +524,7 @@ export class Paragraph implements BlockTool {
    */
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconText,
+      icon: IconText20,
       titleKey: 'text',
       searchTerms: ['p', 'paragraph', 'plain'],
       searchTermKeys: ['paragraph', 'plain'],

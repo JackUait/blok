@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { IconCheck, IconUndo } from '../../../../src/components/icons';
+import { IconCheck20, IconUndo20 } from '../../../../src/components/icons';
 
 import { DatabaseCardDrawer } from '../../../../src/tools/database/database-card-drawer';
 import type { CardDrawerOptions } from '../../../../src/tools/database/database-card-drawer';
@@ -245,7 +245,7 @@ describe('PageLayoutBuilder', () => {
 
       previewButton()?.click();
 
-      const check = /<path d="([^"]+)"/.exec(IconCheck)?.[1] ?? 'missing check path';
+      const check = /<path d="([^"]+)"/.exec(IconCheck20)?.[1] ?? 'missing check path';
 
       expect(pageItem('row-1')?.innerHTML).toContain(check);
       expect(pageItem('row-1')?.hasAttribute('data-blok-popover-item-active')).toBe(false);
@@ -501,7 +501,7 @@ describe('PageLayoutBuilder', () => {
     drawer.destroy();
   });
 
-  // notion-spec-2 §11: Notion draws the u-turn glyph (arrowUTurnUpLeft) there; Blok's is IconUndo, as on the confirm.
+  // notion-spec-2 §11: Notion draws the u-turn glyph (arrowUTurnUpLeft) there; Blok's is IconUndo20, as on the confirm.
   it('draws the u-turn glyph on Reset, in its own menu class', () => {
     const { drawer } = customize();
 
@@ -509,7 +509,7 @@ describe('PageLayoutBuilder', () => {
     const reset = q('[data-blok-popover-item][data-blok-item-name="reset"]');
     const glyph = document.createElement('span');
 
-    glyph.innerHTML = IconUndo;
+    glyph.innerHTML = IconUndo20;
     expect(reset?.querySelector('[data-blok-popover-item-icon] svg')?.innerHTML).toBe(glyph.querySelector('svg')?.innerHTML);
     expect(reset?.closest('[data-blok-popover-custom-class]')?.getAttribute('data-blok-popover-custom-class')).toContain('blok-database-layout-reset-menu');
     // notion-spec-2 §11: Notion's menu is 254 wide.
@@ -559,7 +559,7 @@ describe('PageLayoutBuilder', () => {
       // research/10 §5: a U-turn glyph on top, a × at the top right, a 17px title, a grey borderless Cancel.
       const undo = document.createElement('div');
 
-      undo.innerHTML = IconUndo;
+      undo.innerHTML = IconUndo20;
       expect(dialog?.querySelector('[data-blok-database-confirm-art]')?.innerHTML).toBe(undo.innerHTML);
       expect(dialog?.querySelector('[data-blok-database-confirm-close]')?.getAttribute('aria-label')).toBe('Close');
       expect(dialog?.hasAttribute('data-large-title')).toBe(true);

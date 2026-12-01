@@ -1,12 +1,12 @@
 import {
-  IconMinus,
+  IconMinus20,
   IconPlayerLoop16,
-  IconPlayerPause,
-  IconPlayerPlay,
+  IconPlayerPause20,
+  IconPlayerPlay20,
   IconPlayerSettings16,
   IconPlayerSpeed16,
   IconPlayerVolume16,
-  IconPlus,
+  IconPlus20,
 } from '../../components/icons';
 import { createVolumeIcon } from '../../components/utils/volume-icon';
 import { tr } from './i18n';
@@ -113,14 +113,14 @@ export function attachControls({
   root.setAttribute('data-role', 'audio-controls');
 
   // ----- play/pause -----
-  const playToggle = button('audio-play', i18nLabel('play', 'Play'), IconPlayerPlay);
+  const playToggle = button('audio-play', i18nLabel('play', 'Play'), IconPlayerPlay20);
 
   const state = { playing: false, selectedRate: 1 };
 
   const setPlaying = (next: boolean): void => {
     state.playing = next;
     figure.setAttribute('data-playing', String(next));
-    playToggle.innerHTML = next ? IconPlayerPause : IconPlayerPlay;
+    playToggle.innerHTML = next ? IconPlayerPause20 : IconPlayerPlay20;
     playToggle.setAttribute('aria-label', next ? i18nLabel('pause', 'Pause') : i18nLabel('play', 'Play'));
   };
   setPlaying(false);
@@ -313,8 +313,8 @@ export function attachControls({
     btn.innerHTML = icon;
     return btn;
   };
-  const speedDec = speedStepper(IconMinus, i18nLabel('speedDecrease', 'Decrease playback speed'));
-  const speedInc = speedStepper(IconPlus, i18nLabel('speedIncrease', 'Increase playback speed'));
+  const speedDec = speedStepper(IconMinus20, i18nLabel('speedDecrease', 'Decrease playback speed'));
+  const speedInc = speedStepper(IconPlus20, i18nLabel('speedIncrease', 'Increase playback speed'));
 
   const speedStepperRow = document.createElement('div');
   speedStepperRow.className = 'blok-audio-controls__speed-stepper';

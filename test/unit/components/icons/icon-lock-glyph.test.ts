@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IconLock, IconLockOpen, IconPageEmpty } from '../../../../src/components/icons';
+import { IconLock20, IconLockOpen20, IconPageEmpty20 } from '../../../../src/components/icons';
 
 const svgOf = (icon: string): SVGSVGElement => {
   const doc = new DOMParser().parseFromString(icon, 'image/svg+xml');
@@ -12,7 +12,7 @@ const svgOf = (icon: string): SVGSVGElement => {
   return svg;
 };
 
-describe('IconLock', () => {
+describe('IconLock20', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -22,11 +22,11 @@ describe('IconLock', () => {
   });
 
   it('centers its shackle and keyhole over a body as wide as the Blok page frame', () => {
-    const svg = svgOf(IconLock);
+    const svg = svgOf(IconLock20);
     const body = svg.querySelector('rect');
     const shackle = svg.querySelector('path');
     const keyhole = svg.querySelector('circle');
-    const page = svgOf(IconPageEmpty).querySelector('rect');
+    const page = svgOf(IconPageEmpty20).querySelector('rect');
 
     expect(shackle?.getAttribute('d')).toBe('M7 8V6.5a3 3 0 0 1 6 0V8');
     expect(Number(body?.getAttribute('x')) + Number(body?.getAttribute('width')) / 2).toBe(10);
@@ -39,8 +39,8 @@ describe('IconLock', () => {
 
   // The database's "Re-lock" and unlock rows (notion-motion.md Round 68 §1: Notion's lockOpenFill).
   it('opens its twin\'s shackle on the same body and keyhole, the free leg one clear stroke above the body', () => {
-    const open = svgOf(IconLockOpen);
-    const closed = svgOf(IconLock);
+    const open = svgOf(IconLockOpen20);
+    const closed = svgOf(IconLock20);
     const shackle = open.querySelector('path')?.getAttribute('d');
 
     expect(open.querySelector('rect')?.outerHTML).toBe(closed.querySelector('rect')?.outerHTML);

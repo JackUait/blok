@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { IconUTurnLeft } from '../../../../src/components/icons';
+import { IconUTurnLeft20 } from '../../../../src/components/icons';
 import { openFormulaEditor } from '../../../../src/tools/database/database-formula-editor';
 import type { FormulaEditorOptions } from '../../../../src/tools/database/database-formula-editor';
 import { compileFormula } from '../../../../src/tools/database/formula';
@@ -769,7 +769,7 @@ describe('formula editor', () => {
     const drawn = (root: ParentNode): string[] => [...root.querySelectorAll('path')].map((path) => path.getAttribute('d') ?? '');
 
     expect(drawn(rows[0].lastElementChild ?? document.createElement('span')))
-      .toEqual(drawn(new DOMParser().parseFromString(IconUTurnLeft, 'image/svg+xml')));
+      .toEqual(drawn(new DOMParser().parseFromString(IconUTurnLeft20, 'image/svg+xml')));
   });
 
   it('inserts an operator with a space on each side', () => {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DatabaseFormView } from '../../../../src/tools/database/database-form-view';
 import type { DatabaseFormViewOptions } from '../../../../src/tools/database/database-form-view';
-import { IconChevronUpDown } from '../../../../src/components/icons';
+import { IconChevronUpDown20 } from '../../../../src/components/icons';
 import type { DatabaseViewConfig, FormSettings, PropertyDefinition } from '../../../../src/tools/database/types';
 import { PopoverDesktop } from '../../../../src/components/utils/popover/popover-desktop';
 
@@ -289,10 +289,10 @@ describe('DatabaseFormView', () => {
       const chevron = (): string | undefined => answer?.querySelector('[data-blok-database-form-dropdown-chevron]')?.innerHTML;
 
       expect(answer?.hasAttribute('data-blok-database-form-dropdown')).toBe(true);
-      expect(chevron()).toBe(markup(IconChevronUpDown));
+      expect(chevron()).toBe(markup(IconChevronUpDown20));
       answer?.click();
       document.querySelector<HTMLElement>('[data-blok-database-select-option="t1"]')?.click();
-      expect(chevron()).toBe(markup(IconChevronUpDown));
+      expect(chevron()).toBe(markup(IconChevronUpDown20));
     });
 
     it('a person, file or list answer has no up/down chevron', () => {

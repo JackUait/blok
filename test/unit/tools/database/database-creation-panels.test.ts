@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { IconArrowDownLine } from '../../../../src/components/icons';
+import { IconArrowDownLine20 } from '../../../../src/components/icons';
 import { openLinkedPicker } from '../../../../src/tools/database/database-linked-picker';
 import { openNewSourcePanel } from '../../../../src/tools/database/database-new-source-panel';
 
@@ -179,7 +179,7 @@ describe('"New database" panel (N03)', () => {
 
     const expected = document.createElement('span');
 
-    expected.innerHTML = IconArrowDownLine;
+    expected.innerHTML = IconArrowDownLine20;
     expect(icon?.innerHTML).toBe(expected.innerHTML);
   });
 

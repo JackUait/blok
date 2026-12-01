@@ -1,4 +1,4 @@
-import { IconDatabase } from '../../components/icons';
+import { IconDatabase20 } from '../../components/icons';
 import { VIEW_ICONS } from './database-tab-bar';
 import { DATABASE_MENU_CLASS, DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
 import { PopoverDesktop } from '../../components/utils/popover';
@@ -199,7 +199,7 @@ export class DatabaseViewPopover {
     item.setAttribute('data-blok-database-view-option', 'new-source');
     item.setAttribute('data-blok-database-view-new-source', '');
     iconEl.setAttribute('data-blok-database-view-option-icon', '');
-    iconEl.innerHTML = IconDatabase;
+    iconEl.innerHTML = IconDatabase20;
     labelEl.setAttribute('data-blok-database-view-option-label', '');
     labelEl.textContent = this.translate('tools.database.newDataSource', 'New data source');
     item.append(iconEl, labelEl);

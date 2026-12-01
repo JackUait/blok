@@ -1,4 +1,4 @@
-import { IconChevronLeft, IconChevronRight } from '../../../components/icons';
+import { IconChevronLeft20, IconChevronRight20 } from '../../../components/icons';
 import { getElementDirection, logicalArrow } from '../../../components/utils/direction';
 import { formatDatePart, pickerWeekdayNames, toIsoDay, toLocalDate } from './date-format';
 
@@ -84,8 +84,8 @@ export class MonthCalendar {
     }
 
     header.append(
-      this.monthStepButton('data-blok-database-date-prev', IconChevronLeft, 'tools.database.datePreviousMonth', -1),
-      this.monthStepButton('data-blok-database-date-next', IconChevronRight, 'tools.database.dateNextMonth', 1)
+      this.monthStepButton('data-blok-database-date-prev', IconChevronLeft20, 'tools.database.datePreviousMonth', -1),
+      this.monthStepButton('data-blok-database-date-next', IconChevronRight20, 'tools.database.dateNextMonth', 1)
     );
 
     return header;

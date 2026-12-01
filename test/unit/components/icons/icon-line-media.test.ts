@@ -94,7 +94,7 @@ const subpathsOf = (path: Element): Point[][] => segmentsOf(required(path, 'd'))
 const boxOf = (rect: Element): number[] => ['x', 'y', 'width', 'height', 'rx'].map((attribute) => Number(required(rect, attribute)));
 
 const imageFrame = (): Element => {
-  const frame = svgOf(Icons.IconImage).querySelector('rect');
+  const frame = svgOf(Icons.IconImage20).querySelector('rect');
 
   if (frame === null) {
     throw new Error('Missing image frame');
@@ -108,10 +108,10 @@ const CLEAR = 1;
 
 // These four carry no width/height: CSS sizes them.
 const overlayIcons = {
-  IconImageBroken: Icons.IconImageBroken,
-  IconUploadFailed: Icons.IconUploadFailed,
-  IconLinkExternal: Icons.IconLinkExternal,
-  IconArrowDownLine: Icons.IconArrowDownLine,
+  IconImageBroken20: Icons.IconImageBroken20,
+  IconUploadFailed20: Icons.IconUploadFailed20,
+  IconLinkExternal20: Icons.IconLinkExternal20,
+  IconArrowDownLine20: Icons.IconArrowDownLine20,
 };
 
 describe('Blok Line media family', () => {
@@ -145,7 +145,7 @@ describe('Blok Line media family', () => {
   });
 
   it.each([
-    ['video', Icons.IconVideo],
+    ['video', Icons.IconVideo20],
   ])('%s uses the image family frame', (_name, icon) => {
     const frame = svgOf(icon).querySelector('rect');
 
@@ -159,7 +159,7 @@ describe('Blok Line media family', () => {
   });
 
   it('floats a small window inside the image frame, clear of its inline-end and bottom edges', () => {
-    const svg = svgOf(Icons.IconPlayerPip);
+    const svg = svgOf(Icons.IconPlayerPip20);
     const [frame, window] = Array.from(svg.querySelectorAll('rect'));
 
     if (frame === undefined || window === undefined) {
@@ -183,7 +183,7 @@ describe('Blok Line media family', () => {
   });
 
   it('slides one outlined block between two text lines to show alignment', () => {
-    const icons = [Icons.IconAlignLeft, Icons.IconAlignCenter, Icons.IconAlignRight].map(icon => svgOf(icon));
+    const icons = [Icons.IconAlignLeft20, Icons.IconAlignCenter20, Icons.IconAlignRight20].map(icon => svgOf(icon));
     const stroke = 1.25;
     const blocks = icons.map((svg) => {
       const rects = Array.from(svg.querySelectorAll('rect'));
@@ -214,7 +214,7 @@ describe('Blok Line media family', () => {
   });
 
   it('points two mirrored theater arrows outward from the centre of the image frame', () => {
-    const svg = svgOf(Icons.IconPlayerTheater);
+    const svg = svgOf(Icons.IconPlayerTheater20);
     const screen = svg.querySelector('rect');
     const arrows = svg.querySelector('path');
 
@@ -240,12 +240,12 @@ describe('Blok Line media family', () => {
     expect(leftHead[1][0] - frameX - 1.25).toBeGreaterThanOrEqual(CLEAR);
   });
 
-  it('cracks the IconImage frame from its top edge to its bottom edge, clear of the sun', () => {
-    const broken = svgOf(Icons.IconImageBroken);
+  it('cracks the IconImage20 frame from its top edge to its bottom edge, clear of the sun', () => {
+    const broken = svgOf(Icons.IconImageBroken20);
     const frame = broken.querySelector('rect');
     const paths = Array.from(broken.querySelectorAll('path'));
     const sun = broken.querySelector('circle');
-    const imageSun = svgOf(Icons.IconImage).querySelector('circle');
+    const imageSun = svgOf(Icons.IconImage20).querySelector('circle');
 
     if (frame === null || sun === null || imageSun === null) {
       throw new Error('Missing broken image parts');
@@ -284,10 +284,10 @@ describe('Blok Line media family', () => {
   });
 
   it('separates one left-aligned caption from a shorter image panel with one hill and no sun', () => {
-    const svg = svgOf(Icons.IconCaption);
+    const svg = svgOf(Icons.IconCaption20);
     const frame = svg.querySelector('rect');
     const paths = Array.from(svg.querySelectorAll('path'));
-    const imageRidge = svgOf(Icons.IconImage).querySelector('path');
+    const imageRidge = svgOf(Icons.IconImage20).querySelector('path');
 
     expect(paths).toHaveLength(2);
     expect(svg.querySelector('circle')).toBeNull();
@@ -307,7 +307,7 @@ describe('Blok Line media family', () => {
     expect(captionStart[1]).toBe(captionEnd[1]);
     expect(captionStart[1] - (frameTop + frameHeight) - 1.25).toBeGreaterThanOrEqual(1.5);
     expect(captionEnd[0] - captionStart[0]).toBeLessThan(frameWidth);
-    // A shorter IconImage: same frame width and radius, same 45-degree hill from the same edge.
+    // A shorter IconImage20: same frame width and radius, same 45-degree hill from the same edge.
     expect([frameX, frameWidth, frameRadius]).toEqual([0, 2, 4].map((index) => boxOf(imageFrame())[index]));
     expect(frameHeight).toBeLessThan(imageHeight);
     expect(ridges).toHaveLength(1);
@@ -324,7 +324,7 @@ describe('Blok Line media family', () => {
   });
 
   it('draws download as the Keyline arrow over a rounded tray, with clear bottom spacing', () => {
-    const path = svgOf(Icons.IconDownload).querySelector('path');
+    const path = svgOf(Icons.IconDownload20).querySelector('path');
 
     if (path === null) {
       throw new Error('Missing download path');
@@ -346,12 +346,12 @@ describe('Blok Line media family', () => {
   });
 
   it('shares the page frame and fold between the generic file and document glyphs', () => {
-    const pages = [Icons.IconFile, Icons.IconFileDoc].map((icon) =>
+    const pages = [Icons.IconFile20, Icons.IconFileDoc20].map((icon) =>
       Array.from(svgOf(icon).querySelectorAll('path'), (path) => required(path, 'd')));
 
     expect(pages[1].slice(0, 2)).toEqual(pages[0].slice(0, 2));
 
-    const frame = svgOf(Icons.IconFile).querySelector('path');
+    const frame = svgOf(Icons.IconFile20).querySelector('path');
 
     if (frame === null) {
       throw new Error('Missing page frame');
@@ -364,12 +364,12 @@ describe('Blok Line media family', () => {
   });
 
   it.each([
-    ['sheet', Icons.IconFileSheet],
-    ['slides', Icons.IconFileSlides],
-    ['archive', Icons.IconFileArchive],
+    ['sheet', Icons.IconFileSheet20],
+    ['slides', Icons.IconFileSlides20],
+    ['archive', Icons.IconFileArchive20],
   ])('%s keeps the folded file frame and a family-cornered inset mark', (_name, icon) => {
     const svg = svgOf(icon);
-    const file = Array.from(svgOf(Icons.IconFile).querySelectorAll('path'), (path) => required(path, 'd'));
+    const file = Array.from(svgOf(Icons.IconFile20).querySelectorAll('path'), (path) => required(path, 'd'));
     const rectangles = Array.from(svg.querySelectorAll('rect'));
 
     expect(Array.from(svg.querySelectorAll('path'), (path) => required(path, 'd')).slice(0, 2)).toEqual(file);
@@ -378,13 +378,13 @@ describe('Blok Line media family', () => {
   });
 
   it('theater retains its wide screen with the image frame corners', () => {
-    const screen = svgOf(Icons.IconPlayerTheater).querySelector('rect');
+    const screen = svgOf(Icons.IconPlayerTheater20).querySelector('rect');
 
     expect(screen?.getAttribute('rx')).toBe(imageFrame().getAttribute('rx'));
   });
 
   it('keeps speaker outlines identical between audible and muted states', () => {
-    const speakers = [Icons.IconPlayerVolume, Icons.IconPlayerVolumeMute].map((icon) =>
+    const speakers = [Icons.IconPlayerVolume20, Icons.IconPlayerVolumeMute20].map((icon) =>
       svgOf(icon).querySelector('path'));
 
     expect(speakers[0]?.getAttribute('d')).toBe(speakers[1]?.getAttribute('d'));
@@ -400,7 +400,7 @@ describe('Blok Line media family', () => {
     const TIP = 6.5;
     const ROOT = 4.75;
     const gear = (): { rim: Element; hub: Element } => {
-      const svg = svgOf(Icons.IconPlayerSettings);
+      const svg = svgOf(Icons.IconPlayerSettings20);
       const [rim] = Array.from(svg.querySelectorAll('path'));
       const [hub] = Array.from(svg.querySelectorAll('circle'));
 
@@ -418,7 +418,7 @@ describe('Blok Line media family', () => {
         });
 
     it('is one rim and one hub, nothing else', () => {
-      const svg = svgOf(Icons.IconPlayerSettings);
+      const svg = svgOf(Icons.IconPlayerSettings20);
 
       expect(svg.querySelectorAll('path')).toHaveLength(1);
       expect(svg.querySelectorAll('circle')).toHaveLength(1);

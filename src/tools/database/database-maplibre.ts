@@ -1,6 +1,6 @@
 import type { I18n } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconPageEmpty } from '../../components/icons';
+import { IconPageEmpty20 } from '../../components/icons';
 import { MIN_HINT_DELAY, onHover } from '../../components/utils/tooltip';
 import { loadMapLibre, supportsWebGL } from './maplibre-loader';
 import type { MapLibreModule } from './maplibre-loader';
@@ -75,7 +75,7 @@ const pinCard = (item: DatabaseMapItem, breadcrumb: string): HTMLElement => {
 
   card.setAttribute('data-blok-database-map-pin-card', '');
   icon.setAttribute('data-blok-database-map-pin-card-icon', '');
-  icon.innerHTML = IconPageEmpty;
+  icon.innerHTML = IconPageEmpty20;
   crumb.setAttribute('data-blok-database-map-pin-card-crumb', '');
   crumb.textContent = breadcrumb;
   title.setAttribute('data-blok-database-map-pin-card-title', '');

@@ -148,7 +148,7 @@ vi.mock('../../../../src/tools/database/database-view-popover', () => {
 });
 
 import { DatabaseTabBar } from '../../../../src/tools/database/database-tab-bar';
-import { IconChart, IconGallery, IconTable, IconViewCalendar, IconViewFeed } from '../../../../src/components/icons';
+import { IconChart20, IconGallery20, IconTable20, IconViewCalendar20, IconViewFeed20 } from '../../../../src/components/icons';
 import { resyncPortalDirections } from '../../../../src/components/utils/portal-direction';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
@@ -298,7 +298,7 @@ describe('DatabaseTabBar', () => {
 
       const expected = document.createElement('span');
 
-      expected.innerHTML = IconTable;
+      expected.innerHTML = IconTable20;
       expect(tab?.firstElementChild?.innerHTML).toBe(expected.innerHTML);
     });
 
@@ -307,7 +307,7 @@ describe('DatabaseTabBar', () => {
       const calendar = makeView({ id: 'c', type: 'calendar', position: 'a2' });
       const el = createTabBar([gallery, calendar], gallery.id).render();
       const icons = [...el.querySelectorAll('[data-blok-database-tab-name]')].map((name) => name.parentElement?.firstElementChild?.innerHTML);
-      const expected = [IconGallery, IconViewCalendar].map((icon) => {
+      const expected = [IconGallery20, IconViewCalendar20].map((icon) => {
         const span = document.createElement('span');
 
         span.innerHTML = icon;
@@ -323,7 +323,7 @@ describe('DatabaseTabBar', () => {
       const feed = makeView({ id: 'fe', type: 'feed', position: 'a2' });
       const el = createTabBar([chart, feed], chart.id).render();
       const icons = [...el.querySelectorAll('[data-blok-database-tab-name]')].map((name) => name.parentElement?.firstElementChild?.innerHTML);
-      const expected = [IconChart, IconViewFeed].map((icon) => {
+      const expected = [IconChart20, IconViewFeed20].map((icon) => {
         const span = document.createElement('span');
 
         span.innerHTML = icon;

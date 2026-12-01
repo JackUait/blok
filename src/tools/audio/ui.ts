@@ -1,5 +1,5 @@
 import type { AudioData } from '../../../types/tools/audio';
-import { IconImage, IconUpload16 } from '../../components/icons';
+import { IconImage20, IconUpload16 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { createInkBurst } from './error-scenes/ink-burst';
 import { pickErrorScene, type ErrorSceneName } from './error-scenes/pick';
@@ -94,7 +94,7 @@ export function renderNowPlaying(data: AudioData, opts: NowPlayingOptions): NowP
     // aria-expanded while it is open.
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-expanded', 'false');
-    button.innerHTML = IconImage;
+    button.innerHTML = IconImage20;
     cover.appendChild(button);
 
     return button;

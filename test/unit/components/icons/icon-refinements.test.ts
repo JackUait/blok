@@ -1,19 +1,19 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
-  IconQuote,
-  IconCaption,
-  IconPencil,
-  IconMergeCells,
-  IconSplitCell,
-  IconH1,
-  IconH2,
-  IconH3,
-  IconH4,
-  IconH5,
-  IconH6,
-  IconToggleH1,
-  IconToggleH2,
-  IconToggleH3,
+  IconQuote20,
+  IconCaption20,
+  IconPencil20,
+  IconMergeCells20,
+  IconSplitCell20,
+  IconH120,
+  IconH220,
+  IconH320,
+  IconH420,
+  IconH520,
+  IconH620,
+  IconToggleH120,
+  IconToggleH220,
+  IconToggleH320,
 } from '../../../../src/components/icons';
 
 type Point = { x: number; y: number };
@@ -167,11 +167,11 @@ describe('icon refinements', () => {
     vi.restoreAllMocks();
   });
 
-  describe('IconQuote', () => {
-    const marksOf = (): string[] => Array.from(parseSvg(IconQuote).querySelectorAll('path'), path => path.getAttribute('d') ?? '');
+  describe('IconQuote20', () => {
+    const marksOf = (): string[] => Array.from(parseSvg(IconQuote20).querySelectorAll('path'), path => path.getAttribute('d') ?? '');
 
     it('should draw printed quotation marks as two solid shapes with no outline', () => {
-      const svg = parseSvg(IconQuote);
+      const svg = parseSvg(IconQuote20);
       const paths = Array.from(svg.querySelectorAll('path'));
 
       expect(paths).toHaveLength(2);
@@ -218,9 +218,9 @@ describe('icon refinements', () => {
     });
   });
 
-  describe('IconCaption', () => {
+  describe('IconCaption20', () => {
     it('should show image content in the panel so it does not read as a monitor', () => {
-      const svg = parseSvg(IconCaption);
+      const svg = parseSvg(IconCaption20);
 
       const panel = svg.querySelector('rect');
       const paths = Array.from(svg.querySelectorAll('path'));
@@ -252,9 +252,9 @@ describe('icon refinements', () => {
     });
   });
 
-  describe('IconPencil', () => {
+  describe('IconPencil20', () => {
     it('should have a pointed tip instead of a chopped heel', () => {
-      const outline = parseSvg(IconPencil).querySelector('path')?.getAttribute('d') ?? '';
+      const outline = parseSvg(IconPencil20).querySelector('path')?.getAttribute('d') ?? '';
       const start = outline.match(/^M([\d.]+) ([\d.]+)/)?.slice(1).map(Number) ?? [];
       const nib = outline.match(/L([\d.]+) ([\d.]+)l(-?[\d.]+) (-?[\d.]+) (-?[\d.]+)(-?[\d.]+)Z$/)?.slice(1).map(Number) ?? [];
 
@@ -273,9 +273,9 @@ describe('icon refinements', () => {
     });
   });
 
-  describe('IconMergeCells / IconSplitCell', () => {
+  describe('IconMergeCells20 / IconSplitCell20', () => {
     it('should draw merge as two legs that join into one upward arrow, with no cell frame', () => {
-      const svg = parseSvg(IconMergeCells);
+      const svg = parseSvg(IconMergeCells20);
       const paths = Array.from(svg.querySelectorAll('path'));
 
       // A selection merges sideways, downward or both, so the icon draws no cells.
@@ -285,7 +285,7 @@ describe('icon refinements', () => {
     });
 
     it('should draw split as merge turned over: one stem that opens into two square-headed arrows, with no cell frame', () => {
-      const svg = parseSvg(IconSplitCell);
+      const svg = parseSvg(IconSplitCell20);
       const paths = Array.from(svg.querySelectorAll('path'));
 
       expect(svg.querySelector('rect')).toBeNull();
@@ -294,8 +294,8 @@ describe('icon refinements', () => {
     });
 
     it('should draw split as tall as merge', () => {
-      const mergeD = parseSvg(IconMergeCells).querySelector('path')?.getAttribute('d') ?? '';
-      const splitD = parseSvg(IconSplitCell).querySelector('path')?.getAttribute('d') ?? '';
+      const mergeD = parseSvg(IconMergeCells20).querySelector('path')?.getAttribute('d') ?? '';
+      const splitD = parseSvg(IconSplitCell20).querySelector('path')?.getAttribute('d') ?? '';
       const merge = /^M10 ([\d.]+)v[\d.]+Q[\d. ]+ ([\d.]+)M/.exec(mergeD);
       const split = /^M10 ([\d.]+)V[\d.]+C[\d. ]+ ([\d.]+)M/.exec(splitD);
 
@@ -313,15 +313,15 @@ describe('icon refinements', () => {
 
   describe('heading family grid snap', () => {
     const family: Record<string, string> = {
-      IconH1,
-      IconH2,
-      IconH3,
-      IconH4,
-      IconH5,
-      IconH6,
-      IconToggleH1,
-      IconToggleH2,
-      IconToggleH3,
+      IconH120,
+      IconH220,
+      IconH320,
+      IconH420,
+      IconH520,
+      IconH620,
+      IconToggleH120,
+      IconToggleH220,
+      IconToggleH320,
     };
 
     it.each(Object.entries(family))('%s should not carry legacy off-grid coordinates', (_name, icon) => {

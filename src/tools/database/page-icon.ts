@@ -1,4 +1,4 @@
-import { IconPage, IconPage16, IconPageEmpty, IconPageEmpty16 } from '../../components/icons';
+import { IconPage20, IconPage16, IconPageEmpty20, IconPageEmpty16 } from '../../components/icons';
 
 import type { DatabaseRow, DatabaseViewConfig } from './types';
 
@@ -26,7 +26,7 @@ export const pagePlaceholderIcon = (small = false): HTMLElement => {
 
   icon.setAttribute('data-blok-database-page-icon-placeholder', '');
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = small ? IconPageEmpty16 : IconPageEmpty;
+  icon.innerHTML = small ? IconPageEmpty16 : IconPageEmpty20;
 
   return icon;
 };
@@ -46,7 +46,7 @@ export const rowPageGlyph = (row: Pick<DatabaseRow, 'icon'>, hasBody: boolean, b
   const icon = pagePlaceholderIcon(small);
 
   icon.setAttribute('data-blok-database-page-icon-placeholder', 'content');
-  icon.innerHTML = small ? IconPage16 : IconPage;
+  icon.innerHTML = small ? IconPage16 : IconPage20;
 
   return icon;
 };
@@ -57,7 +57,7 @@ export const fileChipIcon = (): HTMLElement => {
 
   icon.setAttribute('data-blok-database-file-chip-icon', '');
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = IconPageEmpty;
+  icon.innerHTML = IconPageEmpty20;
 
   return icon;
 };

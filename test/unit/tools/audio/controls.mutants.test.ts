@@ -3,13 +3,13 @@ import { attachControls, formatTime } from '../../../../src/tools/audio/controls
 import type { AudioStorage, ControlsHandle } from '../../../../src/tools/audio/controls';
 import type { I18nInstance } from '../../../../src/components/utils/tools';
 import {
-  IconMinus,
+  IconMinus20,
   IconPlayerLoop16,
-  IconPlayerPause,
-  IconPlayerPlay,
+  IconPlayerPause20,
+  IconPlayerPlay20,
   IconPlayerSettings16,
   IconPlayerVolumeMute16,
-  IconPlus,
+  IconPlus20,
 } from '../../../../src/components/icons';
 import { volumeLevelIcon } from '../../../../src/components/utils/volume-icon';
 
@@ -245,7 +245,7 @@ describe('attachControls — rendered contract', () => {
 
     expect(ui.play.type).toBe('button');
     expect(ui.play.getAttribute('aria-label')).toBe('Play');
-    expect(ui.play.innerHTML).toBe(iconMarkup(IconPlayerPlay));
+    expect(ui.play.innerHTML).toBe(iconMarkup(IconPlayerPlay20));
     expect(ui.figure.getAttribute('data-playing')).toBe('false');
     ui.handle.destroy();
   });
@@ -310,7 +310,7 @@ describe('attachControls — rendered contract', () => {
     expect(ui.steppers.map((step) => step.getAttribute('aria-label')))
       .toStrictEqual(['Decrease playback speed', 'Increase playback speed']);
     expect(ui.steppers.map((step) => step.innerHTML))
-      .toStrictEqual([iconMarkup(IconMinus), iconMarkup(IconPlus)]);
+      .toStrictEqual([iconMarkup(IconMinus20), iconMarkup(IconPlus20)]);
     expect(ui.steppers.map((step) => step.disabled)).toStrictEqual([false, false]);
 
     expect(ui.presetRow.className).toBe('blok-audio-controls__speed-presets');
@@ -392,7 +392,7 @@ describe('attachControls — play and pause', () => {
 
     expect(ui.figure.getAttribute('data-playing')).toBe('true');
     expect(ui.play.getAttribute('aria-label')).toBe('Pause');
-    expect(ui.play.innerHTML).toBe(iconMarkup(IconPlayerPause));
+    expect(ui.play.innerHTML).toBe(iconMarkup(IconPlayerPause20));
     ui.handle.destroy();
   });
 
@@ -417,7 +417,7 @@ describe('attachControls — play and pause', () => {
 
     expect(ui.figure.getAttribute('data-playing')).toBe('false');
     expect(ui.play.getAttribute('aria-label')).toBe('Play');
-    expect(ui.play.innerHTML).toBe(iconMarkup(IconPlayerPlay));
+    expect(ui.play.innerHTML).toBe(iconMarkup(IconPlayerPlay20));
     ui.handle.destroy();
   });
 });

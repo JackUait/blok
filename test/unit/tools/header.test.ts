@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Header, type HeaderConfig, type HeaderData } from '../../../src/tools/header';
-import { IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6 } from '../../../src/components/icons';
+import { IconToggleH120, IconToggleH220, IconToggleH320, IconToggleH420, IconToggleH520, IconToggleH620 } from '../../../src/components/icons';
 import { TOGGLE_ATTR } from '../../../src/tools/toggle/constants';
 import { clean } from '../../../src/components/utils/sanitizer';
 import { show as tooltipShow } from '../../../src/components/utils/tooltip';
@@ -1119,7 +1119,7 @@ describe('Header Tool - Custom Configurations', () => {
       const toolbox = Header.toolbox;
       const entries = toolbox as Array<{ name: string; icon: string }>;
 
-      const iconByLevel = [IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6];
+      const iconByLevel = [IconToggleH120, IconToggleH220, IconToggleH320, IconToggleH420, IconToggleH520, IconToggleH620];
 
       for (let level = 1; level <= 6; level++) {
         const entry = entries.find(e => e.name === `toggle-header-${level}`);

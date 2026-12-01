@@ -1,4 +1,4 @@
-import { IconHelp, IconHelp16 } from '../../components/icons';
+import { IconHelp20, IconHelp16 } from '../../components/icons';
 import { safeHref } from '../../components/utils/sanitize-url';
 
 /**
@@ -19,7 +19,7 @@ export const helpLink = (url: string | undefined, label: string, attribute: stri
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.setAttribute(attribute, '');
-  link.innerHTML = small ? IconHelp16 : IconHelp;
+  link.innerHTML = small ? IconHelp16 : IconHelp20;
   text.textContent = label;
   link.appendChild(text);
 

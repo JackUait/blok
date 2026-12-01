@@ -3,7 +3,7 @@ import { ConvertInlineTool } from '../../../../src/components/inline-tools/inlin
 import { BlockToolAdapter } from '../../../../src/components/tools/block';
 import { PopoverDesktop, PopoverItemType } from '../../../../src/components/utils/popover';
 import { Header } from '../../../../src/tools/header';
-import { IconH2, IconToggleH2 } from '../../../../src/components/icons';
+import { IconH220, IconToggleH220 } from '../../../../src/components/icons';
 import type { API, BlockAPI, ToolboxConfigEntry } from '../../../../types';
 import type { MenuConfigItem } from '../../../../types/tools';
 import en from '../../../../src/components/i18n/locales/en.json';
@@ -133,8 +133,8 @@ describe('Inline conversion picker', () => {
   });
 
   it.each([
-    { isToggleable: false, title: 'Heading 2', icon: IconH2 },
-    { isToggleable: true, title: 'Toggle heading 2', icon: IconToggleH2 },
+    { isToggleable: false, title: 'Heading 2', icon: IconH220 },
+    { isToggleable: true, title: 'Toggle heading 2', icon: IconToggleH220 },
   ])('uses the exact current heading for the trigger with toggle state $isToggleable', async ({ isToggleable, title, icon }) => {
     const { tool, api, currentBlock } = createPicker({
       text: 'Section', level: 2,
@@ -142,7 +142,7 @@ describe('Inline conversion picker', () => {
     }, 'section');
 
     vi.spyOn(currentBlock, 'getActiveToolboxEntry').mockResolvedValue({
-      title: 'Heading 2', icon: IconH2,
+      title: 'Heading 2', icon: IconH220,
     });
     vi.spyOn(api.i18n, 't').mockImplementation(key => key === 'toolNames.section' ? 'Section' : t(key));
 

@@ -24,7 +24,7 @@ import { join, relative, sep } from 'node:path';
  *                                              Icons geometry, brand colours);
  *                                              trademarks drawn as their owners
  *                                              ship them, never Blok Line icons
- * - src/shared/tool-classes/page.ts       → a byte copy of IconPage for the
+ * - src/shared/tool-classes/page.ts       → a byte copy of IconPage20 for the
  *                                              view, which must not import the
  *                                              icons module (it would pull the
  *                                              shared icons chunk into view.mjs);

@@ -28,7 +28,7 @@ import type { HeaderMenuContext } from '../../../../src/tools/database/database-
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import type { PropertyDefinition } from '../../../../src/tools/database/types';
 import en from '../../../../src/components/i18n/locales/en.json';
-import { IconArrowRightLine, IconColumnInsertLeft, IconColumnInsertRight, IconGroup, IconPin, IconPinSlash, IconUTurnLeft } from '../../../../src/components/icons';
+import { IconArrowRightLine20, IconColumnInsertLeft20, IconColumnInsertRight20, IconGroup20, IconPin20, IconPinSlash20, IconUTurnLeft20 } from '../../../../src/components/icons';
 
 describe('table view menus', () => {
   beforeEach(() => {
@@ -306,9 +306,9 @@ describe('column header menu glyphs', () => {
       return found !== undefined && 'icon' in found ? found.icon : undefined;
     };
 
-    expect(icon('database-header-group')).toBe(IconGroup);
-    expect(icon('database-header-insert-left')).toBe(IconColumnInsertLeft);
-    expect(icon('database-header-insert-right')).toBe(IconColumnInsertRight);
+    expect(icon('database-header-group')).toBe(IconGroup20);
+    expect(icon('database-header-insert-left')).toBe(IconColumnInsertLeft20);
+    expect(icon('database-header-insert-right')).toBe(IconColumnInsertRight20);
   });
 
   // notion-motion.md Round 94 §1 #5 (r94-n-unwrap-text-mo.raw): a click on Wrap or Unwrap closes the menu.
@@ -329,9 +329,9 @@ describe('column header menu glyphs', () => {
       return found !== undefined && 'icon' in found ? found.icon : undefined;
     };
 
-    expect(icon({ wrapped: false }, 'database-header-wrap')).toBe(IconUTurnLeft);
-    expect(icon({ wrapped: true }, 'database-header-unwrap')).toBe(IconArrowRightLine);
-    expect(icon({ frozenHere: false }, 'database-header-freeze')).toBe(IconPin);
-    expect(icon({ frozenHere: true }, 'database-header-unfreeze')).toBe(IconPinSlash);
+    expect(icon({ wrapped: false }, 'database-header-wrap')).toBe(IconUTurnLeft20);
+    expect(icon({ wrapped: true }, 'database-header-unwrap')).toBe(IconArrowRightLine20);
+    expect(icon({ frozenHere: false }, 'database-header-freeze')).toBe(IconPin20);
+    expect(icon({ frozenHere: true }, 'database-header-unfreeze')).toBe(IconPinSlash20);
   });
 });

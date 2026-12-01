@@ -5,18 +5,18 @@ import type { AudioAlignment, AudioConfig, AudioData } from '../../../../types/t
 import type * as CoverPickerModule from '../../../../src/tools/audio/cover-picker';
 import type * as WontFitModule from '../../../../src/tools/audio/error-scenes/wont-fit';
 import {
-  IconAlignCenter,
-  IconAlignLeft,
-  IconAlignRight,
-  IconCaption,
-  IconCollapseFullscreen,
-  IconCopy,
-  IconDownload,
-  IconImage,
-  IconMusic,
-  IconPlayerLoop,
-  IconReplace,
-  IconTrash,
+  IconAlignCenter20,
+  IconAlignLeft20,
+  IconAlignRight20,
+  IconCaption20,
+  IconCollapseFullscreen20,
+  IconCopy20,
+  IconDownload20,
+  IconImage20,
+  IconMusic20,
+  IconPlayerLoop20,
+  IconReplace20,
+  IconTrash20,
 } from '../../../../src/components/icons';
 import { AudioTool } from '../../../../src/tools/audio';
 import { openCoverPicker } from '../../../../src/tools/audio/cover-picker';
@@ -365,7 +365,7 @@ describe('AudioTool — stored data survives a save', () => {
 describe('AudioTool — static tool declarations', () => {
   it('describes itself for the toolbox', () => {
     expect(AudioTool.toolbox).toStrictEqual({
-      icon: IconMusic,
+      icon: IconMusic20,
       titleKey: 'audio',
       searchTerms: ['audio', 'music', 'sound', 'song', 'mp3', 'track', 'media', 'podcast', 'voice', 'recording'],
       section: 'media',
@@ -448,14 +448,14 @@ describe('AudioTool — settings menu', () => {
       'Copy URL',
     ]);
     expect(items.map((entry) => entry.icon)).toStrictEqual([
-      IconAlignCenter,
-      IconCaption,
-      IconCollapseFullscreen,
-      IconPlayerLoop,
-      IconReplace,
-      IconImage,
-      IconDownload,
-      IconCopy,
+      IconAlignCenter20,
+      IconCaption20,
+      IconCollapseFullscreen20,
+      IconPlayerLoop20,
+      IconReplace20,
+      IconImage20,
+      IconDownload20,
+      IconCopy20,
     ]);
     expect(items.map((entry) => entry.closeOnActivate)).toStrictEqual([
       undefined,
@@ -495,7 +495,7 @@ describe('AudioTool — settings menu', () => {
       'audio-alignment-right',
     ]);
     expect(children.map((entry) => entry.title)).toStrictEqual(['Align left', 'Align center', 'Align right']);
-    expect(children.map((entry) => entry.icon)).toStrictEqual([IconAlignLeft, IconAlignCenter, IconAlignRight]);
+    expect(children.map((entry) => entry.icon)).toStrictEqual([IconAlignLeft20, IconAlignCenter20, IconAlignRight20]);
     expect(children.map((entry) => entry.closeOnActivate)).toStrictEqual([true, true, true]);
     // No stored alignment means centred, so the centre entry is the active one.
     expect(children.map((entry) => entry.isActive)).toStrictEqual([false, true, false]);
@@ -511,13 +511,13 @@ describe('AudioTool — settings menu', () => {
   it('shows the stored alignment on the parent entry', () => {
     const left = mount({ url: 'https://cdn/a.mp3', alignment: 'left' });
 
-    expect(settingsItem(left.tool, 'audio-alignment').icon).toBe(IconAlignLeft);
+    expect(settingsItem(left.tool, 'audio-alignment').icon).toBe(IconAlignLeft20);
     expect((settingsItem(left.tool, 'audio-alignment').children?.items ?? []).map((e) => e.isActive))
       .toStrictEqual([true, false, false]);
 
     const right = mount({ url: 'https://cdn/a.mp3', alignment: 'right' });
 
-    expect(settingsItem(right.tool, 'audio-alignment').icon).toBe(IconAlignRight);
+    expect(settingsItem(right.tool, 'audio-alignment').icon).toBe(IconAlignRight20);
     expect((settingsItem(right.tool, 'audio-alignment').children?.items ?? []).map((e) => e.isActive))
       .toStrictEqual([false, false, true]);
   });
@@ -525,7 +525,7 @@ describe('AudioTool — settings menu', () => {
   it('falls back to the centre icon for an alignment it does not know', () => {
     const { tool } = mount({ url: 'https://cdn/a.mp3', alignment: 'justify' as unknown as AudioAlignment });
 
-    expect(settingsItem(tool, 'audio-alignment').icon).toBe(IconAlignCenter);
+    expect(settingsItem(tool, 'audio-alignment').icon).toBe(IconAlignCenter20);
     expect((settingsItem(tool, 'audio-alignment').children?.items ?? []).map((e) => e.isActive))
       .toStrictEqual([false, false, false]);
   });
@@ -559,7 +559,7 @@ describe('AudioTool — settings menu', () => {
       'audio-download',
       'audio-copy-url',
     ]);
-    expect(remove.icon).toBe(IconTrash);
+    expect(remove.icon).toBe(IconTrash20);
     expect(remove.title).toBe('Remove cover');
     expect(remove.closeOnActivate).toBe(true);
   });

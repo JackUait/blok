@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, within } from '@testing-library/dom';
 
 import { AskAiInlineTool } from '../../../../src/components/inline-tools/inline-tool-ask-ai';
-import { IconRose } from '../../../../src/components/icons';
+import { IconRose20 } from '../../../../src/components/icons';
 import { PopoverItemType } from '../../../../src/components/utils/popover';
 import type { API } from '../../../../types';
 
@@ -64,7 +64,7 @@ describe('AskAiInlineTool — motion', () => {
     const lightOf = (root: HTMLElement): SVGPathElement | null =>
       root.querySelector('[data-blok-ask-ai-open] [data-blok-assistant-light]');
     const gradientOf = (root: HTMLElement): string | null => lightOf(root)?.getAttribute('stroke') ?? null;
-    const rose = new DOMParser().parseFromString(IconRose, 'image/svg+xml').querySelector('path')?.getAttribute('d');
+    const rose = new DOMParser().parseFromString(IconRose20, 'image/svg+xml').querySelector('path')?.getAttribute('d');
 
     expect(first.querySelector('[data-blok-ask-ai-open] path')?.getAttribute('d')).toBe(rose);
     expect(lightOf(first)?.getAttribute('d')).toBe(rose);

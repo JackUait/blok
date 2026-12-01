@@ -34,7 +34,7 @@ describe('playground chrome — icon sizes', () => {
     expect(html).toContain('<span class="tool-chip__check" aria-hidden="true">${Icons.IconCheck16}</span>');
     expect(html).toMatch(/<span class="lang-option__check" aria-hidden="true">\s*\$\{Icons\.IconCheck16\}/);
     // Nav tabs are 16 px; the settings tiles and chips are 20 px.
-    expect(html).toMatch(/playgroundNav\.querySelectorAll\('\[data-icon\]'\)\.forEach\(\(slot\) => \{\s*slot\.innerHTML = Icons\[`\$\{slot\.dataset\.icon\}16`\];/);
+    expect(html).toMatch(/playgroundNav\.querySelectorAll\('\[data-icon\]'\)\.forEach\(\(slot\) => \{\s*slot\.innerHTML = Icons\[slot\.dataset\.icon\];/);
     expect(html).toMatch(/settingsPanel\.querySelectorAll\('\[data-icon\]'\)\.forEach\(\(slot\) => \{\s*slot\.innerHTML = Icons\[slot\.dataset\.icon\];/);
   });
 

@@ -97,7 +97,7 @@ describe('playground canonical icons', () => {
 
     const toggle = page.querySelector('#toggle-tool-toggle')?.closest('label');
 
-    expect(toggle?.querySelector('svg')?.outerHTML).toBe(svgOf(Icons.IconChevronRight).outerHTML);
+    expect(toggle?.querySelector('svg')?.outerHTML).toBe(svgOf(Icons.IconChevronRight20).outerHTML);
     expect(toggle?.textContent).toContain('Toggle');
   });
 

@@ -1,4 +1,4 @@
-import { IconCross, IconSliders, IconDotsHorizontal16, IconMenu16 } from '../../../components/icons';
+import { IconCross20, IconSliders20, IconDotsHorizontal16, IconMenu16 } from '../../../components/icons';
 import { onHover } from '../../../components/utils/tooltip';
 import { orderedStatusOptions, personIdsOf, statusGroupOf, statusGroupsOf } from '../property-values';
 import { sortedSelectOptions } from '../../../shared/database/value-helpers';
@@ -328,7 +328,7 @@ class SelectEditor {
       if (this.multi || (this.ctx.coverCell === true && this.property.type === 'select')) {
         const remove = iconButton(
           'data-blok-database-select-chip-remove',
-          IconCross,
+          IconCross20,
           this.t('tools.database.removeOption').replace('{option}', option.label)
         );
 
@@ -424,7 +424,7 @@ class SelectEditor {
 
     footer.type = 'button';
     footer.setAttribute('data-blok-database-select-edit-property', '');
-    footer.innerHTML = IconSliders;
+    footer.innerHTML = IconSliders20;
     footer.append(this.t('tools.database.editProperty'));
     footer.addEventListener('click', () => {
       this.finish(true);

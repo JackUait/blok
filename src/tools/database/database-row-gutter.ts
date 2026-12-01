@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconPlus, IconPlus16, IconRowGrip, IconRowGrip16 } from '../../components/icons';
+import { IconPlus20, IconPlus16, IconRowGrip20, IconRowGrip16 } from '../../components/icons';
 
 /**
  * The + and ⋮⋮ left of a list row (research/12 §3) or a timeline panel row (notion-motion.md Round 114 §1 #7):
@@ -17,13 +17,13 @@ export const createRowGutter = (i18n: Pick<I18n, 't'>, kind: 'list-row' | 'timel
   add.setAttribute('aria-label', i18n.t('tools.database.tableAddBelow'));
   add.tabIndex = -1;
   // The list's slots are 20px, the timeline's 16px.
-  add.innerHTML = kind === 'list-row' ? IconPlus : IconPlus16;
+  add.innerHTML = kind === 'list-row' ? IconPlus20 : IconPlus16;
   handle.type = 'button';
   handle.setAttribute(`data-blok-database-${kind}-handle`, '');
   handle.setAttribute('data-row-id', rowId);
   handle.setAttribute('aria-label', i18n.t('tools.database.tableDragHandle'));
   handle.tabIndex = -1;
-  handle.innerHTML = kind === 'list-row' ? IconRowGrip : IconRowGrip16;
+  handle.innerHTML = kind === 'list-row' ? IconRowGrip20 : IconRowGrip16;
   gutter.append(add, handle);
 
   return gutter;

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { IconArrowRightLine, IconChangeType, IconColumnInsertLeft, IconColumnInsertRight, IconGroup } from '../../../../src/components/icons';
+import { IconArrowRightLine20, IconChangeType20, IconColumnInsertLeft20, IconColumnInsertRight20, IconGroup20 } from '../../../../src/components/icons';
 
 const svgOf = (markup: string): Element => {
   const svg = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
@@ -28,8 +28,8 @@ const STROKE = 1.25;
 
 describe('column insert glyphs', () => {
   it('mirror each other across the canvas centre', () => {
-    const [left] = rects(IconColumnInsertLeft);
-    const [right] = rects(IconColumnInsertRight);
+    const [left] = rects(IconColumnInsertLeft20);
+    const [right] = rects(IconColumnInsertRight20);
 
     expect(left.x + left.width / 2 + right.x + right.width / 2).toBe(20);
     expect(right.y).toBe(left.y);
@@ -37,8 +37,8 @@ describe('column insert glyphs', () => {
   });
 
   it('point the arrow into the bar, a stroke clear of it', () => {
-    const [bar] = rects(IconColumnInsertLeft);
-    const tip = Number(/H(\d+(?:\.\d+)?)/.exec(paths(IconColumnInsertLeft)[0])?.[1]);
+    const [bar] = rects(IconColumnInsertLeft20);
+    const tip = Number(/H(\d+(?:\.\d+)?)/.exec(paths(IconColumnInsertLeft20)[0])?.[1]);
 
     // The left bar's arrow tip sits to the bar's right, so the arrow points at it.
     expect(tip).toBeGreaterThan(bar.x + bar.width);
@@ -46,14 +46,14 @@ describe('column insert glyphs', () => {
   });
 
   it('use a bar as tall as the Keyline square frame (y 3.5 to 16.5)', () => {
-    const [bar] = rects(IconColumnInsertLeft);
+    const [bar] = rects(IconColumnInsertLeft20);
 
     expect([bar.y, bar.y + bar.height]).toEqual([3.5, 16.5]);
   });
 });
 
 describe('group glyph', () => {
-  const boxes = rects(IconGroup);
+  const boxes = rects(IconGroup20);
 
   it('draws two rows of three dots', () => {
     expect(boxes).toHaveLength(6);
@@ -69,7 +69,7 @@ describe('group glyph', () => {
   });
 
   it('runs each rule over its whole row of dots, inside the 3 to 17 content box', () => {
-    const rules = paths(IconGroup).join('').split('M').filter(Boolean).map((rule) => {
+    const rules = paths(IconGroup20).join('').split('M').filter(Boolean).map((rule) => {
       const [x, rest] = rule.split(' ');
       const length = Number(/h([\d.]+)/.exec(rest)?.[1]);
 
@@ -90,7 +90,7 @@ describe('group glyph', () => {
 
 describe('change type glyph', () => {
   it('draws two arrows whose tips sit on opposite sides of the loop', () => {
-    const heads = paths(IconChangeType)
+    const heads = paths(IconChangeType20)
       .flatMap((d) => d.match(/M[^M]+/g) ?? [])
       .filter((d) => /^M[\d.]+ [\d.]+l/.test(d));
 
@@ -108,7 +108,7 @@ describe('change type glyph', () => {
   });
 
   it('stays inside the 3 to 17 content box', () => {
-    const numbers = paths(IconChangeType).join(' ').match(/M[\d.]+ [\d.]+/g) ?? [];
+    const numbers = paths(IconChangeType20).join(' ').match(/M[\d.]+ [\d.]+/g) ?? [];
 
     for (const move of numbers) {
       const [x, y] = move.slice(1).split(' ').map(Number);
@@ -124,7 +124,7 @@ describe('change type glyph', () => {
 // notion-motion.md Round 29 §2, r29-wrapmenu.png: Unwrap is an arrow pointing right into a line (→|).
 describe('unwrap glyph', () => {
   it('runs the shaft from 3.5 to 13 with the head at the tip, a stroke clear of the line at x 16.5', () => {
-    const [shaft, line] = paths(IconArrowRightLine);
+    const [shaft, line] = paths(IconArrowRightLine20);
 
     expect(line).toBe('M16.5 4v12');
     const ends = (d: string): number[] => (/M(\d+(?:\.\d+)?) 10H(\d+(?:\.\d+)?)/.exec(d) ?? []).slice(1).map(Number);

@@ -9,7 +9,7 @@ import type {
 import type { Blocks, I18n, InlineToolbar } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR } from '../constants/data-attributes';
-import { IconEquation, IconReturn16 } from '../icons';
+import { IconEquation20, IconReturn16 } from '../icons';
 import { SelectionUtils } from '../selection/index';
 import { PopoverItemType } from '../utils/popover';
 import { renderLatex } from '../../shared/katex';
@@ -176,7 +176,7 @@ export class EquationInlineTool implements InlineTool {
    */
   public render(): MenuConfig {
     return {
-      icon: IconEquation,
+      icon: IconEquation20,
       name: 'equation',
       isActive: () => Boolean(this.selection.findParentTag('SPAN')?.hasAttribute(EQUATION_ATTR)),
       children: {

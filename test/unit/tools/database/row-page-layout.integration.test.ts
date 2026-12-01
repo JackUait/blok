@@ -8,7 +8,7 @@ import { TabsTool } from '../../../../src/tools/tabs';
 import { TabTool } from '../../../../src/tools/tab';
 import { findRanges } from '../../../../src/components/modules/find/text-index';
 import type { OutputBlockData, OutputData } from '../../../../types';
-import { IconPageLayout } from '../../../../src/components/icons';
+import { IconPageLayout20 } from '../../../../src/components/icons';
 
 interface TestEditor {
   isReady: Promise<unknown>;
@@ -243,7 +243,7 @@ describe('row page layout through the database tool', () => {
     const action = await customizeAction();
 
     const glyph = (svg: Element | null | undefined): string[] => [...(svg?.querySelectorAll('rect') ?? [])].map((rect) => ['x', 'y', 'width', 'height'].map((name) => rect.getAttribute(name)).join(' '));
-    const expected = new DOMParser().parseFromString(IconPageLayout, 'image/svg+xml').documentElement;
+    const expected = new DOMParser().parseFromString(IconPageLayout20, 'image/svg+xml').documentElement;
 
     expect(glyph(action?.querySelector('svg'))).toEqual(glyph(expected));
     expect(action?.querySelector('[data-blok-database-panel-chevron]')).not.toBeNull();

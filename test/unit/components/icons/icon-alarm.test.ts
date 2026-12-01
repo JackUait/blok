@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IconAlarm } from '../../../../src/components/icons';
+import { IconAlarm20 } from '../../../../src/components/icons';
 
 const svgOf = (icon: string): SVGSVGElement => {
   const doc = new DOMParser().parseFromString(icon, 'image/svg+xml');
@@ -62,7 +62,7 @@ const subpathsOf = (d: string): Point[][] => {
 const toLine = (p: Point, a: Point, b: Point): number =>
   Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / Math.hypot(b[0] - a[0], b[1] - a[1]);
 
-describe('IconAlarm', () => {
+describe('IconAlarm20', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -73,7 +73,7 @@ describe('IconAlarm', () => {
 
   // An alarm clock: a face with hands and two bells; the bells mirror and clear the face.
   it('mirrors its bells around the face and keeps a stroke width between them and the face', () => {
-    const svg = svgOf(IconAlarm);
+    const svg = svgOf(IconAlarm20);
     const face = svg.querySelector('circle');
     const cx = Number(face?.getAttribute('cx'));
     const cy = Number(face?.getAttribute('cy'));

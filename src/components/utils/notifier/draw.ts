@@ -1,4 +1,4 @@
-import { IconCheck, IconCross, IconImageBroken } from '../../icons';
+import { IconCheck20, IconCross20, IconImageBroken20 } from '../../icons';
 import { announce } from '../announcer';
 import { openModalDialog, type ModalDialogHandle } from '../modal-dialog';
 import { twJoin } from '../tw';
@@ -112,7 +112,7 @@ export const createDismissButton = (
 
   glyph.setAttribute('aria-hidden', 'true');
   glyph.className = 'grid';
-  glyph.innerHTML = IconCross;
+  glyph.innerHTML = IconCross20;
   button.appendChild(glyph);
 
   button.addEventListener('click', () => onDismiss());
@@ -252,7 +252,7 @@ const drawThumb = (source: string | null): HTMLElement => {
     thumb.appendChild(img);
   } else {
     thumb.setAttribute('data-broken', '');
-    thumb.innerHTML = IconImageBroken;
+    thumb.innerHTML = IconImageBroken20;
   }
 
   return thumb;
@@ -373,7 +373,7 @@ export const drawResolved = (notify: HTMLElement, message: string): void => {
   check.setAttribute('data-blok-testid', 'notification-check');
   check.setAttribute('data-blok-toast-part', 'check');
   check.setAttribute('aria-hidden', 'true');
-  check.innerHTML = IconCheck;
+  check.innerHTML = IconCheck20;
   // A unit length lets CSS draw the stroke with a 0→1 dash offset.
   check.querySelector('path')?.setAttribute('pathLength', '1');
   notify.querySelector('[data-blok-toast-part="tile"]')?.remove();

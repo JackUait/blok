@@ -136,8 +136,8 @@ describe('Blok Line media completion', () => {
   });
 
   it('turns four equal fullscreen corners inside out without adding diagonal shafts', () => {
-    const [expandedPath] = Array.from(svgOf(Icons.IconExpandFullscreen).querySelectorAll('path'));
-    const [contractedPath] = Array.from(svgOf(Icons.IconCollapseFullscreen).querySelectorAll('path'));
+    const [expandedPath] = Array.from(svgOf(Icons.IconExpandFullscreen20).querySelectorAll('path'));
+    const [contractedPath] = Array.from(svgOf(Icons.IconCollapseFullscreen20).querySelectorAll('path'));
     const expanded = subpathsOf(expandedPath);
     const contracted = subpathsOf(contractedPath);
     const boxOf = (points: Point[]): number[] => {
@@ -181,8 +181,8 @@ describe('Blok Line media completion', () => {
   });
 
   it('mirrors filled seek triangles with a Keyline gap between them', () => {
-    const forward = Array.from(svgOf(Icons.IconPlayerForward).querySelectorAll('path'));
-    const backward = Array.from(svgOf(Icons.IconPlayerBackward).querySelectorAll('path'));
+    const forward = Array.from(svgOf(Icons.IconPlayerForward20).querySelectorAll('path'));
+    const backward = Array.from(svgOf(Icons.IconPlayerBackward20).querySelectorAll('path'));
 
     expect(forward).toHaveLength(2);
     expect(backward).toHaveLength(2);
@@ -201,8 +201,8 @@ describe('Blok Line media completion', () => {
   });
 
   it('paints the pause bars like the play triangle: filled and stroked, equal and centred', () => {
-    const play = svgOf(Icons.IconPlayerPlay).querySelector('path');
-    const bars = Array.from(svgOf(Icons.IconPlayerPause).querySelectorAll('path'));
+    const play = svgOf(Icons.IconPlayerPlay20).querySelector('path');
+    const bars = Array.from(svgOf(Icons.IconPlayerPause20).querySelectorAll('path'));
     const paint = (element: Element | null): (string | null)[] =>
       ['fill', 'stroke', 'stroke-width', 'stroke-linejoin'].map((name) => element?.getAttribute(name) ?? null);
 
@@ -227,8 +227,8 @@ describe('Blok Line media completion', () => {
   });
 
   it('shares a closed speaker cone with space before either sound or mute marks', () => {
-    const audible = Array.from(svgOf(Icons.IconPlayerVolume).querySelectorAll('path'));
-    const muted = Array.from(svgOf(Icons.IconPlayerVolumeMute).querySelectorAll('path'));
+    const audible = Array.from(svgOf(Icons.IconPlayerVolume20).querySelectorAll('path'));
+    const muted = Array.from(svgOf(Icons.IconPlayerVolumeMute20).querySelectorAll('path'));
     const speaker = audible[0].getAttribute('d') ?? '';
     const mouth = numbers(audible[0])[0];
     const stroke = Number(audible[0].getAttribute('stroke-width'));
@@ -242,10 +242,10 @@ describe('Blok Line media completion', () => {
   });
 
   it('splits the speed dial into equal segments around the needle hub, sized like the image accent', () => {
-    const speed = svgOf(Icons.IconPlayerSpeed);
+    const speed = svgOf(Icons.IconPlayerSpeed20);
     const [dial, needle] = Array.from(speed.querySelectorAll('path'));
     const hub = speed.querySelector('circle');
-    const imageAccent = svgOf(Icons.IconImage).querySelector('circle');
+    const imageAccent = svgOf(Icons.IconImage20).querySelector('circle');
 
     if (dial === undefined || needle === undefined || hub === null) {
       throw new Error('Missing speed dial');
@@ -281,7 +281,7 @@ describe('Blok Line media completion', () => {
   });
 
   it('draws the loop as a racetrack whose arrowheads chase each other with a clear gap', () => {
-    const paths = Array.from(svgOf(Icons.IconPlayerLoop).querySelectorAll('path'));
+    const paths = Array.from(svgOf(Icons.IconPlayerLoop20).querySelectorAll('path'));
     const [[track, head], [secondTrack, secondHead]] = paths.map((path) => subpathsOf(path));
     const [bend] = segmentsOf(paths[0].getAttribute('d') ?? '').filter(({ cmd }) => cmd === 'A');
     const half = ([x, y]: Point): Point => [20 - x, 20 - y];
@@ -306,7 +306,7 @@ describe('Blok Line media completion', () => {
   });
 
   it('keeps music noteheads equal outlined rings and both stems parallel to the beam spacing', () => {
-    const svg = svgOf(Icons.IconMusic);
+    const svg = svgOf(Icons.IconMusic20);
     const heads = Array.from(svg.querySelectorAll('circle'));
     const beam = svg.querySelector('path');
 
@@ -330,7 +330,7 @@ describe('Blok Line media completion', () => {
   });
 
   it('closes the cloud and keeps the failure cross inside it, clear of every edge', () => {
-    const svg = svgOf(Icons.IconUploadFailed);
+    const svg = svgOf(Icons.IconUploadFailed20);
     const [cloud, cross] = Array.from(svg.querySelectorAll('path'));
 
     if (cloud === undefined || cross === undefined) {

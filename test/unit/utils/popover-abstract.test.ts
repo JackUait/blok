@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 vi.mock('../../../src/components/icons', () => ({
-  IconChevronRight: '<svg data-blok-testid="chevron-right"></svg>',
+  IconChevronRight16: '<svg data-blok-testid="chevron-right"></svg>',
+  IconDotsHorizontal16: '<svg></svg>',
 }));
 
 vi.mock('../../../src/components/utils/media-preview-3d', () => ({

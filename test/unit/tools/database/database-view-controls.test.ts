@@ -7,7 +7,7 @@ import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/component
 import { hover, shownHint } from './hint-harness';
 import { PopoverDesktop } from '../../../../src/components/utils/popover/popover-desktop';
 import { PAGE_LIST_ROLLUP } from '../../../../src/shared/database/value-helpers';
-import { IconLockOpen, IconPencilLine, IconSigma } from '../../../../src/components/icons';
+import { IconLockOpen20, IconPencilLine20, IconSigma20 } from '../../../../src/components/icons';
 
 const schema: PropertyDefinition[] = [
   { id: 'title', name: 'Name', type: 'title', position: 'a0' },
@@ -296,7 +296,7 @@ describe('DatabaseViewControls', () => {
       levers: { storedType: (id) => (id === 'fo' ? 'formula' : undefined) },
     });
     const glyph = (row: Element | null | undefined): string | undefined => row?.querySelector('svg path')?.getAttribute('d') ?? undefined;
-    const sigma = /d="([^"]+)"/.exec(IconSigma)?.[1];
+    const sigma = /d="([^"]+)"/.exec(IconSigma20)?.[1];
 
     it('draws Σ in the Filter picker', () => {
       withFormula();
@@ -1317,8 +1317,8 @@ describe('DatabaseViewControls', () => {
       const drawing = (svg: string | undefined): string | undefined => svg === undefined ? undefined : new DOMParser().parseFromString(svg, 'image/svg+xml').querySelector('svg')?.innerHTML.replace(/\s+/g, ' ');
       const iconOf = (name: string): string | undefined => drawing(item(name)?.querySelector('svg')?.outerHTML);
 
-      expect(iconOf('database-unlock-for-me')).toBe(drawing(IconPencilLine));
-      expect(iconOf('database-unlock-for-everyone')).toBe(drawing(IconLockOpen));
+      expect(iconOf('database-unlock-for-me')).toBe(drawing(IconPencilLine20));
+      expect(iconOf('database-unlock-for-everyone')).toBe(drawing(IconLockOpen20));
       expect(item('database-unlock-for-me')?.closest('[data-blok-popover]')?.getAttribute('data-blok-popover-custom-class')).toContain('blok-database-lock-menu');
     });
 

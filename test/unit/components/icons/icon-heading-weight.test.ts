@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import {
-  IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
-  IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6,
-  IconText,
+  IconH120, IconH220, IconH320, IconH420, IconH520, IconH620,
+  IconToggleH120, IconToggleH220, IconToggleH320, IconToggleH420, IconToggleH520, IconToggleH620,
+  IconText20,
 } from '../../../../src/components/icons';
 
 const parse = (icon: string): SVGPathElement[] =>
@@ -22,12 +22,12 @@ describe('heading icon weight', () => {
   });
 
   const family = {
-    IconH1, IconH2, IconH3, IconH4, IconH5, IconH6,
-    IconToggleH1, IconToggleH2, IconToggleH3, IconToggleH4, IconToggleH5, IconToggleH6,
+    IconH120, IconH220, IconH320, IconH420, IconH520, IconH620,
+    IconToggleH120, IconToggleH220, IconToggleH320, IconToggleH420, IconToggleH520, IconToggleH620,
   };
 
-  it('IconText is the 1.25 hairline reference', () => {
-    expect(parse(IconText)[0]?.getAttribute('stroke-width')).toBe('1.25');
+  it('IconText20 is the 1.25 hairline reference', () => {
+    expect(parse(IconText20)[0]?.getAttribute('stroke-width')).toBe('1.25');
   });
 
   it.each(Object.entries(family))('%s has only stroked letterforms', (name, icon) => {

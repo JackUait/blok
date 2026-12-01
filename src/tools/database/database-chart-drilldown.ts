@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconCross } from '../../components/icons';
+import { IconCross20 } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import type { ModalDialogHandle } from '../../components/utils/modal-dialog';
 import type { DatabaseRow, PropertyDefinition } from './types';
@@ -48,7 +48,7 @@ export const openChartDrilldown = (options: ChartDrilldownOptions): { close: () 
   title.textContent = options.title;
   count.textContent = i18n.t('tools.database.chartDrilldownCount', { count: options.rows.length });
   close.type = 'button';
-  close.innerHTML = IconCross;
+  close.innerHTML = IconCross20;
   close.setAttribute('aria-label', i18n.t('tools.database.chartDrilldownClose'));
 
   const headRow = document.createElement('tr');

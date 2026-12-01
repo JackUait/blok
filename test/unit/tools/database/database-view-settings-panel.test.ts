@@ -5,7 +5,7 @@ import type { ViewSettingsContext, ViewSettingsStart } from '../../../../src/too
 import type { DatabasePanel } from '../../../../src/tools/database/database-panel';
 import type { ColorRule, DatabaseViewConfig, FilterGroup, FilterRule, PropertyDefinition } from '../../../../src/tools/database/types';
 import { COLOR_RULE_TYPES } from '../../../../src/tools/database/view-data';
-import { IconPin16, IconPinFilled16, IconTable, IconViewBoard } from '../../../../src/components/icons';
+import { IconPin16, IconPinFilled16, IconTable20, IconViewBoard20 } from '../../../../src/components/icons';
 import { PopoverItemType } from '../../../../src/components/utils/popover/components/popover-item';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { NUMBER_LIST_ROLLUP } from '../../../../src/shared/database/value-helpers';
@@ -134,11 +134,11 @@ describe('view settings panel', () => {
     const layoutIcon = (): string | undefined => document.querySelector('[data-blok-testid="database-settings-layout"] [data-blok-database-panel-icon]')?.innerHTML;
     const html = (svg: string): string => Object.assign(document.createElement('span'), { innerHTML: svg }).innerHTML;
 
-    expect(layoutIcon()).toBe(html(IconViewBoard));
+    expect(layoutIcon()).toBe(html(IconViewBoard20));
     click('database-settings-layout');
     click('database-layout-table');
     click('database-panel-back');
-    expect(layoutIcon()).toBe(html(IconTable));
+    expect(layoutIcon()).toBe(html(IconTable20));
   });
 
   // findings V12, research/26 §1a: Notion's order; Duplicate and Delete live in the tab menu only.

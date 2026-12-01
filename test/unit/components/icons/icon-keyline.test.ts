@@ -18,23 +18,23 @@ const CIRCLE = '<circle cx="10" cy="10" r="7"';
 const FILE_FOLD = 'M11 3v2.5a2 2 0 0 0 2 2h2.5';
 
 describe('Keyline: every icon sits on the same few frames', () => {
-  it.each(['IconTable', 'IconHeaderRow', 'IconImage', 'IconCallout', 'IconViewCalendar'])('%s uses the landscape panel', (name) => {
+  it.each(['IconTable20', 'IconHeaderRow20', 'IconImage20', 'IconCallout20', 'IconViewCalendar20'])('%s uses the landscape panel', (name) => {
     expect(icon(name)).toContain(PANEL);
   });
 
-  it.each(['IconInfo', 'IconHelp', 'IconClock'])('%s uses the keyline circle', (name) => {
+  it.each(['IconInfo20', 'IconHelp20', 'IconClock20'])('%s uses the keyline circle', (name) => {
     expect(icon(name)).toContain(CIRCLE);
   });
 
   it('Checkbox uses the keyline square', () => {
-    expect(icon('IconCheckbox')).toContain(SQUARE);
+    expect(icon('IconCheckbox20')).toContain(SQUARE);
   });
 
   it('a Blok page has no fold, a file on disk does', () => {
-    expect(icon('IconPage')).toContain(PAGE);
-    expect(icon('IconPage')).not.toContain(FILE_FOLD);
+    expect(icon('IconPage20')).toContain(PAGE);
+    expect(icon('IconPage20')).not.toContain(FILE_FOLD);
 
-    for (const name of ['IconFile', 'IconFileDoc', 'IconFileSheet', 'IconFileSlides', 'IconFileArchive']) {
+    for (const name of ['IconFile20', 'IconFileDoc20', 'IconFileSheet20', 'IconFileSlides20', 'IconFileArchive20']) {
       expect(icon(name)).toContain(FILE_FOLD);
     }
   });
@@ -46,7 +46,7 @@ describe('Keyline: every icon sits on the same few frames', () => {
 
 describe('Keyline: the icons the user refined in the lab', () => {
   it('Quote is two tapered marks, each one filled shape with no stroke', () => {
-    const quote = icon('IconQuote');
+    const quote = icon('IconQuote20');
     const paths = quote.match(/<path\b[^>]*>/g) ?? [];
 
     expect(paths).toHaveLength(2);
@@ -57,7 +57,7 @@ describe('Keyline: the icons the user refined in the lab', () => {
   });
 
   it('FanDeck keeps the dot on its front swatch', () => {
-    expect(icon('IconFanDeck')).toMatch(/<circle cx="5.75" cy="14.75" r="0.85" fill="currentColor"/);
+    expect(icon('IconFanDeck20')).toMatch(/<circle cx="5.75" cy="14.75" r="0.85" fill="currentColor"/);
   });
 
   // A hill is one ridge: up at 45 degrees from the left edge, down at 45 degrees to the frame's bottom edge.
@@ -72,20 +72,20 @@ describe('Keyline: the icons the user refined in the lab', () => {
   };
 
   it('Image has one hill that ends on the bottom edge of the frame', () => {
-    expect(icon('IconImage')).toContain(PANEL);
-    expectHill('IconImage', 4.5 + 11);
+    expect(icon('IconImage20')).toContain(PANEL);
+    expectHill('IconImage20', 4.5 + 11);
   });
 
   it('Caption is a short photo with the Image hill and a rule under it', () => {
-    const caption = icon('IconCaption');
+    const caption = icon('IconCaption20');
 
     expect(caption).toContain('<rect x="3" y="3.5" width="14" height="9" rx="2.5"');
-    expectHill('IconCaption', 3.5 + 9);
+    expectHill('IconCaption20', 3.5 + 9);
     expect(caption).toContain('M3 16.5h10.5');
   });
 
   it('Toggle list has two rows, so it never reads as Bulleted list', () => {
-    expect(icon('IconToggleList')).toContain('M10 6.5h6.5M10 13.5h6.5');
+    expect(icon('IconToggleList20')).toContain('M10 6.5h6.5M10 13.5h6.5');
   });
 });
 

@@ -4,7 +4,7 @@ import type { ModuleConfig } from '../../../../types-internal/module-config';
 import { Module } from '../../../__module';
 import { DATA_ATTR, INLINE_TOOLBAR_INTERFACE_VALUE } from '../../../constants';
 import { Dom as $ } from '../../../dom';
-import { IconDotsHorizontal } from '../../../icons';
+import { IconDotsHorizontal20 } from '../../../icons';
 import { InlineToolEventManager } from '../../../inline-tools/services/inline-tool-event-manager';
 import { SelectionUtils } from '../../../selection/index';
 import type { InlineToolAdapter } from '../../../tools/inline';
@@ -719,7 +719,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       };
     });
 
-    return groupIntoMoreMenu(swapped, { title: this.Blok.I18n.t('a11y.moreOptions'), icon: IconDotsHorizontal });
+    return groupIntoMoreMenu(swapped, { title: this.Blok.I18n.t('a11y.moreOptions'), icon: IconDotsHorizontal20 });
   }
 
   /**

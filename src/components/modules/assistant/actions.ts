@@ -1,14 +1,14 @@
 import type { AgentAssistantAction } from '../../../../types/api';
 import {
-  IconAskAiActionItems,
-  IconAskAiContinue,
-  IconAskAiExplain,
-  IconAskAiImprove,
-  IconAskAiLonger,
-  IconAskAiProofread,
-  IconAskAiShorter,
-  IconAskAiSimplify,
-  IconAskAiSummarize,
+  IconAskAiActionItems20,
+  IconAskAiContinue20,
+  IconAskAiExplain20,
+  IconAskAiImprove20,
+  IconAskAiLonger20,
+  IconAskAiProofread20,
+  IconAskAiShorter20,
+  IconAskAiSimplify20,
+  IconAskAiSummarize20,
 } from '../../icons';
 import { skillsFor } from '../../../shared/skills';
 import type { SkillId } from '../../../shared/skills';
@@ -24,15 +24,15 @@ export interface AssistantAction {
 }
 
 const ICONS: Record<SkillId, string> = {
-  improve: IconAskAiImprove,
-  proofread: IconAskAiProofread,
-  shorter: IconAskAiShorter,
-  longer: IconAskAiLonger,
-  simplify: IconAskAiSimplify,
-  explain: IconAskAiExplain,
-  summarize: IconAskAiSummarize,
-  actionItems: IconAskAiActionItems,
-  continue: IconAskAiContinue,
+  improve: IconAskAiImprove20,
+  proofread: IconAskAiProofread20,
+  shorter: IconAskAiShorter20,
+  longer: IconAskAiLonger20,
+  simplify: IconAskAiSimplify20,
+  explain: IconAskAiExplain20,
+  summarize: IconAskAiSummarize20,
+  actionItems: IconAskAiActionItems20,
+  continue: IconAskAiContinue20,
 };
 
 /**

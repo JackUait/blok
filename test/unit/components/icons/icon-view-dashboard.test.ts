@@ -12,7 +12,7 @@ const rects = (markup: string | undefined): Array<{ x: number; y: number; width:
   }));
 
 /** Notion's viewDashboard (notion-motion Round 15 A): a wide and a narrow box on top, a narrow and a wide one below. */
-describe('IconViewDashboard', () => {
+describe('IconViewDashboard20', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -22,12 +22,12 @@ describe('IconViewDashboard', () => {
   });
 
   it('is the dashboard tab glyph', () => {
-    expect(VIEW_ICONS.dashboard).toBe(icons.IconViewDashboard);
+    expect(VIEW_ICONS.dashboard).toBe(icons.IconViewDashboard20);
   });
 
   it('keeps the Gallery glyph rows, gutter and corner radius', () => {
-    const gallery = rects(icons.IconGallery);
-    const dashboard = rects(icons.IconViewDashboard);
+    const gallery = rects(icons.IconGallery20);
+    const dashboard = rects(icons.IconViewDashboard20);
     const rows = (list: typeof gallery): number[][] => [...new Set(list.map((rect) => rect.y))].map((y) => {
       const box = list.find((rect) => rect.y === y);
 
@@ -49,7 +49,7 @@ describe('IconViewDashboard', () => {
   });
 
   it('puts the wide box left on top and right below', () => {
-    const [topLeft, topRight, bottomLeft, bottomRight] = rects(icons.IconViewDashboard);
+    const [topLeft, topRight, bottomLeft, bottomRight] = rects(icons.IconViewDashboard20);
 
     expect(topLeft.width).toBeGreaterThan(topRight.width);
     expect(bottomLeft.width).toBeLessThan(bottomRight.width);

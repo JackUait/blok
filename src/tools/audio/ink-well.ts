@@ -1,4 +1,4 @@
-import { IconImage } from '../../components/icons';
+import { IconImage20 } from '../../components/icons';
 import { renderMediaEmptyState, type MediaEmptyStateLabels } from '../../components/utils/media-empty-state';
 import { createSafeObjectUrl } from '../../shared/safe-object-url';
 import { safeImageSrc } from '../../shared/sanitize-url';
@@ -259,7 +259,7 @@ export function renderInkWell(opts: InkWellOptions): InkWellElement {
   canvas.setAttribute('aria-hidden', 'true');
   const veil = make('span', 'blok-ink-well__veil', 'ink-well-veil');
   veil.setAttribute('aria-hidden', 'true');
-  veil.innerHTML = IconImage;
+  veil.innerHTML = IconImage20;
   well.append(canvas, veil);
 
   // The well is the drawing, so the uploader brings none of its own.

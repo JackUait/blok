@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
-import { IconGlobe16, IconLink, IconPage16, IconPhone16, IconTable16, IconTableOfContents16 } from '../../../../src/components/icons';
+import { IconGlobe16, IconLink20, IconPage16, IconPhone16, IconTable16, IconTableOfContents16 } from '../../../../src/components/icons';
 
 import defaultDictionary from '../../../../src/components/i18n/locales/en.json';
 import { LinkInlineTool } from '../../../../src/components/inline-tools/inline-tool-link';
@@ -266,7 +266,7 @@ describe('LinkInlineTool', () => {
 
     const renderResult = tool.render() as unknown as LinkToolRenderResult;
 
-    expect(renderResult).toHaveProperty('icon', IconLink);
+    expect(renderResult).toHaveProperty('icon', IconLink20);
     expect(renderResult).toHaveProperty('isActive');
     expect(typeof renderResult.isActive).toBe('function');
     expect(renderResult).toHaveProperty('children');

@@ -4,7 +4,7 @@ import { Blok } from '../../../../src/blok';
 import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import { VIEW_ICONS } from '../../../../src/tools/database/database-tab-bar';
-import { IconChevronRight, IconTable } from '../../../../src/components/icons';
+import { IconChevronRight20, IconTable20 } from '../../../../src/components/icons';
 import type { DatabaseData, DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
 import type { Blok as PublicBlok, OutputBlockData, OutputData } from '../../../../types';
 
@@ -112,7 +112,7 @@ describe('form view auto-create prompt (research/19 §3a)', () => {
     const art = prompt()?.querySelector('[data-blok-database-confirm-art]');
     const expected = document.createElement('div');
 
-    expected.innerHTML = [IconTable, IconChevronRight, VIEW_ICONS.form].join('');
+    expected.innerHTML = [IconTable20, IconChevronRight20, VIEW_ICONS.form].join('');
     expect(art?.innerHTML).toBe(expected.innerHTML);
   });
 

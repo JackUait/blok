@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { IconAnnotation, IconInfo, IconMessage, IconUnderline } from '../../../../src/components/icons';
+import { IconAnnotation20, IconInfo20, IconMessage20, IconUnderline20 } from '../../../../src/components/icons';
 
 const svgOf = (icon: string): SVGSVGElement => {
   const doc = new DOMParser().parseFromString(icon, 'image/svg+xml');
@@ -14,7 +14,7 @@ const svgOf = (icon: string): SVGSVGElement => {
 
 const num = (el: Element | null | undefined, attr: string): number => Number(el?.getAttribute(attr));
 
-describe('IconAnnotation', () => {
+describe('IconAnnotation20', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -24,23 +24,23 @@ describe('IconAnnotation', () => {
   });
 
   it('is not the comment bubble', () => {
-    expect(IconAnnotation).not.toBe(IconMessage);
-    expect(svgOf(IconAnnotation).querySelector('rect')).not.toBeNull();
+    expect(IconAnnotation20).not.toBe(IconMessage20);
+    expect(svgOf(IconAnnotation20).querySelector('rect')).not.toBeNull();
   });
 
   // The card spans the standard panel width with the panel radius.
   it('draws the card on the standard panel width and radius', () => {
-    const card = svgOf(IconAnnotation).querySelector('rect');
+    const card = svgOf(IconAnnotation20).querySelector('rect');
 
     expect([num(card, 'x'), num(card, 'width'), num(card, 'rx')]).toEqual([3, 14, 2.5]);
   });
 
   // The dotted word uses the (i) dot and sits one grid snap inside Underline's rule.
   it('draws the dotted word as evenly spaced dots, centred, one snap inside the underline rule', () => {
-    const svg = svgOf(IconAnnotation);
+    const svg = svgOf(IconAnnotation20);
     const dots = [...svg.querySelectorAll('circle')];
-    const infoDot = [...svgOf(IconInfo).querySelectorAll('circle')].find((c) => c.getAttribute('fill') === 'currentColor');
-    const rule = svgOf(IconUnderline).querySelectorAll('path')[1].getAttribute('d') ?? '';
+    const infoDot = [...svgOf(IconInfo20).querySelectorAll('circle')].find((c) => c.getAttribute('fill') === 'currentColor');
+    const rule = svgOf(IconUnderline20).querySelectorAll('path')[1].getAttribute('d') ?? '';
     const [ruleStart, ruleLength] = (rule.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number).filter((_n, i) => i !== 1);
     const xs = dots.map((d) => num(d, 'cx'));
     const steps = xs.slice(1).map((x, i) => x - xs[i]);
@@ -56,7 +56,7 @@ describe('IconAnnotation', () => {
   });
 
   it('keeps one stroke of clear space between the card and the dots', () => {
-    const svg = svgOf(IconAnnotation);
+    const svg = svgOf(IconAnnotation20);
     const card = svg.querySelector('rect');
     const dot = svg.querySelector('circle');
     const cardInkBottom = num(card, 'y') + num(card, 'height') + num(card, 'stroke-width') / 2;

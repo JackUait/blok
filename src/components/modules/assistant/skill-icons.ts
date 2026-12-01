@@ -1,13 +1,13 @@
 import {
-  IconAskAiActionItems,
-  IconAskAiContinue,
-  IconAskAiExplain,
-  IconAskAiImprove,
-  IconAskAiLonger,
-  IconAskAiProofread,
-  IconAskAiShorter,
-  IconAskAiSimplify,
-  IconAskAiSummarize,
+  IconAskAiActionItems20,
+  IconAskAiContinue20,
+  IconAskAiExplain20,
+  IconAskAiImprove20,
+  IconAskAiLonger20,
+  IconAskAiProofread20,
+  IconAskAiShorter20,
+  IconAskAiSimplify20,
+  IconAskAiSummarize20,
 } from '../../icons';
 import { generateBlockId } from '../../utils/id-generator';
 
@@ -27,23 +27,23 @@ interface Skill {
 const line = (d: string, part: Part): Extra => ['path', { d }, part];
 
 const SKILLS = new Map<string, Skill>([
-  [IconAskAiSummarize, { act: 'summarize', parts: [['summarize-strand', 'out'], ['summarize-strand2', 'out'], ['summarize-line']] }],
-  [IconAskAiActionItems, {
+  [IconAskAiSummarize20, { act: 'summarize', parts: [['summarize-strand', 'out'], ['summarize-strand2', 'out'], ['summarize-line']] }],
+  [IconAskAiActionItems20, {
     act: 'actionItems',
     parts: [['actionItems-box', 'out'], ['actionItems-box2', 'out'], ['']],
     extras: [line('M2.9 6.6l1.3 1.3 2.6-2.8', ['actionItems-tick', 'in']), line('M2.9 13.6l1.3 1.3 2.6-2.8', ['actionItems-tick2', 'in'])],
   }],
-  [IconAskAiProofread, {
+  [IconAskAiProofread20, {
     act: 'proofread',
     parts: [[''], ['proofread-wave', 'out']],
     extras: [line('M3.5 13.5H13', ['proofread-flat', 'in']), line('M14.5 13.4l1 1 2-2.2', ['proofread-ok', 'in'])],
   }],
-  [IconAskAiContinue, {
+  [IconAskAiContinue20, {
     act: 'continue',
     parts: [[''], [''], ['continue-dot'], ['continue-dot2'], ['continue-dot3']],
     extras: [line('M7 13.5H16.5', ['continue-trail', 'in'])],
   }],
-  [IconAskAiImprove, {
+  [IconAskAiImprove20, {
     act: 'improve',
     parts: [[''], ['']],
     extras: [
@@ -51,17 +51,17 @@ const SKILLS = new Map<string, Skill>([
       ['circle', { cx: '16.5', cy: '3.5', r: '0.8', fill: 'currentColor' }, ['improve-spark']],
     ],
   }],
-  [IconAskAiShorter, {
+  [IconAskAiShorter20, {
     act: 'shorter',
     parts: [['shorter-top'], ['shorter-mid', 'out'], ['shorter-bottom'], ['shorter-top'], ['shorter-bottom']],
   }],
-  [IconAskAiLonger, {
+  [IconAskAiLonger20, {
     act: 'longer',
     parts: [['longer-top'], ['longer-bottom'], ['longer-top'], ['longer-bottom']],
     extras: [line('M3.5 10h7', ['longer-mid', 'in'])],
   }],
-  [IconAskAiSimplify, { act: 'simplify', parts: [['simplify-tangle', 'out']], extras: [line('M3.5 10h13', ['simplify-line', 'in'])] }],
-  [IconAskAiExplain, {
+  [IconAskAiSimplify20, { act: 'simplify', parts: [['simplify-tangle', 'out']], extras: [line('M3.5 10h13', ['simplify-line', 'in'])] }],
+  [IconAskAiExplain20, {
     act: 'explain',
     parts: [['explain-bubble'], ['explain-q'], ['explain-q']],
     extras: [line('M6.5 7.25H13.5', ['explain-answer', 'in']), line('M6.5 10.25H11', ['explain-answer2', 'in'])],

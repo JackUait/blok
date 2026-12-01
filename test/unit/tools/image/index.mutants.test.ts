@@ -5,11 +5,11 @@ import { renderImagePreview } from '../../../../src/tools/image/preview';
 import { URL_PATTERN } from '../../../../src/tools/image/constants';
 import { ImageError } from '../../../../src/tools/image/errors';
 import {
-  IconAlignCenter,
-  IconAlignLeft,
-  IconAlignRight,
-  IconImage,
-  IconSliders,
+  IconAlignCenter20,
+  IconAlignLeft20,
+  IconAlignRight20,
+  IconImage20,
+  IconSliders20,
 } from '../../../../src/components/icons';
 import type {
   ImageAlignment,
@@ -282,7 +282,7 @@ describe('ImageTool — save() persists exactly what was set', () => {
 describe('ImageTool — static tool registration', () => {
   it('exposes the toolbox entry the slash menu and + button read', () => {
     expect(ImageTool.toolbox).toStrictEqual({
-      icon: IconImage,
+      icon: IconImage20,
       titleKey: 'image',
       searchTerms: ['image', 'img', 'picture', 'photo', 'media'],
       section: 'media',
@@ -339,7 +339,7 @@ describe('ImageTool — renderSettings menu contents', () => {
 
     tool.render();
 
-    expect(settingsItems(tool).find((i) => i.name === 'image-crop')?.icon).toBe(IconSliders);
+    expect(settingsItems(tool).find((i) => i.name === 'image-crop')?.icon).toBe(IconSliders20);
   });
 
   it('closes the popover after every entry is activated', () => {
@@ -379,9 +379,9 @@ describe('ImageTool — renderSettings menu contents', () => {
   });
 
   it.each<[ImageAlignment, string]>([
-    ['left', IconAlignLeft],
-    ['center', IconAlignCenter],
-    ['right', IconAlignRight],
+    ['left', IconAlignLeft20],
+    ['center', IconAlignCenter20],
+    ['right', IconAlignRight20],
   ])('shows the %s icon on the alignment entry', (alignment, icon) => {
     const tool = new ImageTool(createOptions({ url: 'u', alignment }));
 
@@ -398,7 +398,7 @@ describe('ImageTool — renderSettings menu contents', () => {
 
     tool.render();
 
-    expect(settingsItem(tool, 'image-alignment').icon).toBe(IconAlignCenter);
+    expect(settingsItem(tool, 'image-alignment').icon).toBe(IconAlignCenter20);
   });
 
   it('activating download hands the stored url and file name to the downloader', () => {

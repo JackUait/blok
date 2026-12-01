@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconTrash, IconDotsHorizontal16 } from '../../components/icons';
+import { IconTrash20, IconDotsHorizontal16 } from '../../components/icons';
 import { propertyTypeMeta } from './database-property-types';
 import { isReadOnlyType, readPropertyValue } from './property-values';
 import type { DatabaseRow, PropertyDefinition, PropertyValue } from './types';
@@ -107,7 +107,7 @@ export const createSelectionBar = (options: SelectionBarOptions): HTMLElement =>
   trash.type = 'button';
   trash.setAttribute('data-blok-database-table-selection-delete', '');
   trash.setAttribute('aria-label', i18n.t('tools.database.tableMoveToTrash'));
-  trash.innerHTML = IconTrash;
+  trash.innerHTML = IconTrash20;
   trash.addEventListener('click', () => options.onDelete());
   more.type = 'button';
   more.setAttribute('data-blok-database-table-selection-more', '');

@@ -1,4 +1,4 @@
-import { IconArrowDownLine, IconEmojiSparkles, IconArrowUp16, IconArrowDiagonal16, IconDatabase16, IconDotsHorizontal16, IconPlus16, IconArrowDownLine16 } from '../../components/icons';
+import { IconArrowDownLine20, IconEmojiSparkles20, IconArrowUp16, IconArrowDiagonal16, IconDatabase16, IconDotsHorizontal16, IconPlus16, IconArrowDownLine16 } from '../../components/icons';
 import { DatabasePanel, panelCloseButton, panelInput, panelLabel, panelRow, panelSeparator } from './database-panel';
 import type { LinkedPickerSource } from './database-linked-picker';
 
@@ -70,7 +70,7 @@ const promptBox = (
 
   wrap.setAttribute('data-blok-database-ai-prompt', '');
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = IconEmojiSparkles;
+  icon.innerHTML = IconEmojiSparkles20;
   field.rows = 1;
   field.value = text.read();
   field.placeholder = label;
@@ -194,7 +194,7 @@ export const openNewSourcePanel = (options: NewSourcePanelOptions): DatabasePane
         label: csv,
         testId: 'database-new-source-csv',
         // A new database's row has a bare 20px glyph; elsewhere the slot is 16px.
-        icon: options.newDatabase === true ? IconArrowDownLine : IconArrowDownLine16,
+        icon: options.newDatabase === true ? IconArrowDownLine20 : IconArrowDownLine16,
         onClick: () => {
           panel.close();
           importCsv();

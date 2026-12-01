@@ -3,7 +3,7 @@
  */
 import { TOGGLE_CHILDREN_CLASSES, TOGGLE_CONTENT_CLASSES, TOGGLE_HEADER_ROW_CLASSES, TOGGLE_WRAPPER_CLASSES } from '../../shared/tool-classes/toggle';
 
-import { IconChevronRight, IconChevronRight16 } from '../../components/icons';
+import { IconChevronRight20, IconChevronRight16 } from '../../components/icons';
 
 /**
  * Tool name used when registering this tool with Blok
@@ -92,8 +92,8 @@ export type ArrowIconSize = 16 | 20 | 24;
  */
 export const ARROW_ICONS: Record<ArrowIconSize, string> = {
   16: IconChevronRight16,
-  20: IconChevronRight,
-  24: IconChevronRight,
+  20: IconChevronRight20,
+  24: IconChevronRight20,
 };
 
 /**

@@ -9,7 +9,7 @@ import type { DateDisplayChange } from './cells/date-format';
 import { isReadOnlyType, readPropertyValue } from './property-values';
 import { cellText } from './database-table-clipboard';
 import { rowCellContext } from './reminders';
-import { IconArrowDiagonal, IconCheck, IconChevronDown, IconChevronLeft, IconChevronRight, IconDotsHorizontal, IconEmojiStar, IconStarFilled, IconLink, IconPageLayout, IconPlayerTheater, IconSidebarRight, IconChevronDoubleRight, IconExpandDiagonal, IconPeekCenter, IconPeekFull, IconPeekSide, IconSliders, IconChevronDown16, IconChevronRight16, IconDownload16, IconEmojiSmile16, IconImage16, IconMenu16, IconPlus16, IconSplitView16, IconPageLayout16, IconArrowDiagonal16, IconPageEmpty16, IconCopy16, IconMessage16 } from '../../components/icons';
+import { IconArrowDiagonal20, IconCheck20, IconChevronDown20, IconChevronLeft20, IconChevronRight20, IconDotsHorizontal20, IconEmojiStar20, IconStarFilled20, IconLink20, IconPageLayout20, IconPlayerTheater20, IconSidebarRight20, IconChevronDoubleRight20, IconExpandDiagonal20, IconPeekCenter20, IconPeekFull20, IconPeekSide20, IconSliders20, IconChevronDown16, IconChevronRight16, IconDownload16, IconEmojiSmile16, IconImage16, IconMenu16, IconPlus16, IconSplitView16, IconPageLayout16, IconArrowDiagonal16, IconPageEmpty16, IconCopy16, IconMessage16 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
@@ -92,7 +92,7 @@ const PEEK_RESIZE_STEP = 16;
 const PEEK_WIDTH_KEY = 'blok:database-peek-width';
 /** Notion's pin arrows scroll 400px per click (research/09 §4). */
 const PIN_SCROLL_STEP = 400;
-const PEEK_MODE_ICONS: Record<OpenPagesIn, string> = { side: IconPeekSide, center: IconPeekCenter, full: IconPeekFull };
+const PEEK_MODE_ICONS: Record<OpenPagesIn, string> = { side: IconPeekSide20, center: IconPeekCenter20, full: IconPeekFull20 };
 /** One peek per page: opening one closes the other database's. */
 const openPeek: { drawer: DatabaseCardDrawer | null } = { drawer: null };
 /** The drawer whose marks a page shows; a peek still sliding out must not undo a newer one's. */
@@ -1903,21 +1903,21 @@ export class DatabaseCardDrawer {
     };
 
     return [
-      hinted(button('data-blok-database-peek-expand', 'tools.database.peekExpand', IconExpandDiagonal, () => this.expand()), 'tools.database.peekExpand'),
+      hinted(button('data-blok-database-peek-expand', 'tools.database.peekExpand', IconExpandDiagonal20, () => this.expand()), 'tools.database.peekExpand'),
       separator(),
       // Notion's hints on mode and previous are unmeasured, so they have none. Next reads "Next page ⌃⇧J".
-      button('data-blok-database-peek-mode', 'tools.database.settingsOpenPagesIn', IconPeekSide, (el) => this.openModeMenu(el)),
+      button('data-blok-database-peek-mode', 'tools.database.settingsOpenPagesIn', IconPeekSide20, (el) => this.openModeMenu(el)),
       separator(),
-      button('data-blok-database-peek-prev', 'tools.database.peekPrevious', IconChevronDown, () => this.step(-1)),
-      this.shortcutHinted(button('data-blok-database-peek-next', 'tools.database.peekNext', IconChevronDown, () => this.step(1)), 'tools.database.peekNext', 'J'),
+      button('data-blok-database-peek-prev', 'tools.database.peekPrevious', IconChevronDown20, () => this.step(-1)),
+      this.shortcutHinted(button('data-blok-database-peek-next', 'tools.database.peekNext', IconChevronDown20, () => this.step(1)), 'tools.database.peekNext', 'J'),
       this.buildCrumbs(),
-      hinted(button('data-blok-database-peek-copy-link', 'tools.database.tableCopyLink', IconLink, () => this.copyLink()), 'tools.database.tableCopyLink'),
+      hinted(button('data-blok-database-peek-copy-link', 'tools.database.tableCopyLink', IconLink20, () => this.copyLink()), 'tools.database.tableCopyLink'),
       // research/10 §10: shown only while the layout uses the details panel (syncPageInfo).
-      button('data-blok-database-peek-page-info', 'tools.database.layoutPageInfo', IconSidebarRight, () => this.setDetailsOpen(!this.detailsOpen)),
+      button('data-blok-database-peek-page-info', 'tools.database.layoutPageInfo', IconSidebarRight20, () => this.setDetailsOpen(!this.detailsOpen)),
       // research/21 §5: Favorite is a star right before "•••", not an item in its menu.
       this.favoriteButton(button),
       // research/09 §1b: "•••" ends the bar, in a peek too (side peek: 30-row-page-actions-menu.png).
-      hinted(button('data-blok-database-peek-actions', 'tools.database.peekActionsHint', IconDotsHorizontal, (el) => this.openActionsMenu(el)), 'tools.database.peekActionsHint'),
+      hinted(button('data-blok-database-peek-actions', 'tools.database.peekActionsHint', IconDotsHorizontal20, (el) => this.openActionsMenu(el)), 'tools.database.peekActionsHint'),
     ];
   }
 
@@ -1988,7 +1988,7 @@ export class DatabaseCardDrawer {
   }
 
   private favoriteButton(button: (attr: string, labelKey: string, icon: string, onClick: (el: HTMLButtonElement) => void) => HTMLButtonElement): HTMLButtonElement {
-    const el = button('data-blok-database-peek-favorite', 'tools.database.peekFavorite', IconEmojiStar, () => {
+    const el = button('data-blok-database-peek-favorite', 'tools.database.peekFavorite', IconEmojiStar20, () => {
       const rowId = this.currentRowId;
 
       if (rowId !== null) this.favorite?.(rowId)?.onToggle();
@@ -2011,7 +2011,7 @@ export class DatabaseCardDrawer {
     button?.setAttribute('aria-pressed', String(on));
     if (button === null || button === undefined) return;
     // research/22 §14: a filled star and the "Remove" hint once favorited.
-    button.innerHTML = on ? IconStarFilled : IconEmojiStar;
+    button.innerHTML = on ? IconStarFilled20 : IconEmojiStar20;
     onHover(button, this.label(on ? 'tools.database.peekUnfavoriteHint' : 'tools.database.peekFavoriteHint'));
   }
 
@@ -2110,7 +2110,7 @@ export class DatabaseCardDrawer {
       type: PopoverItemType.Default,
       title: this.label(`tools.database.openPages${({ side: 'Side', center: 'Center', full: 'Full' } as const)[mode]}`),
       icon: PEEK_MODE_ICONS[mode],
-      ...(mode === this.mode ? { trailingIcon: IconCheck } : {}),
+      ...(mode === this.mode ? { trailingIcon: IconCheck20 } : {}),
       closeOnActivate: true,
       // A full page goes to the host's page when it has one, as the expand button does.
       onActivate: () => (mode === 'full' ? this.expand() : this.switchMode(mode)),
@@ -2120,7 +2120,7 @@ export class DatabaseCardDrawer {
       type: PopoverItemType.Default,
       name: 'row-page-mode-new-tab',
       title: this.label('tools.database.openPagesNewTab'),
-      icon: IconArrowDiagonal,
+      icon: IconArrowDiagonal20,
       closeOnActivate: true,
       onActivate: () => {
         const href = safeHref(link);
@@ -2146,7 +2146,7 @@ export class DatabaseCardDrawer {
           type: PopoverItemType.Default,
           name: 'row-page-edit-view-default',
           title: this.label('tools.database.peekEditViewDefault'),
-          icon: IconSliders,
+          icon: IconSliders20,
           closeOnActivate: true,
           onActivate: () => editDefault(anchor),
         },
@@ -2194,7 +2194,7 @@ export class DatabaseCardDrawer {
           type: PopoverItemType.Default as const,
           name: 'row-tab-customize-layout',
           title: this.label('tools.database.layoutCustomize'),
-          icon: IconPageLayout,
+          icon: IconPageLayout20,
           closeOnActivate: true,
           onActivate: () => this.startCustomizing(),
         }] : []),
@@ -2202,7 +2202,7 @@ export class DatabaseCardDrawer {
           type: PopoverItemType.Default as const,
           name: 'row-tab-copy-link-to-view',
           title: this.label('tools.database.layoutCopyLinkToView'),
-          icon: IconLink,
+          icon: IconLink20,
           closeOnActivate: true,
           onActivate: () => copyLink(rowId, tabId),
         }] : []),
@@ -2276,7 +2276,7 @@ export class DatabaseCardDrawer {
         type: PopoverItemType.Default as const,
         name: 'row-page-customize-layout',
         title: this.label('tools.database.layoutCustomize'),
-        icon: IconPageLayout,
+        icon: IconPageLayout20,
         closeOnActivate: true,
         onActivate: () => this.startCustomizing(),
       }] : []),
@@ -2302,7 +2302,7 @@ export class DatabaseCardDrawer {
     return {
       type: PopoverItemType.Html,
       name: toggle.name,
-      element: createHeadingToggle({ icon: IconPlayerTheater, label: this.label('tools.database.layoutFullWidth'), isActive: this.pageFullWidth(row), onToggle: toggle.onActivate }),
+      element: createHeadingToggle({ icon: IconPlayerTheater20, label: this.label('tools.database.layoutFullWidth'), isActive: this.pageFullWidth(row), onToggle: toggle.onActivate }),
     };
   }
 
@@ -2385,7 +2385,7 @@ export class DatabaseCardDrawer {
     const close = drawer.querySelector<HTMLElement>('[data-blok-database-drawer-close]');
 
     if (close !== null) {
-      close.innerHTML = mode === 'full' ? IconChevronLeft : IconChevronDoubleRight;
+      close.innerHTML = mode === 'full' ? IconChevronLeft20 : IconChevronDoubleRight20;
       close.setAttribute('aria-label', this.label(mode === 'full' ? 'tools.database.peekBack' : 'tools.database.close'));
       // Notion's center peek has no close button: Escape and the backdrop close it (R18).
       close.hidden = mode === 'center';
@@ -3350,9 +3350,9 @@ export class DatabaseCardDrawer {
     };
 
     wrap.append(
-      this.iconButton('data-blok-database-drawer-pins-back', 'tools.database.layoutPinsBack', IconChevronLeft, () => scrollPins(-1)),
+      this.iconButton('data-blok-database-drawer-pins-back', 'tools.database.layoutPinsBack', IconChevronLeft20, () => scrollPins(-1)),
       scroller,
-      this.iconButton('data-blok-database-drawer-pins-forward', 'tools.database.layoutPinsForward', IconChevronRight, () => scrollPins(1))
+      this.iconButton('data-blok-database-drawer-pins-forward', 'tools.database.layoutPinsForward', IconChevronRight20, () => scrollPins(1))
     );
 
     return wrap;

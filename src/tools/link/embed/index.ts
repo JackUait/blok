@@ -16,13 +16,13 @@ import type {
 } from '../../../../types';
 import type { MenuConfig } from '../../../../types/tools/menu-config';
 import {
-  IconCopy,
+  IconCopy20,
   IconCopy16,
-  IconGlobe,
+  IconGlobe20,
   IconGlobe16,
   IconLink16,
-  IconLinkExternal,
-  IconReplace,
+  IconLinkExternal20,
+  IconReplace20,
   IconReplace16,
   IconTrash16,
 } from '../../../components/icons';
@@ -261,7 +261,7 @@ export class Embed implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconGlobe,
+      icon: IconGlobe20,
       titleKey: 'embed',
       searchTerms: ['embed', 'iframe', 'video', 'youtube', 'media'],
       section: 'media',
@@ -849,7 +849,7 @@ export class Embed implements BlockTool {
         embedWindow.show('generic');
         embedWindow.brand(null);
         fieldIcon.innerHTML = IconGlobe16;
-        readbackIcon.innerHTML = IconGlobe;
+        readbackIcon.innerHTML = IconGlobe20;
         readbackName.textContent = host;
 
         return;
@@ -1083,7 +1083,7 @@ export class Embed implements BlockTool {
 
     glyph.className = 'blok-embed-gate__glyph';
     glyph.setAttribute('aria-hidden', 'true');
-    glyph.innerHTML = IconGlobe;
+    glyph.innerHTML = IconGlobe20;
 
     const hostLabel = document.createElement('span');
 
@@ -1291,7 +1291,7 @@ export class Embed implements BlockTool {
 
     return [
       ...(render.mode === 'link' ? [{
-        icon: IconLinkExternal,
+        icon: IconLinkExternal20,
         title: i18n.t('tools.embed.openOriginal'),
         name: 'embed-open-original',
         closeOnActivate: true,
@@ -1300,14 +1300,14 @@ export class Embed implements BlockTool {
         },
       }] : []),
       {
-        icon: IconReplace,
+        icon: IconReplace20,
         title: i18n.t('tools.embed.replace'),
         name: 'embed-replace',
         closeOnActivate: true,
         onActivate: (): void => this.replaceSource(),
       },
       {
-        icon: IconCopy,
+        icon: IconCopy20,
         title: i18n.t('tools.image.copyUrl'),
         name: 'embed-copy-url',
         closeOnActivate: true,

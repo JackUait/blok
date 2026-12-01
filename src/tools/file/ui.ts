@@ -1,4 +1,4 @@
-import { IconDownload } from '../../components/icons';
+import { IconDownload20 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import type { FileData } from '../../../types/tools/file';
 import { resolveFileIcon, showsFileSize } from './file-icon';
@@ -57,7 +57,7 @@ const ACTIVATOR_STYLE: Partial<CSSStyleDeclaration> = {
   cursor: 'inherit',
 };
 
-/** Where the tray starts in IconDownload's single path. */
+/** Where the tray starts in IconDownload20's single path. */
 const TRAY_START = 'M3.5 13';
 
 /**
@@ -184,7 +184,7 @@ export function renderFileCard(
   if (downloadLabel !== undefined) {
     download.setAttribute('aria-label', downloadLabel);
   }
-  download.innerHTML = IconDownload;
+  download.innerHTML = IconDownload20;
   splitDownloadIcon(download);
 
   wrapper.append(card, download);

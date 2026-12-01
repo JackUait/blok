@@ -4,7 +4,7 @@ import { rowMenuItems } from '../../../../src/tools/database/database-table-menu
 import type { RowMenuContext } from '../../../../src/tools/database/database-table-menus';
 import { DatabaseTableView, createTableState } from '../../../../src/tools/database/database-table-view';
 import type { DatabaseTableViewOptions, TableHandlers } from '../../../../src/tools/database/database-table-view';
-import { IconArrowDiagonal, IconListBulleted, IconPreview } from '../../../../src/components/icons';
+import { IconArrowDiagonal20, IconListBulleted20, IconPreview20 } from '../../../../src/components/icons';
 import { beautifyShortcut } from '../../../../src/components/utils/string';
 import type { DatabaseRow, PropertyDefinition } from '../../../../src/tools/database/types';
 
@@ -131,9 +131,9 @@ describe('row ⋮⋮ menu (research/08)', () => {
   it('draws Notion\'s glyphs: a bulleted list, an open eye and an up-right arrow', () => {
     const list = items(context({ onLayout: vi.fn(), onPropertyVisibility: vi.fn() }));
 
-    expect(named(list, 'tools.database.tableEditProperty').icon).toBe(IconListBulleted);
-    expect(named(list, 'tools.database.settingsPropertyVisibility').icon).toBe(IconPreview);
-    expect(named(list, 'tools.database.tableOpenIn').icon).toBe(IconArrowDiagonal);
+    expect(named(list, 'tools.database.tableEditProperty').icon).toBe(IconListBulleted20);
+    expect(named(list, 'tools.database.settingsPropertyVisibility').icon).toBe(IconPreview20);
+    expect(named(list, 'tools.database.tableOpenIn').icon).toBe(IconArrowDiagonal20);
   });
 
   it('sets Layout and Property visibility apart from Edit property with a line', () => {

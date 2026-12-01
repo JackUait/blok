@@ -1,4 +1,4 @@
-import { IconDatabase, IconDatabase16, IconDotsHorizontal16, IconPlus16 } from '../../components/icons';
+import { IconDatabase20, IconDatabase16, IconDotsHorizontal16, IconPlus16 } from '../../components/icons';
 import { DatabasePanel, panelCloseButton, panelInput, panelLabel, panelRow, panelSeparator } from './database-panel';
 import type { PanelPage } from './database-panel';
 import { VIEW_ICONS_16 } from './database-tab-bar';
@@ -135,7 +135,7 @@ export const openLinkedPicker = (options: LinkedPickerOptions): DatabasePanel =>
         label: source.title === '' ? untitled : source.title,
         description: source.parent,
         testId: `database-linked-source-${source.id}`,
-        icon: IconDatabase,
+        icon: IconDatabase20,
         onClick: () => {
           const picked = options.pickSource(source);
 

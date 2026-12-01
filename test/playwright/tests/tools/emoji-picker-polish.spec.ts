@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { IconTrash } from '../../../../src/components/icons';
+import { IconTrash20 } from '../../../../src/components/icons';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
@@ -381,7 +381,7 @@ test('announces skin-tone expansion, restores focus, and removes the icon with t
     template.innerHTML = trash;
 
     return button.querySelector('svg')?.isEqualNode(template.content.querySelector('svg')) ?? false;
-  }, IconTrash);
+  }, IconTrash20);
 
   expect(usesTrash).toBe(true);
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');

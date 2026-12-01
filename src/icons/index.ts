@@ -7,10 +7,10 @@
  * without copying SVG markup.
  *
  * @example
- * import { IconText, IconQuote } from '@bloklabs/core/icons';
+ * import { IconText20, IconQuote20 } from '@bloklabs/core/icons';
  *
  * static get toolbox() {
- *   return { title: 'My Tool', icon: IconText };
+ *   return { title: 'My Tool', icon: IconText20 };
  * }
  */
 export * from '../components/icons';

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconCheck } from '../../../src/components/icons';
+import { IconCheck20 } from '../../../src/components/icons';
 
 import { readMainCss } from './helpers/read-main-css';
 
@@ -157,11 +157,11 @@ describe('Ask AI bar colours', () => {
     expect(bodyOf('[data-blok-assistant-keep]:hover svg path')).toMatch(/animation:[^;]*blok-assistant-draw/);
   });
 
-  // The check starts hidden only if the dash covers the whole IconCheck stroke.
+  // The check starts hidden only if the dash covers the whole IconCheck20 stroke.
   it('Keep hides the whole check before redrawing it', () => {
-    const d = new DOMParser().parseFromString(IconCheck, 'image/svg+xml').querySelector('path')?.getAttribute('d') ?? '';
+    const d = new DOMParser().parseFromString(IconCheck20, 'image/svg+xml').querySelector('path')?.getAttribute('d') ?? '';
     const points = (d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
-    // IconCheck is `M x y l dx dy dx dy`: after the start point, each pair is one leg.
+    // IconCheck20 is `M x y l dx dy dx dy`: after the start point, each pair is one leg.
     const legs = points.slice(2);
     let length = 0;
 

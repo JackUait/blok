@@ -11,10 +11,10 @@ These rules are binding for every drawing.
 
 Each icon has two exports:
 
-- `Icon<Name>` is the 20-unit drawing. Use it at 20 and 24 px.
+- `Icon<Name>20` is the 20-unit drawing. Use it at 20 and 24 px.
 - `Icon<Name>16` is the icon's own 16-unit drawing. Use it at 16 px.
 
-Never show `Icon<Name>` at 16 px, and never show `Icon<Name>16` at any other
+Never show `Icon<Name>20` at 16 px, and never show `Icon<Name>16` at any other
 size. `test/unit/components/icons/icon-size-true-drawings.test.ts` pins every
 drawing to the approved set in `size-true-drawings.fixture.json`. To change a
 drawing, change the fixture and the source together.
@@ -114,17 +114,17 @@ where they meet.
 
 ## Canvases and weight
 
-- `Icon<Name>`: 20-unit canvas, 1.25 stroke, intrinsic width and height 20.
+- `Icon<Name>20`: 20-unit canvas, 1.25 stroke, intrinsic width and height 20.
 - `Icon<Name>16`: 16-unit canvas, 1.25 stroke, intrinsic width and height 16.
-- Four overlay icons (`IconImageBroken`, `IconUploadFailed`,
-  `IconLinkExternal`, `IconArrowDownLine`) have no intrinsic width or height
+- Four overlay icons (`IconImageBroken20`, `IconUploadFailed20`,
+  `IconLinkExternal20`, `IconArrowDownLine20`) have no intrinsic width or height
   on their 20-unit drawing, because the overlay's CSS sizes them.
 - The digit in a 16-unit toggle heading uses a 1.1 stroke. A triangle, an H
   and a digit share 16 units there, and the lighter digit stays open. Nothing
   else may use another weight.
 
-Two names may be one drawing only as an alias (`export const IconRowGrip =
-IconMenu`), listed with a reason in
+Two names may be one drawing only as an alias (`export const IconRowGrip20 =
+IconMenu20`), listed with a reason in
 `test/unit/architecture/icon-no-duplicate-drawings.test.ts`.
 
 Do not change a published icon's intrinsic dimensions to fix a drawing.
@@ -157,20 +157,20 @@ Adjust its geometry instead.
 Some drawings are copied or reached into outside this file. Change them
 together:
 
-- `src/shared/tool-classes/page.ts`: `PAGE_FALLBACK_ICON` equals `IconPage`
-  and `PAGE_LOCK_ICON` equals `IconLock`. The Go server embeds them, so rebuild
+- `src/shared/tool-classes/page.ts`: `PAGE_FALLBACK_ICON` equals `IconPage20`
+  and `PAGE_LOCK_ICON` equals `IconLock20`. The Go server embeds them, so rebuild
   its runtime bundle and the documents fixture after a change.
-- `src/styles/field.css` draws `IconSearch` as a mask; `src/styles/checklist.css`
-  draws `IconCheck` at half size.
+- `src/styles/field.css` draws `IconSearch20` as a mask; `src/styles/checklist.css`
+  draws `IconCheck20` at half size.
 - `src/components/utils/volume-icon.ts` rebuilds the two wave arcs of
-  `IconPlayerVolume`; keep them as two absolute arcs.
+  `IconPlayerVolume20`; keep them as two absolute arcs.
 - `src/components/modules/assistant/skill-icons.ts` names each shape of the
   `IconAskAi*` icons in order and draws extra strokes on their grid.
-- `src/styles/assistant.css` hides `IconCheck` with a dash at least as long as
+- `src/styles/assistant.css` hides `IconCheck20` with a dash at least as long as
   its stroke.
-- `src/tools/file/ui.ts` splits `IconDownload` at its tray (`M3.5 13`).
-- `IconPaintRoller`'s first `rect` is the colour chip the marker tool fills.
-- `IconTrash` keeps `data-blok-icon-lid` and `IconEmojiDice` keeps its
+- `src/tools/file/ui.ts` splits `IconDownload20` at its tray (`M3.5 13`).
+- `IconPaintRoller20`'s first `rect` is the colour chip the marker tool fills.
+- `IconTrash20` keeps `data-blok-icon-lid` and `IconEmojiDice20` keeps its
   `data-blok-dice-*` hooks for their animations.
 
 ## Review

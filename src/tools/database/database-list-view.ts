@@ -10,7 +10,7 @@ import { checkboxGroupName } from './database-group-checkbox';
 import { NO_VALUE_GROUP_KEY } from './database-model';
 import { rowCellContext } from './reminders';
 import type { CellContext } from './cells';
-import { IconPlayerPlay, IconPlus16, IconDotsHorizontal16, IconPencilLine16, IconExpandDiagonal16, IconPeekCenter16, IconPeekSide16 } from '../../components/icons';
+import { IconPlayerPlay20, IconPlus16, IconDotsHorizontal16, IconPencilLine16, IconExpandDiagonal16, IconPeekCenter16, IconPeekSide16 } from '../../components/icons';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { onHover } from '../../components/utils/tooltip';
 import { KEYBOARD_OWNER_EDGE_EVENT } from '../../components/constants/data-attributes';
@@ -606,7 +606,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
     toggle.setAttribute('data-blok-database-list-group-toggle', '');
     toggle.setAttribute('aria-expanded', 'true');
     toggle.setAttribute('aria-label', this.i18n.t('tools.database.tableCollapseGroup'));
-    toggle.innerHTML = IconPlayerPlay;
+    toggle.innerHTML = IconPlayerPlay20;
     label.setAttribute('data-blok-database-list-group-label', '');
     label.appendChild(this.groupValue(option));
     header.append(toggle, label);

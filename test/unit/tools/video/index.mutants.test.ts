@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { VideoTool } from '../../../../src/tools/video';
 import {
-  IconAlignCenter,
-  IconAlignLeft,
-  IconAlignRight,
-  IconVideo,
+  IconAlignCenter20,
+  IconAlignLeft20,
+  IconAlignRight20,
+  IconVideo20,
 } from '../../../../src/components/icons';
 import type { VideoAlignment, VideoConfig, VideoData } from '../../../../types/tools/video';
 import type {
@@ -193,7 +193,7 @@ describe('VideoTool — constructor and statics', () => {
 
   it('advertises the exact toolbox entry the slash menu searches on', () => {
     expect(VideoTool.toolbox).toStrictEqual({
-      icon: IconVideo,
+      icon: IconVideo20,
       titleKey: 'video',
       searchTerms: ['video', 'movie', 'clip', 'player', 'mp4', 'media'],
       section: 'media',
@@ -408,9 +408,9 @@ describe('VideoTool — block settings state', () => {
   afterEach(() => vi.restoreAllMocks());
 
   const ICON_FOR: Record<VideoAlignment, string> = {
-    left: IconAlignLeft,
-    center: IconAlignCenter,
-    right: IconAlignRight,
+    left: IconAlignLeft20,
+    center: IconAlignCenter20,
+    right: IconAlignRight20,
   };
 
   it.each<VideoAlignment>(['left', 'center', 'right'])(
@@ -446,7 +446,7 @@ describe('VideoTool — block settings state', () => {
 
     tool.render();
 
-    expect(findItem(tool, 'video-alignment')?.icon).toBe(IconAlignCenter);
+    expect(findItem(tool, 'video-alignment')?.icon).toBe(IconAlignCenter20);
     expect(alignmentChildren(tool).map((child) => child.isActive)).toEqual([false, true, false]);
   });
 
@@ -458,7 +458,7 @@ describe('VideoTool — block settings state', () => {
 
     tool.render();
 
-    expect(findItem(tool, 'video-alignment')?.icon).toBe(IconAlignCenter);
+    expect(findItem(tool, 'video-alignment')?.icon).toBe(IconAlignCenter20);
     expect(alignmentChildren(tool).map((child) => child.isActive)).toEqual([false, false, false]);
   });
 

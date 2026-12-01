@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
-import { IconAnnotation } from '../../../../src/components/icons';
+import { IconAnnotation20 } from '../../../../src/components/icons';
 import { AnnotationInlineTool } from '../../../../src/components/inline-tools/inline-tool-annotation';
 import en from '../../../../src/components/i18n/locales/en.json';
 import { PopoverItemType } from '../../../../src/components/utils/popover';
@@ -127,7 +127,7 @@ describe('AnnotationInlineTool', () => {
     const { tool } = create();
     const config = tool.render() as unknown as { icon: string; name: string; children: { items: PopoverItemHtmlParams[] } };
 
-    expect(config.icon).toBe(IconAnnotation);
+    expect(config.icon).toBe(IconAnnotation20);
     expect(config.name).toBe('annotation');
     expect(config.children.items[0].type).toBe(PopoverItemType.Html);
   });

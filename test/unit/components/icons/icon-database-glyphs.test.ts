@@ -74,8 +74,8 @@ describe('database glyphs drawn after Notion', () => {
   });
 
   describe('small straight arrows (timeline off-screen chip)', () => {
-    const left = polylines(icons.IconArrowLeftSmall);
-    const right = polylines(icons.IconArrowRightSmall);
+    const left = polylines(icons.IconArrowLeftSmall20);
+    const right = polylines(icons.IconArrowRightSmall20);
 
     it('draws a shaft and an open 45-degree head', () => {
       expect(left).toHaveLength(2);
@@ -99,7 +99,7 @@ describe('database glyphs drawn after Notion', () => {
   });
 
   describe('up/down chevron (select-like fields)', () => {
-    const lines = polylines(icons.IconChevronUpDown);
+    const lines = polylines(icons.IconChevronUpDown20);
 
     it('is two 45-degree chevrons, the lower one the upper turned over about y = 10', () => {
       expect(lines).toHaveLength(2);
@@ -107,8 +107,8 @@ describe('database glyphs drawn after Notion', () => {
       expect(mirrorY([lines[0]])).toEqual([lines[1]]);
     });
 
-    it('draws each half as IconChevronDown\'s skeleton, moved up or down only', () => {
-      const [down = []] = polylines(icons.IconChevronDown);
+    it('draws each half as IconChevronDown20\'s skeleton, moved up or down only', () => {
+      const [down = []] = polylines(icons.IconChevronDown20);
       const [upper = [], lower = []] = lines;
       const shift = (lower[0]?.[1] ?? 0) - (down[0]?.[1] ?? 0);
 

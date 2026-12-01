@@ -3892,7 +3892,7 @@ button[data-blok-database-board-lane-count]:hover {
   }
 }
 
-/* notion-motion.md Round 65 §3: IconChevronRight at 20 paints 4.75 x 8.25 of ink, Notion's 4.5 x 8.
+/* notion-motion.md Round 65 §3: IconChevronRight20 at 20 paints 4.75 x 8.25 of ink, Notion's 4.5 x 8.
    page-picker.ts plays the 0.2s turn on `rotate`: each render draws a new glyph, so a transition never runs. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] [data-blok-testid='page-picker-tree-chevron'] svg {
   flex: none;
@@ -4539,7 +4539,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 /* `20-tb-800-closed.png` (pixels): the chevron's ink is 9x5, 7px after "Table" and 12px before the end of a
-   101.4 pill. At 20px IconChevronDown draws that ink with about 5px empty each side; the margins take 10 back. */
+   101.4 pill. At 20px IconChevronDown20 draws that ink with about 5px empty each side; the margins take 10 back. */
 [data-blok-database-tab-compact-chevron] {
   display: flex;
   margin-inline: calc(-1 * var(--blok-space-0-75)) calc(-1 * var(--blok-space-1-75));
@@ -4997,7 +4997,7 @@ button[data-blok-database-board-lane-count]:hover {
   height: 20px;
 }
 
-/* IconRowGrip is Notion's 8x16 grip at 20px, one unit per pixel. It overflows its 18px button. */
+/* IconRowGrip20 is Notion's 8x16 grip at 20px, one unit per pixel. It overflows its 18px button. */
 [data-blok-database-list-row-handle] svg {
   flex: none;
   width: 20px;
@@ -5574,7 +5574,7 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-drawer-backlinks][aria-expanded="true"],
 [data-blok-database-drawer-backlinks]:focus-visible { opacity: 1; }
 
-/* Notion's arrow points down-left: IconArrowDiagonal turned half a turn. */
+/* Notion's arrow points down-left: IconArrowDiagonal20 turned half a turn. */
 [data-blok-database-backlinks-icon] {
   display: inline-flex;
   flex: none;
@@ -9214,7 +9214,7 @@ textarea[data-blok-database-cell-input] {
 }
 
 /* notion-live-3: the × inks 9x9 on a Select or Multi-select chip, about 7x7 on a person chip.
-   IconCross inks 9.25 of its 20 units, so these sizes draw those boxes. */
+   IconCross20 inks 9.25 of its 20 units, so these sizes draw those boxes. */
 [data-blok-database-select-chip-remove] svg {
   width: 20px;
   height: 20px;
@@ -11042,7 +11042,7 @@ textarea[data-blok-database-cell-input] {
   margin-inline-start: 0;
 }
 
-/* Notion's dots read 12 x 3 of ink; IconDotsHorizontal at 20px reads 13 x 3 at the same weight. */
+/* Notion's dots read 12 x 3 of ink; IconDotsHorizontal20 at 20px reads 13 x 3 at the same weight. */
 [data-blok-database-table-property-visibility] svg {
   width: 20px;
   height: 20px;
@@ -12143,7 +12143,7 @@ a[data-blok-database-comment-mention-chip] {
   height: 20px;
 }
 
-/* IconRowGrip is Notion's 8x16 grip at 20px, one unit per pixel. It overflows its 18px button. */
+/* IconRowGrip20 is Notion's 8x16 grip at 20px, one unit per pixel. It overflows its 18px button. */
 [data-blok-database-table-row-handle] svg {
   flex: none;
   width: 20px;
@@ -12559,7 +12559,7 @@ button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hove
   transition: transform 200ms ease-out;
 }
 
-/* Notion's filled caret (research/07:85; the board band's too, notion-motion.md Round 29 §6): IconPlayerPlay
+/* Notion's filled caret (research/07:85; the board band's too, notion-motion.md Round 29 §6): IconPlayerPlay20
    points right, so `rotate` turns it down. `transform` stays free for the collapse turn. */
 [data-blok-database-table-group-toggle] svg,
 [data-blok-database-board-lane-toggle] svg,
@@ -13179,7 +13179,7 @@ button[data-blok-database-table-group-count]:hover {
   color: inherit;
 }
 
-/* Notion's ⤢ points up-right and down-left (notion-motion.md Round 15 B); IconExpandDiagonal points the other way. */
+/* Notion's ⤢ points up-right and down-left (notion-motion.md Round 15 B); IconExpandDiagonal20 points the other way. */
 [data-blok-database-toolbar-full-page] svg {
   transform: scaleX(-1);
 }
@@ -19020,7 +19020,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 /* notion-live-3/relation-editor.png: the glyph spans 15px, 8px after "In" and 6px before the name.
-   A 21px svg draws IconDatabase that size; the word space and 3px give those gaps. */
+   A 21px svg draws IconDatabase20 that size; the word space and 3px give those gaps. */
 [data-blok-database-relation-scope-icon] {
   display: inline-flex;
   vertical-align: -5px;
@@ -19875,7 +19875,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 /* `32-formula-typed.png` (pixels): the ↩ ink is 12x8 (963-974, 513-520), 10px from the row's end, on the highlighted row only.
-   IconUTurnLeft's ink sits 4px inside its box, so the box overhangs the row padding by 3px. */
+   IconUTurnLeft20's ink sits 4px inside its box, so the box overhangs the row padding by 3px. */
 [data-blok-database-formula-reference-return] {
   display: inline-flex;
   flex: none;

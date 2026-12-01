@@ -5,8 +5,8 @@ const entries = Object.entries(icons).filter(
   (entry): entry is [string, string] => entry[0].startsWith('Icon') && typeof entry[1] === 'string'
 );
 
-/** A 16-unit drawing is exported as `Icon<Name>16`; rules that name an icon apply to both. */
-const baseName = (name: string): string => name.replace(/16$/, '');
+/** Rules name an icon by its 20 drawing, `Icon<Name>20`, and apply to its `Icon<Name>16` too. */
+const baseName = (name: string): string => name.replace(/16$/, '20');
 
 const parse = (markup: string): SVGSVGElement => {
   const doc = new DOMParser().parseFromString(markup, 'image/svg+xml');
@@ -110,14 +110,14 @@ describe('Blok Line authoring contract', () => {
     const allowed = /^IconToggleH[1-6]16$/.test(name) ? [1.25, 1.1] : [1.25];
 
     const solidControls = [
-      'IconMenu', 'IconRowGrip', 'IconDotsHorizontal', 'IconPlacement',
-      'IconPlayerPlay', 'IconPlayerPause', 'IconPlayerBackward', 'IconPlayerForward',
+      'IconMenu20', 'IconRowGrip20', 'IconDotsHorizontal20', 'IconPlacement',
+      'IconPlayerPlay20', 'IconPlayerPause20', 'IconPlayerBackward20', 'IconPlayerForward20',
       // Quotation marks are printed punctuation; an outline reads as the digits "66".
-      'IconQuote',
+      'IconQuote20',
       // The reference table menu marks Clear contents with a solid disc.
-      'IconClearContentsFilled',
+      'IconClearContentsFilled20',
       // Table grip and cell-menu dots, sized from the reference.
-      'IconTableGripDots', 'IconTableCellMenuDots',
+      'IconTableGripDots20', 'IconTableCellMenuDots20',
     ];
 
     if (!solidControls.includes(baseName(name))) {
@@ -130,23 +130,23 @@ describe('Blok Line authoring contract', () => {
   });
 
   it('uses rotationally equivalent disclosure chevrons', () => {
-    const right = pointsOf(icons.IconChevronRight);
+    const right = pointsOf(icons.IconChevronRight20);
 
     expect(right).toEqual([[8.25, 6.5], [11.75, 10], [8.25, 13.5]]);
     // Left mirrors right across x 10; down is right turned a quarter about (10, 10).
-    expect(sorted(pointsOf(icons.IconChevronLeft))).toEqual(sorted(right.map(([x, y]) => [20 - x, y])));
-    expect(sorted(pointsOf(icons.IconChevronDown))).toEqual(sorted(right.map(([x, y]) => [20 - y, x])));
+    expect(sorted(pointsOf(icons.IconChevronLeft20))).toEqual(sorted(right.map(([x, y]) => [20 - x, y])));
+    expect(sorted(pointsOf(icons.IconChevronDown20))).toEqual(sorted(right.map(([x, y]) => [20 - y, x])));
   });
 
   it('rounds the exposed ends of the rear copy sheet', () => {
-    const path = parse(icons.IconCopy).querySelector('path');
+    const path = parse(icons.IconCopy20).querySelector('path');
 
     expect(path?.getAttribute('stroke-linecap')).toBe('round');
-    expect(parse(icons.IconCopy).querySelector('rect')?.getAttribute('rx')).toBe('2');
+    expect(parse(icons.IconCopy20).querySelector('rect')?.getAttribute('rx')).toBe('2');
   });
 
   it('keeps a full stroke of space between the trash ribs and body', () => {
-    const svg = parse(icons.IconTrash);
+    const svg = parse(icons.IconTrash20);
     const body = svg.querySelector(':scope > path');
     const ribs = svg.querySelector(':scope > path:last-of-type');
 

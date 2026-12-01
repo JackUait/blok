@@ -6,31 +6,31 @@ import { PopoverDesktop } from '../../components/utils/popover';
 import { isKeyboardModality } from '../../components/utils/input-modality';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import {
-  IconArrowDiagonal,
-  IconMoveTo,
-  IconArrowRightLine,
-  IconCheck,
-  IconCopy,
-  IconExpandFullscreen,
-  IconEmojiSmile,
-  IconEmojiStar,
-  IconEyeSlash,
-  IconFilter,
-  IconGroup,
-  IconColumnInsertLeft,
-  IconColumnInsertRight,
-  IconLink,
-  IconListBulleted,
-  IconMessage,
-  IconPageLayout,
-  IconPin,
-  IconPinSlash,
-  IconPreview,
-  IconSigma,
-  IconSort,
-  IconSplitView,
-  IconTrash,
-  IconUTurnLeft,
+  IconArrowDiagonal20,
+  IconMoveTo20,
+  IconArrowRightLine20,
+  IconCheck20,
+  IconCopy20,
+  IconExpandFullscreen20,
+  IconEmojiSmile20,
+  IconEmojiStar20,
+  IconEyeSlash20,
+  IconFilter20,
+  IconGroup20,
+  IconColumnInsertLeft20,
+  IconColumnInsertRight20,
+  IconLink20,
+  IconListBulleted20,
+  IconMessage20,
+  IconPageLayout20,
+  IconPin20,
+  IconPinSlash20,
+  IconPreview20,
+  IconSigma20,
+  IconSort20,
+  IconSplitView20,
+  IconTrash20,
+  IconUTurnLeft20,
 } from '../../components/icons';
 import { beautifyShortcut } from '../../components/utils/string';
 import { CALCULATIONS_FOR_TYPE } from './database-calculations';
@@ -411,7 +411,7 @@ export const headerViewItems = (ctx: HeaderMenuContext): PopoverItemParams[] => 
   const calculate: PopoverItemParams = {
     type: PopoverItemType.Default,
     title: i18n.t('tools.database.tableCalculate'),
-    icon: IconSigma,
+    icon: IconSigma20,
     children: {
       items: calculationItems(property, ctx.calculation, i18n, ctx.onCalculate, ctx.countCap),
       minWidth: CALC_MENU_MIN_WIDTH,
@@ -426,11 +426,11 @@ export const headerViewItems = (ctx: HeaderMenuContext): PopoverItemParams[] => 
   const groupable = property.type !== 'files' && property.type !== 'uniqueId' && property.type !== 'place';
   const queries: PopoverItemParams[] = queryable
     ? [
-      item('database-header-filter', 'tools.database.tableFilter', ctx.onFilter, IconFilter),
+      item('database-header-filter', 'tools.database.tableFilter', ctx.onFilter, IconFilter20),
       // notion-live-7/80-menu-text.png: Sort shows a "›"; it opens the two sort choices.
-      { ...item('database-header-sort', 'tools.database.tableSort', ctx.onSort, IconSort), chevron: true },
+      { ...item('database-header-sort', 'tools.database.tableSort', ctx.onSort, IconSort20), chevron: true },
       // notion-motion.md Round 93 §1 #1: Group opens nothing, so the row closes the menu itself.
-      ...(groupable ? [{ ...item('database-header-group', 'tools.database.tableGroup', ctx.onGroup, IconGroup), closeOnActivate: true }] : []),
+      ...(groupable ? [{ ...item('database-header-group', 'tools.database.tableGroup', ctx.onGroup, IconGroup20), closeOnActivate: true }] : []),
       calculate,
     ]
     : [];
@@ -440,7 +440,7 @@ export const headerViewItems = (ctx: HeaderMenuContext): PopoverItemParams[] => 
       type: PopoverItemType.Default,
       name: SHOW_PAGE_ICON_ITEM,
       title: i18n.t('tools.database.settingsShowPageIcon'),
-      icon: IconEmojiSmile,
+      icon: IconEmojiSmile20,
       isActive: () => state.showPageIcon,
       closeOnActivate: false,
       onActivate: () => {
@@ -455,26 +455,26 @@ export const headerViewItems = (ctx: HeaderMenuContext): PopoverItemParams[] => 
     ...lead,
     ...queries,
     ctx.frozenHere
-      ? item('database-header-unfreeze', 'tools.database.tableUnfreeze', ctx.onUnfreeze, IconPinSlash)
-      : item('database-header-freeze', 'tools.database.tableFreeze', ctx.onFreeze, IconPin),
+      ? item('database-header-unfreeze', 'tools.database.tableUnfreeze', ctx.onUnfreeze, IconPinSlash20)
+      : item('database-header-freeze', 'tools.database.tableFreeze', ctx.onFreeze, IconPin20),
   ];
 
   if (!isTitle) {
-    items.push(item('database-header-hide', 'tools.database.tableHide', ctx.onHide, IconEyeSlash));
+    items.push(item('database-header-hide', 'tools.database.tableHide', ctx.onHide, IconEyeSlash20));
   }
   // Notion offers no wrap toggle on a checkbox or a button column. Round 29 §2: each state has its own glyph.
   // Round 94 §1 #5: a click closes the menu.
   if (property.type !== 'checkbox' && property.type !== 'button') {
     items.push({
       ...(ctx.wrapped
-        ? item('database-header-unwrap', 'tools.database.tableUnwrap', () => ctx.onWrap(false), IconArrowRightLine)
-        : item('database-header-wrap', 'tools.database.tableWrap', () => ctx.onWrap(true), IconUTurnLeft)),
+        ? item('database-header-unwrap', 'tools.database.tableUnwrap', () => ctx.onWrap(false), IconArrowRightLine20)
+        : item('database-header-wrap', 'tools.database.tableWrap', () => ctx.onWrap(true), IconUTurnLeft20)),
       closeOnActivate: true,
     });
   }
   items.push(
-    item('database-header-insert-left', 'tools.database.tableInsertLeft', () => ctx.onInsert('left'), IconColumnInsertLeft),
-    item('database-header-insert-right', 'tools.database.tableInsertRight', () => ctx.onInsert('right'), IconColumnInsertRight)
+    item('database-header-insert-left', 'tools.database.tableInsertLeft', () => ctx.onInsert('left'), IconColumnInsertLeft20),
+    item('database-header-insert-right', 'tools.database.tableInsertRight', () => ctx.onInsert('right'), IconColumnInsertRight20)
   );
 
   return items;
@@ -560,9 +560,9 @@ export const rowMenuFooter = (source: RowMenuFooterSource): Pick<RowMenuContext,
 };
 
 const OPEN_IN: ReadonlyArray<{ mode: OpenPagesIn; icon: string; key: string }> = [
-  { mode: 'side', icon: IconSplitView, key: 'tools.database.openPagesSide' },
-  { mode: 'center', icon: IconPreview, key: 'tools.database.openPagesCenter' },
-  { mode: 'full', icon: IconExpandFullscreen, key: 'tools.database.openPagesFull' },
+  { mode: 'side', icon: IconSplitView20, key: 'tools.database.openPagesSide' },
+  { mode: 'center', icon: IconPreview20, key: 'tools.database.openPagesCenter' },
+  { mode: 'full', icon: IconExpandFullscreen20, key: 'tools.database.openPagesFull' },
 ];
 
 /** The editor's photo, or the name's first letter in a circle (the person cell's look, database.css). */
@@ -627,7 +627,7 @@ export const rowFooter = (i18n: T, lastEdited: RowMenuContext['lastEdited'], cou
 export const commentMenuItem = (i18n: T): { type: PopoverItemType.Default; title: string; icon: string; secondaryLabel: string } => ({
   type: PopoverItemType.Default,
   title: i18n.t('tools.database.tableComment'),
-  icon: IconMessage,
+  icon: IconMessage20,
   secondaryLabel: beautifyShortcut('CMD+SHIFT+M'),
 });
 
@@ -657,16 +657,16 @@ export const rowActionItems = (ctx: RowActionContext, options: { trashShortcut: 
   const { i18n, onDuplicate, onDelete, onMoveTo } = ctx;
 
   return [
-    { type: PopoverItemType.Default, name: 'database-row-copy-link', title: i18n.t('tools.database.tableCopyLink'), icon: IconLink, onActivate: ctx.onCopyLink },
+    { type: PopoverItemType.Default, name: 'database-row-copy-link', title: i18n.t('tools.database.tableCopyLink'), icon: IconLink20, onActivate: ctx.onCopyLink },
     ...(onDuplicate !== undefined
-      ? [{ type: PopoverItemType.Default as const, name: 'database-row-duplicate', title: i18n.t('tools.database.tableDuplicate'), icon: IconCopy, secondaryLabel: beautifyShortcut('CMD+D'), ...(options.closes === true ? { closeOnActivate: true } : {}), onActivate: onDuplicate }]
+      ? [{ type: PopoverItemType.Default as const, name: 'database-row-duplicate', title: i18n.t('tools.database.tableDuplicate'), icon: IconCopy20, secondaryLabel: beautifyShortcut('CMD+D'), ...(options.closes === true ? { closeOnActivate: true } : {}), onActivate: onDuplicate }]
       : []),
     ...(onMoveTo !== undefined
       ? [{
         type: PopoverItemType.Default as const,
         name: 'database-row-move-to',
         title: i18n.t('tools.database.tableMoveTo'),
-        icon: IconMoveTo,
+        icon: IconMoveTo20,
         secondaryLabel: beautifyShortcut('CMD+SHIFT+P'),
         closeOnActivate: true,
         onActivate: () => onMoveTo(moveToMenuBox()),
@@ -677,7 +677,7 @@ export const rowActionItems = (ctx: RowActionContext, options: { trashShortcut: 
         type: PopoverItemType.Default as const,
         name: 'database-row-delete',
         title: i18n.t('tools.database.tableMoveToTrash'),
-        icon: IconTrash,
+        icon: IconTrash20,
         ...(options.trashShortcut ? { secondaryLabel: beautifyShortcut('DELETE') } : {}),
         ...(options.closes === true ? { closeOnActivate: true } : {}),
         onActivate: onDelete,
@@ -706,7 +706,7 @@ export const loadLimitItems = (i18n: T, current: LoadLimit, onPick: (limit: Load
       name: `database-load-limit-${limit}`,
       title: i18n.t('tools.database.settingsLoadLimitPages', { count: limit }),
       isActive: limit === current,
-      ...(limit === current ? { trailingIcon: IconCheck } : {}),
+      ...(limit === current ? { trailingIcon: IconCheck20 } : {}),
       closeOnActivate: true,
       onActivate: () => onPick(limit),
     })),
@@ -742,18 +742,18 @@ export const rowMenuItems = (ctx: RowMenuContext): PopoverItemParams[] => {
         type: PopoverItemType.Default as const,
         name: 'database-row-favorite',
         title: i18n.t(favorite.on ? 'tools.database.rowRemoveFromFavorites' : 'tools.database.rowAddToFavorites'),
-        icon: IconEmojiStar,
+        icon: IconEmojiStar20,
         onActivate: favorite.onToggle,
       }]
       : []),
     ...(onEditIcon !== undefined
-      ? [{ type: PopoverItemType.Default as const, name: 'database-row-edit-icon', title: i18n.t('tools.database.tableEditIcon'), icon: IconEmojiSmile, onActivate: onEditIcon }]
+      ? [{ type: PopoverItemType.Default as const, name: 'database-row-edit-icon', title: i18n.t('tools.database.tableEditIcon'), icon: IconEmojiSmile20, onActivate: onEditIcon }]
       : []),
     ...(onEditProperty !== undefined
       ? [{
         type: PopoverItemType.Default as const,
         title: i18n.t('tools.database.tableEditProperty'),
-        icon: IconListBulleted,
+        icon: IconListBulleted20,
         children: {
           items: ctx.properties.map((property) => ({
             type: PopoverItemType.Default as const,
@@ -767,17 +767,17 @@ export const rowMenuItems = (ctx: RowMenuContext): PopoverItemParams[] => {
     // feel findings B15: a line sets the view's Layout and Property visibility apart.
     ...(onEditProperty !== undefined && (onLayout !== undefined || onPropertyVisibility !== undefined) ? [{ type: PopoverItemType.Separator as const }] : []),
     ...(onLayout !== undefined
-      ? [{ type: PopoverItemType.Default as const, name: 'database-row-view-layout', title: i18n.t('tools.database.settingsLayout'), icon: IconPageLayout, onActivate: onLayout }]
+      ? [{ type: PopoverItemType.Default as const, name: 'database-row-view-layout', title: i18n.t('tools.database.settingsLayout'), icon: IconPageLayout20, onActivate: onLayout }]
       : []),
     ...(onPropertyVisibility !== undefined
-      ? [{ type: PopoverItemType.Default as const, name: 'database-row-view-properties', title: i18n.t('tools.database.settingsPropertyVisibility'), icon: IconPreview, onActivate: onPropertyVisibility }]
+      ? [{ type: PopoverItemType.Default as const, name: 'database-row-view-properties', title: i18n.t('tools.database.settingsPropertyVisibility'), icon: IconPreview20, onActivate: onPropertyVisibility }]
       : []),
   ];
   const open: PopoverItemParams[] = [
     {
       type: PopoverItemType.Default,
       title: i18n.t('tools.database.tableOpenIn'),
-      icon: IconArrowDiagonal,
+      icon: IconArrowDiagonal20,
       children: {
         items: OPEN_IN.map(({ mode, icon, key }) => ({ type: PopoverItemType.Default, name: `database-row-open-in-${mode}`, title: i18n.t(key), icon, onActivate: () => ctx.onOpenIn(mode) })),
       },
@@ -801,8 +801,8 @@ export const rowMenuItems = (ctx: RowMenuContext): PopoverItemParams[] => {
 
 /** Duplicate and Move to Trash for picked rows: the list bar's "…" and the board ⌘/ menu. */
 export const selectionActionItems = (ctx: Pick<SelectionMenuContext, 'i18n' | 'onDuplicate' | 'onDelete'>): [PopoverItemDefaultBaseParams, PopoverItemDefaultBaseParams] => [
-  { type: PopoverItemType.Default, name: 'database-selection-duplicate', title: ctx.i18n.t('tools.database.tableDuplicate'), icon: IconCopy, closeOnActivate: true, onActivate: ctx.onDuplicate },
-  { type: PopoverItemType.Default, name: 'database-selection-delete', title: ctx.i18n.t('tools.database.tableMoveToTrash'), icon: IconTrash, closeOnActivate: true, onActivate: ctx.onDelete },
+  { type: PopoverItemType.Default, name: 'database-selection-duplicate', title: ctx.i18n.t('tools.database.tableDuplicate'), icon: IconCopy20, closeOnActivate: true, onActivate: ctx.onDuplicate },
+  { type: PopoverItemType.Default, name: 'database-selection-delete', title: ctx.i18n.t('tools.database.tableMoveToTrash'), icon: IconTrash20, closeOnActivate: true, onActivate: ctx.onDelete },
 ];
 
 export interface SelectionMenuContext {
@@ -828,7 +828,7 @@ export const selectionMenuItems = (ctx: SelectionMenuContext): PopoverItemParams
     {
       type: PopoverItemType.Default,
       title: i18n.t('tools.database.tableEditProperty'),
-      icon: IconListBulleted,
+      icon: IconListBulleted20,
       children: {
         items: ctx.properties.map((property) => ({
           type: PopoverItemType.Default as const,

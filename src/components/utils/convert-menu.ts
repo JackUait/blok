@@ -1,6 +1,6 @@
 import type { BlockToolData } from '@/types';
 import type { MenuConfigItem } from '../../../types/tools';
-import { IconCheck } from '../icons';
+import { IconCheck20 } from '../icons';
 import type { BlockToolAdapter } from '../tools/block';
 import { CURRENT_CONVERT_VARIANT } from './blocks';
 import { translateToolTitle, type I18nInstance } from './tools';
@@ -118,7 +118,7 @@ export const buildConvertMenuItems = (
     name: entry.name,
     englishTitle: entry.englishTitle,
     searchTerms: entry.searchTerms,
-    ...(entry.isCurrent ? { isActive: true, trailingIcon: IconCheck } : {}),
+    ...(entry.isCurrent ? { isActive: true, trailingIcon: IconCheck20 } : {}),
     dataset: { 'blok-convert-item': 'true' },
     closeOnActivate: true,
     onActivate: () => onActivate(entry),

@@ -114,10 +114,10 @@ const STROKE = 1.25;
 const CLEAR = 1;
 
 describe('peek mode glyphs', () => {
-  const modes = ['IconPeekSide', 'IconPeekCenter', 'IconPeekFull'];
+  const modes = ['IconPeekSide20', 'IconPeekCenter20', 'IconPeekFull20'];
 
-  it.each(modes)('%s draws the page frame of IconSidebarRight', (name) => {
-    const frame = svgOf(Icons.IconSidebarRight).querySelector('rect');
+  it.each(modes)('%s draws the page frame of IconSidebarRight20', (name) => {
+    const frame = svgOf(Icons.IconSidebarRight20).querySelector('rect');
 
     expect(['x', 'y', 'width', 'height', 'rx'].map((a) => frameOf(name)?.getAttribute(a))).toStrictEqual(
       ['x', 'y', 'width', 'height', 'rx'].map((a) => frame?.getAttribute(a))
@@ -142,12 +142,12 @@ describe('peek mode glyphs', () => {
   });
 
   it('puts the side peek in the inline-end half', () => {
-    expect(regionOf('IconPeekSide').x).toBeGreaterThanOrEqual(10);
+    expect(regionOf('IconPeekSide20').x).toBeGreaterThanOrEqual(10);
   });
 
   it('centres the center peek, and the full page fills more of the frame', () => {
-    const center = regionOf('IconPeekCenter');
-    const full = regionOf('IconPeekFull');
+    const center = regionOf('IconPeekCenter20');
+    const full = regionOf('IconPeekFull20');
 
     expect(center.x + center.width / 2).toBe(10);
     expect(center.y + center.height / 2).toBe(10);
@@ -155,10 +155,10 @@ describe('peek mode glyphs', () => {
   });
 });
 
-describe('IconChevronDoubleRight', () => {
-  it('repeats IconChevronRight twice, 4 apart and centred on it', () => {
-    const [single] = subpathsOf(svgOf(Icons.IconChevronRight).querySelector('path')?.getAttribute('d') ?? '');
-    const paths = [...svgOf(iconOf('IconChevronDoubleRight')).querySelectorAll('path')];
+describe('IconChevronDoubleRight20', () => {
+  it('repeats IconChevronRight20 twice, 4 apart and centred on it', () => {
+    const [single] = subpathsOf(svgOf(Icons.IconChevronRight20).querySelector('path')?.getAttribute('d') ?? '');
+    const paths = [...svgOf(iconOf('IconChevronDoubleRight20')).querySelectorAll('path')];
     const chevrons = subpathsOf(paths[0]?.getAttribute('d') ?? '');
 
     expect(paths).toHaveLength(1);
@@ -166,11 +166,11 @@ describe('IconChevronDoubleRight', () => {
   });
 });
 
-describe('IconExpandDiagonal', () => {
-  it('is IconArrowDiagonal\'s shaft with an equal, shorter head on each end', () => {
-    const paths = [...svgOf(iconOf('IconExpandDiagonal')).querySelectorAll('path')];
+describe('IconExpandDiagonal20', () => {
+  it('is IconArrowDiagonal20\'s shaft with an equal, shorter head on each end', () => {
+    const paths = [...svgOf(iconOf('IconExpandDiagonal20')).querySelectorAll('path')];
     const [shaft, head, tail] = subpathsOf(paths[0]?.getAttribute('d') ?? '');
-    const [arrowShaft, arrowHead] = subpathsOf(svgOf(Icons.IconArrowDiagonal).querySelector('path')?.getAttribute('d') ?? '');
+    const [arrowShaft, arrowHead] = subpathsOf(svgOf(Icons.IconArrowDiagonal20).querySelector('path')?.getAttribute('d') ?? '');
     const arms = ([from, corner, to]: Point[]): number[] => [Math.hypot(corner[0] - from[0], corner[1] - from[1]), Math.hypot(to[0] - corner[0], to[1] - corner[1])];
 
     expect(paths).toHaveLength(1);
@@ -185,7 +185,7 @@ describe('IconExpandDiagonal', () => {
     expect(tail[1]).toStrictEqual(shaft[0]);
   });
 
-  it('is not IconArrowDiagonal\'s one-way arrow', () => {
-    expect(iconOf('IconExpandDiagonal')).not.toBe(Icons.IconArrowDiagonal);
+  it('is not IconArrowDiagonal20\'s one-way arrow', () => {
+    expect(iconOf('IconExpandDiagonal20')).not.toBe(Icons.IconArrowDiagonal20);
   });
 });

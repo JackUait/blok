@@ -109,8 +109,8 @@ describe('core icon size wiring', () => {
     });
 
     it('keeps 20 drawings in its 20px rows', () => {
-      expect(text).toContain('{ icon: IconGlobe, titleKey');
-      expect(text).toContain('this.createIcon(IconLink, RECENT_ICON_CLASSES)');
+      expect(text).toContain('{ icon: IconGlobe20, titleKey');
+      expect(text).toContain('this.createIcon(IconLink20, RECENT_ICON_CLASSES)');
     });
   });
 
@@ -133,6 +133,6 @@ describe('core icon size wiring', () => {
     const text = source('modules/find/find-bar.ts');
 
     expect(text).toContain("this.makeIconButton('find.replaceAll', IconChevronDown16, 'find-replace-menu')");
-    expect(text).toContain("this.makeIconButton('find.next', IconChevronDown, 'find-next')");
+    expect(text).toContain("this.makeIconButton('find.next', IconChevronDown20, 'find-next')");
   });
 });

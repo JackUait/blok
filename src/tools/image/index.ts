@@ -28,16 +28,16 @@ import type {
   ImageSize,
 } from '../../../types/tools/image';
 import {
-  IconAlignCenter,
-  IconAlignLeft,
-  IconAlignRight,
-  IconCaption,
-  IconCopy,
-  IconSliders,
-  IconDownload,
-  IconExpandFullscreen,
-  IconImage,
-  IconReplace,
+  IconAlignCenter20,
+  IconAlignLeft20,
+  IconAlignRight20,
+  IconCaption20,
+  IconCopy20,
+  IconSliders20,
+  IconDownload20,
+  IconExpandFullscreen20,
+  IconImage20,
+  IconReplace20,
 } from '../../components/icons';
 import { DEFAULT_RELOAD_ATTEMPTS, IMAGE_SNAP_POINTS, RESEND_STAGE_MS, URL_PATTERN } from './constants';
 import { syncMediaHeight } from './media-height';
@@ -259,7 +259,7 @@ export class ImageTool implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconImage,
+      icon: IconImage20,
       titleKey: 'image',
       searchTerms: ['image', 'img', 'picture', 'photo', 'media'],
       section: 'media',
@@ -927,16 +927,16 @@ export class ImageTool implements BlockTool {
     const currentAlignment: ImageAlignment = this.data.alignment ?? 'center';
     const captionVisible = this.data.captionVisible !== false;
     const alignments: { value: ImageAlignment; title: string; icon: string }[] = [
-      { value: 'left',   title: i18n.t('tools.image.alignmentLeft'),   icon: IconAlignLeft },
-      { value: 'center', title: i18n.t('tools.image.alignmentCenter'), icon: IconAlignCenter },
-      { value: 'right',  title: i18n.t('tools.image.alignmentRight'),  icon: IconAlignRight },
+      { value: 'left',   title: i18n.t('tools.image.alignmentLeft'),   icon: IconAlignLeft20 },
+      { value: 'center', title: i18n.t('tools.image.alignmentCenter'), icon: IconAlignCenter20 },
+      { value: 'right',  title: i18n.t('tools.image.alignmentRight'),  icon: IconAlignRight20 },
     ];
     const iconAlignment = alignments.find((a) => a.value === currentAlignment)?.icon ?? alignments[1].icon;
-    const iconCaption = IconCaption;
-    const iconReplace = IconReplace;
-    const iconEdit = IconSliders;
-    const iconFullscreen = IconExpandFullscreen;
-    const iconDownload = IconDownload;
+    const iconCaption = IconCaption20;
+    const iconReplace = IconReplace20;
+    const iconEdit = IconSliders20;
+    const iconFullscreen = IconExpandFullscreen20;
+    const iconDownload = IconDownload20;
     return [
       {
         icon: iconAlignment,
@@ -990,7 +990,7 @@ export class ImageTool implements BlockTool {
         onActivate: (): void => this.download(),
       },
       {
-        icon: IconCopy,
+        icon: IconCopy20,
         title: i18n.t('tools.image.copyUrl'),
         name: 'image-copy-url',
         closeOnActivate: true,

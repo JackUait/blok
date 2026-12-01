@@ -10,7 +10,7 @@
  * its tests, its README and scripts/generate-icons-dts.mjs read it as written.
  * Any statement other than a single `const` throws, so a new shape cannot be
  * split wrong in silence. An export that is a second name for another export
- * (`export const IconRowGrip = IconMenu`) imports that export's module.
+ * (`export const IconRowGrip20 = IconMenu20`) imports that export's module.
  */
 import fs from 'node:fs';
 import path from 'node:path';

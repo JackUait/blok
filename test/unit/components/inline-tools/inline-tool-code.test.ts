@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { IconCode } from '../../../../src/components/icons';
+import { IconCode20 } from '../../../../src/components/icons';
 import { CodeInlineTool } from '../../../../src/components/inline-tools/inline-tool-code';
 import type { PopoverItemDefaultBaseParams } from '../../../../types/utils/popover';
 
@@ -25,7 +25,7 @@ describe('CodeInlineTool', () => {
     const config = tool.render() as PopoverItemDefaultBaseParams;
 
     expect(config).toHaveProperty('icon');
-    expect(config.icon).toBe(IconCode);
+    expect(config.icon).toBe(IconCode20);
     expect(config.name).toBe('inlineCode');
     expect(config.onActivate).toBeInstanceOf(Function);
     expect(config.isActive).toBeInstanceOf(Function);

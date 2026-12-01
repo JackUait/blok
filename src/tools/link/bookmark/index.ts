@@ -14,7 +14,7 @@ import type {
   ToolboxConfig,
   SanitizerConfig,
 } from '../../../../types';
-import { IconCopy, IconLink, IconLinkExternal } from '../../../components/icons';
+import { IconCopy20, IconLink20, IconLinkExternal20 } from '../../../components/icons';
 import { DATA_ATTR } from '../../../components/constants/data-attributes';
 import type { MenuConfig } from '../../../../types/tools/menu-config';
 import { deliverToRebuiltBlock } from '../../image/detached-upload';
@@ -132,7 +132,7 @@ export class Bookmark implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconLink,
+      icon: IconLink20,
       titleKey: 'bookmark',
       searchTerms: ['bookmark', 'link', 'url', 'preview', 'card'],
       section: 'media',
@@ -205,7 +205,7 @@ export class Bookmark implements BlockTool {
 
     return [
       {
-        icon: IconLinkExternal,
+        icon: IconLinkExternal20,
         title: this.api.i18n.t('tools.embed.openOriginal'),
         name: 'bookmark-open-original',
         closeOnActivate: true,
@@ -214,7 +214,7 @@ export class Bookmark implements BlockTool {
         },
       },
       {
-        icon: IconCopy,
+        icon: IconCopy20,
         title: this.api.i18n.t('tools.link.copyUrl'),
         name: 'bookmark-copy-url',
         closeOnActivate: true,

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { IconStrikethrough } from '../../../../src/components/icons';
+import { IconStrikethrough20 } from '../../../../src/components/icons';
 import { StrikethroughInlineTool } from '../../../../src/components/inline-tools/inline-tool-strikethrough';
 import type { PopoverItemDefaultBaseParams } from '../../../../types/utils/popover';
 
@@ -90,7 +90,7 @@ describe('StrikethroughInlineTool', () => {
     const config = tool.render() as PopoverItemDefaultBaseParams;
 
     expect(config).toHaveProperty('icon');
-    expect(config.icon).toBe(IconStrikethrough);
+    expect(config.icon).toBe(IconStrikethrough20);
     expect(config.name).toBe('strikethrough');
     expect(config.onActivate).toBeInstanceOf(Function);
     expect(config.isActive).toBeInstanceOf(Function);

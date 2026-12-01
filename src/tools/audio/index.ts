@@ -18,18 +18,18 @@ import type {
 import type { MenuConfig } from '../../../types/tools/menu-config';
 import type { AudioAlignment, AudioConfig, AudioData } from '../../../types/tools/audio';
 import {
-  IconAlignCenter,
-  IconAlignLeft,
-  IconAlignRight,
-  IconCaption,
-  IconCollapseFullscreen,
-  IconCopy,
-  IconDownload,
-  IconImage,
-  IconMusic,
-  IconPlayerLoop,
-  IconReplace,
-  IconTrash,
+  IconAlignCenter20,
+  IconAlignLeft20,
+  IconAlignRight20,
+  IconCaption20,
+  IconCollapseFullscreen20,
+  IconCopy20,
+  IconDownload20,
+  IconImage20,
+  IconMusic20,
+  IconPlayerLoop20,
+  IconReplace20,
+  IconTrash20,
 } from '../../components/icons';
 import { renderUploadingState, type UploadingStateElement } from '../image/uploading-state';
 import { deliverToRebuiltBlock, putBackOnRebuiltBlock, releaseObjectUrl } from '../image/detached-upload';
@@ -197,7 +197,7 @@ export class AudioTool implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconMusic,
+      icon: IconMusic20,
       titleKey: 'audio',
       searchTerms: ['audio', 'music', 'sound', 'song', 'mp3', 'track', 'media', 'podcast', 'voice', 'recording'],
       section: 'media',
@@ -264,9 +264,9 @@ export class AudioTool implements BlockTool {
     const current: AudioAlignment = this.data.alignment ?? 'center';
     const captionVisible = this.isCaptionVisible();
     const alignments: { value: AudioAlignment; title: string; icon: string }[] = [
-      { value: 'left', title: tr(i18n, 'tools.audio.alignmentLeft', 'Align left'), icon: IconAlignLeft },
-      { value: 'center', title: tr(i18n, 'tools.audio.alignmentCenter', 'Align center'), icon: IconAlignCenter },
-      { value: 'right', title: tr(i18n, 'tools.audio.alignmentRight', 'Align right'), icon: IconAlignRight },
+      { value: 'left', title: tr(i18n, 'tools.audio.alignmentLeft', 'Align left'), icon: IconAlignLeft20 },
+      { value: 'center', title: tr(i18n, 'tools.audio.alignmentCenter', 'Align center'), icon: IconAlignCenter20 },
+      { value: 'right', title: tr(i18n, 'tools.audio.alignmentRight', 'Align right'), icon: IconAlignRight20 },
     ];
     const alignIcon = alignments.find((a) => a.value === current)?.icon ?? alignments[1].icon;
 
@@ -287,7 +287,7 @@ export class AudioTool implements BlockTool {
         },
       },
       {
-        icon: IconCaption,
+        icon: IconCaption20,
         title: tr(i18n, 'tools.audio.caption', 'Caption'),
         name: 'audio-caption',
         isActive: captionVisible,
@@ -295,7 +295,7 @@ export class AudioTool implements BlockTool {
         onActivate: (): void => this.toggleCaption(),
       },
       {
-        icon: IconCollapseFullscreen,
+        icon: IconCollapseFullscreen20,
         title: tr(i18n, 'tools.audio.compact', 'Compact'),
         name: 'audio-compact',
         isActive: this.data.compact === true,
@@ -303,7 +303,7 @@ export class AudioTool implements BlockTool {
         onActivate: (): void => this.toggleCompact(),
       },
       {
-        icon: IconPlayerLoop,
+        icon: IconPlayerLoop20,
         title: tr(i18n, 'tools.audio.loop', 'Loop'),
         name: 'audio-loop',
         isActive: this.data.loop === true,
@@ -311,14 +311,14 @@ export class AudioTool implements BlockTool {
         onActivate: (): void => this.toggleLoop(),
       },
       {
-        icon: IconReplace,
+        icon: IconReplace20,
         title: tr(i18n, 'tools.audio.replace', 'Replace audio'),
         name: 'audio-replace',
         closeOnActivate: true,
         onActivate: (): void => this.transitionToEmpty(),
       },
       {
-        icon: IconImage,
+        icon: IconImage20,
         title: tr(i18n, 'tools.audio.coverSet', 'Set cover image'),
         name: 'audio-cover-set',
         closeOnActivate: true,
@@ -326,7 +326,7 @@ export class AudioTool implements BlockTool {
       },
       ...(this.data.coverUrl
         ? [{
-          icon: IconTrash,
+          icon: IconTrash20,
           title: tr(i18n, 'tools.audio.coverRemove', 'Remove cover'),
           name: 'audio-cover-remove',
           closeOnActivate: true,
@@ -334,7 +334,7 @@ export class AudioTool implements BlockTool {
         }]
         : []),
       {
-        icon: IconDownload,
+        icon: IconDownload20,
         title: tr(i18n, 'tools.audio.download', 'Download'),
         name: 'audio-download',
         // A stored URL with a non-downloadable scheme (javascript:, data:text/html)
@@ -344,7 +344,7 @@ export class AudioTool implements BlockTool {
         onActivate: (): void => this.download(),
       },
       {
-        icon: IconCopy,
+        icon: IconCopy20,
         title: tr(i18n, 'tools.audio.copyUrl', 'Copy URL'),
         name: 'audio-copy-url',
         closeOnActivate: true,

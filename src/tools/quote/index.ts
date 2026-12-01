@@ -14,7 +14,7 @@ import type {
 } from '../../../types';
 import type { MenuConfig } from '../../../types/tools/menu-config';
 import { DATA_ATTR } from '../../components/constants';
-import { IconQuote } from '../../components/icons';
+import { IconQuote20 } from '../../components/icons';
 import { renderQuotePreview } from './preview';
 import { stripFakeBackgroundElements } from '../../components/utils';
 import { getPlaceholderClasses, isContentEmpty, setupPlaceholder } from '../../components/utils/placeholder';
@@ -180,13 +180,13 @@ export class Quote implements BlockTool {
   public renderSettings(): MenuConfig {
     return [
       {
-        icon: IconQuote,
+        icon: IconQuote20,
         title: this.api.i18n.t('tools.quote.size'),
         name: 'quote-size',
         children: {
           items: [
             {
-              icon: IconQuote,
+              icon: IconQuote20,
               name: 'quote-size-default',
               title: this.api.i18n.t('tools.quote.defaultSize'),
               onActivate: (): void => this.setSize('default'),
@@ -194,7 +194,7 @@ export class Quote implements BlockTool {
               isActive: this._data.size === 'default',
             },
             {
-              icon: IconQuote,
+              icon: IconQuote20,
               name: 'quote-size-large',
               title: this.api.i18n.t('tools.quote.largeSize'),
               onActivate: (): void => this.setSize('large'),
@@ -240,7 +240,7 @@ export class Quote implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconQuote,
+      icon: IconQuote20,
       titleKey: 'quote',
       shortcut: '"',
       searchTerms: ['quote', 'blockquote', 'citation'],

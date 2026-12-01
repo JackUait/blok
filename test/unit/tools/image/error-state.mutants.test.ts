@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { IconImageBroken, IconUploadFailed } from '../../../../src/components/icons';
+import { IconImageBroken20, IconUploadFailed20 } from '../../../../src/components/icons';
 import type { ErrorStateOptions } from '../../../../src/tools/image/error-state';
 import { renderErrorState } from '../../../../src/tools/image/error-state';
 
@@ -99,14 +99,14 @@ describe('renderErrorState mutants', () => {
 
       broken?.removeAttribute('data-icon');
       expect(root.getAttribute('data-variant')).toBe('broken');
-      expect(broken?.outerHTML).toBe(serialized(IconImageBroken));
+      expect(broken?.outerHTML).toBe(serialized(IconImageBroken20));
     });
 
     it('draws the upload-failed icon for the upload variant', () => {
       const root = renderErrorState({ variant: 'upload' });
 
       expect(root.getAttribute('data-variant')).toBe('upload');
-      expect(childAt(root, 0).querySelector('svg')?.outerHTML).toBe(serialized(IconUploadFailed));
+      expect(childAt(root, 0).querySelector('svg')?.outerHTML).toBe(serialized(IconUploadFailed20));
     });
   });
 

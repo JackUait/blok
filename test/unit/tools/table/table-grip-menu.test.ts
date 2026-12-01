@@ -7,7 +7,7 @@ import { PopoverItemType } from '../../../../src/components/utils/popover';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { IconArrowUp, IconClearContentsFilled, IconMoveDown, IconMoveLeft, IconMoveRight, IconPaintRoller } from '../../../../src/components/icons';
+import { IconArrowUp20, IconClearContentsFilled20, IconMoveDown20, IconMoveLeft20, IconMoveRight20, IconPaintRoller20 } from '../../../../src/components/icons';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import type { I18n } from '../../../../types/api';
 
@@ -86,8 +86,8 @@ describe('table grip menu (row/column popover items)', () => {
     const rowColor = findByTitle(buildRowMenuItems(0, createOptions()), 'tools.table.cellColor');
     const colColor = findByTitle(buildColumnMenuItems(0, createOptions()), 'tools.table.cellColor');
 
-    expect(rowColor && 'icon' in rowColor ? rowColor.icon : undefined).toBe(IconPaintRoller);
-    expect(colColor && 'icon' in colColor ? colColor.icon : undefined).toBe(IconPaintRoller);
+    expect(rowColor && 'icon' in rowColor ? rowColor.icon : undefined).toBe(IconPaintRoller20);
+    expect(colColor && 'icon' in colColor ? colColor.icon : undefined).toBe(IconPaintRoller20);
   });
 
   it('draws no separators, the first row and column included', () => {
@@ -97,12 +97,12 @@ describe('table grip menu (row/column popover items)', () => {
   });
 
   it.each([
-    ['row', 'tools.table.insertRowAbove', IconArrowUp],
-    ['row', 'tools.table.insertRowBelow', IconMoveDown],
-    ['col', 'tools.table.insertColumnLeft', IconMoveLeft],
-    ['col', 'tools.table.insertColumnRight', IconMoveRight],
-    ['row', 'tools.table.clearSelection', IconClearContentsFilled],
-    ['col', 'tools.table.clearSelection', IconClearContentsFilled],
+    ['row', 'tools.table.insertRowAbove', IconArrowUp20],
+    ['row', 'tools.table.insertRowBelow', IconMoveDown20],
+    ['col', 'tools.table.insertColumnLeft', IconMoveLeft20],
+    ['col', 'tools.table.insertColumnRight', IconMoveRight20],
+    ['row', 'tools.table.clearSelection', IconClearContentsFilled20],
+    ['col', 'tools.table.clearSelection', IconClearContentsFilled20],
   ] as const)('the %s menu draws %s with a plain icon', (type, title, icon) => {
     const items = type === 'row' ? buildRowMenuItems(1, createOptions()) : buildColumnMenuItems(1, createOptions());
     const item = findByTitle(items, title);

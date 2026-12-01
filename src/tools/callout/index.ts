@@ -25,7 +25,7 @@ import { colorVarName } from '../../components/shared/color-presets';
 import { mapToNearestPresetName } from '../../components/utils/color-mapping';
 import { EmojiPicker, prefetchEmojiPickerData } from './emoji-picker';
 import { chooseLanding, playLanding, type Landing } from './emoji-landing';
-import { IconCallout, IconEmojiSmile, IconPaintRoller } from '../../components/icons';
+import { IconCallout20, IconEmojiSmile20, IconPaintRoller20 } from '../../components/icons';
 import { renderCalloutPreview } from './preview';
 import {
   TOOL_NAME,
@@ -407,14 +407,14 @@ export class CalloutTool implements BlockTool {
 
     return [
       {
-        icon: IconEmojiSmile,
+        icon: IconEmojiSmile20,
         title: this.api.i18n.t(EDIT_ICON_KEY),
         name: 'callout-edit-icon',
         closeOnActivate: true,
         onActivate: (): void => this.openEmojiPicker(),
       },
       {
-        icon: IconPaintRoller,
+        icon: IconPaintRoller20,
         title: this.api.i18n.t(COLOR_KEY),
         name: 'callout-color',
         children: {
@@ -661,7 +661,7 @@ export class CalloutTool implements BlockTool {
 
   public static get toolbox(): ToolboxConfig {
     return {
-      icon: IconCallout,
+      icon: IconCallout20,
       titleKey: 'callout',
       name: TOOL_NAME,
       searchTerms: ['callout', 'note', 'info', 'warning', 'tip', 'alert'],

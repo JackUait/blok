@@ -1,9 +1,9 @@
-import { IconPage } from '../../components/icons';
+import { IconPage20 } from '../../components/icons';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import type { PageIcon } from './types';
 
 /** The icon's content: an emoji, a safe image, or the glyph (the page glyph by default). */
-export const pageIconNode = (icon: PageIcon | undefined, fallback: string = IconPage): Node => {
+export const pageIconNode = (icon: PageIcon | undefined, fallback: string = IconPage20): Node => {
   if (icon?.type === 'emoji') {
     return document.createTextNode(icon.value);
   }

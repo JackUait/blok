@@ -1,5 +1,5 @@
 import type { OutputBlockData } from '../../types';
-import { IconChevronRight, IconCross16, IconPage, IconTable } from '../components/icons';
+import { IconChevronRight20, IconCross16, IconPage20, IconTable20 } from '../components/icons';
 import type { PageRecord, RootRecord } from './page-host';
 import './page-tree.css';
 
@@ -256,7 +256,7 @@ export const mountPageTree = (options: PageTreeOptions): PageTree => {
       link.setAttribute('aria-current', 'page');
     }
     if (node.icon === undefined) {
-      icon.innerHTML = node.kind === 'database' ? IconTable : IconPage;
+      icon.innerHTML = node.kind === 'database' ? IconTable20 : IconPage20;
     } else {
       icon.textContent = node.icon;
     }
@@ -302,7 +302,7 @@ export const mountPageTree = (options: PageTreeOptions): PageTree => {
 
     toggle.type = 'button';
     toggle.setAttribute('data-pg-tree-focus', `toggle:${id}`);
-    toggle.innerHTML = IconChevronRight;
+    toggle.innerHTML = IconChevronRight20;
     toggle.addEventListener('click', () => {
       if (expanded.has(id)) {
         expanded.delete(id);

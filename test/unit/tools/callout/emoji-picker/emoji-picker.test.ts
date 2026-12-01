@@ -1,7 +1,7 @@
 // test/unit/tools/callout/emoji-picker/emoji-picker.test.ts
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { IconEmojiDice, IconTrash } from '../../../../../src/components/icons';
+import { IconEmojiDice20, IconTrash20 } from '../../../../../src/components/icons';
 import { simulateInput, simulateKeydown, simulateMousedown } from '../../../../helpers/simulate';
 import type { ProcessedEmoji } from '../../../../../src/components/utils/emoji/emoji-data';
 
@@ -650,8 +650,8 @@ describe('EmojiPicker', () => {
       const el = picker.getElement();
 
       for (const [selector, icon] of [
-        ['[data-emoji-picker-random] > svg', IconEmojiDice],
-        ['[data-emoji-picker-remove] > svg', IconTrash],
+        ['[data-emoji-picker-random] > svg', IconEmojiDice20],
+        ['[data-emoji-picker-remove] > svg', IconTrash20],
       ]) {
         const expected = document.createElement('div');
 

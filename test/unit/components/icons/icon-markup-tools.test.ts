@@ -95,7 +95,7 @@ const num = (element: Element | null | undefined, attribute: string): number =>
 const box = (element: Element | null | undefined): number[] => ['x', 'y', 'width', 'height'].map(attribute => num(element, attribute));
 
 // The Keyline landscape panel, read from the Table icon that defines it.
-const panel = (): Element | null => svgOf('IconTable').querySelector('rect');
+const panel = (): Element | null => svgOf('IconTable20').querySelector('rect');
 
 const STROKE = 1.25;
 
@@ -109,7 +109,7 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('rectangle is the Panel box with corners tighter than the Panel, so it reads as square-cornered', () => {
-    const svg = svgOf('IconRectangle');
+    const svg = svgOf('IconRectangle20');
     const rect = svg.querySelector('rect');
 
     expect(svg.children).toHaveLength(1);
@@ -118,9 +118,9 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('rounded rectangle is the Panel frame with corners round enough to tell it from the rectangle', () => {
-    const svg = svgOf('IconRoundedRectangle');
+    const svg = svgOf('IconRoundedRectangle20');
     const rect = svg.querySelector('rect');
-    const plain = svgOf('IconRectangle').querySelector('rect');
+    const plain = svgOf('IconRectangle20').querySelector('rect');
 
     expect(svg.children).toHaveLength(1);
     expect(box(rect)).toEqual(box(panel()));
@@ -129,7 +129,7 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('spotlight is the Panel frame around a centred inner circle, one stroke clear of it', () => {
-    const svg = svgOf('IconSpotlight');
+    const svg = svgOf('IconSpotlight20');
     const outer = svg.querySelector('rect');
     const inner = svg.querySelector('circle');
     const [ox, oy] = box(outer);
@@ -142,9 +142,9 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('hexagon sits on the Keyline circle, point up', () => {
-    const svg = svgOf('IconHexagon');
+    const svg = svgOf('IconHexagon20');
     const [corners] = subpathsOf(svg.querySelector('path'));
-    const radius = num(svgOf('IconInfo').querySelector('circle'), 'r');
+    const radius = num(svgOf('IconInfo20').querySelector('circle'), 'r');
 
     expect(svg.children).toHaveLength(1);
     expect(corners).toHaveLength(6);
@@ -155,7 +155,7 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('ellipse is a horizontal ellipse as wide as the Panel, centered on the canvas', () => {
-    const svg = svgOf('IconEllipse');
+    const svg = svgOf('IconEllipse20');
     const ellipse = svg.querySelector('ellipse');
 
     expect(svg.children).toHaveLength(1);
@@ -165,7 +165,7 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('line runs at 45 degrees from bottom-left to top-right, centered on the canvas', () => {
-    const paths = svgOf('IconLineDiagonal').querySelectorAll('path');
+    const paths = svgOf('IconLineDiagonal20').querySelectorAll('path');
     const [[[x0, y0], [x1, y1]]] = subpathsOf(paths[0]);
 
     expect(paths).toHaveLength(1);
@@ -177,8 +177,8 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('arrow reuses the line as its shaft and lands an equal-armed square head on its top end', () => {
-    const [line] = subpathsOf(svgOf('IconLineDiagonal').querySelector('path'));
-    const [shaft, [[ax, ay], [hx, hy], [bx, by]]] = subpathsOf(svgOf('IconArrowDiagonal').querySelector('path'));
+    const [line] = subpathsOf(svgOf('IconLineDiagonal20').querySelector('path'));
+    const [shaft, [[ax, ay], [hx, hy], [bx, by]]] = subpathsOf(svgOf('IconArrowDiagonal20').querySelector('path'));
     const [tipX, tipY] = shaft[1];
 
     // The rail shows line and arrow side by side, so they must share one shaft.
@@ -191,7 +191,7 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('cursor is a closed pointer mirrored across the diagonal through its tip', () => {
-    const paths = svgOf('IconCursor').querySelectorAll('path');
+    const paths = svgOf('IconCursor20').querySelectorAll('path');
     const [[[tipX, tipY], ...others]] = subpathsOf(paths[0]);
     const rest = others.map(([x, y]) => [x - tipX, y - tipY]);
 
@@ -208,7 +208,7 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('highlighter keeps a full stroke of space between its chisel nib and the highlight mark', () => {
-    const svg = svgOf('IconHighlighter');
+    const svg = svgOf('IconHighlighter20');
     const paths = Array.from(svg.querySelectorAll('path'));
     const mark = paths.at(-1);
     const [[[markX, markY], [, markEndY]]] = subpathsOf(mark);
@@ -221,7 +221,7 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('eraser body is a round-cornered rectangle with a divider parallel to its short sides, standing on a baseline', () => {
-    const paths = Array.from(svgOf('IconEraser').querySelectorAll('path'));
+    const paths = Array.from(svgOf('IconEraser20').querySelectorAll('path'));
     const body = segmentsOf(paths[0]?.getAttribute('d') ?? '');
     const vectorOf = ({ from, points }: Segment): Point => [points[0][0] - from[0], points[0][1] - from[1]];
     const unitOf = ([x, y]: Point): Point => [x / Math.hypot(x, y), y / Math.hypot(x, y)];
@@ -257,7 +257,7 @@ describe('Blok Line markup tool icons', () => {
   });
 
   it('fill is a droplet with a level line across the widest point of its round body, and no solid fill', () => {
-    const svg = svgOf('IconFill');
+    const svg = svgOf('IconFill20');
     const [outline, level] = Array.from(svg.querySelectorAll('path'));
     const segments = segmentsOf(outline.getAttribute('d') ?? '');
     const arc = segments.find(segment => segment.cmd === 'A');
@@ -281,8 +281,8 @@ describe('Blok Line markup tool icons', () => {
     const group = html.match(/'Markup': \[([^\]]*)\]/)?.[1] ?? '';
 
     for (const name of [
-      'IconCursor', 'IconPencil', 'IconHighlighter', 'IconText', 'IconRectangle',
-      'IconEllipse', 'IconArrowDiagonal', 'IconLineDiagonal', 'IconEraser', 'IconFill',
+      'IconCursor20', 'IconPencil20', 'IconHighlighter20', 'IconText20', 'IconRectangle20',
+      'IconEllipse20', 'IconArrowDiagonal20', 'IconLineDiagonal20', 'IconEraser20', 'IconFill20',
     ]) {
       expect(group).toContain(`'${name}'`);
       expect(typeof icons[name]).toBe('string');

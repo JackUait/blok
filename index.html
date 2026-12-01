@@ -1607,11 +1607,11 @@
         </span>
       </a>
       <nav role="tablist" class="playground-nav">
-        <a class="playground-tab" role="tab" aria-selected="true" href="/editor" data-tab="editor" aria-controls="tab-editor"><span class="playground-tab__icon" data-icon="IconPencil" aria-hidden="true"></span>Editor</a>
-        <a class="playground-tab" role="tab" aria-selected="false" href="/block-states" data-tab="block-states" aria-controls="tab-block-states"><span class="playground-tab__icon" data-icon="IconBoard" aria-hidden="true"></span>Block States</a>
-        <a class="playground-tab" role="tab" aria-selected="false" href="/icons" data-tab="icons" aria-controls="tab-icons"><span class="playground-tab__icon" data-icon="IconHexagon" aria-hidden="true"></span>Icons</a>
-        <a class="playground-tab" role="tab" aria-selected="false" href="/rounding" data-tab="rounding" aria-controls="tab-rounding"><span class="playground-tab__icon" data-icon="IconRoundedRectangle" aria-hidden="true"></span>Rounding</a>
-        <a class="playground-tab" role="tab" aria-selected="false" href="/previews" data-tab="previews" aria-controls="tab-previews"><span class="playground-tab__icon" data-icon="IconPreview" aria-hidden="true"></span>Previews</a>
+        <a class="playground-tab" role="tab" aria-selected="true" href="/editor" data-tab="editor" aria-controls="tab-editor"><span class="playground-tab__icon" data-icon="IconPencil16" aria-hidden="true"></span>Editor</a>
+        <a class="playground-tab" role="tab" aria-selected="false" href="/block-states" data-tab="block-states" aria-controls="tab-block-states"><span class="playground-tab__icon" data-icon="IconBoard16" aria-hidden="true"></span>Block States</a>
+        <a class="playground-tab" role="tab" aria-selected="false" href="/icons" data-tab="icons" aria-controls="tab-icons"><span class="playground-tab__icon" data-icon="IconHexagon16" aria-hidden="true"></span>Icons</a>
+        <a class="playground-tab" role="tab" aria-selected="false" href="/rounding" data-tab="rounding" aria-controls="tab-rounding"><span class="playground-tab__icon" data-icon="IconRoundedRectangle16" aria-hidden="true"></span>Rounding</a>
+        <a class="playground-tab" role="tab" aria-selected="false" href="/previews" data-tab="previews" aria-controls="tab-previews"><span class="playground-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
       </nav>
       <div class="ml-auto">
         <a href="https://github.com/JackUait/blok" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-9 h-9 rounded-full text-[#717171] hover:text-[#222222] hover:bg-[#f7f7f7] dark-mode:text-[#a8a8a8] dark-mode:hover:text-[#ffffff] dark-mode:hover:bg-white/5 transition-colors" aria-label="View on GitHub">
@@ -1704,36 +1704,36 @@
       <div class="mode-grid">
         <label class="mode-tile">
           <input type="checkbox" id="toggle-readonly" class="sr-only">
-          <span class="mode-tile__icon" data-icon="IconPreview" aria-hidden="true"></span>
+          <span class="mode-tile__icon" data-icon="IconPreview20" aria-hidden="true"></span>
           <span class="mode-tile__label">Readonly</span>
           <kbd class="settings-kbd">⌥R</kbd>
         </label>
         <label class="mode-tile">
           <input type="checkbox" id="toggle-blokview" class="sr-only">
-          <span class="mode-tile__icon" data-icon="IconSplitView" aria-hidden="true"></span>
+          <span class="mode-tile__icon" data-icon="IconSplitView20" aria-hidden="true"></span>
           <span class="mode-tile__label">Blok View</span>
           <kbd class="settings-kbd">⌥V</kbd>
         </label>
         <label class="mode-tile">
           <input type="checkbox" id="toggle-autofocus" class="sr-only" checked>
-          <span class="mode-tile__icon" data-icon="IconCursor" aria-hidden="true"></span>
+          <span class="mode-tile__icon" data-icon="IconCursor20" aria-hidden="true"></span>
           <span class="mode-tile__label">Autofocus</span>
           <kbd class="settings-kbd">⌥F</kbd>
         </label>
         <label class="mode-tile">
           <input type="checkbox" id="toggle-rtl" class="sr-only">
-          <span class="mode-tile__icon" data-icon="IconAlignRight" aria-hidden="true"></span>
+          <span class="mode-tile__icon" data-icon="IconAlignRight20" aria-hidden="true"></span>
           <span class="mode-tile__label">RTL</span>
           <kbd class="settings-kbd">⌥T</kbd>
         </label>
         <label class="mode-tile">
           <input type="checkbox" id="toggle-controls-right" class="sr-only">
-          <span class="mode-tile__icon" data-icon="IconMoveRight" aria-hidden="true"></span>
+          <span class="mode-tile__icon" data-icon="IconMoveRight20" aria-hidden="true"></span>
           <span class="mode-tile__label">Controls right</span>
         </label>
         <label class="mode-tile">
           <input type="checkbox" id="toggle-hide-toolbar" class="sr-only">
-          <span class="mode-tile__icon" data-icon="IconMenu" aria-hidden="true"></span>
+          <span class="mode-tile__icon" data-icon="IconMenu20" aria-hidden="true"></span>
           <span class="mode-tile__label">Hide controls</span>
         </label>
       </div>
@@ -2526,7 +2526,7 @@
     // Only the nav: the history drawer has tabs of its own.
     const tabs = playgroundNav.querySelectorAll('[role="tab"]');
     playgroundNav.querySelectorAll('[data-icon]').forEach((slot) => {
-      slot.innerHTML = Icons[`${slot.dataset.icon}16`];
+      slot.innerHTML = Icons[slot.dataset.icon];
     });
     const navIndicator = mountNavIndicator(playgroundNav);
     document.querySelector('.playground-wordmark').addEventListener('click', (event) => {
@@ -3175,19 +3175,19 @@
      * Tool toggle definitions and rendering
      */
     const TOOL_DEFS = [
-      { key: 'paragraph', label: 'Paragraph', icon: Icons.IconText },
-      { key: 'header', label: 'Header', icon: Icons.IconH1 },
-      { key: 'list', label: 'List', icon: Icons.IconListBulleted },
-      { key: 'table', label: 'Table', icon: Icons.IconTable },
-      { key: 'toggle', label: 'Toggle', icon: Icons.IconChevronRight },
-      { key: 'callout', label: 'Callout', icon: Icons.IconCallout },
-      { key: 'database', label: 'Database', icon: Icons.IconDatabase },
-      { key: 'divider', label: 'Divider', icon: Icons.IconMinus },
-      { key: 'spacer', label: 'Spacer', icon: Icons.IconSpacer },
-      { key: 'table_of_contents', label: 'Table of contents', icon: Icons.IconTableOfContents },
-      { key: 'quote', label: 'Quote', icon: Icons.IconQuote },
-      { key: 'page', label: 'Page', icon: Icons.IconPage },
-      { key: 'tabs', label: 'Tabs', icon: Icons.IconTabs },
+      { key: 'paragraph', label: 'Paragraph', icon: Icons.IconText20 },
+      { key: 'header', label: 'Header', icon: Icons.IconH120 },
+      { key: 'list', label: 'List', icon: Icons.IconListBulleted20 },
+      { key: 'table', label: 'Table', icon: Icons.IconTable20 },
+      { key: 'toggle', label: 'Toggle', icon: Icons.IconChevronRight20 },
+      { key: 'callout', label: 'Callout', icon: Icons.IconCallout20 },
+      { key: 'database', label: 'Database', icon: Icons.IconDatabase20 },
+      { key: 'divider', label: 'Divider', icon: Icons.IconMinus20 },
+      { key: 'spacer', label: 'Spacer', icon: Icons.IconSpacer20 },
+      { key: 'table_of_contents', label: 'Table of contents', icon: Icons.IconTableOfContents20 },
+      { key: 'quote', label: 'Quote', icon: Icons.IconQuote20 },
+      { key: 'page', label: 'Page', icon: Icons.IconPage20 },
+      { key: 'tabs', label: 'Tabs', icon: Icons.IconTabs20 },
     ];
 
     const toolTogglesContainer = document.getElementById('tool-toggles');
@@ -3225,22 +3225,22 @@
      * Icon gallery - group icons by category and render them
      */
     const iconGroups = {
-      'Ask AI skills': ['IconAskAiSummarize', 'IconAskAiActionItems', 'IconAskAiProofread', 'IconAskAiContinue', 'IconAskAiImprove', 'IconAskAiShorter', 'IconAskAiLonger', 'IconAskAiSimplify', 'IconAskAiExplain'],
-      'UI & Navigation': ['IconCheck', 'IconMoveTo', 'IconWand', 'IconRose', 'IconCross', 'IconClearContents', 'IconClearContentsFilled', 'IconTableGripDots', 'IconTableCellMenuDots', 'IconMenu', 'IconRowGrip', 'IconPlus', 'IconMinus', 'IconChevronLeft', 'IconChevronRight', 'IconChevronDoubleRight', 'IconChevronDown', 'IconChevronUpDown', 'IconSearch', 'IconFilter', 'IconSort', 'IconBolt', 'IconSigma', 'IconArrowUp', 'IconArrowDownLine', 'IconUndo', 'IconUTurnLeft'],
-      'Inline Formatting': ['IconBold', 'IconItalic', 'IconUnderline', 'IconStrikethrough', 'IconClearFormat', 'IconLink', 'IconBookmark', 'IconLinkExternal', 'IconEquation', 'IconSuperscript', 'IconSubscript', 'IconAnnotation', 'IconReplace', 'IconGlobe', 'IconMail', 'IconHash', 'IconReturn', 'IconCode'],
-      'Headings': ['IconH1', 'IconH2', 'IconH3', 'IconH4', 'IconH5', 'IconH6'],
-      'Block Tools': ['IconText', 'IconPageLink', 'IconListBulleted', 'IconListNumbered', 'IconListChecklist', 'IconTable', 'IconToggleList', 'IconCallout', 'IconDatabase', 'IconBoard', 'IconViewBoard', 'IconGallery', 'IconViewDashboard', 'IconSelect', 'IconSpacer', 'IconTableOfContents', 'IconQuote', 'IconCodeBlock', 'IconColumns', 'IconTabs', 'IconCalendar', 'IconTimeline', 'IconPage', 'IconPageEmpty', 'IconViewFeed', 'IconViewCalendar', 'IconViewTimeline', 'IconViewForm', 'IconForm', 'IconDatabaseInline', 'IconDatabaseLinked', 'IconFolderQuestion', 'IconTemplates'],
-      'Database Properties': ['IconLetterCase', 'IconTextLines', 'IconHash', 'IconSelectCircle', 'IconListBulleted', 'IconStatusCircle', 'IconCalendar', 'IconPeople', 'IconPaperclip', 'IconCheckbox', 'IconLink', 'IconPhone', 'IconAt', 'IconClock', 'IconUserCircle', 'IconCursorButton', 'IconNumero'],
-      'Database Templates': ['IconTicket', 'IconCurrency', 'IconCreditCard', 'IconPaintBrush', 'IconPackage', 'IconFanDeck'],
-      'Media': ['IconImage', 'IconImageBroken', 'IconUploadFailed', 'IconAlignLeft', 'IconAlignCenter', 'IconAlignRight', 'IconCaption', 'IconSliders', 'IconRotateLeft', 'IconFlipHorizontal', 'IconExpandFullscreen', 'IconCollapseFullscreen', 'IconPlayerPlay', 'IconPlayerPause', 'IconPlayerBackward', 'IconPlayerForward', 'IconPlayerVolume', 'IconPlayerVolumeMute', 'IconPlayerSettings', 'IconPlayerSpeed', 'IconPlayerLoop', 'IconPlayerPip', 'IconPlayerTheater', 'IconDownload', 'IconUpload'],
-      'Toggle Headings': ['IconToggleH1', 'IconToggleH2', 'IconToggleH3', 'IconToggleH4', 'IconToggleH5', 'IconToggleH6'],
-      'Table Actions': ['IconHeaderRow', 'IconHeaderColumn', 'IconArrowRightLine', 'IconColumnInsertLeft', 'IconColumnInsertRight', 'IconChangeType', 'IconGroup', 'IconArrowUp', 'IconMoveDown', 'IconMoveLeft', 'IconMoveRight', 'IconArrowLeftSmall', 'IconArrowRightSmall', 'IconMergeCells', 'IconSplitCell', 'IconTextSizeSmall', 'IconTextSizeLarge'],
-      'Utility': ['IconCopy', 'IconTrash', 'IconPencil', 'IconPencilLine', 'IconWarning', 'IconInfo', 'IconHelp', 'IconAlarm', 'IconLock', 'IconLockOpen', 'IconPaintRoller', 'IconPreview', 'IconEyeSlash', 'IconEyeClosed', 'IconSplitView', 'IconPageLayout', 'IconSidebarRight', 'IconPeekSide', 'IconPeekCenter', 'IconPeekFull', 'IconExpandDiagonal', 'IconDotsHorizontal', 'IconPin', 'IconPinFilled', 'IconPinSlash', 'IconStarFilled'],
-      'Emoji Picker': ['IconEmojiSparkles', 'IconEmojiMap', 'IconEmojiStar', 'IconEmojiSmile', 'IconEmojiLightbulb', 'IconEmojiHeart', 'IconEmojiFlag', 'IconEmojiDice'],
-      'Emoji Picker Categories': ['IconEmojiNavSparkles', 'IconEmojiNavSmile', 'IconEmojiNavCat', 'IconEmojiNavBurger', 'IconEmojiNavBall', 'IconEmojiNavCar', 'IconEmojiNavBulb', 'IconEmojiNavHeart', 'IconEmojiNavFlag'],
-      'Link Types': ['IconVideo', 'IconMusic', 'IconMap', 'IconChart', 'IconMessage', 'IconFile'],
-      'File Types': ['IconFile', 'IconFileDoc', 'IconFileSheet', 'IconFileSlides', 'IconFileArchive'],
-      'Markup': ['IconCursor', 'IconPencil', 'IconHighlighter', 'IconText', 'IconRectangle', 'IconRoundedRectangle', 'IconEllipse', 'IconHexagon', 'IconSpotlight', 'IconArrowDiagonal', 'IconLineDiagonal', 'IconEraser', 'IconFill'],
+      'Ask AI skills': ['IconAskAiSummarize20', 'IconAskAiActionItems20', 'IconAskAiProofread20', 'IconAskAiContinue20', 'IconAskAiImprove20', 'IconAskAiShorter20', 'IconAskAiLonger20', 'IconAskAiSimplify20', 'IconAskAiExplain20'],
+      'UI & Navigation': ['IconCheck20', 'IconMoveTo20', 'IconWand20', 'IconRose20', 'IconCross20', 'IconClearContents20', 'IconClearContentsFilled20', 'IconTableGripDots20', 'IconTableCellMenuDots20', 'IconMenu20', 'IconRowGrip20', 'IconPlus20', 'IconMinus20', 'IconChevronLeft20', 'IconChevronRight20', 'IconChevronDoubleRight20', 'IconChevronDown20', 'IconChevronUpDown20', 'IconSearch20', 'IconFilter20', 'IconSort20', 'IconBolt20', 'IconSigma20', 'IconArrowUp20', 'IconArrowDownLine20', 'IconUndo20', 'IconUTurnLeft20'],
+      'Inline Formatting': ['IconBold20', 'IconItalic20', 'IconUnderline20', 'IconStrikethrough20', 'IconClearFormat20', 'IconLink20', 'IconBookmark20', 'IconLinkExternal20', 'IconEquation20', 'IconSuperscript20', 'IconSubscript20', 'IconAnnotation20', 'IconReplace20', 'IconGlobe20', 'IconMail20', 'IconHash20', 'IconReturn20', 'IconCode20'],
+      'Headings': ['IconH120', 'IconH220', 'IconH320', 'IconH420', 'IconH520', 'IconH620'],
+      'Block Tools': ['IconText20', 'IconPageLink20', 'IconListBulleted20', 'IconListNumbered20', 'IconListChecklist20', 'IconTable20', 'IconToggleList20', 'IconCallout20', 'IconDatabase20', 'IconBoard20', 'IconViewBoard20', 'IconGallery20', 'IconViewDashboard20', 'IconSelect20', 'IconSpacer20', 'IconTableOfContents20', 'IconQuote20', 'IconCodeBlock20', 'IconColumns20', 'IconTabs20', 'IconCalendar20', 'IconTimeline20', 'IconPage20', 'IconPageEmpty20', 'IconViewFeed20', 'IconViewCalendar20', 'IconViewTimeline20', 'IconViewForm20', 'IconForm20', 'IconDatabaseInline20', 'IconDatabaseLinked20', 'IconFolderQuestion20', 'IconTemplates20'],
+      'Database Properties': ['IconLetterCase20', 'IconTextLines20', 'IconHash20', 'IconSelectCircle20', 'IconListBulleted20', 'IconStatusCircle20', 'IconCalendar20', 'IconPeople20', 'IconPaperclip20', 'IconCheckbox20', 'IconLink20', 'IconPhone20', 'IconAt20', 'IconClock20', 'IconUserCircle20', 'IconCursorButton20', 'IconNumero20'],
+      'Database Templates': ['IconTicket20', 'IconCurrency20', 'IconCreditCard20', 'IconPaintBrush20', 'IconPackage20', 'IconFanDeck20'],
+      'Media': ['IconImage20', 'IconImageBroken20', 'IconUploadFailed20', 'IconAlignLeft20', 'IconAlignCenter20', 'IconAlignRight20', 'IconCaption20', 'IconSliders20', 'IconRotateLeft20', 'IconFlipHorizontal20', 'IconExpandFullscreen20', 'IconCollapseFullscreen20', 'IconPlayerPlay20', 'IconPlayerPause20', 'IconPlayerBackward20', 'IconPlayerForward20', 'IconPlayerVolume20', 'IconPlayerVolumeMute20', 'IconPlayerSettings20', 'IconPlayerSpeed20', 'IconPlayerLoop20', 'IconPlayerPip20', 'IconPlayerTheater20', 'IconDownload20', 'IconUpload20'],
+      'Toggle Headings': ['IconToggleH120', 'IconToggleH220', 'IconToggleH320', 'IconToggleH420', 'IconToggleH520', 'IconToggleH620'],
+      'Table Actions': ['IconHeaderRow20', 'IconHeaderColumn20', 'IconArrowRightLine20', 'IconColumnInsertLeft20', 'IconColumnInsertRight20', 'IconChangeType20', 'IconGroup20', 'IconArrowUp20', 'IconMoveDown20', 'IconMoveLeft20', 'IconMoveRight20', 'IconArrowLeftSmall20', 'IconArrowRightSmall20', 'IconMergeCells20', 'IconSplitCell20', 'IconTextSizeSmall20', 'IconTextSizeLarge20'],
+      'Utility': ['IconCopy20', 'IconTrash20', 'IconPencil20', 'IconPencilLine20', 'IconWarning20', 'IconInfo20', 'IconHelp20', 'IconAlarm20', 'IconLock20', 'IconLockOpen20', 'IconPaintRoller20', 'IconPreview20', 'IconEyeSlash20', 'IconEyeClosed20', 'IconSplitView20', 'IconPageLayout20', 'IconSidebarRight20', 'IconPeekSide20', 'IconPeekCenter20', 'IconPeekFull20', 'IconExpandDiagonal20', 'IconDotsHorizontal20', 'IconPin20', 'IconPinFilled20', 'IconPinSlash20', 'IconStarFilled20'],
+      'Emoji Picker': ['IconEmojiSparkles20', 'IconEmojiMap20', 'IconEmojiStar20', 'IconEmojiSmile20', 'IconEmojiLightbulb20', 'IconEmojiHeart20', 'IconEmojiFlag20', 'IconEmojiDice20'],
+      'Emoji Picker Categories': ['IconEmojiNavSparkles20', 'IconEmojiNavSmile20', 'IconEmojiNavCat20', 'IconEmojiNavBurger20', 'IconEmojiNavBall20', 'IconEmojiNavCar20', 'IconEmojiNavBulb20', 'IconEmojiNavHeart20', 'IconEmojiNavFlag20'],
+      'Link Types': ['IconVideo20', 'IconMusic20', 'IconMap20', 'IconChart20', 'IconMessage20', 'IconFile20'],
+      'File Types': ['IconFile20', 'IconFileDoc20', 'IconFileSheet20', 'IconFileSlides20', 'IconFileArchive20'],
+      'Markup': ['IconCursor20', 'IconPencil20', 'IconHighlighter20', 'IconText20', 'IconRectangle20', 'IconRoundedRectangle20', 'IconEllipse20', 'IconHexagon20', 'IconSpotlight20', 'IconArrowDiagonal20', 'IconLineDiagonal20', 'IconEraser20', 'IconFill20'],
       // Every icon's own 16-unit drawing, `Icon<Name>16`. Derived, so a new one shows up by itself.
       '16 px drawings': Object.keys(Icons).filter((name) => /^Icon.+16$/.test(name)).sort(),
       // Decoded from presence.css, which owns this artwork — they are masks,

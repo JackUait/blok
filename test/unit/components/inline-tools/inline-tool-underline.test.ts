@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { IconUnderline } from '../../../../src/components/icons';
+import { IconUnderline20 } from '../../../../src/components/icons';
 import { UnderlineInlineTool } from '../../../../src/components/inline-tools/inline-tool-underline';
 import type { PopoverItemDefaultBaseParams } from '../../../../types/utils/popover';
 
@@ -26,7 +26,7 @@ describe('UnderlineInlineTool', () => {
     const config = tool.render() as PopoverItemDefaultBaseParams;
 
     expect(config).toHaveProperty('icon');
-    expect(config.icon).toBe(IconUnderline);
+    expect(config.icon).toBe(IconUnderline20);
     expect(config.name).toBe('underline');
     expect(config.onActivate).toBeInstanceOf(Function);
     expect(config.isActive).toBeInstanceOf(Function);

@@ -25,7 +25,7 @@ import { isHistoryKey } from './database-keyboard';
 import { syncCommentBadge } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
 import { getElementDirection } from '../../components/utils/direction';
-import { IconChevronLeft, IconChevronRight, IconPlus, IconCalendar16 } from '../../components/icons';
+import { IconChevronLeft20, IconChevronRight20, IconPlus20, IconCalendar16 } from '../../components/icons';
 import { PopoverRegistry } from '../../components/utils/popover/popover-registry';
 import { openNoDatePanel } from './database-no-date';
 import type { NoDateControl } from './database-no-date';
@@ -254,13 +254,13 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
     button(
       'data-blok-database-calendar-prev',
       this.t(week ? 'tools.database.calendarPreviousWeek' : 'tools.database.calendarPreviousMonth'),
-      IconChevronLeft
+      IconChevronLeft20
     );
     button('data-blok-database-calendar-today', this.t('tools.database.calendarToday'));
     button(
       'data-blok-database-calendar-next',
       this.t(week ? 'tools.database.calendarNextWeek' : 'tools.database.calendarNextMonth'),
-      IconChevronRight
+      IconChevronRight20
     );
     bar.append(title, nav);
 
@@ -430,7 +430,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
         add.tabIndex = dayIso === this.stopDay ? 0 : -1;
         add.setAttribute('data-blok-database-calendar-add', '');
         add.setAttribute('aria-label', this.t('tools.database.calendarNewOnDay'));
-        add.innerHTML = IconPlus;
+        add.innerHTML = IconPlus20;
         cell.appendChild(add);
       }
 

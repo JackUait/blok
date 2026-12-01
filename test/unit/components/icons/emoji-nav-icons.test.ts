@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as icons from '../../../../src/components/icons';
 
 const NAV_ICONS = [
-  'IconEmojiNavSparkles', 'IconEmojiNavSmile', 'IconEmojiNavCat', 'IconEmojiNavBurger', 'IconEmojiNavBall',
-  'IconEmojiNavCar', 'IconEmojiNavBulb', 'IconEmojiNavHeart', 'IconEmojiNavFlag',
+  'IconEmojiNavSparkles20', 'IconEmojiNavSmile20', 'IconEmojiNavCat20', 'IconEmojiNavBurger20', 'IconEmojiNavBall20',
+  'IconEmojiNavCar20', 'IconEmojiNavBulb20', 'IconEmojiNavHeart20', 'IconEmojiNavFlag20',
 ] as const;
 
 const markupOf = (name: string): string => {

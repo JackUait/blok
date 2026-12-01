@@ -1,5 +1,5 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconCross, IconImage, IconImageBroken, IconUploadFailed } from '../../components/icons';
+import { IconCross20, IconImage20, IconImageBroken20, IconUploadFailed20 } from '../../components/icons';
 import { formatBytes } from '../../components/utils/format-bytes';
 import type { I18nInstance } from '../../components/utils/tools';
 import { tr } from './i18n';
@@ -49,12 +49,12 @@ export function renderErrorState(opts: ErrorStateOptions): HTMLElement {
   const icon = document.createElement('div');
   icon.className = 'blok-image-error__icon';
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = variant === 'upload' ? IconUploadFailed : IconImageBroken;
+  icon.innerHTML = variant === 'upload' ? IconUploadFailed20 : IconImageBroken20;
   if (variant === 'broken') {
     // The whole picture the broken one was cut from; CSS shows it once a
     // retry closes the crack, and a failed retry breaks it again.
     icon.firstElementChild?.setAttribute('data-icon', 'broken');
-    icon.insertAdjacentHTML('beforeend', IconImage);
+    icon.insertAdjacentHTML('beforeend', IconImage20);
     icon.lastElementChild?.setAttribute('data-icon', 'whole');
   }
 
@@ -246,7 +246,7 @@ function crossButton(opts: ErrorStateOptions): HTMLButtonElement {
   cross.setAttribute('data-action', 'replace');
   cross.setAttribute('aria-label', tr(opts.i18n, 'tools.image.cancelUpload'));
   cross.disabled = opts.mending === true;
-  cross.innerHTML = IconCross;
+  cross.innerHTML = IconCross20;
   cross.addEventListener('click', () => {
     opts.onSwap?.();
   });

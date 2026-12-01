@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import type { I18n } from '../../../types';
 import { databaseEnglish } from './database-english';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconCheck, IconDatabase, IconPage, IconPlus, IconSplitView, IconTabs, IconUndo, IconCheck16, IconChevronDown16, IconCross16, IconDotsHorizontal16, IconInfo16, IconMenu16, IconPin16, IconPinFilled16, IconPlus16, IconArrowUp16, IconDatabase16, IconMoveDown16, IconPencil16, IconArrowDiagonal16, IconChevronLeft16, IconChevronRight16, IconCopy16, IconEyeClosed16, IconEyeSlash16, IconMinus16, IconPreview16, IconSplitView16, IconTrash16 } from '../../components/icons';
+import { IconCheck20, IconDatabase20, IconPage20, IconPlus20, IconSplitView20, IconTabs20, IconUndo20, IconCheck16, IconChevronDown16, IconCross16, IconDotsHorizontal16, IconInfo16, IconMenu16, IconPin16, IconPinFilled16, IconPlus16, IconArrowUp16, IconDatabase16, IconMoveDown16, IconPencil16, IconArrowDiagonal16, IconChevronLeft16, IconChevronRight16, IconCopy16, IconEyeClosed16, IconEyeSlash16, IconMinus16, IconPreview16, IconSplitView16, IconTrash16 } from '../../components/icons';
 import { holdLeave } from '../../components/utils/leave-guards';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import { onHover } from '../../components/utils/tooltip';
@@ -238,7 +238,7 @@ export class PageLayoutBuilder {
     bar.setAttribute('data-blok-database-layout-topbar', '');
     heading.setAttribute('data-blok-database-layout-heading', '');
     name.setAttribute('data-blok-database-layout-heading-name', '');
-    name.innerHTML = IconDatabase;
+    name.innerHTML = IconDatabase20;
     title.setAttribute('data-blok-database-layout-title', '');
     this.title = title;
     this.setTitle(options.title);
@@ -478,7 +478,7 @@ export class PageLayoutBuilder {
       heading: () => ({ title: this.label('tools.database.layoutModuleHeading'), build: (panel) => this.headingMenuPage(panel) }),
       group: () => ({
         title: this.label('tools.database.layoutModuleGroup'),
-        headerAction: () => this.button('data-blok-database-layout-add-section', IconPlus, 'tools.database.layoutAddSection', () => {
+        headerAction: () => this.button('data-blok-database-layout-add-section', IconPlus20, 'tools.database.layoutAddSection', () => {
           const sectionId = nanoid();
           const name = this.label('tools.database.layoutNewSection');
 
@@ -1161,8 +1161,8 @@ export class PageLayoutBuilder {
     structure.setAttribute('aria-label', this.label('tools.database.layoutStructure'));
     // Tabbed only sets the structure here; tabs as blocks come later (plan Phase 12).
     structure.append(
-      this.structureCard('simple', IconSplitView, 'tools.database.layoutStructureSimple'),
-      this.structureCard('tabbed', IconTabs, 'tools.database.layoutStructureTabbed')
+      this.structureCard('simple', IconSplitView20, 'tools.database.layoutStructureSimple'),
+      this.structureCard('tabbed', IconTabs20, 'tools.database.layoutStructureTabbed')
     );
     optionsTitle.setAttribute('data-blok-database-layout-options-title', '');
     optionsTitle.textContent = this.label('tools.database.layoutOptions');
@@ -1525,7 +1525,7 @@ export class PageLayoutBuilder {
       cancelLabel: this.label('tools.database.layoutCancel'),
       destructive: true,
       filled: true,
-      art: [IconUndo],
+      art: [IconUndo20],
       closeLabel: this.label('tools.database.close'),
       largeTitle: true,
       small: true,
@@ -1558,8 +1558,8 @@ export class PageLayoutBuilder {
         type: PopoverItemType.Default,
         name: `preview-${page.id}`,
         title: this.pageTitle(page.title),
-        icon: IconPage,
-        ...(page.id === current ? { trailingIcon: IconCheck } : {}),
+        icon: IconPage20,
+        ...(page.id === current ? { trailingIcon: IconCheck20 } : {}),
         closeOnActivate: true,
         onActivate: () => this.options.onPreview(page.id),
       }));
@@ -1592,7 +1592,7 @@ export class PageLayoutBuilder {
       items: [{
         type: PopoverItemType.Default,
         name: 'reset',
-        icon: IconUndo,
+        icon: IconUndo20,
         title: this.label('tools.database.layoutReset'),
         description: this.label('tools.database.layoutResetDescription'),
         closeOnActivate: true,

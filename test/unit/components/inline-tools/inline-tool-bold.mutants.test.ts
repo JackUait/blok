@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { BoldInlineTool } from '../../../../src/components/inline-tools/inline-tool-bold';
 import { InlineToolEventManager } from '../../../../src/components/inline-tools/services/inline-tool-event-manager';
-import { IconBold } from '../../../../src/components/icons';
+import { IconBold20 } from '../../../../src/components/icons';
 import type { PopoverItemDefaultBaseParams } from '../../../../types/utils/popover';
 
 const MAC_AGENT = 'mozilla/5.0 (macintosh; intel mac os x 10_15_7)';
@@ -245,7 +245,7 @@ describe('BoldInlineTool mutants', () => {
     it('renders the bold icon under its own name', () => {
       const config = new BoldInlineTool().render() as PopoverItemDefaultBaseParams;
 
-      expect(config.icon).toBe(IconBold);
+      expect(config.icon).toBe(IconBold20);
       expect(config.name).toBe('bold');
     });
   });

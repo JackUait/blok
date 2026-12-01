@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 
 import type { PropertyDefinition, PropertyType } from '../../../../src/tools/database/types';
-import { IconCheck, IconPencilLine } from '../../../../src/components/icons';
+import { IconCheck20, IconPencilLine20 } from '../../../../src/components/icons';
 import type * as Tooltip from '../../../../src/components/utils/tooltip';
 
 interface CapturedItem {
@@ -181,7 +181,7 @@ describe('property menu — computed types', () => {
     openMenu(prop('formula', { formula: { expression: '1' } }));
     const row = byName(byName(lastItems(), 'editProperty').children?.items ?? [], 'editFormula');
 
-    expect(row.icon).toBe(IconPencilLine);
+    expect(row.icon).toBe(IconPencilLine20);
     expect(row.chevron).toBe(true);
   });
 
@@ -759,7 +759,7 @@ describe('property menu — click-only lists (notion-spec-2 §16.1)', () => {
     const more = group(items, 'tools.database.calcMoreOptions');
 
     expect(items.find((item) => item.name === 'rollupFunctionGroup-calcMoreOptions')?.trailingIcon).toBeUndefined();
-    expect(more.map((item) => item.trailingIcon === IconCheck)).toEqual([true, false, false, false, false, false]);
+    expect(more.map((item) => item.trailingIcon === IconCheck20)).toEqual([true, false, false, false, false, false]);
     // Checked for screen readers too; database.css drops the fill in these lists.
     expect(more.map((item) => item.isActive === true)).toEqual([true, false, false, false, false, false]);
   });
@@ -767,7 +767,7 @@ describe('property menu — click-only lists (notion-spec-2 §16.1)', () => {
   it('Decimal places marks the current one checked, with a check', () => {
     const items = byName(panel(prop('number', { number: { decimals: 2 } })), 'decimals').children?.items ?? [];
 
-    expect(items.map((item) => item.trailingIcon === IconCheck)).toEqual([false, false, false, true, false, false, false]);
+    expect(items.map((item) => item.trailingIcon === IconCheck20)).toEqual([false, false, false, true, false, false, false]);
     expect(items.map((item) => item.isActive === true)).toEqual([false, false, false, true, false, false, false]);
   });
 

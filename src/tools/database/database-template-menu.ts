@@ -1,6 +1,6 @@
 import type { I18n } from '../../../types';
 import type { PopoverItemDefaultParams, PopoverItemParams } from '../../../types/utils/popover/popover-item';
-import { IconChevronLeft, IconChevronRight, IconCopy, IconPage, IconPencil, IconPlayerLoop, IconPlus, IconTrash, IconPlayerLoop16 } from '../../components/icons';
+import { IconChevronLeft20, IconChevronRight20, IconCopy20, IconPage20, IconPencil20, IconPlayerLoop20, IconPlus20, IconTrash20, IconPlayerLoop16 } from '../../components/icons';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { hasEscapeLayer } from '../../components/utils/dismissable-layer';
 import { onHover } from '../../components/utils/tooltip';
@@ -436,8 +436,8 @@ const cadencePanel = (host: TemplateRepeatHost, initial: TemplateRepeat, c: Cade
 
     header.append(
       el('span', 'data-blok-database-date-month', monthName.format(first)),
-      step('data-blok-database-date-prev', IconChevronLeft, 'datePreviousMonth', -1),
-      step('data-blok-database-date-next', IconChevronRight, 'dateNextMonth', 1)
+      step('data-blok-database-date-prev', IconChevronLeft20, 'datePreviousMonth', -1),
+      step('data-blok-database-date-next', IconChevronRight20, 'dateNextMonth', 1)
     );
     grid.setAttribute('role', 'grid');
     weekdays.setAttribute('role', 'row');
@@ -684,7 +684,7 @@ export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] =
 
     if (repeatHost === undefined) return [];
     const repeat = host.repeatOf(id);
-    const base = { name: `template-${id}-repeat`, title: t('templateRepeatSummaryNone'), icon: IconPlayerLoop };
+    const base = { name: `template-${id}-repeat`, title: t('templateRepeatSummaryNone'), icon: IconPlayerLoop20 };
 
     if (repeat === undefined) {
       return [{ ...base, valueLabel: t('chartLegendOff'), children: { placement: 'dropdown', width: '180px', items: templateRepeatItems(repeatHost) } }];
@@ -709,7 +709,7 @@ export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] =
       name: `template-${id}`,
       title: shown,
       ...(marked === undefined ? {} : { titleEl: marked }),
-      icon: IconPage,
+      icon: IconPage20,
       // research/33 §3.8: a click makes a row; research/30 X1: "…" opens the rest on click.
       closeOnActivate: true,
       onActivate: () => host.newFromTemplate(id),
@@ -721,9 +721,9 @@ export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] =
         items: [
           ...repeatRow(id),
           { name: `template-${id}-default`, title: t('templateSetDefault'), isActive: current === id, closeOnActivate: true, onActivate: () => host.setDefault(id) },
-          { name: `template-${id}-edit`, title: t('templateEdit'), icon: IconPencil, closeOnActivate: true, onActivate: () => host.editTemplate(id) },
-          { name: `template-${id}-duplicate`, title: t('templateDuplicate'), icon: IconCopy, closeOnActivate: true, onActivate: () => host.duplicate(id) },
-          { name: `template-${id}-delete`, title: t('templateDelete'), icon: IconTrash, isDestructive: true, closeOnActivate: true, onActivate: () => host.remove(id) },
+          { name: `template-${id}-edit`, title: t('templateEdit'), icon: IconPencil20, closeOnActivate: true, onActivate: () => host.editTemplate(id) },
+          { name: `template-${id}-duplicate`, title: t('templateDuplicate'), icon: IconCopy20, closeOnActivate: true, onActivate: () => host.duplicate(id) },
+          { name: `template-${id}-delete`, title: t('templateDelete'), icon: IconTrash20, isDestructive: true, closeOnActivate: true, onActivate: () => host.remove(id) },
         ],
       },
     };
@@ -745,14 +745,14 @@ export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] =
       name: 'template-empty',
       title: emptyTitle,
       ...(emptyMarked === undefined ? {} : { titleEl: emptyMarked }),
-      icon: IconPage,
+      icon: IconPage20,
       closeOnActivate: true,
       onActivate: () => host.newEmpty(),
       children: {
         // The hint of Empty's "…" was not measured.
         moreButton: { label: t('tableMoreActions') },
         items: [
-          { name: 'template-empty-use', title: t('templateUse'), icon: IconPlus, closeOnActivate: true, onActivate: () => host.newEmpty() },
+          { name: 'template-empty-use', title: t('templateUse'), icon: IconPlus20, closeOnActivate: true, onActivate: () => host.newEmpty() },
           { name: 'template-empty-default', title: t('templateSetDefault'), isActive: current === undefined, closeOnActivate: true, onActivate: () => host.setDefault(null) },
         ],
       },
@@ -770,6 +770,6 @@ export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] =
     ...templates.map((template) => entry(template.id, template.title)),
     ...empty,
     ...(templates.length === 0 ? [] : [{ type: PopoverItemType.Separator } as const]),
-    { name: 'template-add', title: t('templateNew'), icon: IconPlus, closeOnActivate: true, onActivate: () => host.addTemplate() },
+    { name: 'template-add', title: t('templateNew'), icon: IconPlus20, closeOnActivate: true, onActivate: () => host.addTemplate() },
   ];
 };

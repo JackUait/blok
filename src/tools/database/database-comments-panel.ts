@@ -1,6 +1,6 @@
 import type { I18n } from '../../../types';
 import type { DatabaseCommentAttachment, DatabaseCommentMention } from '../../../types/tools/database-comment';
-import { IconArrowUp, IconAt, IconCheck16, IconCross16, IconDotsHorizontal16, IconPaperclip, IconPaperclip16 } from '../../components/icons';
+import { IconArrowUp20, IconAt20, IconCheck16, IconCross16, IconDotsHorizontal16, IconPaperclip20, IconPaperclip16 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { markEscapeConsumed } from '../../components/utils/consumed-escape';
 import { onHover, type HintOptions } from '../../components/utils/tooltip';
@@ -143,8 +143,8 @@ const composer = (
   const { t } = options.i18n;
   const row = document.createElement('div');
   const input = document.createElement('textarea');
-  const mention = composerButton(ATTR.mention, t('tools.database.commentMention'), IconAt);
-  const send = composerButton(ATTR.send, t('tools.database.commentSend'), IconArrowUp);
+  const mention = composerButton(ATTR.mention, t('tools.database.commentMention'), IconAt20);
+  const send = composerButton(ATTR.send, t('tools.database.commentSend'), IconArrowUp20);
   const picked: Array<Omit<DatabaseCommentMention, 'start'>> = keptMentions(initial.text, initial.mentions)
     .map(({ type, id, label }) => ({ type, id, label }));
 
@@ -278,7 +278,7 @@ const draftFiles = (
 
   if (uploadFile === undefined) return { ...result, controls: [] };
   const picker = document.createElement('input');
-  const attach = composerButton(ATTR.attach, t('tools.database.starterAttachFile'), IconPaperclip);
+  const attach = composerButton(ATTR.attach, t('tools.database.starterAttachFile'), IconPaperclip20);
 
   picker.type = 'file';
   picker.multiple = true;

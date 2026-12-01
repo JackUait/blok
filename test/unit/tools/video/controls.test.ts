@@ -7,7 +7,7 @@ import {
   ratioFromPointer,
 } from '../../../../src/tools/video/controls';
 import { volumeLevelIcon } from '../../../../src/components/utils/volume-icon';
-import { IconPlayerVolumeMute } from '../../../../src/components/icons';
+import { IconPlayerVolumeMute20 } from '../../../../src/components/icons';
 
 // Mounts without an explicit storage stub fall back to jsdom's real localStorage,
 // which persists across tests — clear it so persisted rate/loop/volume can't leak.
@@ -882,7 +882,7 @@ describe('video controls — volume + fullscreen', () => {
     await vi.waitFor(() => expect(btn.innerHTML).toBe(drawn(volumeLevelIcon(0.8))));
 
     btn.click();
-    await vi.waitFor(() => expect(btn.innerHTML).toBe(drawn(IconPlayerVolumeMute)));
+    await vi.waitFor(() => expect(btn.innerHTML).toBe(drawn(IconPlayerVolumeMute20)));
 
     btn.click();
     await vi.waitFor(() => expect(btn.innerHTML).toBe(drawn(volumeLevelIcon(0.8))));

@@ -1,20 +1,20 @@
 import {
-  IconBookmark,
-  IconCalendar,
-  IconChart,
-  IconCode,
-  IconFile,
-  IconGlobe,
-  IconImage,
-  IconLink,
-  IconListChecklist,
-  IconMap,
-  IconMessage,
-  IconMusic,
-  IconPage,
-  IconPencil,
-  IconTable,
-  IconVideo,
+  IconBookmark20,
+  IconCalendar20,
+  IconChart20,
+  IconCode20,
+  IconFile20,
+  IconGlobe20,
+  IconImage20,
+  IconLink20,
+  IconListChecklist20,
+  IconMap20,
+  IconMessage20,
+  IconMusic20,
+  IconPage20,
+  IconPencil20,
+  IconTable20,
+  IconVideo20,
 } from '../../../components/icons';
 import {
   EMBED_SERVICES,
@@ -56,18 +56,18 @@ interface PasteMenuItemPresentation {
  * so the menu reads as "what this link will become".
  */
 const EMBED_TYPE_PRESENTATION: Record<EmbedServiceType, { icon: string; labelKey: string }> = {
-  video: { icon: IconVideo, labelKey: 'tools.linkPaste.embedVideo' },
-  audio: { icon: IconMusic, labelKey: 'tools.linkPaste.embedAudio' },
-  image: { icon: IconImage, labelKey: 'tools.linkPaste.embedImage' },
-  social: { icon: IconMessage, labelKey: 'tools.linkPaste.embedSocial' },
-  document: { icon: IconFile, labelKey: 'tools.linkPaste.embedDocument' },
-  table: { icon: IconTable, labelKey: 'tools.linkPaste.embedTable' },
-  form: { icon: IconListChecklist, labelKey: 'tools.linkPaste.embedForm' },
-  code: { icon: IconCode, labelKey: 'tools.linkPaste.embedCode' },
-  design: { icon: IconPencil, labelKey: 'tools.linkPaste.embedDesign' },
-  chart: { icon: IconChart, labelKey: 'tools.linkPaste.embedChart' },
-  map: { icon: IconMap, labelKey: 'tools.linkPaste.embedMap' },
-  calendar: { icon: IconCalendar, labelKey: 'tools.linkPaste.embedCalendar' },
+  video: { icon: IconVideo20, labelKey: 'tools.linkPaste.embedVideo' },
+  audio: { icon: IconMusic20, labelKey: 'tools.linkPaste.embedAudio' },
+  image: { icon: IconImage20, labelKey: 'tools.linkPaste.embedImage' },
+  social: { icon: IconMessage20, labelKey: 'tools.linkPaste.embedSocial' },
+  document: { icon: IconFile20, labelKey: 'tools.linkPaste.embedDocument' },
+  table: { icon: IconTable20, labelKey: 'tools.linkPaste.embedTable' },
+  form: { icon: IconListChecklist20, labelKey: 'tools.linkPaste.embedForm' },
+  code: { icon: IconCode20, labelKey: 'tools.linkPaste.embedCode' },
+  design: { icon: IconPencil20, labelKey: 'tools.linkPaste.embedDesign' },
+  chart: { icon: IconChart20, labelKey: 'tools.linkPaste.embedChart' },
+  map: { icon: IconMap20, labelKey: 'tools.linkPaste.embedMap' },
+  calendar: { icon: IconCalendar20, labelKey: 'tools.linkPaste.embedCalendar' },
 };
 
 /** The icon for a provider's link type, shared with the embed tool's empty state. */
@@ -80,14 +80,14 @@ export const embedTypeIcon = (type: EmbedServiceType): string => EMBED_TYPE_PRES
 const presentationFor = (type: PasteMenuActionType): PasteMenuItemPresentation => {
   switch (type) {
     case 'plain':
-      return { labelKey: 'tools.linkPaste.plain', icon: IconLink };
+      return { labelKey: 'tools.linkPaste.plain', icon: IconLink20 };
     case 'bookmark':
-      return { labelKey: 'tools.linkPaste.bookmark', icon: IconBookmark };
+      return { labelKey: 'tools.linkPaste.bookmark', icon: IconBookmark20 };
     case 'embed':
-      return { labelKey: 'tools.linkPaste.embed', icon: IconGlobe };
+      return { labelKey: 'tools.linkPaste.embed', icon: IconGlobe20 };
     case 'mention':
       // Only a page link is offered a mention.
-      return { labelKey: 'tools.linkPaste.mention', icon: IconPage };
+      return { labelKey: 'tools.linkPaste.mention', icon: IconPage20 };
   }
 };
 

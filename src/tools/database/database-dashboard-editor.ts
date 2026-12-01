@@ -1,4 +1,4 @@
-import { IconChart, IconCopy, IconHash, IconListBulleted, IconSliders, IconTable, IconTrash } from '../../components/icons';
+import { IconChart20, IconCopy20, IconHash20, IconListBulleted20, IconSliders20, IconTable20, IconTrash20 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
@@ -11,10 +11,10 @@ import { MAX_WIDGETS_PER_ROW } from '../../shared/database/dashboard';
 export type DashboardWidgetKind = 'chart' | 'number' | 'table' | 'list';
 
 const WIDGET_KINDS: Array<{ kind: DashboardWidgetKind; icon: string; labelKey: string }> = [
-  { kind: 'chart', icon: IconChart, labelKey: 'tools.database.viewTypeChart' },
-  { kind: 'number', icon: IconHash, labelKey: 'tools.database.chartTypeNumber' },
-  { kind: 'table', icon: IconTable, labelKey: 'tools.database.viewTypeTable' },
-  { kind: 'list', icon: IconListBulleted, labelKey: 'tools.database.viewTypeList' },
+  { kind: 'chart', icon: IconChart20, labelKey: 'tools.database.viewTypeChart' },
+  { kind: 'number', icon: IconHash20, labelKey: 'tools.database.chartTypeNumber' },
+  { kind: 'table', icon: IconTable20, labelKey: 'tools.database.viewTypeTable' },
+  { kind: 'list', icon: IconListBulleted20, labelKey: 'tools.database.viewTypeList' },
 ];
 
 /** Blok's own values: Notion's widget editor is behind a paid plan and unmeasured. */
@@ -136,7 +136,7 @@ export function wireDashboardEditor(root: HTMLElement, handlers: DashboardEditor
     closeMenu();
     state.menu = showMenu(anchor, [
       {
-        icon: IconSliders,
+        icon: IconSliders20,
         name: 'database-dashboard-widget-edit',
         title: handlers.t('tools.database.editView'),
         closeOnActivate: true,
@@ -144,14 +144,14 @@ export function wireDashboardEditor(root: HTMLElement, handlers: DashboardEditor
       },
       { type: PopoverItemType.Separator },
       {
-        icon: IconCopy,
+        icon: IconCopy20,
         name: 'database-dashboard-widget-duplicate',
         title: handlers.t('tools.database.duplicateView'),
         closeOnActivate: true,
         onActivate: () => handlers.duplicateWidget(widgetId),
       },
       {
-        icon: IconTrash,
+        icon: IconTrash20,
         name: 'database-dashboard-widget-remove',
         title: handlers.t('tools.database.deleteView'),
         isDestructive: true,

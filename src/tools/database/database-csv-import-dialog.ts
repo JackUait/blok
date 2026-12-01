@@ -2,11 +2,11 @@ import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import {
-  IconCheck,
-  IconChevronUpDown,
-  IconEyeClosed,
-  IconPlus,
-  IconTable,
+  IconCheck20,
+  IconChevronUpDown20,
+  IconEyeClosed20,
+  IconPlus20,
+  IconTable20,
   IconChevronDown16,
   IconChevronLeft16,
   IconCross16,
@@ -254,7 +254,7 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
       title: titleName(),
       icon: propertyTypeMeta('title').icon,
       valueLabel: t('tools.database.propertyTypeTitle'),
-      trailingIcon: current === 'title' ? IconCheck : undefined,
+      trailingIcon: current === 'title' ? IconCheck20 : undefined,
       closeOnActivate: true,
       onActivate: () => retarget(column, 'title'),
     };
@@ -270,7 +270,7 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
         title: property.name,
         icon: propertyTypeMeta(property.type).icon,
         ...(property.type === 'title' ? { valueLabel: t('tools.database.propertyTypeTitle') } : {}),
-        trailingIcon: typeof current !== 'string' && current.property === property.id ? IconCheck : undefined,
+        trailingIcon: typeof current !== 'string' && current.property === property.id ? IconCheck20 : undefined,
         closeOnActivate: true,
         onActivate: () => retarget(column, { property: property.id }),
       }));
@@ -281,8 +281,8 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
         type: PopoverItemType.Default,
         name: 'database-csv-type-skip',
         title: t('tools.database.csvDontImport'),
-        icon: IconEyeClosed,
-        trailingIcon: current === 'skip' ? IconCheck : undefined,
+        icon: IconEyeClosed20,
+        trailingIcon: current === 'skip' ? IconCheck20 : undefined,
         closeOnActivate: true,
         onActivate: () => retarget(column, 'skip'),
       },
@@ -292,10 +292,10 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
         type: PopoverItemType.Default,
         name: 'database-csv-type-new',
         title: t('tools.database.csvAddProperty'),
-        icon: IconPlus,
+        icon: IconPlus20,
         children: {
           items: NEW_TYPES.filter((type) => options.hasPeople || type !== 'person').map((type): PopoverItemParams => {
-            const look = { title: t(propertyTypeMeta(type).labelKey), icon: propertyTypeMeta(type).icon, trailingIcon: current === type ? IconCheck : undefined };
+            const look = { title: t(propertyTypeMeta(type).labelKey), icon: propertyTypeMeta(type).icon, trailingIcon: current === type ? IconCheck20 : undefined };
 
             // research/30 §9b: a click or Enter picks Date with Full date; hover and ArrowRight open the formats.
             return type === 'date'
@@ -359,7 +359,7 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
   function showPreview(table: string[][] | null): void {
     const head = el('div', 'data-blok-database-csv-preview-head');
 
-    head.append(icon(IconTable), el('span', 'data-blok-database-csv-preview-title', fileTitle()));
+    head.append(icon(IconTable20), el('span', 'data-blok-database-csv-preview-title', fileTitle()));
     preview.toggleAttribute('data-filled', table !== null);
     if (table === null) {
       preview.replaceChildren(head, skeleton());
@@ -399,7 +399,7 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
    */
   function locationField(location: string): HTMLElement[] {
     const field = button('database-csv-location', 'data-blok-database-csv-location', location, IconDatabase16);
-    const chevron = icon(IconChevronUpDown);
+    const chevron = icon(IconChevronUpDown20);
 
     chevron.setAttribute('data-blok-database-csv-select-chevron', '');
     field.setAttribute('aria-disabled', 'true');

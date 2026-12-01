@@ -3,12 +3,12 @@ import { renderIconGallery } from '../../../src/playground/icon-gallery';
 import { simulateKeydown, simulateInput } from '../../helpers/simulate';
 
 const ICONS: Record<string, string> = {
-  IconCheck: '<svg data-icon="check"><path /></svg>',
-  IconCross: '<svg data-icon="cross"><path /></svg>',
+  IconCheck20: '<svg data-icon="check"><path /></svg>',
+  IconCross20: '<svg data-icon="cross"><path /></svg>',
 };
 
 const GROUPS: Record<string, string[]> = {
-  'UI & Navigation': ['IconCheck', 'IconCross'],
+  'UI & Navigation': ['IconCheck20', 'IconCross20'],
 };
 
 const LIGHTBOX_TESTID = 'icon-lightbox';
@@ -39,7 +39,7 @@ describe('playground icon gallery', () => {
     const lightbox = document.querySelector<HTMLElement>(`[data-testid="${LIGHTBOX_TESTID}"]`);
 
     expect(lightbox).not.toBeNull();
-    expect(lightbox?.textContent).toContain('IconCheck');
+    expect(lightbox?.textContent).toContain('IconCheck20');
     expect(lightbox?.querySelector('svg[data-icon="check"]')).not.toBeNull();
   });
 
@@ -134,7 +134,7 @@ describe('playground icon gallery', () => {
 
     copySvg?.click();
 
-    expect(writeText).toHaveBeenCalledWith(ICONS.IconCheck);
+    expect(writeText).toHaveBeenCalledWith(ICONS.IconCheck20);
 
     await Promise.resolve();
 
@@ -161,7 +161,7 @@ describe('playground icon gallery', () => {
 
     copyName?.click();
 
-    expect(writeText).toHaveBeenCalledWith('IconCheck');
+    expect(writeText).toHaveBeenCalledWith('IconCheck20');
   });
 
   test('opening the lightbox sets explicit svg width/height attrs to the default size', () => {
@@ -284,17 +284,17 @@ describe('playground icon gallery', () => {
       `[data-testid="${LIGHTBOX_TESTID}"] .icon-lightbox__preview svg`
     )?.getAttribute('data-icon');
 
-    expect(getName()).toBe('IconCheck');
+    expect(getName()).toBe('IconCheck20');
     expect(getSvgMarker()).toBe('check');
 
     simulateKeydown(document, 'ArrowRight');
-    expect(getName()).toBe('IconCross');
+    expect(getName()).toBe('IconCross20');
     expect(getSvgMarker()).toBe('cross');
 
     simulateKeydown(document, 'ArrowRight');
-    expect(getName()).toBe('IconCheck');
+    expect(getName()).toBe('IconCheck20');
 
     simulateKeydown(document, 'ArrowLeft');
-    expect(getName()).toBe('IconCross');
+    expect(getName()).toBe('IconCross20');
   });
 });

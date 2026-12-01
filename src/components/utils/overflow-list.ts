@@ -1,5 +1,5 @@
 import { ScrollThumb } from './scroll-thumb';
-import { IconCheck, IconDotsHorizontal, IconMenu, IconPlus } from '../icons';
+import { IconCheck20, IconDotsHorizontal20, IconMenu20, IconPlus20 } from '../icons';
 import { DATA_ATTR } from '../constants/data-attributes';
 import { syncPortalDirection } from './portal-direction';
 import { isKeyboardModality } from './input-modality';
@@ -375,7 +375,7 @@ export class OverflowList {
       space.style.width = '20px';
       item.append(space);
     } else if (!readOnly && onReorder !== undefined) {
-      const handle = this.rowButton(`${prefix}-handle`, IconMenu, labels.handle);
+      const handle = this.rowButton(`${prefix}-handle`, IconMenu20, labels.handle);
 
       handle.addEventListener('pointerdown', (event) => this.startDrag(event, row.id, item));
       item.append(handle);
@@ -386,11 +386,11 @@ export class OverflowList {
 
       check.setAttribute(`${prefix}-check`, '');
       check.setAttribute('aria-hidden', 'true');
-      check.innerHTML = IconCheck;
+      check.innerHTML = IconCheck20;
       item.append(check);
     }
     if (!readOnly && onMenu !== undefined) {
-      const menu = this.rowButton(`${prefix}-menu`, IconDotsHorizontal, labels.menu);
+      const menu = this.rowButton(`${prefix}-menu`, IconDotsHorizontal20, labels.menu);
 
       menu.addEventListener('click', () => onMenu(menu, row.id, item));
       item.append(menu);
@@ -431,7 +431,7 @@ export class OverflowList {
     button.setAttribute('aria-selected', 'false');
     button.setAttribute('tabindex', '0');
     icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = second?.icon ?? IconPlus;
+    icon.innerHTML = second?.icon ?? IconPlus20;
     label.textContent = second?.label ?? labels.newItem;
     button.append(icon, label);
     // Enter in the search field clicks the row with no pointer: detail 0.

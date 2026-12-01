@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid';
-import { IconChevronDown, IconCross, IconTrash, IconDotsHorizontal16, IconFilter16, IconSort16, IconChevronDown16, IconCross16 } from '../../components/icons';
+import { IconChevronDown20, IconCross20, IconTrash20, IconDotsHorizontal16, IconFilter16, IconSort16, IconChevronDown16, IconCross16 } from '../../components/icons';
 import { DatabasePanel, panelInput, panelRow, panelSeparator, panelText } from './database-panel';
 import type { PanelPage } from './database-panel';
 import type { ViewSettingsContext } from './database-view-settings-panel';
@@ -138,7 +138,7 @@ export const filterChip = (testId: string, label: string, parts: { glyph: string
     text.append(`${parts.colon === true ? ':' : ''} `, chipPart('data-blok-database-chip-value', { text: parts.value }));
   }
   el.append(text);
-  el.append(chipPart('data-blok-database-chip-chevron', { icon: IconChevronDown }));
+  el.append(chipPart('data-blok-database-chip-chevron', { icon: IconChevronDown20 }));
 
   return el;
 };
@@ -454,7 +454,7 @@ class FilterChipPages {
       panelRow({
         label: this.t('filterDelete'),
         testId: 'database-filter-delete',
-        icon: IconTrash,
+        icon: IconTrash20,
         onClick: () => pick(() => {
           this.write((filters) => filters.filter((f) => f.id !== this.filterId));
           panel.close();
@@ -602,7 +602,7 @@ class FilterChipPages {
       remove.setAttribute('data-blok-database-select-chip-remove', '');
       remove.setAttribute('data-blok-testid', `database-filter-token-remove-${id}`);
       remove.setAttribute('aria-label', this.ctx.i18n.t('tools.database.removeOption', { option: option.label }));
-      remove.innerHTML = IconCross;
+      remove.innerHTML = IconCross20;
       remove.addEventListener('click', () => this.update({ value: ids.filter((other) => other !== id) }));
       token.appendChild(remove);
       field.appendChild(token);

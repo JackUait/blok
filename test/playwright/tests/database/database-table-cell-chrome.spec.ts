@@ -227,5 +227,5 @@ test('a checked box is a 16px blue square with no border (§18.1)', async ({ pag
     return glyph === undefined ? null : glyph.x - el.getBoundingClientRect().x;
   });
 
-  expect(inset).toBe(1);
+  expect(inset).toBe(0);
 });

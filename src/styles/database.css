@@ -18248,9 +18248,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-database-timeline-arrow-hover-bg);
 }
 
+/* Taller than the chip's 14px content box (16 less a 1px border each side): the editor's svg cap would squash it. */
 [data-blok-database-timeline-offscreen] svg {
   inline-size: 16px;
   block-size: 16px;
+  max-block-size: none;
 }
 
 [data-blok-database-timeline-offscreen][hidden] {
@@ -18472,6 +18474,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-timeline-bar][data-clipped-end] > [data-blok-database-timeline-bar-chip="end"] svg {
   inline-size: 16px;
   block-size: 16px;
+  /* Taller than the chip's 14px content box: the editor's svg cap would squash it. */
+  max-block-size: none;
 }
 
 /* tlcollapse.png (Gamma): a bar cut by the screen's end keeps a "→" chip 8px in from the screen's end. */
@@ -19891,14 +19895,14 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   height: 20px;
 }
 
-/* -2px: the drawings start 2-3px inside their box, so their ink starts on the section labels' line.
-   The end margin gives the 2px back, so the names stay put. */
+/* -1px: the 16 drawings' ink starts about 1.9px inside their box, the section labels' text about 1px inside
+   theirs, so their ink starts on the labels' line. The end margin gives the 1px back, so the names stay put. */
 [data-blok-database-formula-reference-icon] {
   display: inline-flex;
   flex: none;
   width: 16px;
   height: 16px;
-  margin-inline: calc(-1 * var(--blok-space-0-5)) var(--blok-space-0-5);
+  margin-inline: calc(-1 * var(--blok-space-0-25)) var(--blok-space-0-25);
   color: var(--blok-database-ink-secondary);
 }
 
@@ -21888,7 +21892,7 @@ button[data-blok-database-feed-reaction]:hover,
   margin-inline-start: 0;
 }
 
-/* Round 61 §6: a 14 glyph 8 in (Round 31's padding 0 8); the button keeps its width. Warm AA ink, not the page's. */
+/* Round 61 §6: the glyph sits 8 in (Round 31's padding 0 8). Warm AA ink, not the page's. */
 [data-blok-database-form-header] :is([data-blok-page-add-icon], [data-blok-page-add-cover]) {
   padding-inline-start: var(--blok-space-2);
 }

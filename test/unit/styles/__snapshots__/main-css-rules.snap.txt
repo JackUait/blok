@@ -172,7 +172,7 @@
 
 [data-blok-popover]:not([data-blok-popover-custom-class~='blok-database-move-menu']) [data-blok-page-picker-icon] > svg {
   position: relative;
-  inset-inline-start: calc(-1 * var(--blok-space-0-75));
+  inset-inline-start: calc(-1 * var(--blok-space-0-5));
 }
 
 [data-blok-popover]:not([data-blok-popover-custom-class~='blok-database-move-menu']) [data-blok-field='search'][data-blok-page-picker-search] {
@@ -20614,6 +20614,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-timeline-offscreen] svg {
   inline-size: 16px;
   block-size: 16px;
+  max-block-size: none;
 }
 
 [data-blok-database-timeline-offscreen][hidden] {
@@ -20807,6 +20808,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-timeline-bar][data-clipped-start] > [data-blok-database-timeline-bar-chip="start"] svg, [data-blok-database-timeline-bar][data-clipped-end] > [data-blok-database-timeline-bar-chip="end"] svg {
   inline-size: 16px;
   block-size: 16px;
+  max-block-size: none;
 }
 
 [data-blok-database-timeline-bar][data-clipped-end] > [data-blok-database-timeline-bar-chip="end"] {
@@ -22087,7 +22089,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   flex: none;
   width: 16px;
   height: 16px;
-  margin-inline: calc(-1 * var(--blok-space-0-5)) var(--blok-space-0-5);
+  margin-inline: calc(-1 * var(--blok-space-0-25)) var(--blok-space-0-25);
   color: var(--blok-database-ink-secondary);
 }
 

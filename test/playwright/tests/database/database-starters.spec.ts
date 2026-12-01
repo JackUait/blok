@@ -506,15 +506,16 @@ test.describe('"More templates" (research/27 §1e, research/30 §10)', () => {
   }
 
   // research/33 §3.13: the first path of each glyph Blok drew for Notion's ticket, feed, currency, card,
-  // paint brush, package and fan deck. The database glyph used to stand in for all seven.
+  // paint brush, package and fan deck, in its 16-unit drawing: the tile and the title show them at 16px.
+  // The database glyph used to stand in for all seven.
   const TEMPLATE_GLYPHS: Array<[string, string]> = [
-    ['events', 'M5.5 4.5h9A2.5 2.5 0 0 1 17 7v1.5a1.5 1.5 0 0 0 0 3V13a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 3 13v-1.5a1.5 1.5 0 0 0 0-3V7a2.5 2.5 0 0 1 2.5-2.5Z'],
-    ['socialMedia', 'M5.5 3.5h9A2.5 2.5 0 0 1 17 6v5.5a2.5 2.5 0 0 1-2.5 2.5H10l-3.5 2.75V14h-1A2.5 2.5 0 0 1 3 11.5V6a2.5 2.5 0 0 1 2.5-2.5Z'],
-    ['fundraising', 'M12.5 7.75c-.35-.75-1.3-1.25-2.5-1.25-1.4 0-2.5.7-2.5 1.75 0 2.25 5 1.25 5 3.5 0 1.05-1.1 1.75-2.5 1.75-1.2 0-2.15-.5-2.5-1.25M10 5.25V6.5M10 13.5v1.25'],
-    ['accounts', 'M3 8.25h14M6 12.25h2.5'],
-    ['creative', 'M8.75 8.5V4.25a1.25 1.25 0 0 1 2.5 0V8.5'],
-    ['inventory', 'M10 3 16.5 6.5v7L10 17l-6.5-3.5v-7Z'],
-    ['assets', 'M3.5 14.75V4.5A1.5 1.5 0 0 1 5 3h1.5A1.5 1.5 0 0 1 8 4.5v10.25a2.25 2.25 0 0 1-4.5 0Z'],
+    ['events', 'M4 3.5h8a2 2 0 0 1 2 2v1.25a1.25 1.25 0 0 0 0 2.5v1.25a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.25a1.25 1.25 0 0 0 0-2.5V5.5a2 2 0 0 1 2-2Z'],
+    ['socialMedia', 'M4 2.5h8a2 2 0 0 1 2 2V9a2 2 0 0 1-2 2H8l-3 2.5V11H4a2 2 0 0 1-2-2V4.5a2 2 0 0 1 2-2Z'],
+    ['fundraising', 'M9.8 6.4c-.25-.55-.95-.9-1.8-.9-1 0-1.8.5-1.8 1.25 0 1.6 3.6.9 3.6 2.5 0 .75-.8 1.25-1.8 1.25-.85 0-1.55-.35-1.8-.9M8 4.75v.75M8 10.5v.75'],
+    ['accounts', 'M2.5 6.5h11M4.75 9.5H7'],
+    ['creative', 'M6.75 6.5V3.25a1.25 1.25 0 0 1 2.5 0V6.5'],
+    ['inventory', 'M8 2l5.25 3v6L8 14l-5.25-3V5Z'],
+    ['assets', 'M2.5 11.63V3.5a1.25 1.25 0 0 1 1.25-1.25H5A1.25 1.25 0 0 1 6.25 3.5v8.13a1.875 1.875 0 0 1-3.75 0Z'],
   ];
 
   test('each "More templates" tile draws its Notion glyph, not the database glyph (research/33 §3.13)', async ({ page }) => {
@@ -537,6 +538,7 @@ test.describe('"More templates" (research/27 §1e, research/30 §10)', () => {
       await dialog.getByRole('button', { name: 'Done' }).click();
       await expect(dialog).toBeHidden();
       await expect(page.locator('[data-blok-database-title-row] [data-blok-database-icon] svg path').first()).toHaveAttribute('d', d);
+      expect(await page.locator('[data-blok-database-title-row] [data-blok-database-icon] svg').evaluate((svg) => [svg.getBoundingClientRect().width, svg.getBoundingClientRect().height])).toEqual([16, 16]);
     });
   }
 

@@ -319,11 +319,12 @@
   margin-inline-start: calc(-1 * var(--blok-space-0-75));
 }
 
-/* Page picker ("@", Link to page): the same 3px, on drawings only. An emoji's
-   ink already sits there. The database's Move to menu has its own layout. */
+/* Page picker ("@", Link to page): -2px, on drawings only. The slot and the section label's box start on
+   one line; a 20px drawing's ink starts about 3px inside its box, the label's text about 1px inside its.
+   An emoji's ink already sits there. The database's Move to menu has its own layout. */
 [data-blok-popover]:not([data-blok-popover-custom-class~='blok-database-move-menu']) [data-blok-page-picker-icon] > svg {
   position: relative;
-  inset-inline-start: calc(-1 * var(--blok-space-0-75));
+  inset-inline-start: calc(-1 * var(--blok-space-0-5));
 }
 
 /* Link to page: the placeholder starts where the page titles do; the glyph stays on the icons' line. */

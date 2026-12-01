@@ -134,8 +134,8 @@ test.describe('layout', () => {
     expect((await row(page, 'r3').boundingBox())?.height).toBe(37);
     await expect(page.locator('[data-blok-database-table-grid]')).toHaveAttribute('data-blok-keyboard-owner', 'select-all');
   });
-  // notion-motion.md Round 59 §8: Notion's row page glyph inks 14x18. The glyph grows to 23 inside the same 22 box, so the name stays put.
-  test('draws the row page glyph at 23px in a 22px box, the name 3px after the box', async ({ page }) => {
+  // notion-motion.md Round 59 §8: Notion's row page glyph inks 14x18. The glyph grows to 24 inside the same 22 box, so the name stays put.
+  test('draws the row page glyph at 24px in a 22px box, the name 3px after the box', async ({ page }) => {
     await mount(page, blocks());
     const glyph = cell(page, 'r3', 'p-title').locator('[data-blok-database-page-icon-placeholder]');
     const glyphBox = await glyph.boundingBox();
@@ -149,8 +149,8 @@ test.describe('layout', () => {
     });
 
     expect(glyphBox?.width).toBe(22);
-    expect(svgBox?.width).toBe(23);
-    expect(svgBox?.height).toBe(23);
+    expect(svgBox?.width).toBe(24);
+    expect(svgBox?.height).toBe(24);
     expect(textX).toBeCloseTo((glyphBox?.x ?? 0) + 22 + 3, 0);
   });
 });

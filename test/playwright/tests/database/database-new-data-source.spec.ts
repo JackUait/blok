@@ -643,7 +643,7 @@ test.describe('database New data source', () => {
         expect(measured.backdrop).toBe(look.backdrop);
         expect(measured.close).toEqual([look.close, 10, 10]);
         expect(measured.glyph).toBe(look.glyph);
-        expect(measured.art).toEqual([32, 32, 20, 10]);
+        expect(measured.art).toEqual([24, 24, 20, 10]);
         expect(measured.lines).toEqual([look.line, look.line, 0, 0]);
         expect(measured.gaps).toEqual([14, 1, 1, 20]);
         expect(measured.ring).toBe(`${look.ring} 0px 0px 0px 1px inset`);

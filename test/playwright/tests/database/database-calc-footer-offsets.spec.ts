@@ -246,7 +246,7 @@ test('the select editor puts its hint 12px in and its first pill 76px down (noti
   expect(pill.x - popover.x).toBeCloseTo(40, 0);
 });
 
-test('a list row starts its glyph 6px in and its title 31px in, with a 30x24 pencil on hover (sweep9a/pixel-scans.txt)', async ({ page }) => {
+test('a list row starts its glyph 5px in and its title 31px in, with a 30x24 pencil on hover (sweep9a/pixel-scans.txt)', async ({ page }) => {
   await mount(page, 'v2');
   const row = page.locator('[data-blok-database-list-row]').first();
 
@@ -255,7 +255,7 @@ test('a list row starts its glyph 6px in and its title 31px in, with a 30x24 pen
   const glyph = await box(row.locator('[data-blok-database-page-icon-placeholder]'));
   const title = await box(row.locator('[data-blok-database-list-row-title]'));
 
-  expect(glyph.x - rowBox.x).toBe(6);
+  expect(glyph.x - rowBox.x).toBe(5);
   expect(title.x - rowBox.x).toBe(31);
   await row.hover();
   const edit = row.locator('[data-blok-database-list-row-edit]');

@@ -60,6 +60,14 @@ describe('database timeline styles', () => {
     expect(ruleBody('[data-blok-database-timeline-offscreen] svg')).toMatch(/block-size:\s*16px/);
   });
 
+  // The 16px chips have a 1px border, so a 16px icon is taller than their content box.
+  it.each([
+    '[data-blok-database-timeline-offscreen] svg',
+    '[data-blok-database-timeline-bar][data-clipped-end] > [data-blok-database-timeline-bar-chip="end"] svg',
+  ])('lifts the editor\'s svg height cap on %s, so the 16px drawing is not squashed', (selector) => {
+    expect(ruleBody(selector)).toMatch(/max-block-size:\s*none/);
+  });
+
   it('draws 34px bars with a 6px radius in 36px rows', () => {
     expect(ruleBody('[data-blok-database-timeline-row]')).toMatch(/block-size:\s*36px/);
     expect(ruleBody('[data-blok-database-timeline-bar]')).toMatch(/block-size:\s*34px/);

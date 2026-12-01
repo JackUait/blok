@@ -164,13 +164,12 @@ test.describe('color picker, named rows', () => {
     await expect(other.getByTestId('block-color-check')).toBeHidden();
     const check = await box(picked.getByTestId('block-color-check'));
 
-    expect(check.width).toBeCloseTo(14, 1);
-    // 2.25 on the icon's 20-unit box is about 1.6px at 14px: the weight of the name beside it.
+    expect(check.width).toBeCloseTo(16, 1);
     expect(await picked.getByTestId('block-color-check').evaluate((el) => {
       const stroke = el.firstElementChild?.firstElementChild;
 
       return stroke ? getComputedStyle(stroke).strokeWidth : null;
-    })).toBe('2.25px');
+    })).toBe('1.25px');
   });
 
   test('rows are 28px tall with a 20px tile and a 14px regular name', async ({ page }) => {

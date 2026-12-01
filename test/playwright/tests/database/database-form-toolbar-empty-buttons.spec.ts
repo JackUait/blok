@@ -178,8 +178,8 @@ test.describe('form toolbar and no-results buttons (notion-motion.md Round 41)',
     await expect(change).toHaveCSS('padding-top', '0px');
   });
 
-  // Same raw: "Form icon" and "Form cover" draw a 14 glyph 8 into the button, in the database's secondary ink.
-  test('"Form icon" and "Form cover" carry a 14 glyph 8 in, in the database ink', async ({ page }) => {
+  // "Form icon" and "Form cover" draw a 16 glyph 8 into the button, in the database's secondary ink.
+  test('"Form icon" and "Form cover" carry a 16 glyph 8 in, in the database ink', async ({ page }) => {
     await mount(page, 'v-form');
     const ink = await token(page, '--blok-database-ink-secondary');
 
@@ -193,7 +193,7 @@ test.describe('form toolbar and no-results buttons (notion-motion.md Round 41)',
       });
 
       if (box === null || glyph === null) throw new Error(`no ${name}`);
-      expect(glyph.width).toBeCloseTo(14, 1);
+      expect(glyph.width).toBeCloseTo(16, 1);
       expect(glyph.x - box.x).toBeCloseTo(8, 1);
       expect(glyph.y + glyph.height / 2).toBeCloseTo(box.y + box.height / 2, 1);
       await expect(button).toHaveCSS('color', ink);

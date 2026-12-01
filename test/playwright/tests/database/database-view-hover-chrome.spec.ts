@@ -195,7 +195,7 @@ for (const theme of THEMES) {
       expect(await size(chip)).toEqual({ width: 16, height: 16 });
     });
 
-    test('timeline: the off-screen chip fills on hover and draws a 14x12 icon (research/26 §4d)', async ({ page }) => {
+    test('timeline: the off-screen chip fills on hover and draws a 16px icon (research/26 §4d)', async ({ page }) => {
       await mount(page, blocks({ type: 'timeline' }));
       const chip = page.locator('[data-blok-database-timeline-row][data-row-id="r2"] [data-blok-database-timeline-offscreen="after"]');
 
@@ -206,7 +206,7 @@ for (const theme of THEMES) {
         const icon = el.firstElementChild?.getBoundingClientRect();
 
         return { width: Math.round(icon?.width ?? 0), height: Math.round(icon?.height ?? 0) };
-      })).toEqual({ width: 14, height: 12 });
+      })).toEqual({ width: 16, height: 16 });
     });
 
     test('form builder: each question is a 12px card with a 0.5px inset ring and a 24px Edit question chip', async ({ page }) => {

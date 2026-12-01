@@ -115,7 +115,7 @@ test('"+ New page" has its plus at x 12 and its text at x 31.5', async ({ page }
   expect(geometry.textX).toBe(31.5);
 });
 
-test('a new card\'s page glyph sits at x 11 and its name field at x 36, 214 wide', async ({ page }) => {
+test('a new card\'s page glyph sits at x 10 and its name field at x 36, 214 wide', async ({ page }) => {
   await column(page, 's1').getByRole('button', { name: 'New page' }).last().click();
   const field = page.getByPlaceholder('Type a name…');
 
@@ -128,7 +128,7 @@ test('a new card\'s page glyph sits at x 11 and its name field at x 36, 214 wide
     return { glyphX: (glyph?.left ?? 0) - (card?.left ?? 0), fieldX: box.left - (card?.left ?? 0), fieldWidth: box.width };
   });
 
-  expect(geometry.glyphX).toBe(11);
+  expect(geometry.glyphX).toBe(10);
   expect(geometry.fieldX).toBe(36);
   expect(geometry.fieldWidth).toBe(214);
 });

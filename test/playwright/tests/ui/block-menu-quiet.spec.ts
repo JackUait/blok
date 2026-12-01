@@ -103,10 +103,10 @@ test('row icons and the search text start on one line, 3px apart for the glyph i
 
   expect((await box(container.getByTestId('popover-search-input'))).x).toBe(left + 18);
   expect((await box(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true }))).x).toBe(left + 15);
-  expect((await box(row.getByTestId('popover-item-title'))).x).toBe(left + 41);
+  expect((await box(row.getByTestId('popover-item-title'))).x).toBe(left + 43);
 });
 
-test('rows are 28px tall with regular 14px labels and 18px icons in the label ink', async ({ page }) => {
+test('rows are 28px tall with regular 14px labels and 20px icons in the label ink', async ({ page }) => {
   const container = await openMenu(page);
   const row = container.locator('[data-blok-item-name="copy-link"]');
   const next = container.locator('[data-blok-item-name="duplicate"]');
@@ -118,8 +118,8 @@ test('rows are 28px tall with regular 14px labels and 18px icons in the label in
   expect(await style(title, 'font-weight')).toBe('400');
   expect(await style(title, 'font-size')).toBe('14px');
   expect(await style(title, 'color')).toBe('rgb(55, 53, 47)');
-  expect((await box(glyph)).width).toBe(18);
-  expect((await box(glyph)).height).toBe(18);
+  expect((await box(glyph)).width).toBe(20);
+  expect((await box(glyph)).height).toBe(20);
   expect(await style(glyph, 'color')).toBe('rgb(55, 53, 47)');
 });
 

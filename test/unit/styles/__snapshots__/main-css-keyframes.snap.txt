@@ -530,6 +530,11 @@
   to { stroke-dasharray: 1 1; stroke-dashoffset: 0 }
 }
 
+@keyframes blok-markup-wipe {
+  from { stroke-dashoffset: 1 }
+  to { stroke-dashoffset: 0 }
+}
+
 @keyframes blok-media-preview-breathe {
   0%, 100% { transform: scaleY(0.55) }
   50% { transform: scaleY(1) }

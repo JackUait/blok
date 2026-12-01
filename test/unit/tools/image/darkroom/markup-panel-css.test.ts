@@ -30,9 +30,9 @@ const BLUE = /#(?:3b82f6|2563eb|1d4ed8|0a84ff|007aff|4a90e2)|\bblue\b|--blok-(?:
 const SELECTED = [
   '.blok-darkroom__markup-tool[aria-checked="true"]',
   '.blok-darkroom__markup-puck',
+  '.blok-darkroom__markup-ring',
   '.blok-darkroom__markup-swatch[aria-checked="true"]',
   '.blok-darkroom__markup-swatch[aria-checked="true"]::before',
-  '.blok-darkroom__markup-size[aria-checked="true"]',
   '.blok-darkroom__markup-style[aria-checked="true"]',
   '.blok-darkroom__markup-fill[aria-pressed="true"]',
   '.blok-darkroom__markup-shape[aria-checked="true"]',
@@ -47,10 +47,10 @@ describe('markup-panel.css', () => {
     vi.restoreAllMocks();
   });
 
-  it('re-declares light ink for the dark glass, whatever the host theme', () => {
+  it('re-declares light ink for the dark panel, whatever the host theme', () => {
     const rule = body(css, '.blok-darkroom__markup');
 
-    expect(rule).toMatch(/--blok-icon-active-bg:\s*rgba\(255, 255, 255, 0?\.\d+\)/);
+    expect(rule).toMatch(/--blok-icon-active-bg:\s*var\(--blok-darkroom-row-on\)/);
     expect(rule).toMatch(/--blok-text-primary:\s*var\(--blok-darkroom-ink\)/);
     expect(rule).toMatch(/--blok-icon-active-text:\s*var\(--blok-text-primary\)/);
   });
@@ -73,13 +73,6 @@ describe('markup-panel.css', () => {
     expect(rule).toMatch(/height:\s*1px/);
   });
 
-  it('eraser size dots are hollow rings, not the last ink colour', () => {
-    const rule = body(css, '.blok-darkroom__markup[data-tool="eraser"] .blok-darkroom__markup-dot');
-
-    expect(rule).toMatch(/background:\s*transparent/);
-    expect(rule).not.toMatch(/--blok-markup-color/);
-  });
-
   it.each(SELECTED)('%s is styled and never blue', (selector) => {
     const rule = body(css, selector);
 
@@ -88,7 +81,6 @@ describe('markup-panel.css', () => {
   });
 
   it.each([
-    '.blok-darkroom__markup-size[aria-checked="true"]',
     '.blok-darkroom__markup-style[aria-checked="true"]',
     '.blok-darkroom__markup-fill[aria-pressed="true"]',
   ])('%s paints the neutral active fill and primary ink', (selector) => {
@@ -113,32 +105,6 @@ describe('markup-panel.css', () => {
 
   it('removes hidden controls from layout even outside the darkroom', () => {
     expect(body(css, '.blok-darkroom__markup [hidden]')).toMatch(/display:\s*none/);
-  });
-
-  it('keeps both rows one fixed height, so the dock never jumps', () => {
-    expect(body(css, '.blok-darkroom__markup-rail')).toMatch(/height:\s*var\(--blok-markup-row\)/);
-    // Plus a bleed that its negative margin cancels.
-    expect(body(css, '.blok-darkroom__markup-context')).toMatch(/height:\s*calc\(var\(--blok-markup-row\) \+ 2 \* var\(--blok-markup-bleed\)\)/);
-    expect(body(css, '.blok-darkroom__markup-context')).toMatch(/margin-block:\s*calc\(-1 \* var\(--blok-markup-bleed\)\)/);
-  });
-
-  it('grows the rail and drops it to the middle of both rows when the context row is empty', () => {
-    const empty = body(css, '.blok-darkroom__markup[data-context-empty]');
-    const rail = body(css, '.blok-darkroom__markup-rail');
-
-    // Declared on the panel, so the drop reads the base row, not the grown one.
-    expect(empty).toMatch(/--blok-markup-grow:\s*14px/);
-    expect(empty).toMatch(/--blok-markup-drop:\s*calc\(\(var\(--blok-markup-row\) \+ var\(--blok-space-3\)\) \/ 2\)/);
-    expect(rail).toMatch(/--blok-markup-hit:\s*calc\(var\(--blok-markup-size\) \+ var\(--blok-markup-grow\)\)/);
-    expect(rail).toMatch(/translate:\s*0 var\(--blok-markup-drop\)/);
-    // The grown rail must not change the panel height, or the dock jumps.
-    expect(rail).toMatch(/margin-block:\s*calc\(-1 \* var\(--blok-markup-grow\) \/ 2\)/);
-    expect(body(css, '.blok-darkroom__markup')).toMatch(/--blok-markup-hit:\s*var\(--blok-markup-size\)/);
-  });
-
-  it('scrolls both rows sideways instead of wrapping', () => {
-    expect(body(css, '.blok-darkroom__markup-rail')).toMatch(/overflow-x:\s*auto/);
-    expect(body(css, '.blok-darkroom__markup-context')).toMatch(/overflow-x:\s*auto/);
   });
 
   it('draws the shape tiles in the current ink, at the current width, filled when Fill is on', () => {
@@ -202,7 +168,6 @@ describe('markup-panel.css', () => {
 
   it('stills the puck and the context fades under reduced motion', () => {
     expect(body(reducedMotion, '.blok-darkroom__markup-puck')).toMatch(/transition:\s*none/);
-    expect(body(reducedMotion, '.blok-darkroom__markup-rail')).toMatch(/transition:\s*none/);
     expect(body(reducedMotion, '.blok-darkroom__markup-ctl')).toMatch(/transition:\s*none/);
   });
 });

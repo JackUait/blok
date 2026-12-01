@@ -98,8 +98,6 @@ const SCROLL_AREAS: Record<string, Verdict> = {
 
   [`${DARKROOM}/darkroom.css :: .blok-darkroom__studio-body`]: thumb('ScrollThumb in darkroom/index.ts'),
   [`${DARKROOM}/darkroom.css :: .blok-darkroom__shortcuts, .blok-darkroom__shortcuts[data-blok-top-layer][popover]`]: broken('scrolls itself, 10px corners'),
-  [`${DARKROOM}/markup-panel.css :: .blok-darkroom__markup-rail`]: hidden('.blok-darkroom__markup-rail'),
-  [`${DARKROOM}/markup-panel.css :: .blok-darkroom__markup-context`]: hidden('.blok-darkroom__markup-context'),
 
   'src/components/modules/assistant/live-preview.ts :: overflow-x-auto': clear('its wrapper has no radius'),
   'src/components/utils/popover/popover.const.ts :: overflow-y-auto': thumb('the popover list: ScrollThumb in popover-abstract.ts'),

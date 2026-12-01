@@ -302,7 +302,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2252 + 146 + 629 + 12 closure for all 3039 keys', () => {
+  it('rebuilds a disjoint 2253 + 146 + 628 + 12 closure for all 3039 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -600,7 +600,8 @@ describe('current English catalog lifecycle coverage', () => {
       // and compareEdited by literal, and the compare label calls tools.image.filterNone by literal.
       // Its mode tabs and local resets (tools.image.editModes, editModeAdjust, editModeFilters,
       // resetStraighten, resetBrightness, resetContrast, resetSaturation, resetFilter) lost their callers.
-      'executable-literal': 2252,
+      // +1: the markup width row reads "Size" for text, by literal (tools.image.size).
+      'executable-literal': 2253,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -726,7 +727,8 @@ describe('current English catalog lifecycle coverage', () => {
       // +1: tools.database.settingsHint, the toolbar Settings hint, via the view controls' prefix.
       // +8 / -1: the eight image keys above have no caller now; still shipped in every locale.
       // tools.image.filterNone is now called by literal.
-      'registered-namespace-compatible': 629,
+      // -1: tools.image.size is now called by literal (see above).
+      'registered-namespace-compatible': 628,
       // +1: Settings › Group's pin button names itself with groupPin through the panel's tools.database. prefix.
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.

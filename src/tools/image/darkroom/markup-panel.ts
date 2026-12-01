@@ -5,13 +5,10 @@ import {
   IconCursor20,
   IconEllipse20,
   IconEmojiStar20,
-  IconEraser20,
   IconFill20,
   IconHexagon20,
-  IconHighlighter20,
   IconLineDiagonal20,
   IconMessage20,
-  IconPencil20,
   IconRectangle20,
   IconRoundedRectangle20,
   IconSearch20,
@@ -26,6 +23,8 @@ import { rovingRadioGroup } from '../../../components/utils/roving-radio-group';
 import type { RovingRadioGroup } from '../../../components/utils/roving-radio-group';
 import { tr } from '../i18n';
 import { contrastInk, MARKUP_COLORS, takesFill } from '../markup/model';
+import { instrumentArt, sizeCellArt, stepTip, TIP_HALF_WIDTHS } from './markup-tray-art';
+import type { SizeCellKind, TrayTool } from './markup-tray-art';
 
 export type MarkupTool =
   | 'select' | 'pen' | 'highlighter' | 'text' | 'eraser'
@@ -125,19 +124,132 @@ const NAV_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Ho
 
 type Slot = ToolDef | typeof SHAPES_SLOT;
 
-/** Visual order, split into groups by hairlines. Arrow keys follow it. */
-const RAIL: Slot[][] = [
-  [{ tool: 'select', key: 'markupSelect', icon: IconCursor20, letter: 'V' }],
-  [
-    { tool: 'pen', key: 'markupPen', icon: IconPencil20, letter: 'P' },
-    { tool: 'highlighter', key: 'markupHighlighter', icon: IconHighlighter20, letter: 'H' },
-    { tool: 'eraser', key: 'markupEraser', icon: IconEraser20, letter: 'E' },
-  ],
-  [{ tool: 'text', key: 'markupText', icon: IconText20, letter: 'T' }],
-  [SHAPES_SLOT],
+interface RackDef extends ToolDef { tool: TrayTool }
+
+/** The tray's icons. The Shapes button stands for every shape. */
+const ICONS: Slot[] = [
+  { tool: 'select', key: 'markupSelect', icon: IconCursor20, letter: 'V' },
+  { tool: 'text', key: 'markupText', icon: IconText20, letter: 'T' },
+  SHAPES_SLOT,
 ];
 
-const SLOTS = RAIL.flat();
+/** The tray's drawing tools. Each is a standing object, drawn by markup-tray-art.ts, so it has no icon. */
+const RACK: RackDef[] = [
+  { tool: 'pen', key: 'markupPen', icon: '', letter: 'P' },
+  { tool: 'highlighter', key: 'markupHighlighter', icon: '', letter: 'H' },
+  { tool: 'eraser', key: 'markupEraser', icon: '', letter: 'E' },
+];
+
+/** Visual order. Arrow keys follow it. */
+const SLOTS: Slot[] = [...ICONS, ...RACK];
+
+type WidthSlot = 'pen' | 'highlighter' | 'eraser' | 'text' | 'shapes';
+
+/** Where a tool keeps its width. Select and the framing tools draw no line, so they keep none. */
+const widthSlot = (t: MarkupTool): WidthSlot | null => {
+  if (t === 'pen' || t === 'highlighter' || t === 'eraser' || t === 'text') return t;
+
+  return isShapeTool(t) && !isFraming(t) ? 'shapes' : null;
+};
+
+/** Ink too dark to read on the dark tray; it gets a light rim. */
+const isDarkInk = (color: string): boolean => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.2;
+};
+
+const motionOk = (): boolean => typeof window.matchMedia === 'function' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The same curve as --blok-markup-ease: it lands once and never passes its target. */
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+/** The eraser's three cells wipe on this far apart. */
+const WIPE_STEP = 70;
+
+/**
+ * Moves a plate or the colour ring to slot `i`; -1 takes it away.
+ * `data-dir` tells the stylesheet which edge leads, and "none" lets it appear in place.
+ */
+const slide = (marker: HTMLElement, i: number): void => {
+  const prev = Number(marker.getAttribute('data-i') ?? -1);
+
+  marker.toggleAttribute('data-off', i < 0);
+  marker.setAttribute('data-i', String(i));
+  if (i < 0 || i === prev) return;
+  const dir = i > prev ? 'fwd' : 'back';
+
+  marker.setAttribute('data-dir', prev < 0 ? 'none' : dir);
+  marker.style.setProperty('--blok-markup-slide-i', String(i));
+};
+
+/** The old word rolls up and out, the new one rolls in from below. */
+const roll = (el: HTMLElement, text: string): void => {
+  if (el.getAttribute('data-text') === text) return;
+  const first = !el.hasAttribute('data-text');
+
+  el.setAttribute('data-text', text);
+  if (first || !motionOk() || typeof el.animate !== 'function') {
+    el.replaceChildren(text);
+
+    return;
+  }
+  const out = el.animate([{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 -7px' }], { duration: 110, easing: 'ease-in' });
+
+  out.onfinish = (): void => {
+    // A later roll may have overtaken this one.
+    el.replaceChildren(el.getAttribute('data-text') ?? '');
+    el.animate([{ opacity: 0, translate: '0 7px' }, { opacity: 1, translate: '0 0' }], { duration: 260, easing: EASE });
+  };
+};
+
+/** Parses a drawing built by markup-tray-art.ts into svg nodes. The strings hold no outside input. */
+const svgNodes = (inner: string): Node[] => {
+  const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${inner}</svg>`, 'image/svg+xml');
+
+  return [...doc.documentElement.childNodes].map((node) => document.importNode(node, true));
+};
+
+interface TipAnimator { to(width: number): void; stop(): void }
+
+/** Eases one tool's tip to a width, a frame at a time, redrawing it. Without motion it jumps. */
+const tipAnimator = (tool: TrayTool, paint: (inner: string) => void): TipAnimator => {
+  const s = { x: Number.NaN, v: 0, target: 0, raf: 0, last: 0 };
+  const draw = (): void => paint(instrumentArt(tool, s.x));
+  const stop = (): void => {
+    if (s.raf !== 0) cancelAnimationFrame(s.raf);
+    s.raf = 0;
+  };
+  const tick = (now: number): void => {
+    // A background tab can hand back one very long frame.
+    const dt = Math.min(0.032, Math.max(0, now - s.last) / 1000);
+
+    s.last = now;
+    Object.assign(s, stepTip(s.x, s.v, s.target, dt));
+    const settled = Math.abs(s.target - s.x) < 0.01 && Math.abs(s.v) < 0.05;
+
+    if (settled) Object.assign(s, { x: s.target, v: 0 });
+    draw();
+    s.raf = settled ? 0 : requestAnimationFrame(tick);
+  };
+
+  return {
+    to(width: number): void {
+      s.target = width;
+      if (s.x === width && s.raf === 0) return;
+      if (Number.isNaN(s.x) || !motionOk()) {
+        stop();
+        Object.assign(s, { x: width, v: 0 });
+        draw();
+
+        return;
+      }
+      if (s.raf !== 0) return;
+      s.last = performance.now();
+      s.raf = requestAnimationFrame(tick);
+    },
+    stop,
+  };
+};
 
 const slotHolds = (slot: Slot, tool: MarkupTool): boolean => (slot === SHAPES_SLOT ? isShapeTool(tool) : slot.tool === tool);
 
@@ -172,10 +284,15 @@ const remembers = (t: MarkupTool): boolean => defaultColorFor(t) !== null;
 export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
   const t = (key: string): string => tr(o.i18n, key);
   const st: MarkupPanelState = { ...o.state };
-  const ui: { selection: MarkupSelectionKind; shape: MarkupTool } = { selection: [], shape: isShapeTool(o.state.tool) ? o.state.tool : 'rect' };
+  const ui: { selection: MarkupSelectionKind; shape: MarkupTool; cellKind: SizeCellKind | null; cellSize: MarkupSizeIndex } = {
+    selection: [], shape: isShapeTool(o.state.tool) ? o.state.tool : 'rect', cellKind: null, cellSize: o.state.size,
+  };
   const picked: Partial<Record<MarkupTool, string>> = {};
-  // The eraser keeps its own size, so picking a big eraser never thickens the pen.
-  const sizes: { ink: MarkupSizeIndex; eraser: MarkupSizeIndex } = { ink: st.size, eraser: st.tool === 'eraser' ? st.size : 1 };
+  // Every tool keeps its own width: a thick highlighter never thickens the pen.
+  const inkWidth: MarkupSizeIndex = st.tool === 'eraser' ? 1 : st.size;
+  const widths: Record<WidthSlot, MarkupSizeIndex> = {
+    pen: inkWidth, highlighter: inkWidth, text: inkWidth, shapes: inkWidth, eraser: st.tool === 'eraser' ? st.size : 1,
+  };
   const cleanups: (() => void)[] = [];
 
   const listen = (node: HTMLElement, fn: () => void): void => {
@@ -218,56 +335,88 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
 
   root.className = 'blok-darkroom__panel blok-darkroom__markup';
 
-  /* Row 1: tools */
+  const makeMarker = (className: string): HTMLSpanElement => {
+    const marker = document.createElement('span');
 
+    marker.className = className;
+    marker.setAttribute('aria-hidden', 'true');
+
+    return marker;
+  };
+
+  const makeBox = (className: string, ...children: HTMLElement[]): HTMLDivElement => {
+    const box = document.createElement('div');
+
+    box.className = className;
+    box.append(...children);
+
+    return box;
+  };
+
+  /* The tray: icons with a sliding plate, a hairline, then the three standing tools. */
+
+  const puck = makeMarker('blok-darkroom__markup-puck');
+  const set = makeBox('blok-darkroom__markup-set', puck);
+  const rack = makeBox('blok-darkroom__markup-rack');
   const rail = makeGroup('blok-darkroom__markup-rail', 'tools.image.markupTools');
-  const puck = document.createElement('span');
 
-  puck.className = 'blok-darkroom__markup-puck';
-  puck.setAttribute('aria-hidden', 'true');
-  rail.appendChild(puck);
-
-  const titled = (btn: HTMLElement, d: ToolDef): void => {
+  const describeTool = (btn: HTMLElement, d: ToolDef): void => {
     const label = t(`tools.image.${d.key}`);
 
     btn.setAttribute('data-tool', d.tool);
     btn.setAttribute('title', d.letter === undefined ? label : `${label} (${d.letter})`);
     if (d.letter !== undefined) btn.setAttribute('aria-keyshortcuts', d.letter);
+  };
+
+  const titled = (btn: HTMLElement, d: ToolDef): void => {
+    describeTool(btn, d);
     btn.insertAdjacentHTML('beforeend', d.icon);
   };
 
   const shapeIcon = document.createElement('span');
-  const toolBtns = RAIL.flatMap((slots, g) => {
-    if (g > 0) rail.appendChild(makeSep());
+  const iconBtns = ICONS.map((slot) => {
+    if (slot === SHAPES_SLOT) {
+      const label = t('tools.image.markupShapes');
+      const btn = makeRadio('blok-darkroom__markup-tool blok-darkroom__markup-shapes-btn', 'markup-tool-shapes', label);
 
-    return slots.map((slot) => {
-      if (slot === SHAPES_SLOT) {
-        const label = t('tools.image.markupShapes');
-        const btn = makeRadio('blok-darkroom__markup-tool blok-darkroom__markup-shapes-btn', 'markup-tool-shapes', label);
-
-        btn.setAttribute('data-tool', SHAPES_SLOT);
-        btn.setAttribute('aria-haspopup', 'dialog');
-        btn.setAttribute('aria-expanded', 'false');
-        btn.title = label;
-        shapeIcon.className = 'blok-darkroom__markup-shapes-icon';
-        btn.append(shapeIcon);
-        rail.appendChild(btn);
-
-        return btn;
-      }
-      const btn = makeRadio('blok-darkroom__markup-tool', `markup-tool-${slot.tool}`, t(`tools.image.${slot.key}`));
-
-      titled(btn, slot);
-      rail.appendChild(btn);
+      btn.setAttribute('data-tool', SHAPES_SLOT);
+      btn.setAttribute('aria-haspopup', 'dialog');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.title = label;
+      shapeIcon.className = 'blok-darkroom__markup-shapes-icon';
+      btn.append(shapeIcon);
+      set.appendChild(btn);
 
       return btn;
-    });
+    }
+    const btn = makeRadio('blok-darkroom__markup-tool', `markup-tool-${slot.tool}`, t(`tools.image.${slot.key}`));
+
+    titled(btn, slot);
+    set.appendChild(btn);
+
+    return btn;
   });
-  const shapesBtn = toolBtns[SLOTS.indexOf(SHAPES_SLOT)];
+  const instruments = RACK.map((d) => {
+    const btn = makeRadio('blok-darkroom__markup-tool blok-darkroom__markup-instrument', `markup-tool-${d.tool}`, t(`tools.image.${d.key}`));
 
-  /* Row 2: colour + size, then the contextual cluster */
+    describeTool(btn, d);
+    btn.insertAdjacentHTML('beforeend', '<svg class="blok-darkroom__markup-art" viewBox="0 0 40 96" aria-hidden="true" focusable="false"></svg>');
+    rack.appendChild(btn);
+    const art = btn.querySelector('svg');
 
+    return { tool: d.tool, btn, tip: tipAnimator(d.tool, (inner) => art?.replaceChildren(...svgNodes(inner))) };
+  });
+  const toolBtns = [...iconBtns, ...instruments.map((x) => x.btn)];
+  const shapesBtn = iconBtns[ICONS.indexOf(SHAPES_SLOT)];
+
+  rail.append(set, makeSep(), rack);
+
+  /* Colours: nine swatches across the row and one ring that travels to the picked one. */
+
+  const ring = makeMarker('blok-darkroom__markup-ring');
   const swatches = makeGroup('blok-darkroom__markup-swatches', 'tools.image.markupColors');
+
+  swatches.appendChild(ring);
   const swatchBtns = MARKUP_COLORS.map((color, i) => {
     const btn = makeRadio('blok-darkroom__markup-swatch', `markup-color-${color.slice(1)}`, t(COLOR_KEYS[i]));
 
@@ -280,25 +429,21 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     return btn;
   });
 
-  const sizeGroup = makeGroup('blok-darkroom__markup-sizes', 'tools.image.markupSizes');
+  /* Width: three cells, each the mark that size makes, with a sliding plate. */
+
+  const sizePuck = makeMarker('blok-darkroom__markup-puck');
+  const sizeGroup = makeGroup('blok-darkroom__markup-sizes blok-darkroom__markup-ctl', 'tools.image.markupSizes');
+
+  sizeGroup.appendChild(sizePuck);
   const sizeBtns = SIZES.map(({ size, key }) => {
     const btn = makeRadio('blok-darkroom__markup-size', `markup-size-${size}`, t(key));
-    const dot = document.createElement('span');
 
     btn.setAttribute('data-size', String(size));
-    dot.className = 'blok-darkroom__markup-dot';
-    btn.appendChild(dot);
+    btn.title = t(key);
     sizeGroup.appendChild(btn);
 
     return btn;
   });
-
-  const paint = document.createElement('div');
-
-  paint.className = 'blok-darkroom__markup-cluster blok-darkroom__markup-ctl';
-  const paintSep = makeSep();
-
-  paint.append(swatches, paintSep, sizeGroup);
 
   const styles = makeGroup('blok-darkroom__markup-styles blok-darkroom__markup-ctl', 'tools.image.markupTextStyles');
   const styleBtns = TEXT_STYLE_DEFS.map(({ style, key }) => {
@@ -330,22 +475,20 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
 
   const fillBtn = makeIconBtn('blok-darkroom__markup-fill', 'markup-fill', 'tools.image.markupFill', IconFill20);
   const deleteBtn = makeIconBtn('blok-darkroom__markup-delete', 'markup-delete', 'blockSettings.delete', IconTrash20);
+  const widthSep = makeSep();
+  const label = document.createElement('span');
 
-  const extra = document.createElement('div');
+  label.className = 'blok-darkroom__markup-label';
+  // The sizes name themselves to assistive tech; this word is for the eye.
+  label.setAttribute('aria-hidden', 'true');
 
-  extra.className = 'blok-darkroom__markup-cluster blok-darkroom__markup-extra blok-darkroom__markup-ctl';
-  extra.append(styles, fillBtn, deleteBtn);
+  /** A row that slides shut under the tray when the tool has no use for it. */
+  const makeFold = (...children: HTMLElement[]): HTMLDivElement =>
+    makeBox('blok-darkroom__markup-fold', makeBox('blok-darkroom__markup-fold-in', makeBox('blok-darkroom__markup-row', ...children)));
 
-  // Three columns: the side ones share one width, so the paint cluster stays centred as extras come and go.
-  const grid = document.createElement('div');
-  const context = document.createElement('div');
-  const lead = document.createElement('span');
-
-  grid.className = 'blok-darkroom__markup-grid';
-  context.className = 'blok-darkroom__markup-context';
-  lead.setAttribute('aria-hidden', 'true');
-  grid.append(lead, paint, extra);
-  context.appendChild(grid);
+  const colourFold = makeFold(swatches);
+  // The text styles, Fill and Delete join the width row, so the section never grows a third one.
+  const widthFold = makeFold(label, makeBox('blok-darkroom__markup-cluster', styles, fillBtn, deleteBtn, widthSep, sizeGroup));
 
   const reset = document.createElement('button');
 
@@ -357,7 +500,7 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
   reset.textContent = t('tools.image.cropReset');
   reset.setAttribute('aria-label', t('tools.image.resetMarkup'));
 
-  root.append(rail, context);
+  root.append(rail, colourFold, widthFold);
 
   /* State → DOM */
 
@@ -380,10 +523,45 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     btns.forEach((b, i) => b.setAttribute('aria-checked', String(on(i))));
   };
 
+  /** Shut, a row leaves the tab order too; open, it comes back. */
+  const setFold = (fold: HTMLElement, open: boolean): void => {
+    fold.toggleAttribute('data-off', !open);
+    fold.toggleAttribute('inert', !open);
+    if (!open) rescueFocus(fold);
+  };
+
+  /** A drawing tool shows the ink it will draw with, held or not. */
+  const inkOf = (tool: MarkupTool): string => (st.tool === tool ? st.color : picked[tool] ?? defaultColorFor(tool) ?? st.color);
+  const widthOf = (tool: TrayTool): MarkupSizeIndex => (st.tool === tool ? st.size : widths[tool]);
+
+  /** What the three sizes draw: the marks of the selection, or of the tool in hand. */
+  const cellKind = (): SizeCellKind => {
+    const sel = ui.selection;
+
+    if (sel.length > 0 && sel.every((k) => k === 'text')) return 'text';
+    if (sel.length > 0) return sel.every((k) => k === 'highlighter') ? 'highlighter' : 'pen';
+
+    return st.tool === 'text' || st.tool === 'highlighter' || st.tool === 'eraser' ? st.tool : 'pen';
+  };
+
+  /** Picking up the eraser wipes its three cells one after another; picking a size wipes that cell again. */
+  const paintCells = (kind: SizeCellKind): void => {
+    const wipes = kind === 'eraser' && ui.cellKind !== null && motionOk();
+
+    if (kind !== ui.cellKind) {
+      sizeBtns.forEach((b, i) => b.replaceChildren(...svgNodes(sizeCellArt(kind, SIZES[i].size, wipes ? i * WIPE_STEP : undefined))));
+      sizeGroup.setAttribute('data-kind', kind);
+    } else if (wipes && st.size !== ui.cellSize) {
+      sizeBtns[st.size].replaceChildren(...svgNodes(sizeCellArt(kind, st.size, 0)));
+    }
+    ui.cellKind = kind;
+    ui.cellSize = st.size;
+  };
+
   const render = (): void => {
     const toolIndex = slotOf(st.tool);
-    const groupIndex = RAIL.findIndex((slots) => slots.some((slot) => slotHolds(slot, st.tool)));
     const sel = ui.selection;
+    const kind = cellKind();
 
     check(toolBtns, (i) => i === toolIndex);
     if (isShapeTool(st.tool)) ui.shape = st.tool;
@@ -393,31 +571,46 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     }
     picker.items.forEach((b, i) => b.setAttribute('aria-checked', String(SHAPE_DEFS[i]?.tool === st.tool)));
     paintPicker();
-    rail.style.setProperty('--blok-markup-puck-i', String(toolIndex));
-    rail.style.setProperty('--blok-markup-puck-s', String(groupIndex));
+    slide(puck, ICONS.findIndex((slot) => slotHolds(slot, st.tool)));
+    slide(ring, MARKUP_COLORS.indexOf(st.color));
+    slide(sizePuck, st.size);
     check(swatchBtns, (i) => MARKUP_COLORS[i] === st.color);
     check(sizeBtns, (i) => SIZES[i].size === st.size);
     check(styleBtns, (i) => TEXT_STYLE_DEFS[i].style === st.textStyle);
     fillBtn.setAttribute('aria-pressed', String(st.fill));
     root.style.setProperty('--blok-markup-color', st.color);
     root.style.setProperty('--blok-markup-ink', contrastInk(st.color));
+    // The eraser's sizes are drawn in the pen's ink: the ink it will clear.
+    root.style.setProperty('--blok-markup-pen-color', inkOf('pen'));
+    root.toggleAttribute('data-ink-dark', isDarkInk(kind === 'eraser' ? inkOf('pen') : st.color));
+    instruments.forEach(({ tool, btn, tip }) => {
+      if (tool !== 'eraser') {
+        btn.style.setProperty('--blok-markup-tool-ink', inkOf(tool));
+        btn.toggleAttribute('data-ink-dark', isDarkInk(inkOf(tool)));
+      }
+      btn.setAttribute('data-size', String(widthOf(tool)));
+      tip.to(TIP_HALF_WIDTHS[tool][widthOf(tool)]);
+    });
 
     const any = sel.length > 0;
     const showColors = any ? sel.some((k) => !isFraming(k)) : st.tool !== 'eraser' && st.tool !== 'select' && !isFraming(st.tool);
-    const showPaint = showColors || st.tool === 'eraser';
+    const showSizes = showColors || st.tool === 'eraser';
     const showStyles = st.tool === 'text' || sel.includes('text');
     const showFill = any ? sel.some((k) => takesFill(k)) : takesFill(st.tool);
     const showDelete = any;
+    const extras = showStyles || showFill || showDelete;
 
     root.setAttribute('data-tool', st.tool);
-    setShown(paint, showPaint);
-    setShown(swatches, showColors);
-    setShown(paintSep, showColors);
+    paintCells(kind);
+    roll(label, t(kind === 'text' ? 'tools.image.size' : 'tools.image.markupSizes'));
+    setShown(sizeGroup, showSizes);
+    setShown(label, showSizes);
+    setShown(widthSep, showSizes && extras);
     setShown(styles, showStyles);
     setShown(fillBtn, showFill);
     setShown(deleteBtn, showDelete);
-    setShown(extra, showStyles || showFill || showDelete);
-    root.toggleAttribute('data-context-empty', !showPaint && !showStyles && !showFill && !showDelete);
+    setFold(colourFold, showColors);
+    setFold(widthFold, showSizes || extras);
     rovings.forEach((r) => r.refresh());
   };
 
@@ -538,10 +731,12 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
 
   const pickTool = (tool: MarkupTool): void => {
     if (tool === st.tool) return;
-    if (st.tool === 'eraser') sizes.eraser = st.size;
-    else sizes.ink = st.size;
+    const from = widthSlot(st.tool);
+    const to = widthSlot(tool);
+
+    if (from !== null) widths[from] = st.size;
     st.tool = tool;
-    st.size = tool === 'eraser' ? sizes.eraser : sizes.ink;
+    if (to !== null) st.size = widths[to];
     const color = picked[tool] ?? defaultColorFor(tool);
 
     if (color !== null) st.color = color;
@@ -623,7 +818,7 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     stepSize(delta: 1 | -1): void {
       const next = SIZES[SIZES.findIndex((s) => s.size === st.size) + delta];
 
-      if (next !== undefined && !paint.hidden) pickSize(next.size);
+      if (next !== undefined && !sizeGroup.hidden) pickSize(next.size);
     },
     pickShape(): void {
       pickTool(ui.shape);
@@ -636,6 +831,7 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     },
     destroy(): void {
       closePicker();
+      instruments.forEach((x) => x.tip.stop());
       rovings.forEach((r) => r.destroy());
       cleanups.splice(0).forEach((fn) => fn());
     },

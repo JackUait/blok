@@ -60,8 +60,8 @@ const i18n: I18nInstance = {
   t: (k) => LABELS[k] ?? k,
 };
 
-/** Visual rail order, which is also the arrow-key order. */
-const RAIL = ['select', 'pen', 'highlighter', 'eraser', 'text', 'shapes'] as const;
+/** Visual tray order, which is also the arrow-key order: the icons, then the standing tools. */
+const RAIL = ['select', 'text', 'shapes', 'pen', 'highlighter', 'eraser'] as const;
 /** Apple's grid order, two to a row. */
 const SHAPE_GRID: MarkupTool[] = ['line', 'arrow', 'rect', 'rounded-rect', 'ellipse', 'bubble', 'star', 'polygon', 'spotlight', 'magnifier'];
 
@@ -128,10 +128,10 @@ describe('markup panel', () => {
     return el;
   };
 
-  /** Shown means neither it nor an ancestor inside the panel is [hidden]. */
+  /** Shown means neither it nor an ancestor inside the panel is [hidden] or in a row folded shut. */
   const shown = (el: HTMLElement): boolean => {
     for (let n: HTMLElement | null = el; n !== null && n !== panel.el.parentElement; n = n.parentElement) {
-      if (n.hidden) return false;
+      if (n.hidden || n.hasAttribute('inert')) return false;
     }
 
     return true;
@@ -179,7 +179,7 @@ describe('markup panel', () => {
       const radios = [...rail.querySelectorAll<HTMLElement>('[role="radio"]')];
 
       expect(radios.map((r) => r.getAttribute('data-tool'))).toEqual(RAIL);
-      expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(['Select', 'Pen', 'Highlighter', 'Eraser', 'Text', 'Shapes']);
+      expect(radios.map((r) => r.getAttribute('aria-label'))).toEqual(['Select', 'Text', 'Shapes', 'Pen', 'Highlighter', 'Eraser']);
       radios.forEach((r) => expect(r.querySelector('svg')).not.toBeNull());
     });
 
@@ -203,17 +203,6 @@ describe('markup panel', () => {
       });
     });
 
-    it('splits the rail into four groups with three hairlines', () => {
-      make();
-      const rail = group('Markup tools');
-      const order = [...rail.children]
-        .filter((c) => c.hasAttribute('data-tool') || c.classList.contains('blok-darkroom__markup-sep'))
-        .map((c) => c.getAttribute('data-tool') ?? '|');
-
-      expect(order).toEqual(['select', '|', 'pen', 'highlighter', 'eraser', '|', 'text', '|', 'shapes']);
-      rail.querySelectorAll('.blok-darkroom__markup-sep').forEach((s) => expect(s.getAttribute('aria-hidden')).toBe('true'));
-    });
-
     it('checks the current tool and parks the sliding puck on it', () => {
       make({ tool: 'text' });
       const puck = panel.el.querySelector<HTMLElement>('.blok-darkroom__markup-puck');
@@ -221,9 +210,8 @@ describe('markup panel', () => {
       expect(tool('text').getAttribute('aria-checked')).toBe('true');
       expect(tool('pen').getAttribute('aria-checked')).toBe('false');
       expect(puck?.getAttribute('aria-hidden')).toBe('true');
-      // text is the 5th button after two hairlines.
-      expect(group('Markup tools').style.getPropertyValue('--blok-markup-puck-i')).toBe('4');
-      expect(group('Markup tools').style.getPropertyValue('--blok-markup-puck-s')).toBe('2');
+      // Text is the second icon.
+      expect(puck?.style.getPropertyValue('--blok-markup-slide-i')).toBe('1');
     });
 
     it('renders nine labelled swatches in palette order', () => {
@@ -600,16 +588,19 @@ describe('markup panel', () => {
       expect(size(0).getAttribute('tabindex')).toBe('0');
     });
 
-    it('moves through the rail with arrows in visual order and reports each pick', () => {
-      make({ tool: 'highlighter', color: YELLOW });
-      key(tool('highlighter'), 'ArrowRight');
+    it('moves through the tray with arrows in visual order and reports each pick', () => {
+      make({ tool: 'text', color: WHITE });
+      key(tool('text'), 'ArrowRight');
 
-      expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ tool: 'eraser' }), 'tool');
-      expect(tool('eraser')).toHaveFocus();
-      key(tool('eraser'), 'End');
       expect(tool('shapes')).toHaveFocus();
       expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ tool: 'rect' }), 'tool');
       key(tool('shapes'), 'ArrowRight');
+      expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ tool: 'pen' }), 'tool');
+      expect(tool('pen')).toHaveFocus();
+      key(tool('pen'), 'End');
+      expect(tool('eraser')).toHaveFocus();
+      expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ tool: 'eraser' }), 'tool');
+      key(tool('eraser'), 'ArrowRight');
       expect(tool('select')).toHaveFocus();
     });
 
@@ -686,7 +677,6 @@ describe('markup panel', () => {
       expect(shown(styles())).toBe(c.style);
       expect(shown(q('markup-fill'))).toBe(c.fill);
       expect(shown(q('markup-delete'))).toBe(c.del);
-      expect(panel.el.hasAttribute('data-context-empty')).toBe(!sizeShown(c) && !c.style && !c.fill && !c.del);
     });
 
     it('a mixed selection shows each control any of its marks takes', () => {
@@ -699,15 +689,6 @@ describe('markup panel', () => {
       expect(shown(q('markup-delete'))).toBe(true);
       panel.setSelection(['spotlight', 'magnifier']);
       expect(shown(colors())).toBe(false);
-    });
-
-    it('flags an empty context row as the user picks, so the rail can take its room', () => {
-      make({ tool: 'pen' });
-      expect(panel.el.hasAttribute('data-context-empty')).toBe(false);
-      tool('select').click();
-      expect(panel.el.hasAttribute('data-context-empty')).toBe(true);
-      panel.setSelection(['rect']);
-      expect(panel.el.hasAttribute('data-context-empty')).toBe(false);
     });
 
     it('offers the eraser its sizes, without colours', () => {

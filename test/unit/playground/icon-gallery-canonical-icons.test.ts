@@ -105,13 +105,13 @@ describe('playground canonical icons', () => {
     const svg = page.querySelector('#reset-content svg');
     const paths = Array.from(svg?.querySelectorAll('path') ?? []);
 
-    expect(svg?.getAttribute('viewBox')).toBe('0 0 20 20');
-    expect(svg?.getAttribute('width')).toBe('13');
-    expect(svg?.getAttribute('height')).toBe('13');
+    expect(svg?.getAttribute('viewBox')).toBe('0 0 16 16');
+    expect(svg?.getAttribute('width')).toBe('16');
+    expect(svg?.getAttribute('height')).toBe('16');
     expect(svg?.getAttribute('aria-hidden')).toBe('true');
     expect(svg?.getAttribute('focusable')).toBe('false');
     expect(paths).toHaveLength(2);
-    expect(paths[0].getAttribute('d')).toMatch(/a6\.5 6\.5 0 1 1/);
+    expect(paths[0].getAttribute('d')).toMatch(/a5\.5 5\.5 0 1 1/);
     for (const path of paths) {
       expect(path.getAttribute('stroke')).toBe('currentColor');
       expect(path.getAttribute('stroke-width')).toBe('1.25');

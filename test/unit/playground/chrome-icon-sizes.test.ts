@@ -16,6 +16,7 @@ describe('playground chrome — icon sizes', () => {
     ['.mode-tile__icon svg,\n    .tool-chip__icon svg', 20],
     ['#settings-close svg', 16],
     ['.lang-option__check svg', 16],
+    ['#reset-content svg', 16],
   ])('%s is %d px', (selector, size) => {
     const at = html.indexOf(`${selector} {`);
 

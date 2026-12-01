@@ -136,7 +136,7 @@ const MANUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
   'tools/file/code-view.ts': 'The hover band and minimap window are positioned inside their own scroll box, from that box\'s own lines and scroll offset; nothing floats over other content.',
   'tools/file/pptx/renderer/TextRenderer.ts': 'Measures pptx text and bullet boxes to fit text to its shape; the rects size slide content, they never place a floating element.',
   'tools/image/darkroom/markup-editor.ts': 'Markup selection box and text editor convert the camera plane rect into offsets local to the stage overlay they live in; refresh() re-places them on every camera paint and stage resize.',
-  'tools/image/index.ts': 'Snap guides are placed at container percentages inside the block root; the container width is read only for the readout px, not to position a floating root.',
+  'tools/image/alt-popover.ts': 'The alt field takes the place of its tag: same inline-start and bottom edge, sized from the picture. The shared engine only places beside an anchor, never over it. A position tracker re-places it on scroll and resize.',
   'tools/image/tone-sampler.ts': 'Reads control and picture rects only to find which pixels sit under each control; it positions nothing.',
   'tools/database/database-card-drawer.ts': 'The side peek handle\'s hint anchor converts the pointer y into an offset local to the handle it lives in; it is placed again on every pointer move and never mounts on body.',
   'tools/database/database-board-view.ts': 'The drag box is a fixed, pointer-events-none rectangle in client coordinates; it is re-placed from the pointer on every move and removed on pointerup. Card rects are read only to pick cards under it.',
@@ -224,7 +224,6 @@ const SHARED_POSITION_CALL_CLASSIFICATIONS: Record<string, string> = {
   'tools/audio/cover-picker.ts': 'Uses shared absolute anchored placement and continuous position tracking.',
   'components/modules/pageTitle/cover-control.ts': 'Uses shared absolute anchored placement and continuous position tracking.',
   'tools/database/database-property-type-popover.ts': 'Uses shared fixed anchored placement and continuous position tracking.',
-  'tools/image/alt-popover.ts': 'Uses shared fixed anchored placement and continuous position tracking.',
   'tools/image/darkroom/markup-panel.ts': 'Shape picker uses shared fixed placement above its rail button and a position tracker while open.',
   'tools/page/hover-preview.ts': 'Uses shared fixed anchored placement and continuous position tracking.',
   'tools/table/table-operations.ts': 'Uses the shared pure resolver for a locally-contained table operation surface.',
@@ -256,7 +255,7 @@ const ROOT_SURFACE_CONTRACTS: Record<string, SurfaceContract> = {
   'tools/database/database-property-type-popover.ts': 'shared',
   'tools/database/database-filter-chip.ts': 'dismiss-on-scroll',
   'tools/database/database-comment-mention-menu.ts': 'dismiss-on-scroll',
-  'tools/image/alt-popover.ts': 'shared',
+  'tools/image/alt-popover.ts': 'tracked-manual',
   'tools/page/hover-preview.ts': 'shared',
 };
 

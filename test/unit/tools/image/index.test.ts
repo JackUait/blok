@@ -1736,46 +1736,29 @@ describe('ImageTool — configurable reload attempts', () => {
 });
 
 describe('updateOverlayTier', () => {
-  it('sets data-tier="full" for wide images', () => {
+  const tierOf = (width: number, height?: number): { tier: string | null; compact: string | null } => {
     const el = document.createElement('div');
-    updateOverlayTier(el, 600, 400);
-    expect(el.getAttribute('data-tier')).toBe('full');
-    expect(el.getAttribute('data-compact')).toBeNull();
-  });
+    updateOverlayTier(el, width, height);
+    return { tier: el.getAttribute('data-tier'), compact: el.getAttribute('data-compact') };
+  };
 
-  it('sets data-tier="medium" between compact and medium thresholds', () => {
-    const el = document.createElement('div');
-    updateOverlayTier(el, 300, 400);
-    expect(el.getAttribute('data-tier')).toBe('medium');
-    expect(el.getAttribute('data-compact')).toBeNull();
-  });
-
-  it('sets data-tier="compact" and data-compact below compact threshold', () => {
-    const el = document.createElement('div');
-    updateOverlayTier(el, 200);
-    expect(el.getAttribute('data-tier')).toBe('compact');
-    expect(el.getAttribute('data-compact')).toBe('true');
+  it('grows with the picture: compact, medium, large, full', () => {
+    expect(tierOf(200)).toEqual({ tier: 'compact', compact: 'true' });
+    expect(tierOf(300, 400)).toEqual({ tier: 'medium', compact: null });
+    expect(tierOf(400, 400)).toEqual({ tier: 'large', compact: null });
+    expect(tierOf(600, 400)).toEqual({ tier: 'full', compact: null });
   });
 
   it('zero width (detached) resolves to full, never compact', () => {
-    const el = document.createElement('div');
-    updateOverlayTier(el, 0);
-    expect(el.getAttribute('data-tier')).toBe('full');
-    expect(el.getAttribute('data-compact')).toBeNull();
+    expect(tierOf(0)).toEqual({ tier: 'full', compact: null });
   });
 
   it('collapses to compact when height below threshold even if width is wide', () => {
-    const el = document.createElement('div');
-    updateOverlayTier(el, 600, 50);
-    expect(el.getAttribute('data-tier')).toBe('compact');
-    expect(el.getAttribute('data-compact')).toBe('true');
+    expect(tierOf(600, 50)).toEqual({ tier: 'compact', compact: 'true' });
   });
 
   it('does not force compact when height omitted', () => {
-    const el = document.createElement('div');
-    updateOverlayTier(el, 600);
-    expect(el.getAttribute('data-tier')).toBe('full');
-    expect(el.getAttribute('data-compact')).toBeNull();
+    expect(tierOf(600)).toEqual({ tier: 'full', compact: null });
   });
 
   it('clears stale compact state when dimensions grow comfortable', () => {
@@ -2830,10 +2813,10 @@ describe('ImageTool — image chrome wiring', () => {
     document.body.innerHTML = '';
   });
 
-  it('renders a selection ring inside the figure', () => {
+  it('draws no ring around the picture', () => {
     const { root } = renderRenderedImage();
 
-    expect(root.querySelector('.blok-image-inner > [data-role="image-selection-ring"]')).not.toBeNull();
+    expect(root.querySelector('[data-role="image-selection-ring"]')).toBeNull();
   });
 
   it('keeps the islands inside the picture even when there is room above', () => {
@@ -2846,7 +2829,7 @@ describe('ImageTool — image chrome wiring', () => {
     expect(root.querySelector('[data-role="image-overlay"]')?.hasAttribute('data-islands-placement')).toBe(false);
   });
 
-  it('marks the root as resizing and shows a snapped readout while a handle is dragged', () => {
+  it('marks the root as resizing and draws no size label while a handle is dragged', () => {
     const { root } = renderRenderedImage({ alignment: 'left', width: 60 });
     const figure = root.querySelector<HTMLElement>('.blok-image-inner');
     const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
@@ -2861,7 +2844,8 @@ describe('ImageTool — image chrome wiring', () => {
     handle.dispatchEvent(new PointerEvent('pointermove', { clientX: -80, pointerId: 1, bubbles: true }));
 
     expect(root.getAttribute('data-resizing')).toBe('true');
-    expect(root.querySelector('[data-role="image-resize-readout"]')?.textContent).toBe('50% · 500 px');
+    expect(root.querySelector('[data-role="image-resize-readout"]')).toBeNull();
+    expect(figure.style.width).toBe('50%');
 
     handle.dispatchEvent(new PointerEvent('pointerup', { clientX: -80, pointerId: 1, bubbles: true }));
 
@@ -2923,7 +2907,7 @@ describe('ImageTool — snap guides', () => {
     document.body.innerHTML = '';
   });
 
-  it('draws a guide per snap width where the dragged edge would land, and marks the one it snapped to', () => {
+  it('draws no snap lines while a handle is dragged', () => {
     const { root } = renderRenderedImage({ alignment: 'left', width: 60 });
     const figure = root.querySelector<HTMLElement>('[data-role="image-figure"]');
     const handle = root.querySelector<HTMLElement>('[data-role="resize-handle"][data-edge="right"]');
@@ -2937,10 +2921,8 @@ describe('ImageTool — snap guides', () => {
     handle.dispatchEvent(new PointerEvent('pointerdown', { clientX: 0, pointerId: 1, bubbles: true }));
     handle.dispatchEvent(new PointerEvent('pointermove', { clientX: -80, pointerId: 1, bubbles: true }));
 
-    const guides = Array.from(root.querySelectorAll<HTMLElement>('[data-role="image-snap-guides"] > *'));
-
-    expect(guides.map((g) => g.style.left)).toEqual(['25%', '50%', '75%', '100%']);
-    expect(guides.map((g) => g.hasAttribute('data-hit'))).toEqual([false, true, false, false]);
+    expect(root.querySelector('[data-role="image-snap-guides"]')).toBeNull();
+    expect(figure.style.width).toBe('50%');
   });
 });
 

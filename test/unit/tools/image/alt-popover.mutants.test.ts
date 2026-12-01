@@ -105,11 +105,10 @@ describe('image alt popover mutants', () => {
       expect(setSelectionRange).toHaveBeenCalledWith(5, 5);
     });
 
-    it('anchors itself below the trigger', () => {
+    it('is fixed in the viewport, over its trigger', () => {
       const { popover } = open();
 
       expect(popover.style.position).toBe('fixed');
-      expect(popover.getAttribute('data-side')).toBe('bottom');
     });
 
     it('counts description ids upward', () => {

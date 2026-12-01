@@ -537,8 +537,16 @@ describe('updateOverlayTier', () => {
     expect(tierOf(359)).toBe('medium');
   });
 
-  it('goes full exactly at the medium width', () => {
-    expect(tierOf(360)).toBe('full');
+  it('goes large exactly at the medium width', () => {
+    expect(tierOf(360)).toBe('large');
+  });
+
+  it('stays large one pixel below the full width', () => {
+    expect(tierOf(519)).toBe('large');
+  });
+
+  it('goes full exactly at the full width', () => {
+    expect(tierOf(520)).toBe('full');
   });
 
   it('treats an unmeasured figure as full rather than compact', () => {

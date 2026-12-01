@@ -1812,9 +1812,10 @@
 
 .blok-image-alt-popover, .blok-image-alt-popover[data-blok-top-layer][popover] {
   position: fixed;
-  width: 320px;
-  max-width: min(90vw, 360px);
-  padding: var(--blok-space-3);
+  box-sizing: border-box;
+  width: 300px;
+  max-width: 90vw;
+  padding: var(--blok-space-1-5);
   margin: 0;
   background: var(--blok-popover-bg, #fff);
   color: var(--blok-text-primary, #1d1d1d);
@@ -1827,10 +1828,17 @@
 }
 
 .blok-image-alt-popover__description {
-  margin: calc(-1 * var(--blok-space-1)) var(--blok-space-0-5) 0;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--blok-text-tertiary, #9b9a97);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.blok-image-alt-popover textarea.blok-image-alt-popover__input {
+  resize: none;
 }
 
 @import 'tailwindcss/theme.css' {
@@ -2380,10 +2388,6 @@
   --blok-overlay-handle-ring: rgba(255, 255, 255, 0.9);
   --blok-overlay-surface: #ffffff;
   --blok-overlay-ring: rgba(15, 15, 14, 0.08);
-  --blok-image-frame-ring: rgba(55, 53, 47, 0.16);
-  --blok-image-frame-ring-strong: rgba(55, 53, 47, 0.4);
-  --blok-image-readout-bg: #191919;
-  --blok-image-readout-fg: #ffffff;
   --blok-image-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
   --blok-overlay-fg: rgba(15, 15, 14, 0.62);
   --blok-overlay-fg-strong: #1d1d1d;
@@ -2734,10 +2738,6 @@
   --blok-overlay-dark: rgba(44, 44, 42, 0.92);
   --blok-overlay-surface: #2c2c2a;
   --blok-overlay-ring: rgba(255, 255, 255, 0.1);
-  --blok-image-frame-ring: rgba(255, 255, 255, 0.18);
-  --blok-image-frame-ring-strong: rgba(255, 255, 255, 0.45);
-  --blok-image-readout-bg: #f1f1ef;
-  --blok-image-readout-fg: #191919;
   --blok-image-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   --blok-overlay-fg: rgba(255, 255, 255, 0.86);
   --blok-overlay-fg-strong: #ffffff;
@@ -2913,10 +2913,6 @@
   --blok-overlay-dark: rgba(44, 44, 42, 0.92);
   --blok-overlay-surface: #2c2c2a;
   --blok-overlay-ring: rgba(255, 255, 255, 0.1);
-  --blok-image-frame-ring: rgba(255, 255, 255, 0.18);
-  --blok-image-frame-ring-strong: rgba(255, 255, 255, 0.45);
-  --blok-image-readout-bg: #f1f1ef;
-  --blok-image-readout-fg: #191919;
   --blok-image-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   --blok-overlay-fg: rgba(255, 255, 255, 0.86);
   --blok-overlay-fg-strong: #ffffff;
@@ -26240,39 +26236,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   text-align: start;
 }
 
-[data-blok-tool="image"] [data-role="image-snap-guides"] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms ease;
-}
-
-[data-blok-tool="image"][data-resizing="true"] [data-role="image-snap-guides"] {
-  opacity: 1;
-}
-
-[data-blok-tool="image"] [data-role="image-snap-guides"] > * {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  translate: -50% 0;
-  background: repeating-linear-gradient(to bottom, var(--blok-image-frame-ring) 0 3px, transparent 3px 6px);
-}
-
-[data-blok-tool="image"] [data-role="image-snap-guides"] > [data-hit] {
-  background: var(--blok-image-frame-ring-strong);
-}
-
-[data-blok-table-cell] [data-blok-tool="image"] [data-role="image-selection-ring"], [data-blok-table-cell] [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="image-selection-ring"], [data-blok-table-cell] [data-blok-tool="image"][data-resizing="true"] [data-role="image-selection-ring"] {
-  --blok-image-ring-gap: 0px;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: var(--blok-image-media-height, 100%);
-}
-
 [data-blok-tool="image"] .blok-image-alt-pill {
   position: absolute;
   top: calc(var(--blok-image-media-height, 100%) - var(--blok-space-2));
@@ -26302,7 +26265,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   outline-offset: 2px;
 }
 
-[data-blok-tool="image"] .blok-image-inner:hover .blok-image-alt-pill, [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] .blok-image-alt-pill, [data-blok-tool="image"][data-alt-open="true"] .blok-image-alt-pill, [data-blok-tool="image"][data-settings-open="true"] .blok-image-alt-pill, [data-blok-tool="image"] .blok-image-alt-pill:focus-visible {
+[data-blok-tool="image"] .blok-image-inner:hover .blok-image-alt-pill, [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] .blok-image-alt-pill, [data-blok-tool="image"][data-settings-open="true"] .blok-image-alt-pill, [data-blok-tool="image"] .blok-image-alt-pill:focus-visible {
   opacity: 1;
 }
 
@@ -26310,15 +26273,16 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   display: none;
 }
 
+[data-blok-tool="image"][data-alt-open="true"] .blok-image-inner .blok-image-alt-pill, [data-blok-tool="image"][data-resizing="true"] .blok-image-inner .blok-image-alt-pill {
+  opacity: 0;
+}
+
 [data-blok-tool="image"] .blok-image-alt-pill__label {
   flex: none;
-  margin-inline-end: var(--blok-space-1-5);
   font-weight: 600;
 }
 
 [data-blok-tool="image"] .blok-image-alt-pill__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--blok-overlay-fg);
 }
@@ -26329,7 +26293,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   gap: var(--blok-space-0-25);
 }
 
-[data-blok-tool="image"] .blok-image-toolbar:not([data-tier="medium"]):not([data-compact="true"]) [data-island="edit"]::before, [data-blok-tool="image"] .blok-image-toolbar:not([data-compact="true"]) [data-island="view"]::before {
+[data-blok-tool="image"] .blok-image-toolbar[data-tier="full"] [data-island="edit"]::before, [data-blok-tool="image"] .blok-image-toolbar:not([data-compact="true"]) [data-island="view"]::before {
   content: '';
   width: 1px;
   height: 14px;
@@ -26385,7 +26349,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   color: var(--blok-icon-active-text);
 }
 
-[data-blok-tool="image"] .blok-image-toolbar[data-tier="medium"] [data-island="layout"] {
+[data-blok-tool="image"] .blok-image-toolbar[data-tier="medium"] [data-island="layout"], [data-blok-tool="image"] .blok-image-toolbar[data-tier="large"] [data-island="layout"] {
   display: none;
 }
 
@@ -26419,37 +26383,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-text-primary: #ffffff;
   --blok-icon-active-bg: rgba(255, 255, 255, 0.14);
   --blok-icon-active-text: var(--blok-text-primary);
-}
-
-[data-blok-tool="image"] [data-role="image-selection-ring"] {
-  --blok-image-ring-gap: 0px;
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: var(--blok-image-media-height, 100%);
-  border-radius: calc(var(--blok-radius-block) + var(--blok-image-ring-gap));
-  box-shadow: 0 0 0 1px var(--blok-image-frame-ring);
-  opacity: 0;
-  pointer-events: none;
-  transition: top 300ms cubic-bezier(0.2, 0.9, 0.25, 1), right 300ms cubic-bezier(0.2, 0.9, 0.25, 1), left 300ms cubic-bezier(0.2, 0.9, 0.25, 1), height 300ms cubic-bezier(0.2, 0.9, 0.25, 1), border-radius 300ms cubic-bezier(0.2, 0.9, 0.25, 1), opacity 200ms ease, box-shadow 150ms ease;
-}
-
-[data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="image-selection-ring"], [data-blok-tool="image"][data-settings-open="true"] [data-role="image-selection-ring"], [data-blok-tool="image"][data-align-open="true"] [data-role="image-selection-ring"], [data-blok-tool="image"][data-alt-open="true"] [data-role="image-selection-ring"], [data-blok-tool="image"][data-resizing="true"] [data-role="image-selection-ring"] {
-  --blok-image-ring-gap: 6px;
-  top: calc(0px - var(--blok-image-ring-gap));
-  right: calc(0px - var(--blok-image-ring-gap));
-  left: calc(0px - var(--blok-image-ring-gap));
-  height: calc(var(--blok-image-media-height, 100%) + 2 * var(--blok-image-ring-gap));
-  opacity: 1;
-}
-
-[data-blok-tool="image"][data-rounded="off"] [data-role="image-selection-ring"] {
-  border-radius: 0;
-}
-
-[data-blok-tool="image"][data-resizing="true"] [data-role="image-selection-ring"] {
-  box-shadow: 0 0 0 1.5px var(--blok-image-frame-ring-strong);
 }
 
 [data-blok-tool="image"] .blok-image-toolbar__align {
@@ -26496,37 +26429,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 [data-blok-tool="image"] [data-role="resize-handle"]:hover, [data-blok-tool="image"] [data-role="resize-handle"]:active {
   height: 40px;
   box-shadow: 0 0 0 1px var(--blok-overlay-fg), var(--blok-image-handle-shadow);
-}
-
-[data-blok-tool="image"] [data-role="image-resize-readout"] {
-  position: absolute;
-  top: calc(var(--blok-image-media-height, 100%) / 2);
-  transform: translateY(-50%);
-  padding: var(--blok-space-1-25) var(--blok-space-1-75);
-  border-radius: var(--blok-radius-control);
-  background: var(--blok-image-readout-bg);
-  color: var(--blok-image-readout-fg);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease;
-  z-index: 3;
-}
-
-[data-blok-tool="image"] [data-role="image-resize-readout"][data-edge="right"] {
-  left: calc(100% + 18px);
-}
-
-[data-blok-tool="image"] [data-role="image-resize-readout"][data-edge="left"] {
-  right: calc(100% + 18px);
-}
-
-[data-blok-tool="image"][data-resizing="true"] [data-role="image-resize-readout"] {
-  opacity: 1;
 }
 
 .blok-image-lightbox__backdrop {
@@ -27029,7 +26931,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   z-index: 2;
 }
 
-[@media (prefers-reduced-motion: reduce)] [data-blok-tool="image"] .blok-image-toolbar, [data-blok-tool="image"] [data-role="resize-handle"], [data-blok-tool="image"] [data-role="image-selection-ring"], [data-blok-tool="image"] .blok-image-alt-pill, [data-blok-tool="image"] [data-role="image-snap-guides"] {
+[@media (prefers-reduced-motion: reduce)] [data-blok-tool="image"] .blok-image-toolbar, [data-blok-tool="image"] [data-role="resize-handle"], [data-blok-tool="image"] .blok-image-alt-pill {
   animation: none !important;
   transition: none !important;
 }
@@ -41017,9 +40919,8 @@ textarea[data-blok-field] {
 
 [data-blok-tool="image"] .blok-image-toolbar {
   position: absolute;
-  left: 50%;
   top: 8px;
-  transform: translateX(-50%);
+  inset-inline-end: 8px;
   display: inline-flex;
   align-items: center;
   padding: var(--blok-space-0-75);

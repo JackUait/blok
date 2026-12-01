@@ -66,9 +66,9 @@ describe('openAltPopover — shared positioning engine', () => {
   const queryPopover = (): HTMLElement | null =>
     document.querySelector<HTMLElement>(POPOVER_SELECTOR);
 
-  it('places the popover below the anchor via the shared engine (left-aligned, data attributes stamped)', () => {
+  it('takes the place of the tag: same left edge, same bottom edge, growing up', () => {
     vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(
-      rect({ top: 100, bottom: 140, left: 50, right: 250, width: 200, height: 40 })
+      rect({ top: 300, bottom: 322, left: 50, right: 86, width: 36, height: 22 })
     );
 
     open();
@@ -79,33 +79,59 @@ describe('openAltPopover — shared positioning engine', () => {
       throw new Error('popover missing');
     }
 
-    expect(popover.dataset.side).toBe('bottom');
-    expect(popover.dataset.align).toBe('start');
-    // anchor.bottom (140) + offset (8) = 148; anchor.left = 50
-    expect(popover.style.top).toBe('148px');
-    expect(popover.style.left).toBe('50px');
-  });
-
-  it('flips above the anchor when there is no room below', () => {
-    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(
-      rect({ top: 700, bottom: 740, left: 50, right: 250, width: 200, height: 40 })
-    );
-
-    open();
-
-    const popover = queryPopover();
-
-    if (popover === null) {
-      throw new Error('popover missing');
-    }
-
-    // Give the popover a measurable height and force a reposition via scroll.
-    stubSize(popover, 320, 300);
+    stubSize(popover, 300, 80);
     window.dispatchEvent(new Event('scroll'));
 
-    expect(popover.dataset.side).toBe('top');
-    // 700 - 8 - 300 = 392
-    expect(popover.style.top).toBe('392px');
+    expect(popover.style.left).toBe('50px');
+    // anchor.bottom (322) - height (80)
+    expect(popover.style.top).toBe('242px');
+  });
+
+  it('keeps its right edge on the tag in a right-to-left block', () => {
+    anchor.style.direction = 'rtl';
+    vi.spyOn(anchor, 'getBoundingClientRect').mockReturnValue(
+      rect({ top: 300, bottom: 322, left: 414, right: 450, width: 36, height: 22 })
+    );
+
+    open();
+
+    const popover = queryPopover();
+
+    if (popover === null) {
+      throw new Error('popover missing');
+    }
+
+    stubSize(popover, 300, 80);
+    window.dispatchEvent(new Event('scroll'));
+
+    // anchor.right (450) - width (300)
+    expect(popover.style.left).toBe('150px');
+  });
+
+  it('is as wide as the picture allows: 300px at most, 200px at least', () => {
+    const frame = document.createElement('figure');
+
+    document.body.appendChild(frame);
+    const frameRect = vi.spyOn(frame, 'getBoundingClientRect').mockReturnValue(rect({ width: 260 }));
+
+    detach = openAltPopover({ anchor, frame, value: '', onSave: vi.fn(), onCancel: vi.fn() });
+
+    const popover = queryPopover();
+
+    if (popover === null) {
+      throw new Error('popover missing');
+    }
+
+    // 8px inset on both sides of the picture
+    expect(popover.style.width).toBe('244px');
+
+    frameRect.mockReturnValue(rect({ width: 900 }));
+    window.dispatchEvent(new Event('scroll'));
+    expect(popover.style.width).toBe('300px');
+
+    frameRect.mockReturnValue(rect({ width: 120 }));
+    window.dispatchEvent(new Event('scroll'));
+    expect(popover.style.width).toBe('200px');
   });
 
   it('tracks the popover size via the shared tracker (ResizeObserver attach/detach)', () => {
@@ -157,7 +183,7 @@ describe('openAltPopover — shared positioning engine', () => {
     );
     window.dispatchEvent(new Event('scroll'));
 
-    expect(popover.style.top).toBe('108px');
+    expect(popover.style.top).toBe('100px');
 
     detach?.();
     detach = null;

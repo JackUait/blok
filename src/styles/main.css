@@ -874,9 +874,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 */
 [data-blok-tool="image"] .blok-image-toolbar {
   position: absolute;
-  left: 50%;
   top: 8px;
-  transform: translateX(-50%);
+  inset-inline-end: 8px;
   display: inline-flex;
   align-items: center;
   padding: var(--blok-space-0-75);

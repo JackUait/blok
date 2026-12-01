@@ -41,7 +41,6 @@ import {
 } from '../../components/icons';
 import { DEFAULT_RELOAD_ATTEMPTS, IMAGE_SNAP_POINTS, RESEND_STAGE_MS, URL_PATTERN } from './constants';
 import { syncMediaHeight } from './media-height';
-import { clearSelectionTint } from './selection-tint';
 import { applyTones, pictureKey, sampleToneGrid, stampTones, type ToneMap } from './tone-sampler';
 import type { ToneGrid } from './tone';
 import { renderEmptyState, type EmptyStateElement } from './empty-state';
@@ -50,7 +49,7 @@ import { resolveUploadError } from '../../components/utils/media-upload-error';
 import { pickDisplayMaxSize } from '../../components/utils/max-size';
 import { renderErrorState, startSending } from './error-state';
 import { ImageError } from './errors';
-import { alignmentFraction, attachResizeHandle, edgePositionPercent, type ResizeEdge } from './resizer';
+import { attachResizeHandle, type ResizeEdge } from './resizer';
 import { resizeFloorPx } from './resize-floor';
 import { widthForAspectChange } from './crop-math';
 import { readGeometry, geometryFields, orientedSize } from './geometry';
@@ -1169,7 +1168,6 @@ export class ImageTool implements BlockTool {
     }
     this.overlayResizeObserver?.disconnect();
     this.overlayResizeObserver = null;
-    if (this.root) clearSelectionTint(this.root);
   }
 
   private syncRootAttributes(): void {
@@ -1362,11 +1360,6 @@ export class ImageTool implements BlockTool {
     }
 
     if (!this.readOnly) {
-      const ring = document.createElement('div');
-      ring.setAttribute('data-role', 'image-selection-ring');
-      ring.setAttribute('aria-hidden', 'true');
-      figure.appendChild(ring);
-
       const overlay = renderOverlay({
         state: {
           alignment: this.data.alignment ?? 'center',
@@ -1496,17 +1489,7 @@ export class ImageTool implements BlockTool {
   }
 
   private attachResizeHandles(figure: HTMLElement): void {
-    const readout = document.createElement('div');
-    readout.setAttribute('data-role', 'image-resize-readout');
-    readout.setAttribute('aria-hidden', 'true');
-    figure.appendChild(readout);
     const container = figure.parentElement ?? figure;
-    const guides = document.createElement('div');
-    guides.setAttribute('data-role', 'image-snap-guides');
-    guides.setAttribute('aria-hidden', 'true');
-    const guideLines = IMAGE_SNAP_POINTS.map(() => guides.appendChild(document.createElement('div')));
-    container.appendChild(guides);
-    const alignFrac = alignmentFraction(this.data.alignment ?? 'center');
     const endDrag = (): void => this.root?.removeAttribute('data-resizing');
     const edges: ResizeEdge[] = ['left', 'right'];
     for (const edge of edges) {
@@ -1528,13 +1511,6 @@ export class ImageTool implements BlockTool {
         onPreview: (percent) => {
           figure.style.setProperty('width', `${percent}%`);
           this.root?.setAttribute('data-resizing', 'true');
-          readout.setAttribute('data-edge', edge);
-          const px = Math.round((container.getBoundingClientRect().width * percent) / 100);
-          readout.textContent = `${percent}% · ${px} px`;
-          IMAGE_SNAP_POINTS.forEach((snap, i) => {
-            guideLines[i].style.left = `${edgePositionPercent(snap, alignFrac, edge)}%`;
-            guideLines[i].toggleAttribute('data-hit', snap === percent);
-          });
         },
         onCommit: (percent) => {
           endDrag();
@@ -1673,6 +1649,7 @@ export class ImageTool implements BlockTool {
     this.root.setAttribute('data-alt-open', 'true');
     this.altPopoverDetach = openAltPopover({
       anchor,
+      frame: anchor.parentElement ?? undefined,
       value: this.data.alt ?? '',
       i18n: this.api.i18n,
       onSave: (next) => {

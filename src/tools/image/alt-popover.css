@@ -1,9 +1,10 @@
 .blok-image-alt-popover,
 .blok-image-alt-popover[data-blok-top-layer][popover] {
   position: fixed;
-  width: 320px;
-  max-width: min(90vw, 360px);
-  padding: var(--blok-space-3);
+  box-sizing: border-box;
+  width: 300px;
+  max-width: 90vw;
+  padding: var(--blok-space-1-5);
   margin: 0;
   background: var(--blok-popover-bg, #fff);
   color: var(--blok-text-primary, #1d1d1d);
@@ -15,13 +16,20 @@
   gap: var(--blok-space-2-5);
 }
 
-/* A quiet note under the field, not a heading. */
+/* Read by screen readers only (aria-describedby); the card shows just the field. */
 .blok-image-alt-popover__description {
-  /* Pulls the note up against the field; the popover's grid gap would leave 10px. */
-  margin: calc(-1 * var(--blok-space-1)) var(--blok-space-0-5) 0;
-  font-size: 11px;
-  line-height: 1.4;
-  color: var(--blok-text-tertiary, #9b9a97);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-/* The input's look comes from [data-blok-field] in src/styles/field.css. */
+/* The input's look comes from [data-blok-field] in src/styles/field.css.
+   The card is sized from the picture, so the field has no drag-to-resize corner;
+   the selector must outweigh field.css's textarea[data-blok-field]. */
+.blok-image-alt-popover textarea.blok-image-alt-popover__input {
+  resize: none;
+}

@@ -220,13 +220,13 @@ export function renderAltPill(opts: AltPillOptions): HTMLButtonElement {
     const label = document.createElement('span');
     label.className = 'blok-image-alt-pill__label';
     label.textContent = tr(opts.i18n, 'tools.image.altButton');
-    // The accessible name is built from text, so it needs a real space; CSS draws the visual gap.
-    btn.append(label, ' ');
+    btn.append(label);
+  } else {
+    const text = document.createElement('span');
+    text.className = 'blok-image-alt-pill__text';
+    text.textContent = tr(opts.i18n, 'tools.image.altAdd');
+    btn.appendChild(text);
   }
-  const text = document.createElement('span');
-  text.className = 'blok-image-alt-pill__text';
-  text.textContent = hasAlt ? opts.alt ?? '' : tr(opts.i18n, 'tools.image.altAdd');
-  btn.appendChild(text);
 
   const hint = document.createElement('div');
   hint.className = 'blok-image-alt-hint';
@@ -1074,12 +1074,12 @@ export interface OverlayState {
  */
 export const OVERLAY_COMPACT_THRESHOLD = 230;
 /**
- * Below this figure width the overlay drops its secondary actions
- * (caption toggle, replace, download) into the "..." menu so the remaining
- * controls keep their full 28px size instead of shrinking. The full row at
- * fixed button sizes is ~214px; below this it reads crowded on the figure.
+ * From this figure width the bar adds full screen and download.
+ * Must match the caption's @container step in image.css.
  */
 export const OVERLAY_MEDIUM_THRESHOLD = 360;
+/** From this figure width the bar shows every action. The full row is ~214px wide. */
+export const OVERLAY_FULL_THRESHOLD = 520;
 /**
  * Below this figure height the overlay collapses too — a short image can't
  * fit the ~46px toolbar row without colliding with the resize handles.
@@ -1134,6 +1134,7 @@ function classifyOverlayTier(width: number, height?: number): OverlayTier {
   const tooShort = height !== undefined && height > 0 && height < OVERLAY_COMPACT_HEIGHT_THRESHOLD;
   if (tooNarrow || tooShort) return 'compact';
   if (width > 0 && width < OVERLAY_MEDIUM_THRESHOLD) return 'medium';
+  if (width > 0 && width < OVERLAY_FULL_THRESHOLD) return 'large';
   return 'full';
 }
 

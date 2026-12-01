@@ -213,14 +213,14 @@ describe('renderAltPill', () => {
     expect(pill.querySelector('.blok-image-alt-pill__help, .blok-image-alt-pill__mark')).toBeNull();
   });
 
-  it('shows the Alt tag then the text, with a real space between them', () => {
+  it('says only "Alt" when alt is set, so it covers as little of the picture as it can', () => {
     const pill = renderAltPill({ alt: 'Pink yarn mascot', onOpen: noopFn, isEditorOpen: () => false });
 
-    expect(pill.textContent).toBe('Alt Pink yarn mascot');
+    expect(pill.textContent).toBe('Alt');
     expect(pill.getAttribute('data-state')).toBe('set');
     expect(pill.getAttribute('aria-pressed')).toBe('true');
     expect(pill.querySelector('.blok-image-alt-pill__label')?.textContent).toBe('Alt');
-    expect(pill.querySelector('.blok-image-alt-pill__text')?.textContent).toBe('Pink yarn mascot');
+    expect(pill.querySelector('.blok-image-alt-pill__text')).toBeNull();
     expect(pill.querySelector('svg')).toBeNull();
   });
 

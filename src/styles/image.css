@@ -101,40 +101,6 @@
   text-align: start;
 }
 
-/* Snap guides: where the dragged edge lands at each snap width. Placed by tools/image/index.ts. */
-[data-blok-tool="image"] [data-role="image-snap-guides"] {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 150ms ease;
-}
-[data-blok-tool="image"][data-resizing="true"] [data-role="image-snap-guides"] {
-  opacity: 1;
-}
-[data-blok-tool="image"] [data-role="image-snap-guides"] > * {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 1px;
-  translate: -50% 0;
-  background: repeating-linear-gradient(to bottom, var(--blok-image-frame-ring) 0 3px, transparent 3px 6px);
-}
-[data-blok-tool="image"] [data-role="image-snap-guides"] > [data-hit] {
-  background: var(--blok-image-frame-ring-strong);
-}
-
-/* A table cell clips its overflow, so the ring that sits outside the figure moves inside it. */
-[data-blok-table-cell] [data-blok-tool="image"] [data-role="image-selection-ring"],
-[data-blok-table-cell] [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="image-selection-ring"],
-[data-blok-table-cell] [data-blok-tool="image"][data-resizing="true"] [data-role="image-selection-ring"] {
-  --blok-image-ring-gap: 0px;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: var(--blok-image-media-height, 100%);
-}
-
 /* alt tag — sits on the picture, bottom inline-start */
 [data-blok-tool="image"] .blok-image-alt-pill {
   position: absolute;
@@ -167,7 +133,6 @@
 }
 [data-blok-tool="image"] .blok-image-inner:hover .blok-image-alt-pill,
 [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] .blok-image-alt-pill,
-[data-blok-tool="image"][data-alt-open="true"] .blok-image-alt-pill,
 [data-blok-tool="image"][data-settings-open="true"] .blok-image-alt-pill,
 [data-blok-tool="image"] .blok-image-alt-pill:focus-visible {
   opacity: 1;
@@ -175,15 +140,17 @@
 [data-blok-tool="image"] .blok-image-inner[data-loading="true"] .blok-image-alt-pill {
   display: none;
 }
+/* The open field sits in the tag's place, and a drag shows only the grips.
+   Same weight as the :hover rule above, so these must stay after it. */
+[data-blok-tool="image"][data-alt-open="true"] .blok-image-inner .blok-image-alt-pill,
+[data-blok-tool="image"][data-resizing="true"] .blok-image-inner .blok-image-alt-pill {
+  opacity: 0;
+}
 [data-blok-tool="image"] .blok-image-alt-pill__label {
   flex: none;
-  /* The space after the label is for the accessible name only: a flex row never draws a whitespace-only run. */
-  margin-inline-end: var(--blok-space-1-5);
   font-weight: 600;
 }
 [data-blok-tool="image"] .blok-image-alt-pill__text {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--blok-overlay-fg);
 }
@@ -196,7 +163,7 @@
   gap: var(--blok-space-0-25);
 }
 /* Tiers hide whole groups, so a plain `+` rule would draw a divider at the bar's edge. */
-[data-blok-tool="image"] .blok-image-toolbar:not([data-tier="medium"]):not([data-compact="true"]) [data-island="edit"]::before,
+[data-blok-tool="image"] .blok-image-toolbar[data-tier="full"] [data-island="edit"]::before,
 [data-blok-tool="image"] .blok-image-toolbar:not([data-compact="true"]) [data-island="view"]::before {
   content: '';
   width: 1px;
@@ -245,8 +212,10 @@
   background: var(--blok-icon-active-bg);
   color: var(--blok-icon-active-text);
 }
-/* Medium tier: the edit island plus "more"; "more" opens block settings, which hold everything else. */
-[data-blok-tool="image"] .blok-image-toolbar[data-tier="medium"] [data-island="layout"] {
+/* The bar grows with the picture. Medium: edit and "more". Large adds full screen and download.
+   Full adds align and caption. "More" opens block settings, which hold every action. */
+[data-blok-tool="image"] .blok-image-toolbar[data-tier="medium"] [data-island="layout"],
+[data-blok-tool="image"] .blok-image-toolbar[data-tier="large"] [data-island="layout"] {
   display: none;
 }
 [data-blok-tool="image"] .blok-image-toolbar[data-tier="medium"] [data-island="view"] > :not([data-action="more"]) {
@@ -288,44 +257,6 @@
   --blok-icon-active-text: var(--blok-text-primary);
 }
 
-/* The ring sits --blok-image-ring-gap outside the picture; its radius grows by
-   the same gap so the two curves stay concentric. */
-[data-blok-tool="image"] [data-role="image-selection-ring"] {
-  --blok-image-ring-gap: 0px;
-  position: absolute;
-  top: 0;
-  right: 0;
-  left: 0;
-  height: var(--blok-image-media-height, 100%);
-  border-radius: calc(var(--blok-radius-block) + var(--blok-image-ring-gap));
-  box-shadow: 0 0 0 1px var(--blok-image-frame-ring);
-  opacity: 0;
-  pointer-events: none;
-  transition:
-    top 300ms cubic-bezier(0.2, 0.9, 0.25, 1),
-    right 300ms cubic-bezier(0.2, 0.9, 0.25, 1),
-    left 300ms cubic-bezier(0.2, 0.9, 0.25, 1),
-    height 300ms cubic-bezier(0.2, 0.9, 0.25, 1),
-    border-radius 300ms cubic-bezier(0.2, 0.9, 0.25, 1),
-    opacity 200ms ease,
-    box-shadow 150ms ease;
-}
-[data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="image-selection-ring"],
-[data-blok-tool="image"][data-settings-open="true"] [data-role="image-selection-ring"],
-[data-blok-tool="image"][data-align-open="true"] [data-role="image-selection-ring"],
-[data-blok-tool="image"][data-alt-open="true"] [data-role="image-selection-ring"],
-[data-blok-tool="image"][data-resizing="true"] [data-role="image-selection-ring"] {
-  --blok-image-ring-gap: 6px;
-  top: calc(0px - var(--blok-image-ring-gap));
-  right: calc(0px - var(--blok-image-ring-gap));
-  left: calc(0px - var(--blok-image-ring-gap));
-  height: calc(var(--blok-image-media-height, 100%) + 2 * var(--blok-image-ring-gap));
-  opacity: 1;
-}
-[data-blok-tool="image"][data-rounded="off"] [data-role="image-selection-ring"] { border-radius: 0; }
-[data-blok-tool="image"][data-resizing="true"] [data-role="image-selection-ring"] {
-  box-shadow: 0 0 0 1.5px var(--blok-image-frame-ring-strong);
-}
 
 /* alignment popover — floats below the trigger, rides the same solid dark overlay surface.
    The base `.blok-image-toolbar__align-popover` rule lives in main.css so direct
@@ -373,27 +304,6 @@
     var(--blok-image-handle-shadow);
 }
 
-[data-blok-tool="image"] [data-role="image-resize-readout"] {
-  position: absolute;
-  top: calc(var(--blok-image-media-height, 100%) / 2);
-  transform: translateY(-50%);
-  padding: var(--blok-space-1-25) var(--blok-space-1-75);
-  border-radius: var(--blok-radius-control);
-  background: var(--blok-image-readout-bg);
-  color: var(--blok-image-readout-fg);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 120ms ease;
-  z-index: 3;
-}
-[data-blok-tool="image"] [data-role="image-resize-readout"][data-edge="right"] { left: calc(100% + 18px); }
-[data-blok-tool="image"] [data-role="image-resize-readout"][data-edge="left"]  { right: calc(100% + 18px); }
-[data-blok-tool="image"][data-resizing="true"] [data-role="image-resize-readout"] { opacity: 1; }
 
 /* ----- Fullscreen lightbox ----- */
 /*
@@ -852,9 +762,7 @@
 @media (prefers-reduced-motion: reduce) {
   [data-blok-tool="image"] .blok-image-toolbar,
   [data-blok-tool="image"] [data-role="resize-handle"],
-  [data-blok-tool="image"] [data-role="image-selection-ring"],
-  [data-blok-tool="image"] .blok-image-alt-pill,
-  [data-blok-tool="image"] [data-role="image-snap-guides"] {
+  [data-blok-tool="image"] .blok-image-alt-pill {
     animation: none !important;
     transition: none !important;
   }

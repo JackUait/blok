@@ -615,7 +615,7 @@
   --blok-selection-highlight: rgba(46, 170, 220, 0.2);
   --blok-bg-light: #eff2f5;
   --blok-stub-hatch: rgba(55, 53, 47, 0.07);
-  --blok-gray-text: #646a79;
+  --blok-gray-text: #6b6a65;
   --blok-menu-section-label: #73726e;
   --blok-dark: #1d202b;
   --blok-active-icon: #2383e2;
@@ -626,7 +626,7 @@
   --blok-icon-active-bg: rgba(55, 53, 47, 0.1);
   --blok-icon-active-text: var(--blok-text-primary);
   --blok-text-primary: black;
-  --blok-text-secondary: #646a79;
+  --blok-text-secondary: #6b6a65;
   --blok-block-control: #8e8b86;
   --blok-popover-border: rgba(55, 53, 47, 0.09);
   --blok-popover-shadow: rgba(13, 20, 33, 0.1);
@@ -635,12 +635,11 @@
   --blok-inline-toolbar-shadow: 0 20px 24px rgba(25, 25, 25, 0.05), 0 5px 8px rgba(25, 25, 25, 0.027), 0 0 0 1px rgba(42, 28, 0, 0.07);
   --blok-popover-border-icon: rgb(201 201 204 / 48%);
   --blok-popover-border-icon-disabled: #eff0f1;
-  --blok-item-focus-bg: rgba(55, 53, 47, 0.08);
+  --blok-item-focus-bg: rgba(55, 53, 47, 0.055);
   --blok-item-focus-shadow: rgba(55, 53, 47, 0.08);
   --blok-focus-ring: #2383e2;
-  --blok-item-hover-bg: rgba(55, 53, 47, 0.08);
+  --blok-item-hover-bg: rgba(55, 53, 47, 0.055);
   --blok-block-menu-label: #37352f;
-  --blok-block-menu-icon: #6f6e69;
   --blok-block-menu-hint: #6f6e69;
   --blok-block-menu-field-bg: rgba(55, 53, 47, 0.045);
   --blok-skeleton-bar: rgba(55, 53, 47, 0.07);
@@ -686,7 +685,7 @@
   --blok-database-card-colored-overlay-hover: var(--blok-database-card-bg-hover);
   --blok-database-card-colored-border: var(--blok-database-card-border);
   --blok-database-column-bg: rgba(0, 0, 0, 0.04);
-  --blok-database-add-text: #646a79;
+  --blok-database-add-text: #6b6a65;
   --blok-database-add-border: rgba(55, 53, 47, 0.25);
   --blok-database-add-hover-bg: rgba(55, 53, 47, 0.06);
   --blok-database-delete-text: rgba(55, 53, 47, 0.35);
@@ -738,10 +737,6 @@
   --blok-overlay-handle-ring: rgba(255, 255, 255, 0.9);
   --blok-overlay-surface: #ffffff;
   --blok-overlay-ring: rgba(15, 15, 14, 0.08);
-  --blok-image-frame-ring: rgba(55, 53, 47, 0.16);
-  --blok-image-frame-ring-strong: rgba(55, 53, 47, 0.4);
-  --blok-image-readout-bg: #191919;
-  --blok-image-readout-fg: #ffffff;
   --blok-image-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
   --blok-overlay-fg: rgba(15, 15, 14, 0.62);
   --blok-overlay-fg-strong: #1d1d1d;
@@ -957,7 +952,6 @@
     --blok-focus-ring: #4c9fff;
     --blok-item-hover-bg: rgba(255, 255, 255, 0.055);
     --blok-block-menu-label: #d6d4cf;
-    --blok-block-menu-icon: #b4b3b0;
     --blok-block-menu-hint: #9a9893;
     --blok-block-menu-field-bg: rgba(255, 255, 255, 0.04);
     --blok-skeleton-bar: rgba(255, 255, 255, 0.06);
@@ -1049,10 +1043,6 @@
     --blok-overlay-dark: rgba(44, 44, 42, 0.92);
     --blok-overlay-surface: #2c2c2a;
     --blok-overlay-ring: rgba(255, 255, 255, 0.1);
-    --blok-image-frame-ring: rgba(255, 255, 255, 0.18);
-    --blok-image-frame-ring-strong: rgba(255, 255, 255, 0.45);
-    --blok-image-readout-bg: #f1f1ef;
-    --blok-image-readout-fg: #191919;
     --blok-image-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     --blok-overlay-fg: rgba(255, 255, 255, 0.86);
     --blok-overlay-fg-strong: #ffffff;
@@ -1137,7 +1127,6 @@
   --blok-focus-ring: #4c9fff;
   --blok-item-hover-bg: rgba(255, 255, 255, 0.055);
   --blok-block-menu-label: #d6d4cf;
-  --blok-block-menu-icon: #b4b3b0;
   --blok-block-menu-hint: #9a9893;
   --blok-block-menu-field-bg: rgba(255, 255, 255, 0.04);
   --blok-skeleton-bar: rgba(255, 255, 255, 0.06);
@@ -1229,10 +1218,6 @@
   --blok-overlay-dark: rgba(44, 44, 42, 0.92);
   --blok-overlay-surface: #2c2c2a;
   --blok-overlay-ring: rgba(255, 255, 255, 0.1);
-  --blok-image-frame-ring: rgba(255, 255, 255, 0.18);
-  --blok-image-frame-ring-strong: rgba(255, 255, 255, 0.45);
-  --blok-image-readout-bg: #f1f1ef;
-  --blok-image-readout-fg: #191919;
   --blok-image-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   --blok-overlay-fg: rgba(255, 255, 255, 0.86);
   --blok-overlay-fg-strong: #ffffff;

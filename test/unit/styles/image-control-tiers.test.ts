@@ -97,9 +97,12 @@ describe('image toolbar (one bar)', () => {
     expect(css).not.toContain('blok-image-islands');
   });
 
-  it('sits 8px inside the top of the picture', () => {
-    expect(mainCss).toMatch(/\.blok-image-toolbar \{[^}]*top: 8px/);
-    expect(mainCss).not.toMatch(/\.blok-image-toolbar \{[^}]*bottom:/);
+  it('sits in the top corner, 8px from both edges, not centred', () => {
+    const body = mainCss.match(/\[data-blok-tool="image"\] \.blok-image-toolbar \{([^}]*)\}/)?.[1] ?? '';
+
+    expect(body).toContain('top: 8px');
+    expect(body).toContain('inset-inline-end: 8px');
+    expect(body).not.toMatch(/bottom:|left:|translateX/);
   });
 
   it('fades in by opacity only, so a placed tooltip never ends up off its button', () => {
@@ -111,14 +114,19 @@ describe('image toolbar (one bar)', () => {
   });
 
   it('a divider opens a group only after the first visible one', () => {
-    expect(css).toContain('.blok-image-toolbar:not([data-tier="medium"]):not([data-compact="true"]) [data-island="edit"]::before');
+    expect(css).toContain('.blok-image-toolbar[data-tier="full"] [data-island="edit"]::before');
     expect(css).toContain('.blok-image-toolbar:not([data-compact="true"]) [data-island="view"]::before');
     expect(css).not.toMatch(/\[data-island\] \+ \[data-island\]/);
   });
 
   it('medium tier shows only the edit group and more', () => {
-    expect(css).toMatch(/\.blok-image-toolbar\[data-tier="medium"\] \[data-island="layout"\] \{\s*display: none/);
+    expect(css).toMatch(/\.blok-image-toolbar\[data-tier="medium"\] \[data-island="layout"\],/);
     expect(css).toMatch(/\.blok-image-toolbar\[data-tier="medium"\] \[data-island="view"\] > :not\(\[data-action="more"\]\)/);
+  });
+
+  it('large tier adds full screen and download, and still leaves align and caption in the menu', () => {
+    expect(css).toMatch(/\.blok-image-toolbar\[data-tier="medium"\] \[data-island="layout"\],\s*\[data-blok-tool="image"\] \.blok-image-toolbar\[data-tier="large"\] \[data-island="layout"\] \{\s*display: none/);
+    expect(css).not.toMatch(/\[data-tier="large"\] \[data-island="view"\]/);
   });
 
   it('compact tier keeps only the more button', () => {
@@ -126,17 +134,14 @@ describe('image toolbar (one bar)', () => {
   });
 
   it('selection is read from the block holder, not the dead data-selected', () => {
-    expect(css).toContain('[data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="image-selection-ring"]');
     expect(css).toContain('[data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="resize-handle"]');
   });
 });
 
 describe('image chrome anchors to the picture, not the whole figure', () => {
   it.each([
-    '[data-blok-tool="image"] [data-role="image-selection-ring"]',
     '[data-blok-tool="image"] [data-role="resize-handle"]',
     '[data-blok-tool="image"] .blok-image-alt-pill',
-    '[data-blok-tool="image"] [data-role="image-resize-readout"]',
   ])('%s is placed from --blok-image-media-height', (selector) => {
     expect(findRuleBody(selector)).toContain('var(--blok-image-media-height');
   });
@@ -160,15 +165,10 @@ describe('alt hint and pill width', () => {
     expect(body).toContain('background: var(--blok-overlay-surface)');
     expect(body).toContain('color: var(--blok-overlay-fg-strong)');
     expect(findRuleBody('[data-blok-tool="image"] .blok-image-alt-pill__text')).toContain('color: var(--blok-overlay-fg)');
+    expect(findRuleBody('[data-blok-tool="image"] .blok-image-alt-pill__text')).not.toContain('text-overflow');
     expect(findRuleBody('[data-blok-tool="image"] .blok-image-alt-pill__label')).not.toMatch(/text-transform|letter-spacing/);
     expect(css).not.toContain('blok-image-alt-pill__mark');
     expect(css).not.toContain('blok-image-alt-pill__help');
-  });
-});
-
-describe('image chrome inside a table cell (the cell clips overflow)', () => {
-  it('keeps the ring inside the figure', () => {
-    expect(css).toMatch(/\[data-blok-table-cell\] \[data-blok-tool="image"\] \[data-role="image-selection-ring"\][^{]*\{[^}]*left: 0/);
   });
 });
 
@@ -178,11 +178,41 @@ describe('alt stays reachable on small images', () => {
   });
 });
 
-describe('snap guides', () => {
-  it('show only while resizing, and the hit guide is stronger', () => {
-    expect(findRuleBody('[data-blok-tool="image"] [data-role="image-snap-guides"]')).toContain('opacity: 0');
-    expect(findRuleBody('[data-blok-tool="image"][data-resizing="true"] [data-role="image-snap-guides"]')).toContain('opacity: 1');
-    expect(findRuleBody('[data-blok-tool="image"] [data-role="image-snap-guides"] > [data-hit]')).toContain('var(--blok-image-frame-ring-strong)');
+describe('resizing shows the two grips and nothing else', () => {
+  it('has no size label and no snap lines', () => {
+    expect(css).not.toContain('image-resize-readout');
+    expect(css).not.toContain('image-snap-guides');
+  });
+
+  it('draws no ring around the picture, selected or not', () => {
+    expect(css).not.toContain('image-selection-ring');
+    expect(css).not.toContain('image-ring-gap');
+  });
+
+  it('hides the alt tag while a grip is dragged, even under the pointer', () => {
+    const hide = '[data-blok-tool="image"][data-resizing="true"] .blok-image-inner .blok-image-alt-pill';
+
+    expect(findRuleBody(hide)).toContain('opacity: 0');
+    // Same weight as the hover rule that shows the tag, so it must come later.
+    expect(css.indexOf(hide)).toBeGreaterThan(css.indexOf('.blok-image-inner:hover .blok-image-alt-pill'));
+  });
+});
+
+describe('alt field takes the place of its tag', () => {
+  const altCss = readFileSync(resolve(__dirname, '../../../src/tools/image/alt-popover.css'), 'utf-8');
+
+  it('hides the tag while the field is open', () => {
+    const hide = '[data-blok-tool="image"][data-alt-open="true"] .blok-image-inner .blok-image-alt-pill';
+
+    expect(css).toContain(hide);
+    expect(css.indexOf(hide)).toBeGreaterThan(css.indexOf('.blok-image-inner:hover .blok-image-alt-pill'));
+  });
+
+  it('is a small card: 6px padding, no visible note', () => {
+    expect(altCss).toMatch(/\.blok-image-alt-popover\[data-blok-top-layer\]\[popover\] \{[^}]*box-sizing: border-box/);
+    expect(altCss).toMatch(/\.blok-image-alt-popover\[data-blok-top-layer\]\[popover\] \{[^}]*padding: var\(--blok-space-1-5\)/);
+    expect(altCss).toMatch(/\.blok-image-alt-popover__description \{[^}]*clip-path: inset\(50%\)/);
+    expect(altCss).toMatch(/\.blok-image-alt-popover textarea\.blok-image-alt-popover__input \{\s*resize: none/);
   });
 });
 

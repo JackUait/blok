@@ -118,7 +118,7 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-test('hover shows the toolbar inside the image even with room above; selecting adds the ring', async ({ page }) => {
+test('hover shows the toolbar in the top corner of the image even with room above; selecting draws no ring', async ({ page }) => {
   await createBlok(page, { blocks: [...ROOM_ABOVE, { id: 'img', type: 'image', data: IMAGE }] });
   await hoverLoadedFigure(page);
 
@@ -126,14 +126,44 @@ test('hover shows the toolbar inside the image even with room above; selecting a
   const bar = await box(imageBlock(page).locator('[data-role="image-overlay"]'), 'toolbar');
   const fig = await box(figure(page), 'figure');
 
-  expect(bar.y).toBeGreaterThanOrEqual(fig.y);
-  await expect(imageBlock(page).locator('[data-role="image-selection-ring"]')).toHaveCSS('opacity', '0');
+  expect(bar.y - fig.y).toBeCloseTo(8, 0);
+  expect(fig.x + fig.width - (bar.x + bar.width)).toBeCloseTo(8, 0);
 
   await imageBlock(page).getByRole('textbox').click();
   await page.keyboard.press('Escape');
 
   await expect(imageBlock(page)).toHaveAttribute('data-blok-selected', 'true');
-  await expect(imageBlock(page).locator('[data-role="image-selection-ring"]')).toHaveCSS('opacity', '1');
+  await expect(imageBlock(page).locator('[data-role="image-selection-ring"]')).toHaveCount(0);
+});
+
+test('the toolbar shows more buttons as the image gets wider', async ({ page }) => {
+  const shown = async (width: number): Promise<string[]> => {
+    await createBlok(page, { blocks: [...ROOM_ABOVE, { id: 'img', type: 'image', data: { ...IMAGE, width } }] });
+    await hoverLoadedFigure(page);
+    await expect(imageBlock(page).locator('[data-role="image-overlay"]')).toHaveCSS('opacity', '1');
+
+    return imageBlock(page).locator('[data-role="image-overlay"] button').evaluateAll((buttons) => buttons
+      .filter((b) => b.getClientRects().length > 0)
+      .map((b) => b.getAttribute('data-action') ?? ''));
+  };
+  const widthOf = async (): Promise<number> => (await box(figure(page), 'figure')).width;
+
+  const small = await shown(45);
+
+  expect(await widthOf()).toBeLessThan(360);
+  expect(small).toEqual(['crop', 'replace', 'more']);
+
+  const middle = await shown(70);
+  const middleWidth = await widthOf();
+
+  expect(middleWidth).toBeGreaterThanOrEqual(360);
+  expect(middleWidth).toBeLessThan(520);
+  expect(middle).toEqual(['crop', 'replace', 'fullscreen', 'download', 'more']);
+
+  const wide = await shown(100);
+
+  expect(await widthOf()).toBeGreaterThanOrEqual(520);
+  expect(wide).toEqual(['align-trigger', 'caption-toggle', 'crop', 'replace', 'fullscreen', 'download', 'more']);
 });
 
 test('buttons hold still while the toolbar fades in', async ({ page }) => {
@@ -190,7 +220,7 @@ test('an image as the first block puts its toolbar inside', async ({ page }) => 
   expect(bar.y).toBeGreaterThanOrEqual(fig.y);
 });
 
-test('dragging a handle shows the readout, snaps to 50% and saves it', async ({ page }) => {
+test('dragging a handle shows only the two handles, snaps to 50% and saves it', async ({ page }) => {
   await createBlok(page, { blocks: [...ROOM_ABOVE, { id: 'img', type: 'image', data: { ...IMAGE, width: 60, alignment: 'left' } }] });
   await hoverLoadedFigure(page);
   const handle = imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]');
@@ -202,8 +232,12 @@ test('dragging a handle shows the readout, snaps to 50% and saves it', async ({ 
   await page.mouse.down();
   await page.mouse.move(container.x + container.width * 0.51, y, { steps: 8 });
 
-  await expect(imageBlock(page).locator('[data-role="image-resize-readout"]')).toHaveText(/^50% · \d+ px$/);
+  await expect(imageBlock(page).locator('[data-blok-tool="image"]')).toHaveAttribute('data-resizing', 'true');
+  await expect(imageBlock(page).locator('[data-role="image-resize-readout"], [data-role="image-snap-guides"], [data-role="image-selection-ring"]')).toHaveCount(0);
   await expect(imageBlock(page).locator('[data-role="image-overlay"]')).toHaveCSS('opacity', '0');
+  await expect(imageBlock(page).locator('[data-action="alt-edit"]')).toHaveCSS('opacity', '0');
+  await expect(handle).toHaveCSS('opacity', '1');
+  await expect(imageBlock(page).locator('[data-role="resize-handle"][data-edge="left"]')).toHaveCSS('opacity', '1');
 
   await page.mouse.up();
   const saved = await page.evaluate(async () => {
@@ -223,10 +257,19 @@ test('alt: hint on hover, no hint while editing, Enter saves', async ({ page }) 
   await pill.hover();
   await expect(page.getByText('What is alt text?')).toBeVisible();
 
+  const tagBox = await box(pill, 'alt tag');
+
   await pill.click();
   const field = page.getByRole('textbox', { name: 'Alt text' });
 
   await expect(field).toBeFocused();
+  // The field takes the tag's place: same left edge, same bottom edge, tag hidden.
+  const card = await box(page.locator('[data-role="image-alt-popover"]'), 'alt field');
+
+  expect(card.x).toBeCloseTo(tagBox.x, 0);
+  expect(card.y + card.height).toBeCloseTo(tagBox.y + tagBox.height, 0);
+  expect(card.width).toBeCloseTo(300, 0);
+  await expect(pill).toHaveCSS('opacity', '0');
   await expect(page.getByText('What is alt text?')).toBeHidden();
   await pill.dispatchEvent('mouseenter');
   // Outlast the hint's 350ms hover delay inside the page before checking it never appeared.
@@ -239,23 +282,16 @@ test('alt: hint on hover, no hint while editing, Enter saves', async ({ page }) 
   const updated = imageBlock(page).locator('[data-action="alt-edit"]');
 
   await expect(updated).toHaveAttribute('data-state', 'set');
-  await expect(updated).toContainText('Pink yarn mascot');
+  await expect(updated).toHaveText('Alt');
 });
 
-test('the ALT label and the alt text are drawn apart, not run together', async ({ page }) => {
+test('the alt tag says only "Alt", so it covers as little of the picture as it can', async ({ page }) => {
   await createBlok(page, { blocks: [...ROOM_ABOVE, { id: 'img', type: 'image', data: { ...IMAGE, alt: 'Blok logotype' } }] });
   await hoverLoadedFigure(page);
   const tag = imageBlock(page).locator('[data-action="alt-edit"]');
-  // A flex row drops a whitespace-only text run, so the space in the text alone draws no gap.
-  const gap = await tag.evaluate((el) => {
-    const label = el.firstElementChild?.getBoundingClientRect();
-    const text = el.lastElementChild?.getBoundingClientRect();
 
-    return label && text ? text.left - label.right : Number.NaN;
-  });
-
-  expect(gap).toBeGreaterThanOrEqual(4);
-  await expect(tag).toHaveAccessibleName('Alt Blok logotype');
+  await expect(tag).toHaveText('Alt');
+  expect((await box(tag, 'alt tag')).width).toBeLessThan(40);
 });
 
 test('the alt tag stays when the caption is hidden', async ({ page }) => {

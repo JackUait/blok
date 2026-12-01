@@ -1,10 +1,12 @@
 import { openModalDialog } from '../../components/utils/modal-dialog';
-import { positionFixedAnchored, createPositionTracker } from '../../components/utils/popover/anchored-position';
+import { createPositionTracker } from '../../components/utils/popover/anchored-position';
 import { tr } from './i18n';
 import type { I18nInstance } from '../../components/utils/tools';
 
 export interface OpenAltPopoverOptions {
   anchor: HTMLElement;
+  /** The picture the tag sits on. The field is never wider than it allows. */
+  frame?: HTMLElement;
   value: string;
   onSave(next: string): void;
   onCancel(): void;
@@ -33,6 +35,11 @@ const REOPEN_GUARD_MS = 200;
  * is suppressed.
  */
 const lastOutsideDismissal = new WeakMap<HTMLElement, number>();
+
+const MAX_WIDTH = 300;
+const MIN_WIDTH = 200;
+/** Must match the alt tag's inset in image.css. */
+const FRAME_INSET = 8;
 
 export function openAltPopover(opts: OpenAltPopoverOptions): () => void {
   const dismissedAt = lastOutsideDismissal.get(opts.anchor);
@@ -88,10 +95,7 @@ export function openAltPopover(opts: OpenAltPopoverOptions): () => void {
     },
   });
 
-  // Shared anchored-positioning engine: preferred side below the anchor,
-  // flipping above when there is not enough room, stamping `data-side` for
-  // the connector styling. The tracker re-runs it on scroll / resize / own
-  // size changes while the dialog is open.
+  // The tracker re-runs reposition on scroll, resize and own size changes.
   const tracker = createPositionTracker(popover, reposition);
 
   reposition();
@@ -130,10 +134,19 @@ export function openAltPopover(opts: OpenAltPopoverOptions): () => void {
       return;
     }
 
-    positionFixedAnchored(popover, opts.anchor, {
-      side: 'bottom',
-      offset: 8,
-    });
+    // The field takes the tag's place: same inline-start edge, same bottom edge.
+    const tag = opts.anchor.getBoundingClientRect();
+
+    if (opts.frame) {
+      const room = opts.frame.getBoundingClientRect().width - 2 * FRAME_INSET;
+
+      popover.style.setProperty('width', `${Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, room))}px`);
+    }
+    const rtl = getComputedStyle(opts.anchor).direction === 'rtl';
+
+    popover.style.setProperty('position', 'fixed');
+    popover.style.setProperty('left', `${rtl ? tag.right - popover.offsetWidth : tag.left}px`);
+    popover.style.setProperty('top', `${tag.bottom - popover.offsetHeight}px`);
   }
 
   textarea.addEventListener('keydown', (event: KeyboardEvent) => {

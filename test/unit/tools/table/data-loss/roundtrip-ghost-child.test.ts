@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { API, OutputBlockData, OutputData } from '../../../../../types';
 import { Image } from '../../../../../src/tools';
+import { Header } from '../../../../../src/tools/header';
 import { allTexts, boot, settle, type Booted } from './roundtrip-harness';
 
 /**
@@ -160,5 +161,60 @@ describe('an unreferenced table child keeps its text on load', () => {
     const out = await booted.editor.save();
 
     expect(out?.blocks.map(block => block.id)).not.toContain('ghost');
+  });
+
+  describe('a table inside a container', () => {
+    /** The same ghost, with the table inside a toggle that holds one more line after it. */
+    const inToggle = (): OutputData => ({
+      blocks: [
+        { id: 'tg', type: 'toggle', data: { text: 'Spoiler', isOpen: true }, content: ['t', 'under'] },
+        { id: 't', type: 'table', parent: 'tg', data: { withHeadings: false, content: [[{ blocks: ['a'] }, { blocks: ['b'] }]] } },
+        { id: 'a', type: 'paragraph', parent: 't', data: { text: 'A' } },
+        { id: 'b', type: 'paragraph', parent: 't', data: { text: 'B' } },
+        { id: 'ghost', type: 'paragraph', parent: 't', data: { text: 'Unreferenced text' } },
+        { id: 'ghost2', type: 'paragraph', parent: 't', data: { text: 'Second' } },
+        { id: 'under', type: 'paragraph', parent: 'tg', data: { text: 'Under' } },
+        { id: 'after', type: 'paragraph', data: { text: 'After' } },
+      ] as OutputBlockData[],
+    });
+
+    const childIdsOf = (out: OutputData | undefined, parentId: string): string[] =>
+      (out?.blocks ?? []).filter(block => block.parent === parentId).map(block => block.id ?? '');
+
+    it('edit boot keeps the ghosts in the toggle, right after the table and in order', async () => {
+      booted = await boot(inToggle());
+
+      const out = await booted.editor.save();
+
+      expect(childIdsOf(out, 'tg')).toEqual(['t', 'ghost', 'ghost2', 'under']);
+      expect(rootIds(out)).toEqual(['tg', 'after']);
+
+      const yGhost = internals(booted).module.yjsManager.toJSON().find(block => block.id === 'ghost');
+
+      expect(yGhost?.parent).toBe('tg');
+    });
+
+    it('a toggle heading keeps its ghost under it', async () => {
+      const data = inToggle();
+
+      data.blocks[0] = { id: 'tg', type: 'header', data: { text: 'Spoiler', level: 2, isToggleable: true }, content: ['t', 'under'] };
+      booted = await boot(data, { tools: { header: Header } });
+
+      const out = await booted.editor.save();
+
+      expect(childIdsOf(out, 'tg')).toEqual(['t', 'ghost', 'ghost2', 'under']);
+      expect(rootIds(out)).toEqual(['tg', 'after']);
+    });
+
+    it('read-only boot → edit keeps the ghosts in the toggle', async () => {
+      booted = await boot(inToggle(), { readOnly: true });
+      await booted.editor.readOnly.set(false);
+      await settle();
+
+      const out = await booted.editor.save();
+
+      expect(childIdsOf(out, 'tg')).toEqual(['t', 'ghost', 'ghost2', 'under']);
+      expect(rootIds(out)).toEqual(['tg', 'after']);
+    });
   });
 });

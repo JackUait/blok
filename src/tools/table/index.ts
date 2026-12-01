@@ -1128,16 +1128,20 @@ export class Table implements BlockTool {
   }
 
   /**
-   * Moves ghost children to the root right after the table: a repair written
-   * to the doc, not an undo step of its own.
+   * Moves ghost children out of the table to right after it, under the
+   * table's own parent (the root only when the table is at the root), so a
+   * table in a toggle keeps them in the toggle. A repair written to the doc,
+   * not an undo step of its own.
    */
   private promoteGhostChildren(ids: string[]): void {
     if (ids.length === 0) {
       return;
     }
 
+    const tableParentId = this.blockId === undefined ? null : this.api.blocks.getById(this.blockId)?.parentId ?? null;
+
     // Last first: each one lands right after the table, so order is kept.
-    const promote = (): void => [...ids].reverse().forEach(id => this.api.blocks.setBlockParent(id, null));
+    const promote = (): void => [...ids].reverse().forEach(id => this.api.blocks.setBlockParent(id, tableParentId));
 
     if (this.api.blocks.transactWithoutCapture) {
       this.api.blocks.transactWithoutCapture(promote);

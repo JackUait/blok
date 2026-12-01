@@ -1121,7 +1121,7 @@ export function applyAutoFull(
   }
 }
 
-export type OverlayTier = 'full' | 'medium' | 'compact';
+export type OverlayTier = 'full' | 'large' | 'medium' | 'compact';
 
 /**
  * Classify the overlay into a size tier from the figure's rendered size and

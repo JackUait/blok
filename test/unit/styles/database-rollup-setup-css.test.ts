@@ -29,12 +29,6 @@ describe('rollup setup menu look', () => {
     expect(body).toMatch(/line-height:\s*14\.4px/);
     expect(body).toMatch(/font-weight:\s*500/);
     expect(body).toMatch(/color:\s*var\(--blok-database-ink-secondary\)/);
-    expect(body).toMatch(/padding:\s*var\(--blok-space-1-5\) var\(--blok-space-2\) 10px/);
-  });
-
-  it('insets the rule between sections 12px from each side, 8px under the row', () => {
-    const body = ruleBody(`${MENU} > [data-blok-popover-items] > [data-blok-popover-item-separator]`);
-
-    expect(body).toMatch(/padding:\s*var\(--blok-space-2\) var\(--blok-space-2\) var\(--blok-space-1-5\)/);
+    expect(body).toMatch(/padding:\s*var\(--blok-space-1-5\) var\(--blok-menu-plate-pad\) 10px/);
   });
 });

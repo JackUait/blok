@@ -3720,23 +3720,12 @@ button[data-blok-database-board-lane-count]:hover {
   background-color: var(--blok-database-pressed-bg);
 }
 
-/* The templates menu's rows are 28px, so its "…" sits 2px below the row top (research/35 §1.8).
-   The ">" keeps it off the "…" submenu, a child popover of this one. */
-[data-blok-database-template-menu] > [data-blok-popover-container] [data-blok-popover-item] {
-  height: 28px;
-  padding-block: 0;
-}
-
 /* notion-motion.md Round 27 §3: "+ New template" in the header's gray (AA stand-in), its plus 142,139,134. */
 [data-blok-database-template-menu] [data-blok-item-name='template-add'] {
   color: var(--blok-database-ink-secondary);
 }
 
-/* -3px: the plus starts about 3px inside its box, so its ink starts on the header's line. The end margin
-   gives the 3px back, so the label stays put. */
 [data-blok-database-template-menu] [data-blok-item-name='template-add'] [data-blok-popover-item-icon] {
-  width: 20px;
-  margin-inline: calc(-1 * var(--blok-space-0-75)) calc(var(--blok-space-2) + var(--blok-space-0-75));
   color: var(--blok-database-table-header-icon);
 }
 
@@ -3745,10 +3734,6 @@ button[data-blok-database-board-lane-count]:hover {
   font-size: 14px;
   font-weight: 400;
   line-height: 16.8px;
-}
-
-[data-blok-database-template-menu] > [data-blok-popover-container] [data-blok-popover-item-separator] {
-  padding-inline: var(--blok-space-2);
 }
 
 /* A submenu fades out with its menu's 200ms; the shared 120ms display step would cut the fade short. */
@@ -3797,19 +3782,6 @@ button[data-blok-database-board-lane-count]:hover {
   transform-origin: center;
 }
 
-/* Round 62 §1: its search box sits 12px in; the container already pads 4px on each side. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] [data-blok-popover-container] > [data-blok-field] {
-  margin: var(--blok-space-3) var(--blok-space-2) 0;
-}
-
-/* Round 62 §1: result rows 322x28 at +4, the 18px icon at +13 and the 14/16.8 title at +40. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] [role='option'] {
-  margin-inline: 0;
-  min-height: 28px;
-  padding: var(--blok-space-1-25) var(--blok-space-2) var(--blok-space-1-25) var(--blok-space-2-25);
-  gap: var(--blok-space-2-25);
-}
-
 /* The title and path lines; the picker's own rows use 20px lines. Under a `[role]` ancestor the
    subject names picker-only attributes: a bare `*`, `div` or test id here makes Chrome restyle
    every block of a big table when full screen sets its `role`. */
@@ -3817,32 +3789,14 @@ button[data-blok-database-board-lane-count]:hover {
   line-height: 16.8px;
 }
 
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] [data-blok-testid='page-picker-option-icon'] {
-  width: 18px;
-  height: 18px;
-}
-
 /* Round 62 §1: the box is at most 453 tall (core caps menus at 400). */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] > [data-blok-popover-container] {
   --max-height: 453px;
 }
 
-/* Round 62 §1: until a query the box keeps 453 tall and its rows run edge to edge, square.
-   The list scrolls and clips, so the container drops its side padding instead of the rows
-   reaching past it; the field keeps +12 and the icon +13. The ring is drawn inside, or the list clips it. */
+/* Round 62 §1: until a query the box keeps 453 tall. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu']:not([data-blok-database-move-searched]) > [data-blok-popover-container] {
   height: 453px;
-  padding-inline: 0;
-}
-
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu']:not([data-blok-database-move-searched]) [data-blok-popover-container] > [data-blok-field] {
-  margin-inline: var(--blok-space-3);
-}
-
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu']:not([data-blok-database-move-searched]) [role='option'] {
-  border-radius: 0;
-  padding-inline: var(--blok-space-3-25) var(--blok-space-3);
-  outline-offset: -2px;
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] [data-blok-field] input {
@@ -3850,13 +3804,14 @@ button[data-blok-database-board-lane-count]:hover {
   line-height: 20px;
 }
 
-/* Round 62 §1: a Workspace row's 20 chevron at +14, its 16 icon at +37 and its 14/21 title at +60.
+/* A Workspace row: its 20 chevron box on the icons' line, then its 16 icon and title.
    Each level starts 14px further in (Round 62 §1, Round 63 §2). */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu']:not([data-blok-database-move-searched]) [role='option'][data-blok-page-picker-tree-row] {
   align-items: center;
   gap: 0;
+  min-height: var(--blok-menu-row);
   padding-block: 0;
-  padding-inline: calc(var(--blok-space-3-5) * (1 + var(--blok-page-picker-depth, 0))) var(--blok-space-3);
+  padding-inline-start: calc(var(--blok-menu-plate-pad) + var(--blok-space-3-5) * var(--blok-page-picker-depth, 0));
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu']:not([data-blok-database-move-searched]) [role='option'][data-blok-page-picker-tree-row] > div > :is([data-blok-page-picker-line], [data-blok-page-picker-path]) {
@@ -3982,30 +3937,10 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 /* The list scrolls with no side padding and would clip the ring's sides. It grows into the card's 4px
-   padding while a row holds focus; the rows do not move. The add-view menu pads its own list. */
-:root:not([data-blok-modality="pointer"]) [data-blok-popover][data-blok-popover-custom-class*='blok-database-'] [data-blok-popover-items]:not([data-blok-popover-custom-class~='blok-database-add-view-menu'] *):has(> [data-blok-popover-item][data-blok-focused='true']:focus-visible) {
+   padding while a row holds focus; the rows do not move. */
+:root:not([data-blok-modality="pointer"]) [data-blok-popover][data-blok-popover-custom-class*='blok-database-'] [data-blok-popover-items]:has(> [data-blok-popover-item][data-blok-focused='true']:focus-visible) {
   margin-inline: calc(-1 * var(--blok-space-1));
   padding-inline: var(--blok-space-1);
-}
-
-/* A 20px leading icon slot, the text 8px after it. The chevron keeps the shared slot. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])),
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])),
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])),
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])),
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])),
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-title-menu'] [data-blok-popover-item-icon]:where(:not([data-blok-popover-item-icon-chevron-right])) {
-  width: 20px;
-  margin-inline-end: var(--blok-space-2);
-}
-
-/* notion-motion.md Round 69 §1: the Unlock menu is 181.5x65, rows padded 0 8, nothing under the last row. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu'] [data-blok-popover-item] {
-  padding-inline: var(--blok-space-2);
-}
-
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-lock-menu'] [data-blok-popover-item]:last-child {
-  margin-block-end: 0;
 }
 
 /* Round 70 §2: its keyboard row is Notion's lighter tint. Literals: the selected-state law rejects an alias of an alias. Dark is unmeasured and keeps the default. */
@@ -4052,22 +3987,10 @@ button[data-blok-database-board-lane-count]:hover {
   font-weight: 400;
 }
 
-/* A 16px chevron in the header icon grey. -2px: its drawing ends 2px inside its box, so its ink ends where the shortcuts end. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-popover-item][data-blok-has-children] {
-  padding-inline-end: var(--blok-space-2);
-}
-
+/* A 16px chevron in the header icon grey. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-popover-item-icon-chevron-right] {
   width: 16px;
-  margin-inline-end: calc(-1 * var(--blok-space-0-5));
   color: var(--blok-database-table-header-icon);
-}
-
-/* -2px: the drawings start about 2px inside their box, so their ink starts on the heading's and footer's line.
-   The end margin grows by the same 2px, so the labels stay put. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]),
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
-  margin-inline: calc(-1 * var(--blok-space-0-5)) calc(var(--blok-space-2) + var(--blok-space-0-5));
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-popover-item-icon-chevron-right] svg {
@@ -4075,15 +3998,8 @@ button[data-blok-database-board-lane-count]:hover {
   height: 16px;
 }
 
-/* notion-motion.md Round 10 "Group header ⋯ menu": the line 156 wide at y+128, "Colors" at y+141, the first
-   colour row at y+165, the current colour's 16px check at x+152. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu'] [data-blok-popover-item-separator] {
-  padding-block: var(--blok-space-2) 0;
-  padding-inline: var(--blok-space-2);
-}
-
 [data-blok-database-group-menu-heading] {
-  padding: var(--blok-space-3) var(--blok-space-2) 0;
+  padding: var(--blok-space-3) var(--blok-menu-plate-pad) 0;
   color: var(--blok-database-ink-secondary);
   font-size: 12px;
   font-weight: 500;
@@ -4094,28 +4010,14 @@ button[data-blok-database-board-lane-count]:hover {
   margin-block-start: var(--blok-space-2-25);
 }
 
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu'] [data-blok-testid='popover-item-trailing-icon'] {
-  margin-inline-end: calc(-1 * var(--blok-space-1));
-}
-
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu'] [data-blok-testid='popover-item-trailing-icon'] svg {
   width: 16px;
   height: 16px;
 }
 
-/* Rows keep a 1px gap below; the last one does not, so the box ends 4px under it (123 tall). */
 /* notion-motion.md Round 35 (r35-groupmenu.raw): the highlighted row takes the hover tint, 0.051. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu'] [data-blok-popover-item][data-blok-focused='true']:not([data-blok-popover-item-destructive]) {
   background-color: var(--blok-database-hover-bg);
-}
-
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu'] [data-blok-popover-item]:last-child {
-  margin-bottom: 0;
-}
-
-/* notion-motion.md Round 11: the same for every calculation menu and its lists (200x123). */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-popover-item]:last-child {
-  margin-block-end: 0;
 }
 
 /* The header menu's 28px rows would clip the board's 99+ hint line. notion-motion.md Round 16 §9:
@@ -4123,7 +4025,7 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-item-name='database-group-calc-cap-counts'],
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-item-name='database-calc-cap-counts'] {
   height: auto;
-  padding: var(--blok-space-2);
+  padding-block: var(--blok-space-2);
 }
 
 /* The switch (or the load limit's check, notion-motion.md Round 29 §1) shows the state, so the row keeps only its hover fill. */
@@ -4137,47 +4039,17 @@ button[data-blok-database-board-lane-count]:hover {
   background-color: var(--blok-database-hover-bg);
 }
 
-/* r11-calc-count-sub.png, notion-motion.md Round 12: the line under the 99+ row is 12px in, and Count all
-   starts 9px under that row. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-popover-item-separator] {
-  padding-block: var(--blok-space-0-75) var(--blok-space-1);
-  padding-inline: var(--blok-space-2);
-}
-
 /* notion-motion.md Round 81 §1 (r81-n-calc-menu.raw): a group row's chevron is 16x16 at +168,+6 of the 192 row,
    in the header icon grey, from the header and the footer alike. The header path's submenu sits inside the
    column menu, so this outranks that menu's 20px icon slot by coming later. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-popover-item][data-blok-has-children] {
-  padding-inline-end: var(--blok-space-2);
-}
-
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-popover-item-icon-chevron-right] {
   width: 16px;
-  margin-inline-end: 0;
   color: var(--blok-database-table-header-icon);
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-popover-item-icon-chevron-right] svg {
   width: 16px;
   height: 16px;
-}
-
-/* notion-live-8/80-menu-number.png, 83-menu-name.png: dividers 12px in from the box sides and 8px
-   tall in all, and the first row 44 under the box top. The ">" steps keep the submenus (the line
-   under Sort) out. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item-separator] {
-  padding-block: var(--blok-space-0-75) var(--blok-space-1);
-  padding-inline: var(--blok-space-2);
-}
-
-/* notion-motion.md Round 112 §1 #2 (r112-n-titlemore-menu-1view.raw): the title ⋯ menu's rule is 176 wide, 12 in,
-   4 under the row above (its 1px gap + 3) and 4 over the next. The last row ends 4 over the bottom. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-title-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item-separator] {
-  padding: var(--blok-space-0-75) var(--blok-space-2) var(--blok-space-1);
-}
-
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-title-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item]:last-child {
-  margin-block-end: 0;
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-item-name='name'] {
@@ -4206,12 +4078,7 @@ button[data-blok-database-board-lane-count]:hover {
   text-overflow: ellipsis;
 }
 
-/* notion-motion.md Round 87 §1 #5: the row pads 8 at its end, the value starts 16 after the label, and a 16 chevron
-   sits 6 after the value, so the value ends 30 from the row edge. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-edit-property'] > [data-blok-popover-container] [data-blok-popover-item]:has(> [data-blok-popover-item-value]) {
-  padding-inline-end: var(--blok-space-2);
-}
-
+/* notion-motion.md Round 87 §1 #5: the value starts 16 after the label, and a 16 chevron sits 6 after the value. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-edit-property'] > [data-blok-popover-container] [data-blok-popover-item-value] {
   padding-inline-start: var(--blok-space-4);
 }
@@ -4231,11 +4098,6 @@ button[data-blok-database-board-lane-count]:hover {
 /* notion-motion.md Round 35 (r35-tabmenu.raw): the view tab menu's "Source", its name 8px after it, a 16 chevron
    6px after the name and 8px from the row end, so "Source  New database ›" fits the 220 menu.
    The chevron rule outranks the column menu's 20px icon slot. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] [data-blok-item-name='database-view-source'],
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] [data-blok-item-name='database-tab-display'] {
-  padding-inline-end: var(--blok-space-2);
-}
-
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] [data-blok-item-name='database-view-source'] [data-blok-popover-item-value] {
   padding-inline-start: var(--blok-space-2);
 }
@@ -4251,40 +4113,15 @@ button[data-blok-database-board-lane-count]:hover {
   height: 16px;
 }
 
-/* r35-tabmenu.raw: Display as ends in the same 16 chevron, 8px from the row end. */
+/* r35-tabmenu.raw: Display as ends in the same 16 chevron. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] [data-blok-item-name='database-tab-display'] [data-blok-popover-item-icon-chevron-right] {
   width: 16px;
-  margin-inline-end: 0;
-}
-
-/* notion-spec-2 §12: the Color list is 296 tall, rows full width with no gap. A row pads 8px and holds
-   a 20px swatch slot, so its swatches line up with the button's. The ">" keeps the Edit property
-   submenu, which holds the list's root, out. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested]:has(> [data-blok-popover-container] [data-blok-item-name='color-default']) [data-blok-popover-container] {
-  padding-inline: 0;
-}
-
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested]:has(> [data-blok-popover-container] [data-blok-item-name='color-default']) [data-blok-popover-items] {
-  padding-block: var(--blok-space-2);
-}
-
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested]:has(> [data-blok-popover-container] [data-blok-item-name='color-default']) [data-blok-popover-item] {
-  margin-block-end: 0;
-  padding-inline: var(--blok-space-2);
-}
-
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested]:has(> [data-blok-popover-container] [data-blok-item-name='color-default']) [data-blok-popover-item-icon] {
-  inline-size: 20px;
-  block-size: 20px;
-  margin-inline-end: var(--blok-space-2);
 }
 
 /* The button's swatch in the same 20px slot. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover-item][data-blok-item-name="color"] [data-blok-popover-item-value] > [data-blok-database-option-swatch] {
   margin-inline: var(--blok-space-0-25);
 }
-
-/* Notion's row page property menu: 8px separators, 197px tall. */
 
 /* notion-spec-2 §20.11, §18.3 and notion-live-3/rollup-editor.png: 180x214 for Relation, Property and
    Calculate. Labels 12px in, a rule inset 12px from each side and 8px under a row (which keeps its 1px
@@ -4294,7 +4131,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-rollup-setup'] > [data-blok-popover-container] [data-blok-database-rollup-setup-label] {
-  padding: var(--blok-space-1-5) var(--blok-space-2) 10px;
+  padding: var(--blok-space-1-5) var(--blok-menu-plate-pad) 10px;
   color: var(--blok-database-ink-secondary);
   font-size: 12px;
   font-weight: 500;
@@ -4303,46 +4140,13 @@ button[data-blok-database-board-lane-count]:hover {
   user-select: none;
 }
 
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-rollup-setup'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item-separator] {
-  padding: var(--blok-space-2) var(--blok-space-2) var(--blok-space-1-5);
-}
-
-/* The peek mode menu: notion-motion.md Round 73 §2, 160 tall (rows at 38..125, Edit view default at 162). */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item-separator],
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-peek-mode-menu'] [data-blok-popover-item-separator] {
-  padding-block: var(--blok-space-0-75) var(--blok-space-1);
-}
-
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item]:last-child,
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-peek-mode-menu'] [data-blok-popover-item]:last-child {
-  margin-block-end: 0;
-}
-
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item-value] + [data-blok-popover-item-icon-chevron-right] {
   margin-inline-start: var(--blok-space-1-5);
 }
 
-/* Every row with a "›" pads the same, so the chevrons end on one line. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item]:has(> [data-blok-popover-item-value]),
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item][data-blok-item-name="editFormula"],
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item][data-blok-has-children] {
-  padding-inline-end: var(--blok-space-2);
-}
-
-/* Notion's row menu (research/08, shots-08/65): 29px rows, then a 12px gray footer. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-menu'] [data-blok-popover-item] {
-  height: 29px;
-  padding-block: 0;
-}
-
-/* notion-motion.md, Round 8c "Card ⋯ menu": 28px rows at a 29 pitch. After the row menu's 29px. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-popover-item] {
-  height: 28px;
-}
-
 /* notion-motion.md Round 35 (r35-rowmenu.raw): "Last edited" 12 under the line, the box's end 12 under the last line. */
 [data-blok-database-row-menu-footer] {
-  padding: var(--blok-space-2);
+  padding: var(--blok-space-2) var(--blok-menu-plate-pad);
   font-size: 12px;
   line-height: 16px;
   color: var(--blok-database-ink-secondary);
@@ -4370,18 +4174,8 @@ button[data-blok-database-board-lane-count]:hover {
   margin-block-start: var(--blok-space-0-5);
 }
 
-/* Round 35 (r35-rowmenu, r35-cardmenu, r35-peekmenu): the search field 12 from the box's top, the first row
-   12 under it (the list pads 4). Only the menu's own list: a submenu is a popover of its own. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search'],
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] > [data-blok-popover-container] > [data-blok-field='search'] {
-  margin: var(--blok-space-3) var(--blok-space-2) var(--blok-space-2);
-}
-
-/* No glyph: the field's sides on the rows' fill, and 7px plus the 1px border puts the placeholder on the row
-   icons' ink line. */
+/* No glyph: the placeholder starts on the field's text spot. Only the menu's own field: a submenu is a popover of its own. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search'] {
-  margin-inline: 0;
-  padding-inline: var(--blok-space-1-75);
   font-size: 14px;
 }
 
@@ -4392,21 +4186,6 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-field='search'] > input {
   height: 20px;
   line-height: 20px;
-}
-
-/* The glyph's ink on the row icons' line (6px plus the border and its 2.3px inset), and 13px after it puts the
-   placeholder on the labels' line. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] > [data-blok-popover-container] > [data-blok-field='search'] {
-  margin-inline: 0;
-  padding-inline-start: var(--blok-space-1-5);
-  gap: var(--blok-space-3-25);
-}
-
-/* Round 35: a line takes 8px, 3 above and 4 below, and stops 12 from the box's sides. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item-separator],
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-page-actions-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item-separator] {
-  padding-block: var(--blok-space-0-75) var(--blok-space-1);
-  padding-inline: var(--blok-space-2);
 }
 
 /* Round 35: "Page" (12px/14.4) starts 18 under the field; the first row 41 under it. */
@@ -4558,7 +4337,8 @@ button[data-blok-database-board-lane-count]:hover {
   background: var(--blok-database-popover-bg);
   border-radius: var(--blok-radius-surface);
   box-shadow: var(--blok-database-popover-shadow);
-  padding: var(--blok-space-1);
+  /* The last row's 1px gap plus 3px keeps it 4px from the bottom. */
+  padding: var(--blok-menu-plate-inset) var(--blok-menu-plate-inset) calc(var(--blok-menu-plate-inset) - var(--blok-menu-row-gap));
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
   /* notion-motion.md Round 74 §3: fade and scale 0.96 → 1, 200ms ease, from the top-left corner.
      No forward fill: a kept transform would hold the menu's box in a containing block and keep its animation listed. */
@@ -4579,7 +4359,7 @@ button[data-blok-database-board-lane-count]:hover {
 /* The list opens in the top layer; its reset would drop this width and padding. */
 [data-blok-database-tab-overflow-dropdown][data-blok-top-layer][popover] {
   width: 290px;
-  padding: var(--blok-space-1);
+  padding: var(--blok-menu-plate-inset) var(--blok-menu-plate-inset) calc(var(--blok-menu-plate-inset) - var(--blok-menu-row-gap));
   /* notion-motion.md Round 38 §5: capped at 50vh; the list scrolls under the search. */
   max-height: 50vh;
   display: flex;
@@ -4594,18 +4374,12 @@ button[data-blok-database-board-lane-count]:hover {
 /* Add view (feel/findings-toolbar V04): Notion's 390px menu, a 4-column grid of
    92x62 tiles, a 22px glyph above a 14/20 label, radius 8. The heading,
    divider and "New data source" span the row. */
-/* r9-addview-tiles.raw: 92x62 tiles at a 94 x 63 pitch, 8px in from the edge. */
+/* r9-addview-tiles.raw: 62px tall tiles, 2 apart across; each tile's shared 1px bottom margin spaces the rows.
+   The tracks fill the list, so the tiles sit 4 from the card and a full-width line runs 12 to 12. */
 [data-blok-popover-custom-class~='blok-database-add-view-menu'] [data-blok-popover-items] {
   display: grid;
-  grid-template-columns: repeat(4, 92px);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   column-gap: var(--blok-space-0-5);
-  row-gap: var(--blok-space-0-25);
-  padding: var(--blok-space-1) var(--blok-space-1) var(--blok-space-2);
-}
-
-/* r9-addview-menu.png: with the 1px row gap, the rule sits 8px under the last tile. */
-[data-blok-popover-custom-class~='blok-database-add-view-menu'] [data-blok-popover-item-separator] {
-  padding: var(--blok-space-1-75) 0;
 }
 
 [data-blok-popover-custom-class~='blok-database-add-view-menu'] [data-blok-popover-items] > * {
@@ -4619,7 +4393,7 @@ button[data-blok-database-board-lane-count]:hover {
 
 /* With the grid's 4px and 1px row gap: the first tile 37.9 under the menu top (r9-addview-tiles.raw). */
 [data-blok-database-view-popover-heading] {
-  padding: var(--blok-space-3) var(--blok-space-2) 6.5px;
+  padding: var(--blok-space-3) var(--blok-menu-plate-pad) 6.5px;
   font-size: 12px;
   line-height: 14.4px;
   font-weight: 500;
@@ -4691,15 +4465,10 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-view-option][data-blok-database-view-new-source] {
   flex-direction: row;
   justify-content: flex-start;
-  gap: var(--blok-space-2);
-  height: 28px;
-  padding: 0 var(--blok-space-2);
+  gap: var(--blok-menu-icon-gap);
+  height: var(--blok-menu-row);
+  padding: 0 var(--blok-menu-plate-pad);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
-}
-
-/* -3px: the drawing starts about 3px inside its box; this puts its ink under the heading's text. */
-[data-blok-database-view-new-source] [data-blok-database-view-option-icon] {
-  margin-inline-start: calc(-1 * var(--blok-space-0-75));
 }
 
 [data-blok-database-view-new-source] [data-blok-database-view-option-icon] svg {
@@ -4719,22 +4488,24 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 /* Overflow dropdown items */
-/* notion-motion.md Round 29 §4: 258 wide, 16 in from the panel. Fill and radius stay the shared field look.
-   Round 74 §3: 12 under the menu top (with its 4 padding), the first row 12 under it. */
+/* The menu geometry's search field (CLAUDE.md "Menu geometry mantra"); the card pads 4.
+   Fill and radius stay the shared field look. Round 74 §3: the first row 12 under it. */
 [data-blok-database-tab-overflow-dropdown] > [data-blok-field="search"] {
-  margin-inline: var(--blok-space-3);
-  margin-block: var(--blok-space-2) var(--blok-space-3);
+  min-height: var(--blok-menu-field);
+  margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) var(--blok-space-3);
+  padding-inline: var(--blok-menu-field-pad);
 }
 
-/* Round 74 §3: handle glyph 10 in, view icon 36 in, the 24px ••• box ends 16 before the row end. */
+/* Round 74 §3: the handle box on the content edge, then the view icon; the 24px ••• box ends on the content edge. */
 [data-blok-database-tab-overflow-item] {
   display: flex;
   align-items: center;
   gap: var(--blok-space-2);
   box-sizing: border-box;
-  min-height: 28px;
+  min-height: var(--blok-menu-row);
+  margin-block-end: var(--blok-menu-row-gap);
   padding-block: 0;
-  padding-inline: var(--blok-space-2) var(--blok-space-4);
+  padding-inline: var(--blok-menu-plate-pad);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   cursor: pointer;
   font-size: 14px;
@@ -4830,8 +4601,11 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-tab-overflow-new] {
   display: flex;
   align-items: center;
-  gap: var(--blok-space-2);
-  padding: var(--blok-space-1) var(--blok-space-2);
+  gap: var(--blok-menu-icon-gap);
+  min-height: var(--blok-menu-row);
+  box-sizing: border-box;
+  margin-block-end: var(--blok-menu-row-gap);
+  padding: 0 var(--blok-menu-plate-pad);
   font-size: 14px;
   color: var(--blok-database-tab-text);
   cursor: pointer;
@@ -4843,14 +4617,10 @@ button[data-blok-database-board-lane-count]:hover {
   background-color: var(--blok-database-popover-hover);
 }
 
-/* Round 74 §3: New data source starts 29 after New view. */
-[data-blok-database-tab-overflow-new-second] {
-  margin-block-start: var(--blok-space-0-25);
-}
-
+/* A line runs 12 to 12 and keeps 4 clear of the rows. The row above's 1px gap collapses into this margin. */
 [data-blok-database-tab-overflow-separator] {
   height: 1px;
-  margin: var(--blok-space-1) var(--blok-space-2-5);
+  margin: var(--blok-menu-line-clear) var(--blok-menu-plate-pad);
   background-color: var(--blok-database-drawer-border);
 }
 
@@ -5850,17 +5620,12 @@ button[data-blok-database-board-lane-count]:hover {
   }
 }
 
-/* notion-spec-2 §11: More save options' Reset row. Notion's glyph sits 3px above the title's top. */
+/* notion-spec-2 §11: More save options' Reset row, a title over its description. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-layout-reset-menu'] [data-blok-popover-item] {
   align-items: flex-start;
-  margin-block-end: 0;
-  padding: var(--blok-space-0-25) var(--blok-space-1) var(--blok-space-1);
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-layout-reset-menu'] [data-blok-popover-item-icon] {
-  inline-size: 20px;
-  block-size: 20px;
-  margin-inline-end: var(--blok-space-2);
   color: var(--blok-database-peek-glyph-strong);
 }
 
@@ -9386,29 +9151,14 @@ textarea[data-blok-database-cell-input] {
   contain: inline-size;
 }
 
-/* notion-spec-2 §1: the Edit property panel's rows start 8px in (body padding 8px); other menus keep 4. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-property-panel'] [data-blok-popover-container] {
-  padding-inline: var(--blok-space-2);
-}
-
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-property-panel'] [data-blok-popover-items] {
-  padding-block: var(--blok-space-2);
-}
-
-/* notion-spec-2 §16.1, §17.7: lists off the panel pad 4px, not the panel's 8 (Decimal places
-   250x210 = 4 + 7 x 28 + 6 x 1 + 4). The ">" keeps a list's own submenus, mounted in its root, out. */
+/* The ">" keeps a list's own submenus, mounted in its root, out. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list'] > [data-blok-popover-container] {
-  padding-inline: var(--blok-space-1);
   /* §16.1: Notion's 44 formats show 502 tall in a 717 window, then scroll. 70vh is inferred from that one window. */
   --max-height: min(70vh, calc(100dvh - 24px));
 }
 
-/* §17.2: Target property's search input is 244x20, 18px in and 16px down; its rows start 52 down.
-   The box around it is inferred: no room is left for the search glyph. */
+/* §17.2: Target property's search has no glyph. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-target-list'] > [data-blok-popover-container] > [data-blok-field='search'] {
-  margin-block: var(--blok-space-3) var(--blok-space-2);
-  padding-inline: 13px;
-
   &::before {
     display: none;
   }
@@ -9439,10 +9189,6 @@ textarea[data-blok-database-cell-input] {
   --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
 }
 
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list'] > [data-blok-popover-container] [data-blok-popover-items] {
-  padding-block: var(--blok-space-1);
-}
-
 /* §17.7, §17.10: a checked row keeps its check and aria-checked but no fill; it tints only when hovered or reached by keyboard. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list'] > [data-blok-popover-container] [data-blok-popover-item][data-blok-popover-item-active] {
   background-color: transparent;
@@ -9452,15 +9198,9 @@ textarea[data-blok-database-cell-input] {
   background-color: var(--blok-item-focus-bg);
 }
 
-/* The rows' 1px gap is between rows only, also where the row page's own rule does not reach. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-panel-list'] > [data-blok-popover-container] [data-blok-popover-item]:last-child {
-  margin-block-end: 0;
-}
-
-/* §17.9: the type list's "Type" line is 28 tall and 4px wider than the rows on each side. */
+/* §17.9: the type list's "Type" line is 28 tall. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-property-panel'] [data-blok-database-property-type-list-heading] {
   min-height: 28px;
-  margin-inline: calc(-1 * var(--blok-space-1));
   padding-block: 0;
   color: var(--blok-database-ink-secondary);
 }
@@ -9506,14 +9246,13 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-database-property-menu-note] {
-  padding: var(--blok-space-3) calc(var(--blok-space-5) + var(--blok-space-0-5)) 0;
-  padding-inline-start: var(--blok-space-3);
+  padding: var(--blok-space-3) var(--blok-menu-plate-pad) 0;
 }
 
 /* notion-motion.md Round 113 §1 #9: Notion's 12 above is a margin; under the text sit 6 padding,
    its list's 4 (the bottom margin here) and the menu's 4. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested] [data-blok-database-property-menu-note] {
-  margin: var(--blok-space-3) var(--blok-space-3-5) var(--blok-space-1);
+  margin: var(--blok-space-3) var(--blok-menu-plate-pad) var(--blok-space-1);
   padding: 0 0 var(--blok-space-1-5);
 }
 
@@ -22830,18 +22569,19 @@ button[data-blok-database-feed-reaction]:hover,
   --max-height: 70vh;
 }
 
+/* Rows 4 from the card's sides. */
 [data-blok-database-map-no-place-list] {
   display: flex;
   flex-direction: column;
-  padding: var(--blok-space-1);
+  padding: 0 var(--blok-menu-plate-inset);
 }
 
-/* notion-motion.md Round 53 §8a: a 296x28 field 12 in and 12 down, rows 12 under it; text 6 in, 14px.
+/* notion-motion.md Round 53 §8a: a 28 field 12 in and 12 down (the popover's list pads 4 above it), rows 12 under it; 14px.
    Fill, ring, 1px border and radius stay the shared field look. Outranks input[data-blok-field]'s 100% width. */
 [data-blok-database-map-no-place-list] > [data-blok-database-map-no-place-search] {
-  margin: var(--blok-space-2) var(--blok-space-2) var(--blok-space-3);
+  margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) var(--blok-space-3);
   width: auto;
-  padding-inline: var(--blok-space-1-5);
+  padding-inline: var(--blok-menu-field-pad);
   font-size: 14px;
 }
 

@@ -111,22 +111,17 @@ describe('a long title stays one line', () => {
 });
 
 describe("Add view is Notion's tile grid (V04)", () => {
-  // notion-motion Round 9 (r9-addview-tiles.raw): 92x62 tiles at a 94 x 63 pitch, 8px from the menu's edge.
-  it('lays 92px tiles out in 4 columns at a 94 x 63 pitch', () => {
+  // The tracks fill the list, so the tiles sit 4 from the card, the card's own padding.
+  it('lays the tiles out in 4 columns that fill the list, 2 apart', () => {
     const grid = rule("[data-blok-popover-custom-class~='blok-database-add-view-menu'] [data-blok-popover-items]");
 
-    expect(grid).toMatch(/grid-template-columns: repeat\(4, 92px\)/);
+    expect(grid).toMatch(/grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
     expect(grid).toMatch(/column-gap: var\(--blok-space-0-5\)/);
-    expect(grid).toMatch(/row-gap: var\(--blok-space-0-25\)/);
-    // 4px container + 4px here = Notion's 8px inset; 8px under "New data source".
-    expect(grid).toMatch(/padding: var\(--blok-space-1\) var\(--blok-space-1\) var\(--blok-space-2\)/);
+    expect(grid).not.toMatch(/padding/);
   });
 
-  // r19:23 + r9-addview-menu.png: 390x279; first tile 37.9 under the menu top,
-  // the rule 7.9 under the last tile, "New data source" 28 tall, 8 to the bottom.
-  it('spaces the heading and the rule as Notion does, for a 279px menu', () => {
-    expect(rule('[data-blok-database-view-popover-heading]')).toMatch(/padding: var\(--blok-space-3\) var\(--blok-space-2\) 6\.5px/);
-    expect(rule("[data-blok-popover-custom-class~='blok-database-add-view-menu'] [data-blok-popover-item-separator]")).toMatch(/padding: var\(--blok-space-1-75\) 0/);
+  it('starts the heading on the content edge', () => {
+    expect(rule('[data-blok-database-view-popover-heading]')).toMatch(/padding: var\(--blok-space-3\) var\(--blok-menu-plate-pad\) 6\.5px/);
   });
 
   it('a tile is 62px tall, radius 8, a 24px glyph above a 14/20 label', () => {
@@ -413,24 +408,5 @@ describe('the selection bar on the tab row starts left of the tabs, as in Notion
     const body = rule('[data-blok-database-page] > [data-blok-database-view-bar] > [data-blok-database-table-selection-bar], [data-blok-database-page] > [data-blok-database-view-bar] > [data-blok-database-table-selection-bar-leaving]');
 
     expect(body).toMatch(/inset-inline-start: calc\(max\(0px, \(100% - var\(--blok-content-max-width, var\(--max-width-content\)\)\) \* var\(--_blok-database-lead, 0\.5\)\) - 10px\)/);
-  });
-});
-
-// notion-motion.md Round 111 §1 #2, Round 112 §1 #2 (r112-n-titlemore-menu-1view.raw): the title ⋯ menu's
-// 20px icon at +8 and text at +36; a rule 176 wide, 12 in from the menu, 4 under the row above and 4 over the next.
-describe('the title "…" menu', () => {
-  it('draws 20px icons with 8 after them', () => {
-    expect(database).toMatch(/\[data-blok-popover\]\[data-blok-popover-custom-class~='blok-database-title-menu'\] \[data-blok-popover-item-icon\]:where\(:not\(\[data-blok-popover-item-icon-chevron-right\]\)\) ?[,{]/);
-  });
-
-  it('spaces its rules 4 from the rows, 12 in from the menu', () => {
-    expect(rule("[data-blok-popover][data-blok-popover-custom-class~='blok-database-title-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item-separator]"))
-      .toMatch(/padding: var\(--blok-space-0-75\) var\(--blok-space-2\) var\(--blok-space-1\)/);
-  });
-
-  // 200x255 with 8 rows: the last row ends 4 over the menu's bottom.
-  it('leaves no row gap under the last row', () => {
-    expect(rule("[data-blok-popover][data-blok-popover-custom-class~='blok-database-title-menu'] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item]:last-child"))
-      .toMatch(/margin-block-end: 0/);
   });
 });

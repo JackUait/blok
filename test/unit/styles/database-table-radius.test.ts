@@ -127,14 +127,15 @@ describe('database tabs and menus', () => {
     expect(radiusOf('database.css', '[data-blok-database-tab-more]')).toEqual([role('control')]);
   });
 
+  // The overflow list pads 4 on the menu geometry tokens; its bottom keeps 3 for the last row's 1px gap.
   it.each([
-    '[data-blok-database-tab-overflow-dropdown]',
-    '[data-blok-database-property-type-popover]',
-  ])('%s is a surface with 4px padding, so its rows stay at 6px', (selector) => {
+    ['[data-blok-database-tab-overflow-dropdown]', 'var(--blok-menu-plate-inset) var(--blok-menu-plate-inset) calc(var(--blok-menu-plate-inset) - var(--blok-menu-row-gap))'],
+    ['[data-blok-database-property-type-popover]', 'var(--blok-space-1)'],
+  ])('%s is a surface with 4px padding, so its rows stay at 6px', (selector, padding) => {
     const body = rules(read('database.css')).filter(rule => rule.selector === selector).map(rule => rule.body).join('');
 
     expect(radiusOf('database.css', selector)).toEqual([role('surface')]);
-    expect(declarations(body, 'padding')).toEqual(['var(--blok-space-1)']);
+    expect(declarations(body, 'padding')).toEqual([padding]);
     expect(innerOf('database.css', selector)).toEqual([derive('surface', '1')]);
   });
 

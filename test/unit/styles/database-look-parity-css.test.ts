@@ -363,22 +363,24 @@ describe('view overflow list (research/13:81, notion-measure5/51-one-more.json)'
     expect(reducedMotion()).toMatch(/\[data-blok-database-tab-overflow-dropdown\]\[data-blok-closing\][^{]*\{[^}]*animation: none/);
   });
 
-  // notion-motion.md Round 74 §3: field 12 under the top, rows 12 under the field, New data source 29 after New view (318 tall).
-  it('spaces the search and the rows as Notion\'s 318px menu', () => {
+  // The menu geometry's search field (CLAUDE.md "Menu geometry mantra"), the rows 12 under it (Round 74 §3).
+  it('boxes the search as the menu geometry\'s field, with the rows 12 under it', () => {
     const search = ruleBody('[data-blok-database-tab-overflow-dropdown] > [data-blok-field="search"]');
 
-    expect(search).toContain('margin-block: var(--blok-space-2) var(--blok-space-3)');
+    expect(search).toContain('min-height: var(--blok-menu-field)');
+    expect(search).toContain('margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) var(--blok-space-3)');
+    expect(search).toContain('padding-inline: var(--blok-menu-field-pad)');
     expect(search).not.toContain('margin-bottom');
-    expect(ruleBody('[data-blok-database-tab-overflow-new-second]')).toContain('margin-block-start: var(--blok-space-0-25)');
   });
 
-  // Round 74 §3: in a 282 row, handle glyph +10, view icon +36, check 16 at -60, ••• in a 24 box at -40.
-  it('lays a row out at Notion\'s offsets', () => {
+  // Round 74 §3: check 16, ••• in a 24 box.
+  it('lays a row out on the menu geometry', () => {
     const row = ruleBody('[data-blok-database-tab-overflow-item]');
 
-    expect(row).toContain('min-height: 28px');
+    expect(row).toContain('min-height: var(--blok-menu-row)');
+    expect(row).toContain('margin-block-end: var(--blok-menu-row-gap)');
     expect(row).toContain('padding-block: 0');
-    expect(row).toContain('padding-inline: var(--blok-space-2) var(--blok-space-4)');
+    expect(row).toContain('padding-inline: var(--blok-menu-plate-pad)');
     expect(row).toContain('gap: var(--blok-space-2)');
     expect(ruleBody('[data-blok-database-tab-overflow-handle]')).toContain('width: 20px');
     expect(ruleBody('[data-blok-database-tab-overflow-menu]')).toContain('width: 24px');
@@ -387,12 +389,13 @@ describe('view overflow list (research/13:81, notion-measure5/51-one-more.json)'
     expect(ruleBody('[data-blok-database-tab-overflow-check] svg')).toContain('width: 16px');
   });
 
-  // Round 74 §3 (foldmenu-4): "New view" and "New data source" text 36 into the row, as the view names' icons.
-  it('starts the new-item rows\' text 36 into the row', () => {
+  it('lays the "New view" and "New data source" rows out on the menu geometry', () => {
     const row = ruleBody('[data-blok-database-tab-overflow-new]');
 
-    expect(row).toContain('gap: var(--blok-space-2)');
-    expect(row).toContain('padding: var(--blok-space-1) var(--blok-space-2)');
+    expect(row).toContain('gap: var(--blok-menu-icon-gap)');
+    expect(row).toContain('min-height: var(--blok-menu-row)');
+    expect(row).toContain('margin-block-end: var(--blok-menu-row-gap)');
+    expect(row).toContain('padding: 0 var(--blok-menu-plate-pad)');
   });
 
   // No blue selected states (CLAUDE.md): the check is primary ink on no fill, the ink of every row.
@@ -413,12 +416,10 @@ describe('view overflow list (research/13:81, notion-measure5/51-one-more.json)'
     expect(list).toContain('min-height: 0');
   });
 
-  // notion-motion.md Round 29 §4: the search box is 258 wide, 16 in from the panel (4 padding + 12).
-  // Its fill and radius stay the shared field look (src/styles/field.css), a user rule.
-  it('insets the view search 12px each side, so it is 258 wide in the 290 panel', () => {
+  // The fill and radius stay the shared field look (src/styles/field.css), a user rule.
+  it('keeps the view search on the shared field look', () => {
     const search = ruleBody('[data-blok-database-tab-overflow-dropdown] > [data-blok-field="search"]');
 
-    expect(search).toContain('margin-inline: var(--blok-space-3)');
     expect(search).not.toMatch(/border-radius|background/);
   });
 });
@@ -725,7 +726,7 @@ describe('map view chrome', () => {
     // 320 wide with rows of 312: 4 in on each side.
     const box = ruleBody('[data-blok-database-map-no-place-list]');
 
-    expect(box).toContain('padding: var(--blok-space-1)');
+    expect(box).toContain('padding: 0 var(--blok-menu-plate-inset)');
     expect(box).not.toContain('gap:');
     const list = ruleBody('[data-blok-database-map-no-place-rows]');
 
@@ -745,14 +746,13 @@ describe('map view chrome', () => {
     expect(icon).toContain('block-size: 20px');
   });
 
-  // Round 53 §8a: the field is 296x28, 12 in and 12 down; the rows start 52 down, so 55 + 29 per row (229 for 6).
+  // Round 53 §8a: the field is 296x28, 12 in and 12 down; the rows start 12 under it.
   it('boxes the "No place" search as a 296x28 field, 12 in, with the rows 12 under it', () => {
     const field = ruleBody('[data-blok-database-map-no-place-list] > [data-blok-database-map-no-place-search]');
 
-    expect(field).toContain('margin: var(--blok-space-2) var(--blok-space-2) var(--blok-space-3)');
+    expect(field).toContain('margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) var(--blok-space-3)');
     expect(field).toContain('width: auto');
-    // Notion's 6 sides; the shared field's 1px border adds one.
-    expect(field).toContain('padding-inline: var(--blok-space-1-5)');
+    expect(field).toContain('padding-inline: var(--blok-menu-field-pad)');
     expect(field).toContain('font-size: 14px');
   });
 

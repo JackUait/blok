@@ -35,19 +35,6 @@ const NOT_A_MENU: Record<string, string> = {
  * Debt: remove an entry when its menu is registered and green. Never add one for a new menu.
  */
 const PENDING: Record<string, string> = {
-  'src/components/utils/overflow-list.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/database-property-menu.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/database-table-menus.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/database-tab-bar.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/database-view-controls.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/database-view-popover.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/index.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/database-card-drawer.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/database-rollup-setup.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/database-dashboard-editor.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/database-pinned-group-modal.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/page-layout-builder.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/database-map-view.ts': 'database lane: shared-popover database menus',
   'src/tools/database/database-comments.ts': 'database lane: shared-popover database menus',
   'src/tools/database/cells/date-editor.ts': 'database lane: cell editors and panels',
   'src/tools/database/cells/files-editor.ts': 'database lane: cell editors and panels',

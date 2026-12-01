@@ -146,46 +146,6 @@ const median = (values: number[]): number => {
   return sorted[Math.floor(sorted.length / 2)];
 };
 
-interface RowsInk { icons: number[]; labels: number[] }
-
-/** Every visible row's leading-icon ink start (chevrons excluded) and label ink start. */
-const rowsInk = (menu: Locator): Promise<RowsInk> => menu.evaluate((root) => {
-  const context = document.createElement('canvas').getContext('2d');
-
-  if (context === null) throw new Error('no canvas');
-  const shown = (el: Element): boolean => el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden';
-  const rows = [...root.querySelectorAll('[data-blok-popover-item]')].filter(shown);
-  const icons: number[] = [];
-  const labels: number[] = [];
-
-  for (const row of rows) {
-    const lead = [...row.children].find((child) => child.hasAttribute('data-blok-popover-item-icon') && !child.hasAttribute('data-blok-popover-item-icon-chevron-right'));
-    const svg = lead?.querySelector('svg');
-
-    if (svg !== null && svg !== undefined && shown(svg) && svg.viewBox.baseVal.width > 0) {
-      const rect = svg.getBoundingClientRect();
-      const view = svg.viewBox.baseVal;
-      const scale = rect.width / view.width;
-      const shape = svg.querySelector('path, rect, circle, ellipse, line, polyline, polygon') ?? svg;
-      const stroke = getComputedStyle(shape).stroke !== 'none' ? Number.parseFloat(getComputedStyle(shape).strokeWidth) * scale : 0;
-
-      icons.push(rect.left + (svg.getBBox().x - view.x) * scale - stroke / 2);
-    }
-    const title = row.querySelector('[data-blok-popover-item-title]');
-
-    if (title !== null && shown(title) && (title.textContent ?? '').trim() !== '') {
-      const style = getComputedStyle(title);
-      const range = document.createRange();
-
-      range.selectNodeContents(title);
-      context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      labels.push(range.getBoundingClientRect().left - context.measureText((title.textContent ?? '').trimStart()).actualBoundingBoxLeft);
-    }
-  }
-
-  return { icons, labels };
-});
-
 const menuOf = (page: Page, custom: string): Locator =>
   page.locator(`[data-blok-popover-custom-class~='${custom}']`).locator('[data-blok-popover-container]').first();
 
@@ -224,53 +184,6 @@ const openRowMenu = async (page: Page): Promise<Locator> => {
   return menu;
 };
 
-test('B: the row menu\'s "›" ends where its shortcuts end', async ({ page }) => {
-  const menu = await openRowMenu(page);
-  const chevron = await svgInk(menu.locator('[data-blok-popover-item][data-blok-has-children] [data-blok-popover-item-icon-chevron-right]').first());
-  const shortcut = await textInk(menu.locator('[data-blok-popover-item-secondary-title]').first());
-
-  expect(Math.abs(chevron.right - shortcut.right)).toBeLessThanOrEqual(1);
-});
-
-test('B: the row menu\'s heading, footer and placeholder start on the icons\' line; labels stay put', async ({ page }) => {
-  const menu = await openRowMenu(page);
-  const ink = await rowsInk(menu);
-  const icons = median(ink.icons);
-  const box = await menu.evaluate((el) => el.getBoundingClientRect().left);
-
-  expect(Math.abs((await textInk(menu.locator('[data-blok-database-row-menu-heading]'))).left - icons)).toBeLessThanOrEqual(1);
-  expect(Math.abs((await textInk(menu.locator('[data-blok-database-row-menu-footer-label]'))).left - icons)).toBeLessThanOrEqual(1);
-  expect(Math.abs((await textInk(menu.locator('[data-blok-database-row-menu-footer-time]'))).left - icons)).toBeLessThanOrEqual(1);
-  expect(Math.abs(await placeholderInk(menu.locator('[data-blok-field="search"]')) - icons)).toBeLessThanOrEqual(1);
-  for (const label of ink.labels) {
-    expect(Math.abs(label - box - 41)).toBeLessThanOrEqual(1);
-  }
-});
-
-/** The search glyph's ink start: its mask circle starts 2.875 into a 20 viewBox (field.css). */
-const glyphInk = (field: Locator): Promise<number> => field.evaluate((el) => {
-  const style = getComputedStyle(el);
-  const glyph = getComputedStyle(el, '::before');
-  const contentLeft = el.getBoundingClientRect().left + Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft);
-
-  return contentLeft + (2.875 / 20) * Number.parseFloat(glyph.width);
-});
-
-test('A: the view tab menu\'s "›" keep their place, 18 from the menu\'s edge', async ({ page }) => {
-  await page.locator('[data-blok-database-tab][data-view-id="v1"]').click();
-  const menu = menuOf(page, 'blok-database-column-menu');
-
-  await expect(menu.locator('[data-blok-item-name="database-tab-display"]')).toBeVisible();
-  await settle(page);
-  const edge = await menu.evaluate((el) => el.getBoundingClientRect().right);
-
-  for (const name of ['database-tab-display', 'database-view-source']) {
-    const chevron = await svgInk(menu.locator(`[data-blok-item-name="${name}"] [data-blok-popover-item-icon-chevron-right]`));
-
-    expect(Math.abs(edge - chevron.right - 18.1)).toBeLessThanOrEqual(0.5);
-  }
-});
-
 const openPeek = async (page: Page): Promise<void> => {
   const row = page.locator('[data-row-id="r1"]').first();
 
@@ -279,24 +192,6 @@ const openPeek = async (page: Page): Promise<void> => {
   await expect(page.locator('[data-blok-database-drawer]')).toBeVisible();
   await settle(page);
 };
-
-test('C: the side peek ⋯ menu\'s glyph and footer start on the icons\' line, the placeholder on the labels\'', async ({ page }) => {
-  await openPeek(page);
-  await page.locator('[data-blok-database-peek-actions]').click();
-  const menu = menuOf(page, 'blok-database-page-actions-menu');
-
-  await expect(menu).toBeVisible();
-  await settle(page);
-  const ink = await rowsInk(menu);
-  const icons = median(ink.icons);
-  const labels = median(ink.labels);
-  const field = menu.locator('[data-blok-field="search"]');
-
-  expect(Math.abs(await glyphInk(field) - icons)).toBeLessThanOrEqual(1);
-  expect(Math.abs(await placeholderInk(field) - labels)).toBeLessThanOrEqual(1);
-  expect(Math.abs((await textInk(menu.locator('[data-blok-database-row-menu-footer-label]'))).left - icons)).toBeLessThanOrEqual(1);
-  expect(Math.abs((await textInk(menu.locator('[data-blok-database-row-menu-footer-time]'))).left - icons)).toBeLessThanOrEqual(1);
-});
 
 const openPeekPropertyPanel = async (page: Page, property: string): Promise<Locator> => {
   await openPeek(page);
@@ -328,13 +223,6 @@ test('D: every "›" in a button\'s Edit property panel ends on one line', async
 
   expect(rights.length).toBeGreaterThanOrEqual(3);
   expect(Math.max(...rights) - Math.min(...rights)).toBeLessThanOrEqual(1);
-});
-
-test('E: the all-views note starts on the Edit property panel\'s icons\' line', async ({ page }) => {
-  const menu = await openPeekPropertyPanel(page, 'Amount');
-  const icons = median((await rowsInk(menu)).icons);
-
-  expect(Math.abs((await textInk(menu.locator('[data-blok-database-property-menu-note]'))).left - icons)).toBeLessThanOrEqual(1);
 });
 
 test('F: the relation picker\'s heading and placeholder start on the page icons\' line', async ({ page }) => {
@@ -554,18 +442,6 @@ test('L: the property-type picker\'s heading and search placeholder start on its
   await expect(search).toBeVisible();
   await settle(page);
   expect(Math.abs(await placeholderInk(search) - icons)).toBeLessThanOrEqual(1);
-});
-
-test('M: the templates menu\'s header and description start on the "New template" icon\'s line', async ({ page }) => {
-  await page.getByTestId('database-toolbar-new-menu').click();
-  const add = page.locator('[data-blok-item-name="template-add"]');
-
-  await expect(add).toBeVisible();
-  await settle(page);
-  const icon = await svgInk(add.locator('[data-blok-popover-item-icon]'));
-
-  expect(Math.abs((await textInk(page.locator('[data-blok-database-template-header]'))).left - icon.left)).toBeLessThanOrEqual(1);
-  expect(Math.abs((await textInk(page.locator('[data-blok-database-template-description]'))).left - icon.left)).toBeLessThanOrEqual(1);
 });
 
 test('N: the tab menu\'s Source picker puts its icons on the placeholder\'s line, and its labels on the icons\'', async ({ page }) => {

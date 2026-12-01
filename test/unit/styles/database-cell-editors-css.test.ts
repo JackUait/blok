@@ -763,14 +763,9 @@ describe('cell editor CSS', () => {
     });
   });
 
-  // notion-motion.md Round 87 §1 #5 (r87-n-numfmt-long.raw): a value row pads 8 at its end, the value starts 16 after
-  // the label and a 16 chevron sits 6 after it, so the value ends 30 from the row edge.
+  // notion-motion.md Round 87 §1 #5 (r87-n-numfmt-long.raw): the value starts 16 after the label and a 16 chevron sits 6 after it.
   describe('Edit property value rows', () => {
     const FLYOUT = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-edit-property'] > [data-blok-popover-container]";
-
-    it('pads the row end 8', () => {
-      expect(declared(`${FLYOUT} [data-blok-popover-item]:has(> [data-blok-popover-item-value])`, 'padding-inline-end')).toEqual(['var(--blok-space-2)']);
-    });
 
     it('starts the value 16 after the label', () => {
       expect(declared(`${FLYOUT} [data-blok-popover-item-value]`, 'padding-inline-start')).toEqual(['var(--blok-space-4)']);
@@ -822,14 +817,6 @@ describe('cell editor CSS', () => {
     expect(declared("[data-blok-popover][data-blok-popover-custom-class~='blok-database-peek-mode-menu'] > [data-blok-popover-container]", 'transform-origin')).toEqual(['top center']);
   });
 
-  // notion-motion.md Round 73 §2 (r66-n-headers.raw): New tab at y 125, Edit view default at 162, the menu ends 4 under it: 160 tall.
-  it('gives the peek mode menu an 8px separator and no gap under its last row', () => {
-    const MODE = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-peek-mode-menu']";
-
-    expect(declared(`${MODE} [data-blok-popover-item-separator]`, 'padding-block')).toEqual(['var(--blok-space-0-75) var(--blok-space-1)']);
-    expect(declared(`${MODE} [data-blok-popover-item]:last-child`, 'margin-block-end')).toEqual(['0']);
-  });
-
   // notion-motion.md Round 62 §1: the Move to picker scales 0.96 → 1 from its centre.
   it('scales the Move to picker from its centre', () => {
     expect(declared("[data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu'] > [data-blok-popover-container]", 'transform-origin')).toEqual(['center']);
@@ -850,44 +837,30 @@ describe('cell editor CSS', () => {
     expect(broad).toEqual([]);
   });
 
-  // notion-motion.md Round 62 §1: search box 306x28 at +12,+12; result rows 322x28 at +4, radius 6, icon 18 at +13, title 14/16.8 at +40.
+  // notion-motion.md Round 62 §1: result titles are 14/16.8.
   describe('Move to picker', () => {
     const MOVE = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu']";
 
-    it('insets the search box 12px from the top and sides', () => {
-      expect(declared(`${MOVE} [data-blok-popover-container] > [data-blok-field]`, 'margin')).toEqual(['var(--blok-space-3) var(--blok-space-2) 0']);
-    });
-
-    it('draws the rows 322x28 at +4 with the icon at +13 and the title at +40', () => {
-      expect(declared(`${MOVE} [role='option']`, 'margin-inline')).toEqual(['0']);
-      expect(declared(`${MOVE} [role='option']`, 'min-height')).toEqual(['28px']);
-      expect(declared(`${MOVE} [role='option']`, 'padding')).toEqual(['var(--blok-space-1-25) var(--blok-space-2) var(--blok-space-1-25) var(--blok-space-2-25)']);
-      expect(declared(`${MOVE} [role='option']`, 'gap')).toEqual(['var(--blok-space-2-25)']);
+    it('sets the result title and path lines at 16.8px', () => {
       expect(declared(`${MOVE} [role='option'] > div > :is([data-blok-page-picker-line], [data-blok-page-picker-path])`, 'line-height')).toEqual(['16.8px']);
-      expect(declared(`${MOVE} [data-blok-testid='page-picker-option-icon']`, 'width')).toEqual(['18px']);
-      expect(declared(`${MOVE} [data-blok-testid='page-picker-option-icon']`, 'height')).toEqual(['18px']);
     });
 
-    // Round 62 §1: at rest the box keeps 453 tall and its rows run 330 wide edge to edge, square.
-    it('keeps the box 453 tall with full-bleed square rows until a query', () => {
+    // Round 62 §1: core caps menus at 400.
+    it('keeps the box 453 tall until a query', () => {
       const REST = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu']:not([data-blok-database-move-searched])";
 
       expect(declared(`${REST} > [data-blok-popover-container]`, 'height')).toEqual(['453px']);
       expect(declared(`${MOVE} > [data-blok-popover-container]`, '--max-height')).toEqual(['453px']);
-      expect(declared(`${REST} > [data-blok-popover-container]`, 'padding-inline')).toEqual(['0']);
-      expect(declared(`${REST} [data-blok-popover-container] > [data-blok-field]`, 'margin-inline')).toEqual(['var(--blok-space-3)']);
-      expect(declared(`${REST} [role='option']`, 'outline-offset')).toEqual(['-2px']);
-      expect(declared(`${REST} [role='option']`, 'border-radius')).toEqual(['0']);
-      expect(declared(`${REST} [role='option']`, 'padding-inline')).toEqual(['var(--blok-space-3-25) var(--blok-space-3)']);
     });
 
-    // Round 62 §1: a Workspace row's chevron 20 at +14, icon 16 at +37, title 14/21 at +60; a level is +14 more.
+    // Round 62 §1: a Workspace row's 20 chevron, then its 16 icon and its 14/21 title; a level is 14 further in.
     describe('Workspace tree', () => {
       const TREE_ROW = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-move-menu']:not([data-blok-database-move-searched]) [role='option'][data-blok-page-picker-tree-row]";
       const CHEVRON = `${MOVE} [data-blok-testid='page-picker-tree-chevron']`;
 
       it('starts each level 14px further in', () => {
-        expect(declared(TREE_ROW, 'padding-inline')).toEqual(['calc(var(--blok-space-3-5) * (1 + var(--blok-page-picker-depth, 0))) var(--blok-space-3)']);
+        expect(declared(TREE_ROW, 'padding-inline-start')).toEqual(['calc(var(--blok-menu-plate-pad) + var(--blok-space-3-5) * var(--blok-page-picker-depth, 0))']);
+        expect(declared(TREE_ROW, 'min-height')).toEqual(['var(--blok-menu-row)']);
         expect(declared(TREE_ROW, 'padding-block')).toEqual(['0']);
         expect(declared(TREE_ROW, 'gap')).toEqual(['0']);
         expect(declared(TREE_ROW, 'align-items')).toEqual(['center']);
@@ -1219,15 +1192,12 @@ describe('cell editor CSS', () => {
     });
   });
 
-  // notion-motion.md Round 10 "Group header ⋯ menu" (r10-group-menu.raw): line 156 wide at x+12 y+128,
-  // "Colors" 12px/500 at y+141, the first colour row at y+165, the current colour's check 16px at x+152.
+  // notion-motion.md Round 10 "Group header ⋯ menu" (r10-group-menu.raw): "Colors" 12px/500, the current colour's check 16px.
   describe('group ⋯ menu colours', () => {
     const MENU = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu']";
 
-    it('insets the line and heads the colours with a small gray label', () => {
-      expect(declared(`${MENU} [data-blok-popover-item-separator]`, 'padding-block')).toEqual(['var(--blok-space-2) 0']);
-      expect(declared(`${MENU} [data-blok-popover-item-separator]`, 'padding-inline')).toEqual(['var(--blok-space-2)']);
-      expect(declared('[data-blok-database-group-menu-heading]', 'padding')).toEqual(['var(--blok-space-3) var(--blok-space-2) 0']);
+    it('heads the colours with a small gray label on the content edge', () => {
+      expect(declared('[data-blok-database-group-menu-heading]', 'padding')).toEqual(['var(--blok-space-3) var(--blok-menu-plate-pad) 0']);
       expect(declared('[data-blok-database-group-menu-heading]', 'font-size')).toEqual(['12px']);
       expect(declared('[data-blok-database-group-menu-heading]', 'font-weight')).toEqual(['500']);
       expect(declared(`${MENU} [data-blok-popover-item-html] + [data-blok-popover-item]`, 'margin-block-start')).toEqual(['var(--blok-space-2-25)']);
@@ -1235,7 +1205,6 @@ describe('cell editor CSS', () => {
 
     it('draws the current colour\'s check at 16px', () => {
       expect(declared(`${MENU} [data-blok-testid='popover-item-trailing-icon'] svg`, 'width')).toEqual(['16px']);
-      expect(declared(`${MENU} [data-blok-testid='popover-item-trailing-icon']`, 'margin-inline-end')).toEqual(['calc(-1 * var(--blok-space-1))']);
     });
   });
 

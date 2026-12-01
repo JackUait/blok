@@ -1,6 +1,7 @@
 /**
- * Island controls: the bar floats as one glass capsule inset from the frame
- * edges instead of a full-width dark scrim. jsdom has no CSS, so this reads the source.
+ * Island controls: the bar floats over the picture instead of a full-width dark
+ * scrim, and springs in. Its paper look is in video-paper-look.test.ts.
+ * jsdom has no CSS, so this reads the source.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -22,41 +23,31 @@ const T = '[data-blok-tool="video"]';
 const BAR = `${T} .blok-video-controls__bar`;
 
 describe('video island controls', () => {
-  it('floats the bar as a glass capsule inset from the frame edges', () => {
+  it('floats the bar over the picture, with no scrim behind it', () => {
     const bar = block(BAR);
 
-    expect(bar).toContain('left: var(--blok-space-3-5)');
-    expect(bar).toContain('right: var(--blok-space-3-5)');
-    expect(bar).toContain('bottom: var(--blok-space-3-5)');
-    expect(bar).toContain('border-radius: var(--blok-radius-pill)');
-    expect(bar).toContain('background: var(--blok-video-island-bg)');
-    expect(bar).toMatch(/(^|\s)backdrop-filter: blur\(/);
+    expect(bar).toContain('position: absolute');
     expect(bar).not.toContain('linear-gradient');
   });
 
-  it('springs the capsule up from below when it appears', () => {
+  it('springs the bar up from below when it appears', () => {
     expect(block(BAR)).toMatch(/transform: translateY\(\d+px\) scale\(0\.\d+\)/);
     expect(block(BAR)).toContain('var(--blok-ease-spring-island)');
     expect(block(`${T} .blok-video-inner[data-controls-hidden="true"] .blok-video-controls__bar`))
       .toMatch(/transform: translateY\(\d+px\) scale\(0\.\d+\)/);
   });
 
-  it('gives the bar play button a solid light disc', () => {
-    const play = block(`${T} .blok-video-controls__btn[data-action="play-toggle"]`);
-
-    expect(play).toContain('background: var(--blok-video-island-play-bg)');
-    expect(play).toContain('color: var(--blok-video-island-play-fg)');
-  });
-
-  it('makes the centre play a frosted glass disc', () => {
+  it('makes the centre play a paper disc at every size', () => {
     const center = block(`${T} .blok-video-controls__center`);
 
-    expect(center).toContain('background: var(--blok-video-island-bg)');
-    expect(center).toContain('box-shadow: var(--blok-video-island-shadow)');
+    expect(center).toContain('background: var(--blok-popover-bg)');
+    expect(center).toContain('color: var(--blok-block-menu-label)');
+    expect(center).toContain('box-shadow: var(--blok-video-paper-shadow)');
+    expect(center).not.toContain('backdrop-filter');
   });
 
-  it('moves the centre play aside while a played video is hovered, since the bar is showing', () => {
-    const aside = block(`${T} .blok-video-inner[data-played="true"]:hover .blok-video-controls__center:not(:focus-visible)`);
+  it('moves a capsule\'s centre play aside while a played video is hovered, since the capsule is showing', () => {
+    const aside = block(`${T} .blok-video-inner[data-capsule][data-played="true"]:hover .blok-video-controls__center:not(:focus-visible)`);
 
     expect(aside).toContain('opacity: 0');
     expect(aside).toContain('pointer-events: none');
@@ -79,7 +70,15 @@ describe('video island controls', () => {
     const barShowRules = shown.filter((rule) => rule.includes('.blok-video-controls__bar'));
 
     expect(barShowRules.length).toBeGreaterThan(0);
-    barShowRules.forEach((rule) => expect(rule).not.toContain('data-playing'));
+
+    const selectors = barShowRules.flatMap((rule) => rule.slice(0, rule.indexOf('{')).split(',').map((s) => s.trim()));
+
+    // Playing alone never shows it: every way in needs hover, focus or an open menu.
+    selectors.forEach((selector) => expect(selector).toMatch(/:hover|:has\(:focus-visible\)|:has\(\[aria-expanded="true"\]\)/));
+    // A full-size bar stays down over a paused video, even under the pointer.
+    selectors
+      .filter((selector) => selector.includes(':hover'))
+      .forEach((selector) => expect(selector).toMatch(/\.blok-video-inner\[data-capsule\]\[data-played="true"\]:hover|\[data-played="true"\]\[data-playing="true"\]:hover/));
   });
 
   it('plays the play/pause burst without a rippling ring', () => {
@@ -105,10 +104,6 @@ describe('video island controls', () => {
 
   it('draws no ambient glow behind the player', () => {
     expect(css).not.toContain('blok-video-controls__ambient');
-  });
-
-  it('rounds the player frame with its own radius role', () => {
-    expect(colors).toMatch(/--blok-radius-player: var\(--blok-radius-20\);/);
   });
 
   it('never shows the thin progress line when the island hides', () => {

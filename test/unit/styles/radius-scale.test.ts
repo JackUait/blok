@@ -42,7 +42,7 @@ const ROLES: Record<string, string> = {
   dialog: '12',
   surface: '10',
   block: '10',
-  player: '20',
+  player: '10',
   field: '8',
   'control-lg': '8',
   control: '6',

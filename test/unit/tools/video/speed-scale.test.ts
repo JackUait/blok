@@ -10,6 +10,7 @@ import {
   WIRE_MIN,
   clampRate,
   fractionToRate,
+  nearestPeg,
   rateToFraction,
   resolveDrag,
   snapRate,
@@ -140,5 +141,28 @@ describe('speed scale — a peg grabs and holds the bead', () => {
   it('grabs at both ends of the wire', () => {
     expect(resolveDrag(0, null)).toEqual({ rate: WIRE_MIN, held: WIRE_MIN });
     expect(resolveDrag(1, null)).toEqual({ rate: WIRE_MAX, held: WIRE_MAX });
+  });
+});
+
+describe('nearestPeg', () => {
+  it('keeps a preset as it is', () => {
+    SPEED_PEGS.forEach((peg) => expect(nearestPeg(peg)).toBe(peg));
+  });
+
+  it('lands a speed between two presets on the closer one', () => {
+    expect(nearestPeg(1.2)).toBe(1);
+    expect(nearestPeg(1.3)).toBe(1.5);
+    expect(nearestPeg(0.3)).toBe(0.25);
+    expect(nearestPeg(0.4)).toBe(0.5);
+  });
+
+  it('takes the slower preset on a tie', () => {
+    expect(nearestPeg(1.25)).toBe(1);
+    expect(nearestPeg(0.75)).toBe(0.5);
+  });
+
+  it('holds a speed past either end on the end preset', () => {
+    expect(nearestPeg(0.1)).toBe(0.25);
+    expect(nearestPeg(3)).toBe(2);
   });
 });

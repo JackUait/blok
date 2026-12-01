@@ -1,9 +1,6 @@
 import {
-  IconChevronLeft16,
-  IconChevronRight16,
   IconExpandFullscreen20,
   IconExpandFullscreen16,
-  IconMinus20,
   IconPlayerBackward16,
   IconPlayerForward16,
   IconCollapseFullscreen20,
@@ -21,7 +18,6 @@ import {
   IconPlayerTheater20,
   IconPlayerTheater16,
   IconPlayerVolume20,
-  IconPlus20,
 } from '../../components/icons';
 import { promoteToTopLayer, removeFromTopLayer, supportsPopoverAPI } from '../../components/utils/top-layer';
 import { isKeyboardModality } from '../../components/utils/input-modality';
@@ -29,9 +25,8 @@ import { createVolumeIcon, volumeLevelIcon } from '../../components/utils/volume
 import { getElementDirection } from '../../components/utils/direction';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { tr } from './i18n';
-import { SPEED_MAX, SPEED_MIN, SPEED_PEGS, SPEED_SLIDER_STEP, clampRate, rateToFraction, snapRate } from './speed-scale';
-import { createSpeedEntry } from './speed-entry';
-import { createSpeedWire } from './speed-wire';
+import { SPEED_PEGS, nearestPeg, rateToFraction } from './speed-scale';
+import { createPegWire } from './peg-wire';
 import type { I18nInstance } from '../../components/utils/tools';
 
 /** Minimal storage seam (localStorage-shaped) for volume + position persistence. */
@@ -118,13 +113,6 @@ const TIER_TINY_BELOW = 180;
 /** Size tier for a player's rendered width. An unmeasured player (0) counts as full. */
 /** Under this height a centred flash would touch the capsule. */
 const FLASH_POP_BELOW = 182;
-/** Under this height the settings card has no room to rise from the bottom. */
-const SHEET_FRAME_BELOW = 216;
-/** Under this height the settings rows do not fit, so tiles stand in. */
-const SHEET_TILES_BELOW = 146;
-/** Under this width the settings rows get smaller type and drop the chevron. */
-const SHEET_TIGHT_BELOW = 300;
-
 export function playerTier(width: number): PlayerTier {
   if (width <= 0 || width >= TIER_COMPACT_BELOW) return 'full';
   if (width >= TIER_SMALL_BELOW) return 'compact';
@@ -331,10 +319,45 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     const icon = next ? IconPlayerPause20 : IconPlayerPlay20;
     playToggle.innerHTML = icon;
     playToggle.setAttribute('aria-label', next ? i18nLabel('pause', 'Pause') : i18nLabel('play', 'Play'));
-    // Shown whenever paused, at any position: a paused video with no play button
-    // looks like a picture.
-    centerPlay.hidden = next;
+    syncCenter();
   };
+  // The centre play is shown whenever paused, at any position: a paused video with no
+  // play button looks like a picture. On a full-size player it shrinks away as the video
+  // starts and springs back on pause; video.css runs both, timed by CENTER_LEAVE_MS.
+  const CENTER_LEAVE_MS = 200;
+  const centerLeave = { timer: 0 };
+  const stillMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const endCenterLeave = (): void => {
+    window.clearTimeout(centerLeave.timer);
+    centerLeave.timer = 0;
+    centerPlay.classList.remove('is-leaving');
+  };
+  const syncCenter = (): void => {
+    const leaving = centerLeave.timer !== 0;
+
+    if (!state.playing) {
+      if (!centerPlay.hidden && !leaving) return;
+      endCenterLeave();
+      centerPlay.hidden = false;
+      if (!stillMotion && !figure.hasAttribute('data-capsule')) centerPlay.classList.add('is-entering');
+
+      return;
+    }
+    if (centerPlay.hidden || leaving) return;
+    centerPlay.classList.remove('is-entering');
+    // A capsule's button goes at once: the capsule comes up in its place.
+    if (stillMotion || figure.hasAttribute('data-capsule')) {
+      centerPlay.hidden = true;
+
+      return;
+    }
+    centerPlay.classList.add('is-leaving');
+    centerLeave.timer = window.setTimeout(() => {
+      endCenterLeave();
+      centerPlay.hidden = true;
+    }, CENTER_LEAVE_MS);
+  };
+  centerPlay.addEventListener('animationend', () => centerPlay.classList.remove('is-entering'));
   setPlaying(false);
 
   // Until the user first plays a video, hover shows only the centre play
@@ -377,9 +400,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   };
 
   // Centre play visibility + buffering spinner.
-  const updateCenter = (): void => {
-    centerPlay.hidden = state.playing;
-  };
+  const updateCenter = (): void => syncCenter();
   const onWaiting = (): void => spinner.setAttribute('data-active', 'true');
   const onPlayingMedia = (): void => { spinner.setAttribute('data-active', 'false'); updateCenter(); };
   const onCanPlay = (): void => spinner.setAttribute('data-active', 'false');
@@ -577,6 +598,8 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // Flash the just-taken action's glyph in the centre, restarting the CSS
   // animation each call (remove class → force reflow → re-add).
   const flashBurst = (willPlay: boolean): void => {
+    // A full-size player has no flash: its centre button leaves and comes back instead.
+    if (!figure.hasAttribute('data-capsule')) return;
     burst.innerHTML = willPlay ? IconPlayerPlay20 : IconPlayerPause20;
     burst.classList.remove('is-active');
     playToggle.classList.remove('is-pop');
@@ -657,7 +680,6 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const BIG_SEEK_STEP = 10;
   const VOL_STEP = 0.05;
   const FRAME = 1 / 30; // assumes ~30fps — the media API exposes no true frame duration
-  const SPEED_STEP = 0.25;
   // Flash the seek pill in from the side matching the jump: rewind sits left
   // (icon then label), skip sits right (label then icon). Re-arm per press. The
   // label magnitude is parameterised so ±5s arrows and ±10s j/l read truthfully.
@@ -699,9 +721,12 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
       volume.value = String(next);
     });
   };
-  // Through setRate (declared with the gear card below) so the card and the stored rate follow.
+  // One preset up or down. Through setRate (declared with the gear card below) so the
+  // card and the stored rate follow.
   const stepSpeed = (delta: number): void => {
-    setRate(media.playbackRate + delta);
+    const next = SPEED_PEGS[SPEED_PEGS.indexOf(state.selectedRate) + delta];
+
+    if (next !== undefined) setRate(next);
   };
   const onVideoKeydown = (event: KeyboardEvent): void => {
     // Bail on meta/ctrl/alt chords — but NOT Shift, which `>`/`<` (speed) need.
@@ -724,8 +749,8 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
       case 'End': event.preventDefault(); seekTo(dur || media.currentTime); break;
       case '.': event.preventDefault(); if (!state.playing) seekTo(media.currentTime + FRAME); break;
       case ',': event.preventDefault(); if (!state.playing) seekTo(media.currentTime - FRAME); break;
-      case '>': event.preventDefault(); stepSpeed(SPEED_STEP); break;
-      case '<': event.preventDefault(); stepSpeed(-SPEED_STEP); break;
+      case '>': event.preventDefault(); stepSpeed(1); break;
+      case '<': event.preventDefault(); stepSpeed(-1); break;
       default:
         if (event.key.length === 1 && event.key >= '0' && event.key <= '9' && dur > 0) {
           event.preventDefault();
@@ -749,12 +774,13 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   };
 
   // ----- gear settings card (speed / loop) -----
-  // Viewer-accessible in-player popover (the block ☰ menu is editor-only). One card,
-  // two panes: a main list (Playback speed, Loop) and the speed submenu it opens.
+  // Viewer-accessible in-player popover (the block ☰ menu is editor-only). Above 400px
+  // it is one card: the speed wire, then Loop. In a capsule it is a quick row: one
+  // row of tiles in the capsule's place. layoutMenu swaps the two.
   // Built here so it shares the player's closure state.
   const SPEED_LABEL = (rate: number): string => `${rate}×`;
-  // Honoured by the speed wire — it opts out of motion.
-  const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  // Honoured by the theater morph.
+  const reducedMotion = stillMotion;
 
   const menuIcon = (svg: string, extraClass = ''): HTMLSpanElement => {
     const icon = document.createElement('span');
@@ -784,7 +810,6 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const menu = document.createElement('div');
   menu.className = 'blok-video-controls__menu';
   menu.setAttribute('data-role', 'playback-menu');
-  menu.setAttribute('data-pane', 'main');
   menu.setAttribute('role', 'dialog');
   menu.setAttribute('aria-label', i18nLabel('settings', 'Settings'));
   menu.hidden = true;
@@ -792,22 +817,6 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const menuWrap = document.createElement('div');
   menuWrap.className = 'blok-video-controls__menu-wrap';
   menuWrap.append(gear);
-
-  // --- main pane: Playback speed (opens the submenu), Loop ---
-  const mainPane = document.createElement('div');
-  mainPane.className = 'blok-video-controls__menu-pane';
-  mainPane.setAttribute('data-role', 'menu-main');
-
-  const speedRow = menuRow('open-speed');
-  speedRow.setAttribute('aria-expanded', 'false');
-  const speedRowValue = menuText('blok-video-controls__menu-value');
-  speedRowValue.setAttribute('data-role', 'speed-value');
-  speedRow.append(
-    menuIcon(IconPlayerSpeed20),
-    menuText('blok-video-controls__menu-label', i18nLabel('playbackSpeed', 'Playback speed')),
-    speedRowValue,
-    menuIcon(IconChevronRight16, 'blok-video-controls__menu-chevron')
-  );
 
   const loopRow = menuRow('loop');
   loopRow.setAttribute('role', 'switch');
@@ -820,66 +829,10 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // preference); the listener only fires after attach, so the late const is safe.
   loopRow.addEventListener('click', () => { setLoop(!media.loop); onLoopChange?.(); });
 
-  mainPane.append(speedRow, loopRow);
-
-  // --- speed pane: back row, step line, the wire, presets ---
-  const speedPane = document.createElement('div');
-  speedPane.className = 'blok-video-controls__menu-pane';
-  speedPane.setAttribute('data-role', 'menu-speed');
-  speedPane.setAttribute('role', 'group');
-  speedPane.setAttribute('aria-label', i18nLabel('playbackSpeed', 'Playback speed'));
-
-  const backRow = menuRow('menu-back');
-  backRow.classList.add('blok-video-controls__menu-back');
-  backRow.setAttribute('aria-label', i18nLabel('back', 'Back'));
-  const backRowValue = menuText('blok-video-controls__menu-value');
-  backRowValue.setAttribute('data-role', 'speed-value');
-  backRow.append(
-    menuIcon(IconChevronLeft16, 'blok-video-controls__menu-chevron'),
-    menuText('blok-video-controls__menu-label', i18nLabel('playbackSpeed', 'Playback speed')),
-    backRowValue
-  );
-
-  const menuDivider = document.createElement('div');
-  menuDivider.className = 'blok-video-controls__menu-divider';
-  menuDivider.setAttribute('aria-hidden', 'true');
-
-  const stepButton = (action: string, label: string, icon: string): HTMLButtonElement => {
-    const step = document.createElement('button');
-    step.type = 'button';
-    step.className = 'blok-video-controls__speed-step';
-    step.setAttribute('data-action', action);
-    step.setAttribute('aria-label', label);
-    step.innerHTML = icon;
-    return step;
-  };
-  const speedDecrease = stepButton('speed-decrease', i18nLabel('speedDecrease', 'Decrease playback speed'), IconMinus20);
-  const speedIncrease = stepButton('speed-increase', i18nLabel('speedIncrease', 'Increase playback speed'), IconPlus20);
-
-  // The live value. Clicking it opens a field to type any speed from 0.1× to 3×.
-  const speedReadout = document.createElement('div');
-  speedReadout.className = 'blok-video-controls__speed-readout';
-  speedReadout.setAttribute('data-role', 'speed-readout');
-  const readoutDigits = menuText('blok-video-controls__speed-readout-digits');
-  speedReadout.append(readoutDigits, menuText('blok-video-controls__speed-readout-unit', '×'));
-  const speedEntry = createSpeedEntry({
-    readout: speedReadout,
-    host: speedPane,
-    classPrefix: 'blok-video-controls',
-    t: i18nLabel,
-    rate: () => state.selectedRate,
-    onRate: (rate) => setRate(rate),
-  });
-
-  const speedStepper = document.createElement('div');
-  speedStepper.className = 'blok-video-controls__speed-stepper';
-  speedStepper.setAttribute('data-role', 'speed-stepper');
-  speedStepper.append(speedDecrease, speedReadout, speedIncrease);
 
   // setRate is declared just below; the wire only calls back on interaction.
-  const speedWire = createSpeedWire({
+  const speedWire = createPegWire({
     label: i18nLabel('playbackSpeed', 'Playback speed'),
-    reducedMotion,
     onRate: (rate) => setRate(rate),
   });
 
@@ -902,17 +855,37 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     preset.addEventListener('click', () => setRate(rate));
     speedPresets.append(preset);
   });
-  // While the field is open the presets give way to this line (see the stylesheet).
-  speedPresets.append(speedEntry.helpLine);
 
-  speedPane.append(backRow, menuDivider, speedStepper, speedWire.element, speedPresets);
-  // A press anywhere else in the card sets a typed speed first, so a step or a drag
-  // starts from it. Capture: the stepper acts on its own pointerdown.
-  speedPane.addEventListener('pointerdown', (event) => {
-    if (!(event.target instanceof Element && event.target.closest('.blok-video-controls__speed-entry'))) speedEntry.commit();
-  }, true);
+  // --- the card (above 400px): a heading, the wire and its scale, a line, Loop ---
+  const cardPane = document.createElement('div');
+  cardPane.className = 'blok-video-controls__menu-pane';
+  cardPane.setAttribute('data-role', 'menu-card');
+
+  const headRow = document.createElement('div');
+  headRow.className = 'blok-video-controls__menu-row blok-video-controls__menu-head';
+  headRow.setAttribute('data-role', 'speed-head');
+  const headRowValue = menuText('blok-video-controls__menu-value');
+  headRowValue.setAttribute('data-role', 'speed-value');
+  // video.css reserves this text's width, so the card does not change width with the speed.
+  headRowValue.setAttribute('data-widest', SPEED_PEGS.map(SPEED_LABEL).reduce((widest, label) => (label.length > widest.length ? label : widest)));
+  headRow.append(
+    menuIcon(IconPlayerSpeed20),
+    menuText('blok-video-controls__menu-label', i18nLabel('playbackSpeed', 'Playback speed')),
+    headRowValue
+  );
+
+  const speedBox = document.createElement('div');
+  speedBox.className = 'blok-video-controls__speed-box';
+  speedBox.setAttribute('data-role', 'speed-box');
+  speedBox.append(speedWire.element, speedPresets);
+
+  const menuDivider = document.createElement('div');
+  menuDivider.className = 'blok-video-controls__menu-divider';
+  menuDivider.setAttribute('aria-hidden', 'true');
+
+  cardPane.append(headRow, speedBox, menuDivider, loopRow);
+
   // The smallest players have no room for rows: the same choices as icon tiles.
-  // CSS shows them in place of the panes (data-sheet-content="tiles").
   const tiles = document.createElement('div');
   tiles.className = 'blok-video-controls__tiles';
   tiles.setAttribute('data-role', 'menu-tiles');
@@ -947,126 +920,38 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const closeLabel = tr(i18n, 'find.close', 'Close');
   const closeTile = tile('tile-close', closeLabel, IconCross16);
   tiles.append(speedTile, loopTile, soundTile, closeTile);
-  menu.append(mainPane, speedPane, tiles);
 
-  // In a capsule the card opens inside the frame: this layer dims the picture
-  // and holds the card and its close button. syncSize moves the card in and out.
+  const layoutMenu = (capsule: boolean): void => {
+    menu.replaceChildren(capsule ? tiles : cardPane);
+  };
+
+  // In a capsule the row takes the capsule's place: this layer holds it there.
+  // syncSize moves the menu in and out.
   const sheet = document.createElement('div');
   sheet.className = 'blok-video-controls__sheet';
   sheet.setAttribute('data-role', 'menu-sheet');
   sheet.hidden = true;
-  const sheetClose = button('menu-close', closeLabel, IconCross16);
-  sheetClose.classList.add('blok-video-controls__sheet-close');
-  sheet.append(sheetClose);
   root.appendChild(sheet);
   const inSheet = (): boolean => menu.parentElement === sheet;
 
-  // Only the characters that changed roll in: up for a faster speed, down for a slower one.
-  const readout = { text: '' };
-  const paintReadout = (rate: number, rising: boolean): void => {
-    const text = String(rate);
-    if (text === readout.text) return;
-    const digits = [...text].map((char, i) => {
-      const digit = menuText('blok-video-controls__speed-digit', char);
-      if (readout.text !== '' && readout.text[i] !== char) digit.setAttribute('data-roll', rising ? 'up' : 'down');
-      return digit;
-    });
-    readoutDigits.replaceChildren(...digits);
-    readout.text = text;
-  };
-
-  const syncSpeedUi = (rate: number, previous: number): void => {
-    speedRowValue.textContent = rate === 1 ? i18nLabel('speedNormal', 'Normal') : SPEED_LABEL(rate);
+  const syncSpeedUi = (rate: number): void => {
     speedTile.textContent = SPEED_LABEL(rate);
-    backRowValue.textContent = SPEED_LABEL(rate);
-    paintReadout(rate, rate > previous);
-    speedDecrease.disabled = rate <= SPEED_MIN;
-    speedIncrease.disabled = rate >= SPEED_MAX;
+    headRowValue.textContent = SPEED_LABEL(rate);
     speedWire.sync(rate);
   };
+  // The player only plays at a preset: any other speed lands on the nearest one.
   const setRate = (rate: number): void => {
-    const previous = state.selectedRate;
-    const next = clampRate(rate);
+    const next = nearestPeg(rate);
     state.selectedRate = next;
     media.playbackRate = next;
-    syncSpeedUi(next, previous);
+    syncSpeedUi(next);
     // RATE_KEY/safeSet live in the persistence section below; setRate only runs
     // on interaction or the restore call there, both after those consts exist.
     safeSet(RATE_KEY, String(next));
   };
 
-  // Minus and plus: one step per press, and a held button keeps stepping.
-  const STEP_HOLD_DELAY = 350;
-  const STEP_HOLD_EVERY = 70;
-  const stepHold = { delay: 0, repeat: 0 };
-  const stopStepHold = (): void => {
-    window.clearTimeout(stepHold.delay);
-    window.clearInterval(stepHold.repeat);
-    stepHold.delay = 0;
-    stepHold.repeat = 0;
-  };
-  const stepRate = (delta: number): void => {
-    setRate(snapRate(state.selectedRate + delta));
-    // A disabled button gets no pointerup, so the end of the range ends the hold.
-    if (state.selectedRate <= SPEED_MIN || state.selectedRate >= SPEED_MAX) stopStepHold();
-  };
-  const wireStep = (step: HTMLButtonElement, delta: number): void => {
-    step.addEventListener('pointerdown', (event) => {
-      if (event.button > 0) return;
-      stopStepHold();
-      stepRate(delta);
-      stepHold.delay = window.setTimeout(() => {
-        stepHold.repeat = window.setInterval(() => stepRate(delta), STEP_HOLD_EVERY);
-      }, STEP_HOLD_DELAY);
-    });
-    ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((type) => step.addEventListener(type, stopStepHold));
-    // The pointer already stepped on press. detail 0 is a keyboard or scripted click.
-    step.addEventListener('click', (event) => { if (event.detail === 0) stepRate(delta); });
-  };
-  wireStep(speedDecrease, -SPEED_SLIDER_STEP);
-  wireStep(speedIncrease, SPEED_SLIDER_STEP);
-
-  // The pane on show is in flow, so the card is as tall as it. The other is taken
-  // out of flow and slid aside (video.css). `inert` keeps it out of the tab order.
-  const menuResize = { timer: 0 };
-  const endMenuResize = (): void => {
-    window.clearTimeout(menuResize.timer);
-    menuResize.timer = 0;
-    menu.style.height = '';
-    menu.style.width = '';
-  };
-  const showPane = (pane: 'main' | 'speed', { animate = true, focus = false } = {}): void => {
-    const from = { height: menu.offsetHeight, width: menu.offsetWidth };
-    const entering = pane === 'speed' && menu.getAttribute('data-pane') !== 'speed';
-    endMenuResize();
-    speedEntry.commit();
-    menu.setAttribute('data-pane', pane);
-    speedRow.setAttribute('aria-expanded', String(pane === 'speed'));
-    mainPane.inert = pane !== 'main';
-    speedPane.inert = pane !== 'speed';
-    stopStepHold();
-    if (entering) speedWire.enter();
-    if (pane === 'main') speedWire.rest();
-    if (focus) (pane === 'speed' ? backRow : speedRow).focus({ preventScroll: true });
-    // A size cannot animate to or from `auto`: pin the old size, then the new one.
-    const to = { height: menu.offsetHeight, width: menu.offsetWidth };
-    // In the sheet CSS sizes the card, so there is nothing to pin.
-    if (inSheet()) return;
-    if (!animate || reducedMotion || !from.height || !to.height || (from.height === to.height && from.width === to.width)) return;
-    menu.style.height = `${from.height}px`;
-    menu.style.width = `${from.width}px`;
-    // Reading the box commits the pinned size before the next one is set.
-    menu.getBoundingClientRect();
-    menu.style.height = `${to.height}px`;
-    menu.style.width = `${to.width}px`;
-    // Longer than the CSS transition, so a missed transitionend cannot leave it pinned.
-    menuResize.timer = window.setTimeout(endMenuResize, 400);
-  };
-  speedRow.addEventListener('click', () => showPane('speed', { focus: true }));
-  backRow.addEventListener('click', () => showPane('main', { focus: true }));
-
-  syncSpeedUi(state.selectedRate, state.selectedRate);
-  showPane('main', { animate: false });
+  syncSpeedUi(state.selectedRate);
+  layoutMenu(false);
   bar.insertBefore(menuWrap, fullscreen);
   // The menu lives on the figure, NOT inside the clipped media box, so the
   // card spills outside a short player instead of being clipped to its frame.
@@ -1084,23 +969,18 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     const b = bar.getBoundingClientRect();
     const width = menu.offsetWidth;
     const gearMiddle = g.left + g.width / 2;
-    // The card opens toward the inline end, from the gear's inline-start edge. With no
-    // room there it ends at the bar's inline-end edge instead (the player's, with no bar).
-    // It is pinned by whichever edge stays put, so a width change moves the other one.
-    const place = (edge: 'left' | 'right', offset: number, cardLeft: number): void => {
-      menu.style.left = edge === 'left' ? `${offset}px` : '';
-      menu.style.right = edge === 'right' ? `${offset}px` : '';
-      // The card grows out of the gear, wherever the gear sits under it.
-      menu.style.transformOrigin = `${gearMiddle - cardLeft}px 100%`;
-    };
+    // The card ends on the bar's inline-end edge (the player's, with no bar), so the two
+    // read as one stack. It grows out of the gear, wherever the gear sits under it.
     if (getElementDirection(figure) === 'rtl') {
       const limit = b.width ? b.left : f.left;
-      if (g.right - width >= limit) place('right', f.right - g.right, g.right - width);
-      else place('left', limit - f.left, limit);
+      menu.style.right = '';
+      menu.style.left = `${limit - f.left}px`;
+      menu.style.transformOrigin = `${gearMiddle - limit}px 100%`;
     } else {
       const limit = b.width ? b.right : f.right;
-      if (g.left + width <= limit) place('left', g.left - f.left, g.left);
-      else place('right', f.right - limit, limit - width);
+      menu.style.left = '';
+      menu.style.right = `${f.right - limit}px`;
+      menu.style.transformOrigin = `${gearMiddle - (limit - width)}px 100%`;
     }
     // Clear the bar, not just the gear: the bar's padding puts its edge above the gear's.
     const top = b.height ? Math.min(g.top, b.top) : g.top;
@@ -1117,8 +997,6 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   };
   const openMenu = (): void => {
     if (!menu.hidden) return;
-    // Every open starts on the main list, whatever was showing when it closed.
-    showPane('main', { animate: false });
     menu.hidden = false;
     sheet.hidden = !inSheet();
     positionMenu();
@@ -1128,12 +1006,8 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   };
   const closeMenu = (): void => {
     if (menu.hidden) return;
-    speedEntry.commit();
     menu.hidden = true;
     sheet.hidden = true;
-    stopStepHold();
-    endMenuResize();
-    speedWire.rest();
     gear.setAttribute('aria-expanded', 'false');
     document.removeEventListener('mousedown', onMenuOutside);
     window.removeEventListener('resize', positionMenu);
@@ -1149,17 +1023,11 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     closeMenu();
     gear.focus({ preventScroll: true });
   };
-  sheetClose.addEventListener('click', closeMenuToGear);
   closeTile.addEventListener('click', closeMenuToGear);
-  // Escape steps back out: submenu to main list, main list to closed.
   menu.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     event.preventDefault();
     event.stopPropagation();
-    if (menu.getAttribute('data-pane') === 'speed') {
-      showPane('main', { focus: true });
-      return;
-    }
     closeMenuToGear();
   });
 
@@ -1342,14 +1210,9 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   theaterBtn.addEventListener('click', () => setTheater(!theater.on));
   bar.insertBefore(theaterBtn, fullscreen);
 
-  // A narrow player has no room for the view-mode buttons, so the settings card
-  // carries them too. CSS shows these rows only there.
-  const theaterRow = menuRow('menu-theater');
-  theaterRow.append(menuIcon(IconPlayerTheater20), menuText('blok-video-controls__menu-label', i18nLabel('theater', 'Theater mode')));
-  theaterRow.addEventListener('click', () => { closeMenu(); setTheater(true); });
-  mainPane.append(theaterRow);
+  // A narrow player has no room for the view-mode buttons, so its quick row carries them.
   const theaterTile = tile('tile-theater', i18nLabel('theater', 'Theater mode'), IconPlayerTheater16);
-  theaterTile.addEventListener('click', () => theaterRow.click());
+  theaterTile.addEventListener('click', () => { closeMenu(); setTheater(true); });
   tiles.insertBefore(theaterTile, closeTile);
 
   // Picture-in-picture — only mounted when the browser supports it.
@@ -1364,12 +1227,8 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
       else void video.requestPictureInPicture?.();
     });
     bar.insertBefore(pipBtn, fullscreen);
-    const pipRow = menuRow('menu-pip');
-    pipRow.append(menuIcon(IconPlayerPip20), menuText('blok-video-controls__menu-label', i18nLabel('pip', 'Picture-in-Picture')));
-    pipRow.addEventListener('click', () => { closeMenu(); pipBtn.click(); });
-    mainPane.append(pipRow);
     const pipTile = tile('tile-pip', i18nLabel('pip', 'Picture-in-Picture'), IconPlayerPip16);
-    pipTile.addEventListener('click', () => pipRow.click());
+    pipTile.addEventListener('click', () => { closeMenu(); pipBtn.click(); });
     tiles.insertBefore(pipTile, closeTile);
     video.addEventListener('enterpictureinpicture', onEnterPip);
     video.addEventListener('leavepictureinpicture', onLeavePip);
@@ -1382,7 +1241,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     if (value === null) figure.removeAttribute(name);
     else figure.setAttribute(name, value);
   };
-  const tierState: { tier: PlayerTier | null; content: string | null; observer: ResizeObserver | null } = { tier: null, content: null, observer: null };
+  const tierState: { tier: PlayerTier | null; observer: ResizeObserver | null } = { tier: null, observer: null };
   const syncSize = (): void => {
     const width = figure.clientWidth;
     const height = root.clientHeight;
@@ -1392,28 +1251,23 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     if (height > 0) figure.style.setProperty('--blok-video-frame-h', `${height}px`);
     else figure.style.removeProperty('--blok-video-frame-h');
     const under = (limit: number): boolean => height > 0 && height < limit;
-    const content = capsule && (tier === 'tiny' || under(SHEET_TILES_BELOW)) ? 'tiles' : 'rows';
-    // The card under an open sheet would change shape, or lose its button.
-    if (tier !== tierState.tier || content !== tierState.content) closeMenu();
     if (tier !== tierState.tier) {
+      // An open card or row would change shape, or lose its button.
+      closeMenu();
       figure.setAttribute('data-tier', tier);
       figure.toggleAttribute('data-capsule', capsule);
       gear.innerHTML = capsule ? IconDotsHorizontal16 : IconPlayerSettings20;
       paintFullscreen();
       volumeIcon.resize(capsule ? 16 : 20);
-      if (capsule) sheet.insertBefore(menu, sheetClose);
+      layoutMenu(capsule);
+      if (capsule) sheet.appendChild(menu);
       else figure.appendChild(menu);
     }
     tierState.tier = tier;
-    tierState.content = content;
     const pop = capsule && (tier === 'tiny' || under(FLASH_POP_BELOW));
     // A flash caught mid-way would resume when the disc comes back.
     if (pop) burst.classList.remove('is-active');
     stamp('data-flash', pop ? 'pop' : null);
-    const layout = under(SHEET_FRAME_BELOW) ? 'frame' : 'panel';
-    stamp('data-sheet', capsule ? layout : null);
-    stamp('data-sheet-content', capsule ? content : null);
-    stamp('data-sheet-rows', capsule && width < SHEET_TIGHT_BELOW ? 'tight' : null);
   };
   syncSize();
   if (typeof ResizeObserver !== 'undefined') {
@@ -1665,14 +1519,13 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
 
   const destroy = (): void => {
     tierState.observer?.disconnect();
+    endCenterLeave();
     if (hold.timer) clearTimeout(hold.timer);
     if (state.idleTimer) clearTimeout(state.idleTimer);
     document.removeEventListener('mousedown', onMenuOutside);
     detachReadOnlyContextMenu?.();
     window.removeEventListener('keydown', onTheaterKey, true);
     window.removeEventListener('storage', onStorage);
-    stopStepHold();
-    endMenuResize();
     speedWire.destroy();
     stopSeekLoop();
     video.removeEventListener('play', startSeekLoop);

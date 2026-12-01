@@ -1,6 +1,6 @@
 /**
- * The typed-speed field is the Well from the Typed Speed Lab, the same in both players.
- * jsdom has no CSS, so this reads the source.
+ * The typed-speed field is the Well from the Typed Speed Lab. Only the audio player
+ * has it: the video player plays at presets only. jsdom has no CSS, so this reads the source.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -16,13 +16,13 @@ const body = (css: string, selector: string): string => {
   return css.match(new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
 };
 
-// Each player paints with its own colours: the well takes the colour of its − and + buttons.
-const PLAYERS = [
-  { tool: 'audio', well: 'var(--blok-item-hover-bg)', soft: 'var(--blok-text-secondary)', ink: 'var(--blok-text-primary)' },
-  { tool: 'video', well: 'var(--blok-video-control-bg-hover)', soft: 'var(--blok-video-menu-value-fg)', ink: 'var(--blok-video-control-fg)' },
-];
+// The well takes the colour of the − and + buttons.
+const tool = 'audio';
+const well = 'var(--blok-item-hover-bg)';
+const soft = 'var(--blok-text-secondary)';
+const ink = 'var(--blok-text-primary)';
 
-describe.each(PLAYERS)('$tool speed field', ({ tool, well, soft, ink }) => {
+describe('audio speed field', () => {
   const css = read(`${tool}.css`);
   const scope = `[data-blok-tool="${tool}"] .blok-${tool}-controls__`;
   const number = `${scope}speed-readout[role="button"]`;
@@ -87,26 +87,8 @@ describe.each(PLAYERS)('$tool speed field', ({ tool, well, soft, ink }) => {
   });
 });
 
-describe('both players draw the speed field alike', () => {
-  const rules = (tool: string): string[] => {
-    const other = PLAYERS.find((p) => p.tool === tool);
-
-    if (!other) throw new Error(tool);
-
-    return [...read(`${tool}.css`).matchAll(/([^{}]+)\{([^}]*)\}/g)]
-      .filter(([, selector]) => /speed-entry|speed-help|speed-readout\[role="button"\]/.test(selector))
-      .map(([, selector, declarations]) => `${selector.trim()} {${declarations.trim()}}`
-        .replaceAll(`blok-tool="${tool}"`, 'blok-tool="PLAYER"')
-        .replaceAll(`blok-${tool}-controls`, 'blok-PLAYER-controls')
-        .replaceAll(`--blok-${tool}-speed-entry-lift`, '--blok-PLAYER-speed-entry-lift')
-        .replaceAll(other.well, 'WELL')
-        .replaceAll(other.soft, 'SOFT')
-        .replaceAll(other.ink, 'INK')
-        .replace(tool === 'video' ? /--blok-video-focus-ring/g : /--blok-focus-ring/g, 'RING'));
-  };
-
-  it('has the same rules in audio.css and video.css, apart from each player\'s colours', () => {
-    expect(rules('audio').length).toBeGreaterThan(6);
-    expect(rules('video')).toEqual(rules('audio'));
+describe('video player has no typed speed field', () => {
+  it('carries no speed field, readout, stepper or help line rule', () => {
+    expect(read('video.css')).not.toMatch(/speed-entry|speed-readout|speed-step|speed-help/);
   });
 });

@@ -94,7 +94,6 @@ const SCROLL_AREAS: Record<string, Verdict> = {
   'src/styles/page-title.css :: [data-blok-page-cover-picker], [data-blok-page-cover-picker][data-blok-top-layer][popover]': broken('scrolls itself, 10px corners'),
   'src/styles/tables.css :: [data-blok-table-fullscreen][data-blok-top-layer][popover]': hidden('[data-blok-table-fullscreen]'),
   'src/styles/tabs.css :: [data-blok-tabs-scroller]': hidden('[data-blok-tabs-scroller]'),
-  'src/styles/video.css :: [data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu': broken('scrolls itself, 14px corners'),
 
   [`${DARKROOM}/darkroom.css :: .blok-darkroom__studio-body`]: thumb('ScrollThumb in darkroom/index.ts'),
   [`${DARKROOM}/darkroom.css :: .blok-darkroom__shortcuts, .blok-darkroom__shortcuts[data-blok-top-layer][popover]`]: broken('scrolls itself, 10px corners'),
@@ -111,7 +110,7 @@ const SCROLL_AREAS: Record<string, Verdict> = {
 };
 
 /** Never raise it. Lower it with each fix. */
-const BROKEN_BUDGET = 21;
+const BROKEN_BUDGET = 20;
 
 const walk = (dir: string, extension: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

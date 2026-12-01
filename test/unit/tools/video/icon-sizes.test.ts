@@ -95,38 +95,22 @@ describe('video player — the drawing fits the size', () => {
     h.destroy();
   });
 
-  it('draws the card row icons from the 20 set and their chevrons from the 16 set on the full bar', () => {
+  it('draws the card heading and Loop row icons from the 20 set, with no chevrons', () => {
     const h = mount(640);
-    const icon = '.blok-video-controls__menu-icon:not(.blok-video-controls__menu-chevron) svg';
 
-    expect(h.canvases(`[data-action="open-speed"] ${icon}`)).toEqual([FULL]);
-    expect(h.canvases(`[data-action="loop"] ${icon}`)).toEqual([FULL]);
-    expect(h.canvases('[data-action="open-speed"] .blok-video-controls__menu-chevron svg')).toEqual([SMALL]);
-    expect(h.canvases('[data-action="menu-back"] .blok-video-controls__menu-chevron svg')).toEqual([SMALL]);
-    expect(h.canvases('.blok-video-controls__menu-chevron svg')).toEqual([SMALL, SMALL]);
-    h.destroy();
-  });
-
-  it('draws the sheet row icons from the 20 set and their chevrons from the 16 set', () => {
-    const h = mount(320);
-    const rows = h.canvases('.blok-video-controls__menu-icon:not(.blok-video-controls__menu-chevron) svg');
-
-    expect(rows.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(rows)).toEqual(new Set([FULL]));
-    expect(h.canvases('[data-action="open-speed"] .blok-video-controls__menu-chevron svg')).toEqual([SMALL]);
-    expect(h.canvases('[data-action="menu-back"] .blok-video-controls__menu-chevron svg')).toEqual([SMALL]);
-    expect(h.canvases('.blok-video-controls__menu-chevron svg')).toEqual([SMALL, SMALL]);
+    expect(h.canvases('[data-role="menu-card"] [data-role="speed-head"] .blok-video-controls__menu-icon svg')).toEqual([FULL]);
+    expect(h.canvases('[data-role="menu-card"] [data-action="loop"] .blok-video-controls__menu-icon svg')).toEqual([FULL]);
+    expect(h.canvases('.blok-video-controls__menu-chevron svg')).toEqual([]);
     h.destroy();
   });
 
   // The tiles are in the DOM only in a capsule.
-  it('draws the sheet tiles and the sheet close from the 16 set', () => {
+  it('draws the quick row tiles from the 16 set', () => {
     const h = mount(320);
     const tiles = h.canvases('.blok-video-controls__tile svg');
 
     expect(tiles.length).toBeGreaterThanOrEqual(3);
     expect(new Set(tiles)).toEqual(new Set([SMALL]));
-    expect(h.canvases('.blok-video-controls__sheet-close svg')).toEqual([SMALL]);
     h.destroy();
   });
 

@@ -31,8 +31,11 @@ const setProp = <T>(target: T, key: string, value: unknown): void => {
   Object.defineProperty(target, key, { value, configurable: true, writable: true });
 };
 
-const mount = (opts: Partial<ControlsOptions> = {}): Harness => {
+// A width under 400 mounts the player as a capsule: the size is read once on attach.
+const mount = (opts: Partial<ControlsOptions> = {}, width = 0): Harness => {
   const figure = document.createElement('figure');
+
+  if (width > 0) setProp(figure, 'clientWidth', width);
   const video = document.createElement('video');
 
   // jsdom implements no playback — stub the methods the controls drive.
@@ -98,7 +101,6 @@ const I18N_KEYS = [
   'play', 'pause', 'seek', 'toggleTimeDisplay', 'mute', 'unmute', 'volume',
   'fullscreen', 'fullscreenExit', 'settings', 'playbackSpeed', 'loop',
   'speedPresets', 'theater', 'theaterExit', 'pip',
-  'back', 'speedDecrease', 'speedIncrease', 'speedNormal',
 ];
 
 const sentinel = (key: string): string => `i18n:${key}`;
@@ -264,18 +266,31 @@ describe('video controls — label i18n keys', () => {
     expect(label('[data-action="theater"]')).toBe(sentinel('theater'));
   });
 
-  it('resolves every settings-menu label through its own key', () => {
+  it('resolves every settings-card label through its own key', () => {
     expect(label('[data-action="gear"]')).toBe(sentinel('settings'));
     expect(label('[data-role="playback-menu"]')).toBe(sentinel('settings'));
-    expect(label('[data-role="menu-speed"]')).toBe(sentinel('playbackSpeed'));
     expect(label('[data-role="speed-slider"]')).toBe(sentinel('playbackSpeed'));
-    expect(label('[data-action="menu-back"]')).toBe(sentinel('back'));
-    expect(label('[data-action="speed-decrease"]')).toBe(sentinel('speedDecrease'));
-    expect(label('[data-action="speed-increase"]')).toBe(sentinel('speedIncrease'));
     expect(label('[data-role="speed-presets"]')).toBe(sentinel('speedPresets'));
-    expect(q(h.figure, '[data-action="open-speed"] .blok-video-controls__menu-label').textContent).toBe(sentinel('playbackSpeed'));
-    expect(q(h.figure, '[data-action="open-speed"] [data-role="speed-value"]').textContent).toBe(sentinel('speedNormal'));
+    expect(q(h.figure, '[data-role="speed-head"] .blok-video-controls__menu-label').textContent).toBe(sentinel('playbackSpeed'));
     expect(q(h.figure, '[data-action="loop"] .blok-video-controls__menu-label').textContent).toBe(sentinel('loop'));
+  });
+
+  it('shows the speed in the card heading as a number, never as "Normal"', () => {
+    expect(q(h.figure, '[data-role="speed-head"] [data-role="speed-value"]').textContent).toBe('1×');
+  });
+
+  it('resolves every label of the quick row through its own key', () => {
+    h.destroy();
+    document.body.innerHTML = '';
+    h = mount({ i18n: fakeI18n() }, 320);
+
+    expect(label('[data-action="tile-speed"]')).toBe(sentinel('playbackSpeed'));
+    expect(label('[data-action="tile-loop"]')).toBe(sentinel('loop'));
+    expect(label('[data-action="tile-sound"]')).toBe(sentinel('mute'));
+    expect(label('[data-action="tile-theater"]')).toBe(sentinel('theater'));
+    // The close tile borrows the find bar's word, which this dictionary lacks.
+    expect(label('[data-action="tile-close"]')).toBe('Close');
+    expect(label('[data-role="playback-menu"]')).toBe(sentinel('settings'));
   });
 
   it('resolves the pause label through its own key once playing', () => {
@@ -357,56 +372,119 @@ describe('video controls — menu structure', () => {
     expect((row.childNodes[2] as HTMLElement).getAttribute('aria-hidden')).toBe('true');
   });
 
-  it('builds both panes with the shared pane class, the main one first, then the tiles', () => {
-    const menu = q(h.figure, '[data-role="playback-menu"]');
+  const roles = (el: Element): Array<string | null> => [...el.children].map((child) => child.getAttribute('data-role') ?? child.getAttribute('data-action'));
+  const classes = (sel: string): Array<string | null> => [...q(h.figure, sel).children].map((el) => el.getAttribute('class'));
+  const capsule = (): void => {
+    h.destroy();
+    document.body.innerHTML = '';
+    h = mount({}, 320);
+  };
 
-    expect([...menu.children].map((el) => el.getAttribute('data-role'))).toEqual(['menu-main', 'menu-speed', 'menu-tiles']);
-    expect([...menu.children].map((el) => el.getAttribute('class'))).toEqual(['blok-video-controls__menu-pane', 'blok-video-controls__menu-pane', 'blok-video-controls__tiles']);
-    expect(q(h.figure, '[data-role="menu-speed"]').getAttribute('role')).toBe('group');
-    expect(q(h.figure, '[data-role="menu-speed"]').getAttribute('aria-label')).toBe('Playback speed');
+  it('builds one card and nothing else: heading, speed box, divider, loop', () => {
+    const menu = q(h.figure, '[data-role="playback-menu"]');
+    const card = q(h.figure, '[data-role="menu-card"]');
+
+    expect(roles(menu)).toEqual(['menu-card']);
+    expect(card.getAttribute('class')).toBe('blok-video-controls__menu-pane');
+    expect(roles(card)).toEqual(['speed-head', 'speed-box', null, 'loop']);
+    expect(card.children[2].getAttribute('class')).toBe('blok-video-controls__menu-divider');
+    expect(card.children[2].getAttribute('aria-hidden')).toBe('true');
+    expect(roles(q(h.figure, '[data-role="speed-box"]'))).toEqual(['peg-wire', 'speed-presets']);
+    expect(q(h.figure, '[data-role="speed-box"]').getAttribute('class')).toBe('blok-video-controls__speed-box');
   });
 
-  it('builds the speed row and the back row from the same parts', () => {
-    const classes = (sel: string): Array<string | null> => [...q(h.figure, sel).children].map((el) => el.getAttribute('class'));
+  it('keeps the sheet\'s panes and rows out of the card', () => {
+    ['menu-main', 'menu-speed', 'menu-tiles'].forEach((role) => {
+      expect(h.figure.querySelector(`[data-role="${role}"]`)).toBeNull();
+    });
+    ['open-speed', 'menu-back', 'menu-theater'].forEach((action) => {
+      expect(h.figure.querySelector(`[data-action="${action}"]`)).toBeNull();
+    });
+  });
 
-    expect(classes('[data-action="open-speed"]')).toEqual([
+  it('builds the speed heading as plain text, not a control', () => {
+    const head = q(h.figure, '[data-role="speed-head"]');
+
+    expect(head.tagName).toBe('DIV');
+    expect(head.hasAttribute('role')).toBe(false);
+    expect(head.hasAttribute('tabindex')).toBe(false);
+    expect(head.getAttribute('class')).toBe('blok-video-controls__menu-row blok-video-controls__menu-head');
+    expect(classes('[data-role="speed-head"]')).toEqual([
       'blok-video-controls__menu-icon',
       'blok-video-controls__menu-label',
       'blok-video-controls__menu-value',
-      'blok-video-controls__menu-icon blok-video-controls__menu-chevron',
     ]);
-    expect(classes('[data-action="menu-back"]')).toEqual([
-      'blok-video-controls__menu-icon blok-video-controls__menu-chevron',
-      'blok-video-controls__menu-label',
-      'blok-video-controls__menu-value',
-    ]);
-    expect(q(h.figure, '[data-action="menu-back"]').getAttribute('class')).toBe('blok-video-controls__menu-row blok-video-controls__menu-back');
-    expect(q<HTMLButtonElement>(h.figure, '[data-action="open-speed"]').type).toBe('button');
+    expect(head.children[0].querySelector('svg')).not.toBeNull();
+    expect(head.children[1].textContent).toBe('Playback speed');
+    expect(head.children[2].textContent).toBe('1×');
   });
 
-  it('builds the step line and presets as plain buttons', () => {
-    const step = q<HTMLButtonElement>(h.figure, '[data-action="speed-increase"]');
+  it('builds the presets as plain buttons, one per speed', () => {
+    const presets = q(h.figure, '[data-role="speed-presets"]');
     const preset = q<HTMLButtonElement>(h.figure, '[data-action="speed-1"]');
 
-    expect(step.type).toBe('button');
-    expect(step.getAttribute('class')).toBe('blok-video-controls__speed-step');
-    expect(step.querySelector('svg')).not.toBeNull();
+    expect(roles(presets)).toEqual(['speed-0.25', 'speed-0.5', 'speed-1', 'speed-1.5', 'speed-2']);
+    expect([...presets.children].map((el) => el.textContent)).toEqual(['0.25×', '0.5×', '1×', '1.5×', '2×']);
     expect(preset.type).toBe('button');
     expect(preset.getAttribute('class')).toBe('blok-video-controls__speed-preset');
-    expect(q(h.figure, '[data-role="speed-presets"]').getAttribute('dir')).toBe('ltr');
-    expect(q(h.figure, '[data-role="speed-readout"]').getAttribute('role')).toBe('button');
-    expect(q(h.figure, '[data-role="speed-readout"]').lastElementChild?.getAttribute('class')).toBe('blok-video-controls__speed-readout-unit');
+    expect(presets.getAttribute('class')).toBe('blok-video-controls__speed-presets');
+    expect(presets.getAttribute('role')).toBe('group');
+    expect(presets.getAttribute('aria-label')).toBe('Speed presets');
+    expect(presets.getAttribute('dir')).toBe('ltr');
+  });
+
+  it('places each preset under its peg on the wire', () => {
+    const at = (rate: string): string => q(h.figure, `[data-action="speed-${rate}"]`).style.getPropertyValue('--blok-speed-at');
+
+    expect(['0.25', '0.5', '1', '1.5', '2'].map(at)).toEqual(['0', '0.25', '0.5', '0.75', '1']);
+  });
+
+  it('has no stepper, readout or typed field', () => {
+    [
+      '[data-action="speed-decrease"]', '[data-action="speed-increase"]',
+      '[data-role="speed-step"]', '[data-role="speed-readout"]', '[data-role="speed-wire"]',
+    ].forEach((sel) => {
+      expect(h.figure.querySelector(sel)).toBeNull();
+    });
+    // The only field in the card is the wire's own slider.
+    expect([...q(h.figure, '[data-role="playback-menu"]').querySelectorAll('input')].map((el) => el.getAttribute('data-role'))).toEqual(['speed-slider']);
+  });
+
+  it('in a capsule builds the row of tiles and nothing else', () => {
+    capsule();
+    const menu = q(h.figure, '[data-role="playback-menu"]');
+
+    expect(roles(menu)).toEqual(['menu-tiles']);
+    expect([...menu.children].map((el) => el.getAttribute('class'))).toEqual(['blok-video-controls__tiles']);
+    expect(h.figure.querySelector('[data-role="menu-card"]')).toBeNull();
+  });
+
+  it('in a capsule builds every tile as a plain button, with loop and sound as switches', () => {
+    capsule();
+    const tiles = [...q(h.figure, '[data-role="menu-tiles"]').querySelectorAll<HTMLButtonElement>(':scope > *')];
+
+    expect(tiles.map((tile) => tile.getAttribute('data-action'))).toEqual(['tile-speed', 'tile-loop', 'tile-sound', 'tile-theater', 'tile-close']);
+    expect(tiles.map((tile) => tile.tagName)).toEqual(['BUTTON', 'BUTTON', 'BUTTON', 'BUTTON', 'BUTTON']);
+    expect(new Set(tiles.map((tile) => tile.type))).toEqual(new Set(['button']));
+    expect(new Set(tiles.map((tile) => tile.getAttribute('class')))).toEqual(new Set(['blok-video-controls__tile']));
+    expect(tiles.map((tile) => tile.getAttribute('role'))).toEqual([null, 'switch', 'switch', null, null]);
+    expect(tiles.map((tile) => tile.getAttribute('aria-checked'))).toEqual([null, 'false', 'true', null, null]);
   });
 });
 
 describe('video controls — centre play, spinner and time readout', () => {
   let h: Harness;
 
-  beforeEach(() => { vi.clearAllMocks(); h = mount(); });
-  afterEach(() => { h.destroy(); document.body.innerHTML = ''; vi.restoreAllMocks(); });
+  beforeEach(() => { vi.clearAllMocks(); vi.useFakeTimers(); h = mount(); });
+  afterEach(() => { h.destroy(); document.body.innerHTML = ''; vi.useRealTimers(); vi.restoreAllMocks(); });
 
   const centre = (): HTMLElement => q(h.controls, '[data-role="center-play"]');
   const spinner = (): HTMLElement => q(h.controls, '[data-role="buffer-spinner"]');
+  // A full-size centre play is hidden only once its 200ms exit has run.
+  const startPlaying = (): void => {
+    h.video.dispatchEvent(new Event('play'));
+    vi.advanceTimersByTime(200);
+  };
 
   // A paused video with no play button looks like a picture.
   it('keeps the centre play showing while paused part-way through', () => {
@@ -417,7 +495,7 @@ describe('video controls — centre play, spinner and time readout', () => {
 
   it('keeps the centre play hidden when the media resumes after a buffering stall', () => {
     setProp(h.video, 'currentTime', 5);
-    h.video.dispatchEvent(new Event('play'));
+    startPlaying();
     h.video.dispatchEvent(new Event('waiting'));
     h.video.dispatchEvent(new Event('playing'));
     expect(centre().hidden).toBe(true);
@@ -445,7 +523,7 @@ describe('video controls — centre play, spinner and time readout', () => {
   });
 
   it('shows the centre play again after a pause part-way through', () => {
-    h.video.dispatchEvent(new Event('play'));
+    startPlaying();
     setProp(h.video, 'currentTime', 5);
     h.video.dispatchEvent(new Event('timeupdate'));
     expect(centre().hidden).toBe(true);
@@ -454,7 +532,7 @@ describe('video controls — centre play, spinner and time readout', () => {
   });
 
   it('shows the centre play again when playback stops back at the start', () => {
-    h.video.dispatchEvent(new Event('play'));
+    startPlaying();
     expect(centre().hidden).toBe(true);
     h.video.dispatchEvent(new Event('pause'));
     expect(centre().hidden).toBe(false);
@@ -921,8 +999,14 @@ describe('video controls — burst and seek-flash animations', () => {
 
   const burst = (): HTMLElement => q(h.controls, '[data-role="play-burst"]');
   const flash = (): HTMLElement => q(h.controls, '[data-role="seek-flash"]');
+  // Only a capsule flashes the burst; a full-size player has none.
+  const asCapsule = (): void => {
+    h.destroy();
+    h = mount({}, 320);
+  };
 
   it('clears the burst when its own disc animation ends', () => {
+    asCapsule();
     h.video.click();
     expect(burst().classList.contains('is-active')).toBe(true);
     animationEnd(burst(), 'blok-video-burst');
@@ -931,6 +1015,7 @@ describe('video controls — burst and seek-flash animations', () => {
 
   it('keeps the burst alive when a different animation on it ends', () => {
     // The glyph's own pop bubbles up from the svg and must not cut the disc short.
+    asCapsule();
     h.video.click();
     animationEnd(burst(), 'blok-video-burst-glyph');
     expect(burst().classList.contains('is-active')).toBe(true);
@@ -969,6 +1054,7 @@ describe('video controls — burst and seek-flash animations', () => {
   });
 
   it('shows the pause glyph in the burst when playback stops', () => {
+    asCapsule();
     h.video.dispatchEvent(new Event('play'));
     h.video.click();
     expect(burst().innerHTML).toBe(iconHtml(IconPlayerPause20));
@@ -1135,45 +1221,63 @@ describe('video controls — settings menu behaviour', () => {
   });
 
   const bar = (): HTMLElement => q(h.figure, '.blok-video-controls__bar');
-  /** A 600 × 400 player with a 32px gear whose left edge is at `gearLeft`, in a bar from 20 to 580. */
-  const stubRects = (gearLeft: number, cardWidth = 264): void => {
+  interface Boxes { gearLeft: number; figure?: [number, number]; bar?: [number, number] | null; cardWidth?: number }
+  /**
+   * A 400px tall player with a 32px gear whose left edge is at `gearLeft`. By default the
+   * player runs from 0 to 600 and the bar from 20 to 580. `bar: null` is a bar with no box.
+   */
+  const stubRects = ({ gearLeft, figure = [0, 600], bar: barBox = [20, 580], cardWidth = 264 }: Boxes): void => {
     setProp(gear(), 'getBoundingClientRect', () => rect({ left: gearLeft, right: gearLeft + 32, width: 32, top: 380 }));
-    setProp(h.figure, 'getBoundingClientRect', () => rect({ left: 0, right: 600, bottom: 400 }));
-    setProp(bar(), 'getBoundingClientRect', () => rect({ left: 20, right: 580, width: 560, top: 374, bottom: 392, height: 18 }));
+    setProp(h.figure, 'getBoundingClientRect', () => rect({ left: figure[0], right: figure[1], bottom: 400 }));
+    setProp(bar(), 'getBoundingClientRect', () => (barBox
+      ? rect({ left: barBox[0], right: barBox[1], width: barBox[1] - barBox[0], top: 374, bottom: 392, height: 18 })
+      : rect({ top: 0, height: 0, width: 0 })));
     setProp(menu(), 'offsetWidth', cardWidth);
   };
 
-  it('opens to the right of the gear: the card starts at the gear\'s left edge', () => {
-    stubRects(100);
+  it('ends the card on the bar\'s right edge when the gear sits inside it', () => {
+    stubRects({ gearLeft: 450 });
     gear().click();
 
-    expect(menu().style.left).toBe('100px');
-    expect(menu().style.right).toBe('');
-    // The card grows out of the gear: the gear's middle, 16px into the card.
-    expect(menu().style.transformOrigin).toBe('16px 100%');
-  });
-
-  it('stays inside the bar when there is no room to the right of the gear', () => {
-    stubRects(450);
-    gear().click();
-
-    // 450 + 264 would pass the bar's right edge at 580, so the card ends there.
+    // The bar ends 20px inside the player's right edge at 600.
     expect(menu().style.right).toBe('20px');
     expect(menu().style.left).toBe('');
-    // Its left edge is at 316; the gear's middle is 150px in.
+    // The card's left edge is at 580 − 264 = 316; the gear's middle, 466, is 150px in.
     expect(menu().style.transformOrigin).toBe('150px 100%');
   });
 
-  it('fits exactly: a card that just reaches the bar\'s edge is not pushed back', () => {
-    stubRects(316);
+  it('ends the card on the bar\'s right edge wherever the gear sits, even far to the left of it', () => {
+    stubRects({ gearLeft: 100 });
     gear().click();
 
-    expect(menu().style.left).toBe('316px');
-    expect(menu().style.right).toBe('');
+    expect(menu().style.right).toBe('20px');
+    expect(menu().style.left).toBe('');
+    // The gear's middle, 116, is 200px before the card's left edge at 316.
+    expect(menu().style.transformOrigin).toBe('-200px 100%');
+  });
+
+  it('measures from the player\'s own edge, not the page\'s', () => {
+    stubRects({ gearLeft: 500, figure: [40, 640], bar: [70, 620] });
+    gear().click();
+
+    // 640 − 620.
+    expect(menu().style.right).toBe('20px');
+    expect(menu().style.left).toBe('');
+    // The card's left edge is at 620 − 264 = 356; the gear's middle is 516.
+    expect(menu().style.transformOrigin).toBe('160px 100%');
+  });
+
+  it('grows from the gear whatever the card\'s width', () => {
+    stubRects({ gearLeft: 450, cardWidth: 200 });
+    gear().click();
+
+    expect(menu().style.right).toBe('20px');
+    // The card's left edge is at 580 − 200 = 380.
+    expect(menu().style.transformOrigin).toBe('86px 100%');
   });
 
   it('clears the whole control bar, not just the gear inside it', () => {
-    stubRects(100);
+    stubRects({ gearLeft: 100 });
     gear().click();
 
     // The bar's padding puts its top edge 6px above the gear's: 400 − 374 + 8.
@@ -1181,53 +1285,99 @@ describe('video controls — settings menu behaviour', () => {
   });
 
   it('falls back to the gear and the player edge when the bar has no box', () => {
-    stubRects(450);
-    setProp(bar(), 'getBoundingClientRect', () => rect({ top: 0, height: 0, width: 0 }));
+    stubRects({ gearLeft: 450, figure: [40, 640], bar: null });
     gear().click();
 
-    expect(menu().style.bottom).toBe('28px');
-    // 450 + 264 passes the player's right edge at 600, so the card ends there.
+    // The card ends on the player's right edge.
     expect(menu().style.right).toBe('0px');
-  });
-
-  it('in RTL opens to the left of the gear: the card ends at the gear\'s right edge', () => {
-    h.figure.setAttribute('dir', 'rtl');
-    stubRects(400);
-    gear().click();
-
-    expect(menu().style.right).toBe('168px');
     expect(menu().style.left).toBe('');
-    expect(menu().style.transformOrigin).toBe('248px 100%');
+    // 400 − 380 + 8: the gear's top, since the bar has none.
+    expect(menu().style.bottom).toBe('28px');
+    // The card's left edge is at 640 − 264 = 376; the gear's middle is 466.
+    expect(menu().style.transformOrigin).toBe('90px 100%');
   });
 
-  it('in RTL stays inside the bar when there is no room to the left of the gear', () => {
+  it('in RTL starts the card on the bar\'s left edge', () => {
     h.figure.setAttribute('dir', 'rtl');
-    stubRects(100);
+    stubRects({ gearLeft: 100 });
     gear().click();
 
-    // 132 − 264 would pass the bar's left edge at 20, so the card starts there.
     expect(menu().style.left).toBe('20px');
     expect(menu().style.right).toBe('');
+    // The gear's middle, 116, is 96px past the card's left edge at 20.
     expect(menu().style.transformOrigin).toBe('96px 100%');
   });
 
-  it('re-anchors the card when the viewport changes under it', () => {
-    stubRects(100);
+  it('in RTL starts on the bar\'s left edge wherever the gear sits, and whatever the card\'s width', () => {
+    h.figure.setAttribute('dir', 'rtl');
+    stubRects({ gearLeft: 400, cardWidth: 200 });
     gear().click();
-    stubRects(200);
+
+    expect(menu().style.left).toBe('20px');
+    expect(menu().style.right).toBe('');
+    expect(menu().style.transformOrigin).toBe('396px 100%');
+  });
+
+  it('in RTL measures from the player\'s own edge, not the page\'s', () => {
+    h.figure.setAttribute('dir', 'rtl');
+    stubRects({ gearLeft: 100, figure: [40, 640], bar: [70, 620] });
+    gear().click();
+
+    // 70 − 40.
+    expect(menu().style.left).toBe('30px');
+    expect(menu().style.right).toBe('');
+    // The gear's middle, 116, is 46px past the bar's left edge at 70.
+    expect(menu().style.transformOrigin).toBe('46px 100%');
+    expect(menu().style.bottom).toBe('34px');
+  });
+
+  it('in RTL falls back to the gear and the player edge when the bar has no box', () => {
+    h.figure.setAttribute('dir', 'rtl');
+    stubRects({ gearLeft: 100, figure: [40, 640], bar: null });
+    gear().click();
+
+    expect(menu().style.left).toBe('0px');
+    expect(menu().style.right).toBe('');
+    expect(menu().style.bottom).toBe('28px');
+    // The gear's middle, 116, is 76px past the player's left edge at 40.
+    expect(menu().style.transformOrigin).toBe('76px 100%');
+  });
+
+  it('drops the other side\'s offset when the direction flips under an open card', () => {
+    stubRects({ gearLeft: 450, bar: [30, 580] });
+    gear().click();
+    expect(menu().style.right).toBe('20px');
+
+    h.figure.setAttribute('dir', 'rtl');
+    window.dispatchEvent(new Event('resize'));
+    expect(menu().style.right).toBe('');
+    expect(menu().style.left).toBe('30px');
+
+    h.figure.setAttribute('dir', 'ltr');
+    window.dispatchEvent(new Event('resize'));
+    expect(menu().style.left).toBe('');
+    expect(menu().style.right).toBe('20px');
+  });
+
+  it('re-anchors the card when the viewport changes under it', () => {
+    stubRects({ gearLeft: 450 });
+    gear().click();
+    stubRects({ gearLeft: 370, bar: [20, 500] });
     window.dispatchEvent(new Event('resize'));
 
-    expect(menu().style.left).toBe('200px');
+    expect(menu().style.right).toBe('100px');
+    // The card's left edge is at 500 − 264 = 236; the gear's middle is 386.
+    expect(menu().style.transformOrigin).toBe('150px 100%');
   });
 
   it('stops re-anchoring once the card is closed', () => {
-    stubRects(100);
+    stubRects({ gearLeft: 450 });
     gear().click();
     gear().click();
-    stubRects(200);
+    stubRects({ gearLeft: 370, bar: [20, 500] });
     window.dispatchEvent(new Event('resize'));
 
-    expect(menu().style.left).toBe('100px');
+    expect(menu().style.right).toBe('20px');
     expect(gear().getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -1838,7 +1988,29 @@ describe('video controls — persistence', () => {
 
     h = mount({ storage: store });
     expect(h.video.playbackRate).toBe(1.5);
-    expect(q(h.figure, '[data-role="speed-readout"]').textContent).toBe('1.5×');
+    expect(q(h.figure, '[data-role="speed-head"] [data-role="speed-value"]').textContent).toBe('1.5×');
+    expect(q<HTMLInputElement>(h.figure, '[data-role="speed-slider"]').value).toBe('3');
+  });
+
+  it('restores a stored rate that is not a preset as the nearest preset', () => {
+    const store = memoryStorage({ 'blok:video:rate': '1.3' });
+
+    h = mount({ storage: store });
+    expect(h.video.playbackRate).toBe(1.5);
+    expect(q(h.figure, '[data-role="speed-head"] [data-role="speed-value"]').textContent).toBe('1.5×');
+    expect(q(h.figure, '[data-role="speed-slider"]').getAttribute('aria-valuetext')).toBe('1.5×');
+    // The stored value follows, so the next mount reads a preset.
+    expect(store.getItem('blok:video:rate')).toBe('1.5');
+  });
+
+  it('restores a stored rate past either end as the end preset', () => {
+    h = mount({ storage: memoryStorage({ 'blok:video:rate': '3' }) });
+    expect(h.video.playbackRate).toBe(2);
+    h.destroy();
+    document.body.innerHTML = '';
+
+    h = mount({ storage: memoryStorage({ 'blok:video:rate': '0.1' }) });
+    expect(h.video.playbackRate).toBe(0.25);
   });
 
   it('ignores a stored playback rate of zero', () => {
@@ -1868,19 +2040,21 @@ describe('video controls — teardown detaches every listener', () => {
   it('closes an open settings menu and stops tracking the viewport', () => {
     const gear = q(h.figure, '[data-action="gear"]');
     const menu = q(h.figure, '[data-role="playback-menu"]');
+    const bar = q(h.figure, '.blok-video-controls__bar');
     const rect = (left: number, right: number): DOMRect => ({
-      left, right, top: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}),
+      left, right, top: 0, bottom: 0, width: right - left, height: 0, x: 0, y: 0, toJSON: () => ({}),
     });
 
     setProp(gear, 'getBoundingClientRect', () => rect(500, 532));
     setProp(h.figure, 'getBoundingClientRect', () => rect(0, 600));
+    setProp(bar, 'getBoundingClientRect', () => rect(20, 580));
     gear.click();
-    expect(menu.style.left).toBe('500px');
+    expect(menu.style.right).toBe('20px');
     h.destroy();
     expect(gear.getAttribute('aria-expanded')).toBe('false');
-    setProp(gear, 'getBoundingClientRect', () => rect(300, 332));
+    setProp(bar, 'getBoundingClientRect', () => rect(20, 500));
     window.dispatchEvent(new Event('resize'));
-    expect(menu.style.left).toBe('500px');
+    expect(menu.style.right).toBe('20px');
   });
 
   it('stops mirroring media play and pause', () => {
@@ -2524,7 +2698,8 @@ describe('video controls — play toggle identity', () => {
   });
 
   it('starts paused, so the first click on the video begins playback', () => {
-    const h = mount();
+    // A capsule: only there does the burst show the click's intent.
+    const h = mount({}, 320);
 
     h.video.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     // The centre burst mirrors the intent of the click: play glyph on a start.

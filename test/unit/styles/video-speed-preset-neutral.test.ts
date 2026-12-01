@@ -18,8 +18,16 @@ const block = (selector: string): string => {
 const px = (selector: string, prop: string): number =>
   Number(block(selector).match(new RegExp(`(?:^|;|\\s)${prop}:\\s*(-?[\\d.]+)px`))?.[1] ?? NaN);
 
-const PRESET = '[data-blok-tool="video"] .blok-video-controls__speed-preset';
-const STEP = '[data-blok-tool="video"] .blok-video-controls__speed-step';
+const T = '[data-blok-tool="video"]';
+const PRESET = `${T} .blok-video-controls__speed-preset`;
+// The card floating over the bar. A capsule shows no presets: its speed tile steps through them.
+const CARD_PRESET = `${T} .blok-video-inner > .blok-video-controls__menu .blok-video-controls__speed-preset`;
+
+/** Every rule whose selector names `part`, as "selector {declarations}". */
+const rulesNaming = (part: string): string[] =>
+  [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selector]) => selector.includes(part))
+    .map(([, selector, declarations]) => `${selector.trim()} {${declarations}}`);
 
 describe('video speed presets', () => {
   it('gives every preset the same 42 × 24 pill, whatever its label', () => {
@@ -29,14 +37,10 @@ describe('video speed presets', () => {
     expect(block(PRESET)).toContain('border-radius: var(--blok-radius-pill)');
   });
 
-  it('centres each preset under its peg from the wire geometry', () => {
-    // 26 and 188 are the pad and span in speed-wire.ts; 240 is its viewBox width.
-    expect(block(PRESET)).toContain('left: calc((26 + var(--blok-speed-at, 0) * 188) / 240 * 100%)');
+  it('centres each preset under its peg with the wire\'s own formula', () => {
+    // 14px is where peg-wire.ts puts the first and last pegs.
+    expect(block(PRESET)).toContain('left: calc(7px + (100% - 14px) * var(--blok-speed-at, 0))');
     expect(block(PRESET)).toContain('transform: translateX(-50%)');
-  });
-
-  it('leaves a gap between neighbours: pegs are 188 / 4 apart', () => {
-    expect(188 / 4 - px(PRESET, 'width')).toBeGreaterThanOrEqual(4);
   });
 
   it('paints no selected state at all', () => {
@@ -52,67 +56,76 @@ describe('video speed presets', () => {
   });
 
   it('paints no blue', () => {
-    [block(PRESET), block(`${PRESET}:hover`), block(`${PRESET}:active`)].forEach((rule) => {
-      expect(rule).not.toMatch(/blue|focus-ring|#[0-9a-f]{3,6}|rgb/i);
-    });
+    const rules = rulesNaming('speed-preset').filter((rule) => !rule.includes(':focus-visible'));
+
+    expect(rules.length).toBeGreaterThan(4);
+    rules.forEach((rule) => expect(rule, rule).not.toMatch(/blue|focus-ring|#[0-9a-f]{3,6}|rgb/i));
   });
 });
 
-describe('video speed step buttons', () => {
-  it('are 32px round buttons that dim when they cannot step', () => {
-    expect(px(STEP, 'width')).toBe(32);
-    expect(px(STEP, 'height')).toBe(32);
-    expect(block(STEP)).toContain('border-radius: var(--blok-radius-pill)');
-    expect(block(`${STEP}:disabled`)).toContain('opacity: 0.35');
+describe('video speed presets in the floating card', () => {
+  it('are plain 16px numbers in the hint ink', () => {
+    const preset = block(CARD_PRESET);
+
+    expect(px(CARD_PRESET, 'height')).toBe(16);
+    expect(preset).toContain('width: auto');
+    expect(preset).toContain('line-height: 16px');
+    expect(preset).toContain('color: var(--blok-block-menu-hint)');
+    expect(px(`${T} .blok-video-inner > .blok-video-controls__menu .blok-video-controls__speed-presets`, 'height')).toBe(16);
+  });
+
+  it('take no fill on hover, only the label ink', () => {
+    const hover = block(`${CARD_PRESET}:hover`);
+
+    expect(hover).toContain('background: transparent');
+    expect(hover).toContain('color: var(--blok-block-menu-label)');
+  });
+
+  it('do not shrink when pressed', () => {
+    expect(block(`${CARD_PRESET}:active`)).toContain('transform: translateX(-50%)');
+    expect(block(`${CARD_PRESET}:active`)).not.toContain('scale');
   });
 });
 
 describe('video speed wire', () => {
-  const WIRE = '[data-blok-tool="video"] .blok-video-controls__speed-wire';
+  const WIRE = `${T} .blok-video-controls__peg-wire`;
+  const RING = `:where(:root:not([data-blok-modality="pointer"])) ${T} .blok-video-controls__peg-slider:focus-visible ~ .blok-video-controls__peg-bead`;
 
-  it('keeps the 240 × 62 shape the drawing and the presets are measured in', () => {
-    expect(block(WIRE)).toContain('aspect-ratio: 240 / 62');
-  });
+  it('takes its ink from the menu label, not a colour of its own', () => {
+    expect(block(WIRE)).toContain('color: var(--blok-block-menu-label)');
 
-  it('takes its ink from the player accent, not a colour of its own', () => {
-    expect(block(WIRE)).toContain('color: var(--blok-video-accent)');
-    ['wire-lit', 'wire-dim', 'wire-glow', 'wire-ghost', 'wire-peg', 'wire-bead'].forEach((part) => {
-      expect(block(`[data-blok-tool="video"] .blok-video-controls__${part}`)).not.toMatch(/#[0-9a-f]{3,6}|rgb/i);
+    const rules = rulesNaming('__peg');
+
+    ['peg-wire', 'peg', 'peg-bead', 'peg-lit', 'peg-dim', 'peg-slider'].forEach((part) => {
+      expect(rules.some((rule) => new RegExp(`__${part}(?![\\w-])`).test(rule)), part).toBe(true);
     });
+    // `color-mix(in srgb, currentColor …)` is fine: it mixes the inherited ink.
+    rules.forEach((rule) => expect(rule, rule).not.toMatch(/#[0-9a-f]{3,6}\b|\brgba?\(|\bhsla?\(/i));
   });
 
-  it('rings the bead only when the range was not focused by a pointer press', () => {
-    expect(css).toMatch(/\.blok-video-controls__speed-wire:not\(\[data-pointer-focus\]\) \.blok-video-controls__speed-slider:focus-visible ~ \.blok-video-controls__speed-wire-art \.blok-video-controls__wire-bead\s*\{/);
+  it('rings the bead only for the keyboard', () => {
+    expect(block(RING)).toContain('var(--blok-video-focus-ring)');
+
+    const ringed = rulesNaming('__peg').filter((rule) => rule.includes('focus-ring'));
+
+    expect(ringed).toHaveLength(1);
+    expect(ringed[0].startsWith(`${RING} {`)).toBe(true);
+    expect(block(`${T} .blok-video-controls__peg-slider:focus-visible`)).toContain('outline: none');
   });
 
-  it('has no ripple and no pointer marker', () => {
-    expect(css).not.toMatch(/wire-(ripple|marker|tether)/);
+  it('keeps the old spring wire out of the stylesheet', () => {
+    expect(css).not.toMatch(/speed-wire|speed-slider|__wire-/);
   });
 });
 
-describe('video settings card panes', () => {
-  it('slides the two panes in opposite directions, mirrored in RTL', () => {
-    // The same selectors also sit in a shared rule above, so match the rule by its body.
-    expect(css).toMatch(/\[data-pane="main"\] \[data-role="menu-speed"\]\s*\{\s*transform: translateX\(calc\(28% \* var\(--_blok-inline-sign, 1\)\)\);/);
-    expect(css).toMatch(/\[data-pane="speed"\] \[data-role="menu-main"\]\s*\{\s*transform: translateX\(calc\(-28% \* var\(--_blok-inline-sign, 1\)\)\);/);
-  });
-
+describe('video settings card width', () => {
   it('is at least 264px and grows to keep a long label on one line', () => {
-    const menu = block('[data-blok-tool="video"] .blok-video-controls__menu');
-
-    expect(menu).toContain('width: max-content');
-    expect(px('[data-blok-tool="video"] .blok-video-controls__menu', 'min-width')).toBe(264);
+    // The selector also ends a shared rule (the paper tokens), so match the rule by its body.
+    expect(css).toMatch(/\[data-blok-tool="video"\] \.blok-video-controls__menu\s*\{[^}]*\swidth: max-content;[^}]*\smin-width: 264px;/);
     expect(block('[data-blok-tool="video"] .blok-video-controls__menu-label')).toContain('white-space: nowrap');
   });
 
-  it('keeps the speed submenu at the 264px card: its wire and presets are sized for it', () => {
-    // 264 minus the card's padding and hairline border on both sides.
-    expect(block('[data-blok-tool="video"] .blok-video-controls__menu [data-role="menu-speed"]'))
-      .toContain('width: calc(264px - 2 * var(--blok-space-1-5) - 2 * var(--blok-border-width-hairline))');
+  it('has no second screen to slide to or resize for', () => {
+    expect(css).not.toMatch(/data-pane|data-role="menu-(main|speed)"/);
   });
-
-  it('animates the card to its new size when the pane changes', () => {
-    expect(css).toMatch(/transition: height 300ms cubic-bezier\(0\.25, 0\.9, 0\.3, 1\), width 300ms cubic-bezier\(0\.25, 0\.9, 0\.3, 1\);/);
-  });
-
 });

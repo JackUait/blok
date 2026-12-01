@@ -171,11 +171,19 @@ test('hovering a never-played video shows only the play button, not the control 
 
   await centerPlay.click();
   await expect(videoBlock.locator('[data-role="video-figure"]')).toHaveAttribute('data-played', 'true');
-  await player.evaluate((el) => (el as HTMLVideoElement).pause());
 
+  // While it plays, hover brings the bar up.
   await page.mouse.move(0, 0);
   await player.hover({ position: { x: 40, y: 40 } });
   await expect.poll(barOpacity).toBe('1');
+
+  // Paused, the bar goes down again and stays down under the pointer: only the play button shows.
+  await player.evaluate((el) => (el as HTMLVideoElement).pause());
+  await expect.poll(barOpacity).toBe('0');
+  await page.mouse.move(0, 0);
+  await player.hover({ position: { x: 40, y: 40 } });
+  await expect(centerPlay).toBeVisible();
+  await expect.poll(barOpacity).toBe('0');
 });
 
 test('a paused video always shows a play button at rest, so it never looks like a picture', async ({ page }) => {
@@ -190,6 +198,13 @@ test('a paused video always shows a play button at rest, so it never looks like 
   await page.mouse.move(0, 0);
   await expect(centerPlay).toBeVisible();
   await expect(player).toHaveCSS('cursor', 'pointer');
+
+  // A 56px disc cut from the bar's card: page fill, ink glyph, no glass.
+  await expect(centerPlay).toHaveCSS('width', '56px');
+  await expect(centerPlay).toHaveCSS('height', '56px');
+  await expect(centerPlay).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(centerPlay).toHaveCSS('color', 'rgb(55, 53, 47)');
+  await expect(centerPlay).toHaveCSS('backdrop-filter', 'none');
 
   // Played into, then paused part-way, pointer elsewhere: the button is back.
   await centerPlay.click();
@@ -208,112 +223,216 @@ test('a paused video always shows a play button at rest, so it never looks like 
   await expect.poll(opacity).toBe('1');
   await expect(player).toHaveCSS('cursor', 'pointer');
 
-  // Hovering brings the bar up, and the centre button steps aside.
+  // Hovering a paused video keeps the button: nothing else comes up to take its place.
   await player.hover({ position: { x: 40, y: 40 } });
-  await expect.poll(opacity).toBe('0');
-
-  await page.mouse.move(0, 0);
-  await expect.poll(opacity).toBe('1');
+  await expect(centerPlay).toBeVisible();
+  expect(await opacity()).toBe('1');
+  expect(await centerPlay.evaluate((element) => element.classList.contains('is-leaving'))).toBe(false);
 });
 
-test('the speed submenu: drag the bead, land on a peg, use a preset, step, and go back', async ({ page }) => {
+/** Opens the settings card of a full-size player that has played once. */
+const openSettingsCard = async (page: Page) => {
   await createBlok(page, { blocks: [ { type: 'video', data: { url: SAMPLE_VIDEO_URL } } ] });
 
   const block = page.locator(VIDEO_BLOCK_SELECTOR);
   const media = block.getByTestId('video-player');
   const rate = (): Promise<number> => media.evaluate((element) => (element as HTMLVideoElement).playbackRate);
 
-  // The bar, gear included, stays hidden until the video has played once.
+  // The bar, gear included, comes up on hover only while the video plays.
   await media.evaluate(async (element) => {
     const video = element as HTMLVideoElement;
 
     video.muted = true;
     await video.play();
-    video.pause();
   });
   await block.hover();
   await block.locator('[data-action="gear"]').click();
+  // An open card holds the bar up, so the rest runs on a still picture.
+  await media.evaluate((element) => (element as HTMLVideoElement).pause());
 
   const menu = block.locator('[data-role="playback-menu"]');
+  const gear = block.locator('[data-action="gear"]');
+  const bar = gear.locator('xpath=ancestor::*[*[@data-action="play-toggle"]][1]');
+  const head = menu.locator('[data-role="speed-head"]');
+  const loop = menu.getByRole('switch', { name: 'Loop', exact: true });
+  const wire = menu.locator('[data-role="peg-wire"]');
+  // The card only: the player also holds animations that never end.
+  const settle = async (): Promise<void> => {
+    await menu.evaluate(async (element) => {
+      await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
+    });
+  };
+  const box = async (locator: typeof menu): Promise<{ x: number; y: number; width: number; height: number }> => {
+    const found = await locator.boundingBox();
 
-  await expect(menu).toHaveAttribute('data-pane', 'main');
-  await expect(menu.getByRole('button', { name: 'Playback speed Normal', exact: true })).toBeVisible();
-  // The lab's corners: a 14px glass card with 9px rows.
-  await expect(menu).toHaveCSS('border-radius', '14px');
-  await expect(menu.getByRole('button', { name: 'Playback speed Normal', exact: true })).toHaveCSS('border-radius', '9px');
+    if (!found) throw new Error('a part of the player has no box');
 
-  // The card sits clear of the whole control bar: 8px above it, and the bar's
-  // edge is itself 6px above the gear.
-  await menu.evaluate(async (element) => {
-    await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
-  });
-  const cardBox = await menu.boundingBox();
-  const gearBox = await block.locator('[data-action="gear"]').boundingBox();
+    return found;
+  };
+  const centre = async (locator: typeof menu): Promise<number> => {
+    const found = await box(locator);
 
-  if (!cardBox || !gearBox) throw new Error('the card or the gear has no box');
-  expect(gearBox.y - (cardBox.y + cardBox.height)).toBeGreaterThanOrEqual(13);
+    return found.x + found.width / 2;
+  };
+
+
+  return { block, media, rate, menu, gear, bar, head, loop, wire, settle, box, centre };
+};
+
+test('the settings card is one Blok menu card on the bar\'s edge, laid out on two lines', async ({ page }) => {
+  const { block, media, menu, gear, bar, head, loop, wire, settle, box, centre } = await openSettingsCard(page);
+
+  // One card: the heading, the wire, the scale, a line, Loop. No way in to a second screen.
+  await expect(menu.locator('[data-role="menu-card"]')).toBeVisible();
+  await expect(menu.locator('[data-action="open-speed"]')).toHaveCount(0);
+  await expect(menu.locator('[data-action="menu-back"]')).toHaveCount(0);
+  await expect(head).toContainText('Playback speed');
+  await expect(head.locator('[data-role="speed-value"]')).toHaveText('1×');
+
+  // A Blok menu card: 12px corners, 10px air, 28px rows with 4px corners, 14px regular text.
+  await expect(menu).toHaveCSS('border-radius', '12px');
+  await expect(menu).toHaveCSS('padding', '10px');
+  await expect(menu).toHaveCSS('font-size', '14px');
+  await expect(menu).toHaveCSS('font-weight', '400');
+  await expect(menu).toHaveCSS('backdrop-filter', 'none');
+  await expect(loop).toHaveCSS('border-radius', '4px');
+  await expect(loop).toHaveCSS('min-height', '28px');
+
+  // The bar is the same card: 8px from the frame, 28px buttons with 6px corners, no glass.
+  await settle();
+  const frame = await box(media);
+
+  // The bar springs up: wait until it has landed.
+  await expect.poll(async () => frame.y + frame.height - ((await box(bar)).y + (await box(bar)).height)).toBeCloseTo(8, 0);
+  const barBox = await box(bar);
+
+  expect(barBox.x - frame.x).toBeCloseTo(8, 0);
+  expect(frame.x + frame.width - (barBox.x + barBox.width)).toBeCloseTo(8, 0);
+  expect(frame.y + frame.height - (barBox.y + barBox.height)).toBeCloseTo(8, 0);
+  await expect(bar).toHaveCSS('border-radius', '10px');
+  await expect(bar).toHaveCSS('backdrop-filter', 'none');
+  await expect(gear).toHaveCSS('width', '28px');
+  await expect(gear).toHaveCSS('border-radius', '6px');
+  await expect(block.locator('[data-action="play-toggle"]')).toHaveCSS('width', '28px');
+  await expect(block.locator('[data-action="play-toggle"]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  // The frame itself is flat, with an image block's corners.
+  await expect(media).toHaveCSS('border-radius', '10px');
+
+  // The progress line stops 4px before the gear: its own 2px, and the bar's 2px gap.
+  const seekBox = await box(block.locator('[data-role="seek-wrap"]'));
+  const gearBox = await box(gear);
+
+  expect(gearBox.x - (seekBox.x + seekBox.width)).toBeCloseTo(4, 0);
+
+  // The card ends on the bar's right edge and sits 8px above it.
+  const cardBox = await box(menu);
+
+  expect(cardBox.width).toBeCloseTo(264, 0);
+  expect(cardBox.x + cardBox.width).toBeCloseTo(barBox.x + barBox.width, 0);
+  expect(barBox.y - (cardBox.y + cardBox.height)).toBeCloseTo(8, 0);
+
+  // The wire is tucked under the label, and the value ends where the switch ends.
+  const labelBox = await box(head.getByText('Playback speed', { exact: true }));
+  const wireBox = await box(wire);
+  const valueBox = await box(head.locator('[data-role="speed-value"]'));
+  const switchBox = await box(loop.locator('[aria-hidden="true"]').last());
+
+  expect(wireBox.x).toBeCloseTo(labelBox.x, 0);
+  expect(valueBox.x + valueBox.width).toBeCloseTo(switchBox.x + switchBox.width, 0);
+  expect(wireBox.x + wireBox.width).toBeCloseTo(switchBox.x + switchBox.width, 0);
+  // The icons are true 20px drawings.
+  const drawingHeight = await head.locator('[aria-hidden="true"]').first()
+    .evaluate((icon) => icon.firstElementChild?.getBoundingClientRect().height ?? 0);
+
+  expect(drawingHeight).toBeCloseTo(20, 0);
+
+  const pegs = wire.locator('[data-role="peg"]');
+  const bead = wire.locator('[data-role="peg-bead"]');
+  const presets = menu.locator('[data-role="speed-presets"]').getByRole('button');
+
+  // Five pegs. The wire ends at the first and last: each sits a bead's half-width (7px) in, with no tail past it.
+  await expect(pegs).toHaveCount(5);
+  expect(await centre(pegs.nth(0)) - wireBox.x).toBeCloseTo(7, 0);
+  expect(wireBox.x + wireBox.width - await centre(pegs.nth(4))).toBeCloseTo(7, 0);
+  await expect(wire.locator('[data-end]')).toHaveCount(0);
+  await expect(presets).toHaveText(['0.25×', '0.5×', '1×', '1.5×', '2×']);
+  for (const index of [0, 1, 2, 3, 4]) {
+    expect(await centre(presets.nth(index))).toBeCloseTo(await centre(pegs.nth(index)), 0);
+  }
+  expect(await centre(bead)).toBeCloseTo(await centre(pegs.nth(2)), 0);
 
   // A longer translated label keeps to one line: the card widens, the row stays one row tall.
-  const speedRow = menu.locator('[data-action="open-speed"]');
-  const rowHeight = (): Promise<number> => speedRow.evaluate((element) => (element as HTMLElement).offsetHeight);
-  // Layout width: the card is still scaling in, which a bounding box would include.
   const cardWidth = (): Promise<number> => menu.evaluate((element) => (element as HTMLElement).offsetWidth);
+  const rowHeight = (): Promise<number> => head.evaluate((element) => (element as HTMLElement).offsetHeight);
   const oneRow = await rowHeight();
 
-  expect(await cardWidth()).toBe(264);
-  await speedRow.evaluate((element) => {
-    const [label, value] = [...element.querySelectorAll('span')].filter((span) => span.children.length === 0);
+  await head.evaluate((element) => {
+    const [label] = [...element.querySelectorAll('span')].filter((span) => span.children.length === 0);
 
-    label.textContent = 'Скорость воспроизведения';
-    value.textContent = 'Обычная';
+    label.textContent = 'Скорость воспроизведения в этом проигрывателе';
   });
   expect(await rowHeight()).toBe(oneRow);
   expect(await cardWidth()).toBeGreaterThan(264);
 
-  await menu.locator('[data-action="open-speed"]').click();
-  await expect(menu).toHaveAttribute('data-pane', 'speed');
+  // The wider card keeps one width at every speed: the value reserves room for the widest.
+  const wide = await cardWidth();
 
-  // The pane slides in; measure the wire only once it has stopped.
-  await menu.evaluate(async (element) => {
-    await Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished.catch(() => undefined)));
+  for (const speed of ['0.25×', '2×', '1.5×', '1×']) {
+    await menu.getByRole('button', { name: speed, exact: true }).click();
+    await expect(head.locator('[data-role="speed-value"]')).toHaveText(speed);
+    expect(await cardWidth()).toBe(wide);
+  }
+  await head.evaluate((element) => {
+    const [label] = [...element.querySelectorAll('span')].filter((span) => span.children.length === 0);
+
+    label.textContent = 'Playback speed';
   });
+});
 
-  // The submenu is always the 264px card, however wide the main list was.
-  expect(await cardWidth()).toBe(264);
+test('the settings card: the bead jumps from peg to peg, numbers set a speed, and Loop is the shared switch', async ({ page }) => {
+  const { rate, menu, head, loop, wire, settle, box, centre } = await openSettingsCard(page);
+  const pegs = wire.locator('[data-role="peg"]');
+  const bead = wire.locator('[data-role="peg-bead"]');
 
-  const wire = menu.locator('[data-role="speed-wire"]');
-  const box = await wire.boundingBox();
+  await settle();
 
-  if (!box) throw new Error('the speed wire has no box');
+  // A drag: the bead is never between two pegs, and the speed changes before the release.
+  const line = await box(wire);
+  const xAt = (share: number): number => line.x + 7 + share * (line.width - 14);
+  const y = line.y + line.height / 2;
 
-  // The wire is drawn in a 240-wide space: 26 of padding, then 188 of wire.
-  const xAt = (share: number): number => box.x + ((26 + share * 188) / 240) * box.width;
-  const y = box.y + box.height / 2;
-
-  // Between two pegs the bead follows the pointer in steps of 0.05.
   await page.mouse.move(xAt(0.5), y);
   await page.mouse.down();
   await page.mouse.move(xAt(0.6), y, { steps: 4 });
-  await expect.poll(rate).toBe(1.2);
-
-  // Close to a peg, the peg takes the bead and keeps it a little way past.
-  await page.mouse.move(xAt(0.72), y, { steps: 4 });
+  expect(await rate()).toBe(1);
+  expect(await centre(bead)).toBeCloseTo(await centre(pegs.nth(2)), 0);
+  await page.mouse.move(xAt(0.7), y, { steps: 4 });
   await expect.poll(rate).toBe(1.5);
-  await page.mouse.move(xAt(0.81), y, { steps: 4 });
-  await expect.poll(rate).toBe(1.5);
+  expect(await centre(bead)).toBeCloseTo(await centre(pegs.nth(3)), 0);
+  await expect(head.locator('[data-role="speed-value"]')).toHaveText('1.5×');
+  await page.mouse.move(xAt(1.3), y, { steps: 4 });
+  await expect.poll(rate).toBe(2);
   await page.mouse.up();
+  // It jumps: nothing on the wire is animated.
+  await expect(bead).toHaveCSS('transition-duration', '0s');
 
+  // A number under the wire sets that speed, and never looks selected.
   await menu.getByRole('button', { name: '0.5×', exact: true }).click();
   await expect.poll(rate).toBe(0.5);
+  expect(await centre(bead)).toBeCloseTo(await centre(pegs.nth(1)), 0);
   await expect(menu.locator('[data-role="speed-presets"] [aria-pressed]')).toHaveCount(0);
 
-  await menu.getByRole('button', { name: 'Increase playback speed', exact: true }).click();
-  await expect.poll(rate).toBe(0.55);
-  await expect(menu.locator('[data-role="speed-readout"]')).toHaveText('0.55×');
+  // The keyboard moves one peg at a time.
+  await menu.getByRole('slider', { name: 'Playback speed', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(rate).toBe(1);
 
-  await menu.getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(menu).toHaveAttribute('data-pane', 'main');
-  await expect(menu.locator('[data-action="open-speed"]')).toContainText('0.55×');
+  // Loop is the shared switch: blue when on.
+  const wasOn = (await loop.getAttribute('aria-checked')) === 'true';
+
+  if (!wasOn) await loop.click();
+  await expect(loop).toHaveAttribute('aria-checked', 'true');
+  await expect(loop.locator('[aria-hidden="true"]').last()).toHaveCSS('background-color', 'rgb(35, 131, 226)');
 
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
@@ -473,7 +592,8 @@ test.describe('a narrow player (capsule)', () => {
 
     await expect(bar).toHaveCSS('display', 'flex');
     await expect(block.locator('[data-action="theater"]')).toHaveCSS('display', 'grid');
-    await expect(block.locator('[data-action="menu-theater"]')).toHaveCSS('display', 'none');
+    // The folded-in view rows belong to the sheet: a wide player's card does not hold them.
+    await expect(block.locator('[data-action="menu-theater"]')).toHaveCount(0);
   });
 
   const insideFrame = async (page: Page, role: string): Promise<boolean> => page.locator(VIDEO_BLOCK_SELECTOR).evaluate((root, wanted) => {
@@ -495,31 +615,106 @@ test.describe('a narrow player (capsule)', () => {
     await expect.poll(() => block.locator('[data-role="seek-wrap"]').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
   };
 
-  test('opens the settings inside the frame, and clears the controls away', async ({ page }) => {
+  test('opens the quick row where the capsule is, and keeps the corner card', async ({ page }) => {
     await createBlok(page, { blocks: [{ type: 'video', data: { url: unplayedVideoUrl(), width: 45 } }] });
     const block = page.locator(VIDEO_BLOCK_SELECTOR);
+    const player = block.getByTestId('video-player');
+    const capsule = block.locator('[data-role="seek-wrap"]');
+    const gear = block.getByRole('button', { name: 'Settings' });
+    const fullscreen = block.getByRole('button', { name: 'Full screen' });
+    const mute = block.getByRole('button', { name: /^(Mute|Unmute)$/ });
+    const opacityOf = (locator: typeof capsule): Promise<string> => locator.evaluate((el) => getComputedStyle(el).opacity);
+    const box = async (locator: typeof capsule): Promise<{ x: number; y: number; width: number; height: number }> => {
+      const found = await locator.boundingBox();
+
+      if (!found) throw new Error('a part of the player has no box');
+
+      return found;
+    };
 
     await showControls(page);
-    await expect(figureOf(page)).toHaveAttribute('data-sheet-content', 'rows');
-    await block.getByRole('button', { name: 'Settings' }).click();
+    await expect(figureOf(page)).toHaveAttribute('data-capsule', '');
 
-    const card = block.locator('[data-role="playback-menu"]');
+    // The capsule is cut from the card: 10px corners, page fill, no glass.
+    await expect(capsule).toHaveCSS('border-radius', '10px');
+    await expect(capsule).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(capsule).toHaveCSS('backdrop-filter', 'none');
 
-    await expect(card).toBeVisible();
+    // The corner is one card: three 28px buttons, 2px apart, 4px inside a card 8px from the frame.
+    await expect(gear).toHaveCSS('width', '28px');
+    await expect(gear).toHaveCSS('border-radius', '6px');
+    await expect(gear).toHaveCSS('backdrop-filter', 'none');
+    await expect.poll(async () => (await box(capsule)).height).toBeCloseTo(36, 0);
+
+    const frame = await box(block.locator('[data-role="video-media"]'));
+    const fsBox = await box(fullscreen);
+    const muteBox = await box(mute);
+    const gearBox = await box(gear);
+
+    expect(frame.x + frame.width - (fsBox.x + fsBox.width)).toBeCloseTo(12, 0);
+    expect(fsBox.y - frame.y).toBeCloseTo(12, 0);
+    expect(fsBox.x - (muteBox.x + muteBox.width)).toBeCloseTo(2, 0);
+    expect(muteBox.x - (gearBox.x + gearBox.width)).toBeCloseTo(2, 0);
+
+    const capsuleBox = await box(capsule);
+
+    await gear.click();
+
+    const row = block.locator('[data-role="playback-menu"]');
+    const tiles = block.locator('[data-role="menu-tiles"]');
+
+    // No sheet over the picture: the row takes the capsule's place, exactly.
+    await expect(tiles).toBeVisible();
+    await row.evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+    });
+
+    const rowBox = await box(row);
+
+    expect(rowBox.x).toBeCloseTo(capsuleBox.x, 0);
+    expect(rowBox.y).toBeCloseTo(capsuleBox.y, 0);
+    expect(rowBox.width).toBeCloseTo(capsuleBox.width, 0);
+    expect(rowBox.height).toBeCloseTo(36, 0);
     expect(await insideFrame(page, 'playback-menu')).toBe(true);
-    // Nothing to scroll to: every row fits.
-    expect(await card.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
-    await expect.poll(() => block.locator('[data-role="seek-wrap"]').evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
+    await expect(block.locator('[data-action="open-speed"]')).toHaveCount(0);
 
-    await block.getByRole('button', { name: /Playback speed/ }).click();
-    await block.locator('[data-action="speed-1.5"]').click();
-    expect(await block.getByTestId('video-player').evaluate((el) => (el as HTMLVideoElement).playbackRate)).toBe(1.5);
-    expect(await insideFrame(page, 'playback-menu')).toBe(true);
-    expect(await card.evaluate((el) => el.scrollHeight <= el.clientHeight)).toBe(true);
+    // The capsule steps out; the corner card stays up.
+    await expect.poll(() => opacityOf(capsule)).toBe('0');
+    expect(await opacityOf(gear)).toBe('1');
+    expect(await opacityOf(fullscreen)).toBe('1');
 
-    await block.getByRole('button', { name: 'Close' }).click();
-    await expect(card).toBeHidden();
-    await expect.poll(() => block.locator('[data-role="seek-wrap"]').evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
+    // One line of 28px tiles. Sound is not one of them here: the corner has the mute button.
+    const speed = tiles.getByRole('button', { name: 'Playback speed', exact: true });
+    const loop = tiles.getByRole('switch', { name: 'Loop', exact: true });
+
+    await expect(speed).toHaveText('1×');
+    await expect(speed).toHaveCSS('height', '28px');
+    await expect(tiles.getByRole('switch', { name: /^(Mute|Unmute)$/ })).toBeHidden();
+    await expect(tiles.getByRole('button', { name: 'Theater mode', exact: true })).toBeVisible();
+    expect((await box(speed)).y).toBeCloseTo((await box(loop)).y, 0);
+
+    // A press on the speed tile steps one speed up, and the row stays.
+    await speed.click();
+    expect(await player.evaluate((el) => (el as HTMLVideoElement).playbackRate)).toBe(1.5);
+    await expect(speed).toHaveText('1.5×');
+    await expect(tiles).toBeVisible();
+
+    // Loop on: the same ink as the tile beside it, on a faint neutral fill. Never a colour.
+    if ((await loop.getAttribute('aria-checked')) !== 'true') await loop.click();
+    await expect(loop).toHaveAttribute('aria-checked', 'true');
+    await page.mouse.move(0, 0);
+    await player.hover({ position: { x: 20, y: 20 } });
+    expect(await loop.evaluate((el) => getComputedStyle(el).color)).toBe(await speed.evaluate((el) => getComputedStyle(el).color));
+
+    const [red, green, blue, alpha] = await loop.evaluate((el) => (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []).map(Number));
+
+    expect(alpha).toBeLessThan(0.2);
+    expect(Math.abs(red - blue)).toBeLessThan(20);
+    expect(Math.abs(green - blue)).toBeLessThan(20);
+
+    await tiles.getByRole('button', { name: 'Close' }).click();
+    await expect(tiles).toBeHidden();
+    await expect.poll(() => opacityOf(capsule)).toBe('1');
   });
 
   // A hidden capsule hangs below the frame. If the frame can scroll, focus (or any
@@ -560,7 +755,7 @@ test.describe('a narrow player (capsule)', () => {
     const tiles = block.locator('[data-role="menu-tiles"]');
 
     await expect(tiles).toBeVisible();
-    await expect(block.locator('[data-action="open-speed"]')).toBeHidden();
+    await expect(block.locator('[data-action="open-speed"]')).toHaveCount(0);
     expect(await insideFrame(page, 'menu-tiles')).toBe(true);
 
     const muted = await player.evaluate((el) => (el as HTMLVideoElement).muted);
@@ -585,7 +780,7 @@ test.describe('a narrow player (capsule)', () => {
     await expect(block.locator('[data-action="play-toggle"]')).not.toHaveClass(/is-pop/);
   });
 
-  test('a wide player keeps the centre flash and the floating card', async ({ page }) => {
+  test('a wide player has no centre flash, and keeps the floating card', async ({ page }) => {
     await createBlok(page, { blocks: [{ type: 'video', data: { url: unplayedVideoUrl() } }] });
     const block = page.locator(VIDEO_BLOCK_SELECTOR);
 
@@ -594,14 +789,13 @@ test.describe('a narrow player (capsule)', () => {
     await page.mouse.move(0, 0);
     await block.getByTestId('video-player').hover({ position: { x: 20, y: 20 } });
     await expect(figureOf(page)).not.toHaveAttribute('data-flash', /.*/);
+
+    // Starting playback: the centre button leaves, and no second disc flashes in its place.
     await block.getByTestId('video-player').click({ position: { x: 20, y: 20 } });
+    await expect(block.locator('[data-role="play-burst"]')).not.toHaveClass(/is-active/);
+    await expect(block.locator('[data-role="center-play"]')).toBeHidden();
 
-    const burst = block.locator('[data-role="play-burst"]');
-
-    await expect(burst).toHaveClass(/is-active/);
-    expect(await burst.evaluate((el) => (el as HTMLElement).offsetWidth)).toBe(78);
-    await block.getByTestId('video-player').evaluate((el) => (el as HTMLVideoElement).pause());
-
+    // The bar is up while it plays.
     await block.getByRole('button', { name: 'Settings' }).click();
     await expect(block.locator('[data-role="playback-menu"]')).toBeVisible();
     await expect(block.locator('[data-role="menu-sheet"]')).toBeHidden();

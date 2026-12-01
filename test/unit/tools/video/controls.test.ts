@@ -247,40 +247,6 @@ describe('video controls — click-to-toggle', () => {
   });
 });
 
-describe('video controls — centre burst', () => {
-  let h: Harness;
-  beforeEach(() => { vi.clearAllMocks(); h = mount(); });
-  afterEach(() => { h.destroy(); document.body.innerHTML = ''; vi.restoreAllMocks(); });
-
-  it('flashes a play burst when starting playback', () => {
-    const burst = q(h.controls, '[data-role="play-burst"]');
-    expect(burst.classList.contains('is-active')).toBe(false);
-    h.video.click();
-    expect(burst.classList.contains('is-active')).toBe(true);
-    // Play glyph is a single triangle <path>, no <rect> bars.
-    expect(burst.querySelector('path')).toBeTruthy();
-    expect(burst.querySelectorAll('rect')).toHaveLength(0);
-  });
-
-  it('flashes a pause burst when pausing', () => {
-    h.video.dispatchEvent(new Event('play'));
-    q(h.controls, '[data-role="play-burst"]').classList.remove('is-active');
-    h.video.click();
-    const burst = q(h.controls, '[data-role="play-burst"]');
-    expect(burst.classList.contains('is-active')).toBe(true);
-    // Pause glyph is two vertical bars.
-    expect(burst.querySelectorAll('path')).toHaveLength(2);
-  });
-
-  it('clears the burst once its animation ends', () => {
-    h.video.click();
-    const burst = q(h.controls, '[data-role="play-burst"]');
-    expect(burst.classList.contains('is-active')).toBe(true);
-    burst.dispatchEvent(new Event('animationend'));
-    expect(burst.classList.contains('is-active')).toBe(false);
-  });
-});
-
 describe('video controls — press-and-hold 2x', () => {
   let h: Harness;
   beforeEach(() => { vi.clearAllMocks(); h = mount(); });
@@ -569,18 +535,18 @@ describe('video controls — keyboard navigation', () => {
     expect(h.video.currentTime).toBe(0);
   });
 
-  it('Shift+. and Shift+, step playback speed by 0.25, clamped to [0.1, 3]', () => {
-    setProp(h.video, 'playbackRate', 1);
+  it('Shift+. and Shift+, move one preset at a time and stop at the ends', () => {
     key('>', { shiftKey: true });
-    expect(h.video.playbackRate).toBe(1.25);
-    key('<', { shiftKey: true });
-    expect(h.video.playbackRate).toBe(1);
-    setProp(h.video, 'playbackRate', 2.9);
+    expect(h.video.playbackRate).toBe(1.5);
     key('>', { shiftKey: true });
-    expect(h.video.playbackRate).toBe(3);
-    setProp(h.video, 'playbackRate', 0.25);
-    key('<', { shiftKey: true });
-    expect(h.video.playbackRate).toBe(0.1);
+    expect(h.video.playbackRate).toBe(2);
+    key('>', { shiftKey: true });
+    expect(h.video.playbackRate).toBe(2);
+
+    ['1.5', '1', '0.5', '0.25', '0.25'].forEach((rate) => {
+      key('<', { shiftKey: true });
+      expect(String(h.video.playbackRate)).toBe(rate);
+    });
   });
 
   it('speed keys do not activate the press-and-hold speed badge', () => {
@@ -1035,268 +1001,91 @@ describe('video controls — playback gear menu', () => {
     expect(h.controls.contains(menu())).toBe(false);
   });
 
-  // --- the two panes: main list and speed submenu ---
+  // --- above 400px the menu is one card ---
   const slider = (): HTMLInputElement => q<HTMLInputElement>(h.figure, '[data-role="speed-slider"]');
-  const readout = (): HTMLElement => q(h.figure, '[data-role="speed-readout"]');
-  const speedRow = (): HTMLElement => q(h.figure, '[data-action="open-speed"]');
-  const backRow = (): HTMLElement => q(h.figure, '[data-action="menu-back"]');
-  const minus = (): HTMLButtonElement => q<HTMLButtonElement>(h.figure, '[data-action="speed-decrease"]');
-  const plus = (): HTMLButtonElement => q<HTMLButtonElement>(h.figure, '[data-action="speed-increase"]');
+  const head = (): HTMLElement => q(menu(), '[data-role="speed-head"]');
   const preset = (rate: string): HTMLElement => q(h.figure, `[data-action="speed-${rate}"]`);
-  const pane = (): string | null => menu().getAttribute('data-pane');
-  const values = (): Array<string | null> => [...h.figure.querySelectorAll('[data-role="speed-value"]')].map((el) => el.textContent);
-  const actions = (role: string): Array<string | null> =>
-    [...q(h.figure, `[data-role="${role}"]`).children].map((el) => el.getAttribute('data-action') ?? el.getAttribute('data-role') ?? el.className);
-  const dragSlider = (value: number): void => {
+  const values = (): Array<string | null> => [...menu().querySelectorAll('[data-role="speed-value"]')].map((el) => el.textContent);
+  const parts = (root: HTMLElement): Array<string | null> =>
+    [...root.children].map((el) => el.getAttribute('data-action') ?? el.getAttribute('data-role') ?? el.className);
+  const moveSlider = (index: number): void => {
     const s = slider();
-    s.value = String(value);
+    s.value = String(index);
     s.dispatchEvent(new Event('input', { bubbles: true }));
-  };
-  // jsdom has no PointerEvent; a MouseEvent with a pointer type stands in.
-  const press = (el: HTMLElement, type = 'pointerdown', init: MouseEventInit = {}): void => {
-    el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, button: 0, ...init }));
   };
   const escape = (el: HTMLElement): void => {
     el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   };
 
-  it('lists Playback speed then Loop on the main pane, then the view mode a narrow player folds in', () => {
-    expect(actions('menu-main')).toEqual(['open-speed', 'loop', 'menu-theater']);
-    expect(pane()).toBe('main');
+  it('is one card: heading, peg wire and presets, divider, Loop', () => {
+    expect(parts(menu())).toEqual(['menu-card']);
+    expect(parts(q(menu(), '[data-role="menu-card"]'))).toEqual(['speed-head', 'speed-box', 'blok-video-controls__menu-divider', 'loop']);
+    expect(parts(q(menu(), '[data-role="speed-box"]'))).toEqual(['peg-wire', 'speed-presets']);
   });
 
-  it('shows the speed row as a label, the current value and a way in', () => {
-    const row = speedRow();
-
-    expect(row.querySelector('.blok-video-controls__menu-label')?.textContent).toBe('Playback speed');
-    expect(row.querySelector('[data-role="speed-value"]')?.textContent).toBe('Normal');
-    expect(row.querySelector('.blok-video-controls__menu-chevron svg')).not.toBeNull();
-    expect(row.querySelector('.blok-video-controls__menu-icon:not(.blok-video-controls__menu-chevron) svg')).not.toBeNull();
-    expect(row.getAttribute('aria-expanded')).toBe('false');
+  it('has no submenu: no row into the speed pane and no way back', () => {
+    expect(menu().querySelector('[data-action="open-speed"]')).toBeNull();
+    expect(menu().querySelector('[data-action="menu-back"]')).toBeNull();
+    expect(menu().querySelector('[data-role="menu-main"]')).toBeNull();
+    expect(menu().querySelector('[data-role="menu-speed"]')).toBeNull();
   });
 
-  it('reads Normal on the main row at 1× and the number everywhere else', () => {
-    expect(values()).toEqual(['Normal', '1×']);
-    dragSlider(1.3);
-    expect(values()).toEqual(['1.3×', '1.3×']);
-    dragSlider(1);
-    expect(values()).toEqual(['Normal', '1×']);
+  it('heads the card with a label that is not a control', () => {
+    expect(head().tagName).toBe('DIV');
+    expect(head().hasAttribute('data-action')).toBe(false);
+    expect(head().hasAttribute('tabindex')).toBe(false);
+    expect(head().querySelector('.blok-video-controls__menu-label')?.textContent).toBe('Playback speed');
+    expect(head().querySelector('.blok-video-controls__menu-icon svg')).not.toBeNull();
+    expect(head().querySelector('.blok-video-controls__menu-chevron')).toBeNull();
   });
 
-  it('translates Normal through its own key', () => {
+  it('reads the speed as a number with ×, at 1× too', () => {
+    expect(values()).toEqual(['1×']);
+    preset('1.5').click();
+    expect(values()).toEqual(['1.5×']);
+    preset('1').click();
+    expect(values()).toEqual(['1×']);
+  });
+
+  it('never reads Normal, even when a translation for it exists', () => {
     const other = mount({ i18n: fakeI18n({ 'tools.video.speedNormal': 'Обычная' }) });
 
-    expect(q(other.figure, '[data-action="open-speed"] [data-role="speed-value"]').textContent).toBe('Обычная');
+    expect(q(other.figure, '[data-role="menu-card"] [data-role="speed-value"]').textContent).toBe('1×');
     other.destroy();
   });
 
-  it('opens the speed submenu from its row and returns with the back row', () => {
-    gear().click();
-    speedRow().click();
+  it('puts the range input inside the peg wire, one step per preset', () => {
+    const wire = q(menu(), '[data-role="peg-wire"]');
 
-    expect(pane()).toBe('speed');
-    expect(speedRow().getAttribute('aria-expanded')).toBe('true');
-    expect(q(h.figure, '[data-role="menu-main"]').inert).toBe(true);
-    expect(q(h.figure, '[data-role="menu-speed"]').inert).toBe(false);
-    expect(backRow()).toHaveFocus();
-
-    backRow().click();
-    expect(pane()).toBe('main');
-    expect(speedRow().getAttribute('aria-expanded')).toBe('false');
-    expect(q(h.figure, '[data-role="menu-main"]').inert).toBe(false);
-    expect(q(h.figure, '[data-role="menu-speed"]').inert).toBe(true);
-    expect(speedRow()).toHaveFocus();
-    expect(isOpen()).toBe(true);
+    expect(wire.contains(slider())).toBe(true);
+    expect(wire.querySelectorAll('[data-role="peg"]')).toHaveLength(5);
+    expect([slider().min, slider().max, slider().step]).toEqual(['0', '4', '1']);
+    expect(slider().value).toBe('2');
+    expect(slider().getAttribute('aria-valuetext')).toBe('1×');
   });
 
-  it('Escape steps back out: submenu to the main list, main list to closed', () => {
+  it('moving the range picks the preset at that step', () => {
+    moveSlider(3);
+    expect(h.video.playbackRate).toBe(1.5);
+    expect(values()).toEqual(['1.5×']);
+    expect(slider().getAttribute('aria-valuetext')).toBe('1.5×');
+
+    moveSlider(0);
+    expect(h.video.playbackRate).toBe(0.25);
+    expect(values()).toEqual(['0.25×']);
+  });
+
+  it('does not offer a stepper, a big readout or a typed speed', () => {
+    ['[data-action="speed-decrease"]', '[data-action="speed-increase"]', '[data-role="speed-stepper"]', '[data-role="speed-readout"]', '[data-role="speed-wire"]', 'input:not([type="range"])']
+      .forEach((sel) => expect(h.figure.querySelector(sel)).toBeNull());
+  });
+
+  it('Escape closes the card and puts focus back on the gear', () => {
     gear().click();
-    speedRow().click();
+    escape(q(menu(), '[data-action="loop"]'));
 
-    escape(backRow());
-    expect(pane()).toBe('main');
-    expect(isOpen()).toBe(true);
-
-    escape(speedRow());
     expect(isOpen()).toBe(false);
     expect(gear()).toHaveFocus();
-  });
-
-  it('starts every open on the main list', () => {
-    gear().click();
-    speedRow().click();
-    gear().click();
-    gear().click();
-
-    expect(isOpen()).toBe(true);
-    expect(pane()).toBe('main');
-  });
-
-  it('builds the submenu as back row, divider, step line, wire, presets', () => {
-    expect(actions('menu-speed')).toEqual(['menu-back', 'blok-video-controls__menu-divider', 'speed-stepper', 'speed-wire', 'speed-presets']);
-    expect(actions('speed-stepper')).toEqual(['speed-decrease', 'speed-readout', 'speed-increase']);
-    expect(backRow().getAttribute('aria-label')).toBe('Back');
-    expect(backRow().querySelector('.blok-video-controls__menu-label')?.textContent).toBe('Playback speed');
-    expect(minus().getAttribute('aria-label')).toBe('Decrease playback speed');
-    expect(plus().getAttribute('aria-label')).toBe('Increase playback speed');
-  });
-
-  it('steps by 0.05 from minus and plus', () => {
-    plus().click();
-    expect(h.video.playbackRate).toBe(1.05);
-    minus().click();
-    minus().click();
-    expect(h.video.playbackRate).toBe(0.95);
-  });
-
-  it('steps once for a pointer press, not again for the click that follows it', () => {
-    press(plus());
-    press(plus(), 'pointerup');
-    press(plus(), 'click', { detail: 1 });
-
-    expect(h.video.playbackRate).toBe(1.05);
-  });
-
-  it('keeps stepping while a button is held: after 350ms, then every 70ms', () => {
-    vi.useFakeTimers();
-    press(plus());
-    expect(h.video.playbackRate).toBe(1.05);
-
-    vi.advanceTimersByTime(349);
-    expect(h.video.playbackRate).toBe(1.05);
-
-    vi.advanceTimersByTime(1 + 70);
-    expect(h.video.playbackRate).toBe(1.1);
-
-    vi.advanceTimersByTime(140);
-    expect(h.video.playbackRate).toBe(1.2);
-
-    press(plus(), 'pointerup');
-    vi.advanceTimersByTime(1000);
-    expect(h.video.playbackRate).toBe(1.2);
-  });
-
-  it.each(['pointerleave', 'pointercancel', 'blur'])('stops a held step on %s', (type) => {
-    vi.useFakeTimers();
-    press(minus());
-    plus().dispatchEvent(new Event(type));
-    minus().dispatchEvent(new Event(type));
-    vi.advanceTimersByTime(2000);
-
-    expect(h.video.playbackRate).toBe(0.95);
-  });
-
-  it.each([
-    ['the card closes', (): void => gear().click()],
-    ['the back row is used', (): void => backRow().click()],
-    ['the player is destroyed', (): void => h.destroy()],
-  ])('stops a held step when %s', (_label, leave) => {
-    vi.useFakeTimers();
-    gear().click();
-    speedRow().click();
-    press(plus());
-    leave();
-    vi.advanceTimersByTime(2000);
-
-    expect(h.video.playbackRate).toBe(1.05);
-  });
-
-  it('dims minus and plus at the ends of the range, and a hold ends there', () => {
-    vi.useFakeTimers();
-    dragSlider(1.9);
-    expect([minus().disabled, plus().disabled]).toEqual([false, false]);
-
-    press(plus());
-    vi.advanceTimersByTime(3000);
-    expect(h.video.playbackRate).toBe(3);
-    expect(plus().disabled).toBe(true);
-
-    // The hold is over: a step down is not undone by a leftover timer.
-    minus().click();
-    vi.advanceTimersByTime(3000);
-    expect(h.video.playbackRate).toBe(2.95);
-
-    dragSlider(0.25);
-    expect(minus().disabled).toBe(false);
-    press(minus());
-    vi.advanceTimersByTime(3000);
-    expect(h.video.playbackRate).toBe(0.1);
-    expect(minus().disabled).toBe(true);
-  });
-
-  // --- typing a speed into the big number ---
-  const typeSpeed = (text: string): HTMLInputElement => {
-    readout().click();
-    const field = q<HTMLInputElement>(h.figure, '.blok-video-controls__speed-entry-input');
-    field.value = text;
-    return field;
-  };
-  const enter = (el: HTMLElement): void => {
-    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-  };
-
-  it('takes a typed speed past the presets, from 0.1x up to 3x', () => {
-    gear().click();
-    speedRow().click();
-
-    enter(typeSpeed('2.7'));
-    expect(h.video.playbackRate).toBe(2.7);
-    expect(readout().textContent).toBe('2.7×');
-    expect(values()).toContain('2.7×');
-    expect(slider().value).toBe('2');
-
-    enter(typeSpeed('0.1'));
-    expect(h.video.playbackRate).toBe(0.1);
-    expect(minus().disabled).toBe(true);
-
-    enter(typeSpeed('9'));
-    expect(h.video.playbackRate).toBe(3);
-    expect(plus().disabled).toBe(true);
-  });
-
-  it('puts the help line in the presets row and marks the pane while typing', () => {
-    gear().click();
-    speedRow().click();
-    typeSpeed('');
-
-    const help = q(h.figure, '[data-role="speed-presets"] .blok-video-controls__speed-help');
-
-    expect(help.textContent).toBe('0.1× to 3× · Enter to set');
-    expect(q(h.figure, '[data-role="speed-presets"]').parentElement?.getAttribute('data-speed-entry')).toBe('open');
-  });
-
-  it('Escape in the field closes only the field, not the speed pane', () => {
-    gear().click();
-    speedRow().click();
-
-    escape(typeSpeed('2.5'));
-
-    expect(h.video.playbackRate).toBe(1);
-    expect(pane()).toBe('speed');
-    expect(isOpen()).toBe(true);
-    expect(readout()).toHaveFocus();
-  });
-
-  it('keeps a typed speed when the card closes from a click outside', () => {
-    gear().click();
-    speedRow().click();
-    typeSpeed('2.5');
-
-    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
-
-    expect(isOpen()).toBe(false);
-    expect(h.video.playbackRate).toBe(2.5);
-  });
-
-  it('steps from the typed speed when minus is pressed while the field is open', () => {
-    gear().click();
-    speedRow().click();
-    typeSpeed('2.5');
-
-    press(minus());
-    press(minus(), 'pointerup');
-
-    expect(h.video.playbackRate).toBe(2.45);
   });
 
   it('offers five presets, one under each peg', () => {
@@ -1324,63 +1113,33 @@ describe('video controls — playback gear menu', () => {
     expect(pressed()).toEqual([false, false, false, false, false]);
   });
 
-  it('rolls only the characters that changed, up for faster and down for slower', () => {
-    const rolls = (): Array<string | null> => [...readout().querySelectorAll('.blok-video-controls__speed-digit')].map((el) => el.getAttribute('data-roll'));
-
-    expect(rolls()).toEqual([null]);
-
-    dragSlider(1.3);
-    expect(rolls()).toEqual([null, 'up', 'up']);
-
-    dragSlider(1.2);
-    expect(rolls()).toEqual([null, null, 'down']);
-  });
-
   it('the < and > shortcuts move the value on every surface', () => {
     h.video.dispatchEvent(new KeyboardEvent('keydown', { key: '>', bubbles: true }));
 
-    expect(h.video.playbackRate).toBe(1.25);
-    expect(readout().textContent).toBe('1.25×');
-    expect(values()).toEqual(['1.25×', '1.25×']);
-    expect(slider().value).toBe('1.25');
+    expect(h.video.playbackRate).toBe(1.5);
+    expect(values()).toEqual(['1.5×']);
+    expect(slider().value).toBe('3');
+    expect(slider().getAttribute('aria-valuetext')).toBe('1.5×');
 
     h.video.dispatchEvent(new KeyboardEvent('keydown', { key: '<', bubbles: true }));
-    expect(values()).toEqual(['Normal', '1×']);
+    expect(h.video.playbackRate).toBe(1);
+    expect(values()).toEqual(['1×']);
+    expect(slider().value).toBe('2');
   });
 
-  it('shows one value everywhere for a stored speed that is off the 0.05 grid', () => {
-    const storage = { getItem: (key: string): string | null => (key === 'blok:video:rate' ? '1.33' : null), setItem: vi.fn(), removeItem: vi.fn() };
+  it('lands a stored speed that is not a preset on the nearest one, on every surface', () => {
+    const storage = { getItem: (key: string): string | null => (key === 'blok:video:rate' ? '1.3' : null), setItem: vi.fn(), removeItem: vi.fn() };
     const other = mount({ storage });
 
-    expect(other.video.playbackRate).toBe(1.33);
-    expect(q(other.figure, '[data-role="speed-readout"]').textContent).toBe('1.33×');
-    expect([...other.figure.querySelectorAll('[data-role="speed-value"]')].map((el) => el.textContent)).toEqual(['1.33×', '1.33×']);
-    expect(q(other.figure, '[data-role="speed-slider"]').getAttribute('aria-valuetext')).toBe('1.33×');
+    expect(other.video.playbackRate).toBe(1.5);
+    expect(q(other.figure, '[data-role="menu-card"] [data-role="speed-value"]').textContent).toBe('1.5×');
+    expect(q<HTMLInputElement>(other.figure, '[data-role="speed-slider"]').value).toBe('3');
+    expect(q(other.figure, '[data-role="speed-slider"]').getAttribute('aria-valuetext')).toBe('1.5×');
     other.destroy();
   });
 
-  it('puts the wire in the submenu with the range input inside it', () => {
-    const wire = q(h.figure, '[data-role="speed-wire"]');
-
-    expect(q(h.figure, '[data-role="menu-speed"]').contains(wire)).toBe(true);
-    expect(wire.contains(slider())).toBe(true);
-    expect(wire.querySelectorAll('[data-role="wire-peg"]')).toHaveLength(5);
-  });
-
-  it('defaults the readout to 1×', () => {
-    expect(readout().textContent).toBe('1×');
-  });
-
-  it('typing into the range sets a fine playbackRate and syncs the readout', () => {
-    dragSlider(1.15);
-    expect(h.video.playbackRate).toBe(1.15);
-    expect(readout().textContent).toBe('1.15×');
-    expect(slider().getAttribute('aria-valuetext')).toBe('1.15×');
-  });
-
-  it('a preset keeps the card open so the rate can still be fine-tuned', () => {
+  it('a preset keeps the card open', () => {
     gear().click();
-    speedRow().click();
     preset('2').click();
     expect(isOpen()).toBe(true);
   });
@@ -1479,13 +1238,16 @@ describe('video controls — idle auto-hide', () => {
 describe('video controls — centre play + buffer spinner', () => {
   let h: Harness;
   beforeEach(() => { vi.clearAllMocks(); h = mount(); });
-  afterEach(() => { h.destroy(); document.body.innerHTML = ''; vi.restoreAllMocks(); });
+  afterEach(() => { vi.useRealTimers(); h.destroy(); document.body.innerHTML = ''; vi.restoreAllMocks(); });
 
   it('hides the centre play once playing and clicking it plays', () => {
+    vi.useFakeTimers();
     const center = q<HTMLButtonElement>(h.controls, '[data-role="center-play"]');
     center.click();
     expect(h.video.play).toHaveBeenCalledTimes(1);
     h.video.dispatchEvent(new Event('play'));
+    expect(center.classList.contains('is-leaving')).toBe(true);
+    vi.advanceTimersByTime(200);
     expect(center.hidden).toBe(true);
   });
 
@@ -1987,8 +1749,17 @@ describe('video controls — persistence', () => {
 
     const b = mountWith(storage);
     expect(b.video.playbackRate).toBe(1.5);
-    expect(q<HTMLInputElement>(b.figure, '[data-role="speed-slider"]').value).toBe('1.5');
+    // The range counts presets: 1.5× is the fourth.
+    expect(q<HTMLInputElement>(b.figure, '[data-role="speed-slider"]').value).toBe('3');
     b.destroy();
+  });
+
+  it('restores a stored rate that is not a preset as the nearest preset', () => {
+    const { storage } = makeStore();
+    storage.setItem('blok:video:rate', '2.7');
+    const a = mountWith(storage);
+    expect(a.video.playbackRate).toBe(2);
+    a.destroy();
   });
 
   it('ignores a corrupt stored playback rate', () => {

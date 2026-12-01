@@ -61,6 +61,10 @@ const inner = (outer: string, ...gaps: string[]): string =>
   `max(var(--blok-radius-floor), calc(var(--blok-radius-${outer}) - ${gaps.map((gap) => `var(${gap})`).join(' - ')}))`;
 const BORDER = '--blok-border-width-hairline';
 
+const VIDEO_CARD = '[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu';
+const VIDEO_CAPSULE = '[data-blok-tool="video"] .blok-video-inner[data-capsule]';
+const VIDEO_ROW = '[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu';
+
 const RADII: Array<[string, string, string]> = [
   ['styles/image.css', '[data-blok-tool="image"] .blok-image-inner img', role('block')],
   ['styles/image.css', '[data-blok-tool="image"] .blok-image-alt-pill', role('control')],
@@ -105,11 +109,22 @@ const RADII: Array<[string, string, string]> = [
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-media', role('player')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-error-state', role('player')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-retry', role('control')],
-  // The settings card is rounder glass, as picked in the design lab; its rows have their own role.
-  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__menu', role('glass')],
+  // The bar is a paper card and its buttons nest in it, in a capsule too: the bar has no box there but still publishes.
+  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__bar', role('surface')],
+  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__btn', nested('pill')],
+  // A capsule: the scrubber, the corner card and the quick row are cut from the bar's card.
+  ['styles/video.css', `${VIDEO_CAPSULE} .blok-video-controls__bar .blok-video-controls__seek-wrap`, role('surface')],
+  ['styles/video.css', `${VIDEO_CAPSULE} .blok-video-controls__bar > .blok-video-controls__menu-wrap::before`, role('surface')],
+  ['styles/video.css', VIDEO_ROW, role('surface')],
+  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__tile', nested('control')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__menu-row', role('glass-row')],
-  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__speed-step', role('pill')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__speed-preset', role('pill')],
+  // Floating over the bar it is a paper menu card, and its rows nest in it.
+  ['styles/video.css', VIDEO_CARD, role('dialog')],
+  ['styles/video.css', `${VIDEO_CARD} .blok-video-controls__menu-row`, 'var(--blok-radius-inner)'],
+  ['styles/video.css', `${VIDEO_CARD} .blok-video-controls__speed-preset`, role('control-sm')],
+  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__peg', role('pill')],
+  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__peg-bead', role('pill')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__switch', role('pill')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__seek-tooltip', role('control')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__seek-thumb', nested('control-sm')],
@@ -172,6 +187,9 @@ const INNER: Array<[string, string, string]> = [
   ['styles/main.css', '.blok-image-lightbox__bar', inner('surface', '--blok-space-1-5')],
   ['styles/main.css', '.blok-image-lightbox__nav', inner('surface', '--blok-space-1-5')],
   // The preset bar sits on the card's padding edge, so its chips nest one more ring in.
+  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__bar', inner('surface', '--blok-space-1')],
+  ['styles/video.css', VIDEO_ROW, inner('surface', '--blok-space-1')],
+  ['styles/video.css', VIDEO_CARD, inner('dialog', '--blok-space-2-5')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__seek-tooltip', inner('control', '--blok-space-1')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__ctx', inner('surface', '--blok-space-1-5')],
   ['styles/audio.css', '.blok-audio-cover-picker', inner('surface', BORDER, '--blok-space-2')],

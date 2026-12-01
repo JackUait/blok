@@ -381,7 +381,7 @@
   --blok-radius-surface: var(--blok-radius-10);
   --blok-radius-block: var(--blok-radius-10);
   /* the video frame: a touch rounder than other media, to suit the floating island */
-  --blok-radius-player: var(--blok-radius-20);
+  --blok-radius-player: var(--blok-radius-10);
   /* The video settings card: rounder glass, and its rows. Off the scale on purpose:
      14 and 9 are the corners picked in the design lab. */
   --blok-radius-glass: 0.875rem;
@@ -583,6 +583,9 @@
   --blok-video-scrim-strong: rgba(0, 0, 0, 0.6);
   --blok-video-scrim-mid: rgba(0, 0, 0, 0.2);
   --blok-video-shadow-hover: 0 8px 24px -8px rgba(0, 0, 0, 0.18);
+  /* The paper bar and its card: a menu card's hairline and soft shadow. They follow the theme through the popover tokens. */
+  --blok-video-paper-shadow: 0 0 0 1px var(--blok-popover-border), 0 1px 2px color-mix(in srgb, var(--blok-popover-shadow) 40%, transparent), 0 6px 20px var(--blok-popover-shadow);
+  --blok-video-paper-menu-shadow: 0 0 0 1px var(--blok-popover-border), 0 1px 2px color-mix(in srgb, var(--blok-popover-shadow) 40%, transparent), 0 8px 24px var(--blok-popover-shadow);
   --blok-video-focus-ring: var(--blok-focus-ring);
   /* Island controls: one glass capsule floating over the frame. The fill stays
      dark enough that white icons read over a bright frame. */

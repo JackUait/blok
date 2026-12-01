@@ -2,11 +2,8 @@
 /* =================================================
    Video block tool
 
-   Airbnb-grade media frame: generous radius, a soft resting shadow that
-   lifts the player off the page, refined caption typography, and a dark
-   floating toolbar that mirrors the Image block chrome for product
-   cohesion. The native `<video controls>` bar is intentional — we render a
-   real HTML5 player, not custom JS controls.
+   A flat frame with an image block's corners, a caption, and custom controls
+   drawn as Blok menu cards. A player below 400px uses a glass capsule instead.
    ================================================= */
 [data-blok-tool="video"] {
   position: relative;
@@ -22,23 +19,17 @@
   position: relative;
   max-width: 100%;
   vertical-align: top;
-  /* Frame space the resize handles stay out of: the bar's 14px inset and 48px height, plus 4px. */
+  /* Frame space the resize handles stay out of: the bar's 8px inset and 36px height, plus 4px. */
   --blok-video-keep-top: 0px;
-  --blok-video-keep-bottom: 66px;
+  --blok-video-keep-bottom: 48px;
 }
 
-/* media box — hugs the player, rounds + clips the overlaid chrome, casts the
-   soft resting shadow that lifts the player off the page */
+/* media box — hugs the player, rounds + clips the overlaid chrome. Flat, like an image block. */
 [data-blok-tool="video"] .blok-video-media {
   position: relative;
   border-radius: var(--blok-radius-player);
   /* not hidden: focus or scrollIntoView could scroll it to a hidden capsule below, and the picture stays shifted */
   overflow: clip;
-  box-shadow: var(--blok-image-shadow-resting);
-  transition: box-shadow 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-[data-blok-tool="video"] .blok-video-inner:hover .blok-video-media {
-  box-shadow: var(--blok-video-shadow-hover);
 }
 [data-blok-tool="video"][data-selected="true"] .blok-video-media {
   box-shadow:
@@ -225,7 +216,6 @@
   vertical-align: top;
   border-radius: var(--blok-radius-player);
   background: var(--blok-video-stage);
-  box-shadow: var(--blok-image-shadow-resting);
   font-family: var(--blok-font-family, var(--blok-font-sans));
   text-align: start;
 }
@@ -382,10 +372,10 @@
 /* =================================================
    Custom player controls — Airbnb-inspired
 
-   Replaces native browser chrome with a bottom scrim + control bar (play/pause,
-   scrubber, time, volume, fullscreen) that fades in on hover. Clicking the
-   video toggles play/pause; a centre play disc shows while paused at the start.
-   White glyphs on a dark scrim, pill geometry, neutral white progress fill.
+   Replaces native browser chrome with a floating control bar (play/pause,
+   scrubber, time, volume, fullscreen) that comes up on hover. Clicking the
+   video toggles play/pause; a centre play disc shows while paused.
+   The bar and its card draw in the menu ink; parts over the picture stay white on glass.
    ================================================= */
 [data-blok-tool="video"] .blok-video-controls {
   --blok-seek-pct: 0%;
@@ -401,56 +391,40 @@
   font-family: var(--blok-font-family, var(--blok-font-sans));
 }
 
-/* centre burst — a frosted disc that snaps the just-taken action's glyph into
-   the middle of the player and drifts out, echoing the tactile feedback of
-   native players. Inert by default; the .is-active class
-   (re-applied per toggle) drives the one-shot animation. */
+/* centre burst — only a small player has it (controls.ts). It is the paused disc:
+   the same card, size and glyph. It pops in, holds, and sinks away; the .is-active
+   class (re-applied per toggle) drives the one-shot animation. */
 @keyframes blok-video-burst {
-  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.66); }
-  18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.06); }
-  36%  { transform: translate(-50%, -50%) scale(0.98); }
-  70%  { opacity: 1; transform: translate(-50%, -50%) scale(1.02); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.16); }
-}
-@keyframes blok-video-burst-glyph {
-  0%   { transform: scale(0.6); }
-  55%  { transform: scale(1.08); }
-  100% { transform: scale(1); }
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
+  22%  { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  38%  { transform: translate(-50%, -50%) scale(1); }
+  70%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
 }
 [data-blok-tool="video"] .blok-video-controls__burst {
   position: absolute;
   top: 50%; left: 50%;
-  width: 78px; height: 78px;
+  width: 48px; height: 48px;
   display: grid; place-items: center;
   border-radius: var(--blok-radius-pill);
-  color: var(--blok-video-burst-fg);
-  background: var(--blok-video-burst-bg);
-  box-shadow: var(--blok-video-burst-shadow);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: var(--blok-popover-bg);
+  color: var(--blok-block-menu-label);
+  box-shadow: var(--blok-video-paper-shadow);
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.68);
+  transform: translate(-50%, -50%) scale(0.7);
   pointer-events: none;
   z-index: 1;
 }
 [data-blok-tool="video"] .blok-video-controls__burst svg [stroke-width] { stroke-width: 1.0417px; }
-[data-blok-tool="video"] .blok-video-controls__burst svg {
-  width: 24px; height: 24px;
-  /* keep the entrance pop crisp from the centre */
-  transform-origin: center;
-}
+[data-blok-tool="video"] .blok-video-controls__burst svg { width: 24px; height: 24px; }
 /* nudge the play triangle to its optical centre */
 [data-blok-tool="video"] .blok-video-controls__burst svg path:only-child { transform: translateX(1px); }
 [data-blok-tool="video"] .blok-video-controls__burst.is-active {
-  animation: blok-video-burst 560ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-[data-blok-tool="video"] .blok-video-controls__burst.is-active svg {
-  animation: blok-video-burst-glyph 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: blok-video-burst 520ms ease forwards;
 }
 
 /* press-and-hold speed badge — a frosted "2×" pill that slides down from the top
-   edge while the user holds the video to scrub at double speed, then fades. Reuses
-   the burst frosting tokens for visual kinship with the centre flash. */
+   edge while the user holds the video to scrub at double speed, then fades. */
 [data-blok-tool="video"] .blok-video-controls__speed {
   position: absolute;
   top: var(--blok-space-3); left: 50%;
@@ -558,23 +532,22 @@
 }
 
 /* bottom scrim + bar */
-/* island — the bar floats as one glass capsule, so the picture stays clean edge
-   to edge. The fill and blur live on the bar itself: the gear menu is anchored
-   on the figure, not inside the bar, so this blur never clips it. */
+/* The bar floats over the picture as a menu card: page fill, hairline, soft shadow. */
 [data-blok-tool="video"] .blok-video-controls__bar {
   position: absolute;
-  left: var(--blok-space-3-5);
-  right: var(--blok-space-3-5);
-  bottom: var(--blok-space-3-5);
+  left: var(--blok-space-2);
+  right: var(--blok-space-2);
+  bottom: var(--blok-space-2);
   display: flex;
   align-items: center;
-  gap: var(--blok-space-1-5);
-  padding: var(--blok-space-1-5) var(--blok-space-2);
-  border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-island-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(1.9);
-  backdrop-filter: blur(22px) saturate(1.9);
-  box-shadow: var(--blok-video-island-shadow);
+  gap: var(--blok-space-0-5);
+  padding: var(--blok-space-1);
+  border-radius: var(--blok-radius-surface);
+  background: var(--blok-popover-bg);
+  box-shadow: var(--blok-video-paper-shadow);
+  /* Ink knobs on the bar cast no shadow. The card keeps it for the switch's knob. */
+  --blok-video-thumb-shadow: none;
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
   pointer-events: auto;
   opacity: 0;
   /* 0 hidden, 1 shown. A capsule has no bar box, so its parts read this instead. */
@@ -583,20 +556,35 @@
   transform-origin: 50% 100%;
   transition: opacity 180ms ease, transform 420ms var(--blok-ease-spring-island);
 }
-[data-blok-tool="video"] .blok-video-controls__bar .blok-video-controls__seek-wrap { margin-inline: var(--blok-space-1-5); }
-[data-blok-tool="video"] .blok-video-controls__btn[data-action="play-toggle"] {
-  width: 36px; height: 36px;
-  background: var(--blok-video-island-play-bg);
-  color: var(--blok-video-island-play-fg);
+[data-blok-tool="video"] .blok-video-controls__bar .blok-video-controls__seek-wrap { margin-inline: 0 var(--blok-space-0-5); }
+/* Paper: the bar, the capsule's parts and the settings draw in the menu ink.
+   Parts over the picture (flashes, the error card) keep the glass tokens. */
+[data-blok-tool="video"] .blok-video-controls__bar,
+[data-blok-tool="video"] .blok-video-controls__menu {
+  --blok-video-control-fg: var(--blok-block-menu-label);
+  --blok-video-control-bg-hover: var(--blok-item-hover-bg);
+  --blok-video-control-bg-active: var(--blok-item-hover-bg);
+  --blok-video-time-fg: var(--blok-block-menu-hint);
+  --blok-video-accent: var(--blok-block-menu-label);
+  --blok-video-thumb: var(--blok-block-menu-label);
+  --blok-video-track: color-mix(in srgb, var(--blok-block-menu-label) 16%, transparent);
+  --blok-video-volume-track: color-mix(in srgb, var(--blok-block-menu-label) 16%, transparent);
+  --blok-video-buffered: color-mix(in srgb, var(--blok-block-menu-label) 28%, transparent);
 }
-[data-blok-tool="video"] .blok-video-controls__btn[data-action="play-toggle"]:hover { background: var(--blok-video-island-play-bg-hover); }
+/* The time bubble rises from the bar, so it is the same card. */
+[data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__seek-tooltip {
+  background: var(--blok-popover-bg);
+  color: var(--blok-block-menu-label);
+  box-shadow: var(--blok-video-paper-menu-shadow);
+}
 /* a resting player shows only the picture; the island comes up on hover, on
    keyboard focus, and stays while the gear menu is open. Before the first play,
    hover shows only the centre play button, so the hidden island takes no clicks. */
 [data-blok-tool="video"] .blok-video-inner[data-played="false"] .blok-video-controls__bar:not(:has(:focus-visible)) {
   pointer-events: none;
 }
-[data-blok-tool="video"] .blok-video-inner[data-played="true"]:hover .blok-video-controls__bar,
+[data-blok-tool="video"] .blok-video-inner[data-capsule][data-played="true"]:hover .blok-video-controls__bar,
+[data-blok-tool="video"] .blok-video-inner:not([data-capsule])[data-played="true"][data-playing="true"]:hover .blok-video-controls__bar,
 [data-blok-tool="video"] .blok-video-controls:has(:focus-visible) .blok-video-controls__bar,
 [data-blok-tool="video"] .blok-video-controls__bar:has([aria-expanded="true"]) {
   opacity: 1;
@@ -612,12 +600,13 @@
 
 [data-blok-tool="video"] .blok-video-controls__btn {
   flex-shrink: 0;
-  width: 32px; height: 32px;
+  width: 28px; height: 28px;
   display: grid; place-items: center;
   color: var(--blok-video-control-fg);
   background: transparent;
   border: 0;
-  border-radius: var(--blok-radius-pill);
+  /* Round on a capsule, which sets no inner radius. */
+  border-radius: var(--blok-radius-inner, var(--blok-radius-pill));
   cursor: pointer;
   transition: background 120ms ease, transform 120ms ease;
 }
@@ -627,6 +616,7 @@
 
 [data-blok-tool="video"] .blok-video-controls__time {
   flex-shrink: 0;
+  padding-inline: var(--blok-space-0-5) var(--blok-space-1-5);
   color: var(--blok-video-time-fg);
   font-size: 12px;
   font-weight: 500;
@@ -814,16 +804,15 @@
   animation: blok-video-mute-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* gear settings card — one card, two panes: a main list and the speed submenu */
+/* gear settings: one element. Above 400px it floats over the bar as a card ("the floating
+   card on paper" below). In a capsule it is the quick row, in the capsule's place. */
 [data-blok-tool="video"] .blok-video-controls__menu-wrap {
   position: relative;
   flex-shrink: 0;
 }
-/* Frosted-glass settings card. The hairline border + saturated blur give it a
-   floating-glass edge that lifts it off the video. */
 [data-blok-tool="video"] .blok-video-controls__menu {
   position: absolute;
-  /* right/bottom set from JS (anchored to the gear); sits on the figure, outside the
+  /* left/right/bottom set from JS (it ends on the bar's edge); sits on the figure, outside the
      media overflow clip, so it can spill out of a short player. */
   /* 264px, or wider when a translated label needs it to stay on one line. */
   width: max-content;
@@ -832,36 +821,9 @@
   box-sizing: border-box;
   overflow: hidden;
   isolation: isolate;
-  padding: var(--blok-space-1-5);
-  border: 1px solid var(--blok-video-menu-border);
-  border-radius: var(--blok-radius-glass);
-  box-shadow: var(--blok-video-menu-shadow);
-  color: var(--blok-video-control-fg);
   /* The gear's corner. controls.ts overrides it with the gear's real place under the card. */
   transform-origin: calc(50% - 50% * var(--_blok-inline-sign, 1)) bottom;
   z-index: 3;
-}
-/* Frosted glass lives on a ::before so it is NOT on the same box as overflow: hidden —
-   backdrop-filter on the clipping element makes it drop the clip (a compositing quirk). */
-[data-blok-tool="video"] .blok-video-controls__menu::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: var(--blok-video-menu-bg);
-  -webkit-backdrop-filter: blur(30px) saturate(1.8);
-  backdrop-filter: blur(30px) saturate(1.8);
-}
-/* A soft top sheen, so the card reads as lit glass rather than a flat slab. */
-[data-blok-tool="video"] .blok-video-controls__menu::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: linear-gradient(180deg, var(--blok-video-menu-border), transparent 45%);
-  pointer-events: none;
 }
 [data-blok-tool="video"] .blok-video-controls__menu[hidden] { display: none; }
 @keyframes blok-video-menu-in {
@@ -869,37 +831,9 @@
   50%  { opacity: 1; }
   to   { opacity: 1; transform: translateY(0) scale(1); }
 }
-
-/* The pane on show is in flow, so the card is as tall as it. The other pane is lifted
-   out of flow and slid aside. controls.ts pins the height while it changes. */
-[data-blok-tool="video"] .blok-video-controls__menu[data-pane="main"] [data-role="menu-speed"],
-[data-blok-tool="video"] .blok-video-controls__menu[data-pane="speed"] [data-role="menu-main"] {
-  position: absolute;
-  top: var(--blok-space-1-5);
-  left: var(--blok-space-1-5);
-  right: var(--blok-space-1-5);
-  opacity: 0;
-  pointer-events: none;
-}
-/* The submenu never widens: the wire and the presets under it are sized for the 264px card. */
-[data-blok-tool="video"] .blok-video-controls__menu [data-role="menu-speed"] {
-  width: calc(264px - 2 * var(--blok-space-1-5) - 2 * var(--blok-border-width-hairline));
-  max-width: 100%;
-}
-/* The submenu waits at the inline end; the main list leaves toward the inline start. */
-[data-blok-tool="video"] .blok-video-controls__menu[data-pane="main"] [data-role="menu-speed"] {
-  transform: translateX(calc(28% * var(--_blok-inline-sign, 1)));
-}
-[data-blok-tool="video"] .blok-video-controls__menu[data-pane="speed"] [data-role="menu-main"] {
-  transform: translateX(calc(-28% * var(--_blok-inline-sign, 1)));
-}
 @media (prefers-reduced-motion: no-preference) {
   [data-blok-tool="video"] .blok-video-controls__menu {
     animation: blok-video-menu-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.12);
-    transition: height 300ms cubic-bezier(0.25, 0.9, 0.3, 1), width 300ms cubic-bezier(0.25, 0.9, 0.3, 1);
-  }
-  [data-blok-tool="video"] .blok-video-controls__menu-pane {
-    transition: transform 300ms cubic-bezier(0.25, 0.9, 0.3, 1), opacity 180ms ease;
   }
 }
 
@@ -946,47 +880,18 @@
   min-width: 0;
   white-space: nowrap;
 }
-/* The back row sits in the fixed-width submenu, so a long label is cut, not wrapped. */
-[data-blok-tool="video"] .blok-video-controls__menu-back .blok-video-controls__menu-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 [data-blok-tool="video"] .blok-video-controls__menu-value {
   flex-shrink: 0;
   color: var(--blok-video-menu-value-fg);
   font-variant-numeric: tabular-nums;
 }
-/* The chevron points the way the pane moves, so it mirrors in RTL. */
-[data-blok-tool="video"] .blok-video-controls__menu-chevron {
-  width: 16px;
-  height: 16px;
-  margin-inline-start: calc(-1 * var(--blok-space-1));
-  color: var(--blok-video-menu-value-fg);
-  transform: scaleX(var(--_blok-inline-sign, 1));
-}
-[data-blok-tool="video"] .blok-video-controls__menu-chevron svg { width: 16px; height: 16px; }
-/* The "›" drawing ends 6px inside its box; pull it out so its ink ends where the switch and values end.
-   Not the back row: its chevron leads the row. */
-[data-blok-tool="video"] .blok-video-controls__menu-row:not(.blok-video-controls__menu-back) .blok-video-controls__menu-chevron {
-  margin-inline-end: calc(-1 * var(--blok-space-1-5));
-}
-[data-blok-tool="video"] .blok-video-controls__menu-back {
-  gap: var(--blok-space-1-5);
-  padding-inline-start: var(--blok-space-1-5);
-  font-weight: 600;
-}
-[data-blok-tool="video"] .blok-video-controls__menu-back .blok-video-controls__menu-chevron {
-  margin-inline-start: 0;
-  color: var(--blok-video-control-fg);
-}
-[data-blok-tool="video"] .blok-video-controls__menu-back .blok-video-controls__menu-value { font-weight: 500; }
 [data-blok-tool="video"] .blok-video-controls__menu-divider {
   height: 1px;
   margin: var(--blok-space-1-5) var(--blok-space-2-5);
   background: var(--blok-video-menu-border);
 }
 
-/* Loop switch: on = bright track with a dark knob. White, never blue. */
+/* Loop switch: the base shape. The card paints it with the shared switch colours. */
 [data-blok-tool="video"] .blok-video-controls__switch {
   position: relative;
   flex-shrink: 0;
@@ -1029,212 +934,70 @@
   }
 }
 
-/* ===== speed submenu: step line, the wire, presets ===== */
-[data-blok-tool="video"] .blok-video-controls__speed-stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--blok-space-2) var(--blok-space-2-5) 0;
+/* ===== the wire: a bead that jumps from peg to peg ===== */
+/* peg-wire.ts draws it. The wire ends at its first and last pegs, which sit a bead's
+   half-width (7px) in. Pegs, bead and the scale under them share one formula, so they
+   stay in line at any width. */
+[data-blok-tool="video"] .blok-video-controls__speed-box {
+  padding-inline: var(--blok-space-2);
+  /* The label's start: icon (18px, pulled 3px out) plus the 8px row gap = 23px. */
+  margin-inline-start: calc(var(--blok-space-5) + var(--blok-space-0-75));
 }
-[data-blok-tool="video"] .blok-video-controls__speed-step {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-control-bg-hover);
-  color: var(--blok-video-control-fg);
-  cursor: pointer;
-  transition: background 120ms ease, transform 120ms ease, opacity 160ms ease;
-}
-[data-blok-tool="video"] .blok-video-controls__speed-step svg { width: 20px; height: 20px; }
-[data-blok-tool="video"] .blok-video-controls__speed-step:hover { background: var(--blok-video-control-bg-active); }
-[data-blok-tool="video"] .blok-video-controls__speed-step:active { transform: scale(0.92); }
-[data-blok-tool="video"] .blok-video-controls__speed-step:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__speed-step:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--blok-video-focus-ring);
-}
-/* The live value: large and tabular, so the digits don't jitter as they change. */
-[data-blok-tool="video"] .blok-video-controls__speed-readout {
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--blok-space-0-5);
-  font-size: 40px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  color: var(--blok-video-control-fg);
-}
-[data-blok-tool="video"] .blok-video-controls__speed-readout-digits { display: inline-flex; }
-/* Click the number to type a speed (the Well, from the Typed Speed Lab). The number and
-   the open field share one box: same padding, pulled back by the same amount, so opening
-   the field moves nothing. video.css and audio.css keep these rules alike; a test compares them. */
-[data-blok-tool="video"] .blok-video-controls__speed-readout[role="button"],
-[data-blok-tool="video"] .blok-video-controls__speed-entry {
-  padding: var(--blok-space-0-5) var(--blok-space-2);
-  margin: calc(-1 * var(--blok-space-0-5)) 0;
-  border-radius: var(--blok-radius-field);
-}
-[data-blok-tool="video"] .blok-video-controls__speed-readout[role="button"] {
-  cursor: pointer;
-  transition: background 120ms ease;
-}
-[data-blok-tool="video"] .blok-video-controls__speed-readout[role="button"]:hover,
-[data-blok-tool="video"] .blok-video-controls__speed-entry {
-  background: var(--blok-video-control-bg-hover);
-}
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__speed-readout[role="button"]:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--blok-video-focus-ring);
-}
-/* A hidden copy of the text sets the field's width and baseline. The input lies over it, out
-   of flow, so the input's own minimum width never shows. */
-[data-blok-tool="video"] .blok-video-controls__speed-entry-sizer {
-  /* An input centres its text; this much off the bottom puts the digits on the number's own
-     pixels (measured at 40px: 1px lower without it). */
-  --blok-video-speed-entry-lift: 0.05em;
-  display: inline-block;
+[data-blok-tool="video"] .blok-video-controls__peg-wire {
   position: relative;
-}
-[data-blok-tool="video"] .blok-video-controls__speed-entry-sizer::after {
-  content: attr(data-value);
-  visibility: hidden;
-  white-space: pre;
-}
-[data-blok-tool="video"] .blok-video-controls__speed-entry-input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 0 0 var(--blok-video-speed-entry-lift);
-  margin: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  font-variant-numeric: inherit;
-  outline: none;
-}
-/* While the field is open the presets give way to a line with the range, or what is wrong. */
-[data-blok-tool="video"] .blok-video-controls__speed-help {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--blok-video-menu-value-fg);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 160ms ease;
-}
-[data-blok-tool="video"] .blok-video-controls__speed-help[data-strong="true"] {
-  color: var(--blok-video-control-fg);
-}
-[data-blok-tool="video"] [data-speed-entry="open"] .blok-video-controls__speed-preset {
-  opacity: 0;
-  pointer-events: none;
-}
-[data-blok-tool="video"] [data-speed-entry="open"] .blok-video-controls__speed-help {
-  opacity: 1;
-}
-[data-blok-tool="video"] .blok-video-controls__speed-digit { display: inline-block; }
-[data-blok-tool="video"] .blok-video-controls__speed-readout-unit {
-  font-size: 0.52em;
-  font-weight: 500;
-  color: var(--blok-video-menu-value-fg);
-}
-/* A changed digit rolls in from the side the value came from. */
-@keyframes blok-video-speed-roll-up {
-  from { opacity: 0; transform: translateY(0.45em); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@keyframes blok-video-speed-roll-down {
-  from { opacity: 0; transform: translateY(-0.45em); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  [data-blok-tool="video"] .blok-video-controls__speed-digit[data-roll="up"] {
-    animation: blok-video-speed-roll-up 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
-  }
-  [data-blok-tool="video"] .blok-video-controls__speed-digit[data-roll="down"] {
-    animation: blok-video-speed-roll-down 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
-  }
-}
-
-/* The wire: a bead on a line, with a peg at each preset. speed-wire.ts draws into a
-   240 × 62 viewBox; the box keeps that ratio so pegs and preset buttons stay aligned. */
-[data-blok-tool="video"] .blok-video-controls__speed-wire {
-  position: relative;
-  aspect-ratio: 240 / 62;
-  margin: 0 var(--blok-space-1-5);
-  color: var(--blok-video-accent);
+  height: 28px;
+  color: var(--blok-block-menu-label);
   cursor: pointer;
   touch-action: none;
   user-select: none;
 }
-[data-blok-tool="video"] .blok-video-controls__speed-wire-art {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  fill: none;
+[data-blok-tool="video"] .blok-video-controls__peg-dim,
+[data-blok-tool="video"] .blok-video-controls__peg-lit {
+  position: absolute;
+  top: 13px;
+  height: 2px;
+  pointer-events: none;
 }
-[data-blok-tool="video"] .blok-video-controls__wire-lit {
-  stroke: currentColor;
-  stroke-width: 2.25;
-  stroke-linecap: round;
+[data-blok-tool="video"] .blok-video-controls__peg-dim {
+  left: 7px;
+  right: 7px;
+  background: color-mix(in srgb, currentColor 28%, transparent);
 }
-/* The lit wire's glow. A wide faint line: a filter on a flat line has no box to draw in. */
-[data-blok-tool="video"] .blok-video-controls__wire-glow {
-  stroke: currentColor;
-  stroke-width: 8;
-  stroke-linecap: round;
-  opacity: 0.14;
+[data-blok-tool="video"] .blok-video-controls__peg-lit {
+  left: 7px;
+  width: calc((100% - 14px) * var(--blok-speed-at, 0));
+  background: currentColor;
 }
-[data-blok-tool="video"] .blok-video-controls__wire-dim {
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  opacity: 0.3;
+[data-blok-tool="video"] .blok-video-controls__peg {
+  position: absolute;
+  top: 50%;
+  left: calc(7px + (100% - 14px) * var(--blok-speed-at, 0));
+  box-sizing: border-box;
+  width: 9.5px;
+  height: 9.5px;
+  border: 1.5px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: var(--blok-radius-pill);
+  background: var(--blok-popover-bg);
+  translate: -50% -50%;
+  pointer-events: none;
 }
-[data-blok-tool="video"] .blok-video-controls__wire-tail-start { stroke-width: 2.25; }
-[data-blok-tool="video"] .blok-video-controls__wire-tail-end {
-  stroke-width: 1.5;
-  opacity: 0.3;
-}
-[data-blok-tool="video"] .blok-video-controls__wire-ghost {
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0;
-}
-[data-blok-tool="video"] .blok-video-controls__wire-ghost[data-active] { opacity: 0.14; }
-[data-blok-tool="video"] .blok-video-controls__wire-peg {
-  fill: var(--blok-video-wire-peg);
-  stroke: currentColor;
-  stroke-width: 1.5;
-  stroke-opacity: 0.45;
-}
-[data-blok-tool="video"] .blok-video-controls__wire-peg[data-passed] { stroke-opacity: 1; }
-[data-blok-tool="video"] .blok-video-controls__wire-bead {
-  fill: currentColor;
-  filter: drop-shadow(0 2px 4px var(--blok-video-wire-shadow));
+[data-blok-tool="video"] .blok-video-controls__peg[data-passed] { border-color: currentColor; }
+/* A 14px bead with a 2px gap cut around it. */
+[data-blok-tool="video"] .blok-video-controls__peg-bead {
+  position: absolute;
+  top: 50%;
+  left: calc(7px + (100% - 14px) * var(--blok-speed-at, 0));
+  width: 14px;
+  height: 14px;
+  border-radius: var(--blok-radius-pill);
+  background: currentColor;
+  box-shadow: 0 0 0 var(--blok-space-0-5) var(--blok-popover-bg);
+  translate: -50% -50%;
+  pointer-events: none;
 }
 /* The real range: invisible, covering the wire, keyboard-only. Pointer input goes
    to the wire (pointer-events: none here). The bead rings only after keyboard use. */
-[data-blok-tool="video"] .blok-video-controls__speed-slider {
+[data-blok-tool="video"] .blok-video-controls__peg-slider {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -1245,22 +1008,20 @@
   background: transparent;
   pointer-events: none;
 }
-[data-blok-tool="video"] .blok-video-controls__speed-slider::-webkit-slider-thumb {
+[data-blok-tool="video"] .blok-video-controls__peg-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 0;
   height: 0;
 }
-[data-blok-tool="video"] .blok-video-controls__speed-slider::-moz-range-thumb {
+[data-blok-tool="video"] .blok-video-controls__peg-slider::-moz-range-thumb {
   width: 0;
   height: 0;
   border: 0;
 }
-[data-blok-tool="video"] .blok-video-controls__speed-slider:focus-visible { outline: none; }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__speed-wire:not([data-pointer-focus]) .blok-video-controls__speed-slider:focus-visible ~ .blok-video-controls__speed-wire-art .blok-video-controls__wire-bead {
-  stroke: var(--blok-video-focus-ring);
-  stroke-width: 2.5;
-  paint-order: stroke;
+[data-blok-tool="video"] .blok-video-controls__peg-slider:focus-visible { outline: none; }
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__peg-slider:focus-visible ~ .blok-video-controls__peg-bead {
+  box-shadow: 0 0 0 var(--blok-space-0-5) var(--blok-popover-bg), 0 0 0 var(--blok-space-1) var(--blok-video-focus-ring);
 }
 
 /* Presets: one button under each peg. They set a value and nothing else, so there is
@@ -1275,8 +1036,8 @@
 [data-blok-tool="video"] .blok-video-controls__speed-preset {
   position: absolute;
   top: 3px;
-  /* 26 and 188 are the wire's pad and span in its 240-wide viewBox (speed-wire.ts). */
-  left: calc((26 + var(--blok-speed-at, 0) * 188) / 240 * 100%);
+  /* Under its peg: the wire's own formula. */
+  left: calc(7px + (100% - 14px) * var(--blok-speed-at, 0));
   width: 42px;
   height: 24px;
   padding: 0;
@@ -1301,6 +1062,102 @@
   color: var(--blok-video-control-fg);
   box-shadow: inset 0 0 0 1.5px var(--blok-video-focus-ring);
 }
+
+/* ===== the floating card on paper =====
+   Above 400px the card floats over the bar and is a Blok menu card: 10px air, 28px rows,
+   lines to the edge. */
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu {
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-space-2-5)));
+  padding: var(--blok-space-2-5);
+  border: 0;
+  border-radius: var(--blok-radius-dialog);
+  background: var(--blok-popover-bg);
+  box-shadow: var(--blok-video-paper-menu-shadow);
+  color: var(--blok-block-menu-label);
+  font-size: 14px;
+  font-weight: 400;
+}
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu::before,
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu::after { content: none; }
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-row {
+  gap: var(--blok-space-2);
+  min-height: 28px;
+  padding: var(--blok-space-0-5) var(--blok-space-2);
+  border-radius: var(--blok-radius-inner);
+  font-size: 14px;
+  font-weight: 400;
+}
+/* The heading over the wire is not a button. */
+[data-blok-tool="video"] .blok-video-controls__menu-head { cursor: default; }
+[data-blok-tool="video"] .blok-video-controls__menu-head:hover { background: transparent; }
+[data-blok-tool="video"] .blok-video-controls__menu-head:active { transform: none; }
+/* The value sits over a hidden copy of the widest speed (controls.ts names it), so
+   "0.25×" and "2×" take the same room and the card keeps one width. */
+[data-blok-tool="video"] .blok-video-controls__menu-head .blok-video-controls__menu-value {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+[data-blok-tool="video"] .blok-video-controls__menu-head .blok-video-controls__menu-value::before {
+  content: attr(data-widest);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-icon,
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-row:hover .blok-video-controls__menu-icon {
+  /* The drawing starts 3px inside its box: pulled out, its ink starts where the row's text column does. */
+  margin-inline-start: calc(-1 * var(--blok-space-0-75));
+  color: var(--blok-block-menu-hint);
+}
+/* A 20px drawing in an 18px box, flush with the box's start. */
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-icon svg {
+  max-height: none;
+  margin: calc(-1 * var(--blok-space-0-25));
+  margin-inline: 0 calc(-1 * var(--blok-space-0-5));
+}
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-value { color: var(--blok-block-menu-hint); }
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-divider {
+  margin: var(--blok-space-1-5) calc(-1 * var(--blok-space-2-5));
+  background: var(--blok-popover-border);
+}
+/* The shared switch: blue when on. */
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__switch {
+  background: var(--blok-toggle-off-bg);
+  transition: background 140ms ease;
+}
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__switch::after {
+  background: var(--blok-video-island-play-bg);
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-row[aria-checked="true"] .blok-video-controls__switch {
+  background: var(--blok-toggle-on-bg);
+}
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__menu-row[aria-checked="true"] .blok-video-controls__switch::after {
+  background: var(--blok-toggle-thumb-on-bg);
+}
+/* The scale under the wire: plain numbers that set a speed. */
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__speed-presets {
+  height: 16px;
+  margin: 0;
+}
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__speed-preset {
+  top: 0;
+  width: auto;
+  height: 16px;
+  padding: 0 var(--blok-space-1);
+  border-radius: var(--blok-radius-control-sm);
+  color: var(--blok-block-menu-hint);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  transition: color 120ms ease;
+}
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__speed-preset:hover {
+  background: transparent;
+  color: var(--blok-block-menu-label);
+}
+[data-blok-tool="video"] .blok-video-inner > .blok-video-controls__menu .blok-video-controls__speed-preset:active { transform: translateX(-50%); }
 
 /* view-mode + gear toggles read as selected when active: a filled pill + accent tint */
 [data-blok-tool="video"] .blok-video-controls__btn[data-action="gear"][aria-expanded="true"],
@@ -1424,11 +1281,9 @@
   place-items: center;
   border: 0;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-island-bg);
-  color: var(--blok-video-burst-fg);
-  box-shadow: var(--blok-video-island-shadow);
-  -webkit-backdrop-filter: blur(18px) saturate(1.8);
-  backdrop-filter: blur(18px) saturate(1.8);
+  background: var(--blok-popover-bg);
+  color: var(--blok-block-menu-label);
+  box-shadow: var(--blok-video-paper-shadow);
   cursor: pointer;
   pointer-events: auto;
   transition:
@@ -1438,13 +1293,47 @@
     height 200ms ease;
 }
 [data-blok-tool="video"] .blok-video-controls__center:hover { transform: translate(-50%, -50%) scale(1.06); }
-/* It shows whenever the video is paused. Over a played video the bar comes up on
-   hover with its own play button, so this one steps aside and clears the frame. */
-[data-blok-tool="video"] .blok-video-inner[data-played="true"]:hover .blok-video-controls__center:not(:focus-visible) {
+/* It shows whenever the video is paused. In a capsule the controls come up on hover
+   with their own play button, so this one steps aside and clears the frame. */
+[data-blok-tool="video"] .blok-video-inner[data-capsule][data-played="true"]:hover .blok-video-controls__center:not(:focus-visible) {
   opacity: 0;
   pointer-events: none;
 }
 [data-blok-tool="video"] .blok-video-controls__center[hidden] { display: none; }
+/* Full size: a disc cut from the bar's card. It shrinks away as the video starts and
+   springs back on pause; controls.ts hides it when the 200ms exit is over. */
+[data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__center {
+  width: 56px; height: 56px;
+  background: var(--blok-popover-bg);
+  color: var(--blok-block-menu-label);
+  box-shadow: var(--blok-video-paper-shadow);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  transition:
+    transform 320ms var(--blok-ease-spring-island),
+    opacity 160ms ease,
+    box-shadow 120ms ease,
+    width 200ms ease,
+    height 200ms ease;
+}
+[data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__center:hover { transform: translate(-50%, -50%) scale(1.05); }
+[data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__center:active {
+  transform: translate(-50%, -50%) scale(0.93);
+  transition-duration: 90ms;
+}
+@keyframes blok-video-center-out {
+  to { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+}
+@keyframes blok-video-center-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+}
+[data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__center.is-leaving {
+  animation: blok-video-center-out 200ms ease-in forwards;
+  pointer-events: none;
+}
+[data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__center.is-entering {
+  animation: blok-video-center-in 380ms var(--blok-ease-spring-island) both;
+}
 [data-blok-tool="video"] .blok-video-controls__center svg {
   width: 24px; height: 24px;
   transition: width 200ms ease, height 200ms ease;
@@ -1580,17 +1469,12 @@
 /* ---------- capsule: the player below 400px ----------
    controls.ts stamps data-capsule and data-tier (compact, small, tiny) from the
    player's width. The full bar needs about 370px, so a narrower player swaps it
-   for one glass capsule that is the scrubber, with the other buttons in the top
-   corner. Nothing here applies to a wider player. */
-[data-blok-tool="video"] .blok-video-controls__menu-row[data-action="menu-theater"],
-[data-blok-tool="video"] .blok-video-controls__menu-row[data-action="menu-pip"] { display: none; }
-[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__menu-row[data-action="menu-theater"],
-[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__menu-row[data-action="menu-pip"] { display: flex; }
-
-/* What the resize handles stay out of, plus 4px: the corner buttons (8px inset, 30px tall)
+   for one paper capsule that is the scrubber, with the other buttons in a small card
+   in the top corner. Nothing here applies to a wider player. */
+/* What the resize handles stay out of, plus 4px: the corner card (8px inset, 36px tall)
    and the capsule as large as a press makes it (6px inset, 44px tall; 5px and 38px when tiny). */
 [data-blok-tool="video"] .blok-video-inner[data-capsule] {
-  --blok-video-keep-top: 42px;
+  --blok-video-keep-top: 48px;
   --blok-video-keep-bottom: 54px;
 }
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] { --blok-video-keep-bottom: 47px; }
@@ -1624,11 +1508,9 @@
   inset-inline: var(--blok-space-2-5);
   bottom: var(--blok-space-2-5);
   height: 36px;
-  border-radius: var(--blok-radius-pill);
-  background: var(--blok-video-island-bg);
-  -webkit-backdrop-filter: blur(22px) saturate(1.9);
-  backdrop-filter: blur(22px) saturate(1.9);
-  box-shadow: var(--blok-video-island-shadow);
+  border-radius: var(--blok-radius-surface);
+  background: var(--blok-popover-bg);
+  box-shadow: var(--blok-video-paper-shadow);
   scale: calc(0.94 + 0.06 * var(--blok-video-bar-on, 0));
   transform-origin: 50% 100%;
   cursor: pointer;
@@ -1645,14 +1527,13 @@
   inset-inline: var(--blok-space-1-5);
   bottom: var(--blok-space-1-5);
 }
-/* The fill is the capsule's own shape, cut straight at the playhead. A clip here,
-   not overflow on the capsule: overflow beside backdrop-filter drops the clip. */
+/* The fill is the capsule's own shape, cut straight at the playhead. */
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar .blok-video-controls__seek-wrap::before {
   inset: 0;
   height: auto;
   transform: none;
   border-radius: inherit;
-  background: var(--blok-video-buffered);
+  background: color-mix(in srgb, var(--blok-block-menu-label) 10%, transparent);
   clip-path: inset(0 calc(100% - var(--blok-seek-pct, 0%)) 0 0);
   transition: none;
 }
@@ -1667,7 +1548,7 @@
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__seek::-webkit-slider-thumb { width: 1px; }
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__seek::-moz-range-thumb { width: 1px; }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__seek-wrap:has(.blok-video-controls__seek:focus-visible) {
-  box-shadow: var(--blok-video-island-shadow), 0 0 0 3px var(--blok-video-focus-ring);
+  box-shadow: var(--blok-video-paper-shadow), 0 0 0 3px var(--blok-video-focus-ring);
 }
 
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__buffered,
@@ -1680,8 +1561,8 @@
 /* play and the time ride on the capsule. The capsule comes later in the DOM, so they need the lift. */
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="play-toggle"] {
   inset-inline-start: calc(var(--blok-space-2-5) + 3px);
-  bottom: calc(var(--blok-space-2-5) + 3px);
-  width: 30px; height: 30px;
+  bottom: calc(var(--blok-space-2-5) + var(--blok-space-1));
+  width: 28px; height: 28px;
   background: transparent;
   color: var(--blok-video-control-fg);
   z-index: 1;
@@ -1696,35 +1577,48 @@
   height: 36px;
   display: flex;
   align-items: center;
-  color: var(--blok-video-control-fg);
-  font-weight: 600;
+  padding-inline: 0;
+  color: var(--blok-video-time-fg);
   pointer-events: none;
   z-index: 1;
 }
 
-/* the top corner: settings, mute, full screen. They come down, the capsule comes up. */
+/* the top corner: settings, mute, full screen, as one small card. It comes down, the capsule comes up. */
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="fullscreen"],
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__volume-wrap,
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__menu-wrap {
-  top: var(--blok-space-2);
+  top: var(--blok-space-3);
   translate: 0 calc((1 - var(--blok-video-bar-on, 0)) * -6px);
+  /* over the card, which the settings button draws under all three */
+  z-index: 1;
 }
-[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar > .blok-video-controls__btn[data-action="fullscreen"] { inset-inline-end: var(--blok-space-2); }
-[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar > .blok-video-controls__volume-wrap { inset-inline-end: calc(var(--blok-space-2) + 34px); }
-[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar > .blok-video-controls__menu-wrap { inset-inline-end: calc(var(--blok-space-2) + 68px); }
+/* 28px buttons, 2px apart, 4px inside the card, which sits 8px from the frame. */
+[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar > .blok-video-controls__btn[data-action="fullscreen"] { inset-inline-end: var(--blok-space-3); }
+[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar > .blok-video-controls__volume-wrap { inset-inline-end: calc(var(--blok-space-3) + 30px); }
+[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar > .blok-video-controls__menu-wrap {
+  inset-inline-end: calc(var(--blok-space-3) + 60px);
+  z-index: 0;
+}
+/* The card behind the three buttons. The bar has no box here, so the first button draws it. */
+[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar > .blok-video-controls__menu-wrap::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--blok-space-1));
+  inset-inline-end: calc(-1 * (var(--blok-space-1) + 60px));
+  z-index: -1;
+  border-radius: var(--blok-radius-surface);
+  background: var(--blok-popover-bg);
+  box-shadow: var(--blok-video-paper-shadow);
+}
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="fullscreen"],
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="mute-toggle"],
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="gear"] {
-  width: 30px; height: 30px;
-  background: var(--blok-video-island-bg);
-  -webkit-backdrop-filter: blur(18px) saturate(1.8);
-  backdrop-filter: blur(18px) saturate(1.8);
-  box-shadow: var(--blok-video-island-shadow);
+  width: 28px; height: 28px;
 }
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="fullscreen"]:hover,
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="mute-toggle"]:hover,
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="gear"]:hover {
-  background: var(--blok-video-burst-bg);
+  background: var(--blok-video-control-bg-hover);
 }
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="fullscreen"] svg,
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="mute-toggle"] svg,
@@ -1732,7 +1626,7 @@
 /* three dots stand in for the gear here, and dots do not turn */
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__btn[data-action="gear"][aria-expanded="true"] svg { transform: none; }
 /* the hold-to-speed badge clears the corner buttons */
-[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__speed { top: calc(2 * var(--blok-space-2) + 30px); }
+[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__speed { top: calc(2 * var(--blok-space-2) + 36px); }
 
 /* the centre play steps down by tier, and steps aside whenever the capsule is up */
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__center { width: 48px; height: 48px; }
@@ -1746,9 +1640,13 @@
 [data-blok-tool="video"] .blok-video-inner[data-tier="small"] .blok-video-controls__center { width: 40px; height: 40px; }
 [data-blok-tool="video"] .blok-video-inner[data-tier="small"] .blok-video-controls__center svg { width: 20px; height: 20px; }
 [data-blok-tool="video"] .blok-video-inner[data-tier="small"] .blok-video-controls__center svg [stroke-width] { stroke-width: 1.25px; }
+[data-blok-tool="video"] .blok-video-inner[data-tier="small"] .blok-video-controls__burst { width: 40px; height: 40px; }
+[data-blok-tool="video"] .blok-video-inner[data-tier="small"] .blok-video-controls__burst svg { width: 20px; height: 20px; }
+[data-blok-tool="video"] .blok-video-inner[data-tier="small"] .blok-video-controls__burst svg [stroke-width] { stroke-width: 1.25px; }
 
-/* below 180px: play, the capsule, the three dots and full screen. Mute moves into the sheet. */
-[data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__bar > .blok-video-controls__menu-wrap { inset-inline-end: calc(var(--blok-space-2) + 34px); }
+/* below 180px: play, the capsule, the three dots and full screen. Mute moves into the quick row. */
+[data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__bar > .blok-video-controls__menu-wrap { inset-inline-end: calc(var(--blok-space-3) + 30px); }
+[data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__bar > .blok-video-controls__menu-wrap::before { inset-inline-end: calc(-1 * (var(--blok-space-1) + 30px)); }
 /* faded, not removed, so they leave and come back without a jump */
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__time,
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__volume-wrap {
@@ -1792,170 +1690,86 @@
 [data-blok-tool="video"] .blok-video-inner[data-flash="pop"] .blok-video-controls__btn[data-action="play-toggle"].is-pop { animation: blok-video-pop-disc 420ms ease-out; }
 [data-blok-tool="video"] .blok-video-inner[data-flash="pop"] .blok-video-controls__btn[data-action="play-toggle"].is-pop svg { animation: blok-video-pop-glyph 420ms var(--blok-ease-spring-island); }
 
-/* ---------- the settings sheet: the card inside a capsule ----------
-   controls.ts moves the card into this layer below 400px and stamps the figure:
-   data-sheet (panel from 216px tall, frame below), data-sheet-content (rows, or
-   tiles under 180px wide or 146px tall) and data-sheet-rows="tight" under 300px. */
-@keyframes blok-video-sheet-fade { from { opacity: 0; } }
-@keyframes blok-video-sheet-rise { from { transform: translateY(14px) scale(0.97); } }
-@keyframes blok-video-sheet-grow { from { transform: scale(0.97); } }
+/* ---------- the quick row: the settings of a capsule ----------
+   controls.ts moves the menu into this layer below 400px. The layer sits where the
+   capsule is: the capsule steps out while the row is up, and the corner card stays. */
+@keyframes blok-video-row-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
 [data-blok-tool="video"] .blok-video-controls__sheet {
   position: absolute;
-  inset: 0;
+  inset-inline: var(--blok-space-2-5);
+  bottom: var(--blok-space-2-5);
+  height: 36px;
   z-index: 4;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: var(--blok-space-2);
-  background: color-mix(in srgb, var(--blok-video-burst-bg) 56%, transparent);
   pointer-events: auto;
 }
 [data-blok-tool="video"] .blok-video-controls__sheet[hidden] { display: none; }
+[data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__sheet {
+  inset-inline: var(--blok-space-2);
+  bottom: var(--blok-space-2);
+  height: 32px;
+}
 [data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu {
-  position: relative;
-  flex: none;
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
+  position: static;
   width: auto;
   min-width: 0;
   max-width: none;
-  max-height: 100%;
-  overflow-y: auto;
+  height: 100%;
+  padding: var(--blok-space-1);
+  overflow: visible;
+  border-radius: var(--blok-radius-surface);
+  background: var(--blok-popover-bg);
+  box-shadow: var(--blok-video-paper-shadow);
+  color: var(--blok-block-menu-label);
   transform-origin: 50% 100%;
 }
-/* The pane off show is gone, not slid aside: left in place it would give the card something to scroll to. */
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu[data-pane="main"] [data-role="menu-speed"],
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu[data-pane="speed"] [data-role="menu-main"] { display: none; }
-/* the capsule and the corner buttons leave; the centre play already does */
-[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls:has(.blok-video-controls__sheet:not([hidden])) .blok-video-controls__bar { --blok-video-bar-on: 0; }
-[data-blok-tool="video"] .blok-video-controls__sheet-close {
-  position: absolute;
-  top: var(--blok-space-2);
-  inset-inline-end: var(--blok-space-2);
-  /* above the card, which fills the frame in a short player */
-  z-index: 4;
-  width: 30px; height: 30px;
-  background: var(--blok-video-island-bg);
-  -webkit-backdrop-filter: blur(18px) saturate(1.8);
-  backdrop-filter: blur(18px) saturate(1.8);
-  box-shadow: var(--blok-video-island-shadow);
+[data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls:has(.blok-video-controls__sheet:not([hidden])) .blok-video-controls__bar > :is(.blok-video-controls__seek-wrap, .blok-video-controls__time, [data-action="play-toggle"]) {
+  opacity: 0;
+  pointer-events: none;
 }
-[data-blok-tool="video"] .blok-video-controls__sheet-close:hover { background: var(--blok-video-burst-bg); }
-[data-blok-tool="video"] .blok-video-controls__sheet-close svg { width: 16px; height: 16px; }
-
-/* too short for a bottom card: it takes the whole frame, and the frame clips it */
-[data-blok-tool="video"] .blok-video-inner[data-sheet="frame"] .blok-video-controls__sheet {
-  padding: 0;
-  background: none;
-}
-[data-blok-tool="video"] .blok-video-inner[data-sheet="frame"] .blok-video-controls__sheet .blok-video-controls__menu {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-  justify-content: safe center;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  transform-origin: 50% 50%;
-}
-[data-blok-tool="video"] .blok-video-inner[data-sheet="frame"][data-sheet-content="rows"] .blok-video-controls__sheet .blok-video-controls__menu { padding-inline-end: 44px; }
-[data-blok-tool="video"] .blok-video-inner[data-sheet="frame"] .blok-video-controls__sheet-close {
-  background: var(--blok-video-control-bg-hover);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: none;
-}
-[data-blok-tool="video"] .blok-video-inner[data-sheet="frame"] .blok-video-controls__sheet-close:hover { background: var(--blok-video-control-bg-active); }
-
-/* rows a little lower than the floating card's, so four fit a 146px frame */
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu-row { min-height: 32px; }
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* A translated label can be long. The value and chevron wrap to a second line the row
-   cuts off, so they go before the label is shortened. */
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu-row[data-action="open-speed"] {
-  flex-wrap: wrap;
-  align-content: flex-start;
-  height: 32px;
-  overflow: hidden;
-}
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu-row[data-action="open-speed"] .blok-video-controls__menu-label { line-height: 32px; }
-[data-blok-tool="video"] .blok-video-inner[data-sheet-rows="tight"] .blok-video-controls__menu-row {
-  gap: var(--blok-space-1-5);
-  padding: 0 var(--blok-space-2);
-  font-size: 12px;
-}
-[data-blok-tool="video"] .blok-video-inner[data-sheet-rows="tight"] [data-role="menu-main"] .blok-video-controls__menu-chevron { display: none; }
-
-/* speed in the sheet: the back row, then the presets as a plain grid. The wire needs the card's full width. */
-[data-blok-tool="video"] .blok-video-controls__sheet [data-role="menu-speed"] { width: auto; }
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__speed-stepper,
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__speed-wire,
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu-divider { display: none; }
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__speed-presets {
+[data-blok-tool="video"] .blok-video-controls__tiles {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   gap: var(--blok-space-0-5);
-  height: auto;
-  margin: 0;
+  height: 100%;
 }
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__speed-preset {
-  position: static;
-  width: auto;
-  height: 28px;
-  border-radius: var(--blok-radius-glass-row);
-  color: var(--blok-video-control-fg);
-  font-size: 12px;
-  transform: none;
-}
-[data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__speed-preset:active { transform: scale(0.94); }
-
-/* tiles: the same choices where rows do not fit */
-[data-blok-tool="video"] .blok-video-controls__tiles { display: none; }
-[data-blok-tool="video"] .blok-video-inner[data-sheet-content="tiles"] .blok-video-controls__tiles {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-auto-rows: minmax(20px, 38px);
-  gap: var(--blok-space-1);
-  align-content: center;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-[data-blok-tool="video"] .blok-video-inner[data-sheet-content="tiles"] .blok-video-controls__menu-pane,
-[data-blok-tool="video"] .blok-video-inner[data-sheet-content="tiles"] .blok-video-controls__sheet-close { display: none; }
 [data-blok-tool="video"] .blok-video-controls__tile {
   display: grid;
   place-items: center;
   min-width: 0;
+  height: 28px;
   padding: 0;
   border: 0;
-  border-radius: var(--blok-radius-glass-row);
-  background: var(--blok-video-control-bg-hover);
-  color: var(--blok-video-control-fg);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
+  background: transparent;
+  color: inherit;
   font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: background 160ms ease, color 160ms ease, transform 120ms ease;
+  transition: background 120ms ease, transform 120ms ease;
 }
-[data-blok-tool="video"] .blok-video-controls__tile:hover { background: var(--blok-video-control-bg-active); }
+[data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__tile { height: 24px; }
+[data-blok-tool="video"] .blok-video-controls__tile:hover { background: var(--blok-video-control-bg-hover); }
 [data-blok-tool="video"] .blok-video-controls__tile:active { transform: scale(0.94); }
 [data-blok-tool="video"] .blok-video-controls__tile svg { display: block; width: 16px; height: 16px; }
+/* On: the neutral fill. Never a colour. */
 [data-blok-tool="video"] .blok-video-controls__tile[aria-checked="true"] {
-  background: var(--blok-video-island-play-bg);
-  color: var(--blok-video-island-play-fg);
+  background: var(--blok-video-control-bg-hover);
 }
+/* Sound is a tile only where the corner card has no room for the mute button. */
+[data-blok-tool="video"] .blok-video-controls__tile[data-action="tile-sound"] { display: none; }
+[data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__tile[data-action="tile-sound"] { display: grid; }
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__tile:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 1.5px var(--blok-video-focus-ring);
 }
-
 @media (prefers-reduced-motion: no-preference) {
-  [data-blok-tool="video"] .blok-video-controls__sheet { animation: blok-video-sheet-fade 160ms ease; }
   [data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu {
-    animation: blok-video-sheet-rise 360ms var(--blok-ease-spring-island);
-    transition: none;
+    animation: blok-video-row-in 300ms var(--blok-ease-spring-island);
   }
-  [data-blok-tool="video"] .blok-video-inner[data-sheet="frame"] .blok-video-controls__sheet .blok-video-controls__menu { animation-name: blok-video-sheet-grow; }
 }
-
 @media (prefers-reduced-motion: reduce) {
   [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar > *,
   [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar .blok-video-controls__seek-wrap { transition: none; }
@@ -1963,6 +1777,8 @@
   [data-blok-tool="video"] .blok-video-inner[data-tier="full"] .blok-video-controls__bar { animation: none; }
   [data-blok-tool="video"] .blok-video-controls__center,
   [data-blok-tool="video"] .blok-video-controls__center svg { transition: none; }
+  [data-blok-tool="video"] .blok-video-controls__center.is-entering,
+  [data-blok-tool="video"] .blok-video-controls__center.is-leaving { animation: none; }
   [data-blok-tool="video"] .blok-video-inner[data-flash="pop"] .blok-video-controls__btn[data-action="play-toggle"].is-pop,
   [data-blok-tool="video"] .blok-video-inner[data-flash="pop"] .blok-video-controls__btn[data-action="play-toggle"].is-pop svg { animation: none; }
 }

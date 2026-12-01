@@ -196,24 +196,24 @@ describe('video controls — time label parts', () => {
   });
 });
 
-describe('video controls — folded view modes in the settings card', () => {
-  it('offers theater mode in the settings card, and enters it', () => {
+describe('video controls — folded view modes in the quick row', () => {
+  it('offers theater mode in the quick row, and enters it', () => {
     const h = mount(320);
     const menu = q(h.figure, '[data-role="playback-menu"]');
 
     q(h.figure, '[data-action="gear"]').click();
     expect(menu.hidden).toBe(false);
-    q(menu, '[data-action="menu-theater"]').click();
+    q(menu, '[data-action="tile-theater"]').click();
 
     expect(h.figure.getAttribute('data-theater')).toBe('true');
     expect(menu.hidden).toBe(true);
     h.destroy();
   });
 
-  it('offers picture-in-picture in the settings card only where the browser has it', () => {
+  it('offers picture-in-picture in the quick row only where the browser has it', () => {
     const without = mount(320);
 
-    expect(without.figure.querySelector('[data-action="menu-pip"]')).toBeNull();
+    expect(without.figure.querySelector('[data-action="tile-pip"]')).toBeNull();
     without.destroy();
     document.body.innerHTML = '';
 
@@ -223,7 +223,7 @@ describe('video controls — folded view modes in the settings card', () => {
 
     setProp(withPip.video, 'requestPictureInPicture', request);
     q(withPip.figure, '[data-action="gear"]').click();
-    q(withPip.figure, '[data-action="menu-pip"]').click();
+    q(withPip.figure, '[data-action="tile-pip"]').click();
 
     expect(request).toHaveBeenCalledTimes(1);
     expect(q(withPip.figure, '[data-role="playback-menu"]').hidden).toBe(true);
@@ -272,12 +272,29 @@ describe('video controls — the flash on a small player', () => {
     h.destroy();
   });
 
-  it('never pops on the full bar, however short', () => {
+  it('neither pops nor flashes on the full bar, however short', () => {
     const h = mount(640, 120);
 
     expect(h.figure.hasAttribute('data-flash')).toBe(false);
     play(h).click();
+    expect(play(h).classList.contains('is-pop')).toBe(false);
+    expect(burst(h).classList.contains('is-active')).toBe(false);
+    h.destroy();
+  });
+
+  it('flashes again on the next toggle, and clears the flash when its animation ends', () => {
+    const h = mount(320, 240);
+
+    play(h).click();
+    // jsdom's animationend carries no animationName; it still clears.
+    burst(h).dispatchEvent(new Event('animationend'));
+    expect(burst(h).classList.contains('is-active')).toBe(false);
+
+    h.video.dispatchEvent(new Event('play'));
+    play(h).click();
     expect(burst(h).classList.contains('is-active')).toBe(true);
+    // Pause glyph: two bars.
+    expect(burst(h).querySelectorAll('path')).toHaveLength(2);
     h.destroy();
   });
 
@@ -322,12 +339,12 @@ describe('video controls — the flash on a small player', () => {
   });
 });
 
-describe('video controls — the settings sheet in a capsule', () => {
+describe('video controls — the quick row in a capsule', () => {
   const menu = (h: Harness): HTMLElement => q(h.figure, '[data-role="playback-menu"]');
   const sheet = (h: Harness): HTMLElement => q(h.figure, '[data-role="menu-sheet"]');
   const open = (h: Harness): void => q(h.figure, '[data-action="gear"]').click();
 
-  it('opens the card inside the video frame, not on the figure', () => {
+  it('opens the row inside the video frame, not on the figure', () => {
     const h = mount(320, 240);
 
     open(h);
@@ -359,7 +376,7 @@ describe('video controls — the settings sheet in a capsule', () => {
     h.destroy();
   });
 
-  it('does not anchor the card to the button by hand in a capsule', () => {
+  it('does not anchor the row to the button by hand in a capsule', () => {
     const h = mount(320, 240);
 
     open(h);
@@ -370,75 +387,28 @@ describe('video controls — the settings sheet in a capsule', () => {
     h.destroy();
   });
 
-  it('rises from the bottom from 216px tall, and takes the whole frame below', () => {
-    const tall = mount(320, 216);
-
-    expect(tall.figure.getAttribute('data-sheet')).toBe('panel');
-    tall.resize(320, 215);
-    expect(tall.figure.getAttribute('data-sheet')).toBe('frame');
-    tall.resize(640, 360);
-    expect(tall.figure.hasAttribute('data-sheet')).toBe(false);
-    tall.destroy();
-  });
-
   it('treats an unmeasured height as tall', () => {
     const h = mount(320);
 
-    expect(h.figure.getAttribute('data-sheet')).toBe('panel');
-    expect(h.figure.getAttribute('data-sheet-content')).toBe('rows');
     expect(h.figure.hasAttribute('data-flash')).toBe(false);
     h.destroy();
   });
 
-  it('swaps the rows for tiles under 180px wide or under 146px tall', () => {
-    const h = mount(320, 146);
-
-    expect(h.figure.getAttribute('data-sheet-content')).toBe('rows');
-    h.resize(320, 145);
-    expect(h.figure.getAttribute('data-sheet-content')).toBe('tiles');
-    h.resize(179, 300);
-    expect(h.figure.getAttribute('data-sheet-content')).toBe('tiles');
-    h.resize(180, 300);
-    expect(h.figure.getAttribute('data-sheet-content')).toBe('rows');
-    h.destroy();
-  });
-
-  it('tightens the rows under 300px wide', () => {
-    const h = mount(300, 300);
-
-    expect(h.figure.hasAttribute('data-sheet-rows')).toBe(false);
-    h.resize(299, 300);
-    expect(h.figure.getAttribute('data-sheet-rows')).toBe('tight');
-    h.destroy();
-  });
-
-  it('closes from the close button and hands focus back to the three dots', () => {
+  it('closes on a press on the picture around the row', () => {
     const h = mount(320, 240);
 
     open(h);
-    q(h.figure, '[data-action="menu-close"]').click();
-
-    expect(sheet(h).hidden).toBe(true);
-    expect(menu(h).hidden).toBe(true);
-    expect(q(h.figure, '[data-action="gear"]')).toHaveFocus();
-    h.destroy();
-  });
-
-  it('closes on a press on the dimmed picture around the card', () => {
-    const h = mount(320, 240);
-
-    open(h);
-    sheet(h).dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    h.video.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
 
     expect(sheet(h).hidden).toBe(true);
     h.destroy();
   });
 
-  it('stays open on a press inside the card', () => {
+  it('stays open on a press inside the row', () => {
     const h = mount(320, 240);
 
     open(h);
-    q(h.figure, '[data-action="loop"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    q(h.figure, '[data-action="tile-loop"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
 
     expect(sheet(h).hidden).toBe(false);
     h.destroy();
@@ -464,13 +434,66 @@ describe('video controls — the settings sheet in a capsule', () => {
     h.destroy();
   });
 
-  it('shuts the sheet when rows turn into tiles under it', () => {
+  it('keeps the row open when only the height changes', () => {
     const h = mount(320, 240);
 
     open(h);
     h.resize(320, 120);
 
-    expect(sheet(h).hidden).toBe(true);
+    expect(sheet(h).hidden).toBe(false);
+    expect(menu(h).hidden).toBe(false);
+    h.destroy();
+  });
+});
+
+describe('video controls — the one card of the full bar', () => {
+  const menu = (h: Harness): HTMLElement => q(h.figure, '[data-role="playback-menu"]');
+  const names = (el: Element): Array<string | null> => [...el.children].map((n) => n.getAttribute('data-role') ?? n.getAttribute('data-action'));
+  const all = (h: Harness, sel: string): HTMLElement[] => [...h.figure.querySelectorAll<HTMLElement>(sel)];
+
+  it('is one card on the full bar: the wire and the presets, then loop, with no tiles', () => {
+    const h = mount(640, 360);
+    const card = q(h.figure, '[data-role="menu-card"]');
+
+    expect(names(menu(h))).toEqual(['menu-card']);
+    expect(names(card)).toEqual(['speed-head', 'speed-box', null, 'loop']);
+    expect(names(q(card, '[data-role="speed-box"]'))).toEqual(['peg-wire', 'speed-presets']);
+    expect(all(h, '[data-role="menu-tiles"]')).toEqual([]);
+    h.destroy();
+  });
+
+  it('keeps the one loop row and the one set of presets in the card through a capsule and back', () => {
+    const h = mount(640, 360);
+    const loop = q(h.figure, '[data-action="loop"]');
+    const presets = q(h.figure, '[data-role="speed-presets"]');
+
+    h.resize(320, 240);
+
+    expect(names(menu(h))).toEqual(['menu-tiles']);
+    expect(all(h, '[data-action="loop"], [data-role="speed-presets"], [data-role="menu-card"]')).toEqual([]);
+    expect(all(h, '[data-role="playback-menu"]')).toHaveLength(1);
+
+    h.resize(640, 360);
+
+    expect(all(h, '[data-action="loop"]')).toEqual([loop]);
+    expect(all(h, '[data-role="speed-presets"]')).toEqual([presets]);
+    expect(loop.parentElement).toBe(q(h.figure, '[data-role="menu-card"]'));
+    expect(presets.parentElement).toBe(q(h.figure, '[data-role="speed-box"]'));
+    expect(all(h, '[data-role="playback-menu"]')).toHaveLength(1);
+    h.destroy();
+  });
+
+  it('keeps the loop row working after a capsule and back', () => {
+    const h = mount(640, 360);
+
+    h.resize(320, 240);
+    h.resize(640, 360);
+    q(h.figure, '[data-action="loop"]').click();
+    expect(h.video.loop).toBe(true);
+    q(h.figure, '[data-action="loop"]').click();
+
+    expect(h.video.loop).toBe(false);
+    expect(q(h.figure, '[data-action="loop"]').getAttribute('aria-checked')).toBe('false');
     h.destroy();
   });
 });
@@ -499,30 +522,32 @@ describe('video controls — the settings tiles on the smallest players', () => 
     h.destroy();
   });
 
-  it('steps up from a speed that is between two presets', () => {
+  it('lands a stored speed between two presets on the nearest one, and steps up from there', () => {
+    localStorage.setItem('blok:video:rate', '1.3');
     const h = openTiles();
 
-    q(h.figure, '[data-action="speed-increase"]').click();
-    const between = h.video.playbackRate;
-
-    expect(between).toBeGreaterThan(1);
-    expect(between).toBeLessThan(1.5);
+    expect(h.video.playbackRate).toBe(1.5);
+    expect(tile(h, 'tile-speed').textContent).toBe('1.5×');
     tile(h, 'tile-speed').click();
 
-    expect(h.video.playbackRate).toBe(1.5);
+    expect(h.video.playbackRate).toBe(2);
     h.destroy();
   });
 
-  it('turns loop on and off, in step with the loop row', () => {
+  it('turns loop on and off, in step with the card\'s loop row', () => {
     const h = openTiles();
 
     tile(h, 'tile-loop').click();
 
     expect(h.video.loop).toBe(true);
     expect(tile(h, 'tile-loop').getAttribute('aria-checked')).toBe('true');
+    // The loop row is in the DOM only on the full bar.
+    h.resize(640, 360);
     expect(q(h.figure, '[data-action="loop"]').getAttribute('aria-checked')).toBe('true');
     q(h.figure, '[data-action="loop"]').click();
+    h.resize(150, 200);
 
+    expect(h.video.loop).toBe(false);
     expect(tile(h, 'tile-loop').getAttribute('aria-checked')).toBe('false');
     h.destroy();
   });

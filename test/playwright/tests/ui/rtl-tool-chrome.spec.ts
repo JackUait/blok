@@ -219,7 +219,7 @@ for (const direction of DIRECTIONS) {
       })).toBe(direction);
     });
 
-    test('the video settings menu opens over the player and its speed submenu keeps the wire left to right', async ({ page }) => {
+    test('the video settings card ends on the bar\'s inline-end edge and keeps the wire left to right', async ({ page }) => {
       const caption = text(direction, 'My clip', 'مقطع فيديو');
 
       await createBlok(page, direction, [
@@ -229,59 +229,44 @@ for (const direction of DIRECTIONS) {
       const video = page.locator('[data-blok-tool="video"]');
       const gear = video.locator('[data-action="gear"]');
 
-      // The bar, gear included, stays hidden until the video has played once.
+      // The bar, gear included, comes up on hover only while the video plays.
       await video.getByTestId('video-player').evaluate(async (element) => {
         const media = element as HTMLVideoElement;
 
         media.muted = true;
         await media.play();
-        media.pause();
       });
       await video.hover();
       await expect(gear).toBeVisible();
       await gear.click();
+      // An open card holds the bar up, so the rest runs on a still picture.
+      await video.getByTestId('video-player').evaluate((element) => (element as HTMLVideoElement).pause());
 
       const menu = video.locator('[data-role="playback-menu"]');
 
       await expect(menu).toBeVisible();
       await settle(menu);
 
-      const menuBox = await rect(menu);
-      const gearBox = await rect(gear);
+      const cardBox = await rect(menu);
 
-      // The card opens toward the inline end of the gear and stays inside the bar.
       // The bar is the gear's grandparent: gear → its wrapper → bar.
       const barBox = await rect(gear.locator('xpath=../..'));
 
-      const pastGear = direction === 'rtl' ? gearBox.left - menuBox.left : menuBox.right - gearBox.right;
-      const insideBar = direction === 'rtl' ? menuBox.left - barBox.left : barBox.right - menuBox.right;
+      // The card and the bar share their inline-end edge.
+      expect(Math.abs(direction === 'rtl' ? cardBox.left - barBox.left : barBox.right - cardBox.right)).toBeLessThanOrEqual(TOLERANCE);
 
-      expect(pastGear).toBeGreaterThan(TOLERANCE);
-      expect(insideBar).toBeGreaterThanOrEqual(-TOLERANCE);
+      // The heading's value is at the inline end, its icon at the inline start.
+      const head = menu.locator('[data-role="speed-head"]');
+      const headBox = await rect(head);
+      const valueBox = await rect(head.locator('[data-role="speed-value"]'));
+      const iconBox = await rect(head.locator('[aria-hidden="true"]').first());
+      const headMiddle = (headBox.left + headBox.right) / 2;
 
-      // The row's chevron sits at the inline end, where the submenu comes from.
-      const speedRow = menu.locator('[data-action="open-speed"]');
-      const rowBox = await rect(speedRow);
-      const valueBox = await rect(speedRow.locator('[data-role="speed-value"]'));
-      const rowMiddle = (rowBox.left + rowBox.right) / 2;
-
-      expect(direction === 'rtl' ? valueBox.right < rowMiddle : valueBox.left > rowMiddle).toBe(true);
-
-      await speedRow.click();
-      await expect(menu).toHaveAttribute('data-pane', 'speed');
-      await settle(menu);
-
-      const cardBox = await rect(menu);
-
-      // The back row's value is at the inline end too.
-      const backBox = await rect(menu.locator('[data-action="menu-back"]'));
-      const backValue = await rect(menu.locator('[data-action="menu-back"] [data-role="speed-value"]'));
-      const backMiddle = (backBox.left + backBox.right) / 2;
-
-      expect(direction === 'rtl' ? backValue.right < backMiddle : backValue.left > backMiddle).toBe(true);
+      expect(direction === 'rtl' ? valueBox.right < headMiddle : valueBox.left > headMiddle).toBe(true);
+      expect(direction === 'rtl' ? iconBox.left > headMiddle : iconBox.right < headMiddle).toBe(true);
 
       // The wire is pinned LTR in both directions, like every slider in the player.
-      const wire = menu.locator('[data-role="speed-wire"]');
+      const wire = menu.locator('[data-role="peg-wire"]');
 
       await expect(wire).toHaveAttribute('dir', 'ltr');
 
@@ -290,13 +275,18 @@ for (const direction of DIRECTIONS) {
       expect(wireBox.left).toBeGreaterThanOrEqual(cardBox.left - 1);
       expect(wireBox.right).toBeLessThanOrEqual(cardBox.right + 1);
 
+      // It is tucked under the label: it starts past the icon, on the label's side.
+      const labelBox = await rect(head.getByText(/\S/).first());
+
+      expect(Math.abs(direction === 'rtl' ? wireBox.right - labelBox.right : wireBox.left - labelBox.left)).toBeLessThanOrEqual(TOLERANCE);
+
       const centres = (locator: Locator): Promise<number[]> =>
         locator.evaluateAll((elements) => elements.map((element) => {
           const box = element.getBoundingClientRect();
 
           return (box.left + box.right) / 2;
         }));
-      const pegs = await centres(wire.locator('[data-role="wire-peg"]'));
+      const pegs = await centres(wire.locator('[data-role="peg"]'));
       const presets = await centres(menu.locator('[data-role="speed-presets"] button'));
 
       // Slowest on the left, fastest on the right, whatever the reading direction.

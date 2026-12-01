@@ -1101,17 +1101,19 @@
 }
 
 @keyframes blok-video-burst {
-  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.66) }
-  18% { opacity: 1; transform: translate(-50%, -50%) scale(1.06) }
-  36% { transform: translate(-50%, -50%) scale(0.98) }
-  70% { opacity: 1; transform: translate(-50%, -50%) scale(1.02) }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.16) }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7) }
+  22% { opacity: 1; transform: translate(-50%, -50%) scale(1.04) }
+  38% { transform: translate(-50%, -50%) scale(1) }
+  70% { opacity: 1; transform: translate(-50%, -50%) scale(1) }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9) }
 }
 
-@keyframes blok-video-burst-glyph {
-  0% { transform: scale(0.6) }
-  55% { transform: scale(1.08) }
-  100% { transform: scale(1) }
+@keyframes blok-video-center-in {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.6) }
+}
+
+@keyframes blok-video-center-out {
+  to { opacity: 0; transform: translate(-50%, -50%) scale(0.6) }
 }
 
 @keyframes blok-video-loop-spin {
@@ -1152,6 +1154,10 @@
   to { opacity: 1; transform: none }
 }
 
+@keyframes blok-video-row-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.96) }
+}
+
 @keyframes blok-video-seek-flash-back {
   0% { opacity: 0; transform: translate(-16px, -50%) scale(0.9) }
   18% { opacity: 1; transform: translate(3px, -50%) scale(1.03) }
@@ -1176,28 +1182,6 @@
 @keyframes blok-video-seek-glyph-forward {
   0%, 100% { transform: translateX(-2px); opacity: 0.8 }
   50% { transform: translateX(3px); opacity: 1 }
-}
-
-@keyframes blok-video-sheet-fade {
-  from { opacity: 0 }
-}
-
-@keyframes blok-video-sheet-grow {
-  from { transform: scale(0.97) }
-}
-
-@keyframes blok-video-sheet-rise {
-  from { transform: translateY(14px) scale(0.97) }
-}
-
-@keyframes blok-video-speed-roll-down {
-  from { opacity: 0; transform: translateY(-0.45em) }
-  to { opacity: 1; transform: translateY(0) }
-}
-
-@keyframes blok-video-speed-roll-up {
-  from { opacity: 0; transform: translateY(0.45em) }
-  to { opacity: 1; transform: translateY(0) }
 }
 
 @keyframes blok-video-spin {

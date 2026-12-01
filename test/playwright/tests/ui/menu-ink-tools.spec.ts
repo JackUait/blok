@@ -68,22 +68,33 @@ test.beforeEach(async ({ page }) => {
   await page.waitForFunction(() => typeof window.Blok === 'function');
 });
 
-test('the video settings "›" ends where the Loop switch ends', async ({ page }) => {
+test('the video settings card keeps one left line and one right line', async ({ page }) => {
   await mount(page, [{ type: 'video', data: { url: VIDEO_URL } }] as OutputBlockData[]);
   const block = page.locator('[data-blok-tool="video"]');
 
   await expect(block).toHaveAttribute('data-state', 'rendered');
+  // The bar comes up on hover only while the video plays; an open card then holds it up.
   await block.locator('[data-role="center-play"]').click();
-  await block.getByTestId('video-player').evaluate((el) => (el as HTMLVideoElement).pause());
   await page.mouse.move(0, 0);
   await block.getByTestId('video-player').hover({ position: { x: 20, y: 20 } });
   await block.getByRole('button', { name: 'Settings' }).click();
+  await block.getByTestId('video-player').evaluate((el) => (el as HTMLVideoElement).pause());
   const card = block.locator('[data-role="playback-menu"]');
 
   await expect(card).toBeVisible();
   await settle(page);
-  const chevron = await svgInk(card.locator('[data-action="open-speed"] [aria-hidden="true"]').last());
-  const loop = await card.getByRole('switch', { name: 'Loop' }).locator('[aria-hidden="true"]').last().evaluate((el) => el.getBoundingClientRect().right);
+  const right = (locator: Locator): Promise<number> => locator.evaluate((el) => el.getBoundingClientRect().right);
+  const head = card.locator('[data-role="speed-head"]');
+  const loopRow = card.getByRole('switch', { name: 'Loop' });
+  const loop = await right(loopRow.locator('[aria-hidden="true"]').last());
 
-  expect(Math.abs(chevron.right - loop)).toBeLessThanOrEqual(1);
+  // Right line: the speed value and the wire end where the Loop switch ends.
+  expect(Math.abs(await right(head.locator('[data-role="speed-value"]')) - loop)).toBeLessThanOrEqual(1);
+  expect(Math.abs(await right(card.locator('[data-role="peg-wire"]')) - loop)).toBeLessThanOrEqual(1);
+
+  // Left line: the two row icons start on the same ink.
+  const speedIcon = await svgInk(head.locator('[aria-hidden="true"]').first());
+  const loopIcon = await svgInk(loopRow.locator('[aria-hidden="true"]').first());
+
+  expect(Math.abs(speedIcon.left - loopIcon.left)).toBeLessThanOrEqual(1);
 });

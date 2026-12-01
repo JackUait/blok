@@ -1,6 +1,6 @@
 /**
- * Capsule: below 400px the player trades the bar for one glass capsule that is
- * the scrubber, with the few other buttons in the top corner.
+ * Capsule: below 400px the player trades the bar for one paper capsule that is
+ * the scrubber, with the few other buttons in a small card in the top corner.
  * jsdom has no CSS, so this reads the source.
  */
 import { readFileSync } from 'node:fs';
@@ -38,20 +38,21 @@ describe('video capsule — narrow player', () => {
 
     expect(part).toContain('opacity: var(--blok-video-bar-on, 0)');
     expect(block(`${T} .blok-video-controls__bar`)).toContain('--blok-video-bar-on: 0');
-    expect(block(`${T} .blok-video-inner[data-played="true"]:hover .blok-video-controls__bar`)).toContain('--blok-video-bar-on: 1');
+    expect(block(`${C}[data-played="true"]:hover .blok-video-controls__bar`)).toContain('--blok-video-bar-on: 1');
     expect(block(`${T} .blok-video-inner[data-controls-hidden="true"] .blok-video-controls__bar`)).toContain('--blok-video-bar-on: 0');
     expect(block(`${T} .blok-video-inner[data-theater-morphing="true"] .blok-video-controls__bar`)).toContain('--blok-video-bar-on: 0');
   });
 
-  it('makes the scrubber the glass capsule', () => {
+  it('makes the scrubber the paper capsule', () => {
     const wrap = block(`${C} ${WRAP}`);
 
     expect(wrap).toContain('height: 36px');
     expect(wrap).toContain('inset-inline: var(--blok-space-2-5)');
     expect(wrap).toContain('bottom: var(--blok-space-2-5)');
-    expect(wrap).toContain('border-radius: var(--blok-radius-pill)');
-    expect(wrap).toContain('background: var(--blok-video-island-bg)');
-    expect(wrap).toMatch(/(^|\s)backdrop-filter: blur\(/);
+    expect(wrap).toContain('border-radius: var(--blok-radius-surface)');
+    expect(wrap).toContain('background: var(--blok-popover-bg)');
+    expect(wrap).toContain('box-shadow: var(--blok-video-paper-shadow)');
+    expect(wrap).not.toContain('backdrop-filter');
   });
 
   it('fills the capsule up to the playhead, cut straight', () => {
@@ -84,15 +85,41 @@ describe('video capsule — narrow player', () => {
 
     expect(play).toContain('z-index: 1');
     expect(play).toContain('background: transparent');
+    // 28px in a 36px capsule: 4px clear above and below.
+    expect(play).toContain('width: 28px; height: 28px');
+    expect(play).toContain('bottom: calc(var(--blok-space-2-5) + var(--blok-space-1))');
     expect(time).toContain('z-index: 1');
     expect(time).toContain('pointer-events: none');
+    expect(time).toContain('color: var(--blok-video-time-fg)');
+    expect(time).not.toContain('font-weight');
     expect(block(`${C} [data-role="time-total"]`)).toContain('display: none');
   });
 
-  it('moves mute, settings and full screen to the top corner as glass buttons', () => {
-    expect(block(`${C} .blok-video-controls__menu-wrap`)).toContain('top: var(--blok-space-2)');
-    expect(block(`${C} .blok-video-controls__btn[data-action="gear"]`)).toContain('background: var(--blok-video-island-bg)');
-    expect(block(`${C} .blok-video-controls__bar > .blok-video-controls__btn[data-action="fullscreen"]`)).toContain('inset-inline-end: var(--blok-space-2)');
+  it('moves mute, settings and full screen to the top corner, 30px apart, over one card', () => {
+    const BAR = `${C} .blok-video-controls__bar >`;
+    const dots = block(`${BAR} .blok-video-controls__menu-wrap`);
+
+    expect(block(`${C} .blok-video-controls__menu-wrap`)).toContain('top: var(--blok-space-3)');
+    expect(block(`${C} .blok-video-controls__menu-wrap`)).toContain('z-index: 1');
+    expect(block(`${BAR} .blok-video-controls__btn[data-action="fullscreen"]`)).toContain('inset-inline-end: var(--blok-space-3)');
+    expect(block(`${BAR} .blok-video-controls__volume-wrap`)).toContain('inset-inline-end: calc(var(--blok-space-3) + 30px)');
+    expect(dots).toContain('inset-inline-end: calc(var(--blok-space-3) + 60px)');
+    // Under its two neighbours, so the card it draws stays behind them.
+    expect(dots).toContain('z-index: 0');
+    expect(block(`${BAR} .blok-video-controls__menu-wrap::before`)).toContain('inset-inline-end: calc(-1 * (var(--blok-space-1) + 60px))');
+  });
+
+  it('gives the corner buttons no glass of their own: 28px, a fill only on hover', () => {
+    const button = block(`${C} .blok-video-controls__btn[data-action="gear"]`);
+
+    expect(button).toContain('width: 28px; height: 28px');
+    expect(button).not.toContain('background');
+    expect(button).not.toContain('backdrop-filter');
+    expect(block(`${C} .blok-video-controls__btn[data-action="gear"]:hover`)).toContain('background: var(--blok-video-control-bg-hover)');
+  });
+
+  it('moves the hold-to-speed badge below the corner card', () => {
+    expect(block(`${C} .blok-video-controls__speed`)).toContain('top: calc(2 * var(--blok-space-2) + 36px)');
   });
 
   it('keeps the three dots level while the card is open: only the gear turns', () => {
@@ -113,18 +140,15 @@ describe('video capsule — narrow player', () => {
     }
   });
 
-  it('shows the folded view modes in the settings card only in a capsule', () => {
-    expect(block(`${T} .blok-video-controls__menu-row[data-action="menu-theater"]`)).toContain('display: none');
-    expect(block(`${C} .blok-video-controls__menu-row[data-action="menu-theater"]`)).toContain('display: flex');
-    expect(block(`${C} .blok-video-controls__menu-row[data-action="menu-pip"]`)).toContain('display: flex');
-  });
-
   it('keeps the three dots at every size', () => {
     expect(css).not.toMatch(/data-tier="(small|tiny)"\][^{]*__menu-wrap[^{]*\{[^}]*display: none/);
   });
 
   it('moves the three dots next to full screen below 180px, where mute is gone', () => {
-    expect(block(`${tier('tiny')} .blok-video-controls__bar > .blok-video-controls__menu-wrap`)).toContain('inset-inline-end: calc(var(--blok-space-2) + 34px)');
+    const DOTS = `${tier('tiny')} .blok-video-controls__bar > .blok-video-controls__menu-wrap`;
+
+    expect(block(DOTS)).toContain('inset-inline-end: calc(var(--blok-space-3) + 30px)');
+    expect(block(`${DOTS}::before`)).toContain('inset-inline-end: calc(-1 * (var(--blok-space-1) + 30px))');
   });
 
   it('fades the time and mute out below 180px, and takes them out of reach', () => {
@@ -136,6 +160,7 @@ describe('video capsule — narrow player', () => {
       expect(gone, part).not.toContain('display: none');
     }
     expect(block(`${tier('tiny')} ${WRAP}`)).toContain('height: 32px');
+    expect(block(`${tier('tiny')} ${WRAP}:active`)).toContain('height: 38px');
   });
 
   it('steps the centre play button down by tier', () => {
@@ -209,7 +234,8 @@ describe('video — resize handles keep clear of the controls', () => {
   });
 
   it('keeps the corner buttons and the held capsule clear on a narrow player', () => {
-    expect(block(C)).toMatch(/--blok-video-keep-top: \d+px/);
+    // The corner card: 8px inset, 36px tall, 4px clear.
+    expect(block(C)).toContain('--blok-video-keep-top: 48px');
     expect(block(C)).toMatch(/--blok-video-keep-bottom: \d+px/);
     expect(block(tier('tiny'))).toMatch(/--blok-video-keep-bottom: \d+px/);
   });
@@ -223,7 +249,7 @@ describe('video capsule — the flash on a small player', () => {
   it('leaves the centre flash alone outside a small player', () => {
     const base = block(`${T} .blok-video-controls__burst`);
 
-    expect(base).toContain('width: 78px');
+    expect(base).toContain('width: 48px');
     expect(css).not.toMatch(/data-capsule\][^{]*__burst[^{]*\{/);
   });
 
@@ -240,94 +266,49 @@ describe('video capsule — the flash on a small player', () => {
   });
 });
 
-describe('video capsule — the settings sheet', () => {
-  it('lays a dimmed layer over the whole frame, with the card at the bottom', () => {
+describe('video capsule — the quick row', () => {
+  it('holds the row in the capsule\'s place, and follows the capsule down to the tiny size', () => {
     const sheet = block(`${T} ${SHEET}`);
+    const tiny = block(`${tier('tiny')} ${SHEET}`);
 
     expect(sheet).toContain('position: absolute');
-    expect(sheet).toContain('inset: 0');
-    expect(sheet).toContain('justify-content: flex-end');
-    expect(sheet).toContain('padding: var(--blok-space-2)');
     expect(sheet).toContain('pointer-events: auto');
     expect(block(`${T} ${SHEET}[hidden]`)).toContain('display: none');
+    expect(tiny).toContain('inset-inline: var(--blok-space-2)');
+    expect(tiny).toContain('bottom: var(--blok-space-2)');
+    expect(tiny).toContain('height: 32px');
   });
 
-  it('lets the frame size the card: no fixed width, and it scrolls before it leaves the frame', () => {
+  it('lets the layer size the row: no fixed width, a paper card as tall as the capsule', () => {
     const card = block(`${T} ${MENU}`);
 
-    expect(card).toContain('position: relative');
+    expect(card).toContain('position: static');
     expect(card).toContain('width: auto');
     expect(card).toContain('min-width: 0');
-    expect(card).toContain('max-height: 100%');
-    expect(card).toContain('overflow-y: auto');
+    expect(card).toContain('max-width: none');
+    expect(card).toContain('height: 100%');
+    expect(card).toContain('padding: var(--blok-space-1)');
+    expect(card).toContain('border-radius: var(--blok-radius-surface)');
   });
 
-  it('puts the close button in the top corner, as glass', () => {
-    const close = block(`${T} .blok-video-controls__sheet-close`);
+  it('shows the tiles wherever the row is, and shrinks them to 24px at the tiny size', () => {
+    const tiles = block(`${T} .blok-video-controls__tiles`);
 
-    expect(close).toContain('top: var(--blok-space-2)');
-    expect(close).toContain('inset-inline-end: var(--blok-space-2)');
-    expect(close).toContain('width: 30px');
-    expect(close).toContain('background: var(--blok-video-island-bg)');
+    expect(tiles).toContain('display: grid');
+    expect(tiles).toContain('height: 100%');
+    expect(css).not.toMatch(/__tiles[^{}]*\{[^}]*display: none/);
+    expect(block(`${tier('tiny')} .blok-video-controls__tile`)).toContain('height: 24px');
   });
 
-  it('takes the capsule and the corner buttons away while it is open', () => {
-    const open = block(`${C} .blok-video-controls:has(${SHEET}:not([hidden])) .blok-video-controls__bar`);
-
-    expect(open).toContain('--blok-video-bar-on: 0');
+  it('brings the row up with one keyframe, and not at all under reduced motion', () => {
+    expect(css).toMatch(/@keyframes blok-video-row-in\s*\{\s*from\s*\{\s*opacity: 0;/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\[data-blok-tool="video"\] \.blok-video-controls__sheet \.blok-video-controls__menu\s*\{\s*animation: blok-video-row-in \d+ms/);
+    expect(block(`${T} ${MENU}`)).not.toContain('animation');
+    expect(css).not.toMatch(/blok-video-sheet-(fade|rise|grow)/);
   });
 
-  it('fills the frame when the player is too short for a bottom card', () => {
-    expect(block(`${at('data-sheet="frame"')} ${SHEET}`)).toContain('padding: 0');
-    expect(block(`${at('data-sheet="frame"')} ${SHEET}`)).toContain('background: none');
-    const card = block(`${at('data-sheet="frame"')} ${MENU}`);
-
-    expect(card).toContain('flex: 1 1 auto');
-    expect(card).toContain('border-radius: 0');
-    expect(card).toContain('justify-content: safe center');
-  });
-
-  it('stops the rows short of the close button in a frame sheet', () => {
-    expect(block(`${at('data-sheet="frame"')}[data-sheet-content="rows"] ${MENU}`)).toContain('padding-inline-end: 44px');
-  });
-
-  it('swaps the panes for a grid of tiles where it is stamped, and drops the close button', () => {
-    const TILES = at('data-sheet-content="tiles"');
-
-    expect(block(`${T} .blok-video-controls__tiles`)).toContain('display: none');
-    expect(block(`${TILES} .blok-video-controls__tiles`)).toContain('display: grid');
-    expect(block(`${TILES} .blok-video-controls__tiles`)).toContain('grid-template-columns: repeat(3, 1fr)');
-    expect(block(`${TILES} .blok-video-controls__menu-pane`)).toContain('display: none');
-    expect(block(`${TILES} .blok-video-controls__sheet-close`)).toContain('display: none');
-  });
-
-  it('marks a tile that is on with white, never blue', () => {
-    const on = block(`${T} .blok-video-controls__tile[aria-checked="true"]`);
-
-    expect(on).toContain('background: var(--blok-video-island-play-bg)');
-    expect(on).toContain('color: var(--blok-video-island-play-fg)');
-  });
-
-  it('tightens the rows under 300px: smaller type, no chevron', () => {
-    const TIGHT = at('data-sheet-rows="tight"');
-
-    expect(block(`${TIGHT} .blok-video-controls__menu-row`)).toContain('font-size: 12px');
-    expect(block(`${TIGHT} [data-role="menu-main"] .blok-video-controls__menu-chevron`)).toContain('display: none');
-  });
-
-  it('drops the speed value before it shortens a long translated label', () => {
-    const row = block(`${T} ${SHEET} .blok-video-controls__menu-row[data-action="open-speed"]`);
-
-    expect(row).toContain('flex-wrap: wrap');
-    expect(row).toContain('height: 32px');
-    expect(row).toContain('overflow: hidden');
-  });
-
-  it('shows the speed presets as a plain grid in the sheet, without the wire', () => {
-    expect(block(`${T} ${SHEET} .blok-video-controls__speed-stepper`)).toContain('display: none');
-    const presets = block(`${T} ${SHEET} .blok-video-controls__speed-presets`);
-
-    expect(presets).toContain('display: grid');
-    expect(block(`${T} ${SHEET} .blok-video-controls__speed-preset`)).toContain('position: static');
+  it('has no wire, presets, rows or divider to style in the row', () => {
+    expect(css).not.toMatch(/__sheet[^{}]*__(speed-stepper|speed-wire|peg-wire|menu-divider|speed-presets?|menu-row|menu-pane)/);
+    expect(css).not.toMatch(/data-pane|data-role="menu-(main|speed)"|data-action="(open-speed|menu-theater|menu-pip)"/);
   });
 });

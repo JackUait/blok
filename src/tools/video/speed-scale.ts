@@ -17,6 +17,10 @@ export const PEG_HOLD = 0.075;
 
 const STRETCHES = SPEED_PEGS.length - 1;
 
+/** The preset nearest to a speed. The video player only ever plays at a preset. */
+export const nearestPeg = (rate: number): number =>
+  SPEED_PEGS.reduce((best, peg) => (Math.abs(peg - rate) < Math.abs(best - rate) ? peg : best));
+
 export const clampRate = (rate: number): number =>
   Math.min(SPEED_MAX, Math.max(SPEED_MIN, Math.round(rate * 100) / 100));
 

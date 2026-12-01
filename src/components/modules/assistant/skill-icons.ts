@@ -41,7 +41,7 @@ const SKILLS = new Map<string, Skill>([
   [IconAskAiContinue20, {
     act: 'continue',
     parts: [[''], [''], ['continue-dot'], ['continue-dot2'], ['continue-dot3']],
-    extras: [line('M7 13.5H16.5', ['continue-trail', 'in'])],
+    extras: [line('M6.75 14.75H16.5', ['continue-trail', 'in'])],
   }],
   [IconAskAiImprove20, {
     act: 'improve',

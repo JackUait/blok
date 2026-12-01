@@ -363,18 +363,49 @@ describe('Blok Line media family', () => {
     expect(corners.map(({ arc }) => [arc?.rx, arc?.ry])).toEqual([[2, 2], [2, 2], [2, 2]]);
   });
 
-  it.each([
-    ['sheet', Icons.IconFileSheet20],
-    ['slides', Icons.IconFileSlides20],
-    ['archive', Icons.IconFileArchive20],
-  ])('%s keeps the folded file frame and a family-cornered inset mark', (_name, icon) => {
-    const svg = svgOf(icon);
-    const file = Array.from(svgOf(Icons.IconFile20).querySelectorAll('path'), (path) => required(path, 'd'));
+  const fileFrameOf = (icon: string): string[] =>
+    Array.from(svgOf(icon).querySelectorAll('path'), (path) => required(path, 'd')).slice(0, 2);
+  const filePaths = (): string[] => Array.from(svgOf(Icons.IconFile20).querySelectorAll('path'), (path) => required(path, 'd'));
+
+  it('slides keeps the folded file frame and a family-cornered inset mark', () => {
+    const svg = svgOf(Icons.IconFileSlides20);
     const rectangles = Array.from(svg.querySelectorAll('rect'));
 
-    expect(Array.from(svg.querySelectorAll('path'), (path) => required(path, 'd')).slice(0, 2)).toEqual(file);
+    expect(fileFrameOf(Icons.IconFileSlides20)).toEqual(filePaths());
     expect(rectangles).toHaveLength(1);
     expect(rectangles[0].getAttribute('rx')).toBe('1');
+  });
+
+  it('sheet keeps the folded file frame and rules its lower part into two cells, like the 16', () => {
+    const svg = svgOf(Icons.IconFileSheet20);
+    const paths = Array.from(svg.querySelectorAll('path'));
+    const [row, column] = subpathsOf(paths[2]);
+
+    expect(fileFrameOf(Icons.IconFileSheet20)).toEqual(filePaths());
+    expect(paths).toHaveLength(3);
+    expect(svg.querySelectorAll('rect')).toHaveLength(0);
+    // The row runs edge to edge across the page, below the middle.
+    expect(row).toEqual([[4.5, row[0][1]], [15.5, row[0][1]]]);
+    expect(row[0][1]).toBeGreaterThan(10);
+    // The column drops from the row to the page's bottom edge, a third of the way in.
+    expect(column).toEqual([[column[0][0], row[0][1]], [column[0][0], 17]]);
+    expect(Math.abs(column[0][0] - (4.5 + 11 / 3))).toBeLessThanOrEqual(0.25);
+  });
+
+  it('archive keeps the folded file frame and one centred zipper tick, like the 16', () => {
+    const svg = svgOf(Icons.IconFileArchive20);
+    const paths = Array.from(svg.querySelectorAll('path'));
+    const [tick] = subpathsOf(paths[2]);
+    const stroke = Number(required(paths[2], 'stroke-width'));
+
+    expect(fileFrameOf(Icons.IconFileArchive20)).toEqual(filePaths());
+    expect(paths).toHaveLength(3);
+    expect(svg.querySelectorAll('rect')).toHaveLength(0);
+    expect(tick).toHaveLength(2);
+    tick.forEach(([x]) => expect(x).toBe(10));
+    // The tick stays a clear unit below the fold and above the bottom edge.
+    expect(Math.min(tick[0][1], tick[1][1]) - stroke - 7.5).toBeGreaterThanOrEqual(1);
+    expect(17 - stroke - Math.max(tick[0][1], tick[1][1])).toBeGreaterThanOrEqual(1);
   });
 
   it('theater retains its wide screen with the image frame corners', () => {

@@ -171,27 +171,24 @@ describe('expressive emoji categories', () => {
     expect(nearest([[numeric(dot, 'cx'), numeric(dot, 'cy')]], [...big, ...small]) - numeric(dot, 'r') - STROKE / 2).toBeGreaterThanOrEqual(CLEAR);
   });
 
-  it('plants a centered location pin in an open ground ring that never crosses the pin', () => {
+  it('plants a centered location pin with an open hole and nothing under it, like the 16', () => {
     const pin = svgOf('IconEmojiMap20');
     const outline = pathOf(pin, 0);
     const hole = pin.querySelector('circle');
-    const ground = pointsOf(pathOf(pin, 1));
 
+    expect(pin.querySelectorAll('path')).toHaveLength(1);
     expect(segmentsOf(outline).map(({ command }) => command).join('')).toBe('MCACZ');
     const [tipX, tipY] = valuesOf(outline);
 
     expect(tipX).toBe(10);
     expect(numeric(hole, 'cx')).toBe(10);
     expect(hole?.hasAttribute('fill')).toBe(false);
+    expectMirrored(pointsOf(outline), 10);
+    // The tip is the lowest point of the pin.
+    expect(tipY).toBe(lowest(pointsOf(outline)));
+    expect(tipY).toBeLessThanOrEqual(17);
+    const holeCentre: Point = [numeric(hole, 'cx'), numeric(hole, 'cy')];
 
-    expect(pathOf(pin, 1).endsWith('Z')).toBe(false);
-    expectMirrored(ground, 10);
-    const [start] = segmentsOf(pathOf(pin, 1)).map(({ to }) => to);
-
-    expect(tipY).toBeLessThan(lowest(ground));
-    // The ring breaks where the pin stands; its loose ends keep clear air from the pin.
-    expect(nearest([start ?? [0, 0], ground.at(-1) ?? [0, 0]], samplesOf(outline)) - STROKE).toBeGreaterThanOrEqual(CLEAR);
-    expect(nearest(samplesOf(pathOf(pin, 1)), samplesOf(outline)) - STROKE).toBeGreaterThanOrEqual(CLEAR);
-    expect(lowest(ground)).toBeLessThanOrEqual(17);
+    expect(nearest([holeCentre], samplesOf(outline)) - numeric(hole, 'r') - STROKE).toBeGreaterThanOrEqual(CLEAR);
   });
 });

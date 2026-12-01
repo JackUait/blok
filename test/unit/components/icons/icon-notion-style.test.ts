@@ -145,7 +145,7 @@ const parseSvg = (icon: string): SVGSVGElement => {
 };
 
 const paths = (icon: string): SVGPathElement[] => Array.from(parseSvg(icon).querySelectorAll('path'));
-const rows = 'M9 5.75h7.5M9 14.25h7.5';
+const rows = 'M10 5.75h6.5M10 14.25h6.5';
 // Keyline: neighbouring features sit at least 1 unit of clear space apart.
 const CLEAR = 1;
 

@@ -385,7 +385,7 @@ describe('list icon family consistency', () => {
     }
   });
 
-  // Rule rows as [left, y, right]; a two-row list uses the numbered-list rows.
+  // Rule rows as [left, y, right].
   const rowsOf = (icon: string): number[][] => {
     const rules = shapesOf(icon).find(shape => /^M[\d.]+ [\d.]+h[\d.]+M/.test(shape.getAttribute('d') ?? ''));
     const points = inkOf(dOf(rules));
@@ -393,14 +393,14 @@ describe('list icon family consistency', () => {
     return points.flatMap((p, i) => i % 2 === 0 ? [[p.x, p.y, points[i + 1].x]] : []);
   };
 
-  it('all list icons share the same rule rows', () => {
-    const three = rowsOf(IconListBulleted20);
-    const two = rowsOf(IconListNumbered20);
+  it('all list icons share the same two rule rows, like their 16s', () => {
+    const rows = rowsOf(IconListNumbered20);
 
-    expect(three.map(([, y]) => y)).toStrictEqual([5, 10, 15]);
-    expect(two.map(([, y]) => y)).toStrictEqual([5.75, 14.25]);
-    expect(rowsOf(IconListChecklist20)).toStrictEqual(three);
-    expect(two.map(([left, , right]) => [left, right])).toStrictEqual(three.slice(0, 2).map(([left, , right]) => [left, right]));
-    expect(rowsOf(IconToggleList20).map(([, y, right]) => [y, right])).toStrictEqual(two.map(([, y, right]) => [y, right]));
+    // Two rows, mirrored about the canvas centre, ending on the 16.5 content edge.
+    expect(rows.map(([, y]) => y)).toStrictEqual([5.75, 14.25]);
+    expect(rows.map(([, , right]) => right)).toStrictEqual([16.5, 16.5]);
+    expect(rowsOf(IconListBulleted20)).toStrictEqual(rows);
+    expect(rowsOf(IconListChecklist20)).toStrictEqual(rows);
+    expect(rowsOf(IconToggleList20)).toStrictEqual(rows);
   });
 });

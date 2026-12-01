@@ -156,51 +156,57 @@ describe('Blok Line core UI polish', () => {
     expect(rule - bowlBottom - 1.25).toBeGreaterThanOrEqual(1.25);
   });
 
-  it.each(Object.entries({ IconCallout20, IconSelect20 }))('%s centres its contents inside the panel', (_name, icon) => {
-    const [left, right] = inkSpanOf(icon);
+  it('IconCallout20 centres its contents inside the panel', () => {
+    const [left, right] = inkSpanOf(IconCallout20);
 
     // Content edges sit on the 0.25 grid but ink adds a 0.625 half stroke, so the
     // closest a dot-and-rule row can get to centre is 1/16 of a unit.
     expect(Math.abs((left + right) / 2 - 10)).toBeLessThanOrEqual(1 / 16);
   });
 
-  it('gives Select one stroked value rule and a down chevron, the single-choice sibling of Multi-select', () => {
+  it('gives Select a lone down chevron on the panel centre line, in the right half like a closed dropdown', () => {
     const svg = svgOf(IconSelect20);
-    const [value, chevron] = strokesOf(IconSelect20);
+    const strokes = strokesOf(IconSelect20);
+    const [chevron] = strokes;
     const halfStroke = 1.25 / 2;
 
     expect(svg.querySelectorAll('rect')).toHaveLength(1);
     expect(svg.querySelector('[fill="currentColor"]')).toBeNull();
-    expect(value).toHaveLength(2);
-    expect(value[0][1]).toBe(10);
-    expect(value[1][1]).toBe(10);
+    expect(strokes).toHaveLength(1);
     expect(chevron).toHaveLength(3);
-    expect(chevron[1][1]).toBeGreaterThan(chevron[0][1]);
-    expect(chevron[2][1]).toBe(chevron[0][1]);
-    expect(chevron[0][0] - halfStroke - (value[1][0] + halfStroke)).toBeGreaterThanOrEqual(1.25);
+    const [start, tip, end] = chevron;
+
+    // A down chevron with even 45 degree arms, centred on the panel's middle row.
+    expect(end[1]).toBe(start[1]);
+    expect(tip[0] - start[0]).toBe(end[0] - tip[0]);
+    expect(tip[1] - start[1]).toBe(tip[0] - start[0]);
+    expect((start[1] + tip[1]) / 2).toBe(10);
+    // Its line starts right of centre, and it ends one clear unit inside the panel stroke.
+    expect(start[0]).toBeGreaterThan(10);
+    expect(17 - halfStroke - (end[0] + halfStroke)).toBeGreaterThanOrEqual(1);
   });
 
-  it('marks the callout with the stand-alone dot beside a long and a short text rule', () => {
+  it('marks the callout with the stand-alone dot beside one text rule on the panel centre line', () => {
     const svg = svgOf(IconCallout20);
     const dot = svg.querySelector('circle');
     const [cx, cy, r] = ['cx', 'cy', 'r'].map(name => Number(dot?.getAttribute(name)));
-    const [long, short] = strokesOf(IconCallout20);
+    const strokes = strokesOf(IconCallout20);
+    const [rule] = strokes;
     const ellipsisDot = Number(svgOf(IconDotsHorizontal20).querySelector('circle')?.getAttribute('r'));
     const halfStroke = 1.25 / 2;
 
     expect(svg.querySelectorAll('circle')).toHaveLength(1);
     expect(r).toBe(ellipsisDot);
     expect(cy).toBe(10);
-    // Two rules three apart, centred on the dot, the lower one shorter.
-    expect(long[0][1]).toBe(long[1][1]);
-    expect(short[0][1] - long[0][1]).toBe(3);
-    expect((long[0][1] + short[0][1]) / 2).toBe(cy);
-    expect(short[0][0]).toBe(long[0][0]);
-    expect(short[1][0] - short[0][0]).toBeLessThan(long[1][0] - long[0][0]);
-    // One clear unit to the panel and between the dot and the rules.
+    expect(strokes).toHaveLength(1);
+    expect(rule[0][1]).toBe(cy);
+    expect(rule[1][1]).toBe(cy);
+    // The rule reads as text: longer than the dot is wide.
+    expect(rule[1][0] - rule[0][0]).toBeGreaterThan(2 * r);
+    // One clear unit to the panel and between the dot and the rule.
     expect(cx - r - (3 + halfStroke)).toBeGreaterThanOrEqual(1);
-    expect(long[0][0] - halfStroke - (cx + r)).toBeGreaterThanOrEqual(1);
-    expect(17 - halfStroke - (long[1][0] + halfStroke)).toBeGreaterThanOrEqual(1);
+    expect(rule[0][0] - halfStroke - (cx + r)).toBeGreaterThanOrEqual(1);
+    expect(17 - halfStroke - (rule[1][0] + halfStroke)).toBeGreaterThanOrEqual(1);
   });
 
   it('keeps the 16px search field glyph identical to IconSearch16', () => {

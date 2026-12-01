@@ -126,7 +126,7 @@ describe('Blok Line image transform icons', () => {
     expect(segments[0].points[0][0] - right - stroke).toBeGreaterThanOrEqual(1);
   });
 
-  it('flip horizontal mirrors two triangles across a dashed axis at x 10', () => {
+  it('flip horizontal mirrors two triangles across a solid axis at x 10', () => {
     const paths = Array.from(svgOf(Icons.IconFlipHorizontal20).querySelectorAll('path'));
 
     expect(paths).toHaveLength(3);
@@ -135,12 +135,11 @@ describe('Blok Line image transform icons', () => {
     const axisPoints = pointsOf(axis);
     const stroke = Number(first.getAttribute('stroke-width'));
 
-    expect(axis.getAttribute('d')?.match(/M/g)).toHaveLength(3);
+    // One unbroken line, like the 16's axis.
+    expect(axis.getAttribute('d')?.match(/M/g)).toHaveLength(1);
+    expect(axisPoints).toHaveLength(2);
     axisPoints.forEach(([x]) => expect(x).toBe(10));
-    // Dashes sit symmetric about the vertical center.
-    const ys = axisPoints.map(([, y]) => y);
-
-    ys.forEach((y, index) => expect(y + ys[ys.length - 1 - index]).toBe(20));
+    expect(axisPoints[0][1] + axisPoints[1][1]).toBe(20);
 
     const points = pointsOf(first);
 
@@ -162,30 +161,41 @@ describe('Blok Line image edit icon', () => {
     vi.restoreAllMocks();
   });
 
-  it('stops each slider rail on its knob ring and staggers the knobs', () => {
+  it('draws two rails, each threaded through a true knob ring, mirrored on the canvas centre', () => {
     const svg = svgOf(Icons.IconSliders20);
-    const knobs = Array.from(svg.querySelectorAll('circle'));
     const rails = Array.from(svg.querySelectorAll('path'));
 
-    expect(knobs).toHaveLength(3);
-    expect(rails).toHaveLength(3);
+    expect(svg.querySelectorAll('circle')).toHaveLength(0);
+    expect(rails).toHaveLength(2);
 
-    knobs.forEach((knob, row) => {
-      const cx = Number(knob.getAttribute('cx'));
-      const cy = Number(knob.getAttribute('cy'));
-      const r = Number(knob.getAttribute('r'));
-      // Each rail is two runs on the knob's row that stop on the knob's ring, never inside it.
-      const [[a, y1], [b], [c, y2], [d]] = pointsOf(rails[row]);
+    const knobs = rails.map((rail) => {
+      const segments = segmentsOf(rail.getAttribute('d') ?? '');
+      const ends = segments.map((segment) => segment.points[segment.points.length - 1]);
+      const arcs = segments.filter((segment) => segment.cmd === 'A');
+      const [b, c] = [arcs[0].from[0], arcs[0].points[0][0]];
+      const r = arcs[0].arc?.rx ?? 0;
 
-      expect([y1, y2]).toEqual([cy, cy]);
-      expect(a).toBe(3.5);
-      expect(d).toBe(16.5);
-      expect([b, c]).toEqual([cx - r, cx + r]);
+      expect(segments.map((segment) => segment.cmd).join('')).toBe('MLALMA');
+      // Everything sits on the rail's row; the rail runs 3.5 to 16.5.
+      const row = ends[0][1];
+
+      ends.forEach(([, y]) => expect(y).toBe(row));
+      expect(ends[0][0]).toBe(3.5);
+      expect(ends[3][0]).toBe(16.5);
+      // The two arcs are the halves of one circle: same radius, a diameter apart, back and forth.
+      expect(arcs).toHaveLength(2);
+      arcs.forEach((arc) => expect([arc.arc?.rx, arc.arc?.ry]).toEqual([r, r]));
+      expect(c - b).toBe(2 * r);
+      expect([arcs[1].from[0], arcs[1].points[0][0]]).toEqual([c, b]);
+      expect(arcs[1].arc?.sweep).toBe(arcs[0].arc?.sweep);
+
+      return { cx: (b + c) / 2, row };
     });
+    const [top, bottom] = knobs;
 
-    const [top, middle, bottom] = knobs.map(knob => Number(knob.getAttribute('cx')));
-
-    expect(middle).not.toBe(top);
-    expect(middle).not.toBe(bottom);
+    expect(top.row + bottom.row).toBe(20);
+    // Staggered knobs, mirrored about x 10.
+    expect(top.cx).not.toBe(bottom.cx);
+    expect(top.cx + bottom.cx).toBe(20);
   });
 });

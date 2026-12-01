@@ -256,18 +256,18 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
     expect(paths(icons.IconViewTimeline20)).toEqual(['M6.25 8.25H10.25M9.75 11.75H13.75']);
   });
 
-  it('keeps the linked view on the table glyph\'s header height and first column', () => {
-    const [, tableTop] = boxOf(parse(icons.IconTable20).querySelector('rect')).map(Number);
-    const [header = [], , column = []] = subpaths(icons.IconTable20).map(pointsOf);
+  it('keeps the linked view on the table glyph\'s first column, both stopping 0.5 short of their frames', () => {
+    const [tableX, tableTop, , tableHeight] = boxOf(parse(icons.IconTable20).querySelector('rect')).map(Number);
+    const [, column = []] = subpaths(icons.IconTable20).map(pointsOf);
     const [outline = '', , linkedColumn = ''] = paths(icons.IconDatabaseLinked20);
     const frame = pointsOf(outline);
     const ys = frame.map(([, py]) => py);
     const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
 
-    // The outline opens with the header rule, as deep under the top edge as the table's.
+    // The linked outline opens with a level header rule from its left edge.
     expect(frame[1]?.[1]).toBe(frame[0]?.[1]);
-    expect((frame[0]?.[1] ?? 0) - top).toBe((header[0]?.[1] ?? 0) - tableTop);
-    // The column sits on the table's x and stops 0.5 short of the top and bottom edges.
+    expect(frame[0]?.[0]).toBe(tableX);
     expect(pointsOf(linkedColumn)).toEqual([[column[0]?.[0], top + 0.5], [column[0]?.[0], bottom - 0.5]]);
+    expect(column).toEqual([[column[0]?.[0], tableTop + 0.5], [column[0]?.[0], tableTop + tableHeight - 0.5]]);
   });
 });

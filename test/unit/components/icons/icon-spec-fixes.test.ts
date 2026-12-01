@@ -29,8 +29,8 @@ describe('icon house-spec fixes', () => {
   });
 
   describe('IconListBulleted20', () => {
-    it('should draw three dots and no row rects', () => {
-      expect(parseSvg(IconListBulleted20).querySelectorAll('circle')).toHaveLength(3);
+    it('should draw two dots, like its 16, and no row rects', () => {
+      expect(parseSvg(IconListBulleted20).querySelectorAll('circle')).toHaveLength(2);
       expect(parseSvg(IconListBulleted20).querySelectorAll('rect')).toHaveLength(0);
     });
   });

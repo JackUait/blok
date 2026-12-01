@@ -33,8 +33,9 @@ every menu and at every size. Seven rules make that hold.
 4. **Fill the box.** The ink of a full-size drawing spans 13.5 to 15.3 units on
    its longer side on the 20 canvas, and 11.5 to 13.3 on the 16 canvas. Chevrons,
    pause, play, the small text-size mark, the "Small" arrows, the thick close
-   and the table's dot grips are small on purpose. A diagonal mark (the cross,
-   a diagonal arrow or line) spans 11 units of geometry, 9 on the 16 canvas.
+   and the table's dot grips are small on purpose. A diagonal mark is shorter:
+   the cross spans 11 units of geometry (9 on the 16 canvas), and a diagonal
+   arrow or line spans 11.5 (9.5 on the 16 canvas).
 5. **Centre on the box.** The ink box sits on the centre of the canvas, within
    0.4 units. The play triangle keeps its nudge to the right.
 6. **One frame per family.** Icons that stand for the same kind of thing share
@@ -89,10 +90,10 @@ clotted. About 50 drawings also filled less of the box than their neighbours.
 | Arrow | 13-unit shaft (x 3.5–16.5) with a 3.5-unit 90° head. Short arrows: an 8-unit shaft. The timeline's small arrows are the exception: a 12.5-unit shaft and 5.5-unit head, so they still read in a 14 × 12 px box |
 | Plus, cross | Plus and minus 13 long (3.5–16.5); cross 11 per axis (4.5–15.5) |
 | Dots | Accent dot radius 1. Radius 1.25 when the dots are the whole icon (more menu, block grip). The table's grip and cell-menu dots are 1.0625, 4 apart, as in the reference |
-| Type | Lone letters (heading, text, underline) run from 3.5 to 16.5. An H with a numeral: cap 4.5, baseline 15.5, stems at x 3.5 and 10. Heading numerals sit in x 12.75–16.25, y 9.5–15.5 at the same 1.25 stroke |
-| Toggle headings | The toggle-list triangle at x 3–6, H stems at x 8.25 and 11.75, numerals in x 14–17 |
-| Lists | Bulleted and checklist: three rows at y 5, 10 and 15, rules from x 9 to 16.5. Numbered and toggle lists: two rows at y 6.5 and 13.5 |
-| Table | Grid lines at y 9 and 12.25, column at x 7.5, each 0.5 short of the frame. A header row or column is its band filled solid, as in the table menu |
+| Type | Lone letters (heading, text, underline) run from 3.5 to 16.5. An H with a numeral: cap 4, baseline 16, stems at x 3.5 and 9.5. Heading numerals sit in x 12.75–17, y 8.75–16 at the same 1.25 stroke |
+| Toggle headings | A triangle as big as the toggle list's, at x 3–5.75, H stems at x 8 and 11.5, numerals in x 14–17, y 10.5–16. The numerals are shorter than a heading's, as in the 16 |
+| Lists | Bulleted, checklist, numbered and toggle lists share two rows at y 5.75 and 14.25, rules from x 10 to 16.5 |
+| Table | One row line at y 10 and a column at x 7.5, each 0.5 short of the frame. A header row or column is its band filled solid, as in the table menu |
 | Gaps | Neighboring features at least 2.25 apart centre to centre (one stroke of clear space) |
 
 These are key shapes. They do not mean every icon must sit in a box. A document

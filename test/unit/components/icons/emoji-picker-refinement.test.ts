@@ -283,7 +283,18 @@ describe('compact emoji picker artwork', () => {
     const svg = parse('IconEmojiDice20');
     const sides = Array.from(svg.querySelectorAll('[data-blok-dice-pip="side"]'));
 
-    expect(sides.map(pip => [numeric(pip, 'cx'), numeric(pip, 'cy')])).toEqual([[7, 10], [13, 10]]);
+    const corners = Array.from(svg.querySelectorAll('[data-blok-dice-pip="corner"]'));
+    const center = svg.querySelector('[data-blok-dice-pip="center"]');
+
+    if (center === null) {
+      throw new Error('the dice has no center pip');
+    }
+
+    // The side pips fill the middle row, in the corner pips' columns, so a six is two even columns.
+    expect(sides.map(pip => [numeric(pip, 'cx'), numeric(pip, 'cy')])).toEqual(
+      corners.map(pip => [numeric(pip, 'cx'), numeric(center, 'cy')])
+    );
+    expect(numeric(center, 'cy')).toBe(10);
     for (const pip of sides) {
       expect(pip.getAttribute('transform')).toBe('scale(0)');
     }

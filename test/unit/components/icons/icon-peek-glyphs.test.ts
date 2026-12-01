@@ -100,10 +100,15 @@ const frameBoxOf = (name: string): Box => {
   };
 };
 
-// The open page: an outlined inner rect drawn as one closed path.
+// The open page: the one filled shape, a rect or a closed path.
+const filledOf = (name: string): Element[] => [...svgOf(iconOf(name)).querySelectorAll('[fill="currentColor"]')];
 const regionOf = (name: string): Box => {
-  const paths = [...svgOf(iconOf(name)).querySelectorAll('path')];
-  const points = subpathsOf(paths[0]?.getAttribute('d') ?? '').flat();
+  const [shape] = filledOf(name);
+
+  if (shape?.tagName === 'rect') {
+    return { x: Number(shape.getAttribute('x')), y: Number(shape.getAttribute('y')), width: Number(shape.getAttribute('width')), height: Number(shape.getAttribute('height')) };
+  }
+  const points = subpathsOf(shape?.getAttribute('d') ?? '').flat();
   const xs = points.map(([x]) => x);
   const ys = points.map(([, y]) => y);
 
@@ -124,33 +129,45 @@ describe('peek mode glyphs', () => {
     );
   });
 
-  it.each(modes)('%s outlines one region that keeps clear of the frame', (name) => {
-    const markup = svgOf(iconOf(name));
+  it.each(modes)('%s fills one unstroked region inside the frame', (name) => {
+    const [shape] = filledOf(name);
+
+    expect(filledOf(name)).toHaveLength(1);
+    expect(shape?.hasAttribute('stroke')).toBe(false);
+    expect(rects(name).filter((r) => r.getAttribute('stroke') === 'currentColor')).toHaveLength(1);
+  });
+
+  it.each(['IconPeekCenter20', 'IconPeekFull20'])('%s floats its filled page one clear unit inside the frame ink', (name) => {
     const region = regionOf(name);
     const frame = frameBoxOf(name);
-    const path = markup.querySelector('path');
+    // The fill has no stroke, so only the frame's half stroke eats the gap.
+    const inner = { left: frame.x + STROKE / 2, top: frame.y + STROKE / 2, right: frame.x + frame.width - STROKE / 2, bottom: frame.y + frame.height - STROKE / 2 };
 
-    expect(rects(name)).toHaveLength(1);
-    expect(markup.querySelectorAll('path')).toHaveLength(1);
-    expect(path?.getAttribute('d')).toMatch(/^M[^M]*z$/i);
-    expect(path?.getAttribute('fill')).toBeNull();
-    // Both outlines are stroked, so the clear space is one stroke less than the centre-line gap.
-    expect(region.x - frame.x - STROKE).toBeGreaterThanOrEqual(CLEAR);
-    expect(region.y - frame.y - STROKE).toBeGreaterThanOrEqual(CLEAR);
-    expect(frame.x + frame.width - (region.x + region.width) - STROKE).toBeGreaterThanOrEqual(CLEAR);
-    expect(frame.y + frame.height - (region.y + region.height) - STROKE).toBeGreaterThanOrEqual(CLEAR);
+    expect(region.x - inner.left).toBeGreaterThanOrEqual(CLEAR);
+    expect(region.y - inner.top).toBeGreaterThanOrEqual(CLEAR);
+    expect(inner.right - (region.x + region.width)).toBeGreaterThanOrEqual(CLEAR);
+    expect(inner.bottom - (region.y + region.height)).toBeGreaterThanOrEqual(CLEAR);
   });
 
-  it('puts the side peek in the inline-end half', () => {
-    expect(regionOf('IconPeekSide20').x).toBeGreaterThanOrEqual(10);
+  it('fills the side peek as a band flush with the frame, in the inline-end half', () => {
+    const region = regionOf('IconPeekSide20');
+    const frame = frameBoxOf('IconPeekSide20');
+
+    expect(region.x).toBeGreaterThanOrEqual(10);
+    // The band runs along the frame's own centre line on the top, right and bottom.
+    expect(region.x + region.width).toBe(frame.x + frame.width);
+    expect(region.y).toBe(frame.y);
+    expect(region.y + region.height).toBe(frame.y + frame.height);
   });
 
-  it('centres the center peek, and the full page fills more of the frame', () => {
+  it('centres the center peek and the full page, and the full page fills more of the frame', () => {
     const center = regionOf('IconPeekCenter20');
     const full = regionOf('IconPeekFull20');
 
     expect(center.x + center.width / 2).toBe(10);
     expect(center.y + center.height / 2).toBe(10);
+    expect(full.x + full.width / 2).toBe(10);
+    expect(full.y + full.height / 2).toBe(10);
     expect(full.width * full.height).toBeGreaterThan(center.width * center.height * 1.4);
   });
 });

@@ -241,43 +241,39 @@ describe('Blok Line media completion', () => {
     }
   });
 
-  it('splits the speed dial into equal segments around the needle hub, sized like the image accent', () => {
+  it('draws the speed dial as one open gauge arc and a needle from its centre, like the 16', () => {
     const speed = svgOf(Icons.IconPlayerSpeed20);
     const [dial, needle] = Array.from(speed.querySelectorAll('path'));
-    const hub = speed.querySelector('circle');
-    const imageAccent = svgOf(Icons.IconImage20).querySelector('circle');
 
-    if (dial === undefined || needle === undefined || hub === null) {
+    if (dial === undefined || needle === undefined) {
       throw new Error('Missing speed dial');
     }
-    expect(hub.getAttribute('r')).toBe(imageAccent?.getAttribute('r'));
+    expect(speed.querySelectorAll('path')).toHaveLength(2);
+    expect(speed.querySelector('circle')).toBeNull();
 
-    const center: Point = [Number(hub.getAttribute('cx')), Number(hub.getAttribute('cy'))];
-    const arcs = segmentsOf(dial.getAttribute('d') ?? '').filter(({ cmd }) => cmd === 'A');
-    const radius = arcs[0].arc?.rx ?? 0;
-    const angle = ([x, y]: Point): number => Math.atan2(y - center[1], x - center[0]);
-    const sweeps = arcs.map(({ from, points: [to], arc }) => {
-      expect(arc?.rx).toBe(radius);
-      expect(Math.hypot(from[0] - center[0], from[1] - center[1])).toBeCloseTo(radius, 1);
-      expect(Math.hypot(to[0] - center[0], to[1] - center[1])).toBeCloseTo(radius, 1);
+    const segments = segmentsOf(dial.getAttribute('d') ?? '');
+    const [arc] = segments.filter(({ cmd }) => cmd === 'A');
+    const radius = arc.arc?.rx ?? 0;
+    const [from, to] = [arc.from, arc.points[0]];
 
-      return [angle(from), angle(to)];
-    });
-    const lengths = sweeps.map(([from, to]) => (to - from + 2 * Math.PI) % (2 * Math.PI));
-    const gaps = sweeps.slice(1).map(([from], index) => (from - sweeps[index][1] + 2 * Math.PI) % (2 * Math.PI));
+    expect(segments.map(({ cmd }) => cmd).join('')).toBe('MA');
+    // One large arc over the top, open at the bottom, its ends mirrored about x 10.
+    expect(arc.arc?.large).toBe(1);
+    expect(to[1]).toBe(from[1]);
+    expect(from[0] + to[0]).toBe(20);
+    const center: Point = [10, from[1] - Math.sqrt(radius * radius - (10 - from[0]) ** 2)];
+    // The dial opens at the bottom, so centre the visible arc, not the circle.
+    expect((center[1] - radius + from[1]) / 2).toBeCloseTo(10, 1);
+
     const [[needleStart, needleTip]] = subpathsOf(needle);
 
-    expect(arcs).toHaveLength(3);
-    // Arc ends are rounded to two decimals, so equal sweeps differ by about half a degree.
-    lengths.forEach(length => expect(length).toBeCloseTo(lengths[0], 1));
-    expect(gaps[0]).toBeCloseTo(gaps[1], 2);
-    expect(2 * radius * Math.sin(gaps[0] / 2) - STROKE).toBeGreaterThanOrEqual(CLEAR);
-    expect(arcs[0].from[0] + arcs[2].points[0][0]).toBeCloseTo(20, 5);
-    // The dial opens at the bottom, so centre the visible arc, not the hub.
-    expect((center[1] - radius + arcs[0].from[1]) / 2).toBeCloseTo(10, 1);
-    expect(needleStart).toEqual(center);
+    // The needle leans up and right at 45 degrees from beside the dial centre.
+    expect(needleTip[0] - needleStart[0]).toBe(needleStart[1] - needleTip[1]);
+    expect(Math.hypot(needleStart[0] - center[0], needleStart[1] - center[1])).toBeLessThanOrEqual(0.5);
     // The needle tip stays a full stroke inside the dial.
     expect(radius - Math.hypot(needleTip[0] - center[0], needleTip[1] - center[1]) - STROKE).toBeGreaterThanOrEqual(STROKE);
+    // The gap at the bottom stays wide open below the needle.
+    expect(to[0] - from[0] - STROKE).toBeGreaterThanOrEqual(CLEAR);
   });
 
   it('draws the loop as a racetrack whose arrowheads chase each other with a clear gap', () => {

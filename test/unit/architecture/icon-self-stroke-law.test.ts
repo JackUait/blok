@@ -36,6 +36,7 @@ const FILL_ONLY_ICONS: Readonly<Record<string, string>> = {
   IconHeaderColumn20: 'the header band is filled solid, as in the reference table menu; the frame and lines are stroked',
   IconClearContentsFilled20: 'a solid disc with the cross cut out, the twin of the stroked IconClearContents20',
   IconPeekSide16: 'the docked side panel is a solid band; an outlined panel this small is a pinhole',
+  IconPeekSide20: 'the docked side panel is a solid band, as in its 16; the frame is stroked',
 };
 
 /** Every exported icon markup string, keyed by its export name. */

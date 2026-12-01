@@ -113,6 +113,21 @@ describe('Ask AI skill icons', () => {
     expect(shapes.map((shape) => shape.getAttribute('data-blok-ask-ai-part') ?? '')).toEqual(parts);
   });
 
+  it('writes the continue trail on from the end of the short rule, along the dots\' row', () => {
+    const { hue } = dress(icons.IconAskAiContinue20);
+    const rule = hue.querySelectorAll('path')[1]?.getAttribute('d') ?? '';
+    const trail = hue.querySelector('[data-blok-ask-ai-part="continue-trail"]')?.getAttribute('d') ?? '';
+    const dots = [...hue.querySelectorAll('circle')];
+    const [, ruleY, ruleEnd] = (rule.match(/-?(?:\d*\.)?\d+/g) ?? []).map(Number);
+    const [trailStart, trailY, trailEnd] = (trail.match(/-?(?:\d*\.)?\d+/g) ?? []).map(Number);
+    const lastDot = Math.max(...dots.map((dot) => Number(dot.getAttribute('cx'))));
+
+    expect(trailY).toBe(ruleY);
+    dots.forEach((dot) => expect(Number(dot.getAttribute('cy'))).toBe(ruleY));
+    expect(trailStart).toBe(ruleEnd);
+    expect(trailEnd).toBeGreaterThanOrEqual(lastDot);
+  });
+
   it('keeps the parts the act draws in out of the ink copy', () => {
     for (const icon of Object.values(SKILLS)) {
       const { ink, hue } = dress(icon);

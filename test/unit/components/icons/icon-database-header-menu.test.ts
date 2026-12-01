@@ -1,7 +1,7 @@
 /**
  * The database column header menu's action glyphs (notion-live-8/80-menu-number.png):
- * Change type is a square loop of two arrows, Group is two rules each over a row of
- * three dots, and Insert left / right push an arrow into a column bar.
+ * Change type is a square loop of two arrows, Group is one rule over a row of
+ * three filled squares, and Insert left / right push an arrow into a column bar.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -53,38 +53,39 @@ describe('column insert glyphs', () => {
 });
 
 describe('group glyph', () => {
-  const boxes = rects(IconGroup20);
+  const boxes = rects(IconGroup20).sort((a, b) => a.x - b.x);
+  const rule = (paths(IconGroup20).join('').match(/-?(?:\d*\.)?\d+/g) ?? []).map(Number);
+  const [ruleFrom = 0, ruleY = 0, ruleTo = 0] = rule;
 
-  it('draws two rows of three dots', () => {
-    expect(boxes).toHaveLength(6);
-    expect(new Set(boxes.map((box) => box.y)).size).toBe(2);
+  it('draws one rule over one row of three equal filled squares', () => {
+    expect(boxes).toHaveLength(3);
+    expect([...svgOf(IconGroup20).querySelectorAll('rect')].every((rect) => rect.getAttribute('fill') === 'currentColor')).toBe(true);
+    expect(new Set(boxes.map((box) => box.y)).size).toBe(1);
+    expect(new Set(boxes.map((box) => `${box.width}x${box.height}`))).toEqual(new Set([`${boxes[0].width}x${boxes[0].width}`]));
+    expect(paths(IconGroup20)).toHaveLength(1);
+    // One horizontal rule: "M x y H x2".
+    expect(rule).toHaveLength(3);
   });
 
-  it('keeps one stroke between each dot and its neighbour', () => {
-    const row = boxes.filter((box) => box.y === boxes[0].y).sort((a, b) => a.x - b.x);
+  it('spaces the squares evenly, centred on x 10, at least the 16 gap of 1.5 apart', () => {
+    const gaps = boxes.slice(1).map((box, i) => box.x - (boxes[i].x + boxes[i].width));
+    const left = boxes[0].x;
+    const right = boxes[2].x + boxes[2].width;
 
-    for (let i = 1; i < row.length; i++) {
-      expect(row[i].x - (row[i - 1].x + row[i - 1].width) - STROKE).toBeGreaterThanOrEqual(STROKE - 0.01);
-    }
+    expect(gaps[1]).toBe(gaps[0]);
+    expect(gaps[0]).toBeGreaterThanOrEqual(1.5);
+    expect((left + right) / 2).toBe(10);
   });
 
-  it('runs each rule over its whole row of dots, inside the 3 to 17 content box', () => {
-    const rules = paths(IconGroup20).join('').split('M').filter(Boolean).map((rule) => {
-      const [x, rest] = rule.split(' ');
-      const length = Number(/h([\d.]+)/.exec(rest)?.[1]);
+  it('runs the rule over the whole row of squares, a clear gap above them', () => {
+    const left = boxes[0].x;
+    const right = boxes[2].x + boxes[2].width;
 
-      return { from: Number(x), to: Number(x) + length };
-    });
-    const left = Math.min(...boxes.map((box) => box.x));
-    const right = Math.max(...boxes.map((box) => box.x + box.width));
-
-    expect(rules).toHaveLength(2);
-    for (const rule of rules) {
-      expect(rule.from).toBeGreaterThanOrEqual(3);
-      expect(rule.from).toBeLessThanOrEqual(left);
-      expect(rule.to).toBeGreaterThanOrEqual(right);
-      expect(rule.to).toBeLessThanOrEqual(17);
-    }
+    expect((ruleFrom + ruleTo) / 2).toBe(10);
+    // The rule's ink ends within a quarter unit of the row's outer edges.
+    expect(Math.abs(ruleFrom - STROKE / 2 - left)).toBeLessThanOrEqual(0.25);
+    expect(Math.abs(ruleTo + STROKE / 2 - right)).toBeLessThanOrEqual(0.25);
+    expect(boxes[0].y - (ruleY + STROKE / 2)).toBeGreaterThanOrEqual(1.5);
   });
 });
 

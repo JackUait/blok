@@ -227,18 +227,13 @@ describe('Blok Line type family', () => {
   it.each([
     ['bulleted', IconListBulleted20],
     ['checklist', IconListChecklist20],
-  ])('%s list shares three evenly spaced rows', (_name, icon) => {
-    expect(rulesOf(icon)).toBe('M9 5h7.5M9 10h7.5M9 15h7.5');
-  });
-
-  it.each([
-    ['numbered', IconListNumbered20, 9],
-    ['toggle', IconToggleList20, 10],
-  ])('%s list shares the two numbered-list rows', (_name, icon, left) => {
+    ['numbered', IconListNumbered20],
+    ['toggle', IconToggleList20],
+  ])('%s list shares the same two rows as its 16', (_name, icon) => {
     const points = inkOf(rulesOf(icon));
 
     expect(points.map(p => p.y)).toStrictEqual([5.75, 5.75, 14.25, 14.25]);
-    expect(points.map(p => p.x)).toStrictEqual([left, 16.5, left, 16.5]);
+    expect(points.map(p => p.x)).toStrictEqual([10, 16.5, 10, 16.5]);
   });
 
   it('uses the two Keyline numbered markers at the house weight', () => {
@@ -246,18 +241,26 @@ describe('Blok Line type family', () => {
     expect(pathsOf(IconListNumbered20)[1]?.getAttribute('stroke-width')).toBe('1.25');
   });
 
-  it('centers the three bullets beside their rows without crowding the text', () => {
+  it('centers the two bullets beside their rows without crowding the text', () => {
     const doc = new DOMParser().parseFromString(IconListBulleted20, 'image/svg+xml');
     const bullets = Array.from(doc.querySelectorAll('circle'));
+    const rows = inkOf(rulesOf(IconListBulleted20));
 
-    expect(bullets).toHaveLength(3);
-    expect(bullets.map((bullet) => Number(bullet.getAttribute('cy')))).toEqual([5, 10, 15]);
+    expect(bullets).toHaveLength(2);
+    expect(bullets.map((bullet) => Number(bullet.getAttribute('cy')))).toEqual([rows[0].y, rows[2].y]);
 
     for (const bullet of bullets) {
       const right = Number(bullet.getAttribute('cx')) + Number(bullet.getAttribute('r'));
 
-      expect(9 - 0.625 - right).toBeGreaterThanOrEqual(2);
+      expect(rows[0].x - 0.625 - right).toBeGreaterThanOrEqual(2);
     }
+  });
+
+  it('keeps each checklist tick a clear unit before its row', () => {
+    const ticks = inkOf(pathOf(IconListChecklist20, 1));
+    const rows = inkOf(rulesOf(IconListChecklist20));
+
+    expect(rows[0].x - 0.625 - (Math.max(...ticks.map(p => p.x)) + 0.625)).toBeGreaterThanOrEqual(1);
   });
 
   it('keeps the approved tapered quotation marks, the second one moved sideways', () => {

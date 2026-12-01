@@ -175,27 +175,27 @@ describe('Blok Line layout geometry', () => {
     }
   );
 
-  it('gives the table a header band over two equal body rows, and fills that band in both header icons', () => {
+  it('gives the table one centre row line and a narrow first column, and fills the header band in both header icons', () => {
     const contours = linePoints(required(svgOf(IconTable20), 'path[stroke="currentColor"]'));
     const [x, y, width, height] = PANEL;
-    const [band, row, column] = contours;
+    const [row, column] = contours;
 
-    expect(contours).toHaveLength(3);
-    // Grid lines stop 0.5 short of the frame.
-    expect(band).toStrictEqual([[x + 0.5, band[0][1]], [x + width - 0.5, band[0][1]]]);
-    expect(row).toStrictEqual([[x + 0.5, row[0][1]], [x + width - 0.5, row[0][1]]]);
+    expect(contours).toHaveLength(2);
+    // Grid lines stop 0.5 short of the frame; the row splits the panel in half, like the 16.
+    expect(row).toStrictEqual([[x + 0.5, y + height / 2], [x + width - 0.5, y + height / 2]]);
     expect(column).toStrictEqual([[column[0][0], y + 0.5], [column[0][0], y + height - 0.5]]);
-    expect(row[0][1] - band[0][1]).toBe(y + height - row[0][1]);
-    expect(band[0][1] - y).toBeGreaterThan(row[0][1] - band[0][1]);
+    expect(column[0][0] - x).toBeLessThan(width / 2);
 
-    // A header is its band filled solid, as in the reference menu; the other grid lines stop at it.
+    // A header is its band filled solid along the frame; the other grid line stops at it.
     const headerRow = svgOf(IconHeaderRow20);
     const headerColumn = svgOf(IconHeaderColumn20);
+    const band = 8.75;
 
-    expect(linePoints(required(headerRow, 'path[stroke="currentColor"]'))).toStrictEqual([row, [[column[0][0], band[0][1]], column[1]]]);
-    expect(required(headerRow, '[fill="currentColor"]').getAttribute('d')).toBe(`M${x + width} ${band[0][1]}V7a2.5 2.5 0 0 0-2.5-2.5h-9A2.5 2.5 0 0 0 ${x} 7v2Z`);
-    expect(linePoints(required(headerColumn, 'path[stroke="currentColor"]'))).toStrictEqual([band, row].map(([, end]) => [[column[0][0], end[1]], end]));
-    expect(required(headerColumn, '[fill="currentColor"]').getAttribute('d')).toBe(`M${column[0][0]} ${y}H5.5A2.5 2.5 0 0 0 ${x} 7v6a2.5 2.5 0 0 0 2.5 2.5h2Z`);
+    expect(band).toBeLessThan(row[0][1]);
+    expect(linePoints(required(headerRow, 'path[stroke="currentColor"]'))).toStrictEqual([[[column[0][0], band], column[1]]]);
+    expect(required(headerRow, '[fill="currentColor"]').getAttribute('d')).toBe(`M${x + width} ${band}V7a2.5 2.5 0 0 0-2.5-2.5h-9A2.5 2.5 0 0 0 ${x} 7v${band - 7}Z`);
+    expect(linePoints(required(headerColumn, 'path[stroke="currentColor"]'))).toStrictEqual([[[column[0][0], row[0][1]], row[1]]]);
+    expect(required(headerColumn, '[fill="currentColor"]').getAttribute('d')).toBe(`M${column[0][0]} ${y}h-2A2.5 2.5 0 0 0 ${x} 7v6a2.5 2.5 0 0 0 2.5 2.5h2Z`);
     expect(svgOf(IconTable20).querySelectorAll('[fill="currentColor"]')).toHaveLength(0);
   });
 
@@ -267,11 +267,11 @@ describe('Blok Line layout geometry', () => {
     });
   });
 
-  it('draws the timeline as three open pill bars that start later as they go down', () => {
+  it('draws the timeline as two open pill bars, the lower one starting later, turned about the centre', () => {
     const bars = Array.from(svgOf(IconTimeline20).querySelectorAll('rect'));
     const at = (bar: Element, attribute: string): number => numberOf(bar, attribute);
 
-    expect(bars).toHaveLength(3);
+    expect(bars).toHaveLength(2);
     bars.forEach(bar => {
       expect(at(bar, 'rx')).toBe(at(bar, 'height') / 2);
       // One clear unit inside keeps the bar open.
@@ -279,32 +279,37 @@ describe('Blok Line layout geometry', () => {
       expect(at(bar, 'x')).toBeGreaterThanOrEqual(3);
       expect(at(bar, 'x') + at(bar, 'width')).toBeLessThanOrEqual(17);
     });
-    bars.slice(1).forEach((bar, index) => {
-      const previous = bars[index];
+    const [upper, lower] = bars;
 
-      expect(at(bar, 'x')).toBeGreaterThan(at(previous, 'x'));
-      expect(at(bar, 'y') - at(previous, 'y') - at(previous, 'height') - 1.25).toBeGreaterThanOrEqual(1);
-    });
+    expect(at(lower, 'x')).toBeGreaterThan(at(upper, 'x'));
+    expect(at(lower, 'y') - at(upper, 'y') - at(upper, 'height') - 1.25).toBeGreaterThanOrEqual(1);
+    // The bars overlap in time, and the pair is a half turn of itself about (10, 10).
+    expect(at(lower, 'x')).toBeLessThan(at(upper, 'x') + at(upper, 'width'));
+    expect(at(upper, 'x') + at(lower, 'x') + at(lower, 'width')).toBe(20);
+    expect(at(upper, 'y') + at(lower, 'y') + at(lower, 'height')).toBe(20);
+    expect(at(lower, 'width')).toBe(at(upper, 'width'));
   });
 
-  it('gives board cards real interiors rather than filled specks inside a second frame', () => {
+  it('draws the board as two open, top-aligned column cards of different heights', () => {
     const svg = svgOf(IconBoard20);
     const cards = Array.from(svg.querySelectorAll('rect'));
     const heights = cards.map(card => numberOf(card, 'height'));
+    const [first, second] = cards;
 
-    expect(cards).toHaveLength(3);
+    expect(cards).toHaveLength(2);
     expect(svg.querySelectorAll('[fill="currentColor"]')).toHaveLength(0);
-    expect(new Set(heights).size).toBe(3);
+    expect(new Set(heights).size).toBe(2);
+    expect(numberOf(second, 'y')).toBe(numberOf(first, 'y'));
+    expect(numberOf(second, 'width')).toBe(numberOf(first, 'width'));
+    expect(numberOf(second, 'rx')).toBe(numberOf(first, 'rx'));
     cards.forEach(card => {
       expect(numberOf(card, 'width') - 1.25).toBeGreaterThanOrEqual(1.75);
-      expect(numberOf(card, 'rx')).toBe(1);
     });
-    cards.slice(1).forEach((card, index) => {
-      const previous = cards[index];
-      const gap = numberOf(card, 'x') - numberOf(previous, 'x') - numberOf(previous, 'width') - 1.25;
+    const gap = numberOf(second, 'x') - numberOf(first, 'x') - numberOf(first, 'width') - 1.25;
 
-      expect(gap * 16 / 20).toBeGreaterThanOrEqual(1);
-    });
+    expect(gap * 16 / 20).toBeGreaterThanOrEqual(1);
+    // The two columns sit centred on the canvas.
+    expect(numberOf(first, 'x') + numberOf(second, 'x') + numberOf(second, 'width')).toBe(20);
   });
 
   it.each(Object.entries({ IconGallery20, IconPageLayout20, IconSplitView20 }))(
@@ -372,32 +377,24 @@ describe('Blok Line layout geometry', () => {
     expect(Math.min(...points.map(([, py]) => py))).toBe(y);
   });
 
-  it('steps each table of contents row right by the same amount, as a dash then a rule', () => {
+  it('steps each table of contents row right by the same amount, as three equal rules', () => {
     const paths = Array.from(svgOf(IconTableOfContents20).querySelectorAll('path'));
 
     expect(paths).toHaveLength(1);
 
-    const segments = linePoints(paths[0]);
-    const rows = [...new Set(segments.map(([[, y]]) => y))];
+    const segments = linePoints(paths[0]).map(([[a, y], [b]]) => [Math.min(a, b), y, Math.max(a, b)]);
+    const steps = segments.slice(1).map(([left], i) => left - segments[i][0]);
+    const gaps = segments.slice(1).map(([, y], i) => y - segments[i][1]);
 
-    expect(segments).toHaveLength(6);
-    expect(rows).toHaveLength(3);
-
-    const pairs = rows.map(row => segments
-      .filter(([[, y]]) => y === row)
-      .map(([[a], [b]]) => [Math.min(a, b), Math.max(a, b)])
-      .sort(([a], [b]) => a - b));
-    const steps = pairs.slice(1).map(([[dash]], i) => dash - pairs[i][0][0]);
-
-    pairs.forEach(([dash, rule]) => {
-      expect(dash[1] - dash[0]).toBeLessThan(rule[1] - rule[0]);
-      // A full stroke of clear space keeps the dash apart from its rule at 16 px.
-      expect(rule[0] - dash[1] - 1.25).toBeGreaterThanOrEqual(1.25);
-    });
+    expect(segments).toHaveLength(3);
+    segments.forEach(([left, , right]) => expect(right - left).toBe(segments[0][2] - segments[0][0]));
     expect(steps[0]).toBeGreaterThan(0);
     expect(steps[1]).toBe(steps[0]);
-    expect(Math.min(...pairs.flat(2))).toBe(3);
-    expect(Math.max(...pairs.flat(2))).toBe(17);
+    expect(gaps[1]).toBe(gaps[0]);
+    // The staircase is centred: it starts on 3.5 and ends on 16.5, top row to bottom row.
+    expect(segments[0][0]).toBe(3.5);
+    expect(segments[2][2]).toBe(16.5);
+    expect(segments[0][1] + segments[2][1]).toBe(20);
   });
 
   // research/09 §1: Notion's `layout` glyph, a tall panel beside two squares. Its panel is the

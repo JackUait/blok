@@ -237,7 +237,7 @@ export function renderAltPill(opts: AltPillOptions): HTMLButtonElement {
   // Bound by hand, not via tooltipOnHover: its binding cannot be vetoed while the alt editor is open.
   const showHint = (): void => {
     if (opts.isEditorOpen()) return;
-    tooltipShow(btn, hint, { delay: ALT_HINT_DELAY_MS });
+    tooltipShow(btn, hint, { delay: ALT_HINT_DELAY_MS, align: 'start', gap: 4 });
   };
   btn.addEventListener('mouseenter', showHint);
   btn.addEventListener('mouseleave', () => tooltipHide());

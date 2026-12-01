@@ -251,6 +251,20 @@ describe('renderAltPill', () => {
     expect(content instanceof HTMLElement ? content.textContent : content).toContain('What is alt text?');
   });
 
+  it('starts the hint at the tag\'s left edge, not centred under it', () => {
+    const pill = renderAltPill({ onOpen: noopFn, isEditorOpen: () => false });
+    pill.dispatchEvent(new MouseEvent('mouseenter'));
+
+    expect(vi.mocked(tooltip.show).mock.calls[0][2]).toMatchObject({ align: 'start' });
+  });
+
+  it('keeps the hint close to the tag: 4px, not the default 10', () => {
+    const pill = renderAltPill({ onOpen: noopFn, isEditorOpen: () => false });
+    pill.dispatchEvent(new MouseEvent('mouseenter'));
+
+    expect(vi.mocked(tooltip.show).mock.calls[0][2]).toMatchObject({ gap: 4 });
+  });
+
   it('gives the hint its own class so it wraps as a short paragraph, not one long line', () => {
     const pill = renderAltPill({ onOpen: noopFn, isEditorOpen: () => false });
     pill.dispatchEvent(new MouseEvent('mouseenter'));

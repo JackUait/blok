@@ -413,6 +413,10 @@
   to { --blok-image-mend-surface: var(--blok-image-mend-neutral) }
 }
 
+@keyframes blok-image-mend-crack {
+  to { opacity: 0 }
+}
+
 @keyframes blok-image-mend-fade-in {
   to { opacity: 0.92 }
 }
@@ -421,20 +425,12 @@
   to { opacity: 0 }
 }
 
-@keyframes blok-image-mend-left {
-  to { transform: translateX(1.6px) }
-}
-
 @keyframes blok-image-mend-orbit {
   to { --blok-image-mend-angle: 360deg }
 }
 
 @keyframes blok-image-mend-pop {
   40% { transform: scale(1.08) }
-}
-
-@keyframes blok-image-mend-right {
-  to { transform: translateX(-1.6px) }
 }
 
 @keyframes blok-image-mend-seam {
@@ -479,16 +475,8 @@
   from { background-color: color-mix(in srgb, var(--blok-text-primary) 3%, var(--blok-bg-secondary)); border-color: var(--blok-border-subtle) }
 }
 
-@keyframes blok-image-unmend-left {
-  from { transform: translateX(1.6px) }
-  40% { transform: translateX(-0.7px) }
-  to { transform: translateX(0) }
-}
-
-@keyframes blok-image-unmend-right {
-  from { transform: translateX(-1.6px) }
-  40% { transform: translateX(0.7px) }
-  to { transform: translateX(0) }
+@keyframes blok-image-unmend-crack {
+  from { opacity: 0 }
 }
 
 @keyframes blok-image-unmend-tile {

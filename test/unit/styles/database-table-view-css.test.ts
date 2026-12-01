@@ -155,7 +155,7 @@ describe('database table view styles', () => {
     expect(slot).toMatch(/width: 18px;\s*height: 24px;/);
     expect(slot).toMatch(/align-items: center/);
     expect(glyph).toMatch(/width: 20px;\s*height: 20px;/);
-    expect(glyph).toMatch(/margin-inline-start: -2px/);
+    expect(glyph).toContain('margin-inline-start: calc(-1 * var(--blok-space-0-5))');
     expect(ruleBody('[data-blok-database-table-column-icon][data-type="title"] svg')).toBe('');
   });
 

@@ -1,4 +1,4 @@
-import { IconBolt, IconCalendar, IconChevronUpDown, IconCopy, IconCross, IconDatabase, IconDotsHorizontal, IconEyeSlash, IconFilter, IconGallery, IconLink, IconListBulleted, IconLock, IconPaintRoller, IconPlus, IconPreview, IconReplace, IconSort, IconTable, IconTrash, IconWand, IconArrowDiagonal16, IconCheck16, IconTrash16, IconChevronDown16, IconChevronRight16, IconEyeSlash16, IconPin16, IconPinFilled16, IconPreview16 } from '../../components/icons';
+import { IconBolt, IconCalendar, IconChevronUpDown, IconCopy, IconCross, IconDatabase, IconDotsHorizontal, IconEyeSlash, IconFilter, IconGallery, IconLink, IconListBulleted, IconLock, IconPaintRoller, IconPlus, IconPreview, IconReplace, IconSort, IconTable, IconTrash, IconWand, IconArrowDiagonal16, IconCheck16, IconTrash16, IconChevronDown16, IconChevronRight16, IconEyeSlash16, IconFilter16, IconPin16, IconPinFilled16, IconPreview16 } from '../../components/icons';
 import type { I18n } from '../../../types';
 import { onHover } from '../../components/utils/tooltip';
 import { isKeyboardModality } from '../../components/utils/input-modality';
@@ -2132,7 +2132,7 @@ export class ViewSettingsPages {
         if (rules > 0) {
           // Top-level items, as the bar chip counts them: a group is one.
           const label = this.t('filterRuleCount', { count: view.filterTree?.filterRules.length ?? 0 });
-          const chip = filterChip('database-filter-advanced-chip', label, { glyph: IconFilter, name: label });
+          const chip = filterChip('database-filter-advanced-chip', label, { glyph: IconFilter16, name: label });
 
           chip.setAttribute('data-active', '');
           chip.addEventListener('click', () => {

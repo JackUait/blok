@@ -1767,6 +1767,13 @@ describe('view settings panel', () => {
       expect(q('database-filter-advanced-chip')?.textContent).toContain('tools.database.filterRuleCount 3');
     });
 
+    // database.css gives a marked filter glyph Notion's narrow filterSmall box.
+    it('marks the advanced chip\'s glyph as the filter glyph', () => {
+      withFilter({ filterTree: { id: 'root', conjunction: 'and', filterRules: [{ id: 'a', propertyId: 'num', operator: 'is_empty', value: null }] } });
+
+      expect(q('database-filter-advanced-chip')?.querySelector('[data-blok-database-chip-glyph]')?.getAttribute('data-blok-database-chip-glyph')).toBe('filter');
+    });
+
     it('lists the advanced filter as its chip, which opens the advanced popover beside the page', () => {
       withFilter({ filterTree: { id: 'root', conjunction: 'and', filterRules: [{ id: 'a', propertyId: 'num', operator: 'is_empty', value: null }] } });
       const chip = q('database-filter-advanced-chip');

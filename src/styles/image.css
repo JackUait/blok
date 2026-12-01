@@ -771,9 +771,9 @@
 
 /* ----- Retrying a broken image: the card mends -----
    Retry keeps the failed card in place while the <img> reloads out of sight.
-   The red cools to neutral, a light runs the card's edge, and the icon's two
-   halves close, the seam flashes, and the picture is whole again. Success
-   develops the photo; failure cracks the whole picture and springs it apart. The names blok-image-develop and
+   The red cools to neutral, a light runs the card's edge, the icon's crack
+   fades, the seam flashes, and the picture is whole again. Success develops
+   the photo; failure cracks the whole picture again. The names blok-image-develop and
    blok-image-unmend are read by index.ts on animationend. */
 @property --blok-image-mend-angle {
   syntax: '<angle>';
@@ -832,22 +832,18 @@
     blok-image-mend-tile 520ms ease-out both,
     blok-image-mend-pop 380ms cubic-bezier(0.3, 1.6, 0.5, 1) 470ms both;
 }
-/* Left half: frame + hill. Right half: frame, sun, hills. Order is IconImageBroken's.
-   1.6 is the slide the broken icon was cut with, so the halves meet exactly. */
-.blok-image-error[data-role="mend-state"] svg[data-icon="broken"] :is(path:nth-of-type(1), path:nth-of-type(3)) {
-  animation: blok-image-mend-left 480ms cubic-bezier(0.55, 0, 0.85, 0.3) both;
+/* IconImageBroken's only path is its crack. */
+.blok-image-error[data-role="mend-state"] svg[data-icon="broken"] path {
+  animation: blok-image-mend-crack 480ms cubic-bezier(0.55, 0, 0.85, 0.3) both;
 }
-.blok-image-error[data-role="mend-state"] svg[data-icon="broken"] :is(path:nth-of-type(2), path:nth-of-type(4), circle) {
-  animation: blok-image-mend-right 480ms cubic-bezier(0.55, 0, 0.85, 0.3) both;
-}
-/* Once closed, the cut drawing hands over to the whole one and stays whole. */
+/* Once healed, the broken drawing hands over to the whole one and stays whole. */
 .blok-image-error[data-role="mend-state"] svg[data-icon="broken"] {
   animation: blok-image-mend-fade-out 140ms linear 470ms both;
 }
 .blok-image-error[data-role="mend-state"] svg[data-icon="whole"] {
   animation: blok-image-mend-fade-in 140ms linear 470ms both;
 }
-/* The seam flashes once as the halves meet. */
+/* The seam flashes once as the crack heals. */
 .blok-image-error[data-role="mend-state"] .blok-image-error__icon::after {
   content: "";
   position: absolute;
@@ -894,8 +890,8 @@
   pointer-events: none;
 }
 
-/* Failure: the whole picture holds a beat, a red seam cracks it, the halves
-   spring apart and the red comes back. */
+/* Failure: the whole picture holds a beat, a red seam flashes, the crack
+   comes back and so does the red. */
 .blok-image-error[data-unmended="true"] {
   animation: blok-image-unmend 560ms ease-out 140ms both;
 }
@@ -909,11 +905,8 @@
 .blok-image-error[data-unmended="true"] svg[data-icon="broken"] {
   animation: blok-image-mend-fade-out 60ms linear 160ms reverse both;
 }
-.blok-image-error[data-unmended="true"] svg[data-icon="broken"] :is(path:nth-of-type(1), path:nth-of-type(3)) {
-  animation: blok-image-unmend-left 600ms cubic-bezier(0.2, 0.9, 0.3, 1) 160ms both;
-}
-.blok-image-error[data-unmended="true"] svg[data-icon="broken"] :is(path:nth-of-type(2), path:nth-of-type(4), circle) {
-  animation: blok-image-unmend-right 600ms cubic-bezier(0.2, 0.9, 0.3, 1) 160ms both;
+.blok-image-error[data-unmended="true"] svg[data-icon="broken"] path {
+  animation: blok-image-unmend-crack 600ms cubic-bezier(0.2, 0.9, 0.3, 1) 160ms both;
 }
 .blok-image-error[data-unmended="true"] .blok-image-error__icon::after {
   content: "";
@@ -940,11 +933,8 @@
     background: color-mix(in srgb, var(--blok-color-danger) 12%, var(--blok-bg-secondary));
   }
 }
-@keyframes blok-image-mend-left {
-  to { transform: translateX(1.6px); }
-}
-@keyframes blok-image-mend-right {
-  to { transform: translateX(-1.6px); }
+@keyframes blok-image-mend-crack {
+  to { opacity: 0; }
 }
 @keyframes blok-image-mend-fade-out {
   to { opacity: 0; }
@@ -986,15 +976,8 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-text-primary) 12%, transparent);
   }
 }
-@keyframes blok-image-unmend-left {
-  from { transform: translateX(1.6px); }
-  40%  { transform: translateX(-0.7px); }
-  to   { transform: translateX(0); }
-}
-@keyframes blok-image-unmend-right {
-  from { transform: translateX(-1.6px); }
-  40%  { transform: translateX(0.7px); }
-  to   { transform: translateX(0); }
+@keyframes blok-image-unmend-crack {
+  from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

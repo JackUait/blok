@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid';
 import type { I18n } from '../../../types';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
-import { IconArrowDiagonal, IconArrowUp, IconDatabase, IconFilter, IconSort, IconCross16, IconDotsHorizontal16, IconSearch16 } from '../../components/icons';
+import { IconArrowDiagonal, IconDatabase, IconArrowUp16, IconCross16, IconDotsHorizontal16, IconFilter16, IconSearch16, IconSort16 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { DATABASE_HEADER_MENU_CLASS } from './database-table-menus';
@@ -79,7 +79,7 @@ export const pinnedGroupChips = (
     const one = view.sorts.length === 1 && first !== undefined;
     const name = one ? first.name : i18n.t('tools.database.sortCount', { count: view.sorts.length });
     const label = one ? `${first.name}: ${i18n.t(sortDirectionLabelKey(first.type, view.sorts[0].direction))}` : name;
-    const chip = filterChip('database-group-modal-sort-chip', label, { glyph: one ? IconArrowUp : IconSort, name });
+    const chip = filterChip('database-group-modal-sort-chip', label, { glyph: one ? IconArrowUp16 : IconSort16, name });
 
     chip.setAttribute('data-direction', view.sorts[0].direction);
     chip.toggleAttribute('data-blok-database-sort-arrow', one);
@@ -92,7 +92,7 @@ export const pinnedGroupChips = (
 
   if (count > 0) {
     const rules = i18n.t('tools.database.filterRuleCount', { count });
-    const rulesChip = filterChip('database-group-modal-rules-chip', rules, { glyph: IconFilter, name: rules });
+    const rulesChip = filterChip('database-group-modal-rules-chip', rules, { glyph: IconFilter16, name: rules });
 
     rulesChip.setAttribute('data-active', '');
     if (!ruleInTree) rulesChip.setAttribute('aria-disabled', 'true');

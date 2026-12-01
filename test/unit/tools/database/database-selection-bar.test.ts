@@ -51,7 +51,7 @@ describe('selection bar property segments', () => {
     const notes = bar.querySelector<HTMLElement>('[data-blok-database-table-selection-property][data-property-id="n"]');
     const glyph = document.createElement('span');
 
-    glyph.innerHTML = propertyTypeMeta('text').icon;
+    glyph.innerHTML = propertyTypeMeta('text').icon16;
     expect(notes?.querySelector('svg')?.innerHTML).toBe(glyph.querySelector('svg')?.innerHTML);
     expect(notes?.textContent?.trim()).toBe('Notes');
   });

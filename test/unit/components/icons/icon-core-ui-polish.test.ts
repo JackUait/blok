@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconCallout, IconCheck, IconDotsHorizontal, IconSearch, IconSelect, IconUnderline, IconWand } from '../../../../src/components/icons';
+import { IconCallout, IconCheck, IconDotsHorizontal, IconSearch, IconSearch16, IconSelect, IconUnderline, IconWand } from '../../../../src/components/icons';
 
 const svgOf = (icon: string): Document => new DOMParser().parseFromString(icon, 'image/svg+xml');
 
@@ -203,7 +203,7 @@ describe('Blok Line core UI polish', () => {
     expect(17 - halfStroke - (long[1][0] + halfStroke)).toBeGreaterThanOrEqual(1);
   });
 
-  it('keeps the slash-search CSS glyph identical to IconSearch', () => {
+  it('keeps the 16px search field glyph identical to IconSearch16', () => {
     const css = readFileSync(resolve(__dirname, '../../../../src/styles/field.css'), 'utf8');
     const dataUrl = css.match(/--_blok-search-glyph: url\("data:image\/svg\+xml,([^"]+)"\)/)?.[1];
 
@@ -212,11 +212,11 @@ describe('Blok Line core UI polish', () => {
     }
 
     const glyph = svgOf(decodeURIComponent(dataUrl));
-    const icon = svgOf(IconSearch);
+    const icon = svgOf(IconSearch16);
     const circleOf = (doc: Document): (string | null)[] =>
       ['cx', 'cy', 'r'].map(name => doc.querySelector('circle')?.getAttribute(name) ?? null);
 
     expect(circleOf(glyph)).toEqual(circleOf(icon));
-    expect(glyph.querySelector('path')?.getAttribute('d')).toBe(pathOf(IconSearch));
+    expect(glyph.querySelector('path')?.getAttribute('d')).toBe(pathOf(IconSearch16));
   });
 });

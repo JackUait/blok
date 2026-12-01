@@ -178,7 +178,7 @@ const openTurnInto = async (page: Page): Promise<Locator> => {
   await selectParagraph(page);
   await settle(page);
   await toolbar(page).locator('[data-blok-item-name="convert-to"]').click();
-  const menu = page.getByTestId('popover-container').filter({ has: page.getByRole('combobox') });
+  const menu = page.getByTestId('popover-container').filter({ has: page.locator('[data-blok-convert-item]') }).last();
 
   await expect(menu).toBeVisible();
   await menu.evaluate(async (element) => {

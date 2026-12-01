@@ -239,9 +239,10 @@ test('a submenu keeps the same 4px plate inset', async ({ page }) => {
     };
   });
 
-  // Turn into opens with its search field, 12px from the top like every menu's.
+  await expect(sub.getByTestId('popover-search-field')).toHaveCount(0);
+  // No search field, so the rows start right at the top.
   // The last row's 1px gap plus 3px of padding: 4px from the bottom.
-  expect(air).toEqual({ side: '4px', top: '12px', bottom: '3px' });
+  expect(air).toEqual({ side: '4px', top: '4px', bottom: '3px' });
 });
 
 test('a phone keeps the tall touch rows', async ({ page }) => {

@@ -892,7 +892,6 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         title: this.Blok.I18n.t('popover.convertTo'),
         children: {
           items: convertToItems,
-          searchable: true,
           width: '320px',
         },
       });

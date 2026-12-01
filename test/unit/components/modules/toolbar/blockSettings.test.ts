@@ -670,7 +670,7 @@ describe('BlockSettings', () => {
     getTunesItemsSpy.mockRestore();
   });
 
-  it('sizes the searchable convert-to submenu to 320px', async () => {
+  it('sizes the convert-to submenu to 320px, with no search field', async () => {
     blockSettings.make();
 
     const block = createBlock();
@@ -692,10 +692,10 @@ describe('BlockSettings', () => {
     const items = (popover?.params as { items: PopoverItemParams[] })?.items;
     const convertToItem = items?.find(item => (item as PopoverItemParams & { name?: string }).name === 'convert-to');
 
-    expect((convertToItem as { children?: { width?: string; searchable?: boolean } } | undefined)?.children).toMatchObject({
-      width: '320px',
-      searchable: true,
-    });
+    const children = (convertToItem as { children?: { width?: string; searchable?: boolean } } | undefined)?.children;
+
+    expect(children?.searchable).toBeUndefined();
+    expect(children?.width).toBe('320px');
   });
 
   it('converts a block that has children without a blocking confirm() prompt', async () => {

@@ -1045,7 +1045,7 @@ describe('BlockSettings — mutation coverage', () => {
 
       expect(convertTo.title).toBe('popover.convertTo');
       expect((convertTo.children as { width?: string }).width).toBe('320px');
-      expect((convertTo.children as { searchable?: boolean }).searchable).toBe(true);
+      expect((convertTo.children as { searchable?: boolean }).searchable).toBeUndefined();
       expect(itemKeys(childrenOf(items, 'convert-to'))).toStrictEqual(['header']);
 
       const entry = itemNamed(childrenOf(items, 'convert-to'), 'header');

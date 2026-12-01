@@ -93,7 +93,7 @@ describe('Inline conversion picker', () => {
     const children = await childrenOf(tool);
     const items = children.items ?? [];
 
-    expect(children.searchable).toBe(true);
+    expect(children.searchable).toBeUndefined();
     expect(items.filter(item => item.type === PopoverItemType.Html)).toHaveLength(0);
     expect(names(items)).toEqual(['header-1', 'header-2', 'header-4', 'toggle-header-1', 'toggle-header-2', 'toggle-header-4', 'callout-custom', 'quote-custom']);
     const quote = items.find(item => 'name' in item && item.name === 'quote-custom');
@@ -105,24 +105,17 @@ describe('Inline conversion picker', () => {
     expect(convert).toHaveBeenCalledWith('current', 'quote-custom', { style: 'quote' });
   });
 
-  it('searches aliases and activates the real filtered item with its original conversion payload', async () => {
+  it('has no search field and activates the clicked item with its original conversion payload', async () => {
     const { tool, convert, caret } = createPicker();
     const children = await childrenOf(tool);
     const popover = new PopoverDesktop({ items: children.items ?? [], searchable: children.searchable });
 
     popovers.push(popover);
     popover.show();
-    const input = popover.getElement().querySelector('input');
 
-    expect(input).not.toBeNull();
-    if (!input) {
-      throw new Error('Missing picker search');
-    }
-    input.value = 'notice';
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    expect(popover.getElement().querySelector('input')).toBeNull();
     const result = popover.getElement().querySelector<HTMLElement>('[data-blok-item-name="callout-custom"]');
 
-    expect(result?.getAttribute('data-blok-hidden')).not.toBe('true');
     result?.click();
     // Two ticks: the conversion resolves inside runConvert, then the handler
     // resumes and moves the caret.

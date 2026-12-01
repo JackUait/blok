@@ -151,7 +151,6 @@ export class ConvertInlineTool implements InlineTool {
       children: {
         placement: 'beside',
         items: convertToItems,
-        searchable: true,
         width: '320px',
         onOpen: () => {
           if (isDesktop) {

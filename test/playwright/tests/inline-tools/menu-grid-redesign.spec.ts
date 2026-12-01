@@ -36,13 +36,13 @@ for (const width of [1280, 390]) {
       await expect(page.getByRole('heading', { name: 'Keep this anchor', level: 4 })).toHaveAttribute('id', 'keep-anchor');
     });
 
-    test('conversion lists every heading as a stacked row and keeps search actionable', async ({ page }) => {
+    test('conversion lists every heading as a stacked row, with no search field', async ({ page }) => {
       const paragraph = page.getByTestId('block-wrapper').filter({ hasText: 'Choose a new shape.' })
         .locator('[contenteditable="true"]');
 
       await selectAllInEditable(paragraph);
       await page.locator('[data-blok-interface="inline-toolbar"] [data-blok-item-name="convert-to"]').click();
-      const menu = page.getByTestId('popover-container').filter({ has: page.getByRole('combobox') });
+      const menu = page.getByTestId('popover-container').filter({ has: page.locator('[data-blok-convert-item]') }).last();
 
       await expect(menu).toBeVisible();
       await expect(menu).toHaveCSS('transform', 'none');
@@ -67,13 +67,7 @@ for (const width of [1280, 390]) {
 
       expect(box?.x).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? width + 1)).toBeLessThanOrEqual(width);
-      const search = menu.getByRole('combobox');
-
-      await search.fill('no-matching-shape-xyz');
-      await expect(menu.getByTestId('popover-nothing-found')).toBeVisible();
-      await expect(menu.getByTestId('popover-nothing-found')).toHaveText('Nothing found');
-      await expect(menu.locator('[data-blok-popover-item]:visible')).toHaveCount(0);
-      await search.fill('Heading 3');
+      await expect(menu.getByRole('combobox')).toHaveCount(0);
       const result = menu.getByRole('menuitem', { name: 'Heading 3', exact: true });
 
       await expect(result).toBeVisible();

@@ -112,7 +112,7 @@ for (const width of [1280, 390]) {
         await expect.poll(() => container.getByTestId('popover-items').first().evaluate(items =>
           items.firstElementChild?.getAttribute('data-blok-item-name')
         )).toBe('block-color');
-        await expect(container).toHaveCSS('padding-left', width === 1280 ? '6px' : '4px');
+        await expect(container).toHaveCSS('padding-left', '4px');
       });
 
       if (width === 1280) {
@@ -158,29 +158,6 @@ for (const width of [1280, 390]) {
           await expect(page.getByTestId('block-tunes-popover').getByRole('menuitem', { name: 'Turn into', exact: true })).toBeHidden();
         });
 
-        test('search narrows the conversion list without adding dividers and clearing restores it', async ({ page }) => {
-          const settings = page.getByTestId('block-tunes-popover');
-
-          await settings.getByRole('menuitem', { name: 'Turn into', exact: true }).click();
-          const conversion = page.getByTestId('popover-container').filter({
-            has: page.locator('[data-blok-convert-item]'),
-          }).last();
-          const rows = conversion.locator('[data-blok-convert-item]:visible');
-          const search = conversion.getByRole('combobox');
-
-          await expect(conversion.getByRole('menuitem', { name: 'Code', exact: true })).toBeVisible();
-          const total = await rows.count();
-
-          await search.fill('Heading');
-          await expect(conversion.getByRole('menuitem', { name: 'Code', exact: true })).toBeHidden();
-          await expect(conversion.getByRole('menuitem', { name: 'Toggle heading 6', exact: true })).toBeVisible();
-          await expect(conversion.locator('[role="separator"]:not([data-blok-hidden])')).toHaveCount(0);
-          expect(await rows.count()).toBeLessThan(total);
-          await search.fill('');
-          await expect(rows).toHaveCount(total);
-          await expect(conversion.getByRole('separator', { includeHidden: true })).toHaveCount(0);
-        });
-
         test('keeps the menu within a short viewport', async ({ page }) => {
           await page.keyboard.press('Escape');
           await page.setViewportSize({ width, height: 360 });
@@ -224,9 +201,11 @@ for (const width of [1280, 390]) {
         expect(rect).not.toBeNull();
         expect(rect?.x).toBeGreaterThanOrEqual(0);
         expect((rect?.x ?? 0) + (rect?.width ?? 0)).toBeLessThanOrEqual(width);
-        const keyboardTarget = width < 650
-          ? conversion.getByRole('menu', { name: 'Turn into', exact: true })
-          : conversion.getByRole('combobox');
+        await expect(conversion.getByRole('combobox')).toHaveCount(0);
+        // Desktop focuses the submenu's list on open; a phone's sheet needs the press on it.
+        const press = (key: string): Promise<void> => width < 650
+          ? conversion.getByRole('menu', { name: 'Turn into', exact: true }).press(key)
+          : page.keyboard.press(key);
         const order = ['Text', 'Heading 1', 'Heading 2', 'Heading 3'];
 
         await expect(conversion.getByRole('menuitem', { name: 'Text', exact: true }).getByTestId('popover-item-title')).toHaveCSS('clip-path', 'none');
@@ -238,10 +217,10 @@ for (const width of [1280, 390]) {
         await expect(row('Heading 2')).toHaveAttribute('aria-checked', 'true');
         await expect(row('Heading 2').getByTestId('popover-item-trailing-icon')).toBeVisible();
         for (const name of order) {
-          await keyboardTarget.press('ArrowDown');
+          await press('ArrowDown');
           await expect(row(name)).toHaveAttribute('data-blok-focused', 'true');
         }
-        await keyboardTarget.press('Enter');
+        await press('Enter');
         await expect(page.getByRole('heading', { name: 'A better way to work', level: 3 })).toBeVisible();
       });
     });

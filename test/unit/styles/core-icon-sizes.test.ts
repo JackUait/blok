@@ -40,7 +40,9 @@ describe('core icon sizes in css', () => {
     });
 
     expect(widths).toEqual(['20px', '20px']);
-    expect(values(root, iconBox, 'width')).toEqual(['20px']);
+    // The box size comes from the menu geometry tokens.
+    expect(values(root, '> [data-blok-popover-item-icon]', 'width')).toEqual(['var(--blok-menu-icon-box)']);
+    expect(values(root, ':where([data-blok-interface])', '--blok-menu-icon-box')).toEqual(['20px']);
   });
 
   it('a phone shows icons at 24px with a 1.25px line', () => {

@@ -82,7 +82,8 @@ export const checkMenu = (card: Element, parts: MenuParts): Rule[] => {
       near(`${name}: plate height`, r.height, ROW);
     }
     const icon = parts.icon === undefined ? null : row.querySelector(parts.icon);
-    const hasIcon = icon !== null && shown(icon);
+    // Boxes, not ink: a reserved icon box counts even while its mark is hidden (an unchecked "✓").
+    const hasIcon = icon !== null && icon.getBoundingClientRect().width > 0;
 
     if (hasIcon) {
       const ir = icon.getBoundingClientRect();

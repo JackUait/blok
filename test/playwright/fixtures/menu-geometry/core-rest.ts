@@ -130,7 +130,6 @@ export const CORE_REST: MenuSurface[] = [
       return page.locator('[data-blok-popover][data-blok-find-options-menu] [data-blok-popover-container]');
     },
     parts: POPOVER,
-    pending: 'lead: the "✓" keeps an empty icon box on unchecked rows (find.css), which the checker reads as no icon, so it wants the label on 12. Does a reserved check column count as an icon box?',
   },
   {
     id: 'find-replace',

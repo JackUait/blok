@@ -763,9 +763,9 @@ export const IconAskAiSimplify20 = `
 /** Explain: a speech bubble with a question mark. */
 export const IconAskAiExplain20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M5.5 3.5h9A2.5 2.5 0 0 1 17 6v6.5a2.5 2.5 0 0 1-2.5 2.5H10.5l-3 2v-2h-2A2.5 2.5 0 0 1 3 12.5V6a2.5 2.5 0 0 1 2.5-2.5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M5.5 3.5h9A2.5 2.5 0 0 1 17 6v6.5a2.5 2.5 0 0 1-2.5 2.5H9.5L6 17.5V15h-.5A2.5 2.5 0 0 1 3 12.5V6a2.5 2.5 0 0 1 2.5-2.5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M8.5 7.25a1.5 1.5 0 1 1 2.25 1.3c-.45.27-.75.6-.75 1.1" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="10" cy="12.4" r="1" fill="currentColor"/>
+  <path d="M10 12.25h.01" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

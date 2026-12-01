@@ -51,7 +51,7 @@ export const IconItalic20 = `
 // Link icon
 export const IconLink20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M9 6L10.75 4.25A3.54 3.54 0 0 1 15.75 9.25L14 11M11 14L9.25 15.75A3.54 3.54 0 0 1 4.25 10.75L6 9M7.25 12.75L12.75 7.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9.23 5.92L10.97 4.18A3.43 3.43 0 0 1 15.82 9.03L14.08 10.77M10.77 14.08L9.03 15.82A3.43 3.43 0 0 1 4.18 10.97L5.92 9.23M7.32 12.68L12.68 7.32" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2689,7 +2689,7 @@ export const IconLineDiagonal16 = `
 
 export const IconLink16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M7.25 4.75L8.5 3.5A2.83 2.83 0 0 1 12.5 7.5L11.25 8.75M8.75 11.25L7.5 12.5A2.83 2.83 0 0 1 3.5 8.5L4.75 7.25M5.75 10.25L10.25 5.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.38 4.73L8.77 3.34A2.75 2.75 0 0 1 12.66 7.23L11.27 8.62M8.62 11.27L7.23 12.66A2.75 2.75 0 0 1 3.34 8.77L4.73 7.38M5.86 10.14L10.14 5.86" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

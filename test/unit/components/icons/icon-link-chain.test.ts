@@ -28,6 +28,21 @@ const barLength = (svg: string): number => {
   return Math.hypot(x1 - x0, y1 - y0);
 };
 
+// IconLink20 is fitted to a 2x screenshot of the reference menu row: hooks of
+// radius 3.43 whose sides run 2.46 along the diagonal, and a 7.58 bar.
+describe('IconLink20 matches the reference drawing', () => {
+  it('has the measured hook radius, leg length and bar length', () => {
+    const found = hooks(IconLink20);
+
+    expect(found).toHaveLength(2);
+    found.forEach((hook) => {
+      expect(hook.radius).toBeCloseTo(3.43, 2);
+      hook.legs.forEach((leg) => expect(Math.abs(leg - 2.46)).toBeLessThan(0.02));
+    });
+    expect(Math.abs(barLength(IconLink20) - 7.58)).toBeLessThan(0.02);
+  });
+});
+
 describe('the link icon is a slim chain link', () => {
   it.each([
     ['IconLink20', IconLink20, 3.25, 3.75, 2.25, 7.25],

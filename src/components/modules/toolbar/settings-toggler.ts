@@ -2,7 +2,7 @@ import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
 import { DATA_ATTR, TEST_ID } from '../../constants';
 import { Dom as $ } from '../../dom';
-import { IconMenu20 } from '../../icons';
+import { IconBlockHandle20 } from '../../icons';
 import { getUserOS } from '../../utils';
 import { PopoverRegistry } from '../../utils/popover/popover-registry';
 import { hide, onHover } from '../../utils/tooltip';
@@ -124,24 +124,24 @@ export class SettingsTogglerHandler {
     const settingsToggler = $.make('span', [
       twJoin(
         // Base toolbox-button styles
-        'text-block-control cursor-pointer w-[18px] h-6 rounded-(--blok-radius-control) inline-flex justify-center items-center select-none',
-        // SVG sizing
-        '[&_svg]:h-6 [&_svg]:w-6 [&_svg]:shrink-0',
-        // Hover (can-hover)
-        'can-hover:hover:bg-bg-light',
+        'text-(--blok-toolbar-icon) cursor-pointer w-[18px] h-6 rounded-(--blok-radius-control-sm) inline-flex justify-center items-center select-none',
+        'transition-[background] duration-[20ms] ease-[ease-in]',
+        // The 20px drawing hangs 1px past each side of the 18px handle, as in Notion.
+        '[&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0',
+        'can-hover:hover:bg-(--blok-toolbar-hover-bg)',
         // Hide when the toolbox popover is open
         'group-data-[blok-toolbox-opened=true]:hidden',
         // Stay visible while the block settings popover is open — the menu
         // belongs to this handle (Notion parity), and hiding it would also
         // shift the toolbar layout under the menu's anchor. Show the active
         // background instead.
-        'group-data-[blok-block-settings-opened=true]:bg-bg-light',
+        'group-data-[blok-block-settings-opened=true]:bg-(--blok-toolbar-hover-bg)',
         // Mobile styles (static positioning with overlay-pane appearance)
         'mobile:bg-popover-bg mobile:border mobile:border-mobile-border mobile:shadow-overlay-pane mobile:z-2',
         'mobile:w-toolbox-btn-mobile mobile:h-toolbox-btn-mobile'
       ),
     ], {
-      innerHTML: IconMenu20,
+      innerHTML: IconBlockHandle20,
     });
 
     settingsToggler.setAttribute(DATA_ATTR.settingsToggler, '');

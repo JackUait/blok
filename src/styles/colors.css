@@ -113,6 +113,9 @@
   --blok-text-secondary: #6b6a65;
   /* "+" and the drag handle. */
   --blok-block-control: #8e8b86;
+  /* The block toolbar's "+" and drag handle: Notion's tertiary ink and its hover fill. */
+  --blok-toolbar-icon: #ada9a3;
+  --blok-toolbar-hover-bg: #211b170d;
   --blok-popover-border: rgba(55, 53, 47, 0.09);
   --blok-popover-shadow: rgba(13, 20, 33, 0.1);
   --blok-popover-bg: #ffffff;
@@ -638,6 +641,8 @@
     --blok-text-primary: #e2e0dc;
     --blok-text-secondary: #a39e98;
     --blok-block-control: #a39e98;
+    --blok-toolbar-icon: #7d7a75;
+    --blok-toolbar-hover-bg: #ffffff0e;
     --blok-popover-border: rgba(255, 255, 255, 0.14);
     --blok-popover-shadow: rgba(0, 0, 0, 0.6);
     --blok-popover-bg: #252525;
@@ -849,6 +854,8 @@
   --blok-text-primary: #e2e0dc;
   --blok-text-secondary: #a39e98;
   --blok-block-control: #a39e98;
+  --blok-toolbar-icon: #7d7a75;
+  --blok-toolbar-hover-bg: #ffffff0e;
   --blok-popover-border: rgba(255, 255, 255, 0.14);
   --blok-popover-shadow: rgba(0, 0, 0, 0.6);
   --blok-popover-bg: #252525;

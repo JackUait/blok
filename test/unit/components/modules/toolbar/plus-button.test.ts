@@ -21,7 +21,7 @@ vi.mock('../../../../../src/components/dom', () => ({
 }));
 
 vi.mock('../../../../../src/components/icons', () => ({
-  IconPlus20: '<svg></svg>',
+  IconBlockAdd20: '<svg></svg>',
 }));
 
 vi.mock('../../../../../src/components/selection/index', () => ({

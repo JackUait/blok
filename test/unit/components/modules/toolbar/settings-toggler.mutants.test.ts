@@ -146,20 +146,20 @@ describe('SettingsTogglerHandler — recorded mutants', () => {
       const element = handler.make(emptyNodes());
       const tokens = classTokens(element);
 
-      expect(tokens).toContain('text-block-control');
-      expect(tokens).toContain('[&_svg]:h-6');
-      expect(tokens).toContain('[&_svg]:w-6');
-      expect(tokens).toContain('can-hover:hover:bg-bg-light');
+      expect(tokens).toContain('text-(--blok-toolbar-icon)');
+      expect(tokens).toContain('[&_svg]:h-5');
+      expect(tokens).toContain('[&_svg]:w-5');
+      expect(tokens).toContain('can-hover:hover:bg-(--blok-toolbar-hover-bg)');
       expect(tokens).toContain('group-data-[blok-toolbox-opened=true]:hidden');
-      expect(tokens).toContain('group-data-[blok-block-settings-opened=true]:bg-bg-light');
+      expect(tokens).toContain('group-data-[blok-block-settings-opened=true]:bg-(--blok-toolbar-hover-bg)');
       expect(tokens).toContain('mobile:shadow-overlay-pane');
       expect(tokens).toContain('mobile:w-toolbox-btn-mobile');
     });
 
-    it('uses the control radius role on desktop and mobile alike', () => {
+    it('uses the small control radius role on desktop and mobile alike', () => {
       const tokens = classTokens(handler.make(emptyNodes()));
 
-      expect(tokens.filter((token) => token.includes('rounded'))).toEqual(['rounded-(--blok-radius-control)']);
+      expect(tokens.filter((token) => token.includes('rounded'))).toEqual(['rounded-(--blok-radius-control-sm)']);
     });
 
     it('renders the menu icon into the handle', () => {

@@ -109,8 +109,13 @@ describe('Blok Line authoring contract', () => {
     // A toggle heading fits a triangle, an H and a digit in 16 units; the digit is drawn lighter to stay open.
     const allowed = /^IconToggleH[1-6]16$/.test(name) ? [1.25, 1.1] : [1.25];
 
+    // The block toolbar plus is Notion's, line and all (USER, 2026-12-01).
+    if (name === 'IconBlockAdd20' || name === 'IconBlockAdd16') {
+      allowed.push(1.32);
+    }
+
     const solidControls = [
-      'IconMenu20', 'IconRowGrip20', 'IconDotsHorizontal20', 'IconPlacement',
+      'IconMenu20', 'IconBlockHandle20', 'IconRowGrip20', 'IconDotsHorizontal20', 'IconPlacement',
       'IconPlayerPlay20', 'IconPlayerPause20', 'IconPlayerBackward20', 'IconPlayerForward20',
       // Quotation marks are printed punctuation; an outline reads as the digits "66".
       'IconQuote20',

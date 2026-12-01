@@ -38,7 +38,7 @@ vi.mock('../../../../../src/components/dom', () => ({
 }));
 
 vi.mock('../../../../../src/components/icons', () => ({
-  IconMenu20: '<svg></svg>',
+  IconBlockHandle20: '<svg></svg>',
 }));
 
 vi.mock('../../../../../src/components/utils', async (importOriginal) => {

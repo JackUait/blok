@@ -24,15 +24,11 @@ describe('core icon size wiring', () => {
   });
 
   describe('toolbar buttons', () => {
-    it.each(['modules/toolbar/plus-button.ts', 'modules/toolbar/settings-toggler.ts'])('%s shows its icon at 24px', (path) => {
+    it.each(['modules/toolbar/plus-button.ts', 'modules/toolbar/settings-toggler.ts'])('%s shows its icon at 20px, as Notion does', (path) => {
       const text = source(path);
 
-      expect(text).toContain('[&_svg]:h-6 [&_svg]:w-6');
+      expect(text).toContain('[&_svg]:h-5 [&_svg]:w-5');
       expect(text).not.toContain('22px');
-    });
-
-    it('the plus keeps a 1.25px line at 24px', () => {
-      expect(source('modules/toolbar/plus-button.ts')).toContain('[&_svg_[stroke-width]]:[stroke-width:1.0417px]');
     });
   });
 

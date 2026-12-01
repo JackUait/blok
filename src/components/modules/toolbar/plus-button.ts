@@ -2,7 +2,7 @@ import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
 import { DATA_ATTR, TEST_ID } from '../../constants';
 import { Dom as $ } from '../../dom';
-import { IconPlus20 } from '../../icons';
+import { IconBlockAdd20 } from '../../icons';
 import { SelectionUtils } from '../../selection/index';
 import { getUserOS } from '../../utils';
 import { PopoverRegistry } from '../../utils/popover/popover-registry';
@@ -120,14 +120,11 @@ export class PlusButtonHandler {
     const plusButton = $.make('div', [
       twJoin(
         // Base toolbox-button styles
-        'text-block-control cursor-pointer w-6 h-6 rounded-(--blok-radius-control) inline-flex justify-center items-center select-none',
+        'text-(--blok-toolbar-icon) cursor-pointer w-6 h-6 rounded-(--blok-radius-control-sm) inline-flex justify-center items-center select-none',
+        'transition-[background] duration-[20ms] ease-[ease-in]',
         'shrink-0',
-        // SVG sizing
-        '[&_svg]:h-6 [&_svg]:w-6',
-        // 1.25px line at 24px: 1.25 * 20 / 24
-        '[&_svg_[stroke-width]]:[stroke-width:1.0417px]',
-        // Hover (can-hover)
-        'can-hover:hover:bg-bg-light',
+        '[&_svg]:h-5 [&_svg]:w-5',
+        'can-hover:hover:bg-(--blok-toolbar-hover-bg)',
         // Hide when the toolbox popover is open
         'group-data-[blok-toolbox-opened=true]:hidden',
         // Hide when block settings popover is open
@@ -137,7 +134,7 @@ export class PlusButtonHandler {
         'mobile:w-toolbox-btn-mobile mobile:h-toolbox-btn-mobile'
       ),
     ], {
-      innerHTML: IconPlus20,
+      innerHTML: IconBlockAdd20,
     });
 
     plusButton.setAttribute(DATA_ATTR.testid, TEST_ID.plusButton);

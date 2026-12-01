@@ -124,6 +124,42 @@ export const IconMenu20 = `
 </svg>
 `;
 
+// The block toolbar's "+" and drag handle, copied from Notion's (USER, 2026-12-01).
+// The plus line is Notion's 1.32, not the house 1.25.
+export const IconBlockAdd20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M4.25 10H15.75M10 4.25V15.75" stroke="currentColor" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconBlockHandle20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <circle cx="7.5" cy="4" r="1.25" fill="currentColor"/>
+  <circle cx="12.5" cy="4" r="1.25" fill="currentColor"/>
+  <circle cx="7.5" cy="10" r="1.25" fill="currentColor"/>
+  <circle cx="12.5" cy="10" r="1.25" fill="currentColor"/>
+  <circle cx="7.5" cy="16" r="1.25" fill="currentColor"/>
+  <circle cx="12.5" cy="16" r="1.25" fill="currentColor"/>
+</svg>
+`;
+
+export const IconBlockAdd16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M3.4 8H12.6M8 3.4V12.6" stroke="currentColor" stroke-width="1.32" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconBlockHandle16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <circle cx="6" cy="3.2" r="1.2" fill="currentColor"/>
+  <circle cx="10" cy="3.2" r="1.2" fill="currentColor"/>
+  <circle cx="6" cy="8" r="1.2" fill="currentColor"/>
+  <circle cx="10" cy="8" r="1.2" fill="currentColor"/>
+  <circle cx="6" cy="12.8" r="1.2" fill="currentColor"/>
+  <circle cx="10" cy="12.8" r="1.2" fill="currentColor"/>
+</svg>
+`;
+
 // Plus/Add icon
 export const IconPlus20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">

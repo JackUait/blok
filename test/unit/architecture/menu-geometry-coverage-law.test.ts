@@ -91,17 +91,9 @@ const menuFiles = (): string[] => walk(SRC)
 const registeredSources = (): Set<string> => {
   const parts = existsSync(REGISTRY_DIR) ? readdirSync(REGISTRY_DIR).filter((name) => name.endsWith('.ts')).map((name) => join(REGISTRY_DIR, name)) : [];
   const files = [REGISTRY, ...parts];
-  const sources = new Set<string>();
+  const lists = files.flatMap((file) => [...readFileSync(file, 'utf8').matchAll(/source:\s*\[([^\]]*)\]/g)].map((list) => list[1]));
 
-  for (const file of files) {
-    for (const list of readFileSync(file, 'utf8').matchAll(/source:\s*\[([^\]]*)\]/g)) {
-      for (const path of list[1].matchAll(/'([^']+)'/g)) {
-        sources.add(path[1]);
-      }
-    }
-  }
-
-  return sources;
+  return new Set(lists.flatMap((list) => [...list.matchAll(/'([^']+)'/g)].map((path) => path[1])));
 };
 
 describe('menu geometry coverage law', () => {

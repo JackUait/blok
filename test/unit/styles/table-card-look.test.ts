@@ -143,27 +143,24 @@ describe('table card look', () => {
       expect(ruleBody(`${MENU} [data-blok-popover-container]`)).toMatch(/width:\s*265px/);
     });
 
-    it('sets rows 28px tall with regular 14px labels in the table ink', () => {
-      const row = ruleBody(`${MENU} :is([data-blok-popover-item], [data-blok-table-heading-toggle])`) ?? '';
-      const root = ruleBody(MENU) ?? '';
-
-      expect(row).toMatch(/height:\s*28px/);
-      expect(row).toMatch(/padding-inline:\s*var\(--_blok-table-menu-start\) var\(--_blok-table-menu-end\)/);
-      expect(root).toMatch(/--_blok-table-menu-start:\s*6px/);
-      expect(root).toMatch(/--_blok-table-menu-end:\s*9px/);
-      expect(root).toMatch(/--_blok-table-menu-gap:\s*7px/);
+    it('keeps regular 14px labels in the table ink and takes its spacing from the shared menu geometry', () => {
+      expect(ruleBody(MENU) ?? '').not.toMatch(/--_blok-table-menu-/);
       expect(ruleBody(`${MENU} :is([data-blok-popover-item-title], [data-blok-table-heading-toggle] > span)`)).toMatch(/font-size:\s*14px[\s\S]*font-weight:\s*400[\s\S]*color:\s*var\(--blok-table-text\)/);
-      expect(ruleBody(`${MENU} [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right])`)).toMatch(/margin-inline-end:\s*var\(--_blok-table-menu-gap\)/);
     });
 
-    it('ends rows 13px from the edge, with a 12px muted shortcut and a 22px chevron', () => {
+    it('gives the Header column switch row the menu row geometry', () => {
+      const row = ruleBody(`${MENU} [data-blok-table-heading-toggle]`) ?? '';
+
+      expect(row).toMatch(/min-height:\s*var\(--blok-menu-row\)/);
+      expect(row).toMatch(/padding-inline:\s*var\(--blok-menu-plate-pad\)/);
+      expect(ruleBody(`${MENU} [data-blok-table-heading-toggle] > div:first-child`)).toMatch(/margin-inline-end:\s*var\(--blok-menu-icon-gap\)/);
+    });
+
+    it('keeps a 12px muted shortcut', () => {
       expect(ruleBody(`${MENU} [data-blok-popover-item-secondary-title]`)).toMatch(/font-size:\s*12px/);
-      expect(ruleBody(`${MENU} [data-blok-popover-item-icon-chevron-right]`)).toMatch(/margin-inline-end:\s*calc\(-1 \* var\(--blok-space-1\)\)/);
-      expect(ruleBody(`${MENU} [data-blok-popover-item-icon-chevron-right] svg`)).toMatch(/width:\s*22px/);
     });
 
-    it('draws the search field 30px tall with no glyph', () => {
-      expect(ruleBody(`${MENU} [data-blok-field='search']`)).toMatch(/height:\s*30px/);
+    it('draws the search field with no glyph', () => {
       expect(ruleBody(`${MENU} [data-blok-field='search']::before`)).toMatch(/display:\s*none/);
     });
   });

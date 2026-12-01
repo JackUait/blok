@@ -1,6 +1,6 @@
 /**
  * Tool menus line up on what the eye sees: drawing ink and text, not boxes.
- * Covers the video settings card and the code block's language picker.
+ * Covers the video settings card. Menus line up on boxes now (menu-geometry-law.spec.ts).
  */
 
 import type { Locator, Page } from '@playwright/test';
@@ -60,22 +60,6 @@ const svgInk = (locator: Locator): Promise<Ink> => locator.evaluate((box) => {
   };
 });
 
-const textInk = (locator: Locator): Promise<Ink> => locator.evaluate((el) => {
-  const range = document.createRange();
-
-  range.selectNodeContents(el);
-  const rect = range.getBoundingClientRect();
-  const style = getComputedStyle(el);
-  const context = document.createElement('canvas').getContext('2d');
-
-  if (context === null) throw new Error('no canvas');
-  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  const metrics = context.measureText(el.textContent ?? '');
-
-  // The right edge comes from the DOM: canvas falls back to other fonts for symbols, so its right metric drifts.
-  return { left: rect.left - metrics.actualBoundingBoxLeft, right: rect.right };
-});
-
 test.beforeAll(ensureBlokBundleBuilt);
 
 test.beforeEach(async ({ page }) => {
@@ -102,62 +86,4 @@ test('the video settings "›" ends where the Loop switch ends', async ({ page }
   const loop = await card.getByRole('switch', { name: 'Loop' }).locator('[aria-hidden="true"]').last().evaluate((el) => el.getBoundingClientRect().right);
 
   expect(Math.abs(chevron.right - loop)).toBeLessThanOrEqual(1);
-});
-
-const openPicker = async (page: Page): Promise<Locator> => {
-  await mount(page, [{ type: 'code', data: { code: 'const a = 1;', language: 'plain text' } }] as OutputBlockData[]);
-  await page.getByTestId('code-content').hover();
-  await page.getByTestId('code-language-btn').click();
-  const menu = page.locator('[data-blok-popover-container]').filter({ has: page.getByTestId('code-language-badge') });
-
-  await expect(menu.getByRole('menuitemradio', { name: /JavaScript/ })).toBeVisible();
-  // The logos load after the first open; until then the rows show monograms.
-  await expect(menu.locator('[data-blok-popover-item][data-blok-item-name="javascript"] [data-blok-testid="code-language-badge"] svg')).toBeAttached();
-  await settle(page);
-
-  return menu;
-};
-
-/** JavaScript's logo is a filled square that fills its viewBox: the typical row mark. */
-const logoInk = (menu: Locator): Promise<Ink> => svgInk(menu.locator('[data-blok-item-name="javascript"]').getByTestId('code-language-badge'));
-
-test('the language picker\'s section labels start on the logos\' line', async ({ page }) => {
-  const menu = await openPicker(page);
-  const logo = await logoInk(menu);
-  const labels = menu.getByTestId('code-language-section').locator('[data-label]');
-
-  for (const label of await labels.all()) {
-    const ink = await textInk(label);
-
-    expect(Math.abs(ink.left - logo.left), await label.textContent() ?? '').toBeLessThanOrEqual(1);
-  }
-});
-
-// Waits on a scoped field rule outside the code tool's files (no code stylesheet exists yet).
-test('the language picker\'s search glyph sits on the logos\' line and its placeholder on the labels\' line', async ({ page }) => {
-  const menu = await openPicker(page);
-  const logo = await logoInk(menu);
-  const label = await textInk(menu.locator('[data-blok-item-name="javascript"] [data-blok-popover-item-title]'));
-  const field = await menu.locator('[data-blok-field="search"]').evaluate((el) => {
-    const style = getComputedStyle(el);
-    const glyph = getComputedStyle(el, '::before');
-    const input = el.querySelector('input');
-
-    if (input === null) throw new Error('no input');
-    const inputStyle = getComputedStyle(input);
-    const context = document.createElement('canvas').getContext('2d');
-
-    if (context === null) throw new Error('no canvas');
-    context.font = `${inputStyle.fontWeight} ${inputStyle.fontSize} ${inputStyle.fontFamily}`;
-    const contentLeft = el.getBoundingClientRect().left + Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft);
-
-    return {
-      // The glyph is a CSS mask, so it has no box to read. Its circle starts 2.875 into the 20-unit viewBox (field.css).
-      glyph: contentLeft + (2.875 / 20) * Number.parseFloat(glyph.width),
-      placeholder: input.getBoundingClientRect().left - context.measureText(input.placeholder).actualBoundingBoxLeft,
-    };
-  });
-
-  expect(Math.abs(field.glyph - logo.left)).toBeLessThanOrEqual(1);
-  expect(Math.abs(field.placeholder - label.left)).toBeLessThanOrEqual(1);
 });

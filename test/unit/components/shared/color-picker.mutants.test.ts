@@ -257,7 +257,7 @@ describe('color-picker mutant kills', () => {
       const { element } = createColorPicker(createOptions());
 
       expect(element.getAttribute('data-blok-testid')).toBe('test-picker');
-      expect(element.className).toBe('grid w-76 grid-cols-2 gap-x-5.25 gap-y-2.5 p-0.5 mobile:w-full');
+      expect(element.className).toBe('grid w-76 grid-cols-2 gap-x-2 gap-y-2.5 p-0 mobile:w-full');
     });
 
     it('titles each section with a picker-unique id under the blok-color-picker- prefix', () => {
@@ -269,7 +269,7 @@ describe('color-picker mutant kills', () => {
       expect(section.getAttribute('role')).toBe('group');
       expect(titleId).toMatch(/^blok-color-picker-.+-title-0$/);
       expect(byTestId(element, 'test-section-bg').getAttribute('aria-labelledby')).toMatch(/^blok-color-picker-.+-title-1$/);
-      expect(title?.className).toBe('text-xs font-medium text-text-secondary px-0.5');
+      expect(title?.className).toBe('text-xs font-medium text-text-secondary px-2');
       expect(title?.textContent).toBe('Text');
     });
 
@@ -288,7 +288,7 @@ describe('color-picker mutant kills', () => {
       const [tile, name, check] = Array.from(row.children);
 
       expect(classesOf(row)).toStrictEqual(classes(
-        '-ml-1 flex h-7 w-[calc(100%+0.25rem)] items-center gap-2 px-1.5 text-left',
+        'flex h-7 w-full items-center gap-2 px-2 text-left',
         'rounded-(--blok-radius-control) cursor-pointer border-none outline-hidden bg-transparent',
         'hover:bg-item-hover-bg active:bg-swatch-ring-hover',
         FOCUS_RING,
@@ -311,7 +311,7 @@ describe('color-picker mutant kills', () => {
       for (const key of ['text', 'bg']) {
         const rows = byTestId(element, `test-swatch-${key}-red`).parentElement;
 
-        expect(rows?.className).toBe('flex flex-col');
+        expect(rows?.className).toBe('flex flex-col gap-px');
         expect(rows?.children).toHaveLength(COLOR_PRESETS.length + 1);
       }
     });
@@ -398,7 +398,7 @@ describe('color-picker mutant kills', () => {
 
       const firstColumn = [...byTestId(element, 'test-section-text').classList];
 
-      expect(firstColumn).toEqual(expect.arrayContaining(['relative', 'after:w-px', 'after:bg-popover-border', 'after:-end-2.75']));
+      expect(firstColumn).toEqual(expect.arrayContaining(['relative', 'after:w-px', 'after:bg-popover-border', 'after:-end-[4.5px]']));
       expect(byTestId(element, 'test-section-bg').classList.contains('after:w-px')).toBe(false);
     });
 
@@ -532,8 +532,8 @@ describe('color-picker mutant kills', () => {
       expect(element.firstElementChild?.contains(section)).toBe(true);
       expect(element.firstElementChild?.className).toBe('col-span-2');
       expect(section.children[0].textContent).toBe('Recently used');
-      expect(section.children[0].className).toBe('text-xs font-medium text-text-secondary px-0.5');
-      expect(byTestId(element, 'test-swatch-recent-text-red').parentElement?.className).toBe('flex gap-[calc((100%-14rem)/7)] px-0.5');
+      expect(section.children[0].className).toBe('text-xs font-medium text-text-secondary px-2');
+      expect(byTestId(element, 'test-swatch-recent-text-red').parentElement?.className).toBe('flex gap-[calc((100%-14rem)/7)] px-2');
     });
 
     it('paints a recent text tile with the preset text color on the popover surface', () => {

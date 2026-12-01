@@ -205,21 +205,23 @@ test.describe('popover scrollbar — identical across platforms', () => {
     expect(geometry.transform).not.toBe('none');
   });
 
-  test('keeps the rows clear of the thumb while the list scrolls', async ({ page }) => {
+  test('keeps the row plates 4px from the card while the thumb shows', async ({ page }) => {
     await openToolbox(page);
 
     const thumb = page.locator(THUMB_SELECTOR).first();
 
     await expect(thumb).toBeVisible();
 
-    const gap = await page.locator(ITEMS_SELECTOR).first().evaluate((el, thumbSelector) => {
-      const thumbLeft = document.querySelector(thumbSelector)?.getBoundingClientRect().left ?? 0;
-      const rowsRight = Math.max(...Array.from(el.children, (row) => row.getBoundingClientRect().right));
+    // Menu geometry: a plate never yields to the thumb; the thumb floats over the card's edge strip.
+    const inset = await page.locator(ITEMS_SELECTOR).first().evaluate((el) => {
+      const card = el.closest('[data-blok-popover-container]')?.getBoundingClientRect().right ?? 0;
+      const rowsRight = Math.max(...Array.from(el.querySelectorAll(':scope > [data-blok-popover-item]:not([data-blok-hidden])'), (row) => row.getBoundingClientRect().right));
 
-      return thumbLeft - rowsRight;
-    }, THUMB_SELECTOR);
+      return card - rowsRight;
+    });
 
-    expect(gap).toBeGreaterThanOrEqual(2);
+    // Close, not exact: the card may still be scaling in.
+    expect(inset).toBeCloseTo(4, 0);
   });
 
   test('moves the thumb as the list scrolls', async ({ page }) => {

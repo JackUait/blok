@@ -45,8 +45,8 @@ const toVisiblePage = (value: unknown): PickerPage | null => {
 const COLLAPSED_ROWS = 6;
 
 /** Only the active row is filled: the pointer moves it, so a hover fill would shade a second row. */
-const ROW_FILL_CLASSES = 'mx-1 cursor-pointer rounded-(--blok-radius-inner,var(--blok-radius-control)) aria-selected:bg-item-focus-bg';
-const ROW_CLASSES = `${ROW_FILL_CLASSES} flex items-start gap-2 px-2 py-1.5 text-sm text-text-primary`;
+const ROW_FILL_CLASSES = 'mt-px first:mt-0 cursor-pointer rounded-(--blok-radius-inner,var(--blok-radius-control)) aria-selected:bg-item-focus-bg';
+const ROW_CLASSES = `${ROW_FILL_CLASSES} flex items-start gap-2 px-2 py-1 text-sm text-text-primary`;
 
 /** Stands in for the query while a label template is split around it. */
 const QUERY_MARK = '\u0000';
@@ -140,7 +140,7 @@ const skeletonRow = (): HTMLElement => {
 
   row.setAttribute(DATA_ATTR.testid, 'page-picker-skeleton');
   row.setAttribute('aria-hidden', 'true');
-  row.className = 'flex items-center gap-2 px-3 py-1.5';
+  row.className = 'flex items-center gap-2 px-2 py-1';
   square.className = 'size-5 flex-none rounded-(--blok-radius-mark) bg-(--blok-skeleton-bar)';
   bars.className = 'flex flex-col gap-1.5';
   long.className = 'h-2.5 w-36 rounded-full bg-(--blok-skeleton-bar)';
@@ -668,7 +668,7 @@ export class PagePicker {
 
       separator.setAttribute('role', 'presentation');
       separator.setAttribute(DATA_ATTR.testid, 'page-picker-separator');
-      separator.className = 'py-1.5 px-2';
+      separator.className = 'py-1 px-2';
       line.className = 'h-px w-full bg-popover-border/60';
       separator.append(line);
       rows.push(separator);
@@ -788,7 +788,7 @@ export class PagePicker {
 
     header.setAttribute('role', 'presentation');
     header.setAttribute('data-blok-page-picker-section', name);
-    header.className = 'flex items-center gap-1.5 px-3 pt-2 pb-1 text-xs font-medium text-menu-section-label cursor-default select-none';
+    header.className = 'flex items-center gap-1.5 px-2 pt-2 pb-1 text-xs font-medium text-menu-section-label cursor-default select-none';
     header.textContent = text;
     if (name === 'link' && this.loading) {
       const spinner = document.createElement('span');
@@ -951,7 +951,7 @@ export class PagePicker {
 
     option.setAttribute('role', 'option');
     option.setAttribute(DATA_ATTR.testid, 'page-picker-more');
-    option.className = `${ROW_FILL_CLASSES} block px-2 py-1.5 text-sm leading-5 text-text-secondary`;
+    option.className = `${ROW_FILL_CLASSES} block px-2 py-1 text-sm leading-5 text-text-secondary`;
     option.textContent = this.t('tools.page.moreResults', { count });
     this.listenToPointer(option);
 

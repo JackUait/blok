@@ -213,8 +213,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
 
   wrapper.setAttribute('data-blok-testid', `${testIdPrefix}-picker`);
   wrapper.setAttribute(DATA_ATTR.keyboardOwner, '');
-  // The popover pads its content 6px. 2px more makes the 8px the rows are spaced for.
-  wrapper.className = 'grid w-76 grid-cols-2 gap-x-5.25 gap-y-2.5 p-0.5 mobile:w-full';
+  // The card's own 4px holds the plates (menu geometry mantra); the columns sit 8px apart.
+  wrapper.className = 'grid w-76 grid-cols-2 gap-x-2 gap-y-2.5 p-0 mobile:w-full';
   const pickerId = generateId('blok-color-picker-');
   const sectionGrids: HTMLDivElement[] = [];
 
@@ -223,15 +223,15 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
    * A line in the middle of the column gap. Without it a row's checkmark
    * reads as the mark of the next column's tile.
    */
-  const columnLineClassName = "relative after:absolute after:inset-y-0 after:-end-2.75 after:w-px after:bg-popover-border after:content-['']";
-  const titleClassName = 'text-xs font-medium text-text-secondary px-0.5';
+  const columnLineClassName = "relative after:absolute after:inset-y-0 after:-end-[4.5px] after:w-px after:bg-popover-border after:content-['']";
+  const titleClassName = 'text-xs font-medium text-text-secondary px-2';
   const focusRingClassName = 'ring-inset focus-visible:ring-2 focus-visible:ring-focus-ring';
 
   /**
-   * -ml-1 puts the tile on the title's left edge; the hover fill hangs past it.
+   * The row is the plate: tile on 12, name on 40, check ending on 12.
    */
   const rowClassName = twMerge(
-    '-ml-1 flex h-7 w-[calc(100%+0.25rem)] items-center gap-2 px-1.5 text-left',
+    'flex h-7 w-full items-center gap-2 px-2 text-left',
     'rounded-(--blok-radius-control) cursor-pointer border-none outline-hidden bg-transparent',
     'hover:bg-item-hover-bg active:bg-swatch-ring-hover',
     focusRingClassName,
@@ -324,7 +324,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     const grid = document.createElement('div');
 
     // 8 tiles of 1.75rem fill the row: the gap is what is left, split in 7.
-    grid.className = 'flex gap-[calc((100%-14rem)/7)] px-0.5';
+    grid.className = 'flex gap-[calc((100%-14rem)/7)] px-2';
 
     for (const { entry, mode, preset } of recents) {
       if (mode === undefined || preset === undefined) {
@@ -378,7 +378,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     section.setAttribute('aria-labelledby', title.id);
     section.className = modeIndex === 0 ? twMerge(sectionClassName, columnLineClassName) : sectionClassName;
 
-    grid.className = 'flex flex-col';
+    grid.className = 'flex flex-col gap-px';
     sectionGrids.push(grid);
     section.append(title, grid);
     wrapper.appendChild(section);

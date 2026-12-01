@@ -61,24 +61,17 @@ test('the block menu is a 264px card with 12px corners', async ({ page }) => {
   expect(await style(container, 'border-radius')).toBe('12px');
 });
 
-test('the card keeps 10px of air on every side', async ({ page }) => {
+test('the field sits 12px in and the row plates 4px in, as in every menu', async ({ page }) => {
   const container = await openMenu(page);
   const card = await box(container);
   const field = await box(container.getByTestId('popover-search-field'));
   const row = await box(container.locator('[data-blok-item-name="copy-link"]'));
-  // The note's own box: the label sits inside it.
-  const note = await container.locator('[data-edit-meta-label]').evaluate((el) => {
-    const rect = (el.parentElement ?? el).getBoundingClientRect();
 
-    return { y: rect.y, height: rect.height };
-  });
-
-  expect(field.x - card.x).toBe(10);
-  expect(card.right - field.right).toBe(10);
-  expect(field.y - card.y).toBe(10);
-  expect(row.x - card.x).toBe(10);
-  expect(card.right - row.right).toBe(10);
-  expect(card.y + card.height - (note.y + note.height)).toBe(10);
+  expect(field.x - card.x).toBe(12);
+  expect(card.right - field.right).toBe(12);
+  expect(field.y - card.y).toBe(12);
+  expect(row.x - card.x).toBe(4);
+  expect(card.right - row.right).toBe(4);
 });
 
 test('the search field is a soft fill with no glyph, and keeps the fill under the blue focus ring while focused', async ({ page }) => {
@@ -92,18 +85,18 @@ test('the search field is a soft fill with no glyph, and keeps the fill under th
   expect(await style(field, 'box-shadow')).toBe('rgb(35, 131, 226) 0px 0px 0px 1px inset');
   expect(await style(field, 'background-color')).toBe('rgba(55, 53, 47, 0.043)');
   expect(await style(field, 'border-radius')).toBe('6px');
-  expect((await box(field)).height).toBe(30);
+  expect((await box(field)).height).toBe(28);
   expect(await style(input, 'font-size')).toBe('14px');
 });
 
-test('row icons and the search text start on one line, 3px apart for the glyph inset', async ({ page }) => {
+test('the search text starts on 18, the icon box on 12 and the label on 40', async ({ page }) => {
   const container = await openMenu(page);
   const left = (await box(container)).x;
   const row = container.locator('[data-blok-item-name="copy-link"]');
 
   expect((await box(container.getByTestId('popover-search-input'))).x).toBe(left + 18);
-  expect((await box(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true }))).x).toBe(left + 15);
-  expect((await box(row.getByTestId('popover-item-title'))).x).toBe(left + 43);
+  expect((await box(row.getByTestId('popover-item-icon'))).x).toBe(left + 12);
+  expect((await box(row.getByTestId('popover-item-title'))).x).toBe(left + 40);
 });
 
 test('rows are 28px tall with regular 14px labels and 20px icons in the label ink', async ({ page }) => {
@@ -114,7 +107,7 @@ test('rows are 28px tall with regular 14px labels and 20px icons in the label in
   const glyph = row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true });
 
   expect((await box(row)).height).toBe(28);
-  expect((await box(next)).y - (await box(row)).y).toBe(28);
+  expect((await box(next)).y - (await box(row)).y).toBe(29);
   expect(await style(title, 'font-weight')).toBe('400');
   expect(await style(title, 'font-size')).toBe('14px');
   expect(await style(title, 'color')).toBe('rgb(55, 53, 47)');
@@ -131,32 +124,20 @@ test('shortcuts and submenu arrows sit close to the right edge', async ({ page }
 
   expect((await box(shortcut)).right).toBe((await box(row)).right - 8);
   expect(await style(shortcut, 'font-size')).toBe('12px');
-  // The "›" ink, not its box, ends where the shortcut's text ends.
-  const arrowInk = await arrow.evaluate((el) => {
-    const svg = el.querySelector('svg');
-
-    if (svg === null) throw new Error('no svg');
-    const rect = svg.getBoundingClientRect();
-    const view = svg.viewBox.baseVal;
-    const path = svg.getBBox();
-    const scale = rect.width / view.width;
-    const stroke = Number.parseFloat(getComputedStyle(svg.querySelector('path') ?? svg).strokeWidth) * scale;
-
-    return rect.left + (path.x + path.width - view.x) * scale + stroke / 2;
-  });
-
-  expect(Math.abs(arrowInk - (await box(shortcut)).right)).toBeLessThanOrEqual(1);
+  // Boxes, not ink: the "›" box ends where the shortcut ends.
+  expect((await box(arrow)).right).toBe((await box(container.locator('[data-blok-item-name="convert-to"]'))).right - 8);
 });
 
-test('divider lines run from edge to edge', async ({ page }) => {
+test('divider lines run 12px in from each edge', async ({ page }) => {
   const container = await openMenu(page);
   const card = await box(container);
   const separator = container.getByTestId('popover-item-separator').first();
   const line = await box(separator.locator('[data-blok-popover-item-separator-line]'));
 
-  expect(line.x).toBe(card.x);
-  expect(line.width).toBe(card.width);
-  expect((await box(separator)).height).toBe(11);
+  expect(line.x).toBe(card.x + 12);
+  expect(line.width).toBe(card.width - 24);
+  // 3 + 1 + 4: with the row above's 1px gap, 4px clear of the rows on both sides.
+  expect((await box(separator)).height).toBe(8);
 });
 
 test('the edit note is one line under the last divider', async ({ page }) => {
@@ -178,7 +159,7 @@ test('the edit note is one line under the last divider', async ({ page }) => {
   // The date follows the label on the same line.
   expect(date.y).toBe(label.y);
   expect(date.x).toBeGreaterThanOrEqual(label.right);
-  expect(label.x).toBe((await box(container)).x + 18);
+  expect(label.x).toBe((await box(container)).x + 12);
   expect(await style(note.locator('[data-edit-meta-label]'), 'font-size')).toBe('12px');
   await expect(note).toContainText(/Last edited\s*today, /);
 });
@@ -235,7 +216,7 @@ test('a submenu has the same rows as the menu', async ({ page }) => {
   await expect(row.getByTestId('popover-item-icon').getByRole('img', { includeHidden: true })).toHaveCSS('color', 'rgb(55, 53, 47)');
 });
 
-test('a submenu keeps the same 10px of air', async ({ page }) => {
+test('a submenu keeps the same 4px plate inset', async ({ page }) => {
   const container = await openMenu(page);
 
   await container.locator('[data-blok-item-name="convert-to"]').hover();
@@ -258,7 +239,9 @@ test('a submenu keeps the same 10px of air', async ({ page }) => {
     };
   });
 
-  expect(air).toEqual({ side: '10px', top: '10px', bottom: '10px' });
+  // Turn into opens with its search field, 12px from the top like every menu's.
+  // The last row's 1px gap plus 3px of padding: 4px from the bottom.
+  expect(air).toEqual({ side: '4px', top: '12px', bottom: '3px' });
 });
 
 test('a phone keeps the tall touch rows', async ({ page }) => {

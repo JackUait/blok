@@ -108,15 +108,22 @@ describe('popover card', () => {
     expect(body).toContain('--blok-radius-inner: var(--blok-radius-control);');
   });
 
-  it('block settings, convert and dense menus publish the inner radius for their smallest corner gap', () => {
-    const selector = ':is([data-blok-testid=\'block-tunes-popover\'] > [data-blok-popover-container], [data-blok-popover-dense] > [data-blok-popover-container], [data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item])))';
-    const body = squash(ruleBody(popoverAnimation, selector));
+  it('every menu pads its plates 4px from the card and publishes the inner radius for that gap', () => {
+    const body = squash(ruleBody(popoverAnimation, '[data-blok-popover-container]:not([data-blok-popover-inline] > *)'));
 
-    // Same 4px inset as the default card, so rows stay at 6 (10 − 4).
-    expect(body).toContain('padding-inline: var(--blok-space-1);');
-    expect(body).toContain(`${inner('surface', '--blok-space-1')};`);
-    // The rows take the inner radius from the shared item class, not a second rule.
-    expect(body).not.toContain('border-radius');
+    expect(body).toContain('padding-inline: var(--blok-menu-plate-inset);');
+    expect(body).toContain(`${inner('surface', '--blok-menu-plate-inset')};`);
+  });
+
+  it('the block menu keeps its larger card radius and the inner radius for the same 4px gap', () => {
+    const selector = "[data-blok-popover][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container][data-blok-testid='popover-container'],";
+    const found = popoverAnimation.indexOf(selector);
+    const open = popoverAnimation.indexOf('{', found);
+    const body = squash(popoverAnimation.slice(open, blockEnd(popoverAnimation, open)));
+
+    expect(found).toBeGreaterThan(-1);
+    expect(body).toContain('border-radius: var(--blok-radius-dialog);');
+    expect(body).toContain(`${inner('dialog', '--blok-menu-plate-inset')};`);
   });
 
   it('the search field at a card corner follows the card', () => {

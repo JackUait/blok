@@ -205,13 +205,19 @@ A hint (tooltip) NEVER shows instantly. It shows only when the pointer hovers it
 - Hover cards with their own timer follow the same rule: the toolbox preview card (`src/components/ui/toolbox-preview.ts`) and the link hover card. No warm window. One exception (USER, 2026-10-07): an open toolbox preview card moves to the next row and swaps its drawing at once, and stays open over a section label; only its first open waits.
 - `test/unit/architecture/hint-delay-law.test.ts` enforces this. A new `showReadout` user goes in its `READOUT_USERS` with a reason.
 
-### Menus line up on what the eye sees
-A Blok Line drawing starts about 3px inside its box. Boxes can line up while the ink does not. So menus line up on ink, not boxes (USER, 2026-11-30):
+### Menu geometry mantra
+Every menu has the same bones: **4 · 12 · 40 · 28**. Measured from Notion's menus (USER, 2026-12-01). It holds for every menu, card, picker and panel that lists rows, now and in future. Desktop only: a phone keeps its taller touch rows.
 
-- **Left edge:** a heading, a section label and a footer note start where the row icons' ink starts. Pull an icon left by its inset (`-3px`) rather than pushing text right.
-- **Search field:** with a glyph, the glyph's ink starts on the icons' line and the placeholder on the labels' line. With no glyph, the placeholder starts on the icons' line, as in the block menu.
-- **Right edge:** a submenu "›" ends where a shortcut's text ends. A rule meant for a row's leading icon must exclude the chevron: `[data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right])`. The chevron carries the same attribute.
-- **Measure before you change.** Read real ink edges in a browser before deciding: `getBBox()` plus half the stroke for a drawing, canvas `measureText` for text. Use the DOM text box for a right edge, because canvas measures symbols like ⌃⌘ in a fallback font. A test asserts ink edges within 1px. `test/playwright/tests/database/database-menus-look.spec.ts` shows how.
+1. **4 — the plate.** A row's hover plate sits 4px in from the card's left and right. The first and last plate sit 4px from the card's top and bottom when nothing else (a field, a footer) is there.
+2. **12 — the content edge.** Everything that is not a plate sits 12px in from the card, on both sides: the search field, section labels, divider lines, footer notes, the icon box's left side, and the right end of shortcuts, "›", "✓" and switches.
+3. **40 — the label.** A label starts 40px in: 4 plate + 8 padding + 20 icon box + 8 gap. A row with no icon starts its text on 12.
+4. **28 — the row.** A plate is 28px tall. Plates sit 1px apart. A two-line row grows; its label stays on 40.
+5. **Lines** run from 12 to 12, never to the card's edge. They keep 4px clear of the plates above and below.
+6. **The search field** sits 12px from the card's top and sides and is 28px tall. Its text starts 6px inside it, at 18. A glyph, if any, takes that spot and the text follows it.
+7. **Boxes, not ink.** Line up boxes, not drawings: a label sits on the icon box's left edge, wherever the drawing inside starts. A "›" box ends on 12; its ink ends a few px short of a shortcut's text, and that is right.
+
+- The numbers live in one place: the `--blok-menu-*` tokens at the top of `src/styles/popover-animation.css`. Never write 4, 12, 28 or 40 by hand in a menu rule.
+- `test/playwright/tests/ui/menu-geometry-law.spec.ts` opens every menu and checks each number to 0.5px. `test/unit/architecture/menu-geometry-coverage-law.test.ts` fails when a file that builds a menu is not in that spec's registry (`test/playwright/fixtures/menu-geometry-surfaces.ts`, plus one file per area in `test/playwright/fixtures/menu-geometry/`). A new menu is not done until it is there and green. Its `PENDING` list is debt: register a menu and remove its line; never add one.
 
 ### A scrollbar never runs into a rounded corner
 A scroll area that fills a rounded card puts the ends of its scrollbar under the card's corner curves, and the curve clips them (USER, 2026-12-01). The bar stops where the straight edge stops.
@@ -224,8 +230,8 @@ A scroll area that fills a rounded card puts the ends of its scrollbar under the
 ### One block menu, one look
 Every block's ⋮⋮ menu is the same component with the same look (USER, 2026-11-30). A tool may change its items and their behaviour (a Trash prompt, a lead group). It never gets a look of its own: no `blockMenu.class` restyle, no `minWidth`, no `:not(...)` carve-out from the shared look in `src/styles/popover-animation.css`.
 
-- Space from the card's edge comes from one value, `--_blok-block-menu-air` (10px). It sets the sides, the gap above the search field, and the gap under the last line. A submenu with no search field takes it above its first row. Divider lines run through it to the card's edge.
-- `test/unit/styles/database-table-menus-css.test.ts` fails if a stylesheet names `blok-database-block-menu`. `database-menus-look.spec.ts` checks the database menu matches a paragraph's menu, style for style. `test/playwright/tests/ui/block-menu-quiet.spec.ts` checks the 10px.
+- Its spacing is the menu geometry mantra above, like every other menu.
+- `test/unit/styles/database-table-menus-css.test.ts` fails if a stylesheet names `blok-database-block-menu`. `database-menus-look.spec.ts` checks the database menu matches a paragraph's menu, style for style.
 
 
 ## Testing

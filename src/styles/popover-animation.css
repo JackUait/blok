@@ -1,3 +1,25 @@
+/* ─── Menu geometry tokens ──────────────────────────────────────────────── */
+
+/* 4 · 12 · 40 · 28 (CLAUDE.md "Menu geometry mantra"). Every menu reads these.
+   Here, not in colors.css: a rendered view has no menus, and view.css keeps every colors.css token.
+   The same scope as the colors.css tokens, so a host can override them per editor. */
+:where([data-blok-interface]),
+:where([data-blok-popover]),
+:where([data-blok-top-layer]:not([data-blok-interface] *)) {
+  --blok-menu-plate-inset: 4px;
+  --blok-menu-edge: 12px;
+  --blok-menu-plate-pad: calc(var(--blok-menu-edge) - var(--blok-menu-plate-inset));
+  --blok-menu-icon-box: 20px;
+  --blok-menu-icon-gap: 8px;
+  --blok-menu-label: calc(var(--blok-menu-edge) + var(--blok-menu-icon-box) + var(--blok-menu-icon-gap));
+  --blok-menu-row: 28px;
+  --blok-menu-row-gap: 1px;
+  --blok-menu-line-clear: 4px;
+  --blok-menu-field: 28px;
+  /* Plus the field's 1px border: the text starts 6px inside the box. */
+  --blok-menu-field-pad: 5px;
+}
+
 /* ─── Popover entrance & exit animation ─────────────────────────────────── */
 
 /* Dark menu row label: Notion's measured ink (research/30 B4), lighter than
@@ -94,82 +116,29 @@
   outline-offset: -2px;
 }
 
-/* Scope the denser chrome to block settings, conversion and opted-in menus, not tool pickers. */
+/* Block settings, conversion and opted-in menus may grow to the window's height. */
 :is([data-blok-testid='block-tunes-popover'] > [data-blok-popover-container], [data-blok-popover-dense] > [data-blok-popover-container], [data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item]))) {
-  /* Every corner gap is 4px, like the default card, so rows stay at 6. */
-  padding-inline: var(--blok-space-1);
-  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
-
   @media (min-width: 651px) {
     max-height: min(var(--max-height), calc(100dvh - 16px));
   }
-
-  > [data-blok-testid='popover-search-field'] {
-    margin-top: var(--blok-space-1);
-  }
-
-  > [data-blok-popover-items] {
-    padding-block: var(--blok-space-1);
-    row-gap: var(--blok-space-0-5);
-
-    > [data-blok-popover-item]:not([data-blok-hidden]) {
-      min-height: 32px;
-      max-height: none;
-      margin-block: 0;
-
-      padding-block: var(--blok-space-1);
-
-      > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
-        margin-inline-end: var(--blok-space-2);
-      }
-
-      /* The "›" drawing ends about 6px inside its box: this puts its ink where a shortcut's text ends. */
-      > [data-blok-popover-item-icon-chevron-right] {
-        margin-inline-end: calc(-1 * var(--blok-space-1-5));
-      }
-
-      > [data-blok-popover-item-secondary-title] {
-        padding-inline-start: var(--blok-space-3);
-        font-size: 11px;
-      }
-    }
-
-    > [role='separator'] {
-      padding-block: var(--blok-space-1);
-    }
-
-    > [data-blok-item-name='edit-metadata'] > div {
-      padding: var(--blok-space-0-5) var(--blok-space-2);
-      font-size: 11px;
-      line-height: 14px;
-    }
-  }
 }
 
-/* The block menu's quiet look: regular labels, icons in the label ink, 28px rows, lines from edge to edge.
-   Desktop only: a phone keeps the shared touch rows. Every block's menu takes it, a database's too. */
+/* The block menu's quiet look: regular labels, icons in the label ink, a soft field without a glyph.
+   Desktop only: a phone keeps the shared touch rows. Every block's menu takes it, a database's too.
+   Its spacing is the shared menu geometry below. */
 @media (min-width: 651px) {
-  /* The menu and its submenus. The doubled attributes outrank the dense-menu rule above, which sets the same properties. */
   [data-blok-popover][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container][data-blok-testid='popover-container'],
   [data-blok-popover][data-blok-testid='block-tunes-popover'] [data-blok-nested='true'] > [data-blok-popover-container][data-blok-testid='popover-container'] {
-    /* The air between the card's edge and its field, rows and note. The lines run through it to the edge. */
-    --_blok-block-menu-air: var(--blok-space-2-5);
-    padding-inline: var(--_blok-block-menu-air);
     border-radius: var(--blok-radius-dialog);
-    --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--_blok-block-menu-air)));
+    --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-menu-plate-inset)));
     /* Every row takes the soft label ink. */
     --blok-popover-item-label-text: var(--blok-block-menu-label);
 
     > [data-blok-testid='popover-search-field'] {
-      min-height: 30px;
-      margin-top: var(--_blok-block-menu-air);
-      /* 7px + the field's 1px border: the text starts 8px in, where the rows' padding ends. */
-      padding-inline: var(--blok-space-1-75);
       border-radius: var(--blok-radius-control);
       background-color: var(--blok-block-menu-field-bg);
       font-size: 14px;
 
-      /* No glyph: the placeholder starts where the row icons start. */
       &::before {
         display: none;
       }
@@ -180,29 +149,14 @@
       }
     }
 
-    /* A submenu has no field, so its first row takes the air instead. */
-    &:not(:has(> [data-blok-testid='popover-search-field'])) > [data-blok-popover-items] {
-      padding-block-start: var(--_blok-block-menu-air);
-    }
-
     > [data-blok-popover-items] {
-      padding-block: var(--blok-space-1-5) var(--_blok-block-menu-air);
-      row-gap: 0;
-
       > [data-blok-popover-item]:not([data-blok-hidden]) {
-        min-height: 28px;
-        padding-block: var(--blok-space-0-5);
-        padding-inline: var(--blok-space-2);
-
         > [data-blok-popover-item-title] {
           font-size: 14px;
           font-weight: 400;
         }
 
-        /* -3px: a drawing starts about 3px inside its box; the search text does not. */
         > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
-          width: 20px;
-          margin-inline: -3px var(--blok-space-2);
           color: var(--blok-block-menu-label);
 
           svg {
@@ -217,9 +171,7 @@
           letter-spacing: 0.04em;
         }
 
-        /* The "›" drawing ends about 6px inside its box: its ink ends where a shortcut's text ends. */
         > [data-blok-popover-item-icon-chevron-right] {
-          margin-inline-end: calc(-1 * var(--blok-space-1-5));
           color: var(--blok-block-menu-hint);
         }
 
@@ -229,21 +181,8 @@
         }
       }
 
-      /* A search group label is a separator too, but it is text, not a line. */
-      > [role='separator']:not([data-blok-promoted-group-label], [data-blok-top-level-group-label]) {
-        margin-inline: calc(-1 * var(--_blok-block-menu-air));
-        padding-block: var(--blok-space-1-25);
-      }
-
-      /* 7px: where the row icons' ink starts (8px row padding, the -3px pull, the drawing's inset). */
-      > :is([data-blok-promoted-group-label], [data-blok-top-level-group-label]) {
-        padding-block: var(--blok-space-1-25);
-        padding-inline-start: var(--blok-space-1-75);
-      }
-
       /* One line: the label, then the date. */
       > [data-blok-item-name='edit-metadata'] > div {
-        padding: var(--blok-space-0-75) var(--blok-space-2);
         color: var(--blok-block-menu-hint);
         font-size: 12px;
         line-height: 17px;
@@ -268,17 +207,6 @@
   min-width: 0;
   /* Grows to fit every option; the window is the only cap. */
   max-height: calc(100dvh - 16px);
-}
-
-[data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item])) > [data-blok-testid='popover-search-field'] {
-  margin: var(--blok-space-1) 0 0;
-}
-
-/* A glyph's ink on the icons' line, the placeholder on the labels' line. The block menu's Turn into keeps its own field. */
-[data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item])):not([data-blok-testid='block-tunes-popover'] *) > [data-blok-testid='popover-search-field'] {
-  /* The 16px glyph keeps the shared field look; the space around it does the lining up. */
-  padding-inline-start: var(--blok-space-2-5);
-  gap: var(--blok-space-3);
 }
 
 /* A small menu says "Nothing found" in one quiet line, without the illustration. */
@@ -309,34 +237,6 @@
     > [data-blok-popover-items] > [data-blok-popover-item]:not([data-blok-hidden]) {
     min-height: 44px;
   }
-}
-
-/* ─── Menus that line up on ink ─────────────────────────────────────────── */
-
-/* -3px: a drawing starts about 3px inside its box, so the section labels and
-   the footer line up with the icons' ink. */
-[data-blok-testid='toolbox-popover'] [data-blok-popover-item] > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
-  margin-inline-start: calc(-1 * var(--blok-space-0-75));
-}
-
-/* Page picker ("@", Link to page): -2px, on drawings only. The slot and the section label's box start on
-   one line; a 20px drawing's ink starts about 3px inside its box, the label's text about 1px inside its.
-   An emoji's ink already sits there. The database's Move to menu has its own layout. */
-[data-blok-popover]:not([data-blok-popover-custom-class~='blok-database-move-menu']) [data-blok-page-picker-icon] > svg {
-  position: relative;
-  inset-inline-start: calc(-1 * var(--blok-space-0-5));
-}
-
-/* Link to page: the placeholder starts where the page titles do; the glyph stays on the icons' line. */
-[data-blok-popover]:not([data-blok-popover-custom-class~='blok-database-move-menu']) [data-blok-field='search'][data-blok-page-picker-search] {
-  gap: var(--blok-space-4);
-}
-
-/* Code language picker: the glyph starts on the logos' line, the placeholder where the language names do.
-   The logos fill their box, so they have no inset to match. */
-[data-blok-popover-container]:has([data-blok-code-language-section]) > [data-blok-field='search'] {
-  padding-inline-start: var(--blok-space-1-5);
-  gap: calc(var(--blok-space-4) + var(--blok-space-0-75));
 }
 
 /* ─── Inline link field: suggestion row & error reveal ──────────────────── */
@@ -446,5 +346,75 @@
   [data-link-suggestion]:not(.hidden),
   [data-blok-link-tool-error]:not([hidden]) {
     animation: none;
+  }
+}
+
+/* Menu geometry: 4 · 12 · 40 · 28 (CLAUDE.md "Menu geometry mantra"). Every popover menu, the inline
+   toolbar's own row of buttons aside. Desktop only: a phone keeps the taller touch rows.
+   Last in the file, so no earlier menu rule can move a number. */
+[data-blok-popover-container]:not([data-blok-popover-inline] > *) {
+  @media (min-width: 651px) {
+    padding-inline: var(--blok-menu-plate-inset);
+    --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-menu-plate-inset)));
+
+    > [data-blok-popover-header] {
+      margin-inline: var(--blok-menu-plate-pad);
+    }
+
+    > [data-blok-testid='popover-search-field'] {
+      min-height: var(--blok-menu-field);
+      margin: var(--blok-menu-edge) var(--blok-menu-plate-pad) var(--blok-menu-plate-inset);
+      padding-inline: var(--blok-menu-field-pad);
+    }
+
+    /* The row gap is a margin, not a flex gap: a row hidden by search drops its margin (mb-0!), a gap would stay.
+       The last row's 1px gap plus 3px of padding keeps it 4px from the bottom. */
+    > [data-blok-popover-items] {
+      padding-block: var(--blok-menu-plate-inset) calc(var(--blok-menu-plate-inset) - var(--blok-menu-row-gap));
+
+      > [data-blok-popover-item]:not([data-blok-popover-item-html], [data-blok-hidden]) {
+        min-height: var(--blok-menu-row);
+        max-height: none;
+        margin: 0 0 var(--blok-menu-row-gap);
+        padding-block: calc((var(--blok-menu-row) - var(--blok-menu-icon-box)) / 2);
+        padding-inline: var(--blok-menu-plate-pad);
+
+        > [data-blok-popover-item-icon] {
+          width: var(--blok-menu-icon-box);
+          height: var(--blok-menu-icon-box);
+          margin: 0;
+        }
+
+        > [data-blok-popover-item-icon]:not([data-blok-popover-item-icon-chevron-right]) {
+          margin-inline-end: var(--blok-menu-icon-gap);
+        }
+
+        > [data-blok-popover-item-secondary-title] {
+          margin-inline-end: 0;
+          padding-inline-end: 0;
+        }
+      }
+
+      /* A line runs 12 to 12 and keeps 4 clear of the rows, counting the row above's 1px gap. */
+      > [data-blok-popover-item-separator]:not([data-blok-promoted-group-label], [data-blok-top-level-group-label], [data-blok-hidden]) {
+        margin-inline: var(--blok-menu-plate-pad);
+        padding-block: calc(var(--blok-menu-line-clear) - var(--blok-menu-row-gap)) var(--blok-menu-line-clear);
+      }
+
+      /* A group label is text on the content edge. */
+      > :is([data-blok-promoted-group-label], [data-blok-top-level-group-label]) {
+        margin-inline: 0;
+        padding-inline: var(--blok-menu-plate-pad);
+      }
+
+      > [data-blok-item-name='edit-metadata'] > div {
+        padding-inline: var(--blok-menu-plate-pad);
+      }
+
+      /* Custom content (a picker, a note) keeps the same 1px gap, so it ends 4px from the bottom too. */
+      > [data-blok-popover-item-html]:not([data-blok-hidden]) {
+        margin-block-end: var(--blok-menu-row-gap);
+      }
+    }
   }
 }

@@ -72,9 +72,9 @@ span[data-blok-slash-search] {
  * thumb (`[data-blok-popover-scrollbar]`, sized and positioned in JS from the
  * scroll metrics — see popover-abstract `updateScrollbar`). The 4px content
  * indent comes entirely from the container padding (--blok-space-1); the 4px
- * thumb is an overlay 1px from the popover edge. While it shows, the list
- * gains a right gutter so rows and sticky labels end before the thumb instead
- * of running under it. The geometry and the auto-hide behavior are identical
+ * thumb is an overlay 1px from the popover edge. Rows keep their 4px plate
+ * inset while it shows (menu geometry mantra), so the thumb floats over the
+ * plate's edge only while hovered. The geometry and the auto-hide behavior are identical
  * on Chromium, WebKit, Firefox, desktop and mobile.
  */
 [data-blok-popover-items] {
@@ -89,10 +89,6 @@ span[data-blok-slash-search] {
 }
 [data-blok-popover-scroller]::-webkit-scrollbar {
   display: none;
-}
-/* Physical right, like the thumb's own `right`. */
-[data-blok-popover-items]:has(~ [data-blok-popover-scrollbar]:not([hidden])) {
-  padding-right: var(--blok-space-1);
 }
 
 /* A scroll area with a thumb of its own (utils/scroll-thumb.ts) hides its

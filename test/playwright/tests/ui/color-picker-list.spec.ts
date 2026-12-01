@@ -73,7 +73,7 @@ test.describe('color picker, named rows', () => {
     const padding = await card(picker).evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft) + parseFloat(getComputedStyle(el).paddingRight));
 
     expect((await box(card(picker))).width - (await box(picker)).width).toBeCloseTo(padding, 0);
-    expect((await box(card(picker))).width).toBeCloseTo(316, 0);
+    expect((await box(card(picker))).width).toBeCloseTo(312, 0);
   });
 
   test('every tile starts on its section title\'s left edge', async ({ page }) => {
@@ -112,11 +112,11 @@ test.describe('color picker, named rows', () => {
     for (const gap of gaps) {
       expect(gap).toBeCloseTo(gaps[0], 1);
     }
-    expect(gaps[0]).toBeGreaterThan(9.5);
-    expect(gaps[0]).toBeLessThan(11);
-    // Same inset from the card's edges on both sides: 8px padding + 2px.
-    expect(tiles[0].x - pickerBox.x).toBeCloseTo(10, 0);
-    expect(pickerBox.x + pickerBox.width - (tiles[7].x + tiles[7].width)).toBeCloseTo(10, 0);
+    expect(gaps[0]).toBeGreaterThan(9);
+    expect(gaps[0]).toBeLessThan(9.5);
+    // Both ends on the menu's 12px content edge.
+    expect(tiles[0].x - pickerBox.x).toBeCloseTo(12, 0);
+    expect(pickerBox.x + pickerBox.width - (tiles[7].x + tiles[7].width)).toBeCloseTo(12, 0);
   });
 
   test('a recent tile\'s hover fill shows evenly on all four sides', async ({ page }) => {
@@ -225,17 +225,17 @@ test.describe('color picker, named rows', () => {
     const check = await box(picker.getByTestId('block-color-swatch-textColor-default').getByTestId('block-color-check'));
     const tile = await box(picker.getByTestId('block-color-swatch-backgroundColor-default').getByTestId('block-color-tile'));
 
-    // The check is 29px from the other column's tile: 16px before the line, plus 13.
-    expect(tile.x - (check.x + check.width)).toBeCloseTo(29, 0);
-    expect(background.x - (text.x + text.width)).toBeCloseTo(21, 1);
+    // Each column's row ends its plate padding (8) at the 8px column gap: 24px from check to tile.
+    expect(tile.x - (check.x + check.width)).toBeCloseTo(24, 0);
+    expect(background.x - (text.x + text.width)).toBeCloseTo(8, 1);
     expect(line.width).toBeCloseTo(1, 1);
-    // 10px of room on each side of the line.
-    expect(line.left - (text.x + text.width)).toBeCloseTo(10, 1);
+    // The line sits in the middle of the gap.
+    expect(line.left - (text.x + text.width)).toBeCloseTo(3.5, 1);
     expect(line.top).toBeCloseTo(0, 1);
     expect(line.bottom).toBeCloseTo(0, 1);
     expect(line.color).not.toBe('rgba(0, 0, 0, 0)');
     expect(check.x + check.width).toBeLessThan(line.left);
-    expect((await box(card(picker))).width).toBeCloseTo(316, 0);
+    expect((await box(card(picker))).width).toBeCloseTo(312, 0);
   });
 
   test('recently used stays as it was until the block menu is opened again', async ({ page }) => {

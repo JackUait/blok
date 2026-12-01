@@ -24414,7 +24414,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 [data-blok-database-map-no-place-list] {
   display: flex;
   flex-direction: column;
-  padding: 0 var(--blok-menu-plate-inset);
+  padding: var(--blok-menu-plate-inset);
 }
 
 [data-blok-database-map-no-place-list] > [data-blok-database-map-no-place-search] {

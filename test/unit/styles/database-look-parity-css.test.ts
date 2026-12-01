@@ -723,10 +723,10 @@ describe('map view chrome', () => {
 
   // Round 52 §2: a column of 312x28 rows, pitch 29; a 20 icon box at +8, text at +36; hover 20ms ease-in.
   it('stacks the "No place" rows: 28 tall, 1 apart, icon box 20 at 8, text at 36', () => {
-    // 320 wide with rows of 312: 4 in on each side.
+    // 320 wide with rows of 312: 4 in on every side (a cell editor's list has no padding).
     const box = ruleBody('[data-blok-database-map-no-place-list]');
 
-    expect(box).toContain('padding: 0 var(--blok-menu-plate-inset)');
+    expect(box).toContain('padding: var(--blok-menu-plate-inset);');
     expect(box).not.toContain('gap:');
     const list = ruleBody('[data-blok-database-map-no-place-rows]');
 

@@ -22453,14 +22453,14 @@ button[data-blok-database-feed-reaction]:hover,
   --max-height: 70vh;
 }
 
-/* Rows 4 from the card's sides. */
+/* Rows 4 from the card on every side: a cell editor's list has no padding of its own. */
 [data-blok-database-map-no-place-list] {
   display: flex;
   flex-direction: column;
-  padding: 0 var(--blok-menu-plate-inset);
+  padding: var(--blok-menu-plate-inset);
 }
 
-/* notion-motion.md Round 53 §8a: a 28 field 12 in and 12 down (the popover's list pads 4 above it), rows 12 under it; 14px.
+/* notion-motion.md Round 53 §8a: a 28 field 12 in and 12 down (the list pads 4 above it), rows 12 under it; 14px.
    Fill, ring, 1px border and radius stay the shared field look. Outranks input[data-blok-field]'s 100% width. */
 [data-blok-database-map-no-place-list] > [data-blok-database-map-no-place-search] {
   margin: var(--blok-menu-plate-pad) var(--blok-menu-plate-pad) var(--blok-space-3);

@@ -33,16 +33,9 @@ const NOT_A_MENU: Record<string, string> = {
  * Debt: remove an entry when its menu is registered and green. Never add one for a new menu.
  */
 const PENDING: Record<string, string> = {
-  'src/components/inline-tools/inline-tool-link.ts': 'core lane: link card, Ask AI, find, paste, tabs, code, audio menus',
-  'src/components/inline-tools/inline-tool-ask-ai.ts': 'core lane: link card, Ask AI, find, paste, tabs, code, audio menus',
-  'src/components/modules/assistant/assistant-bar.ts': 'core lane: link card, Ask AI, find, paste, tabs, code, audio menus',
-  'src/components/modules/find/find-bar.ts': 'core lane: link card, Ask AI, find, paste, tabs, code, audio menus',
   'src/components/modules/toolbar/index.ts': 'core lane: link card, Ask AI, find, paste, tabs, code, audio menus',
   'src/components/utils/overflow-list.ts': 'core lane: link card, Ask AI, find, paste, tabs, code, audio menus',
   'src/tools/audio/controls.ts': 'core lane: link card, Ask AI, find, paste, tabs, code, audio menus',
-  'src/tools/code/index.ts': 'core lane: link card, Ask AI, find, paste, tabs, code, audio menus',
-  'src/tools/link/paste-menu/controller.ts': 'core lane: link card, Ask AI, find, paste, tabs, code, audio menus',
-  'src/tools/tabs/index.ts': 'core lane: link card, Ask AI, find, paste, tabs, code, audio menus',
   'src/tools/database/database-property-menu.ts': 'database lane: shared-popover database menus',
   'src/tools/database/database-table-menus.ts': 'database lane: shared-popover database menus',
   'src/tools/database/database-tab-bar.ts': 'database lane: shared-popover database menus',

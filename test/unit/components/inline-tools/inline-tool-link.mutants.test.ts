@@ -1185,14 +1185,15 @@ describe('LinkInlineTool — mutation coverage', () => {
       expect(harness.error.id).toMatch(/^blok-link-tool-error-[0-9a-z]{1,7}$/);
     });
 
-    it('separates the two field captions by the stacked top gap alone', () => {
+    it('separates the two field captions by their top gaps alone', () => {
       const harness = createHarness();
       const urlClasses = harness.urlLabel.className.split(' ');
       const titleClasses = harness.titleLabel.className.split(' ');
 
-      expect(urlClasses).toContain('px-0.5');
+      expect(urlClasses).toContain('px-(--blok-menu-plate-pad)');
       expect(titleClasses.filter((token) => !urlClasses.includes(token))).toStrictEqual(['mt-3.5']);
-      expect(urlClasses.filter((token) => !titleClasses.includes(token))).toStrictEqual([]);
+      // The first caption sits on the card's top edge; a phone keeps it flush.
+      expect(urlClasses.filter((token) => !titleClasses.includes(token)).sort()).toStrictEqual(['mobile:mt-0', 'mt-(--blok-menu-plate-pad)']);
     });
 
     it('captions both fields from the dictionary', () => {

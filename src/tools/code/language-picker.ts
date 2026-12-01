@@ -319,8 +319,8 @@ function sectionHeader(label: string): PopoverItemParams {
   const element = document.createElement('div');
   const name = document.createElement('span');
 
-  // ps 9px: label ink then starts on the logos' ink line.
-  element.className = 'ps-2.25 pe-3 pt-1.5 pb-1.5 bg-popover-bg text-xs font-medium text-menu-section-label cursor-default';
+  // The plate's padding puts the label on the menu's content edge, over the logos' boxes.
+  element.className = 'px-(--blok-menu-plate-pad) mobile:ps-2.25 mobile:pe-3 pt-1.5 pb-1.5 bg-popover-bg text-xs font-medium text-menu-section-label cursor-default';
   element.setAttribute('role', 'presentation');
   element.setAttribute('data-blok-testid', 'code-language-section');
   // Stylesheets key the picker's search field off this.

@@ -60,7 +60,7 @@ const openLinkField = async (page: Page, text: string): Promise<Locator> => {
 
   await expect(input).toBeVisible();
   // The menu scales in: measure nothing until the field has its full height.
-  await expect.poll(async () => (await input.boundingBox())?.height).toBe(32);
+  await expect.poll(async () => (await input.boundingBox())?.height).toBe(28);
 
   return input;
 };
@@ -97,7 +97,7 @@ test.describe('link field: the row under a typed address', () => {
     await createBlok(page, [{ type: 'paragraph', data: { text: 'target words' } }]);
   });
 
-  test('sits 8px under the field, edge to edge with it, 46px tall, lit, with no line and no Enter mark', async ({ page }) => {
+  test('sits 8px under the field on the menu plate, 46px tall, lit, with no line and no Enter mark', async ({ page }) => {
     const input = await openLinkField(page, 'target');
 
     await input.fill('https://www.twitch.tv/ohnepixel');
@@ -118,24 +118,25 @@ test.describe('link field: the row under a typed address', () => {
     });
 
     expect(near(b.row.y - (b.field.y + b.field.height), 8)).toBe(true);
-    expect(near(b.row.x, b.field.x)).toBe(true);
-    expect(near(b.row.width, b.field.width)).toBe(true);
+    // A plate 4px in from each side of the card.
+    expect(near(b.row.x - b.card.x, 4)).toBe(true);
+    expect(near(b.card.x + b.card.width - (b.row.x + b.row.width), 4)).toBe(true);
     expect(near(b.row.height, 46)).toBe(true);
-    // The 24px sign box is centred on the first line, not on the row.
-    expect(near(b.icon.width, 24)).toBe(true);
-    expect(near(b.icon.height, 24)).toBe(true);
-    expect(near(b.icon.x - b.row.x, 2)).toBe(true);
+    // The 20px icon box on 12, centred on the first line, not on the row. The address on 40.
+    expect(near(b.icon.width, 20)).toBe(true);
+    expect(near(b.icon.height, 20)).toBe(true);
+    expect(near(b.icon.x - b.card.x, 12)).toBe(true);
     expect(near(b.icon.y + b.icon.height / 2, b.url.y + b.url.height / 2)).toBe(true);
     expect(near(b.svg.width, 16)).toBe(true);
-    expect(near(b.url.x - b.row.x, 34)).toBe(true);
+    expect(near(b.url.x - b.card.x, 40)).toBe(true);
     expect(near(b.url.y - b.row.y, 5)).toBe(true);
     expect(near(b.url.height, 20)).toBe(true);
     expect(near(b.type.y, b.url.y + b.url.height)).toBe(true);
     expect(near(b.type.height, 16)).toBe(true);
-    // The card ends 8px under the row.
-    expect(near(b.card.y + b.card.height - (b.row.y + b.row.height), 8)).toBe(true);
-    expect(near(b.field.y - b.card.y, 8)).toBe(true);
-    expect(near(b.field.x - b.card.x, 8)).toBe(true);
+    // The card ends 4px under the row; the field sits 12px in.
+    expect(near(b.card.y + b.card.height - (b.row.y + b.row.height), 4)).toBe(true);
+    expect(near(b.field.y - b.card.y, 12)).toBe(true);
+    expect(near(b.field.x - b.card.x, 12)).toBe(true);
     expect(near(b.card.width, 332)).toBe(true);
 
     await expect(page.locator('[data-link-suggestion-url]')).toHaveCSS('font-size', '14px');
@@ -211,16 +212,16 @@ test.describe('link field: the row under a typed address', () => {
     });
 
     expect(near(b.error.y - (b.field.y + b.field.height), 8)).toBe(true);
-    expect(near(b.error.x, b.field.x)).toBe(true);
-    expect(near(b.error.width, b.field.width)).toBe(true);
+    expect(near(b.error.x - b.card.x, 4)).toBe(true);
+    expect(near(b.card.x + b.card.width - (b.error.x + b.error.width), 4)).toBe(true);
     expect(near(b.error.height, 46)).toBe(true);
     expect(near(b.card.height, whole.card.height)).toBe(true);
-    expect(near(b.card.y + b.card.height - (b.error.y + b.error.height), 8)).toBe(true);
-    expect(near(b.icon.x - b.error.x, 2)).toBe(true);
-    expect(near(b.icon.width, 24)).toBe(true);
+    expect(near(b.card.y + b.card.height - (b.error.y + b.error.height), 4)).toBe(true);
+    expect(near(b.icon.x - b.card.x, 12)).toBe(true);
+    expect(near(b.icon.width, 20)).toBe(true);
     expect(near(b.icon.y + b.icon.height / 2, b.title.y + b.title.height / 2)).toBe(true);
     expect(near(b.svg.width, 16)).toBe(true);
-    expect(near(b.title.x - b.error.x, 34)).toBe(true);
+    expect(near(b.title.x - b.card.x, 40)).toBe(true);
     expect(near(b.title.y - b.error.y, 5)).toBe(true);
     expect(near(b.reason.y, b.title.y + b.title.height)).toBe(true);
 

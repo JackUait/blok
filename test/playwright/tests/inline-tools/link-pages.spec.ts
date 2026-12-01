@@ -164,7 +164,7 @@ test.describe('link field: pages', () => {
       rows.nth(0).locator('[data-link-page-meta]').boundingBox(),
     ]);
 
-    await expect.poll(async () => (await rows.nth(0).boundingBox())?.height).toBe(46);
+    await expect.poll(async () => (await rows.nth(0).boundingBox())?.height).toBe(44);
     expect(Math.abs((meta?.x ?? 0) - (title?.x ?? -1))).toBeLessThan(0.75);
     expect(Math.abs((meta?.y ?? 0) - ((title?.y ?? 0) + (title?.height ?? 0)))).toBeLessThan(0.75);
     await expect(rows.nth(0).locator('[data-link-page-meta]')).toHaveCSS('font-size', '12px');

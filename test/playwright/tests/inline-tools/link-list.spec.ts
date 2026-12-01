@@ -68,7 +68,7 @@ const openLinkField = async (page: Page, text: string): Promise<Locator> => {
 
   await expect(input).toBeVisible();
   // The menu scales in: measure nothing until the field has its full height.
-  await expect.poll(async () => (await input.boundingBox())?.height).toBe(32);
+  await expect.poll(async () => (await input.boundingBox())?.height).toBe(28);
 
   return input;
 };
@@ -109,20 +109,20 @@ test.describe('link field: recent links as a list', () => {
     await page.evaluate(() => localStorage.removeItem('blok-recent-links'));
   });
 
-  test('lists the three newest links as rows that start and end where the field does', async ({ page }) => {
+  test('lists the three newest links as rows on the menu plates, 4px in from the card', async ({ page }) => {
     const input = await openLinkField(page, 'target');
     const rows = page.locator(RECENT_ROW_SELECTOR);
 
     await expect(rows).toHaveCount(3);
     await expect(rows.locator('[data-link-recent-title]')).toHaveText(['Me at the zoo', 'video.example.test', 'WYSIWYG']);
 
-    const field = await box(input);
+    const card = await box(page.locator('[data-blok-popover-container]', { has: input }).last());
     const boxes = await Promise.all([0, 1, 2].map((index) => box(rows.nth(index))));
 
-    expect(boxes.every((row) => near(row.x, field.x) && near(row.x + row.width, field.x + field.width))).toBe(true);
+    expect(boxes.every((row) => near(row.x - card.x, 4) && near(card.x + card.width - (row.x + row.width), 4))).toBe(true);
     // Two lines with a site under the title, one line without.
-    expect(boxes.map((row) => Math.round(row.height))).toEqual([46, 32, 46]);
-    expect(near(boxes[1].y, boxes[0].y + boxes[0].height)).toBe(true);
+    expect(boxes.map((row) => Math.round(row.height))).toEqual([44, 28, 44]);
+    expect(near(boxes[1].y, boxes[0].y + boxes[0].height + 1)).toBe(true);
   });
 
   test('keeps the soft inks readable: no contrast or other serious accessibility failure, at rest or on a picked row', async ({ page }) => {
@@ -137,12 +137,12 @@ test.describe('link field: recent links as a list', () => {
     await expectNoA11yViolations(page, { include: card, label: 'link field list, row picked' });
   });
 
-  test('gives the field a filled 32px box and says what it takes', async ({ page }) => {
+  test('gives the field a filled 28px box and says what it takes', async ({ page }) => {
     const input = await openLinkField(page, 'target');
 
     await expect(input).toBeFocused();
     await expect(input).toHaveAttribute('placeholder', 'Paste link or search headings');
-    await expect(input).toHaveCSS('height', '32px');
+    await expect(input).toHaveCSS('height', '28px');
     await expect(input).toHaveCSS('border-radius', '6px');
     await expect(input).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.055)');
     expect(await input.evaluate((element) => getComputedStyle(element, '::placeholder').color)).toBe('rgba(55, 53, 47, 0.7)');
@@ -150,10 +150,10 @@ test.describe('link field: recent links as a list', () => {
     const popover = await box(page.locator('[data-blok-popover-container]', { has: input }).last());
     const field = await box(input);
 
-    // The same 8px gutter on every side of the field.
-    expect(near(field.x - popover.x, 8)).toBe(true);
-    expect(near(popover.x + popover.width - (field.x + field.width), 8)).toBe(true);
-    expect(near(field.y - popover.y, 8)).toBe(true);
+    // The menus' search field place: 12px from the card's sides and top.
+    expect(near(field.x - popover.x, 12)).toBe(true);
+    expect(near(popover.x + popover.width - (field.x + field.width), 12)).toBe(true);
+    expect(near(field.y - popover.y, 12)).toBe(true);
   });
 
   test('starts every row with the same grey link sign, drawn 12px wide', async ({ page }) => {
@@ -172,10 +172,13 @@ test.describe('link field: recent links as a list', () => {
       return { width: (shape?.width ?? 0) * scale, height: (shape?.height ?? 0) * scale, line: path ? getComputedStyle(path).strokeWidth : '' };
     });
 
+    const card = await box(page.locator('[data-blok-popover-container]', { has: input }).last());
+
     expect([signBox.width, signBox.height].map(Math.round)).toEqual([20, 20]);
-    expect(near(signBox.x - field.x, 4)).toBe(true);
+    expect(near(signBox.x - card.x, 12)).toBe(true);
+    expect(near(signBox.x - field.x, 0)).toBe(true);
     // On the title's line, not the middle of the two-line row.
-    expect(near(signBox.y - (await box(rows.nth(0))).y, 5)).toBe(true);
+    expect(near(signBox.y - (await box(rows.nth(0))).y, 4)).toBe(true);
     expect(Math.abs(ink.width - 12)).toBeLessThan(0.3);
     expect(Math.abs(ink.height - 13.2)).toBeLessThan(0.3);
     expect(ink.line).toBe('1.05px');
@@ -200,10 +203,10 @@ test.describe('link field: recent links as a list', () => {
     await expect(meta).toHaveCSS('line-height', '16px');
     expect(await css(meta, 'font-family')).toMatch(/mono/i);
 
-    const [field, titleBox, metaBox] = [await box(input), await box(title), await box(meta)];
+    const [card, titleBox, metaBox] = [await box(page.locator('[data-blok-popover-container]', { has: input }).last()), await box(title), await box(meta)];
 
-    // Sign 4px in, 20px wide, 10px gap.
-    expect(near(titleBox.x - field.x, 34)).toBe(true);
+    // The label line: 4 plate + 8 padding + 20 sign + 8 gap.
+    expect(near(titleBox.x - card.x, 40)).toBe(true);
     expect(near(metaBox.x, titleBox.x)).toBe(true);
     expect(near(metaBox.y, titleBox.y + titleBox.height)).toBe(true);
     await expect(page.locator(RECENT_ROW_SELECTOR).nth(1).locator('[data-link-recent-meta]')).toHaveCount(0);
@@ -236,7 +239,7 @@ test.describe('link field: recent links as a list', () => {
 
     const [tall, tallMark] = [await box(rows.nth(2)), await box(rows.nth(2).locator('[data-link-option-enter-hint]'))];
 
-    expect(Math.round(tall.height)).toBe(46);
+    expect(Math.round(tall.height)).toBe(44);
     expect(near(tallMark.y + tallMark.height / 2, tall.y + tall.height / 2)).toBe(true);
   });
 
@@ -268,14 +271,14 @@ test.describe('link field: recent links as a list', () => {
     await expect(input).toBeFocused();
 
     // The card scales in: measure nothing until the field has its full height.
-    await expect.poll(async () => (await input.boundingBox())?.height).toBe(32);
+    await expect.poll(async () => (await input.boundingBox())?.height).toBe(28);
 
-    // The same 8px gutters as the card the toolbar button opens.
+    // The same 12px field place as the card the toolbar button opens.
     const [popover, field] = [await box(page.locator('[data-blok-popover-container]', { has: input }).last()), await box(input)];
 
-    expect(near(field.x - popover.x, 8)).toBe(true);
-    expect(near(popover.x + popover.width - (field.x + field.width), 8)).toBe(true);
-    expect(near(field.y - popover.y, 8)).toBe(true);
+    expect(near(field.x - popover.x, 12)).toBe(true);
+    expect(near(popover.x + popover.width - (field.x + field.width), 12)).toBe(true);
+    expect(near(field.y - popover.y, 12)).toBe(true);
   });
 
   test('sets the headings as an outline with no icons, stepped in 16px a level', async ({ page }) => {
@@ -292,10 +295,11 @@ test.describe('link field: recent links as a list', () => {
     const [top, child, deep] = [await box(titles.nth(0)), await box(titles.nth(1)), await box(titles.nth(2))];
     const rowBox = await box(rows.nth(0));
 
-    expect(top.x - rowBox.x).toBe(4);
+    // No icon: the top level's text starts on the menu's 12px content edge.
+    expect(top.x - rowBox.x).toBe(8);
     expect(child.x - top.x).toBe(16);
     expect(deep.x - child.x).toBe(16);
-    expect(rowBox.height).toBe(32);
+    expect(rowBox.height).toBe(28);
     await expect(titles.nth(0)).toHaveCSS('font-weight', '650');
     await expect(titles.nth(1)).toHaveCSS('font-weight', '400');
     await expect(titles.nth(2)).toHaveCSS('font-size', '13px');
@@ -313,7 +317,7 @@ test.describe('link field: recent links as a list', () => {
     await expect(rows.nth(1).locator('[data-link-heading-tag]')).toBeVisible();
   });
 
-  test('prints the section labels in normal case, 4px in from the field\'s edge', async ({ page }) => {
+  test('prints the section labels in normal case, on the field\'s edge', async ({ page }) => {
     const input = await openLinkField(page, 'target');
 
     const label = page.locator('[data-link-recent-label]');
@@ -324,12 +328,13 @@ test.describe('link field: recent links as a list', () => {
     await expect(label).toHaveCSS('font-size', '12px');
     await expect(label).toHaveCSS('font-weight', '500');
     await expect(label).toHaveCSS('color', 'rgba(55, 53, 47, 0.7)');
-    await expect(label).toHaveCSS('padding', '8px 4px 6px');
+    await expect(label).toHaveCSS('padding', '8px 8px 6px');
 
     const [field, labelBox, headings] = [await box(input), await box(label), await box(page.locator('[data-link-headings-label]'))];
     const lastRecent = await box(page.locator(RECENT_ROW_SELECTOR).last());
 
-    expect(near(labelBox.x, field.x)).toBe(true);
+    // The label's text starts on the field's box: both on the 12px content edge.
+    expect(near(labelBox.x + 8, field.x)).toBe(true);
     // 8px under the field, and 8px between a section and the next label.
     expect(near(labelBox.y - (field.y + field.height), 8)).toBe(true);
     expect(near(headings.y - (lastRecent.y + lastRecent.height), 8)).toBe(true);

@@ -522,9 +522,7 @@ describe('column paths keep the tree placement', () => {
       await docMatchesSave(api => wrapBlocksInColumns(api, ['r', 's']));
     }, 30_000);
 
-    // Known gap: the seeded columns keep their noFocus hint in the doc (the
-    // column_list used to keep columnCount instead). Saved JSON is clean.
-    it.fails('after seeding a column preset', async () => {
+    it('after seeding a column preset', async () => {
       await docMatchesSave(api => api.blocks.insert('column_list', { columnCount: 3 }, undefined, 2, true, false, 'cl', undefined, 'user'));
     }, 30_000);
   });

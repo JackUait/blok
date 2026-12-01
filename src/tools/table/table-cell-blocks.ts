@@ -2117,7 +2117,13 @@ export class TableCellBlocks {
       ? existingContainer.closest<HTMLElement>(`[${CELL_ATTR}]`)
       : null;
 
-    if (untrackedCell && this.gridElement.contains(untrackedCell)) {
+    // The parent the caller names (inside a sync window the live one is set
+    // after this event). A block named under another block (a callout's child)
+    // sits in the cell's DOM too, but never belongs to the cell model.
+    const namedParent = detail.parentId;
+    const namedElsewhere = namedParent !== undefined && namedParent !== null && namedParent !== '' && namedParent !== this.tableBlockId;
+
+    if (untrackedCell && this.gridElement.contains(untrackedCell) && !namedElsewhere) {
       this.syncBlockToModel(untrackedCell, detail.target.id);
 
       // Claim parentage too (mirrors claimBlockForCell). Without it the block
@@ -2129,7 +2135,9 @@ export class TableCellBlocks {
         && blockApi.parentId !== ''
         && blockApi.parentId !== this.tableBlockId;
 
-      if (!ownedElsewhere) {
+      // An insert that names this table has placed it already. Setting the
+      // parent again rescans the document for every block a table inserts.
+      if (!ownedElsewhere && namedParent !== this.tableBlockId) {
         this.api.blocks.setBlockParent(detail.target.id, this.tableBlockId);
       }
     }

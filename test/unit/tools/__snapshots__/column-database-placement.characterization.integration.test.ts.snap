@@ -3695,9 +3695,7 @@ exports[`column and database placement — characterization > seeds a three-colu
         "content": [
           "n3",
         ],
-        "data": {
-          "noFocus": false,
-        },
+        "data": {},
         "id": "n2",
         "parent": "n1",
         "type": "column",
@@ -3715,9 +3713,7 @@ exports[`column and database placement — characterization > seeds a three-colu
         "content": [
           "n5",
         ],
-        "data": {
-          "noFocus": true,
-        },
+        "data": {},
         "id": "n4",
         "parent": "n1",
         "type": "column",
@@ -3735,9 +3731,7 @@ exports[`column and database placement — characterization > seeds a three-colu
         "content": [
           "n7",
         ],
-        "data": {
-          "noFocus": true,
-        },
+        "data": {},
         "id": "n6",
         "parent": "n1",
         "type": "column",
@@ -3918,9 +3912,7 @@ exports[`column and database placement — characterization > seeds a three-colu
         "content": [
           "n3",
         ],
-        "data": {
-          "noFocus": false,
-        },
+        "data": {},
         "id": "n2",
         "parent": "n1",
         "type": "column",
@@ -3938,9 +3930,7 @@ exports[`column and database placement — characterization > seeds a three-colu
         "content": [
           "n5",
         ],
-        "data": {
-          "noFocus": true,
-        },
+        "data": {},
         "id": "n4",
         "parent": "n1",
         "type": "column",
@@ -3958,9 +3948,7 @@ exports[`column and database placement — characterization > seeds a three-colu
         "content": [
           "n7",
         ],
-        "data": {
-          "noFocus": true,
-        },
+        "data": {},
         "id": "n6",
         "parent": "n1",
         "type": "column",

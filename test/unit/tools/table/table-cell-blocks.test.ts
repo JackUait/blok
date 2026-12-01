@@ -1666,7 +1666,7 @@ describe('TableCellBlocks', () => {
       const cellBlocks = new TableCellBlocks({ api, gridElement, tableBlockId: 't1', model });
 
       blockChangedCallback?.({
-        event: { type: 'block-added', detail: { target: { id: 'remote-1', holder: remoteHolder }, index: 2 } },
+        event: { type: 'block-added', detail: { target: { id: 'remote-1', holder: remoteHolder }, index: 2, replaySource: 'remote' } },
       });
 
       expect(model.addBlockToCell).not.toHaveBeenCalled();

@@ -96,6 +96,8 @@ type BlockManagerMock = {
   update: ReturnType<typeof vi.fn>;
   convert: ReturnType<typeof vi.fn>;
   splitBlockWithData: ReturnType<typeof vi.fn>;
+  beginToolTransaction: ReturnType<typeof vi.fn>;
+  endToolTransaction: ReturnType<typeof vi.fn>;
   insertInsideParent: ReturnType<typeof vi.fn>;
   isPointerDragActive: boolean;
 };
@@ -215,6 +217,8 @@ const createBlockManagerMock = (initialBlocks: BlockStub[] = [ createBlockStub()
 
       return converted;
     }) as ReturnType<typeof vi.fn>,
+    beginToolTransaction: vi.fn(),
+    endToolTransaction: vi.fn(),
     splitBlockWithData: vi.fn((
       currentBlockId: string,
       _currentBlockData: Partial<BlockToolData>,
@@ -1716,23 +1720,31 @@ describe('BlocksAPI', () => {
       }).toThrow('Block with id "missing" not found');
     });
 
-    it('defers the boundary stopCapturing to a microtask after splitBlock', async () => {
+    it('runs splitBlock inside a tool transaction, so its follow-up writes join the undo step', () => {
       const block = createBlockStub({ id: 'para-1', name: 'paragraph', data: { text: 'Hello World' } });
-      const { blocksApi, blok } = createBlocksApi({ blocks: [ block ] });
+      const { blocksApi, blockManager } = createBlocksApi({ blocks: [ block ] });
 
-      const result = blocksApi.methods.splitBlock('para-1', { text: 'Hello' }, 'paragraph', { text: 'World' }, 1);
+      blockManager.splitBlockWithData.mockImplementationOnce(() => {
+        expect(blockManager.beginToolTransaction).toHaveBeenCalledTimes(1);
+        expect(blockManager.endToolTransaction).not.toHaveBeenCalled();
 
-      // splitBlock must return a BlockAPI-wrapped block
-      expect(result).toEqual({ wrappedBlock: expect.objectContaining({ name: 'paragraph' }) as unknown });
+        return createBlockStub({ id: 'para-2', name: 'paragraph' });
+      });
 
-      // Synchronously after call: only the initial stopCapturing (force-new-undo-group) fires
-      expect(blok.YjsManager.stopCapturing).toHaveBeenCalledTimes(1);
+      blocksApi.methods.splitBlock('para-1', { text: 'Hello' }, 'paragraph', { text: 'World' }, 1);
 
-      // Flush the microtask queue
-      await Promise.resolve();
+      expect(blockManager.endToolTransaction).toHaveBeenCalledTimes(1);
+    });
 
-      // After microtask flush: the deferred boundary stopCapturing fires as well
-      expect(blok.YjsManager.stopCapturing).toHaveBeenCalledTimes(2);
+    it('closes the tool transaction when splitBlock throws', () => {
+      const { blocksApi, blockManager } = createBlocksApi({ blocks: [] });
+
+      blockManager.splitBlockWithData.mockImplementationOnce(() => {
+        throw new Error('boom');
+      });
+
+      expect(() => blocksApi.methods.splitBlock('missing', {}, 'paragraph', {}, 0)).toThrow('boom');
+      expect(blockManager.endToolTransaction).toHaveBeenCalledTimes(1);
     });
   });
 

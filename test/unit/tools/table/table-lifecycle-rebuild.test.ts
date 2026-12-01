@@ -523,7 +523,7 @@ describe('Table lifecycle rebuild', () => {
 
       blocksApi.isSyncingFromYjs = true;
       blockChanged.forEach((handler) => handler({
-        event: { type: 'block-added', detail: { target: { id: 'peer-cell-block', holder: held }, index: 1 } },
+        event: { type: 'block-added', detail: { target: { id: 'peer-cell-block', holder: held }, index: 1, replaySource: 'remote' } },
       }));
       blocksApi.isSyncingFromYjs = false;
 

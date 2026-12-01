@@ -2074,9 +2074,13 @@ export class TableCellBlocks {
     // holder sits next to its flat neighbour, so adjacency (and save()'s
     // harvest) would claim the neighbour's cell and send it to every peer.
     // A peer's add can land before its parent write, so its block with no
-    // parent yet is held too. Not our own: a local split in the sync window
-    // adds one the same way, and save() is what puts it in its cell.
-    if (this.api.blocks.isSyncingFromYjs) {
+    // parent yet is held too.
+    //
+    // isSyncingFromYjs alone is not a replay: a local split, paste or API
+    // insert adds its block inside a sync window too. Only a replayed or
+    // peer add carries replaySource. A local block must reach the cell model
+    // below, or read-only (which remounts cells from the model) drops it.
+    if (this.api.blocks.isSyncingFromYjs && (detail.replaySource !== undefined || this.api.blocks.isApplyingRemoteChange)) {
       const parentId = this.api.blocks.getById?.(detail.target.id)?.parentId ?? null;
       const peerBlockAwaitingParent = this.api.blocks.isApplyingRemoteChange
         && (parentId === null || parentId === '')
@@ -2547,6 +2551,7 @@ export class TableCellBlocks {
       detail: {
         target: { id: string; holder: HTMLElement };
         index?: number;
+        replaySource?: 'history' | 'remote';
       };
     };
   } {

@@ -1077,23 +1077,27 @@ export class BlocksAPI extends Module {
     this.Blok.YjsManager.stopCapturing();
 
     const currentBlockName = this.Blok.BlockManager.getBlockById(currentBlockId)?.name;
-    // Both halves are written to the Yjs document as given, before any factory runs.
-    const newBlock = this.Blok.BlockManager.splitBlockWithData(
-      currentBlockId,
-      currentBlockName === undefined ? currentBlockData : this.richTextToHtml(currentBlockName, currentBlockData),
-      newBlockType,
-      this.richTextToHtml(newBlockType, newBlockData),
-      insertIndex
-    );
 
-    // Use queueMicrotask to delay stopCapturing until after MutationObserver callbacks
-    // have been processed. This ensures any DOM sync operations from the split complete first,
-    // keeping them in the same undo entry as the split itself.
-    queueMicrotask(() => {
-      this.Blok.YjsManager.stopCapturing();
-    });
+    // The tool transaction ends the undo step only once the split's follow-up
+    // writes land: MutationObserver syncs and the parent's data write (a table
+    // records the tail in its cell). A plain microtask ends it before that
+    // write, which then undoes on its own and leaves the tail in no cell.
+    this.Blok.BlockManager.beginToolTransaction();
 
-    return new BlockAPI(newBlock, this.Blok.API);
+    try {
+      // Both halves are written to the Yjs document as given, before any factory runs.
+      const newBlock = this.Blok.BlockManager.splitBlockWithData(
+        currentBlockId,
+        currentBlockName === undefined ? currentBlockData : this.richTextToHtml(currentBlockName, currentBlockData),
+        newBlockType,
+        this.richTextToHtml(newBlockType, newBlockData),
+        insertIndex
+      );
+
+      return new BlockAPI(newBlock, this.Blok.API);
+    } finally {
+      this.Blok.BlockManager.endToolTransaction();
+    }
   };
 
   /**

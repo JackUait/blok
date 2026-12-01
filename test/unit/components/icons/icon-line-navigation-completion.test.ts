@@ -210,7 +210,8 @@ describe('Blok Line navigation completion', () => {
   it('opens the pencil barrel with a perpendicular cap seam and a symmetric nib', () => {
     const [barrel] = subpathsOf(pathOf(IconPencil20));
     const [seam] = subpathsOf(pathOf(IconPencil20, 1));
-    const [start, top, cap, bottom, nib, base] = barrel;
+    // The cap is flat with two rounded corners, like IconPencil16's.
+    const [start, top, , , cap, bottom, nib, base] = barrel;
     const along = ([x, y]: number[]): number => x - y;
     const across = ([x, y]: number[]): number => x + y;
 

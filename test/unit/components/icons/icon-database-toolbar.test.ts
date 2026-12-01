@@ -90,7 +90,7 @@ describe('database toolbar icons', () => {
 
   it('Sort: the down arrow is the up arrow turned over, same arm length', () => {
     const [up = '', down = ''] = paths(IconSort20);
-    const flipped = pointsOf(up).map(([x, y]): Point => [x + 6, 20 - y]);
+    const flipped = pointsOf(up).map(([x, y]): Point => [x + 7, 20 - y]);
 
     expect(new Set(keys(pointsOf(down)))).toEqual(new Set(keys(flipped)));
   });

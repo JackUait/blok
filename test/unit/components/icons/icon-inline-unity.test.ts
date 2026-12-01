@@ -143,8 +143,8 @@ const boxOf = (points: Point[]): Box => {
 
 // Keyline coordinates snap to 0.25, so curved ink may miss a keyline by up to one step.
 const SNAP = 0.25;
-const CAP = 4.5;
-const BASELINE = 15.5;
+const CAP = 4;
+const BASELINE = 16;
 // Lone letters fill the box; the heading H and the digits keep the shorter band.
 const LETTER_CAP = 3.5;
 const LETTER_BASELINE = 16.5;
@@ -220,22 +220,22 @@ describe('inline-toolbar icon unity', () => {
     }
   });
 
-  it('the small × of Tx is a 4-unit square on the letter baseline, the × of √x a 3.5-unit square', () => {
+  it('the small × of Tx is a 4.5-unit square on the letter baseline, the × of √x a 4-unit square', () => {
     const clear = lastBox(IconClearFormat20);
     const root = lastBox(IconEquation20);
 
-    expect([clear.right - clear.left, clear.bottom - clear.top]).toStrictEqual([4, 4]);
+    expect([clear.right - clear.left, clear.bottom - clear.top]).toStrictEqual([4.5, 4.5]);
     expect(clear.bottom).toBe(LETTER_BASELINE);
-    expect([root.right - root.left, root.bottom - root.top]).toStrictEqual([3.5, 3.5]);
+    expect([root.right - root.left, root.bottom - root.top]).toStrictEqual([4, 4]);
   });
 
-  it('sup/sub × crosses are the same 6.5-unit glyph, one on the baseline, one under the cap', () => {
+  it('sup/sub × crosses are the same 6-unit glyph, one on the baseline, one under the cap', () => {
     const sup = boxOf(inkOf(dsOf(IconSuperscript20)[0]));
     const sub = boxOf(inkOf(dsOf(IconSubscript20)[0]));
 
     for (const box of [sup, sub]) {
-      expect(box.right - box.left).toBe(6.5);
-      expect(box.bottom - box.top).toBe(6.5);
+      expect(box.right - box.left).toBe(6);
+      expect(box.bottom - box.top).toBe(6);
     }
     expect(sub.left).toBe(sup.left);
     expect(sup.bottom).toBe(BASELINE);

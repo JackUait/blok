@@ -203,16 +203,20 @@ describe('Blok Line layout geometry', () => {
     const svg = svgOf(IconPreview20);
     const eyelid = required(svg, 'path');
     const pupil = required(svg, 'circle');
-    const coordinates = eyelid.getAttribute('d')?.match(/-?(?:\d*\.)?\d+/g)?.map(Number) ?? [];
+    // Two equal arcs over one chord: M x0 y A r r 0 0 1 x1 y A r r 0 0 1 x0 y Z.
+    const lids = /^M([\d.]+) ([\d.]+)A([\d.]+) \3 0 0 1 ([\d.]+) \2A\3 \3 0 0 1 \1 \2Z$/.exec(eyelid.getAttribute('d') ?? '');
+
+    expect(lids).not.toBeNull();
+    const [x0, lidY, lidRadius, x1] = [lids?.[1], lids?.[2], lids?.[3], lids?.[4]].map(Number);
+    const sagitta = lidRadius - Math.sqrt(lidRadius ** 2 - ((x1 - x0) / 2) ** 2);
+    const upper = lidY - sagitta;
+    const lower = lidY + sagitta;
     const cy = numberOf(pupil, 'cy');
     const radius = numberOf(pupil, 'r');
     const strokeClearance = (numberOf(eyelid, 'stroke-width') + numberOf(pupil, 'stroke-width')) / 2;
-    const upper = (coordinates[1] + 3 * coordinates[3] + 3 * coordinates[5] + coordinates[7]) / 8;
-    const lower = (coordinates[7] + 3 * coordinates[9] + 3 * coordinates[11] + coordinates[13]) / 8;
 
     expect((cy - radius - upper - strokeClearance) * 16 / 20).toBeGreaterThanOrEqual(1);
     expect((lower - cy - radius - strokeClearance) * 16 / 20).toBeGreaterThanOrEqual(1);
-    expect(coordinates).toHaveLength(14);
   });
 
   it('draws one hill from the left edge to the bottom edge and keeps the sun one unit clear of it', () => {
@@ -312,7 +316,8 @@ describe('Blok Line layout geometry', () => {
       cards.forEach(card => {
         // Keyline's small inset rect.
         expect(numberOf(card, 'rx')).toBe(1.5);
-        expect(numberOf(card, 'height') - 1.25).toBeGreaterThanOrEqual(3);
+        // The 16 tile is 3 tall; enlarged, its interior is 2.5.
+        expect(numberOf(card, 'height') - 1.25).toBeGreaterThanOrEqual(2.5);
         expect(numberOf(card, 'width') - 1.25).toBeGreaterThanOrEqual(3);
       });
       for (const [index, card] of cards.entries()) {
@@ -328,11 +333,11 @@ describe('Blok Line layout geometry', () => {
     }
   );
 
-  it('sets the gallery tiles in two rows, at y 4.5 and 11.25, 4.25 tall', () => {
+  it('sets the gallery tiles in two rows, at y 4.5 and 11.75, 3.75 tall', () => {
     const tiles = Array.from(svgOf(IconGallery20).querySelectorAll('rect'));
 
-    tiles.forEach(tile => expect(numberOf(tile, 'height')).toBe(4.25));
-    expect([...new Set(tiles.map(tile => numberOf(tile, 'y')))]).toStrictEqual([4.5, 11.25]);
+    tiles.forEach(tile => expect(numberOf(tile, 'height')).toBe(3.75));
+    expect([...new Set(tiles.map(tile => numberOf(tile, 'y')))]).toStrictEqual([4.5, 11.75]);
   });
 
   it('keeps the smile on the circular category keyline', () => {

@@ -47,6 +47,8 @@ describe('IconClearContents20', () => {
     expect(path?.getAttribute('fill-rule')).toBe('evenodd');
     // 7 radius + half the 1.25 stroke: the same size as the outline icon.
     expect(d.startsWith('M2.375 10a7.625 7.625 0 1 0 15.25 0a7.625 7.625 0 1 0 -15.25 0Z')).toBe(true);
-    expect(d.match(/L/g)).toHaveLength(11);
+    // The cut-out arms end round, like the outline's round caps.
+    expect(d.match(/A\.625 \.625 0 0 1/g)).toHaveLength(4);
+    expect(d.match(/L/g)).toHaveLength(7);
   });
 });

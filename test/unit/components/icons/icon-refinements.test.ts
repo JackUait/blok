@@ -290,7 +290,7 @@ describe('icon refinements', () => {
 
       expect(svg.querySelector('rect')).toBeNull();
       expect(paths).toHaveLength(1);
-      expect(paths[0].getAttribute('d')).toBe('M10 17V9.5C10 6.5 7.25 5 5.25 3M10 9.5C10 6.5 12.75 5 14.75 3M5.25 6.5V3h3.5M14.75 6.5V3h-3.5');
+      expect(paths[0].getAttribute('d')).toBe('M10 17V10C10 7 7.25 5 5.25 3M10 10C10 7 12.75 5 14.75 3M5.25 6V3h3M14.75 6V3h-3');
     });
 
     it('should draw split as tall as merge', () => {

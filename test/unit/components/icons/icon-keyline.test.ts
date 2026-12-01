@@ -85,7 +85,7 @@ describe('Keyline: the icons the user refined in the lab', () => {
   });
 
   it('Toggle list has two rows, so it never reads as Bulleted list', () => {
-    expect(icon('IconToggleList20')).toContain('M10 6.5h6.5M10 13.5h6.5');
+    expect(icon('IconToggleList20')).toContain('M10 5.75h6.5M10 14.25h6.5');
   });
 });
 

@@ -17,7 +17,7 @@ describe('IconListNumbered20', () => {
   });
 
   it('should draw the list rules on the two numbered-list rows', () => {
-    expect(IconListNumbered20).toContain('M9 6.5h7.5M9 13.5h7.5');
+    expect(IconListNumbered20).toContain('M9 5.75h7.5M9 14.25h7.5');
   });
 
   it('should render digit glyphs as stroked paths, never as text', () => {
@@ -30,7 +30,7 @@ describe('IconListNumbered20', () => {
 
     // Digits are stroked hairlines (not solid glyphs) so they match the rule weight.
     const digitPaths = Array.from(svg?.querySelectorAll('path') ?? []).filter(
-      (p) => p.getAttribute('stroke') === 'currentColor' && !(p.getAttribute('d') ?? '').startsWith('M9 6.5')
+      (p) => p.getAttribute('stroke') === 'currentColor' && !(p.getAttribute('d') ?? '').startsWith('M9 5.75')
     );
 
     expect(digitPaths).toHaveLength(1);

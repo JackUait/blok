@@ -155,9 +155,11 @@ const SNAP = 0.25;
 const STROKE = 1.25;
 // Keyline: neighbouring features sit at least 1 unit of clear space apart.
 const CLEAR = 1;
-const CAP = 4.5;
-const BASELINE = 15.5;
-const DIGIT_TOP = 9.5;
+const CAP = 4;
+const BASELINE = 16;
+const DIGIT_TOP = 8.75;
+// The 16 toggle digit is smaller than the heading digit, so its 20 is too.
+const TOGGLE_DIGIT_TOP = 10.5;
 
 const shapesOf = (icon: string): Element[] =>
   Array.from(new DOMParser().parseFromString(icon, 'image/svg+xml').querySelectorAll('path, circle'));
@@ -251,26 +253,26 @@ describe('heading digit skeleton geometry', () => {
     },
   );
 
-  it.each([['IconH420', IconH420], ['IconToggleH420', IconToggleH420]])(
+  it.each([['IconH420', IconH420, DIGIT_TOP], ['IconToggleH420', IconToggleH420, TOGGLE_DIGIT_TOP]])(
     '%s stem is full-height from an apex shared with the diagonal',
-    (_name, icon) => {
+    (_name, icon, top) => {
       const d = dOf(partsOf(icon).digit[0]);
       const [foot, apex, diagonalEnd] = inkOf(d);
 
       expect(d.match(/M/gi)).toHaveLength(1);
       expect(foot.x).toBe(apex.x);
       expect(foot.y).toBe(BASELINE);
-      expect(apex.y).toBe(DIGIT_TOP);
+      expect(apex.y).toBe(top);
       expect(diagonalEnd.x).toBeLessThan(apex.x);
       expect(diagonalEnd.y).toBeGreaterThan(apex.y);
     },
   );
 
-  it.each(Object.entries(headings))('%s digit sits in the heading numeral box (x 12.75-16.25, y 9.5-15.5)', (_name, icon) => {
+  it.each(Object.entries(headings))('%s digit sits in the heading numeral box (x 12.75-17, y 8.75-16)', (_name, icon) => {
     const box = digitBox(icon);
 
     expect(box.left).toBeGreaterThanOrEqual(12.75 - SNAP);
-    expect(box.right).toBeLessThanOrEqual(16.25 + SNAP);
+    expect(box.right).toBeLessThanOrEqual(17 + SNAP);
     expect(Math.abs(box.top - DIGIT_TOP)).toBeLessThanOrEqual(SNAP);
     expect(Math.abs(box.bottom - BASELINE)).toBeLessThanOrEqual(SNAP);
   });
@@ -282,12 +284,12 @@ describe('heading digit skeleton geometry', () => {
   });
 
   // Toggle digits get their own cell, right of the narrower toggle H.
-  it.each(Object.entries(toggles))('%s digit sits in the toggle numeral box (x 14-17, y 9.5-15.5)', (_name, icon) => {
+  it.each(Object.entries(toggles))('%s digit sits in the toggle numeral box (x 14-17, y 10.5-16)', (_name, icon) => {
     const box = digitBox(icon);
 
     expect(box.left).toBeGreaterThanOrEqual(14 - SNAP);
     expect(box.right).toBeLessThanOrEqual(17 + SNAP);
-    expect(Math.abs(box.top - DIGIT_TOP)).toBeLessThanOrEqual(SNAP);
+    expect(Math.abs(box.top - TOGGLE_DIGIT_TOP)).toBeLessThanOrEqual(SNAP);
     expect(Math.abs(box.bottom - BASELINE)).toBeLessThanOrEqual(SNAP);
   });
 
@@ -396,7 +398,7 @@ describe('list icon family consistency', () => {
     const two = rowsOf(IconListNumbered20);
 
     expect(three.map(([, y]) => y)).toStrictEqual([5, 10, 15]);
-    expect(two.map(([, y]) => y)).toStrictEqual([6.5, 13.5]);
+    expect(two.map(([, y]) => y)).toStrictEqual([5.75, 14.25]);
     expect(rowsOf(IconListChecklist20)).toStrictEqual(three);
     expect(two.map(([left, , right]) => [left, right])).toStrictEqual(three.slice(0, 2).map(([left, , right]) => [left, right]));
     expect(rowsOf(IconToggleList20).map(([, y, right]) => [y, right])).toStrictEqual(two.map(([, y, right]) => [y, right]));

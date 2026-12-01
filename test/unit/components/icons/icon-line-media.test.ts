@@ -196,21 +196,21 @@ describe('Blok Line media family', () => {
       return ['x', 'y', 'width', 'height', 'rx'].map(name => Number(required(rects[0], name)));
     });
 
-    // Left edge, centre and right edge of the text lines (x 3 to 17).
-    expect(blocks[0][0]).toBe(3);
+    // Left edge, centre and right edge of the text lines (x 3.5 to 16.5).
+    expect(blocks[0][0]).toBe(3.5);
     expect(blocks[1][0] + blocks[1][2] / 2).toBe(10);
-    expect(blocks[2][0] + blocks[2][2]).toBe(17);
+    expect(blocks[2][0] + blocks[2][2]).toBe(16.5);
     blocks.forEach(block => expect(block.slice(1)).toEqual(blocks[0].slice(1)));
 
     icons.forEach((svg) => {
       expect(svg.querySelectorAll('[fill="currentColor"]')).toHaveLength(0);
-      expect(Array.from(svg.querySelectorAll('path'), path => path.getAttribute('d'))).toEqual(['M3 4.5h14M3 15.5h14']);
+      expect(Array.from(svg.querySelectorAll('path'), path => path.getAttribute('d'))).toEqual(['M3.5 3.5h13M3.5 16.5h13']);
     });
 
     const [, y, , height] = blocks[0];
 
-    expect(y - stroke / 2 - (4.5 + stroke / 2)).toBeGreaterThanOrEqual(stroke);
-    expect(15.5 - stroke / 2 - (y + height + stroke / 2)).toBeGreaterThanOrEqual(stroke);
+    expect(y - stroke / 2 - (3.5 + stroke / 2)).toBeGreaterThanOrEqual(stroke);
+    expect(16.5 - stroke / 2 - (y + height + stroke / 2)).toBeGreaterThanOrEqual(stroke);
   });
 
   it('points two mirrored theater arrows outward from the centre of the image frame', () => {
@@ -436,9 +436,9 @@ describe('Blok Line media family', () => {
 
     it('spaces the teeth evenly, a sixth of a turn apart, with one pointing straight up', () => {
       const tips = corners().filter(({ radius }) => Math.abs(radius - TIP) < 0.02).map(({ angle }) => angle).sort((a, b) => a - b);
-      // Each tooth is 18 degrees wide at the tip: its two corners sit 9 either side of its middle.
+      // Each tooth is 22 degrees wide at the tip, as in the 16: its two corners sit 11 either side of its middle.
       const middles = [0, 60, 120, 180, 240, 300];
-      const expected = middles.flatMap((middle) => [(middle + 351) % 360, (middle + 9) % 360]).sort((a, b) => a - b);
+      const expected = middles.flatMap((middle) => [(middle + 349) % 360, (middle + 11) % 360]).sort((a, b) => a - b);
 
       expect(tips).toHaveLength(expected.length);
       tips.forEach((angle, index) => {
@@ -456,8 +456,8 @@ describe('Blok Line media family', () => {
       const [tipStart, tipEnd] = widths(TIP);
       const [rootStart, rootEnd] = widths(ROOT);
 
-      expect(tipEnd - tipStart).toBeCloseTo(18, 0);
-      expect(rootEnd - rootStart).toBeCloseTo(33.6, 0);
+      expect(tipEnd - tipStart).toBeCloseTo(22, 0);
+      expect(rootEnd - rootStart).toBeCloseTo(38, 0);
     });
 
     it('stays inside the 3 to 17 content box', () => {

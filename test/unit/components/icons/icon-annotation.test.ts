@@ -41,14 +41,16 @@ describe('IconAnnotation20', () => {
     const dots = [...svg.querySelectorAll('circle')];
     const infoDot = [...svgOf(IconInfo20).querySelectorAll('circle')].find((c) => c.getAttribute('fill') === 'currentColor');
     const rule = svgOf(IconUnderline20).querySelectorAll('path')[1].getAttribute('d') ?? '';
-    const [ruleStart, ruleLength] = (rule.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number).filter((_n, i) => i !== 1);
+    const [ruleStart, ruleRun] = (rule.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number).filter((_n, i) => i !== 1);
+    // The rule may end with a relative h or an absolute H.
+    const ruleEnd = rule.includes('H') ? ruleRun : ruleStart + ruleRun;
     const xs = dots.map((d) => num(d, 'cx'));
     const steps = xs.slice(1).map((x, i) => x - xs[i]);
 
     expect(dots.length).toBeGreaterThanOrEqual(3);
     expect(new Set(dots.map((d) => d.getAttribute('cy'))).size).toBe(1);
     expect(new Set(dots.map((d) => d.getAttribute('r')))).toEqual(new Set([infoDot?.getAttribute('r')]));
-    expect([xs[0], xs[xs.length - 1]]).toEqual([ruleStart + 0.25, ruleStart + ruleLength - 0.25]);
+    expect([xs[0], xs[xs.length - 1]]).toEqual([ruleStart + 0.25, ruleEnd - 0.25]);
     expect(xs[0] + xs[xs.length - 1]).toBe(20);
     steps.forEach((step) => expect(step).toBe(steps[0]));
     // Neighbouring dots stay one stroke apart, so the row reads as dots at 16 px.

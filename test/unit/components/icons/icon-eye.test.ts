@@ -87,18 +87,20 @@ describe('eye icons', () => {
     expect(Math.abs(x2 - x1)).toBeGreaterThanOrEqual(10);
   });
 
-  it('closes the eye with the open eye lower lid curve, corner to corner', () => {
+  it('closes the eye with one lid that hangs between the open eye corners', () => {
     const [lid] = paths(IconEyeClosed20);
     const [x0, y0, c1x, c1y, c2x, c2y, x3, y3] = numbers(lid);
-    // IconPreview20's second curve is the lower lid, drawn right to left.
+    // IconPreview20 is two arcs: M left-corner A ... right-corner A ... left-corner.
     const eye = numbers(paths(IconPreview20)[0]);
-    const lower = [[eye[12], eye[13]], [eye[10], eye[11]], [eye[8], eye[9]], [eye[6], eye[7]]];
+    const corners = [eye[0], eye[7]];
 
     expect(svg(IconEyeClosed20).querySelector('circle')).toBeNull();
-    // Same corners and handle inset as the open eye.
-    expect([x0, c1x, c2x, x3]).toEqual(lower.map(([x]) => x));
-    // Same depth: handles as far below the corners as on the open eye.
-    expect([c1y - y0, c2y - y3, y3 - y0]).toEqual([lower[1][1] - lower[0][1], lower[2][1] - lower[3][1], 0]);
+    expect([x0, x3]).toEqual(corners);
+    expect(y3).toBe(y0);
+    // The handles sit below the corners and mirror each other.
+    expect(c1y).toBeGreaterThan(y0);
+    expect(c2y).toBe(c1y);
+    expect(c1x - x0).toBe(x3 - c2x);
   });
 
   it('keeps every drawing inside x/y 3-17', () => {

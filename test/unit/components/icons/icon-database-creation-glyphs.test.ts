@@ -253,7 +253,7 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
 
   it('draws the timeline as two staggered bars in the shared panel', () => {
     expect(hasPanel(icons.IconViewTimeline20)).toBe(true);
-    expect(paths(icons.IconViewTimeline20)).toEqual(['M6 8.5h5M9 11.5h5']);
+    expect(paths(icons.IconViewTimeline20)).toEqual(['M6.25 8.25H10.25M9.75 11.75H13.75']);
   });
 
   it('keeps the linked view on the table glyph\'s header height and first column', () => {

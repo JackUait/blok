@@ -145,7 +145,7 @@ const parseSvg = (icon: string): SVGSVGElement => {
 };
 
 const paths = (icon: string): SVGPathElement[] => Array.from(parseSvg(icon).querySelectorAll('path'));
-const rows = 'M9 6.5h7.5M9 13.5h7.5';
+const rows = 'M9 5.75h7.5M9 14.25h7.5';
 // Keyline: neighbouring features sit at least 1 unit of clear space apart.
 const CLEAR = 1;
 
@@ -193,14 +193,14 @@ describe('heading, list and toggle icon structure', () => {
     const rules = paths(IconToggleList20).find((path) => path.getAttribute('fill') === null);
 
     expect(triangles).toHaveLength(2);
-    expect(rules?.getAttribute('d')).toBe('M10 6.5h6.5M10 13.5h6.5');
+    expect(rules?.getAttribute('d')).toBe('M10 5.75h6.5M10 14.25h6.5');
 
     for (const [index, triangle] of triangles.entries()) {
       const box = boxOf(inkOf(triangle.getAttribute('d') ?? ''));
 
       expect(triangle.getAttribute('stroke-linejoin')).toBe('round');
       expect(triangle.getAttribute('d')?.match(/[zZ]/g)).toHaveLength(1);
-      expect((box.top + box.bottom) / 2).toBe([6.5, 13.5][index]);
+      expect((box.top + box.bottom) / 2).toBe([5.75, 14.25][index]);
     }
   });
 

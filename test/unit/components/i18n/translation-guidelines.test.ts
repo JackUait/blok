@@ -156,7 +156,7 @@ const GLOBAL_FINDING_KEYS = new Set([
 ]);
 
 const ENGLISH_GUIDELINE_EXPECTATIONS: Readonly<Record<string, string>> = {
-  'popover.search': 'Find an action…',
+  'popover.search': 'Search actions…',
   'blockSettings.openMenuAction': ' to open menu',
   'blockSettings.orConjunction': ' or ',
   'blockSettings.convertWithChildrenWarning':

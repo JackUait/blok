@@ -158,7 +158,7 @@ for (const surface of ['settings', 'inline'] as const) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await openConversion(page, surface);
     const menu = conversionMenu(page);
-    const search = page.getByRole('combobox', { name: 'Find an action…', exact: true }).last();
+    const search = page.getByRole('combobox', { name: 'Search actions…', exact: true }).last();
 
     await expect(search).toBeFocused();
     await page.keyboard.press('ArrowDown');
@@ -214,7 +214,7 @@ for (const surface of ['settings', 'inline'] as const) {
       await expect(menu.locator('[data-blok-convert-item][data-blok-popover-item-active="true"]')).toHaveCount(1);
       await expect(menu.getByTestId('popover-item-trailing-icon')).toHaveCount(1);
 
-      const search = page.getByRole('combobox', { name: 'Find an action…', exact: true }).last();
+      const search = page.getByRole('combobox', { name: 'Search actions…', exact: true }).last();
 
       // Keydown keeps this pointer-opened submenu alive when the pointer leaves.
       await search.pressSequentially('te');
@@ -247,7 +247,7 @@ for (const surface of ['settings', 'inline'] as const) {
 
     await openConversion(page, surface);
     const menu = conversionMenu(page);
-    const search = page.getByRole('combobox', { name: 'Find an action…', exact: true }).last();
+    const search = page.getByRole('combobox', { name: 'Search actions…', exact: true }).last();
 
     await search.fill('text');
     const text = menu.getByRole('menuitemcheckbox', { name: 'Text', exact: true });
@@ -259,7 +259,7 @@ for (const surface of ['settings', 'inline'] as const) {
     expect(await saveBlocks(page)).toEqual(before);
 
     await openConversion(page, surface);
-    await page.getByRole('combobox', { name: 'Find an action…', exact: true }).last().fill('no-matching-shape-xyz');
+    await page.getByRole('combobox', { name: 'Search actions…', exact: true }).last().fill('no-matching-shape-xyz');
     const nothingFound = conversionMenu(page).getByTestId('popover-nothing-found');
 
     await expect(nothingFound).toBeVisible();
@@ -351,7 +351,7 @@ test('search keeps full conversion labels and keyboard activation', async ({ pag
   await page.getByText('A clearer convert menu', { exact: true }).click();
   await page.getByTestId('settings-toggler').click();
   await page.getByRole('menuitem', { name: 'Turn into', exact: true }).click();
-  const search = page.getByRole('combobox', { name: 'Find an action…', exact: true }).last();
+  const search = page.getByRole('combobox', { name: 'Search actions…', exact: true }).last();
 
   await search.fill('Toggle heading 6');
   const result = page.getByRole('menuitem', { name: 'Toggle heading 6', exact: true });

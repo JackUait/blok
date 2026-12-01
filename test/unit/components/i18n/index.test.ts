@@ -51,7 +51,7 @@ describe('I18n Module', () => {
 
       await i18n.prepare();
 
-      expect(i18n.t('popover.search')).toBe('Find an action…');
+      expect(i18n.t('popover.search')).toBe('Search actions…');
     });
 
     it('returns the key when translation is missing', async () => {

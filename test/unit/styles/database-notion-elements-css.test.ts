@@ -249,26 +249,16 @@ describe('board Card layout tiles (research/33 §3.2)', () => {
   });
 });
 
-// notion-motion.md Round 9 (r9-vs-layout.raw): Layout rows are 274x28 at x+8, 29 apart; the switch ends 8px in.
-describe('View settings Layout page rows (notion-motion Round 9)', () => {
-  const ROW = '[data-blok-database-panel-page="layout"] [data-blok-database-panel-row]';
-  const NEXT = '[data-blok-database-panel-page="layout"] [data-blok-database-panel-row] + [data-blok-database-panel-row]';
-
-  it('inset rows 8px each side, so they are 274 wide in the 290 panel', () => {
-    const body = ruleBody(ROW);
-
-    expect(body).toContain('inline-size: auto');
-    expect(body).toContain('margin-inline: var(--blok-space-1)');
+// Menu geometry: Layout rows are panel rows like any other, plates 4 in, 1px apart, the line 4 clear.
+describe('View settings Layout page rows', () => {
+  it('keep no geometry of their own', () => {
+    expect(ruleBody('[data-blok-database-panel-page="layout"] [data-blok-database-panel-row]')).toBe('');
+    expect(ruleBody('[data-blok-database-panel-page="layout"] > [data-blok-database-panel-separator]')).toBe('');
   });
 
-  it('put 1px between rows, a 29px pitch', () => {
-    expect(ruleBody(NEXT)).toContain('margin-block-start: var(--blok-space-0-25)');
-  });
-
-  // r25-lay-board.raw: Load limit ends 583.7, the line sits at 591.7, Card preview starts at 600.7.
-  // Round 114 §1 #10: Load limit 469.7 to Card preview 514.7 on a gallery too.
-  it('keep the card rows\' line 8px from the row above and below it', () => {
-    expect(ruleBody('[data-blok-database-panel-page="layout"] > [data-blok-database-panel-separator]')).toContain('margin-block: var(--blok-space-2)');
+  it('take the panel rows\' 1px step and the line\'s 4px clearance', () => {
+    expect(ruleBody('[data-blok-database-panel-row] + [data-blok-database-panel-row]')).toContain('margin-block-start: var(--blok-menu-row-gap)');
+    expect(ruleBody('[data-blok-database-panel-separator]')).toContain('margin-block: var(--blok-menu-line-clear)');
   });
 });
 

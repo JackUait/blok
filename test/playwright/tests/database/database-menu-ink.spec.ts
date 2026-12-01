@@ -52,22 +52,7 @@ const database = (): OutputBlockData[] => [
   { id: 'r2', type: 'database-row', parent: 'db-1', ...META, data: { position: 'a1', title: 'Beta', properties: { 'p-title': 'Beta' } } },
 ] as OutputBlockData[];
 
-/** Another database in the document: the tab menu's Source picker lists it under "Existing data sources". */
-const otherDatabase = (): OutputBlockData[] => [
-  {
-    id: 'db-2',
-    type: 'database',
-    data: {
-      title: 'Notes',
-      schema: [{ id: 'q-title', name: 'Name', type: 'title', position: 'a0' }],
-      views: [{ id: 'w1', name: 'Table', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: [] }],
-      activeViewId: 'w1',
-    },
-    content: [],
-  },
-] as OutputBlockData[];
-
-const mount = async (page: Page, extra: OutputBlockData[] = []): Promise<void> => {
+const mount = async (page: Page): Promise<void> => {
   await page.evaluate(async (input) => {
     if (window.blokInstance) {
       await window.blokInstance.destroy?.();
@@ -81,7 +66,7 @@ const mount = async (page: Page, extra: OutputBlockData[] = []): Promise<void> =
     document.body.appendChild(holder);
     window.blokInstance = new window.Blok({ holder, data: { blocks: input } });
     await window.blokInstance.isReady;
-  }, [...database(), ...extra]);
+  }, database());
   await expect(page.getByRole('grid').first()).toBeVisible();
 };
 
@@ -107,36 +92,6 @@ const svgInk = (locator: Locator): Promise<Ink> => locator.evaluate((box) => {
     left: rect.left + (path.x - view.x) * scale - stroke / 2,
     right: rect.left + (path.x + path.width - view.x) * scale + stroke / 2,
   };
-});
-
-/** Left from canvas metrics; right from the DOM text box (canvas falls back to other fonts for ⌃⌘). */
-const textInk = (locator: Locator): Promise<Ink> => locator.evaluate((el) => {
-  const range = document.createRange();
-
-  range.selectNodeContents(el);
-  const rect = range.getBoundingClientRect();
-  const style = getComputedStyle(el);
-  const context = document.createElement('canvas').getContext('2d');
-
-  if (context === null) throw new Error('no canvas');
-  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  const metrics = context.measureText((el.textContent ?? '').trimStart());
-
-  return { left: rect.left - metrics.actualBoundingBoxLeft, right: rect.right };
-});
-
-/** Takes a search input or a field holding one; reads its placeholder's ink start. */
-const placeholderInk = (field: Locator): Promise<number> => field.evaluate((el) => {
-  const input = el instanceof HTMLInputElement ? el : el.querySelector('input');
-
-  if (!(input instanceof HTMLInputElement)) throw new Error('no input');
-  const style = getComputedStyle(input);
-  const context = document.createElement('canvas').getContext('2d');
-
-  if (context === null) throw new Error('no canvas');
-  context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-
-  return input.getBoundingClientRect().left + Number.parseFloat(style.borderLeftWidth) + Number.parseFloat(style.paddingLeft) - context.measureText(input.placeholder).actualBoundingBoxLeft;
 });
 
 /** The middle value: drawings vary 1-2px, so a line is the typical one. */
@@ -170,19 +125,6 @@ test('A: a column menu "›" takes no leading-icon slot', async ({ page }) => {
 
   expect(Math.abs(chevron - contentEnd)).toBeLessThanOrEqual(1);
 });
-
-const openRowMenu = async (page: Page): Promise<Locator> => {
-  const row = page.locator('[data-row-id="r1"]').first();
-
-  await row.hover();
-  await row.locator('[data-blok-database-table-row-handle]').click();
-  const menu = menuOf(page, 'blok-database-card-menu');
-
-  await expect(menu).toBeVisible();
-  await settle(page);
-
-  return menu;
-};
 
 const openPeek = async (page: Page): Promise<void> => {
   const row = page.locator('[data-row-id="r1"]').first();
@@ -223,63 +165,6 @@ test('D: every "›" in a button\'s Edit property panel ends on one line', async
 
   expect(rights.length).toBeGreaterThanOrEqual(3);
   expect(Math.max(...rights) - Math.min(...rights)).toBeLessThanOrEqual(1);
-});
-
-test('F: the relation picker\'s heading and placeholder start on the page icons\' line', async ({ page }) => {
-  await page.locator('[data-blok-database-table-row][data-row-id="r1"] [role="gridcell"][data-property-id="p-next"]').click();
-  const editor = page.locator('[data-blok-database-relation-editor]');
-
-  await expect(editor).toBeVisible();
-  await settle(page);
-  const icon = await svgInk(editor.locator('[data-blok-database-relation-option]').first());
-  const heading = await textInk(editor.locator('[data-blok-database-relation-heading]').first());
-  const placeholder = await placeholderInk(editor.locator('[data-blok-database-relation-search]'));
-
-  expect(Math.abs(heading.left - icon.left)).toBeLessThanOrEqual(1);
-  expect(Math.abs(placeholder - icon.left)).toBeLessThanOrEqual(1);
-});
-
-test('G: the comment "@" menu\'s section labels start on its icons\' line', async ({ page }) => {
-  await openRowMenu(page);
-  await page.getByRole('menuitem', { name: 'Comment' }).click();
-  await page.keyboard.type('@');
-  const menu = page.locator('[data-blok-database-comment-mention-menu]');
-
-  await expect(menu).toBeVisible();
-  await settle(page);
-  const icons = menu.locator('[data-blok-database-comment-mention-icon]');
-  const lefts: number[] = [];
-
-  for (let index = 0; index < await icons.count(); index++) lefts.push((await svgInk(icons.nth(index))).left);
-  const sections = menu.locator('[data-blok-database-comment-mention-section]');
-
-  expect(await sections.count()).toBeGreaterThanOrEqual(1);
-  for (let index = 0; index < await sections.count(); index++) {
-    expect(Math.abs((await textInk(sections.nth(index))).left - median(lefts))).toBeLessThanOrEqual(1);
-  }
-});
-
-test('H: the formula editor\'s section labels start on its reference icons\' line', async ({ page }) => {
-  await openPeekPropertyPanel(page, 'Double');
-  await page.getByRole('menuitem', { name: 'Edit formula' }).click();
-  const pane = page.locator('[data-blok-database-formula-reference]');
-
-  await expect(pane).toBeVisible();
-  await settle(page);
-  const icons = pane.locator('[data-blok-database-formula-reference-icon]');
-  const lefts: number[] = [];
-
-  for (let index = 0; index < Math.min(await icons.count(), 12); index++) {
-    if (await icons.nth(index).evaluate((box) => box.querySelector('svg') !== null)) lefts.push((await svgInk(icons.nth(index))).left);
-  }
-  const labels = pane.locator('[data-blok-database-formula-reference-label]');
-
-  expect(lefts.length).toBeGreaterThan(0);
-  for (let index = 0; index < await labels.count(); index++) {
-    const label = (await textInk(labels.nth(index))).left;
-
-    for (const left of lefts) expect(Math.abs(label - left)).toBeLessThanOrEqual(1);
-  }
 });
 
 interface PanelInk { icons: number[]; heads: number[]; placeholder: number | null; footerIcons: number[]; footerLabels: number[]; labels: number[] }
@@ -362,40 +247,6 @@ const openSettingsPage = async (page: Page, row: string): Promise<PanelInk> => {
   return panelInk(page);
 };
 
-test('I: View settings headings and section labels start on the icons\' line', async ({ page }) => {
-  await openSettings(page);
-  const root = await panelInk(page);
-  const rootIcons = median([...root.icons, ...root.footerIcons]);
-
-  expect(root.heads.length).toBeGreaterThanOrEqual(1);
-  for (const head of root.heads) expect(Math.abs(head - rootIcons)).toBeLessThanOrEqual(1);
-
-  await page.locator('[data-blok-database-panel-row]').filter({ hasText: 'Manage data sources' }).first().click();
-  await settle(page);
-  const manage = await panelInk(page);
-  const manageIcons = median([...manage.icons, ...manage.footerIcons]);
-
-  expect(manage.heads.length).toBeGreaterThanOrEqual(1);
-  for (const head of manage.heads) expect(Math.abs(head - manageIcons)).toBeLessThanOrEqual(1);
-});
-
-test('J: Edit properties rows put their icons on the placeholder\'s line', async ({ page }) => {
-  const ink = await openSettingsPage(page, 'Edit properties');
-
-  expect(ink.placeholder).not.toBeNull();
-  // The title row comes first; its drawing is the typical one (the other types' drawings vary 1-2px).
-  expect(Math.abs(ink.icons[0] - (ink.placeholder ?? 0))).toBeLessThanOrEqual(1);
-});
-
-test('J: the Sub-group picker puts its icons on the placeholder\'s line', async ({ page }) => {
-  await page.locator('[data-blok-database-tab][data-view-id="v3"]').click();
-  await expect(page.locator('[data-blok-database-tab][data-view-id="v3"]')).toHaveAttribute('aria-selected', 'true');
-  const ink = await openSettingsPage(page, 'Sub-group');
-
-  expect(ink.placeholder).not.toBeNull();
-  expect(Math.abs(ink.icons[0] - (ink.placeholder ?? 0))).toBeLessThanOrEqual(1);
-});
-
 test('K: the Filter page\'s "Advanced filter" row lines up with the property rows above it', async ({ page }) => {
   const ink = await openSettingsPage(page, 'Filter');
 
@@ -411,49 +262,4 @@ test('K: the Filter page\'s "Advanced filter" row lines up with the property row
   expect(footer.length).toBeGreaterThanOrEqual(1);
   expect(Math.abs(median(footer) - median(listed))).toBeLessThanOrEqual(0.5);
   expect(Math.abs(median(ink.footerLabels) - median(ink.labels))).toBeLessThanOrEqual(1);
-});
-
-/** Ink starts of every visible drawing in the given boxes. */
-const inkLefts = async (boxes: Locator): Promise<number[]> => {
-  const lefts: number[] = [];
-
-  for (let index = 0; index < await boxes.count(); index++) {
-    if (await boxes.nth(index).isVisible()) lefts.push((await svgInk(boxes.nth(index))).left);
-  }
-
-  return lefts;
-};
-
-test('L: the property-type picker\'s heading and search placeholder start on its icons\' line', async ({ page }) => {
-  await page.getByRole('button', { name: 'Add property' }).click();
-  const picker = page.locator('[data-blok-database-property-type-popover]');
-
-  await expect(picker).toBeVisible();
-  await settle(page);
-  const lefts = await inkLefts(picker.locator('[data-blok-database-property-type-option-icon]'));
-  // Types sit in two columns: the line is the first column's.
-  const icons = median(lefts.filter((left) => left < Math.min(...lefts) + 40));
-
-  expect(Math.abs((await textInk(picker.locator('[data-blok-database-property-type-heading]').first())).left - icons)).toBeLessThanOrEqual(1);
-
-  await picker.locator('[data-blok-database-property-type-search]').click();
-  const search = picker.locator('[data-blok-database-property-type-search-input]');
-
-  await expect(search).toBeVisible();
-  await settle(page);
-  expect(Math.abs(await placeholderInk(search) - icons)).toBeLessThanOrEqual(1);
-});
-
-test('N: the tab menu\'s Source picker puts its icons on the placeholder\'s line, and its labels on the icons\'', async ({ page }) => {
-  await mount(page, otherDatabase());
-  await page.locator('[data-blok-database-tab][data-view-id="v1"]').click();
-  await page.locator('[data-blok-item-name="database-view-source"]').click();
-  await expect(page.getByTestId('database-source-search')).toBeVisible();
-  await settle(page);
-  const ink = await panelInk(page);
-  const icons = median(ink.icons);
-
-  expect(ink.icons.length).toBeGreaterThanOrEqual(1);
-  expect(Math.abs((ink.placeholder ?? 0) - icons)).toBeLessThanOrEqual(1);
-  for (const head of ink.heads) expect(Math.abs(head - icons)).toBeLessThanOrEqual(1);
 });

@@ -610,10 +610,11 @@ describe('Round 45 gallery, calendar and settings panel', () => {
     expect(ruleBody('[data-blok-database-layout-tiles]')).toMatch(/margin-block-start:\s*var\(--blok-space-2-75\)/);
   });
 
-  // notion-motion.md Round 105 §1 #5 (r105-n-layout-cal-page.raw): the first row 12 under the tiles, the last 8 above the bottom.
-  it('leaves 12 under the Layout tiles and 8 under the last row', () => {
+  // notion-motion.md Round 105 §1 #5 (r105-n-layout-cal-page.raw): the first row 12 under the tiles.
+  // Menu geometry: the last row sits 4 above the bottom, the panel's own padding, so the page adds none.
+  it('leaves 12 under the Layout tiles and only the panel\'s 4 under the last row', () => {
     expect(ruleBody('[data-blok-database-layout-tiles]')).toMatch(/padding:\s*var\(--blok-space-1\) var\(--blok-space-2\) var\(--blok-space-3\)/);
-    expect(ruleBody('[data-blok-database-panel][data-blok-database-panel-page="layout"]')).toMatch(/padding-block-end:\s*var\(--blok-space-2\)/);
+    expect(ruleBody('[data-blok-database-panel][data-blok-database-panel-page="layout"]')).toBe('');
   });
 
   // Round 90 §1 #8: light ring rgb(230,229,227) (r89-n-layout.raw); dark rgb(56,56,54) already matched Blok's ring.

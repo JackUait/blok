@@ -518,13 +518,13 @@ describe('conditional color card lines (notion-motion.md Round 20 §4)', () => {
   });
 });
 
-// notion-motion.md Round 95 §1 #7 (r95-n-condcolor-empty.raw): the text box is 258 wide at +16, as "New color setting".
+// Menu geometry: the text box sits on the 12 content edge, as "New color setting".
 describe('conditional color intro text', () => {
   it('drops the note padding and takes the button\'s side margins', () => {
     const body = ruleBody(database, '[data-blok-database-panel-note][data-blok-database-color-blurb]');
 
     expect(body).toContain('padding: 0');
-    expect(body).toContain('margin-inline: var(--blok-space-3)');
+    expect(body).toContain('margin-inline: var(--blok-menu-plate-pad)');
   });
 
   // Round 104 §1 #5 (r104-n-cc-empty-light.raw): Notion's wrapper has margin 16px 0, so the button sits 16 under the text.

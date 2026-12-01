@@ -27,6 +27,7 @@ const NOT_A_MENU: Record<string, string> = {
   'src/tools/database/cells/cell-popover.ts': 'the cell editors\' shared card; each editor is listed',
   'src/components/modules/toolbar/index.ts': 'only a comment names role="listbox"; it builds no menu',
   'src/tools/audio/controls.ts': 'the speed card is a stepper and a slider, no rows',
+  'src/tools/database/cells/text-editor.ts': 'a text cell\'s editor is one textarea over the cell; it lists no rows',
   'src/components/utils/popover/components/popover-item/popover-item-default/popover-item-default.ts': 'the shared row; the menus it sits in are listed',
 };
 
@@ -36,19 +37,6 @@ const NOT_A_MENU: Record<string, string> = {
  */
 const PENDING: Record<string, string> = {
   'src/tools/database/database-comments.ts': 'database lane: shared-popover database menus',
-  'src/tools/database/cells/date-editor.ts': 'database lane: cell editors and panels',
-  'src/tools/database/cells/files-editor.ts': 'database lane: cell editors and panels',
-  'src/tools/database/cells/option-editing.ts': 'database lane: cell editors and panels',
-  'src/tools/database/cells/options-editor.ts': 'database lane: cell editors and panels',
-  'src/tools/database/cells/person-editor.ts': 'database lane: cell editors and panels',
-  'src/tools/database/cells/relation-editor.ts': 'database lane: cell editors and panels',
-  'src/tools/database/cells/select-editor.ts': 'database lane: cell editors and panels',
-  'src/tools/database/cells/text-editor.ts': 'database lane: cell editors and panels',
-  'src/tools/database/database-panel.ts': 'database lane: cell editors and panels',
-  'src/tools/database/database-view-settings-panel.ts': 'database lane: cell editors and panels',
-  'src/tools/database/database-formula-editor.ts': 'database lane: cell editors and panels',
-  'src/tools/database/database-comment-mention-menu.ts': 'database lane: cell editors and panels',
-  'src/tools/database/database-comments-panel.ts': 'database lane: cell editors and panels',
   'src/tools/video/controls.ts': 'blok-9f: the video Paper settings card, rebuilt on the menu tokens',
 };
 

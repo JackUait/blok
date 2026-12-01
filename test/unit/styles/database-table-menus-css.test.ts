@@ -121,50 +121,49 @@ describe('add property menu (T12)', () => {
     expect(declared(`[data-blok-database-property-type-option]:hover > ${help}`, 'opacity')).toEqual(['1']);
   });
 
-  // notion-motion.md Round 28 §3 (r28-addprop.raw, r28-idtip.png): across a rule the cell pitch is 48, not 34. The line is
-  // rgb(240,239,237) on white, 4 in from the cells, 7 under the row above and 8 over the next. The 2px row gap counts twice.
-  // notion-motion.md Round 28 §3: the box is 808–1207 (its ring at 807 and 1208, r28-idtip.png), the cells start at 816 and
-  // the "?" of both columns sit at 986 and 1178 (r28-addprop.raw): 8 in and 192-wide cells. The AI rows line up with them.
-  it('insets the grid\'s body 8 from the box, so its cells are 192 wide', () => {
+  // Menu geometry: the cells are plates 4 in from the box (only the box pads), like every menu's rows.
+  it('lets only the box pad the grid, so its cells start 4 in', () => {
     expect(declared("[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-body]", 'padding-inline'))
-      .toEqual(['var(--blok-space-1)']);
+      .toEqual([]);
+    expect(declared('[data-blok-database-property-type-popover]', 'padding')).toEqual(['var(--blok-space-1)']);
   });
 
-  it('draws the grid\'s rules full width, 1px, with the 16px break Notion has', () => {
+  // Menu geometry: a line runs 12 to 12 and keeps 4 clear of the rows; the 1px row gap counts on each side.
+  it('draws the grid\'s rules across both columns, 1px, 12 to 12 and 4 clear of the rows', () => {
     const rule = '[data-blok-database-property-type-rule]';
 
     expect(declared(rule, 'grid-column')).toEqual(['1 / -1']);
     expect(declared(rule, 'height')).toEqual(['1px']);
-    expect(declared(rule, 'margin')).toEqual(['var(--blok-space-1-25) var(--blok-space-1) var(--blok-space-1-5)']);
+    expect(declared(rule, 'margin')).toEqual(['calc(var(--blok-menu-line-clear) - var(--blok-menu-row-gap)) var(--blok-menu-plate-pad)']);
     expect(declared(rule, 'background-color')).toEqual(['var(--blok-database-table-border)']);
   });
 
   it('has 28px rows of 14px text with 20px glyphs and a sentence-case label', () => {
-    expect(declared('[data-blok-database-property-type-option]', 'min-height')).toEqual(['28px']);
+    expect(declared('[data-blok-database-property-type-option]', 'min-height')).toEqual(['var(--blok-menu-row)']);
     expect(declared('[data-blok-database-property-type-option]', 'font-size')).toEqual(['14px']);
     expect(declared('[data-blok-database-property-type-option-icon] svg', 'width')).toEqual(['20px']);
     expect(declared('[data-blok-database-property-type-heading]', 'text-transform')).toEqual([]);
     expect(declared('[data-blok-database-property-type-heading]', 'font-size')).toEqual(['12px']);
   });
 
-  // notion-motion.md Round 102 §2 Row 44 (r102-n-row44-picker.raw, r44-tp-add-head.raw): the AI rows are 28 tall at a 30 pitch,
-  // and the "Basic" tag is 11/500 on a 14.3 line with 2px 4px padding (36.9x18.3). Its ink stays Blok's AA gray.
-  it('spaces the AI Autofill rows 30 apart and sets the Basic tag 11/500', () => {
+  // Menu geometry: the AI rows are plates 1px apart. notion-motion.md Round 102 §2 Row 44: the "Basic" tag is 11/500
+  // on a 14.3 line with 2px 4px padding (36.9x18.3). Its ink stays Blok's AA gray.
+  it('spaces the AI Autofill rows 1px apart and sets the Basic tag 11/500', () => {
     expect(declared('[data-blok-database-property-autofill-option] + [data-blok-database-property-autofill-option]', 'margin-block-start'))
-      .toEqual(['var(--blok-space-0-5)']);
+      .toEqual(['var(--blok-menu-row-gap)']);
     expect(declared('[data-blok-database-property-autofill-tag]', 'font-size')).toEqual(['11px']);
     expect(declared('[data-blok-database-property-autofill-tag]', 'font-weight')).toEqual(['500']);
     expect(declared('[data-blok-database-property-autofill-tag]', 'line-height')).toEqual(['1.3']);
     expect(declared('[data-blok-database-property-autofill-tag]', 'padding')).toEqual(['var(--blok-space-0-5) var(--blok-space-1)']);
   });
 
-  // research/08 line 203, 267: the table header "+" menu is 400 wide, a two-column grid of 32px items.
-  it('draws the header "+" grid 400 wide in two columns of 32px items', () => {
+  // research/08 line 203, 267: the table header "+" menu is 400 wide, a two-column grid. Its items are 28 like every row.
+  it('draws the header "+" grid 400 wide in two columns of 28px items', () => {
     const GRID = "[data-blok-database-property-type-layout='grid']";
 
     expect(declared(GRID, 'width')).toEqual(['400px']);
     expect(declared(`${GRID} [data-blok-database-property-type-grid]`, 'grid-template-columns')).toEqual(['repeat(2, minmax(0, 1fr))']);
-    expect(declared(`${GRID} [data-blok-database-property-type-option]`, 'min-height')).toEqual(['32px']);
+    expect(declared(`${GRID} [data-blok-database-property-type-option]`, 'min-height')).toEqual([]);
   });
 
   // notion-motion.md Round 86 §1 #10: Insert left/right opens the same 389x362.5 dialog as the "+", whose painted
@@ -179,9 +178,9 @@ describe('add property menu (T12)', () => {
       .toEqual(['var(--blok-space-1) var(--blok-space-2) var(--blok-space-2-5)']);
   });
 
-  // notion-spec-2 §19.11: the type cells are 32 tall at a 34px pitch, so 2px apart.
-  it('sets the header "+" type cells 2px apart', () => {
-    expect(declared("[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-grid]", 'row-gap')).toEqual(['var(--blok-space-0-5)']);
+  // Menu geometry: plates sit 1px apart.
+  it('sets the header "+" type cells 1px apart', () => {
+    expect(declared("[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-grid]", 'row-gap')).toEqual(['var(--blok-menu-row-gap)']);
   });
 
   // notion-spec-2 §19.11: the header "+" name box is a white 378x28 box over the "+"; its last 34px fade.
@@ -642,10 +641,10 @@ describe('row ⋮⋮ and card ⋯ menu motion (Round 36)', () => {
 describe('header "+" type picker (Round 44)', () => {
   const GRID = "[data-blok-database-property-type-layout='grid']";
 
-  // "AI Autofill" and "Select type" text at popover x + 19: the box pads 4, the body 4, the label 11.
-  // 10 in from the body: the labels start on the type icons' ink line.
-  it('starts its section labels on the type icons\' ink line', () => {
-    expect(declared(`${GRID} [data-blok-database-property-type-heading]`, 'padding-inline')).toEqual(['var(--blok-space-2-5)']);
+  // Menu geometry: "AI Autofill" and "Select type" start on the 12 content edge: the box pads 4, the label 8.
+  it('starts its section labels on the 12 content edge', () => {
+    expect(declared(`${GRID} [data-blok-database-property-type-heading]`, 'padding-inline')).toEqual([]);
+    expect(declared('[data-blok-database-property-type-heading]', 'padding')).toEqual(['var(--blok-space-1-5) var(--blok-menu-plate-pad) var(--blok-space-1)']);
   });
 
   // The 20px search button ends at 130.9 and the first cell starts at 138.9.

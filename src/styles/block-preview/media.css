@@ -829,6 +829,11 @@
   transform: translateX(1px);
 }
 
+/* 1.25 * 20 / 24: the 20 drawing keeps a 1.25px line at 24px */
+[data-blok-interface='block-preview'] [data-blok-preview='video'] [data-part='disc'] svg [stroke-width] {
+  stroke-width: 1.0417px;
+}
+
 [data-blok-interface='block-preview'] [data-blok-preview='video'] [data-part='bar'] {
   position: absolute;
   inset-inline: 0;
@@ -969,8 +974,8 @@
 [data-blok-interface='block-preview'] [data-blok-preview='file'] [data-part='tile'] svg,
 [data-blok-interface='block-preview'] [data-blok-preview='file'] [data-part='download'] svg {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='file'] [data-part='meta'] {

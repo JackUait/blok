@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-import { IconCopy, IconGlobe } from '../../../../src/components/icons';
+import { IconCopy16, IconGlobe16 } from '../../../../src/components/icons';
 import { LinkHoverCard } from '../../../../src/components/utils/link-hover-card';
 
 const SHOW_DELAY = 350;
@@ -713,7 +713,7 @@ describe('LinkHoverCard mutants', () => {
       const edit = wrapper.querySelector<HTMLButtonElement>('[data-blok-testid="link-hover-card-edit"]');
 
       expect(globe?.className).toBe('shrink-0 flex items-center mr-2 text-gray-text [&>svg]:size-4');
-      expect(globe?.innerHTML).toBe(asDomHtml(IconGlobe));
+      expect(globe?.innerHTML).toBe(asDomHtml(IconGlobe16));
       expect(url?.type).toBe('button');
       expect(url?.className).toBe([
         'appearance-none border-0 bg-transparent m-0 p-0 font-[inherit] cursor-pointer',
@@ -725,7 +725,7 @@ describe('LinkHoverCard mutants', () => {
       expect(copy?.parentElement?.className).toBe('flex items-center shrink-0 gap-0.5 ms-2');
       expect(edit?.parentElement).toBe(copy?.parentElement);
       expect(copy?.className).toBe(`${ACTION_BUTTON_BASE} w-7 [&>svg]:size-4`);
-      expect(copy?.innerHTML).toBe(asDomHtml(IconCopy));
+      expect(copy?.innerHTML).toBe(asDomHtml(IconCopy16));
       expect(edit?.type).toBe('button');
       expect(edit?.className).toBe(`${ACTION_BUTTON_BASE} px-2`);
       expect(edit?.textContent).toBe('Edit');

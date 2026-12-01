@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { IconDotsHorizontal, IconPageEmpty, IconPencilLine, IconPlayerPlay, IconPlus, IconRowGrip } from '../../../../src/components/icons';
+import { IconDotsHorizontal16, IconPageEmpty, IconPencilLine16, IconPlayerPlay, IconPlus, IconPlus16, IconRowGrip } from '../../../../src/components/icons';
 import { DatabaseListView } from '../../../../src/tools/database/database-list-view';
 import type { DatabaseRow, PropertyDefinition, SelectOption } from '../../../../src/tools/database/types';
 import type { I18n } from '../../../../types';
@@ -55,7 +55,7 @@ const gutterHtml = (rowId: string): string =>
   + `<button type="button" data-blok-database-list-row-handle="" data-row-id="${rowId}" aria-label="T(tools.database.tableDragHandle)" tabindex="-1">${serialized(IconRowGrip)}</button>`
   + '</div>';
 
-const EDIT_HTML = `<button type="button" data-blok-database-list-row-edit="" aria-label="T(tools.database.editCardTitle)" tabindex="-1">${serialized(IconPencilLine)}</button>`;
+const EDIT_HTML = `<button type="button" data-blok-database-list-row-edit="" aria-label="T(tools.database.editCardTitle)" tabindex="-1">${serialized(IconPencilLine16)}</button>`;
 
 const rowHtml = (rowId: string, title: string, tabindex = '0'): string =>
   `<div data-blok-database-list-row="" data-row-id="${rowId}" role="listitem" tabindex="${tabindex}">`
@@ -65,7 +65,7 @@ const rowHtml = (rowId: string, title: string, tabindex = '0'): string =>
   + rowPropsHtml(rowId)
   + '</div>';
 
-const ADD_ROW_INNER = `<span aria-hidden="true">${serialized(IconPlus)}</span><span>T(tools.database.newPage)</span>`;
+const ADD_ROW_INNER = `<span aria-hidden="true">${serialized(IconPlus16)}</span><span>T(tools.database.newPage)</span>`;
 
 const ADD_ROW_HTML = `<button data-blok-database-add-row="">${ADD_ROW_INNER}</button>`;
 
@@ -222,8 +222,8 @@ describe('createView — grouped branch', () => {
         + `<button type="button" data-blok-database-list-group-toggle="" aria-expanded="true" aria-label="T(tools.database.tableCollapseGroup)">${caretHtml()}</button>`
         + '<span data-blok-database-list-group-label=""><span data-blok-database-list-group-title="">Alpha</span></span>'
         + '<span data-blok-database-list-group-actions="">'
-        + `<button type="button" data-blok-database-column-menu="" data-option-id="opt-a" aria-label="T(tools.database.groupMenuLabel)" aria-haspopup="menu">${serialized(IconDotsHorizontal)}</button>`
-        + `<button type="button" data-blok-database-list-group-add="" aria-label="T(tools.database.newPage)">${serialized(IconPlus)}</button>`
+        + `<button type="button" data-blok-database-column-menu="" data-option-id="opt-a" aria-label="T(tools.database.groupMenuLabel)" aria-haspopup="menu">${serialized(IconDotsHorizontal16)}</button>`
+        + `<button type="button" data-blok-database-list-group-add="" aria-label="T(tools.database.newPage)">${serialized(IconPlus16)}</button>`
         + '</span>'
         + '</div>'
         + '<div data-blok-database-list-rows="" role="list">'

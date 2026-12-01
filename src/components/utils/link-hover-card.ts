@@ -1,4 +1,4 @@
-import { IconCopy, IconGlobe } from '../icons';
+import { IconCopy16, IconGlobe16 } from '../icons';
 
 import { getElementDirection } from './direction';
 import { syncPortalDirection } from './portal-direction';
@@ -490,7 +490,7 @@ export class LinkHoverCard {
     const globe = document.createElement('span');
 
     globe.className = 'shrink-0 flex items-center mr-2 text-gray-text [&>svg]:size-4';
-    globe.innerHTML = IconGlobe;
+    globe.innerHTML = IconGlobe16;
 
     const url = document.createElement('button');
 
@@ -512,7 +512,7 @@ export class LinkHoverCard {
     copyButton.className = twJoin(ACTION_BUTTON_BASE, 'w-7 [&>svg]:size-4');
     copyButton.setAttribute('aria-label', this.labels.copy);
     copyButton.setAttribute('data-blok-testid', 'link-hover-card-copy');
-    copyButton.innerHTML = IconCopy;
+    copyButton.innerHTML = IconCopy16;
     copyButton.addEventListener('click', this.handleCopy);
 
     const editButton = document.createElement('button');

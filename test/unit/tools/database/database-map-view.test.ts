@@ -4,7 +4,7 @@ const draw = vi.hoisted(() => vi.fn());
 
 vi.mock('../../../../src/tools/database/database-maplibre', () => ({ drawMapLibreMap: draw }));
 
-import { IconCross, IconEmojiMap } from '../../../../src/components/icons';
+import { IconCross16, IconEmojiMap16 } from '../../../../src/components/icons';
 import { DatabaseMapView } from '../../../../src/tools/database/database-map-view';
 import type { DatabaseMapViewOptions } from '../../../../src/tools/database/database-map-view';
 import type { DatabaseMapContext, DatabaseMapItem, DatabaseRow, DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
@@ -403,9 +403,9 @@ describe('DatabaseMapView', () => {
     const button = pill?.querySelector<HTMLButtonElement>(':scope > [data-blok-database-map-add-pin]');
 
     expect(pill?.parentElement?.hasAttribute('data-blok-database-map-frame')).toBe(true);
-    expect(button?.innerHTML).toBe(asHtml(IconEmojiMap));
+    expect(button?.innerHTML).toBe(asHtml(IconEmojiMap16));
     button?.click();
-    expect(button?.innerHTML).toBe(asHtml(IconCross));
+    expect(button?.innerHTML).toBe(asHtml(IconCross16));
   });
 
   it('pressing the button again cancels Add pin mode', async () => {

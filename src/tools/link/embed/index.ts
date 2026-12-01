@@ -15,7 +15,17 @@ import type {
   SanitizerConfig,
 } from '../../../../types';
 import type { MenuConfig } from '../../../../types/tools/menu-config';
-import { IconCopy, IconGlobe, IconLink, IconLinkExternal, IconReplace, IconTrash } from '../../../components/icons';
+import {
+  IconCopy,
+  IconCopy16,
+  IconGlobe,
+  IconGlobe16,
+  IconLink16,
+  IconLinkExternal,
+  IconReplace,
+  IconReplace16,
+  IconTrash16,
+} from '../../../components/icons';
 import { DATA_ATTR } from '../../../components/constants/data-attributes';
 import { setFieldValidity } from '../../../components/utils/field-validity';
 import { attachResizeHandle, attachHeightResizeHandle, type ResizeEdge } from '../../image/resizer';
@@ -640,7 +650,7 @@ export class Embed implements BlockTool {
 
     glyph.className = 'blok-embed-linkcard__glyph';
     glyph.setAttribute('aria-hidden', 'true');
-    glyph.innerHTML = IconGlobe;
+    glyph.innerHTML = IconGlobe16;
     anchor.appendChild(glyph);
 
     const host = document.createElement('span');
@@ -693,13 +703,13 @@ export class Embed implements BlockTool {
     };
 
     actions.appendChild(
-      makeAction('embed-link-card-copy', IconCopy, this.api.i18n.t('tools.link.copyUrl'), () => {
+      makeAction('embed-link-card-copy', IconCopy16, this.api.i18n.t('tools.link.copyUrl'), () => {
         void navigator.clipboard?.writeText(source);
       })
     );
 
     actions.appendChild(
-      makeAction('embed-link-card-replace', IconReplace, this.api.i18n.t('tools.embed.replace'), () => {
+      makeAction('embed-link-card-replace', IconReplace16, this.api.i18n.t('tools.embed.replace'), () => {
         // Show the URL form in place; stored data stays intact until a new
         // link actually resolves, so aborting the replace loses nothing.
         this.root?.replaceChildren(this.buildEmpty());
@@ -707,7 +717,7 @@ export class Embed implements BlockTool {
     );
 
     actions.appendChild(
-      makeAction('embed-link-card-delete', IconTrash, this.api.i18n.t('blockSettings.delete'), () => {
+      makeAction('embed-link-card-delete', IconTrash16, this.api.i18n.t('blockSettings.delete'), () => {
         // `api.blocks.delete` is index-based; re-resolve the id at click time
         // so an earlier deletion can't shift an innocent sibling into our slot.
         const index = this.api.blocks.getBlockIndex(this.block.id);
@@ -733,7 +743,7 @@ export class Embed implements BlockTool {
       const note = document.createElement('span');
 
       note.className = 'blok-embed-empty__readonly';
-      note.innerHTML = `<span class="blok-embed-empty__readonly-glyph" aria-hidden="true">${IconGlobe}</span>`;
+      note.innerHTML = `<span class="blok-embed-empty__readonly-glyph" aria-hidden="true">${IconGlobe16}</span>`;
 
       const text = document.createElement('span');
 
@@ -760,7 +770,7 @@ export class Embed implements BlockTool {
 
     fieldIcon.className = 'blok-embed-empty__bar-icon';
     fieldIcon.setAttribute('aria-hidden', 'true');
-    fieldIcon.innerHTML = IconLink;
+    fieldIcon.innerHTML = IconLink16;
 
     const input = document.createElement('input');
 
@@ -828,7 +838,7 @@ export class Embed implements BlockTool {
         readback.hidden = true;
         embedWindow.show('idle');
         embedWindow.brand(null);
-        fieldIcon.innerHTML = IconLink;
+        fieldIcon.innerHTML = IconLink16;
 
         return;
       }
@@ -838,7 +848,7 @@ export class Embed implements BlockTool {
       if (match === null) {
         embedWindow.show('generic');
         embedWindow.brand(null);
-        fieldIcon.innerHTML = IconGlobe;
+        fieldIcon.innerHTML = IconGlobe16;
         readbackIcon.innerHTML = IconGlobe;
         readbackName.textContent = host;
 

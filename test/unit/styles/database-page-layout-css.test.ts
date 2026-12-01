@@ -145,15 +145,15 @@ describe('database row page layout css', () => {
     expect(ruleBody('[data-blok-database-drawer-prop-label]')).not.toContain('min-width');
   });
 
-  // research/09 §8 L83-84: a 14px box at scale 1.2 in the pins, a 16px one at scale 1.2 in the group.
-  it('sizes a pin icon 16.8px and a group row icon 19.2px', () => {
+  // research/09 §8 L83-84: Notion scales a 14px box in the pins and a 16px one in the group by 1.2.
+  it('sizes a pin icon 16px and a group row icon 20px', () => {
     for (const selector of ['[data-blok-database-drawer-prop-icon]', '[data-blok-database-drawer-prop-icon] svg']) {
-      expect(ruleBody(selector)).toContain('inline-size: 19.2px');
-      expect(ruleBody(selector)).toContain('block-size: 19.2px');
+      expect(ruleBody(selector)).toContain('inline-size: 20px');
+      expect(ruleBody(selector)).toContain('block-size: 20px');
     }
     for (const selector of ['[data-blok-database-drawer-pin] [data-blok-database-drawer-prop-icon]', '[data-blok-database-drawer-pin] [data-blok-database-drawer-prop-icon] svg']) {
-      expect(ruleBody(selector)).toContain('inline-size: 16.8px');
-      expect(ruleBody(selector)).toContain('block-size: 16.8px');
+      expect(ruleBody(selector)).toContain('inline-size: 16px');
+      expect(ruleBody(selector)).toContain('block-size: 16px');
     }
   });
 
@@ -592,9 +592,9 @@ describe('database row page layout css', () => {
     // `~`, not `+`: a hidden star must not leave "•••" with its own auto margin.
     expect(ruleBody('[data-blok-database-peek-copy-link]:not([hidden]) ~ :is([data-blok-database-peek-page-info], [data-blok-database-peek-favorite], [data-blok-database-peek-actions]), [data-blok-database-peek-page-info]:not([hidden]) ~ [data-blok-database-peek-favorite], [data-blok-database-peek-page-info]:not([hidden]) ~ [data-blok-database-peek-actions], [data-blok-database-peek-favorite]:not([hidden]) ~ [data-blok-database-peek-actions]')).toContain('margin-inline-start: 0');
     expect(ruleBody('[data-blok-database-drawer-close][hidden], [data-blok-database-peek-copy-link][hidden], [data-blok-database-peek-expand][hidden], [data-blok-database-peek-page-info][hidden], [data-blok-database-peek-favorite][hidden], [data-blok-database-peek-actions][hidden]')).toContain('display: none');
-    // feel/findings-rowpage R04: 20px glyphs, Notion's 22px ellipsis.
+    // feel/findings-rowpage R04: 20px glyphs, a 24px ellipsis.
     expect(ruleBody('[data-blok-database-peek-expand] svg, [data-blok-database-peek-mode] svg, [data-blok-database-peek-prev] svg, [data-blok-database-peek-next] svg, [data-blok-database-peek-copy-link] svg, [data-blok-database-peek-page-info] svg, [data-blok-database-peek-favorite] svg')).toContain('width: 20px');
-    expect(ruleBody('[data-blok-database-peek-actions] svg')).toContain('width: 22px');
+    expect(ruleBody('[data-blok-database-peek-actions] svg')).toContain('width: 24px');
   });
 
   // notion-motion.md Round 65 §3 and Round 66 §4: every header button of the side and center peeks, the Favorite star
@@ -611,12 +611,12 @@ describe('database row page layout css', () => {
     expect(ruleBody([...side, ...center, ...star, ...full].join(', '))).toContain('border-radius: var(--blok-radius-control)');
   });
 
-  // notion-motion.md Round 44 §5: the center peek's ⤢ is 11 x 11 of ink; Keyline's at 22px is 11.3.
+  // notion-motion.md Round 44 §5: the center peek's ⤢ is 11 x 11 of ink; Keyline's is drawn at 24px.
   it('draws the center peek\'s expand glyph at Notion\'s ink size', () => {
     const body = ruleBody('[data-peek-mode="center"] [data-blok-database-peek-expand] svg');
 
-    expect(body).toContain('width: 22px');
-    expect(body).toContain('height: 22px');
+    expect(body).toContain('width: 24px');
+    expect(body).toContain('height: 24px');
   });
 
   // research/22 §14: favorited is a yellow star, not a selected state, so it gets ink but no button fill.

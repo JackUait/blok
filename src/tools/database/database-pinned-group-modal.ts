@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid';
 import type { I18n } from '../../../types';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
-import { IconArrowDiagonal, IconArrowUp, IconCross, IconDatabase, IconDotsHorizontal, IconFilter, IconSearch, IconSort } from '../../components/icons';
+import { IconArrowDiagonal, IconArrowUp, IconDatabase, IconFilter, IconSort, IconCross16, IconDotsHorizontal16, IconSearch16 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { DATABASE_HEADER_MENU_CLASS } from './database-table-menus';
@@ -107,7 +107,7 @@ export const pinnedGroupChips = (
     const rowTitle = (id: string): string | undefined => names.rowTitle?.(property, id);
     const label = filterPillLabel(filter, property, t, names.personName, rowTitle, names.locale);
     const parts = filterPillParts(filter, property, t, names.personName, rowTitle, names.locale);
-    const chip = filterChip(`database-group-modal-filter-chip-${filter.id}`, label, { glyph: propertyTypeMeta(property.type).icon, ...parts });
+    const chip = filterChip(`database-group-modal-filter-chip-${filter.id}`, label, { glyph: propertyTypeMeta(property.type).icon16, ...parts });
 
     chip.setAttribute('data-filter-id', filter.id);
     chip.toggleAttribute('data-active', parts.value !== '');
@@ -364,7 +364,7 @@ export const openPinnedGroupModal = (options: PinnedGroupModalOptions): PinnedGr
   search.type = 'button';
   search.setAttribute('data-blok-database-group-modal-search', '');
   search.setAttribute('aria-label', i18n.t('tools.database.searchLabel'));
-  search.innerHTML = IconSearch;
+  search.innerHTML = IconSearch16;
   input.type = 'search';
   input.hidden = true;
   input.placeholder = i18n.t('tools.database.searchPlaceholder');
@@ -379,7 +379,7 @@ export const openPinnedGroupModal = (options: PinnedGroupModalOptions): PinnedGr
     more.setAttribute('aria-label', i18n.t('tools.database.tableMoreActions'));
     more.setAttribute('aria-haspopup', 'menu');
     more.setAttribute('aria-expanded', 'false');
-    more.innerHTML = IconDotsHorizontal;
+    more.innerHTML = IconDotsHorizontal16;
     more.addEventListener('click', () => openMoreMenu(more, i18n, { name: target.name, open: () => {
       dismiss();
       target.open();
@@ -388,7 +388,7 @@ export const openPinnedGroupModal = (options: PinnedGroupModalOptions): PinnedGr
   close.type = 'button';
   close.setAttribute('data-blok-database-group-modal-close', '');
   close.setAttribute('aria-label', i18n.t('tools.database.close'));
-  close.innerHTML = IconCross;
+  close.innerHTML = IconCross16;
   chipRow.setAttribute('data-blok-database-group-modal-chips', '');
   drawChips();
   body.setAttribute('data-blok-database-group-modal-body', '');

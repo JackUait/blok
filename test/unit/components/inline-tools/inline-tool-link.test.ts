@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mock } from 'vitest';
-import { IconGlobe, IconLink, IconPage, IconPhone, IconTable, IconTableOfContents } from '../../../../src/components/icons';
+import { IconGlobe16, IconLink, IconPage16, IconPhone16, IconTable16, IconTableOfContents16 } from '../../../../src/components/icons';
 
 import defaultDictionary from '../../../../src/components/i18n/locales/en.json';
 import { LinkInlineTool } from '../../../../src/components/inline-tools/inline-tool-link';
@@ -937,10 +937,10 @@ describe('LinkInlineTool', () => {
     });
 
     it.each([
-      ['tel:+15551234567', IconPhone],
-      ['TEL:911', IconPhone],
-      ['sms:+15551234567', IconGlobe],
-      ['telegram.org', IconGlobe],
+      ['tel:+15551234567', IconPhone16],
+      ['TEL:911', IconPhone16],
+      ['sms:+15551234567', IconGlobe16],
+      ['telegram.org', IconGlobe16],
     ])('draws the sign for %s: a telephone for a phone number only', (value, svg) => {
       const { tool } = createTool();
       const itemWrapper = (tool.render() as unknown as LinkToolRenderResult).children.items[0].element;
@@ -986,7 +986,7 @@ describe('LinkInlineTool', () => {
       const itemWrapper = (tool.render() as unknown as LinkToolRenderResult).children.items[0].element;
       const expected = document.createElement('span');
 
-      expected.innerHTML = IconTableOfContents;
+      expected.innerHTML = IconTableOfContents16;
       (tool as unknown as { updateSuggestion(v: string): void }).updateSuggestion('#pricing');
 
       expect(itemWrapper.querySelector('[data-link-suggestion-icon]')?.innerHTML).toBe(expected.innerHTML);
@@ -1997,7 +1997,7 @@ describe('LinkInlineTool', () => {
       const [plain, withIcon] = pageRows(itemWrapper);
       const glyph = document.createElement('span');
 
-      glyph.innerHTML = IconPage;
+      glyph.innerHTML = IconPage16;
 
       expect(plain.querySelector('[data-link-page-icon]')?.innerHTML).toBe(glyph.innerHTML);
       expect(withIcon.querySelector('[data-link-page-icon]')?.textContent).toBe('📝');
@@ -2012,7 +2012,7 @@ describe('LinkInlineTool', () => {
 
       const glyph = document.createElement('span');
 
-      glyph.innerHTML = IconTable;
+      glyph.innerHTML = IconTable16;
 
       expect(pageRows(itemWrapper)[0].querySelector('[data-link-page-icon]')?.innerHTML).toBe(glyph.innerHTML);
     });

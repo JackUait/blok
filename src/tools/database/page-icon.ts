@@ -1,4 +1,4 @@
-import { IconPage, IconPageEmpty } from '../../components/icons';
+import { IconPage, IconPage16, IconPageEmpty, IconPageEmpty16 } from '../../components/icons';
 
 import type { DatabaseRow, DatabaseViewConfig } from './types';
 
@@ -20,13 +20,13 @@ export const pageIconElement = (row: Pick<DatabaseRow, 'icon'>): HTMLElement | n
   return icon;
 };
 
-/** The page glyph a table shows before a title with no icon (Notion's pageEmpty). */
-export const pagePlaceholderIcon = (): HTMLElement => {
+/** The page glyph a table shows before a title with no icon (Notion's pageEmpty). `small` is for a 16px slot. */
+export const pagePlaceholderIcon = (small = false): HTMLElement => {
   const icon = document.createElement('span');
 
   icon.setAttribute('data-blok-database-page-icon-placeholder', '');
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = IconPageEmpty;
+  icon.innerHTML = small ? IconPageEmpty16 : IconPageEmpty;
 
   return icon;
 };
@@ -35,17 +35,18 @@ export const pagePlaceholderIcon = (): HTMLElement => {
  * The glyph a row with no icon of its own shows (notion-motion.md, Round 45
  * gap 2): the page with lines when its page has a body, else the blank page
  * where the view shows one (table, list) and nothing where it does not.
+ * `small` is for a 16px slot.
  */
-export const rowPageGlyph = (row: Pick<DatabaseRow, 'icon'>, hasBody: boolean, blank: boolean): HTMLElement | null => {
+export const rowPageGlyph = (row: Pick<DatabaseRow, 'icon'>, hasBody: boolean, blank: boolean, small = false): HTMLElement | null => {
   const own = pageIconElement(row);
 
   if (own !== null || !hasBody) {
-    return own ?? (blank ? pagePlaceholderIcon() : null);
+    return own ?? (blank ? pagePlaceholderIcon(small) : null);
   }
-  const icon = pagePlaceholderIcon();
+  const icon = pagePlaceholderIcon(small);
 
   icon.setAttribute('data-blok-database-page-icon-placeholder', 'content');
-  icon.innerHTML = IconPage;
+  icon.innerHTML = small ? IconPage16 : IconPage;
 
   return icon;
 };
@@ -59,4 +60,18 @@ export const fileChipIcon = (): HTMLElement => {
   icon.innerHTML = IconPageEmpty;
 
   return icon;
+};
+
+/**
+ * Swaps a cell's relation chip glyphs for the 16px drawing. A card, gallery card
+ * or calendar event shows them in a 16px slot; a table cell keeps the 20px one.
+ */
+export const shrinkRelationGlyphs = (cell: HTMLElement): void => {
+  const drawing = document.createElement('template');
+
+  // Without the markup's whitespace: the chip's text stays the bare title.
+  drawing.innerHTML = IconPageEmpty16.trim().replace(/>\s+</g, '><');
+  cell.querySelectorAll('[data-blok-database-relation-chip-icon]:not([data-emoji])').forEach((glyph) => {
+    glyph.replaceChildren(drawing.content.cloneNode(true));
+  });
 };

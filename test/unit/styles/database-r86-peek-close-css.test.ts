@@ -19,12 +19,12 @@ const ruleBody = (selector: string): string => {
 };
 
 describe('side peek close glyph size', () => {
-  // Keyline's » is 8.75 x 8.25 units of ink; 28px draws it 12.25 x 11.55.
-  it('draws the side peek » at 28px', () => {
+  // Keyline's » is 8.75 x 8.25 units of ink; 24px draws it 10.5 x 9.9.
+  it('draws the side peek » at 24px', () => {
     const body = ruleBody('[data-peek-mode="side"] [data-blok-database-drawer-close] svg');
 
-    expect(body).toContain('width: 28px');
-    expect(body).toContain('height: 28px');
+    expect(body).toContain('width: 24px');
+    expect(body).toContain('height: 24px');
     expect(body).toContain('flex: none');
     expect(body).toContain('max-height: none');
   });

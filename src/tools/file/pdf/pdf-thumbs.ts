@@ -1,4 +1,4 @@
-import { IconGallery } from '../../../components/icons';
+import { IconGallery16 } from '../../../components/icons';
 import { hintButton, pillDivider, type PreviewChrome } from '../preview-chrome';
 import { fill } from '../preview-labels';
 import { backingRatio } from './pdf-canvas';
@@ -237,7 +237,7 @@ export function mountPdfThumbs(
     }
   };
 
-  const toggle = hintButton(IconGallery, labels.thumbnails, 'preview-thumbnails', () => show(!state.open));
+  const toggle = hintButton(IconGallery16, labels.thumbnails, 'preview-thumbnails', () => show(!state.open));
   toggle.setAttribute('aria-pressed', 'false');
   pill.append(pillDivider(), toggle);
 

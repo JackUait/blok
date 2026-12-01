@@ -346,7 +346,7 @@
 }
 
 [data-blok-emoji-picker] [data-emoji-nav][aria-current='true'] svg {
-  transform: translateY(-1px) scale(1.06);
+  transform: translateY(-1px);
 }
 
 [data-blok-emoji-picker] [data-emoji-nav-indicator] {
@@ -588,8 +588,8 @@
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-nav] svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-nav][aria-current='true'] svg {
@@ -695,8 +695,13 @@
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-stage-glyph] svg {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
+}
+
+/* A 20-unit drawing at 24px: 1.25 * 20 / 24 keeps the line at 1.25px. */
+[data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-stage-glyph] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-stage-text] {

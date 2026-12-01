@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderUploadingState } from '../../../../src/tools/image/uploading-state';
-import { IconCross } from '../../../../src/components/icons';
+import { IconCross16 } from '../../../../src/components/icons';
 
 describe('renderUploadingState', () => {
   beforeEach(() => vi.clearAllMocks());
@@ -61,7 +61,7 @@ describe('renderUploadingState', () => {
     if (!btn) throw new Error('cancel button missing');
     // Observable render output: accessible label and an icon glyph.
     expect(btn.getAttribute('aria-label')).toBe('Cancel upload');
-    const house = new DOMParser().parseFromString(IconCross, 'image/svg+xml');
+    const house = new DOMParser().parseFromString(IconCross16, 'image/svg+xml');
 
     expect(btn.querySelector('path')?.getAttribute('d'))
       .toBe(house.querySelector('path')?.getAttribute('d'));

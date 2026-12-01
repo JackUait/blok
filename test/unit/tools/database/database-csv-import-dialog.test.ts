@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { openCsvImportDialog } from '../../../../src/tools/database/database-csv-import-dialog';
 import type { CsvColumnTarget, CsvImportSettings, CsvMergeTarget } from '../../../../src/tools/database/database-csv';
 import type { PropertyDefinition } from '../../../../src/tools/database/types';
-import { IconChevronUpDown, IconPageEmpty } from '../../../../src/components/icons';
+import { IconChevronUpDown, IconPageEmpty16 } from '../../../../src/components/icons';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 
 /** An icon string as the DOM serializes it once it is set as innerHTML. */
@@ -255,7 +255,7 @@ describe('openCsvImportDialog (research/26 §2, research/27 §2)', () => {
       byTestId('database-csv-map')?.click();
       const titleIcons = [...(preview()?.querySelectorAll('tbody tr') ?? [])].map((tr) => tr.querySelector('td svg')?.outerHTML);
 
-      expect(titleIcons).toEqual(Array(3).fill(markup(IconPageEmpty).trim()));
+      expect(titleIcons).toEqual(Array(3).fill(markup(IconPageEmpty16).trim()));
     });
 
     it('follows the mapping: a skipped column leaves, a Person column empties', async () => {

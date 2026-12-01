@@ -458,8 +458,8 @@
 
 .blok-darkroom__markup-swatch svg {
   position: relative;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   color: var(--blok-markup-swatch-ink);
   opacity: 0;
   transform: scale(0.4);

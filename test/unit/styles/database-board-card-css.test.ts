@@ -58,7 +58,7 @@ describe('database board card and calendar "No date" styles', () => {
     expect(body).toMatch(/line-height:\s*22\.5px/);
     expect(body).toMatch(/font-weight:\s*500/);
     expect(body).not.toMatch(/border-bottom/);
-    expect(ruleBody('[data-blok-database-card-edit-glyph]')).toMatch(/inline-size:\s*18px/);
+    expect(ruleBody('[data-blok-database-card-edit-glyph]')).toMatch(/inline-size:\s*20px/);
   });
 
   // feel findings B08: the board card's action glyphs are 16px.
@@ -126,13 +126,13 @@ describe('database board card and calendar "No date" styles', () => {
     expect(ruleBody('[data-blok-database-card-property]:has(> [data-blok-database-cell="files"])')).toContain('padding: var(--blok-space-1)');
   });
 
-  // notion-spec-2 §21.7: a relation on a board card is a 14.4px icon and a 12/18 title, weight 500, in a 28px row.
-  it('draws a card relation chip with a 14.4px glyph and a 12/18 title', () => {
+  // notion-spec-2 §21.7: a relation on a board card is a 16px icon and a 12/18 title, weight 500, in a 28px row.
+  it('draws a card relation chip with a 16px glyph and a 12/18 title', () => {
     const icon = ruleBody('[data-blok-database-card-property] [data-blok-database-relation-chip-icon]');
 
-    expect(icon).toMatch(/width:\s*14\.4px/);
-    expect(icon).toMatch(/height:\s*14\.4px/);
-    expect(ruleBody('[data-blok-database-card-property] [data-blok-database-relation-chip-icon] svg')).toMatch(/width:\s*14\.4px/);
+    expect(icon).toMatch(/width:\s*16px/);
+    expect(icon).toMatch(/height:\s*16px/);
+    expect(ruleBody('[data-blok-database-card-property] [data-blok-database-relation-chip-icon] svg')).toMatch(/width:\s*16px/);
     expect(ruleBody('[data-blok-database-card-property] [data-blok-database-relation-chip-title]')).toMatch(/line-height:\s*18px/);
   });
 

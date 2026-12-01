@@ -1,4 +1,4 @@
-import { IconChevronLeft, IconChevronRight, IconMinus, IconPlus } from '../../components/icons';
+import { IconChevronLeft16, IconChevronRight16, IconMinus16, IconPlus16 } from '../../components/icons';
 import { buildPill, iconButton, pillDivider, pillText, type PreviewChrome } from './preview-chrome';
 import { fill } from './preview-labels';
 
@@ -132,13 +132,13 @@ export function mountPager(scroller: HTMLElement, view: PagedView, chrome: Previ
   }
 
   const pill = buildPill([
-    iconButton(IconChevronLeft, labels.prevPage, 'preview-prev-page', () => go(state.current - 1)),
+    iconButton(IconChevronLeft16, labels.prevPage, 'preview-prev-page', () => go(state.current - 1)),
     pageText,
-    iconButton(IconChevronRight, labels.nextPage, 'preview-next-page', () => go(state.current + 1)),
+    iconButton(IconChevronRight16, labels.nextPage, 'preview-next-page', () => go(state.current + 1)),
     pillDivider(),
-    iconButton(IconMinus, labels.zoomOut, 'preview-zoom-out', () => zoomBy(-ZOOM_STEP)),
+    iconButton(IconMinus16, labels.zoomOut, 'preview-zoom-out', () => zoomBy(-ZOOM_STEP)),
     zoomText,
-    iconButton(IconPlus, labels.zoomIn, 'preview-zoom-in', () => zoomBy(ZOOM_STEP)),
+    iconButton(IconPlus16, labels.zoomIn, 'preview-zoom-in', () => zoomBy(ZOOM_STEP)),
   ]);
   chrome.addOverlay(pill);
   applyZoom();

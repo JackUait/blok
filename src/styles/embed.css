@@ -127,8 +127,8 @@
 }
 [data-blok-tool="embed"] .blok-embed-toolbar button svg,
 [data-blok-tool="embed"] .blok-embed-toolbar a svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 [data-blok-tool="embed"] .blok-embed-toolbar button[aria-pressed="true"],
 [data-blok-tool="embed"] .blok-embed-toolbar button[aria-expanded="true"] {

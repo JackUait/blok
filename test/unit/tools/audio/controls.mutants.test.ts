@@ -4,11 +4,11 @@ import type { AudioStorage, ControlsHandle } from '../../../../src/tools/audio/c
 import type { I18nInstance } from '../../../../src/components/utils/tools';
 import {
   IconMinus,
-  IconPlayerLoop,
+  IconPlayerLoop16,
   IconPlayerPause,
   IconPlayerPlay,
-  IconPlayerSettings,
-  IconPlayerVolumeMute,
+  IconPlayerSettings16,
+  IconPlayerVolumeMute16,
   IconPlus,
 } from '../../../../src/components/icons';
 import { volumeLevelIcon } from '../../../../src/components/utils/volume-icon';
@@ -272,7 +272,7 @@ describe('attachControls — rendered contract', () => {
     expect(ui.volume.getAttribute('aria-label')).toBe('Volume');
     expect(ui.mute.getAttribute('aria-pressed')).toBe('false');
     expect(ui.mute.getAttribute('aria-label')).toBe('Mute');
-    expect(ui.mute.innerHTML).toBe(iconMarkup(volumeLevelIcon(1)));
+    expect(ui.mute.innerHTML).toBe(iconMarkup(volumeLevelIcon(1, false, 16)));
     ui.handle.destroy();
   });
 
@@ -284,7 +284,7 @@ describe('attachControls — rendered contract', () => {
     expect(ui.gear.getAttribute('aria-haspopup')).toBe('menu');
     expect(ui.gear.getAttribute('aria-expanded')).toBe('false');
     expect(ui.gear.getAttribute('aria-label')).toBe('Playback speed');
-    expect(ui.gear.innerHTML).toBe(iconMarkup(IconPlayerSettings));
+    expect(ui.gear.innerHTML).toBe(iconMarkup(IconPlayerSettings16));
     expect(ui.menu.className).toBe('blok-audio-controls__speed-menu');
     expect(ui.menu.getAttribute('role')).toBe('menu');
     expect(ui.menu.hidden).toBe(true);
@@ -343,7 +343,7 @@ describe('attachControls — rendered contract', () => {
 
     expect(ui.loop.type).toBe('button');
     expect(ui.loop.getAttribute('aria-label')).toBe('Loop');
-    expect(ui.loop.innerHTML).toBe(iconMarkup(IconPlayerLoop));
+    expect(ui.loop.innerHTML).toBe(iconMarkup(IconPlayerLoop16));
     expect(ui.loop.getAttribute('aria-pressed')).toBe('true');
     ui.handle.destroy();
   });
@@ -571,7 +571,7 @@ describe('attachControls — volume and mute', () => {
 
     expect(ui.mute.getAttribute('aria-pressed')).toBe('true');
     expect(ui.mute.getAttribute('aria-label')).toBe('Unmute');
-    await vi.waitFor(() => expect(ui.mute.innerHTML).toBe(iconMarkup(IconPlayerVolumeMute)));
+    await vi.waitFor(() => expect(ui.mute.innerHTML).toBe(iconMarkup(IconPlayerVolumeMute16)));
     expect(ui.volume.value).toBe('0');
     expect(ui.volume.style.getPropertyValue('--blok-audio-vol-pct')).toBe('0%');
     expect(storage.entries.get(VOL_KEY)).toBe('{"volume":1,"muted":true}');
@@ -588,7 +588,7 @@ describe('attachControls — volume and mute', () => {
     expect(media.muted).toBe(true);
     expect(ui.mute.getAttribute('aria-pressed')).toBe('true');
     expect(ui.mute.getAttribute('aria-label')).toBe('Unmute');
-    await vi.waitFor(() => expect(ui.mute.innerHTML).toBe(iconMarkup(IconPlayerVolumeMute)));
+    await vi.waitFor(() => expect(ui.mute.innerHTML).toBe(iconMarkup(IconPlayerVolumeMute16)));
     expect(ui.volume.value).toBe('0');
     expect(ui.volume.style.getPropertyValue('--blok-audio-vol-pct')).toBe('0%');
     expect(storage.entries.get(VOL_KEY)).toBe('{"volume":1,"muted":true}');
@@ -605,7 +605,7 @@ describe('attachControls — volume and mute', () => {
     expect(media.muted).toBe(false);
     expect(ui.mute.getAttribute('aria-pressed')).toBe('false');
     expect(ui.mute.getAttribute('aria-label')).toBe('Mute');
-    expect(ui.mute.innerHTML).toBe(iconMarkup(volumeLevelIcon(1)));
+    expect(ui.mute.innerHTML).toBe(iconMarkup(volumeLevelIcon(1, false, 16)));
     expect(ui.volume.value).toBe('1');
     ui.handle.destroy();
   });

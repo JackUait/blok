@@ -4,7 +4,7 @@ import { DatabaseTimelineView } from '../../../../src/tools/database/database-ti
 import type { DatabaseTimelineViewOptions, TimelineGroup, TimelineHandlers } from '../../../../src/tools/database/database-timeline-view';
 import { TIMELINE_DAY_WIDTH, timelineWindow } from '../../../../src/tools/database/timeline-dates';
 import { daysBetween } from '../../../../src/tools/database/calendar-dates';
-import { IconArrowLeftSmall, IconArrowRightSmall, IconChevronDoubleRight } from '../../../../src/components/icons';
+import { IconArrowLeftSmall16, IconArrowRightSmall16, IconChevronDoubleRight16 } from '../../../../src/components/icons';
 import type { DatabaseRow, DatabaseViewConfig, PropertyDefinition, SelectOption } from '../../../../src/tools/database/types';
 
 /** An icon string as the DOM serializes it once it is set as innerHTML. */
@@ -996,7 +996,7 @@ describe('DatabaseTimelineView', () => {
       const toggle = root.querySelector('[data-blok-database-timeline-table-toggle]');
       const old = toggle?.querySelector('[data-blok-database-timeline-toggle-out]');
 
-      expect(old?.innerHTML).toBe(markup(IconChevronDoubleRight));
+      expect(old?.innerHTML).toBe(markup(IconChevronDoubleRight16));
       expect(old?.getAttribute('aria-hidden')).toBe('true');
       expect(toggle?.hasAttribute('data-swapped')).toBe(true);
     });
@@ -1023,7 +1023,7 @@ describe('DatabaseTimelineView', () => {
         'data-blok-database-timeline-today',
         'data-blok-database-timeline-next',
       ]);
-      expect(root.querySelector('[data-blok-database-timeline-table-toggle]')?.innerHTML).toBe(markup(IconChevronDoubleRight));
+      expect(root.querySelector('[data-blok-database-timeline-table-toggle]')?.innerHTML).toBe(markup(IconChevronDoubleRight16));
       expect(root.querySelector('[data-blok-database-timeline-zoom] svg')).not.toBeNull();
       expect(root.querySelector('[data-blok-database-timeline-prev]')?.getAttribute('aria-label')).toBe('tools.database.timelinePrevious');
       expect(root.querySelector('[data-blok-database-timeline-next]')?.getAttribute('aria-label')).toBe('tools.database.timelineNext');
@@ -1563,7 +1563,7 @@ describe('DatabaseTimelineView', () => {
       expect(bar(root, 'r1').hasAttribute('data-clipped-end')).toBe(false);
       const chip = bar(root, 'r2').querySelector<HTMLElement>('[data-blok-database-timeline-bar-chip="end"]');
 
-      expect(chip?.innerHTML).toBe(markup(IconArrowRightSmall));
+      expect(chip?.innerHTML).toBe(markup(IconArrowRightSmall16));
       chip?.click();
       expect(el.scrollLeft).toBeGreaterThan(px('2026-10-04'));
     });
@@ -1611,8 +1611,8 @@ describe('DatabaseTimelineView', () => {
       const glyph = (side: string): string | undefined =>
         root.querySelector(`[data-blok-database-timeline-offscreen="${side}"]`)?.innerHTML;
 
-      expect(glyph('before')).toBe(markup(IconArrowLeftSmall));
-      expect(glyph('after')).toBe(markup(IconArrowRightSmall));
+      expect(glyph('before')).toBe(markup(IconArrowLeftSmall16));
+      expect(glyph('after')).toBe(markup(IconArrowRightSmall16));
     });
   });
 

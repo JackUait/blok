@@ -10,7 +10,7 @@ import type {
 } from '../../../types';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconEmojiSmile, IconPencil, IconPlus, IconTabs, IconTrash } from '../../components/icons';
+import { IconEmojiSmile, IconPencil, IconPlus16, IconTabs, IconTrash } from '../../components/icons';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { recordActionKey } from '../../components/utils/input-modality';
 import { PopoverDesktop } from '../../components/utils/popover';
@@ -627,7 +627,7 @@ export class TabsTool implements BlockTool, TabsHandle {
     add.type = 'button';
     add.setAttribute(TABS_ATTR.add, '');
     add.setAttribute('aria-label', label);
-    add.innerHTML = IconPlus;
+    add.innerHTML = IconPlus16;
     add.addEventListener('click', (event) => {
       event.preventDefault();
       this.addTab();

@@ -8,7 +8,7 @@ vi.mock('../../../src/components/utils/tooltip', () => ({
 }));
 
 import { openLightbox } from '../../../src/tools/image/ui';
-import { IconChevronLeft, IconChevronRight } from '../../../src/components/icons';
+import { IconChevronLeft16, IconChevronRight16 } from '../../../src/components/icons';
 
 afterEach(() => {
   document.querySelectorAll('[role="dialog"][aria-modal="true"]').forEach((el) => el.remove());
@@ -198,8 +198,8 @@ describe('openLightbox navigation', () => {
         return holder.innerHTML;
       };
 
-      expect(prev?.innerHTML).toBe(asMarkup(IconChevronRight));
-      expect(next?.innerHTML).toBe(asMarkup(IconChevronLeft));
+      expect(prev?.innerHTML).toBe(asMarkup(IconChevronRight16));
+      expect(next?.innerHTML).toBe(asMarkup(IconChevronLeft16));
       close();
     });
   });

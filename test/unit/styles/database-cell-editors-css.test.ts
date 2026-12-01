@@ -201,9 +201,9 @@ describe('cell editor CSS', () => {
     });
   });
 
-  // notion-spec-2 §18.1: icon box 20x20 holding an 18px glyph in rgb(142,139,134); the title 4px
+  // notion-spec-2 §18.1: icon box 20x20 holding a 20px glyph in rgb(142,139,134); the title 4px
   // after it, 14/16.8 weight 500, with a 1px underline line. No pill. §19.17: on a gallery card,
-  // a 14.4px glyph and 12/14.4 weight 500.
+  // a 16px glyph and 12/14.4 weight 500.
   describe('relation chip', () => {
     const CHIP = '[data-blok-database-relation-chip]';
     const ICON = '[data-blok-database-relation-chip-icon]';
@@ -214,12 +214,12 @@ describe('cell editor CSS', () => {
       expect(declared(CHIP, 'gap')).toEqual(['var(--blok-space-1)']);
     });
 
-    it('draws the icon box 20x20 with an 18px grey glyph', () => {
+    it('draws the icon box 20x20 with a 20px grey glyph', () => {
       expect(declared(ICON, 'width')).toEqual(['20px']);
       expect(declared(ICON, 'height')).toEqual(['20px']);
       expect(declared(ICON, 'color')).toEqual(['var(--blok-database-table-header-icon)']);
-      expect(declared(`${ICON} svg`, 'width')).toEqual(['18px']);
-      expect(declared(`${ICON} svg`, 'height')).toEqual(['18px']);
+      expect(declared(`${ICON} svg`, 'width')).toEqual(['20px']);
+      expect(declared(`${ICON} svg`, 'height')).toEqual(['20px']);
     });
 
     it('sets the title 500 with a 1px underline line', () => {
@@ -229,11 +229,11 @@ describe('cell editor CSS', () => {
       expect(declared(TITLE, 'background-size')).toEqual(['100% 1px']);
     });
 
-    it('shrinks to a 14.4px glyph and 14.4px line on a gallery card', () => {
+    it('shrinks to a 16px glyph and 14.4px line on a gallery card', () => {
       const GALLERY = '[data-blok-database-gallery-property]';
 
-      expect(declared(`${GALLERY} ${ICON}`, 'width')).toEqual(['14.4px']);
-      expect(declared(`${GALLERY} ${ICON} svg`, 'width')).toEqual(['14.4px']);
+      expect(declared(`${GALLERY} ${ICON}`, 'width')).toEqual(['16px']);
+      expect(declared(`${GALLERY} ${ICON} svg`, 'width')).toEqual(['16px']);
       expect(declared(`${GALLERY} ${TITLE}`, 'line-height')).toEqual(['14.4px']);
     });
   });
@@ -245,11 +245,11 @@ describe('cell editor CSS', () => {
   });
 
   // notion-live-3/relation-editor.png: the database glyph is 15px tall, 8px after "In" and 6px before the name.
-  it('sizes the relation head database icon 21px with 3px before the name', () => {
+  it('sizes the relation head database icon 20px with 3px before the name', () => {
     const ICON = '[data-blok-database-relation-scope-icon]';
 
-    expect(declared(`${ICON} svg`, 'width')).toEqual(['21px']);
-    expect(declared(`${ICON} svg`, 'height')).toEqual(['21px']);
+    expect(declared(`${ICON} svg`, 'width')).toEqual(['20px']);
+    expect(declared(`${ICON} svg`, 'height')).toEqual(['20px']);
     expect(declared(ICON, 'margin-inline-end')).toEqual(['var(--blok-space-0-75)']);
   });
 
@@ -629,8 +629,8 @@ describe('cell editor CSS', () => {
       expect(declared(FOOTER, 'border-radius')).toEqual(['var(--blok-radius-control)']);
       expect(declared(FOOTER, 'color')).toEqual(['var(--blok-database-ink)']);
       expect(declared(`${FOOTER}::before`, 'inset-inline')).toEqual(['var(--blok-space-2)']);
-      // The label starts 40px into the box: 4 + 8 + a 20px icon + 8.
-      expect(declared(`${FOOTER} svg`, 'width')).toEqual(['20px']);
+      // The label starts 40px into the box: 4 + 8 + a 20px icon + 8. The icon is one size in every picker.
+      expect(declared('[data-blok-database-select-edit-property] svg', 'width')).toEqual(['20px']);
     });
   });
 
@@ -1302,15 +1302,15 @@ describe('date picker chevrons (Round 88)', () => {
   const ARROWS = '[data-blok-database-date-editor] :is([data-blok-database-date-prev], [data-blok-database-date-next])';
   const SIZE = '--blok-database-chevron-size';
 
-  it('draws the month arrows at 26 in their 20 buttons, ink 6.2x10.7', () => {
+  it('draws the month arrows at 24 in their 20 buttons', () => {
     expect(declared(ARROWS, '--blok-database-chevron-box')).toEqual(['20px']);
-    expect(declared(ARROWS, SIZE)).toEqual(['26px']);
+    expect(declared(ARROWS, SIZE)).toEqual(['24px']);
   });
 
-  it('ends a picker row in a 14 box with the chevron at 21, ink 5x8.7', () => {
+  it('ends a picker row in a 14 box with the chevron at 20', () => {
     expect(declared('[data-blok-database-date-remind-chevron]', 'width')).toEqual(['var(--blok-database-chevron-box)']);
     expect(declared('[data-blok-database-date-remind-chevron]', '--blok-database-chevron-box')).toEqual(['14px']);
-    expect(declared('[data-blok-database-date-remind-chevron]', SIZE)).toEqual(['21px']);
+    expect(declared('[data-blok-database-date-remind-chevron]', SIZE)).toEqual(['20px']);
   });
 
   it('keeps the checkmark at 16', () => {

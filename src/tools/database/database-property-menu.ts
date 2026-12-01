@@ -1,4 +1,4 @@
-import { IconAlarm, IconCalendar, IconChangeType, IconCheck, IconClock, IconHelp, IconCopy, IconEyeSlash, IconInfo, IconMessage, IconPencil, IconPencilLine, IconPreview, IconReplace, IconSliders, IconSort, IconTrash, IconPageLayout, IconWand } from '../../components/icons';
+import { IconAlarm, IconCalendar, IconChangeType, IconCheck, IconClock, IconCopy, IconEyeSlash, IconMessage, IconPencil, IconPencilLine, IconPreview, IconReplace, IconSliders, IconSort, IconTrash, IconPageLayout, IconWand, IconInfo16, IconHelp16 } from '../../components/icons';
 import { nameTakenError } from './database-name-taken-error';
 import { PopoverDesktop } from '../../components/utils/popover';
 import type { ArrowTarget } from '../../components/flipper';
@@ -817,7 +817,7 @@ export class DatabasePropertyMenu {
       if (value !== undefined && value !== '') {
         icon.textContent = value;
       } else {
-        icon.innerHTML = propertyTypeMeta(property.type).icon;
+        icon.innerHTML = propertyTypeMeta(property.type).icon16;
       }
     };
 
@@ -879,7 +879,7 @@ export class DatabasePropertyMenu {
     button.type = 'button';
     button.setAttribute('data-blok-database-property-menu-description-button', '');
     button.setAttribute('aria-label', this.t(saved === '' ? 'tools.database.addPropertyDescription' : 'tools.database.editPropertyDescription'));
-    button.innerHTML = IconInfo;
+    button.innerHTML = IconInfo16;
 
     // `hidden` goes on the box: textarea[data-blok-field] sets display and would beat it.
     box.setAttribute('data-blok-database-property-description-box', '');
@@ -1204,11 +1204,9 @@ export class DatabasePropertyMenu {
     label.style.display = 'inline-flex';
     label.style.alignItems = 'center';
     label.style.gap = '6px';
-    help.innerHTML = IconHelp;
+    help.innerHTML = IconHelp16;
     help.style.display = 'inline-flex';
     help.style.color = 'var(--blok-text-secondary)';
-    help.querySelector('svg')?.setAttribute('width', '16');
-    help.querySelector('svg')?.setAttribute('height', '16');
     label.append(this.t('tools.database.relationTwoWay'), help);
     // 184 + the bubble's 8px padding on each side = 200.
     text.style.display = 'block';

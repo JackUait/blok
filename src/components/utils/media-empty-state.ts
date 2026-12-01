@@ -1,6 +1,6 @@
 import type { MediaSource } from '../../../types/tools/media-source';
 import { DATA_ATTR } from '../constants/data-attributes';
-import { IconArrowUp, IconCross, IconLink } from '../icons';
+import { IconArrowUp16, IconCross16, IconLink16 } from '../icons';
 import { formatBytes } from './format-bytes';
 import { setFieldValidity } from './field-validity';
 import { matchesMime } from './mime-match';
@@ -144,7 +144,7 @@ function makeLinkField(
 
   const icon = el('span', 'blok-media-empty__embed-icon');
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = IconLink;
+  icon.innerHTML = IconLink16;
 
   const input = el('input', 'blok-media-empty__embed-input');
   input.type = 'url';
@@ -167,7 +167,7 @@ function makeLinkField(
     cancel.type = 'button';
     cancel.setAttribute('data-action', 'cancel-link');
     cancel.setAttribute('aria-label', labels.cancelLink);
-    cancel.innerHTML = IconCross;
+    cancel.innerHTML = IconCross16;
     cancel.addEventListener('click', (ev) => {
       ev.stopPropagation();
       hooks.onCancel();
@@ -320,8 +320,8 @@ export function renderMediaEmptyState(opts: MediaEmptyStateOptions): MediaEmptyS
   }
 
   const actions = showUpload ? el('div', 'blok-media-empty__actions') : null;
-  const choose = iconButton('blok-media-empty__choose', 'choose-file', IconArrowUp, labels.chooseFile);
-  const fromLink = iconButton('blok-media-empty__from-link', 'from-link', IconLink, labels.embed);
+  const choose = iconButton('blok-media-empty__choose', 'choose-file', IconArrowUp16, labels.chooseFile);
+  const fromLink = iconButton('blok-media-empty__from-link', 'from-link', IconLink16, labels.embed);
   actions?.append(choose, ...(both ? [fromLink] : []));
 
   const setMode = (mode: Mode): void => {

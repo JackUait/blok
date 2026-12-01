@@ -4,7 +4,7 @@ import type { PropertyDefinition, PropertyType } from '../../../../src/tools/dat
 import type { NumberDisplay } from '../../../../src/shared/database/types';
 import { createDefaultStatusSettings } from '../../../../src/tools/database/property-values';
 import { propertyTypeMeta } from '../../../../src/tools/database/database-property-types';
-import { IconAlarm, IconChangeType, IconCheck, IconClock, IconInfo, IconPageLayout, IconPencil, IconPreview, IconReplace, IconSliders, IconSort } from '../../../../src/components/icons';
+import { IconAlarm, IconChangeType, IconCheck, IconClock, IconInfo16, IconPageLayout, IconPencil, IconPreview, IconReplace, IconSliders, IconSort } from '../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 
 interface CapturedItem {
@@ -715,7 +715,7 @@ describe('DatabasePropertyMenu', () => {
       expect(info.type).toBe('button');
       const glyph = document.createElement('span');
 
-      glyph.innerHTML = IconInfo;
+      glyph.innerHTML = IconInfo16;
       expect(info.innerHTML).toBe(glyph.innerHTML);
       expect(info.previousElementSibling?.hasAttribute('data-blok-database-property-menu-name-input')).toBe(true);
     });

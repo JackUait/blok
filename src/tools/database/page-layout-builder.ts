@@ -2,7 +2,7 @@ import { nanoid } from 'nanoid';
 import type { I18n } from '../../../types';
 import { databaseEnglish } from './database-english';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconArrowDiagonal, IconArrowUp, IconCheck, IconCopy, IconChevronDown, IconChevronLeft, IconChevronRight, IconCross, IconDatabase, IconDotsHorizontal, IconEyeClosed, IconEyeSlash, IconInfo, IconMenu, IconMinus, IconMoveDown, IconPage, IconPencil, IconPin, IconPinFilled, IconPlus, IconPreview, IconSplitView, IconTabs, IconTrash, IconUndo } from '../../components/icons';
+import { IconCheck, IconDatabase, IconPage, IconPlus, IconSplitView, IconTabs, IconUndo, IconCheck16, IconChevronDown16, IconCross16, IconDotsHorizontal16, IconInfo16, IconMenu16, IconPin16, IconPinFilled16, IconPlus16, IconArrowUp16, IconDatabase16, IconMoveDown16, IconPencil16, IconArrowDiagonal16, IconChevronLeft16, IconChevronRight16, IconCopy16, IconEyeClosed16, IconEyeSlash16, IconMinus16, IconPreview16, IconSplitView16, IconTrash16 } from '../../components/icons';
 import { holdLeave } from '../../components/utils/leave-guards';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import { onHover } from '../../components/utils/tooltip';
@@ -154,7 +154,7 @@ const DRAG_THRESHOLD = 4;
 const CARD_GAP_HALF = 6;
 
 /** research/09 §5: Notion's `eyeFill`, `eyeSlash`, `eyeClosed`. */
-const EYE: Record<PageVisibility, string> = { always: IconPreview, hideWhenEmpty: IconEyeSlash, hidden: IconEyeClosed };
+const EYE: Record<PageVisibility, string> = { always: IconPreview16, hideWhenEmpty: IconEyeSlash16, hidden: IconEyeClosed16 };
 
 /** A click on one of these inside a module is the control's own, not a module pick. */
 const MODULE_CONTROL = 'button, input, select, textarea, a[href], [role="button"], [tabindex]';
@@ -233,7 +233,7 @@ export class PageLayoutBuilder {
     const title = document.createElement('span');
     const actions = document.createElement('div');
     const split = document.createElement('div');
-    const more = this.button('data-blok-database-layout-more-save', IconChevronDown, null, (el) => this.openMoreSave(el));
+    const more = this.button('data-blok-database-layout-more-save', IconChevronDown16, null, (el) => this.openMoreSave(el));
 
     bar.setAttribute('data-blok-database-layout-topbar', '');
     heading.setAttribute('data-blok-database-layout-heading', '');
@@ -249,14 +249,14 @@ export class PageLayoutBuilder {
     this.preview = document.createElement('span');
     preview.setAttribute('aria-haspopup', 'menu');
     preview.append(this.preview);
-    preview.insertAdjacentHTML('beforeend', IconChevronDown);
+    preview.insertAdjacentHTML('beforeend', IconChevronDown16);
     heading.append(name, preview);
     actions.setAttribute('data-blok-database-layout-actions', '');
     split.setAttribute('data-blok-database-layout-apply-split', '');
     more.setAttribute('aria-label', this.label('tools.database.layoutMoreSaveOptions'));
     more.setAttribute('aria-haspopup', 'menu');
-    split.append(this.button('data-blok-database-layout-apply', IconCheck, 'tools.database.layoutApply', () => options.onApply()), more);
-    actions.append(this.button('data-blok-database-layout-cancel', IconCross, 'tools.database.layoutCancel', () => this.cancel()), split);
+    split.append(this.button('data-blok-database-layout-apply', IconCheck16, 'tools.database.layoutApply', () => options.onApply()), more);
+    actions.append(this.button('data-blok-database-layout-cancel', IconCross16, 'tools.database.layoutCancel', () => this.cancel()), split);
     bar.append(heading, actions);
 
     const body = document.createElement('div');
@@ -266,14 +266,14 @@ export class PageLayoutBuilder {
     this.canvas = document.createElement('div');
     this.canvas.setAttribute('data-blok-database-layout-canvas', '');
     for (const kind of ['heading', 'group', 'content'] as const) this.module(kind);
-    this.addModuleButton = this.button('data-blok-database-layout-add-module', IconPlus, null, (el) => this.toggleAddMenu('page', el));
+    this.addModuleButton = this.button('data-blok-database-layout-add-module', IconPlus16, null, (el) => this.toggleAddMenu('page', el));
     this.addModuleButton.setAttribute('aria-label', this.label('tools.database.layoutAddModule'));
     this.addModuleButton.setAttribute('aria-expanded', 'false');
     this.canvas.append(...['heading', 'group'].map((key) => this.cardOf(key)), this.addModuleButton, this.cardOf('content'));
     this.panelColumn = document.createElement('div');
     this.panelBody = document.createElement('div');
     this.panelToggle = this.button('data-blok-database-layout-panel-toggle', null, null, () => this.setSidebar(!this.panelColumn.hasAttribute('data-collapsed')));
-    this.addToPanelButton = this.button('data-blok-database-layout-add-to-panel', IconPlus, 'tools.database.layoutAddToPanel', (el) => this.toggleAddMenu('panel', el));
+    this.addToPanelButton = this.button('data-blok-database-layout-add-to-panel', IconPlus16, 'tools.database.layoutAddToPanel', (el) => this.toggleAddMenu('panel', el));
     this.addToPanelButton.setAttribute('aria-expanded', 'false');
     this.panelColumn.setAttribute('data-blok-database-layout-panel-column', '');
     this.panelBody.setAttribute('data-blok-database-layout-panel-body', '');
@@ -411,7 +411,7 @@ export class PageLayoutBuilder {
     handle.setAttribute('data-blok-database-layout-module-handle', '');
     handle.setAttribute('data-blok-testid', `database-layout-module-handle-${def.id}`);
     handle.setAttribute('aria-hidden', 'true');
-    handle.innerHTML = IconMenu;
+    handle.innerHTML = IconMenu16;
     const module = this.card(key, 'property', def.name, true, handle);
 
     module.card.setAttribute('data-property-id', def.id);
@@ -426,7 +426,7 @@ export class PageLayoutBuilder {
     const header = document.createElement('div');
     const name = document.createElement('span');
     const body = document.createElement('div');
-    const menu = withMenu ? this.button('data-blok-database-layout-module-menu', IconDotsHorizontal, null, () => this.toggleModuleMenu(key)) : null;
+    const menu = withMenu ? this.button('data-blok-database-layout-module-menu', IconDotsHorizontal16, null, () => this.toggleModuleMenu(key)) : null;
 
     card.setAttribute('data-blok-database-layout-module', kind);
     header.setAttribute('data-blok-database-layout-module-header', '');
@@ -546,8 +546,8 @@ export class PageLayoutBuilder {
 
     if (def === undefined) return [];
     const rows: HTMLElement[] = [
-      panelRow({ label: this.label('tools.database.layoutMoveUp'), testId: 'database-layout-module-move-up', icon: IconArrowUp, disabled: at === 0, onClick: () => this.options.edit(moveInPlace(id, -1)) }),
-      panelRow({ label: this.label('tools.database.layoutMoveDown'), testId: 'database-layout-module-move-down', icon: IconMoveDown, disabled: at === list.length - 1, onClick: () => this.options.edit(moveInPlace(id, 1)) }),
+      panelRow({ label: this.label('tools.database.layoutMoveUp'), testId: 'database-layout-module-move-up', icon: IconArrowUp16, disabled: at === 0, onClick: () => this.options.edit(moveInPlace(id, -1)) }),
+      panelRow({ label: this.label('tools.database.layoutMoveDown'), testId: 'database-layout-module-move-down', icon: IconMoveDown16, disabled: at === list.length - 1, onClick: () => this.options.edit(moveInPlace(id, 1)) }),
     ];
 
     if (place === 'panel' || canPlaceInPanel(def)) {
@@ -556,14 +556,14 @@ export class PageLayoutBuilder {
       rows.push(panelRow({
         label: this.label(to === 'panel' ? 'tools.database.layoutMoveToPanel' : 'tools.database.layoutMoveToPage'),
         testId: 'database-layout-module-move-panel',
-        icon: IconSplitView,
+        icon: IconSplitView16,
         onClick: () => this.options.edit(addModule(id, to, def)),
       }));
     }
     rows.push(panelSeparator(), panelRow({
       label: this.label('tools.database.layoutRemove'),
       testId: 'database-layout-module-remove',
-      icon: IconMinus,
+      icon: IconMinus16,
       onClick: () => {
         this.closeModuleMenu();
         this.options.edit(removeFromLayout(id));
@@ -600,7 +600,7 @@ export class PageLayoutBuilder {
       ...existing.map((def) => panelRow({
         label: def.name,
         testId: `database-layout-add-existing-${def.id}`,
-        ...(def.icon !== undefined && def.icon !== '' ? { iconText: def.icon } : { icon: propertyTypeMeta(def.type).icon }),
+        ...(def.icon !== undefined && def.icon !== '' ? { iconText: def.icon } : { icon: propertyTypeMeta(def.type).icon16 }),
         onClick: () => {
           this.closeModuleMenu();
           this.options.edit(addModule(def.id, place, def));
@@ -612,7 +612,7 @@ export class PageLayoutBuilder {
     return [...rows, panelRow({
       label: this.label('tools.database.layoutCreateNew'),
       testId: 'database-layout-create-module',
-      icon: IconPlus,
+      icon: IconPlus16,
       onClick: () => {
         this.closeModuleMenu();
         // The persistent button, so the type menu still has an anchor after the redraw.
@@ -626,7 +626,7 @@ export class PageLayoutBuilder {
     if (collapsed && this.moduleMenu?.key === 'add-panel') this.closeModuleMenu();
     this.panelColumn.toggleAttribute('data-collapsed', collapsed);
     this.panelBody.hidden = collapsed;
-    this.panelToggle.innerHTML = collapsed ? IconChevronLeft : IconChevronRight;
+    this.panelToggle.innerHTML = collapsed ? IconChevronLeft16 : IconChevronRight16;
     this.panelToggle.setAttribute('aria-label', this.label(collapsed ? 'tools.database.layoutShowSidebar' : 'tools.database.layoutHideSidebar'));
     this.panelToggle.setAttribute('aria-expanded', String(!collapsed));
   }
@@ -806,7 +806,7 @@ export class PageLayoutBuilder {
       panelRow({
         label: this.label(toPanel ? 'tools.database.layoutMoveToPanel' : 'tools.database.layoutMoveToPage'),
         testId: 'database-layout-group-move',
-        icon: IconSplitView,
+        icon: IconSplitView16,
         onClick: () => this.options.edit(setGroupIn(toPanel ? 'panel' : 'page')),
       }),
     ];
@@ -819,7 +819,7 @@ export class PageLayoutBuilder {
       title: name,
       returnFocus: testId,
       build: () => {
-        const rows = [panelRow({ label: this.label('tools.database.layoutRenameSection'), testId: 'database-layout-section-rename', icon: IconPencil, onClick: () => {
+        const rows = [panelRow({ label: this.label('tools.database.layoutRenameSection'), testId: 'database-layout-section-rename', icon: IconPencil16, onClick: () => {
           panel.back();
           this.renaming = { id, value: name };
           panel.refresh();
@@ -830,13 +830,13 @@ export class PageLayoutBuilder {
           this.options.edit(moveSection(id, step));
         };
 
-        if (index > 0) rows.push(panelRow({ label: this.label('tools.database.layoutMoveUp'), testId: 'database-layout-section-move-up', icon: IconArrowUp, onClick: () => move(-1) }));
-        if (index < count - 1) rows.push(panelRow({ label: this.label('tools.database.layoutMoveDown'), testId: 'database-layout-section-move-down', icon: IconMoveDown, onClick: () => move(1) }));
+        if (index > 0) rows.push(panelRow({ label: this.label('tools.database.layoutMoveUp'), testId: 'database-layout-section-move-up', icon: IconArrowUp16, onClick: () => move(-1) }));
+        if (index < count - 1) rows.push(panelRow({ label: this.label('tools.database.layoutMoveDown'), testId: 'database-layout-section-move-down', icon: IconMoveDown16, onClick: () => move(1) }));
         rows.push(panelRow({
           label: this.label('tools.database.layoutDeleteSection'),
           description: this.label('tools.database.layoutDeleteSectionHint'),
           testId: 'database-layout-section-delete',
-          icon: IconTrash,
+          icon: IconTrash16,
           onClick: () => {
             panel.back();
             this.options.edit(deleteSection(id));
@@ -852,7 +852,7 @@ export class PageLayoutBuilder {
     row.setAttribute('data-blok-testid', testId);
     handle.setAttribute('data-blok-database-layout-section-handle', '');
     handle.setAttribute('aria-hidden', 'true');
-    handle.innerHTML = IconMenu;
+    handle.innerHTML = IconMenu16;
     label.textContent = name;
     row.append(handle, label);
 
@@ -936,7 +936,7 @@ export class PageLayoutBuilder {
     row.setAttribute('data-name', def.name.toLowerCase());
     handle.setAttribute('data-blok-database-layout-group-handle', '');
     handle.setAttribute('aria-hidden', 'true');
-    handle.innerHTML = IconMenu;
+    handle.innerHTML = IconMenu16;
     handle.addEventListener('pointerdown', (event) => this.startRowDrag(event, def.id, row));
     name.setAttribute('data-blok-database-layout-group-name', '');
     name.setAttribute('data-blok-testid', `database-layout-group-name-${def.id}`);
@@ -1045,7 +1045,7 @@ export class PageLayoutBuilder {
     if (def.icon !== undefined && def.icon !== '') {
       icon.textContent = def.icon;
     } else {
-      icon.innerHTML = propertyTypeMeta(def.type).icon;
+      icon.innerHTML = propertyTypeMeta(def.type).icon16;
     }
 
     return icon;
@@ -1110,7 +1110,7 @@ export class PageLayoutBuilder {
       returnFocus: `database-layout-pin-name-${def.id}`,
       build: () => this.pinMovesPage(def.id, panel),
     }));
-    const toggle = this.button('data-blok-database-layout-pin-toggle', pinned ? IconPinFilled : IconPin, null, () => {
+    const toggle = this.button('data-blok-database-layout-pin-toggle', pinned ? IconPinFilled16 : IconPin16, null, () => {
       this.options.edit(pinned ? removeFromLayout(def.id) : pin(def.id));
     });
 
@@ -1138,8 +1138,8 @@ export class PageLayoutBuilder {
     };
     const rows: HTMLElement[] = [];
 
-    if (at > 0) rows.push(panelRow({ label: this.label('tools.database.layoutMoveUp'), testId: 'database-layout-pin-move-up', icon: IconArrowUp, onClick: () => move(-1) }));
-    if (at !== -1 && at < pins.length - 1) rows.push(panelRow({ label: this.label('tools.database.layoutMoveDown'), testId: 'database-layout-pin-move-down', icon: IconMoveDown, onClick: () => move(1) }));
+    if (at > 0) rows.push(panelRow({ label: this.label('tools.database.layoutMoveUp'), testId: 'database-layout-pin-move-up', icon: IconArrowUp16, onClick: () => move(-1) }));
+    if (at !== -1 && at < pins.length - 1) rows.push(panelRow({ label: this.label('tools.database.layoutMoveDown'), testId: 'database-layout-pin-move-down', icon: IconMoveDown16, onClick: () => move(1) }));
 
     return rows;
   }
@@ -1201,7 +1201,7 @@ export class PageLayoutBuilder {
     const description = document.createElement('span');
 
     info.setAttribute('data-blok-database-layout-hint', '');
-    info.innerHTML = IconInfo;
+    info.innerHTML = IconInfo16;
     onHover(info, hint);
     description.id = `blok-database-layout-hint-${nanoid()}`;
     description.setAttribute('data-blok-database-sr-only', '');
@@ -1257,7 +1257,7 @@ export class PageLayoutBuilder {
    * the DOM so keyboard and touch reach it, and CSS shows it on hover or focus.
    */
   addTabButton(tabs: BuilderTabs): HTMLButtonElement {
-    const add = this.button('data-blok-database-layout-add-tab', IconPlus, null, (el) => this.openAddTab(el, tabs));
+    const add = this.button('data-blok-database-layout-add-tab', IconPlus16, null, (el) => this.openAddTab(el, tabs));
 
     add.setAttribute('aria-label', this.label('tools.database.layoutAddTab'));
     add.setAttribute('aria-haspopup', 'menu');
@@ -1353,7 +1353,7 @@ export class PageLayoutBuilder {
             field,
             viewOf,
             ...relationRows,
-            panelRow({ label: this.label(state.relation ? 'tools.database.layoutAddViewRelation' : 'tools.database.layoutAddView'), testId: 'database-layout-add-view', icon: IconPlus, onClick: submit }),
+            panelRow({ label: this.label(state.relation ? 'tools.database.layoutAddViewRelation' : 'tools.database.layoutAddView'), testId: 'database-layout-add-view', icon: IconPlus16, onClick: submit }),
           ];
         },
       };
@@ -1363,7 +1363,7 @@ export class PageLayoutBuilder {
       build: (panel) => {
         const rows = tabs.sources().map((source) => {
           const title = source.title !== '' ? source.title : this.label('tools.database.relationUntitledDatabase');
-          const row = panelRow({ label: title, testId: `database-layout-source-${source.id}`, icon: IconDatabase, onClick: () => panel.push(form({ id: source.id, title })) });
+          const row = panelRow({ label: title, testId: `database-layout-source-${source.id}`, icon: IconDatabase16, onClick: () => panel.push(form({ id: source.id, title })) });
 
           row.setAttribute('data-name', title.toLowerCase());
 
@@ -1381,7 +1381,7 @@ export class PageLayoutBuilder {
     this.openPanel('add-tab', anchor, 'database-layout-add-tab-menu', {
       build: (panel) => {
         const related = tabs.related();
-        const link = panelRow({ label: this.label('tools.database.layoutLinkDataSource'), testId: 'database-layout-link-data-source', icon: IconDatabase, onClick: () => panel.push(picker) });
+        const link = panelRow({ label: this.label('tools.database.layoutLinkDataSource'), testId: 'database-layout-link-data-source', icon: IconDatabase16, onClick: () => panel.push(picker) });
 
         if (related.length === 0) return [link];
         const name = tabs.thisDatabase();
@@ -1391,7 +1391,7 @@ export class PageLayoutBuilder {
           ...related.map((relation) => panelRow({
             label: relation.title !== '' ? relation.title : this.label('tools.database.relationUntitledDatabase'),
             testId: `database-layout-related-${relation.propertyId}`,
-            icon: IconArrowDiagonal,
+            icon: IconArrowDiagonal16,
             onClick: () => {
               panel.close();
               tabs.addRelated(relation.propertyId);
@@ -1430,7 +1430,7 @@ export class PageLayoutBuilder {
         return [field, panelSeparator(), panelRow({
           label: this.label('tools.database.layoutDuplicateView'),
           testId: 'database-layout-duplicate-view',
-          icon: IconCopy,
+          icon: IconCopy16,
           onClick: () => {
             panel.close();
             tabs.duplicate(tab.id);
@@ -1438,7 +1438,7 @@ export class PageLayoutBuilder {
         }), panelRow({
           label: this.label('tools.database.layoutDeleteView'),
           testId: 'database-layout-delete-view',
-          icon: IconTrash,
+          icon: IconTrash16,
           danger: true,
           onClick: () => {
             panel.close();

@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconDotsHorizontal, IconTrash } from '../../components/icons';
+import { IconTrash, IconDotsHorizontal16 } from '../../components/icons';
 import { propertyTypeMeta } from './database-property-types';
 import { isReadOnlyType, readPropertyValue } from './property-values';
 import type { DatabaseRow, PropertyDefinition, PropertyValue } from './types';
@@ -29,7 +29,7 @@ export const selectionPropertyButton = (property: PropertyDefinition): HTMLButto
   button.type = 'button';
   button.setAttribute('data-blok-database-table-selection-property', '');
   button.setAttribute('data-property-id', property.id);
-  button.innerHTML = propertyTypeMeta(property.type).icon;
+  button.innerHTML = propertyTypeMeta(property.type).icon16;
   label.textContent = property.name;
   button.appendChild(label);
 
@@ -112,7 +112,7 @@ export const createSelectionBar = (options: SelectionBarOptions): HTMLElement =>
   more.type = 'button';
   more.setAttribute('data-blok-database-table-selection-more', '');
   more.setAttribute('aria-label', i18n.t('tools.database.tableMoreActions'));
-  more.innerHTML = IconDotsHorizontal;
+  more.innerHTML = IconDotsHorizontal16;
   more.addEventListener('click', () => options.onMore(more));
   bar.append(count, ...propertyButtons, trash, more);
 

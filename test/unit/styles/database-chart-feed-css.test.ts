@@ -250,7 +250,7 @@ describe('database chart and feed styles', () => {
     expect(chip).toContain('color: var(--blok-tooltip-font)');
     expect(chip).toContain('box-shadow: var(--blok-database-feed-see-more-shadow)');
     expect(css).toMatch(/--blok-database-feed-see-more-shadow:\s*rgba\(0, 0, 0, 0\.08\) 0 4px 12px -2px, rgba\(255, 255, 255, 0\.05\) 0 0 0 1px inset;/);
-    expect(ruleBody('[data-blok-database-feed-see-more] svg')).toContain('inline-size: 12px');
+    expect(ruleBody('[data-blok-database-feed-see-more] svg')).toContain('inline-size: 16px');
   });
 
   // notion-motion.md Round 47 §C: with no byline the chip and composer keep an 8 inset (card x + 24).

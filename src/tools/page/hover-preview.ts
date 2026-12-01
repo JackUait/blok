@@ -99,7 +99,9 @@ const CARD_CLASSES = twJoin(
 
 const ICON_CLASSES = twJoin(
   'flex items-center justify-start mb-2 h-7 text-[26px] leading-none text-gray-text',
-  '[&_svg]:size-6 [&_img]:size-7 [&_img]:object-cover [&_img]:rounded-(--blok-radius-control-sm)'
+  // A 20-unit drawing at 24px: 1.25 * 20 / 24 keeps the line at 1.25px.
+  '[&_svg]:size-6 [&_svg_[stroke-width]]:[stroke-width:1.0417px]',
+  '[&_img]:size-7 [&_img]:object-cover [&_img]:rounded-(--blok-radius-control-sm)'
 );
 
 /**

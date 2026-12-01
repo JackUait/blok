@@ -1615,7 +1615,7 @@
   color: var(--blok-database-ink-secondary);
 }
 
-/* Notion's 18px blank page glyph before a title being edited (feel findings B09),
+/* The blank page glyph before a title being edited (feel findings B09),
    and the lines glyph of a page with a body (notion-motion.md, Round 45 gap 2). */
 [data-blok-database-card-edit-glyph],
 [data-blok-database-card] > [data-blok-database-page-icon-placeholder],
@@ -1624,18 +1624,18 @@
   align-items: center;
   justify-content: center;
   vertical-align: top;
-  inline-size: 18px;
+  inline-size: 20px;
   block-size: 22.5px;
-  /* notion-motion.md, Round 8c: the glyph at x 11 and the name field at x 36 of the card. */
-  margin-inline: var(--blok-space-0-25) var(--blok-space-1-75);
+  /* notion-motion.md, Round 8c: the glyph's centre at x 20 and the name field at x 36 of the card. */
+  margin-inline: 0 var(--blok-space-1-5);
   color: var(--blok-database-card-glyph);
 }
 
 [data-blok-database-card-edit-glyph] svg,
 [data-blok-database-card] > [data-blok-database-page-icon-placeholder] svg,
 [data-blok-database-gallery-card] > [data-blok-database-page-icon-placeholder] svg {
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 20px;
+  block-size: 20px;
 }
 
 [data-blok-database-page-icon] + [data-blok-database-card-title-input] {
@@ -2311,31 +2311,47 @@
   height: 20px;
 }
 
-/* Notion's ellipsis is 22px (R04). */
+/* Notion's ellipsis is larger than its neighbours (R04). */
 [data-blok-database-peek-actions] svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-peek-actions] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 [data-blok-database-peek-prev] svg {
   transform: rotate(180deg);
 }
 
-/* notion-motion.md Round 41: Notion's steps are 12 x 6.5 of ink; Keyline's chevron at 28px is 11.55 x 6.65. */
+/* notion-motion.md Round 41: Notion's steps are 12 x 6.5 of ink. */
 [data-blok-database-peek-prev] svg,
 [data-blok-database-peek-next] svg {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   max-height: none;
 }
 
-/* notion-motion.md Round 44 §5: the center peek's ⤢ is 11 x 11 of ink; Keyline's at 22px is 11.3. */
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-peek-prev] svg [stroke-width],
+[data-blok-database-peek-next] svg [stroke-width] {
+  stroke-width: 1.0417px;
+}
+
+/* notion-motion.md Round 44 §5: the center peek's ⤢ is 11 x 11 of ink. */
 [data-peek-mode="center"] [data-blok-database-peek-expand] svg {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   max-height: none;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-peek-mode="center"] [data-blok-database-peek-expand] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 /* The glyph's panel sits at the inline end, where the details panel opens. */
@@ -2427,12 +2443,17 @@
   height: 20px;
 }
 
-/* notion-motion.md Round 41: Notion's » is 12 x 12 of ink; Keyline's at 28px is 12.25 x 11.55. */
+/* notion-motion.md Round 41: Notion's » is 12 x 12 of ink. */
 [data-peek-mode="side"] [data-blok-database-drawer-close] svg {
   flex: none;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   max-height: none;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-peek-mode="side"] [data-blok-database-drawer-close] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 /* The » points toward the inline end, where the drawer closes to. */
@@ -2914,8 +2935,8 @@
 [data-blok-database-drawer-add-icon] svg,
 [data-blok-database-drawer-add-cover] svg,
 [data-blok-database-drawer-customize] svg {
-  inline-size: 14px;
-  block-size: 14px;
+  inline-size: 16px;
+  block-size: 16px;
   flex-shrink: 0;
 }
 
@@ -2948,8 +2969,8 @@
 }
 
 [data-blok-database-drawer-props-toggle] svg {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   transition: transform 200ms ease-out;
 }
 
@@ -3074,8 +3095,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  inline-size: 19.2px;
-  block-size: 19.2px;
+  inline-size: 20px;
+  block-size: 20px;
   font-size: 14px;
   line-height: 1;
 }
@@ -3134,21 +3155,21 @@
   opacity: 0.5;
 }
 
-/* research/09 §8 L83-84: Notion scales a 16px box (group rows) and a 14px box (pins) by 1.2. */
+/* A row's glyph is 20px and a pin's is 16px (research/09 §8 L83-84). */
 [data-blok-database-drawer-prop-icon] svg {
   flex-shrink: 0;
-  inline-size: 19.2px;
-  block-size: 19.2px;
+  inline-size: 20px;
+  block-size: 20px;
 }
 
 [data-blok-database-drawer-pin] [data-blok-database-drawer-prop-icon] {
-  inline-size: 16.8px;
-  block-size: 16.8px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 
 [data-blok-database-drawer-pin] [data-blok-database-drawer-prop-icon] svg {
-  inline-size: 16.8px;
-  block-size: 16.8px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 
 /**
@@ -3247,8 +3268,8 @@
 }
 
 [data-blok-database-row-pick-icon] > svg {
-  inline-size: 100%;
-  block-size: 100%;
+  inline-size: 20px;
+  block-size: 20px;
 }
 
 /**
@@ -3279,12 +3300,11 @@
   margin-inline-start: var(--blok-space-0-5);
 }
 
-/* Round 8c: Notion's plus ink is 10.5 wide. Blok's 20px plus (12 + 1.25 stroke, IconPlus) reaches that at 15.85px.
-   Redrawing IconPlus changes this size. */
+/* Round 8c: Notion's plus ink is 10.5 wide, the width of this slot. */
 [data-blok-database-add-card-icon] svg {
   flex-shrink: 0;
-  width: 15.85px;
-  height: 15.85px;
+  width: 16px;
+  height: 16px;
 }
 
 /**
@@ -4196,7 +4216,7 @@ button[data-blok-database-board-lane-count]:hover {
   padding-inline-start: var(--blok-space-4);
 }
 
-/* notion-motion.md Round 88 §1 #9: Notion's › ink is 5.6x10 in this 16 box; the Keyline chevron draws that at 24. */
+/* The chevron is 24px in a 16 box, so its ink is close to Notion's 5.6x10 (notion-motion.md Round 88 §1 #9). */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-edit-property'] > [data-blok-popover-container] [data-blok-popover-item-value] + [data-blok-popover-item-icon-chevron-right] {
   --blok-database-chevron-box: 16px;
   --blok-database-chevron-size: 24px;
@@ -4644,8 +4664,13 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-view-option-icon] svg {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-view-option-icon] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 /* notion-motion.md Round 9, Round 15 §A: the label is rgb(73,72,70), lighter than the glyph, with 0 4px padding. */
@@ -4680,6 +4705,11 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-view-new-source] [data-blok-database-view-option-icon] svg {
   width: 20px;
   height: 20px;
+}
+
+/* 20px here, so the tiles' thinner 24px line does not apply. */
+[data-blok-database-view-new-source] [data-blok-database-view-option-icon] svg [stroke-width] {
+  stroke-width: 1.25px;
 }
 
 /* The tile label's ink and inset were measured on the tiles only. */
@@ -4961,19 +4991,25 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 /* notion-motion.md Round 69 §4: Notion's 20 svg; the 12-unit plus inks Notion's 12x12 at it. */
-[data-blok-database-list-row-add] svg,
-[data-blok-database-timeline-table-row-add] svg {
+[data-blok-database-list-row-add] svg {
   flex: none;
   width: 20px;
   height: 20px;
 }
 
 /* IconRowGrip is Notion's 8x16 grip at 20px, one unit per pixel. It overflows its 18px button. */
-[data-blok-database-list-row-handle] svg,
-[data-blok-database-timeline-table-row-handle] svg {
+[data-blok-database-list-row-handle] svg {
   flex: none;
   width: 20px;
   height: 20px;
+}
+
+/* The timeline draws its glyphs at 16px, this gutter too. */
+[data-blok-database-timeline-table-row-add] svg,
+[data-blok-database-timeline-table-row-handle] svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 
 :where(:root:not([data-blok-modality="pointer"])) [data-blok-database-list-row]:focus-visible {
@@ -5106,7 +5142,7 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-list-row] > [data-blok-database-page-icon-placeholder] {
   display: inline-flex;
   flex-shrink: 0;
-  width: 18px;
+  width: 20px;
   margin-inline-end: var(--blok-space-1);
   color: var(--blok-database-list-row-icon, var(--blok-database-card-actions-icon));
 }
@@ -5114,6 +5150,11 @@ button[data-blok-database-board-lane-count]:hover {
 /* sweep9a/pixel-scans.txt: Notion's glyph ink starts 8px into the row, its title 31px. */
 [data-blok-database-list-row] > :is([data-blok-database-page-icon], [data-blok-database-page-icon-placeholder]) {
   margin-inline: var(--blok-space-0-5) -1px;
+}
+
+/* 1px less on each side than an emoji: the 20px glyph keeps the 18px slot's centre and the title's start. */
+[data-blok-database-list-row] > [data-blok-database-page-icon-placeholder] {
+  margin-inline: var(--blok-space-0-25) -2px;
 }
 
 /**
@@ -5157,8 +5198,8 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-list-row-ghost] svg {
-  width: 16.8px;
-  height: 16.8px;
+  width: 16px;
+  height: 16px;
   color: var(--blok-database-peek-label-icon);
 }
 
@@ -5714,8 +5755,8 @@ button[data-blok-database-board-lane-count]:hover {
 
 [data-blok-database-layout-preview] svg {
   flex-shrink: 0;
-  inline-size: 14px;
-  block-size: 14px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 
 @media (hover: hover) {
@@ -6278,7 +6319,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-new-group-enter] svg {
-  width: 12px;
+  width: 16px;
   height: 16px;
 }
 
@@ -6416,6 +6457,11 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   color: var(--blok-database-ink-secondary);
 }
 
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-layout-structure-art] svg [stroke-width] {
+  stroke-width: 1.0417px;
+}
+
 [data-blok-database-layout-option] [data-blok-database-panel-row] {
   padding-inline: 0;
 }
@@ -6431,8 +6477,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-layout-hint] svg {
-  inline-size: 14px;
-  block-size: 14px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 
 [data-blok-database-layout-add-section],
@@ -6724,8 +6770,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-drawer-details-close] svg {
-  inline-size: 14px;
-  block-size: 14px;
+  inline-size: 16px;
+  block-size: 16px;
   margin-inline-start: calc(-1 * var(--blok-space-1-5));
 }
 
@@ -6768,8 +6814,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 
 /* research/10 §3: in the builder the header is the name, 13px/500 grey, and a 14px chevron. It never folds. */
 [data-blok-database-drawer-section-header] > svg {
-  inline-size: 14px;
-  block-size: 14px;
+  inline-size: 16px;
+  block-size: 16px;
   color: var(--blok-database-ink-tertiary);
 }
 
@@ -7080,8 +7126,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-property-type-icon-button] svg {
-  width: 19.2px;
-  height: 19.2px;
+  width: 20px;
+  height: 20px;
 }
 
 /**
@@ -7154,8 +7200,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-property-type-help] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 /* "Type" and its magnifier; the magnifier turns the line into a search field. */
@@ -7185,8 +7231,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 }
 
 [data-blok-database-property-type-search] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 /* The row sets display, which beats the hidden attribute. */
@@ -7530,6 +7576,11 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   block-size: 24px;
 }
 
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-confirm-art] svg [stroke-width] {
+  stroke-width: 1.0417px;
+}
+
 [dir="rtl"] [data-blok-database-confirm-art] svg:nth-child(2) {
   transform: scaleX(-1);
 }
@@ -7548,11 +7599,6 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 [data-blok-database-confirm-dialog][data-wide] [data-blok-database-confirm-art] {
   margin-bottom: var(--blok-space-2-5);
   color: var(--blok-database-table-header-icon);
-}
-
-[data-blok-database-confirm-dialog][data-wide] [data-blok-database-confirm-art] svg {
-  inline-size: 32px;
-  block-size: 32px;
 }
 
 [data-blok-database-confirm-dialog][data-roomy] {
@@ -7595,11 +7641,6 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 [data-blok-database-confirm-dialog][data-small] [data-blok-database-confirm-art] {
   margin-bottom: var(--blok-space-2);
   color: var(--blok-database-table-header-icon);
-}
-
-[data-blok-database-confirm-dialog][data-small] [data-blok-database-confirm-art] svg {
-  inline-size: 32px;
-  block-size: 32px;
 }
 
 [data-blok-database-confirm-dialog][data-small] [data-blok-database-confirm-title] {
@@ -7868,6 +7909,11 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 [data-blok-database-csv-preview-head] [data-blok-database-csv-icon] svg {
   width: 24px;
   height: 24px;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-csv-preview-head] [data-blok-database-csv-icon] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 [data-blok-database-csv-skeleton] {
@@ -8341,8 +8387,8 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 }
 
 [data-blok-database-checkbox] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-sr-only] {
@@ -8722,8 +8768,8 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 }
 
 [data-blok-database-file-chip-icon] svg {
-  width: 17.5px;
-  height: 17.5px;
+  width: 20px;
+  height: 20px;
 }
 
 /* Property menu and editors. Layout unmeasured: Blok tokens. */
@@ -8867,10 +8913,10 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   cursor: pointer;
 }
 
-/* notion-motion.md Round 44 §3: a 16.8 type glyph in the 28 box. */
+/* notion-motion.md Round 44 §3: a 16px type glyph in the 28 box. */
 [data-blok-database-property-menu-icon] svg {
-  width: 16.8px;
-  height: 16.8px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-property-menu-icon]:hover {
@@ -8896,8 +8942,8 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 }
 
 [data-blok-database-property-menu-description-button] svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 
 /* research/30 X2: a field under the name row, spanning icon and name.
@@ -9163,8 +9209,8 @@ textarea[data-blok-database-cell-input] {
 
 [data-blok-database-place-clear] svg,
 [data-blok-database-file-remove] svg {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 /* notion-live-3: the × inks 9x9 on a Select or Multi-select chip, about 7x7 on a person chip.
@@ -9320,9 +9366,10 @@ textarea[data-blok-database-cell-input] {
   cursor: pointer;
 }
 
+/* One size everywhere: the row is built once and cannot pick a drawing per place. */
 [data-blok-database-select-edit-property] svg {
-  width: 16px;
-  height: 16px;
+  width: 20px;
+  height: 20px;
 }
 
 @media (hover: hover) {
@@ -9955,11 +10002,6 @@ textarea[data-blok-database-cell-input] {
   color: var(--blok-database-ink);
 }
 
-[data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-select-editor="status"] [data-blok-database-select-edit-property] svg {
-  width: 20px;
-  height: 20px;
-}
-
 [data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-select-editor="status"] [data-blok-database-select-edit-property]::before {
   content: '';
   position: absolute;
@@ -10310,11 +10352,11 @@ textarea[data-blok-database-cell-input] {
   height: 20px;
 }
 
-/* notion-motion.md Round 88 §1 #9: Notion's month arrows draw ink ~6.2x10.8 in their 20 buttons; the Keyline
-   chevron draws that at 26. Cell editor only: the filter chip's calendar was not measured. */
+/* notion-motion.md Round 88 §1 #9: Notion's month arrows draw ink ~6.2x10.8 in their 20 buttons, so the chevron
+   is 24px. Cell editor only: the filter chip's calendar was not measured. */
 [data-blok-database-date-editor] :is([data-blok-database-date-prev], [data-blok-database-date-next]) {
   --blok-database-chevron-box: 20px;
-  --blok-database-chevron-size: 26px;
+  --blok-database-chevron-size: 24px;
 }
 
 [dir="rtl"] [data-blok-database-date-prev] svg,
@@ -10546,10 +10588,10 @@ textarea[data-blok-database-cell-input] {
 }
 
 /* notion-motion.md Round 83 l.8793 and Round 88 §1 #9: Notion ends these rows in a 14 box at +218 whose chevron
-   ink is 8.8 long; the Keyline chevron draws 8.7 at 21. */
+   ink is 8.8 long, so the chevron is 20px. */
 [data-blok-database-date-remind-chevron] {
   --blok-database-chevron-box: 14px;
-  --blok-database-chevron-size: 21px;
+  --blok-database-chevron-size: 20px;
   align-items: center;
   justify-content: center;
   width: var(--blok-database-chevron-box);
@@ -10571,6 +10613,12 @@ textarea[data-blok-database-cell-input] {
   width: var(--blok-database-chevron-size);
   height: var(--blok-database-chevron-size);
   margin: calc((var(--blok-database-chevron-box) - var(--blok-database-chevron-size)) / 2);
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. The reminder chevron is 20px and keeps its own. */
+[data-blok-database-date-editor] :is([data-blok-database-date-prev], [data-blok-database-date-next]) > svg [stroke-width],
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-edit-property'] > [data-blok-popover-container] [data-blok-popover-item-value] + [data-blok-popover-item-icon-chevron-right] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 [data-blok-database-date-remind-check] {
@@ -10787,8 +10835,8 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-date-reminder] > svg {
-  width: 1.2em;
-  height: 1.2em;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-formula-error] {
@@ -10913,7 +10961,7 @@ textarea[data-blok-database-cell-input] {
   height: 16px;
 }
 
-/* r9-header-offsets.raw: the type glyph is 19.2px at x+6.4 in an 18x24 slot at x+8, so the name starts at x+32. */
+/* r9-header-offsets.raw: the type glyph sits 2px before its 18x24 slot at x+8, so the name starts at x+32. */
 [data-blok-database-table-column-icon][data-type] {
   align-items: center;
   width: 18px;
@@ -10921,10 +10969,10 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-table-column-icon][data-type] svg {
-  width: 19.2px;
-  height: 19.2px;
+  width: 20px;
+  height: 20px;
   flex: none;
-  margin-inline-start: -1.6px;
+  margin-inline-start: -2px;
 }
 
 [data-blok-database-table-column-name] {
@@ -11125,17 +11173,24 @@ textarea[data-blok-database-cell-input] {
   line-height: 1;
 }
 
+/* flex none: some slots are narrower than the glyph and must not shrink it. */
 [data-blok-database-page-icon-placeholder] svg {
-  width: 18px;
-  height: 18px;
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
-/* notion-motion.md Round 59 §8: Notion's table glyph inks 14x18. In a 20 grid the sheet inks that at 23px; the 22 box keeps the text still. */
+/* notion-motion.md Round 59 §8: Notion's table glyph inks 14x18, so the sheet is 24px; the 22 box keeps the text still. */
 [data-blok-database-table-cell] > [data-blok-database-page-icon-placeholder] svg {
   flex: none;
-  width: 23px;
-  height: 23px;
+  width: 24px;
+  height: 24px;
   max-height: none;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-table-cell] > [data-blok-database-page-icon-placeholder] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 /* Floats like the icon after it: inline, it would push the value below. */
@@ -11353,8 +11408,8 @@ textarea[data-blok-database-cell-input] {
 [data-blok-database-table-open] svg {
   flex: none;
   color: var(--blok-database-table-open-icon);
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 [data-blok-database-table-row]:hover [data-blok-database-table-open],
@@ -11471,8 +11526,8 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-table-cell-action] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 /* ─── Comment badge: a row's comment count, after its title (research/12 §3) ─── */
@@ -11741,8 +11796,8 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-comment-draft-remove] svg {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 /* A sent comment's files, one link per line under its text. */
@@ -11982,8 +12037,8 @@ a[data-blok-database-comment-mention-chip] {
 
 [data-blok-database-table-autofill] svg,
 [data-blok-database-table-autofill-open] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-table-autofill-thinking] {
@@ -13054,11 +13109,11 @@ button[data-blok-database-table-group-count]:hover {
   height: 20px;
 }
 
-/* notion-motion.md R59 §8: Notion's Search ink is 12.5x12.5, Settings 13x11. At 18px Blok's measure 13x13 and 13x14. */
+/* notion-motion.md R59 §8: Notion's Search ink is 12.5x12.5, Settings 13x11. */
 [data-blok-database-view-toolbar] [data-blok-database-toolbar-search] svg,
 [data-blok-database-view-toolbar] [data-blok-database-toolbar-settings] svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 /* replica-db-pages/research-live-notion.md:31: a full-page database shows only Settings and New until the
@@ -13375,8 +13430,8 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-chip-chevron] svg {
   flex: none;
-  width: 18.69px;
-  height: 18.69px;
+  width: 20px;
+  height: 20px;
   max-width: none;
   max-height: none;
 }
@@ -13502,8 +13557,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-chip-operator] svg {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-chip-more] svg {
@@ -13548,8 +13603,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-chip-options] [data-blok-database-checkbox] svg {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-chip-relative],
@@ -13729,8 +13784,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-filter-add] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-filter-add]:hover {
@@ -13911,8 +13966,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-ai-prompt] > span svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 [data-blok-database-ai-prompt] textarea {
@@ -13956,8 +14011,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-ai-prompt] > button svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 /* "Suggested" template rows (findings-creation N03): the glyph sits in a 30x30 tinted tile, in the tint's ink. */
@@ -14076,8 +14131,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-icon] svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
 }
 
 /* notion-motion.md Round 67 §1: an emoji is a 22x22 button 1px before the title's start, the title 7px after it. */
@@ -14465,8 +14520,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-tpl-gallery-close] svg {
-  inline-size: 12px;
-  block-size: 12px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 
 /* research/26 §2: 296x36, radius 10px. */
@@ -14735,8 +14790,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-panel-close] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 [dir="rtl"] [data-blok-database-panel-back] svg,
@@ -15170,8 +15225,8 @@ button[data-blok-database-table-group-count]:hover {
 
 /* As specific as the docked panel's 20px icon rule above, so it wins by coming later. */
 [data-blok-database-panel-page="manage-sources"] [data-blok-database-manage-source] [data-blok-database-panel-icon] > [data-blok-database-manage-source-badge] > svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-panel-icon]:has(> [data-blok-database-manage-source-badge]) {
@@ -15437,8 +15492,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-layout-tile] > [data-blok-database-panel-check] svg {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 /* research/22 §7 (shot 37): "Group range" is [start] – [end] on one line. */
@@ -15545,8 +15600,8 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-panel-handle] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 /* A row that keeps its place holds its handle's room so its name lines up. */
@@ -16817,10 +16872,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   min-block-size: 40px;
 }
 
-/* notion-motion.md Round 70 §3: glyph 15, words 6px after it. */
+/* notion-motion.md Round 70 §3: words 6px after the glyph. */
 [data-blok-database-gallery-new] svg {
-  inline-size: 15px;
-  block-size: 15px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 
 /* notion-motion.md Round 81 §2 (r81-n-gallery-newpage.raw): Notion's centred group starts -6 and its glyph -1,
@@ -16945,13 +17000,19 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   block-size: 16px;
 }
 
-/* notion-motion.md Round 41: Notion's arrows are 7 x 12 of ink; Keyline's chevron at 28px is 6.65 x 11.55. */
+/* notion-motion.md Round 41: Notion's arrows are 7 x 12 of ink. */
 [data-blok-database-calendar-nav] [data-blok-database-calendar-prev] svg,
 [data-blok-database-calendar-nav] [data-blok-database-calendar-next] svg {
   flex: none;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: 24px;
+  block-size: 24px;
   max-block-size: none;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-calendar-nav] [data-blok-database-calendar-prev] svg [stroke-width],
+[data-blok-database-calendar-nav] [data-blok-database-calendar-next] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 /* Arrows only: the calendar icon keeps its look in RTL. */
@@ -17524,9 +17585,16 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-timeline-toolbar] [data-blok-database-timeline-zoom] svg,
 [data-blok-database-timeline-toolbar] [data-blok-database-timeline-prev] svg,
 [data-blok-database-timeline-toolbar] [data-blok-database-timeline-next] svg {
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: 24px;
+  block-size: 24px;
   max-block-size: none;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-timeline-toolbar] [data-blok-database-timeline-zoom] svg [stroke-width],
+[data-blok-database-timeline-toolbar] [data-blok-database-timeline-prev] svg [stroke-width],
+[data-blok-database-timeline-toolbar] [data-blok-database-timeline-next] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 /* r79-n-tl-nav.raw: the chevron is an icon, inked like ‹ ›; the label keeps its AA text ink. */
@@ -17768,10 +17836,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   display: inline-flex;
 }
 
-/* Beats the timeline's 16px svg rule: the table's 18px glyph draws Notion's ink. */
+/* Beats the timeline's 16px svg rule. */
 [data-blok-database-timeline-table-title] > [data-blok-database-table-open] svg {
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 20px;
+  block-size: 20px;
 }
 
 /* notion-motion.md Round 46 B: an 18 glyph 8 in, the title 32 in. */
@@ -17787,8 +17855,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 /* Beats the timeline's 16px svg rule. */
 [data-blok-database-timeline-table-title] > [data-blok-database-page-icon-placeholder] svg {
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 20px;
+  block-size: 20px;
 }
 
 [data-blok-database-timeline-table-title-text] {
@@ -18181,8 +18249,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-timeline-offscreen] svg {
-  inline-size: 14px;
-  block-size: 12px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 
 [data-blok-database-timeline-offscreen][hidden] {
@@ -18402,8 +18470,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-timeline-bar][data-clipped-start] > [data-blok-database-timeline-bar-chip="start"] svg,
 [data-blok-database-timeline-bar][data-clipped-end] > [data-blok-database-timeline-bar-chip="end"] svg {
-  inline-size: 14px;
-  block-size: 12px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 
 /* tlcollapse.png (Gamma): a bar cut by the screen's end keeps a "→" chip 8px in from the screen's end. */
@@ -18742,10 +18810,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   color: var(--blok-database-table-header-icon);
 }
 
-/* notion-motion.md Round 46 B: an 18 glyph; the title already sits where Notion's does. */
+/* notion-motion.md Round 46 B: the title already sits where Notion's does. */
 [data-blok-database-no-date-row] > [data-blok-database-page-icon-placeholder] svg {
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 20px;
+  block-size: 20px;
 }
 
 [data-blok-database-no-date-title] {
@@ -18807,8 +18875,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-relation-chip-icon] svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 /* notion-spec-2 §21.6: a page's own emoji, 18x18 in the 20x20 box. */
@@ -18835,11 +18903,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-repeat: no-repeat;
 }
 
-/* notion-spec-2 §19.17: a gallery card draws a 14.4px glyph and a 12/14.4 title. The box size is unmeasured. */
+/* notion-spec-2 §19.17: a gallery card draws a 16px glyph and a 12/14.4 title. The box size is unmeasured. */
 [data-blok-database-gallery-property] [data-blok-database-relation-chip-icon],
 [data-blok-database-gallery-property] [data-blok-database-relation-chip-icon] svg {
-  width: 14.4px;
-  height: 14.4px;
+  width: 16px;
+  height: 16px;
 }
 
 /* notion-spec-2 §21.6, §21.7: on a gallery or board card the emoji is 14.4px. */
@@ -18853,11 +18921,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   line-height: 14.4px;
 }
 
-/* notion-spec-2 §21.7: a board card draws the related page's emoji at 14.4px and a 12/18 title. The glyph takes the emoji's size, as on a gallery card. */
+/* notion-spec-2 §21.7: a board card draws the related page's emoji at 14.4px and a 12/18 title. The glyph is 16px, as on a gallery card. */
 [data-blok-database-card-property] [data-blok-database-relation-chip-icon],
 [data-blok-database-card-property] [data-blok-database-relation-chip-icon] svg {
-  width: 14.4px;
-  height: 14.4px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-card-property] [data-blok-database-relation-chip-title] {
@@ -18867,8 +18935,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 /* notion-spec-2 §21.9: a calendar card draws the relation as the board card does (§21.7). */
 [data-blok-database-calendar-event-property] [data-blok-database-relation-chip-icon],
 [data-blok-database-calendar-event-property] [data-blok-database-relation-chip-icon] svg {
-  width: 14.4px;
-  height: 14.4px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-calendar-event-property] [data-blok-database-relation-chip-icon][data-emoji]::before {
@@ -18957,8 +19025,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-relation-scope-icon] svg {
-  width: 21px;
-  height: 21px;
+  width: 20px;
+  height: 20px;
 }
 
 [data-blok-database-relation-scope] strong {
@@ -19566,14 +19634,14 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-formula-token-icon] {
   display: inline-flex;
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   color: var(--blok-database-ink-secondary);
 }
 
 [data-blok-database-formula-token-icon] svg {
-  width: 100%;
-  height: 100%;
+  width: 16px;
+  height: 16px;
 }
 
 /* `formula-editor.png` (pixels): 87 tall between two full-width lines; "Preview with" 17px in. */
@@ -19620,13 +19688,13 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-formula-preview-chevron] {
   display: inline-flex;
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-formula-preview-chevron] svg {
-  width: 100%;
-  height: 100%;
+  width: 16px;
+  height: 16px;
 }
 
 /* notion-spec-2 §25.1 (preview-picker.txt): 260 wide under the button; Search 232 wide 12px down, rows 252x28 4px in. */
@@ -19672,8 +19740,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-formula-preview-check] svg {
-  width: 100%;
-  height: 100%;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-formula-preview-icon] {
@@ -19684,8 +19752,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-formula-preview-icon] svg {
-  width: 100%;
-  height: 100%;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-formula-result] {
@@ -19819,8 +19887,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-formula-reference-return] svg {
-  width: 100%;
-  height: 100%;
+  width: 20px;
+  height: 20px;
 }
 
 /* -2px: the drawings start 2-3px inside their box, so their ink starts on the section labels' line.
@@ -19835,8 +19903,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-formula-reference-icon] svg {
-  width: 100%;
-  height: 100%;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-formula-help] {
@@ -19922,8 +19990,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-formula-help-copy] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-cell="formula"],
@@ -20803,8 +20871,8 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-feed-see-more] svg {
-  inline-size: 12px;
-  block-size: 12px;
+  inline-size: 16px;
+  block-size: 16px;
 }
 
 /* Round 47 §C: Notion's title block is 28.5 + 5 margin; Blok's is 26, and the card gap is 8. */
@@ -20880,8 +20948,8 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-feed-new] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -21052,6 +21120,11 @@ button[data-blok-database-feed-reaction]:hover,
   flex: none;
   width: 24px;
   height: 24px;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-new] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 [data-blok-database-template-banner] {
@@ -21273,8 +21346,8 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-subitem-toggle] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   transition: transform 0.2s ease-out;
 }
 
@@ -21534,8 +21607,13 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-source-picker-glyph] svg {
-  width: 48px;
-  height: 48px;
+  width: 24px;
+  height: 24px;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-source-picker-glyph] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 /* Notion's caption ink rgb(161,158,153) fails AA; secondary ink is the nearest that passes. */
@@ -21820,8 +21898,8 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-header] :is([data-blok-page-add-icon], [data-blok-page-add-cover]) svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 /* Round 31 §1: both buttons fade out over 100ms; page-title.css gives Add icon 100ms only in its own row. */
@@ -22043,8 +22121,8 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-existing-row] > [data-blok-database-panel-icon] svg {
-  width: 19.2px;
-  height: 19.2px;
+  width: 20px;
+  height: 20px;
 }
 
 /* r32-b-form-geom.raw: the answer starts 18 under the name; the card's 4px gap gives the rest. */
@@ -22240,7 +22318,7 @@ button[data-blok-database-feed-reaction]:hover,
 
 /* Round 75 §2: "Add option" is 28 tall, 4 under the last row, 16 in from the card. Round 88: the label sits 10 after the plus. */
 [data-blok-database-form-add-option] {
-  --blok-database-form-add-option-glyph: 19.3px;
+  --blok-database-form-add-option-glyph: 20px;
 
   display: inline-flex;
   align-self: flex-start;
@@ -22263,7 +22341,7 @@ button[data-blok-database-feed-reaction]:hover,
   background-color: var(--blok-database-hover-bg);
 }
 
-/* Round 88: Notion's plus fills a 12.8 slot with 12.8 of ink. Blok's inks two thirds of its box, so it draws at 19.3 and its sides tuck in. */
+/* Round 88: Notion's plus fills a 12.8 slot with 12.8 of ink. Blok's inks two thirds of its box, so it draws at 20 and its sides tuck in. */
 [data-blok-database-form-add-option] svg {
   flex: none;
   inline-size: var(--blok-database-form-add-option-glyph);
@@ -22382,8 +22460,8 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-option-delete] svg {
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 20px;
+  block-size: 20px;
 }
 
 /* Round 77 §4 "Respondents": the label is 16px text 12 after the box. */
@@ -22681,8 +22759,13 @@ button[data-blok-database-feed-reaction]:hover,
 
 [data-blok-database-map-pin-card-icon] svg {
   display: block;
-  inline-size: 26px;
-  block-size: 26px;
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+/* The 20 drawing at 24px: 1.25 * 20 / 24 keeps the line 1.25px. */
+[data-blok-database-map-pin-card-icon] svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 [data-blok-database-map-pin-card-crumb] {
@@ -22960,8 +23043,8 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-place-view] [data-blok-database-place-clear] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-database-place-view-map] {

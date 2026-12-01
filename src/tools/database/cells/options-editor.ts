@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 
-import { IconCheck, IconChevronRight, IconMenu, IconPlus } from '../../../components/icons';
+import { IconPlus, IconCheck16, IconChevronRight16, IconMenu16, IconPlus16 } from '../../../components/icons';
 import type { I18n } from '../../../../types';
 import { DatabaseModel } from '../database-model';
 import { orderedStatusOptions, statusGroupOf, statusGroupsOf } from '../property-values';
@@ -171,7 +171,7 @@ class OptionsEditor {
   private heading(groupId: string, label: string): HTMLElement {
     const heading = document.createElement('div');
     const text = document.createElement('span');
-    const add = button('data-blok-database-options-add', IconPlus, this.t('tools.database.addOption'));
+    const add = button('data-blok-database-options-add', IconPlus16, this.t('tools.database.addOption'));
 
     heading.setAttribute('data-blok-database-options-heading', '');
     if (this.isStatus) {
@@ -244,9 +244,9 @@ class OptionsEditor {
 
   private row(option: SelectOption): HTMLElement {
     const row = document.createElement('div');
-    const handle = button('data-blok-database-select-option-handle', IconMenu, this.t('tools.database.dragOption'));
+    const handle = button('data-blok-database-select-option-handle', IconMenu16, this.t('tools.database.dragOption'));
     const label = document.createElement('span');
-    const menu = button('data-blok-database-select-option-menu', IconChevronRight, this.t('tools.database.optionMenu'));
+    const menu = button('data-blok-database-select-option-menu', IconChevronRight16, this.t('tools.database.optionMenu'));
 
     row.setAttribute('data-blok-database-select-option', option.id);
     // A sorted list puts a dropped option straight back, so only Manual drags.
@@ -477,7 +477,7 @@ class OptionsEditor {
 
         check.setAttribute('data-blok-database-select-option-check', '');
         check.setAttribute('aria-hidden', 'true');
-        check.innerHTML = IconCheck;
+        check.innerHTML = IconCheck16;
         item.appendChild(check);
       }
       item.addEventListener('click', () => this.moveToGroup(flyout.optionId, group.id));

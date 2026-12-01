@@ -50,20 +50,23 @@ import { editPointAnchor, editsAtPoint, pointerMenuPlacement } from './database-
 import { menuFrom, pointerFrom, type MovePickerFrom } from './database-move-picker';
 import {
   IconPlayerPlay,
-  IconChevronRight,
   IconRowGrip,
   IconPlus,
   IconPeekSide,
   IconTrash,
   IconDotsHorizontal,
-  IconMoveDown,
   IconCopy,
-  IconMessage,
-  IconPencilLine,
-  IconWand,
   IconWarning,
   IconInfo,
-  IconFilter,
+  IconChevronRight16,
+  IconDotsHorizontal16,
+  IconPlus16,
+  IconWand16,
+  IconFilter16,
+  IconMoveDown16,
+  IconCopy16,
+  IconMessage16,
+  IconPencilLine16,
 } from '../../components/icons';
 
 export { createTableState };
@@ -883,7 +886,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
       add.type = 'button';
       add.setAttribute('data-blok-database-table-add-property', '');
-      add.innerHTML = IconPlus;
+      add.innerHTML = IconPlus16;
       // Notion labels the "+" while the title is the only property.
       if (this.options.schema.every((property) => property.type === 'title')) {
         add.setAttribute('data-labelled', '');
@@ -984,7 +987,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       sparkle.tabIndex = -1;
       sparkle.setAttribute('data-blok-database-table-autofill-open', '');
       sparkle.setAttribute('aria-label', this.t('tools.database.aiAutofillProperty', { name: property.name }));
-      sparkle.innerHTML = IconWand;
+      sparkle.innerHTML = IconWand16;
       // Beside the header button, not in it: a button in a button, and its label would join the header's name.
       cell.appendChild(sparkle);
     }
@@ -1120,7 +1123,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     more.setAttribute('data-blok-database-table-load-more', '');
     more.setAttribute('data-group-key', groupKey);
     icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = IconMoveDown;
+    icon.innerHTML = IconMoveDown16;
     more.append(icon, this.t('tools.database.tableLoadMore'));
     line.appendChild(more);
     if (this.handlers?.setLoadLimit !== undefined && !this.options.readOnly) {
@@ -1130,7 +1133,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       dots.setAttribute('data-blok-database-table-load-limit-menu', '');
       dots.setAttribute('aria-label', this.t('tools.database.settingsLoadLimit'));
       dots.setAttribute('aria-haspopup', 'menu');
-      dots.innerHTML = IconDotsHorizontal;
+      dots.innerHTML = IconDotsHorizontal16;
       line.appendChild(dots);
     }
 
@@ -1162,7 +1165,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     const icon = document.createElement('span');
 
     icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = IconPlus;
+    icon.innerHTML = IconPlus16;
     add.append(icon, this.t('tools.database.tableNewPage'));
 
     return add;
@@ -1212,7 +1215,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     cell.setAttribute('role', 'gridcell');
     add.type = 'button';
     icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = IconPlus;
+    icon.innerHTML = IconPlus16;
     add.append(icon, this.t('tools.database.subItemsNew'));
     cell.appendChild(add);
     line.appendChild(cell);
@@ -1232,7 +1235,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     if (searching) {
       edit.textContent = this.t('tools.database.searchClear');
     } else {
-      edit.innerHTML = IconFilter;
+      edit.innerHTML = IconFilter16;
       edit.append(this.t('tools.database.tableEditFilters'));
     }
     empty.appendChild(edit);
@@ -1381,8 +1384,8 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
   /** research/16 §4, notion-spec-2 §18.2: the buttons a filled cell's hover box holds, by type. */
   private hoverActions(type: string): CellAction[] {
-    const comment: CellAction[] = this.options.comment === undefined ? [] : [['comment', 'tools.database.tableComment', IconMessage]];
-    const copy: CellAction[] = [['copy', 'tools.database.cellCopy', IconCopy]];
+    const comment: CellAction[] = this.options.comment === undefined ? [] : [['comment', 'tools.database.tableComment', IconMessage16]];
+    const copy: CellAction[] = [['copy', 'tools.database.cellCopy', IconCopy16]];
 
     if (COPY_PILL_TYPES.has(type)) return [...comment, ...copy];
     if (COMMENT_ONLY_TYPES.has(type)) return comment;
@@ -1390,7 +1393,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     if (type !== 'rollup') return [];
     const configure: CellAction[] = this.options.readOnly || this.handlers?.configureRollup === undefined
       ? []
-      : [['configure', 'tools.database.rollupConfigure', IconPencilLine]];
+      : [['configure', 'tools.database.rollupConfigure', IconPencilLine16]];
 
     return [...configure, ...copy];
   }
@@ -1472,7 +1475,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     run.setAttribute('data-blok-database-table-autofill', '');
     run.id = `${cell.id}-autofill`;
     run.setAttribute('aria-label', this.t('tools.database.aiAutofillCell'));
-    run.innerHTML = IconWand;
+    run.innerHTML = IconWand16;
     onHover(run, this.t('tools.database.aiAutofillCell'));
 
     return run;
@@ -1487,7 +1490,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     toggle.setAttribute('aria-expanded', String(nested.expanded));
     toggle.setAttribute('aria-label', this.t(nested.expanded ? 'tools.database.subItemsCollapse' : 'tools.database.subItemsExpand'));
     toggle.toggleAttribute('data-empty', !nested.hasChildren);
-    toggle.innerHTML = IconChevronRight;
+    toggle.innerHTML = IconChevronRight16;
 
     return toggle;
   }
@@ -1606,11 +1609,11 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     more.setAttribute('data-blok-database-table-group-menu', '');
     more.setAttribute('aria-label', this.t('tools.database.groupMenuLabel'));
     more.setAttribute('aria-haspopup', 'menu');
-    more.innerHTML = IconDotsHorizontal;
+    more.innerHTML = IconDotsHorizontal16;
     add.type = 'button';
     add.setAttribute('data-blok-database-table-group-add', '');
     add.setAttribute('aria-label', this.t('tools.database.newPage'));
-    add.innerHTML = IconPlus;
+    add.innerHTML = IconPlus16;
     actions.append(more, add);
 
     return actions;
@@ -1799,7 +1802,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     more.type = 'button';
     more.setAttribute('data-blok-database-table-selection-more', '');
     more.setAttribute('aria-label', this.t('tools.database.tableMoreActions'));
-    more.innerHTML = IconDotsHorizontal;
+    more.innerHTML = IconDotsHorizontal16;
 
     bar.append(count, ...propertyButtons, trash, more);
     // A press here closes an open bulk picker; its redraw must wait for the click.

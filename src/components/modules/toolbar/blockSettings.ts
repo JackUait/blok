@@ -8,7 +8,7 @@ import { BlockAPI } from '../../block/api';
 import { Dom as $ } from '../../dom';
 import { BlockSettingsClosed, BlockSettingsOpened, BlokMobileLayoutToggled } from '../../events';
 import { Flipper } from '../../flipper';
-import { IconArrowDiagonal, IconColumns, IconCopy, IconReplace, IconTrash } from '../../icons';
+import { IconColumns, IconCopy, IconMoveTo, IconReplace, IconTrash } from '../../icons';
 import { resolveColumnWrapRoots, wrapBlocksInColumns } from '../../../tools/column-drop';
 import { SelectionUtils } from '../../selection/index';
 import type { BlockToolAdapter } from '../../tools/block';
@@ -1113,7 +1113,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     const anchor = roots[0].holder;
 
     return {
-      icon: IconArrowDiagonal,
+      icon: IconMoveTo,
       title: I18n.t('blockSettings.moveTo'),
       name: 'move-to',
       closeOnActivate: true,

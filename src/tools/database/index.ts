@@ -147,7 +147,7 @@ import { relatedTabSources, thisPageFilter } from './layout-tab-relations';
 import { DatabaseKeyboard } from './database-keyboard';
 import { DatabaseTabBar, VIEW_ICONS } from './database-tab-bar';
 import { foldTitleRow } from './database-view-bar-fold';
-import { IconArrowDiagonal, IconCalendar, IconReplace, IconCreditCard, IconCurrency, IconDatabase, IconDatabaseInline, IconDatabaseLinked, IconFolderQuestion, IconFanDeck, IconPackage, IconPaintBrush, IconTicket, IconEmojiFlag, IconEmojiLightbulb, IconEmojiSmile, IconFileDoc, IconMap, IconMessage, IconTrash, IconCheck, IconChevronRight, IconDownload, IconImage, IconForm, IconViewForm, IconMergeCells, IconLock, IconPencil, IconExpandDiagonal, IconPageLayout, IconReturn, IconTable, IconTimeline, IconUpload, IconWand, IconInfo } from '../../components/icons';
+import { IconArrowDiagonal, IconCalendar, IconReplace, IconCreditCard, IconCurrency, IconDatabase, IconDatabaseInline, IconDatabaseLinked, IconFolderQuestion, IconFanDeck, IconPackage, IconPaintBrush, IconTicket, IconEmojiFlag, IconEmojiLightbulb, IconEmojiSmile, IconFileDoc, IconMap, IconMessage, IconTrash, IconCheck, IconChevronRight, IconDownload, IconImage, IconForm, IconViewForm, IconMergeCells, IconLock, IconPencil, IconExpandDiagonal, IconPageLayout, IconTable, IconTimeline, IconUpload, IconWand, IconInfo, IconReturn16, IconTrash16, IconCheck16, IconTimeline16, IconWand16, IconFileDoc16, IconEmojiLightbulb16, IconCalendar16, IconEmojiFlag16, IconMessage16, IconEmojiSmile16, IconMap16, IconDatabase16, IconTicket16, IconCurrency16, IconCreditCard16, IconPaintBrush16, IconPackage16, IconFanDeck16 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
 import type { PopoverDesktopParams } from '../../components/utils/popover/popover-desktop';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
@@ -349,6 +349,12 @@ const ICON_GLYPHS: Record<DatabaseIcon['glyph'], string> = {
   check: IconCheck, timeline: IconTimeline, wand: IconWand, doc: IconFileDoc, idea: IconEmojiLightbulb, calendar: IconCalendar, flag: IconEmojiFlag,
   comment: IconMessage, person: IconEmojiSmile, map: IconMap, database: IconDatabase,
   ticket: IconTicket, feed: IconMessage, currency: IconCurrency, card: IconCreditCard, paintBrush: IconPaintBrush, package: IconPackage, fanDeck: IconFanDeck,
+};
+/** The same glyphs drawn for the 16px slot before the title. */
+const ICON_GLYPHS_16: Record<DatabaseIcon['glyph'], string> = {
+  check: IconCheck16, timeline: IconTimeline16, wand: IconWand16, doc: IconFileDoc16, idea: IconEmojiLightbulb16, calendar: IconCalendar16, flag: IconEmojiFlag16,
+  comment: IconMessage16, person: IconEmojiSmile16, map: IconMap16, database: IconDatabase16,
+  ticket: IconTicket16, feed: IconMessage16, currency: IconCurrency16, card: IconCreditCard16, paintBrush: IconPaintBrush16, package: IconPackage16, fanDeck: IconFanDeck16,
 };
 const ICON_COLORS: ReadonlySet<string> = new Set<DatabaseIcon['color']>(['green', 'blue', 'gray', 'red', 'orange', 'yellow', 'purple', 'pink']);
 
@@ -1609,7 +1615,7 @@ export class DatabaseTool implements BlockTool {
         id: starter.id,
         name: t(starter.nameKey),
         description: t(starter.descriptionKey),
-        icon: ICON_GLYPHS[starter.glyph],
+        icon: ICON_GLYPHS_16[starter.glyph],
         tint: starter.tint,
         columns: starter.thumbnail.columns.map((key) => t(key)),
         // A status pill carries Notion's dot (findings-creation N07).
@@ -2694,7 +2700,7 @@ export class DatabaseTool implements BlockTool {
     if (emoji !== '') {
       el.textContent = emoji;
     } else if (icon !== undefined) {
-      el.innerHTML = ICON_GLYPHS[icon.glyph];
+      el.innerHTML = ICON_GLYPHS_16[icon.glyph];
     }
     if (el.nextElementSibling !== this.titleElement) this.titleRowElement.insertBefore(el, this.titleElement);
     this.iconElement = el;
@@ -5911,7 +5917,7 @@ export class DatabaseTool implements BlockTool {
       missing.setAttribute('data-blok-database-source-missing', '');
       missing.setAttribute('role', 'status');
       icon.setAttribute('data-blok-database-source-missing-icon', '');
-      icon.innerHTML = IconTrash;
+      icon.innerHTML = IconTrash16;
       text.textContent = this.api.i18n.t('tools.database.linkedSourceMissing');
       missing.append(icon, text);
 
@@ -11328,7 +11334,7 @@ export class DatabaseTool implements BlockTool {
     // notion-motion.md Round 16 §3: a 12x16 "↵" after the label.
     enter.setAttribute('data-blok-database-new-group-enter', '');
     enter.setAttribute('aria-hidden', 'true');
-    enter.innerHTML = IconReturn;
+    enter.innerHTML = IconReturn16;
     done.appendChild(enter);
     done.addEventListener('click', submit);
     wrap.append(input, done);

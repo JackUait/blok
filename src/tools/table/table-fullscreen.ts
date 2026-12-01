@@ -1,4 +1,4 @@
-import { IconCross, IconExpandDiagonal, IconHash, IconMinus, IconPlus, IconTable } from '../../components/icons';
+import { IconCross, IconExpandDiagonal, IconHash16, IconMinus16, IconPlus16, IconTable, IconTable16 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants';
 import { ScrollLocker } from '../../components/utils/scroll-locker';
 import { promoteToTopLayer, removeFromTopLayer, TOP_LAYER_MARKER_ATTR } from '../../components/utils/top-layer';
@@ -31,9 +31,9 @@ const REPEAT_MS = 70;
  */
 const stepperRow = (axis: 'cols' | 'rows'): string =>
   `<span ${SIZE_LABEL_ATTR}="${axis}"></span><span data-blok-table-fullscreen-stepper>`
-  + `<button type="button" ${STEP_ATTR}="-1" data-axis="${axis}" tabindex="-1" aria-hidden="true">${IconMinus}</button>`
+  + `<button type="button" ${STEP_ATTR}="-1" data-axis="${axis}" tabindex="-1" aria-hidden="true">${IconMinus16}</button>`
   + '<input role="spinbutton" inputmode="numeric" autocomplete="off">'
-  + `<button type="button" ${STEP_ATTR}="1" data-axis="${axis}" tabindex="-1" aria-hidden="true">${IconPlus}</button></span>`;
+  + `<button type="button" ${STEP_ATTR}="1" data-axis="${axis}" tabindex="-1" aria-hidden="true">${IconPlus16}</button></span>`;
 const NEAR_ATTR = 'data-blok-table-fullscreen-near';
 
 /* The grid picks up to 10 × 10; a bigger table takes the numbers. tables.css sizes it to fill the card. */
@@ -719,14 +719,14 @@ export class TableFullscreen {
     // Focus moves before the fields hide, or focusout would apply the size.
     this.grid.focus();
     this.numbers.hidden = true;
-    this.modeButton.innerHTML = `${IconHash}${this.options.t('tools.table.typeNumbers')}`;
+    this.modeButton.innerHTML = `${IconHash16}${this.options.t('tools.table.typeNumbers')}`;
   }
 
   private showNumbers(): void {
     this.numbers.hidden = false;
     this.grid.hidden = true;
     this.readout.hidden = true;
-    this.modeButton.innerHTML = `${IconTable}${this.options.t('tools.table.pickOnGrid')}`;
+    this.modeButton.innerHTML = `${IconTable16}${this.options.t('tools.table.pickOnGrid')}`;
   }
 
   private readFields(): TableSize {

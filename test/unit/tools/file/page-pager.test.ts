@@ -86,6 +86,15 @@ describe('mountPager with docx pages', () => {
     vi.restoreAllMocks();
   });
 
+  it('draws the pill buttons from the 16 set', () => {
+    const h = harness(3);
+    h.mount();
+
+    const drawn = [...h.pill().querySelectorAll('.blok-file-preview-icon-button svg')].map((svg) => svg.getAttribute('viewBox'));
+
+    expect(drawn).toEqual(['0 0 16 16', '0 0 16 16', '0 0 16 16', '0 0 16 16']);
+  });
+
   it('starts on page 1 and follows the scroll', () => {
     const h = harness(3);
     h.mount();

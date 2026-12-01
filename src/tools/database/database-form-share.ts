@@ -1,4 +1,4 @@
-import { IconLink, IconLock } from '../../components/icons';
+import { IconLink, IconLock16 } from '../../components/icons';
 import type { I18n } from '../../../types';
 import { DatabasePanel, panelRow, panelSwitch } from './database-panel';
 import { propertyTypeMeta } from './database-property-types';
@@ -91,7 +91,7 @@ export const openFormShare = (options: FormShareOptions): DatabasePanel => {
         const rows: HTMLElement[] = [panelRow({
           label: i18n.t('tools.database.formWhoCanFill'),
           value: whoLabel(whoCanFill(settings)),
-          icon: propertyTypeMeta('person').icon,
+          icon: propertyTypeMeta('person').icon16,
           testId: 'database-form-share-who',
           opensPage: true,
           onClick: () => panel.push({
@@ -130,7 +130,7 @@ export const openFormShare = (options: FormShareOptions): DatabasePanel => {
           panelRow({
             label: i18n.t('tools.database.formSubmissionAccess'),
             value: i18n.t(ACCESS_KEYS[access]),
-            icon: IconLock,
+            icon: IconLock16,
             testId: 'database-form-share-access',
             opensPage: true,
             onClick: () => panel.push({

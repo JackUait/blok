@@ -1,5 +1,5 @@
 import { ScrollThumb } from '../../components/utils/scroll-thumb';
-import { IconEmojiSmile, IconGlobe, IconHelp, IconSearch } from '../../components/icons';
+import { IconEmojiSmile, IconGlobe, IconHelp16, IconSearch16 } from '../../components/icons';
 import { overlayMountFor, promoteToTopLayer, removeFromTopLayer } from '../../components/utils/top-layer';
 import { EmojiPicker } from '../callout/emoji-picker';
 import { onHover } from '../../components/utils/tooltip';
@@ -237,7 +237,7 @@ export class DatabasePropertyTypePopover {
 
         help.setAttribute('data-blok-database-property-type-help', '');
         help.setAttribute('aria-hidden', 'true');
-        help.innerHTML = IconHelp;
+        help.innerHTML = IconHelp16;
         const text = document.createElement('div');
 
         // notion-motion.md Round 28 §3: Notion's box is `text-align: start`; the shared tooltip centres.
@@ -604,7 +604,7 @@ export const typeSearchHeading = (t: (key: string) => string, filter: (query: st
   search.type = 'button';
   search.setAttribute('data-blok-database-property-type-search', '');
   search.setAttribute('aria-label', t('tools.database.csvSearchTypes'));
-  search.innerHTML = IconSearch;
+  search.innerHTML = IconSearch16;
   heading.append(label, search);
   search.addEventListener('click', () => {
     const open = heading.nextElementSibling;

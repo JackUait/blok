@@ -1,7 +1,7 @@
 import type { VideoAlignment, VideoData } from '../../../types/tools/video';
 import { readVariants } from '../../shared/read-variants';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconUpload } from '../../components/icons';
+import { IconUpload16 } from '../../components/icons';
 import { mountErrorScreen } from './error-screen';
 
 const ALIGN_TO_TEXT_ALIGN: Record<VideoAlignment, string> = {
@@ -180,7 +180,7 @@ export function renderErrorState(opts: ErrorStateOptions): HTMLElement {
     upload.type = 'button';
     upload.className = 'blok-video-error-state__upload';
     upload.setAttribute('data-action', 'upload');
-    upload.innerHTML = IconUpload;
+    upload.innerHTML = IconUpload16;
     upload.append(label);
     upload.addEventListener('click', () => input.click());
     actions.append(upload, input);

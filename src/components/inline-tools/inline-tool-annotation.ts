@@ -7,7 +7,7 @@ import type { I18n, InlineToolbar } from '../../../types/api';
 import type { MarkSpec } from '../../../types/api/marks';
 import type { MenuConfig } from '../../../types/tools';
 import { ANNOTATION_ATTR, ANNOTATION_SUBTITLE_ATTR } from '../../shared/annotation-mark';
-import { IconAnnotation, IconCheck, IconTrash } from '../icons';
+import { IconAnnotation, IconCheck16, IconTrash16 } from '../icons';
 import { applyMark, removeMark } from '../marks/mark-engine';
 import { SelectionUtils } from '../selection/index';
 import { lightAnnotationPhrase } from '../utils/annotation-highlight';
@@ -376,7 +376,7 @@ export class AnnotationInlineTool implements InlineTool {
     const onHoverOnly = 'can-hover:opacity-0 can-hover:scale-80 can-hover:[[data-blok-popover-container]:hover_&]:opacity-100 can-hover:[[data-blok-popover-container]:hover_&]:scale-100 focus-visible:opacity-100 focus-visible:scale-100 transition-[opacity,scale,background-color,color] duration-150 motion-reduce:transition-none';
 
     remove.className = `${button} ${quiet} ${onHoverOnly} [&_svg]:size-4 can-hover:hover:text-item-destructive-text`;
-    remove.innerHTML = IconTrash;
+    remove.innerHTML = IconTrash16;
     remove.setAttribute('aria-label', this.i18n.t('tools.annotation.remove'));
     remove.setAttribute('data-blok-testid', 'inline-annotation-remove');
     remove.addEventListener('mousedown', keepFocus);
@@ -386,7 +386,7 @@ export class AnnotationInlineTool implements InlineTool {
 
     done.type = 'button';
     done.className = `${button} [&_svg]:size-4 text-popover-bg bg-text-primary can-hover:hover:scale-108 focus-visible:scale-108 transition-[scale] motion-reduce:transition-none`;
-    done.innerHTML = IconCheck;
+    done.innerHTML = IconCheck16;
     done.setAttribute('aria-label', this.i18n.t('tools.annotation.done'));
     done.setAttribute('data-blok-testid', 'inline-annotation-done');
     done.addEventListener('mousedown', keepFocus);

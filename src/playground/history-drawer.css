@@ -118,7 +118,7 @@
 .pg-history__group-button[aria-expanded="true"] { background: var(--pgh-line); }
 .pg-history__group-value { color: var(--pgh-ink); font-weight: 600; }
 .pg-history__group-chevron { display: inline-flex; }
-.pg-history__group-chevron svg { width: 14px; height: 14px; }
+.pg-history__group-chevron svg { width: 16px; height: 16px; }
 .pg-history__menu {
   position: absolute;
   inset-block-start: calc(100% - 4px);

@@ -1,4 +1,4 @@
-import { IconCross } from '../../../components/icons';
+import { IconCross16 } from '../../../components/icons';
 import { safeImageSrc } from '../../../components/utils/sanitize-url';
 import type { DatabasePerson, PersonValue, PropertyDefinition, PropertyValue } from '../types';
 import { personIdsOf } from '../property-values';
@@ -182,7 +182,7 @@ class PersonEditor implements CellEditorHandle {
       remove.type = 'button';
       remove.setAttribute('data-blok-database-person-remove', '');
       remove.setAttribute('aria-label', this.ctx.i18n.t('tools.database.removeOption').replace('{option}', this.nameOf(id)));
-      remove.innerHTML = IconCross;
+      remove.innerHTML = IconCross16;
       remove.addEventListener('click', (event) => {
         event.stopPropagation();
         this.toggle(id);

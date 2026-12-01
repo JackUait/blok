@@ -1,4 +1,4 @@
-import { IconCross, IconImage } from '../../components/icons';
+import { IconCross16, IconImage } from '../../components/icons';
 import type { I18nInstance } from '../../components/utils/tools';
 import { tr } from './i18n';
 import { makePreview, setPreviewProgress, type MediaPreviewKind } from '../../components/utils/media-empty-preview';
@@ -48,7 +48,7 @@ export function renderUploadingState(opts: UploadingStateOptions): UploadingStat
   cancel.className = 'blok-image-uploading__cancel';
   cancel.setAttribute('data-action', 'cancel');
   cancel.setAttribute('aria-label', opts.cancelLabel ?? tr(opts.i18n, 'tools.image.cancelUpload'));
-  cancel.innerHTML = IconCross;
+  cancel.innerHTML = IconCross16;
   cancel.addEventListener('click', () => {
     opts.onCancel?.();
   });

@@ -1,7 +1,7 @@
 import type { I18n } from '../../../types';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
-import { IconCheck, IconEyeSlash, IconGroup, IconPreview, IconTrash } from '../../components/icons';
+import { IconEyeSlash, IconGroup, IconPreview, IconTrash, IconCheck16 } from '../../components/icons';
 import { OPTION_COLORS, optionColorLabelKey, optionSwatch, type OptionColor } from './cells/option-colors';
 
 /**
@@ -100,7 +100,7 @@ export const groupMenuItems = (params: GroupMenuParams): PopoverItemParams[] => 
       name: `color-${color}`,
       title: t(optionColorLabelKey(color)),
       icon: optionSwatch(color),
-      trailingIcon: color === params.color ? IconCheck : undefined,
+      trailingIcon: color === params.color ? IconCheck16 : undefined,
       closeOnActivate: true,
       onActivate: () => params.onRecolor(color),
     })),

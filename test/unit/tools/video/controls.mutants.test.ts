@@ -3,8 +3,8 @@ import type { Mock } from 'vitest';
 import { attachControls, bufferedPct, formatTime, timeAtRatio } from '../../../../src/tools/video/controls';
 import {
   IconExpandFullscreen,
-  IconPlayerBackward,
-  IconPlayerForward,
+  IconPlayerBackward16,
+  IconPlayerForward16,
   IconPlayerPause,
   IconPlayerPlay,
   IconPlayerVolumeMute,
@@ -942,7 +942,7 @@ describe('video controls — burst and seek-flash animations', () => {
     press(h.video, 'ArrowLeft');
     expect(flash().getAttribute('data-side')).toBe('back');
     expect(flash().innerHTML).toBe(
-      `${iconHtml(IconPlayerBackward)}<span class="blok-video-controls__seek-flash-label">5s</span>`,
+      `${iconHtml(IconPlayerBackward16)}<span class="blok-video-controls__seek-flash-label">5s</span>`,
     );
   });
 
@@ -952,7 +952,7 @@ describe('video controls — burst and seek-flash animations', () => {
     press(h.video, 'ArrowRight');
     expect(flash().getAttribute('data-side')).toBe('forward');
     expect(flash().innerHTML).toBe(
-      `<span class="blok-video-controls__seek-flash-label">5s</span>${iconHtml(IconPlayerForward)}`,
+      `<span class="blok-video-controls__seek-flash-label">5s</span>${iconHtml(IconPlayerForward16)}`,
     );
   });
 

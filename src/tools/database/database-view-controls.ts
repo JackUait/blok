@@ -1,9 +1,9 @@
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { nanoid } from 'nanoid';
-import { IconSearch, IconSliders, IconLock, IconLockOpen, IconPencilLine, IconPlus, IconChevronDown, IconFilter, IconSort, IconPreview, IconBolt, IconWand, IconArrowUp, IconCross, IconChevronDoubleRight, IconPageLayout, IconExpandDiagonal } from '../../components/icons';
+import { IconSearch, IconSliders, IconLock, IconLockOpen, IconPencilLine, IconPlus, IconChevronDown, IconFilter, IconSort, IconPreview, IconBolt, IconWand, IconCross, IconChevronDoubleRight, IconPageLayout, IconExpandDiagonal, IconArrowUp16, IconFilter16, IconPlus16, IconSort16 } from '../../components/icons';
 import { openDatabaseConfirm } from './database-confirm-dialog';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { propertyGlyph } from './database-property-types';
+import { propertyGlyph16 } from './database-property-types';
 import type { I18n } from '../../../types';
 import type { History, HistoryValue, HistoryValueChange } from '../../../types/api/history';
 import { DatabasePanel, historyKeyStaysInPanel, panelRow } from './database-panel';
@@ -1361,7 +1361,7 @@ export class DatabaseViewControls {
       const label = view.sorts.length === 1 && first !== undefined
         ? `${first.name}: ${t(sortDirectionLabelKey(first.type, view.sorts[0].direction))}`
         : name;
-      const pill = filterChip('database-sort-pill', label, { glyph: view.sorts.length === 1 ? IconArrowUp : IconSort, name });
+      const pill = filterChip('database-sort-pill', label, { glyph: view.sorts.length === 1 ? IconArrowUp16 : IconSort16, name });
 
       pill.setAttribute('data-direction', view.sorts[0].direction);
       pill.toggleAttribute('data-blok-database-sort-arrow', view.sorts.length === 1);
@@ -1373,7 +1373,7 @@ export class DatabaseViewControls {
     // Round 19 §1 (r19-adv-group2-bar.raw): the chip counts top-level items; a group counts once.
     if (countFilterRules(view.filterTree) > 0) {
       const label = this.t('filterRuleCount', { count: view.filterTree?.filterRules.length ?? 0 });
-      const pill = filterChip('database-advanced-pill', label, { glyph: IconFilter, name: label });
+      const pill = filterChip('database-advanced-pill', label, { glyph: IconFilter16, name: label });
 
       pill.setAttribute('data-active', '');
       pill.addEventListener('click', () => this.openAdvanced(pill));
@@ -1389,7 +1389,7 @@ export class DatabaseViewControls {
       const rowTitle = (id: string): string | undefined => this.host.relatedRows?.(property).find((row) => row.id === id)?.title;
       const label = filterPillLabel(filter, property, t, personName, rowTitle, locale);
       const { name, colon, value } = filterPillParts(filter, property, t, personName, rowTitle, locale);
-      const pill = filterChip(`database-filter-pill-${filter.id}`, label, { glyph: propertyGlyph(property, this.host.storedType), name, colon, value });
+      const pill = filterChip(`database-filter-pill-${filter.id}`, label, { glyph: propertyGlyph16(property, this.host.storedType), name, colon, value });
 
       pill.setAttribute('data-filter-id', filter.id);
       pill.toggleAttribute('data-active', value !== '');
@@ -1413,7 +1413,7 @@ export class DatabaseViewControls {
 
       return;
     }
-    const add = button('database-filter-bar-add', this.t('filterAdd'), { icon: IconPlus, text: this.t('settingsFilter') });
+    const add = button('database-filter-bar-add', this.t('filterAdd'), { icon: IconPlus16, text: this.t('settingsFilter') });
 
     add.setAttribute('data-blok-database-filter-add', '');
     add.addEventListener('click', () => this.openFilterPicker(add));

@@ -302,7 +302,7 @@
   cursor: pointer;
 }
 
-.blok-darkroom__dial-reset svg { width: 14px; height: 14px; }
+.blok-darkroom__dial-reset svg { width: 16px; height: 16px; }
 .blok-darkroom__dial-reset:hover { color: var(--blok-darkroom-ink); background: var(--blok-darkroom-btn-hover-bg); }
 
 .blok-darkroom__panel-reset {
@@ -574,7 +574,7 @@
   pointer-events: auto;
 }
 
-.blok-darkroom__adjust-reset svg { width: 10px; height: 10px; }
+.blok-darkroom__adjust-reset svg { width: 16px; height: 16px; }
 
 .blok-darkroom__adjust-reset[data-shown="false"] {
   visibility: hidden;

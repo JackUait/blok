@@ -6,7 +6,7 @@ import type { I18n } from '../../../../types';
 import { createDefaultStatusSettings } from '../../../../src/tools/database/property-values';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
-import { IconExpandDiagonal, IconPeekCenter, IconPeekSide, IconPencilLine, IconPlayerPlay } from '../../../../src/components/icons';
+import { IconExpandDiagonal16, IconPeekCenter16, IconPeekSide16, IconPencilLine16, IconPlayerPlay } from '../../../../src/components/icons';
 
 const makeRow = (overrides: Partial<DatabaseRow> = {}): DatabaseRow => ({
   id: 'row-1', position: 'a0', properties: { title: 'Fix bug' }, ...overrides,
@@ -1040,10 +1040,10 @@ describe('DatabaseListView', () => {
     const icon = (svg: string): string => Object.assign(document.createElement('span'), { innerHTML: svg }).innerHTML;
 
     it.each([
-      ['side', 'tools.page.openInSidePeek', IconPeekSide],
-      [undefined, 'tools.page.openInSidePeek', IconPeekSide],
-      ['center', 'tools.database.openInCenterPeek', IconPeekCenter],
-      ['full', 'tools.database.openAsPage', IconExpandDiagonal],
+      ['side', 'tools.page.openInSidePeek', IconPeekSide16],
+      [undefined, 'tools.page.openInSidePeek', IconPeekSide16],
+      ['center', 'tools.database.openInCenterPeek', IconPeekCenter16],
+      ['full', 'tools.database.openAsPage', IconExpandDiagonal16],
     ] as const)('with %s, reads %s', (mode, label, svg) => {
       const button = chip(mode);
 
@@ -1061,7 +1061,7 @@ describe('DatabaseListView', () => {
       });
       const list = view.createView();
 
-      expect(list.querySelector('[data-blok-database-list-row-edit]')?.innerHTML).toBe(icon(IconPencilLine));
+      expect(list.querySelector('[data-blok-database-list-row-edit]')?.innerHTML).toBe(icon(IconPencilLine16));
     });
   });
 

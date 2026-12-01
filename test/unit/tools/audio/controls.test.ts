@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { attachControls } from '../../../../src/tools/audio/controls';
 import { volumeLevelIcon } from '../../../../src/components/utils/volume-icon';
-import { IconPlayerVolumeMute } from '../../../../src/components/icons';
+import { IconPlayerVolumeMute16 } from '../../../../src/components/icons';
 
 const makeMedia = (): HTMLAudioElement => {
   const a = document.createElement('audio');
@@ -157,17 +157,17 @@ describe('attachControls', () => {
 
     volume.value = '0.25';
     volume.dispatchEvent(new Event('input', { bubbles: true }));
-    await vi.waitFor(() => expect(mute.innerHTML).toBe(drawn(volumeLevelIcon(0.25))));
+    await vi.waitFor(() => expect(mute.innerHTML).toBe(drawn(volumeLevelIcon(0.25, false, 16))));
 
     volume.value = '0.8';
     volume.dispatchEvent(new Event('input', { bubbles: true }));
-    await vi.waitFor(() => expect(mute.innerHTML).toBe(drawn(volumeLevelIcon(0.8))));
+    await vi.waitFor(() => expect(mute.innerHTML).toBe(drawn(volumeLevelIcon(0.8, false, 16))));
 
     mute.click();
-    await vi.waitFor(() => expect(mute.innerHTML).toBe(drawn(IconPlayerVolumeMute)));
+    await vi.waitFor(() => expect(mute.innerHTML).toBe(drawn(IconPlayerVolumeMute16)));
 
     mute.click();
-    await vi.waitFor(() => expect(mute.innerHTML).toBe(drawn(volumeLevelIcon(0.8))));
+    await vi.waitFor(() => expect(mute.innerHTML).toBe(drawn(volumeLevelIcon(0.8, false, 16))));
     h.destroy();
   });
 

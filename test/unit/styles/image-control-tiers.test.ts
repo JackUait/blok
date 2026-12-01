@@ -37,12 +37,12 @@ describe('Image control size tiers (src/styles/image.css)', () => {
     expect(body).toContain('height: 28px');
   });
 
-  it('toolbar icons are fixed at 14px', () => {
+  it('toolbar icons are fixed at 16px', () => {
     const body = findRuleBody('[data-blok-tool="image"] .blok-image-toolbar button svg');
 
     expect(body).not.toBeNull();
-    expect(body).toContain('width: 14px');
-    expect(body).toContain('height: 14px');
+    expect(body).toContain('width: 16px');
+    expect(body).toContain('height: 16px');
   });
 
   it('handles are 3x32 bars 8px inside the picture, in the overlay ink', () => {

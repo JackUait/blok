@@ -3,7 +3,7 @@
  */
 import { TOGGLE_CHILDREN_CLASSES, TOGGLE_CONTENT_CLASSES, TOGGLE_HEADER_ROW_CLASSES, TOGGLE_WRAPPER_CLASSES } from '../../shared/tool-classes/toggle';
 
-import { IconChevronRight } from '../../components/icons';
+import { IconChevronRight, IconChevronRight16 } from '../../components/icons';
 
 /**
  * Tool name used when registering this tool with Blok
@@ -75,29 +75,36 @@ export const TOGGLE_WRAPPER_STYLES = [...TOGGLE_HEADER_ROW_CLASSES, 'group/toggl
  * against the shared block font-size, so this stays correct if the font changes.
  * The 28px width keeps children (ps-7) aligned under the title text.
  *
- * The chevron INSIDE the pill does scale: clamp(0.9375rem, 0.9375em, 1.71875rem).
- * em resolves against the arrow's OWN font-size — the header copies the level's
- * text-size class onto the arrow, so a toggle heading's chevron grows with its
- * level, while a toggle list inherits the body size and lands on the floor.
- *
- * Every number here is 1.25x its historical value (0.75rem / 0.75em / 1.375rem).
- * IconChevronRight draws 40% of its 20-unit box where the old 12-unit chevron
- * drew 50% of its own, so a 1.25x box reproduces the previous ink at all six
- * heading levels. Shrink any of the three and the arrow gets smaller than it
- * was. The 1.71875rem (27.5px) ceiling is the largest box the fixed 28px pill
- * holds.
+ * The chevron INSIDE the pill is a fixed 16, 20 or 24 px (ARROW_ICON_SIZE_STYLES);
+ * the size class is added by buildArrow, not here.
  *
  * group-hover/toggle-row tints the pill as soon as the pointer is anywhere over
  * the title row (the group class is stamped on the header row by the toggle's
  * dom-builder and the header tool) — without it users read the bare chevron as
  * decoration and never discover it is clickable.
  */
-export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 mt-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-control-sm) can-hover:hover:bg-item-hover-bg can-hover:group-hover/toggle-row:bg-item-hover-bg transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none in-data-[blok-toggle-empty=true]:text-gray-text [&>svg]:w-[clamp(0.9375rem,0.9375em,1.71875rem)] [&>svg]:h-[clamp(0.9375rem,0.9375em,1.71875rem)]';
+export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 mt-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-control-sm) can-hover:hover:bg-item-hover-bg can-hover:group-hover/toggle-row:bg-item-hover-bg transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none in-data-[blok-toggle-empty=true]:text-gray-text';
+
+export type ArrowIconSize = 16 | 20 | 24;
 
 /**
- * SVG icon for the toggle arrow
+ * Chevron drawing per shown size: 16 px has its own drawing.
  */
-export const ARROW_ICON = IconChevronRight;
+export const ARROW_ICONS: Record<ArrowIconSize, string> = {
+  16: IconChevronRight16,
+  20: IconChevronRight,
+  24: IconChevronRight,
+};
+
+/**
+ * Chevron size classes. At 24 px the 20-unit line is scaled back to 1.25 px
+ * (1.25 * 20 / 24).
+ */
+export const ARROW_ICON_SIZE_STYLES: Record<ArrowIconSize, string> = {
+  16: '[&>svg]:size-4',
+  20: '[&>svg]:size-5',
+  24: '[&>svg]:size-6 [&>svg_[stroke-width]]:[stroke-width:1.0417px]',
+};
 
 /**
  * Styles for the body placeholder element

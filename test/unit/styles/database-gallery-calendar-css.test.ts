@@ -128,10 +128,10 @@ describe('database gallery and calendar styles', () => {
     expect(values).toEqual(['var(--blok-database-gallery-preview-border)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)']);
   });
 
-  // notion-motion.md Round 70 §3 "Gallery New page tile": glyph 15×15, words 6px after it.
-  it('draws the "+ New page" glyph 15px with a 6px gap before the words', () => {
-    expect(ruleBody('[data-blok-database-gallery-new] svg')).toContain('inline-size: 15px');
-    expect(ruleBody('[data-blok-database-gallery-new] svg')).toContain('block-size: 15px');
+  // notion-motion.md Round 70 §3 "Gallery New page tile": glyph 16×16, words 6px after it.
+  it('draws the "+ New page" glyph 16px with a 6px gap before the words', () => {
+    expect(ruleBody('[data-blok-database-gallery-new] svg')).toContain('inline-size: 16px');
+    expect(ruleBody('[data-blok-database-gallery-new] svg')).toContain('block-size: 16px');
     expect(ruleBody('[data-blok-database-gallery-new]')).toContain('gap: var(--blok-space-1-5)');
   });
 
@@ -235,14 +235,14 @@ describe('database gallery and calendar styles', () => {
     expect(ruleBody('[data-blok-database-timeline-bar-property] [data-blok-database-button]')).toMatch(/height:\s*20px/);
   });
 
-  // notion-spec-2 §21.9: a calendar card's relation looks as on the board (§21.7: emoji 14.4px, title 12/18).
+  // notion-spec-2 §21.9: a calendar card's relation looks as on the board (§21.7: emoji 14.4px, glyph 16px, title 12/18).
   // calendar-card-crop.png and board-relation.png: the 🏏 covers the same 16x13 pixels in both, the table's 18px one 18x15.
-  it('draws a calendar card relation emoji and page glyph at 14.4px, its title 18px tall', () => {
+  it('draws a calendar card relation emoji at 14.4px and page glyph at 16px, its title 18px tall', () => {
     const icon = '[data-blok-database-calendar-event-property] [data-blok-database-relation-chip-icon]';
 
-    expect(ruleBody(icon)).toMatch(/width:\s*14\.4px/);
-    expect(ruleBody(icon)).toMatch(/height:\s*14\.4px/);
-    expect(ruleBody(`${icon} svg`)).toMatch(/width:\s*14\.4px/);
+    expect(ruleBody(icon)).toMatch(/width:\s*16px/);
+    expect(ruleBody(icon)).toMatch(/height:\s*16px/);
+    expect(ruleBody(`${icon} svg`)).toMatch(/width:\s*16px/);
     expect(ruleBody(`${icon}[data-emoji]::before`)).toMatch(/font-size:\s*14\.4px/);
     expect(ruleBody(`${icon}[data-emoji]::before`)).toMatch(/line-height:\s*14\.4px/);
     expect(ruleBody('[data-blok-database-calendar-event-property] [data-blok-database-relation-chip-title]')).toMatch(/line-height:\s*18px/);

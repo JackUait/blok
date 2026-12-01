@@ -1,4 +1,4 @@
-import { IconCross, IconDotsHorizontal, IconMenu, IconSliders } from '../../../components/icons';
+import { IconCross, IconSliders, IconDotsHorizontal16, IconMenu16 } from '../../../components/icons';
 import { onHover } from '../../../components/utils/tooltip';
 import { orderedStatusOptions, personIdsOf, statusGroupOf, statusGroupsOf } from '../property-values';
 import { sortedSelectOptions } from '../../../shared/database/value-helpers';
@@ -460,7 +460,7 @@ class SelectEditor {
     row.addEventListener('pointermove', () => this.hoverActive(row, option.id));
 
     if (this.canEditOptions) {
-      const handle = iconButton('data-blok-database-select-option-handle', IconMenu, this.t('tools.database.dragOption'));
+      const handle = iconButton('data-blok-database-select-option-handle', IconMenu16, this.t('tools.database.dragOption'));
 
       // A sorted list puts a dropped option straight back, so only Manual drags.
       handle.addEventListener('pointerdown', (event) => {
@@ -477,7 +477,7 @@ class SelectEditor {
     row.appendChild(pillSlot);
 
     if (this.canEditOptions) {
-      const menu = iconButton('data-blok-database-select-option-menu', IconDotsHorizontal, this.t('tools.database.optionMenu'));
+      const menu = iconButton('data-blok-database-select-option-menu', IconDotsHorizontal16, this.t('tools.database.optionMenu'));
 
       menu.addEventListener('click', (event) => {
         event.stopPropagation();

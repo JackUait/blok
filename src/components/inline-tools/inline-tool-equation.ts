@@ -9,7 +9,7 @@ import type {
 import type { Blocks, I18n, InlineToolbar } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR } from '../constants/data-attributes';
-import { IconEquation, IconReturn } from '../icons';
+import { IconEquation, IconReturn16 } from '../icons';
 import { SelectionUtils } from '../selection/index';
 import { PopoverItemType } from '../utils/popover';
 import { renderLatex } from '../../shared/katex';
@@ -282,9 +282,9 @@ export class EquationInlineTool implements InlineTool {
     const done = document.createElement('button');
 
     done.type = 'button';
-    done.className = 'shrink-0 inline-flex items-center gap-1 h-7 pl-2.5 pr-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) border-0 text-[13px] font-medium text-popover-bg bg-text-primary can-hover:hover:opacity-85 focus-visible:opacity-85 outline-hidden cursor-pointer transition-opacity font-[inherit] [&_svg]:size-3.5 [&_svg]:opacity-60';
+    done.className = 'shrink-0 inline-flex items-center gap-1 h-7 pl-2.5 pr-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) border-0 text-[13px] font-medium text-popover-bg bg-text-primary can-hover:hover:opacity-85 focus-visible:opacity-85 outline-hidden cursor-pointer transition-opacity font-[inherit] [&_svg]:size-4 [&_svg]:opacity-60';
     done.setAttribute('data-blok-testid', 'inline-equation-done');
-    done.innerHTML = IconReturn;
+    done.innerHTML = IconReturn16;
     done.prepend(this.i18n.t('tools.equation.done'));
     // Keep focus in the input so the popover and the saved caret survive the click.
     done.addEventListener('mousedown', (event) => event.preventDefault());

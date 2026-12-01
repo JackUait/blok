@@ -1,4 +1,4 @@
-import { IconArrowDiagonal, IconArrowDownLine, IconArrowUp, IconDatabase, IconDotsHorizontal, IconEmojiSparkles, IconPlus } from '../../components/icons';
+import { IconArrowDownLine, IconEmojiSparkles, IconArrowUp16, IconArrowDiagonal16, IconDatabase16, IconDotsHorizontal16, IconPlus16, IconArrowDownLine16 } from '../../components/icons';
 import { DatabasePanel, panelCloseButton, panelInput, panelLabel, panelRow, panelSeparator } from './database-panel';
 import type { LinkedPickerSource } from './database-linked-picker';
 
@@ -86,7 +86,7 @@ const promptBox = (
     go();
   });
   send.type = 'button';
-  send.innerHTML = IconArrowUp;
+  send.innerHTML = IconArrowUp16;
   send.setAttribute('aria-label', t('assistant.send'));
   send.setAttribute('data-blok-testid', 'database-new-database-ai-submit');
   // aria-disabled, not disabled: the button keeps its place in the tab order, as Notion's does.
@@ -120,7 +120,7 @@ export const openNewSourcePanel = (options: NewSourcePanelOptions): DatabasePane
     linkList.replaceChildren(...(suggested.length === 0 ? [] : [panelLabel(t('tools.database.linkedSuggested'))]), ...suggested.map((source) => panelRow({
       label: sourceName(source.title),
       testId: `database-new-source-suggested-${source.id}`,
-      icon: IconDatabase,
+      icon: IconDatabase16,
       onClick: () => {
         panel.close();
         options.linkExisting(source.id);
@@ -129,7 +129,7 @@ export const openNewSourcePanel = (options: NewSourcePanelOptions): DatabasePane
       label: source.title === '' ? untitled : source.title,
       description: source.parent,
       testId: `database-new-source-existing-${source.id}`,
-      icon: IconDatabase,
+      icon: IconDatabase16,
       onClick: () => {
         panel.close();
         options.linkExisting(source.id);
@@ -171,7 +171,7 @@ export const openNewSourcePanel = (options: NewSourcePanelOptions): DatabasePane
 
     // research/26 §2: a query replaces the first row and never hides Import CSV.
     if (query === '') {
-      const row = panelRow({ label: empty, testId: 'database-new-source-empty', icon: IconPlus, onClick: () => panel.close() });
+      const row = panelRow({ label: empty, testId: 'database-new-source-empty', icon: IconPlus16, onClick: () => panel.close() });
 
       // A new database's row is 44px with the plus in a 30px gray tile (findings-creation N03).
       if (options.newDatabase === true) row.setAttribute('data-blok-database-panel-tiled', '');
@@ -180,7 +180,7 @@ export const openNewSourcePanel = (options: NewSourcePanelOptions): DatabasePane
       rows.push(panelRow({
         label: t('tools.database.newDataSourceNamed', { query }),
         testId: 'database-new-source-named',
-        icon: IconPlus,
+        icon: IconPlus16,
         onClick: () => {
           panel.close();
           nameSource(query);
@@ -193,7 +193,8 @@ export const openNewSourcePanel = (options: NewSourcePanelOptions): DatabasePane
       const row = panelRow({
         label: csv,
         testId: 'database-new-source-csv',
-        icon: IconArrowDownLine,
+        // A new database's row has a bare 20px glyph; elsewhere the slot is 16px.
+        icon: options.newDatabase === true ? IconArrowDownLine : IconArrowDownLine16,
         onClick: () => {
           panel.close();
           importCsv();
@@ -230,7 +231,7 @@ export const openNewSourcePanel = (options: NewSourcePanelOptions): DatabasePane
       rows.push(panelRow({
         label: t('tools.database.starterMoreTemplates'),
         testId: 'database-new-database-more-templates',
-        icon: IconDotsHorizontal,
+        icon: IconDotsHorizontal16,
         muted: true,
         onClick: () => {
           panel.close();
@@ -240,7 +241,7 @@ export const openNewSourcePanel = (options: NewSourcePanelOptions): DatabasePane
     }
     if (matches(link, state.query)) {
       if (rows.length > 0) rows.push(panelSeparator());
-      rows.push(panelRow({ label: link, testId: 'database-new-source-link', icon: IconArrowDiagonal, onClick: () => panel.push(linkPage) }));
+      rows.push(panelRow({ label: link, testId: 'database-new-source-link', icon: IconArrowDiagonal16, onClick: () => panel.push(linkPage) }));
     }
     list.replaceChildren(...rows);
   };

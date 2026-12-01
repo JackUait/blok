@@ -1,20 +1,25 @@
 import {
-  IconChevronLeft,
-  IconChevronRight,
+  IconChevronLeft16,
+  IconChevronRight16,
   IconExpandFullscreen,
+  IconExpandFullscreen16,
   IconMinus,
-  IconPlayerBackward,
-  IconPlayerForward,
+  IconPlayerBackward16,
+  IconPlayerForward16,
   IconCollapseFullscreen,
-  IconCross,
-  IconDotsHorizontal,
+  IconCollapseFullscreen16,
+  IconCross16,
+  IconDotsHorizontal16,
   IconPlayerLoop,
+  IconPlayerLoop16,
   IconPlayerPause,
   IconPlayerPip,
+  IconPlayerPip16,
   IconPlayerPlay,
   IconPlayerSettings,
   IconPlayerSpeed,
   IconPlayerTheater,
+  IconPlayerTheater16,
   IconPlayerVolume,
   IconPlus,
 } from '../../components/icons';
@@ -170,7 +175,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   speedBadge.className = 'blok-video-controls__speed';
   speedBadge.setAttribute('data-role', 'speed-badge');
   speedBadge.setAttribute('aria-hidden', 'true');
-  speedBadge.innerHTML = `<span class="blok-video-controls__speed-label">2×</span>${IconPlayerForward}`;
+  speedBadge.innerHTML = `<span class="blok-video-controls__speed-label">2×</span>${IconPlayerForward16}`;
   root.appendChild(speedBadge);
 
   // Arrow-key seek indicator — a frosted pill that flashes in from the left or
@@ -544,10 +549,18 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   };
   const onMuteBumpEnd = (): void => muteToggle.classList.remove('is-bumped');
 
+  // The capsule shows this button at 16px, the bar at 20px.
+  const paintFullscreen = (): void => {
+    const small = figure.hasAttribute('data-capsule');
+    const collapse = small ? IconCollapseFullscreen16 : IconCollapseFullscreen;
+    const expand = small ? IconExpandFullscreen16 : IconExpandFullscreen;
+
+    fullscreen.innerHTML = document.fullscreenElement === figure ? collapse : expand;
+  };
   const onFullscreenChange = (): void => {
     const isFull = document.fullscreenElement === figure;
     figure.setAttribute('data-fullscreen', String(isFull));
-    fullscreen.innerHTML = isFull ? IconCollapseFullscreen : IconExpandFullscreen;
+    paintFullscreen();
     fullscreen.setAttribute('aria-label', isFull ? i18nLabel('fullscreenExit', 'Exit full screen') : i18nLabel('fullscreen', 'Full screen'));
     // Lift the live caption into the top title bar on entry; clear it on exit so
     // it can pick up later edits next time. Empty caption → no bar.
@@ -649,7 +662,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   // (icon then label), skip sits right (label then icon). Re-arm per press. The
   // label magnitude is parameterised so ±5s arrows and ±10s j/l read truthfully.
   const flashSeek = (side: 'back' | 'forward', seconds: number = SEEK_STEP): void => {
-    const icon = side === 'forward' ? IconPlayerForward : IconPlayerBackward;
+    const icon = side === 'forward' ? IconPlayerForward16 : IconPlayerBackward16;
     const label = `<span class="blok-video-controls__seek-flash-label">${seconds}s</span>`;
     seekFlash.setAttribute('data-side', side);
     seekFlash.innerHTML = side === 'forward' ? `${label}${icon}` : `${icon}${label}`;
@@ -793,7 +806,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     menuIcon(IconPlayerSpeed),
     menuText('blok-video-controls__menu-label', i18nLabel('playbackSpeed', 'Playback speed')),
     speedRowValue,
-    menuIcon(IconChevronRight, 'blok-video-controls__menu-chevron')
+    menuIcon(IconChevronRight16, 'blok-video-controls__menu-chevron')
   );
 
   const loopRow = menuRow('loop');
@@ -822,7 +835,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const backRowValue = menuText('blok-video-controls__menu-value');
   backRowValue.setAttribute('data-role', 'speed-value');
   backRow.append(
-    menuIcon(IconChevronLeft, 'blok-video-controls__menu-chevron'),
+    menuIcon(IconChevronLeft16, 'blok-video-controls__menu-chevron'),
     menuText('blok-video-controls__menu-label', i18nLabel('playbackSpeed', 'Playback speed')),
     backRowValue
   );
@@ -917,7 +930,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   speedTile.addEventListener('click', () => {
     setRate(SPEED_PEGS.find((peg) => peg > state.selectedRate) ?? SPEED_PEGS[0]);
   });
-  const loopTile = tile('tile-loop', i18nLabel('loop', 'Loop'), IconPlayerLoop);
+  const loopTile = tile('tile-loop', i18nLabel('loop', 'Loop'), IconPlayerLoop16);
   loopTile.setAttribute('role', 'switch');
   loopTile.setAttribute('aria-checked', String(loop));
   loopTile.addEventListener('click', () => { setLoop(!media.loop); onLoopChange?.(); });
@@ -927,12 +940,12 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const syncSoundTile = (muted: boolean): void => {
     soundTile.setAttribute('aria-checked', String(!muted));
     soundTile.setAttribute('aria-label', muted ? i18nLabel('unmute', 'Unmute') : i18nLabel('mute', 'Mute'));
-    soundTile.innerHTML = volumeLevelIcon(video.volume, muted);
+    soundTile.innerHTML = volumeLevelIcon(video.volume, muted, 16);
   };
   syncSoundTile(isMuted());
   // The find bar's Close, as the file tool reuses it: one word, already in every locale.
   const closeLabel = tr(i18n, 'find.close', 'Close');
-  const closeTile = tile('tile-close', closeLabel, IconCross);
+  const closeTile = tile('tile-close', closeLabel, IconCross16);
   tiles.append(speedTile, loopTile, soundTile, closeTile);
   menu.append(mainPane, speedPane, tiles);
 
@@ -942,7 +955,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   sheet.className = 'blok-video-controls__sheet';
   sheet.setAttribute('data-role', 'menu-sheet');
   sheet.hidden = true;
-  const sheetClose = button('menu-close', closeLabel, IconCross);
+  const sheetClose = button('menu-close', closeLabel, IconCross16);
   sheetClose.classList.add('blok-video-controls__sheet-close');
   sheet.append(sheetClose);
   root.appendChild(sheet);
@@ -1335,7 +1348,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   theaterRow.append(menuIcon(IconPlayerTheater), menuText('blok-video-controls__menu-label', i18nLabel('theater', 'Theater mode')));
   theaterRow.addEventListener('click', () => { closeMenu(); setTheater(true); });
   mainPane.append(theaterRow);
-  const theaterTile = tile('tile-theater', i18nLabel('theater', 'Theater mode'), IconPlayerTheater);
+  const theaterTile = tile('tile-theater', i18nLabel('theater', 'Theater mode'), IconPlayerTheater16);
   theaterTile.addEventListener('click', () => theaterRow.click());
   tiles.insertBefore(theaterTile, closeTile);
 
@@ -1355,7 +1368,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     pipRow.append(menuIcon(IconPlayerPip), menuText('blok-video-controls__menu-label', i18nLabel('pip', 'Picture-in-Picture')));
     pipRow.addEventListener('click', () => { closeMenu(); pipBtn.click(); });
     mainPane.append(pipRow);
-    const pipTile = tile('tile-pip', i18nLabel('pip', 'Picture-in-Picture'), IconPlayerPip);
+    const pipTile = tile('tile-pip', i18nLabel('pip', 'Picture-in-Picture'), IconPlayerPip16);
     pipTile.addEventListener('click', () => pipRow.click());
     tiles.insertBefore(pipTile, closeTile);
     video.addEventListener('enterpictureinpicture', onEnterPip);
@@ -1385,7 +1398,9 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
     if (tier !== tierState.tier) {
       figure.setAttribute('data-tier', tier);
       figure.toggleAttribute('data-capsule', capsule);
-      gear.innerHTML = capsule ? IconDotsHorizontal : IconPlayerSettings;
+      gear.innerHTML = capsule ? IconDotsHorizontal16 : IconPlayerSettings;
+      paintFullscreen();
+      volumeIcon.resize(capsule ? 16 : 20);
       if (capsule) sheet.insertBefore(menu, sheetClose);
       else figure.appendChild(menu);
     }

@@ -1,4 +1,4 @@
-import { IconCross } from '../../../components/icons';
+import { IconCross16 } from '../../../components/icons';
 import { registerLayer } from '../../../components/utils/dismissable-layer';
 
 export interface DialOptions {
@@ -97,7 +97,7 @@ export function createDial(o: DialOptions): Dial {
     reset.type = 'button';
     reset.className = 'blok-darkroom__dial-reset';
     reset.setAttribute('data-role', 'dial-reset');
-    reset.innerHTML = IconCross;
+    reset.innerHTML = IconCross16;
     box.appendChild(reset);
   }
 

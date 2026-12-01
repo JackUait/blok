@@ -166,8 +166,8 @@
     transform var(--blok-duration-standard) var(--blok-ease-spring);
 }
 [data-blok-tool="file"] .blok-file-download svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 [data-blok-tool="file"] .blok-file-download:hover {
   color: var(--blok-text-primary);
@@ -1196,8 +1196,8 @@
 .blok-file-preview-save svg,
 .blok-file-preview-icon-button svg,
 .blok-file-preview-close svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 .blok-file-preview-open:hover,
 .blok-file-preview-save:hover,
@@ -1311,6 +1311,10 @@
 }
 .blok-file-preview-pill .blok-file-preview-icon-button {
   --file-action-size: 28px;
+}
+.blok-file-preview-pill .blok-file-preview-icon-button svg {
+  width: 16px;
+  height: 16px;
 }
 .blok-file-preview-pill-text {
   min-width: 44px;

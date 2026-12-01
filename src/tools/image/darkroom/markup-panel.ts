@@ -1,7 +1,7 @@
 import type { ImageMarkup, ImageMarkupTextStyle } from '../../../../types/tools/image';
 import {
   IconArrowDiagonal,
-  IconCheck,
+  IconCheck16,
   IconCursor,
   IconEllipse,
   IconEmojiStar,
@@ -272,7 +272,7 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     btn.setAttribute('data-color', color);
     btn.style.setProperty('--blok-markup-swatch', color);
     btn.style.setProperty('--blok-markup-swatch-ink', contrastInk(color));
-    btn.innerHTML = IconCheck;
+    btn.innerHTML = IconCheck16;
     swatches.appendChild(btn);
 
     return btn;

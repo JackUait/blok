@@ -447,8 +447,8 @@ describe('Suggested templates in the "New database" panel (research/27 §1)', ()
   });
 
   it.each([
-    ['ticket', 'IconTicket'], ['feed', 'IconMessage'], ['currency', 'IconCurrency'], ['card', 'IconCreditCard'],
-    ['paintBrush', 'IconPaintBrush'], ['package', 'IconPackage'], ['fanDeck', 'IconFanDeck'],
+    ['ticket', 'IconTicket16'], ['feed', 'IconMessage16'], ['currency', 'IconCurrency16'], ['card', 'IconCreditCard16'],
+    ['paintBrush', 'IconPaintBrush16'], ['package', 'IconPackage16'], ['fanDeck', 'IconFanDeck16'],
   ] as const)('a saved %s glyph draws %s (research/33 §3.13)', (glyph, name) => {
     const doc = makeDoc([{ id: 'db', name: 'database', parentId: null, data: {} }]);
     const base = { schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }], views: [{ id: 'v', name: 'T', type: 'table', position: 'a0', sorts: [], filters: [], visibleProperties: [] }], activeViewId: 'v' } as unknown as DatabaseData;
@@ -710,7 +710,7 @@ describe('templates gallery and Customize, as measured (findings-creation N07, N
       .find((node) => node.textContent?.trim() === 'tools.database.templateMenuLabel');
     const expected = document.createElement('span');
 
-    expected.innerHTML = icons.IconTemplates;
+    expected.innerHTML = icons.IconTemplates16;
     expect(label?.querySelector('[data-blok-database-tpl-gallery-glyph]')?.innerHTML).toBe(expected.innerHTML);
   });
 

@@ -6,7 +6,7 @@
  * It imports nothing from history-drawer.ts: the drawer imports this module.
  */
 import './history-panels.css';
-import { IconRotateLeft } from '../components/icons';
+import { IconRotateLeft16 } from '../components/icons';
 import { avatar, blockName, changesUrl, fetchVersionChanges, pageFieldsLabel } from './history-changes';
 import type { ChangeBlock, ChangeKind, ChangeRecord, HistoryRequest } from './history-changes';
 import type { LooseOutputBlockData } from '../../types';
@@ -403,7 +403,7 @@ export const mountUpdatesFeed = (host: HTMLElement, options: UpdatesFeedOptions)
     open.type = 'button';
     open.setAttribute('data-pg-update-open', '');
     open.setAttribute('aria-label', 'View version for this update');
-    open.innerHTML = IconRotateLeft;
+    open.innerHTML = IconRotateLeft16;
     open.addEventListener('click', () => options.onOpenVersion(card.version.lineage, card.version.sequence));
 
     if (card.fields !== null) {

@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconSearch } from '../../../src/components/icons';
+import { IconSearch16 } from '../../../src/components/icons';
 
 const css = readFileSync(resolve(__dirname, '../../../src/styles/field.css'), 'utf8');
 
@@ -31,14 +31,14 @@ describe('search field glyph', () => {
     vi.restoreAllMocks();
   });
 
-  // The field draws its glass as a CSS mask, so it is a copy of IconSearch.
-  it('draws the same lens and handle as IconSearch', () => {
+  // The field draws its glass as a CSS mask, so it is a copy of IconSearch16.
+  it('draws the same lens and handle as IconSearch16', () => {
     const payload = css.match(/--_blok-search-glyph: url\("data:image\/svg\+xml,([^"]+)"\)/)?.[1];
 
     if (payload === undefined) {
       throw new Error('Missing search glyph');
     }
 
-    expect(shapeOf(parse(decodeURIComponent(payload)))).toStrictEqual(shapeOf(parse(IconSearch)));
+    expect(shapeOf(parse(decodeURIComponent(payload)))).toStrictEqual(shapeOf(parse(IconSearch16)));
   });
 });

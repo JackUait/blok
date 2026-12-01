@@ -1,4 +1,4 @@
-import { fileChipIcon, rowPageGlyph, showsPageIcon } from './page-icon';
+import { fileChipIcon, rowPageGlyph, showsPageIcon, shrinkRelationGlyphs } from './page-icon';
 import type { I18n } from '../../../types';
 import type { SelectOption, DatabaseRow, DatabaseViewConfig, PropertyDefinition, CardSize } from './types';
 import type { DatabaseViewRenderer } from './database-view-renderer';
@@ -13,7 +13,7 @@ import { createCardPreview } from './database-card-preview';
 import type { BodyBlock } from './row-body';
 import { resolveBoardCardPreview, resolveCardLayout, resolveCardSize, resolveFitImage, resolveViewProperties } from './view-settings';
 import { getElementDirection } from '../../components/utils/direction';
-import { IconPlus, IconPencilLine, IconDotsHorizontal, IconPlayerPlay, IconPage, IconPin, IconPinFilled, IconSidebarRight } from '../../components/icons';
+import { IconPlayerPlay, IconPage, IconPin, IconPinFilled16, IconPlus16, IconDotsHorizontal16, IconPencilLine16, IconSidebarRight16 } from '../../components/icons';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { onHover } from '../../components/utils/tooltip';
 import { onPropertyHover } from './property-hint';
@@ -218,7 +218,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       const addColumnIcon = document.createElement('span');
 
       addColumnIcon.setAttribute('data-blok-database-add-column-icon', '');
-      addColumnIcon.innerHTML = IconPlus;
+      addColumnIcon.innerHTML = IconPlus16;
       addColumnBtn.append(addColumnIcon, this.i18n.t('tools.database.newGroup'));
       (strip ?? buttonRow).appendChild(addColumnBtn);
     }
@@ -448,12 +448,12 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     menu.setAttribute('data-sub-group', key);
     menu.setAttribute('aria-label', this.i18n.t('tools.database.groupMenuLabel'));
     menu.setAttribute('aria-haspopup', 'menu');
-    menu.innerHTML = IconDotsHorizontal;
+    menu.innerHTML = IconDotsHorizontal16;
     add.type = 'button';
     add.setAttribute('data-blok-database-board-lane-add', '');
     add.setAttribute('data-sub-group', key);
     add.setAttribute('aria-label', this.i18n.t('tools.database.newPage'));
-    add.innerHTML = IconPlus;
+    add.innerHTML = IconPlus16;
     actions.append(menu, add);
 
     return actions;
@@ -760,7 +760,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       const iconEl = document.createElement('span');
 
       iconEl.setAttribute('data-blok-database-add-card-icon', '');
-      iconEl.innerHTML = IconPlus;
+      iconEl.innerHTML = IconPlus16;
       addCardBtn.appendChild(iconEl);
 
       const labelEl = document.createElement('span');
@@ -858,7 +858,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       unpin.setAttribute('data-blok-database-pinned-group-unpin', '');
       unpin.setAttribute('data-option-id', option.id);
       unpin.setAttribute('aria-label', this.i18n.t('tools.database.groupUnpin'));
-      unpin.innerHTML = IconPinFilled;
+      unpin.innerHTML = IconPinFilled16;
       // Round 26 §1 (r26-lock-strip.raw): locked, Unpin keeps its pointer, hover and hint; the tool ignores the click.
       if (this.settings.structureLocked === true) unpin.setAttribute('aria-disabled', 'true');
       onHover(unpin, this.i18n.t('tools.database.groupUnpin'));
@@ -950,7 +950,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     newPage.setAttribute('data-blok-database-column-new-page', '');
     newPage.setAttribute('data-option-id', optionId);
     newPage.setAttribute('aria-label', this.i18n.t('tools.database.newPage'));
-    newPage.innerHTML = IconPlus;
+    newPage.innerHTML = IconPlus16;
 
     const menu = document.createElement('button');
 
@@ -959,7 +959,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     menu.setAttribute('data-option-id', optionId);
     menu.setAttribute('aria-label', this.i18n.t('tools.database.groupMenuLabel'));
     menu.setAttribute('aria-haspopup', 'menu');
-    menu.innerHTML = IconDotsHorizontal;
+    menu.innerHTML = IconDotsHorizontal16;
 
     actions.append(menu, newPage);
 
@@ -1026,7 +1026,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       editBtn.setAttribute('data-blok-database-edit-card', '');
       editBtn.setAttribute('data-row-id', row.id);
       editBtn.setAttribute('aria-label', this.i18n.t('tools.database.editCardTitle'));
-      editBtn.innerHTML = IconPencilLine;
+      editBtn.innerHTML = IconPencilLine16;
       // One hint node: the title edit swaps its text while the button opens the peek.
       const editHint = document.createElement('span');
 
@@ -1054,7 +1054,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       menuBtn.setAttribute('data-blok-database-card-menu', '');
       menuBtn.setAttribute('data-row-id', row.id);
       menuBtn.setAttribute('aria-label', this.i18n.t('tools.database.cardMenuLabel'));
-      menuBtn.innerHTML = IconDotsHorizontal;
+      menuBtn.innerHTML = IconDotsHorizontal16;
       onHover(menuBtn, this.i18n.t('tools.database.galleryCardMore'));
 
       actionsEl.appendChild(editBtn);
@@ -1093,6 +1093,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
         continue;
       }
       cell.querySelectorAll('[data-blok-database-file-chip]').forEach((chip) => chip.prepend(fileChipIcon()));
+      shrinkRelationGlyphs(cell);
       // notion-spec-2 §21.7: a card's checkbox has the property name beside it.
       if (property.type === 'checkbox') {
         const name = document.createElement('span');
@@ -1170,7 +1171,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
 
       if (list !== null && list.childElementCount === 0) list.remove();
       if (editBtn !== null) {
-        editBtn.innerHTML = IconPencilLine;
+        editBtn.innerHTML = IconPencilLine16;
         editBtn.setAttribute('aria-label', this.i18n.t('tools.database.editCardTitle'));
       }
       if (editHint !== undefined) editHint.textContent = this.i18n.t('tools.database.galleryCardEdit');
@@ -1258,7 +1259,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       input.before(glyph);
     }
     if (editBtn !== null) {
-      editBtn.innerHTML = IconSidebarRight;
+      editBtn.innerHTML = IconSidebarRight16;
       editBtn.setAttribute('aria-label', this.i18n.t('tools.page.openInSidePeek'));
     }
     if (editHint !== undefined) editHint.textContent = this.i18n.t('tools.page.openInSidePeek');
@@ -1295,7 +1296,7 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
       ghost.setAttribute('data-ghost', '');
       ghost.setAttribute('data-property-id', property.id);
       glyph.setAttribute('aria-hidden', 'true');
-      glyph.innerHTML = PROPERTY_TYPE_META[property.type].icon;
+      glyph.innerHTML = PROPERTY_TYPE_META[property.type].icon16;
       ghost.append(glyph, this.i18n.t('tools.database.cardAddProperty', { property: property.name }));
       // Keep the caret in the title until the click: a blur would drop this row first.
       ghost.addEventListener('mousedown', (event) => event.preventDefault());

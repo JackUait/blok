@@ -289,8 +289,8 @@
 }
 
 [data-blok-find-icon-button] svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   transition: transform var(--blok-duration-slow) var(--blok-ease-popover);
 }
 
@@ -478,8 +478,8 @@
 }
 
 [data-blok-find-split] > [data-blok-find-replace-menu] svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 [data-blok-find-replace-menu][aria-expanded='true'] {

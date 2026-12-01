@@ -991,11 +991,14 @@ export class Header implements BlockTool {
    * @returns The arrow element
    */
   private buildArrow(): HTMLElement {
-    const arrow = buildArrow(this._isOpen, () => this.toggleOpen(), { tooltip: createArrowTooltip() }, {
+    const textSizeClass = this.currentLevel.styles.match(/\btext-(?:xs|sm|base|lg|xl|\dxl)\b/)?.[0] ?? '';
+    // Chevron step nearest to the heading text: xl is 20 px, anything larger is 24 px.
+    const largeIconSize = textSizeClass === 'text-xl' ? 20 : 24;
+    const iconSize = /^text-(?:xl|\dxl)$/.test(textSizeClass) ? largeIconSize : 16;
+    const arrow = buildArrow(this._isOpen, () => this.toggleOpen(), { tooltip: createArrowTooltip(), iconSize }, {
       collapse: this.api.i18n.t('tools.toggle.ariaLabelCollapse'),
       expand: this.api.i18n.t('tools.toggle.ariaLabelExpand'),
     });
-    const textSizeClass = this.currentLevel.styles.match(/\btext-(?:xs|sm|base|lg|xl|\dxl)\b/)?.[0] ?? '';
 
     arrow.className = twMerge(arrow.className, 'absolute start-0 top-[calc(var(--blok-block-padding-top,7px)_+_0.65em)] -translate-y-1/2 mt-0', textSizeClass);
 

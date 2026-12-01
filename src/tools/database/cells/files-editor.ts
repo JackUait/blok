@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid';
-import { IconCross, IconDotsHorizontal, IconMenu, IconPlus } from '../../../components/icons';
+import { IconMenu, IconPlus, IconCross16, IconDotsHorizontal16 } from '../../../components/icons';
 import { safeHref } from '../../../components/utils/sanitize-url';
 import { promoteToTopLayer, removeFromTopLayer } from '../../../components/utils/top-layer';
 import { startReorderDrag } from '../database-panel';
@@ -482,7 +482,7 @@ class FilesEditor implements CellEditorHandle {
         remove.setAttribute('data-blok-database-file-menu', '');
         remove.setAttribute('aria-label', this.t('tools.database.fileMoreActions'));
         remove.setAttribute('aria-haspopup', 'menu');
-        remove.innerHTML = IconDotsHorizontal;
+        remove.innerHTML = IconDotsHorizontal16;
         remove.addEventListener('click', () => this.openFileMenu(file, remove));
         row.setAttribute('data-item-id', file.id);
         // notion-spec-2 §19.17: the ⋮⋮ grip and the page glyph lead each file row in the table box.
@@ -492,7 +492,7 @@ class FilesEditor implements CellEditorHandle {
       }
       remove.setAttribute('data-blok-database-file-remove', '');
       remove.setAttribute('aria-label', this.t('tools.database.removeOption').replace('{option}', file.name));
-      remove.innerHTML = IconCross;
+      remove.innerHTML = IconCross16;
       remove.addEventListener('click', () => this.setFiles(this.files.filter((f) => f.id !== file.id)));
       row.append(name, remove);
 

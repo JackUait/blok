@@ -1,4 +1,4 @@
-import { IconArrowDiagonal, IconArrowLeftSmall, IconCheck, IconChevronLeft, IconChevronRight, IconCross, IconMenu } from '../../components/icons';
+import { IconArrowDiagonal16, IconArrowLeftSmall16, IconCheck16, IconChevronLeft16, IconChevronRight16, IconCross16, IconMenu16 } from '../../components/icons';
 import { CellPopover } from './cells/cell-popover';
 import { hide as hideTooltip } from '../../components/utils/tooltip';
 import { isHistoryKey } from './database-keyboard';
@@ -303,7 +303,7 @@ export class DatabasePanel {
       back.setAttribute('data-blok-testid', 'database-panel-back');
       back.setAttribute('aria-label', this.options.backLabel);
       // 11-notion-layout.png: the docked view settings goes back with a left arrow.
-      back.innerHTML = this.options.docked === true ? IconArrowLeftSmall : IconChevronLeft;
+      back.innerHTML = this.options.docked === true ? IconArrowLeftSmall16 : IconChevronLeft16;
       back.addEventListener('click', () => this.back());
       header.appendChild(back);
     }
@@ -375,7 +375,7 @@ export const panelCloseButton = (panel: DatabasePanel, label: string): HTMLButto
   close.setAttribute('data-blok-database-panel-close', '');
   close.setAttribute('data-blok-testid', 'database-panel-close');
   close.setAttribute('aria-label', label);
-  close.innerHTML = IconCross;
+  close.innerHTML = IconCross16;
   close.addEventListener('click', () => panel.close());
 
   return close;
@@ -427,7 +427,7 @@ export const panelRow = (options: PanelRowOptions): HTMLButtonElement => {
     box.setAttribute('data-blok-database-checkbox', '');
     box.setAttribute('data-state', options.checked === true ? 'checked' : 'unchecked');
     box.setAttribute('aria-hidden', 'true');
-    if (options.checked === true) box.innerHTML = IconCheck;
+    if (options.checked === true) box.innerHTML = IconCheck16;
     row.appendChild(box);
   }
   if (options.icon !== undefined || options.iconText !== undefined) {
@@ -468,21 +468,21 @@ export const panelRow = (options: PanelRowOptions): HTMLButtonElement => {
     const check = document.createElement('span');
 
     check.setAttribute('data-blok-database-panel-check', '');
-    check.innerHTML = IconCheck;
+    check.innerHTML = IconCheck16;
     row.appendChild(check);
   }
   if (options.opensPage === true) {
     const chevron = document.createElement('span');
 
     chevron.setAttribute('data-blok-database-panel-chevron', '');
-    chevron.innerHTML = IconChevronRight;
+    chevron.innerHTML = IconChevronRight16;
     row.appendChild(chevron);
   }
   if (options.external === true) {
     const arrow = document.createElement('span');
 
     arrow.setAttribute('data-blok-database-panel-external', '');
-    arrow.innerHTML = IconArrowDiagonal;
+    arrow.innerHTML = IconArrowDiagonal16;
     row.appendChild(arrow);
   }
   row.addEventListener('click', (event) => options.onClick(event));
@@ -612,7 +612,7 @@ export const panelReorderList = (options: {
     handle.type = 'button';
     handle.setAttribute('data-blok-database-panel-handle', '');
     handle.setAttribute('data-blok-testid', `${options.testId}-handle-${id}`);
-    handle.innerHTML = IconMenu;
+    handle.innerHTML = IconMenu16;
     if (fixed === true) {
       handle.disabled = true;
       handle.setAttribute('data-fixed', '');

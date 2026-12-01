@@ -7,6 +7,7 @@ import { isKeyboardModality } from '../../components/utils/input-modality';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import {
   IconArrowDiagonal,
+  IconMoveTo,
   IconArrowRightLine,
   IconCheck,
   IconCopy,
@@ -665,7 +666,7 @@ export const rowActionItems = (ctx: RowActionContext, options: { trashShortcut: 
         type: PopoverItemType.Default as const,
         name: 'database-row-move-to',
         title: i18n.t('tools.database.tableMoveTo'),
-        icon: IconArrowDiagonal,
+        icon: IconMoveTo,
         secondaryLabel: beautifyShortcut('CMD+SHIFT+P'),
         closeOnActivate: true,
         onActivate: () => onMoveTo(moveToMenuBox()),

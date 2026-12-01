@@ -1,5 +1,5 @@
 import { DATA_ATTR } from '../../../../../constants/data-attributes';
-import { IconChevronRight, IconDotsHorizontal } from '../../../../../icons';
+import { IconChevronRight16, IconDotsHorizontal16 } from '../../../../../icons';
 import { makeShortcutHtml, shortcutToAriaKeyshortcuts, shortcutToReadable } from '../../../../key-icon';
 import { log } from '../../../../logger';
 import { onHover } from '../../../../tooltip';
@@ -447,11 +447,11 @@ export class PopoverItemDefault extends PopoverItem {
       const moreEl = document.createElement('div');
 
       // Hidden: a button inside a menuitem would nest controls. ArrowRight opens the submenu.
-      moreEl.className = twMerge(css.icon, 'ms-auto shrink-0 w-6 h-6 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-text-secondary can-hover:hover:bg-item-hover-bg [&_svg]:w-4 [&_svg]:h-4');
+      moreEl.className = twMerge('flex items-center justify-center ms-auto shrink-0 w-6 h-6 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-text-secondary can-hover:hover:bg-item-hover-bg [&_svg]:w-4 [&_svg]:h-4');
       moreEl.setAttribute(DATA_ATTR.popoverItemMore, '');
       moreEl.setAttribute('data-blok-testid', 'popover-item-more');
       moreEl.setAttribute('aria-hidden', 'true');
-      moreEl.innerHTML = IconDotsHorizontal;
+      moreEl.innerHTML = IconDotsHorizontal16;
       onHover(moreEl, moreLabel, { placement: 'top' });
       root.appendChild(moreEl);
     }
@@ -467,7 +467,7 @@ export class PopoverItemDefault extends PopoverItem {
       chevronEl.setAttribute(DATA_ATTR.popoverItemIconChevronRight, '');
       chevronEl.setAttribute('data-blok-testid', 'popover-item-chevron-right');
       chevronEl.setAttribute('aria-hidden', 'true');
-      chevronEl.innerHTML = IconChevronRight;
+      chevronEl.innerHTML = IconChevronRight16;
 
       root.appendChild(chevronEl);
       this.nodes.chevron = chevronEl;
@@ -562,7 +562,8 @@ export class PopoverItemDefault extends PopoverItem {
   private getIconClass(iconWithGap: boolean, isInline: boolean, isNestedInline: boolean): string {
     return twMerge(
       css.icon,
-      isInline && 'w-auto h-auto [&_svg]:w-icon [&_svg]:h-icon mobile:[&_svg]:w-icon-mobile mobile:[&_svg]:h-icon-mobile',
+      // A phone shows the icon at 24px; 1.0417 keeps its line at 1.25px (1.25 * 20 / 24).
+      isInline && 'w-auto h-auto [&_svg]:w-icon [&_svg]:h-icon mobile:[&_svg]:w-icon-mobile mobile:[&_svg]:h-icon-mobile mobile:[&_svg_[stroke-width]]:[stroke-width:1.0417px]',
       isNestedInline && 'w-toolbox-btn h-toolbox-btn',
       iconWithGap && 'me-2.5',
       iconWithGap && isInline && 'shadow-none me-0!',
@@ -575,10 +576,7 @@ export class PopoverItemDefault extends PopoverItem {
    * sideways in every context, including the inline toolbar.
    */
   private getChevronClass(): string {
-    return twMerge(
-      css.icon,
-      'ms-3 w-4 h-4 text-text-secondary'
-    );
+    return 'flex items-center justify-center shrink-0 ms-3 w-4 h-4 text-text-secondary [&_svg]:w-4 [&_svg]:h-4';
   }
 
   /**

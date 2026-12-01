@@ -2,7 +2,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import type { FindConfig, FindPlacement } from '../../../../types';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
-import { IconCheck, IconChevronDown, IconChevronRight, IconCross, IconPlayerSettings } from '../../icons';
+import { IconCheck, IconChevronDown, IconChevronDown16, IconChevronRight, IconCross, IconPlayerSettings } from '../../icons';
 import { hide as hideTooltip, onHover } from '../../utils/tooltip';
 import { PopoverDesktop } from '../../utils/popover';
 import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
@@ -273,7 +273,7 @@ export class FindBar {
 
     this.replaceButton = this.makeTextButton('find.replace', 'find-replace');
     // Its label names the one thing the menu does, so it reads as "Replace all, menu".
-    this.replaceMenuButton = this.makeIconButton('find.replaceAll', IconChevronDown, 'find-replace-menu');
+    this.replaceMenuButton = this.makeIconButton('find.replaceAll', IconChevronDown16, 'find-replace-menu');
     this.replaceMenuButton.setAttribute(ATTR.replaceMenu, '');
     this.replaceMenuButton.setAttribute('aria-haspopup', 'menu');
     this.replaceMenuButton.setAttribute('aria-expanded', 'false');

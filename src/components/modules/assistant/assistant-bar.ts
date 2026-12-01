@@ -1,7 +1,7 @@
 import type { AgentThinkingLevel } from '../../../../types/api';
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { IconArrowUp, IconCheck, IconPlayerSpeed, IconRose, IconUndo } from '../../icons';
+import { IconArrowUp16, IconCheck, IconCheck16, IconPlayerSpeed, IconRose, IconUndo16 } from '../../icons';
 import { generateBlockId } from '../../utils/id-generator';
 import { loadSheet } from '../../utils/lazy-styles';
 import { PopoverDesktop } from '../../utils/popover';
@@ -294,7 +294,7 @@ export class AssistantBar {
     answer.append(this.summary, this.alert, this.approval);
 
     this.send = build('button', { type: 'button', [ATTR.send]: '', 'aria-label': t('assistant.send') });
-    this.send.innerHTML = IconArrowUp;
+    this.send.innerHTML = IconArrowUp16;
     this.stop = this.iconButton(ATTR.stop, `<span ${ATTR.stopGlyph} aria-hidden="true"></span>`, t('assistant.stop'));
     this.thinking = build('button', {
       type: 'button',
@@ -305,8 +305,8 @@ export class AssistantBar {
     });
     this.thinking.innerHTML = IconPlayerSpeed;
     this.thinking.hidden = true;
-    this.undo = this.labelledButton(ATTR.undo, IconUndo, t('assistant.discard'));
-    this.keep = this.labelledButton(ATTR.keep, IconCheck, t('assistant.keep'));
+    this.undo = this.labelledButton(ATTR.undo, IconUndo16, t('assistant.discard'));
+    this.keep = this.labelledButton(ATTR.keep, IconCheck16, t('assistant.keep'));
     this.resume = build('button', { type: 'button', [ATTR.button]: '', [ATTR.continue]: '' });
     this.resume.textContent = t('assistant.continue');
     this.insert = build('button', { type: 'button', [ATTR.button]: '', [ATTR.insert]: '' });

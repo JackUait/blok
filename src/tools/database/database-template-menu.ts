@@ -1,6 +1,6 @@
 import type { I18n } from '../../../types';
 import type { PopoverItemDefaultParams, PopoverItemParams } from '../../../types/utils/popover/popover-item';
-import { IconChevronLeft, IconChevronRight, IconCopy, IconPage, IconPencil, IconPlayerLoop, IconPlus, IconTrash } from '../../components/icons';
+import { IconChevronLeft, IconChevronRight, IconCopy, IconPage, IconPencil, IconPlayerLoop, IconPlus, IconTrash, IconPlayerLoop16 } from '../../components/icons';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { hasEscapeLayer } from '../../components/utils/dismissable-layer';
 import { onHover } from '../../components/utils/tooltip';
@@ -648,7 +648,7 @@ const repeatingTitle = (title: string, hint: string): HTMLElement => {
   icon.setAttribute('data-blok-database-template-repeat-icon', '');
   icon.setAttribute('role', 'img');
   icon.setAttribute('aria-label', hint);
-  icon.innerHTML = IconPlayerLoop;
+  icon.innerHTML = IconPlayerLoop16;
   onHover(icon, hint, { placement: 'top' });
   el.append(title, icon);
 

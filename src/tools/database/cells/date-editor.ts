@@ -1,5 +1,5 @@
 import { ScrollThumb } from '../../../components/utils/scroll-thumb';
-import { IconCheck, IconChevronRight } from '../../../components/icons';
+import { IconChevronRight, IconCheck16 } from '../../../components/icons';
 import { getElementDirection } from '../../../components/utils/direction';
 import { promoteToTopLayer, removeFromTopLayer } from '../../../components/utils/top-layer';
 import { helpLink } from '../database-help-link';
@@ -782,7 +782,7 @@ class DateEditor {
         const check = document.createElement('span');
 
         check.setAttribute('data-blok-database-date-remind-check', '');
-        check.innerHTML = IconCheck;
+        check.innerHTML = IconCheck16;
         item.appendChild(check);
       }
       item.addEventListener('click', choice.pick);
@@ -868,7 +868,7 @@ class DateEditor {
           const check = document.createElement('span');
 
           check.setAttribute('data-blok-database-date-remind-check', '');
-          check.innerHTML = IconCheck;
+          check.innerHTML = IconCheck16;
           el.appendChild(check);
         }
         el.addEventListener('click', () => pick(entry.id));

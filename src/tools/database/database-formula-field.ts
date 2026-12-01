@@ -40,7 +40,7 @@ const formulaToken = (source: string, property: PropertyDefinition): HTMLElement
   token.setAttribute('contenteditable', 'false');
   icon.setAttribute('data-blok-database-formula-token-icon', '');
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = propertyTypeMeta(property.type).icon;
+  icon.innerHTML = propertyTypeMeta(property.type).icon16;
   token.append(icon, property.name);
 
   return token;

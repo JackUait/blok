@@ -123,7 +123,9 @@ export class PlusButtonHandler {
         'text-block-control cursor-pointer w-6 h-6 rounded-(--blok-radius-control) inline-flex justify-center items-center select-none',
         'shrink-0',
         // SVG sizing
-        '[&_svg]:h-[22px] [&_svg]:w-[22px]',
+        '[&_svg]:h-6 [&_svg]:w-6',
+        // 1.25px line at 24px: 1.25 * 20 / 24
+        '[&_svg_[stroke-width]]:[stroke-width:1.0417px]',
         // Hover (can-hover)
         'can-hover:hover:bg-bg-light',
         // Hide when the toolbox popover is open

@@ -53,11 +53,11 @@ describe('database timeline styles', () => {
     expect(css).toContain('--blok-database-timeline-arrow-hover-bg: rgb(56, 56, 54);');
   });
 
-  // research/26 §4d: the off-screen chip darkens on hover and draws a 14x12 icon.
-  it('fills the off-screen chip on hover and sizes its icon 14x12', () => {
+  // research/26 §4d: the off-screen chip darkens on hover.
+  it('fills the off-screen chip on hover and sizes its icon 16x16', () => {
     expect(ruleBody('[data-blok-database-timeline-offscreen]:hover')).toContain('background-color: var(--blok-database-timeline-arrow-hover-bg)');
-    expect(ruleBody('[data-blok-database-timeline-offscreen] svg')).toMatch(/inline-size:\s*14px/);
-    expect(ruleBody('[data-blok-database-timeline-offscreen] svg')).toMatch(/block-size:\s*12px/);
+    expect(ruleBody('[data-blok-database-timeline-offscreen] svg')).toMatch(/inline-size:\s*16px/);
+    expect(ruleBody('[data-blok-database-timeline-offscreen] svg')).toMatch(/block-size:\s*16px/);
   });
 
   it('draws 34px bars with a 6px radius in 36px rows', () => {
@@ -634,17 +634,17 @@ describe('Hours zoom 15-minute lines and day period (Round 35)', () => {
   });
 
   describe('notion-motion.md Round 46 B', () => {
-    it('draws the table panel row glyph 18 in an 18 box, so the title starts 32 in', () => {
+    it('draws the table panel row glyph 20 in an 18 box, so the title starts 32 in', () => {
       const at = css.indexOf('[data-blok-database-timeline-table-title] > :is([data-blok-database-page-icon], [data-blok-database-page-icon-placeholder]) {');
       const box = css.slice(at, css.indexOf('}', at));
 
       expect(box).toMatch(/inline-size:\s*18px/);
       expect(box).toMatch(/block-size:\s*18px/);
-      expect(ruleBody('[data-blok-database-timeline-table-title] > [data-blok-database-page-icon-placeholder] svg')).toMatch(/inline-size:\s*18px;\s*block-size:\s*18px/);
+      expect(ruleBody('[data-blok-database-timeline-table-title] > [data-blok-database-page-icon-placeholder] svg')).toMatch(/inline-size:\s*20px;\s*block-size:\s*20px/);
     });
 
-    it('draws the No date row glyph 18', () => {
-      expect(ruleBody('[data-blok-database-no-date-row] > [data-blok-database-page-icon-placeholder] svg')).toMatch(/inline-size:\s*18px;\s*block-size:\s*18px/);
+    it('draws the No date row glyph 20', () => {
+      expect(ruleBody('[data-blok-database-no-date-row] > [data-blok-database-page-icon-placeholder] svg')).toMatch(/inline-size:\s*20px;\s*block-size:\s*20px/);
     });
 
     // r46-n-nodate.raw: the note's text is 12/500 at +58.3. r24-cal-nodate.raw: the search text is centred at +26,
@@ -695,12 +695,12 @@ describe('Hours zoom 15-minute lines and day period (Round 35)', () => {
       expect(css.slice(at, css.indexOf('}', at))).toContain('margin-inline-start: calc(-1 * var(--blok-space-1))');
     });
 
-    // Round 79 §5: Notion's Month ⌄ ink is 9.9x5.6 and ‹ › are 5.6x9.9; the 20-unit chevron at 28 draws 9.8x4.9.
-    it('gives the zoom chevron a 10 wide box 6 after the label, drawn at 28', () => {
+    // Round 79 §5: Notion's Month ⌄ ink is 9.9x5.6 and ‹ › are 5.6x9.9; the 20-unit chevron is drawn at 24.
+    it('gives the zoom chevron a 10 wide box 6 after the label, drawn at 24', () => {
       const chevron = ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-zoom] svg');
 
       expect(ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-zoom]')).toContain('gap: var(--blok-space-1-5)');
-      expect(chevron).toMatch(/inline-size:\s*28px;\s*block-size:\s*28px;\s*max-block-size:\s*none/);
+      expect(chevron).toMatch(/inline-size:\s*24px;\s*block-size:\s*24px;\s*max-block-size:\s*none/);
       expect(chevron).toContain('margin-inline: calc(-1 * var(--blok-space-2-25))');
     });
 
@@ -711,9 +711,9 @@ describe('Hours zoom 15-minute lines and day period (Round 35)', () => {
       expect([...css.matchAll(/--blok-database-timeline-zoom-chevron:\s*([^;]+);/g)].map((m) => m[1].trim())).toEqual(Array(3).fill('rgb(142, 139, 134)'));
     });
 
-    it('draws ‹ and › at 28 in their 24 buttons, like the calendar', () => {
+    it('draws ‹ and › at 24 in their 24 buttons, like the calendar', () => {
       ['prev', 'next'].forEach((arrow) => {
-        expect(ruleBody(`[data-blok-database-timeline-toolbar] [data-blok-database-timeline-${arrow}] svg`)).toMatch(/inline-size:\s*28px;\s*block-size:\s*28px;\s*max-block-size:\s*none/);
+        expect(ruleBody(`[data-blok-database-timeline-toolbar] [data-blok-database-timeline-${arrow}] svg`)).toMatch(/inline-size:\s*24px;\s*block-size:\s*24px;\s*max-block-size:\s*none/);
       });
     });
 
@@ -879,8 +879,8 @@ describe('timeline Week and Bi-week weekday letters (Round 48 A4)', () => {
     expect(ruleBody('[data-blok-database-timeline-table-row] > [data-blok-database-timeline-table-title]')).toMatch(/overflow:\s*visible/);
     expect(ruleBody('[data-blok-database-timeline-table-title] > [data-blok-database-table-open]')).toMatch(/inset-block-start:\s*6px/);
     expect(ruleBody('[data-blok-database-timeline-table-title] > [data-blok-database-table-open]')).toMatch(/inset-inline-end:\s*5px/);
-    // The table's 18px glyph, not the timeline's 16px svg rule.
-    expect(ruleBody('[data-blok-database-timeline-table-title] > [data-blok-database-table-open] svg')).toMatch(/inline-size:\s*18px;\s*block-size:\s*18px/);
+    // The table's 20px glyph, not the timeline's 16px svg rule.
+    expect(ruleBody('[data-blok-database-timeline-table-title] > [data-blok-database-table-open] svg')).toMatch(/inline-size:\s*20px;\s*block-size:\s*20px/);
   });
 
   // notion-motion.md Round 70 §3 "Timeline + New": no ⋮⋮ handle and no dependency dot while the name is typed.

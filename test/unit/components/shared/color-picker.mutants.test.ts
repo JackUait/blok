@@ -302,7 +302,7 @@ describe('color-picker mutant kills', () => {
         "before:content-['A']"
       ));
       expect(name.className).toBe('min-w-0 flex-1 truncate text-sm font-normal text-text-primary');
-      expect(check.className).toBe('flex size-3.5 shrink-0 text-text-primary [&>svg]:size-full [&_path]:stroke-[2.25]');
+      expect(check.className).toBe('flex size-4 shrink-0 text-text-primary [&>svg]:size-full');
     });
 
     it('stacks the rows of each column', () => {

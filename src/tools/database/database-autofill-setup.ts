@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconCross, IconDotsHorizontal, IconTrash } from '../../components/icons';
+import { IconTrash, IconCross16, IconDotsHorizontal16 } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { openDatabaseConfirm } from './database-confirm-dialog';
@@ -137,11 +137,11 @@ export const openAutofillSetup = (options: AutofillSetupOptions): { close: () =>
   close.type = 'button';
   close.setAttribute('data-blok-database-autofill-close', '');
   close.setAttribute('aria-label', i18n.t('tools.database.aiAutofillClose'));
-  close.innerHTML = IconCross;
+  close.innerHTML = IconCross16;
   more.type = 'button';
   more.setAttribute('data-blok-database-autofill-more', '');
   more.setAttribute('aria-label', i18n.t('tools.database.aiAutofillMore'));
-  more.innerHTML = IconDotsHorizontal;
+  more.innerHTML = IconDotsHorizontal16;
   header.append(title, more, close);
 
   tabs.setAttribute('role', 'tablist');

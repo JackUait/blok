@@ -39,7 +39,7 @@ export const PAGE_ICON_CLASSES: readonly string[] = [
   'text-[1.1em]',
   'leading-none',
   'text-text-secondary',
-  '[&>svg]:size-[1.125rem]',
+  '[&>svg]:size-5',
   '[&>img]:size-[1.125rem]',
   '[&>img]:object-cover',
   '[&>img]:rounded-(--blok-radius-mark)',

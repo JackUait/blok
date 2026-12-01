@@ -121,7 +121,7 @@ describe('add property menu (T12)', () => {
     expect(declared('[data-blok-database-property-type-body]', 'overflow-y')).toEqual(['auto']);
   });
 
-  // notion-motion.md Round 26 §5: a 14px "?" in rgb(142, 139, 134) at the row's end, hidden until the row is hovered,
+  // notion-motion.md Round 26 §5: a 16px "?" in rgb(142, 139, 134) at the row's end, hidden until the row is hovered,
   // then fading in over 200ms ease-in-out.
   it('shows a type row\'s "?" at its end only on row hover', () => {
     const help = '[data-blok-database-property-type-help]';
@@ -130,7 +130,7 @@ describe('add property menu (T12)', () => {
     expect(declared(help, 'opacity')).toEqual(['0']);
     expect(declared(help, 'transition')).toEqual(['opacity 200ms ease-in-out']);
     expect(declared(help, 'color')).toEqual(['var(--blok-database-peek-label-icon)']);
-    expect(declared(`${help} svg`, 'width')).toEqual(['14px']);
+    expect(declared(`${help} svg`, 'width')).toEqual(['16px']);
     expect(declared(`[data-blok-database-property-type-option]:hover > ${help}`, 'opacity')).toEqual(['1']);
   });
 
@@ -720,12 +720,12 @@ describe('"+ New group" and group rename name popover', () => {
     expect(declared('[data-blok-database-layout-section-rename][data-blok-database-group-name-field]', 'gap')).toEqual(['0']);
   });
 
-  it('draws Done 24px tall, 6px in, with a 12x16 return mark', () => {
+  it('draws Done 24px tall, 6px in, with a 16x16 return mark', () => {
     const done = '[data-blok-database-layout-section-done][data-blok-database-new-group-done]';
 
     expect(declared(done, 'block-size')).toEqual(['24px']);
     expect(declared(done, 'padding-inline')).toEqual(['var(--blok-space-1-5)']);
-    expect(declared('[data-blok-database-new-group-enter] svg', 'width')).toEqual(['12px']);
+    expect(declared('[data-blok-database-new-group-enter] svg', 'width')).toEqual(['16px']);
     expect(declared('[data-blok-database-new-group-enter] svg', 'height')).toEqual(['16px']);
     expect(declared('[data-blok-database-group-name-field] input', 'line-height')).toEqual(['21px']);
   });
@@ -791,15 +791,15 @@ describe('Change type list and the property menu glyph (Round 44)', () => {
       .toEqual(['var(--blok-database-peek-glyph-strong)']);
   });
 
-  // "Change icon" 28×28 holds a 16.8 type glyph.
-  it('draws the type glyph in the name row\'s icon box at 16.8', () => {
-    expect(declared('[data-blok-database-property-menu-icon] svg', 'width')).toEqual(['16.8px']);
-    expect(declared('[data-blok-database-property-menu-icon] svg', 'height')).toEqual(['16.8px']);
+  // "Change icon" 28×28 holds a 16 type glyph.
+  it('draws the type glyph in the name row\'s icon box at 16', () => {
+    expect(declared('[data-blok-database-property-menu-icon] svg', 'width')).toEqual(['16px']);
+    expect(declared('[data-blok-database-property-menu-icon] svg', 'height')).toEqual(['16px']);
   });
 });
 
 // notion-motion.md Round 44 §3 (r44-tp-add-head.raw): the header "+" name box is 378×28, padding 2/4; "Select icon" is a
-// 24 box at +4 holding a 19.2 gray emoji glyph, and the field starts at +32.
+// 24 box at +4 holding a 20 gray emoji glyph, and the field starts at +32.
 describe('header "+" Select icon (Round 44)', () => {
   const HEAD = '[data-blok-database-property-type-name-over-anchor] > [data-blok-database-property-type-header]';
   const ICON = '[data-blok-database-property-type-icon-button]';
@@ -817,12 +817,12 @@ describe('header "+" Select icon (Round 44)', () => {
     expect(declared(SLOT, 'background-color')).toEqual(['var(--blok-database-table-header-hover-bg)']);
   });
 
-  it('draws Select icon as a 24 borderless box with a 19.2 glyph in the type icon gray', () => {
+  it('draws Select icon as a 24 borderless box with a 20 glyph in the type icon gray', () => {
     expect(declared(ICON, 'width')).toEqual(['24px']);
     expect(declared(ICON, 'height')).toEqual(['24px']);
     expect(declared(ICON, 'border')).toEqual(['none']);
     expect(declared(ICON, 'color')).toEqual(['var(--blok-database-type-icon)']);
-    expect(declared(`${ICON} svg`, 'width')).toEqual(['19.2px']);
+    expect(declared(`${ICON} svg`, 'width')).toEqual(['20px']);
   });
 });
 

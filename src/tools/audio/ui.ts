@@ -1,5 +1,5 @@
 import type { AudioData } from '../../../types/tools/audio';
-import { IconImage, IconUpload } from '../../components/icons';
+import { IconImage, IconUpload16 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { createInkBurst } from './error-scenes/ink-burst';
 import { pickErrorScene, type ErrorSceneName } from './error-scenes/pick';
@@ -237,7 +237,7 @@ export function renderErrorState(opts: ErrorStateOptions): ErrorState {
     upload.type = 'button';
     upload.className = 'blok-audio-error-state__upload';
     upload.setAttribute('data-action', 'upload');
-    upload.innerHTML = IconUpload;
+    upload.innerHTML = IconUpload16;
     upload.append(label);
     upload.addEventListener('click', () => input.click());
     actions.append(upload, input);

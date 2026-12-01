@@ -240,6 +240,11 @@ describe('shared tool classes', () => {
       expect(tool.PAGE_TITLE_MUTED_CLASSES).toBe(PAGE_TITLE_MUTED_CLASSES.join(' '));
     });
 
+    it('shows a drawn page icon at 20 px, never a size in between', () => {
+      expect(PAGE_ICON_CLASSES).toContain('[&>svg]:size-5');
+      expect(PAGE_ICON_CLASSES.filter((name) => name.startsWith('[&>svg]:size-'))).toHaveLength(1);
+    });
+
     it('falls back to the same drawing as the editor\'s IconPage', async () => {
       const { IconPage } = await import('../../../src/components/icons');
 

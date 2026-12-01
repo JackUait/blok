@@ -1,6 +1,6 @@
 import { nanoid } from 'nanoid';
 
-import { IconCheck, IconChevronRight, IconEmojiFlag, IconGroup, IconTrash } from '../../../components/icons';
+import { IconCheck16, IconEmojiFlag16, IconGroup16, IconTrash16, IconChevronRight16 } from '../../../components/icons';
 import { openDatabaseConfirm } from '../database-confirm-dialog';
 import type { DatabaseConfirmOptions } from '../database-confirm-dialog';
 import { DatabaseModel } from '../database-model';
@@ -64,14 +64,14 @@ export const buildOptionPanel = (option: SelectOption, handlers: {
 
   del.type = 'button';
   del.setAttribute('data-blok-database-option-delete', '');
-  del.innerHTML = IconTrash;
+  del.innerHTML = IconTrash16;
   del.append(t('tools.database.optionDelete'));
   del.addEventListener('click', handlers.onDelete);
   const setDefault = document.createElement('button');
 
   setDefault.type = 'button';
   setDefault.setAttribute('data-blok-database-option-set-default', '');
-  setDefault.innerHTML = IconEmojiFlag;
+  setDefault.innerHTML = IconEmojiFlag16;
   setDefault.append(t('tools.database.templateSetDefault'));
   setDefault.addEventListener('click', () => handlers.onSetDefault?.());
 
@@ -88,11 +88,11 @@ export const buildOptionPanel = (option: SelectOption, handlers: {
     group.setAttribute('aria-haspopup', 'menu');
     group.setAttribute('aria-expanded', 'false');
     chevron.setAttribute('data-blok-database-option-group-chevron', '');
-    group.innerHTML = IconGroup;
+    group.innerHTML = IconGroup16;
     value.setAttribute('data-blok-database-option-group-value', '');
     value.textContent = label;
     chevron.setAttribute('aria-hidden', 'true');
-    chevron.innerHTML = IconChevronRight;
+    chevron.innerHTML = IconChevronRight16;
     group.append(t('tools.database.groupStatusGroup'), value, chevron);
     group.addEventListener('click', () => onOpen(group));
     groupRows.push(group);
@@ -127,7 +127,7 @@ export const buildOptionPanel = (option: SelectOption, handlers: {
 
       check.setAttribute('data-blok-database-select-option-check', '');
       check.setAttribute('aria-hidden', 'true');
-      check.innerHTML = IconCheck;
+      check.innerHTML = IconCheck16;
       item.appendChild(check);
     }
     item.addEventListener('click', () => handlers.onRecolor(color));

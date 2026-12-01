@@ -243,6 +243,8 @@
   pointer-events: none;
   transition: opacity var(--blok-duration-base) ease;
 }
+/* 1.25 * 20 / 24: the 20 drawing keeps a 1.25px line at 24px */
+.blok-ink-well__veil svg [stroke-width] { stroke-width: 1.0417px; }
 .blok-ink-well__veil svg {
   width: 24px;
   height: 24px;
@@ -474,8 +476,8 @@
   transform: scale(0.92);
 }
 [data-blok-tool="audio"] .blok-audio-controls button[data-role] svg {
-  width: 17px;
-  height: 17px;
+  width: 16px;
+  height: 16px;
 }
 
 /* play / pause — filled black puck */
@@ -496,8 +498,8 @@
   transform: scale(0.96);
 }
 [data-blok-tool="audio"] .blok-audio-controls button[data-role="audio-play"] svg {
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
 }
 
 /* time readout */
@@ -670,7 +672,7 @@
   cursor: pointer;
   transition: background 120ms ease, transform 120ms ease, opacity 160ms ease;
 }
-[data-blok-tool="audio"] .blok-audio-controls__speed-step svg { width: 18px; height: 18px; }
+[data-blok-tool="audio"] .blok-audio-controls__speed-step svg { width: 20px; height: 20px; }
 [data-blok-tool="audio"] .blok-audio-controls__speed-step:hover { background: var(--blok-audio-speed-step-hover); }
 [data-blok-tool="audio"] .blok-audio-controls__speed-step:active { transform: scale(0.92); }
 [data-blok-tool="audio"] .blok-audio-controls__speed-step:disabled {

@@ -9,7 +9,7 @@ import type { BlokConfig } from '../../../types/configs/blok-config';
 import type { Blocks, Notifier, Toolbar, I18n, InlineToolbar, Tools } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR, createSelector, INLINE_TOOLBAR_INTERFACE_VALUE } from '../constants';
-import { IconLink, IconGlobe, IconMail, IconTableOfContents, IconTrash, IconReturn, IconWarning, IconPage, IconTable, IconPhone } from '../icons';
+import { IconLink, IconGlobe, IconGlobe16, IconMail, IconMail16, IconTableOfContents16, IconTrash, IconReturn16, IconWarning16, IconPage16, IconTable16, IconPhone16 } from '../icons';
 import { SelectionUtils } from '../selection/index';
 import { log } from '../utils';
 import { PopoverItemType } from '../utils/popover';
@@ -50,7 +50,7 @@ const SUGGESTION_TYPE_TEXT = TYPED_ROW_META;
 /**
  * ⏎ affordance on the option row picked with the arrow keys.
  */
-const ENTER_HINT_CLASSES = 'items-center justify-center self-center size-5 shrink-0 text-gray-text [&_svg]:size-3.5';
+const ENTER_HINT_CLASSES = 'items-center justify-center self-center size-5 shrink-0 text-gray-text [&_svg]:size-4';
 
 const HEADING_LIMIT = 6;
 const PAGE_LIMIT = 6;
@@ -543,7 +543,7 @@ export class LinkInlineTool implements InlineTool {
     iconEl.className = `${TYPED_ROW_ICON} text-[var(--blok-color-danger)]`;
     iconEl.setAttribute('aria-hidden', 'true');
     iconEl.setAttribute('data-link-error-icon', '');
-    iconEl.innerHTML = IconWarning;
+    iconEl.innerHTML = IconWarning16;
 
     const textEl = document.createElement('span');
 
@@ -819,7 +819,7 @@ export class LinkInlineTool implements InlineTool {
     enterHint.className = `hidden group-aria-selected:flex ${ENTER_HINT_CLASSES}`;
     enterHint.setAttribute('aria-hidden', 'true');
     enterHint.setAttribute('data-link-option-enter-hint', '');
-    enterHint.innerHTML = IconReturn;
+    enterHint.innerHTML = IconReturn16;
 
     row.append(...(leading ? [leading] : []), textEl, enterHint);
     // Keep the saved selection and the field's focus while the row takes the click.
@@ -975,7 +975,7 @@ export class LinkInlineTool implements InlineTool {
       icon.className = PAGE_ICON_CLASSES;
       icon.setAttribute('aria-hidden', 'true');
       icon.setAttribute('data-link-page-icon', '');
-      icon.append(pageIconNode(hit.icon, hit.kind === 'database' ? IconTable : IconPage));
+      icon.append(pageIconNode(hit.icon, hit.kind === 'database' ? IconTable16 : IconPage16));
 
       const row = this.createOptionRow(
         'page',
@@ -1556,20 +1556,20 @@ export class LinkInlineTool implements InlineTool {
    */
   private getLinkTypeInfo(url: string): { icon: string; label: string } {
     if (url.startsWith('mailto:')) {
-      return { icon: IconMail, label: this.i18n.t('tools.link.emailAddress') };
+      return { icon: IconMail16, label: this.i18n.t('tools.link.emailAddress') };
     }
     if (url.startsWith('#')) {
-      return { icon: IconTableOfContents, label: this.i18n.t('tools.link.jumpToSection') };
+      return { icon: IconTableOfContents16, label: this.i18n.t('tools.link.jumpToSection') };
     }
 
     if (/^tel:/i.test(url)) {
-      return { icon: IconPhone, label: this.i18n.t('tools.link.phoneNumber') };
+      return { icon: IconPhone16, label: this.i18n.t('tools.link.phoneNumber') };
     }
 
     // tel:, sms:, ftp: and the like lead to no web page.
     const isWeb = !/^\w+:/.test(url) || /^https?:/i.test(url) || this.isHostWithPort(url);
 
-    return { icon: IconGlobe, label: this.i18n.t(isWeb ? 'tools.link.webPage' : 'tools.link.webLink') };
+    return { icon: IconGlobe16, label: this.i18n.t(isWeb ? 'tools.link.webPage' : 'tools.link.webLink') };
   }
 
   /**

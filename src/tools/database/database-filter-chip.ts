@@ -1,5 +1,5 @@
 import { nanoid } from 'nanoid';
-import { IconChevronDown, IconCross, IconDotsHorizontal, IconFilter, IconSort, IconTrash } from '../../components/icons';
+import { IconChevronDown, IconCross, IconTrash, IconDotsHorizontal16, IconFilter16, IconSort16, IconChevronDown16, IconCross16 } from '../../components/icons';
 import { DatabasePanel, panelInput, panelRow, panelSeparator, panelText } from './database-panel';
 import type { PanelPage } from './database-panel';
 import type { ViewSettingsContext } from './database-view-settings-panel';
@@ -130,8 +130,8 @@ export const filterChip = (testId: string, label: string, parts: { glyph: string
   const glyph = chipPart('data-blok-database-chip-glyph', { icon: parts.glyph });
 
   // database.css gives these two Notion's narrow glyph boxes (filterSmall, arrowUpDownSmall).
-  if (parts.glyph === IconFilter) glyph.setAttribute('data-blok-database-chip-glyph', 'filter');
-  if (parts.glyph === IconSort) glyph.setAttribute('data-blok-database-chip-glyph', 'sort');
+  if (parts.glyph === IconFilter16) glyph.setAttribute('data-blok-database-chip-glyph', 'filter');
+  if (parts.glyph === IconSort16) glyph.setAttribute('data-blok-database-chip-glyph', 'sort');
   el.append(glyph);
   text.append(chipPart('data-blok-database-chip-name', { text: parts.name }));
   if (parts.value !== undefined && parts.value !== '') {
@@ -341,7 +341,7 @@ class FilterChipPages {
     text.setAttribute('data-blok-database-chip-operator-label', '');
     text.textContent = label;
     chevron.setAttribute('aria-hidden', 'true');
-    chevron.innerHTML = IconChevronDown;
+    chevron.innerHTML = IconChevronDown16;
     if (name !== undefined) button.append(name, ' ');
     button.append(text, chevron);
     button.addEventListener('click', () => onClick(button));
@@ -385,7 +385,7 @@ class FilterChipPages {
     more.setAttribute('data-blok-database-chip-more', '');
     more.setAttribute('data-blok-testid', 'database-filter-more');
     more.setAttribute('aria-label', this.t('tableMoreActions'));
-    more.innerHTML = IconDotsHorizontal;
+    more.innerHTML = IconDotsHorizontal16;
     more.addEventListener('click', () => this.moreFlyout(more, panel));
     header.append(lead, more);
 
@@ -797,7 +797,7 @@ class FilterChipPages {
       clear.setAttribute('data-blok-database-chip-date-clear', '');
       clear.setAttribute('data-blok-testid', 'database-filter-date-clear');
       clear.setAttribute('aria-label', this.ctx.i18n.t('tools.database.dateClear'));
-      clear.innerHTML = IconCross;
+      clear.innerHTML = IconCross16;
       clear.addEventListener('click', () => {
         this.update({ value: null });
         this.focusDateField();
@@ -817,7 +817,7 @@ class FilterChipPages {
     presets.setAttribute('data-blok-testid', 'database-filter-date-presets');
     presets.setAttribute('aria-label', this.t('filterDatePresets'));
     presets.setAttribute('aria-haspopup', 'menu');
-    presets.innerHTML = IconChevronDown;
+    presets.innerHTML = IconChevronDown16;
     presets.addEventListener('click', () => {
       // Typed text commits first (Round 22 §1), so the menu opens on the redrawn field.
       if (input.value.trim() !== shown.trim() && input.value.trim() !== '' && commit(input.value)) {

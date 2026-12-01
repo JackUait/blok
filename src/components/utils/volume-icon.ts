@@ -1,4 +1,4 @@
-import { IconPlayerVolume, IconPlayerVolumeMute } from '../icons';
+import { IconPlayerVolume, IconPlayerVolume16, IconPlayerVolumeMute, IconPlayerVolumeMute16 } from '../icons';
 
 interface WaveSpec {
   /** Chord x, half chord height and radius of the full wave in IconPlayerVolume. */
@@ -10,18 +10,44 @@ interface WaveSpec {
   startSweep: number;
 }
 
-// Full sizes mirror the two wave paths of IconPlayerVolume. Change them together.
-const WAVES: WaveSpec[] = [
-  { x: 12.25, half: 2.25, radius: 3.25, startRadius: 2.5, startSweep: 32 },
-  { x: 14.75, half: 4.5, radius: 6.5, startRadius: 5.5, startSweep: 22 },
-];
+export type VolumeIconSize = 16 | 20;
+
+interface Drawing {
+  on: string;
+  mute: string;
+  /** The y the waves are centred on. */
+  centerY: number;
+  waves: WaveSpec[];
+}
+
+// Full sizes mirror the two wave paths of IconPlayerVolume and IconPlayerVolume16. Change them together.
+const DRAWINGS: Record<VolumeIconSize, Drawing> = {
+  20: {
+    on: IconPlayerVolume,
+    mute: IconPlayerVolumeMute,
+    centerY: 10,
+    waves: [
+      { x: 12.25, half: 2.25, radius: 3.25, startRadius: 2.5, startSweep: 32 },
+      { x: 14.75, half: 4.5, radius: 6.5, startRadius: 5.5, startSweep: 22 },
+    ],
+  },
+  16: {
+    on: IconPlayerVolume16,
+    mute: IconPlayerVolumeMute16,
+    centerY: 8,
+    waves: [
+      { x: 10, half: 1.75, radius: 3, startRadius: 2.25, startSweep: 28 },
+      { x: 12.25, half: 3.5, radius: 5.75, startRadius: 4.75, startSweep: 20 },
+    ],
+  },
+};
 
 /** A wave is fully opaque once it is this far into its own range. */
 const FADE_IN = 1 / 6;
 
 const round = (value: number): number => Math.round(value * 100) / 100;
 
-const wavePath = (spec: WaveSpec, grown: number): string => {
+const wavePath = (spec: WaveSpec, grown: number, centerY: number): string => {
   const centerX = spec.x - Math.sqrt(spec.radius ** 2 - spec.half ** 2);
   const fullSweep = Math.asin(spec.half / spec.radius);
   const startSweep = (spec.startSweep * Math.PI) / 180;
@@ -32,23 +58,25 @@ const wavePath = (spec: WaveSpec, grown: number): string => {
   const r = round(radius);
   const opacity = grown < FADE_IN ? ` opacity="${round(grown / FADE_IN)}"` : '';
 
-  return `  <path d="M${x} ${round(10 - dy)}A${r} ${r} 0 0 1 ${x} ${round(10 + dy)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"${opacity}/>`;
+  return `  <path d="M${x} ${round(centerY - dy)}A${r} ${r} 0 0 1 ${x} ${round(centerY + dy)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"${opacity}/>`;
 };
 
 /**
  * The speaker icon for a volume from 0 to 1. Each wave is a whole arc that grows
  * outward: the inner one over the first half of the range, the outer one over
  * the second. At 1 it is the IconPlayerVolume drawing. `muted` adds the cross,
- * so level 0 muted is the IconPlayerVolumeMute drawing.
+ * so level 0 muted is the IconPlayerVolumeMute drawing. `size` 16 builds the
+ * same from the 16 drawings.
  */
-export const volumeLevelIcon = (level: number, muted = false): string => {
+export const volumeLevelIcon = (level: number, muted = false, size: VolumeIconSize = 20): string => {
   const volume = Number.isFinite(level) ? Math.min(1, Math.max(0, level)) : 1;
-  const [open, body] = IconPlayerVolume.trim().split('\n');
-  const cross = muted ? [IconPlayerVolumeMute.trim().split('\n')[2]] : [];
-  const waves = WAVES
-    .map((spec, index) => ({ spec, grown: Math.min(1, volume * WAVES.length - index) }))
+  const drawing = DRAWINGS[size];
+  const [open, body] = drawing.on.trim().split('\n');
+  const cross = muted ? [drawing.mute.trim().split('\n')[2]] : [];
+  const waves = drawing.waves
+    .map((spec, index) => ({ spec, grown: Math.min(1, volume * drawing.waves.length - index) }))
     .filter(({ grown }) => grown > 0)
-    .map(({ spec, grown }) => wavePath(spec, grown));
+    .map(({ spec, grown }) => wavePath(spec, grown, drawing.centerY));
 
   return ['', open, body, ...waves, ...cross, '</svg>', ''].join('\n');
 };
@@ -56,6 +84,8 @@ export const volumeLevelIcon = (level: number, muted = false): string => {
 export interface VolumeIcon {
   /** Draws the icon for this volume. `muted` shows the cross. */
   paint(level: number, muted: boolean): void;
+  /** Switches between the 16 and the 20 drawing. */
+  resize(size: VolumeIconSize): void;
   destroy(): void;
 }
 
@@ -71,15 +101,16 @@ const reducedMotion = (): boolean =>
  * Keeps the speaker icon inside `host` in step with the volume. The waves glide
  * to a new level, so mute, unmute and a click on the slider track do not jump.
  */
-export const createVolumeIcon = (host: HTMLElement): VolumeIcon => {
-  const state = { shown: 0, target: 0, muted: false, frame: 0, last: 0, painted: false };
+export const createVolumeIcon = (host: HTMLElement, initialSize: VolumeIconSize = 20): VolumeIcon => {
+  const state = { shown: 0, target: 0, muted: false, frame: 0, last: 0, painted: false, size: initialSize };
 
   const draw = (): void => {
     const svg = host.querySelector('svg');
-    const markup = volumeLevelIcon(state.shown, state.muted);
+    const markup = volumeLevelIcon(state.shown, state.muted, state.size);
 
     // Reuse the svg: the video player animates it, and a new node restarts that.
-    if (svg === null) {
+    // A drawing of another size has another canvas, so it needs a new node.
+    if (svg === null || svg.getAttribute('viewBox') !== `0 0 ${state.size} ${state.size}`) {
       host.replaceChildren();
       host.insertAdjacentHTML('beforeend', markup);
 
@@ -113,6 +144,11 @@ export const createVolumeIcon = (host: HTMLElement): VolumeIcon => {
         state.last = performance.now();
         state.frame = requestAnimationFrame(step);
       }
+    },
+    resize(size): void {
+      if (size === state.size) return;
+      state.size = size;
+      if (state.painted) draw();
     },
     destroy(): void {
       cancelAnimationFrame(state.frame);

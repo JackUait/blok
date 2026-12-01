@@ -1,4 +1,4 @@
-import { IconChevronDown, IconViewBoard, IconChart, IconGallery, IconListBulleted, IconTable, IconPencil, IconCopy, IconTrash, IconPlus, IconSliders, IconMap, IconTabs, IconPreview, IconDatabase, IconViewCalendar, IconViewFeed, IconForm, IconViewTimeline, IconViewDashboard, IconLink, IconDotsHorizontal, IconPageLayout, IconEyeSlash, IconExpandDiagonal, IconArrowDiagonal, IconEmojiSmile } from '../../components/icons';
+import { IconChevronDown, IconViewBoard, IconChart, IconGallery, IconListBulleted, IconTable, IconPencil, IconCopy, IconTrash, IconPlus, IconSliders, IconMap, IconTabs, IconPreview, IconDatabase, IconViewCalendar, IconViewFeed, IconForm, IconViewTimeline, IconViewDashboard, IconLink, IconDotsHorizontal, IconPageLayout, IconEyeSlash, IconExpandDiagonal, IconArrowDiagonal, IconEmojiSmile, IconChart16, IconForm16, IconGallery16, IconListBulleted16, IconMap16, IconTable16, IconViewBoard16, IconViewCalendar16, IconViewDashboard16, IconViewFeed16, IconViewTimeline16 } from '../../components/icons';
 import { ADD_VIEW_MENU_WIDTH, DatabaseViewPopover } from './database-view-popover';
 import type { ViewPopoverPlacement } from './database-view-popover';
 import { DATABASE_MENU_CLASS, DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
@@ -68,6 +68,21 @@ export const VIEW_ICONS: Record<string, string> = {
   form: IconForm,
   map: IconMap,
   dashboard: IconViewDashboard,
+};
+
+/** The same glyphs drawn for a 16px slot. */
+export const VIEW_ICONS_16: Record<string, string> = {
+  board: IconViewBoard16,
+  list: IconListBulleted16,
+  table: IconTable16,
+  gallery: IconGallery16,
+  calendar: IconViewCalendar16,
+  timeline: IconViewTimeline16,
+  chart: IconChart16,
+  feed: IconViewFeed16,
+  form: IconForm16,
+  map: IconMap16,
+  dashboard: IconViewDashboard16,
 };
 
 /** Each layout's name, for a tab's hint. */

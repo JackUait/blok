@@ -1,4 +1,4 @@
-import { IconCopy } from '../../components/icons';
+import { IconCopy16 } from '../../components/icons';
 import { splitLines } from './code-view';
 import { barButton, barSpacer, buildBar, copyButton, type PreviewChrome } from './preview-chrome';
 
@@ -86,7 +86,7 @@ export function renderLog(chrome: PreviewChrome, text: string): void {
     buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
   }, { pressed: index === 0 }));
 
-  chrome.setBar(buildBar([...buttons, barSpacer(), copyButton(() => text, labels, IconCopy)]));
+  chrome.setBar(buildBar([...buttons, barSpacer(), copyButton(() => text, labels, IconCopy16)]));
 }
 
 /** Any other text file: the text as it is, with a Copy button. */
@@ -99,5 +99,5 @@ export function renderPlainText(chrome: PreviewChrome, text: string): void {
   pre.textContent = text;
   body.appendChild(pre);
 
-  chrome.setBar(buildBar([barSpacer(), copyButton(() => text, labels, IconCopy)]));
+  chrome.setBar(buildBar([barSpacer(), copyButton(() => text, labels, IconCopy16)]));
 }

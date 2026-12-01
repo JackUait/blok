@@ -1,4 +1,4 @@
-import { IconCheck } from '../../components/icons';
+import { IconCheck16 } from '../../components/icons';
 
 /**
  * A checkbox group's name: a 14x14 box, then the property name (notion-motion.md Round 84b §3, Round 85c §2).
@@ -13,7 +13,7 @@ export const checkboxGroupName = (checked: boolean, name: string | Node, state: 
   box.setAttribute('data-state', checked ? 'checked' : 'unchecked');
   box.setAttribute('role', 'img');
   box.setAttribute('aria-label', state);
-  if (checked) box.innerHTML = IconCheck;
+  if (checked) box.innerHTML = IconCheck16;
   wrap.append(box, name);
 
   return wrap;

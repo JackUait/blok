@@ -32,7 +32,7 @@ const CATEGORY_I18N_KEYS: Readonly<Record<string, string>> = {
   flags: EMOJI_CATEGORY_FLAGS_KEY,
 };
 import {
-  IconCross,
+  IconCross16,
   IconTrash,
   IconEmojiDice,
   IconEmojiNavSparkles,
@@ -626,7 +626,7 @@ export class EmojiPicker {
     clearSearch.hidden = true;
     clearSearch.setAttribute('data-emoji-picker-clear', '');
     clearSearch.setAttribute('aria-label', this.i18n.t('tools.callout.clearEmojiSearch'));
-    clearSearch.innerHTML = IconCross;
+    clearSearch.innerHTML = IconCross16;
     clearSearch.addEventListener('click', () => {
       this.setQuery('');
       input.focus();

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { createVolumeIcon, volumeLevelIcon } from '../../../../src/components/utils/volume-icon';
-import { IconPlayerVolume, IconPlayerVolumeMute } from '../../../../src/components/icons';
+import { IconPlayerVolume, IconPlayerVolume16, IconPlayerVolumeMute, IconPlayerVolumeMute16 } from '../../../../src/components/icons';
 
 interface Wave {
   x: number;
@@ -237,5 +237,61 @@ describe('createVolumeIcon', () => {
 
     vi.advanceTimersByTime(1000);
     expect(host.innerHTML).toBe(frozen);
+  });
+});
+
+describe('volumeLevelIcon — the 16 drawing', () => {
+  it('lands on the published 16 drawing at full volume', () => {
+    expect(volumeLevelIcon(1, false, 16)).toBe(IconPlayerVolume16);
+  });
+
+  it('is the published muted 16 drawing once no wave is left', () => {
+    expect(volumeLevelIcon(0, true, 16)).toBe(IconPlayerVolumeMute16);
+  });
+
+  it('keeps a growing wave inside its full size, around the 16 centre', () => {
+    const [quiet] = wavesOf(volumeLevelIcon(0.25, false, 16));
+    const [full] = wavesOf(IconPlayerVolume16);
+
+    expect(quiet.r).toBeLessThan(full.r);
+    expect((quiet.top + quiet.bottom) / 2).toBe(8);
+    expect(peak(quiet)).toBeLessThan(peak(full));
+  });
+});
+
+describe('createVolumeIcon — size', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('draws the 16 drawing when asked for 16', () => {
+    const host = document.createElement('button');
+    const icon = createVolumeIcon(host, 16);
+
+    icon.paint(1, false);
+
+    expect(host.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 16 16');
+    expect(host.querySelectorAll('path')[2].getAttribute('d')).toBe(paths(IconPlayerVolume16)[2].getAttribute('d'));
+    icon.destroy();
+  });
+
+  it('swaps the whole drawing when the size changes', () => {
+    const host = document.createElement('button');
+    const icon = createVolumeIcon(host);
+
+    icon.paint(1, false);
+    expect(host.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 20 20');
+
+    icon.resize(16);
+    expect(host.querySelectorAll('svg')).toHaveLength(1);
+    expect(host.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 16 16');
+    expect(host.querySelectorAll('path')[0].getAttribute('d')).toBe(paths(IconPlayerVolume16)[0].getAttribute('d'));
+
+    icon.resize(20);
+    expect(host.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 20 20');
+    icon.destroy();
   });
 });

@@ -1080,7 +1080,6 @@
     .tool-chip__icon svg { width: 20px; height: 20px; display: block; }
     .mode-tile:has(input:checked) .mode-tile__icon,
     .tool-chip:has(input:checked) .tool-chip__icon { color: var(--pg-ink); }
-    .mode-tile:has(input:checked) .mode-tile__icon { transform: scale(1.1); }
     .mode-tile__label {
       font-size: 13px;
       font-weight: 500;
@@ -1337,7 +1336,7 @@
       appearance: none;
       transition: background-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
     }
-    #settings-close svg { display: block; width: 15px; height: 15px; transition: transform 0.18s cubic-bezier(0.4,0,0.2,1); }
+    #settings-close svg { display: block; width: 16px; height: 16px; transition: transform 0.18s cubic-bezier(0.4,0,0.2,1); }
     #settings-close:hover { background: rgba(0,0,0,0.05); color: #1a1a1a; }
     #settings-close:hover svg { transform: rotate(90deg); }
     #settings-close:active { transform: scale(0.92); background: rgba(0,0,0,0.08); }
@@ -1352,8 +1351,8 @@
       border: 1px solid var(--pg-line-strong);
       border-radius: 8px;
       color: var(--pg-ink);
-      background: #ffffff var(--pg-select-caret) no-repeat right 8px center;
-      background-size: 10px 10px;
+      background: #ffffff var(--pg-select-caret) no-repeat right 5px center;
+      background-size: 16px 16px;
       -webkit-appearance: none;
       appearance: none;
       cursor: pointer;
@@ -1481,8 +1480,8 @@
       color: var(--pg-muted);
       letter-spacing: 0.02em;
     }
-    .lang-option__check { width: 12px; color: var(--pg-ink); opacity: 0; }
-    .lang-option__check svg { display: block; width: 12px; height: 12px; }
+    .lang-option__check { width: 16px; color: var(--pg-ink); opacity: 0; }
+    .lang-option__check svg { display: block; width: 16px; height: 16px; }
     .dark-mode .lang-option__check { color: #ffffff; }
     .lang-option[aria-selected="true"] { font-weight: 600; }
     .lang-option[aria-selected="true"] .lang-option__check { opacity: 1; }
@@ -1841,9 +1840,9 @@
 
     document.getElementById('pg-version').textContent = `v${pkg.version}`;
     document.getElementById('pg-header-version').textContent = `v${pkg.version}`;
-    document.getElementById('settings-close').innerHTML = Icons.IconCross;
-    document.documentElement.style.setProperty('--pg-select-caret', `url("data:image/svg+xml,${encodeURIComponent(Icons.IconChevronDown.replaceAll('currentColor', '#717171'))}")`);
-    document.documentElement.style.setProperty('--pg-select-caret-dark', `url("data:image/svg+xml,${encodeURIComponent(Icons.IconChevronDown.replaceAll('currentColor', '#a8a8a8'))}")`);
+    document.getElementById('settings-close').innerHTML = Icons.IconCross16;
+    document.documentElement.style.setProperty('--pg-select-caret', `url("data:image/svg+xml,${encodeURIComponent(Icons.IconChevronDown16.replaceAll('currentColor', '#717171'))}")`);
+    document.documentElement.style.setProperty('--pg-select-caret-dark', `url("data:image/svg+xml,${encodeURIComponent(Icons.IconChevronDown16.replaceAll('currentColor', '#a8a8a8'))}")`);
 
     /**
      * Playground state - drives editor configuration
@@ -2457,7 +2456,7 @@
         },
       })
       : null;
-    document.getElementById('pg-history-icon').innerHTML = Icons.IconRotateLeft;
+    document.getElementById('pg-history-icon').innerHTML = Icons.IconRotateLeft16;
     document.getElementById('pg-history-button').hidden = historyDrawer === null;
     void historyDrawer?.refresh();
     blok.isReady.then(() => {
@@ -2526,7 +2525,7 @@
     // Only the nav: the history drawer has tabs of its own.
     const tabs = playgroundNav.querySelectorAll('[role="tab"]');
     playgroundNav.querySelectorAll('[data-icon]').forEach((slot) => {
-      slot.innerHTML = Icons[slot.dataset.icon];
+      slot.innerHTML = Icons[`${slot.dataset.icon}16`];
     });
     const navIndicator = mountNavIndicator(playgroundNav);
     document.querySelector('.playground-wordmark').addEventListener('click', (event) => {
@@ -2957,7 +2956,7 @@
         option.setAttribute('aria-selected', String(code === state.locale));
         option.innerHTML = `
           <span class="lang-option__check" aria-hidden="true">
-            ${Icons.IconCheck}
+            ${Icons.IconCheck16}
           </span>
           <span class="lang-option__name"></span>
           <span class="lang-option__code">${code}</span>
@@ -3201,7 +3200,7 @@
         <span class="tool-chip__icon" aria-hidden="true">${tool.icon}</span>
         <span class="tool-chip__label">${tool.label}</span>
         ${i < 9 ? `<kbd class="tool-chip__key">${i + 1}</kbd>` : ''}
-        <span class="tool-chip__check" aria-hidden="true">${Icons.IconCheck}</span>
+        <span class="tool-chip__check" aria-hidden="true">${Icons.IconCheck16}</span>
       `;
       toolTogglesContainer.appendChild(label);
     }
@@ -3226,7 +3225,7 @@
      */
     const iconGroups = {
       'Ask AI skills': ['IconAskAiSummarize', 'IconAskAiActionItems', 'IconAskAiProofread', 'IconAskAiContinue', 'IconAskAiImprove', 'IconAskAiShorter', 'IconAskAiLonger', 'IconAskAiSimplify', 'IconAskAiExplain'],
-      'UI & Navigation': ['IconCheck', 'IconWand', 'IconRose', 'IconCross', 'IconClearContents', 'IconClearContentsFilled', 'IconTableGripDots', 'IconTableCellMenuDots', 'IconMenu', 'IconRowGrip', 'IconPlus', 'IconMinus', 'IconChevronLeft', 'IconChevronRight', 'IconChevronDoubleRight', 'IconChevronDown', 'IconChevronUpDown', 'IconSearch', 'IconFilter', 'IconSort', 'IconBolt', 'IconSigma', 'IconArrowUp', 'IconArrowDownLine', 'IconUndo', 'IconUTurnLeft'],
+      'UI & Navigation': ['IconCheck', 'IconMoveTo', 'IconWand', 'IconRose', 'IconCross', 'IconClearContents', 'IconClearContentsFilled', 'IconTableGripDots', 'IconTableCellMenuDots', 'IconMenu', 'IconRowGrip', 'IconPlus', 'IconMinus', 'IconChevronLeft', 'IconChevronRight', 'IconChevronDoubleRight', 'IconChevronDown', 'IconChevronUpDown', 'IconSearch', 'IconFilter', 'IconSort', 'IconBolt', 'IconSigma', 'IconArrowUp', 'IconArrowDownLine', 'IconUndo', 'IconUTurnLeft'],
       'Inline Formatting': ['IconBold', 'IconItalic', 'IconUnderline', 'IconStrikethrough', 'IconClearFormat', 'IconLink', 'IconBookmark', 'IconLinkExternal', 'IconEquation', 'IconSuperscript', 'IconSubscript', 'IconAnnotation', 'IconReplace', 'IconGlobe', 'IconMail', 'IconHash', 'IconReturn', 'IconCode'],
       'Headings': ['IconH1', 'IconH2', 'IconH3', 'IconH4', 'IconH5', 'IconH6'],
       'Block Tools': ['IconText', 'IconPageLink', 'IconListBulleted', 'IconListNumbered', 'IconListChecklist', 'IconTable', 'IconToggleList', 'IconCallout', 'IconDatabase', 'IconBoard', 'IconViewBoard', 'IconGallery', 'IconViewDashboard', 'IconSelect', 'IconSpacer', 'IconTableOfContents', 'IconQuote', 'IconCodeBlock', 'IconColumns', 'IconTabs', 'IconCalendar', 'IconTimeline', 'IconPage', 'IconPageEmpty', 'IconViewFeed', 'IconViewCalendar', 'IconViewTimeline', 'IconViewForm', 'IconForm', 'IconDatabaseInline', 'IconDatabaseLinked', 'IconFolderQuestion', 'IconTemplates'],

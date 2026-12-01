@@ -1,11 +1,11 @@
 import {
   IconMinus,
-  IconPlayerLoop,
+  IconPlayerLoop16,
   IconPlayerPause,
   IconPlayerPlay,
-  IconPlayerSettings,
-  IconPlayerSpeed,
-  IconPlayerVolume,
+  IconPlayerSettings16,
+  IconPlayerSpeed16,
+  IconPlayerVolume16,
   IconPlus,
 } from '../../components/icons';
 import { createVolumeIcon } from '../../components/utils/volume-icon';
@@ -193,7 +193,7 @@ export function attachControls({
   };
 
   // ----- volume + mute -----
-  const muteToggle = button('audio-mute', i18nLabel('mute', 'Mute'), IconPlayerVolume);
+  const muteToggle = button('audio-mute', i18nLabel('mute', 'Mute'), IconPlayerVolume16);
   muteToggle.setAttribute('aria-pressed', 'false');
 
   const volumeInput = document.createElement('input');
@@ -209,7 +209,7 @@ export function attachControls({
   volumeInput.setAttribute('aria-label', i18nLabel('volume', 'Volume'));
 
   const isMuted = (): boolean => media.muted || media.volume === 0;
-  const volumeIcon = createVolumeIcon(muteToggle);
+  const volumeIcon = createVolumeIcon(muteToggle, 16);
 
   const syncMuteUI = (): void => {
     const muted = isMuted();
@@ -273,7 +273,7 @@ export function attachControls({
   // with a peg per preset, and one plain button under each peg.
   const reducedMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
-  const gearBtn = button('audio-speed', i18nLabel('playbackSpeed', 'Playback speed'), IconPlayerSettings || IconPlayerSpeed);
+  const gearBtn = button('audio-speed', i18nLabel('playbackSpeed', 'Playback speed'), IconPlayerSettings16 || IconPlayerSpeed16);
   gearBtn.setAttribute('aria-haspopup', 'menu');
   gearBtn.setAttribute('aria-expanded', 'false');
 
@@ -470,7 +470,7 @@ export function attachControls({
   // not a user toggle, so it does not notify onLoopChange (block data untouched).
   const storedLoop = restoreLoop ? safeGet(LOOP_KEY) : null;
   if (storedLoop !== null) media.loop = storedLoop === 'true';
-  const loopBtn = button('audio-loop', i18nLabel('loop', 'Loop'), IconPlayerLoop);
+  const loopBtn = button('audio-loop', i18nLabel('loop', 'Loop'), IconPlayerLoop16);
   loopBtn.setAttribute('aria-pressed', String(media.loop));
 
   // Another tab changed a shared preference. Exact keys only: position is per-tab.

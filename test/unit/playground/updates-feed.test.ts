@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconRotateLeft } from '../../../src/components/icons';
+import { IconRotateLeft16 } from '../../../src/components/icons';
 import { blocksToPlainText, foldUpdates } from '../../../src/view';
 import {
   blockSnippet,
@@ -352,7 +352,7 @@ describe('mountUpdatesFeed', () => {
     expect(open?.getAttribute('aria-label')).toBe('View version for this update');
     const icon = document.createElement('span');
 
-    icon.innerHTML = IconRotateLeft;
+    icon.innerHTML = IconRotateLeft16;
     expect(open?.innerHTML).toBe(icon.innerHTML);
     expect(open?.hasAttribute('title')).toBe(false);
     open?.click();

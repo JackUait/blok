@@ -297,11 +297,11 @@ describe('list Add ghost', () => {
     expect(own).not.toContain('background');
   });
 
-  it('draws a 16.8px icon in the label icon ink', () => {
+  it('draws a 16px icon in the label icon ink', () => {
     const svg = ruleBody(database, `${ghost} svg`);
 
-    expect(svg).toContain('width: 16.8px');
-    expect(svg).toContain('height: 16.8px');
+    expect(svg).toContain('width: 16px');
+    expect(svg).toContain('height: 16px');
     expect(svg).toContain('color: var(--blok-database-peek-label-icon)');
   });
 });
@@ -320,7 +320,7 @@ describe('list title edit (findings-listgallery L05)', () => {
 
   it('keeps Open in side peek and the page glyph showing while the title is edited', () => {
     expect(ruleBody(database, '[data-blok-database-list-row][data-editing] [data-blok-database-list-row-edit]')).toContain('display: inline-flex');
-    expect(ruleBody(database, '[data-blok-database-list-row] > [data-blok-database-page-icon-placeholder]')).toContain('width: 18px');
+    expect(ruleBody(database, '[data-blok-database-list-row] > [data-blok-database-page-icon-placeholder]')).toContain('width: 20px');
   });
 
   // notion-spec-2 §21.8 (list-row.png): a title after the page glyph starts where one after an emoji does.

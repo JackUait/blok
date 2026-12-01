@@ -10,7 +10,7 @@ import { htmlToPlainText } from '../../components/utils/plain-text';
 import { safeImageSrc } from '../../components/utils/sanitize-url';
 import { onHover } from '../../components/utils/tooltip';
 import { onPropertyHover } from './property-hint';
-import { IconDotsHorizontal, IconEmojiSmile, IconMoveDown, IconPlus } from '../../components/icons';
+import { IconEmojiSmile, IconDotsHorizontal16, IconMoveDown16, IconPlus16 } from '../../components/icons';
 
 /** A host's footer for one card: comments, reactions (Tier 3, D6). Returns its cleanup. */
 export type FeedFooter = (context: { rowId: string; holder: HTMLElement }) => (() => void) | void;
@@ -182,7 +182,7 @@ export class DatabaseFeedView implements DatabaseViewRenderer {
       add.type = 'button';
       add.setAttribute('data-blok-database-feed-new', '');
       icon.setAttribute('aria-hidden', 'true');
-      icon.innerHTML = IconPlus;
+      icon.innerHTML = IconPlus16;
       add.append(icon, this.options.i18n.t('tools.database.layoutNewPage'));
       add.addEventListener('click', () => addRow());
       feed.appendChild(add);
@@ -346,7 +346,7 @@ export class DatabaseFeedView implements DatabaseViewRenderer {
       toolbar.appendChild(this.iconButton('data-blok-database-feed-react', t('tools.database.feedReact'), IconEmojiSmile, (button) => pick(rowId, button)));
     }
     if (actions !== undefined) {
-      toolbar.appendChild(this.iconButton('data-blok-database-feed-more-actions', t('tools.database.tableMoreActions'), IconDotsHorizontal, (button, event) => actions(rowId, button, card, event)));
+      toolbar.appendChild(this.iconButton('data-blok-database-feed-more-actions', t('tools.database.tableMoreActions'), IconDotsHorizontal16, (button, event) => actions(rowId, button, card, event)));
     }
 
     return toolbar;
@@ -526,7 +526,7 @@ export class DatabaseFeedView implements DatabaseViewRenderer {
     chip.type = 'button';
     chip.setAttribute('data-blok-database-feed-see-more', '');
     icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = IconMoveDown;
+    icon.innerHTML = IconMoveDown16;
     chip.append(icon, this.options.i18n.t('tools.database.feedSeeMore'));
     fade.appendChild(chip);
     chip.addEventListener('click', () => {

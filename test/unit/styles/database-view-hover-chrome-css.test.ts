@@ -387,7 +387,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(remove).toContain('inset-inline-end: var(--blok-space-1)');
   });
 
-  // Round 77 §4: the handle's glyph is a 20 box in ink 173,169,163 (dark 125,122,117); the delete glyph is 18 in 142,139,134 (dark 173,169,163).
+  // Round 77 §4: the handle's glyph is a 20 box in ink 173,169,163 (dark 125,122,117); the delete glyph is 20 in 142,139,134 (dark 173,169,163).
   it('draws the option row glyphs in Notion\'s sizes and inks', () => {
     const handleSvg = ruleBody('[data-blok-database-form-option-handle] svg');
     const removeSvg = ruleBody('[data-blok-database-form-option-delete] svg');
@@ -395,8 +395,8 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(handleSvg).toContain('inline-size: 20px');
     expect(handleSvg).toContain('block-size: 20px');
     expect(handleSvg).toContain('flex: none');
-    expect(removeSvg).toContain('inline-size: 18px');
-    expect(removeSvg).toContain('block-size: 18px');
+    expect(removeSvg).toContain('inline-size: 20px');
+    expect(removeSvg).toContain('block-size: 20px');
     expect(ruleBody('[data-blok-database-form-option-handle]')).toContain('color: var(--blok-database-table-gutter-icon)');
     expect(ruleBody('[data-blok-database-form-option-delete]')).toContain('color: var(--blok-database-table-header-icon)');
     expect(tokenValues('--blok-database-table-gutter-icon')).toEqual(['rgb(173, 169, 163)', 'rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
@@ -544,7 +544,7 @@ describe('form builder question card (research/21 §1k)', () => {
   });
 
   // notion-motion.md Round 89 §1 #5 (r89-n-formtype-existing.raw): an existing-property row has a 32 tile at +6
-  // (white, r4, 1px frame) around a 19.2 glyph, and its text at +46.
+  // (white, r4, 1px frame) around a 20 glyph, and its text at +46.
   it('frames the existing-property glyph in a 32px tile 6 in from the row edge', () => {
     const tile = ruleBody('[data-blok-database-form-existing-row] > [data-blok-database-panel-icon]');
 
@@ -554,7 +554,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(tile).toContain('border: 1px solid var(--blok-database-form-type-frame)');
     expect(tile).toContain('border-radius: var(--blok-radius-control-sm)');
     expect(tile).toContain('background-color: var(--blok-database-form-type-bg)');
-    expect(ruleBody('[data-blok-database-form-existing-row] > [data-blok-database-panel-icon] svg')).toContain('width: 19.2px');
+    expect(ruleBody('[data-blok-database-form-existing-row] > [data-blok-database-panel-icon] svg')).toContain('width: 20px');
   });
 
   // notion-motion.md Round 88 §1 #8, Round 89 §5 (r89-n-formtype.raw): new-question glyphs are 20, not 16.
@@ -749,7 +749,7 @@ describe('form builder question card (research/21 §1k)', () => {
   });
 
   // notion-motion.md Round 88 (r88-n-addopt-ink.raw): the plus takes 12.8 of the row with 12.8 of ink, label 10 after.
-  // Blok's plus inks 10.5 of a 16 box, so at 19.3 it inks 12.8 (measured) and its sides tuck in to a 12.8 slot.
+  // Blok's plus is drawn at 20 and its sides tuck in to a 12.8 slot.
   it('sizes Add option\'s plus as Notion\'s 12.8 glyph with the label 10 after', () => {
     const glyph = ruleBody('[data-blok-database-form-add-option] svg');
 
@@ -757,6 +757,6 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(glyph).toContain('inline-size: var(--blok-database-form-add-option-glyph)');
     expect(glyph).toContain('block-size: var(--blok-database-form-add-option-glyph)');
     expect(glyph).toContain('margin-inline: calc((12.8px - var(--blok-database-form-add-option-glyph)) / 2)');
-    expect(tokenValues('--blok-database-form-add-option-glyph')).toEqual(['19.3px']);
+    expect(tokenValues('--blok-database-form-add-option-glyph')).toEqual(['20px']);
   });
 });

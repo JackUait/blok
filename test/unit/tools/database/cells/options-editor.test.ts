@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import en from '../../../../../src/components/i18n/locales/en.json';
 
-import { IconChevronRight } from '../../../../../src/components/icons';
+import { IconChevronRight16 } from '../../../../../src/components/icons';
 import { createOptionsEditor } from '../../../../../src/tools/database/cells/options-editor';
 import { createDefaultStatusSettings } from '../../../../../src/tools/database/property-values';
 import { PopoverRegistry } from '../../../../../src/components/utils/popover/popover-registry';
@@ -137,7 +137,7 @@ describe('options editor (Edit property for select, multi-select and status)', (
     const menus = [...root.querySelectorAll('[data-blok-database-select-option-menu]')];
     const chevron = document.createElement('div');
 
-    chevron.innerHTML = IconChevronRight;
+    chevron.innerHTML = IconChevronRight16;
     expect(menus.length).toBeGreaterThan(0);
     expect(menus.every((menu) => menu.innerHTML === chevron.innerHTML)).toBe(true);
   });

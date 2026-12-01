@@ -6,7 +6,7 @@
  * The pure helpers come first; `mountHistoryDrawer` wires them to the page.
  */
 import './history-drawer.css';
-import { IconBookmark, IconCheck, IconChevronDown, IconChevronRight } from '../components/icons';
+import { IconBookmark16, IconCheck16, IconChevronDown16, IconChevronRight16 } from '../components/icons';
 import { createTicketSource } from '../components/utils/access-pass';
 import { prefersReducedMotion } from '../components/utils/reduced-motion';
 import type { TicketSource } from '../components/utils/access-pass';
@@ -825,7 +825,7 @@ export const mountHistoryDrawer = (options: HistoryDrawerOptions): HistoryDrawer
     toggle.setAttribute('data-bookmark', row.key);
     toggle.setAttribute('aria-pressed', String(marked));
     toggle.setAttribute('aria-label', marked ? 'Remove bookmark' : 'Bookmark this version');
-    toggle.append(icon(IconBookmark, 'pg-history__mark-icon'));
+    toggle.append(icon(IconBookmark16, 'pg-history__mark-icon'));
 
     return toggle;
   };
@@ -843,7 +843,7 @@ export const mountHistoryDrawer = (options: HistoryDrawerOptions): HistoryDrawer
     if (row.who !== '') {
       button.append(element('span', 'pg-history__who', row.who));
     }
-    button.append(icon(IconCheck, 'pg-history__check'));
+    button.append(icon(IconCheck16, 'pg-history__check'));
     item.append(button);
 
     if (host !== null) {
@@ -856,7 +856,7 @@ export const mountHistoryDrawer = (options: HistoryDrawerOptions): HistoryDrawer
 
     more.setAttribute('data-changes', row.key);
     more.setAttribute('aria-label', 'See all changes in version');
-    more.append(icon(IconChevronRight, 'pg-history__more-icon'));
+    more.append(icon(IconChevronRight16, 'pg-history__more-icon'));
     item.append(more);
 
     return item;
@@ -882,7 +882,7 @@ export const mountHistoryDrawer = (options: HistoryDrawerOptions): HistoryDrawer
     groupButton.replaceChildren(
       element('span', 'pg-history__group-name', 'Group by'),
       element('span', 'pg-history__group-value', groupLabel(state.group)),
-      icon(IconChevronDown, 'pg-history__group-chevron')
+      icon(IconChevronDown16, 'pg-history__group-chevron')
     );
     menu.replaceChildren(
       element('div', 'pg-history__menu-title', 'Group changes by'),
@@ -893,7 +893,7 @@ export const mountHistoryDrawer = (options: HistoryDrawerOptions): HistoryDrawer
 
         option.setAttribute('role', 'menuitemradio');
         option.setAttribute('aria-checked', String(grouping.value === state.group));
-        option.append(element('span', 'pg-history__option-label', grouping.label), icon(IconCheck, 'pg-history__check'));
+        option.append(element('span', 'pg-history__option-label', grouping.label), icon(IconCheck16, 'pg-history__check'));
 
         return option;
       })

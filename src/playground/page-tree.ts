@@ -1,5 +1,5 @@
 import type { OutputBlockData } from '../../types';
-import { IconChevronRight, IconCross, IconPage, IconTable } from '../components/icons';
+import { IconChevronRight, IconCross16, IconPage, IconTable } from '../components/icons';
 import type { PageRecord, RootRecord } from './page-host';
 import './page-tree.css';
 
@@ -210,7 +210,7 @@ export const mountPageTree = (options: PageTreeOptions): PageTree => {
   close.type = 'button';
   close.title = 'Close (Esc)';
   close.setAttribute('aria-label', 'Close pages panel');
-  close.innerHTML = IconCross;
+  close.innerHTML = IconCross16;
   head.append(title, kbd, close);
 
   const nav = element('nav', 'pg-pages-nav');

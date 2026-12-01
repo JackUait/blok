@@ -580,13 +580,14 @@
 
 [data-blok-toast='card'] [data-blok-toast-part='check'] svg {
   position: relative;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
 }
 
-/* pathLength="1" (set in drawResolved) makes these offsets a fraction of the stroke. */
+/* pathLength="1" (set in drawResolved) makes these offsets a fraction of the stroke.
+   1.0417: a 1.25px line at 24px (1.25 * 20 / 24). */
 [data-blok-toast='card'] [data-blok-toast-part='check'] svg path {
-  stroke-width: 1.6;
+  stroke-width: 1.0417px;
   stroke-dasharray: 1;
   animation: blok-toast-draw 320ms cubic-bezier(0.65, 0, 0.35, 1) 220ms both;
 }

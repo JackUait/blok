@@ -436,13 +436,22 @@ describe('Header Tool - Custom Configurations', () => {
         expect(arrow?.parentElement?.className).toContain('group/toggle-row');
       });
 
-      it('scales the chevron with the heading font size via an em-based clamp', () => {
-        const options = createHeaderOptions({ text: 'Toggle Heading', level: 2, isToggleable: true });
-        const header = new Header(options);
-        const element = header.render();
+      it.each([
+        [1, 24, '[&>svg]:size-6', '0 0 20 20'],
+        [2, 24, '[&>svg]:size-6', '0 0 20 20'],
+        [3, 20, '[&>svg]:size-5', '0 0 20 20'],
+        [4, 16, '[&>svg]:size-4', '0 0 16 16'],
+        [5, 16, '[&>svg]:size-4', '0 0 16 16'],
+        [6, 16, '[&>svg]:size-4', '0 0 16 16'],
+      ])('shows the level %i chevron at a fixed %i px with the matching drawing', (level, _size, sizeClass, viewBox) => {
+        const options = createHeaderOptions({ text: 'Toggle Heading', level, isToggleable: true });
+        const element = new Header(options).render();
         const arrow = element.querySelector(`[${TOGGLE_ATTR.toggleArrow}]`);
+        const sizeClasses = (arrow?.className ?? '').split(' ').filter((name) => name.startsWith('[&>svg]:size-'));
 
-        expect(arrow?.className).toContain('[&>svg]:w-[clamp(0.9375rem,0.9375em,1.71875rem)]');
+        expect(sizeClasses).toEqual([sizeClass]);
+        expect(arrow?.querySelector('svg')?.getAttribute('viewBox')).toBe(viewBox);
+        expect(arrow?.className).not.toContain('clamp(');
         expect(arrow?.className).toMatch(/\btext-(?:xs|sm|base|lg|xl|\dxl)\b/);
       });
 

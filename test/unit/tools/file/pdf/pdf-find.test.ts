@@ -66,6 +66,18 @@ describe('find in a PDF', () => {
     expect(field(h)).toHaveFocus();
   });
 
+  it('draws every pill button from the 16 set: pages, zoom, thumbnails and find', async () => {
+    const h = harness();
+    await mountPdfView(h.container, textDoc(3), {}, h.chrome);
+    press(h.scroller(), { key: 'f', code: 'KeyF', metaKey: true });
+
+    const drawn = [...h.container.querySelectorAll('[data-role="file-preview-pill"] .blok-file-preview-icon-button svg')]
+      .map((svg) => svg.getAttribute('viewBox'));
+
+    expect(drawn).toHaveLength(8);
+    expect(new Set(drawn)).toEqual(new Set(['0 0 16 16']));
+  });
+
   it('leaves Cmd+Shift+F and plain F alone', async () => {
     const h = harness();
     await mountPdfView(h.container, textDoc(3), {}, h.chrome);

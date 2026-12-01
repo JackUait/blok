@@ -1,4 +1,4 @@
-import { IconCross } from '../../components/icons';
+import { IconCross16 } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import type { DialogRole } from '../../components/utils/modal-dialog';
 
@@ -126,7 +126,7 @@ const buildConfirm = (options: DatabaseConfirmOptions, choices: DatabaseChoice[]
     close.type = 'button';
     close.setAttribute('data-blok-database-confirm-close', '');
     close.setAttribute('aria-label', options.closeLabel ?? '');
-    close.innerHTML = IconCross;
+    close.innerHTML = IconCross16;
     panel.appendChild(close);
   }
   if (options.art !== undefined) {

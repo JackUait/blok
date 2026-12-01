@@ -1,9 +1,9 @@
 import { nanoid } from 'nanoid';
 import { isKeyboardModality } from '../../components/utils/input-modality';
-import { IconCross, IconPlus, IconTrash } from '../../components/icons';
+import { IconCross16, IconPlus16, IconTrash16 } from '../../components/icons';
 import type { I18n } from '../../../types';
 import { DatabasePanel, panelInput, panelReorderList, panelRow, panelSeparator, panelText } from './database-panel';
-import { propertyGlyph } from './database-property-types';
+import { propertyGlyph, propertyGlyph16 } from './database-property-types';
 import { sortDirectionLabelKey } from './database-filter-labels';
 import { openSortDirectionFlyout, openSortPropertyFlyout, sortChevron } from './database-sort-flyouts';
 import { withEntryIds } from './filter-tree';
@@ -230,7 +230,7 @@ export const sortEditor = (options: SortEditorOptions): DatabasePanel => {
             const remove = panelRow({
               label: t('sortRemove'),
               testId: `database-sort-remove-${sort.id}`,
-              icon: IconCross,
+              icon: IconCross16,
               onClick: () => write(all.filter((s) => s.id !== sort.id)),
             });
 
@@ -246,7 +246,7 @@ export const sortEditor = (options: SortEditorOptions): DatabasePanel => {
           const propertyButton: HTMLElement = sortChevron(panelRow({
             label: property.name,
             testId: `database-sort-property-${sort.id}`,
-            icon: propertyGlyph(property, options.storedType),
+            icon: propertyGlyph16(property, options.storedType),
             onClick: () => openSortPropertyFlyout(
               propertyButton,
               current,
@@ -299,14 +299,14 @@ export const sortEditor = (options: SortEditorOptions): DatabasePanel => {
             label: t('sortAdd'),
             testId: 'database-sort-add',
             muted: true,
-            icon: IconPlus,
+            icon: IconPlus16,
             onClick: () => openAddPicker(current),
           })] : []),
           panelRow({
             label: t('sortDeleteAll'),
             testId: 'database-sort-delete-all',
             muted: true,
-            icon: IconTrash,
+            icon: IconTrash16,
             onClick: () => {
               write([]);
               current.close();

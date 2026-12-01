@@ -1,4 +1,4 @@
-import { IconArrowDiagonal, IconBolt, IconCalendar, IconCheck, IconChevronDown, IconChevronRight, IconChevronUpDown, IconCopy, IconCross, IconDatabase, IconDotsHorizontal, IconEyeSlash, IconFilter, IconGallery, IconLink, IconListBulleted, IconLock, IconPaintRoller, IconPin, IconPinFilled, IconPlus, IconPreview, IconReplace, IconSort, IconTable, IconTrash, IconWand } from '../../components/icons';
+import { IconBolt, IconCalendar, IconChevronUpDown, IconCopy, IconCross, IconDatabase, IconDotsHorizontal, IconEyeSlash, IconFilter, IconGallery, IconLink, IconListBulleted, IconLock, IconPaintRoller, IconPlus, IconPreview, IconReplace, IconSort, IconTable, IconTrash, IconWand, IconArrowDiagonal16, IconCheck16, IconTrash16, IconChevronDown16, IconChevronRight16, IconEyeSlash16, IconPin16, IconPinFilled16, IconPreview16 } from '../../components/icons';
 import type { I18n } from '../../../types';
 import { onHover } from '../../components/utils/tooltip';
 import { isKeyboardModality } from '../../components/utils/input-modality';
@@ -16,7 +16,7 @@ import {
 import type { PanelPage } from './database-panel';
 import { editorLocale } from './cells/date-format';
 import { newViewPage } from './database-linked-picker';
-import { propertyGlyph } from './database-property-types';
+import { propertyGlyph, propertyGlyph16 } from './database-property-types';
 import {
   FILTERABLE_TYPES,
   WITHIN_OPERATORS,
@@ -939,7 +939,7 @@ export class ViewSettingsPages {
     const badge = document.createElement('span');
 
     badge.setAttribute('data-blok-database-manage-source-badge', '');
-    badge.innerHTML = IconArrowDiagonal;
+    badge.innerHTML = IconArrowDiagonal16;
     row.querySelector('[data-blok-database-panel-icon]')?.append(badge);
     wrap.setAttribute('data-blok-database-manage-source', '');
     unlink.type = 'button';
@@ -1373,7 +1373,7 @@ export class ViewSettingsPages {
         const check = document.createElement('span');
 
         check.setAttribute('data-blok-database-panel-check', '');
-        check.innerHTML = IconCheck;
+        check.innerHTML = IconCheck16;
         tile.appendChild(check);
       }
       tile.addEventListener('click', () => {
@@ -1881,7 +1881,7 @@ export class ViewSettingsPages {
     eye.setAttribute('aria-label', this.t(isHidden ? 'groupShow' : 'groupHide'));
     eye.setAttribute('data-blok-database-property-eye', '');
     eye.setAttribute('data-blok-testid', `database-group-visible-${group.key}`);
-    eye.innerHTML = isHidden ? IconEyeSlash : IconPreview;
+    eye.innerHTML = isHidden ? IconEyeSlash16 : IconPreview16;
     eye.disabled = disabled;
     eye.addEventListener('click', onToggle);
     row.append(name);
@@ -1897,9 +1897,9 @@ export class ViewSettingsPages {
       const hover = document.createElement('span');
 
       rest.setAttribute('data-blok-database-group-pin-glyph', 'rest');
-      rest.innerHTML = pin.pinned ? IconPinFilled : IconPin;
+      rest.innerHTML = pin.pinned ? IconPinFilled16 : IconPin16;
       hover.setAttribute('data-blok-database-group-pin-glyph', 'hover');
-      hover.innerHTML = IconPinFilled;
+      hover.innerHTML = IconPinFilled16;
       button.append(rest, hover);
       button.disabled = disabled;
       button.addEventListener('click', pin.onToggle);
@@ -2073,7 +2073,7 @@ export class ViewSettingsPages {
           const parts = filterPillParts(filter, property, translate, (id) => this.personName(id), rowTitle, locale);
           // notion-motion.md Round 18 §2: each filter is its chip; a click opens its rule popover under it, the page stays.
           const chip = filterChip(`database-filter-row-${filter.id}`, filterPillLabel(filter, property, translate, (id) => this.personName(id), rowTitle, locale), {
-            glyph: propertyGlyph(property, this.ctx.storedType),
+            glyph: propertyGlyph16(property, this.ctx.storedType),
             ...parts,
           });
 
@@ -3306,7 +3306,7 @@ export class ViewSettingsPages {
       text.setAttribute('data-blok-database-chip-operator-label', '');
       text.textContent = label;
       chevron.setAttribute('aria-hidden', 'true');
-      chevron.innerHTML = IconChevronDown;
+      chevron.innerHTML = IconChevronDown16;
       button.append(text, chevron);
       // notion-motion.md Round 22 §6 (r22-flip-cc-op.raw): above the button, its bottom on the button's top, when it does not fit below.
       button.addEventListener('click', () => openFlyout(button, panel, flyoutId, OPERATOR_FLYOUT_WIDTH, rows, { flip: true }));
@@ -3365,7 +3365,7 @@ export class ViewSettingsPages {
     trash.setAttribute('data-blok-database-color-rule-delete', '');
     trash.setAttribute('data-blok-testid', `database-color-delete-${rule.id}`);
     trash.setAttribute('aria-label', this.t('colorDelete'));
-    trash.innerHTML = IconTrash;
+    trash.innerHTML = IconTrash16;
     trash.addEventListener('click', remove);
     header.append(lead, trash);
 
@@ -3440,7 +3440,7 @@ export class ViewSettingsPages {
       const chevron = marked(document.createElement('span'), 'data-blok-database-color-rule-chevron');
 
       chevron.setAttribute('aria-hidden', 'true');
-      chevron.innerHTML = IconChevronDown;
+      chevron.innerHTML = IconChevronDown16;
       field.append(chevron);
     }
     button.append(field);
@@ -3751,7 +3751,7 @@ const colorSetting = (options: { label: string; testId: string; value: string; c
   button.disabled = options.disabled;
   text.textContent = options.value;
   chevron.setAttribute('aria-hidden', 'true');
-  chevron.innerHTML = IconChevronRight;
+  chevron.innerHTML = IconChevronRight16;
   if (options.chip !== undefined) {
     const chip = document.createElement('span');
 

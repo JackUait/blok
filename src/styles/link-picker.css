@@ -67,14 +67,15 @@
 /* The sign is IconLink drawn 12px wide: 20px would outweigh the title. */
 [data-link-recent-icon] > svg {
   flex: none;
-  width: 24.4px;
+  width: 24px;
   max-width: none;
-  height: 24.4px;
+  height: 24px;
   max-height: none;
 }
 
-[data-link-recent-icon] > svg path {
-  stroke-width: 1.05;
+/* A 20-unit drawing at 24px: 1.25 * 20 / 24 keeps the line at 1.25px. */
+[data-link-recent-icon] > svg [stroke-width] {
+  stroke-width: 1.0417px;
 }
 
 [data-link-recent-meta] {

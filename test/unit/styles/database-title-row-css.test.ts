@@ -129,13 +129,13 @@ describe("Add view is Notion's tile grid (V04)", () => {
     expect(rule("[data-blok-popover-custom-class~='blok-database-add-view-menu'] [data-blok-popover-item-separator]")).toMatch(/padding: var\(--blok-space-1-75\) 0/);
   });
 
-  it('a tile is 62px tall, radius 8, a 22px glyph above a 14/20 label', () => {
+  it('a tile is 62px tall, radius 8, a 24px glyph above a 14/20 label', () => {
     const tile = rule('[data-blok-database-view-option]');
 
     expect(tile).toMatch(/flex-direction: column/);
     expect(tile).toMatch(/height: 62px/);
     expect(tile).toMatch(/border-radius: var\(--blok-radius-control-lg\)/);
-    expect(rule('[data-blok-database-view-option-icon] svg')).toMatch(/width: 22px/);
+    expect(rule('[data-blok-database-view-option-icon] svg')).toMatch(/width: 24px/);
     expect(rule('[data-blok-database-view-option-label]')).toMatch(/font-size: 14px; line-height: 20px/);
   });
 

@@ -6,7 +6,7 @@
  * It imports nothing from history-drawer.ts: the drawer imports this module.
  */
 import './history-panels.css';
-import { IconChevronLeft } from '../components/icons';
+import { IconChevronLeft16 } from '../components/icons';
 import type { LooseOutputBlockData } from '../../types';
 
 export type ChangeKind = 'added' | 'removed' | 'changed' | 'moved';
@@ -304,7 +304,7 @@ export const mountVersionChanges = (host: HTMLElement, options: VersionChangesOp
 
   back.type = 'button';
   back.setAttribute('data-pg-changes-back', '');
-  icon.innerHTML = IconChevronLeft;
+  icon.innerHTML = IconChevronLeft16;
   icon.setAttribute('aria-hidden', 'true');
   back.append(icon, 'All versions');
   back.addEventListener('click', () => options.onBack());

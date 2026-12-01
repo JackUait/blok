@@ -113,6 +113,11 @@
   height: 24px;
 }
 
+/* 1.25px line at 24px: 1.25 * 20 / 24. */
+[data-blok-assistant-icon] svg [stroke-width] {
+  stroke-width: 1.0417px;
+}
+
 /* The rose turns while the model works. Linear, one step: a pause or an ease
    would mark where each turn starts. The rose repeats every quarter turn. */
 [data-blok-assistant-working] [data-blok-assistant-icon] {

@@ -4,7 +4,7 @@ import { DatabaseTableView, createTableState } from '../../../../src/tools/datab
 import type { TableHandlers, TableState, DatabaseTableViewOptions, TableGroup } from '../../../../src/tools/database/database-table-view';
 import { calculationItems } from '../../../../src/tools/database/database-table-menus';
 import { PROPERTY_TYPE_META } from '../../../../src/tools/database/database-property-types';
-import { IconFilter, IconInfo, IconPeekSide, IconPlayerPlay, IconRowGrip } from '../../../../src/components/icons';
+import { IconFilter16, IconInfo, IconPeekSide, IconPlayerPlay, IconRowGrip } from '../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { TOOLTIP_MUTED_INK } from '../../../../src/components/modules/toolbar/tooltip';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
@@ -667,7 +667,7 @@ describe('DatabaseTableView', () => {
 
       const filterIcon = document.createElement('div');
 
-      filterIcon.innerHTML = IconFilter;
+      filterIcon.innerHTML = IconFilter16;
       expect(edit?.querySelector('svg')?.outerHTML).toBe(filterIcon.querySelector('svg')?.outerHTML);
       expect(edit?.textContent?.trim()).toBe('tools.database.tableEditFilters');
       edit?.click();

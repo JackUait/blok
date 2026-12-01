@@ -512,8 +512,8 @@
 
 [data-blok-table-fullscreen-header] svg {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 [data-blok-table-fullscreen-title] {
@@ -689,8 +689,8 @@
   }
 
   & svg {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
   }
 }
 
@@ -757,8 +757,8 @@
 }
 
 [data-blok-table-fullscreen-toggle] svg {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 [data-blok-table-fullscreen-toggle] kbd {

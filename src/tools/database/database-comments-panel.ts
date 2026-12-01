@@ -1,6 +1,6 @@
 import type { I18n } from '../../../types';
 import type { DatabaseCommentAttachment, DatabaseCommentMention } from '../../../types/tools/database-comment';
-import { IconArrowUp, IconAt, IconCheck, IconCross, IconDotsHorizontal, IconPaperclip } from '../../components/icons';
+import { IconArrowUp, IconAt, IconCheck16, IconCross16, IconDotsHorizontal16, IconPaperclip, IconPaperclip16 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { markEscapeConsumed } from '../../components/utils/consumed-escape';
 import { onHover, type HintOptions } from '../../components/utils/tooltip';
@@ -289,7 +289,7 @@ const draftFiles = (
     [...(picker.files ?? [])].forEach((file) => {
       const chip = document.createElement('span');
       const name = document.createElement('span');
-      const remove = composerButton('data-blok-database-comment-draft-remove', t('tools.database.filterRemove'), IconCross);
+      const remove = composerButton('data-blok-database-comment-draft-remove', t('tools.database.filterRemove'), IconCross16);
       const draft: { chip: HTMLElement; file: DatabaseCommentAttachment | null } = { chip, file: null };
 
       chip.setAttribute(ATTR.draftFile, '');
@@ -330,7 +330,7 @@ const fileList = (raw: unknown): HTMLElement | null => {
 
     link.setAttribute(ATTR.file, '');
     icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = IconPaperclip;
+    icon.innerHTML = IconPaperclip16;
     link.append(icon, file.name);
     if (href !== null) {
       link.href = href;
@@ -472,13 +472,13 @@ export const createCommentsPanel = (options: CommentsPanelOptions): CommentsPane
 
     tools.setAttribute(ATTR.tools, '');
     if (comment.id === thread.id) {
-      const resolve = iconButton('data-blok-database-comment-resolve', t('tools.database.commentResolve'), IconCheck);
+      const resolve = iconButton('data-blok-database-comment-resolve', t('tools.database.commentResolve'), IconCheck16);
 
       resolve.addEventListener('click', () => options.onResolve(thread.id));
       tools.appendChild(resolve);
     }
     if (options.isOwn(comment)) {
-      const more = iconButton(ATTR.actions, t('tools.database.commentMoreActions'), IconDotsHorizontal);
+      const more = iconButton(ATTR.actions, t('tools.database.commentMoreActions'), IconDotsHorizontal16);
 
       // A menu inside the panel: a second popover would close the thread's.
       const menu = document.createElement('div');

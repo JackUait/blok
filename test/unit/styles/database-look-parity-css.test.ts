@@ -86,11 +86,10 @@ describe('toolbar Filter and Sort (research/07:53)', () => {
     expect(ruleBody('[data-blok-database-view-toolbar] [data-blok-database-toolbar-icon] svg')).toMatch(/width: 20px;\s*height: 20px/);
   });
 
-  // notion-motion.md R59 §8: Notion's Search ink is 12.5x12.5 and Settings 13x11. At 20px Blok's are 15x15
-  // and 14x15; at 18px they measure 13x13 and 13x14 (Settings' sliders stay taller than wide).
-  it('draw Search and Settings at 18px so their ink matches Notion\'s', () => {
+  // notion-motion.md R59 §8: Notion's Search ink is 12.5x12.5 and Settings 13x11. At 20px Blok's are 15x15 and 14x15.
+  it('draw Search and Settings at 20px', () => {
     for (const button of ['[data-blok-database-toolbar-search]', '[data-blok-database-toolbar-settings]']) {
-      expect(ruleBody(`[data-blok-database-view-toolbar] ${button} svg`)).toMatch(/width: 18px;\s*height: 18px/);
+      expect(ruleBody(`[data-blok-database-view-toolbar] ${button} svg`)).toMatch(/width: 20px;\s*height: 20px/);
     }
   });
 });
@@ -588,7 +587,7 @@ describe('row page Add a property', () => {
   });
 });
 
-// feel/findings-rowpage R10: Add icon · Add cover · Customize layout are 28px, padding 0 8px, radius 6, 14px glyph, warm gray,
+// feel/findings-rowpage R10: Add icon · Add cover · Customize layout are 28px, padding 0 8px, radius 6, 16px glyph, warm gray,
 // and show while the page head or title is hovered, not the whole page.
 describe('row page header hover row', () => {
   const buttons = ['[data-blok-database-drawer-add-icon]', '[data-blok-database-drawer-add-cover]', '[data-blok-database-drawer-customize]'];
@@ -600,7 +599,7 @@ describe('row page header hover row', () => {
     expect(body).toContain('padding: 0 var(--blok-space-2)');
     expect(body).toContain('border-radius: var(--blok-radius-control)');
     expect(body).toContain('color: var(--blok-database-ink-tertiary)');
-    expect(ruleBody(`${selector} svg`)).toContain('inline-size: 14px');
+    expect(ruleBody(`${selector} svg`)).toContain('inline-size: 16px');
   });
 
   it('shows on hover of the page head, or on a full page its title, not the whole content', () => {
@@ -786,10 +785,10 @@ describe('map view chrome', () => {
     expect(button).not.toContain('position: absolute');
   });
 
-  it('stacks the pin card: a 26px page icon over the crumb and a 13px 600 title', () => {
+  it('stacks the pin card: a 24px page icon over the crumb and a 13px 600 title', () => {
     expect(ruleBody('[data-blok-database-map-pin-card]')).toContain('flex-direction: column');
-    expect(ruleBody('[data-blok-database-map-pin-card-icon] svg')).toContain('inline-size: 26px');
-    expect(ruleBody('[data-blok-database-map-pin-card-icon] svg')).toContain('block-size: 26px');
+    expect(ruleBody('[data-blok-database-map-pin-card-icon] svg')).toContain('inline-size: 24px');
+    expect(ruleBody('[data-blok-database-map-pin-card-icon] svg')).toContain('block-size: 24px');
     const title = ruleBody('[data-blok-database-map-pin-card-title]');
 
     expect(title).toContain('font-size: 13px');

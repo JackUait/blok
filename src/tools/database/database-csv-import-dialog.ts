@@ -3,17 +3,19 @@ import { PopoverItemType } from '../../components/utils/popover/components/popov
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import {
   IconCheck,
-  IconChevronDown,
-  IconChevronLeft,
   IconChevronUpDown,
-  IconCross,
-  IconDatabase,
   IconEyeClosed,
-  IconFile,
-  IconMoveRight,
-  IconPageEmpty,
   IconPlus,
   IconTable,
+  IconChevronDown16,
+  IconChevronLeft16,
+  IconCross16,
+  IconDatabase16,
+  IconEyeClosed16,
+  IconFile16,
+  IconMoveRight16,
+  IconPageEmpty16,
+  IconTable16,
 } from '../../components/icons';
 import { helpLink } from './database-help-link';
 import {
@@ -121,7 +123,7 @@ const skeleton = (): HTMLElement => {
 const previewCell = (property: PropertyDefinition, value: PropertyValue | undefined, locale: string): HTMLTableCellElement => {
   const cell = el('td', 'data-blok-database-csv-preview-cell');
 
-  if (property.type === 'title') cell.appendChild(icon(IconPageEmpty));
+  if (property.type === 'title') cell.appendChild(icon(IconPageEmpty16));
   if (OPTION_TYPES.has(property.type)) {
     const options = property.config?.options ?? [];
     const labels = personIdsOf(value ?? null).flatMap((id) => options.filter((option) => option.id === id).map((option) => option.label));
@@ -197,9 +199,9 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
     return `${type} • ${t(`tools.database.dateFormat.${state.dateFormats[column] ?? 'full'}`)}`;
   };
   const typeIcon = (target: CsvMergeTarget): string => {
-    if (typeof target !== 'string') return propertyTypeMeta(existing(target)?.type ?? 'text').icon;
+    if (typeof target !== 'string') return propertyTypeMeta(existing(target)?.type ?? 'text').icon16;
 
-    return target === 'skip' ? IconEyeClosed : propertyTypeMeta(target).icon;
+    return target === 'skip' ? IconEyeClosed16 : propertyTypeMeta(target).icon16;
   };
   /**
    * The title takes the name of the column that maps to it. Notion named it
@@ -312,11 +314,11 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
     ];
   };
 
-  const close = button('database-csv-close', 'data-blok-database-csv-corner', '', IconCross);
+  const close = button('database-csv-close', 'data-blok-database-csv-corner', '', IconCross16);
 
   close.setAttribute('aria-label', t('tools.database.close'));
   close.addEventListener('click', () => finish());
-  const back = button('database-csv-back', 'data-blok-database-csv-corner', '', IconChevronLeft);
+  const back = button('database-csv-back', 'data-blok-database-csv-corner', '', IconChevronLeft16);
 
   back.setAttribute('aria-label', t('tools.database.peekBack'));
   back.addEventListener('click', () => showFileStep());
@@ -371,11 +373,11 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
     const body = el('tbody', 'data-blok-database-csv-preview-body');
     const locale = resolveLocale(options.locale);
 
-    tab.append(icon(IconTable), el('span', 'data-blok-database-csv-label', t('tools.database.viewTypeTable')));
+    tab.append(icon(IconTable16), el('span', 'data-blok-database-csv-label', t('tools.database.viewTypeTable')));
     headRow.append(...made.schema.map((property) => {
       const cell = el('th', 'data-blok-database-csv-preview-cell');
 
-      cell.append(icon(propertyTypeMeta(property.type).icon), el('span', 'data-blok-database-csv-label', property.name));
+      cell.append(icon(propertyTypeMeta(property.type).icon16), el('span', 'data-blok-database-csv-label', property.name));
 
       return cell;
     }));
@@ -396,7 +398,7 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
    * aria-disabled keeps it focusable, like Map CSV headers.
    */
   function locationField(location: string): HTMLElement[] {
-    const field = button('database-csv-location', 'data-blok-database-csv-location', location, IconDatabase);
+    const field = button('database-csv-location', 'data-blok-database-csv-location', location, IconDatabase16);
     const chevron = icon(IconChevronUpDown);
 
     chevron.setAttribute('data-blok-database-csv-select-chevron', '');
@@ -410,14 +412,14 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
     const chosen = state.file;
     const map = button('database-csv-map', 'data-blok-database-csv-primary', t('tools.database.csvMapHeaders'));
     const slot = chosen === null
-      ? button('database-csv-choose-file', 'data-blok-database-csv-choose', t('tools.database.csvChooseFile'), IconFile)
+      ? button('database-csv-choose-file', 'data-blok-database-csv-choose', t('tools.database.csvChooseFile'), IconFile16)
       : el('div', 'data-blok-database-csv-file');
 
     title.textContent = t('tools.database.csvImport');
     if (chosen === null) {
       slot.addEventListener('click', () => input.click());
     } else {
-      const clear = button('database-csv-clear-file', 'data-blok-database-csv-clear', '', IconCross);
+      const clear = button('database-csv-clear-file', 'data-blok-database-csv-clear', '', IconCross16);
 
       slot.setAttribute('data-blok-testid', 'database-csv-file');
       clear.setAttribute('aria-label', t('tools.database.csvClearFile'));
@@ -428,7 +430,7 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
       });
       slot.append(el('span', 'data-blok-database-csv-icon'), el('span', 'data-blok-database-csv-label', chosen.name), clear);
       slot.firstElementChild?.setAttribute('aria-hidden', 'true');
-      if (slot.firstElementChild !== null) slot.firstElementChild.innerHTML = IconFile;
+      if (slot.firstElementChild !== null) slot.firstElementChild.innerHTML = IconFile16;
     }
     // aria-disabled, not disabled: the button stays focusable, as Notion's does.
     map.setAttribute('aria-disabled', String(chosen === null));
@@ -455,7 +457,7 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
       ...(merge === undefined ? [] : locationField(merge.location)),
       el('div', 'data-blok-database-csv-spacer'),
       map,
-      ...[helpLink(options.helpUrl, t('tools.database.csvImportsHelp'), 'data-blok-database-csv-help')].filter((link) => link !== null),
+      ...[helpLink(options.helpUrl, t('tools.database.csvImportsHelp'), 'data-blok-database-csv-help', true)].filter((link) => link !== null),
       input
     );
   }
@@ -504,9 +506,9 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
 
       chip.setAttribute('data-blok-testid', 'database-csv-column');
       arrow.setAttribute('aria-hidden', 'true');
-      arrow.innerHTML = IconMoveRight;
+      arrow.innerHTML = IconMoveRight16;
       chevron.setAttribute('aria-hidden', 'true');
-      chevron.innerHTML = IconChevronDown;
+      chevron.innerHTML = IconChevronDown16;
       pick.appendChild(chevron);
       pick.setAttribute('data-column', String(index));
       pick.setAttribute('aria-haspopup', 'menu');

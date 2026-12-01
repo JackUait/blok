@@ -1,7 +1,7 @@
 // Type only: the host's loadPicker brings the picker and its landings.
 import type { EmojiPicker } from '../../../tools/callout/emoji-picker';
 import type { Landing, chooseLanding, playLanding } from '../../../tools/callout/emoji-landing';
-import { IconEmojiSmile } from '../../icons';
+import { IconEmojiSmile16 } from '../../icons';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { loadEmojiGrid } from '../../utils/emoji/emoji-data';
 import { pageIconNode } from '../../../tools/page/icon-node';
@@ -171,7 +171,7 @@ export const createIconControl = (row: HTMLElement, host: IconControlHost, trail
     button.setAttribute(DATA_ATTR.pageAddIcon, '');
     button.setAttribute('data-blok-testid', 'page-header-add-icon');
     // A trusted constant from the icon module; the label goes in as text.
-    button.innerHTML = IconEmojiSmile;
+    button.innerHTML = IconEmojiSmile16;
     button.append(document.createElement('span'));
     button.addEventListener('click', () => {
       // Read-only can engage while the emoji data loads.

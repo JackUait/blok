@@ -1,4 +1,4 @@
-import { fileChipIcon, rowPageGlyph, showsPageIcon } from './page-icon';
+import { fileChipIcon, rowPageGlyph, showsPageIcon, shrinkRelationGlyphs } from './page-icon';
 import type { I18n } from '../../../types';
 import type { DatabaseViewRenderer } from './database-view-renderer';
 import type { DatabaseRow, DatabaseViewConfig, PropertyDefinition, SelectOption } from './types';
@@ -12,7 +12,7 @@ import { resolveCardLayout, resolveCardPreview, resolveCardSize, resolveFitImage
 import { syncCommentBadge } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
 import { getElementDirection } from '../../components/utils/direction';
-import { IconDotsHorizontal, IconPencil, IconPlus } from '../../components/icons';
+import { IconDotsHorizontal16, IconPencil16, IconPlus16 } from '../../components/icons';
 import { onHover } from '../../components/utils/tooltip';
 import { onPropertyHover } from './property-hint';
 import { startInlineRename } from '../../components/utils/inline-rename';
@@ -295,6 +295,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
         chip.prepend(fileChipIcon());
         bindFileNameHint(chip);
       });
+      shrinkRelationGlyphs(cell);
       // notion-spec-2 §19.17: a card's checkbox has the property name beside it.
       if (property.type === 'checkbox') {
         const name = document.createElement('span');
@@ -345,10 +346,10 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
     actions.setAttribute('data-blok-database-card-actions', '');
     // A hidden name has nothing to rename.
     if (titleShown) {
-      button('data-blok-database-edit-card', this.t('tools.database.galleryCardEdit'), IconPencil)
+      button('data-blok-database-edit-card', this.t('tools.database.galleryCardEdit'), IconPencil16)
         .addEventListener('click', () => this.startRename(rowId));
     }
-    button('data-blok-database-card-menu', this.t('tools.database.galleryCardMore'), IconDotsHorizontal);
+    button('data-blok-database-card-menu', this.t('tools.database.galleryCardMore'), IconDotsHorizontal16);
 
     return actions;
   }
@@ -376,7 +377,7 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
     const icon = document.createElement('span');
 
     icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = IconPlus;
+    icon.innerHTML = IconPlus16;
 
     const label = document.createElement('span');
 

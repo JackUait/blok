@@ -204,8 +204,8 @@
 [data-blok-tool="image"] .blok-image-toolbar button:hover { background: var(--blok-overlay-fg-hover); color: var(--blok-overlay-fg-strong); }
 [data-blok-tool="image"] .blok-image-toolbar button.is-danger:hover { background: var(--blok-overlay-danger-bg); color: var(--blok-overlay-danger-fg); }
 [data-blok-tool="image"] .blok-image-toolbar button svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 [data-blok-tool="image"] .blok-image-toolbar button[aria-pressed="true"],
 [data-blok-tool="image"] .blok-image-toolbar button[aria-expanded="true"] {
@@ -483,7 +483,7 @@
   border: 1px solid var(--blok-border-subtle);
   border-radius: var(--blok-radius-control-lg);
 }
-.blok-image-uploading__tile svg { width: 18px; height: 18px; }
+.blok-image-uploading__tile svg { width: 20px; height: 20px; }
 
 /* the percent (and size) follow the file name on one line */
 .blok-image-uploading__sub {
@@ -567,21 +567,18 @@
   border-radius: var(--blok-radius-control-lg);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blok-color-danger) 22%, transparent);
 }
-.blok-image-error__icon svg { width: 22px; height: 22px; opacity: 0.92; }
-/* The whole picture waits under the broken one at the size its halves close
-   to. IconImageBroken is IconImage cut with each half slid 1.6 units out, so
-   closed they frame 13.6 units = IconImage's 14-unit rect at 17.81px; stroke
-   1.544 there equals the broken icon's 1.5 at 22px. */
+.blok-image-error__icon svg { width: 24px; height: 24px; opacity: 0.92; }
+/* 1.25 * 20 / 24: the 20 drawing keeps a 1.25px line at 24px */
+.blok-image-error__icon svg [stroke-width] { stroke-width: 1.0417px; }
+/* The whole picture waits under the broken one. IconImageBroken and IconImage
+   share one frame, so both are the same size. */
 .blok-image-error__icon { position: relative; }
 .blok-image-error__icon svg[data-icon="whole"] {
   position: absolute;
   inset: 0;
-  width: 17.81px;
-  height: 17.81px;
   margin: auto;
   opacity: 0;
 }
-.blok-image-error__icon svg[data-icon="whole"] :is(rect, path) { stroke-width: 1.544; }
 .blok-image-error__body {
   flex: 1; min-width: 0;
   display: flex; flex-direction: column; gap: var(--blok-space-0-5);

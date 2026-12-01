@@ -4,7 +4,7 @@ import type { DatabaseRow, DatabaseViewConfig, PropertyDefinition, SelectOption 
 import type { I18n } from '../../../../types';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
-import { IconPencilLine } from '../../../../src/components/icons';
+import { IconPencilLine16 } from '../../../../src/components/icons';
 
 const i18n = { t: (key: string) => key } as unknown as I18n;
 
@@ -206,7 +206,7 @@ describe('DatabaseBoardView card parity', () => {
   it('draws the card Edit button with the pencil-on-a-line glyph', () => {
     const expected = document.createElement('div');
 
-    expected.innerHTML = IconPencilLine;
+    expected.innerHTML = IconPencilLine16;
     expect(card(mount(), 'r1').querySelector('[data-blok-database-edit-card]')?.innerHTML).toBe(expected.innerHTML);
   });
 

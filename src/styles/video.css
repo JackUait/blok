@@ -433,8 +433,9 @@
   pointer-events: none;
   z-index: 1;
 }
+[data-blok-tool="video"] .blok-video-controls__burst svg [stroke-width] { stroke-width: 1.0417px; }
 [data-blok-tool="video"] .blok-video-controls__burst svg {
-  width: 34px; height: 34px;
+  width: 24px; height: 24px;
   /* keep the entrance pop crisp from the centre */
   transform-origin: center;
 }
@@ -474,8 +475,8 @@
   transition: opacity 140ms ease, transform 140ms ease;
 }
 [data-blok-tool="video"] .blok-video-controls__speed svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   display: block;
 }
 [data-blok-tool="video"] .blok-video-controls__speed.is-active {
@@ -622,7 +623,7 @@
 }
 [data-blok-tool="video"] .blok-video-controls__btn:hover { background: var(--blok-video-control-bg-hover); }
 [data-blok-tool="video"] .blok-video-controls__btn:active { transform: scale(0.92); }
-[data-blok-tool="video"] .blok-video-controls__btn svg { width: 18px; height: 18px; }
+[data-blok-tool="video"] .blok-video-controls__btn svg { width: 20px; height: 20px; }
 
 [data-blok-tool="video"] .blok-video-controls__time {
   flex-shrink: 0;
@@ -939,7 +940,7 @@
   color: var(--blok-video-menu-icon);
   transition: color 120ms ease;
 }
-[data-blok-tool="video"] .blok-video-controls__menu-icon svg { width: 18px; height: 18px; }
+[data-blok-tool="video"] .blok-video-controls__menu-icon svg { width: 20px; height: 20px; }
 [data-blok-tool="video"] .blok-video-controls__menu-label {
   flex: 1 1 auto;
   min-width: 0;
@@ -1049,7 +1050,7 @@
   cursor: pointer;
   transition: background 120ms ease, transform 120ms ease, opacity 160ms ease;
 }
-[data-blok-tool="video"] .blok-video-controls__speed-step svg { width: 18px; height: 18px; }
+[data-blok-tool="video"] .blok-video-controls__speed-step svg { width: 20px; height: 20px; }
 [data-blok-tool="video"] .blok-video-controls__speed-step:hover { background: var(--blok-video-control-bg-active); }
 [data-blok-tool="video"] .blok-video-controls__speed-step:active { transform: scale(0.92); }
 [data-blok-tool="video"] .blok-video-controls__speed-step:disabled {
@@ -1445,9 +1446,11 @@
 }
 [data-blok-tool="video"] .blok-video-controls__center[hidden] { display: none; }
 [data-blok-tool="video"] .blok-video-controls__center svg {
-  width: 30px; height: 30px;
+  width: 24px; height: 24px;
   transition: width 200ms ease, height 200ms ease;
 }
+/* 1.25 * 20 / 24: the 20 drawing keeps a 1.25px line at 24px */
+[data-blok-tool="video"] .blok-video-controls__center svg [stroke-width] { stroke-width: 1.0417px; }
 
 /* buffering spinner */
 [data-blok-tool="video"] .blok-video-controls__spinner {
@@ -1742,6 +1745,7 @@
 
 [data-blok-tool="video"] .blok-video-inner[data-tier="small"] .blok-video-controls__center { width: 40px; height: 40px; }
 [data-blok-tool="video"] .blok-video-inner[data-tier="small"] .blok-video-controls__center svg { width: 20px; height: 20px; }
+[data-blok-tool="video"] .blok-video-inner[data-tier="small"] .blok-video-controls__center svg [stroke-width] { stroke-width: 1.25px; }
 
 /* below 180px: play, the capsule, the three dots and full screen. Mute moves into the sheet. */
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__bar > .blok-video-controls__menu-wrap { inset-inline-end: calc(var(--blok-space-2) + 34px); }
@@ -1753,7 +1757,8 @@
   transition: opacity 180ms ease, visibility 0s 180ms;
 }
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__center { width: 32px; height: 32px; }
-[data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__center svg { width: 18px; height: 18px; }
+[data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__center svg { width: 20px; height: 20px; }
+[data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__center svg [stroke-width] { stroke-width: 1.25px; }
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__bar .blok-video-controls__seek-wrap {
   height: 32px;
   inset-inline: var(--blok-space-2);

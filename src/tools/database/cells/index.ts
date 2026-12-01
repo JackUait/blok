@@ -8,7 +8,7 @@ import { openTextEditor } from './text-editor';
 import type { CellEditorContext, CellEditorHandle } from './types';
 import { isPlaceValue, placeText, verificationStatus } from '../tier3-values';
 import { safeHref } from '../../../components/utils/sanitize-url';
-import { IconCross, IconMap } from '../../../components/icons';
+import { IconCross16, IconMap16 } from '../../../components/icons';
 
 export { bindFileNameHint, renderCellValue, createOptionPill, createGroupPill } from './display';
 export type { CellContext, CellEditorCallbacks, CellEditorContext, CellEditorHandle, CellRenderer, RelatedPeek } from './types';
@@ -315,7 +315,7 @@ const openPlaceEditor = (
     if (pickedLink === undefined) return;
     if (view.lastElementChild?.hasAttribute('data-blok-database-place-view-map') === true) {
       pickedLink.setAttribute('aria-label', pickedLink.textContent ?? '');
-      pickedLink.innerHTML = IconMap;
+      pickedLink.innerHTML = IconMap16;
     }
     view.appendChild(pickedLink);
   };
@@ -365,7 +365,7 @@ const clearButton = (ctx: CellEditorContext, onClick: () => void): HTMLButtonEle
   clear.tabIndex = -1;
   clear.setAttribute('data-blok-database-place-clear', '');
   clear.setAttribute('aria-label', ctx.i18n.t('tools.database.placeClear'));
-  clear.innerHTML = IconCross;
+  clear.innerHTML = IconCross16;
   clear.addEventListener('click', onClick);
 
   return clear;

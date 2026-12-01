@@ -1,4 +1,4 @@
-import { IconCopy } from '../../components/icons';
+import { IconCopy16 } from '../../components/icons';
 import { measureLineRows, rowHeight } from '../code/line-geometry';
 import { applyPrismHighlight } from '../code/prism-applier';
 import { isHighlightable, tokenizePrism } from '../code/prism-loader';
@@ -228,7 +228,7 @@ export async function renderCode(chrome: PreviewChrome, text: string, lang: stri
       button.setAttribute('aria-pressed', String(wrap));
       syncRows();
     }, { pressed: true }),
-    copyButton(() => text, labels, IconCopy),
+    copyButton(() => text, labels, IconCopy16),
   ]));
   chrome.addOverlay(buildMinimap(lines, indents, pre, chrome));
 

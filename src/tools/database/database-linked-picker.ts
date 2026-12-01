@@ -1,7 +1,7 @@
-import { IconDatabase, IconDotsHorizontal, IconPlus } from '../../components/icons';
+import { IconDatabase, IconDatabase16, IconDotsHorizontal16, IconPlus16 } from '../../components/icons';
 import { DatabasePanel, panelCloseButton, panelInput, panelLabel, panelRow, panelSeparator } from './database-panel';
 import type { PanelPage } from './database-panel';
-import { VIEW_ICONS } from './database-tab-bar';
+import { VIEW_ICONS_16 } from './database-tab-bar';
 import type { DatabaseViewConfig } from './types';
 
 /** A database the linked view can show. */
@@ -56,7 +56,7 @@ export const newViewPage = (
     panelRow({
       label: fresh.label,
       testId: fresh.testId,
-      icon: IconPlus,
+      icon: IconPlus16,
       onClick: () => {
         panel.close();
         fresh.onClick();
@@ -66,7 +66,7 @@ export const newViewPage = (
     ...views.map((view) => panelRow({
       label: view.name,
       testId: `database-linked-view-${view.id}`,
-      icon: VIEW_ICONS[view.type],
+      icon: VIEW_ICONS_16[view.type],
       onClick: () => {
         panel.close();
         copyView(view);
@@ -120,7 +120,7 @@ export const openLinkedPicker = (options: LinkedPickerOptions): DatabasePanel =>
     const rows: HTMLElement[] = [];
 
     if (query === '') {
-      const empty = panelRow({ label: t('tools.database.linkedNewEmpty'), testId: 'database-linked-new-empty', icon: IconPlus, onClick: () => {
+      const empty = panelRow({ label: t('tools.database.linkedNewEmpty'), testId: 'database-linked-new-empty', icon: IconPlus16, onClick: () => {
         panel.close();
         options.newEmpty('');
       } });
@@ -151,13 +151,13 @@ export const openLinkedPicker = (options: LinkedPickerOptions): DatabasePanel =>
       }));
     }
     if (shown.length < matches.length) {
-      rows.push(panelRow({ label: t('tools.database.linkedShowMore'), testId: 'database-linked-show-more', icon: IconDotsHorizontal, onClick: () => {
+      rows.push(panelRow({ label: t('tools.database.linkedShowMore'), testId: 'database-linked-show-more', icon: IconDotsHorizontal16, onClick: () => {
         state.expanded = true;
         fillList(panel);
       } }));
     }
     if (query !== '') {
-      rows.push(panelRow({ label: t('tools.database.linkedNewNamed', { name: query }), testId: 'database-linked-new-named', icon: IconPlus, onClick: () => {
+      rows.push(panelRow({ label: t('tools.database.linkedNewNamed', { name: query }), testId: 'database-linked-new-named', icon: IconPlus16, onClick: () => {
         panel.close();
         options.newEmpty(query);
       } }));
@@ -248,7 +248,7 @@ export const openLinkedAddView = (options: LinkedAddViewOptions): DatabasePanel 
           label: name,
           description: source.parent,
           testId: `database-linked-source-${source.id}`,
-          icon: IconDatabase,
+          icon: IconDatabase16,
           onClick: () => panel.push(newViewPage(
             t,
             source,

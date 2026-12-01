@@ -1,5 +1,5 @@
 import type { ImageAdjust } from '../../../../types/tools/image';
-import { IconCross } from '../../../components/icons';
+import { IconCross16 } from '../../../components/icons';
 import type { I18nInstance } from '../../../components/utils/tools';
 import { rovingRadioGroup } from '../../../components/utils/roving-radio-group';
 import { ADJUST_KEYS } from '../adjust';
@@ -79,7 +79,7 @@ export function createAdjustPanel(o: AdjustPanelOptions): AdjustPanel {
     btn.setAttribute('data-role', 'adjust-reset');
     btn.setAttribute('data-tool', t);
     btn.setAttribute('aria-label', tr(o.i18n, RESET_KEYS[t]));
-    btn.innerHTML = IconCross;
+    btn.innerHTML = IconCross16;
     resetLayer.appendChild(btn);
 
     return btn;

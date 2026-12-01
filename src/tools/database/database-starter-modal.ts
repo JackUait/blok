@@ -1,4 +1,4 @@
-import { IconBoard, IconChevronLeft, IconCross, IconListBulleted, IconTable, IconTimeline } from '../../components/icons';
+import { IconBoard16, IconChevronLeft16, IconCross16, IconListBulleted16, IconTable16, IconTimeline16 } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import { PROPERTY_TYPE_META } from './database-property-types';
 import { hiddenPropertyCount } from './database-starters';
@@ -21,14 +21,14 @@ export interface StarterCustomizeOptions {
   directionSource?: Element | null;
 }
 
-const VIEW_ICONS: Partial<Record<ViewType, string>> = { table: IconTable, board: IconBoard, list: IconListBulleted, timeline: IconTimeline };
+const VIEW_ICONS: Partial<Record<ViewType, string>> = { table: IconTable16, board: IconBoard16, list: IconListBulleted16, timeline: IconTimeline16 };
 
 const iconOf = (kind: StarterChoice['kind']): string =>
-  VIEW_ICONS[kind as ViewType] ?? (Object.hasOwn(PROPERTY_TYPE_META, kind) ? PROPERTY_TYPE_META[kind as PropertyType].icon : '');
+  VIEW_ICONS[kind as ViewType] ?? (Object.hasOwn(PROPERTY_TYPE_META, kind) ? PROPERTY_TYPE_META[kind as PropertyType].icon16 : '');
 
 const counter = { next: 0 };
 
-const TAB_ICONS: Partial<Record<ViewType, string>> = { ...VIEW_ICONS, list: IconListBulleted };
+const TAB_ICONS: Partial<Record<ViewType, string>> = { ...VIEW_ICONS, list: IconListBulleted16 };
 
 /** A preview glyph: Blok's own icon constants, never user text. */
 const glyphOf = (svg: string): HTMLElement => {
@@ -162,7 +162,7 @@ export const openStarterCustomize = (options: StarterCustomizeOptions): Promise<
     tabs.append(...made.views.map((view) => {
       const tab = document.createElement('span');
 
-      tab.append(glyphOf(TAB_ICONS[view.type] ?? IconTable), view.name);
+      tab.append(glyphOf(TAB_ICONS[view.type] ?? IconTable16), view.name);
       if (view === first) tab.setAttribute('aria-current', 'true');
 
       return tab;
@@ -182,7 +182,7 @@ export const openStarterCustomize = (options: StarterCustomizeOptions): Promise<
     const rowLine = (row: StarterRow): HTMLElement => line(columns.map((p, i) => (i === 0 ? row.data.title ?? '' : value(row, p))), false);
     const header = line(columns.map((p) => p.name), true);
 
-    [...header.children].forEach((cell, i) => cell.prepend(glyphOf(PROPERTY_TYPE_META[columns[i].type].icon)));
+    [...header.children].forEach((cell, i) => cell.prepend(glyphOf(PROPERTY_TYPE_META[columns[i].type].icon16)));
     table.append(header, ...(first === undefined ? rows.map(rowLine) : groupedLines(made, first, rows, rowLine, t)));
     // research/30 B8: "0 hidden properties" under the table.
     hidden.textContent = t('tools.database.starterHiddenProperties', { count: String(hiddenPropertyCount(made, first)) });
@@ -224,7 +224,7 @@ export const openStarterCustomize = (options: StarterCustomizeOptions): Promise<
     const firstNavId = backToGallery === undefined ? 'database-starter-close' : 'database-starter-back-gallery';
     const firstLabel = backToGallery === undefined ? 'tools.database.starterGetStarted' : 'tools.database.buttonConfirmContinue';
 
-    nav.innerHTML = closes ? IconCross : IconChevronLeft;
+    nav.innerHTML = closes ? IconCross16 : IconChevronLeft16;
     nav.setAttribute('aria-label', t(closes ? 'tools.database.close' : 'tools.database.peekBack'));
     nav.setAttribute('data-blok-testid', first ? firstNavId : 'database-starter-back');
     hint.textContent = first ? t('tools.database.starterFeaturesHint') : t('tools.database.starterViewsHint', { name });

@@ -10,7 +10,7 @@ import { checkboxGroupName } from './database-group-checkbox';
 import { NO_VALUE_GROUP_KEY } from './database-model';
 import { rowCellContext } from './reminders';
 import type { CellContext } from './cells';
-import { IconDotsHorizontal, IconExpandDiagonal, IconPeekCenter, IconPeekSide, IconPencilLine, IconPlayerPlay, IconPlus } from '../../components/icons';
+import { IconPlayerPlay, IconPlus16, IconDotsHorizontal16, IconPencilLine16, IconExpandDiagonal16, IconPeekCenter16, IconPeekSide16 } from '../../components/icons';
 import { startInlineRename } from '../../components/utils/inline-rename';
 import { onHover } from '../../components/utils/tooltip';
 import { KEYBOARD_OWNER_EDGE_EVENT } from '../../components/constants/data-attributes';
@@ -64,9 +64,9 @@ interface DatabaseListViewOptions {
 
 /** notion-motion.md Round 26 §4: the open button's label and icon per Open pages in. */
 const OPEN_BUTTON: Record<OpenPagesIn, { key: string; icon: string }> = {
-  side: { key: 'tools.page.openInSidePeek', icon: IconPeekSide },
-  center: { key: 'tools.database.openInCenterPeek', icon: IconPeekCenter },
-  full: { key: 'tools.database.openAsPage', icon: IconExpandDiagonal },
+  side: { key: 'tools.page.openInSidePeek', icon: IconPeekSide16 },
+  center: { key: 'tools.database.openInCenterPeek', icon: IconPeekCenter16 },
+  full: { key: 'tools.database.openAsPage', icon: IconExpandDiagonal16 },
 };
 
 /** Types without an editor: computed, or written by Blok itself. */
@@ -227,7 +227,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
       glyph?.remove();
       ghosts.forEach((ghost) => ghost.remove());
       if (edit !== null && !this.directEdit) {
-        edit.innerHTML = IconPencilLine;
+        edit.innerHTML = IconPencilLine16;
         edit.setAttribute('aria-label', this.i18n.t('tools.database.editCardTitle'));
       }
     };
@@ -292,7 +292,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
         ghost.setAttribute('data-property-id', property.id);
         ghost.setAttribute('role', 'button');
         glyph.setAttribute('aria-hidden', 'true');
-        glyph.innerHTML = PROPERTY_TYPE_META[property.type].icon;
+        glyph.innerHTML = PROPERTY_TYPE_META[property.type].icon16;
         ghost.append(glyph, this.i18n.t('tools.database.cardAddProperty', { property: property.name }));
         // Keep the caret in the title until the click lands.
         ghost.addEventListener('mousedown', (event) => event.preventDefault());
@@ -623,11 +623,11 @@ export class DatabaseListView implements DatabaseViewRenderer {
       menu.setAttribute('data-option-id', option.id);
       menu.setAttribute('aria-label', this.i18n.t('tools.database.groupMenuLabel'));
       menu.setAttribute('aria-haspopup', 'menu');
-      menu.innerHTML = IconDotsHorizontal;
+      menu.innerHTML = IconDotsHorizontal16;
       add.type = 'button';
       add.setAttribute('data-blok-database-list-group-add', '');
       add.setAttribute('aria-label', this.i18n.t('tools.database.newPage'));
-      add.innerHTML = IconPlus;
+      add.innerHTML = IconPlus16;
       actions.append(menu, add);
       header.appendChild(actions);
     }
@@ -745,7 +745,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
 
     edit.type = 'button';
     edit.setAttribute('data-blok-database-list-row-edit', '');
-    const { label, icon } = this.directEdit ? this.openButton() : { label: this.i18n.t('tools.database.editCardTitle'), icon: IconPencilLine };
+    const { label, icon } = this.directEdit ? this.openButton() : { label: this.i18n.t('tools.database.editCardTitle'), icon: IconPencilLine16 };
 
     edit.setAttribute('aria-label', label);
     edit.tabIndex = -1;
@@ -871,7 +871,7 @@ export class DatabaseListView implements DatabaseViewRenderer {
     const label = document.createElement('span');
 
     icon.setAttribute('aria-hidden', 'true');
-    icon.innerHTML = IconPlus;
+    icon.innerHTML = IconPlus16;
     label.textContent = this.i18n.t('tools.database.newPage');
     addRowBtn.append(icon, label);
 

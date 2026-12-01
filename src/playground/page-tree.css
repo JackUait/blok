@@ -116,7 +116,7 @@ html[data-pg-modality="keyboard"] .pg-pages-tab:focus-visible { outline: 2px sol
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
-.pg-pages-close svg { display: block; width: 15px; height: 15px; }
+.pg-pages-close svg { display: block; width: 16px; height: 16px; }
 .pg-pages-close:hover { background: var(--pg-tree-hover); color: var(--pg-tree-ink); }
 html[data-pg-modality="keyboard"] .pg-pages-close:focus-visible { outline: 2px solid var(--pg-tree-ink); outline-offset: 1px; }
 
@@ -171,7 +171,7 @@ html[data-pg-modality="keyboard"] .pg-tree-link:focus-visible { outline: 2px sol
   font-size: 15px;
   line-height: 1;
 }
-.pg-tree-icon svg { display: block; width: 18px; height: 18px; }
+.pg-tree-icon svg { display: block; width: 20px; height: 20px; }
 .pg-tree-title {
   min-width: 0;
   overflow: hidden;
@@ -197,8 +197,8 @@ html[data-pg-modality="keyboard"] .pg-tree-link:focus-visible { outline: 2px sol
 }
 .pg-tree-toggle svg {
   display: block;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   transition: transform 160ms var(--pg-tree-glide);
 }
 .pg-tree-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }

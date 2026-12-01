@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { attachControls, playerTier } from '../../../../src/tools/video/controls';
-import { IconDotsHorizontal, IconPlayerSettings } from '../../../../src/components/icons';
+import { IconDotsHorizontal16, IconPlayerSettings } from '../../../../src/components/icons';
 
 interface Harness {
   figure: HTMLElement;
@@ -160,7 +160,7 @@ describe('video controls — capsule tier', () => {
       return probe.innerHTML;
     };
 
-    expect(gear.innerHTML).toBe(svgOf(IconDotsHorizontal));
+    expect(gear.innerHTML).toBe(svgOf(IconDotsHorizontal16));
     h.resize(640);
     expect(gear.innerHTML).toBe(svgOf(IconPlayerSettings));
     h.destroy();

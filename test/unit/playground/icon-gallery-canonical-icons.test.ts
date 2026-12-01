@@ -39,23 +39,23 @@ describe('playground canonical icons', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders the canonical close inside the existing 15-pixel control slot', () => {
+  it('renders the canonical 16-unit close at 16 pixels', () => {
     runInNewContext(section("document.getElementById('pg-version')", 'const state ='), {
       document: page, Icons, pkg: { version: 'test' },
     });
 
-    expect(page.querySelector('#settings-close svg')?.outerHTML).toBe(svgOf(Icons.IconCross).outerHTML);
+    expect(page.querySelector('#settings-close svg')?.outerHTML).toBe(svgOf(Icons.IconCross16).outerHTML);
     expect(page.querySelector('#settings-close')?.getAttribute('aria-label')).toBe('Close settings panel');
     const css = section('#settings-close svg {', '}');
 
-    expect(css).toMatch(/width:\s*15px/);
-    expect(css).toMatch(/height:\s*15px/);
+    expect(css).toMatch(/width:\s*16px/);
+    expect(css).toMatch(/height:\s*16px/);
   });
 
   it.each([
     ['light', '--pg-select-caret', '#717171'],
     ['dark', '--pg-select-caret-dark', '#a8a8a8'],
-  ])('uses canonical down-chevron geometry for the %s select caret', (_theme, variable, color) => {
+  ])('uses the 16-unit down chevron at 16 pixels for the %s select caret', (_theme, variable, color) => {
     runInNewContext(section("document.getElementById('pg-version')", 'const state ='), {
       document: page, Icons, pkg: { version: 'test' },
     });
@@ -65,13 +65,13 @@ describe('playground canonical icons', () => {
     expect(image).toMatch(/^url\("data:image\/svg\+xml,/);
     const markup = decodeURIComponent(image.slice('url("data:image/svg+xml,'.length, -2));
 
-    expect(svgOf(markup).outerHTML).toBe(svgOf(Icons.IconChevronDown.replaceAll('currentColor', color)).outerHTML);
-    expect(section('.settings-select {', '}')).toMatch(/background-size:\s*10px 10px/);
+    expect(svgOf(markup).outerHTML).toBe(svgOf(Icons.IconChevronDown16.replaceAll('currentColor', color)).outerHTML);
+    expect(section('.settings-select {', '}')).toMatch(/background-size:\s*16px 16px/);
     expect(section('.settings-select {', '}')).toContain('var(--pg-select-caret)');
     expect(section('.dark-mode .settings-select {', '}')).toContain('var(--pg-select-caret-dark)');
   });
 
-  it('renders the selected locale with the canonical check at 12 pixels', () => {
+  it('renders the selected locale with the 16-unit check at 16 pixels', () => {
     const localeList = page.createElement('ul');
     const localeEmpty = page.createElement('div');
 
@@ -84,12 +84,12 @@ describe('playground canonical icons', () => {
       localeEmpty,
     });
 
-    expect(localeList.querySelector('[aria-selected="true"] svg')?.outerHTML).toBe(svgOf(Icons.IconCheck).outerHTML);
+    expect(localeList.querySelector('[aria-selected="true"] svg')?.outerHTML).toBe(svgOf(Icons.IconCheck16).outerHTML);
     expect(localeList.querySelector('[aria-selected="true"]')?.getAttribute('data-code')).toBe('en');
     const css = section('.lang-option__check svg {', '}');
 
-    expect(css).toMatch(/width:\s*12px/);
-    expect(css).toMatch(/height:\s*12px/);
+    expect(css).toMatch(/width:\s*16px/);
+    expect(css).toMatch(/height:\s*16px/);
   });
 
   it('renders the toggle tool using the canonical disclosure chevron', () => {

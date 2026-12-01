@@ -1,4 +1,4 @@
-import { IconChevronDown, IconCross } from '../../../components/icons';
+import { IconChevronDown16, IconCross16 } from '../../../components/icons';
 import { clearFindHighlights, paintFindHighlights } from '../../../components/modules/find/find-highlight';
 import { registerLayer } from '../../../components/utils/dismissable-layer';
 import { findTextMatches } from '../../../shared/text-match';
@@ -329,15 +329,15 @@ export function mountPdfFind(
     input.placeholder = labels.findPlaceholder;
     const count = pillText('file-preview-find-count');
     count.setAttribute('aria-live', 'polite');
-    const prev = hintButton(IconChevronDown, labels.findPrevious, 'preview-find-prev', () => move(-1));
-    const next = hintButton(IconChevronDown, labels.findNext, 'preview-find-next', () => move(1));
+    const prev = hintButton(IconChevronDown16, labels.findPrevious, 'preview-find-prev', () => move(-1));
+    const next = hintButton(IconChevronDown16, labels.findNext, 'preview-find-next', () => move(1));
     group.append(
       pillDivider(),
       input,
       count,
       prev,
       next,
-      hintButton(IconCross, labels.findClose, 'preview-find-close', close),
+      hintButton(IconCross16, labels.findClose, 'preview-find-close', close),
     );
     input.addEventListener('input', () => search(input.value));
     input.addEventListener('keydown', (event) => {

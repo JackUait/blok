@@ -21,12 +21,12 @@ const ruleBody = (selector: string): string => {
 };
 
 describe('database Round 41 small chevrons', () => {
-  // Keyline's chevron is 8.25 x 4.75 units of ink; 28px draws it 11.55 x 6.65 (Notion 12 x 6.5).
+  // Keyline's chevron is 8.25 x 4.75 units of ink; 24px draws it 9.9 x 5.7 (Notion 12 x 6.5).
   it('draws the peek row steps at Notion size', () => {
     const body = ruleBody('[data-blok-database-peek-prev] svg, [data-blok-database-peek-next] svg');
 
-    expect(body).toContain('width: 28px');
-    expect(body).toContain('height: 28px');
+    expect(body).toContain('width: 24px');
+    expect(body).toContain('height: 24px');
     expect(body).toContain('flex: none');
     // The 24px button caps an svg at max-height 100%, which would shrink the drawing back.
     expect(body).toContain('max-height: none');
@@ -35,8 +35,8 @@ describe('database Round 41 small chevrons', () => {
   it('draws the calendar month arrows at Notion size', () => {
     const body = ruleBody('[data-blok-database-calendar-nav] [data-blok-database-calendar-prev] svg, [data-blok-database-calendar-nav] [data-blok-database-calendar-next] svg');
 
-    expect(body).toContain('inline-size: 28px');
-    expect(body).toContain('block-size: 28px');
+    expect(body).toContain('inline-size: 24px');
+    expect(body).toContain('block-size: 24px');
     expect(body).toContain('flex: none');
     expect(body).toContain('max-block-size: none');
   });

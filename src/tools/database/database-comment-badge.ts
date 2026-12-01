@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconMessage } from '../../components/icons';
+import { IconMessage16 } from '../../components/icons';
 
 /** The host's comment counts for the rows of one view. */
 export interface CommentBadges {
@@ -53,7 +53,7 @@ export const syncCommentBadge = (
   badge.setAttribute('aria-label', i18n.t('tools.database.openComments'));
   if (options.tabIndex !== undefined) badge.tabIndex = options.tabIndex;
   icon.setAttribute('aria-hidden', 'true');
-  icon.innerHTML = IconMessage;
+  icon.innerHTML = IconMessage16;
   label.setAttribute(COUNT, '');
   label.textContent = String(count);
   badge.append(icon, label);

@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconCheck, IconCheckbox, IconChevronDown, IconCopy, IconCross, IconHash, IconPageEmpty, IconUTurnLeft } from '../../components/icons';
+import { IconUTurnLeft, IconCheck16, IconChevronDown16, IconCopy16, IconCross16, IconPageEmpty16, IconCheckbox16, IconHash16 } from '../../components/icons';
 import { propertyTypeMeta } from './database-property-types';
 import { FormulaField, paintFormulaInto, renderFormulaInto } from './database-formula-field';
 import { CellPopover } from './cells/cell-popover';
@@ -128,7 +128,7 @@ class FormulaEditor implements FormulaEditorHandle {
     close.type = 'button';
     close.setAttribute('data-blok-database-formula-close', '');
     close.setAttribute('aria-label', t('tools.database.close'));
-    close.innerHTML = IconCross;
+    close.innerHTML = IconCross16;
     close.addEventListener('click', () => this.leave(true));
     this.discard.type = 'button';
     this.discard.setAttribute('data-blok-database-formula-discard', '');
@@ -265,7 +265,7 @@ class FormulaEditor implements FormulaEditorHandle {
     const title = document.createElement('span');
 
     title.textContent = this.options.previewRows?.find((row) => row.id === this.rowId)?.title ?? '';
-    this.rowButton.replaceChildren(glyph('data-blok-database-formula-preview-icon', IconPageEmpty), title, glyph('data-blok-database-formula-preview-chevron', IconChevronDown));
+    this.rowButton.replaceChildren(glyph('data-blok-database-formula-preview-icon', IconPageEmpty16), title, glyph('data-blok-database-formula-preview-chevron', IconChevronDown16));
   }
 
   /** notion-spec-2 §25.1 (31-preview-picker.png): a Search field, then one row per database row, ✓ on the current one. */
@@ -312,8 +312,8 @@ class FormulaEditor implements FormulaEditorHandle {
     option.setAttribute('role', 'option');
     option.setAttribute('aria-selected', String(selected));
     title.textContent = row.title;
-    option.append(glyph('data-blok-database-formula-preview-icon', IconPageEmpty), title);
-    if (selected) option.append(glyph('data-blok-database-formula-preview-check', IconCheck));
+    option.append(glyph('data-blok-database-formula-preview-icon', IconPageEmpty16), title);
+    if (selected) option.append(glyph('data-blok-database-formula-preview-check', IconCheck16));
     option.addEventListener('click', () => {
       this.rowId = row.id;
       this.renderRowButton();
@@ -418,7 +418,7 @@ class FormulaEditor implements FormulaEditorHandle {
         label: p.name,
         insert: `prop(${quote(p.name)})`,
         kind: 'property',
-        icon: { kind: p.type, svg: propertyTypeMeta(p.type).icon },
+        icon: { kind: p.type, svg: propertyTypeMeta(p.type).icon16 },
         // `C8-formula-open.png`: "URL property."
         description: this.options.i18n.t('tools.database.formulaPropertyHelp', { type: this.options.i18n.t(propertyTypeMeta(p.type).labelKey) }),
         examples: propertyExamples(p),
@@ -433,7 +433,7 @@ class FormulaEditor implements FormulaEditorHandle {
         label: op,
         insert: ` ${op} `,
         kind: 'function',
-        icon: { kind: result, svg: result === 'number' ? IconHash : IconCheckbox },
+        icon: { kind: result, svg: result === 'number' ? IconHash16 : IconCheckbox16 },
         ...this.helpOf(op),
       }));
     }
@@ -443,7 +443,7 @@ class FormulaEditor implements FormulaEditorHandle {
       label: word,
       insert,
       kind: 'function',
-      icon: { kind: 'boolean', svg: IconCheckbox },
+      icon: { kind: 'boolean', svg: IconCheckbox16 },
       ...this.helpOf(word),
     }));
   }
@@ -555,7 +555,7 @@ class FormulaEditor implements FormulaEditorHandle {
     copy.type = 'button';
     copy.setAttribute('data-blok-database-formula-help-copy', '');
     copy.setAttribute('aria-label', this.options.i18n.t('tools.database.cellCopy'));
-    copy.innerHTML = IconCopy;
+    copy.innerHTML = IconCopy16;
     // The formula field keeps the caret.
     copy.addEventListener('mousedown', (event) => event.preventDefault());
     copy.addEventListener('click', () => {

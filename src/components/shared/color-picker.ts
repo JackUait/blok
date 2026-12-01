@@ -1,7 +1,7 @@
 import type { I18n } from '../../../types/api';
 import { DATA_ATTR } from '../constants/data-attributes';
 import { parseColor } from '../utils/color-mapping';
-import { IconCheck } from '../icons';
+import { IconCheck16 } from '../icons';
 import { generateId } from '../utils/id-generator';
 import { isKeyboardModality } from '../utils/input-modality';
 import { onHover } from '../utils/tooltip';
@@ -242,8 +242,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     'text-[13px] leading-none font-semibold'
   );
   const rowNameClassName = 'min-w-0 flex-1 truncate text-sm font-normal text-text-primary';
-  // 2.25 on the icon's 20-unit box is about 1.6px here, the weight of the name beside it.
-  const rowCheckClassName = 'flex size-3.5 shrink-0 text-text-primary [&>svg]:size-full [&_path]:stroke-[2.25]';
+  const rowCheckClassName = 'flex size-4 shrink-0 text-text-primary [&>svg]:size-full';
 
   /**
    * The tile fills its button's width, so the hover fill is a wider layer under it.
@@ -403,7 +402,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     name.textContent = presetName === null ? i18n.t('tools.marker.default') : i18n.t('tools.colorPicker.color.' + presetName);
     check.className = rowCheckClassName;
     check.setAttribute('data-blok-testid', `${testIdPrefix}-check`);
-    check.innerHTML = IconCheck;
+    check.innerHTML = IconCheck16;
     row.append(tile, name, check);
 
     // Recents are not re-rendered here: the row must not shuffle under the pointer.

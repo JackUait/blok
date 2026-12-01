@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
 
 import { DATA_ATTR } from '../../../../src/components/constants';
-import { IconChevronRight } from '../../../../src/components/icons';
+import { IconChevronRight, IconChevronRight16 } from '../../../../src/components/icons';
 import {
   TOGGLE_ATTR,
   TOOL_NAME,
@@ -190,12 +190,12 @@ describe('Toggle DOM Builder', () => {
       });
 
       // buildArrow stamps an inline transition on the SVG, so compare geometry.
-      it('draws the house disclosure chevron, not a private copy', () => {
-        const house = new DOMParser().parseFromString(IconChevronRight, 'image/svg+xml');
+      it('draws the house 16 px disclosure chevron, not a private copy', () => {
+        const house = new DOMParser().parseFromString(IconChevronRight16, 'image/svg+xml');
         const result = buildToggleItem(createDefaultContext());
         const svg = result.arrowElement.querySelector('svg');
 
-        expect(svg?.getAttribute('viewBox')).toBe(house.documentElement.getAttribute('viewBox'));
+        expect(svg?.getAttribute('viewBox')).toBe('0 0 16 16');
         expect(svg?.querySelector('path')?.getAttribute('d')).toBe(house.querySelector('path')?.getAttribute('d'));
       });
 
@@ -452,11 +452,31 @@ describe('Toggle DOM Builder', () => {
   });
 
   describe('arrow clickability affordance', () => {
-    it('scales the chevron with the arrow font size via an em-based clamp', () => {
+    it('shows the chevron at a fixed 16 px by default', () => {
       const arrow = buildArrow(false, vi.fn());
 
-      expect(arrow.className).toContain('[&>svg]:w-[clamp(0.9375rem,0.9375em,1.71875rem)]');
-      expect(arrow.className).toContain('[&>svg]:h-[clamp(0.9375rem,0.9375em,1.71875rem)]');
+      expect(arrow.className).toContain('[&>svg]:size-4');
+      expect(arrow.className).not.toContain('clamp(');
+    });
+
+    it('shows the 20-unit chevron at a fixed 20 px when asked', () => {
+      const house = new DOMParser().parseFromString(IconChevronRight, 'image/svg+xml');
+      const arrow = buildArrow(false, vi.fn(), { iconSize: 20 });
+      const svg = arrow.querySelector('svg');
+
+      expect(svg?.getAttribute('viewBox')).toBe('0 0 20 20');
+      expect(svg?.querySelector('path')?.getAttribute('d')).toBe(house.querySelector('path')?.getAttribute('d'));
+      expect(arrow.className).toContain('[&>svg]:size-5');
+      expect(arrow.className).not.toContain('[&>svg]:size-4');
+    });
+
+    it('shows the 20-unit chevron at 24 px with its line held at 1.25 px', () => {
+      const arrow = buildArrow(false, vi.fn(), { iconSize: 24 });
+
+      expect(arrow.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 20 20');
+      expect(arrow.className).toContain('[&>svg]:size-6');
+      expect(arrow.className).toContain('[&>svg_[stroke-width]]:[stroke-width:1.0417px]');
+      expect(arrow.className).not.toContain('[&>svg]:size-4');
     });
 
     it('reveals the hover pill when the pointer is anywhere over the title row', () => {

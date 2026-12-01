@@ -221,10 +221,11 @@ describe('database confirm dialog css', () => {
 
     expect(art).toContain('margin-bottom: var(--blok-space-2)');
     expect(art).toContain('color: var(--blok-database-table-header-icon)');
-    const svg = ruleBody(database, '[data-blok-database-confirm-dialog][data-small] [data-blok-database-confirm-art] svg');
+    // Every dialog's art shares one svg rule.
+    const svg = ruleBody(database, '[data-blok-database-confirm-art] svg');
 
-    expect(svg).toContain('inline-size: 32px');
-    expect(svg).toContain('block-size: 32px');
+    expect(svg).toContain('inline-size: 24px');
+    expect(svg).toContain('block-size: 24px');
     expect(ruleBody(database, '[data-blok-database-confirm-dialog][data-small] [data-blok-database-confirm-title]')).toContain('font-weight: 600');
     const body = ruleBody(database, '[data-blok-database-confirm-dialog][data-small] [data-blok-database-confirm-description]');
 
@@ -253,16 +254,17 @@ describe('database confirm dialog css', () => {
     expect(body).toContain('inset-inline-end: var(--blok-space-2-5)');
   });
 
-  // research/35 §1.7: a 32px trash in the icon grey, 10px above the title.
-  it('draws the last-view trash 32px in the icon grey', () => {
+  // research/35 §1.7: a 24px trash in the icon grey, 10px above the title.
+  it('draws the last-view trash 24px in the icon grey', () => {
     expect(ruleBody(database, '[data-blok-database-confirm-dialog][data-wide] [data-blok-database-confirm-art]'))
       .toContain('margin-bottom: var(--blok-space-2-5)');
     expect(ruleBody(database, '[data-blok-database-confirm-dialog][data-wide] [data-blok-database-confirm-art]'))
       .toContain('color: var(--blok-database-table-header-icon)');
-    const svg = ruleBody(database, '[data-blok-database-confirm-dialog][data-wide] [data-blok-database-confirm-art] svg');
+    // Every dialog's art shares one svg rule.
+    const svg = ruleBody(database, '[data-blok-database-confirm-art] svg');
 
-    expect(svg).toContain('inline-size: 32px');
-    expect(svg).toContain('block-size: 32px');
+    expect(svg).toContain('inline-size: 24px');
+    expect(svg).toContain('block-size: 24px');
   });
 
   // research/35 §1.7: the cards sit between two full-width hairlines, 14px under the title and 20px above Delete view.

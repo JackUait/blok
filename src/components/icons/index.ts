@@ -1852,6 +1852,13 @@ export const IconPageLink = `
 </svg>
 `;
 
+// Move to: IconReturn turned half a turn, so it leaves upward and points right
+export const IconMoveTo = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M3.5 16v-5.5A2.5 2.5 0 0 1 6 8h10.5M12.5 4l4 4-4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
 // ============================================================================
 // 16-unit drawings. A 16 px icon is not a scaled 20 px icon: it has its own
 // drawing with fewer parts, on a 16-unit canvas, with the same 1.25 line.
@@ -2774,6 +2781,12 @@ export const IconMoveLeft16 = `
 export const IconMoveRight16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 8h11M10.5 5l3 3-3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconMoveTo16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M2.5 13V8a2 2 0 0 1 2-2h9M10.5 3l3 3-3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

@@ -1,6 +1,6 @@
 import type { I18n } from '../../../types';
 import type { DatabaseViewRenderer } from './database-view-renderer';
-import { fileChipIcon, rowPageGlyph, showsPageIcon } from './page-icon';
+import { fileChipIcon, rowPageGlyph, showsPageIcon, shrinkRelationGlyphs } from './page-icon';
 import type { DatabaseRow, DatabaseViewConfig, PropertyDefinition } from './types';
 import { renderCellValue } from './cells';
 import { rowCellContext } from './reminders';
@@ -25,7 +25,7 @@ import { isHistoryKey } from './database-keyboard';
 import { syncCommentBadge } from './database-comment-badge';
 import type { CommentBadges } from './database-comment-badge';
 import { getElementDirection } from '../../components/utils/direction';
-import { IconCalendar, IconChevronLeft, IconChevronRight, IconPlus } from '../../components/icons';
+import { IconChevronLeft, IconChevronRight, IconPlus, IconCalendar16 } from '../../components/icons';
 import { PopoverRegistry } from '../../components/utils/popover/popover-registry';
 import { openNoDatePanel } from './database-no-date';
 import type { NoDateControl } from './database-no-date';
@@ -245,7 +245,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
 
       manage.type = 'button';
       manage.setAttribute('data-blok-database-calendar-manage-calendar', '');
-      manage.innerHTML = IconCalendar;
+      manage.innerHTML = IconCalendar16;
       manage.append(calendar.label);
       // Its own listener: the root's click handling needs handlers, and read-only has none.
       manage.addEventListener('click', () => calendar.onClick());
@@ -487,7 +487,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       titleEl.setAttribute('data-placeholder', this.t('tools.database.cardTitlePlaceholder'));
     }
     const icon = row !== undefined && showsPageIcon(this.options.view)
-      ? rowPageGlyph(row, this.options.cellContext?.rowHasBody?.(row.id) === true, false)
+      ? rowPageGlyph(row, this.options.cellContext?.rowHasBody?.(row.id) === true, false, true)
       : null;
 
     if (icon !== null) {
@@ -510,6 +510,7 @@ export class DatabaseCalendarView implements DatabaseViewRenderer {
       });
 
       cell.querySelectorAll('[data-blok-database-file-chip]').forEach((chip) => chip.prepend(fileChipIcon()));
+      shrinkRelationGlyphs(cell);
       // notion-spec-2 §21.9: a card's checkbox has the property name beside it, as on the board.
       if (property.type === 'checkbox' && !cell.hasAttribute('data-empty')) {
         const name = document.createElement('span');

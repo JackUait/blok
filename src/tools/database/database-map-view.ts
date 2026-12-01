@@ -1,5 +1,5 @@
 import type { I18n } from '../../../types';
-import { IconCross, IconEmojiMap } from '../../components/icons';
+import { IconCross16, IconEmojiMap16 } from '../../components/icons';
 import { onHover } from '../../components/utils/tooltip';
 import { CellPopover } from './cells/cell-popover';
 import type { NoDateControl } from './database-no-date';
@@ -203,7 +203,7 @@ export class DatabaseMapView implements DatabaseViewRenderer {
     button.setAttribute('data-blok-database-map-add-pin', '');
     this.syncAddPin = () => {
       // The Place property's pin glyph.
-      button.innerHTML = this.addingPin ? IconCross : IconEmojiMap;
+      button.innerHTML = this.addingPin ? IconCross16 : IconEmojiMap16;
       button.setAttribute('aria-label', this.addingPin ? t('tools.database.mapCancelAddPin') : t('tools.database.mapEnableAddPin'));
       button.toggleAttribute('data-active', this.addingPin);
       canvas.toggleAttribute('data-blok-database-map-adding-pin', this.addingPin);

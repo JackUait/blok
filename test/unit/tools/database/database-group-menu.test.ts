@@ -4,7 +4,7 @@ import type { I18n } from '../../../../types';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { groupMenuItems, type GroupMenuParams } from '../../../../src/tools/database/database-group-menu';
 import { OPTION_COLORS } from '../../../../src/tools/database/cells/option-colors';
-import { IconCheck, IconEyeSlash, IconGroup } from '../../../../src/components/icons';
+import { IconCheck16, IconEyeSlash, IconGroup } from '../../../../src/components/icons';
 import { PopoverItemType } from '../../../../src/components/utils/popover/components/popover-item';
 
 const i18n = { t: (key: string) => key, has: () => true } as unknown as I18n;
@@ -75,7 +75,7 @@ describe('groupMenuItems', () => {
   it('marks the current color with a check mark, and no other', () => {
     const items = groupMenuItems(params({ color: 'yellow' }));
 
-    expect(named(items, 'color-yellow').trailingIcon).toBe(IconCheck);
+    expect(named(items, 'color-yellow').trailingIcon).toBe(IconCheck16);
     expect(OPTION_COLORS.filter((color) => named(items, `color-${color}`).trailingIcon !== undefined)).toEqual(['yellow']);
   });
 

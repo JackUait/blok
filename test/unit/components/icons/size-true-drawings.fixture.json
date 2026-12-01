@@ -1,5 +1,6 @@
 {
  "Alarm": {
+  "d20": "<circle cx=\"10\" cy=\"11\" r=\"5.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M10 8.25V11l2 1.2\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M3.125 6.25A8.4 8.4 0 0 1 6.75 3.25M16.875 6.25A8.4 8.4 0 0 0 13.25 3.25\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
   "d16": "<circle cx=\"8\" cy=\"8.75\" r=\"4.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M8 6.5v2.25l1.6.95\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M2.28 5.45A6.6 6.6 0 0 1 4.90 2.92M11.10 2.92A6.6 6.6 0 0 1 13.72 5.45\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
  },
  "AlignCenter": {

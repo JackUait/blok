@@ -46,6 +46,18 @@ class MockIntersectionObserver {
 }
 global.IntersectionObserver = MockIntersectionObserver as unknown as typeof IntersectionObserver;
 
+// jsdom has no ResizeObserver. Since jsdom 31, canvas.getContext('2d') is real
+// when @napi-rs/canvas resolves (the root install has it via pdfjs-dist), so
+// HalftoneDots reaches its ResizeObserver. A native one, if jsdom adds it, wins.
+if (!('ResizeObserver' in globalThis)) {
+  class MockResizeObserver {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+  global.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
+}
+
 // Mock requestAnimationFrame
 global.requestAnimationFrame = vi.fn((cb: FrameRequestCallback) => {
   return setTimeout(cb, 16) as unknown as number;

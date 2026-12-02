@@ -1,8 +1,12 @@
 import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { HalftoneDots } from "./HalftoneDots";
 
 describe("HalftoneDots", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("renders a decorative, non-interactive canvas", () => {
     const { container } = render(<HalftoneDots />);
     const canvas = container.querySelector("canvas");
@@ -18,9 +22,19 @@ describe("HalftoneDots", () => {
     expect(container.querySelector("canvas")).toHaveClass("text-foreground/[0.08]");
   });
 
-  it("renders without a 2D context (jsdom) instead of throwing", () => {
-    // getContext returns null here; the effect must bail rather than crash.
+  // jsdom gives a real context only when @napi-rs/canvas resolves, so each
+  // branch forces its own answer instead of trusting the install.
+  it("renders without a 2D context instead of throwing", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     expect(() => render(<HalftoneDots />)).not.toThrow();
+  });
+
+  it("mounts and unmounts with a 2D context without throwing", () => {
+    const ctx = new Proxy({}, { get: () => () => undefined });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      ctx as CanvasRenderingContext2D,
+    );
+    expect(() => render(<HalftoneDots />).unmount()).not.toThrow();
   });
 
   it("accepts a custom shape mix without throwing", () => {

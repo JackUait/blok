@@ -33,7 +33,7 @@ export const HalftoneDots: React.FC<{
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
-    // jsdom and ancient engines have no 2D context — bail without animating.
+    // No 2D context (old engines, jsdom without @napi-rs/canvas): bail.
     if (!ctx) return;
 
     const shapeList = shapeKey.split(",") as HalftoneShape[];

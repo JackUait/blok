@@ -2505,7 +2505,7 @@
             "description": "Optional backend sync adapter for persisting schema, row, and view changes to an external data source."
           },
           "peekPush": {
-            "description": "How far the page moves aside when a row opens in a side peek, in px. The page keeps its width. The part the peek still covers scrolls sideways. `'all'` moves it as far as the window allows. People using the editor cannot change it."
+            "description": "How far the page moves aside when a row opens in a side peek, in px. The page keeps its width. The part the peek still covers scrolls sideways.\n\n`'all'` moves it as far as the window allows. People using the editor cannot change it."
           },
           "openFullPage": {
             "description": "Runs when someone clicks ⤢ \"Open as full page\" on an inline database. Use it to show the database on its own page in your app.\n\nWithout it, the database fills the editor and the URL gets `#<databaseId>?full`. Back returns, and a reload opens it again. Nothing in the document changes."

@@ -17,7 +17,7 @@
  * DOM-free leaves of src/markdown + src/components/utils/sanitize-url and
  * default-page-colors).
  */
-import { parse, serialize } from '../html';
+import { NS, parse, serialize } from '../html';
 import type { ChildNode as HtmlChildNode, Element as HtmlElement, ParentNode as HtmlParentNode, TextNode as HtmlTextNode } from '../html';
 
 import type { OutputBlockData } from '../../types';
@@ -34,6 +34,7 @@ import { outputBlocksToSegments } from '../shared/rich-text/block-data';
 import { CURRENT_RICH_TEXT_FIELDS } from '../shared/rich-text/fields';
 import { htmlToSegmentsNode } from './rich-text-node';
 import { splitPageTitle } from '../shared/page-title-icon';
+import { PAGE_REFERENCE_ATTR } from '../shared/page-reference';
 
 export type { MarkdownDegradation } from '../markdown/blocks-to-markdown-core';
 
@@ -116,6 +117,15 @@ interface Ctx {
   /** Set while a table cell converts: a table met there is flattened. */
   inCell: boolean;
   steps: Steps;
+  /** Whether each element already searched holds an `img`; kept so a deep chain is searched once. */
+  holdsImage: WeakMap<HtmlChildNode, boolean>;
+  /** Whether each node already searched holds only text and inline HTML elements. */
+  onlyInline: WeakMap<HtmlChildNode, boolean>;
+  /**
+   * Positions in `blocks` of the blocks that may still lack a parent, in order.
+   * Containers adopt innermost first, so each adoption takes a tail of it.
+   */
+  unparented: number[];
 }
 
 /**
@@ -295,6 +305,7 @@ const inlineHtml = (ctx: Ctx, nodes: HtmlChildNode[]): string => {
 const push = (ctx: Ctx, type: string, data: Record<string, unknown>): OutputBlockData => {
   const block: OutputBlockData = { id: ctx.nextId(), type, data };
 
+  ctx.unparented.push(ctx.blocks.length);
   ctx.blocks.push(block);
 
   return block;
@@ -468,22 +479,62 @@ const emitNestedImages = (ctx: Ctx, nodes: HtmlChildNode[]): void => {
 };
 
 /**
+ * One fact about a node, from the same fact about its children, for the node
+ * and every node below it. Every node answered is kept in `memo`, so the
+ * wrappers of a deep chain cost one walk.
+ * @param memo - answers so far
+ * @param node - node to answer
+ * @param summarize - a node's answer, once its children are answered
+ */
+const subtreeFact = (
+  memo: WeakMap<HtmlChildNode, boolean>,
+  node: HtmlChildNode,
+  summarize: (node: HtmlChildNode, children: HtmlChildNode[]) => boolean
+): boolean => {
+  // Post-order: a node is answered once its children are.
+  const pending: Array<{ node: HtmlChildNode; entered: boolean }> = [ { node, entered: false } ];
+
+  while (pending.length > 0) {
+    const top = pending[pending.length - 1];
+    const children = childrenOf(top.node);
+
+    if (memo.has(top.node)) {
+      pending.pop();
+    } else if (top.entered) {
+      pending.pop();
+      memo.set(top.node, summarize(top.node, children));
+    } else {
+      top.entered = true;
+      children.forEach((child) => pending.push({ node: child, entered: false }));
+    }
+  }
+
+  return memo.get(node) === true;
+};
+
+/**
  * Whether an `img` sits anywhere under a node. An inline wrapper holding one —
  * `<a>`, or the sized `<span>` a Docs export writes — has to be taken apart,
  * because the inline sanitizer keeps the wrapper and strips the image.
+ * @param ctx - conversion state
  * @param node - node to search
  */
-const hasImage = (node: HtmlChildNode): boolean => {
-  const found = { image: false };
+const hasImage = (ctx: Ctx, node: HtmlChildNode): boolean =>
+  subtreeFact(ctx.holdsImage, node, (parent, children) =>
+    children.some((child) => (isElement(child) && child.tagName === 'img') || ctx.holdsImage.get(child) === true));
 
-  walkTree(childrenOf(node), (child) => {
-    found.image ||= isElement(child) && child.tagName === 'img';
-
-    return !found.image;
-  });
-
-  return found.image;
-};
+/**
+ * Whether a node is text, or an inline HTML element with only such nodes below.
+ * The inline sanitizer takes apart an inline element holding a block, and
+ * revisits around it, so only such a subtree merges the same way at any depth.
+ * @param ctx - conversion state
+ * @param node - node to search
+ */
+const isOnlyInline = (ctx: Ctx, node: HtmlChildNode): boolean =>
+  subtreeFact(ctx.onlyInline, node, (parent, children) =>
+    isText(parent)
+    || (isElement(parent) && parent.namespaceURI === NS.HTML && INLINE_TAGS.has(parent.tagName)
+      && children.every((child) => ctx.onlyInline.get(child) === true)));
 
 /**
  * Report the link an image wrapper carries, which the image it wraps cannot
@@ -497,8 +548,140 @@ const reportImageLink = (ctx: Ctx, element: HtmlElement): void => {
   }
 };
 
+/**
+ * Wrappers the inline sanitizer always merges into an identical wrapper
+ * around them: tags it treats as mergeable, minus the ones reported once
+ * per occurrence, which a merge would report fewer times.
+ */
+const MERGED_WHEN_NESTED = new Set(['b', 'strong', 'i', 'em', 'u', 's', 'del', 'a', 'code', 'sup', 'sub', 'mark', 'span']);
+
+const sameAttributes = (left: HtmlElement, right: HtmlElement): boolean =>
+  left.attrs.length === right.attrs.length && left.attrs.every((attribute, index) => {
+    const other = right.attrs[index];
+
+    return attribute.name === other.name && attribute.value === other.value
+      && attribute.namespace === other.namespace && attribute.prefix === other.prefix;
+  });
+
+/**
+ * Whether the sanitizer would unwrap `inner` sitting directly in `wrapper`:
+ * same tag and attributes, and nothing that makes each occurrence count
+ * (an id, or a page reference on a link).
+ */
+const mergesInto = (inner: HtmlChildNode, wrapper: HtmlElement): boolean =>
+  isElement(inner)
+  && inner.tagName === wrapper.tagName
+  && inner.namespaceURI === wrapper.namespaceURI
+  && MERGED_WHEN_NESTED.has(wrapper.tagName)
+  && !wrapper.attrs.some((attribute) => attribute.name.toLowerCase() === 'id' || attribute.name === PAGE_REFERENCE_ATTR)
+  && sameAttributes(inner, wrapper);
+
+/**
+ * The wrapper's clone around an inline part, so `<b>text <img></b>` keeps its
+ * bold on the text. The clone borrows the wrapper's tag and attributes, which
+ * is all the serializer reads. A part that already is one identical wrapper
+ * with only inline content is kept as it is: the sanitizer would unwrap the
+ * inner copy anyway, and wrapping again at every level of a deep chain is
+ * quadratic.
+ * @param ctx - conversion state
+ * @param wrapper - the inline element being taken apart
+ * @param inline - the part's nodes
+ */
+const rewrap = (ctx: Ctx, wrapper: HtmlElement, inline: HtmlChildNode[]): HtmlChildNode =>
+  inline.length === 1 && mergesInto(inline[0], wrapper) && isOnlyInline(ctx, inline[0]) ? inline[0] : { ...wrapper, childNodes: inline };
+
 /** One piece a run of inline nodes splits into, in document order. */
 type InlineSegment = { image: HtmlElement } | { block: HtmlElement } | { inline: HtmlChildNode[] };
+
+/** One link of a {@link SegmentList}. */
+interface SegmentLink {
+  segment: InlineSegment;
+  prev: SegmentLink | null;
+  next: SegmentLink | null;
+}
+
+/**
+ * What every inline part of a list, past the first segment, is: one node an
+ * identical wrapper merges away, and that node, or null when not all are.
+ * Undefined while there is none.
+ */
+type PartLook = HtmlElement | null | undefined;
+
+
+/** The node an inline part is, when an identical wrapper around it merges away. */
+const partLook = (ctx: Ctx, inline: HtmlChildNode[]): HtmlElement | null => {
+  const node = inline.length === 1 ? inline[0] : undefined;
+
+  return node !== undefined && isElement(node) && mergesInto(node, node) && isOnlyInline(ctx, node) ? node : null;
+};
+
+const joinLooks = (look: PartLook, other: PartLook): PartLook => {
+  if (look === undefined) {
+    return other;
+  }
+  if (other === undefined) {
+    return look;
+  }
+
+  return look !== null && other !== null && mergesInto(other, look) ? look : null;
+};
+
+/**
+ * The parts a run splits into, linked, so a wrapper can take over the middle
+ * of its children's parts without walking them when re-wrapping would leave
+ * every one as it is.
+ */
+class SegmentList {
+  public head: SegmentLink | null = null;
+  public tail: SegmentLink | null = null;
+  /** Inline parts past the first segment, and what they all are. */
+  public later = 0;
+  public look: PartLook = undefined;
+
+  public append(ctx: Ctx, segment: InlineSegment): void {
+    const link: SegmentLink = { segment, prev: this.tail, next: null };
+
+    if ('inline' in segment && this.tail !== null) {
+      this.later += 1;
+      this.look = joinLooks(this.look, partLook(ctx, segment.inline));
+    }
+    this.link(link, link);
+  }
+
+  /**
+   * Take over the links from `first` (a boundary) to `last` (a boundary) of
+   * another list, with the inline parts between them and what they all are.
+   */
+  public adopt(first: SegmentLink, last: SegmentLink, inlineParts: number, look: PartLook): void {
+    // The parts sit between boundaries, so here too none is the first segment.
+    this.later += inlineParts;
+    this.look = inlineParts > 0 ? joinLooks(this.look, look) : this.look;
+    this.link(first, last);
+  }
+
+  public segments(): InlineSegment[] {
+    const segments: InlineSegment[] = [];
+
+    for (const cursor = { link: this.head }; cursor.link !== null; cursor.link = cursor.link.next) {
+      segments.push(cursor.link.segment);
+    }
+
+    return segments;
+  }
+
+  private link(first: SegmentLink, last: SegmentLink): void {
+    /* eslint-disable no-param-reassign -- relinking the chain being added */
+    first.prev = this.tail;
+    last.next = null;
+    /* eslint-enable no-param-reassign */
+    if (this.tail === null) {
+      this.head = first;
+    } else {
+      this.tail.next = first;
+    }
+    this.tail = last;
+  }
+}
 
 /**
  * Split a run of inline nodes on the images inside it, so a paragraph that
@@ -513,7 +696,7 @@ const splitOnImages = (ctx: Ctx, nodes: HtmlChildNode[]): InlineSegment[] => {
     wrapper: HtmlElement | undefined;
     nodes: HtmlChildNode[];
     next: number;
-    segments: InlineSegment[];
+    segments: SegmentList;
     run: HtmlChildNode[];
   }
 
@@ -523,31 +706,69 @@ const splitOnImages = (ctx: Ctx, nodes: HtmlChildNode[]): InlineSegment[] => {
    */
   const flush = (frame: SplitFrame): void => {
     if (frame.run.length > 0) {
-      frame.segments.push({ inline: frame.run.splice(0) });
+      frame.segments.append(ctx, { inline: frame.run.splice(0) });
     }
   };
 
   /**
-   * Fold a wrapper's own parts into the enclosing run, re-wrapping the inline
-   * ones so `<b>text <img></b>` keeps its bold on the text. The clone borrows
-   * the wrapper's tag and attributes, which is all the serializer reads.
+   * Fold parts from `first` to `last` into the enclosing run one by one,
+   * re-wrapping the inline ones so `<b>text <img></b>` keeps its bold on the text.
+   */
+  const absorbEach = (frame: SplitFrame, wrapper: HtmlElement, first: SegmentLink, last: SegmentLink): void => {
+    for (const cursor = { link: first as SegmentLink | null }; cursor.link !== null; cursor.link = cursor.link === last ? null : cursor.link.next) {
+      const part = cursor.link.segment;
+
+      if ('inline' in part) {
+        frame.run.push(rewrap(ctx, wrapper, part.inline));
+      } else {
+        flush(frame);
+        frame.segments.append(ctx, part);
+      }
+    }
+  };
+
+  /**
+   * Fold a wrapper's own parts into the enclosing run. The first and last
+   * inline parts join the enclosing run; the ones between boundaries are
+   * moved over whole when re-wrapping would keep each as it is, since doing
+   * it part by part at every level of a deep chain is quadratic.
    * @param frame - the enclosing run
    * @param wrapper - the inline element being taken apart
    * @param parts - what its children split into
    */
-  const absorb = (frame: SplitFrame, wrapper: HtmlElement, parts: InlineSegment[]): void => {
-    for (const part of parts) {
-      if ('inline' in part) {
-        frame.run.push({ ...wrapper, childNodes: part.inline });
-        continue;
-      }
+  const absorb = (frame: SplitFrame, wrapper: HtmlElement, parts: SegmentList): void => {
+    const { head, tail } = parts;
 
+    if (head === null || tail === null) {
+      return;
+    }
+
+    const leads = 'inline' in head.segment;
+    const first = leads ? head.next : head;
+
+    if (leads) {
+      absorbEach(frame, wrapper, head, head);
+    }
+    if (first === null) {
+      return;
+    }
+
+    const trails = 'inline' in tail.segment;
+    const last = trails ? tail.prev as SegmentLink : tail;
+    const fast = parts.look !== undefined && parts.look !== null && mergesInto(parts.look, wrapper);
+
+    if (fast) {
       flush(frame);
-      frame.segments.push(part);
+      frame.segments.adopt(first, last, parts.later - (trails ? 1 : 0), parts.look);
+    } else {
+      absorbEach(frame, wrapper, first, last);
+    }
+    if (trails) {
+      absorbEach(frame, wrapper, tail, tail);
     }
   };
 
-  const top: SplitFrame = { wrapper: undefined, nodes, next: 0, segments: [], run: [] };
+  const top: SplitFrame = { wrapper: undefined, nodes, next: 0, segments: new SegmentList(), run: [] };
   // A stack, not recursion: deep nesting would overflow the call stack.
   const frames: SplitFrame[] = [ top ];
 
@@ -575,21 +796,21 @@ const splitOnImages = (ctx: Ctx, nodes: HtmlChildNode[]): InlineSegment[] => {
 
     if (isElement(node) && node.tagName === 'img') {
       flush(frame);
-      frame.segments.push({ image: node });
+      frame.segments.append(ctx, { image: node });
     } else if (isElement(node) && !INLINE_TAGS.has(node.tagName)) {
       // Hoisted whole rather than walked: `convertElement` is the only place
       // that knows an element is dropped, so walking past it drops it silently.
       flush(frame);
-      frame.segments.push({ block: node });
-    } else if (isElement(node) && hasImage(node)) {
+      frame.segments.append(ctx, { block: node });
+    } else if (isElement(node) && hasImage(ctx, node)) {
       reportImageLink(ctx, node);
-      frames.push({ wrapper: node, nodes: node.childNodes, next: 0, segments: [], run: [] });
+      frames.push({ wrapper: node, nodes: node.childNodes, next: 0, segments: new SegmentList(), run: [] });
     } else {
       frame.run.push(node);
     }
   }
 
-  return top.segments;
+  return top.segments.segments();
 };
 
 /**
@@ -756,10 +977,13 @@ const emitQuote = (ctx: Ctx, element: HtmlElement): void => {
  * @param parent - the parent block
  */
 const adoptSince = (ctx: Ctx, before: number, parent: OutputBlockData): void => {
-  for (const block of ctx.blocks.slice(before)) {
-    if (block.parent === undefined) {
-      block.parent = parent.id;
-    }
+  const { blocks, unparented } = ctx;
+
+  // A block a container already adopted left this list then, so nesting costs each block once.
+  while (unparented.length > 0 && unparented[unparented.length - 1] >= before) {
+    const block = blocks[unparented.pop() as number];
+
+    block.parent ??= parent.id;
   }
 };
 
@@ -1667,7 +1891,7 @@ const currentRichTextFields = (type: string): string[] =>
  * @returns the blocks and their degradations
  */
 export const htmlToBlocksWithReport = (html: string, options: HtmlImportOptions = {}): HtmlImportResult => {
-  const ctx: Ctx = { nextId: createIdGenerator(), warnings: [], blocks: [], inCell: false, steps: [] };
+  const ctx: Ctx = { nextId: createIdGenerator(), warnings: [], blocks: [], inCell: false, steps: [], holdsImage: new WeakMap(), onlyInline: new WeakMap(), unparented: [] };
   const document = parse(html);
   const root = document.childNodes.find((node): node is HtmlElement => isElement(node) && node.tagName === 'html');
   const head = root?.childNodes.find((node) => isElement(node) && node.tagName === 'head');

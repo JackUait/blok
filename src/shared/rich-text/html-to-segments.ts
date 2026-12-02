@@ -142,11 +142,12 @@ const withMarks = (segment: RichTextSegment, marks: unknown): RichTextSegment =>
   return ordered === undefined ? segment : { ...segment, marks: ordered };
 };
 
-const readMarkStyle = (attrs: Record<string, string>, marks: RichTextMarks): RichTextMarks => {
+/** The marks a `<mark>` adds, in the order they are written. */
+const readMarkStyle = (attrs: Record<string, string>): RichTextMarks => {
   const style = parseStyle(attrs.style ?? '');
   const color = readColor(style.color, 'text');
   const background = readColor(style['background-color'], 'bg');
-  const next: RichTextMarks = { ...marks };
+  const next: RichTextMarks = {};
 
   if (color !== undefined) {
     next.color = color;
@@ -162,13 +163,52 @@ const readMarkStyle = (attrs: Record<string, string>, marks: RichTextMarks): Ric
 };
 
 /**
+ * The marks in force at one level: what the level adds over the one below.
+ * Merged into one record only when a segment needs it, so a deep chain of
+ * wrappers that each add a mark does not copy every mark at every level.
+ */
+const NO_MARKS: RichTextMarks = {};
+
+interface MarkLayer {
+  below: MarkLayer | null;
+  adds: RichTextMarks;
+  /** The merged marks, once a segment asked for them. */
+  merged?: RichTextMarks;
+}
+
+/** The layer's marks: the nearest merged layer below it, with each later layer's additions over it. */
+const marksOf = (top: MarkLayer): RichTextMarks => {
+  if (top.merged !== undefined) {
+    return top.merged;
+  }
+
+  const chain: MarkLayer[] = [ top ];
+
+  // The root layer is always merged, so this stops.
+  while (chain[chain.length - 1].merged === undefined) {
+    chain.push(chain[chain.length - 1].below as MarkLayer);
+  }
+
+  const base = chain.pop() as MarkLayer;
+  // Only the top layer keeps its record; keeping every layer's would be quadratic again.
+  const merged: RichTextMarks = { ...base.merged };
+
+  chain.reverse().forEach((layer) => Object.assign(merged, layer.adds));
+
+  chain[chain.length - 1].merged = merged;
+
+  return merged;
+};
+
+/**
  * Segments of the nodes in document order. An explicit stack, not recursion:
  * stored markup can nest deeper than the call stack.
  */
 const walk = (roots: InlineNode[], rootMarks: RichTextMarks, out: RichTextSegment[]): void => {
-  const stack: Array<{ nodes: InlineNode[]; index: number; marks: RichTextMarks }> = [ { nodes: roots, index: 0, marks: rootMarks } ];
-  const descend = (nodes: InlineNode[], marks: RichTextMarks): void => {
-    stack.push({ nodes, index: 0, marks });
+  const root: MarkLayer = { below: null, adds: {}, merged: rootMarks };
+  const stack: Array<{ nodes: InlineNode[]; index: number; layer: MarkLayer }> = [ { nodes: roots, index: 0, layer: root } ];
+  const descend = (nodes: InlineNode[], layer: MarkLayer, adds?: RichTextMarks): void => {
+    stack.push({ nodes, index: 0, layer: adds === undefined ? layer : { below: layer, adds } });
   };
 
   while (stack.length > 0) {
@@ -180,40 +220,40 @@ const walk = (roots: InlineNode[], rootMarks: RichTextMarks, out: RichTextSegmen
     }
 
     const node = level.nodes[level.index++];
-    const { marks } = level;
+    const { layer } = level;
 
     if (node.kind === 'text') {
       // HTML renders a raw newline as a space; only <br> is a line break.
       // Match whole runs, then test for \n: `\s*\n\s*` backtracks to quadratic on a long run with no \n.
-      out.push(withMarks({ text: node.value.replace(/[ \t\n\r\f]+/g, (run) => (run.includes('\n') ? ' ' : run)) }, marks));
+      out.push(withMarks({ text: node.value.replace(/[ \t\n\r\f]+/g, (run) => (run.includes('\n') ? ' ' : run)) }, marksOf(layer)));
       continue;
     }
 
     const { tag, attrs } = node;
 
     if (tag === 'br') {
-      out.push(withMarks({ text: '\n' }, marks));
+      out.push(withMarks({ text: '\n' }, marksOf(layer)));
     } else if (SIMPLE_MARKS[tag] !== undefined) {
-      descend(node.children, { ...marks, [SIMPLE_MARKS[tag]]: true });
+      descend(node.children, layer, { ...NO_MARKS, [SIMPLE_MARKS[tag]]: true });
     } else if (tag === 'a' && attrs[PAGE_REFERENCE_ATTR] !== undefined) {
-      out.push(withMarks({ embed: { page: { id: attrs[PAGE_REFERENCE_ATTR] } } }, marks));
+      out.push(withMarks({ embed: { page: { id: attrs[PAGE_REFERENCE_ATTR] } } }, marksOf(layer)));
     } else if (tag === 'a' && attrs.href !== undefined && !hasUnsafeUrlProtocol(attrs.href, 'href')) {
       const link = { href: attrs.href, ...(attrs.target === undefined ? {} : { target: attrs.target }), ...(attrs.rel === undefined ? {} : { rel: attrs.rel }) };
 
-      descend(node.children, { ...marks, link });
+      descend(node.children, layer, { link });
     } else if (tag === 'a') {
       // No usable href (the sanitizer's policy strips an unsafe one): keep the text, not a junk `tag:a` mark.
-      descend(node.children, marks);
+      descend(node.children, layer);
     } else if (tag === 'span' && isFilled(attrs[ANNOTATION_ATTR])) {
-      descend(node.children, { ...marks, annotation: { text: attrs[ANNOTATION_ATTR], subtitle: attrs[ANNOTATION_SUBTITLE_ATTR] } });
+      descend(node.children, layer, { annotation: { text: attrs[ANNOTATION_ATTR], subtitle: attrs[ANNOTATION_SUBTITLE_ATTR] } });
     } else if (tag === 'span' && attrs[EQUATION_SOURCE_ATTR] !== undefined) {
-      out.push(withMarks({ embed: { equation: { expression: attrs[EQUATION_SOURCE_ATTR] } } }, marks));
+      out.push(withMarks({ embed: { equation: { expression: attrs[EQUATION_SOURCE_ATTR] } } }, marksOf(layer)));
     } else if (tag === 'mark') {
-      descend(node.children, readMarkStyle(attrs, marks));
+      descend(node.children, layer, readMarkStyle(attrs));
     } else if (OPAQUE_TAGS.has(tag)) {
-      out.push(withMarks({ embed: { html: node.outerHtml } }, marks));
+      out.push(withMarks({ embed: { html: node.outerHtml } }, marksOf(layer)));
     } else {
-      descend(node.children, { ...marks, [`tag:${tag}`]: sortedRecord(attrs) });
+      descend(node.children, layer, { [`tag:${tag}`]: sortedRecord(attrs) });
     }
   }
 };

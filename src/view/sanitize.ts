@@ -161,26 +161,63 @@ const removeAttr = (node: HtmlElement, name: string): void => {
 };
 
 /**
- * Concatenated descendant text — mirrors DOM textContent for function rules.
- * @param node - element
+ * Subtree text for function rules, kept for one clean run. A rule runs before
+ * its children are cleaned, and a child list changes only when its walk writes
+ * it back, so a cached text stays right until `edits` moves: a write-back that
+ * changed a list, or a rule setting `textContent`.
  */
-const collectText = (node: HtmlElement): string => {
-  // A stack, not recursion: deep nesting would overflow the call stack.
-  const pending: HtmlChildNode[] = [ ...node.childNodes ].reverse();
-  const parts: string[] = [];
+class TextCache {
+  private edits = 0;
+  private readonly texts = new Map<HtmlElement, string>();
+  private filledAt = 0;
 
-  while (pending.length > 0) {
-    const child = pending.pop() as HtmlChildNode;
-
-    if (isTextNode(child)) {
-      parts.push(child.value);
-    } else if (isElementNode(child)) {
-      pending.push(...[ ...child.childNodes ].reverse());
-    }
+  /** A child list changed, so every cached text may be stale. */
+  public noteEdit(): void {
+    this.edits += 1;
   }
 
-  return parts.join('');
-};
+  /**
+   * Concatenated descendant text — mirrors DOM textContent. Every element
+   * below is cached too, so the rules of a deep chain read it once.
+   * @param root - element
+   */
+  public textOf(root: HtmlElement): string {
+    if (this.filledAt !== this.edits) {
+      this.texts.clear();
+      this.filledAt = this.edits;
+    }
+
+    // Children first, with an explicit stack: deep nesting would overflow the call stack.
+    const pending: HtmlElement[] = [ root ];
+
+    while (pending.length > 0) {
+      const node = pending[pending.length - 1];
+      const uncached = node.childNodes.filter((child): child is HtmlElement => isElementNode(child) && !this.texts.has(child));
+
+      if (uncached.length > 0) {
+        uncached.forEach((child) => pending.push(child));
+      } else {
+        pending.pop();
+        this.texts.set(node, this.ownText(node));
+      }
+    }
+
+    return this.texts.get(root) as string;
+  }
+
+  private ownText(node: HtmlElement): string {
+    const parts = node.childNodes.flatMap((child) => {
+      if (isTextNode(child)) {
+        return [ child.value ];
+      }
+
+      return isElementNode(child) ? [ this.texts.get(child) as string ] : [];
+    });
+
+    // One part is shared, not copied: a chain whose levels hold the same text stays linear in memory.
+    return parts.length === 1 ? parts[0] : parts.join('');
+  }
+}
 
 interface StyleProperty {
   property: string;
@@ -344,7 +381,7 @@ const createClassListFacade = (node: HtmlElement): DOMTokenList => {
  * hasAttribute / attributes / textContent for host-authored rules.
  * @param node - element backing the facade
  */
-const createElementFacade = (node: HtmlElement): Element => {
+const createElementFacade = (node: HtmlElement, texts: TextCache): Element => {
   const facade = {
     get tagName(): string {
       return node.tagName.toUpperCase();
@@ -359,7 +396,7 @@ const createElementFacade = (node: HtmlElement): Element => {
       return node.attrs.map(({ name, value }) => ({ name, value }));
     },
     get textContent(): string {
-      return collectText(node);
+      return texts.textOf(node);
     },
     /**
      * Mirrors the DOM setter: every child is replaced with one text node. A
@@ -376,6 +413,7 @@ const createElementFacade = (node: HtmlElement): Element => {
       };
 
       node.childNodes.splice(0, node.childNodes.length, textNode);
+      texts.noteEdit();
     },
     style: createStyleFacade(node),
     classList: createClassListFacade(node),
@@ -401,14 +439,15 @@ const UNWRAP: RuleResolution = { action: 'unwrap' };
  * (`cloneTagConfig` / `wrapFunctionRule`) on top of the DOM cleaner's raw semantics.
  * @param rule - configured rule for the element's tag (may be undefined)
  * @param node - the element being evaluated
+ * @param texts - subtree texts for the rule's `textContent`
  */
-const resolveRule = (rule: SanitizerRule | undefined, node: HtmlElement): RuleResolution => {
+const resolveRule = (rule: SanitizerRule | undefined, node: HtmlElement, texts: TextCache): RuleResolution => {
   if (rule === true) {
     return { action: 'keep', attrs: { kind: 'safe' } };
   }
 
   if (typeof rule === 'function') {
-    const result: TagConfig | null = rule(createElementFacade(node));
+    const result: TagConfig | null = rule(createElementFacade(node, texts));
 
     if (result === false) {
       return UNWRAP;
@@ -613,6 +652,7 @@ class CleanRun {
   public readonly stable = new Set<HtmlElement>();
   /** Changes so far; an element is stable when its visit added none. */
   public mutations = 0;
+  public readonly texts = new TextCache();
   private readonly rewritten: RewriteMemo = new Map();
 
   constructor(private readonly config: SanitizerConfig, private readonly transform: FragmentUrlTransform | undefined) {}
@@ -640,7 +680,7 @@ class CleanRun {
     const attrsBefore = node.attrs.map(({ name, value }) => ({ name, value }));
     const rule = Object.hasOwn(this.config, tagName) ? this.config[tagName] : undefined;
     const childrenBefore = typeof rule === 'function' ? [ ...node.childNodes ] : node.childNodes;
-    const resolution = resolveRule(rule, node);
+    const resolution = resolveRule(rule, node, this.texts);
     const isInvalidInline = INLINE_ELEMENT_NAMES.has(tagName) && node.childNodes.some(isBlockElement);
     const isNestedBlock = parentIsBlock && !parentIsTop && BLOCK_ELEMENT_NAMES.has(tagName);
 
@@ -760,9 +800,13 @@ class ChildWalk {
     }
 
     const { childNodes } = this.context.parent;
+    const next = this.kept.filter((node) => !this.dropped.has(node));
 
+    if (next.length !== childNodes.length || next.some((node, index) => node !== childNodes[index])) {
+      this.run.texts.noteEdit();
+    }
     childNodes.splice(0, childNodes.length);
-    this.kept.filter((node) => !this.dropped.has(node)).forEach((node) => childNodes.push(node));
+    next.forEach((node) => childNodes.push(node));
 
     return true;
   }
@@ -1065,7 +1109,7 @@ const fillMemo = <T>(root: HtmlElement, memo: Map<HtmlElement, T>, summarize: (n
 };
 
 /**
- * Concatenated descendant text, as {@link collectText}.
+ * Concatenated descendant text, as {@link TextCache.textOf}.
  * @param node - element
  * @param memo - sweep cache
  */

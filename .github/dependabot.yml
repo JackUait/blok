@@ -114,6 +114,12 @@ updates:
     groups:
       docker-base-images:
         patterns: ["*"]
+    ignore:
+      # A .NET major changes runtime behaviour (Base64, Uri, Kestrel, proxy
+      # auth) that the Go and Rust servers copy from .NET 10. Move the host,
+      # all three servers and their fixtures together, by hand.
+      - dependency-name: "dotnet/*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

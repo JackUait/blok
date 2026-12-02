@@ -88,16 +88,16 @@
     "date": "2026-11-25"
   },
   "/docs/core": {
-    "hash": "7329749738305713",
-    "date": "2026-11-25"
+    "hash": "65a488f21448319b",
+    "date": "2026-12-02"
   },
   "/docs/custom-block-tool": {
     "hash": "2e8e2d8e51837a88",
     "date": "2026-11-25"
   },
   "/docs/database": {
-    "hash": "54a95e584ea7b677",
-    "date": "2026-11-25"
+    "hash": "063f33a2d1bb1a82",
+    "date": "2026-12-02"
   },
   "/docs/database-comment": {
     "hash": "477f7b5d1545fcb4",
@@ -148,8 +148,8 @@
     "date": "2026-11-25"
   },
   "/docs/image": {
-    "hash": "6aa82eb231c8a108",
-    "date": "2026-11-12"
+    "hash": "89d8515d5ee5556f",
+    "date": "2026-12-02"
   },
   "/docs/inline-toolbar-api": {
     "hash": "84f4b5d434a66c9a",
@@ -284,8 +284,8 @@
     "date": "2026-11-25"
   },
   "/docs/tools-api": {
-    "hash": "a6602511901ab1b8",
-    "date": "2026-11-25"
+    "hash": "94a188e3415d856b",
+    "date": "2026-12-02"
   },
   "/docs/tooltip-api": {
     "hash": "ae6cf1cd5cfcf272",
@@ -316,8 +316,8 @@
     "date": "2026-11-25"
   },
   "/docs/video": {
-    "hash": "f9296582d5be195c",
-    "date": "2026-09-28"
+    "hash": "1e7d8f8149901d28",
+    "date": "2026-12-02"
   },
   "/docs/view-api": {
     "hash": "78f4dfa4fc072826",
@@ -428,16 +428,16 @@
     "date": "2026-11-25"
   },
   "/ru/docs/core": {
-    "hash": "82cce8e0f6e3712c",
-    "date": "2026-11-25"
+    "hash": "4ed5a558b2faa24b",
+    "date": "2026-12-02"
   },
   "/ru/docs/custom-block-tool": {
     "hash": "675a25555ce5cfac",
     "date": "2026-11-25"
   },
   "/ru/docs/database": {
-    "hash": "1bbf23a47ab84ea5",
-    "date": "2026-11-25"
+    "hash": "0aea902bdb1911c2",
+    "date": "2026-12-02"
   },
   "/ru/docs/database-comment": {
     "hash": "b2202e88a335bb34",
@@ -488,8 +488,8 @@
     "date": "2026-11-25"
   },
   "/ru/docs/image": {
-    "hash": "a137c9ae4f651663",
-    "date": "2026-11-12"
+    "hash": "70a4b3a944b27a3f",
+    "date": "2026-12-02"
   },
   "/ru/docs/inline-toolbar-api": {
     "hash": "6b4597ab28d605c5",
@@ -624,8 +624,8 @@
     "date": "2026-11-25"
   },
   "/ru/docs/tools-api": {
-    "hash": "c11b555bc7804cc0",
-    "date": "2026-11-25"
+    "hash": "34fbdd79da66623d",
+    "date": "2026-12-02"
   },
   "/ru/docs/tooltip-api": {
     "hash": "9b906a484c38ff4f",
@@ -656,8 +656,8 @@
     "date": "2026-11-25"
   },
   "/ru/docs/video": {
-    "hash": "40d94a5fa49949bc",
-    "date": "2026-09-28"
+    "hash": "a5b0e710fdc39469",
+    "date": "2026-12-02"
   },
   "/ru/docs/view-api": {
     "hash": "52c17f1c4402b1fd",

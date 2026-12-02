@@ -1884,13 +1884,13 @@ __metadata:
     isbot: "npm:^5"
     jpeg-js: "npm:^0.4.4"
     jsdom: "npm:^31.0.1"
-    lucide-react: "npm:^1.82.0"
+    lucide-react: "npm:^1.84.0"
     pngjs: "npm:^7.0.0"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     react-router: "npm:8.5.3"
     shiki: "npm:^4.6.0"
-    simple-icons: "npm:^16.38.1"
+    simple-icons: "npm:^16.39.0"
     tailwind-merge: "npm:^3.7.1"
     tailwindcss: "npm:^4.3.5"
     tw-animate-css: "npm:^1.4.0"
@@ -2583,16 +2583,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lucide-react@npm:^1.82.0":
-  version: 1.82.0
-  resolution: "lucide-react@npm:1.82.0"
+"lucide-react@npm:^1.84.0":
+  version: 1.84.0
+  resolution: "lucide-react@npm:1.84.0"
   peerDependencies:
     "@types/react": "*"
     react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/2c5d30f17828de11a317bb2d6f46efc8a843eb05ebd59bf4613bc03181b33ae354b84245af6ade8534707afcf2727201d79c54dafb9ad598d5273e9e07fe21c4
+  checksum: 10c0/b4564cefb281b5746e0e8a46e1f0c32e3d9b264bea8d7c4c590b0b6fef30f1cd4b6f5ba49b26caaeb0a5a09eed78a30ab41c626a1911504c861d9cbc8b76572f
   languageName: node
   linkType: hard
 
@@ -3181,10 +3181,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"simple-icons@npm:^16.38.1":
-  version: 16.38.1
-  resolution: "simple-icons@npm:16.38.1"
-  checksum: 10c0/a5f0c20e435fa3cbe66436ef0ce49f0e4aca77b8328ab528054f9c4b3726fa028ffebbb8e42e8101ef9cd0b778fd5a20af093fa719ae9cbc0c529f40d6518a18
+"simple-icons@npm:^16.39.0":
+  version: 16.39.0
+  resolution: "simple-icons@npm:16.39.0"
+  checksum: 10c0/3fd442ba050d075277bfbb5a91805fee3fb1cc470c02a8e9e85fba56d27fc31ed36fd4db09b2085c577bbeede0a0ef1680297deaf2a86828ef69541723415971
   languageName: node
   linkType: hard
 

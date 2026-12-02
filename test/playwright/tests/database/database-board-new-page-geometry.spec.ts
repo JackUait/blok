@@ -107,8 +107,9 @@ test('"+ New page" has its plus at x 12 and its text at x 31.5', async ({ page }
     };
   });
 
-  // r8c-newpage-rest.raw: the plus ink is a 10.5 box at x 12.
-  expect(geometry.inkWidth).toBeCloseTo(10.5, 0);
+  // r8c-newpage-rest.raw: Notion's plus ink is a 10.5 box at x 12. IconPlus16 at 16px inks 12.25,
+  // and the size-true rules forbid scaling it in between; the slot keeps Notion's centre.
+  expect(geometry.inkWidth).toBeCloseTo(12.25, 0);
   expect(geometry.inkCentre).toBeCloseTo(17.25, 0);
   expect(geometry.iconX).toBe(12);
   expect(geometry.iconWidth).toBe(10.5);

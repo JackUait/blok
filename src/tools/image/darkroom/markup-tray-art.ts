@@ -1,5 +1,6 @@
 /**
- * The drawings in the Markup tray and in its width row. Pure: a string per drawing.
+ * The drawings in the Markup tray and in its width row: a string per drawing,
+ * and the helper that turns one into svg nodes.
  * Every colour comes from markup-panel.css through a class or currentColor.
  */
 
@@ -129,4 +130,11 @@ export function sizeCellArt(kind: SizeCellKind, index: SizeIndex, wipeDelay?: nu
     + `<path${wipe} data-part="band" pathLength="1" d="M12.5 27.5 Q 16.5 14 23.5 0.5" fill="none" stroke="black" stroke-width="${ERASER_BANDS[index]}" stroke-linecap="round" filter="url(#${id}-soft)"/></mask>`
     + `<g data-part="ghost" opacity="0.13">${lines}</g><g mask="url(#${id})">${lines}</g>`
   );
+}
+
+/** Parses a drawing built here into svg nodes. The strings hold no outside input. */
+export function svgNodes(inner: string): Node[] {
+  const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${inner}</svg>`, 'image/svg+xml');
+
+  return [...doc.documentElement.childNodes].map((node) => document.importNode(node, true));
 }

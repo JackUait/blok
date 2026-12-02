@@ -23,7 +23,7 @@ import { rovingRadioGroup } from '../../../components/utils/roving-radio-group';
 import type { RovingRadioGroup } from '../../../components/utils/roving-radio-group';
 import { tr } from '../i18n';
 import { contrastInk, MARKUP_COLORS, takesFill } from '../markup/model';
-import { instrumentArt, sizeCellArt, stepTip, TIP_HALF_WIDTHS } from './markup-tray-art';
+import { instrumentArt, sizeCellArt, stepTip, svgNodes, TIP_HALF_WIDTHS } from './markup-tray-art';
 import type { SizeCellKind, TrayTool } from './markup-tray-art';
 
 export type MarkupTool =
@@ -202,13 +202,6 @@ const roll = (el: HTMLElement, text: string): void => {
     el.replaceChildren(el.getAttribute('data-text') ?? '');
     el.animate([{ opacity: 0, translate: '0 7px' }, { opacity: 1, translate: '0 0' }], { duration: 260, easing: EASE });
   };
-};
-
-/** Parses a drawing built by markup-tray-art.ts into svg nodes. The strings hold no outside input. */
-const svgNodes = (inner: string): Node[] => {
-  const doc = new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${inner}</svg>`, 'image/svg+xml');
-
-  return [...doc.documentElement.childNodes].map((node) => document.importNode(node, true));
 };
 
 interface TipAnimator { to(width: number): void; stop(): void }
@@ -404,11 +397,17 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
     const btn = makeRadio('blok-darkroom__markup-tool blok-darkroom__markup-instrument', `markup-tool-${d.tool}`, t(`tools.image.${d.key}`));
 
     describeTool(btn, d);
-    btn.insertAdjacentHTML('beforeend', '<svg class="blok-darkroom__markup-art" viewBox="0 0 40 96" aria-hidden="true" focusable="false"></svg>');
-    rack.appendChild(btn);
-    const art = btn.querySelector('svg');
+    const art = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 
-    return { tool: d.tool, btn, tip: tipAnimator(d.tool, (inner) => art?.replaceChildren(...svgNodes(inner))) };
+    art.setAttribute('class', 'blok-darkroom__markup-art');
+    art.setAttribute('viewBox', '0 0 40 96');
+    art.setAttribute('aria-hidden', 'true');
+    art.setAttribute('focusable', 'false');
+
+    btn.appendChild(art);
+    rack.appendChild(btn);
+
+    return { tool: d.tool, btn, tip: tipAnimator(d.tool, (inner) => art.replaceChildren(...svgNodes(inner))) };
   });
   const toolBtns = [...iconBtns, ...instruments.map((x) => x.btn)];
   const shapesBtn = iconBtns[ICONS.indexOf(SHAPES_SLOT)];

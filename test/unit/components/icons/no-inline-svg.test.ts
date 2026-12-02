@@ -33,6 +33,13 @@ import { join, relative, sep } from 'node:path';
  *                                              to the `<svg ` root of artwork
  *                                              decoded from presence.css, which
  *                                              owns it; a registry copy would drift
+ * - src/tools/image/darkroom/markup-tray-art.ts → the Markup tray's standing
+ *                                              tools and width cells, drawn
+ *                                              from the live tip width and
+ *                                              size, with masks and gradients
+ * - src/tools/image/darkroom/shape-glyph.ts → the crop shape tiles: the Free
+ *                                              tile is redrawn from the live
+ *                                              crop, so none is a fixed export
  * - src/stories/** (Storybook story files)   → fixtures demonstrating the
  *                                              external custom-icon API
  * - JSDoc comments mentioning `<svg>...</svg>` as documentation
@@ -47,6 +54,8 @@ const ALLOWED_FILES = new Set([
   'components/utils/brand-marks.ts',
   'shared/tool-classes/page.ts',
   'playground/presence-glyph-icons.ts',
+  'tools/image/darkroom/markup-tray-art.ts',
+  'tools/image/darkroom/shape-glyph.ts',
 ]);
 
 const ALLOWED_DIR_PREFIXES = [

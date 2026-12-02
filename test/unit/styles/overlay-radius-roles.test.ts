@@ -128,10 +128,10 @@ describe('find', () => {
   const css = read('find.css');
   const bar = '[data-blok-find-bar]';
 
-  it('bar is a surface and nests its buttons inside its 6px padding', () => {
+  it('bar is a surface and nests its buttons inside its 4px padding', () => {
     expect(radius(css, bar)).toBe('var(--blok-radius-surface)');
     expect(prop(css, bar, '--blok-radius-inner'))
-      .toBe('max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1-5)))');
+      .toBe('max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)))');
     expect(radius(css, '[data-blok-find-icon-button]')).toBe(inner('control'));
     expect(radius(css, '[data-blok-find-text-button]')).toBe(inner('control'));
   });

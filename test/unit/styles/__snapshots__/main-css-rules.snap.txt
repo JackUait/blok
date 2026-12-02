@@ -2879,8 +2879,6 @@
   --blok-find-match-bg: rgba(255, 212, 0, 0.32);
   --blok-find-match-active-bg: rgba(255, 138, 0, 0.5);
   --blok-find-lens-ring: rgba(255, 128, 0, 0.72);
-  --blok-find-empty-bg: rgba(235, 87, 87, 0.07);
-  --blok-find-empty-border: rgba(235, 87, 87, 0.55);
   --blok-find-bar-width: 362px;
   --blok-find-offset-x: 16px;
   --blok-find-offset-y: 12px;
@@ -3061,8 +3059,6 @@
   --blok-find-match-bg: rgba(255, 212, 0, 0.2);
   --blok-find-match-active-bg: rgba(255, 146, 38, 0.5);
   --blok-find-lens-ring: rgba(255, 163, 68, 0.8);
-  --blok-find-empty-bg: rgba(251, 93, 93, 0.12);
-  --blok-find-empty-border: rgba(251, 93, 93, 0.6);
 }
 
 :where([data-blok-theme="dark"] [data-blok-interface]), :where([data-blok-theme="dark"] [data-blok-popover]), :where([data-blok-theme="dark"] [data-blok-top-layer]:not([data-blok-interface] *)) {
@@ -3238,8 +3234,6 @@
   --blok-find-match-bg: rgba(255, 212, 0, 0.2);
   --blok-find-match-active-bg: rgba(255, 146, 38, 0.5);
   --blok-find-lens-ring: rgba(255, 163, 68, 0.8);
-  --blok-find-empty-bg: rgba(251, 93, 93, 0.12);
-  --blok-find-empty-border: rgba(251, 93, 93, 0.6);
 }
 
 :where([data-blok-native-selection]) {
@@ -38590,7 +38584,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background: transparent;
   overflow: visible;
   transform-origin: top right;
-  transition: opacity var(--blok-duration-base) var(--blok-ease-exit), transform var(--blok-duration-base) var(--blok-ease-exit), display var(--blok-duration-base) allow-discrete, overlay var(--blok-duration-base) allow-discrete;
+  transition: opacity 140ms var(--blok-ease-exit), transform 140ms var(--blok-ease-exit), display 140ms allow-discrete, overlay 140ms allow-discrete;
 }
 
 [data-blok-find]::before {
@@ -38608,7 +38602,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-find][hidden] {
   opacity: 0;
-  transform: translateY(-4px) scale(0.98);
+  transform: scale(0.94);
 }
 
 [data-blok-find][data-blok-find-placement^="top"], [data-blok-find][data-blok-top-layer][popover][data-blok-find-placement^="top"] {
@@ -38639,9 +38633,9 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   grid-template-columns: auto minmax(0, 1fr) auto;
   column-gap: var(--blok-space-0-5);
   width: min(var(--blok-find-bar-width), calc(100vw - 2 * var(--blok-space-4)));
-  padding: var(--blok-space-1-5);
+  padding: var(--blok-space-1);
   border-radius: var(--blok-radius-surface);
-  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1-5)));
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
   color: var(--blok-text-primary);
   font-family: var(--blok-font-family, var(--blok-font-sans));
   font-size: var(--blok-font-size-ui-label);
@@ -38708,11 +38702,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   mask-image: linear-gradient(to left, black calc(100% - var(--blok-space-4)), transparent);
 }
 
-[data-blok-find-field][data-blok-find-empty] {
-  border-color: var(--blok-find-empty-border);
-  background: var(--blok-find-empty-bg);
-}
-
 [data-blok-find-field] > input::selection {
   background: var(--blok-selection-inline);
 }
@@ -38747,10 +38736,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-find-roll] {
-  --blok-find-roll-ease: cubic-bezier(0.34, 1.35, 0.64, 1);
+  --blok-find-roll-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   display: inline-block;
-  animation: blok-find-roll-in 420ms var(--blok-find-roll-ease) both;
+  animation: blok-find-roll-in 240ms var(--blok-find-roll-ease) both;
 }
 
 [data-blok-find-roll]::before {
@@ -38759,7 +38748,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   inset-inline-end: 0;
   top: 0;
   transform: translateY(calc(-1em * var(--blok-find-roll-shift, 1)));
-  animation: blok-find-roll-out 420ms var(--blok-find-roll-ease) both;
+  animation: blok-find-roll-out 240ms var(--blok-find-roll-ease) both;
 }
 
 [data-blok-find-roll='down'] {
@@ -38774,9 +38763,9 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   height: var(--blok-find-control-size);
   padding: 0;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
-  color: var(--blok-text-secondary);
+  color: var(--blok-text-primary);
   cursor: pointer;
-  transition: background-color var(--blok-duration-base) var(--blok-ease-standard), color var(--blok-duration-base) var(--blok-ease-standard), transform var(--blok-duration-base) var(--blok-ease-standard);
+  transition: background-color var(--blok-duration-base) var(--blok-ease-standard), transform var(--blok-duration-base) var(--blok-ease-standard);
 }
 
 [data-blok-find-icon-button] svg {
@@ -38787,7 +38776,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-find-icon-button]:hover:not(:disabled) {
   background: var(--blok-item-hover-bg);
-  color: var(--blok-text-primary);
 }
 
 [data-blok-find-icon-button]:active:not(:disabled) {
@@ -38847,8 +38835,8 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   display: none;
 }
 
-[data-blok-find-options-menu] [data-blok-popover-item]:not([data-blok-popover-item-active]) > [data-blok-testid='popover-item-icon'] {
-  visibility: hidden;
+[data-blok-find-options-menu] [data-blok-popover-item]:not([data-blok-popover-item-active]) > [data-blok-testid='popover-item-trailing-icon'] {
+  display: none;
 }
 
 [data-blok-find-bar] button:focus-visible {
@@ -38857,9 +38845,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-find-divider] {
-  flex: 1 0 calc(1px + 2 * var(--blok-space-1));
-  height: 16px;
-  background: linear-gradient(var(--blok-border-secondary), var(--blok-border-secondary)) center / 1px 100% no-repeat;
+  flex: 1 0 var(--blok-space-1-5);
 }
 
 [data-blok-find-replace-row] {

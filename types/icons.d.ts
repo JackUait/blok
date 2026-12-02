@@ -12,6 +12,7 @@
 export declare const IconCheck20: string;
 export declare const IconWand20: string;
 export declare const IconCross20: string;
+export declare const IconCrossSmall20: string;
 export declare const IconClearContents20: string;
 export declare const IconClearContentsFilled20: string;
 export declare const IconBold20: string;
@@ -287,6 +288,7 @@ export declare const IconColumns16: string;
 export declare const IconCopy16: string;
 export declare const IconCreditCard16: string;
 export declare const IconCross16: string;
+export declare const IconCrossSmall16: string;
 export declare const IconCurrency16: string;
 export declare const IconCursor16: string;
 export declare const IconCursorButton16: string;

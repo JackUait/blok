@@ -40,7 +40,7 @@ describe('find-motion', () => {
 
   describe('springs', () => {
     it('start at rest, overshoot when underdamped, and settle at 1', () => {
-      const spring = SPRINGS.bouncy;
+      const spring = { stiffness: 380, damping: 16 };
       const samples = Array.from({ length: 200 }, (_, i) => springAt(spring, (settleMs(spring) / 1000) * (i / 199)));
 
       expect(springAt(spring, 0)).toBe(0);
@@ -56,13 +56,19 @@ describe('find-motion', () => {
     });
 
     it('turn into a CSS linear() easing that ends exactly at 1', () => {
-      const { easing, duration } = springEasing(SPRINGS.soft);
+      const { easing, duration } = springEasing(SPRINGS.calm);
 
       expect(easing.startsWith('linear(0,')).toBe(true);
       expect(easing.endsWith(', 1)')).toBe(true);
-      expect(duration).toBe(settleMs(SPRINGS.soft));
-      expect(duration).toBeGreaterThan(300);
-      expect(duration).toBeLessThan(1500);
+      expect(duration).toBe(settleMs(SPRINGS.calm));
+      expect(duration).toBeGreaterThan(100);
+      expect(duration).toBeLessThan(600);
+    });
+
+    it.each(Object.entries(SPRINGS))('%s never passes its place', (_name, spring) => {
+      const samples = Array.from({ length: 400 }, (_, i) => springAt(spring, i / 200));
+
+      expect(Math.max(...samples)).toBeLessThanOrEqual(1);
     });
   });
 
@@ -84,7 +90,8 @@ describe('find-motion', () => {
   describe('growFrames', () => {
     const full = { width: 470, height: 44 };
     const dot = { width: 40, height: 40 };
-    const options = { springs: { width: SPRINGS.wide, height: SPRINGS.tall }, radius: { from: 20, to: 14 } };
+    const loose = { width: { stiffness: 200, damping: 17 }, height: { stiffness: 320, damping: 19 } };
+    const options = { springs: loose, radius: { from: 20, to: 14 } };
 
     it('starts as the dot in the top-right corner and ends as the full box', () => {
       const { skin, clip } = growFrames(full, dot, { block: 'top', inline: 'right' }, options);
@@ -108,7 +115,7 @@ describe('find-motion', () => {
       expect(skin[0]).toMatchObject({ left: '215px' });
     });
 
-    it('overshoots the full width on the way, the skin and clip in step', () => {
+    it('follows an underdamped spring past the full width, the skin and clip in step', () => {
       const { skin, clip } = growFrames(full, dot, { block: 'top', inline: 'right' }, options);
       const widest = Math.max(...skin.map((frame) => parseFloat(String(frame.width))));
       const widestIndex = skin.findIndex((frame) => parseFloat(String(frame.width)) === widest);
@@ -164,13 +171,12 @@ describe('bloom and stretch', () => {
     dock.append(bar);
     document.body.append(dock);
     Object.defineProperty(bar, 'offsetWidth', { value: 470 });
-    Object.defineProperty(bar, 'offsetHeight', { value: 44 });
+    Object.defineProperty(bar, 'offsetHeight', { value: 44, configurable: true });
 
     return {
       dock,
       bar,
       field: document.createElement('div'),
-      query: document.createElement('input'),
       counter: document.createElement('span'),
       controls: [document.createElement('button'), document.createElement('button')],
     };
@@ -206,7 +212,7 @@ describe('bloom and stretch', () => {
     expect(animate.mock.contexts).toContain(p.dock);
   });
 
-  it('fades the skin in, so the dot is not a full-strength disc on the first frame', () => {
+  it('fades the skin in fast, so the dot is not a full-strength disc on the first frame', () => {
     const animate = stubAnimate();
 
     stubReducedMotion(false);
@@ -216,6 +222,78 @@ describe('bloom and stretch', () => {
 
     expect(fade?.[0][0]).toMatchObject({ opacity: 0 });
     expect(fade?.[0].at(-1)).toMatchObject({ opacity: 1 });
+    expect(fade?.[1]?.duration).toBe(80);
+  });
+
+  it('grows to the full box and stops: no part passes its place, spins or scales', () => {
+    const animate = stubAnimate();
+
+    stubReducedMotion(false);
+    const p = parts();
+
+    bloom(p, { block: 'top', inline: 'right' });
+
+    const skin = animate.mock.calls.find((call) => call[1]?.pseudoElement === '::before' && 'width' in call[0][0])?.[0] ?? [];
+
+    expect(skin.length).toBeGreaterThan(2);
+    expect(skin.every((frame) => parseFloat(String(frame.width)) <= 470 && parseFloat(String(frame.height)) <= 44)).toBe(true);
+
+    animate.mock.calls.forEach(([keyframes, options]) => {
+      const easing = String(options?.easing ?? '');
+      const points = easing.startsWith('linear(') ? easing.slice(7, -1).split(',').map(Number) : [];
+
+      expect(points.every((point) => point <= 1)).toBe(true);
+      expect(keyframes.some((frame) => 'transform' in frame || 'scale' in frame || 'rotate' in frame)).toBe(false);
+    });
+  });
+
+  it('is open in well under half a second', () => {
+    const animate = stubAnimate();
+
+    stubReducedMotion(false);
+    bloom(parts(), { block: 'top', inline: 'right' });
+
+    const ends = animate.mock.calls.map(([, options]) => Number(options?.delay ?? 0) + Number(options?.duration ?? 0));
+
+    expect(Math.max(...ends)).toBeLessThan(450);
+  });
+
+  // A 40px dot would stand taller than a one-row bar.
+  it('starts from a dot no taller than the bar', () => {
+    const animate = stubAnimate();
+
+    stubReducedMotion(false);
+    const p = parts();
+
+    Object.defineProperty(p.bar, 'offsetHeight', { value: 36 });
+    bloom(p, { block: 'top', inline: 'right' });
+
+    const skin = animate.mock.calls.find((call) => call[1]?.pseudoElement === '::before' && 'width' in call[0][0])?.[0] ?? [];
+
+    expect(skin[0]).toMatchObject({ width: '36px', height: '36px', borderRadius: '18px' });
+  });
+
+  it.each([
+    ['ltr', 1],
+    ['rtl', -1],
+  ] as const)('slides the field and the controls in from the inline end (%s)', (direction, sign) => {
+    const animate = stubAnimate();
+
+    stubReducedMotion(false);
+    const p = parts();
+
+    const query = document.createElement('input');
+
+    p.field.append(query);
+    p.dock.style.direction = direction;
+    bloom(p, { block: 'top', inline: 'right' });
+
+    const startOf = (element: Element): number => parseFloat(String(animate.mock.calls[animate.mock.contexts.indexOf(element)]?.[0][0]?.translate));
+
+    expect(startOf(p.field)).toBe(12 * sign);
+    expect(startOf(p.controls[0])).toBe(8 * sign);
+    // The typed text rides its field; it has no move of its own.
+    expect(animate.mock.contexts).not.toContain(query);
   });
 
   // The bar is already visible when the row opens, so a fade would flash it.
@@ -566,10 +644,12 @@ describe('hop', () => {
     expect(Math.min(...arc.map((frame) => top + liftOf(frame)))).toBeGreaterThanOrEqual(8);
   });
 
-  it('keeps the full lift when there is room above', () => {
+  it('takes a low arc when there is room above', () => {
     const arc = flyTo(source.rect.top, { input: '16px' });
+    const top = Math.min(...arc.map(liftOf));
 
-    expect(Math.min(...arc.map(liftOf))).toBeLessThan(-60);
+    expect(top).toBeLessThan(-18);
+    expect(top).toBeGreaterThanOrEqual(-22);
   });
 
   it('lands at the field\'s text size, so the text does not jump when it shows', () => {
@@ -584,15 +664,12 @@ describe('hop', () => {
     expect(HOP_DELAY).toBeLessThanOrEqual(60);
   });
 
-  it('stops turning and rising once it reaches the field', () => {
-    const arc = flyTo(source.rect.top, { input: '16px' });
-    const dxOf = (frame: Keyframe): number => Number(/translate\((\S+)px,/.exec(String(frame.transform))?.[1]);
-    const turnOf = (frame: Keyframe): number => Number(/rotate\((\S+)deg\)/.exec(String(frame.transform))?.[1]);
-    const total = dxOf(arc[arc.length - 1]);
-    const arrived = arc.filter((frame) => dxOf(frame) / total > 0.97);
+  it('never tilts, and never swells past the size it travels between', () => {
+    const arc = flyTo(source.rect.top, { input: '13px' });
 
-    expect(arrived.length).toBeGreaterThan(3);
-    expect(Math.max(...arrived.map((frame) => Math.abs(turnOf(frame))))).toBeLessThan(1);
+    expect(arc.some((frame) => String(frame.transform).includes('rotate'))).toBe(false);
+    expect(Math.max(...arc.map(scaleOf))).toBeLessThanOrEqual(1);
+    expect(Math.min(...arc.map(scaleOf))).toBeGreaterThanOrEqual(13 / 16 - 0.0001);
   });
 
   it('turns into the field\'s type on the way, so the hand-off does not swap fonts', () => {

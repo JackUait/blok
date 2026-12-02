@@ -194,6 +194,10 @@
   "d20": "<path d=\"M4.5 4.5L15.5 15.5M15.5 4.5L4.5 15.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
   "d16": "<path d=\"M3.5 3.5l9 9M12.5 3.5l-9 9\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
  },
+ "CrossSmall": {
+  "d20": "<path d=\"M6.5 6.5L13.5 13.5M13.5 6.5L6.5 13.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+  "d16": "<path d=\"M5 5l6 6M11 5l-6 6\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
  "Currency": {
   "d20": "<circle cx=\"10\" cy=\"10\" r=\"7\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M12.25 8C12 7.25 11 6.75 10 6.75C8.75 6.75 7.75 7.5 7.75 8.5C7.75 10.5 12.25 9.5 12.25 11.5C12.25 12.5 11.25 13.25 10 13.25C9 13.25 8 12.75 7.75 12M10 5.75V6.75M10 13.25V14.25\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
   "d16": "<circle cx=\"8\" cy=\"8\" r=\"5.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M9.8 6.4c-.25-.55-.95-.9-1.8-.9-1 0-1.8.5-1.8 1.25 0 1.6 3.6.9 3.6 2.5 0 .75-.8 1.25-1.8 1.25-.85 0-1.55-.35-1.8-.9M8 4.75v.75M8 10.5v.75\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"

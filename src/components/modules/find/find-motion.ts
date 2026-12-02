@@ -26,17 +26,19 @@ export interface GrowFrames {
   duration: number;
 }
 
+/** Stiffness k with damping 2√k: the fastest spring that never passes its place. */
+const critical = (stiffness: number): Spring => ({ stiffness, damping: 2 * Math.sqrt(stiffness) });
+
+/** Every spring here is critically damped, so no part overshoots. */
 export const SPRINGS = {
-  wide: { stiffness: 200, damping: 17 },
-  tall: { stiffness: 320, damping: 19 },
-  soft: { stiffness: 260, damping: 20 },
-  bouncy: { stiffness: 380, damping: 16 },
-  /** Critically damped: eases in and never overshoots. */
-  calm: { stiffness: 900, damping: 60 },
+  calm: critical(900),
+  /** The bar's box: the width leads, the height follows. */
+  growWide: critical(1100),
+  growTall: critical(800),
 } as const satisfies Record<string, Spring>;
 
-/** The dot the bar blooms from, in px. */
-export const DOT = 40;
+/** The dot the bar blooms from, in px. Never taller than the bar. */
+const DOT = 40;
 
 const SETTLE = 0.001;
 const MAX_SECONDS = 4;
@@ -140,7 +142,6 @@ export interface BloomParts {
   dock: HTMLElement;
   bar: HTMLElement;
   field: HTMLElement;
-  query: HTMLElement;
   /** null while a word hops in: the hop lands the counter. */
   counter: HTMLElement | null;
   /** In reading order. */
@@ -159,6 +160,8 @@ export const canAnimate = (element: Element): boolean =>
   && typeof KeyframeEffect !== 'undefined'
   && 'pseudoElement' in KeyframeEffect.prototype;
 
+const SKIN_FADE_MS = 80;
+
 const sizeOf = (element: HTMLElement): Size => ({ width: element.offsetWidth, height: element.offsetHeight });
 
 const radiusOf = (element: HTMLElement): number => parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0;
@@ -176,40 +179,37 @@ export const bloom = (parts: BloomParts, corner: Corner): Animation[] => {
     return [];
   }
 
-  const frames = growFrames(sizeOf(bar), { width: DOT, height: DOT }, corner, {
-    springs: { width: SPRINGS.wide, height: SPRINGS.tall },
-    radius: { from: DOT / 2, to: radiusOf(bar) },
+  const full = sizeOf(bar);
+  const dot = Math.min(DOT, full.height);
+  const frames = growFrames(full, { width: dot, height: dot }, corner, {
+    springs: { width: SPRINGS.growWide, height: SPRINGS.growTall },
+    radius: { from: dot / 2, to: radiusOf(bar) },
   });
   const sampled = { duration: frames.duration, easing: 'linear' };
-  const soft = springEasing(SPRINGS.soft);
-  const pop = springEasing(SPRINGS.bouncy);
-  const edge = startEdge(dock);
+  const calm = springEasing(SPRINGS.calm);
+  // Parts slide in from the inline end, the way the box grows.
+  const sign = startEdge(dock) === 'left' ? 1 : -1;
   const animations = [
     dock.animate(frames.skin, { ...sampled, pseudoElement: '::before' }),
     // Its own animation, not in growFrames: stretch shares those frames and must not fade.
-    dock.animate([{ opacity: 0 }, { opacity: 1 }], { duration: frames.duration * 0.25, easing: 'ease-out', pseudoElement: '::before' }),
+    dock.animate([{ opacity: 0 }, { opacity: 1 }], { duration: SKIN_FADE_MS, easing: 'ease-out', pseudoElement: '::before' }),
     bar.animate(frames.clip, sampled),
-    bar.animate([{ opacity: 0 }, { opacity: 1 }], { duration: frames.duration * 0.25, easing: 'ease-out' }),
     parts.field.animate(
-      [{ transform: 'scaleX(0.2)', transformOrigin: `${edge} center`, opacity: 0 }, { transform: 'none', transformOrigin: `${edge} center`, opacity: 1 }],
-      { ...soft, delay: 60, fill: 'backwards' }
-    ),
-    parts.query.animate(
-      [{ translate: `${edge === 'left' ? -8 : 8}px 0`, opacity: 0 }, { translate: '0 0', opacity: 1 }],
-      { ...soft, delay: 160, fill: 'backwards' }
+      [{ translate: `${12 * sign}px 0`, opacity: 0 }, { translate: '0 0', opacity: 1 }],
+      { ...calm, delay: 30, fill: 'backwards' }
     ),
     // No end opacity: a disabled control rests at 0.4 and must land there, not pop down from 1.
     ...parts.controls.map((control, index) => control.animate(
-      [{ transform: 'scale(0.3) rotate(-30deg)', opacity: 0 }, { transform: 'none' }],
-      { ...pop, delay: 120 + 45 * index, fill: 'backwards' }
+      [{ translate: `${8 * sign}px 0`, opacity: 0 }, { translate: '0 0' }],
+      { ...calm, delay: 50 + 16 * index, fill: 'backwards' }
     )),
   ];
 
   // `translate`, not `transform`: the counter's bump keyframes own transform.
   if (parts.counter !== null) {
     animations.push(parts.counter.animate(
-      [{ translate: '0 10px', opacity: 0 }, { translate: '0 0', opacity: 1 }],
-      { ...pop, delay: 240, fill: 'backwards' }
+      [{ translate: '0 6px', opacity: 0 }, { translate: '0 0', opacity: 1 }],
+      { ...calm, delay: 110, fill: 'backwards' }
     ));
   }
 
@@ -269,16 +269,12 @@ export const HOP_MS = 340;
 /** The bar starts blooming first, so there is a field to land in. */
 export const HOP_DELAY = 60;
 
-const ARC_LIFT = 70;
-const ARC_SPIN = -14;
-const ARC_GROW = 0.18;
+/** A low arc: the word rises a little, with no tilt and no swell. */
+const ARC_LIFT = 22;
 const ARC_STEPS = 20;
 /** Progress span over which the copy trades the page's type for the field's. */
 const TYPE_SWAP = { from: 0.2, to: 0.6 };
-/**
- * Gap between the window's top and the chip's box at its highest, in px.
- * Only the translate is counted; the spin and grow draw the chip closer.
- */
+/** Gap between the window's top and the chip's box at its highest, in px. */
 const ARC_MARGIN = 8;
 
 /** The selected word's first visible line box and text style, or null when it has none on screen. */
@@ -370,7 +366,7 @@ export const hop = (
     const progress = i / ARC_STEPS;
     const travel = 1 - Math.pow(1 - progress, 3.2);
 
-    // Lift and spin follow travel, not time, so they are gone by the time the copy is over the field.
+    // Lift follows travel, not time, so it is gone by the time the copy is over the field.
     return { progress, travel, lift: Math.sin(travel * Math.PI) };
   });
   // One factor for the whole arc, so a field near the top flattens it instead of clipping it.
@@ -380,7 +376,7 @@ export const hop = (
   const lift = ARC_LIFT * Math.max(0, room);
   const arc: Keyframe[] = steps.map((step) => ({
     offset: step.progress,
-    transform: `translate(${dx * step.travel}px, ${dy * step.travel - step.lift * lift}px) rotate(${step.lift * ARC_SPIN}deg) scale(${(1 + step.lift * ARC_GROW) * (1 + (land - 1) * step.travel)})`,
+    transform: `translate(${dx * step.travel}px, ${dy * step.travel - step.lift * lift}px) scale(${1 + (land - 1) * step.travel})`,
   }));
   const flight = [
     chip.animate(arc, { duration: HOP_MS, delay, easing: 'linear', fill: 'backwards' }),

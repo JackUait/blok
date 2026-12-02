@@ -2,7 +2,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import type { FindConfig, FindPlacement } from '../../../../types';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
-import { IconCheck20, IconChevronDown20, IconChevronDown16, IconChevronRight20, IconCross20, IconPlayerSettings20 } from '../../icons';
+import { IconCheck20, IconChevronDown20, IconChevronDown16, IconChevronRight20, IconCrossSmall20, IconLetterCase20 } from '../../icons';
 import { hide as hideTooltip, onHover } from '../../utils/tooltip';
 import { PopoverDesktop } from '../../utils/popover';
 import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
@@ -229,7 +229,7 @@ export class FindBar {
 
     this.field.append(this.input, this.counter);
 
-    this.optionsButton = this.makeIconButton('find.options', IconPlayerSettings20, 'find-options');
+    this.optionsButton = this.makeIconButton('find.options', IconLetterCase20, 'find-options');
     this.optionsButton.setAttribute(ATTR.options, '');
     this.optionsButton.setAttribute('aria-haspopup', 'menu');
     this.optionsButton.setAttribute('aria-expanded', 'false');
@@ -239,7 +239,7 @@ export class FindBar {
     this.previousButton = this.makeIconButton('find.previous', IconChevronDown20, 'find-previous');
     this.previousButton.setAttribute('data-blok-find-previous', '');
     this.nextButton = this.makeIconButton('find.next', IconChevronDown20, 'find-next');
-    this.closeButton = this.makeIconButton('find.close', IconCross20, 'find-close');
+    this.closeButton = this.makeIconButton('find.close', IconCrossSmall20, 'find-close');
 
     const divider = build('span', { [ATTR.divider]: '', 'aria-hidden': 'true' });
 
@@ -379,7 +379,6 @@ export class FindBar {
       dock: this.element,
       bar: this.bar,
       field: this.field,
-      query: this.input,
       counter: hopping ? null : this.counter,
       controls: [this.replaceToggle, this.optionsButton, this.previousButton, this.nextButton, this.closeButton].filter((control) => !control.hidden),
     }, this.corner()));
@@ -604,7 +603,8 @@ export class FindBar {
       toggle: true,
       isActive: this[option],
       secondaryLabel: shortcut,
-      icon: IconCheck20,
+      // find.css shows it only on a row that is on.
+      trailingIcon: IconCheck20,
       onActivate: () => this.toggleOption(option, true),
     });
 
@@ -721,13 +721,6 @@ export class FindBar {
       if (!landed) {
         roll.counter?.cancel();
       }
-
-      if (landed) {
-        const pop = springEasing(SPRINGS.bouncy);
-
-        // The text must stay where the copy put it, so only the field gives.
-        this.track(this.field.animate([{ scale: '1' }, { scale: '1.02 0.94', offset: 0.25 }, { scale: '1' }], pop));
-      }
     });
 
     if (this.flight === null) {
@@ -736,14 +729,14 @@ export class FindBar {
 
     // Paint only: the counter's text, and what it announces, is already current.
     // One animation fades the old count out and rolls the new one in, so there is no frame where it blinks.
-    const spring = springEasing(SPRINGS.bouncy);
-    const rollAt = delay + HOP_MS + 80;
+    const spring = springEasing(SPRINGS.calm);
+    const rollAt = delay + HOP_MS;
     const total = rollAt + spring.duration;
 
     roll.counter = this.counter.animate([
       { opacity: 1, translate: '0 0', easing: 'ease-out' },
       { opacity: 0, translate: '0 0', offset: HOP_FADE_MS / total },
-      { opacity: 0, translate: '0 14px', offset: rollAt / total, easing: spring.easing },
+      { opacity: 0, translate: '0 6px', offset: rollAt / total, easing: spring.easing },
       { opacity: 1, translate: '0 0' },
     ], { duration: total });
     this.track(roll.counter);

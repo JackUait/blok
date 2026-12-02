@@ -4,6 +4,7 @@ import type { Mock } from 'vitest';
 import { FindBar } from '../../../../../src/components/modules/find/find-bar';
 import type { FindBarCallbacks } from '../../../../../src/components/modules/find/find-bar';
 import { DATA_ATTR } from '../../../../../src/components/constants/data-attributes';
+import { IconChevronDown20, IconCrossSmall20, IconLetterCase20 } from '../../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../../src/components/utils/tooltip';
 
 const t = (key: string, vars?: Record<string, string | number>): string =>
@@ -118,6 +119,21 @@ describe('FindBar', () => {
       for (const key of ['find.previous', 'find.next', 'find.close', 'find.options', 'find.toggleReplace']) {
         expect(button(bar.element, key).type).toBe('button');
       }
+    });
+
+    // A full-size cross is 11 units wide next to 7-unit arrows, and reads as the biggest thing in the bar.
+    it('closes with a cross as wide as the arrows beside it', () => {
+      const drawing = (markup: string): string => new DOMParser().parseFromString(markup, 'text/html').querySelector('path')?.getAttribute('d') ?? '';
+
+      expect(button(bar.element, 'find.close').querySelector('path')?.getAttribute('d')).toBe(drawing(IconCrossSmall20));
+      expect(button(bar.element, 'find.next').querySelector('path')?.getAttribute('d')).toBe(drawing(IconChevronDown20));
+    });
+
+    it('marks search options with Aa, not a gear', () => {
+      const drawing = new DOMParser().parseFromString(IconLetterCase20, 'text/html').querySelector('path')?.getAttribute('d');
+
+      expect(drawing).toBeTruthy();
+      expect(button(bar.element, 'find.options').querySelector('path')?.getAttribute('d')).toBe(drawing);
     });
 
     it('announces the counter politely', () => {
@@ -406,6 +422,16 @@ describe('FindBar', () => {
       expect(menuRows()).toHaveLength(2);
       expect(row('find.matchCase').getAttribute('aria-checked')).toBe('false');
       expect(row('find.wholeWord').getAttribute('aria-checked')).toBe('false');
+    });
+
+    it('starts each row with its label, and ends a row that is on with a check', () => {
+      optionsButton().click();
+
+      menuRows().forEach((item) => {
+        expect(item.querySelector('[data-blok-testid="popover-item-icon"]')).toBeNull();
+        expect(item.lastElementChild?.getAttribute('data-blok-testid')).toBe('popover-item-trailing-icon');
+        expect(item.lastElementChild?.querySelector('svg')).not.toBeNull();
+      });
     });
 
     it('toggles an option from its row and keeps the menu open', () => {
@@ -1372,6 +1398,49 @@ describe('FindBar', () => {
       expect(frames[0]?.opacity).toBe(1);
       expect(frames.at(-1)?.opacity).toBe(1);
       expect(frames.some((frame) => frame.opacity === 0)).toBe(true);
+    });
+
+    it('opens without moving the typed text apart from its field', () => {
+      bar.open({ readOnly: false, query: 'this' });
+
+      expect(animate.mock.contexts).not.toContain(findInput());
+    });
+
+    it('lands the word without squashing the field', async () => {
+      const landed = animate.getMockImplementation();
+
+      animate.mockImplementation((keyframes, options) => {
+        const animation = landed?.(keyframes, options);
+
+        if (animation === undefined) {
+          throw new Error('no stub');
+        }
+
+        return { ...animation, finished: Promise.resolve() };
+      });
+      bar.open({ readOnly: false });
+      const before = animate.mock.calls.length;
+
+      bar.open({ readOnly: false, query: 'this', hop: source });
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(chip()).toBeNull();
+      expect(animate.mock.calls.slice(before).some(([frames]) => Array.isArray(frames) && frames.some((frame) => 'scale' in frame))).toBe(false);
+    });
+
+    it('rolls the counter back in without passing its place', () => {
+      bar.open({ readOnly: false, query: 'this' });
+      const counter = byTestId(bar.element, 'find-counter');
+      const before = animate.mock.calls.length;
+
+      bar.open({ readOnly: false, query: 'this', hop: source });
+      const roll = animate.mock.calls.slice(before).find((_, index) => animate.mock.contexts[before + index] === counter);
+      const frames = Array.isArray(roll?.[0]) ? roll[0] : [];
+      const easing = String(frames.find((frame) => String(frame.easing).startsWith('linear('))?.easing ?? '');
+
+      expect(easing).not.toBe('');
+      expect(easing.slice(7, -1).split(',').map(Number).every((point) => point <= 1)).toBe(true);
     });
 
     it('lands without nudging the field\'s text off where the word put it', async () => {

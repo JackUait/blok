@@ -1495,33 +1495,41 @@ test.describe('find in page', () => {
       await openFind(page, 'apple');
       await pickOption(page, 'Match case');
 
-      const check = (name: string) => page.getByRole('menuitemcheckbox', { name }).getByTestId('popover-item-icon');
+      const check = (name: string) => page.getByRole('menuitemcheckbox', { name }).getByTestId('popover-item-trailing-icon');
 
       await expect(check('Match case')).toBeVisible();
       await expect(check('Match whole word')).toBeHidden();
     });
 
-    // The check has its own column, so the shortcut ends the row instead of floating before an empty slot.
-    test('puts the check before the label and the shortcut at the end of the row', async ({ page }) => {
+    // An empty check column would push every label 28px in from the edge.
+    test('starts each row with its label, and ends a checked row with the check', async ({ page }) => {
       await createEditor(page, paragraphs('Apple apple APPLE'));
       await focusParagraph(page, 'Apple apple APPLE');
       await openFind(page, 'apple');
       await pickOption(page, 'Match case');
 
-      const row = page.getByRole('menuitemcheckbox', { name: 'Match case' });
-      const [rowBox, checkBox, titleBox, shortcutBox] = await Promise.all([
-        row.boundingBox(),
-        row.getByTestId('popover-item-icon').boundingBox(),
-        row.getByTestId('popover-item-title').boundingBox(),
-        row.getByTestId('popover-item-secondary-title').boundingBox(),
+      const on = page.getByRole('menuitemcheckbox', { name: 'Match case' });
+      const off = page.getByRole('menuitemcheckbox', { name: 'Match whole word' });
+      const [rowBox, checkBox, titleBox, shortcutBox, offBox, offTitleBox, offShortcutBox] = await Promise.all([
+        on.boundingBox(),
+        on.getByTestId('popover-item-trailing-icon').boundingBox(),
+        on.getByTestId('popover-item-title').boundingBox(),
+        on.getByTestId('popover-item-secondary-title').boundingBox(),
+        off.boundingBox(),
+        off.getByTestId('popover-item-title').boundingBox(),
+        off.getByTestId('popover-item-secondary-title').boundingBox(),
       ]);
 
-      if (rowBox === null || checkBox === null || titleBox === null || shortcutBox === null) {
+      if (rowBox === null || checkBox === null || titleBox === null || shortcutBox === null || offBox === null || offTitleBox === null || offShortcutBox === null) {
         throw new Error('menu row parts missing');
       }
 
-      expect(checkBox.x + checkBox.width).toBeLessThanOrEqual(titleBox.x);
-      expect(rowBox.x + rowBox.width - (shortcutBox.x + shortcutBox.width)).toBeLessThanOrEqual(16);
+      // 8px inside the plate, which sits 4px inside the card: the label starts on 12.
+      expect(titleBox.x - rowBox.x).toBe(8);
+      expect(offTitleBox.x - offBox.x).toBe(8);
+      expect(rowBox.x + rowBox.width - (checkBox.x + checkBox.width)).toBe(8);
+      expect(shortcutBox.x + shortcutBox.width).toBeLessThanOrEqual(checkBox.x);
+      expect(offBox.x + offBox.width - (offShortcutBox.x + offShortcutBox.width)).toBe(8);
     });
 
     test('matching ignores accents', async ({ page }) => {
@@ -2072,7 +2080,7 @@ test.describe('find in page', () => {
           skin.pause();
           skin.currentTime = 0;
           const style = getComputedStyle(dock, '::before');
-          const read = { dir: dock.getAttribute('dir'), left: style.left, width: style.width, barWidth: bar.offsetWidth };
+          const read = { dir: dock.getAttribute('dir'), left: style.left, width: style.width, barWidth: bar.offsetWidth, barHeight: bar.offsetHeight };
 
           skin.play();
 
@@ -2080,9 +2088,13 @@ test.describe('find in page', () => {
         }, undefined, { polling: 'raf' });
         const start = await opened.jsonValue();
 
+        // The dot is as tall as the one-row bar, never taller.
+        const dot = start?.barHeight ?? 0;
+
         expect(start?.dir).toBe(dir);
-        expect(start?.width).toBe('40px');
-        expect(start?.left).toBe(dir === 'rtl' ? '0px' : `${(start?.barWidth ?? 0) - 40}px`);
+        expect(dot).toBe(36);
+        expect(start?.width).toBe(`${dot}px`);
+        expect(start?.left).toBe(dir === 'rtl' ? '0px' : `${(start?.barWidth ?? 0) - dot}px`);
       });
     }
 

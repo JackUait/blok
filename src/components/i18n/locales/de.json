@@ -1844,7 +1844,7 @@
   "find.replaceUnavailable": "Dieser Treffer kann nicht bearbeitet werden",
   "find.replaceAllUnavailable": "Keiner der Treffer kann bearbeitet werden",
   "find.replaceUnchanged": "Es würde sich nichts ändern",
-  "find.matchCase": "Groß-/Kleinschreibung beachten",
+  "find.matchCase": "Groß-/Kleinschreibung",
   "find.wholeWord": "Nur ganzes Wort",
   "find.options": "Suchoptionen",
   "title.placeholder": "Neue Seite",

@@ -1876,7 +1876,7 @@
   "find.replaceUnavailable": "Tega zadetka ni mogoče urejati",
   "find.replaceAllUnavailable": "Nobenega zadetka ni mogoče urejati",
   "find.replaceUnchanged": "Nič se ne bi spremenilo",
-  "find.matchCase": "Razlikuj velike in male črke",
+  "find.matchCase": "Upoštevaj velikost črk",
   "find.wholeWord": "Samo cele besede",
   "find.options": "Možnosti iskanja",
   "title.placeholder": "Nova stran",

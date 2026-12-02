@@ -1844,7 +1844,7 @@
   "find.replaceUnavailable": "Ez a találat nem szerkeszthető",
   "find.replaceAllUnavailable": "Egyik találat sem szerkeszthető",
   "find.replaceUnchanged": "Semmi sem változna",
-  "find.matchCase": "Kis- és nagybetűk megkülönböztetése",
+  "find.matchCase": "Kis- és nagybetű-érzékeny",
   "find.wholeWord": "Csak teljes szavak",
   "find.options": "Keresési beállítások",
   "title.placeholder": "Új oldal",

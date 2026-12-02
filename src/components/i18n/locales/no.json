@@ -1844,7 +1844,7 @@
   "find.replaceUnavailable": "Dette treffet kan ikke redigeres",
   "find.replaceAllUnavailable": "Ingen av treffene kan redigeres",
   "find.replaceUnchanged": "Ingenting ville endret seg",
-  "find.matchCase": "Skill mellom store og små bokstaver",
+  "find.matchCase": "Skill mellom store/små",
   "find.wholeWord": "Bare hele ord",
   "find.options": "Søkealternativer",
   "title.placeholder": "Ny side",

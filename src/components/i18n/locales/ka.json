@@ -1844,7 +1844,7 @@
   "find.replaceUnavailable": "ამ დამთხვევის რედაქტირება შეუძლებელია",
   "find.replaceAllUnavailable": "არცერთი დამთხვევის რედაქტირება შეუძლებელია",
   "find.replaceUnchanged": "არაფერი შეიცვლება",
-  "find.matchCase": "რეგისტრის გათვალისწინება",
+  "find.matchCase": "რეგისტრის დამთხვევა",
   "find.wholeWord": "მხოლოდ მთლიანი სიტყვა",
   "find.options": "ძიების პარამეტრები",
   "title.placeholder": "ახალი გვერდი",

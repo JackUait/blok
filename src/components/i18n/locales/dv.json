@@ -1454,7 +1454,7 @@
   "tools.database.lockedButton": "ލޮކްކޮށްފައި",
   "tools.database.relockButton": "އަލުން ލޮކްކުރޭ",
   "tools.database.unlockForMe": "އަހަރެންނަށް އަންލޮކްކުރޭ",
-  "tools.database.unlockForEveryone": "ހުރިހާ އެންމެންނަށް އަންލޮކްކުރޭ",
+  "tools.database.unlockForEveryone": "އެންމެންނަށް އަންލޮކްކުރޭ",
   "tools.database.lockedHint": "ކުށުގައި ބަދަލުވުން ހުއްޓުވުމަށް ލޮކްކޮށްފައި.",
   "tools.database.lockedHintAction": "އަންލޮކްކުރުމަށް ކްލިކްކުރޭ",
   "tools.database.searchLabel": "ހޯދާ",

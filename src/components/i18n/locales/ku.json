@@ -1844,7 +1844,7 @@
   "find.replaceUnavailable": "ئەم ئەنجامە دەستکاری ناکرێت",
   "find.replaceAllUnavailable": "هیچ کام لە ئەنجامەکان دەستکاری ناکرێن",
   "find.replaceUnchanged": "Tiştek naguhere",
-  "find.matchCase": "جیاکردنەوەی پیتی گەورە و بچووک",
+  "find.matchCase": "جیاکردنەوەی گەورە/بچووک",
   "find.wholeWord": "تەنها وشەی تەواو",
   "find.options": "بژاردەکانی گەڕان",
   "title.placeholder": "پەڕەی نوێ",

@@ -1844,7 +1844,7 @@
   "find.replaceUnavailable": "Dette match kan ikke redigeres",
   "find.replaceAllUnavailable": "Ingen af matchene kan redigeres",
   "find.replaceUnchanged": "Intet ville ændre sig",
-  "find.matchCase": "Forskel på store og små bogstaver",
+  "find.matchCase": "Forskel på store/små",
   "find.wholeWord": "Kun hele ord",
   "find.options": "Søgeindstillinger",
   "title.placeholder": "Ny side",

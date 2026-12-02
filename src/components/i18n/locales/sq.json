@@ -1844,7 +1844,7 @@
   "find.replaceUnavailable": "Kjo përputhje nuk mund të redaktohet",
   "find.replaceAllUnavailable": "Asnjë përputhje nuk mund të redaktohet",
   "find.replaceUnchanged": "Asgjë nuk do të ndryshonte",
-  "find.matchCase": "Dallo shkronjat e mëdha/të vogla",
+  "find.matchCase": "Dallo të mëdhat/të voglat",
   "find.wholeWord": "Vetëm fjalë të plota",
   "find.options": "Opsionet e kërkimit",
   "title.placeholder": "Faqe e re",

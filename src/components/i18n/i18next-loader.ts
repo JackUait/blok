@@ -76,7 +76,7 @@ export const loadI18next = async (
   return {
     instance,
     t: (key: string, vars?: Record<string, string | number>): string => {
-      return instance.t(key, vars);
+      return vars === undefined ? instance.t(key) : instance.t(key, vars);
     },
     has: (key: string): boolean => {
       return instance.exists(key);

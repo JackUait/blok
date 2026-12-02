@@ -391,7 +391,8 @@ test.describe('a selected table', () => {
     await expect.poll(() => tintEdgesOnGrid(page)).toEqual(ALL_EDGES);
   });
 
-  test('draws the tint with the grid\'s corners, square by default', async ({ page }) => {
+  // Corner rule 7: the tint is a flat 4 whatever the block's own frame.
+  test('draws the tint with the flat selection corner over a square grid', async ({ page }) => {
     await mount(page, [paragraph('Text'), wideTable()]);
     await page.locator(TABLE_GRID).waitFor();
     await selectAll(page);
@@ -402,7 +403,7 @@ test.describe('a selected table', () => {
       return { tint: getComputedStyle(content, '::after').borderTopLeftRadius, grid: grid === null ? '' : getComputedStyle(grid).borderTopLeftRadius };
     });
 
-    expect(radii).toEqual({ tint: '0px', grid: '0px' });
+    expect(radii).toEqual({ tint: '4px', grid: '0px' });
   });
 
   test('ends the tint at the end of a narrow grid', async ({ page }) => {

@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test';
 import type { Blok } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expectBlokField } from '../helpers/field';
-import { selectAllInEditable } from '../helpers/selection';
 import { gotoTestPage } from '../helpers/shared-page';
 
 declare global {
@@ -12,7 +11,7 @@ declare global {
   }
 }
 
-const TEXT = 'One field look everywhere';
+const CODE = 'const field = 1;';
 
 test.beforeAll(ensureBlokBundleBuilt);
 
@@ -22,29 +21,30 @@ for (const [theme, width] of [['light', 1280], ['dark', 1280]] as const) {
 
     test.beforeEach(async ({ page }) => {
       await gotoTestPage(page);
-      await page.evaluate(async text => {
+      await page.evaluate(async code => {
         const holder = document.createElement('div');
 
         holder.style.cssText = 'max-width:650px;margin:200px auto 0';
         document.body.appendChild(holder);
         window.blokInstance = new window.Blok({
           holder,
-          data: { blocks: [{ type: 'paragraph', data: { text } }] },
+          data: { blocks: [{ type: 'code', data: { code, language: 'javascript' } }] },
         });
         await window.blokInstance.isReady;
-      }, TEXT);
+      }, CODE);
       await page.evaluate(value => document.documentElement.setAttribute('data-blok-theme', value), theme);
     });
 
-    test('"Turn into" search is the shared search field', async ({ page }) => {
-      await selectAllInEditable(page.getByText(TEXT, { exact: true }));
-      await page.getByTestId('inline-toolbar').getByRole('menuitem', { name: 'Text', exact: true }).click();
+    // "Turn into" lost its search field in c2965ab9; the code language picker still has one.
+    test('the code language search is the shared search field', async ({ page }) => {
+      await page.getByTestId('code-content').hover();
+      await page.getByTestId('code-language-btn').click();
       const field = page.getByTestId('popover-container')
-        .filter({ has: page.locator('[data-blok-convert-item]') }).last()
+        .filter({ has: page.getByRole('menuitemradio', { name: /JavaScript/ }) }).last()
         .getByTestId('popover-search-field');
 
       await expect(field).toBeVisible();
-      await expectBlokField(field, field.getByRole('combobox'), 'search', { radius: '6px' });
+      await expectBlokField(field, field.getByRole('combobox'), 'search', { radius: '7px' });
     });
   });
 }

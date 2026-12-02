@@ -1,4 +1,5 @@
 import { DATA_ATTR } from '../constants/data-attributes';
+import { getElementDirection, scrollFromInlineStart } from './direction';
 
 /** Options for {@link ScrollThumb}. */
 export interface ScrollThumbOptions {
@@ -16,10 +17,19 @@ export interface ScrollThumbOptions {
   find?: () => HTMLElement | null;
   /** A thumb the caller already has in `host`. One is made when left out. */
   thumb?: HTMLElement;
+  /**
+   * `'x'` makes a sideways thumb. `host` is then a rail made for it: the thumb
+   * runs the rail's whole width, a press beside it glides there, and the rail
+   * is hidden with the thumb. Content changes are not watched: call `update`.
+   */
+  axis?: 'x' | 'y';
 }
 
 /** A thumb stays grabbable on a very long list. */
 const MIN_THUMB_HEIGHT = 24;
+
+/** A press on the rail glides this long, easing out, and lands once. */
+const GLIDE_MS = 380;
 
 /** The thumb stays shown this long after the last scroll, as a system scrollbar does. */
 const SCROLL_ACTIVITY_MS = 600;
@@ -28,7 +38,8 @@ const SCROLL_ACTIVITY_MS = 600;
  * Blok's own scrollbar: a thumb drawn over a card's edge, the same in every
  * engine. Use it for every vertical scroll area inside a rounded card: a
  * native scrollbar runs into the card's corners and is clipped by them, and
- * this thumb's track stops short of each corner.
+ * this thumb's track stops short of each corner. With `axis: 'x'` it is a
+ * sideways thumb on a rail of its own, as under a wide table.
  *
  * Make it when the scroll area is built, before a block starts watching its
  * DOM: it writes an attribute on `scroller`. Styles are in slash-search.css.
@@ -41,22 +52,30 @@ export class ScrollThumb {
   private readonly find: () => HTMLElement | null;
   private readonly ownsThumb: boolean;
   private readonly resizeObserver: ResizeObserver | null;
-  private readonly rowsObserver: MutationObserver;
-  private drag: { startY: number; startScrollTop: number; pointerId: number } | null = null;
+  private readonly rowsObserver: MutationObserver | null;
+  private readonly sideways: boolean;
+  /** False when the scroller came marked: a write on it can count as an edit of its block. */
+  private readonly ownsMark: boolean;
+  private drag: { start: number; startScroll: number; pointerId: number } | null = null;
   private activityTimeout: ReturnType<typeof setTimeout> | null = null;
+  private glideFrame: number | null = null;
 
-  constructor({ host, scroller, find, thumb }: ScrollThumbOptions) {
+  constructor({ host, scroller, find, thumb, axis }: ScrollThumbOptions) {
     this.host = host;
     this.scroller = scroller;
     this.find = find ?? ((): HTMLElement => scroller);
+    this.sideways = axis === 'x';
     this.ownsThumb = thumb === undefined;
     this.element = thumb ?? document.createElement('div');
-    this.element.setAttribute(DATA_ATTR.scrollThumb, '');
+    this.element.setAttribute(DATA_ATTR.scrollThumb, this.sideways ? 'x' : '');
     this.element.hidden = true;
     if (this.ownsThumb) {
       host.append(this.element);
     }
-    scroller.setAttribute(DATA_ATTR.thumbScroller, '');
+    this.ownsMark = !scroller.hasAttribute(DATA_ATTR.thumbScroller);
+    if (this.ownsMark) {
+      scroller.setAttribute(DATA_ATTR.thumbScroller, '');
+    }
 
     // Captured: scroll does not bubble, and `find` may name a part inside.
     scroller.addEventListener('scroll', this.handleScroll, true);
@@ -64,6 +83,16 @@ export class ScrollThumb {
     // A list can change size with no scroll, as when a filter hides rows.
     this.resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.update());
     this.resizeObserver?.observe(scroller);
+    if (this.sideways) {
+      // No rows observer: every keystroke in a big table would force a layout read.
+      this.rowsObserver = null;
+      this.host.hidden = true;
+      this.host.addEventListener('pointerdown', this.pressRail);
+      scroller.addEventListener('wheel', this.stopGlide, { passive: true });
+      scroller.addEventListener('pointerdown', this.stopGlide);
+
+      return;
+    }
     // Rows can change under a capped height, which resizes nothing.
     this.rowsObserver = new MutationObserver(() => this.update());
     this.rowsObserver.observe(scroller, { childList: true, subtree: true });
@@ -74,6 +103,11 @@ export class ScrollThumb {
     const scroller = this.find();
 
     if (scroller === null) {
+      return;
+    }
+    if (this.sideways) {
+      this.updateSideways(scroller);
+
       return;
     }
 
@@ -98,11 +132,17 @@ export class ScrollThumb {
 
   public destroy(): void {
     this.scroller.removeEventListener('scroll', this.handleScroll, true);
-    this.scroller.removeAttribute(DATA_ATTR.thumbScroller);
+    this.scroller.removeEventListener('wheel', this.stopGlide);
+    this.scroller.removeEventListener('pointerdown', this.stopGlide);
+    this.host.removeEventListener('pointerdown', this.pressRail);
+    if (this.ownsMark) {
+      this.scroller.removeAttribute(DATA_ATTR.thumbScroller);
+    }
     this.element.removeEventListener('pointerdown', this.startDrag);
     this.endDrag();
+    this.stopGlide();
     this.resizeObserver?.disconnect();
-    this.rowsObserver.disconnect();
+    this.rowsObserver?.disconnect();
     if (this.activityTimeout !== null) {
       clearTimeout(this.activityTimeout);
       this.activityTimeout = null;
@@ -111,6 +151,82 @@ export class ScrollThumb {
       this.element.remove();
     }
   }
+
+  /** The sideways thumb: its rail is the track, and inline start is where the scroll starts. */
+  private updateSideways(scroller: HTMLElement): void {
+    const viewport = scroller.clientWidth;
+    const content = scroller.scrollWidth;
+    const fits = content <= viewport || viewport === 0;
+
+    this.element.hidden = fits;
+    // Before the rail is measured: a hidden rail has no width.
+    this.host.hidden = fits;
+    if (fits) {
+      return;
+    }
+
+    const direction = getElementDirection(scroller);
+    const width = this.thumbWidth(scroller);
+    const travel = this.host.clientWidth - width;
+    const offset = (scrollFromInlineStart(scroller, direction) / (content - viewport)) * travel;
+
+    this.element.style.width = `${width}px`;
+    this.element.style.transform = `translateX(${Math.round(offset) * (direction === 'rtl' ? -1 : 1)}px)`;
+  }
+
+  private thumbWidth(scroller: HTMLElement): number {
+    return Math.max(MIN_THUMB_HEIGHT, Math.round((this.host.clientWidth * scroller.clientWidth) / scroller.scrollWidth));
+  }
+
+  /** Scrolls to a distance from the inline start, kept inside the scroll range. */
+  private scrollToInline(scroller: HTMLElement, fromStart: number): void {
+    const max = scroller.scrollWidth - scroller.clientWidth;
+    const clamped = Math.min(max, Math.max(0, fromStart));
+
+    Object.assign(scroller, { scrollLeft: getElementDirection(scroller) === 'rtl' ? -clamped : clamped });
+  }
+
+  /** A press on the rail beside the thumb brings that part of the content to the middle of the view. */
+  private readonly pressRail = (event: PointerEvent): void => {
+    const scroller = this.find();
+
+    if (scroller === null || event.target === this.element) {
+      return;
+    }
+
+    const direction = getElementDirection(scroller);
+    const rect = this.host.getBoundingClientRect();
+    const along = direction === 'rtl' ? rect.right - event.clientX : event.clientX - rect.left;
+    const max = scroller.scrollWidth - scroller.clientWidth;
+    const from = scrollFromInlineStart(scroller, direction);
+    const to = Math.min(max, Math.max(0, Math.round((along / rect.width) * scroller.scrollWidth - scroller.clientWidth / 2)));
+
+    this.stopGlide();
+    // jsdom has no matchMedia.
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.scrollToInline(scroller, to);
+
+      return;
+    }
+
+    const startedAt = performance.now();
+    const step = (): void => {
+      const progress = Math.min(1, (performance.now() - startedAt) / GLIDE_MS);
+
+      // Ease-out cubic: it never passes the target.
+      this.scrollToInline(scroller, from + (to - from) * (1 - (1 - progress) ** 3));
+      this.glideFrame = progress < 1 ? requestAnimationFrame(step) : null;
+    };
+
+    this.glideFrame = requestAnimationFrame(step);
+  };
+
+  private readonly stopGlide = (): void => {
+    if (this.glideFrame !== null) {
+      cancelAnimationFrame(this.glideFrame);
+      this.glideFrame = null;
+    }
+  };
 
   /**
    * Where the thumb may travel, from the host's top: the scroller's box, cut
@@ -163,7 +279,10 @@ export class ScrollThumb {
       return;
     }
     event.preventDefault();
-    this.drag = { startY: event.clientY, startScrollTop: scroller.scrollTop, pointerId: event.pointerId };
+    this.stopGlide();
+    this.drag = this.sideways
+      ? { start: event.clientX, startScroll: scrollFromInlineStart(scroller, getElementDirection(scroller)), pointerId: event.pointerId }
+      : { start: event.clientY, startScroll: scroller.scrollTop, pointerId: event.pointerId };
     this.element.setAttribute(DATA_ATTR.popoverScrollbarDragging, '');
     this.element.setPointerCapture?.(event.pointerId);
     this.element.addEventListener('pointermove', this.moveDrag);
@@ -177,6 +296,16 @@ export class ScrollThumb {
     if (this.drag === null || scroller === null) {
       return;
     }
+    if (this.sideways) {
+      const free = this.host.clientWidth - this.thumbWidth(scroller);
+      const moved = (event.clientX - this.drag.start) * (getElementDirection(scroller) === 'rtl' ? -1 : 1);
+
+      if (free > 0) {
+        this.scrollToInline(scroller, this.drag.startScroll + moved * ((scroller.scrollWidth - scroller.clientWidth) / free));
+      }
+
+      return;
+    }
 
     const trackHeight = this.track(scroller).height;
     const travel = trackHeight - this.thumbHeight(scroller, trackHeight);
@@ -184,8 +313,8 @@ export class ScrollThumb {
     if (travel <= 0) {
       return;
     }
-    scroller.scrollTop = this.drag.startScrollTop +
-      (event.clientY - this.drag.startY) * ((scroller.scrollHeight - scroller.clientHeight) / travel);
+    scroller.scrollTop = this.drag.startScroll +
+      (event.clientY - this.drag.start) * ((scroller.scrollHeight - scroller.clientHeight) / travel);
   };
 
   private readonly endDrag = (): void => {

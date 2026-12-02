@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // framer-motion imports named exports from motion-dom and ships in lockstep with
-// it (same version). A lock that pairs them across versions breaks imports at
+// that package (same version). A lock that pairs them across versions breaks imports at
 // build time (13.4.5 + motion-dom 13.5.0 lost `observeTimeline`).
 const MOTION_FAMILY = ['framer-motion', 'motion-dom', 'motion-utils'] as const;
 

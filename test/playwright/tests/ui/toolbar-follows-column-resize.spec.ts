@@ -1,6 +1,6 @@
 /**
  * The block handle (+ ⋮⋮) stays beside the block's content column when the
- * page changes width under it, without a new hover (the side peek narrows the page over 200ms).
+ * page moves under it, without a new hover (the side peek slides the page aside).
  */
 
 import type { Locator, Page } from '@playwright/test';
@@ -17,7 +17,6 @@ declare global {
 }
 
 const WINDOW_WIDTH = 1400;
-const PEEK_WIDTH = 756;
 
 const BLOCKS: OutputBlockData[] = [
   {
@@ -68,11 +67,7 @@ const handleGap = async (page: Page): Promise<number> => {
   return Math.round(title.x - (actions.x + actions.width));
 };
 
-const databaseEnd = async (database: Locator): Promise<number> => {
-  const box = await database.boundingBox();
-
-  return Math.round((box?.x ?? 0) + (box?.width ?? 0));
-};
+const titleStart = async (page: Page): Promise<number> => Math.round((await page.locator('[data-blok-database-title]').first().boundingBox())?.x ?? 0);
 
 test.beforeAll(ensureBlokBundleBuilt);
 
@@ -82,28 +77,26 @@ test.beforeEach(async ({ page }) => {
   await page.waitForFunction(() => typeof window.Blok === 'function');
 });
 
-test('the block handle follows the content column as the side peek narrows the page, and hides as it closes', async ({ page }) => {
+test('the block handle follows the content column as the side peek slides the page aside, and hides as it closes', async ({ page }) => {
   await mount(page);
-  const database = page.locator('[data-blok-database-wrapper]');
   const row = page.locator('[data-blok-database-table-row][data-row-id="r1"]');
   const openButton = (): Locator => page.locator('[data-blok-database-table-open]').filter({ visible: true }).first();
 
   await row.hover();
   await expect(page.getByTestId('toolbar-actions')).toBeVisible();
   const wideGap = await handleGap(page);
-  const wideTitleStart = (await page.locator('[data-blok-database-title]').first().boundingBox())?.x ?? 0;
+  const wideTitleStart = await titleStart(page);
 
   await openButton().click();
-  await expect.poll(() => databaseEnd(database)).toBe(WINDOW_WIDTH - PEEK_WIDTH);
   // The column moved: without this the check below would pass on an unmoved page.
-  await expect.poll(async () => (await page.locator('[data-blok-database-title]').first().boundingBox())?.x ?? 0).toBeLessThan(wideTitleStart - 100);
+  await expect.poll(() => titleStart(page)).toBeLessThan(wideTitleStart - 100);
 
   await expect.poll(() => handleGap(page)).toBe(wideGap);
 
   // notion-motion.md Round 14: the handle hides as the peek starts to close and stays hidden with the pointer still.
   await openButton().click();
   await expect(page.locator('[data-blok-database-drawer]')).toHaveCount(0);
-  await expect.poll(() => databaseEnd(database)).toBeGreaterThan(WINDOW_WIDTH - 50);
+  await expect.poll(() => titleStart(page)).toBe(wideTitleStart);
   await expect(page.getByTestId('toolbar-actions')).toBeHidden();
 
   // The next pointer move brings it back beside the widened column.

@@ -631,6 +631,14 @@ test.describe('a narrow player (capsule)', () => {
 
       return found;
     };
+    // Opacity reaches 1 at 180ms, but the parts still ride a 420ms spring that overshoots.
+    // Wait out every finite animation in the block; the player also holds endless ones.
+    const settle = (): Promise<void> => block.evaluate(async (element) => {
+      const finite = element.getAnimations({ subtree: true })
+        .filter((animation) => Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)));
+
+      await Promise.all(finite.map((animation) => animation.finished.catch(() => undefined)));
+    });
 
     await showControls(page);
     await expect(figureOf(page)).toHaveAttribute('data-capsule', '');
@@ -645,6 +653,7 @@ test.describe('a narrow player (capsule)', () => {
     await expect(gear).toHaveCSS('border-radius', '6px');
     await expect(gear).toHaveCSS('backdrop-filter', 'none');
     await expect.poll(async () => (await box(capsule)).height).toBeCloseTo(36, 0);
+    await settle();
 
     const frame = await box(block.locator('[data-role="video-media"]'));
     const fsBox = await box(fullscreen);
@@ -665,9 +674,7 @@ test.describe('a narrow player (capsule)', () => {
 
     // No sheet over the picture: the row takes the capsule's place, exactly.
     await expect(tiles).toBeVisible();
-    await row.evaluate(async (element) => {
-      await Promise.all(element.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
-    });
+    await settle();
 
     const rowBox = await box(row);
 

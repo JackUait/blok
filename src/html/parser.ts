@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-syntax, max-depth, no-param-reassign, @typescript-eslint/switch-exhaustiveness-check -- ported line by line from parse5; restyling it risks behaviour the conformance suite would have to catch */
 /**
- * The HTML tree builder. Ported from parse5 8.0.1 (MIT, see NOTICE) with its
+ * The HTML tree builder. Ported from parse5 8.0.1, plus the tree fixes of 8.1.1 (MIT, see NOTICE), with its
  * structure, names and order kept, so upstream fixes stay portable. Dropped:
  * source locations, parse errors, tree adapters, the scripting option (always
  * on) and streaming.
@@ -275,7 +275,7 @@ export class Parser implements TokenHandler, StackHandler {
         let node: ParentNode | null = this.fragmentContext;
 
         while (node) {
-            if ((node as Element).tagName === TN.FORM) {
+            if ((node as Element).tagName === TN.FORM && (node as Element).namespaceURI === NS.HTML) {
                 this.formElement = node as Element;
                 break;
             }
@@ -544,6 +544,12 @@ export class Parser implements TokenHandler, StackHandler {
     /** @protected */
     _resetInsertionMode(): void {
         for (let i = this.openElements.stackTop; i >= 0; i--) {
+            const node = i === 0 && this.fragmentContext ? this.fragmentContext : this.openElements.items[i];
+
+            // Only HTML elements select an insertion mode.
+            if (node.namespaceURI !== NS.HTML) {
+                continue;
+            }
             //Insertion mode reset map
             switch (i === 0 && this.fragmentContext ? this.fragmentContextID : this.openElements.tagIDs[i]) {
                 case $.TR: {
@@ -615,6 +621,9 @@ export class Parser implements TokenHandler, StackHandler {
             for (let i = selectIdx - 1; i > 0; i--) {
                 const tn = this.openElements.tagIDs[i];
 
+                if ((tn !== $.TEMPLATE && tn !== $.TABLE) || this.openElements.items[i].namespaceURI !== NS.HTML) {
+                    continue;
+                }
                 if (tn === $.TEMPLATE) {
                     break;
                 } else if (tn === $.TABLE) {
@@ -1229,7 +1238,7 @@ function aaObtainFormattingElementEntry(
         if (!p.openElements.contains(formattingElementEntry.element)) {
             p.activeFormattingElements.removeEntry(formattingElementEntry);
             formattingElementEntry = null;
-        } else if (!p.openElements.hasInScope(token.tagID)) {
+        } else if (!p.openElements.hasInScope(token.tagID, formattingElementEntry.element)) {
             formattingElementEntry = null;
         }
     } else {
@@ -1364,6 +1373,14 @@ function aaReplaceFormattingElement(
 
 //Algorithm entry point
 function callAdoptionAgency(p: Parser, token: TagToken): void {
+    const { current, currentTagId } = p.openElements;
+
+    //Step 2 of the algorithm
+    if (currentTagId === token.tagID && current.namespaceURI === NS.HTML && !p.activeFormattingElements.getElementEntry(current)) {
+        p.openElements.pop();
+        return;
+    }
+
     for (let i = 0; i < AA_OUTER_LOOP_ITER; i++) {
         const formattingElementEntry = aaObtainFormattingElementEntry(p, token);
 
@@ -2327,8 +2344,8 @@ function genericEndTagInBody(p: Parser, token: TagToken): void {
         const element = p.openElements.items[i];
         const elementId = p.openElements.tagIDs[i];
 
-        // Compare the tag name here, as the tag might not be a known tag with an ID.
-        if (tid === elementId && (tid !== $.UNKNOWN || element.tagName === tn)) {
+        // Only an HTML element matches; a foreign one falls through to the special check.
+        if (tid === elementId && element.namespaceURI === NS.HTML && (tid !== $.UNKNOWN || element.tagName === tn)) {
             p.openElements.generateImpliedEndTagsWithExclusion(tid);
             if (p.openElements.stackTop >= i) p.openElements.shortenToLength(i);
             break;
@@ -3381,6 +3398,9 @@ function startTagInForeignContent(p: Parser, token: TagToken): void {
     }
 }
 
+const ASCII_UPPER = /[A-Z]+/g;
+const toLower = (run: string): string => run.toLowerCase();
+
 function endTagInForeignContent(p: Parser, token: TagToken): void {
     if (token.tagID === $.P || token.tagID === $.BR) {
         popUntilHtmlOrIntegrationPoint(p);
@@ -3389,7 +3409,11 @@ function endTagInForeignContent(p: Parser, token: TagToken): void {
 
         return;
     }
-    for (let i = p.openElements.stackTop; i > 0; i--) {
+    // The current node is the fragment's root element: ignore the token.
+    if (p.openElements.stackTop === 0) {
+        return;
+    }
+    for (let i = p.openElements.stackTop; i >= 0; i--) {
         const element = p.openElements.items[i];
 
         if (element.namespaceURI === NS.HTML) {
@@ -3397,9 +3421,8 @@ function endTagInForeignContent(p: Parser, token: TagToken): void {
             break;
         }
 
-        const tagName = element.tagName;
-
-        if (tagName.toLowerCase() === token.tagName) {
+        // ASCII case-insensitive: toLowerCase would fold U+212A KELVIN SIGN to "k".
+        if (element.tagName.replace(ASCII_UPPER, toLower) === token.tagName) {
             p.openElements.shortenToLength(i);
             break;
         }

@@ -28,11 +28,12 @@ export class Collector {
   constructor(private readonly checkKinds: boolean) {}
 
   public onCharacter(token: { chars: string }): void {
-    this.chars('Character', token.chars, /[\t\n\f \0]/);
+    // CR is tree-builder whitespace; only a reference (&#13;) still yields one.
+    this.chars('Character', token.chars, /[\t\n\f\r \0]/);
   }
 
   public onWhitespaceCharacter(token: { chars: string }): void {
-    this.chars('Whitespace', token.chars, /[^\t\n\f ]/);
+    this.chars('Whitespace', token.chars, /[^\t\n\f\r ]/);
   }
 
   public onNullCharacter(token: { chars: string }): void {

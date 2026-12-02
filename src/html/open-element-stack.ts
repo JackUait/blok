@@ -249,13 +249,13 @@ export class OpenElementStack {
     }
 
     //Element in scope
-    private hasInDynamicScope(tagName: $, htmlScope: Set<$>): boolean {
+    private hasInDynamicScope(tagName: $, htmlScope: Set<$>, element?: Element): boolean {
         for (let i = this.stackTop; i >= 0; i--) {
             const tn = this.tagIDs[i];
 
             switch (this.items[i].namespaceURI) {
                 case NS.HTML: {
-                    if (tn === tagName) return true;
+                    if (tn === tagName && (!element || this.items[i] === element)) return true;
                     if (htmlScope.has(tn)) return false;
                     break;
                 }
@@ -275,8 +275,9 @@ export class OpenElementStack {
         return true;
     }
 
-    hasInScope(tagName: $): boolean {
-        return this.hasInDynamicScope(tagName, SCOPING_ELEMENTS_HTML);
+    /** With `element`, only that element (a `tagName` one) counts. */
+    hasInScope(tagName: $, element?: Element): boolean {
+        return this.hasInDynamicScope(tagName, SCOPING_ELEMENTS_HTML, element);
     }
 
     hasInListItemScope(tagName: $): boolean {
@@ -382,25 +383,27 @@ export class OpenElementStack {
         return true;
     }
 
-    //Implied end tags
+    //Implied end tags: they pop HTML elements only
+    private impliesEndTag(tags: Set<$>, exclusionId?: $): boolean {
+        const tn = this.currentTagId;
+
+        return tn !== undefined && tn !== exclusionId && tags.has(tn) && this.current.namespaceURI === NS.HTML;
+    }
+
     generateImpliedEndTags(): void {
-        while (this.currentTagId !== undefined && IMPLICIT_END_TAG_REQUIRED.has(this.currentTagId)) {
+        while (this.impliesEndTag(IMPLICIT_END_TAG_REQUIRED)) {
             this.pop();
         }
     }
 
     generateImpliedEndTagsThoroughly(): void {
-        while (this.currentTagId !== undefined && IMPLICIT_END_TAG_REQUIRED_THOROUGHLY.has(this.currentTagId)) {
+        while (this.impliesEndTag(IMPLICIT_END_TAG_REQUIRED_THOROUGHLY)) {
             this.pop();
         }
     }
 
     generateImpliedEndTagsWithExclusion(exclusionId: $): void {
-        while (
-            this.currentTagId !== undefined &&
-            this.currentTagId !== exclusionId &&
-            IMPLICIT_END_TAG_REQUIRED_THOROUGHLY.has(this.currentTagId)
-        ) {
+        while (this.impliesEndTag(IMPLICIT_END_TAG_REQUIRED_THOROUGHLY, exclusionId)) {
             this.pop();
         }
     }

@@ -1,7 +1,7 @@
 /* eslint-disable no-restricted-syntax -- the cursor and the current token live in mutable fields and locals; this is the hot path of every HTML parse */
 /**
  * The HTML tokenizer: the spec state machine, with the token stream of
- * parse5 8.0.1 (MIT, see NOTICE) minus locations and parse errors. Hot
+ * parse5 8.1.1 (MIT, see NOTICE) minus locations and parse errors. Hot
  * states read whole runs with sticky regexes instead of one character per
  * step, because Blok.Server runs this in an interpreter where every JS step
  * costs and a native regex run does not.
@@ -95,6 +95,7 @@ const EOF = -1;
 const TAB = 0x09;
 const LF = 0x0a;
 const FF = 0x0c;
+const CR = 0x0d;
 const SPACE = 0x20;
 const NUL = 0x00;
 const QUOTE = 0x22;
@@ -308,9 +309,14 @@ export class Tokenizer implements TokenizerControl {
     }
   }
 
-  /** Emits a decoded reference: a lone whitespace character is whitespace, all else is text. */
+  /**
+   * Emits a decoded reference: a lone whitespace character is whitespace, all else is text.
+   * CR counts too: only a reference can still yield one, as `write` turns input CRs into LFs.
+   */
   private emitRefText(text: string): void {
-    this.emitChars(text.length === 1 && isWhitespace(text.charCodeAt(0)) ? WHITESPACE_CHARACTER : CHARACTER, text);
+    const cp = text.length === 1 ? text.charCodeAt(0) : -1;
+
+    this.emitChars(isWhitespace(cp) || cp === CR ? WHITESPACE_CHARACTER : CHARACTER, text);
   }
 
   /** Emits the run that starts at the character just consumed. */

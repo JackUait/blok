@@ -1,6 +1,6 @@
+import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import load from '@commitlint/load';
-import lint from '@commitlint/lint';
 
 // CLAUDE.md asks for these shapes. A commitlint or preset bump that adds a
 // rule (e.g. header-breaking-change in 21.3) must not start rejecting them.
@@ -11,14 +11,14 @@ const REQUIRED_SHAPES = [
   'chore(deps): bump the root-minor-and-patch group across 1 directory with 55 updates',
 ];
 
-describe('commit message convention law', () => {
-  it.each(REQUIRED_SHAPES)('the repo commitlint config accepts %j', async (message) => {
-    const config = await load({}, { cwd: process.cwd() });
-    const result = await lint(message, config.rules, {
-      parserOpts: config.parserPreset?.parserOpts,
-      plugins: config.plugins,
-    });
+// The CLI the commit-msg hook runs, so the test reads the same config the hook does.
+const cli = createRequire(import.meta.url).resolve('@commitlint/cli/cli.js');
 
-    expect(result.errors.map((error) => error.message)).toEqual([]);
+describe('commit message convention law', () => {
+  it.each(REQUIRED_SHAPES)('the repo commitlint config accepts %j', (message) => {
+    const result = spawnSync(process.execPath, [cli], { input: message, encoding: 'utf-8', cwd: process.cwd() });
+
+    expect(`${result.stdout}${result.stderr}`.trim()).toBe('');
+    expect(result.status).toBe(0);
   });
 });

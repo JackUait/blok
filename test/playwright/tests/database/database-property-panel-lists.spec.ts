@@ -152,6 +152,8 @@ test('the column header\'s Decimal places is 250x210 too', async ({ page }) => {
   await openPanel(page);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
+  // The peek's menu fades out; until it is gone its Edit property row doubles the header menu's.
+  await expect(page.getByRole('menuitem', { name: 'Edit property' })).toHaveCount(0);
   await page.getByRole('columnheader', { name: 'Total' }).getByRole('button', { name: 'Total' }).click();
   await page.getByRole('menuitem', { name: 'Edit property' }).hover();
   await page.getByTestId('popover').locator('[data-blok-item-name="decimals"]').click();
@@ -284,6 +286,8 @@ test('picking a currency keeps the Edit property flyout 300 wide and focused on 
   await openPanel(page);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
+  // The peek's menu fades out; until it is gone its Edit property row doubles the header menu's.
+  await expect(page.getByRole('menuitem', { name: 'Edit property' })).toHaveCount(0);
   await page.getByRole('columnheader', { name: 'Amount' }).getByRole('button', { name: 'Amount' }).click();
   await page.getByRole('menuitem', { name: 'Edit property' }).hover();
   const row = page.getByTestId('popover').locator('[data-blok-item-name="numberFormat"]');
@@ -308,6 +312,8 @@ test('the longest Number format label keeps the Edit property flyout 300 wide', 
   await openPanel(page);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
+  // The peek's menu fades out; until it is gone its Edit property row doubles the header menu's.
+  await expect(page.getByRole('menuitem', { name: 'Edit property' })).toHaveCount(0);
   await page.getByRole('columnheader', { name: 'Amount' }).getByRole('button', { name: 'Amount' }).click();
   await page.getByRole('menuitem', { name: 'Edit property' }).hover();
   const row = page.getByTestId('popover').locator('[data-blok-item-name="numberFormat"]');
@@ -333,6 +339,8 @@ test('the Edit property flyout\'s Show as tiles are 8 apart', async ({ page }) =
   await openPanel(page);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
+  // The peek's menu fades out; until it is gone its Edit property row doubles the header menu's.
+  await expect(page.getByRole('menuitem', { name: 'Edit property' })).toHaveCount(0);
   await page.getByRole('columnheader', { name: 'Amount' }).getByRole('button', { name: 'Amount' }).click();
   await page.getByRole('menuitem', { name: 'Edit property' }).hover();
   await listBox(page, 'numberFormat');

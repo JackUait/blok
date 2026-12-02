@@ -140,9 +140,12 @@ describe('FrameFocus', () => {
     const { paragraph, frame } = setup();
 
     frame.focus();
+    // jsdom 30+ keeps focus on an iframe after blur(); Chromium and WebKit drop it to the body.
+    const blur = vi.spyOn(frame, 'blur');
+
     paragraph.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
 
-    expect(frame).not.toHaveFocus();
+    expect(blur).toHaveBeenCalledTimes(1);
   });
 
   it('gives focus back when the reader typed in the editor after resting the pointer on the frame', async () => {

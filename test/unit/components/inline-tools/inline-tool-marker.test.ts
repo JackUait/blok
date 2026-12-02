@@ -3,6 +3,7 @@ import { IconPaintRoller20 } from '../../../../src/components/icons';
 import { MarkerInlineTool } from '../../../../src/components/inline-tools/inline-tool-marker';
 import { COLOR_PRESETS, colorVarName } from '../../../../src/components/shared/color-presets';
 import type { PopoverItemDefaultBaseParams, PopoverItemHtmlParams, WithChildren } from '../../../../types/utils/popover';
+import { cssValue } from '../../helpers/css-value';
 
 /**
  * Convert a hex color string to the rgb() format that CSSOM produces
@@ -736,7 +737,8 @@ describe('MarkerInlineTool', () => {
       );
 
       expect(swatch).not.toBeNull();
-      expect(swatch?.firstElementChild).toHaveStyle({ backgroundColor: 'rgb(253, 235, 236)' });
+      // Inline style: computed style is empty on the detached picker.
+      expect((swatch?.firstElementChild as HTMLElement | null)?.style.backgroundColor).toBe(cssValue('background-color', 'rgb(253, 235, 236)'));
     });
   });
 

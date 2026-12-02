@@ -155,7 +155,7 @@ describe('video ui — mutation hardening', () => {
       const row = renderCaptionRow(options());
       const caption = requireElement(row.querySelector('[data-role="video-caption"]'), 'caption');
 
-      expect(caption.style.outline).toBe('none');
+      expect(caption.style.outlineStyle).toBe('none');
       expect(caption.style.textAlign).toBe('start');
     });
 

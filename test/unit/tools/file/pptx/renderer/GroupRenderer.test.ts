@@ -1001,7 +1001,7 @@ describe('renderGroup — group-level effects', () => {
     const el = renderGroup(group, createMockRenderContext(), stubRenderNode);
 
     expect(el.style.filter).toContain('drop-shadow');
-    expect(el.style.filter).toContain('rgba(51,102,153,0.500)');
+    expect(el.style.filter).toContain('rgba(51, 102, 153, 0.5)');
   });
 
   it('uses box-shadow spread for scaled outerShdw and falls back to default color', () => {
@@ -1024,7 +1024,7 @@ describe('renderGroup — group-level effects', () => {
 
     const el = renderGroup(group, createMockRenderContext(), stubRenderNode);
 
-    expect(el.style.boxShadow).toContain('rgba(0,0,0,1.000)');
+    expect(el.style.boxShadow).toContain('rgb(0, 0, 0)');
     expect(el.style.boxShadow).toContain('px');
     expect(el.style.filter).toBe('');
   });
@@ -1079,9 +1079,9 @@ describe('renderGroup — group-level effects', () => {
 
     const reflection = el.querySelector<HTMLElement>('[data-pptx-reflection-layer="true"]');
     const source = reflection?.querySelector<HTMLElement>('[data-pptx-reflection-source="true"]');
-    // jsdom 29 re-serializes rgba(255,255,255,1.000) as rgb(255, 255, 255): stA defaults to fully opaque.
-    expect(reflection?.style.maskImage).toContain('rgb(255, 255, 255) 0.0%');
-    expect(reflection?.style.maskImage).toContain('rgba(255, 255, 255, 0) 100.0%');
+    // The CSSOM writes rgba(255,255,255,1.000) as rgb(255, 255, 255) and 0.0% as 0%: stA defaults to fully opaque.
+    expect(reflection?.style.maskImage).toContain('rgb(255, 255, 255) 0%');
+    expect(reflection?.style.maskImage).toContain('rgba(255, 255, 255, 0) 100%');
     expect(source?.style.transform).toContain('matrix(1, 0, 0, 1');
   });
 });

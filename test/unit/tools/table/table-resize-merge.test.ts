@@ -3,6 +3,7 @@ import { TableResize } from '../../../../src/tools/table/table-resize';
 import { TableGrid } from '../../../../src/tools/table/table-core';
 import { TableModel } from '../../../../src/tools/table/table-model';
 import type { CellContent } from '../../../../src/tools/table/types';
+import { cssValue } from '../../helpers/css-value';
 
 const ROW_HEIGHT = 40;
 const HIT_WIDTH = 16;
@@ -118,7 +119,7 @@ describe('TableResize on a merged grid', () => {
     await settle();
 
     // Row 2 starts 80px below the grid, 81px below the handle's top.
-    expect(handleAt(grid, 0).style.clipPath).toBe(`path('M0 81 H${HIT_WIDTH} V121 H0 Z')`);
+    expect(handleAt(grid, 0).style.clipPath).toBe(cssValue('clip-path', `path('M0 81 H${HIT_WIDTH} V121 H0 Z')`));
     // The merge's own right edge is a real border in every row.
     expect(handleAt(grid, 1).style.clipPath).toBe('');
     expect(handleAt(grid, 2).style.clipPath).toBe('');
@@ -161,7 +162,7 @@ describe('TableResize on a merged grid', () => {
     grid.querySelector('tbody')?.replaceWith(merged);
     await settle();
 
-    expect(handleAt(grid, 0).style.clipPath).toBe(`path('M0 81 H${HIT_WIDTH} V121 H0 Z')`);
+    expect(handleAt(grid, 0).style.clipPath).toBe(cssValue('clip-path', `path('M0 81 H${HIT_WIDTH} V121 H0 Z')`));
   });
 
   it('with ResizeObserver, a body swap measures the handles once, not once directly and again on the first resize callback', async () => {
@@ -187,7 +188,7 @@ describe('TableResize on a merged grid', () => {
 
     // One clip pass reads the hidden border's handle once.
     expect(layout.mock.contexts.filter(context => context === handle)).toHaveLength(1);
-    expect(handle.style.clipPath).toBe(`path('M0 81 H${HIT_WIDTH} V121 H0 Z')`);
+    expect(handle.style.clipPath).toBe(cssValue('clip-path', `path('M0 81 H${HIT_WIDTH} V121 H0 Z')`));
   });
 
   it('with ResizeObserver, construction measures the handles once', async () => {
@@ -201,7 +202,7 @@ describe('TableResize on a merged grid', () => {
     const handle = handleAt(grid, 0);
 
     expect(layout.mock.contexts.filter(context => context === handle)).toHaveLength(1);
-    expect(handle.style.clipPath).toBe(`path('M0 81 H${HIT_WIDTH} V121 H0 Z')`);
+    expect(handle.style.clipPath).toBe(cssValue('clip-path', `path('M0 81 H${HIT_WIDTH} V121 H0 Z')`));
   });
 
   it('destroy stops watching the body', async () => {

@@ -2401,8 +2401,9 @@ describe('DatabaseViewControls', () => {
 
           const tip = message();
 
-          expect(tip?.style.left).toBe(side === 'left' ? `${left - 80.7}px` : `${left + 118 - 80.7 / 2}px`);
-          expect(tip?.style.top).toBe(side === 'left' ? `${101.5 + (28 - 26.8) / 2}px` : `${101.5 + 28 - 4}px`);
+          // The CSSOM rounds a length to six significant digits.
+          expect(parseFloat(tip?.style.left ?? '')).toBeCloseTo(side === 'left' ? left - 80.7 : left + 118 - 80.7 / 2, 3);
+          expect(parseFloat(tip?.style.top ?? '')).toBeCloseTo(side === 'left' ? 101.5 + (28 - 26.8) / 2 : 101.5 + 28 - 4, 3);
         });
 
         it('does not show while typing', () => {

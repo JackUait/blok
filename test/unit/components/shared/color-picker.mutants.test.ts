@@ -6,6 +6,7 @@ import { COLOR_PRESETS, COLOR_PRESETS_DARK } from '../../../../src/components/sh
 import type { ColorPreset } from '../../../../src/components/shared/color-presets';
 import type { I18n } from '../../../../types/api';
 import * as tooltipModule from '../../../../src/components/utils/tooltip';
+import { cssValue } from '../../helpers/css-value';
 
 const RECENT_KEY = 'blok-recent-colors';
 const NEUTRAL_BG = 'var(--blok-swatch-neutral-bg)';
@@ -247,8 +248,8 @@ describe('color-picker mutant kills', () => {
       const { element } = createColorPicker(createOptions());
 
       expect(tileOf(element, 'test-swatch-text-red').style.boxShadow).toBe('inset 0 0 0 1px var(--blok-swatch-ring-hover)');
-      expect(tileOf(element, 'test-swatch-bg-red').style.boxShadow).toBe(`inset 0 0 0 1px color-mix(in srgb, ${preset('red').text} 30%, transparent)`);
-      expect(tileOf(element, 'test-swatch-bg-default').style.boxShadow).toBe(`inset 0 0 0 1px color-mix(in srgb, ${TEXT_PRIMARY} 30%, transparent)`);
+      expect(tileOf(element, 'test-swatch-bg-red').style.boxShadow).toBe(cssValue('box-shadow', `inset 0 0 0 1px color-mix(in srgb, ${preset('red').text} 30%, transparent)`));
+      expect(tileOf(element, 'test-swatch-bg-default').style.boxShadow).toBe(cssValue('box-shadow', `inset 0 0 0 1px color-mix(in srgb, ${TEXT_PRIMARY} 30%, transparent)`));
     });
   });
 

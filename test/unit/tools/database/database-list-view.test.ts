@@ -919,6 +919,7 @@ describe('DatabaseListView', () => {
       const list = view.createView();
 
       document.body.appendChild(list);
+      onTestFinished(() => list.remove());
       document.body.addEventListener('click', opened);
       onTestFinished(() => document.body.removeEventListener('click', opened));
 

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openLightbox } from '../../../src/tools/image/ui';
+import { cssValue } from '../helpers/css-value';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -46,7 +47,7 @@ function pointer(type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercan
 describe('openLightbox transform composition', () => {
   it('initial transform is translate(0,0) scale(1)', () => {
     const close = openWithCapture();
-    expect(image().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
     close();
   });
 });
@@ -58,7 +59,7 @@ describe('openLightbox drag-to-pan', () => {
     d.dispatchEvent(pointer('pointerdown', 100, 100));
     d.dispatchEvent(pointer('pointermove', 150, 140));
     d.dispatchEvent(pointer('pointerup', 150, 140));
-    expect(image().style.transform).toBe('translate(50px, 40px) scale(1)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(50px, 40px) scale(1)'));
     close();
   });
 
@@ -120,7 +121,7 @@ describe('openLightbox drag-to-pan', () => {
     d.dispatchEvent(pointer('pointerdown', 100, 100));
     d.dispatchEvent(pointer('pointermove', 150, 140));
     d.dispatchEvent(pointer('pointerup', 150, 140));
-    expect(image().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
     close();
   });
 
@@ -130,7 +131,7 @@ describe('openLightbox drag-to-pan', () => {
     d.dispatchEvent(pointer('pointerdown', 100, 100));
     d.dispatchEvent(pointer('pointermove', 150, 140));
     d.dispatchEvent(pointer('pointerup', 150, 140));
-    expect(image().style.transform).toBe('translate(50px, 0px) scale(1)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(50px, 0px) scale(1)'));
     close();
   });
 
@@ -141,7 +142,7 @@ describe('openLightbox drag-to-pan', () => {
     d.dispatchEvent(pointer('pointermove', 100000, 100000));
     d.dispatchEvent(pointer('pointerup', 100000, 100000));
     // (1600 - 800) / 2 = 400, (1200 - 600) / 2 = 300
-    expect(image().style.transform).toBe('translate(400px, 300px) scale(1)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(400px, 300px) scale(1)'));
     close();
   });
 
@@ -151,7 +152,7 @@ describe('openLightbox drag-to-pan', () => {
     d.dispatchEvent(pointer('pointerdown', 100, 100));
     d.dispatchEvent(pointer('pointermove', -100000, -100000));
     d.dispatchEvent(pointer('pointerup', -100000, -100000));
-    expect(image().style.transform).toBe('translate(-400px, -300px) scale(1)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(-400px, -300px) scale(1)'));
     close();
   });
 
@@ -165,7 +166,7 @@ describe('openLightbox drag-to-pan', () => {
 
     const reset = d.querySelector<HTMLButtonElement>('[data-action="zoom-reset"]')!;
     reset.click();
-    expect(image().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
     close();
   });
 
@@ -181,7 +182,7 @@ describe('openLightbox drag-to-pan', () => {
 
     // Any zoom change snaps pan back to center.
     d.querySelector<HTMLButtonElement>('[data-action="zoom-in"]')!.click();
-    expect(image().style.transform).toBe('translate(0px, 0px) scale(1.25)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.25)'));
 
     // Pan again, then zoom-out — also recenters.
     d.dispatchEvent(pointer('pointerdown', 100, 100));
@@ -189,7 +190,7 @@ describe('openLightbox drag-to-pan', () => {
     d.dispatchEvent(pointer('pointerup', 200, 200));
     expect(image().style.transform).toContain('translate(100px, 100px)');
     d.querySelector<HTMLButtonElement>('[data-action="zoom-out"]')!.click();
-    expect(image().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
     close();
   });
 
@@ -215,16 +216,17 @@ describe('openLightbox drag-to-pan', () => {
     d.dispatchEvent(pointer('pointerup', 600, 600));
 
     // Image was never translated.
-    expect(image().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
     close();
   });
 });
 
 describe('openLightbox drag-to-pan rubber band', () => {
   function parseTranslate(style: string): { x: number; y: number } {
-    const match = style.match(/translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/);
+    // The CSSOM drops a zero y: translate(5px) is translate(5px, 0px).
+    const match = style.match(/translate\((-?[\d.]+)px(?:,\s*(-?[\d.]+)px)?\)/);
     if (!match) throw new Error(`no translate in ${style}`);
-    return { x: parseFloat(match[1]), y: parseFloat(match[2]) };
+    return { x: parseFloat(match[1]), y: parseFloat(match[2] ?? '0') };
   }
 
   it('rubber-bands past bound during drag (overshoot dampened, not hard-clamped)', () => {
@@ -261,7 +263,7 @@ describe('openLightbox drag-to-pan rubber band', () => {
     const d = dialog();
     d.dispatchEvent(pointer('pointerdown', 100, 100));
     d.dispatchEvent(pointer('pointermove', 250, 200));
-    expect(image().style.transform).toBe('translate(150px, 100px) scale(1)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(150px, 100px) scale(1)'));
     d.dispatchEvent(pointer('pointerup', 250, 200));
     close();
   });

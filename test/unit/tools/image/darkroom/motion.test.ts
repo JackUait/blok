@@ -3,6 +3,7 @@ import type { ImageMarkup } from '../../../../../types/tools/image';
 import { resolveFilters } from '../../../../../src/tools/image/adjust';
 import { CHROME_BACK_DELAY_MS, cameraPlane, createDissolve, createVeil, fitCameraPlane, flyOut } from '../../../../../src/tools/image/darkroom/motion';
 import { fakeFrameClock } from '../../../helpers/fake-frame-clock';
+import { cssValue } from '../../../helpers/css-value';
 
 describe('darkroom motion', () => {
   beforeEach(() => {
@@ -156,8 +157,8 @@ describe('darkroom motion', () => {
     expect(plane?.style.width).toBe('400px');
     expect(plane?.style.height).toBe('800px');
     // The 400 px box shows the full 400 px oriented width.
-    expect(plane?.style.transform).toBe('translate(0px, 0px) scale(1)');
-    expect(img?.style.transform).toBe('rotate(90deg) scaleX(-1)');
+    expect(plane?.style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
+    expect(img?.style.transform).toBe(cssValue('transform', 'rotate(90deg) scaleX(-1)'));
     expect(img?.style.filter).toBe('grayscale(1) brightness(1.1)');
   });
 

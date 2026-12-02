@@ -3,6 +3,7 @@ import { PopoverDesktop } from '../../../../../src/components/utils/popover/popo
 import { PopoverRegistry } from '../../../../../src/components/utils/popover/popover-registry';
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
+import { renderPopovers } from '../../../helpers/render-popovers';
 
 const TOP_LAYER = 'data-blok-top-layer';
 const OPENED = 'data-blok-popover-opened';
@@ -42,6 +43,7 @@ const hidePopoverSpy = vi.fn();
 
 /** jsdom has no Popover API; give it one so the top-layer path runs. */
 const enablePopoverApi = (): void => {
+  renderPopovers();
   Object.defineProperty(HTMLElement.prototype, 'popover', { configurable: true, writable: true, value: null });
   Object.defineProperty(HTMLElement.prototype, 'showPopover', { configurable: true, writable: true, value: vi.fn() });
   Object.defineProperty(HTMLElement.prototype, 'hidePopover', { configurable: true, writable: true, value: hidePopoverSpy });

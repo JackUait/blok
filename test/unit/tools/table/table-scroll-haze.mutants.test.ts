@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import { TableScrollHaze } from '../../../../src/tools/table/table-scroll-haze';
 
 /**
@@ -52,6 +52,10 @@ const createScrollContainer = (options: {
   Object.defineProperty(el, 'scrollWidth', { value: options.scrollWidth ?? 800, configurable: true });
   Object.defineProperty(el, 'clientWidth', { value: options.clientWidth ?? 400, configurable: true });
   Object.defineProperty(el, 'scrollLeft', { value: options.scrollLeft ?? 0, configurable: true });
+
+  // Computed style is empty on a detached element, so the container sits in the page.
+  document.body.appendChild(el);
+  onTestFinished(() => el.remove());
 
   return el;
 };

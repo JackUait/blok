@@ -1,11 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { getTabbables, openModalDialog } from '../../../../src/components/utils/modal-dialog';
+import { renderPopovers } from '../../helpers/render-popovers';
 
 /**
  * jsdom ships no HTML Popover API; promoteToTopLayer needs the minimal shape.
  */
 const installPopoverStub = (): void => {
+  renderPopovers();
   if (!('popover' in HTMLElement.prototype)) {
     Object.defineProperty(HTMLElement.prototype, 'popover', {
       configurable: true,

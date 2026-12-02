@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createCompare, type Compare } from '../../../../../src/tools/image/darkroom/compare';
 import { IDENTITY } from '../../../../../src/tools/image/geometry';
 import { fakeFrameClock } from '../../../helpers/fake-frame-clock';
+import { cssValue } from '../../../helpers/css-value';
 
 const VIEW = { x: 100, y: 50, w: 400, h: 300, round: 0, spin: 0, tx: 80, ty: 20, s: 0.5 };
 
@@ -65,7 +66,7 @@ describe('createCompare', () => {
     compare.set(true);
     advance(3000);
 
-    expect(part('compare-clip').style.clipPath).toBe('inset(0 50% 0 0)');
+    expect(part('compare-clip').style.clipPath).toBe(cssValue('clip-path', 'inset(0 50% 0 0)'));
   });
 
   it('turning it off sweeps the line back out, then clears the picture', () => {
@@ -130,7 +131,7 @@ describe('createCompare', () => {
 
     expect(box.style.width).toBe('400px');
     expect(box.style.height).toBe('300px');
-    expect(box.style.transform).toBe('translate(100px, 50px) rotate(90deg)');
+    expect(box.style.transform).toBe(cssValue('transform', 'translate(100px, 50px) rotate(90deg)'));
     expect(box.style.getPropertyValue('--blok-radius-darkroom-frame')).toBe('50%');
   });
 
@@ -138,7 +139,7 @@ describe('createCompare', () => {
     make();
     const plane = part('compare-clip').firstElementChild as HTMLElement;
 
-    expect(plane.style.transform).toBe('translate(-20px, -30px) scale(0.5)');
+    expect(plane.style.transform).toBe(cssValue('transform', 'translate(-20px, -30px) scale(0.5)'));
     expect(plane.style.width).toBe('800px');
     expect(plane.style.height).toBe('600px');
   });
@@ -150,7 +151,7 @@ describe('createCompare', () => {
     compare.turn('rotate(5deg) scale(1.2)');
 
     expect(img?.style.filter).toBe('');
-    expect(img?.style.transform).toBe('rotate(5deg) scale(1.2)');
+    expect(img?.style.transform).toBe(cssValue('transform', 'rotate(5deg) scale(1.2)'));
     expect(img?.getAttribute('src')).toBe('x.png');
     expect(img?.alt).toBe('');
   });
@@ -160,7 +161,7 @@ describe('createCompare', () => {
     compare.set(true);
     advance(3000);
 
-    expect(part('compare-grip').style.transform).toBe('translate(300px, 200px)');
+    expect(part('compare-grip').style.transform).toBe(cssValue('transform', 'translate(300px, 200px)'));
   });
 
   it('labels the two sides, Original in the top left corner and Edited in the top right', () => {
@@ -171,7 +172,7 @@ describe('createCompare', () => {
     expect(tags.children[0].getAttribute('data-side')).toBe('start');
     expect(tags.children[1].getAttribute('data-side')).toBe('end');
     expect(tags.style.width).toBe('400px');
-    expect(tags.style.transform).toBe('translate(100px, 50px)');
+    expect(tags.style.transform).toBe(cssValue('transform', 'translate(100px, 50px)'));
   });
 
   it('a label goes when the line leaves it no room, and comes back', () => {

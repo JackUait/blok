@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi, type MockInstance, type Mock } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi, type MockInstance, type Mock } from 'vitest';
 
 
 
@@ -458,6 +458,9 @@ describe('PopoverDesktop', () => {
     describe('in a card with rounded corners', () => {
       /** A 12px-radius card, `height` tall inside its border. */
       const roundCard = (instance: PopoverDesktopInternal, height: number): void => {
+        // The thumb reads computed corners, which are empty on a detached element.
+        document.body.appendChild(instance.nodes.popover);
+        onTestFinished(() => instance.nodes.popover.remove());
         instance.nodes.popoverContainer.style.setProperty('border-top-right-radius', '12px');
         instance.nodes.popoverContainer.style.setProperty('border-bottom-right-radius', '12px');
         Object.defineProperty(instance.nodes.popoverContainer, 'clientHeight', { configurable: true, get: () => height });

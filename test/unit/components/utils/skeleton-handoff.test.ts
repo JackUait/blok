@@ -1,6 +1,7 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { runSkeletonHandoff } from '../../../../src/components/utils/skeleton-handoff';
 import * as motion from '../../../../src/components/utils/reduced-motion';
+import { cssValue } from '../../helpers/css-value';
 
 type AnimateCall = { el: Element; keyframes: Keyframe[]; options: KeyframeAnimationOptions };
 
@@ -31,6 +32,9 @@ describe('runSkeletonHandoff', () => {
     const el = document.createElement('div');
 
     vi.spyOn(el, 'getBoundingClientRect').mockReturnValue(rect(tops[i] ?? 0, 20));
+    // The handoff reads computed style, which is empty on a detached element.
+    document.body.appendChild(el);
+    onTestFinished(() => el.remove());
 
     return el;
   });
@@ -95,7 +99,7 @@ describe('runSkeletonHandoff', () => {
     const barCall = calls.find(call => call.el === bar);
 
     expect(String(last(barCall?.keyframes ?? []).transform)).toContain('translate(100px, 50px)');
-    expect(bar.style.transformOrigin).toBe('100% 0');
+    expect(bar.style.transformOrigin).toBe(cssValue('transform-origin', '100% 0'));
     overlay.remove();
   });
 
@@ -111,7 +115,7 @@ describe('runSkeletonHandoff', () => {
     const barCall = calls.find(call => call.el === bar);
 
     expect(String(last(barCall?.keyframes ?? []).transform)).toContain('translate(-100px, 50px)');
-    expect(bar.style.transformOrigin).toBe('0 0');
+    expect(bar.style.transformOrigin).toBe(cssValue('transform-origin', '0 0'));
   });
 
   it('a bar starts from its breathing opacity and holds it through its stagger delay', async () => {

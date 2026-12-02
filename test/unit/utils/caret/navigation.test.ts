@@ -390,6 +390,8 @@ describe('caret/navigation', () => {
     };
 
     it('measures from the right edge and right padding in an RTL input', () => {
+      // No canvas: jsdom paints one when @napi-rs/canvas is installed.
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
       const input = mountInput('rtl');
 
       expect(findBestPositionInRange(input, 0, input.value.length, 300 - 10)).toBe(0);
@@ -397,6 +399,8 @@ describe('caret/navigation', () => {
     });
 
     it('measures from the left edge and left padding in an LTR input', () => {
+      // No canvas: jsdom paints one when @napi-rs/canvas is installed.
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
       const input = mountInput('ltr');
 
       expect(findBestPositionInRange(input, 0, input.value.length, 100 + 10)).toBe(0);

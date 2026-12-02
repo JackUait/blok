@@ -4,6 +4,7 @@ import { createColorPicker } from '../../../../src/components/shared/color-picke
 import type { ColorPickerOptions } from '../../../../src/components/shared/color-picker';
 import { COLOR_PRESETS } from '../../../../src/components/shared/color-presets';
 import type { I18n } from '../../../../types/api';
+import { cssValue } from '../../helpers/css-value';
 
 const mockI18n: I18n = {
   t: (key: string) => key,
@@ -179,7 +180,7 @@ describe('createColorPicker', () => {
     const tile = getTile(element, `test-swatch-text-${COLOR_PRESETS[0].name}`);
     const defaultTile = getTile(element, 'test-swatch-text-default');
 
-    expect(tile).toHaveStyle({ color: COLOR_PRESETS[0].text });
+    expect(tile.style.color).toBe(cssValue('color', COLOR_PRESETS[0].text));
     expect(tile.style.backgroundColor).toBe('var(--blok-popover-bg)');
     expect(defaultTile.style.color).toBe('var(--blok-text-primary)');
     expect(defaultTile.style.backgroundColor).toBe('var(--blok-popover-bg)');
@@ -190,7 +191,7 @@ describe('createColorPicker', () => {
     const tile = getTile(element, `test-swatch-bg-${COLOR_PRESETS[0].name}`);
     const defaultTile = getTile(element, 'test-swatch-bg-default');
 
-    expect(tile).toHaveStyle({ backgroundColor: COLOR_PRESETS[0].bg });
+    expect(tile.style.backgroundColor).toBe(cssValue('background-color', COLOR_PRESETS[0].bg));
     expect(tile.style.color).toBe('');
     expect(defaultTile.style.backgroundColor).toBe('var(--blok-swatch-neutral-bg)');
   });
@@ -627,9 +628,9 @@ describe('createColorPicker', () => {
       const bgTile = getTile(element, 'test-swatch-recent-bg-blue');
 
       expect(textTile.classList.contains("before:content-['A']")).toBe(true);
-      expect(textTile).toHaveStyle({ color: red?.text });
+      expect(textTile.style.color).toBe(cssValue('color', red?.text ?? ''));
       expect(bgTile.textContent).toBe('');
-      expect(bgTile).toHaveStyle({ backgroundColor: blue?.bg });
+      expect(bgTile.style.backgroundColor).toBe(cssValue('background-color', blue?.bg ?? ''));
       expect(getSwatch(element, 'test-swatch-recent-text-red').style.color).toBe('');
       expect(getSwatch(element, 'test-swatch-recent-bg-blue').style.backgroundColor).toBe('');
     });

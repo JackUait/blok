@@ -176,7 +176,15 @@ const hideComputedShorthand = (): void => {
 
   // Model an engine that does not serialize the computed border-radius shorthand.
   vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => new Proxy(real(element, pseudo), {
-    get: (target, key) => (key === 'borderRadius' ? '' : Reflect.get(target, key, target) as unknown),
+    get: (target, key) => {
+      if (key === 'borderRadius') {
+        return '';
+      }
+      const value = Reflect.get(target, key, target) as unknown;
+
+      // jsdom checks `this` on CSSStyleDeclaration methods, so they run on the real object.
+      return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+    },
   }));
 };
 

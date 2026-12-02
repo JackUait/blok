@@ -152,9 +152,10 @@ describe('tone-sampler', () => {
     expect(ctx.scale).toHaveBeenLastCalledWith(-1, 1);
   });
 
-  // Real colour parsing (oklch, translucent layers, color-scheme) is covered in image-chrome.spec.ts:
-  // it paints a canvas pixel, and jsdom has no canvas.
+  // Real colour parsing (oklch, translucent layers, color-scheme) is covered in image-chrome.spec.ts.
+  // jsdom paints a canvas when @napi-rs/canvas is installed, so the no-canvas case is stubbed.
   it('without a canvas to read colours, the page counts as white', () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     const page = document.createElement('div');
 
     page.style.backgroundColor = 'rgb(25, 25, 25)';

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { openLightbox } from '../../../src/tools/image/ui';
+import { cssValue } from '../helpers/css-value';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -144,7 +145,7 @@ describe('openLightbox cursor-anchored wheel zoom', () => {
     // Cursor at (500, 400) — offset (+100, +100) from the (400, 300) center.
     // factor = 1.25, k = 1.25. newPan = 100 * (1 - 1.25) = -25.
     d.dispatchEvent(wheel(-100, { clientX: 500, clientY: 400 }));
-    expect(image().style.transform).toBe('translate(-25px, -25px) scale(1.25)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(-25px, -25px) scale(1.25)'));
     close();
   });
 
@@ -153,7 +154,7 @@ describe('openLightbox cursor-anchored wheel zoom', () => {
     const d = dialog();
     stubDialogRect(800, 600);
     d.dispatchEvent(wheel(-100, { clientX: 400, clientY: 300 }));
-    expect(image().style.transform).toBe('translate(0px, 0px) scale(1.25)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.25)'));
     close();
   });
 
@@ -165,10 +166,10 @@ describe('openLightbox cursor-anchored wheel zoom', () => {
     d.dispatchEvent(pointer('pointerdown', 100, 100));
     d.dispatchEvent(pointer('pointermove', 150, 100));
     d.dispatchEvent(pointer('pointerup', 150, 100));
-    expect(image().style.transform).toContain('translate(50px, 0px)');
+    expect(image().style.transform).toContain(cssValue('transform', 'translate(50px, 0px)'));
     // Cursor at the dialog center (400, 300): dx=0, dy=0. newPan = 50 * 1.25 = 62.5.
     d.dispatchEvent(wheel(-100, { clientX: 400, clientY: 300 }));
-    expect(image().style.transform).toBe('translate(62.5px, 0px) scale(1.25)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(62.5px, 0px) scale(1.25)'));
     close();
   });
 
@@ -178,7 +179,7 @@ describe('openLightbox cursor-anchored wheel zoom', () => {
     stubDialogRect(800, 600);
     // Cursor far right of dialog; without clamping newPan.x would be -2500.
     d.dispatchEvent(wheel(-100, { clientX: 10400, clientY: 300 }));
-    const match = image().style.transform.match(/translate\((-?\d+(?:\.\d+)?)px,/);
+    const match = image().style.transform.match(/translate\((-?\d+(?:\.\d+)?)px[,)]/);
     expect(Number(match![1])).toBe(-400);
     close();
   });
@@ -192,7 +193,7 @@ describe('openLightbox cursor-anchored wheel zoom', () => {
     expect(image().style.transform).toContain('translate(100px, 100px)');
 
     d.querySelector<HTMLButtonElement>('[data-action="zoom-in"]')!.click();
-    expect(image().style.transform).toBe('translate(0px, 0px) scale(1.25)');
+    expect(image().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.25)'));
     close();
   });
 });

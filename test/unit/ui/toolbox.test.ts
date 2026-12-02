@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, onTestFinished, vi } from 'vitest';
 import { Toolbox, ToolboxEvent } from '../../../src/components/ui/toolbox';
 import type { API, BlockToolData, ToolboxConfigEntry, BlockAPI } from '@/types';
 import type { BlockToolAdapter } from '../../../src/components/tools/block';
@@ -678,6 +678,9 @@ describe('Toolbox', () => {
       const holder = document.createElement('div');
 
       holder.appendChild(pillElement);
+      // The anchor reads computed padding, which is empty on a detached element.
+      document.body.appendChild(holder);
+      onTestFinished(() => holder.remove());
 
       vi.mocked(mocks.api.blocks.getBlockByIndex).mockReturnValue({
         ...mocks.blockAPI,
@@ -722,6 +725,9 @@ describe('Toolbox', () => {
       const holder = document.createElement('div');
 
       holder.appendChild(pillElement);
+      // The anchor reads computed padding, which is empty on a detached element.
+      document.body.appendChild(holder);
+      onTestFinished(() => holder.remove());
 
       vi.mocked(mocks.api.blocks.getBlockByIndex).mockReturnValue({
         ...mocks.blockAPI,
@@ -762,6 +768,9 @@ describe('Toolbox', () => {
       const holder = document.createElement('div');
 
       holder.appendChild(pillElement);
+      // The anchor reads computed padding, which is empty on a detached element.
+      document.body.appendChild(holder);
+      onTestFinished(() => holder.remove());
 
       vi.mocked(mocks.api.blocks.getBlockByIndex).mockReturnValue({
         ...mocks.blockAPI,

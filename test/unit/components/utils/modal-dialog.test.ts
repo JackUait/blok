@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openModalDialog } from '../../../../src/components/utils/modal-dialog';
 import { PopoverDesktop } from '../../../../src/components/utils/popover/popover-desktop';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
+import { renderPopovers } from '../../helpers/render-popovers';
 
 // jsdom lacks the HTML Popover API; stub the minimal shape promoteToTopLayer needs.
 beforeEach(() => {
   vi.clearAllMocks();
+  renderPopovers();
   if (!('popover' in HTMLElement.prototype)) {
     Object.defineProperty(HTMLElement.prototype, 'popover', {
       configurable: true,

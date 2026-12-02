@@ -636,7 +636,8 @@ describe('mountPdfView', () => {
       const scale = parseFloat(h.pages()[1].style.height) / 792;
       // Without a zoom the anchor holds trivially.
       expect(scale).toBeGreaterThan(PX_PER_PT);
-      expect(at.top).toBeCloseTo(792 * scale + into * 792 * scale - 100, 5);
+      // `scale` comes from a style the CSSOM rounded to six digits.
+      expect(at.top).toBeCloseTo(792 * scale + into * 792 * scale - 100, 2);
     });
 
     it('follows a Safari trackpad pinch', async () => {

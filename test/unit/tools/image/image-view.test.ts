@@ -7,6 +7,7 @@ import {
   pickEdits,
 } from '../../../../src/tools/image/image-view';
 import { planeImageStyle, type Geometry } from '../../../../src/tools/image/geometry';
+import { cssValue } from '../../helpers/css-value';
 
 const N = { w: 400, h: 300 };
 const ROTATIONS: ImageRotation[] = [0, 90, 180, 270];
@@ -55,11 +56,11 @@ describe('buildPlane', () => {
         expect(plane.style.position).toBe('relative');
         expect(img.parentElement).toBe(plane);
         expect(img.style.position).toBe('absolute');
-        expect(img.style.width).toBe(st.width);
-        expect(img.style.height).toBe(st.height);
-        expect(img.style.left).toBe(st.left);
-        expect(img.style.top).toBe(st.top);
-        expect(img.style.transform).toBe(st.transform);
+        expect(img.style.width).toBe(cssValue('width', st.width));
+        expect(img.style.height).toBe(cssValue('height', st.height));
+        expect(img.style.left).toBe(cssValue('left', st.left));
+        expect(img.style.top).toBe(cssValue('top', st.top));
+        expect(img.style.transform).toBe(cssValue('transform', st.transform));
         // The global img max-width preflight would squash a turned landscape img.
         expect(img.style.maxWidth).toBe('none');
         expect(img.style.visibility).toBe('');
@@ -72,7 +73,7 @@ describe('buildPlane', () => {
 
     buildPlane(img, N, { rotation: 90, flipX: false, straighten: 7.5 });
 
-    expect(img.style.transform).toBe('rotate(97.5deg)');
+    expect(img.style.transform).toBe(cssValue('transform', 'rotate(97.5deg)'));
   });
 
   it('hides the img until its natural size is known, then sizes and reveals it on load', () => {
@@ -89,7 +90,7 @@ describe('buildPlane', () => {
 
     expect(img.style.visibility).toBe('');
     expect(ratio(plane)).toBe('300/400');
-    expect(img.style.width).toBe(planeImageStyle(N, g).width);
+    expect(img.style.width).toBe(cssValue('width', planeImageStyle(N, g).width));
     expect(onNatural).toHaveBeenCalledWith({ w: 400, h: 300 });
   });
 
@@ -124,8 +125,8 @@ describe('buildFrame', () => {
 
     expect(frame.style.overflow).toBe('hidden');
     expect(ratio(frame)).toBe('30000/40000');
-    expect(plane?.style.width).toBe('100%');
-    expect(plane?.style.transform).toBe('translate(-0%, -0%)');
+    expect(plane?.style.width).toBe(cssValue('width', '100%'));
+    expect(plane?.style.transform).toBe(cssValue('transform', 'translate(-0%, -0%)'));
   });
 
   it('scales and shifts the plane to the crop and uses the crop pixel aspect in the oriented box', () => {
@@ -139,8 +140,8 @@ describe('buildFrame', () => {
 
     // O is 300x400: (50*300)/(40*400).
     expect(ratio(frame)).toBe('15000/16000');
-    expect(plane?.style.width).toBe('200%');
-    expect(plane?.style.transform).toBe('translate(-10%, -20%)');
+    expect(plane?.style.width).toBe(cssValue('width', '200%'));
+    expect(plane?.style.transform).toBe(cssValue('transform', 'translate(-10%, -20%)'));
     expect(frame.getAttribute('data-shape')).toBe('circle');
   });
 
@@ -243,12 +244,12 @@ describe('markup layer', () => {
     expect(frame.getAttribute('data-role')).toBe('image-crop');
     expect(frame.className).toBe('blok-image-crop');
     // Same visible window as the flat wrapper: img width 200%, shifted by x/y percent of itself.
-    expect(plane?.style.width).toBe('200%');
-    expect(plane?.style.transform).toBe('translate(-10%, -20%)');
+    expect(plane?.style.width).toBe(cssValue('width', '200%'));
+    expect(plane?.style.transform).toBe(cssValue('transform', 'translate(-10%, -20%)'));
     expect(ratio(frame)).toBe('20000/12000');
-    expect(img.style.width).toBe('100%');
-    expect(img.style.height).toBe('100%');
-    expect(img.style.transform).toBe('rotate(0deg)');
+    expect(img.style.width).toBe(cssValue('width', '100%'));
+    expect(img.style.height).toBe(cssValue('height', '100%'));
+    expect(img.style.transform).toBe(cssValue('transform', 'rotate(0deg)'));
     expect(layerOf(frame)?.parentElement).toBe(plane);
     expect(layerOf(frame)?.getAttribute('viewBox')).toBe('0 0 400 300');
   });

@@ -91,7 +91,7 @@ describe('Ask AI fallback reveal', () => {
   });
 
   /** jsdom keeps the shorthand whole: its first word is the name. */
-  const animation = (element: HTMLElement): string => getComputedStyle(element).getPropertyValue('animation').split(' ')[0];
+  const animation = (element: HTMLElement): string => getComputedStyle(element).getPropertyValue('animation-name');
 
   it('fades in the block\'s own text, never its marker or a nested child block', () => {
     const { content, marker, input, childInput } = holderWithChild();

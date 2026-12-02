@@ -403,7 +403,8 @@ describe('agent marker and agent face styles', () => {
       .find((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule && rule.selectorText.includes('[data-blok-agent-marker-label]'));
 
     expect(flagRule?.style.getPropertyValue('transition')).toBe('none');
-    expect(ruleText('[data-blok-agent-marker-label]')).toContain('transition: opacity 140ms ease');
+    // The CSSOM drops the default `ease` when it writes the rule back.
+    expect(ruleText('[data-blok-agent-marker-label]')).toContain('transition: opacity 140ms');
   });
 
   it('makes an agent face a rounded square without changing a person face', () => {
@@ -414,8 +415,10 @@ describe('agent marker and agent face styles', () => {
     agent.setAttribute('data-blok-presence-face', '');
     agent.setAttribute('data-blok-presence-agent', '');
     holder.append(person, agent);
+    // Computed style resolves var(), so the token gets a value here.
+    holder.style.setProperty('--blok-radius-control', '6px');
 
-    expect(getComputedStyle(agent).borderRadius).toBe('var(--blok-radius-control)');
+    expect(getComputedStyle(agent).borderRadius).toBe('6px');
     expect(getComputedStyle(person).borderRadius).toBe('50%');
   });
 });

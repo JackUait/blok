@@ -52,7 +52,7 @@ describe('preset text box layout (issue #37)', () => {
     ])(`uses the document text rectangle for height=${height}, anchor=%s`, (anchor, alignment) => {
       const node = parseShapeNode(parseXml(shape(height, 'flowChartDocument', anchor)));
       const box = textBox(renderShape(node, createMockRenderContext()));
-      expect(parseFloat(box.style.height)).toBeCloseTo((height * 17322) / 21600, 6);
+      expect(parseFloat(box.style.height)).toBeCloseTo((height * 17322) / 21600, 3);
       expect(box.style.justifyContent).toBe(alignment);
       expect(box.style.top).toBe('0px');
     });

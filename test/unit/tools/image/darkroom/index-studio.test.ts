@@ -4,9 +4,12 @@ import { fitFrame } from '../../../../../src/tools/image/darkroom/camera';
 import { freeCornersPath } from '../../../../../src/tools/image/darkroom/shape-glyph';
 import { resolveFilters } from '../../../../../src/tools/image/adjust';
 import { fakeFrameClock } from '../../../helpers/fake-frame-clock';
+import { cssValue } from '../../../helpers/css-value';
+import { renderPopovers } from '../../../helpers/render-popovers';
 
 // jsdom lacks the Popover API that promoteToTopLayer calls.
 const stubPopover = (): void => {
+  renderPopovers();
   if (!('popover' in HTMLElement.prototype)) {
     Object.defineProperty(HTMLElement.prototype, 'popover', {
       configurable: true,
@@ -290,9 +293,10 @@ describe('openDarkroom: the studio panel', () => {
     const frame = one('[data-role="darkroom-frame"]');
     const f = fitFrame(800 / 534, { w: 1200, h: 800 }, { top: 36, right: 368, bottom: 36, left: 36 });
 
-    expect(frame.style.width).toBe(`${f.w}px`);
-    expect(frame.style.height).toBe(`${f.h}px`);
-    expect(frame.style.transform).toBe(`translate(${f.x}px, ${f.y}px)`);
+    // The CSSOM keeps six significant digits of a length.
+    expect(parseFloat(frame.style.width)).toBeCloseTo(f.w, 3);
+    expect(parseFloat(frame.style.height)).toBeCloseTo(f.h, 3);
+    expect(frame.style.transform).toBe(cssValue('transform', `translate(${f.x}px, ${f.y}px)`));
   });
 
   it('with only Original to offer there is no Looks section', () => {

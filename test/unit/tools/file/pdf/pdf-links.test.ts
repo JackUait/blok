@@ -34,11 +34,12 @@ describe('renderPdfLinks', () => {
     renderPdfLinks(host, [link({ url: 'https://a.test/x' })], VIEWPORT, vi.fn());
 
     const anchor = host.querySelector<HTMLElement>('a');
-    // left 72/612, top (792-712)/792, width 200/612, height 20/792.
-    expect(anchor?.style.left).toBe(`${(72 / 612) * 100}%`);
-    expect(anchor?.style.top).toBe(`${(80 / 792) * 100}%`);
-    expect(anchor?.style.width).toBe(`${(200 / 612) * 100}%`);
-    expect(anchor?.style.height).toBe(`${(20 / 792) * 100}%`);
+    // left 72/612, top (792-712)/792, width 200/612, height 20/792, in %; the CSSOM keeps six digits.
+    expect(anchor?.style.left).toMatch(/%$/);
+    expect(parseFloat(anchor?.style.left ?? '')).toBeCloseTo((72 / 612) * 100, 3);
+    expect(parseFloat(anchor?.style.top ?? '')).toBeCloseTo((80 / 792) * 100, 3);
+    expect(parseFloat(anchor?.style.width ?? '')).toBeCloseTo((200 / 612) * 100, 3);
+    expect(parseFloat(anchor?.style.height ?? '')).toBeCloseTo((20 / 792) * 100, 3);
   });
 
   it('uses the viewport transform when pdf.js gives one (rotated or offset pages)', () => {
@@ -49,10 +50,10 @@ describe('renderPdfLinks', () => {
     renderPdfLinks(host, [link({ url: 'https://a.test/x' })], viewport, vi.fn());
 
     const anchor = host.querySelector<HTMLElement>('a');
-    expect(anchor?.style.left).toBe(`${(100 / 612) * 100}%`);
-    expect(anchor?.style.top).toBe(`${(200 / 792) * 100}%`);
-    expect(anchor?.style.width).toBe(`${(200 / 612) * 100}%`);
-    expect(anchor?.style.height).toBe(`${(100 / 792) * 100}%`);
+    expect(parseFloat(anchor?.style.left ?? '')).toBeCloseTo((100 / 612) * 100, 3);
+    expect(parseFloat(anchor?.style.top ?? '')).toBeCloseTo((200 / 792) * 100, 3);
+    expect(parseFloat(anchor?.style.width ?? '')).toBeCloseTo((200 / 612) * 100, 3);
+    expect(parseFloat(anchor?.style.height ?? '')).toBeCloseTo((100 / 792) * 100, 3);
   });
 
   it.each([

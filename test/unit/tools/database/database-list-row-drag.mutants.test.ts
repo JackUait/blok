@@ -60,7 +60,9 @@ const GHOST_BASE_STYLE: Record<string, string> = {
   'pointer-events': 'none',
   opacity: '0.4',
   'z-index': '50',
-  overflow: 'hidden',
+  // A style lists a shorthand by its longhands, as browsers do.
+  'overflow-x': 'hidden',
+  'overflow-y': 'hidden',
 };
 
 /**
@@ -241,7 +243,15 @@ const hideComputedShorthand = (): void => {
 
   // Model an engine that does not serialize the computed border-radius shorthand.
   vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) => new Proxy(real(element, pseudo), {
-    get: (target, key) => (key === 'borderRadius' ? '' : Reflect.get(target, key, target) as unknown),
+    get: (target, key) => {
+      if (key === 'borderRadius') {
+        return '';
+      }
+      const value = Reflect.get(target, key, target) as unknown;
+
+      // jsdom checks `this` on CSSStyleDeclaration methods, so they run on the real object.
+      return typeof value === 'function' ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+    },
   }));
 };
 
@@ -540,10 +550,8 @@ describe('DatabaseListRowDrag — mutation coverage', () => {
         top: '130px',
         width: '376px',
       });
-      expect(ghost.style.cssText).toBe(
-        `${GHOST_BASE_CSS} border-top-left-radius: 0px; border-top-right-radius: 0px; ` +
-        'border-bottom-right-radius: 0px; border-bottom-left-radius: 0px; width: 376px; left: 24px; top: 130px;'
-      );
+      // cssText writes four equal corners as the shorthand, as browsers do.
+      expect(ghost.style.cssText).toBe(`${GHOST_BASE_CSS} border-radius: 0px; width: 376px; left: 24px; top: 130px;`);
       expect(ghost.children).toHaveLength(1);
 
       const clone = ghost.querySelector<HTMLElement>('[data-row-id="row-2"]');

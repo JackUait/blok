@@ -156,7 +156,7 @@ test.describe('link field: recent links as a list', () => {
     expect(near(field.y - popover.y, 12)).toBe(true);
   });
 
-  test('starts every row with the same grey link sign, drawn 12px wide', async ({ page }) => {
+  test('starts every row with the same link sign, IconLink20 at 24px in full ink', async ({ page }) => {
     const input = await openLinkField(page, 'target');
     const rows = page.locator(RECENT_ROW_SELECTOR);
     const sign = rows.nth(0).locator('[data-link-recent-icon]');
@@ -179,10 +179,12 @@ test.describe('link field: recent links as a list', () => {
     expect(near(signBox.x - field.x, 0)).toBe(true);
     // On the title's line, not the middle of the two-line row.
     expect(near(signBox.y - (await box(rows.nth(0))).y, 4)).toBe(true);
-    expect(Math.abs(ink.width - 12)).toBeLessThan(0.3);
-    expect(Math.abs(ink.height - 13.2)).toBeLessThan(0.3);
-    expect(ink.line).toBe('1.05px');
-    await expect(sign).toHaveCSS('color', 'rgba(55, 53, 47, 0.7)');
+    // Icons are never half-transparent: the sign takes the card's primary ink, no alpha.
+    await expect(sign).toHaveCSS('color', 'rgb(55, 53, 47)');
+    // The 20-unit drawing's 13.65-unit square at 24px, never scaled to a size in between.
+    expect(Math.abs(ink.width - 16.28)).toBeLessThan(0.3);
+    expect(Math.abs(ink.height - 16.28)).toBeLessThan(0.3);
+    expect(ink.line).toBe('1.0417px');
     expect(await rows.evaluateAll((all) => new Set(all.map((row) => row.querySelector('[data-link-recent-icon]')?.innerHTML)).size)).toBe(1);
     // No picture, no letter, no color of the site: even for a link stored with a picture.
     expect(await page.locator('[data-link-recent]').evaluate((section) => section.querySelectorAll('img, [data-link-recent-cover], [data-link-recent-letter]').length)).toBe(0);

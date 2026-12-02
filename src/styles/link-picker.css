@@ -96,7 +96,7 @@
   }
 }
 
-/* The sign is IconLink20 drawn 12px wide: 20px would outweigh the title. */
+/* The sign is IconLink20 at 24px, its true 20-unit drawing. */
 [data-link-recent-icon] > svg {
   flex: none;
   width: 24px;

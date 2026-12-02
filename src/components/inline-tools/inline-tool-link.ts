@@ -94,7 +94,8 @@ const SECTION_CLASSES = 'w-0 min-w-full [[data-link-group]:not([hidden])~&]:pt-2
 const SECTION_LABEL_CLASSES = 'px-(--blok-menu-plate-pad) mobile:px-1 pt-2 pb-1.5 text-xs leading-4 font-medium text-gray-text';
 const PAGE_ICON_CLASSES = 'flex items-center justify-center size-5 shrink-0 text-base leading-none [&_img]:size-4 [&_img]:rounded-(--blok-radius-control-sm) [&_svg]:size-4 text-gray-text';
 // The sign's size and line weight live in link-picker.css.
-const RECENT_ICON_CLASSES = 'flex items-center justify-center size-5 shrink-0 text-gray-text';
+// Full primary ink: icons are never half-transparent.
+const RECENT_ICON_CLASSES = 'flex items-center justify-center size-5 shrink-0 text-text-primary';
 // The list fades over its top and bottom edge (link-picker.css). The
 // highlighted row stops short of each fade, and the list ends this far
 // under its last whole row.

@@ -1577,15 +1577,14 @@
   position: absolute;
   margin: 0;
   opacity: var(--blok-video-bar-on, 0);
-  translate: 0 calc((1 - var(--blok-video-bar-on, 0)) * 18px);
+  /* The parts fade in place. A rise on the island spring overshot its mark. */
   transition:
     opacity 180ms ease,
-    translate 420ms var(--blok-ease-spring-island),
     background 120ms ease,
     transform 120ms ease,
-    inset 260ms var(--blok-ease-spring-island),
-    width 260ms var(--blok-ease-spring-island),
-    height 260ms var(--blok-ease-spring-island);
+    inset 260ms var(--blok-ease-popover),
+    width 260ms var(--blok-ease-popover),
+    height 260ms var(--blok-ease-popover);
   /* Crossing 400px, the parts were at full opacity inside the hidden bar. Without
      this they would show for a moment while they fade to their own state. It must
      outlast the opacity transition above. */
@@ -1603,15 +1602,12 @@
   border-radius: var(--blok-radius-surface);
   background: var(--blok-popover-bg);
   box-shadow: var(--blok-video-paper-shadow);
-  scale: calc(0.94 + 0.06 * var(--blok-video-bar-on, 0));
   transform-origin: 50% 100%;
   cursor: pointer;
   transition:
     opacity 180ms ease,
-    translate 420ms var(--blok-ease-spring-island),
-    scale 420ms var(--blok-ease-spring-island),
-    height 260ms var(--blok-ease-spring-island),
-    inset 260ms var(--blok-ease-spring-island);
+    height 260ms var(--blok-ease-popover),
+    inset 260ms var(--blok-ease-popover);
 }
 /* it swells under the pointer while held */
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar .blok-video-controls__seek-wrap:active {

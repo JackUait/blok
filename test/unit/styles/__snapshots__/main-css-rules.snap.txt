@@ -28972,8 +28972,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   position: absolute;
   margin: 0;
   opacity: var(--blok-video-bar-on, 0);
-  translate: 0 calc((1 - var(--blok-video-bar-on, 0)) * 18px);
-  transition: opacity 180ms ease, translate 420ms var(--blok-ease-spring-island), background 120ms ease, transform 120ms ease, inset 260ms var(--blok-ease-spring-island), width 260ms var(--blok-ease-spring-island), height 260ms var(--blok-ease-spring-island);
+  transition: opacity 180ms ease, background 120ms ease, transform 120ms ease, inset 260ms var(--blok-ease-popover), width 260ms var(--blok-ease-popover), height 260ms var(--blok-ease-popover);
   animation: blok-video-tier-in 200ms ease;
 }
 
@@ -28988,10 +28987,9 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   border-radius: var(--blok-radius-surface);
   background: var(--blok-popover-bg);
   box-shadow: var(--blok-video-paper-shadow);
-  scale: calc(0.94 + 0.06 * var(--blok-video-bar-on, 0));
   transform-origin: 50% 100%;
   cursor: pointer;
-  transition: opacity 180ms ease, translate 420ms var(--blok-ease-spring-island), scale 420ms var(--blok-ease-spring-island), height 260ms var(--blok-ease-spring-island), inset 260ms var(--blok-ease-spring-island);
+  transition: opacity 180ms ease, height 260ms var(--blok-ease-popover), inset 260ms var(--blok-ease-popover);
 }
 
 [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar .blok-video-controls__seek-wrap:active {

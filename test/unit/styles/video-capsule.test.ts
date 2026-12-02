@@ -43,6 +43,14 @@ describe('video capsule — narrow player', () => {
     expect(block(`${T} .blok-video-inner[data-theater-morphing="true"] .blok-video-controls__bar`)).toContain('--blok-video-bar-on: 0');
   });
 
+  it('fades the capsule and its parts in place, with no spring past the mark', () => {
+    for (const rule of [block(`${C} .blok-video-controls__bar > *`), block(`${C} ${WRAP}`)]) {
+      expect(rule).not.toMatch(/^\s*(translate|scale):/m);
+      expect(rule).not.toMatch(/(translate|scale) \d+ms/);
+      expect(rule).not.toContain('--blok-ease-spring-island');
+    }
+  });
+
   it('makes the scrubber the paper capsule', () => {
     const wrap = block(`${C} ${WRAP}`);
 

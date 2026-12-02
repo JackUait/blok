@@ -6099,6 +6099,11 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   padding: 0;
 }
 
+/* No padding to finish, so the menus' 1px row gap would make the card 37. */
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-new-group-menu'] [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item-html]:not([data-blok-hidden]) {
+  margin-block-end: 0;
+}
+
 [data-blok-database-layout-section-rename][data-blok-database-group-name-field] {
   gap: 0;
   margin-block-start: 0;

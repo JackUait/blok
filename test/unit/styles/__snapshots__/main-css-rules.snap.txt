@@ -10128,6 +10128,10 @@ button[data-blok-database-layout-group-name], button[data-blok-database-layout-p
   padding: 0;
 }
 
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-new-group-menu'] [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item-html]:not([data-blok-hidden]) {
+  margin-block-end: 0;
+}
+
 [data-blok-database-layout-section-rename][data-blok-database-group-name-field] {
   gap: 0;
   margin-block-start: 0;

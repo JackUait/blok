@@ -23,7 +23,7 @@ export const defaultTools: { [toolName: string]: ToolConstructable | ToolSetting
   paragraph: {
     class: Paragraph,
     inlineToolbar: true,
-    config: { preserveBlank: true },
+    preserveBlank: true,
   },
   header: {
     class: Header,

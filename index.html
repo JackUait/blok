@@ -542,6 +542,29 @@
       outline: 2px solid var(--pg-ink);
       outline-offset: 3px;
     }
+    /* Menus page (menu-gallery.ts): each card clips a full-size frame to the menu it opened. */
+    .menu-gallery.pg-sheet { padding: 40px 40px 88px; color: var(--pg-ink); }
+    .menu-gallery [data-menu-header] h2 { font-size: 22px; font-weight: 600; margin: 0 0 6px; }
+    .menu-gallery [data-menu-header] p { font-size: 14px; color: #717171; margin: 0 0 20px; }
+    .menu-gallery [data-menu-controls] { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 32px; }
+    .menu-gallery [data-menu-views] { display: inline-flex; gap: 4px; }
+    .menu-gallery [data-menu-views] button { font: inherit; font-size: 13px; padding: 6px 12px; border: 1px solid #dddddd; border-radius: 999px; background: transparent; color: var(--pg-ink); cursor: pointer; }
+    .menu-gallery [data-menu-views] button[aria-pressed="true"] { background: var(--pg-ink); border-color: var(--pg-ink); color: #ffffff; }
+    .menu-gallery [data-menu-field] { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+    .menu-gallery [data-menu-field] select { font: inherit; padding: 5px 8px; border: 1px solid #dddddd; border-radius: 8px; background: transparent; color: var(--pg-ink); }
+    .menu-gallery [data-menu-grid] { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 32px 24px; }
+    .menu-gallery [data-menu-card] { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+    .menu-gallery [data-menu-viewport] { position: relative; overflow: hidden; width: 280px; height: 200px; background: #ffffff; border-radius: 12px; }
+    .menu-gallery [data-menu-viewport] iframe { position: absolute; left: 0; top: 0; border: 0; }
+    .menu-gallery [data-menu-card][data-menu-state="loading"] [data-menu-viewport] iframe { visibility: hidden; }
+    .menu-gallery [data-menu-status] { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; font-size: 12px; color: #717171; text-align: center; border: 1px dashed #dddddd; border-radius: 12px; }
+    .menu-gallery [data-menu-card][data-menu-state="error"] [data-menu-status] { color: #b42318; }
+    .menu-gallery figcaption { display: flex; gap: 8px; align-items: baseline; font-size: 12px; font-family: ui-monospace, monospace; color: #717171; }
+    .menu-gallery figcaption button { font: inherit; padding: 0; border: 0; background: none; color: var(--pg-ink); cursor: pointer; }
+    .menu-gallery figcaption button:hover { text-decoration: underline; }
+    .dark-mode .menu-gallery [data-menu-views] button,
+    .dark-mode .menu-gallery [data-menu-field] select { border-color: #3a3a3a; }
+    .dark-mode .menu-gallery [data-menu-views] button[aria-pressed="true"] { color: #191919; }
     /* Rounding page (radius-gallery.ts). Specimens are painted with the real Blok tokens. */
     .rg {
       --rg-surface: #ffffff;
@@ -1612,6 +1635,7 @@
         <a class="playground-tab" role="tab" aria-selected="false" href="/icons" data-tab="icons" aria-controls="tab-icons"><span class="playground-tab__icon" data-icon="IconHexagon16" aria-hidden="true"></span>Icons</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/rounding" data-tab="rounding" aria-controls="tab-rounding"><span class="playground-tab__icon" data-icon="IconRoundedRectangle16" aria-hidden="true"></span>Rounding</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/previews" data-tab="previews" aria-controls="tab-previews"><span class="playground-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
+        <a class="playground-tab" role="tab" aria-selected="false" href="/menus" data-tab="menus" aria-controls="tab-menus"><span class="playground-tab__icon" data-icon="IconMenu16" aria-hidden="true"></span>Menus</a>
       </nav>
       <div class="ml-auto">
         <a href="https://github.com/JackUait/blok" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-9 h-9 rounded-full text-[#717171] hover:text-[#222222] hover:bg-[#f7f7f7] dark-mode:text-[#a8a8a8] dark-mode:hover:text-[#ffffff] dark-mode:hover:bg-white/5 transition-colors" aria-label="View on GitHub">
@@ -1659,6 +1683,11 @@
     <!-- Previews tab: every toolbox hover card, laid out in place -->
     <div id="tab-previews" class="hidden" role="tabpanel">
       <div class="pg-sheet preview-gallery max-md:px-5" id="preview-gallery"></div>
+    </div>
+
+    <!-- Menus tab: every registry menu, opened live in a frame, in any language -->
+    <div id="tab-menus" class="hidden" role="tabpanel">
+      <div class="pg-sheet menu-gallery max-md:px-5" id="menu-gallery"></div>
     </div>
 
     <!-- Footer -->
@@ -1811,6 +1840,7 @@
     import { renderIconGallery } from './src/playground/icon-gallery.ts';
     import { renderRadiusGallery } from './src/playground/radius-gallery.ts';
     import { renderPreviewGallery } from './src/playground/preview-gallery.ts';
+    import { renderMenuGallery } from './src/playground/menu-gallery.ts';
     import enMessagesModule from './src/components/i18n/locales/en.json';
     import * as BuiltInTools from './src/tools/index.ts';
     import { slowImageRetries } from './src/playground/slow-image-retry.ts';
@@ -2534,7 +2564,7 @@
       playgroundNav.querySelector('[data-tab="editor"]').click();
     });
 
-    const VALID_PAGES = ['editor', 'block-states', 'icons', 'rounding', 'previews'];
+    const VALID_PAGES = ['editor', 'block-states', 'icons', 'rounding', 'previews', 'menus'];
 
     function parseRoute(pathname) {
       const segments = pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
@@ -2546,6 +2576,7 @@
     let blockStatesInitialized = false;
     let radiusGalleryHandle = null;
     let blockStatesHandle = null;
+    let menuGalleryHandle = null;
 
     function navigateTo(page, subpath) {
       tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.tab === page ? 'true' : 'false'));
@@ -2562,6 +2593,20 @@
       document.getElementById('tab-icons').classList.toggle('hidden', page !== 'icons');
       document.getElementById('tab-rounding').classList.toggle('hidden', page !== 'rounding');
       document.getElementById('tab-previews').classList.toggle('hidden', page !== 'previews');
+      document.getElementById('tab-menus').classList.toggle('hidden', page !== 'menus');
+
+      if (page === 'menus') {
+        // Frames load only once the page is opened; the language or menu lives in the URL.
+        if (menuGalleryHandle === null) {
+          menuGalleryHandle = renderMenuGallery({
+            container: document.getElementById('menu-gallery'),
+            subpath,
+            navigate: (next) => history.pushState(null, '', `/menus${next ? `/${next}` : ''}${window.location.search}`),
+          });
+        } else {
+          menuGalleryHandle.setRoute(subpath);
+        }
+      }
 
       if (page === 'rounding') {
         radiusGalleryHandle?.refresh();

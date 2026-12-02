@@ -88,7 +88,7 @@ test('cells sit in Notion order, five per row', async ({ page }) => {
   expect(tops[5]).toBeGreaterThan(tops[0]);
 });
 
-test('desktop cells are 32x28 with 4px gaps inside a 10px-round card padded 8px at the sides and 6px top and bottom', async ({ page }) => {
+test('desktop cells are 32x28 with 4px gaps inside a 14px-round card padded 8px at the sides and 6px top and bottom', async ({ page }) => {
   await mount(page, 1280);
   await selectParagraph(page);
   await settle(page);
@@ -98,7 +98,7 @@ test('desktop cells are 32x28 with 4px gaps inside a 10px-round card padded 8px 
   expect(bold.width).toBeCloseTo(32, 0);
   expect(bold.height).toBeCloseTo(28, 0);
   expect(italic.x - (bold.x + bold.width)).toBeCloseTo(4, 0);
-  await expect(card(page)).toHaveCSS('border-top-left-radius', '10px');
+  await expect(card(page)).toHaveCSS('border-top-left-radius', '14px');
   await expect(card(page)).toHaveCSS('padding-top', '6px');
   await expect(card(page)).toHaveCSS('padding-left', '8px');
   await expect(card(page)).toHaveCSS('padding-bottom', '6px');

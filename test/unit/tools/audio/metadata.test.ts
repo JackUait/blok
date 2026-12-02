@@ -57,7 +57,7 @@ const id3Frame = (id: string, body: number[]): number[] => {
 const latin1 = (text: string): number[] => Array.from(text, (c) => c.charCodeAt(0));
 const COVER_BYTES = [0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4];
 
-const taggedMp3 = (): File => {
+const taggedMp3 = (type = 'audio/mpeg'): File => {
   const frames = [
     ...id3Frame('TIT2', [0, ...latin1('Midnight City')]),
     ...id3Frame('TPE1', [0, ...latin1('M83')]),
@@ -73,7 +73,7 @@ const taggedMp3 = (): File => {
   const mpegFrame = [0xff, 0xfb, 0x90, 0x64, ...new Array<number>(413).fill(0)];
   const bytes = new Uint8Array([...header, ...frames, ...mpegFrame, ...mpegFrame]);
 
-  return new File([bytes], 'track.mp3', { type: 'audio/mpeg' });
+  return new File([bytes], 'track.mp3', { type });
 };
 
 describe('readTrackMetadata with the real music-metadata parser', () => {
@@ -86,5 +86,14 @@ describe('readTrackMetadata with the real music-metadata parser', () => {
     expect(meta.artist).toBe('M83');
     expect(meta.cover?.mimeType).toBe('image/png');
     expect(Array.from(meta.cover?.data ?? [])).toEqual(COVER_BYTES);
+  });
+
+  // The type is only a hint: browsers leave it empty for some files and
+  // guess wrong for others, so the tags must still come from the bytes.
+  it.each(['', 'application/octet-stream', 'audio/mp4'])('reads the tags when the file type is %j', async (type) => {
+    const meta = await readTrackMetadata(taggedMp3(type));
+
+    expect(meta.title).toBe('Midnight City');
+    expect(meta.artist).toBe('M83');
   });
 });

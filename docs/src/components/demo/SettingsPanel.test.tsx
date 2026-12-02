@@ -296,9 +296,11 @@ describe('SettingsPanel', () => {
       expect(thumb.className).toContain('transition-transform');
       // 'right' is the third of three options — the pill slides two widths over.
       expect(thumb.style.transform).toBe('translateX(200%)');
-      // jsdom normalizes the calc — just check it's a third of the padded track.
-      expect(thumb.style.width).toContain('100% - 0.5rem');
-      expect(thumb.style.width).toMatch(/0\.333|\/ 3/);
+      // A third of the padded track. Compare against the env's own serialization
+      // of that calc: jsdom 31 simplifies it, older jsdom kept it verbatim.
+      const probe = document.createElement('div');
+      probe.style.width = 'calc((100% - 0.5rem) / 3)';
+      expect(thumb.style.width).toBe(probe.style.width);
     });
 
     it('moves the pill when another option is chosen', () => {

@@ -27,6 +27,66 @@
 }
 
 /*
+  The stroke of a previewed match. It is on the new word; on the struck word when nothing replaces it.
+  The copy is Blok's own markup, so the stroke is a real box here, not a ::highlight().
+  The solid colour is a layer over the soft one, so it can be drawn across the word.
+*/
+[data-blok-find-preview-mark] {
+  margin: 0 calc(-1 * var(--blok-space-0-5));
+  padding: 0 var(--blok-space-0-5);
+  border-radius: var(--blok-radius-control-sm);
+  background-color: var(--blok-find-match-bg);
+  background-image: linear-gradient(var(--blok-find-match-active-bg), var(--blok-find-match-active-bg));
+  background-repeat: no-repeat;
+  background-position: left;
+  background-size: 0 0;
+}
+
+[data-blok-find-preview-old][data-blok-find-preview-mark] {
+  color: inherit;
+}
+
+[data-blok-find-preview-new] {
+  margin-inline-start: var(--blok-space-0-75);
+}
+
+[data-blok-find-preview-mark][data-blok-find-preview-current] {
+  background-size: 100% 100%;
+  color: var(--blok-find-match-active-text);
+}
+
+/* The Pass move, as on plain matches (find-pass.ts). replace-preview.ts picks the side. */
+[data-blok-find-preview-mark][data-blok-find-preview-anchor="right"] {
+  background-position: right;
+}
+
+[data-blok-find-preview-mark][data-blok-find-preview-arrive] {
+  animation: blok-find-pass-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-blok-find-preview-mark][data-blok-find-preview-leave] {
+  animation: blok-find-pass-out 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes blok-find-pass-in {
+  from {
+    background-size: 0% 100%;
+    color: inherit;
+  }
+}
+
+@keyframes blok-find-pass-out {
+  from {
+    background-size: 100% 100%;
+    color: var(--blok-find-match-active-text);
+  }
+
+  to {
+    background-size: 0% 100%;
+  }
+}
+
+/*
   The dock is fixed to the window, in the top layer (promoteToTopLayer), so
   no host stacking context can cover it; the z-index is only for engines
   without the Popover API. The host picks the spot with `find.placement` and
@@ -599,7 +659,8 @@
   }
 
   [data-blok-find-counter][data-blok-find-bump],
-  [data-blok-find-roll] {
+  [data-blok-find-roll],
+  [data-blok-find-preview-mark] {
     animation: none;
   }
 

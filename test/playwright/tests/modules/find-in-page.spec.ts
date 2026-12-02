@@ -1728,6 +1728,46 @@ test.describe('find in page', () => {
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
     });
 
+    test('the stroke is on the new word, solid on the current match\'s, and steps with the reader', async ({ page }) => {
+      await createEditor(page, paragraphs('foo one', 'two foo'));
+      await focusParagraph(page, 'foo one');
+      await typeReplacement(page, 'foo', 'bar');
+
+      const added = page.locator(`${PREVIEW} [data-blok-find-preview-new]`);
+      const old = page.locator(`${PREVIEW} [data-blok-find-preview-old]`);
+      const look = (index: number): Promise<{ soft: string; solid: string; ink: string; gap: number; corner: string }> =>
+        added.nth(index).evaluate((word) => {
+          const style = getComputedStyle(word);
+          const struck = word.previousElementSibling;
+
+          return {
+            soft: style.backgroundColor,
+            solid: style.backgroundSize,
+            ink: style.color,
+            gap: struck === null ? -1 : word.getBoundingClientRect().left - struck.getBoundingClientRect().right,
+            corner: style.borderRadius,
+          };
+        });
+
+      await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
+
+      // The old word has no fill of its own, and no ::highlight() under it.
+      await expect(old.first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+      expect(await page.evaluate(() => [...CSS.highlights.keys()].filter((name) => name.startsWith('blok-find')).reduce((count, name) => count + (CSS.highlights.get(name)?.size ?? 0), 0))).toBe(0);
+      await expect(page.getByTestId('find-cap')).toHaveCount(0);
+
+      expect(await look(0)).toEqual({ soft: 'rgba(255, 212, 0, 0.42)', solid: '100% 100%', ink: 'rgb(31, 26, 0)', gap: 3, corner: '4px' });
+      expect(await look(1)).toMatchObject({ soft: 'rgba(255, 212, 0, 0.42)', solid: '0px 0px', gap: 3 });
+
+      await page.getByTestId('find-input').press('Enter');
+      await expect(added.nth(1)).toHaveAttribute('data-blok-find-preview-current', '');
+      await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
+
+      expect((await look(1)).solid).toBe('100% 100%');
+      expect((await look(0)).solid).toBe('0px 0px');
+      await expect(page.getByTestId('find-counter')).toHaveText('2 of 2');
+    });
+
     test('previews replacements only in the editor that opened the bar', async ({ page }) => {
       await createEditor(page, paragraphs('foo first'));
       await createEditor(page, [{ id: 'find-second', type: 'paragraph', data: { text: 'foo second' } }], {

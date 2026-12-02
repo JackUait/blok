@@ -244,7 +244,7 @@ export class Find extends Module {
   private passing: Range[] = [];
   /** The match a running pass is heading for. */
   private passTo: Range | null = null;
-  /** The round ends last drawn, by the match they belong to (where it is on screen). */
+  /** The round ends last drawn, by the match they belong to. */
   private drawn = new Map<Range, MatchMarks>();
   private preview: ReplacePreview | null = null;
   private ranges: Range[] = [];
@@ -1011,7 +1011,10 @@ export class Find extends Module {
     this.ranges = findRanges(document.body, this.bar.query, findOptions)
       .map((range) => crossed.find((old) => old.startContainer.isConnected && same(old, range)) ?? range);
 
-    const unread = this.fromView ? this.ranges.filter((range) => rectsOf(range).some((rect) => rect.bottom > 0)) : [];
+    // Before any match is asked where it is: the preview hides the real text, and stands in for it.
+    this.showPreview();
+
+    const unread = this.fromView ? this.ranges.filter((range) => rectsOf(this.onScreen(range)).some((rect) => rect.bottom > 0)) : [];
     // Nothing left below the reader: wrap to the top, as Enter on the last match does.
     const fromView = unread.length > 0 ? unread : this.ranges;
     const after = anchor === null ? fromView : this.ranges.filter((range) => startsAtOrAfter(range, anchor, document.body));
@@ -1019,7 +1022,6 @@ export class Find extends Module {
     const next = (options.expand === true ? undefined : after.find((range) => !this.isHidden(range))) ?? after[0] ?? this.ranges[0];
 
     this.active = next === undefined ? -1 : this.ranges.indexOf(next);
-    this.showPreview();
     this.render(options);
   }
 
@@ -1068,7 +1070,11 @@ export class Find extends Module {
       this.reveal(current);
     }
 
-    paintFindHighlights(this, this.ranges.map((range) => this.onScreen(range)), current === null ? null : this.onScreen(current), keepsPass);
+    // A previewed match is drawn by its preview: the stroke is on the new word there.
+    const isPreviewed = (range: Range): boolean => this.preview?.shows(range) === true;
+
+    paintFindHighlights(this, this.ranges.filter((range) => !isPreviewed(range)), current === null || isPreviewed(current) ? null : current, keepsPass);
+    this.preview?.setCurrent(current, options.pulse === true ? { from: options.from, step: options.step ?? 1 } : undefined);
     const editable = this.ranges.filter((range) => this.canReplace(range));
 
     this.bar?.setResults({
@@ -1169,13 +1175,12 @@ export class Find extends Module {
     const boxes: MatchBox[] = [];
     const shown: Range[] = [];
 
-    this.ranges.every((real) => {
-      const range = this.onScreen(real);
+    this.ranges.filter((range) => this.preview?.shows(range) !== true).every((range) => {
       const host = hostOf(range);
       const rects = host === null ? [] : rectsOf(range).map(toRect);
 
       if (host !== null && rects.some(isNear)) {
-        boxes.push({ rects, rtl: host.rtl, clip: host.clip, current: real === current && !this.passing.includes(range) });
+        boxes.push({ rects, rtl: host.rtl, clip: host.clip, current: range === current && !this.passing.includes(range) });
         shown.push(range);
       }
 
@@ -1205,8 +1210,8 @@ export class Find extends Module {
       return;
     }
 
-    const sideOf = (real: Range | undefined): PassSide | null => {
-      const range = real === undefined || !this.ranges.includes(real) ? undefined : this.onScreen(real);
+    // Only a match with drawn ends: a previewed one passes its stroke in its preview.
+    const sideOf = (range: Range | undefined): PassSide | null => {
       const ends = range === undefined ? undefined : this.drawn.get(range);
 
       return range === undefined || ends === undefined ? null : { range, start: ends.start, end: ends.end };

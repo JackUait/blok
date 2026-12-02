@@ -71,3 +71,61 @@ describe('find match look', () => {
     expect(values('--blok-find-match-active-tint')).toEqual(['rgba(255, 138, 0, 0.5)']);
   });
 });
+
+describe('replace preview look: new first', () => {
+  const mark = '[data-blok-find-preview-mark]';
+
+  it('greys and strikes the old word, with no fill', () => {
+    const old = rule(find, '[data-blok-find-preview-old]');
+
+    expect(old).toContain('color: var(--blok-text-secondary);');
+    expect(old).toContain('text-decoration: line-through;');
+    expect(old).not.toContain('background');
+  });
+
+  it('gives the new word the soft stroke, 2px past the text on each side', () => {
+    const stroke = rule(find, mark);
+
+    // --blok-space-0-5 is 2px: as far as a drawn round end reaches past a fill.
+    expect(stroke).toContain('padding: 0 var(--blok-space-0-5);');
+    expect(stroke).toContain('margin: 0 calc(-1 * var(--blok-space-0-5));');
+    expect(stroke).toContain('border-radius: var(--blok-radius-control-sm);');
+    expect(stroke).toContain('background-color: var(--blok-find-match-bg);');
+    expect(values('--blok-space-0-5')).toEqual(['2px']);
+  });
+
+  it('sets the new word 3px off the struck one', () => {
+    expect(rule(find, '[data-blok-find-preview-new]')).toContain('margin-inline-start: var(--blok-space-0-75);');
+    expect(values('--blok-space-0-75')).toEqual(['3px']);
+  });
+
+  it('fills the current new word solid, with dark ink', () => {
+    const current = rule(find, `${mark}[data-blok-find-preview-current]`);
+
+    expect(current).toContain('background-size: 100% 100%;');
+    expect(current).toContain('color: var(--blok-find-match-active-text);');
+    // The solid colour is a layer over the soft one, so it can be drawn across.
+    expect(rule(find, mark)).toContain('background-image: linear-gradient(var(--blok-find-match-active-bg), var(--blok-find-match-active-bg));');
+    expect(rule(find, mark)).toContain('background-size: 0 0;');
+  });
+
+  it('passes the stroke in 220ms with no overshoot, from the side the reader came from', () => {
+    const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
+    expect(rule(find, `${mark}[data-blok-find-preview-arrive]`)).toContain(`animation: blok-find-pass-in 220ms ${ease};`);
+    expect(rule(find, `${mark}[data-blok-find-preview-leave]`)).toContain(`animation: blok-find-pass-out 220ms ${ease};`);
+    expect(rule(find, `${mark}[data-blok-find-preview-anchor="right"]`)).toContain('background-position: right;');
+    expect(find).toMatch(/@keyframes blok-find-pass-in \{\s*from \{[^}]*background-size: 0% 100%;/);
+    expect(find).toMatch(/@keyframes blok-find-pass-out \{\s*from \{[^}]*background-size: 100% 100%;[^}]*\}\s*to \{[^}]*background-size: 0% 100%;/);
+  });
+
+  it('keeps the struck word readable when it carries the stroke itself', () => {
+    expect(rule(find, `[data-blok-find-preview-old]${mark}`)).toContain('color: inherit;');
+  });
+
+  it('stands still under reduced motion', () => {
+    const reduced = find.slice(find.indexOf('@media (prefers-reduced-motion: reduce)'));
+
+    expect(reduced).toContain('[data-blok-find-preview-mark]');
+  });
+});

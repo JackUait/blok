@@ -935,6 +935,8 @@ describe('dist weight (consumer parse cost)', () => {
     // 470,957 bytes; code measured 17,261,125. pdf.js's cmaps, fonts and wasm are base64 data chunks.
     // 15.25 MiB (USER, 2026-11-26): string-only chunks count as data. Code measured 17,549,726 before,
     // 1,793,846 of it in 8 string-only chunks (database CSS 583 KB, pdf.js decoder source 471 KB).
+    // 15.75 MiB (mermaid 12.4, maplibre 6.20): code went 15,895,733 -> 16,231,736 bytes, all of it in lazy
+    // chunks (grid 134 KB, layered 62 KB, elkjs +40 KB, MapLibre +50 KB); the entries' static closure shrank 544 bytes.
     const codeBytes = esFiles
       .filter((file) => {
         const code = readFileSync(file, 'utf-8')
@@ -943,7 +945,7 @@ describe('dist weight (consumer parse cost)', () => {
       })
       .reduce((sum, file) => sum + readFileSync(file).byteLength, 0)
     expect(esFiles.filter((file) => BASE64_DATA_CHUNK.test(readFileSync(file, 'utf-8'))).length).toBeGreaterThan(100)
-    expect(codeBytes).toBeLessThan(15.25 * 1024 * 1024)
+    expect(codeBytes).toBeLessThan(15.75 * 1024 * 1024)
   })
 
   // Minifiers keep the newlines inside string and template literals (the SVG

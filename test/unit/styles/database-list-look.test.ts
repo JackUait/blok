@@ -517,6 +517,18 @@ describe('conditional color card lines (notion-motion.md Round 20 §4)', () => {
     expect(value).toContain('font-size: 14px');
     expect(ruleBody(database, '[data-blok-database-color-setting-value] svg')).toContain('width: 16px');
   });
+
+  // Menu width rules: a row never widens the card. "Page background · Match option ›" is 253px in a 248px row.
+  it('cuts a long label with "…" and keeps the value whole, so the line fits its card', () => {
+    const label = ruleBody(database, '[data-blok-database-color-setting-label]');
+
+    expect(label).toContain('min-width: 0');
+    expect(label).toContain('overflow: hidden');
+    expect(label).toContain('text-overflow: ellipsis');
+    expect(label).toContain('white-space: nowrap');
+    expect(ruleBody(database, '[data-blok-database-color-setting-value]')).toContain('flex-shrink: 0');
+    expect(ruleBody(database, '[data-blok-database-color-setting]')).toContain('gap: var(--blok-space-2)');
+  });
 });
 
 // Menu geometry: the text box sits on the 12 content edge, as "New color setting".

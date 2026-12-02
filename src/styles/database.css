@@ -15777,14 +15777,19 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding-inline: var(--blok-space-2);
 }
 
+/* A long label ends in "…" so the line never widens the card; the value keeps its width. */
 [data-blok-database-color-setting-label] {
+  min-width: 0;
+  overflow: hidden;
   color: var(--blok-database-ink);
   font-size: 14px;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 [data-blok-database-color-setting-value] {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--blok-space-1);
   min-height: 24px;

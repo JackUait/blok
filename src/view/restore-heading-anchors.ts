@@ -26,7 +26,7 @@ import { parseFragment } from '../html';
 import type { ChildNode as HtmlChildNode, TextNode as HtmlTextNode } from '../html';
 
 import { normalizeHeadingAnchor } from '../shared/heading-anchor';
-import { htmlTextContent } from './html-text';
+import { eachNode, htmlTextContent } from './html-text';
 import { viewBlocksToHtml } from './rich-text-input';
 
 import type { OutputBlockData, OutputData } from '../../types';
@@ -122,17 +122,15 @@ const linkFromNode = (node: HtmlChildNode): FragmentLink | null => {
 };
 
 const collectLinks = (nodes: HtmlChildNode[], found: FragmentLink[]): void => {
-  for (const node of nodes) {
+  eachNode(nodes, (node) => {
     const link = linkFromNode(node);
 
     if (link !== null) {
       found.push(link);
     }
 
-    if ('childNodes' in node) {
-      collectLinks(node.childNodes, found);
-    }
-  }
+    return true;
+  });
 };
 
 /**
@@ -147,17 +145,13 @@ const elementText = (node: HtmlChildNode): string => {
 
   const text: string[] = [];
 
-  const walk = (nodes: HtmlChildNode[]): void => {
-    for (const child of nodes) {
-      if (child.nodeName === '#text') {
-        text.push((child as HtmlTextNode).value);
-      } else if ('childNodes' in child) {
-        walk(child.childNodes);
-      }
+  eachNode(node.childNodes, (child) => {
+    if (child.nodeName === '#text') {
+      text.push((child as HtmlTextNode).value);
     }
-  };
 
-  walk(node.childNodes);
+    return true;
+  });
 
   return text.join('');
 };

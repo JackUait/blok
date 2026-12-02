@@ -14,7 +14,75 @@ import { EQUATION_SOURCE_ATTR } from '../shared/equation-mark';
 import { PAGE_REFERENCE_ATTR } from '../shared/page-reference';
 
 /**
- * Collect the concatenated text of child nodes.
+ * Visit nodes in document order; `visit` returns whether to walk the node's
+ * children. An explicit stack, not recursion: stored markup can nest deeper
+ * than the call stack. Children are pushed one by one, not spread, so a node
+ * with more children than a call takes arguments still works.
+ * @param nodes - nodes to walk
+ * @param visit - called once per node
+ */
+export const eachNode = (nodes: HtmlChildNode[], visit: (node: HtmlChildNode) => boolean): void => {
+  const stack: HtmlChildNode[] = [ ...nodes ].reverse();
+  const pushChildren = (children: HtmlChildNode[]): void => {
+    children.reduceRight((pending, child) => {
+      pending.push(child);
+
+      return pending;
+    }, stack);
+  };
+
+  while (stack.length > 0) {
+    const node = stack.pop() as HtmlChildNode;
+
+    if (visit(node) && 'childNodes' in node) {
+      pushChildren(node.childNodes);
+    }
+  }
+};
+
+/**
+ * The text a single node adds itself, or null when its children carry the text.
+ */
+const ownText = (
+  node: HtmlChildNode,
+  equations: 'source' | 'skip',
+  pageReferenceText?: (pageId: string) => string
+): string | null => {
+  if (node.nodeName === '#text') {
+    return (node as HtmlTextNode).value;
+  }
+
+  if (node.nodeName === 'br') {
+    return '\n';
+  }
+
+  /**
+   * An inline equation reads as its SOURCE, never as its children: those are
+   * a KaTeX rendering cache, and documents saved before that cache was
+   * stripped hold the concatenated text of KaTeX's MathML, annotation and
+   * HTML layers. See the law in `src/shared/equation-mark.ts`.
+   */
+  if ('attrs' in node) {
+    const pageId = node.nodeName === 'a'
+      ? node.attrs.find((attr) => attr.name === PAGE_REFERENCE_ATTR)?.value
+      : undefined;
+
+    if (pageId && pageReferenceText !== undefined) {
+      return pageReferenceText(pageId);
+    }
+
+    const source = node.attrs.find((attr) => attr.name === EQUATION_SOURCE_ATTR);
+
+    if (source !== undefined) {
+      return equations === 'source' ? source.value : '';
+    }
+  }
+
+  return 'childNodes' in node ? null : '';
+};
+
+/**
+ * Collect the concatenated text of child nodes, in document order.
  * @param nodes - nodes to walk
  */
 const collect = (
@@ -22,39 +90,19 @@ const collect = (
   equations: 'source' | 'skip' = 'source',
   pageReferenceText?: (pageId: string) => string
 ): string => {
-  return nodes.map((node) => {
-    if (node.nodeName === '#text') {
-      return (node as HtmlTextNode).value;
+  const parts: string[] = [];
+
+  eachNode(nodes, (node) => {
+    const text = ownText(node, equations, pageReferenceText);
+
+    if (text !== null) {
+      parts.push(text);
     }
 
-    if (node.nodeName === 'br') {
-      return '\n';
-    }
+    return text === null;
+  });
 
-    /**
-     * An inline equation reads as its SOURCE, never as its children: those are
-     * a KaTeX rendering cache, and documents saved before that cache was
-     * stripped hold the concatenated text of KaTeX's MathML, annotation and
-     * HTML layers. See the law in `src/shared/equation-mark.ts`.
-     */
-    if ('attrs' in node) {
-      const pageId = node.nodeName === 'a'
-        ? node.attrs.find((attr) => attr.name === PAGE_REFERENCE_ATTR)?.value
-        : undefined;
-
-      if (pageId && pageReferenceText !== undefined) {
-        return pageReferenceText(pageId);
-      }
-
-      const source = node.attrs.find((attr) => attr.name === EQUATION_SOURCE_ATTR);
-
-      if (source !== undefined) {
-        return equations === 'source' ? source.value : '';
-      }
-    }
-
-    return 'childNodes' in node ? collect(node.childNodes, equations, pageReferenceText) : '';
-  }).join('');
+  return parts.join('');
 };
 
 /**

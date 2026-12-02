@@ -17,6 +17,8 @@
 import { parseFragment, serialize } from '../html';
 import type { ChildNode as HtmlChildNode, Element as HtmlElement, ParentNode as HtmlParentNode } from '../html';
 
+import { eachNode } from './html-text';
+
 /**
  * One sanitized inline element, as handed to a {@link ViewInlineRenderer}.
  */
@@ -52,13 +54,17 @@ const isElementNode = (node: HtmlChildNode): node is HtmlElement => {
  * @param node - element
  */
 const textOf = (node: HtmlElement): string => {
-  return node.childNodes.map((child) => {
+  const parts: string[] = [];
+
+  eachNode(node.childNodes, (child) => {
     if (child.nodeName === '#text' && 'value' in child) {
-      return child.value;
+      parts.push(child.value);
     }
 
-    return isElementNode(child) ? textOf(child) : '';
-  }).join('');
+    return isElementNode(child);
+  });
+
+  return parts.join('');
 };
 
 /** The parser only reads the context element, so one is built once and shared. */
@@ -87,30 +93,27 @@ export const applyInlineRenderers = (
 
   const fragment = parseInDivContext(html);
 
-  /**
-   * Walk a parent's children, replacing matched elements. Iterates by index
-   * because a replacement can change the child count.
-   * @param parent - node whose children are visited
+  /*
+   * Visits every element in document order, replacing matched ones. Iterates by
+   * index because a replacement can change the child count, and keeps an
+   * explicit stack: stored markup can nest deeper than the call stack.
    */
-  const visit = (parent: HtmlParentNode): void => {
-    const walk = { index: 0 };
+  const stack: Array<{ parent: HtmlParentNode; index: number }> = [ { parent: fragment, index: 0 } ];
 
-    while (walk.index < parent.childNodes.length) {
-      walk.index = visitChildAt(parent, walk.index);
+  while (stack.length > 0) {
+    const level = stack[stack.length - 1];
+    const { parent, index } = level;
+
+    if (index >= parent.childNodes.length) {
+      stack.pop();
+      continue;
     }
-  };
 
-  /**
-   * Render or descend into one child.
-   * @param parent - node whose child is visited
-   * @param index - the child's position
-   * @returns the position of the next child to visit
-   */
-  const visitChildAt = (parent: HtmlParentNode, index: number): number => {
     const node = parent.childNodes[index];
 
     if (!isElementNode(node)) {
-      return index + 1;
+      level.index = index + 1;
+      continue;
     }
 
     const renderer = renderers[node.tagName.toLowerCase()];
@@ -125,9 +128,9 @@ export const applyInlineRenderers = (
 
     if (typeof rendered !== 'string') {
       // Untouched: descend, then continue past this element.
-      visit(node);
-
-      return index + 1;
+      level.index = index + 1;
+      stack.push({ parent: node, index: 0 });
+      continue;
     }
 
     // Replaced: splice the rendered markup in as nodes and skip past it —
@@ -138,11 +141,8 @@ export const applyInlineRenderers = (
       child.parentNode = parent;
     }
     parent.childNodes.splice(index, 1, ...replacement);
-
-    return index + replacement.length;
-  };
-
-  visit(fragment);
+    level.index = index + replacement.length;
+  }
 
   return serialize(fragment);
 };

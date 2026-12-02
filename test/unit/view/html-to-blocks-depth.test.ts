@@ -5,7 +5,7 @@ import { htmlToBlocks, htmlToBlocksWithReport } from '../../../src/view/html-to-
 
 // The old recursive converter overflowed the stack below this depth on every shape here.
 const DEPTH = 5_000;
-// Parsing deep nesting is quadratic; a loaded CI runner needs room.
+// A loaded CI runner needs room.
 const TIMEOUT = 60_000;
 
 const nest = (open: string, inner: string, depth = DEPTH): string => `${open.repeat(depth)}${inner}`;

@@ -1,4 +1,3 @@
-import type { ChildNode as HtmlChildNode } from '../html';
 import type { LooseOutputData, OutputData } from '../../types';
 import { isPagePointer } from '../shared/page-pointer';
 import { PAGE_REFERENCE_ATTR } from '../shared/page-reference';
@@ -6,7 +5,7 @@ import { PAGE_REFERENCE_ATTR } from '../shared/page-reference';
 import { collectPageIndexBlocks, referencedCellIds } from './blocks-to-plain-text';
 import { buildDocumentModel } from './document-model';
 import type { ViewBlock } from './document-model';
-import { parseInlineFragment } from './html-text';
+import { eachNode, parseInlineFragment } from './html-text';
 import { claimedCellTexts, leadingCellText, repairedTableRows, sourceCellsInDisplayOrder } from './table-grid';
 
 /** An owning page pointer in one saved document. */
@@ -48,23 +47,21 @@ const inlinePageIds = (value: unknown): string[] => {
   }
 
   const ids: string[] = [];
-  const visit = (nodes: HtmlChildNode[]): void => {
-    for (const node of nodes) {
-      if (!('tagName' in node)) {
-        continue;
-      }
-      const pageId = node.tagName === 'a'
-        ? node.attrs.find(attr => attr.name === PAGE_REFERENCE_ATTR)?.value
-        : undefined;
 
-      if (pageId) {
-        ids.push(pageId);
-      }
-      visit(node.childNodes);
+  eachNode(parseInlineFragment(value).childNodes, (node) => {
+    if (!('tagName' in node)) {
+      return false;
     }
-  };
+    const pageId = node.tagName === 'a'
+      ? node.attrs.find(attr => attr.name === PAGE_REFERENCE_ATTR)?.value
+      : undefined;
 
-  visit(parseInlineFragment(value).childNodes);
+    if (pageId) {
+      ids.push(pageId);
+    }
+
+    return true;
+  });
 
   return ids;
 };

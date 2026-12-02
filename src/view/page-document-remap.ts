@@ -1,7 +1,7 @@
 import { serialize } from '../html';
-import type { ChildNode as HtmlChildNode, Element as HtmlElement } from '../html';
+import type { Element as HtmlElement } from '../html';
 import type { OutputBlockData, OutputData } from '../../types';
-import { parseInlineFragment } from './html-text';
+import { eachNode, parseInlineFragment } from './html-text';
 import { cloneJson } from './json-clone';
 import { databaseBlockRefs } from '../shared/database/linked-source';
 
@@ -54,18 +54,18 @@ const rewriteAnchorAttrs = (element: HtmlElement, ids: PageDocumentIds): boolean
 
 const rewriteInlineLinks = (html: string, ids: PageDocumentIds): string => {
   const fragment = parseInlineFragment(html);
-  const visit = (nodes: HtmlChildNode[]): boolean => nodes.reduce((changed, node) => {
+  const rewritten = { changed: false };
+
+  eachNode(fragment.childNodes, (node) => {
     if (!('tagName' in node)) {
-      return changed;
+      return false;
     }
+    rewritten.changed = (node.tagName === 'a' && rewriteAnchorAttrs(node, ids)) || rewritten.changed;
 
-    const ownChanged = node.tagName === 'a' && rewriteAnchorAttrs(node, ids);
-    const childChanged = visit(node.childNodes);
+    return true;
+  });
 
-    return changed || ownChanged || childChanged;
-  }, false);
-
-  return visit(fragment.childNodes) ? serialize(fragment) : html;
+  return rewritten.changed ? serialize(fragment) : html;
 };
 
 /** `sourceRef` is a block id a database names in its data: remapped when mapped, else kept, never refused. */

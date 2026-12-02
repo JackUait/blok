@@ -161,8 +161,27 @@ const readMarkStyle = (attrs: Record<string, string>, marks: RichTextMarks): Ric
   return next;
 };
 
-const walk = (nodes: InlineNode[], marks: RichTextMarks, out: RichTextSegment[]): void => {
-  for (const node of nodes) {
+/**
+ * Segments of the nodes in document order. An explicit stack, not recursion:
+ * stored markup can nest deeper than the call stack.
+ */
+const walk = (roots: InlineNode[], rootMarks: RichTextMarks, out: RichTextSegment[]): void => {
+  const stack: Array<{ nodes: InlineNode[]; index: number; marks: RichTextMarks }> = [ { nodes: roots, index: 0, marks: rootMarks } ];
+  const descend = (nodes: InlineNode[], marks: RichTextMarks): void => {
+    stack.push({ nodes, index: 0, marks });
+  };
+
+  while (stack.length > 0) {
+    const level = stack[stack.length - 1];
+
+    if (level.index === level.nodes.length) {
+      stack.pop();
+      continue;
+    }
+
+    const node = level.nodes[level.index++];
+    const { marks } = level;
+
     if (node.kind === 'text') {
       // HTML renders a raw newline as a space; only <br> is a line break.
       // Match whole runs, then test for \n: `\s*\n\s*` backtracks to quadratic on a long run with no \n.
@@ -175,26 +194,26 @@ const walk = (nodes: InlineNode[], marks: RichTextMarks, out: RichTextSegment[])
     if (tag === 'br') {
       out.push(withMarks({ text: '\n' }, marks));
     } else if (SIMPLE_MARKS[tag] !== undefined) {
-      walk(node.children, { ...marks, [SIMPLE_MARKS[tag]]: true }, out);
+      descend(node.children, { ...marks, [SIMPLE_MARKS[tag]]: true });
     } else if (tag === 'a' && attrs[PAGE_REFERENCE_ATTR] !== undefined) {
       out.push(withMarks({ embed: { page: { id: attrs[PAGE_REFERENCE_ATTR] } } }, marks));
     } else if (tag === 'a' && attrs.href !== undefined && !hasUnsafeUrlProtocol(attrs.href, 'href')) {
       const link = { href: attrs.href, ...(attrs.target === undefined ? {} : { target: attrs.target }), ...(attrs.rel === undefined ? {} : { rel: attrs.rel }) };
 
-      walk(node.children, { ...marks, link }, out);
+      descend(node.children, { ...marks, link });
     } else if (tag === 'a') {
       // No usable href (the sanitizer's policy strips an unsafe one): keep the text, not a junk `tag:a` mark.
-      walk(node.children, marks, out);
+      descend(node.children, marks);
     } else if (tag === 'span' && isFilled(attrs[ANNOTATION_ATTR])) {
-      walk(node.children, { ...marks, annotation: { text: attrs[ANNOTATION_ATTR], subtitle: attrs[ANNOTATION_SUBTITLE_ATTR] } }, out);
+      descend(node.children, { ...marks, annotation: { text: attrs[ANNOTATION_ATTR], subtitle: attrs[ANNOTATION_SUBTITLE_ATTR] } });
     } else if (tag === 'span' && attrs[EQUATION_SOURCE_ATTR] !== undefined) {
       out.push(withMarks({ embed: { equation: { expression: attrs[EQUATION_SOURCE_ATTR] } } }, marks));
     } else if (tag === 'mark') {
-      walk(node.children, readMarkStyle(attrs, marks), out);
+      descend(node.children, readMarkStyle(attrs, marks));
     } else if (OPAQUE_TAGS.has(tag)) {
       out.push(withMarks({ embed: { html: node.outerHtml } }, marks));
     } else {
-      walk(node.children, { ...marks, [`tag:${tag}`]: sortedRecord(attrs) }, out);
+      descend(node.children, { ...marks, [`tag:${tag}`]: sortedRecord(attrs) });
     }
   }
 };

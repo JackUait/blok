@@ -62,17 +62,22 @@ const isTemplateNode = (node: HtmlElement): node is HtmlTemplate => {
 
 /**
  * Map a list of child nodes to ViewNodes, dropping comments and other
- * non-element/non-text nodes.
+ * non-element/non-text nodes. An explicit stack, not recursion: stored markup
+ * can nest deeper than the call stack.
  * @param nodes - child nodes
  */
 const mapChildren = (nodes: HtmlChildNode[]): ViewNode[] => {
-  return nodes.flatMap((node): ViewNode[] => {
+  const mapped: ViewNode[] = [];
+  const stack: Array<{ nodes: HtmlChildNode[]; out: ViewNode[] }> = [ { nodes, out: mapped } ];
+
+  /** The node's view, with its children's list left for the stack to fill. */
+  const mapNode = (node: HtmlChildNode): ViewNode | null => {
     if (node.nodeName === '#text' && 'value' in node) {
-      return [{ text: node.value }];
+      return { text: node.value };
     }
 
     if (!isElementNode(node)) {
-      return [];
+      return null;
     }
 
     const attrs: Record<string, string> = {};
@@ -81,12 +86,26 @@ const mapChildren = (nodes: HtmlChildNode[]): ViewNode[] => {
       attrs[attr.name] = attr.value;
     }
 
-    return [{
-      tag: node.tagName.toLowerCase(),
-      attrs,
-      children: mapChildren(isTemplateNode(node) ? node.content.childNodes : node.childNodes),
-    }];
-  });
+    const children: ViewNode[] = [];
+
+    stack.push({ nodes: isTemplateNode(node) ? node.content.childNodes : node.childNodes, out: children });
+
+    return { tag: node.tagName.toLowerCase(), attrs, children };
+  };
+
+  while (stack.length > 0) {
+    const level = stack.pop() as { nodes: HtmlChildNode[]; out: ViewNode[] };
+
+    level.nodes.forEach((node) => {
+      const view = mapNode(node);
+
+      if (view !== null) {
+        level.out.push(view);
+      }
+    });
+  }
+
+  return mapped;
 };
 
 /** Parse in a <div> context to match the sanitizer's; the parser only reads it, so it is shared. */

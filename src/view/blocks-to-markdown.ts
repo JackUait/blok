@@ -65,34 +65,41 @@ const attr = (node: HtmlChildNode, name: string): string | null => {
   return node.attrs.find((candidate) => candidate.name === name)?.value ?? null;
 };
 
-/**
- * Serialize child nodes to inline Markdown.
- * @param nodes - nodes to walk
- * @param onLoss - receives every unwrapped inline construct
- * @param escape - escapes text node values
- */
-const serializeNodes = (
-  nodes: HtmlChildNode[],
-  onLoss: LossReporter,
-  escape: TextEscaper,
-  pages: PageOptions,
-  onFootnote?: FootnoteSink
-): string => nodes.map((node) => serializeNode(node, onLoss, escape, pages, onFootnote)).join('');
+const isBlank = (text: string): boolean => text.trim() === '';
+
+/** Where text is written: the top level, or an element whose Markdown waits for its children's. */
+interface Scope {
+  /** Escapes the text of the scope's children. */
+  childEscape: TextEscaper;
+  /** Whether the children's Markdown so far is whitespace only. */
+  blank: boolean;
+}
+
+interface OpenElement extends Scope {
+  node: HtmlChildNode;
+  /** Escapes the element's own text, like `alt`; its children may use another. */
+  escape: TextEscaper;
+  /** Where the children's Markdown starts in the output. */
+  start: number;
+}
+
+/** How an element wraps its children's Markdown. */
+interface Closing {
+  /** Whether the element's Markdown is whitespace only. */
+  blank: boolean;
+  /** Written before the children. */
+  prefix?: string;
+  /** Written after the children. */
+  suffix?: string;
+  /** Written instead of the children. */
+  whole?: string;
+}
 
 /**
- * Serialize one node to inline Markdown. Mirrors the tag handling of the
- * DOM backend exactly — the parity test fails on any divergence.
- * @param node - the node to serialize
- * @param onLoss - receives every unwrapped inline construct
- * @param escape - escapes text node values
+ * The Markdown of a node that does not wrap its children's, or null for one
+ * that does.
  */
-const serializeNode = (
-  node: HtmlChildNode,
-  onLoss: LossReporter,
-  escape: TextEscaper,
-  pages: PageOptions,
-  onFootnote?: FootnoteSink
-): string => {
+const serializeLeaf = (node: HtmlChildNode, escape: TextEscaper, pages: PageOptions): string | null => {
   if (node.nodeName === '#text') {
     return escape((node as HtmlTextNode).value);
   }
@@ -126,33 +133,45 @@ const serializeNode = (
     return href === null ? label : `[${label}](${href})`;
   }
 
-  const inner = serializeNodes(node.childNodes, onLoss, node.nodeName === 'code' ? RAW_TEXT : escape, pages, onFootnote);
+  return null;
+};
+
+/**
+ * How an element wraps its children's Markdown.
+ * @param open - the element, once its children are written
+ * @param inner - reads the children's Markdown
+ */
+const closeElement = (open: OpenElement, inner: () => string, onLoss: LossReporter, onFootnote?: FootnoteSink): Closing => {
+  const { node, escape, blank } = open;
   const hint = node.nodeName === 'span' ? attr(node, ANNOTATION_ATTR) : null;
 
   // A hint becomes a footnote: the marker follows the phrase. Mirrors the DOM twin.
   if (hint !== null && hint !== '' && onFootnote !== undefined) {
-    return `${inner}${onFootnote(annotationFootnote(hint, attr(node, ANNOTATION_SUBTITLE_ATTR)))}`;
+    const marker = onFootnote(annotationFootnote(hint, attr(node, ANNOTATION_SUBTITLE_ATTR)));
+
+    return { blank: blank && isBlank(marker), suffix: marker };
   }
 
   switch (node.nodeName) {
     case 'br':
-      return HARD_BREAK;
+      return { blank: isBlank(HARD_BREAK), whole: HARD_BREAK };
     case 'b':
     case 'strong':
-      return inner.trim() === '' ? inner : `**${inner}**`;
+      return blank ? { blank } : { blank, prefix: '**', suffix: '**' };
     case 'i':
     case 'em':
-      return inner.trim() === '' ? inner : `*${inner}*`;
+      return blank ? { blank } : { blank, prefix: '*', suffix: '*' };
     case 'code':
-      return inner.trim() === '' ? inner : codeSpan(inner);
+      // The fence depends on the text inside, so the code span is built whole.
+      return blank ? { blank } : { blank, whole: codeSpan(inner()) };
     case 's':
     case 'del':
     case 'strike':
-      return inner.trim() === '' ? inner : `~~${inner}~~`;
+      return blank ? { blank } : { blank, prefix: '~~', suffix: '~~' };
     case 'a': {
       const href = markdownDestination(attr(node, 'href') ?? '', 'href');
 
-      return href ? `[${inner}](${href})` : inner;
+      return href ? { blank: false, prefix: '[', suffix: `](${href})` } : { blank };
     }
     /**
      * An image has no child nodes, so the `default` branch serializes it to
@@ -162,13 +181,95 @@ const serializeNode = (
     case 'img': {
       const src = markdownDestination(attr(node, 'src') ?? '', 'src');
 
-      return src ? `![${escape(attr(node, 'alt') ?? '')}](${src})` : '';
+      return src ? { blank: false, whole: `![${escape(attr(node, 'alt') ?? '')}](${src})` } : { blank: true, whole: '' };
     }
     default:
       inlineLosses(node.nodeName, attr(node, 'style')).forEach(onLoss);
 
-      return inner;
+      return { blank };
   }
+};
+
+/**
+ * Serialize nodes to inline Markdown. Mirrors the tag handling of the DOM
+ * backend exactly — the parity test fails on any divergence. An explicit
+ * stack, and one output list written in order: stored markup can nest deeper
+ * than the call stack, and rebuilding the inner string at every level would be
+ * quadratic.
+ * @param nodes - nodes to walk
+ * @param onLoss - receives every unwrapped inline construct
+ * @param escape - escapes text node values
+ */
+const serializeNodes = (
+  nodes: HtmlChildNode[],
+  onLoss: LossReporter,
+  escape: TextEscaper,
+  pages: PageOptions,
+  onFootnote?: FootnoteSink
+): string => {
+  const out: string[] = [];
+  const scopes: Scope[] = [ { childEscape: escape, blank: true } ];
+  const pending: Array<{ children: HtmlChildNode[]; index: number }> = [ { children: nodes, index: 0 } ];
+
+  /** Wrap the innermost open element's children, once they are all written. */
+  const finish = (): void => {
+    const closed = scopes.pop() as OpenElement;
+    const closing = closeElement(closed, () => out.slice(closed.start).join(''), onLoss, onFootnote);
+    const parent = scopes[scopes.length - 1];
+
+    if (closing.whole !== undefined) {
+      out.length = closed.start;
+      out.push(closing.whole);
+    }
+    if (closing.prefix !== undefined) {
+      out[closed.start - 1] = closing.prefix;
+    }
+    if (closing.suffix !== undefined) {
+      out.push(closing.suffix);
+    }
+    parent.blank = parent.blank && closing.blank;
+  };
+
+  /** Write a node, or open it when its Markdown waits for its children's. */
+  const enter = (node: HtmlChildNode): void => {
+    const scope = scopes[scopes.length - 1];
+    const leaf = serializeLeaf(node, scope.childEscape, pages);
+
+    if (leaf !== null) {
+      out.push(leaf);
+      scope.blank = scope.blank && isBlank(leaf);
+
+      return;
+    }
+    if (!('childNodes' in node)) {
+      return;
+    }
+    // A slot for the prefix a wrapper writes once the children are known.
+    out.push('');
+    scopes.push({
+      node,
+      escape: scope.childEscape,
+      childEscape: node.nodeName === 'code' ? RAW_TEXT : scope.childEscape,
+      start: out.length,
+      blank: true,
+    } satisfies OpenElement);
+    pending.push({ children: node.childNodes, index: 0 });
+  };
+
+  while (pending.length > 0) {
+    const level = pending[pending.length - 1];
+
+    if (level.index < level.children.length) {
+      enter(level.children[level.index++]);
+      continue;
+    }
+    pending.pop();
+    if (pending.length > 0) {
+      finish();
+    }
+  }
+
+  return out.join('');
 };
 
 /** Reads inline HTML through src/html. Runs anywhere, including bare Node and Jint. */

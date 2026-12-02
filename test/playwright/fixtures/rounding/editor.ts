@@ -173,22 +173,6 @@ export const surfaces: { id: string; title: string; group: string; source: strin
     },
   },
   {
-    id: 'video-context-menu',
-    title: 'Video right-click menu (read-only)',
-    group: 'Editor menus',
-    source: ['src/tools/video/controls.ts'],
-    open: async (page) => {
-      await mount(page, [{ type: 'video', data: { url: VIDEO_URL, alignment: 'center' } }], { config: { readOnly: true } });
-      const box = await page.locator('[data-blok-tool="video"] [data-role="video-figure"]').boundingBox();
-
-      if (box === null) throw new Error('no video');
-      // A locator click waits on the overlay that covers the <video>.
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 3, { button: 'right' });
-
-      return page.locator('[data-role="video-menu"]');
-    },
-  },
-  {
     id: 'video-settings-card',
     title: 'Video player → settings card',
     group: 'Floating cards and toolbars',

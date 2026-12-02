@@ -54,6 +54,15 @@ describe('blocksToHtml', () => {
       expect(html).toBe('<p>Hello <b>world</b> and <a href="https://x.y" target="_blank">link</a></p>');
     });
 
+    // WHATWG "escaping a string": < and > in an attribute value come out as &lt; and &gt;.
+    it('escapes < and > inside attribute values', () => {
+      const html = blocksToHtml(doc([
+        { type: 'paragraph', data: { text: '<a href="https://x.test/?q=a>b">link</a>' } },
+      ]));
+
+      expect(html).toBe('<p><a href="https://x.test/?q=a&gt;b">link</a></p>');
+    });
+
     it('renders an empty <p> for empty text', () => {
       expect(blocksToHtml(doc([{ type: 'paragraph', data: {} }]))).toBe('<p></p>');
     });

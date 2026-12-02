@@ -30,6 +30,15 @@ describe('view sanitizeHtmlFragment', () => {
     });
   });
 
+  describe('attribute escaping', () => {
+    // WHATWG "escaping a string", attribute mode: & NBSP < > and ".
+    it('writes < and > in a kept attribute as &lt; and &gt;', () => {
+      const result = sanitizeHtmlFragment('<a title="1 < 2 > 0" onclick="x()">t</a>', { a: { title: true } });
+
+      expect(result).toBe('<a title="1 &lt; 2 &gt; 0">t</a>');
+    });
+  });
+
   describe('tag names that match Object.prototype keys', () => {
     it('unwraps <constructor> and drops its event handlers', () => {
       const result = sanitizeHtmlFragment('<constructor onclick="alert(1)">hi</constructor>', { b: {} });

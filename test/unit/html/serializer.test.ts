@@ -111,10 +111,11 @@ describe('html serializer', () => {
       expect(serialize(tree)).toBe(viaParse5(tree));
     });
 
-    it('escapes ", & and NBSP in attribute values, and leaves < > \' alone', () => {
+    // WHATWG "escaping a string", attribute mode: & NBSP < > and ".
+    it('escapes ", &, <, > and NBSP in attribute values, and leaves \' alone', () => {
       const tree = fragmentOf(element('a', [], [{ name: 'title', value: '"x" & <y> \'z\' \u00A0' }]));
 
-      expect(serialize(tree)).toBe('<a title="&quot;x&quot; &amp; <y> \'z\' &nbsp;"></a>');
+      expect(serialize(tree)).toBe('<a title="&quot;x&quot; &amp; &lt;y&gt; \'z\' &nbsp;"></a>');
       expect(serialize(tree)).toBe(viaParse5(tree));
     });
 

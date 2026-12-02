@@ -41,9 +41,6 @@ updates:
       # Move both together.
       - dependency-name: katex
         versions: [">=0.19.0"]
-      # rollup 4.64+ makes the override-entries tree-shaking probe ~1.6x slower.
-      - dependency-name: rollup
-        versions: [">=4.64.0"]
 
   - package-ecosystem: npm
     directory: /docs

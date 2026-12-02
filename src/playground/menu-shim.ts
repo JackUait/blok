@@ -417,7 +417,7 @@ export class ShimLocator {
 
   public getByTestId(id: string): ShimLocator {
     return this.chain(
-      (elements) => unique(elements.flatMap((element) => queryAll(element, `[data-blok-testid="${id.replace(/"/g, '\\"')}"]`))),
+      (elements) => unique(elements.flatMap((element) => queryAll(element, `[data-blok-testid="${CSS.escape(id)}"]`))),
       `getByTestId('${id}')`
     );
   }

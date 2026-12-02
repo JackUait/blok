@@ -380,6 +380,8 @@ describe('the files handle store', () => {
     await after.release();
   });
 
+  // The winner keeps its lease until every acquire returns, so the three losers wait out their
+  // 300 ms timeout each round: 15 rounds spend at least 4.5 s waiting, too close to the 5 s default.
   it('gives one lease, never two, when several processes find a dead holder\'s lock at once', async () => {
     const dir = tempDir();
     const stores = [0, 1, 2, 3].map(() => createFilesHandleStore(dir));
@@ -398,7 +400,7 @@ describe('the files handle store', () => {
       expect(leases, `round ${round}`).toHaveLength(1);
       await Promise.all(leases.map((one) => one.release()));
     }
-  });
+  }, 20_000);
 
   it('sweeps crash leftovers older than the stale time, and keeps young ones', async () => {
     const dir = tempDir();

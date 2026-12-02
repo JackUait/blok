@@ -1,4 +1,4 @@
-import React, { createContext, useContext, type ReactElement } from 'react';
+import { createContext, useContext, type ReactElement } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, act } from '@testing-library/react';
 

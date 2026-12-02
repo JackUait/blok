@@ -12,7 +12,6 @@
  * - the `block:childrenMounted` editor event — observable through
  *   `api.events.on(...)` by anyone, for any container block.
  */
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 

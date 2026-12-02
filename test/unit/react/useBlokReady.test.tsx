@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
-import React, { useRef } from 'react';
+import type React from 'react';
+import { useRef } from 'react';
 import { useBlokReady } from '../../../packages/react/src/useBlokReady';
 import {
   registerInstance,

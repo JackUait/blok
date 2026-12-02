@@ -147,7 +147,7 @@ const createCustomHeaderEditor = (args: HeaderArgs): HTMLElement => createEditor
   tools: {
     header: {
       class: Header,
-      config: customHeaderConfig as Record<string, unknown>,
+      ...customHeaderConfig,
     },
   },
 });

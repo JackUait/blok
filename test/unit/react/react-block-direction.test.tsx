@@ -3,7 +3,7 @@
  * the DOM when the block is first composed. Its direction stamp has to land
  * once the text is there.
  */
-import React from 'react';
+import type React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 

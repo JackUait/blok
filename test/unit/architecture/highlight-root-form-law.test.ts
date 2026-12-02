@@ -73,6 +73,8 @@ const hasCombinator = (selector: string): boolean => {
 const TWINS = new Map([
   [ '[data-blok-interface]', '[data-blok-interface]' ],
   [ ':where(:root, [data-blok-interface], [data-blok-popover], [data-blok-top-layer]:not([data-blok-interface] *))', ':where(:root)' ],
+  // A PDF page's text layer overrides the find colours for the spans inside it.
+  [ '.blok-file-preview-pdf-text', '.blok-file-preview-pdf-text' ],
 ]);
 
 const rootOf = (selector: string): string | undefined => [ ...TWINS.keys() ].find((root) => selector.startsWith(`${root}::highlight(`));

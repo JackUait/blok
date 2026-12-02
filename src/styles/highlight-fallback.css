@@ -8,11 +8,17 @@
   test/unit/architecture/highlight-root-form-law.test.ts.
 */
 :where(:root) ::highlight(blok-find-match) {
-  background-color: var(--blok-find-match-bg, rgba(255, 212, 0, 0.32));
+  background-color: var(--blok-find-match-bg, rgba(255, 212, 0, 0.42));
 }
 
 :where(:root) ::highlight(blok-find-match-active) {
-  background-color: var(--blok-find-match-active-bg, rgba(255, 138, 0, 0.5));
+  background-color: var(--blok-find-match-active-bg, #ffd84d);
+  color: var(--blok-find-match-active-text, #1f1a00);
+}
+
+.blok-file-preview-pdf-text ::highlight(blok-find-match-active) {
+  color: transparent;
+  background-color: var(--blok-find-match-active-tint);
 }
 
 [data-blok-interface] ::highlight(blok-cross-block-selection) {

@@ -369,10 +369,6 @@
   62% { transform: translateY(-0.5px) }
 }
 
-@keyframes blok-find-arrive {
-  from { opacity: 0; box-shadow: 0 0 0 6px var(--blok-find-lens-ring) }
-}
-
 @keyframes blok-find-count {
   from { opacity: 0.4; transform: translateY(2px) }
   to { opacity: 1; transform: none }

@@ -429,7 +429,6 @@
   "test/unit/components/modules/dragManager.test.ts": 0.274,
   "test/unit/components/modules/find/find-bar.test.ts": 1.367,
   "test/unit/components/modules/find/find-highlight.test.ts": 0.013,
-  "test/unit/components/modules/find/find-lens.test.ts": 0.198,
   "test/unit/components/modules/find/find.test.ts": 1.088,
   "test/unit/components/modules/find/match-text.test.ts": 0.012,
   "test/unit/components/modules/find/text-index.test.ts": 0.087,

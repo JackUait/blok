@@ -13,9 +13,10 @@ import { hiddenAncestors } from '../blockManager/new-block-placement';
 import { syncPortalDirection } from '../../utils/portal-direction';
 import { prefersReducedMotion } from '../../utils/reduced-motion';
 import type { FindBar } from './find-bar';
-import type { FindLens } from './find-lens';
+import type { Cap, FindMarks, MarkRect, MatchBox, MatchMarks } from './find-marks';
+import type { FindPass, PassSide } from './find-pass';
 import type * as Kit from './find-kit';
-import { clearFindHighlights, paintFindHighlights } from './find-highlight';
+import { clearFindHighlights, paintFindHighlights, sweepFindHighlights } from './find-highlight';
 import type { FindOptions } from '../../../shared/text-match';
 import { getCaretPositionFromPoint } from '../../utils/caret/navigation';
 import type { ReplacePreview } from './replace-preview';
@@ -75,7 +76,7 @@ const animationsAround = (range: Range): Animation[] => {
   return document.getAnimations().filter((animation) => {
     const target = animation.effect instanceof KeyframeEffect ? animation.effect.target : null;
 
-    // A looping animation never finishes; waiting on it would keep the lens hidden.
+    // A looping animation never finishes; waiting on it would keep the strokes hidden.
     const ends = animation.effect?.getComputedTiming().endTime !== Infinity;
 
     return animation.playState === 'running' && ends && target !== null && target.contains(node);
@@ -140,8 +141,11 @@ const PREFILL_MAX_LENGTH = 120;
 interface RenderOptions {
   /** Scroll the current match into view. */
   reveal: boolean;
-  /** Play the arrival animation. */
+  /** Pass the stroke to the current match, as a step to it does. */
   pulse?: boolean;
+  /** The match the reader stepped from, and which way. */
+  from?: Range;
+  step?: 1 | -1;
   /** Open collapsed toggles hiding the current match. Only for explicit moves: an open is a document edit. */
   expand?: boolean;
 }
@@ -175,11 +179,33 @@ interface Typed {
   selection: [number, number];
 }
 
-interface Rect {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
+/** Matches further than this from the window get no round ends yet; a scroll draws them. */
+const MARK_MARGIN = 400;
+/** Round ends drawn at once. Past it, the rest of the screen's matches stay square. */
+const MARK_BUDGET = 600;
+
+const toRect = ({ top, left, width, height }: DOMRect): MarkRect => ({ top, left, width, height });
+
+const intersect = (a: MarkRect | null, b: MarkRect): MarkRect => {
+  if (a === null) {
+    return b;
+  }
+
+  const top = Math.max(a.top, b.top);
+  const left = Math.max(a.left, b.left);
+
+  return {
+    top,
+    left,
+    width: Math.max(0, Math.min(a.left + a.width, b.left + b.width) - left),
+    height: Math.max(0, Math.min(a.top + a.height, b.top + b.height) - top),
+  };
+};
+
+/** What one block shows of its matches. */
+interface MarkHost {
+  rtl: boolean;
+  clip: MarkRect | null;
 }
 
 const isModKey = (event: KeyboardEvent): boolean => event.metaKey || event.ctrlKey;
@@ -211,7 +237,15 @@ export class Find extends Module {
   private static lastActive: Find | null = null;
 
   private bar: FindBar | null = null;
-  private lens: FindLens | null = null;
+  private marks: FindMarks | null = null;
+  private pass: FindPass | null = null;
+  private layout: typeof Kit.layoutMarks | null = null;
+  /** The matches a running pass is crossing. Their resting ends stay soft until it lands. */
+  private passing: Range[] = [];
+  /** The match a running pass is heading for. */
+  private passTo: Range | null = null;
+  /** The round ends last drawn, by the match they belong to (where it is on screen). */
+  private drawn = new Map<Range, MatchMarks>();
   private preview: ReplacePreview | null = null;
   private ranges: Range[] = [];
   private active = -1;
@@ -359,8 +393,10 @@ export class Find extends Module {
       return;
     }
 
+    const from = this.ranges[this.active];
+
     this.active = (this.active + step + this.ranges.length) % this.ranges.length;
-    this.render({ reveal: true, pulse: true, expand: true });
+    this.render({ reveal: true, pulse: true, expand: true, from, step });
   }
 
   /**
@@ -428,9 +464,10 @@ export class Find extends Module {
     this.stopObserving();
     this.clearPaint();
     this.bar?.destroy();
-    this.lens?.destroy();
+    this.marks?.destroy();
     this.bar = null;
-    this.lens = null;
+    this.marks = null;
+    this.pass = null;
     this.listeners.removeAll();
     Find.instances.delete(this);
     Find.allInstances.delete(this);
@@ -440,12 +477,16 @@ export class Find extends Module {
     }
   }
 
-  private readonly onPageScroll = (): void => {
-    const current = this.ranges[this.active];
-
-    if (this.isOpen && current !== undefined) {
-      this.placeLens(this.onScreen(current), false);
+  private readonly onPageScroll = (event: Event): void => {
+    if (!this.isOpen || this.ranges.length === 0) {
+      return;
     }
+
+    // The page scroll carries the strokes. A scroller inside the page moves the text under them.
+    if (event.target !== document && event.target !== window) {
+      this.endPass();
+    }
+    this.drawMarks();
   };
 
   private standInField(): HTMLInputElement {
@@ -779,7 +820,16 @@ export class Find extends Module {
     // The scope attribute brings Blok's preflight reset and tokens along.
     this.bar.element.setAttribute('data-blok-interface', 'find');
     document.body.appendChild(this.bar.element);
-    this.lens = new loaded.FindLens(document.documentElement, wrapper);
+    this.marks = new loaded.FindMarks(document.documentElement, wrapper);
+    this.layout = loaded.layoutMarks;
+    this.pass = new loaded.FindPass((sweep, caps) => {
+      sweepFindHighlights(this, sweep);
+      this.marks?.drawSweep(caps);
+    }, () => {
+      this.passing = [];
+      this.passTo = null;
+      this.drawMarks();
+    });
     this.preview = new loaded.ReplacePreview(this.Blok.UI.nodes.redactor);
 
     return this.bar;
@@ -953,7 +1003,13 @@ export class Find extends Module {
     const anchor = this.anchor;
     const findOptions: FindOptions = this.bar.options;
 
-    this.ranges = findRanges(document.body, this.bar.query, findOptions);
+    // A search hands back new ranges. The ones under a running pass keep their old selves, so the pass can go on.
+    const same = (a: Range, b: Range): boolean =>
+      a.compareBoundaryPoints(Range.START_TO_START, b) === 0 && a.compareBoundaryPoints(Range.END_TO_END, b) === 0;
+    const crossed = [...this.passing, ...(this.passTo === null ? [] : [this.passTo])];
+
+    this.ranges = findRanges(document.body, this.bar.query, findOptions)
+      .map((range) => crossed.find((old) => old.startContainer.isConnected && same(old, range)) ?? range);
 
     const unread = this.fromView ? this.ranges.filter((range) => rectsOf(range).some((rect) => rect.bottom > 0)) : [];
     // Nothing left below the reader: wrap to the top, as Enter on the last match does.
@@ -995,6 +1051,14 @@ export class Find extends Module {
   private render(options: RenderOptions): void {
     const current = this.ranges[this.active] ?? null;
 
+    // A page that changes while the stroke passes (a header reacting to the scroll) renders again. That must not cut the pass short.
+    const keepsPass = options.pulse !== true && this.passing.length > 0 && current === this.passTo
+      && this.passing.every((range) => this.ranges.includes(range));
+
+    if (!keepsPass) {
+      this.endPass();
+    }
+
     if (current !== null) {
       this.anchor = pointOf(current, document.body);
       this.fromView = false;
@@ -1004,7 +1068,7 @@ export class Find extends Module {
       this.reveal(current);
     }
 
-    paintFindHighlights(this, this.ranges.map((range) => this.onScreen(range)), current === null ? null : this.onScreen(current));
+    paintFindHighlights(this, this.ranges.map((range) => this.onScreen(range)), current === null ? null : this.onScreen(current), keepsPass);
     const editable = this.ranges.filter((range) => this.canReplace(range));
 
     this.bar?.setResults({
@@ -1017,7 +1081,7 @@ export class Find extends Module {
     });
 
     if (current === null) {
-      this.lens?.hide();
+      this.drawMarks();
 
       return;
     }
@@ -1028,18 +1092,140 @@ export class Find extends Module {
     const moving = animationsAround(this.onScreen(current));
 
     if (moving.length === 0) {
-      this.placeLens(this.onScreen(current), options.pulse === true);
+      this.drawMarks();
+      this.startPass(options);
 
       return;
     }
 
-    // A tab just opened animates its rows in: measured now, the lens would stay where the row started.
-    this.lens?.hide();
+    // A tab just opened animates its rows in: measured now, the strokes would stay where the rows started.
+    this.marks?.hide();
     void Promise.all(moving.map((animation) => animation.finished.catch(() => undefined))).then(() => {
       if (this.isOpen && this.ranges[this.active] === current) {
-        this.placeLens(this.onScreen(current), options.pulse === true);
+        this.drawMarks();
       }
     });
+  }
+
+  /**
+   * Draw the round ends and seams of the matches in and near the window.
+   */
+  private drawMarks(): void {
+    const { marks, layout } = this;
+
+    if (marks === null || layout === null) {
+      return;
+    }
+
+    const current = this.ranges[this.active];
+    const hosts = new Map<Element, MarkHost | null>();
+    const clips = new Map<Element, MarkRect | null>();
+    const view = { top: -MARK_MARGIN, bottom: window.innerHeight + MARK_MARGIN };
+    const isNear = (rect: { top: number; height: number }): boolean => rect.top + rect.height >= view.top && rect.top <= view.bottom;
+    const clipOf = (element: Element | null): MarkRect | null => {
+      if (element === null || element === document.documentElement || element === document.body) {
+        return null;
+      }
+
+      const known = clips.get(element);
+
+      if (known !== undefined) {
+        return known;
+      }
+
+      const outer = clipOf(element.parentElement);
+      const style = getComputedStyle(element);
+      const isScroller = [style.overflowX, style.overflowY].some((value) => value !== '' && value !== 'visible');
+      const clip = isScroller ? intersect(outer, toRect(element.getBoundingClientRect())) : outer;
+
+      clips.set(element, clip);
+
+      return clip;
+    };
+    const hostOf = (range: Range): MarkHost | null => {
+      const node = range.startContainer;
+      const element = node instanceof Element ? node : node.parentElement;
+      const host = element?.closest('[data-blok-element]') ?? element;
+
+      if (host == null) {
+        return { rtl: false, clip: null };
+      }
+
+      const known = hosts.get(host);
+
+      if (known !== undefined) {
+        return known;
+      }
+
+      const box = host.getBoundingClientRect();
+      // A block with no box of its own (display: contents) says nothing about where its text is.
+      const isOff = (box.width > 0 || box.height > 0) && !isNear(box);
+      const measured = isOff ? null : { rtl: getComputedStyle(host).direction === 'rtl', clip: clipOf(element ?? null) };
+
+      hosts.set(host, measured);
+
+      return measured;
+    };
+    const boxes: MatchBox[] = [];
+    const shown: Range[] = [];
+
+    this.ranges.every((real) => {
+      const range = this.onScreen(real);
+      const host = hostOf(range);
+      const rects = host === null ? [] : rectsOf(range).map(toRect);
+
+      if (host !== null && rects.some(isNear)) {
+        boxes.push({ rects, rtl: host.rtl, clip: host.clip, current: real === current && !this.passing.includes(range) });
+        shown.push(range);
+      }
+
+      return boxes.length < MARK_BUDGET;
+    });
+
+    const laid = layout(boxes);
+
+    this.drawn = new Map(shown.map((range, index) => [range, laid[index]]));
+    marks.draw(laid);
+  }
+
+  private endPass(): void {
+    this.pass?.stop();
+    this.passing = [];
+    this.passTo = null;
+  }
+
+  /**
+   * Pass the solid stroke from the match the reader left to the one they reached.
+   * @param options - the render that moved
+   */
+  private startPass(options: RenderOptions): void {
+    const current = this.ranges[this.active];
+
+    if (this.pass === null || options.pulse !== true || current === undefined || prefersReducedMotion()) {
+      return;
+    }
+
+    const sideOf = (real: Range | undefined): PassSide | null => {
+      const range = real === undefined || !this.ranges.includes(real) ? undefined : this.onScreen(real);
+      const ends = range === undefined ? undefined : this.drawn.get(range);
+
+      return range === undefined || ends === undefined ? null : { range, start: ends.start, end: ends.end };
+    };
+    const soft = (cap: Cap | null): Cap | null => cap === null ? null : { ...cap, solid: false };
+    const to = sideOf(current);
+
+    this.passing = this.pass.run(options.from === current ? null : sideOf(options.from), to, options.step ?? 1);
+
+    if (this.passing.length === 0) {
+      return;
+    }
+
+    this.passTo = current;
+
+    // The crossed matches rest soft under the moving stroke. Their places have not changed, so no measuring.
+    this.marks?.draw([...this.drawn].map(([range, ends]) => this.passing.includes(range)
+      ? { ...ends, start: soft(ends.start), end: soft(ends.end) }
+      : ends));
   }
 
   /**
@@ -1170,23 +1356,6 @@ export class Find extends Module {
     return box;
   }
 
-  private placeLens(range: Range, pulse: boolean): void {
-    const rects: Rect[] = rectsOf(range).map((rect) => ({
-      top: rect.top,
-      left: rect.left,
-      width: rect.width,
-      height: rect.height,
-    }));
-
-    if (rects.length === 0) {
-      this.lens?.hide();
-
-      return;
-    }
-
-    this.lens?.moveTo(rects, { pulse });
-  }
-
   /**
    * Tell the edited hosts their text changed, as typing would: tools that
    * derive state from `input` (code highlighting, empty markers) catch up.
@@ -1201,8 +1370,10 @@ export class Find extends Module {
 
   private clearPaint(): void {
     this.preview?.clear();
+    this.endPass();
     clearFindHighlights(this);
-    this.lens?.hide();
+    this.marks?.hide();
+    this.drawn.clear();
     this.ranges = [];
     this.active = -1;
   }

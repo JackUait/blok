@@ -27,6 +27,11 @@ describe('find bar look', () => {
     expect(bar).toContain('--blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));');
   });
 
+  // 20px wide: the corner rules give a part that narrow a 4px corner, even beside 6px buttons.
+  it('gives the narrow Replace toggle the small-control corner', () => {
+    expect(rule('[data-blok-find-replace-toggle]')).toContain('border-radius: var(--blok-radius-control-sm);');
+  });
+
   it('parts the options button from the arrows with space, not a line', () => {
     const divider = rule('[data-blok-find-divider]');
 

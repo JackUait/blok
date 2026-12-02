@@ -459,22 +459,22 @@ surfaces.push(
     },
   },
   {
-    id: 'last-find-lens', title: 'Find in page: the ring around the current match', group: 'Floating cards and toolbars', source: ['src/components/modules/find/find-lens.ts'],
+    id: 'last-find-marks', title: 'Find in page: the round ends of match strokes', group: 'Floating cards and toolbars', source: ['src/components/modules/find/find-marks.ts'],
     open: async (page) => {
-      await mountBlocks(page, para('Find a word here'));
+      await mountBlocks(page, para('Find a word here, and a word there'));
       await page.locator('[data-blok-element-content] [contenteditable="true"]').first().click();
       await page.keyboard.press('ControlOrMeta+f');
       await page.getByTestId('find-input').fill('word');
-      const lens = page.getByTestId('find-lens');
+      const marks = page.getByTestId('find-marks');
 
-      await lens.locator('[data-blok-find-lens-box]').first().waitFor();
+      await marks.locator('[data-blok-find-cap]').first().waitFor();
       // The layer is a 0x0 anchor at the page origin; a 1px box lets the law take it as the root.
-      await lens.evaluate((el) => {
+      await marks.evaluate((el) => {
         (el as HTMLElement).style.setProperty('width', '1px');
         (el as HTMLElement).style.setProperty('height', '1px');
       });
 
-      return lens;
+      return marks;
     },
   },
   {

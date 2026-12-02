@@ -3,8 +3,8 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expectBlokField } from '../helpers/field';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
-// 6px inside the bar's 10px card: corner rule 2 gives max(4, min(7, 10 - 6)).
-const FIELD = { radius: '4px' };
+// 4px inside the bar's 10px card: corner rule 2 gives max(4, min(7, 10 - 4)).
+const FIELD = { radius: '6px' };
 
 const IS_MAC = process.platform === 'darwin';
 const REPLACE_KEY = IS_MAC ? 'Meta+Alt+f' : 'Control+h';
@@ -65,7 +65,7 @@ for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] a
       ]);
 
       // Phones cap the bar at the viewport, so the field fills what is left.
-      const expected = width < 651 ? 189 : 193;
+      const expected = width < 651 ? 196 : 200;
 
       expect(Math.round(find?.width ?? 0)).toBe(expected);
       expect(replace?.width).toBe(find?.width);

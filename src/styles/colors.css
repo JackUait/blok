@@ -605,9 +605,11 @@
 
   /* Find in page. The two match colours are ::highlight() fills, so they sit
      UNDER the text: keep them translucent or glyphs lose contrast. */
-  --blok-find-match-bg: rgba(255, 212, 0, 0.32);
-  --blok-find-match-active-bg: rgba(255, 138, 0, 0.5);
-  --blok-find-lens-ring: rgba(255, 128, 0, 0.72);
+  --blok-find-match-bg: rgba(255, 212, 0, 0.42);
+  --blok-find-match-active-bg: #ffd84d;
+  --blok-find-match-active-text: #1f1a00;
+  --blok-find-match-active-tint: rgba(255, 138, 0, 0.5);
+  --blok-find-match-seam: rgba(232, 160, 0, 0.6);
   --blok-find-bar-width: 362px;
   /* Distance from the window edges named by the find.placement config; find.offset overrides per editor. */
   --blok-find-offset-x: 16px;
@@ -822,9 +824,9 @@
     --blok-database-card-actions-icon: rgba(255, 255, 255, 0.75);
     --blok-database-card-actions-divider: rgba(255, 255, 255, 0.4);
 
-    --blok-find-match-bg: rgba(255, 212, 0, 0.2);
-    --blok-find-match-active-bg: rgba(255, 146, 38, 0.5);
-    --blok-find-lens-ring: rgba(255, 163, 68, 0.8);
+    --blok-find-match-bg: rgba(255, 212, 0, 0.26);
+    --blok-find-match-active-bg: #f5cd47;
+    --blok-find-match-seam: rgba(255, 214, 10, 0.6);
   }
 }
 
@@ -1033,9 +1035,9 @@
   --blok-database-card-actions-icon: rgba(255, 255, 255, 0.75);
   --blok-database-card-actions-divider: rgba(255, 255, 255, 0.4);
 
-  --blok-find-match-bg: rgba(255, 212, 0, 0.2);
-  --blok-find-match-active-bg: rgba(255, 146, 38, 0.5);
-  --blok-find-lens-ring: rgba(255, 163, 68, 0.8);
+  --blok-find-match-bg: rgba(255, 212, 0, 0.26);
+  --blok-find-match-active-bg: #f5cd47;
+  --blok-find-match-seam: rgba(255, 214, 10, 0.6);
 }
 
 /* ─── Native selection opt-out ──────────────────────── */

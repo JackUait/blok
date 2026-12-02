@@ -4,5 +4,6 @@
  */
 export { FindBar } from './find-bar';
 export { hopSourceFromRange } from './find-motion';
-export { FindLens } from './find-lens';
+export { FindMarks, layoutMarks } from './find-marks';
+export { FindPass } from './find-pass';
 export { isInPreviewedBlock, isPreviewMutation, ReplacePreview } from './replace-preview';

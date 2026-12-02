@@ -1308,6 +1308,233 @@ describe('Find module', () => {
     expect(searchInput(wrapper).value).toBe('words');
   });
 
+  describe('match strokes', () => {
+    /** Every letter is 10px wide; a block's text starts at x 100, on its own line 30px under the block before. */
+    const lineOf = (node: Node): number => {
+      const holder = (node instanceof Element ? node : node.parentElement)?.closest('[data-blok-element]');
+
+      return [...document.querySelectorAll('[data-blok-element]')].indexOf(holder as Element) * 30;
+    };
+    const boxOf = (range: Range): DOMRect =>
+      new DOMRect(100 + range.startOffset * 10, lineOf(range.startContainer), (range.endOffset - range.startOffset) * 10, 18);
+    const caps = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-blok-testid="find-cap"]')];
+    const sweepCaps = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-blok-testid="find-cap-sweep"]')];
+    const seams = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('[data-blok-testid="find-seam"]')];
+    const solidCaps = (): HTMLElement[] => caps().filter((cap) => cap.hasAttribute('data-blok-find-cap-solid'));
+    const reducedMotion = (reduce: boolean): void => {
+      vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduce && query.includes('reduce'), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    };
+
+    beforeEach(() => {
+      Object.defineProperty(Range.prototype, 'getClientRects', { configurable: true, value(this: Range) {
+        return [boxOf(this)];
+      } });
+      Object.defineProperty(Range.prototype, 'getBoundingClientRect', { configurable: true, value(this: Range) {
+        return boxOf(this);
+      } });
+      reducedMotion(false);
+    });
+
+    afterEach(() => {
+      Reflect.deleteProperty(Range.prototype, 'getClientRects');
+      Reflect.deleteProperty(Range.prototype, 'getBoundingClientRect');
+    });
+
+    const openWith = async (contents: Parameters<typeof createEditor>[0], query: string): Promise<Harness> => {
+      const harness = editor(contents);
+
+      press(harness.redactor, { key: 'f', code: 'KeyF', ctrlKey: true });
+      await settle();
+      typeQuery(harness.wrapper, query);
+
+      return harness;
+    };
+
+    it('gives every match on screen round ends, solid on the current one', async () => {
+      await openWith([{ id: 'a', text: 'an apple' }, { id: 'b', text: 'apple pie' }], 'apple');
+
+      expect(caps().map((cap) => cap.style.transform)).toEqual([
+        'translate(128px, 0px)',
+        'translate(182px, 0px) translateX(-100%)',
+        'translate(98px, 30px)',
+        'translate(152px, 30px) translateX(-100%)',
+      ]);
+      expect(solidCaps()).toEqual(caps().slice(0, 2));
+    });
+
+    it('paints the current match in its own highlight and the others in theirs', async () => {
+      await openWith([{ id: 'a', text: 'an apple' }, { id: 'b', text: 'apple pie' }], 'apple');
+
+      expect(painted('blok-find-match-active')).toEqual(['apple']);
+      expect(painted('blok-find-match')).toEqual(['apple']);
+    });
+
+    it('draws a line, and no round ends, where matches touch', async () => {
+      await openWith([{ id: 'a', text: 'asdasd' }], 'asd');
+
+      expect(seams().map((seam) => seam.style.transform)).toEqual(['translate(129px, 0px)']);
+      expect(caps()).toHaveLength(2);
+    });
+
+    it('moves the solid ends to the match the reader steps to', async () => {
+      reducedMotion(true);
+      const { wrapper } = await openWith([{ id: 'a', text: 'an apple' }, { id: 'b', text: 'apple pie' }], 'apple');
+
+      press(searchInput(wrapper), { key: 'Enter', code: 'Enter' });
+
+      expect(solidCaps()).toEqual(caps().slice(2));
+      expect(sweepCaps()).toHaveLength(0);
+    });
+
+    it('passes the stroke from the old match to the new one, then lands', async () => {
+      const { wrapper } = await openWith([{ id: 'a', text: 'an apple' }, { id: 'b', text: 'apple pie' }], 'apple');
+
+      press(searchInput(wrapper), { key: 'Enter', code: 'Enter' });
+
+      // First frame: the old match is still solid, the new one has nothing yet, and their resting ends are soft.
+      expect(painted('blok-find-match-active')).toEqual(['apple']);
+      expect(activeText()).toBe('an apple');
+      expect(solidCaps()).toHaveLength(0);
+      expect(sweepCaps()).toHaveLength(2);
+
+      vi.advanceTimersByTime(48);
+
+      // Mid-way: part of each match is solid.
+      const solid = painted('blok-find-match-active');
+
+      expect(solid).toHaveLength(2);
+      expect(solid.every((part) => part.length < 5 && 'apple'.includes(part))).toBe(true);
+      expect(painted('blok-find-match').join('')).not.toBe('');
+
+      vi.advanceTimersByTime(400);
+
+      expect(painted('blok-find-match-active')).toEqual(['apple']);
+      expect(activeText()).toBe('apple pie');
+      expect(painted('blok-find-match')).toEqual(['apple']);
+      expect(sweepCaps()).toHaveLength(0);
+      expect(solidCaps()).toEqual(caps().slice(2));
+    });
+
+    it('a second step in the middle of a pass starts from whole matches', async () => {
+      const { wrapper } = await openWith([{ id: 'a', text: 'apple' }, { id: 'b', text: 'apple' }, { id: 'c', text: 'apple' }], 'apple');
+
+      press(searchInput(wrapper), { key: 'Enter', code: 'Enter' });
+      vi.advanceTimersByTime(48);
+      press(searchInput(wrapper), { key: 'Enter', code: 'Enter' });
+      vi.advanceTimersByTime(400);
+
+      expect(activeText()).toBe('apple');
+      expect(painted('blok-find-match-active')).toEqual(['apple']);
+      expect(painted('blok-find-match')).toEqual(['apple', 'apple']);
+      expect(solidCaps()).toEqual(caps().slice(4));
+    });
+
+    // A header that reacts to the scroll changes the page on every step. Each change searches again.
+    it('a change elsewhere on the page in the middle of a pass does not cut it short', async () => {
+      const { wrapper } = await openWith([{ id: 'a', text: 'an apple' }, { id: 'b', text: 'apple pie' }], 'apple');
+
+      press(searchInput(wrapper), { key: 'Enter', code: 'Enter' });
+      vi.advanceTimersByTime(32);
+      document.body.append(document.createElement('header'));
+      // Let the observer report and the search it schedules run, still inside the pass.
+      await vi.advanceTimersByTimeAsync(120);
+
+      // Still passing: the moving ends are there, and the resting ones are soft under them.
+      expect(sweepCaps().length).toBeGreaterThan(0);
+      expect(solidCaps()).toHaveLength(0);
+
+      await vi.advanceTimersByTimeAsync(400);
+
+      expect(sweepCaps()).toHaveLength(0);
+      expect(painted('blok-find-match-active')).toEqual(['apple']);
+      expect(activeText()).toBe('apple pie');
+      expect(painted('blok-find-match')).toEqual(['apple']);
+      expect(solidCaps()).toEqual(caps().slice(2));
+    });
+
+    it('a change to the text under a pass ends it', async () => {
+      const { wrapper, blocks } = await openWith([{ id: 'a', text: 'an apple' }, { id: 'b', text: 'apple pie' }], 'apple');
+
+      press(searchInput(wrapper), { key: 'Enter', code: 'Enter' });
+      vi.advanceTimersByTime(32);
+      const input = blocks[1].holder.querySelector('[contenteditable]');
+
+      if (input !== null) {
+        input.textContent = 'apple tart';
+      }
+      await vi.advanceTimersByTimeAsync(120);
+
+      expect(sweepCaps()).toHaveLength(0);
+      expect(activeText()).toBe('apple tart');
+      expect(painted('blok-find-match-active')).toEqual(['apple']);
+    });
+
+    it('typing a new query starts no pass', async () => {
+      const { wrapper } = await openWith([{ id: 'a', text: 'an apple' }, { id: 'b', text: 'apple pie' }], 'apple');
+
+      typeQuery(wrapper, 'pie');
+
+      expect(sweepCaps()).toHaveLength(0);
+      expect(painted('blok-find-match-active')).toEqual(['pie']);
+      expect(solidCaps()).toHaveLength(2);
+    });
+
+    it('ends a pass when a scroller moves the text under it', async () => {
+      const { wrapper, redactor } = await openWith([{ id: 'a', text: 'an apple' }, { id: 'b', text: 'apple pie' }], 'apple');
+
+      press(searchInput(wrapper), { key: 'Enter', code: 'Enter' });
+      vi.advanceTimersByTime(48);
+      redactor.dispatchEvent(new Event('scroll'));
+
+      expect(sweepCaps()).toHaveLength(0);
+      expect(painted('blok-find-match-active')).toEqual(['apple']);
+      expect(activeText()).toBe('apple pie');
+      expect(solidCaps()).toEqual(caps().slice(2));
+    });
+
+    it('draws no ends for a match in a block far below the window', async () => {
+      const harness = editor([{ id: 'a', text: 'apple' }, { id: 'b', text: 'apple' }]);
+
+      vi.spyOn(harness.blocks[1].holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 5000, 600, 24));
+      press(harness.redactor, { key: 'f', code: 'KeyF', ctrlKey: true });
+      await settle();
+      typeQuery(harness.wrapper, 'apple');
+
+      expect(caps()).toHaveLength(2);
+      expect(painted('blok-find-match').length + painted('blok-find-match-active').length).toBe(2);
+    });
+
+    it('draws no end where a scroller has cut the match off', async () => {
+      const harness = editor([{ id: 'a', text: 'an apple' }]);
+      const { holder } = harness.blocks[0];
+
+      // The scroller shows x 140 to 400: the match starts at 130, left of it.
+      holder.style.overflowX = 'auto';
+      vi.spyOn(holder, 'getBoundingClientRect').mockReturnValue(new DOMRect(140, 0, 260, 24));
+      press(harness.redactor, { key: 'f', code: 'KeyF', ctrlKey: true });
+      await settle();
+      typeQuery(harness.wrapper, 'apple');
+
+      expect(caps().map((cap) => cap.getAttribute('data-blok-find-cap'))).toEqual(['right']);
+    });
+
+    it('removes the strokes when the bar closes', async () => {
+      const { wrapper } = await openWith([{ id: 'a', text: 'an apple' }], 'apple');
+
+      press(searchInput(wrapper), { key: 'Escape', code: 'Escape' });
+
+      expect(caps().filter((cap) => cap.closest('[hidden]') === null)).toHaveLength(0);
+    });
+
+    it('removes its layer from the page when the editor is destroyed', async () => {
+      const { find } = await openWith([{ id: 'a', text: 'an apple' }], 'apple');
+
+      find.destroy();
+
+      expect(document.querySelector('[data-blok-testid="find-marks"]')).toBeNull();
+    });
+  });
+
   describe('word hop', () => {
     const nativeClientRects = Object.getOwnPropertyDescriptor(Range.prototype, 'getClientRects');
 

@@ -68,8 +68,38 @@ const pickOption = async (page: Page, name: 'Match case' | 'Match whole word'): 
   await page.getByRole('menuitemcheckbox', { name }).click();
 };
 
-const readHighlights = (page: Page): Promise<{ matches: string[] | null; active: string[] | null; activeBlockId: string | null }> =>
-  page.evaluate(() => {
+/**
+ * How far the current match's drawn round ends sit from its fill, in px: the worst side.
+ * The ends snap to whole device pixels, as the fill's paint does, so up to half a pixel is right.
+ */
+const strokeOffset = (page: Page): Promise<number> => page.evaluate(() => {
+  const [range] = [...CSS.highlights.get('blok-find-match-active') ?? []];
+  const solid = (side: string): DOMRect | undefined => document
+    .querySelector(`[data-blok-testid="find-cap"][data-blok-find-cap-solid][data-blok-find-cap="${side}"]`)
+    ?.getBoundingClientRect();
+  const [start, end] = [solid('left'), solid('right')];
+
+  if (!(range instanceof Range) || start === undefined || end === undefined) {
+    return Number.POSITIVE_INFINITY;
+  }
+
+  const fill = range.getBoundingClientRect();
+
+  // An end reaches 2px past the fill; the rest of its box lies over the fill.
+  return Math.max(
+    Math.abs(start.left + 2 - fill.left),
+    Math.abs(end.right - 2 - fill.right),
+    Math.abs(start.top - fill.top),
+    Math.abs(start.bottom - fill.bottom)
+  );
+});
+
+/** The painted matches, once a stroke on its way between two of them has landed. */
+const readHighlights = async (page: Page): Promise<{ matches: string[] | null; active: string[] | null; activeBlockId: string | null }> => {
+  // Mid-pass the old match still holds part of the solid stroke.
+  await expect(page.getByTestId('find-cap-sweep')).toHaveCount(0);
+
+  return page.evaluate(() => {
     const texts = (name: string): string[] | null => {
       const highlight = CSS.highlights.get(name);
 
@@ -86,6 +116,7 @@ const readHighlights = (page: Page): Promise<{ matches: string[] | null; active:
       activeBlockId: element?.closest('[data-blok-id]')?.getAttribute('data-blok-id') ?? null,
     };
   });
+};
 
 /** Records whether the next F keydown ended up default-prevented, after every listener ran. */
 const recordNextFKeydown = async (page: Page): Promise<void> => {
@@ -603,45 +634,23 @@ test.describe('find in page', () => {
       expect((await readHighlights(page)).activeBlockId).toBe('find-p0');
     });
 
-    test('the ring lands on the new match at once and hugs its fill', async ({ page }) => {
+    test('the solid stroke passes to the new match and its round ends hug the fill', async ({ page }) => {
       await createEditor(page, paragraphs('foo one', 'a long line before foo two', 'foo three'));
       await focusParagraph(page, 'foo one');
       await openFind(page, 'foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 3');
+      await expect.poll(() => strokeOffset(page)).toBeLessThanOrEqual(0.5);
 
       await page.keyboard.press('Enter');
       await expect(page.getByTestId('find-counter')).toHaveText('2 of 3');
 
-      // A ring that glides would sit over unrelated text while the fill has already moved.
-      const travelling = await page.getByTestId('find-lens-box').evaluate((box) =>
-        box.getAnimations().filter((animation) => animation instanceof CSSTransition).length
-      );
-
-      expect(travelling).toBe(0);
-
-      const offset = await page.getByTestId('find-lens-box').evaluate(async (box) => {
-        await Promise.all(box.getAnimations().map((animation) => animation.finished));
-
-        const active = CSS.highlights.get('blok-find-match-active');
-        const [range] = active === undefined ? [] : [...active];
-
-        if (!(range instanceof Range)) {
-          return null;
-        }
-
-        const ring = box.getBoundingClientRect();
-        const fill = range.getBoundingClientRect();
-
-        return Math.max(
-          Math.abs(ring.left - fill.left),
-          Math.abs(ring.top - fill.top),
-          Math.abs(ring.right - fill.right),
-          Math.abs(ring.bottom - fill.bottom)
-        );
-      });
-
-      expect(offset).not.toBeNull();
-      expect(offset).toBeLessThan(0.5);
+      // The pass lasts 220ms. Then the moving ends are gone and the resting ones are on the new match.
+      await expect(page.getByTestId('find-cap-sweep')).toHaveCount(0);
+      expect((await readHighlights(page)).activeBlockId).toBe('find-p1');
+      await expect.poll(() => strokeOffset(page)).toBeLessThanOrEqual(0.5);
+      // Two solid ends: the current match's. The other two matches keep four soft ones.
+      await expect(page.locator('[data-blok-testid="find-cap"][data-blok-find-cap-solid]')).toHaveCount(2);
+      await expect(page.getByTestId('find-cap')).toHaveCount(6);
     });
 
     test('Enter wraps from the last match to the first', async ({ page }) => {
@@ -737,26 +746,27 @@ test.describe('find in page', () => {
       await page.keyboard.press('Enter');
       await expect(page.getByTestId('find-counter')).toHaveText('2 of 2');
 
-      await expect.poll(() => page.getByTestId('find-lens-box').evaluate((box) => {
+      await expect.poll(() => page.evaluate(() => {
         const [range] = [...CSS.highlights.get('blok-find-match-active') ?? []];
         const area = range instanceof Range ? range.startContainer.parentElement?.closest('[data-blok-table-scroll]')?.getBoundingClientRect() : undefined;
         const fill = range instanceof Range ? range.getBoundingClientRect() : null;
-        const ring = box.getBoundingClientRect();
 
-        return fill !== null && area !== undefined
-          && fill.left >= area.left && fill.right <= area.right
-          && Math.abs(ring.left - fill.left) <= 1.5;
+        return fill !== null && area !== undefined && fill.left >= area.left && fill.right <= area.right;
       })).toBe(true);
+      await expect.poll(() => strokeOffset(page)).toBeLessThanOrEqual(0.5);
     });
 
-    // The browser scrolls the page off the main thread; a lens moved by a scroll listener trails the text.
-    test('the lens scrolls with the page itself, before any scroll handler runs', async ({ page }) => {
+    // The browser scrolls the page off the main thread; strokes moved by a scroll listener would trail the text.
+    test('the strokes scroll with the page itself, before any scroll handler runs', async ({ page }) => {
       await createEditor(page, paragraphs(...Array.from({ length: 40 }, (_, i) => (i === 20 ? 'the needle line' : `filler line ${i}`))));
       await focusParagraph(page, 'filler line 0');
       await openFind(page, 'needle');
-      await expect(page.getByTestId('find-lens-box')).toBeInViewport();
 
-      const offset = await page.getByTestId('find-lens-box').evaluate((box) => {
+      const cap = page.locator('[data-blok-testid="find-cap"][data-blok-find-cap-solid]').first();
+
+      await expect(cap).toBeInViewport();
+
+      const offset = await cap.evaluate((box) => {
         const [range] = [...CSS.highlights.get('blok-find-match-active') ?? []];
 
         if (!(range instanceof Range)) {
@@ -768,10 +778,10 @@ test.describe('find in page', () => {
       });
 
       expect(offset).not.toBeNull();
-      expect(offset).toBeLessThanOrEqual(1.5);
+      expect(offset).toBeLessThanOrEqual(0.5);
     });
 
-    test('stepping into a closed tab puts the lens on the match once the tab has animated in', async ({ page }) => {
+    test('stepping into a closed tab puts the strokes on the match once the tab has animated in', async ({ page }) => {
       await createEditor(page, [
         { id: 'tabs1', type: 'tabs', data: {}, content: ['t1', 't2'] },
         { id: 't1', type: 'tab', data: { title: 'Alpha' }, parent: 'tabs1', content: ['p1'] },
@@ -788,24 +798,10 @@ test.describe('find in page', () => {
       await expect.poll(() => page.evaluate(() => document.getAnimations().filter((animation) => {
         const target = (animation.effect as KeyframeEffect | null)?.target;
 
-        return target instanceof Element && target.closest('[data-blok-testid="find-lens"]') === null && animation.playState === 'running';
+        return target instanceof Element && target.closest('[data-blok-testid="find-marks"]') === null && animation.playState === 'running';
       }).length)).toBe(0);
 
-      const offset = await page.getByTestId('find-lens-box').evaluate((box) => {
-        const [range] = [...CSS.highlights.get('blok-find-match-active') ?? []];
-
-        if (!(range instanceof Range)) {
-          return null;
-        }
-
-        const ring = box.getBoundingClientRect();
-        const fill = range.getBoundingClientRect();
-
-        return Math.max(Math.abs(ring.top - fill.top), Math.abs(ring.bottom - fill.bottom), Math.abs(ring.left - fill.left));
-      });
-
-      expect(offset).not.toBeNull();
-      expect(offset).toBeLessThanOrEqual(1.5);
+      await expect.poll(() => strokeOffset(page)).toBeLessThanOrEqual(0.5);
     });
 
     test('a click back in the content closes the bar and edits where it landed', async ({ page }) => {
@@ -983,6 +979,7 @@ test.describe('find in page', () => {
 
       await page.keyboard.press('Enter');
       await expect(page.getByTestId('find-counter')).toHaveText('3 of 3');
+      await expect(page.getByTestId('find-cap-sweep')).toHaveCount(0);
       expect(await page.evaluate(() => {
         const active = CSS.highlights.get('blok-find-match-active');
         const [range] = active === undefined ? [] : [...active];
@@ -992,6 +989,7 @@ test.describe('find in page', () => {
 
       await page.keyboard.press('Enter');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 3');
+      await expect(page.getByTestId('find-cap-sweep')).toHaveCount(0);
       expect(await page.evaluate(() => {
         const active = CSS.highlights.get('blok-find-match-active');
         const [range] = active === undefined ? [] : [...active];
@@ -1276,25 +1274,16 @@ test.describe('find in page', () => {
       await openFind(page, 'scrollneedle');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 1');
 
-      const ringOffset = (): Promise<number> => page.getByTestId('find-lens-box').evaluate((box) => {
-        const active = CSS.highlights.get('blok-find-match-active');
-        const [range] = active === undefined ? [] : [...active];
+      const ringOffset = (): Promise<number> => strokeOffset(page);
 
-        if (!(range instanceof Range)) {
-          return Number.POSITIVE_INFINITY;
-        }
-
-        return Math.abs(box.getBoundingClientRect().top - range.getBoundingClientRect().top);
-      });
-
-      await expect.poll(ringOffset).toBeLessThan(0.5);
+      await expect.poll(ringOffset).toBeLessThanOrEqual(0.5);
       await page.getByTestId('host-scroller').evaluate((element) => {
         const scroller = element;
 
         scroller.scrollTop += 40;
       });
       await expect.poll(() => page.getByTestId('host-scroller').evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-      await expect.poll(ringOffset).toBeLessThan(0.5);
+      await expect.poll(ringOffset).toBeLessThanOrEqual(0.5);
 
       const previousScrollY = await page.evaluate(() => window.scrollY);
 
@@ -1302,10 +1291,10 @@ test.describe('find in page', () => {
         window.scrollBy({ top: 50, behavior: 'instant' });
       });
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(previousScrollY);
-      await expect.poll(ringOffset).toBeLessThan(0.5);
+      await expect.poll(ringOffset).toBeLessThanOrEqual(0.5);
     });
 
-    test('keeps the active ring aligned when the host transforms the body', async ({ page }) => {
+    test('keeps the round ends aligned when the host transforms the body', async ({ page }) => {
       await createEditor(page, paragraphs('other words'));
       await focusParagraph(page, 'other words');
       await page.evaluate(() => {
@@ -1319,14 +1308,7 @@ test.describe('find in page', () => {
       try {
         await openFind(page, 'transformneedle');
         await expect(page.getByTestId('find-counter')).toHaveText('1 of 1');
-        await expect.poll(() => page.getByTestId('find-lens-box').evaluate((box) => {
-          const active = CSS.highlights.get('blok-find-match-active');
-          const [range] = active === undefined ? [] : [...active];
-
-          return range instanceof Range
-            ? Math.abs(box.getBoundingClientRect().left - range.getBoundingClientRect().left)
-            : Number.POSITIVE_INFINITY;
-        })).toBeLessThan(0.5);
+        await expect.poll(() => strokeOffset(page)).toBeLessThanOrEqual(0.5);
       } finally {
         await page.evaluate(() => {
           document.body.style.transform = '';
@@ -1354,21 +1336,25 @@ test.describe('find in page', () => {
       expect(fill).not.toBe('rgba(0, 0, 0, 0)');
     });
 
-    test('keeps the active ring color in sync with the editor theme', async ({ page }) => {
+    test('keeps the round ends in the editor theme\'s match colours', async ({ page }) => {
       await createEditor(page, paragraphs('themenoodle one', 'themenoodle two'));
       await focusParagraph(page, 'themenoodle one');
       await openFind(page, 'themenoodle');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
 
       await page.getByTestId('blok-editor').evaluate((element) => {
-        (element as HTMLElement).style.setProperty('--blok-find-lens-ring', 'rgb(12, 34, 56)');
+        (element as HTMLElement).style.setProperty('--blok-find-match-active-bg', 'rgb(12, 34, 56)');
+        (element as HTMLElement).style.setProperty('--blok-find-match-bg', 'rgb(65, 43, 21)');
       });
       await page.keyboard.press('Enter');
+      await expect(page.getByTestId('find-cap-sweep')).toHaveCount(0);
 
-      await expect(page.getByTestId('find-lens-box')).toHaveCSS('box-shadow', /rgb\(12, 34, 56\)/);
+      // The ends live outside the editor, so they must be handed its colours.
+      await expect(page.locator('[data-blok-testid="find-cap"][data-blok-find-cap-solid]').first()).toHaveCSS('background-color', 'rgb(12, 34, 56)');
+      await expect(page.locator('[data-blok-testid="find-cap"]:not([data-blok-find-cap-solid])').first()).toHaveCSS('background-color', 'rgb(65, 43, 21)');
     });
 
-    test('shows the active ring outside a clipped editor', async ({ page }) => {
+    test('shows the round ends outside a clipped editor', async ({ page }) => {
       await createEditor(page, paragraphs('other words'));
       await page.getByTestId('blok').evaluate((element) => {
         const holder = element;
@@ -1387,28 +1373,8 @@ test.describe('find in page', () => {
       await openFind(page, 'indigoneedle');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 1');
 
-      await expect(page.getByTestId('find-lens-box')).toBeInViewport();
-      const offset = await page.getByTestId('find-lens-box').evaluate((box) => {
-        const active = CSS.highlights.get('blok-find-match-active');
-        const [range] = active === undefined ? [] : [...active];
-
-        if (!(range instanceof Range)) {
-          return null;
-        }
-
-        const ring = box.getBoundingClientRect();
-        const fill = range.getBoundingClientRect();
-
-        return Math.max(
-          Math.abs(ring.left - fill.left),
-          Math.abs(ring.top - fill.top),
-          Math.abs(ring.right - fill.right),
-          Math.abs(ring.bottom - fill.bottom)
-        );
-      });
-
-      expect(offset).not.toBeNull();
-      expect(offset).toBeLessThan(0.5);
+      await expect(page.locator('[data-blok-testid="find-cap"][data-blok-find-cap-solid]').first()).toBeInViewport();
+      await expect.poll(() => strokeOffset(page)).toBeLessThanOrEqual(0.5);
     });
   });
 

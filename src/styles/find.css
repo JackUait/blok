@@ -5,11 +5,12 @@
    because var() resolves where the rule matches. highlight-fallback.css covers
    engines without highlight inheritance. */
 :where(:root, [data-blok-interface], [data-blok-popover], [data-blok-top-layer]:not([data-blok-interface] *))::highlight(blok-find-match) {
-  background-color: var(--blok-find-match-bg, rgba(255, 212, 0, 0.32));
+  background-color: var(--blok-find-match-bg, rgba(255, 212, 0, 0.42));
 }
 
 :where(:root, [data-blok-interface], [data-blok-popover], [data-blok-top-layer]:not([data-blok-interface] *))::highlight(blok-find-match-active) {
-  background-color: var(--blok-find-match-active-bg, rgba(255, 138, 0, 0.5));
+  background-color: var(--blok-find-match-active-bg, #ffd84d);
+  color: var(--blok-find-match-active-text, #1f1a00);
 }
 
 /* Attribute names are set in replace-preview.ts. */
@@ -318,6 +319,8 @@
 
 [data-blok-find-replace-toggle] {
   width: 20px;
+  /* 20px wide: a part that narrow takes the small corner, even beside the 6px buttons. */
+  border-radius: var(--blok-radius-control-sm);
 }
 
 /* An option is on: say so, or a filtered search looks unfiltered. */
@@ -516,10 +519,14 @@
   opacity: 0;
 }
 
-/* ─── Active match lens ─── */
+/* ─── Match strokes ─── */
 
-/* At the page origin, so the boxes scroll with the page (find-lens.ts adds the scroll offset). */
-[data-blok-find-lens] {
+/*
+  A ::highlight() fill is a square box. find-marks.ts draws each match's round
+  ends beside it, and a line where two matches touch.
+  At the page origin, so the marks scroll with the page (find-marks.ts adds the scroll offset).
+*/
+[data-blok-find-marks] {
   position: absolute;
   top: 0;
   left: 0;
@@ -528,23 +535,39 @@
 }
 
 /*
-  Drawn from the page's top-left; JS supplies translate, width and height.
-  No padding: the box must match the ::highlight fill exactly, or a band of
-  page shows between fill and ring. The ring is an outer shadow, so it paints
-  over the fill's square corners that the radius leaves bare.
+  Drawn from the page's top-left; JS supplies translate and height.
+  Twice the corner wide, or the browser shrinks the corner to fit the box.
+  Only 2px of it shows: the part beside the fill. find-marks.ts places it by that 2px (CAP).
 */
-[data-blok-find-lens-box] {
+[data-blok-find-cap] {
   position: absolute;
   top: 0;
   left: 0;
-  /* A line of body text is under 20px tall, so the ring takes the small-control corner. */
+  width: calc(2 * var(--blok-radius-control-sm));
+  /* A line of body text is under 20px tall, so its ends take the small-control corner. */
   border-radius: var(--blok-radius-control-sm);
-  box-shadow: 0 0 0 1.5px var(--blok-find-lens-ring);
+  background: var(--blok-find-match-bg);
 }
 
-/* Closes in on the match in place. Never animate transform: it places the box. */
-[data-blok-find-lens-box][data-blok-find-lens-arrive] {
-  animation: blok-find-arrive var(--blok-duration-popover-enter) var(--blok-ease-popover);
+[data-blok-find-cap="left"] {
+  clip-path: inset(0 calc(100% - 2px) 0 0);
+}
+
+[data-blok-find-cap="right"] {
+  clip-path: inset(0 0 0 calc(100% - 2px));
+}
+
+[data-blok-find-cap][data-blok-find-cap-solid] {
+  background: var(--blok-find-match-active-bg);
+}
+
+/* Centred on the seam by find-marks.ts: 1px on each match. */
+[data-blok-find-seam] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  background: var(--blok-find-match-seam);
 }
 
 @keyframes blok-find-count {
@@ -565,13 +588,6 @@
   to { color: transparent; }
 }
 
-@keyframes blok-find-arrive {
-  from {
-    opacity: 0;
-    box-shadow: 0 0 0 6px var(--blok-find-lens-ring);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   [data-blok-find],
   [data-blok-find][hidden],
@@ -583,8 +599,7 @@
   }
 
   [data-blok-find-counter][data-blok-find-bump],
-  [data-blok-find-roll],
-  [data-blok-find-lens-box][data-blok-find-lens-arrive] {
+  [data-blok-find-roll] {
     animation: none;
   }
 

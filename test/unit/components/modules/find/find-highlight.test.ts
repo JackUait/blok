@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { paintFindHighlights, clearFindHighlights } from '../../../../../src/components/modules/find/find-highlight';
+import { paintFindHighlights, clearFindHighlights, sweepFindHighlights } from '../../../../../src/components/modules/find/find-highlight';
 
 class FakeHighlight extends Set<Range> {
   public priority = 0;
@@ -70,5 +70,77 @@ describe('find highlights', () => {
     vi.stubGlobal('CSS', {});
 
     expect(() => paintFindHighlights('a', [rangeOver('one')], null)).not.toThrow();
+  });
+
+  describe('a stroke on its way between two matches', () => {
+    const soft = (): Range[] => [...registry.get('blok-find-match') ?? []];
+    const solid = (): Range[] => [...registry.get('blok-find-match-active') ?? []];
+
+    it('paints the swept parts solid and the rest soft, in place of the two whole matches', () => {
+      const [other, from, to] = [rangeOver('other'), rangeOver('from'), rangeOver('to')];
+      const [fromLeft, fromRest, toDone, toLeft] = [rangeOver('f'), rangeOver('rom'), rangeOver('t'), rangeOver('o')];
+
+      paintFindHighlights('a', [other, from, to], to);
+      sweepFindHighlights('a', { whole: [from, to], soft: [fromLeft, toLeft], solid: [fromRest, toDone] });
+
+      expect(solid()).toEqual([fromRest, toDone]);
+      expect(soft()).toEqual([other, fromLeft, toLeft]);
+    });
+
+    it('moves the stroke without rebuilding the highlights', () => {
+      const [other, from, to] = [rangeOver('other'), rangeOver('from'), rangeOver('to')];
+      const whole = [from, to];
+      const [first, second] = [rangeOver('t'), rangeOver('to')];
+
+      paintFindHighlights('a', [other, from, to], to);
+      sweepFindHighlights('a', { whole, soft: [from], solid: [first] });
+      const kept = registry.get('blok-find-match-active');
+
+      sweepFindHighlights('a', { whole, soft: [], solid: [second] });
+
+      expect(registry.get('blok-find-match-active')).toBe(kept);
+      expect(solid()).toEqual([second]);
+      expect(soft()).toEqual([other]);
+    });
+
+    it('goes back to the whole matches when the sweep ends', () => {
+      const [from, to] = [rangeOver('from'), rangeOver('to')];
+
+      paintFindHighlights('a', [from, to], to);
+      sweepFindHighlights('a', { whole: [from, to], soft: [from], solid: [rangeOver('t')] });
+      sweepFindHighlights('a', null);
+
+      expect(solid()).toEqual([to]);
+      expect(soft()).toEqual([from]);
+    });
+
+    it('a new paint ends the sweep', () => {
+      const [from, to] = [rangeOver('from'), rangeOver('to')];
+
+      paintFindHighlights('a', [from, to], to);
+      sweepFindHighlights('a', { whole: [from, to], soft: [from], solid: [rangeOver('t')] });
+      paintFindHighlights('a', [from, to], from);
+
+      expect(solid()).toEqual([from]);
+      expect(soft()).toEqual([to]);
+    });
+
+    it('keeps another editor\'s sweep when this one repaints', () => {
+      const [from, to, mine] = [rangeOver('from'), rangeOver('to'), rangeOver('mine')];
+      const part = rangeOver('t');
+
+      paintFindHighlights('a', [from, to], to);
+      sweepFindHighlights('a', { whole: [from, to], soft: [from], solid: [part] });
+      paintFindHighlights('b', [mine], null);
+
+      expect(solid()).toEqual([part]);
+      expect(soft()).toEqual([from, mine]);
+    });
+
+    it('ignores a sweep for an editor that paints nothing', () => {
+      sweepFindHighlights('a', { whole: [], soft: [rangeOver('x')], solid: [] });
+
+      expect(registry.has('blok-find-match')).toBe(false);
+    });
   });
 });

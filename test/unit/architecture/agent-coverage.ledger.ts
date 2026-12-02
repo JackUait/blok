@@ -198,6 +198,7 @@ const UI_FILE_ROWS: Record<CapabilityId, Coverage> = {
   'ui-file:src/tools/toggle/dom-builder.ts': exempt('cut-v1', 'Toggle arrow opens and closes. View-state control is cut from v1 by D6 (user can revisit).'),
   'ui-file:src/tools/toggle/index.ts': exempt('cut-v1', 'Opens and closes the toggle. View-state control is cut from v1 by D6 (user can revisit).'),
   'ui-file:src/tools/video/controls.ts': exempt('view-only', PLAYBACK),
+  'ui-file:src/tools/video/context-menu.ts': exempt('view-only', 'The read-only right-click menu: Loop is a browser preference, the rest copies a link or shows statistics. The document is never written.'),
   'ui-file:src/tools/video/peg-wire.ts': exempt('view-only', PLAYBACK),
   'ui-file:src/tools/video/speed-entry.ts': exempt('view-only', PLAYBACK),
   'ui-file:src/tools/video/speed-wire.ts': exempt('view-only', PLAYBACK),

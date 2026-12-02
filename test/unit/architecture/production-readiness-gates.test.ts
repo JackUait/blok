@@ -366,20 +366,20 @@ describe('production readiness gates', () => {
     const pinsByRepo = new Map<string, Set<string>>();
     const uncommented: string[] = [];
 
-    for (const path of yamlFiles) {
-      const source = read(resolve('.github', path));
-      const uses = source.matchAll(
+    const uses = yamlFiles.flatMap(path => Array.from(
+      read(resolve('.github', path)).matchAll(
         /^\s*(?:-\s+)?uses:\s+['"]?([^./\s'"][^@\s'"]*)@([^\s#'"]+)['"]?[ \t]*(?:#[ \t]*(\S+))?/gm,
-      );
+      ),
+      ([, action, sha, comment]) => ({ path, action, sha, comment }),
+    ));
 
-      for (const [, action, sha, comment] of uses) {
-        const repo = action.split('/').slice(0, 2).join('/');
+    for (const { path, action, sha, comment } of uses) {
+      const repo = action.split('/').slice(0, 2).join('/');
 
-        if (comment === undefined || !/^v?\d+(\.\d+)*$/.test(comment)) {
-          uncommented.push(`${path}: ${action}@${sha}`);
-        }
-        pinsByRepo.set(repo, (pinsByRepo.get(repo) ?? new Set<string>()).add(`${sha} # ${comment}`));
+      if (comment === undefined || !/^v?\d+(\.\d+)*$/.test(comment)) {
+        uncommented.push(`${path}: ${action}@${sha}`);
       }
+      pinsByRepo.set(repo, (pinsByRepo.get(repo) ?? new Set<string>()).add(`${sha} # ${comment}`));
     }
 
     const drifted = Array.from(pinsByRepo)

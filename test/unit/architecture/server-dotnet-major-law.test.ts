@@ -1,11 +1,30 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 
 const repoRoot = resolve(import.meta.dirname, '../../..');
 const read = (path: string): string => readFileSync(resolve(repoRoot, path), 'utf8');
+
+/*
+ * Two .NET majors, on purpose. The NuGet packages run on the consumer's
+ * runtime, so they keep the oldest supported major and add the current one.
+ * Everything Blok runs itself (host, tests, image, CI SDK) is on the current
+ * major. Dependabot bumps images and packages one at a time, so this law
+ * catches a major move that is only half done.
+ */
+const CURRENT = '11';
+const SUPPORTED = ['10', '11'];
+const DOCKERFILE = 'packages/server/Dockerfile';
+const CONSUMER_FIXTURE = 'test/fixtures/dotnet-server-consumer/';
+const EXAMPLES = 'packages/server/dotnet/examples/';
+// These run net10.0 builds, so their jobs need the 10 runtime too.
+const RUNS_OLDEST = /test-server-packages\.mjs|test-mcp-conformance\.mjs/;
+
+type Step = { uses?: string; run?: string; with?: Record<string, unknown> };
+type Workflow = { jobs?: Record<string, { steps?: Step[] }> };
 
 const csprojFiles = (dir: string): string[] =>
   readdirSync(resolve(repoRoot, dir), { withFileTypes: true }).flatMap((entry) => {
@@ -21,49 +40,131 @@ const csprojFiles = (dir: string): string[] =>
     return entry.name.endsWith('.csproj') ? [path] : [];
   });
 
-const majorsIn = (text: string, pattern: RegExp): string[] =>
-  [...text.matchAll(pattern)].map((match) => match[1]);
+const majorOf = (framework: string): string => /^net(\d+)\.\d+$/.exec(framework)?.[1] ?? framework;
 
-const workflowFiles = readdirSync(resolve(repoRoot, '.github/workflows'))
-  .filter((name) => name.endsWith('.yml'))
-  .map((name) => `.github/workflows/${name}`);
+const frameworksOf = (xml: string): string[] =>
+  [...xml.matchAll(/<TargetFrameworks?>([^<]*)<\/TargetFrameworks?>/g)]
+    .flatMap((match) => match[1].split(';'))
+    .map((value) => value.trim())
+    .filter(Boolean);
 
-/*
- * The host is published self-contained by one SDK image and run on one
- * runtime-deps image. Dependabot bumps those images on their own, so an
- * image major can drift from the framework every project targets and the
- * SDK every CI job installs. A .NET major move changes all of them at once.
- */
-describe('one .NET major across the C# server', () => {
-  const projects = [...csprojFiles('packages/server/dotnet'), ...csprojFiles('test/fixtures')];
-  const frameworkMajors = projects.flatMap((path) =>
-    majorsIn(read(path), /<TargetFrameworks?>net(\d+)\.\d+<\/TargetFrameworks?>/g));
-  const [major] = frameworkMajors;
+const expectedMajors = (path: string, xml: string): string[] => {
+  if (/<IsPackable>\s*true\s*<\/IsPackable>/.test(xml) || path.startsWith(CONSUMER_FIXTURE)) {
+    return SUPPORTED;
+  }
 
-  it('targets one framework major in every project', () => {
-    expect(projects.length).toBeGreaterThan(0);
-    expect(frameworkMajors).toHaveLength(projects.length);
-    expect([...new Set(frameworkMajors)]).toEqual([major]);
+  // An example is what a consumer copies, so it proves the oldest major.
+  return path.startsWith(EXAMPLES) ? [SUPPORTED[0]] : [CURRENT];
+};
+
+// Microsoft.AspNetCore.* and Microsoft.Extensions.* ship one major per runtime.
+const frameworkPackageDrift = (path: string, xml: string, majors: string[]): string[] =>
+  [...xml.matchAll(/<ItemGroup\b([^>]*)>([\s\S]*?)<\/ItemGroup>/g)].flatMap(([, attributes, body]) => {
+    const condition = /'\$\(TargetFramework\)'\s*==\s*'(net\d+\.\d+)'/.exec(attributes)?.[1];
+    const groupMajor = condition === undefined ? (majors.length === 1 ? majors[0] : undefined) : majorOf(condition);
+
+    return [...body.matchAll(/<PackageReference\s+Include="(Microsoft\.(?:AspNetCore|Extensions)\.[^"]+)"\s+Version="(\d+)\./g)]
+      .filter(([, , major]) => major !== groupMajor)
+      .map(([, id, major]) => `${path}: ${id} ${major}.x in ${condition ?? 'an unconditioned group'}`);
   });
 
-  it('builds and runs the image on that major', () => {
-    const images = majorsIn(read('packages/server/Dockerfile'), /mcr\.microsoft\.com\/dotnet\/[\w-]+:(\d+)\./g);
+const projectDrift = (path: string, xml: string): string[] => {
+  const majors = frameworksOf(xml).map(majorOf);
+  const expected = expectedMajors(path, xml);
+  const drift = [...majors].sort().join(',') === [...expected].sort().join(',')
+    ? []
+    : [`${path}: targets ${majors.join(',') || 'nothing'}, expected ${expected.join(',')}`];
 
-    expect(images.length).toBeGreaterThanOrEqual(2);
-    expect(images.filter((image) => image !== major)).toEqual([]);
+  return [...drift, ...frameworkPackageDrift(path, xml, majors)];
+};
+
+const imageDrift = (path: string, text: string): string[] =>
+  [...text.matchAll(/mcr\.microsoft\.com\/dotnet\/([\w-]+):(\d+)\./g)]
+    .filter(([, , major]) => major !== CURRENT)
+    .map(([, image, major]) => `${path}: ${image}:${major}`);
+
+const workflowDrift = (path: string, text: string): string[] => {
+  const jobs = Object.entries((parse(text) as Workflow).jobs ?? {});
+
+  return [
+    ...imageDrift(path, text),
+    ...jobs.flatMap(([name, job]) => {
+      const steps = job.steps ?? [];
+      const needsOldest = steps.some((step) => RUNS_OLDEST.test(step.run ?? ''));
+
+      return steps
+        .filter((step) => step.uses?.startsWith('actions/setup-dotnet@'))
+        .flatMap((step) => {
+          const installed = String(step.with?.['dotnet-version'] ?? '')
+            .split(/[\s,]+/)
+            .filter(Boolean)
+            .map((version) => version.split('.')[0]);
+          const wanted = needsOldest ? SUPPORTED : [CURRENT];
+
+          return wanted
+            .filter((major) => !installed.includes(major))
+            .map((major) => `${path} ${name}: setup-dotnet lacks ${major}.0.x`);
+        });
+    }),
+  ];
+};
+
+const dotnetMajorDrift = (files: Record<string, string>): string[] =>
+  Object.entries(files).flatMap(([path, text]) => {
+    if (path.endsWith('.csproj')) {
+      return projectDrift(path, text);
+    }
+    if (path.endsWith('.yml')) {
+      return workflowDrift(path, text);
+    }
+
+    return imageDrift(path, text);
   });
 
-  it('installs and smokes that major in every workflow', () => {
-    const drift = workflowFiles.flatMap((path) => {
-      const text = read(path);
-      const found = [
-        ...majorsIn(text, /dotnet-version:\s*['"]?(\d+)\./g),
-        ...majorsIn(text, /mcr\.microsoft\.com\/dotnet\/[\w-]+:(\d+)\./g),
-      ];
+const repoFiles = (): Record<string, string> => {
+  const paths = [
+    ...csprojFiles('packages/server/dotnet'),
+    ...csprojFiles('test/fixtures'),
+    DOCKERFILE,
+    ...readdirSync(resolve(repoRoot, '.github/workflows'))
+      .filter((name) => name.endsWith('.yml'))
+      .map((name) => `.github/workflows/${name}`),
+  ];
 
-      return found.filter((value) => value !== major).map((value) => `${relative('.', path)}: ${value}`);
-    });
+  return Object.fromEntries(paths.map((path) => [path, read(path)]));
+};
 
-    expect(drift).toEqual([]);
+const LIBRARY = 'packages/server/dotnet/Blok.Server.Mcp/Blok.Server.Mcp.csproj';
+const HOST = 'packages/server/dotnet/Blok.Server.Host/Blok.Server.Host.csproj';
+const CI = '.github/workflows/ci.yml';
+
+describe('.NET majors across the C# server', () => {
+  const files = repoFiles();
+
+  it('finds the projects, the image and the workflows it judges', () => {
+    expect(Object.keys(files)).toEqual(expect.arrayContaining([LIBRARY, HOST, DOCKERFILE, CI]));
+  });
+
+  it('has no drift in the tree', () => {
+    expect(dotnetMajorDrift(files)).toEqual([]);
+  });
+
+  // Each copy breaks one half of a major move; the law must see it.
+  it.each([
+    ['a library drops net10.0', LIBRARY, (text: string) =>
+      text.replace(/<TargetFrameworks>[^<]*<\/TargetFrameworks>/, '<TargetFrameworks>net11.0</TargetFrameworks>')],
+    ['the host stays on net10.0', HOST, (text: string) =>
+      text.replace('net11.0', 'net10.0')],
+    ['the runtime image stays on 10.0', DOCKERFILE, (text: string) =>
+      text.replace('runtime-deps:11.0', 'runtime-deps:10.0')],
+    ['the net10.0 group takes an 11.x ASP.NET Core package', LIBRARY, (text: string) =>
+      text.replace(/(net10\.0'[^>]*>[\s\S]*?Version=")10\./, '$111.')],
+    ['a server job installs only the 11 SDK', CI, (text: string) =>
+      text.replace(/dotnet-version: \|\n\s+10\.0\.x\n/, 'dotnet-version: |\n')],
+  ])('fails when %s', (_name, path, mutate) => {
+    const mutated = mutate(files[path]);
+
+    expect(mutated).not.toBe(files[path]);
+    expect(dotnetMajorDrift({ ...files, [path]: mutated })).not.toEqual([]);
   });
 });

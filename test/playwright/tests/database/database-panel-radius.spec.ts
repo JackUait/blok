@@ -1,6 +1,5 @@
 /**
- * Database menus have Notion's 10px corner; cell editors keep 6px.
- * research/08 "View settings panel": menus 10px, cell popovers 6px.
+ * Database menus and cell editors have Notion's 10px card corner (corner rule 1).
  * research/08 Filter: the filter popover is 10px. research/21 §1a: menu / popover 10px in both themes.
  */
 
@@ -100,11 +99,11 @@ test('the Sort property menu is 10px', async ({ page }) => {
   expect(await radius(page.locator('[data-blok-popover-container]:has([data-blok-database-panel])'))).toBe('10px');
 });
 
-test('a cell editor keeps its 6px corner', async ({ page }) => {
+test('a cell editor is a 10px card', async ({ page }) => {
   await page.locator('[role="gridcell"][data-property-id="p-notes"]').click();
   if (await editorBox(page).count() === 0) {
     await page.keyboard.press('Enter');
   }
 
-  expect(await radius(editorBox(page))).toBe('6px');
+  expect(await radius(editorBox(page))).toBe('10px');
 });

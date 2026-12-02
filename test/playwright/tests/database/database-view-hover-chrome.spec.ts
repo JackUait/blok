@@ -210,7 +210,7 @@ for (const theme of THEMES) {
       })).toEqual({ width: 16, height: 16 });
     });
 
-    test('form builder: each question is a 12px card with a 0.5px inset ring and a 24px Edit question chip', async ({ page }) => {
+    test('form builder: each question is a 10px card with a 0.5px inset ring and a 24px Edit question chip', async ({ page }) => {
       await mount(page, blocks({ type: 'form' }));
       const question = page.locator('[data-blok-database-form-question="p-title"]');
       const chip = question.getByTestId('database-form-question-menu');
@@ -218,7 +218,7 @@ for (const theme of THEMES) {
       await expect(question).toHaveCSS('background-color', theme.questionBg);
       await expect(question).toHaveCSS('box-shadow', theme.questionRing);
       await expect(question.getByRole('textbox', { name: 'Name', exact: true })).toHaveCSS('border-top-color', theme.answerBorder);
-      await expect(question).toHaveCSS('border-top-left-radius', '12px');
+      await expect(question).toHaveCSS('border-top-left-radius', '10px');
       // notion-motion.md Round 65 §4: the title sits 22 under the card top.
       await expect(question).toHaveCSS('padding-top', '22px');
       await expect(chip).toHaveAccessibleName('Edit question');

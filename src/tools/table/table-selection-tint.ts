@@ -38,7 +38,7 @@ export const watchTableTint = (wrapper: HTMLElement, scroller: HTMLElement): (()
   const written = { host: null as HTMLElement | null, values: '' };
 
   const write = (host: HTMLElement | null, insets: number[] | null): void => {
-    const values = insets?.map((px) => `${px}px`).join(' ') ?? '';
+    const values = insets?.join(',') ?? '';
 
     if (written.host === host && written.values === values) {
       return;

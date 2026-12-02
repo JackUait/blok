@@ -33,7 +33,9 @@ every menu and at every size. Seven rules make that hold.
 4. **Fill the box.** The ink of a full-size drawing spans 13.5 to 15.3 units on
    its longer side on the 20 canvas, and 11.5 to 13.3 on the 16 canvas. Chevrons,
    pause, play, the small text-size mark, the "Small" arrows, the thick close
-   and the table's dot grips are small on purpose. A diagonal mark is shorter:
+   and the table's dot grips are small on purpose. So is the small close: a
+   cross that sits next to chevrons spans 7 units, as wide as a chevron, so it
+   does not outweigh them. A diagonal mark is shorter:
    the cross spans 11 units of geometry (9 on the 16 canvas), and a diagonal
    arrow or line spans 11.5 (9.5 on the 16 canvas).
 5. **Centre on the box.** The ink box sits on the centre of the canvas, within
@@ -88,7 +90,7 @@ clotted. About 50 drawings also filled less of the box than their neighbours.
 | Inner content | Inside a panel: x 5.5–14.5, y 7–13. Small inner rects use radius 1.5 |
 | Chevron | 3.5-unit arms at 90°, e.g. `M8.25 6.5 11.75 10l-3.5 3.5`; rotate or mirror the same skeleton |
 | Arrow | 13-unit shaft (x 3.5–16.5) with a 3.5-unit 90° head. Short arrows: an 8-unit shaft. The timeline's small arrows are the exception: a 12.5-unit shaft and 5.5-unit head, so they still read in a 14 × 12 px box |
-| Plus, cross | Plus and minus 13 long (3.5–16.5); cross 11 per axis (4.5–15.5) |
+| Plus, cross | Plus and minus 13 long (3.5–16.5); cross 11 per axis (4.5–15.5). The small close, used next to chevrons, is 7 per axis (6.5–13.5) |
 | Dots | Accent dot radius 1. Radius 1.25 when the dots are the whole icon (more menu, block grip). The table's grip and cell-menu dots are 1.0625, 4 apart, as in the reference |
 | Type | Lone letters (heading, text, underline) run from 3.5 to 16.5. An H with a numeral: cap 4, baseline 16, stems at x 3.5 and 9.5. Heading numerals sit in x 12.75–17, y 8.75–16 at the same 1.25 stroke |
 | Toggle headings | A triangle as big as the toggle list's, at x 3–5.75, H stems at x 8 and 11.5, numerals in x 14–17, y 10.5–16. The numerals are shorter than a heading's, as in the 16 |

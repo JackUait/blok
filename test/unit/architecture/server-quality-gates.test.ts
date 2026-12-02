@@ -85,7 +85,7 @@ describe('server quality gates', () => {
       .join('\n');
     const uses = steps.flatMap(step => step.uses === undefined ? [] : [step.uses]);
 
-    expect(uses).toContain('actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e');
+    expect(uses).toContain('actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5');
     expect(runs).toContain('gofmt -l packages/server/go test/fixtures/go-server-consumer');
     expect(runs).toContain('go vet ./...');
     // Pinned: @latest would let a new release change what fails the gate.
@@ -158,10 +158,10 @@ describe('server quality gates', () => {
       'exit-code': '1',
     });
     expect(codeqlUses).toContain(
-      'github/codeql-action/init@9b3254085494b55a0f7c4c2b3d2d52cc712ce370',
+      'github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934',
     );
     expect(codeqlUses).toContain(
-      'github/codeql-action/analyze@9b3254085494b55a0f7c4c2b3d2d52cc712ce370',
+      'github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934',
     );
   });
 
@@ -179,7 +179,7 @@ describe('server quality gates', () => {
     expect(legs('.github/workflows/codeql.yml')).toContainEqual({ language: 'go', 'build-mode': 'manual' });
     expect(legs('.github/workflows/ci.yml').map(leg => leg.language)).not.toContain('go');
     expect(steps.find(step => step.name === 'Setup Go')?.uses)
-      .toBe('actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e');
+      .toBe('actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5');
     expect(steps.find(step => step.name === 'Build Go server')?.run)
       .toBe('go build ./...');
   });

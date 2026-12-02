@@ -1171,11 +1171,10 @@ test.describe('popover', () => {
 
       await expect(nestedPopover).toBeVisible();
 
-      await expect(nestedPopover.getByRole('combobox')).toBeFocused();
+      await expect(nestedPopover.getByRole('combobox')).toHaveCount(0);
 
       const nestedItems = nestedPopover.locator('[data-blok-testid="popover-item"]');
 
-      await page.keyboard.press('ArrowDown');
       await expect(nestedItems.first()).toHaveAttribute('data-blok-focused', 'true');
       await page.keyboard.press('ArrowDown');
       await expect(nestedItems.nth(1)).toHaveAttribute('data-blok-focused', 'true');

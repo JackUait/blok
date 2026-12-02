@@ -39,6 +39,21 @@ describe('dist override wrappers', () => {
     }
   });
 
+  // Read without the lexer: if a lexer bump renames its record fields, the
+  // generator and the drift check above both see `undefined` and still agree.
+  it('names every wrapper export after a real identifier', () => {
+    const identifier = /^[A-Za-z_$][\w$]*$/;
+    for (const entry of ENTRIES) {
+      const wrapper = readFileSync(join(dist, `${entry.file}.mjs`), 'utf8');
+      const names = JSON.parse(wrapper.match(/resolveOverrideEntry\('[^']+', (\[.*?\])\)/)?.[1] ?? 'null') as unknown;
+      expect(Array.isArray(names) && names.length > 0, `${entry.file}.mjs has no export list`).toBe(true);
+      const bad = (names as unknown[]).filter((n) => typeof n !== 'string' || !identifier.test(n) || n === 'undefined');
+      expect(bad, `${entry.file}.mjs export list`).toEqual([]);
+      expect(wrapper, `${entry.file}.mjs`).not.toMatch(/export const undefined\b/);
+    }
+    expect(readFileSync(join(dist, 'blok.mjs'), 'utf8')).toMatch(/export const Blok = /);
+  });
+
   it('pins the blok→core registry key mapping', () => {
     expect(readFileSync(join(dist, 'blok.mjs'), 'utf8')).toContain(`resolveOverrideEntry('core'`);
   });

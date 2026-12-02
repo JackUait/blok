@@ -8,6 +8,7 @@ import {
   getDirection,
 } from '../../../../src/components/i18n/locales';
 import type { I18nDictionary } from '../../../../types/configs';
+import type { SupportedLocale } from '../../../../types/configs/i18n-config';
 import type { BlokConfig } from '../../../../types';
 import { EventsDispatcher } from '../../../../src/components/utils/events';
 
@@ -389,6 +390,12 @@ describe('I18n Module', () => {
       expect(frConfig).toBeDefined();
       expect(frConfig.dictionary).toBeDefined();
       expect(frConfig.direction).toBe('ltr');
+    });
+
+    it('loadLocale refuses a code that is not a locale, even one named like an Object method', async () => {
+      for (const code of ['constructor', 'toString', 'xx']) {
+        await expect(loadLocale(code as SupportedLocale)).rejects.toThrow(`Unsupported locale "${code}"`);
+      }
     });
 
     it('enLocale is always available', () => {

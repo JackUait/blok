@@ -1563,7 +1563,7 @@
   "tools.database.sortDeleteAll": "सभी क्रम हटाएं",
   "tools.database.sortLowHigh": "क्रमबद्ध करें: कम → अधिक",
   "tools.database.sortHighLow": "क्रमबद्ध करें: अधिक → कम",
-  "tools.database.sortOldNew": "क्रमबद्ध करें: पुराना → नया",
+  "tools.database.sortOldNew": "क्रमबद्ध: पुराना → नया",
   "tools.database.sortNewOld": "क्रमबद्ध करें: नया → पुराना",
   "tools.database.sortAZ": "क्रमबद्ध करें: A → Z",
   "tools.database.sortZA": "क्रमबद्ध करें: Z → A",

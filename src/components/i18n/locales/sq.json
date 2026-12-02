@@ -1427,7 +1427,7 @@
   "tools.database.settingsShowPageIcon": "Shfaq ikonën e faqes",
   "tools.database.settingsShowAuthorByline": "Shfaq rreshtin e autorit",
   "tools.database.settingsShowDataSourceTitle": "Shfaq titullin e burimit të të dhënave",
-  "tools.database.hideDataSourceTitles": "Fshih titujt e burimeve të të dhënave",
+  "tools.database.hideDataSourceTitles": "Fshih titujt e burimeve të dhënash",
   "tools.database.showDataSourceTitles": "Shfaq titujt e burimeve të të dhënave",
   "tools.database.editLayout": "Ndrysho strukturën",
   "tools.database.hideTitle": "Fshih titullin",

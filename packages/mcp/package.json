@@ -46,6 +46,6 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
-    "ws": "8.22.0"
+    "ws": "8.23.1"
   }
 }

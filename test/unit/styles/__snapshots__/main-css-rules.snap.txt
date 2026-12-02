@@ -29186,10 +29186,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   border-radius: var(--blok-radius-control-sm);
 }
 
-[data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__bar {
-  --blok-radius-inner: var(--blok-radius-control-sm);
-}
-
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__bar .blok-video-controls__seek-wrap:active {
   height: 38px;
   inset-inline: 5px;

@@ -3,6 +3,9 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expectBlokField } from '../helpers/field';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
+// 6px inside the bar's 10px card: corner rule 2 gives max(4, min(7, 10 - 6)).
+const FIELD = { radius: '4px' };
+
 const IS_MAC = process.platform === 'darwin';
 const REPLACE_KEY = IS_MAC ? 'Meta+Alt+f' : 'Control+h';
 const TEXT = 'foo one foo two, and on this page you can find a long sentence';
@@ -44,13 +47,13 @@ for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] a
     test('find input is the shared text field, no search glyph', async ({ page }) => {
       await openReplace(page, theme);
       await expect(page.getByTestId('find-field')).toBeVisible();
-      await expectBlokField(page.getByTestId('find-field'), page.getByTestId('find-input'), 'text');
+      await expectBlokField(page.getByTestId('find-field'), page.getByTestId('find-input'), 'text', FIELD);
     });
 
     test('replace input is the shared text field', async ({ page }) => {
       await openReplace(page, theme);
       await expect(page.getByTestId('find-replace-field')).toBeVisible();
-      await expectBlokField(page.getByTestId('find-replace-field'), page.getByTestId('find-replace-input'), 'text');
+      await expectBlokField(page.getByTestId('find-replace-field'), page.getByTestId('find-replace-input'), 'text', FIELD);
     });
 
     test('the find and replace fields share the expected width', async ({ page }) => {

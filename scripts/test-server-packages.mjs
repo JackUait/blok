@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import {
   mkdtemp,
@@ -106,6 +107,34 @@ const mcpProjects = {
   },
 };
 const mcpIds = Object.keys(mcpProjects);
+
+// Read from the project files, so a framework change never needs an edit here.
+function frameworksOf(projectPath) {
+  const xml = stripXmlComments(readFileSync(projectPath, 'utf8'));
+  const frameworks = [...xml.matchAll(/<TargetFrameworks?>([^<]*)<\/TargetFrameworks?>/g)]
+    .flatMap((match) => match[1].split(';'))
+    .map((value) => value.trim())
+    .filter(Boolean);
+
+  assert.notEqual(frameworks.length, 0, `${projectPath} declares no target framework`);
+
+  return frameworks;
+}
+
+// One <dependencies> group per framework. <frameworkReferences> has groups too.
+function dependencyGroups(nuspec) {
+  const dependencies = nuspec.match(/<dependencies>[\s\S]*?<\/dependencies>/)?.[0] ?? '';
+
+  return [...dependencies.matchAll(/<group\b[^>]*?(?:\/>|>[\s\S]*?<\/group>)/g)].map(([group]) => ({
+    targetFramework: xmlAttributes(group.match(/<group\b[^>]*>/)[0]).targetFramework,
+    dependencies: [...group.matchAll(/<dependency\b[^>]*>/g)].map((match) => xmlAttributes(match[0])),
+  }));
+}
+
+// A NuGet framework name is net10.0, or .NETCoreApp10.0 in some tools.
+function shortFramework(name) {
+  return name.replace(/^\.NETCoreApp(\d+\.\d+)$/, 'net$1');
+}
 
 function run(command, args, options = {}) {
   return new Promise((resolveRun, reject) => {
@@ -219,12 +248,16 @@ function openPackedPackage(feed, packageId) {
 
 async function readPackedPackage(feed, packageId) {
   const { nuspec, read } = openPackedPackage(feed, packageId);
-  const dllPath = `lib/net10.0/${packageId}.dll`;
-  const dll = read(dllPath);
+  const dlls = {};
 
-  assert.notEqual(dll, undefined, `${packageId} package is missing ${dllPath}`);
+  for (const framework of frameworksOf(packageProjects[packageId].path)) {
+    const dllPath = `lib/${framework}/${packageId}.dll`;
 
-  return { dll, nuspec };
+    dlls[framework] = read(dllPath);
+    assert.notEqual(dlls[framework], undefined, `${packageId} package is missing ${dllPath}`);
+  }
+
+  return { dlls, nuspec };
 }
 
 function assertCommonMetadata(packageId, nuspec, description) {
@@ -244,22 +277,47 @@ function assertCommonMetadata(packageId, nuspec, description) {
   assert.equal(repository.url, 'https://github.com/JackUait/blok.git');
 }
 
-const blokDependenciesOf = (nuspec) => [...nuspec.matchAll(/<dependency\b[^>]*>/g)]
-  .map((match) => xmlAttributes(match[0]))
+const blokDependencies = (dependencies) => dependencies
   .filter((dependency) => dependency.id?.startsWith('Blok.'))
   .map(({ id, version }) => ({ id, version }));
+const blokDependenciesOf = (nuspec) => blokDependencies(
+  [...nuspec.matchAll(/<dependency\b[^>]*>/g)].map((match) => xmlAttributes(match[0])),
+);
+
+function assertFrameworkGroups(packageId, nuspec, frameworks) {
+  const groups = dependencyGroups(nuspec);
+
+  assert.deepEqual(
+    groups.map((group) => shortFramework(group.targetFramework)).sort(),
+    [...frameworks].sort(),
+    `${packageId} must have one dependency group per framework: ${frameworks.join(', ')}`,
+  );
+
+  return groups;
+}
 
 function assertMcpPackages(feed) {
   const library = openPackedPackage(feed, 'Blok.Server.Mcp');
 
+  const libraryFrameworks = frameworksOf(mcpProjects['Blok.Server.Mcp'].path);
+
   assertCommonMetadata('Blok.Server.Mcp', library.nuspec, mcpProjects['Blok.Server.Mcp'].description);
-  assert.notEqual(library.read('lib/net10.0/Blok.Server.Mcp.dll'), undefined, 'Blok.Server.Mcp package is missing its DLL');
-  assert.deepEqual(blokDependenciesOf(library.nuspec), [{ id: 'Blok.Server.AspNetCore', version: packageVersion }]);
+  for (const framework of libraryFrameworks) {
+    assert.notEqual(library.read(`lib/${framework}/Blok.Server.Mcp.dll`), undefined, `Blok.Server.Mcp package is missing its ${framework} DLL`);
+  }
+  for (const group of assertFrameworkGroups('Blok.Server.Mcp', library.nuspec, libraryFrameworks)) {
+    assert.deepEqual(blokDependencies(group.dependencies), [{ id: 'Blok.Server.AspNetCore', version: packageVersion }]);
+  }
 
   const tool = openPackedPackage(feed, 'Blok.Mcp');
 
   assertCommonMetadata('Blok.Mcp', tool.nuspec, mcpProjects['Blok.Mcp'].description);
-  assert.notEqual(tool.read('tools/net10.0/any/Blok.Mcp.dll'), undefined, 'Blok.Mcp package is missing tools/net10.0/any/Blok.Mcp.dll');
+  // A tool runs on the user's runtime: each framework needs its own build.
+  for (const framework of frameworksOf(mcpProjects['Blok.Mcp'].path)) {
+    const dllPath = `tools/${framework}/any/Blok.Mcp.dll`;
+
+    assert.notEqual(tool.read(dllPath), undefined, `Blok.Mcp package is missing ${dllPath}`);
+  }
   assert.deepEqual(
     [...tool.nuspec.matchAll(/<packageType\b[^>]*>/g)].map((match) => xmlAttributes(match[0]).name),
     ['DotnetTool', 'McpServer'],
@@ -283,25 +341,18 @@ function assertMcpPackages(feed) {
 function assertPackageMetadata(packageId, nuspec) {
   assertCommonMetadata(packageId, nuspec, packageProjects[packageId].description);
 
-  const targetFrameworks = [...nuspec.matchAll(/<group\b[^>]*>/g)]
-    .map((match) => xmlAttributes(match[0]).targetFramework);
-  assert.deepEqual(
-    [...new Set(targetFrameworks)],
-    ['net10.0'],
-    `${packageId} must target only net10.0`,
-  );
+  const groups = assertFrameworkGroups(packageId, nuspec, frameworksOf(packageProjects[packageId].path));
 
-  const dependencies = [...nuspec.matchAll(/<dependency\b[^>]*>/g)]
-    .map((match) => xmlAttributes(match[0]));
-  const blokDependencies = dependencies
-    .filter((dependency) => dependency.id?.startsWith('Blok.'));
+  for (const { dependencies } of groups) {
+    assertPackageDependencies(packageId, dependencies);
+  }
+}
 
+function assertPackageDependencies(packageId, dependencies) {
   if (packageId === 'Blok.Server.AspNetCore') {
-    assert.equal(blokDependencies.length, 1);
-    assert.equal(blokDependencies[0].id, 'Blok.Server');
-    assert.equal(blokDependencies[0].version, packageVersion);
+    assert.deepEqual(blokDependencies(dependencies), [{ id: 'Blok.Server', version: packageVersion }]);
   } else {
-    assert.deepEqual(blokDependencies, []);
+    assert.deepEqual(blokDependencies(dependencies), []);
     // `exclude` is asserted, not just id and version: withholding Compile is
     // the entire point of Jint's and BouncyCastle's PrivateAssets, and
     // dropping it lets a consumer write `using Jint.Runtime;` against a
@@ -321,16 +372,23 @@ function assertPackageMetadata(packageId, nuspec) {
   }
 }
 
-function assertConsumerAssets(assets) {
-  const target = assets.targets?.['net10.0'];
+function assertConsumerAssets(assets, framework) {
+  const target = assets.targets?.[framework];
 
-  assert.notEqual(target, undefined, 'Consumer assets are missing net10.0');
+  assert.notEqual(target, undefined, `Consumer assets are missing ${framework}`);
 
   const coreKey = `Blok.Server/${packageVersion}`;
   const aspNetCoreKey = `Blok.Server.AspNetCore/${packageVersion}`;
   assert.equal(target[coreKey]?.type, 'package');
   assert.equal(target[aspNetCoreKey]?.type, 'package');
   assert.equal(target[aspNetCoreKey]?.dependencies?.['Blok.Server'], packageVersion);
+
+  // A consumer on each framework compiles against that framework's own build.
+  assert.deepEqual(
+    Object.keys(target[coreKey]?.compile ?? {}),
+    [`lib/${framework}/Blok.Server.dll`],
+    `A ${framework} consumer does not get lib/${framework}`,
+  );
 
   const libraries = assets.libraries ?? {};
   assert.equal(libraries[coreKey]?.type, 'package');
@@ -343,7 +401,7 @@ function assertConsumerAssets(assets) {
   );
 
   const directDependencies =
-    assets.project?.frameworks?.['net10.0']?.dependencies ?? {};
+    assets.project?.frameworks?.[framework]?.dependencies ?? {};
   assert.deepEqual(
     Object.keys(directDependencies)
       .filter((name) => name.startsWith('Blok.')),
@@ -420,6 +478,9 @@ function feedConfig(feed) {
       <package pattern="Acornima" />
       <package pattern="AngleSharp" />
       <package pattern="BouncyCastle.Cryptography" />
+      <!-- An SDK carries packs for its own major only; the other is downloaded. -->
+      <package pattern="Microsoft.NETCore.App.*" />
+      <package pattern="Microsoft.AspNetCore.App.*" />
     </packageSource>
   </packageSourceMapping>
 </configuration>
@@ -594,15 +655,18 @@ async function testServerPackages(temporaryRoot) {
     packages[packageId] = packedPackage;
   }
 
+  const [hostFramework] = frameworksOf(hostProject);
+
   for (const packageId of packageIds) {
     const hostDll = await readFile(join(
       repositoryRoot,
-      'packages/server/dotnet/Blok.Server.Host/bin/Release/net10.0',
+      'packages/server/dotnet/Blok.Server.Host/bin/Release',
+      hostFramework,
       `${packageId}.dll`,
     ));
 
     assert(
-      packages[packageId].dll.equals(hostDll),
+      packages[packageId].dlls[hostFramework]?.equals(hostDll),
       `${packageId} package and Host build DLLs differ`,
     );
   }
@@ -634,7 +698,11 @@ async function testServerPackages(temporaryRoot) {
     await readFile(join(fixtureIntermediate, 'project.assets.json'), 'utf8'),
   );
 
-  assertConsumerAssets(assets);
+  const consumerFrameworks = frameworksOf(fixtureProject);
+
+  for (const framework of consumerFrameworks) {
+    assertConsumerAssets(assets, framework);
+  }
 
   await run('dotnet', [
     'build',
@@ -649,20 +717,18 @@ async function testServerPackages(temporaryRoot) {
   ]);
 
   const executableSuffix = process.platform === 'win32' ? '.exe' : '';
-  const consumerExecutable = join(
-    fixtureOutput,
-    'Release/net10.0',
-    `Blok.Server.Consumer${executableSuffix}`,
-  );
 
-  await runAndProbe(
-    consumerExecutable,
-    (port) => ['--urls', `http://127.0.0.1:${port}`],
-    { BLOK_EXPECTED_RUNTIME_SHA256: expectedRuntimeHash },
-    '/api/blok',
-    consumerVersion,
-    true,
-  );
+  // Each run proves a consumer on that .NET major can still use the packages.
+  for (const framework of consumerFrameworks) {
+    await runAndProbe(
+      join(fixtureOutput, 'Release', framework, `Blok.Server.Consumer${executableSuffix}`),
+      (port) => ['--urls', `http://127.0.0.1:${port}`],
+      { BLOK_EXPECTED_RUNTIME_SHA256: expectedRuntimeHash },
+      '/api/blok',
+      consumerVersion,
+      true,
+    );
+  }
 
   await run('dotnet', [
     'publish',

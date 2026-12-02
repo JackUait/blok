@@ -1427,7 +1427,7 @@
   "tools.database.settingsShowPageIcon": "გვერდის ხატულის ჩვენება",
   "tools.database.settingsShowAuthorByline": "ავტორის ხაზის ჩვენება",
   "tools.database.settingsShowDataSourceTitle": "მონაცემთა წყაროს სათაურის ჩვენება",
-  "tools.database.hideDataSourceTitles": "მონაცემთა წყაროების სათაურების დამალვა",
+  "tools.database.hideDataSourceTitles": "წყაროების სათაურების დამალვა",
   "tools.database.showDataSourceTitles": "მონაცემთა წყაროების სათაურების ჩვენება",
   "tools.database.editLayout": "განლაგების რედაქტირება",
   "tools.database.hideTitle": "სათაურის დამალვა",

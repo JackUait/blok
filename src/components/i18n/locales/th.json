@@ -1360,7 +1360,7 @@
   "tools.database.automationScope": "ขอบเขต",
   "tools.database.automationEntireDatabase": "ทั้งฐานข้อมูล",
   "tools.database.automationMode": "ทริกเกอร์",
-  "tools.database.automationAny": "เมื่อเกิดเหตุการณ์ใดเหตุการณ์หนึ่งต่อไปนี้",
+  "tools.database.automationAny": "เมื่อเกิดเหตุการณ์ใดก็ได้",
   "tools.database.automationAll": "เมื่อเกิดเหตุการณ์ทั้งหมดต่อไปนี้",
   "tools.database.automationAddTrigger": "เพิ่มทริกเกอร์",
   "tools.database.automationPageAdded": "เพิ่มหน้าแล้ว",

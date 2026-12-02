@@ -1360,7 +1360,7 @@
   "tools.database.automationScope": "Skop",
   "tools.database.automationEntireDatabase": "Seluruh pangkalan data",
   "tools.database.automationMode": "Pencetus",
-  "tools.database.automationAny": "Apabila mana-mana daripada ini berlaku",
+  "tools.database.automationAny": "Apabila mana-mana berlaku",
   "tools.database.automationAll": "Apabila semua ini berlaku",
   "tools.database.automationAddTrigger": "Tambah pencetus",
   "tools.database.automationPageAdded": "Halaman ditambah",

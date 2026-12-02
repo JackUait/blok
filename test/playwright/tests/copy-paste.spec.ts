@@ -2297,18 +2297,10 @@ test.describe('copy and paste', () => {
     await createBlok(page, { data: { blocks: doc }, dataModel: 'hierarchical' });
     await openFixtureToggles(page, { blocks: doc });
 
-    const editor = await page.locator(`#${HOLDER_ID}`).boundingBox();
-    const source = await page.locator('[data-blok-id="src"]').boundingBox();
-
-    if (editor === null || source === null) {
-      throw new Error('editor or table has no box');
-    }
-    const gutter = editor.x + editor.width - 40;
-
-    await page.mouse.move(gutter, source.y + 4);
-    await page.mouse.down();
-    await page.mouse.move(gutter, source.y + source.height - 4, { steps: 15 });
-    await page.mouse.up();
+    // The ⋮⋮ handle selects the table. A lasso can't: a top-level table's scroller spans the editor.
+    await page.locator('[data-blok-id="src"]').hover({ position: { x: 100, y: 10 } });
+    await page.getByTestId('settings-toggler').click();
+    await page.keyboard.press('Escape');
     await expect(page.locator('[data-blok-id="src"][data-blok-selected="true"]')).toBeVisible();
 
     const { 'application/x-blok': blokData, ...htmlOnly } = await copyFromElement(page.locator('[data-blok-id="src"]'));
@@ -2362,18 +2354,10 @@ test.describe('copy and paste', () => {
 
     await createBlok(page, { data: { blocks: doc } });
 
-    const editor = await page.locator(`#${HOLDER_ID}`).boundingBox();
-    const source = await page.locator('[data-blok-id="src"]').boundingBox();
-
-    if (editor === null || source === null) {
-      throw new Error('editor or table has no box');
-    }
-    const gutter = editor.x + editor.width - 40;
-
-    await page.mouse.move(gutter, source.y + 4);
-    await page.mouse.down();
-    await page.mouse.move(gutter, source.y + source.height - 4, { steps: 15 });
-    await page.mouse.up();
+    // The ⋮⋮ handle selects the table. A lasso can't: a top-level table's scroller spans the editor.
+    await page.locator('[data-blok-id="src"]').hover({ position: { x: 100, y: 10 } });
+    await page.getByTestId('settings-toggler').click();
+    await page.keyboard.press('Escape');
     await expect(page.locator('[data-blok-id="src"][data-blok-selected="true"]')).toBeVisible();
 
     const clipboardData = await copyFromElement(page.locator('[data-blok-id="src"]'));

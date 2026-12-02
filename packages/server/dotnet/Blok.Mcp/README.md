@@ -6,7 +6,7 @@ It takes the same flags and environment variables as the Node server, [`@bloklab
 
 ## Install
 
-It needs .NET 10.
+It needs .NET 10 or 11.
 
 ```sh
 dotnet tool install -g Blok.Mcp

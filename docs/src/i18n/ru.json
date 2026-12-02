@@ -4004,7 +4004,7 @@
       },
       "csharp": {
         "title": "C#: Blok.Mcp и Blok.Server.Mcp",
-        "description": "Два пакета NuGet для .NET 10. Пакет `Blok.Mcp` содержит инструмент .NET, который сам запускает `blok-mcp`. `Blok.Server.Mcp` встраивает тот же сервер в ваше приложение на ASP.NET Core.\n\nВ приложении:\n\n- `AddBlokMcp` принимает источник документов и проверку доступа.\n- Без `Authorize` решает зарегистрированный `IBlokAuthorization`. Если нет ни того, ни другого, `MapBlokMcp` падает при запуске. Исключения: задан `AllowEveryCallerEveryDocument`, или сервер обслуживает только живые комнаты через `TicketUrl` без источника документов.\n- `MapBlokMcp` обслуживает streamable HTTP без сессий. Путь по умолчанию: `/mcp`.",
+        "description": "Два пакета NuGet для .NET 10 и 11. Пакет `Blok.Mcp` содержит инструмент .NET, который сам запускает `blok-mcp`. `Blok.Server.Mcp` встраивает тот же сервер в ваше приложение на ASP.NET Core.\n\nВ приложении:\n\n- `AddBlokMcp` принимает источник документов и проверку доступа.\n- Без `Authorize` решает зарегистрированный `IBlokAuthorization`. Если нет ни того, ни другого, `MapBlokMcp` падает при запуске. Исключения: задан `AllowEveryCallerEveryDocument`, или сервер обслуживает только живые комнаты через `TicketUrl` без источника документов.\n- `MapBlokMcp` обслуживает streamable HTTP без сессий. Путь по умолчанию: `/mcp`.",
         "samples": {
           "0": {
             "label": "Установите инструмент и запустите его"

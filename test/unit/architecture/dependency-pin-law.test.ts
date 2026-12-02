@@ -65,16 +65,29 @@ const parseSelector = (key: string): { parent?: string; name: string; range?: st
   }
 }
 
-const findDeadResolutions = (resolutions: Record<string, string>, edges: LockEdge[]): string[] =>
-  Object.keys(resolutions).filter((key) => {
-    const selector = parseSelector(key)
+const matchingEdges = (key: string, edges: LockEdge[]): LockEdge[] => {
+  const selector = parseSelector(key)
 
-    return !edges.some((edge) =>
-      edge.name === selector.name &&
-      (selector.range === undefined || edge.range === selector.range) &&
-      (selector.parent === undefined || edge.parent === selector.parent)
-    )
-  })
+  return edges.filter((edge) =>
+    edge.name === selector.name &&
+    (selector.range === undefined || edge.range === selector.range) &&
+    (selector.parent === undefined || edge.parent === selector.parent)
+  )
+}
+
+const findDeadResolutions = (resolutions: Record<string, string>, edges: LockEdge[]): string[] =>
+  Object.keys(resolutions).filter((key) => matchingEdges(key, edges).length === 0)
+
+// Every matched range already asks for the forced version, so the
+// resolution only holds the package back when its dependents move on.
+const findNoOpResolutions = (resolutions: Record<string, string>, edges: LockEdge[]): string[] =>
+  Object.entries(resolutions)
+    .filter(([key, value]) => {
+      const matches = matchingEdges(key, edges)
+
+      return matches.length > 0 && matches.every((edge) => edge.range === `npm:${value}`)
+    })
+    .map(([key]) => key)
 
 describe('dependency pin law', () => {
   // A resolution whose selector matches no range in the lock forces nothing.
@@ -84,6 +97,13 @@ describe('dependency pin law', () => {
     const edges = readLockEdges(resolve(root, manifestPath.replace('package.json', 'yarn.lock')))
 
     expect(findDeadResolutions(resolutions, edges)).toEqual([])
+  })
+
+  it.each(['package.json', 'docs/package.json'])('has no resolutions that only repeat a dependent\'s own pin in %s', (manifestPath) => {
+    const resolutions = readManifest(resolve(root, manifestPath)).resolutions ?? {}
+    const edges = readLockEdges(resolve(root, manifestPath.replace('package.json', 'yarn.lock')))
+
+    expect(findNoOpResolutions(resolutions, edges)).toEqual([])
   })
 
   it('parses resolution selectors the way yarn reads them', () => {
@@ -106,6 +126,18 @@ describe('dependency pin law', () => {
       'serve/katex': '0.18.10',
       'katex': '0.18.10',
     }, edges)).toEqual(['glob@^12.0.0', 'serve/katex'])
+  })
+
+  it('reports a resolution that forces the version its dependent already pins', () => {
+    const edges: LockEdge[] = [
+      { parent: 'serve', name: 'compression', range: 'npm:1.8.2' },
+      { parent: 'typed-rest-client', name: 'qs', range: 'npm:6.15.1' },
+    ]
+
+    expect(findNoOpResolutions({
+      'serve/compression': '1.8.2',
+      'qs': '^6.16.1',
+    }, edges)).toEqual(['serve/compression'])
   })
 
   // Dependabot moves the direct pin but never `resolutions`, so a forced

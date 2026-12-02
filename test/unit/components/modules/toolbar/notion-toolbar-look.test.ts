@@ -49,16 +49,17 @@ describe('Notion block toolbar look', () => {
     ]);
   });
 
+  // The corner comes from the short side: the 24px "+" is a control (6), the 18px handle a small control (4).
   it.each([
-    ['src/components/modules/toolbar/plus-button.ts', 'IconBlockAdd20', 'w-6 h-6'],
-    ['src/components/modules/toolbar/settings-toggler.ts', 'IconBlockHandle20', 'w-[18px] h-6'],
-  ])('%s shows a 20px drawing in a 4px-round button', (file, icon, box) => {
+    ['src/components/modules/toolbar/plus-button.ts', 'IconBlockAdd20', 'w-6 h-6', 'rounded-(--blok-radius-control)'],
+    ['src/components/modules/toolbar/settings-toggler.ts', 'IconBlockHandle20', 'w-[18px] h-6', 'rounded-(--blok-radius-control-sm)'],
+  ])('%s shows a 20px drawing in a button rounded by its short side', (file, icon, box, rounded) => {
     const text = read(file);
 
     expect(text).toContain(`innerHTML: ${icon},`);
     expect(text).toContain(box);
     expect(text).toContain('[&_svg]:h-5 [&_svg]:w-5');
-    expect(text).toContain('rounded-(--blok-radius-control-sm)');
+    expect(text).toContain(`${rounded} `);
     expect(text).toContain('text-(--blok-toolbar-icon)');
     expect(text).toContain('can-hover:hover:bg-(--blok-toolbar-hover-bg)');
     expect(text).toContain('transition-[background] duration-[20ms] ease-[ease-in]');

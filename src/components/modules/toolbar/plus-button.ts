@@ -120,7 +120,7 @@ export class PlusButtonHandler {
     const plusButton = $.make('div', [
       twJoin(
         // Base toolbox-button styles
-        'text-(--blok-toolbar-icon) cursor-pointer w-6 h-6 rounded-(--blok-radius-control-sm) inline-flex justify-center items-center select-none',
+        'text-(--blok-toolbar-icon) cursor-pointer w-6 h-6 rounded-(--blok-radius-control) inline-flex justify-center items-center select-none',
         'transition-[background] duration-[20ms] ease-[ease-in]',
         'shrink-0',
         '[&_svg]:h-5 [&_svg]:w-5',

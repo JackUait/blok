@@ -197,7 +197,7 @@ describe('PlusButtonHandler — mutation coverage', () => {
         'cursor-pointer',
         'w-6',
         'h-6',
-        'rounded-(--blok-radius-control-sm)',
+        'rounded-(--blok-radius-control)',
         'inline-flex',
         'justify-center',
         'items-center',

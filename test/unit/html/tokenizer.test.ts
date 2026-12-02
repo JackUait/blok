@@ -171,8 +171,8 @@ describe('Tokenizer contract with the tree builder', SLOW, () => {
     ]);
   });
 
-  it('throws only on two low surrogates it keeps, like parse5', () => {
-    expect(() => record('a\udc00\udc00b')).toThrow(RangeError);
+  it('does not throw on two low surrogates', () => {
+    expect(() => record('a\udc00\udc00b')).not.toThrow();
     expect(() => record('<!DOCTYPE html \udc00\udc00>')).not.toThrow();
     expect(() => record('\ud800\udc00\udc00')).not.toThrow();
   });

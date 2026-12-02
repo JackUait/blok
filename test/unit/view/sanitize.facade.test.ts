@@ -336,15 +336,13 @@ describe('view sanitizer entry paths', () => {
     });
   });
 
-  // parse5 throws a RangeError on two adjacent low surrogates. One such field
-  // must not cost the whole document, so the parse is retried on repaired input
-  // — and any other error has to keep propagating rather than be swallowed.
-  describe('unparseable input', () => {
-    it('recovers from adjacent lone low surrogates instead of throwing', () => {
+  // The spec keeps a lone surrogate as a parse error.
+  describe('lone surrogates', () => {
+    it('keeps adjacent lone low surrogates instead of throwing', () => {
       const broken = `<p>a${'\uDC00'}${'\uDC00'}b</p>`;
 
       expect(() => sanitizeHtmlFragment(broken, { p: true })).not.toThrow();
-      expect(sanitizeHtmlFragment(broken, { p: true })).toContain('<p>');
+      expect(sanitizeHtmlFragment(broken, { p: true })).toBe(broken);
     });
   });
 });
@@ -358,10 +356,8 @@ describe('view sanitizer edge inputs', () => {
     expect(capture('<p>t</p>', 'p', (el) => el.classList.value)).toEqual(['']);
   });
 
-  // No markup character, so the fast path hands the input straight back. Parsing
-  // it instead is not equivalent: two adjacent lone low surrogates make parse5
-  // throw, and the recovery rewrites them.
-  it('returns text parse5 could not have parsed, untouched', () => {
+  // No markup character, so the fast path hands the input straight back.
+  it('returns text with lone surrogates untouched', () => {
     const lone = `a${'\uDC00'}${'\uDC00'}b`;
 
     expect(sanitizeHtmlFragment(lone, { p: true })).toBe(lone);

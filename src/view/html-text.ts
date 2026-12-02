@@ -85,15 +85,10 @@ export const needsTokenizing = (html: string): boolean => NEEDS_TOKENIZING.test(
 const SURROGATE = /[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g;
 
 /**
- * Parse a fragment, repairing input the parser refuses to read at all (it
- * throws where parse5 8.0.1 threw, to keep output identical). Two adjacent
- * low surrogates make it throw `RangeError` — the shape a truncated UTF-16
- * paste leaves behind — and that would cost a whole document over one field.
- * The server runtime reads STORED articles, where an abort means an article
- * nobody can read again, not a request someone can retry.
- *
- * HTML5 replaces an unpaired surrogate with U+FFFD anyway, so doing it here
- * loses nothing that was not already broken, and keeps the field's markup.
+ * Replaces each unpaired surrogate with U+FFFD, for a retry after the parser
+ * throws a RangeError. The server runtime reads STORED articles, where an
+ * abort means an article nobody can read again, so one field must not cost
+ * the whole document.
  * @param html - fragment markup
  */
 export const repairSurrogates = (html: string): string =>

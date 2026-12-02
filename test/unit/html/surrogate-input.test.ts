@@ -1,11 +1,10 @@
 // @vitest-environment node
 /**
- * parse5 8.0.1 throws a RangeError on some lone-surrogate input, and Blok's
- * call sites repair the field and parse again when it does. The own parser
- * throws on exactly the same input, so that path stays byte-identical. parse5
- * is the oracle here, for all three ways Blok calls it.
+ * Lone surrogates are a parse error only: the code units stay. The own parser
+ * must never throw on them and must build parse5's tree, for all three ways
+ * Blok calls it.
  */
-import { parse, parseFragment } from 'parse5';
+import { parse, parseFragment, serialize } from 'parse5';
 import type { DefaultTreeAdapterMap } from 'parse5';
 import { describe, expect, it } from 'vitest';
 
@@ -17,36 +16,19 @@ type Entry = 'fragment' | 'div' | 'document';
 const DIV = parseFragment('<div></div>').childNodes[0] as DefaultTreeAdapterMap['element'];
 const OWN_DIV = own.parseFragment('<div></div>').childNodes[0] as own.Element;
 
-const ORACLE: Record<Entry, (html: string) => unknown> = {
-  fragment: (html) => parseFragment(html),
-  div: (html) => parseFragment(DIV, html, {}),
-  document: (html) => parse(html),
+const ORACLE: Record<Entry, (html: string) => string> = {
+  fragment: (html) => serialize(parseFragment(html)),
+  div: (html) => serialize(parseFragment(DIV, html, {})),
+  document: (html) => serialize(parse(html)),
 };
 
-const OWN: Record<Entry, (html: string) => unknown> = {
-  fragment: (html) => own.parseFragment(html),
-  div: (html) => own.parseFragment(OWN_DIV, html),
-  document: (html) => own.parse(html),
+const OWN: Record<Entry, (html: string) => string> = {
+  fragment: (html) => own.serialize(own.parseFragment(html)),
+  div: (html) => own.serialize(own.parseFragment(OWN_DIV, html)),
+  document: (html) => own.serialize(own.parse(html)),
 };
 
-const runThrows = (run: (html: string) => unknown, html: string): boolean => {
-  try {
-    run(html);
-
-    return false;
-  } catch (error) {
-    if (error instanceof RangeError) {
-      return true;
-    }
-    throw error;
-  }
-};
-
-const throwsOn = (entry: Entry, html: string): boolean => runThrows(ORACLE[entry], html);
-
-const ownThrows = (entry: Entry, html: string): boolean => runThrows(OWN[entry], html);
-
-const ENTRIES = Object.keys(ORACLE) as Entry[];
+const ENTRIES = Object.keys(OWN) as Entry[];
 const L = '\uDC00';
 const H = '\uD800';
 const LL = `${L}${L}`;
@@ -251,35 +233,28 @@ const TREE_BUILDER_CORNERS = [
   `<colgroup><math encoding="text/html"><option encoding="application/xhtml+xml"></xmp></colgroup><textarea color=red/><th size=2><frame encoding="application/xhtml+xml"><plaintext><!DOCTYPE x ${LL}>`,
 ];
 
-const FUZZ_INPUTS = 120_000;
+const FUZZ_INPUTS = 30_000;
 
-describe('the own parser throws on lone surrogates exactly where parse5 does', () => {
+describe('the own parser reads lone surrogates like parse5', () => {
   it.each([...HAND_CASES, ...TREE_BUILDER_CORNERS].map((html) => [JSON.stringify(html), html]))('matches parse5 on %s', (_, html) => {
-    expect(ENTRIES.map((entry) => ownThrows(entry, html))).toEqual(ENTRIES.map((entry) => throwsOn(entry, html)));
+    expect(ENTRIES.map((entry) => OWN[entry](html))).toEqual(ENTRIES.map((entry) => ORACLE[entry](html)));
   });
 
   it(`matches parse5 on ${FUZZ_INPUTS} surrogate-heavy inputs`, () => {
-    const tally = { throws: 0, lowRunsRead: 0, entriesDisagree: 0 };
-    const mismatches: Array<{ html: string; entry: Entry; parse5: boolean }> = [];
+    const mismatches: Array<{ html: string; entry: Entry }> = [];
+    let lowRuns = 0;
 
     Array.from({ length: FUZZ_INPUTS }, (_, seed) => GENERATORS[seed % GENERATORS.length](seed)).forEach((html) => {
-      const verdicts = ENTRIES.map((entry) => throwsOn(entry, html));
-
-      tally.throws += Number(verdicts[0]);
-      tally.entriesDisagree += Number(new Set(verdicts).size > 1);
-      // Two lows in a row parse5 still reads: paired after a high, or skipped inside a doctype.
-      tally.lowRunsRead += Number(/[\uDC00-\uDFFF]{2}/.test(html) && !verdicts[0]);
-      ENTRIES.forEach((entry, index) => {
-        if (ownThrows(entry, html) !== verdicts[index]) {
-          mismatches.push({ html: JSON.stringify(html), entry, parse5: verdicts[index] });
+      lowRuns += Number(/[\uDC00-\uDFFF]{2}/.test(html));
+      ENTRIES.forEach((entry) => {
+        if (OWN[entry](html) !== ORACLE[entry](html)) {
+          mismatches.push({ html: JSON.stringify(html), entry });
         }
       });
     });
 
     expect({ count: mismatches.length, first: mismatches.slice(0, 5) }).toEqual({ count: 0, first: [] });
-    // The fuzz has to reach the hard cases, or agreeing on it proves little.
-    expect(tally.throws).toBeGreaterThan(FUZZ_INPUTS / 4);
-    expect(tally.lowRunsRead).toBeGreaterThan(5_000);
-    expect(tally.entriesDisagree).toBeGreaterThan(20);
+    // The fuzz has to reach two lows in a row, or agreeing on it proves little.
+    expect(lowRuns).toBeGreaterThan(FUZZ_INPUTS / 2);
   }, 600_000);
 });

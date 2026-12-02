@@ -74,13 +74,10 @@ describe('htmlTextContent', () => {
 });
 
 /**
- * the parser throws `RangeError: Invalid code point` for two adjacent low
- * surrogates — the shape a truncated UTF-16 paste leaves behind. One such field
- * must cost that field, not the whole document: the server runtime converts
- * stored articles, where an abort means an article that can never be read
- * again rather than a request someone can retry.
+ * Two adjacent low surrogates, the shape a truncated UTF-16 paste leaves. The
+ * HTML spec keeps them as a parse error, and the blocks around still read.
  */
-describe('a field the parser cannot tokenize', () => {
+describe('a field with lone surrogates', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     parseFragmentCalls.count = 0;

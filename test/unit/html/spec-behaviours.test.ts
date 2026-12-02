@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 
 import { parse, parseFragment, serialize, type ChildNode, type Element } from '../../../src/html';
 
+const L = '\uDC00';
+
 const body = (html: string): string => {
   const out = serialize(parse(html));
 
@@ -16,6 +18,21 @@ const body = (html: string): string => {
 const first = (nodes: ChildNode[]): Element => nodes[0] as Element;
 
 describe('the own parser follows the HTML spec', () => {
+  // Preprocessing: a surrogate is a parse error only; the code unit stays.
+  describe('lone surrogates', () => {
+    it('keeps two low surrogates in text', () => {
+      expect(serialize(parseFragment(`a${L}${L}b`))).toBe(`a${L}${L}b`);
+    });
+
+    it('keeps two low surrogates in an attribute value', () => {
+      expect(serialize(parseFragment(`<a title="${L}${L}">x</a>`))).toBe(`<a title="${L}${L}">x</a>`);
+    });
+
+    it('parses a document holding them', () => {
+      expect(serialize(parse(`<p>${L}${L}</p>`))).toBe(`<html><head></head><body><p>${L}${L}</p></body></html>`);
+    });
+  });
+
   // In body, "any other end tag": only an HTML element of that name matches; a
   // special element (SVG desc is one) stops the search and the tag is ignored.
   it('does not close an SVG desc for </desc> in body', () => {

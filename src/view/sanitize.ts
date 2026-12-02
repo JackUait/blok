@@ -1382,9 +1382,8 @@ const needsSanitizing = (html: string): boolean => /[<>&\r\u0000\u00A0]/.test(ht
 const DIV_CONTEXT = parseFragment('<div></div>').childNodes[0] as HtmlElement;
 
 /**
- * Retried on the input the parser refuses outright (where parse5 8.0.1 did): two adjacent low surrogates
- * make it throw, and one such field must not cost the whole document. See
- * `repairSurrogates`.
+ * Retried once with `repairSurrogates` if the parser throws a RangeError, so one
+ * field does not cost the whole document.
  * @param source - fragment markup to parse in the div context
  */
 const parseInDivContext = (source: string): HtmlDocumentFragment => {

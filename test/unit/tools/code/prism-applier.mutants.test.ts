@@ -70,7 +70,7 @@ describe('prism applier mutants', () => {
       ensurePrismStyles();
       disposePrismStyles();
 
-      expect(document.adoptedStyleSheets).toStrictEqual([other]);
+      expect([...document.adoptedStyleSheets]).toStrictEqual([other]);
     });
 
     it('teardown is a no-op when nothing was adopted', () => {
@@ -81,7 +81,7 @@ describe('prism applier mutants', () => {
 
       disposePrismStyles();
 
-      expect(document.adoptedStyleSheets).toStrictEqual([other]);
+      expect([...document.adoptedStyleSheets]).toStrictEqual([other]);
     });
   });
 

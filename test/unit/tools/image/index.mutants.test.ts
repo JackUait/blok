@@ -50,6 +50,7 @@ import { openDarkroom } from '../../../../src/tools/image/darkroom';
 import { probeImageDimensions } from '../../../../src/tools/image/probe-dimensions';
 import { attachResizeHandle } from '../../../../src/tools/image/resizer';
 import { openLightbox } from '../../../../src/tools/image/ui';
+import { cssValue } from '../../helpers/css-value';
 
 const mockConvert = vi.mocked(convertGifToWebm);
 const mockDownload = vi.mocked(downloadImage);
@@ -487,7 +488,7 @@ describe('ImageTool — paste routing', () => {
     pasteTag(tool, img);
     await tick();
 
-    expect(el<HTMLElement>(root, '[data-role="fill"]').style.width).toBe('35%');
+    expect(el<HTMLElement>(root, '[data-role="fill"]').style.width).toBe(cssValue('width', '35%'));
   });
 });
 
@@ -737,7 +738,7 @@ describe('ImageTool — GIF conversion hand-off', () => {
     pasteFile(tool, gifFile());
     await tick();
 
-    expect(el<HTMLElement>(root, '[data-role="fill"]').style.width).toBe('70%');
+    expect(el<HTMLElement>(root, '[data-role="fill"]').style.width).toBe(cssValue('width', '70%'));
   });
 
   it('stops calling it a conversion once the GIF falls back to a plain upload', async () => {
@@ -1863,7 +1864,7 @@ describe('ImageTool — changing alignment', () => {
     // The offset is staged with transitions off and the reflow read commits it,
     // or the browser would coalesce both writes and paint no movement at all.
     expect(staged).toStrictEqual([{ transform: 'translateX(60px)', transition: 'none' }]);
-    expect(figure.style.transform).toBe('translateX(0)');
+    expect(figure.style.transform).toBe(cssValue('transform', 'translateX(0)'));
     expect(figure.style.transition).toBe('transform 320ms cubic-bezier(0.22, 1, 0.36, 1)');
   });
 
@@ -1898,7 +1899,7 @@ describe('ImageTool — changing alignment', () => {
     stubFigureLefts(40.5, 40);
     align(tool, 'left');
 
-    expect(el<HTMLElement>(root, '.blok-image-inner').style.transform).toBe('translateX(0)');
+    expect(el<HTMLElement>(root, '.blok-image-inner').style.transform).toBe(cssValue('transform', 'translateX(0)'));
   });
 
   it('ignores a sub-pixel shift too small to see', () => {
@@ -2827,7 +2828,7 @@ describe('ImageTool — the progress reporter each upload route receives', () =>
     pasteFile(tool, gifFile());
     await tick();
 
-    expect(el<HTMLElement>(root, '[data-role="fill"]').style.width).toBe('20%');
+    expect(el<HTMLElement>(root, '[data-role="fill"]').style.width).toBe(cssValue('width', '20%'));
   });
 
   it('hands the retrying file upload the tool progress callback', async () => {

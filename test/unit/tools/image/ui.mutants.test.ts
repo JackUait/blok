@@ -24,6 +24,7 @@ import type { LightboxOptions, OverlayOptions } from '../../../../src/tools/imag
 import { downloadImage } from '../../../../src/tools/image/download';
 import * as tooltip from '../../../../src/components/utils/tooltip';
 import { simulateClick, simulateKeydown, simulateMousedown } from '../../../helpers/simulate';
+import { cssValue } from '../../helpers/css-value';
 
 const OPEN_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const CLOSE_EASING = 'cubic-bezier(0.4, 0, 0.2, 1)';
@@ -370,7 +371,7 @@ describe('renderImage crop rendering', () => {
   });
 
   it('shifts the source by the crop offset in its own percentage box', () => {
-    expect(imgOf(renderImage({ url: 'u', crop })).style.transform).toBe('translate(-10%, -20%)');
+    expect(imgOf(renderImage({ url: 'u', crop })).style.transform).toBe(cssValue('transform', 'translate(-10%, -20%)'));
   });
 });
 
@@ -459,7 +460,7 @@ describe('renderCaption', () => {
   });
 
   it('suppresses the focus ring so the caption reads as body text', () => {
-    expect(renderCaption({ value: 'v', placeholder: 'p', readOnly: false }).style.outline).toBe('none');
+    expect(renderCaption({ value: 'v', placeholder: 'p', readOnly: false }).style.outlineStyle).toBe('none');
   });
 });
 
@@ -1001,7 +1002,7 @@ describe('openLightbox chrome', () => {
     expect(wrapper.style.borderRadius).toBe('');
     expect(img.style.display).toBe('block');
     expect(img.style.width).toBe('200%');
-    expect(img.style.transform).toBe('translate(-10%, -20%)');
+    expect(img.style.transform).toBe(cssValue('transform', 'translate(-10%, -20%)'));
   });
 
   it('names the crop wrapper so it is both the display element and the crop box', () => {
@@ -1103,7 +1104,7 @@ describe('openLightbox chrome', () => {
   it('starts at identity transform', () => {
     open({ url: 'https://x/a.png' });
 
-    expect(displayEl().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
   });
 
   it('disables zoom-out at the floor and zoom-in at the ceiling', () => {
@@ -1149,11 +1150,11 @@ describe('openLightbox chrome', () => {
     dialog.dispatchEvent(pointer('pointermove', 60, 0));
     dialog.dispatchEvent(pointer('pointerup', 60, 0));
 
-    expect(displayEl().style.transform).toBe('translate(60px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(60px, 0px) scale(1)'));
 
     action(toolbarEl(), 'zoom-in').click();
 
-    expect(displayEl().style.transform).toBe('translate(0px, 0px) scale(1.25)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1.25)'));
   });
 
   it('keeps toolbar clicks off the editor underneath', () => {
@@ -1360,7 +1361,7 @@ describe('openLightbox close animation', () => {
     close();
 
     expect(firstAnimationFor(display).keyframes).toStrictEqual([
-      { transform: 'translate(0px, 0px) scale(1.25)' },
+      { transform: cssValue('transform', 'translate(0px, 0px) scale(1.25)') },
       { transform: 'translate(-125px, 20px) scale(0.1, 0.1)' },
     ]);
   });
@@ -1378,7 +1379,7 @@ describe('openLightbox close animation', () => {
       fill: 'forwards',
     });
     expect(display.style.transition).toBe('none');
-    expect(display.style.transform).toBe('translate(-125px, 20px) scale(0.1, 0.1)');
+    expect(display.style.transform).toBe(cssValue('transform', 'translate(-125px, 20px) scale(0.1, 0.1)'));
   });
 
   it('falls back to scale 1 when the preview measures zero at close time', () => {
@@ -1396,7 +1397,7 @@ describe('openLightbox close animation', () => {
     close();
 
     expect(firstAnimationFor(display).keyframes).toStrictEqual([
-      { transform: 'translate(0px, 0px) scale(1)' },
+      { transform: cssValue('transform', 'translate(0px, 0px) scale(1)') },
       { transform: 'translate(50px, 50px) scale(1, 1)' },
     ]);
   });
@@ -1569,7 +1570,7 @@ describe('openLightbox close animation', () => {
     flushAnimations();
     simulateKeydown(document, '+');
 
-    expect(display.style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(display.style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
   });
 
   it('returns focus to whatever was focused before the preview opened', () => {
@@ -1705,7 +1706,7 @@ describe('openLightbox navigation', () => {
     action(toolbarEl(), 'zoom-in').click();
     action(navEl(), 'lightbox-next').click();
 
-    expect(displayEl().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
     expect(action(toolbarEl(), 'zoom-reset').textContent).toBe('100%');
   });
 
@@ -1971,7 +1972,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointerdown', 100, 100));
     dialog.dispatchEvent(pointer('pointermove', 102, 102));
 
-    expect(displayEl().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
     expect(dialog.classList.contains('is-dragging')).toBe(false);
   });
 
@@ -1982,7 +1983,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointermove', 103, 100));
 
     expect(dialog.classList.contains('is-dragging')).toBe(false);
-    expect(displayEl().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
   });
 
   it('stops panning once the pointer is released', () => {
@@ -1993,7 +1994,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointerup', 60, 0));
     dialog.dispatchEvent(pointer('pointermove', 120, 0));
 
-    expect(displayEl().style.transform).toBe('translate(60px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(60px, 0px) scale(1)'));
   });
 
   it('ignores a pointer press that started on the toolbar', () => {
@@ -2002,7 +2003,7 @@ describe('openLightbox drag to pan', () => {
     action(toolbarEl(), 'zoom-in').dispatchEvent(pointer('pointerdown', 0, 0));
     dialog.dispatchEvent(pointer('pointermove', 200, 0));
 
-    expect(displayEl().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
   });
 
   it('pans down when the pointer moves down', () => {
@@ -2012,7 +2013,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointermove', 0, 60));
     dialog.dispatchEvent(pointer('pointerup', 0, 60));
 
-    expect(displayEl().style.transform).toBe('translate(0px, 60px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 60px) scale(1)'));
   });
 
   it('clamps a leftward drag to the pan limit', () => {
@@ -2022,7 +2023,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointermove', -1000, 0));
     dialog.dispatchEvent(pointer('pointerup', -1000, 0));
 
-    expect(displayEl().style.transform).toBe('translate(-400px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(-400px, 0px) scale(1)'));
   });
 
   it('lets a toolbar mousedown reach the page below', () => {
@@ -2043,7 +2044,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointermove', 104, 100));
 
     expect(dialog.classList.contains('is-dragging')).toBe(true);
-    expect(displayEl().style.transform).toBe('translate(4px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(4px, 0px) scale(1)'));
   });
 
   it('ignores pointer movement that never started on the dialog', () => {
@@ -2051,7 +2052,7 @@ describe('openLightbox drag to pan', () => {
 
     dialog.dispatchEvent(pointer('pointermove', 400, 400));
 
-    expect(displayEl().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
   });
 
   it('pans from where the previous drag left off', () => {
@@ -2063,7 +2064,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointerdown', 0, 0));
     dialog.dispatchEvent(pointer('pointermove', 30, 20));
 
-    expect(displayEl().style.transform).toBe('translate(80px, 60px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(80px, 60px) scale(1)'));
   });
 
   it('rubber-bands past the pan limit and springs back on release', () => {
@@ -2072,11 +2073,11 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointerdown', 0, 0));
     dialog.dispatchEvent(pointer('pointermove', 1000, 0));
 
-    expect(displayEl().style.transform).toBe('translate(673.5751295336788px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(673.5751295336788px, 0px) scale(1)'));
 
     dialog.dispatchEvent(pointer('pointerup', 1000, 0));
 
-    expect(displayEl().style.transform).toBe('translate(400px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(400px, 0px) scale(1)'));
     expect(dialog.classList.contains('is-dragging')).toBe(false);
   });
 
@@ -2087,7 +2088,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointermove', 0, -1000));
     dialog.dispatchEvent(pointer('pointerup', 0, -1000));
 
-    expect(displayEl().style.transform).toBe('translate(0px, -300px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, -300px) scale(1)'));
   });
 
   it('abandons the pan on pointercancel', () => {
@@ -2098,7 +2099,7 @@ describe('openLightbox drag to pan', () => {
     dialog.dispatchEvent(pointer('pointercancel', 1000, 0));
 
     expect(dialog.classList.contains('is-dragging')).toBe(false);
-    expect(displayEl().style.transform).toBe('translate(400px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(400px, 0px) scale(1)'));
   });
 
   it('swallows only the click that ends a drag, so the next click still closes', () => {
@@ -2181,7 +2182,7 @@ describe('openLightbox wheel zoom', () => {
 
     dialog.dispatchEvent(wheel(-100, { clientX: 700, clientY: 600 }));
 
-    expect(displayEl().style.transform).toBe('translate(-50px, -50px) scale(1.25)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(-50px, -50px) scale(1.25)'));
   });
 
   it('zooms out when the wheel scrolls down', () => {
@@ -2421,7 +2422,7 @@ describe('openLightbox pointer handling', () => {
     dialog.dispatchEvent(pointer('pointermove', 100, 100));
 
     expect(dialog.classList.contains('is-dragging')).toBe(false);
-    expect(displayEl().style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(displayEl().style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
   });
 });
 

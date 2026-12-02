@@ -264,7 +264,11 @@ describe('EmojiPicker — keys stay in the search field', () => {
     const { el } = await setup({ size: { width: 408, height: 390 } });
 
     expect(el.style.width).toBe('408px');
-    expect(el.style.maxWidth).toBe('calc(100vw - 16px)');
+    // Compared through the CSSOM: it may reorder the calc() terms.
+    const clamp = document.createElement('div');
+
+    clamp.style.maxWidth = 'calc(100vw - 16px)';
+    expect(el.style.maxWidth).toBe(clamp.style.maxWidth);
     expect(el.style.height).toBe('390px');
   });
 });

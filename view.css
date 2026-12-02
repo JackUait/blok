@@ -15,7 +15,7 @@
  */
 @layer properties;
 @layer theme, base, components, utilities;
-/*! tailwindcss v4.3.3 | MIT License | https://tailwindcss.com */
+/*! tailwindcss v4.3.5 | MIT License | https://tailwindcss.com */
 @layer properties;
 @keyframes blok-checkbox-pop {
   0% {
@@ -576,20 +576,11 @@
   :where([data-blok-interface], [data-blok-popover]) ::-webkit-datetime-edit-fields-wrapper {
     padding: 0;
   }
-  :where([data-blok-interface], [data-blok-popover]) :is( ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field ) {
-    padding-block: 0;
-  }
   :where([data-blok-interface], [data-blok-popover]) ::-webkit-calendar-picker-indicator {
     line-height: 1;
   }
   :where([data-blok-interface], [data-blok-popover]) :-moz-ui-invalid {
     box-shadow: none;
-  }
-  :where([data-blok-interface], [data-blok-popover]) :is(button, input:where([type='button'], [type='reset'], [type='submit']), ::file-selector-button) {
-    appearance: button;
-  }
-  :where([data-blok-interface], [data-blok-popover]) :is(::-webkit-inner-spin-button, ::-webkit-outer-spin-button) {
-    height: auto;
   }
 }
 @layer base {
@@ -1520,7 +1511,7 @@
   initial-value: "";
 }
 @layer properties {
-  @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
+  @supports ((-webkit-hyphens: none) and (not (margin-trim: block))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))) {
     :root, :host {
       --emoji-stage-wash: transparent;
       --blok-embed-window-tone: transparent;

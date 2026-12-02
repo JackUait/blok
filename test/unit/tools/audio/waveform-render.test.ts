@@ -164,6 +164,9 @@ describe('attachWaveform', () => {
     vi.stubGlobal('cancelAnimationFrame', () => { frames.length = 0; });
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     const mount = document.createElement('div');
+
+    // Computed style reads nothing on a detached element, as in browsers.
+    document.body.append(mount);
     const media = document.createElement('audio');
     Object.defineProperty(media, 'duration', { value: 40, configurable: true });
     const handle = attachWaveform({ mount, media, peaks: new Array<number>(40).fill(0.5) });
@@ -184,6 +187,7 @@ describe('attachWaveform', () => {
     expect(new Set(strokes)).toEqual(new Set(['rgb(1, 2, 3)']));
     expect(new Set(fills)).toEqual(new Set(['rgb(4, 5, 6)']));
     handle.destroy();
+    mount.remove();
     vi.unstubAllGlobals();
   });
 });

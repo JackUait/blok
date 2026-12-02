@@ -238,8 +238,8 @@ describe('TextRenderer — renderTextBody', () => {
       const span = container.querySelector('span');
 
       expect(span).not.toBeNull();
-      expect(span!.style.textShadow).toContain('80.0px');
-      expect(span!.style.textShadow.replace(/\s/g, '')).toContain('rgba(201,208,240,0.400)');
+      expect(span!.style.textShadow).toContain('80px');
+      expect(span!.style.textShadow.replace(/\s/g, '')).toContain('rgba(201,208,240,0.4)');
     });
 
     it('applies text outer shadow from rPr effectLst (xcloud-solution slide 26)', () => {
@@ -269,8 +269,8 @@ describe('TextRenderer — renderTextBody', () => {
       const span = container.querySelector('span');
 
       expect(span).not.toBeNull();
-      expect(span!.style.textShadow).toContain('2.8px 2.8px 4.0px');
-      expect(span!.style.textShadow.replace(/\s/g, '')).toContain('rgba(0,0,0,0.431)');
+      expect(span!.style.textShadow).toContain('2.8px 2.8px 4px');
+      expect(span!.style.textShadow.replace(/\s/g, '')).toContain('rgba(0,0,0,0.43)');
     });
 
     it('applies underline from rPr', () => {

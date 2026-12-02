@@ -1427,7 +1427,7 @@
   "tools.database.settingsShowPageIcon": "Хуудасны дүрс харуулах",
   "tools.database.settingsShowAuthorByline": "Зохиогчийн мөрийг харуулах",
   "tools.database.settingsShowDataSourceTitle": "Өгөгдлийн эх сурвалжийн гарчиг харуулах",
-  "tools.database.hideDataSourceTitles": "Өгөгдлийн эх сурвалжуудын гарчгийг нуух",
+  "tools.database.hideDataSourceTitles": "Өгөгдлийн эх сурвалжийн гарчгийг нуух",
   "tools.database.showDataSourceTitles": "Өгөгдлийн эх сурвалжуудын гарчгийг харуулах",
   "tools.database.editLayout": "Бүтэц засах",
   "tools.database.hideTitle": "Гарчгийг нуух",

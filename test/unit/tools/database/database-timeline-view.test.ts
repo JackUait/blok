@@ -134,6 +134,11 @@ const shiftKey = (target: EventTarget, name: string): void => {
 
 const windowStart = timelineWindow(CENTER, 'month').start;
 /** Pixels from the canvas start to the start of `day` at month zoom. */
+/** The CSSOM keeps six significant digits of a length, as browsers do. */
+const expectCssClose = (actual: number, expected: number): void => {
+  expect(Math.abs(actual - expected)).toBeLessThanOrEqual(Math.max(Math.abs(expected), 100) * 1e-5);
+};
+
 const px = (day: string): number => daysBetween(windowStart, day) * TIMELINE_DAY_WIDTH.month;
 
 const realRect = HTMLElement.prototype.getBoundingClientRect;
@@ -279,7 +284,7 @@ describe('DatabaseTimelineView', () => {
       });
 
       it('marks the time of day in today\'s column', () => {
-        expect(lineAt(mount().root)).toBeCloseTo(px(CENTER) + 40 * (15 * 60 + 11) / 1440, 3);
+        expectCssClose(lineAt(mount().root), px(CENTER) + 40 * (15 * 60 + 11) / 1440);
       });
 
       it('moves as the minutes pass', () => {
@@ -287,7 +292,7 @@ describe('DatabaseTimelineView', () => {
 
         vi.advanceTimersByTime(2 * 60_000);
 
-        expect(lineAt(root)).toBeCloseTo(px(CENTER) + 40 * (15 * 60 + 13) / 1440, 3);
+        expectCssClose(lineAt(root), px(CENTER) + 40 * (15 * 60 + 13) / 1440);
       });
 
       it('stops its clock on destroy', () => {
@@ -346,7 +351,7 @@ describe('DatabaseTimelineView', () => {
         const label = root.querySelector<HTMLElement>(`[data-blok-database-timeline-units] > ${NOW_LABEL}`);
 
         expect(label?.textContent).toMatch(/^5:38\sPM$/);
-        expect(xOf(label)).toBeCloseTo(xOf(root.querySelector<HTMLElement>('[data-blok-database-timeline-today-line]')), 5);
+        expectCssClose(xOf(label), xOf(root.querySelector<HTMLElement>('[data-blok-database-timeline-today-line]')));
         expect(root.querySelector('[data-blok-database-timeline-today-dot]')).toBeNull();
         vi.advanceTimersByTime(60_000);
         expect(label?.textContent).toMatch(/^5:39\sPM$/);
@@ -357,7 +362,7 @@ describe('DatabaseTimelineView', () => {
         const tick = tickAt(hours(), 17, 15);
         const time = (daysBetween(hoursStart, CENTER) + (17 * 60 + 15) / 1440) * TIMELINE_DAY_WIDTH.hours;
 
-        expect(xOf(tick) + parseFloat(tick.style.width) / 2).toBeCloseTo(time, 5);
+        expectCssClose(xOf(tick) + parseFloat(tick.style.width) / 2, time);
         expect(tick.textContent).toMatch(/^5:15\sPM$/);
       });
 
@@ -413,7 +418,7 @@ describe('DatabaseTimelineView', () => {
 
       expect(root.querySelector('[data-blok-database-timeline-units] > [data-blok-database-timeline-now-label]')?.textContent).toMatch(/^2:58\sPM$/);
       expect(root.querySelector('[data-blok-database-timeline-today-dot]')).toBeNull();
-      expect(parseFloat(ticks[1].style.insetInlineStart)).toBeCloseTo(width - width / 2, 5);
+      expectCssClose(parseFloat(ticks[1].style.insetInlineStart), width - width / 2);
       vi.useRealTimers();
     });
 
@@ -467,13 +472,13 @@ describe('DatabaseTimelineView', () => {
         const root = far(zoom);
         const tick = tickOn(root, day);
 
-        expect(xOf(tick) + parseFloat(tick.style.width) / 2).toBeCloseTo(px(root, day, zoom), 5);
+        expectCssClose(xOf(tick) + parseFloat(tick.style.width) / 2, px(root, day, zoom));
       });
 
       it.each(['quarter', 'year', '5_years'] as const)('%s zoom keeps the today circle, on the start of today, and has no now label', (zoom) => {
         const root = far(zoom);
 
-        expect(xOf(root.querySelector('[data-blok-database-timeline-today-dot]'))).toBeCloseTo(px(root, MONDAY, zoom), 5);
+        expectCssClose(xOf(root.querySelector('[data-blok-database-timeline-today-dot]')), px(root, MONDAY, zoom));
         expect(root.querySelector('[data-blok-database-timeline-now-label]')).toBeNull();
       });
 
@@ -600,7 +605,7 @@ describe('DatabaseTimelineView', () => {
         const line = first.querySelector<HTMLElement>('[data-blok-database-timeline-today-line]');
 
         expect(scroller(first).scrollLeft).toBeCloseTo(nowX(19, 46) - VIEWPORT / 2, 5);
-        expect(parseFloat(line?.style.insetInlineStart ?? '')).toBeCloseTo(nowX(19, 46), 5);
+        expectCssClose(parseFloat(line?.style.insetInlineStart ?? ''), nowX(19, 46));
         document.body.innerHTML = '';
         expect(scroller(open({ view: timelineView({ timelineZoom: 'hours' }) })).scrollLeft).toBeCloseTo(nowX(19, 46) - VIEWPORT / 2, 5);
       });
@@ -643,9 +648,9 @@ describe('DatabaseTimelineView', () => {
         const ticks = [...root.querySelectorAll<HTMLElement>('[data-blok-database-timeline-units] > [data-day]')];
 
         expect(lines).toHaveLength(timelineWindow(CENTER, 'hours').days * 96);
-        expect(lines.map((el) => parseFloat(el.style.insetInlineStart))).toEqual(
-          ticks.map((el) => parseFloat(el.style.insetInlineStart) + parseFloat(el.style.width) / 2)
-        );
+        lines.forEach((el, i) => {
+          expectCssClose(parseFloat(el.style.insetInlineStart), parseFloat(ticks[i].style.insetInlineStart) + parseFloat(ticks[i].style.width) / 2);
+        });
         document.body.innerHTML = '';
         expect(open().querySelector('[data-blok-database-timeline-tick-line]')).toBeNull();
       });
@@ -659,7 +664,9 @@ describe('DatabaseTimelineView', () => {
         const ticks = [...day.querySelectorAll<HTMLElement>('[data-blok-database-timeline-units] > [data-day]')];
 
         expect(linesOf(day)).toHaveLength(timelineWindow(CENTER, 'day').days * 24);
-        expect(linesOf(day)).toEqual(ticks.map((el) => parseFloat(el.style.insetInlineStart) + parseFloat(el.style.width) / 2));
+        linesOf(day).forEach((x, i) => {
+          expectCssClose(x, parseFloat(ticks[i].style.insetInlineStart) + parseFloat(ticks[i].style.width) / 2);
+        });
 
         document.body.innerHTML = '';
         const week = open({ view: timelineView({ timelineZoom: 'week' }) });
@@ -1188,11 +1195,11 @@ describe('DatabaseTimelineView', () => {
         rect(canvas(root), 0, 0, timelineWindow(CENTER, 'day').days * TIMELINE_DAY_WIDTH.day, 400);
         pointer('pointermove', lane(root), slot + 10 * perMinute, 390);
 
-        expect(parseFloat(ghost(root)?.style.insetInlineStart ?? '')).toBeCloseTo(slot + 2, 5);
-        expect(parseFloat(ghost(root)?.style.width ?? '')).toBeCloseTo(180 * perMinute - 3, 5);
+        expectCssClose(parseFloat(ghost(root)?.style.insetInlineStart ?? ''), slot + 2);
+        expectCssClose(parseFloat(ghost(root)?.style.width ?? ''), 180 * perMinute - 3);
 
         pointer('pointermove', lane(root), slot + 20 * perMinute, 390);
-        expect(parseFloat(ghost(root)?.style.insetInlineStart ?? '')).toBeCloseTo(slot + 15 * perMinute + 2, 5);
+        expectCssClose(parseFloat(ghost(root)?.style.insetInlineStart ?? ''), slot + 15 * perMinute + 2);
 
         pointer('pointermove', lane(root), slot + 10 * perMinute, 390);
         ghost(root)?.click();
@@ -1260,8 +1267,8 @@ describe('DatabaseTimelineView', () => {
         rect(canvas(root), 0, 0, timelineWindow(CENTER, 'hours').days * TIMELINE_DAY_WIDTH.hours, 400);
         pointer('pointermove', lane(root), midnight + (14 * 60 + 40) * perMinute, 390);
 
-        expect(parseFloat(ghost(root)?.style.width ?? '')).toBeCloseTo(60 * perMinute - 3, 5);
-        expect(parseFloat(ghost(root)?.style.insetInlineStart ?? '')).toBeCloseTo(midnight + 14 * 60 * perMinute + 2, 5);
+        expectCssClose(parseFloat(ghost(root)?.style.width ?? ''), 60 * perMinute - 3);
+        expectCssClose(parseFloat(ghost(root)?.style.insetInlineStart ?? ''), midnight + 14 * 60 * perMinute + 2);
 
         ghost(root)?.click();
         expect(handlers.addRow).toHaveBeenCalledWith(null, { start: '2026-10-09T14:00/2026-10-09T15:00' });
@@ -1666,8 +1673,8 @@ describe('DatabaseTimelineView', () => {
       pointer('pointerdown', bar(root, 'r1'), midnight + 300, 50);
       pointer('pointermove', document, midnight + 360, 50);
 
-      expect(parseFloat(bar(root, 'r1').style.insetInlineStart)).toBeCloseTo(midnight + 75 * (TIMELINE_DAY_WIDTH.day / 1440) + 2, 5);
-      expect(parseFloat(bar(root, 'r1').style.width)).toBeCloseTo(TIMELINE_DAY_WIDTH.day - 3, 5);
+      expectCssClose(parseFloat(bar(root, 'r1').style.insetInlineStart), midnight + 75 * (TIMELINE_DAY_WIDTH.day / 1440) + 2);
+      expectCssClose(parseFloat(bar(root, 'r1').style.width), TIMELINE_DAY_WIDTH.day - 3);
 
       pointer('pointerup', document, midnight + 360, 50);
 
@@ -1682,7 +1689,7 @@ describe('DatabaseTimelineView', () => {
     ] as const)('draws %s at Day zoom %i day(s) wide', (due, days) => {
       const { root } = mount({ view: timelineView({ timelineZoom: 'day' }), groups: single([row('r1', 'Alpha', due)]) });
 
-      expect(parseFloat(bar(root, 'r1').style.width)).toBeCloseTo(days * TIMELINE_DAY_WIDTH.day - 3, 5);
+      expectCssClose(parseFloat(bar(root, 'r1').style.width), days * TIMELINE_DAY_WIDTH.day - 3);
     });
 
     it('draws a range from a separate end property to its end date\'s 00:00 at Day zoom', () => {
@@ -1692,7 +1699,7 @@ describe('DatabaseTimelineView', () => {
         groups: single([row('r1', 'Alpha', '2026-10-12', { 'p-end': '2026-10-16' })]),
       });
 
-      expect(parseFloat(bar(root, 'r1').style.width)).toBeCloseTo(4 * TIMELINE_DAY_WIDTH.day - 3, 5);
+      expectCssClose(parseFloat(bar(root, 'r1').style.width), 4 * TIMELINE_DAY_WIDTH.day - 3);
     });
 
     // notion-motion.md Round 54 §1: Beta's end edge +30px read "Nov 19, 12:30 AM" mid-drag and wrote Nov 19 12:30 AM.
@@ -1711,7 +1718,7 @@ describe('DatabaseTimelineView', () => {
       expect(bar(root, 'r1').querySelector('[data-blok-database-timeline-edge-readout="end"]')?.textContent).toBe('Oct 13, 12:00 AM');
       pointer('pointermove', document, endMidnight + 30, 50);
       expect(bar(root, 'r1').querySelector('[data-blok-database-timeline-edge-readout="end"]')?.textContent).toBe('Oct 13, 12:30 AM');
-      expect(parseFloat(bar(root, 'r1').style.width)).toBeCloseTo((1440 + 30) * (TIMELINE_DAY_WIDTH.day / 1440) - 3, 5);
+      expectCssClose(parseFloat(bar(root, 'r1').style.width), (1440 + 30) * (TIMELINE_DAY_WIDTH.day / 1440) - 3);
       pointer('pointerup', document, endMidnight + 30, 50);
 
       expect(handlers.writeDates).toHaveBeenCalledWith('r1', { start: '2026-10-12T00:00/2026-10-13T00:30' });
@@ -2214,8 +2221,8 @@ describe('DatabaseTimelineView', () => {
     it('draws a 1-hour bar 3px under the hour, 1px clear of its hour line', () => {
       const { root } = mountHours();
 
-      expect(widthOf(bar(root, 'r1'))).toBeCloseTo(60 * perMinute - 3, 5);
-      expect(startOf(bar(root, 'r1'))).toBeCloseTo(at(180) + START, 5);
+      expectCssClose(widthOf(bar(root, 'r1')), 60 * perMinute - 3);
+      expectCssClose(startOf(bar(root, 'r1')), at(180) + START);
     });
 
     // notion-motion.md Round 51 §4: Notion's header band showed no pill on an Hours edge press.
@@ -2266,8 +2273,8 @@ describe('DatabaseTimelineView', () => {
       pointer('pointermove', document, at(206), 50);
       pointer('pointerup', document, at(206), 50);
 
-      expect(startOf(bar(root, 'r1'))).toBeCloseTo(at(180) + START, 5);
-      expect(widthOf(bar(root, 'r1'))).toBeCloseTo(60 * perMinute - 3, 5);
+      expectCssClose(startOf(bar(root, 'r1')), at(180) + START);
+      expectCssClose(widthOf(bar(root, 'r1')), 60 * perMinute - 3);
       expect(handlers.writeDates).not.toHaveBeenCalled();
     });
 
@@ -2287,8 +2294,8 @@ describe('DatabaseTimelineView', () => {
       pointer('pointerdown', bar(root, 'r1'), at(200), 50);
       pointer('pointermove', document, at(208), 50);
 
-      expect(startOf(bar(root, 'r1'))).toBeCloseTo(at(188) + START, 5);
-      expect(widthOf(bar(root, 'r1'))).toBeCloseTo(60 * perMinute - 3, 5);
+      expectCssClose(startOf(bar(root, 'r1')), at(188) + START);
+      expectCssClose(widthOf(bar(root, 'r1')), 60 * perMinute - 3);
       expect(bar(root, 'r1').hasAttribute('data-dragging')).toBe(true);
       expect(root.querySelector('[data-blok-database-timeline-edge-readout]')).toBeNull();
     });
@@ -2302,8 +2309,8 @@ describe('DatabaseTimelineView', () => {
       expect(readout(root, 'start')).toBe('Oct 9, 3:00 AM');
       pointer('pointermove', document, at(173), 50);
 
-      expect(startOf(bar(root, 'r1'))).toBeCloseTo(at(165) + START, 5);
-      expect(widthOf(bar(root, 'r1'))).toBeCloseTo(75 * perMinute - 3, 5);
+      expectCssClose(startOf(bar(root, 'r1')), at(165) + START);
+      expectCssClose(widthOf(bar(root, 'r1')), 75 * perMinute - 3);
       expect(readout(root, 'start')).toBe('Oct 9, 2:45 AM');
 
       pointer('pointerup', document, at(173), 50);
@@ -2331,7 +2338,7 @@ describe('DatabaseTimelineView', () => {
       pointer('pointerdown', handle, at(239), 50);
       pointer('pointermove', document, at(247), 50);
 
-      expect(widthOf(bar(root, 'r1'))).toBeCloseTo(75 * perMinute - 3, 5);
+      expectCssClose(widthOf(bar(root, 'r1')), 75 * perMinute - 3);
       expect(readout(root, 'end')).toBe('Oct 9, 4:15 AM');
       pointer('pointerup', document, at(247), 50);
 
@@ -2345,8 +2352,8 @@ describe('DatabaseTimelineView', () => {
       pointer('pointermove', document, at(150), 50);
       key(document, 'Escape');
 
-      expect(startOf(bar(root, 'r1'))).toBeCloseTo(at(180) + START, 5);
-      expect(widthOf(bar(root, 'r1'))).toBeCloseTo(60 * perMinute - 3, 5);
+      expectCssClose(startOf(bar(root, 'r1')), at(180) + START);
+      expectCssClose(widthOf(bar(root, 'r1')), 60 * perMinute - 3);
       expect(root.querySelector('[data-blok-database-timeline-edge-readout]')).toBeNull();
       expect(handlers.writeDates).not.toHaveBeenCalled();
     });

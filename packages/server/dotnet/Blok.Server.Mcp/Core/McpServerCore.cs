@@ -842,7 +842,10 @@ internal sealed class McpServerCore : IAsyncDisposable
         }
         catch (Exception error)
         {
-          await Console.Error.WriteLineAsync($"blok-mcp: closing a new page room failed: {error.Message}");
+          // Not the call's token: a cancelled call still logs why its room stayed open.
+          await Console.Error.WriteLineAsync(
+            $"blok-mcp: closing a new page room failed: {error.Message}".AsMemory(),
+            CancellationToken.None);
         }
       }
 

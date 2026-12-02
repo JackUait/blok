@@ -213,6 +213,9 @@ describe('createCellColorPicker', () => {
       `[data-blok-testid="cell-color-swatch-backgroundColor-${COLOR_PRESETS[0].name}"]`
     );
 
+    // toHaveStyle reads computed style, which is empty on a detached element.
+    document.body.appendChild(element);
     expect(firstSwatch?.firstElementChild).toHaveStyle({ backgroundColor: COLOR_PRESETS[0].bg });
+    element.remove();
   });
 });

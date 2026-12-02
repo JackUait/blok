@@ -35,7 +35,7 @@ new HTMLJanitor({ tags: GOLDEN_CONFIGS[config] ?? GOLDEN_ODD_CONFIGS[config], ..
   - `fuzz`: seeded random inputs.
 - `meta` holds the html-janitor, jsdom and Node versions used.
   - Colour rules run through jsdom's style parser, so a jsdom bump can change their output.
-  - Output is jsdom's serialization. Since parse5 8.1.1 it writes `<` and `>` in attribute values as `&lt;` and `&gt;`; 30 rows were updated for that.
+  - Output is jsdom's parse and serialization, so a jsdom bump can change it too. Recorded on jsdom 31 (parse5 8.1.1): it escapes `<` and `>` in attribute values and foster-parents table text before the table, as the spec says.
   - Thrown messages come from V8, so they can change with Node.
   - Neither change means the new engine is wrong.
 

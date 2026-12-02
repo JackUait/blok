@@ -6,6 +6,7 @@ import { Toolbar } from '../../../../../src/components/modules/toolbar/index';
 import type * as UtilsModule from '../../../../../src/components/utils';
 import { BlockHovered } from '../../../../../src/components/events/BlockHovered';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
+import { cssValue } from '../../../helpers/css-value';
 
 /**
  * Lightweight stub class that satisfies `instanceof Block` in the hover handler.
@@ -1027,6 +1028,15 @@ describe('Plus button interactions', () => {
     });
 
     describe('riding a block\'s sideways scroller without scroll timelines', () => {
+      // jsdom 30+ answers CSS.supports('animation-timeline', …) with true, so the fallback is forced.
+      beforeEach(() => {
+        vi.spyOn(CSS, 'supports').mockReturnValue(false);
+      });
+
+      afterEach(() => {
+        vi.mocked(CSS.supports).mockRestore();
+      });
+
       const buildTableLikeBlock = (): { block: ReturnType<typeof buildBlockWithContentMargin>; scroller: HTMLElement } => {
         const block = buildBlockWithContentMargin('0px', false);
         const root = document.createElement('div');
@@ -1056,7 +1066,7 @@ describe('Plus button interactions', () => {
         scroller.dispatchEvent(new Event('scroll'));
 
         expect(block.holder.hasAttribute('data-blok-toolbar-target')).toBe(true);
-        expect(actions()?.style.translate).toBe('-120px 0');
+        expect(actions()?.style.translate).toBe(cssValue('translate', '-120px 0'));
         document.body.removeChild(block.holder);
       });
 

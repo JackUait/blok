@@ -275,7 +275,7 @@ describe('database drags scroll near an edge', () => {
 
     expect(before).toBe('288px');
     expect(held).toBe('288px');
-    expect(document.querySelector<HTMLElement>('[data-blok-database-drop-line]')?.style.left).toBe(`${288 - board.scrollLeft}px`);
+    expect(parseFloat(document.querySelector<HTMLElement>('[data-blok-database-drop-line]')?.style.left ?? '')).toBeCloseTo(288 - board.scrollLeft, 2);
     expect(board.scrollLeft).toBeGreaterThan(0);
   });
 

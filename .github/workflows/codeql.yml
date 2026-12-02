@@ -44,7 +44,10 @@ jobs:
         if: matrix.language == 'csharp'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: "10.0.x"
+          # 11 builds the packages' net11.0 target. The host and tests run on 10.
+          dotnet-version: |
+            10.0.x
+            11.0.x
 
       - name: Setup Go
         if: matrix.language == 'go'

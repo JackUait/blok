@@ -574,7 +574,7 @@ describe('server release wiring', () => {
   it('upgrades the runtime image packages as root', () => {
     const dockerfile = read('packages/server/Dockerfile');
     const runtimeStage = dockerfile.slice(
-      dockerfile.lastIndexOf('FROM mcr.microsoft.com/dotnet/runtime-deps:10.0'),
+      dockerfile.lastIndexOf('FROM mcr.microsoft.com/dotnet/runtime-deps:'),
     );
     const upgradeIndex = runtimeStage.indexOf('apt-get upgrade -y');
 
@@ -771,12 +771,13 @@ describe('server release wiring', () => {
     expect(patchDirs.filter((dir) => !dockerignore.includes(`!${dir}`))).toEqual([]);
   });
 
-  it('builds the C# host from the root context into .NET 10 runtime-deps', () => {
+  // The .NET major is server-dotnet-major-law.test.ts's to judge.
+  it('builds the C# host from the root context into .NET runtime-deps', () => {
     const dockerfile = read('packages/server/Dockerfile');
     const workflow = read(RELEASE_WORKFLOW);
 
     expect(dockerfile).toMatch(
-      /^FROM --platform=\$BUILDPLATFORM mcr\.microsoft\.com\/dotnet\/sdk:10\.0[^\n]* AS publish/m,
+      /^FROM --platform=\$BUILDPLATFORM mcr\.microsoft\.com\/dotnet\/sdk:\d+\.0[^\n]* AS publish/m,
     );
     // The .NET SDK image has no node, so the JavaScript runtime is built in a
     // stage of its own and copied in; without that stage the embedded bundle
@@ -801,10 +802,10 @@ describe('server release wiring', () => {
     expect(dockerfile).toContain('-p:SkipBlokServerRuntimeBuild=true');
     expect(dockerfile).toContain('ARG BLOK_SERVER_VERSION');
     expect(dockerfile).toContain('-p:BlokServerVersion=$BLOK_SERVER_VERSION');
-    expect(dockerfile).toMatch(/^FROM mcr\.microsoft\.com\/dotnet\/runtime-deps:10\.0/m);
+    expect(dockerfile).toMatch(/^FROM mcr\.microsoft\.com\/dotnet\/runtime-deps:\d+\.0/m);
 
     const runtimeStage = dockerfile.slice(
-      dockerfile.lastIndexOf('FROM mcr.microsoft.com/dotnet/runtime-deps:10.0'),
+      dockerfile.lastIndexOf('FROM mcr.microsoft.com/dotnet/runtime-deps:'),
     );
 
     expect(runtimeStage).not.toContain('useradd');
@@ -929,7 +930,7 @@ describe('server release wiring', () => {
       const smoke = steps.find((step) => step.name === 'Smoke musl-amd64 archive on Alpine');
 
       expect(smoke?.run).toContain('blok-server_linux_musl_amd64.tar.gz');
-      expect(smoke?.run).toContain('runtime-deps:10.0-alpine');
+      expect(smoke?.run).toMatch(/runtime-deps:\d+\.0-alpine/);
       expect(smoke?.run).toContain('--platform linux/amd64');
       expect(smoke?.run).toContain('/blok-server --help');
       // The host is fully managed: nothing is unpacked and no native is loaded.

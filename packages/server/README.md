@@ -4,7 +4,7 @@ Blok's shared server is written in C#. It handles file uploads, link previews an
 
 A Go version of the server lives in `packages/server/go`. It serves the same routes as the C# server. Every conformance suite runs against both. It serves health, link previews (`/unfurl`), PDF bytes for the preview (`/file-bytes`), uploads (`/upload`, `/upload-by-url`), deletes and local files. Its `blokdocs` package converts saved documents. With `--collab` it also serves live collaboration: the sync socket, `/edit`, `/state`, `/reset` and the history routes. It reads and writes the same collaboration directory as the C# server.
 
-The npm binary, the Docker image and the NuGet packages all ship the C# server. See [Go module and archives](#go-module-and-archives) for how the Go server ships.
+The npm binary, the Docker image and the NuGet packages all ship the C# server. The NuGet packages run on .NET 10 and 11. The npm binary and the Docker image run on .NET 10. See [Go module and archives](#go-module-and-archives) for how the Go server ships.
 
 A Rust build is in progress in `packages/server/rust`. It ships nothing yet. Its README is `packages/server/rust/README.md`.
 

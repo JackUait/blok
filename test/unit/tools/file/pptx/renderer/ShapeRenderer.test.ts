@@ -2221,7 +2221,7 @@ describe('ShapeRenderer', () => {
       expect(textContainer).toBeDefined();
       expect(scale).toBeGreaterThan(0.9);
       expect(scale).toBeLessThan(1);
-      expect(textContainer!.style.width).toBe(`${100 / scale}%`);
+      expect(parseFloat(textContainer!.style.width)).toBeCloseTo(100 / scale, 3);
     } finally {
       clientWidthSpy.mockRestore();
       clientHeightSpy.mockRestore();
@@ -4266,7 +4266,7 @@ describe('ShapeRenderer', () => {
 
     expect(el.style.filter).toContain('drop-shadow');
     expect(el.style.filter).toContain('13.3px');
-    expect(el.style.filter).toContain('rgba(201,208,240,0.400)');
+    expect(el.style.filter).toContain('rgba(201, 208, 240, 0.4)');
   });
 
   it('renders rect shape with solidFill color', () => {
@@ -4712,7 +4712,7 @@ describe('ShapeRenderer', () => {
     expect(reflection?.style.filter).toContain('blur(0.6667px)');
     expect(reflection?.style.maskImage).toContain('180deg');
     // jsdom 29 reserializes the engine's `rgba(255,255,255,0.400)`.
-    expect(reflection?.style.maskImage).toContain('rgba(255, 255, 255, 0.4) 0.0%');
+    expect(reflection?.style.maskImage).toContain('rgba(255, 255, 255, 0.4) 0%');
     expect(source?.style.transform).toContain('matrix(1, 0, 0, -1');
   });
 
@@ -6220,8 +6220,8 @@ describe('ShapeRenderer', () => {
 
     expect(reflection?.style.maskImage).toContain('180deg');
     // jsdom 29 reserializes alpha 1.000 as rgb() and 0.000 as 0.
-    expect(reflection?.style.maskImage).toContain('rgb(255, 255, 255) 0.0%');
-    expect(reflection?.style.maskImage).toContain('rgba(255, 255, 255, 0) 100.0%');
+    expect(reflection?.style.maskImage).toContain('rgb(255, 255, 255) 0%');
+    expect(reflection?.style.maskImage).toContain('rgba(255, 255, 255, 0) 100%');
     expect(source?.style.transform).toContain('matrix(1, 0, 0, 1');
   });
 

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { getCumulativeColEdges, TableRowColDrag } from '../../../../src/tools/table/table-row-col-drag';
 import type { RowColAction } from '../../../../src/tools/table/table-row-col-controls';
+import { cssValue } from '../../helpers/css-value';
 
 const ROW_ATTR = 'data-blok-table-row';
 const CELL_ATTR = 'data-blok-table-cell';
@@ -592,7 +593,7 @@ describe('TableRowColDrag mutation coverage', () => {
       expect(indicator.style.height).toBe('3px');
       expect(indicator.style.left).toBe('-1px');
       expect(indicator.style.right).toBe('0px');
-      expect(indicator.style.transition).toBe('top 100ms ease');
+      expect(indicator.style.transition).toBe(cssValue('transition', 'top 100ms ease'));
       expect(indicator.style.width).toBe('');
     });
 
@@ -609,7 +610,7 @@ describe('TableRowColDrag mutation coverage', () => {
       expect(indicator.style.top).toBe('-1px');
       // Last row bottom (150px) plus the border the bar starts above.
       expect(indicator.style.height).toBe('151px');
-      expect(indicator.style.transition).toBe('left 100ms ease');
+      expect(indicator.style.transition).toBe(cssValue('transition', 'left 100ms ease'));
       expect(indicator.style.right).toBe('');
     });
   });
@@ -731,7 +732,7 @@ describe('TableRowColDrag mutation coverage', () => {
       move(250, 205);
 
       expect(getGhost().style.boxShadow)
-        .toBe('0 8px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)');
+        .toBe(cssValue('box-shadow', '0 8px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)'));
     });
 
     it('shadows the ghost for a light editor theme even when the OS prefers dark', () => {
@@ -747,7 +748,7 @@ describe('TableRowColDrag mutation coverage', () => {
       void drag.beginTracking('row', 1, 250, 170);
       move(250, 205);
 
-      expect(getGhost().style.boxShadow).toBe('0 4px 12px rgba(0, 0, 0, 0.15)');
+      expect(getGhost().style.boxShadow).toBe(cssValue('box-shadow', '0 4px 12px rgba(0, 0, 0, 0.15)'));
     });
 
     it('falls back to the OS colour scheme when the editor declares no theme', () => {
@@ -763,7 +764,7 @@ describe('TableRowColDrag mutation coverage', () => {
       move(250, 205);
 
       expect(getGhost().style.boxShadow)
-        .toBe('0 8px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)');
+        .toBe(cssValue('box-shadow', '0 8px 24px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08)'));
     });
 
     it('shadows the ghost for light when neither a theme nor matchMedia is available', () => {
@@ -773,7 +774,7 @@ describe('TableRowColDrag mutation coverage', () => {
       void drag.beginTracking('row', 1, 250, 170);
       move(250, 205);
 
-      expect(getGhost().style.boxShadow).toBe('0 4px 12px rgba(0, 0, 0, 0.15)');
+      expect(getGhost().style.boxShadow).toBe(cssValue('box-shadow', '0 4px 12px rgba(0, 0, 0, 0.15)'));
     });
   });
 

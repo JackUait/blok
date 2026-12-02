@@ -7,7 +7,8 @@ const vendorLicensePath = resolve(__dirname, '../../../dist/vendor.LICENSE.txt')
 const PERMISSIVE = ['MIT', 'Apache-2.0', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'CC0-1.0']
 
 // Must match the named exceptions in vite.config.mjs's license gate.
-// elkjs is EPL-2.0: mermaid 12 imports it for its default ELK layout.
+// elkjs is EPL-2.0 (0.12+ offers "EPL-2.0 OR GPL-3.0-or-later"; Blok takes
+// EPL-2.0): mermaid 12 imports it for its default ELK layout.
 // cldr-annotations-full is data, not code: vite.config.mjs appends its notice
 // because scripts/build-emoji-locale-data.mjs generates it into src.
 const NAMED_EXCEPTIONS: Record<string, string> = {
@@ -35,18 +36,17 @@ function readVendorEntries(): VendorEntry[] {
     }))
 }
 
+const licenseOptions = (license: string): string[] => license.replace(/[()]/g, '').split(/\s+OR\s+/)
+
 function isPermissive(license: string): boolean {
-  return license
-    .replace(/[()]/g, '')
-    .split(/\s+OR\s+/)
-    .some((part) => PERMISSIVE.includes(part))
+  return licenseOptions(license).some((part) => PERMISSIVE.includes(part))
 }
 
 describe('dist/vendor.LICENSE.txt', () => {
   it('ships elkjs under EPL-2.0 with its full license text', () => {
     const elkjs = readVendorEntries().find((entry) => entry.name === 'elkjs')
 
-    expect(elkjs?.license).toBe('EPL-2.0')
+    expect(licenseOptions(elkjs?.license ?? '')).toContain('EPL-2.0')
     expect(elkjs?.block).toContain('Eclipse Public License')
   })
 
@@ -98,7 +98,7 @@ describe('dist/vendor.LICENSE.txt', () => {
   it('bundles only permissive licenses, apart from named exceptions', () => {
     const offenders = readVendorEntries()
       .filter((entry) => !isPermissive(entry.license))
-      .filter((entry) => NAMED_EXCEPTIONS[entry.name] !== entry.license)
+      .filter((entry) => !licenseOptions(entry.license).includes(NAMED_EXCEPTIONS[entry.name] ?? ''))
       .map((entry) => `${entry.name}: ${entry.license}`)
 
     expect(offenders).toEqual([])

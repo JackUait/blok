@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openAltPopover } from '../../../src/tools/image/alt-popover';
 import { simulateKeydown } from '../../helpers/simulate';
+import { renderPopovers } from '../helpers/render-popovers';
 
 /**
  * Dispatch a capture-phase pointerdown whose target is the given element.
@@ -14,6 +15,7 @@ const pressPointerDown = (target: EventTarget): void => {
 };
 
 beforeEach(() => {
+  renderPopovers();
   if (!('popover' in HTMLElement.prototype)) {
     Object.defineProperty(HTMLElement.prototype, 'popover', {
       configurable: true,

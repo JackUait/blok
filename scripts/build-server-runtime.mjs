@@ -1,4 +1,5 @@
 import { build } from 'vite';
+import { randomUUID } from 'node:crypto';
 import { copyFile, mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -72,7 +73,8 @@ export async function buildServerRuntime(outDir = defaultOutDir) {
 export async function writeServerRuntimes({ csharpDir = defaultOutDir, goDir = defaultGoDir } = {}) {
   const csharpPath = await buildServerRuntime(csharpDir);
   const goPath = path.join(path.resolve(goDir), 'blok-server-runtime.js');
-  const partialPath = `${goPath}.partial`;
+  // Per process: the two framework builds of Blok.Server run this at once.
+  const partialPath = `${goPath}.${process.pid}-${randomUUID()}.partial`;
 
   await mkdir(path.dirname(goPath), { recursive: true });
   await copyFile(csharpPath, partialPath);

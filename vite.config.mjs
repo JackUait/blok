@@ -142,21 +142,22 @@ export default defineConfig(({ mode }) => {
                     return true;
                   }
 
-                  // elkjs (EPL-2.0) ships because mermaid 12 imports it for its
-                  // default ELK layout. Keep in sync with test/unit/build/vendor-license.test.ts.
-                  if (dependency.name === 'elkjs' && dependency.license === 'EPL-2.0') {
-                    return true;
-                  }
-
                   // Return false for unlicensed dependencies.
                   if (!dependency.license) {
                     return false;
                   }
 
-                  // Allow permissive open-source licenses.
                   // Handle SPDX OR expressions like "(MPL-2.0 OR Apache-2.0)".
-                  const allowed = ['MIT', 'Apache-2.0', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'CC0-1.0'];
                   const parts = dependency.license.replace(/[()]/g, '').split(/\s+OR\s+/);
+
+                  // elkjs ships under EPL-2.0 (0.12+ also offers GPL-3.0) because mermaid 12
+                  // imports it for its default ELK layout. Keep in sync with test/unit/build/vendor-license.test.ts.
+                  if (dependency.name === 'elkjs' && parts.includes('EPL-2.0')) {
+                    return true;
+                  }
+
+                  // Allow permissive open-source licenses.
+                  const allowed = ['MIT', 'Apache-2.0', 'ISC', 'BSD-2-Clause', 'BSD-3-Clause', '0BSD', 'CC0-1.0'];
 
                   return parts.some((l) => allowed.includes(l));
                 },

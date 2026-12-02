@@ -58,10 +58,16 @@ describe('@bloklabs/mcp package boundary', () => {
   it('declares the runtime dependencies without a separately installed core', () => {
     const pkg = readJson('packages/mcp/package.json');
 
-    expect(pkg.dependencies).toEqual({
-      '@modelcontextprotocol/server': '2.4.0',
-      ws: '8.22.0',
+    const rootPins = readJson('package.json').devDependencies;
+    const pins = isRecord(rootPins) ? rootPins : {};
+    const dependencies = isRecord(pkg.dependencies) ? pkg.dependencies : {};
+
+    // Same pins as the root install, so Dependabot moves both in one PR.
+    expect(dependencies).toEqual({
+      '@modelcontextprotocol/server': pins['@modelcontextprotocol/server'],
+      ws: pins.ws,
     });
+    expect(Object.values(dependencies).every((pin) => typeof pin === 'string' && /^\d+\.\d+\.\d+$/.test(pin))).toBe(true);
     expect(pkg.peerDependencies).toBeUndefined();
   });
 

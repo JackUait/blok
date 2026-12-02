@@ -11,7 +11,7 @@
  * The reported exposure is a host calling `api.blocks.update` on a React block
  * once per keystroke (renaming a tab), so this pins the repeated-update shape.
  */
-import React from 'react';
+import type React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 

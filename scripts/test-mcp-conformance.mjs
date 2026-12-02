@@ -7,7 +7,7 @@
  *
  * How a target is launched (LAUNCH below is the only place that says so):
  *   node    `node scripts/build-mcp.mjs`, then `node packages/mcp/bin/blok-mcp.mjs`.
- *   csharp  `dotnet build packages/server/dotnet/Blok.Mcp/Blok.Mcp.csproj -c Release -o <tmp>`,
+ *   csharp  `dotnet build packages/server/dotnet/Blok.Mcp/Blok.Mcp.csproj -c Release -f <first> -o <tmp>`,
  *           then the apphost `<tmp>/Blok.Mcp`.
  *   go      `go build -o <tmp>/blok-mcp ./cmd/blok-mcp` in packages/server/go.
  *   rust    `cargo build --release --locked -p blok-mcp` in packages/server/rust,
@@ -126,8 +126,14 @@ const LAUNCH = {
         throw missing('csharp', `${this.project} does not exist.`);
       }
       const output = join(temporaryDirectory, 'csharp-mcp');
+      // Two frameworks built into one --output overwrite each other. The first
+      // is .NET 10, whose runtime behaviour the Go and Rust servers copy.
+      const frameworks = (await readFile(project, 'utf8')).match(/<TargetFrameworks?>([^<]*)</)?.[1].split(';') ?? [];
+      const [framework] = frameworks.map((value) => value.trim()).filter(Boolean);
 
-      await run('dotnet', ['build', project, '--configuration', 'Release', '--output', output], { cwd: repositoryRoot });
+      await run('dotnet', [
+        'build', project, '--configuration', 'Release', '--framework', framework, '--output', output,
+      ], { cwd: repositoryRoot });
 
       return [join(output, `Blok.Mcp${suffix}`)];
     },

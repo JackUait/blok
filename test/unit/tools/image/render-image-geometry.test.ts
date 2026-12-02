@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ImageData, ImageMarkup } from '../../../../types/tools/image';
 import { openLightbox, renderImage } from '../../../../src/tools/image/ui';
 import { planeImageStyle } from '../../../../src/tools/image/geometry';
+import { cssValue } from '../../helpers/css-value';
 
 const N = { w: 400, h: 300 };
 const sized = { naturalWidth: 400, naturalHeight: 300 };
@@ -46,14 +47,14 @@ describe('renderImage geometry', () => {
 
     expect(frame?.classList.contains('blok-image-crop')).toBe(true);
     expect(frame?.style.overflow).toBe('hidden');
-    expect(frame?.style.width).toBe('100%');
+    expect(frame?.style.width).toBe(cssValue('width', '100%'));
     expect(ratio(frame)).toBe('30000/40000');
     expect(plane?.parentElement).toBe(frame);
     expect(ratio(plane)).toBe('300/400');
-    expect(plane?.style.width).toBe('100%');
+    expect(plane?.style.width).toBe(cssValue('width', '100%'));
     expect(img?.parentElement).toBe(plane);
-    expect(img?.style.transform).toBe(st.transform);
-    expect(img?.style.width).toBe(st.width);
+    expect(img?.style.transform).toBe(cssValue('transform', st.transform));
+    expect(img?.style.width).toBe(cssValue('width', st.width));
     expect(img?.style.visibility).toBe('');
   });
 
@@ -67,18 +68,18 @@ describe('renderImage geometry', () => {
 
     expect(ratio(frame)).toBe('15000/16000');
     expect(frame?.getAttribute('data-shape')).toBe('ellipse');
-    expect(plane?.style.width).toBe('200%');
-    expect(plane?.style.transform).toBe('translate(-10%, -20%)');
+    expect(plane?.style.width).toBe(cssValue('width', '200%'));
+    expect(plane?.style.transform).toBe(cssValue('transform', 'translate(-10%, -20%)'));
   });
 
   it('mirrors and straightens the img', () => {
-    expect(parts(renderImage({ url: 'x.png', flipX: true, ...sized })).img?.style.transform).toBe('rotate(0deg) scaleX(-1)');
+    expect(parts(renderImage({ url: 'x.png', flipX: true, ...sized })).img?.style.transform).toBe(cssValue('transform', 'rotate(0deg) scaleX(-1)'));
     expect(parts(renderImage({
       url: 'x.png',
       straighten: -4,
       crop: { x: 10, y: 10, w: 80, h: 80 },
       ...sized,
-    })).img?.style.transform).toBe('rotate(-4deg)');
+    })).img?.style.transform).toBe(cssValue('transform', 'rotate(-4deg)'));
   });
 
   it('measures the natural size on load when it is not cached', () => {
@@ -128,7 +129,7 @@ describe('renderImage markup', () => {
     const root = renderImage({ url: 'x.png', markup: MARKUP, ...sized });
     const { frame, plane, img } = parts(root);
 
-    expect(frame?.style.width).toBe('100%');
+    expect(frame?.style.width).toBe(cssValue('width', '100%'));
     expect(ratio(frame)).toBe('40000/30000');
     expect(img?.parentElement).toBe(plane);
     expect(layer(root)?.parentElement).toBe(plane);
@@ -142,8 +143,8 @@ describe('renderImage markup', () => {
 
     expect(frame?.getAttribute('data-role')).toBe('image-crop');
     expect(ratio(frame)).toBe('20000/12000');
-    expect(plane?.style.width).toBe('200%');
-    expect(plane?.style.transform).toBe('translate(-10%, -20%)');
+    expect(plane?.style.width).toBe(cssValue('width', '200%'));
+    expect(plane?.style.transform).toBe(cssValue('transform', 'translate(-10%, -20%)'));
   });
 
   it('ignores marks that do not validate and keeps the flat DOM', () => {
@@ -184,7 +185,7 @@ describe('openLightbox geometry parity', () => {
     expect(box.plane?.getAttribute('style')).toBe(block.plane?.getAttribute('style'));
     expect(box.img?.getAttribute('style')).toBe(block.img?.getAttribute('style'));
     // The frame takes zoom/pan, so the plane's crop shift is untouched.
-    expect(box.frame?.style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(box.frame?.style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
     close();
   });
 
@@ -193,7 +194,7 @@ describe('openLightbox geometry parity', () => {
     const { frame } = parts(dialog());
 
     // Crop px width in O is 300.
-    expect(frame?.style.width).toBe('min(95vw, 95vh * var(--blok-image-frame-ratio), var(--blok-image-frame-width))');
+    expect(frame?.style.width).toBe(cssValue('width', 'min(95vw, 95vh * var(--blok-image-frame-ratio), var(--blok-image-frame-width))'));
     expect(frame?.style.getPropertyValue('--blok-image-frame-width')).toBe('300px');
     expect(frame?.style.getPropertyValue('--blok-image-frame-ratio')).toBe('0.75');
     close();
@@ -221,7 +222,7 @@ describe('openLightbox geometry parity', () => {
     const { plane, img } = parts(dialog());
 
     expect(plane).not.toBeNull();
-    expect(img?.style.transform).toBe('rotate(180deg)');
+    expect(img?.style.transform).toBe(cssValue('transform', 'rotate(180deg)'));
     expect(img?.style.filter).toBe('grayscale(1) contrast(1.4) brightness(0.9)');
     close();
   });

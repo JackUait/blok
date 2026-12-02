@@ -6,7 +6,7 @@ It serves the same six tools as the Node server, [`@bloklabs/mcp`](https://www.n
 
 ## Install
 
-It needs .NET 10.
+It needs .NET 10 or 11.
 
 ```sh
 dotnet add package Blok.Server.Mcp

@@ -7,6 +7,7 @@ import { resolveFilters } from '../../../../../src/tools/image/adjust';
 import { coverCrop } from '../../../../../src/tools/image/geometry';
 import { fakeFrameClock } from '../../../helpers/fake-frame-clock';
 import type * as BrowserModule from '../../../../../src/components/utils/browser';
+import { renderPopovers } from '../../../helpers/render-popovers';
 
 const macOS = vi.hoisted(() => ({ value: false }));
 
@@ -18,6 +19,7 @@ vi.mock('../../../../../src/components/utils/browser', async (importOriginal) =>
 
 // jsdom lacks the Popover API that promoteToTopLayer calls.
 const stubPopover = (): void => {
+  renderPopovers();
   if (!('popover' in HTMLElement.prototype)) {
     Object.defineProperty(HTMLElement.prototype, 'popover', {
       configurable: true,

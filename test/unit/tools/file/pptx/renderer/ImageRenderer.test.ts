@@ -562,7 +562,7 @@ describe('renderImage', () => {
       const el = renderImage(node, ctx);
 
       expect(el.style.filter).toContain('drop-shadow');
-      expect(el.style.filter).toContain('rgba(0,0,0,0.400)');
+      expect(el.style.filter).toContain('rgba(0, 0, 0, 0.4)');
     });
 
     it('uses box-shadow spread when outer shadow has positive sx and sy scaling', () => {
@@ -585,7 +585,7 @@ describe('renderImage', () => {
 
       const el = renderImage(createPicNode({ source, size: { w: 200, h: 100 } }), ctx);
 
-      expect(el.style.boxShadow).toContain('rgba(51,51,51,0.500)');
+      expect(el.style.boxShadow).toContain('rgba(51, 51, 51, 0.5)');
       expect(el.style.filter).toBe('');
     });
 
@@ -637,7 +637,7 @@ describe('renderImage', () => {
 
       expect(el.style.filter).toContain('drop-shadow');
       expect(el.style.filter).toContain('6.7px');
-      expect(el.style.filter).toContain('rgba(106,195,70,0.400)');
+      expect(el.style.filter).toContain('rgba(106, 195, 70, 0.4)');
     });
 
     it('skips glow when radius is zero or alpha is transparent', () => {
@@ -691,9 +691,9 @@ describe('renderImage', () => {
       expect(el.style.getPropertyValue('mask-image') || style.maskImage).toContain(
         'linear-gradient',
       );
-      expect(
-        el.style.getPropertyValue('-webkit-mask-composite') || style.webkitMaskComposite,
-      ).toContain('source-in');
+      expect(el.style.getPropertyValue('mask-composite')).toBe('intersect');
+      // jsdom treats -webkit-mask-composite as an alias, so the later standard value wins there.
+      expect(['source-in', 'intersect']).toContain(el.style.getPropertyValue('-webkit-mask-composite') || style.webkitMaskComposite);
     });
 
     it('ignores picture hyperlinks when navigation is unavailable or unsafe', () => {

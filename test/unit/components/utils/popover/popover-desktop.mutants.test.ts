@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished, type Mock } from 'vitest';
 
 /**
  * Flipper is a collaborator, not the unit under test. Mocking it keeps the
@@ -3056,6 +3056,9 @@ describe('PopoverDesktop — nested beside placement geometry', () => {
 
     if (rtl) {
       instance.nodes.popover.style.direction = 'rtl';
+      // Direction is read from computed style, which is empty on a detached element.
+      document.body.appendChild(instance.nodes.popover);
+      onTestFinished(() => instance.nodes.popover.remove());
     }
 
     vi.spyOn(instance.nodes.popoverContainer, 'getBoundingClientRect').mockReturnValue(

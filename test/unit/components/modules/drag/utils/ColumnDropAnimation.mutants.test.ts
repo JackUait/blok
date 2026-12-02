@@ -142,7 +142,7 @@ describe('ColumnDropAnimation — mutation coverage', () => {
         newColumnHolder: second,
       })).not.toThrow();
 
-      expect(first.getAttribute('style')).toBe(`transition: ${WIDTH_TRANSITION}; flex-grow: 1;`);
+      expect(first.getAttribute('style')).toBe(`flex-grow: 1; transition: ${WIDTH_TRANSITION};`);
       expect(container.getAttribute(COLUMN_DROP_ANIMATING_ATTR)).toBe('');
     });
   });
@@ -188,7 +188,7 @@ describe('ColumnDropAnimation — mutation coverage', () => {
       });
 
       // The animation ran; only the height/overflow pin was skipped.
-      expect(first.getAttribute('style')).toBe(`transition: ${WIDTH_TRANSITION}; flex-grow: 1;`);
+      expect(first.getAttribute('style')).toBe(`flex-grow: 1; transition: ${WIDTH_TRANSITION};`);
       expect(container.getAttribute('style')).toBe(null);
       expect(container.getAttribute(COLUMN_DROP_ANIMATING_ATTR)).toBe('');
     });
@@ -203,7 +203,7 @@ describe('ColumnDropAnimation — mutation coverage', () => {
         newColumnHolder: second,
       })).not.toThrow();
 
-      expect(first.getAttribute('style')).toBe(`transition: ${WIDTH_TRANSITION}; flex-grow: 1;`);
+      expect(first.getAttribute('style')).toBe(`flex-grow: 1; transition: ${WIDTH_TRANSITION};`);
 
       expect(() => finishColumnDropAnimations()).not.toThrow();
 
@@ -224,7 +224,7 @@ describe('ColumnDropAnimation — mutation coverage', () => {
         startWidths: [600, 200],
       })).not.toThrow();
 
-      expect(second.getAttribute('style')).toBe(`transition: ${WIDTH_TRANSITION}; flex-grow: 1;`);
+      expect(second.getAttribute('style')).toBe(`flex-grow: 1; transition: ${WIDTH_TRANSITION};`);
 
       expect(() => finishColumnDropAnimations()).not.toThrow();
 
@@ -244,7 +244,7 @@ describe('ColumnDropAnimation — mutation coverage', () => {
         newColumnHolder: second,
       });
 
-      expect(first.getAttribute('style')).toBe(`transition: ${WIDTH_TRANSITION}; flex-grow: 1;`);
+      expect(first.getAttribute('style')).toBe(`flex-grow: 1; transition: ${WIDTH_TRANSITION};`);
 
       finishColumnDropAnimations();
 
@@ -268,24 +268,21 @@ describe('ColumnDropAnimation — mutation coverage', () => {
         newColumnHolder: second,
       });
 
+      // Setting a declaration that is already there updates it in place, one record per write.
       expect(firstTimeline.read()).toEqual([
         'flex-grow: 1;',
-        '',
         'flex-grow: 1.5;',
         `flex-grow: 1.5; transition: ${WIDTH_TRANSITION};`,
-        `transition: ${WIDTH_TRANSITION};`,
-        `transition: ${WIDTH_TRANSITION}; flex-grow: 1;`,
+        `flex-grow: 1; transition: ${WIDTH_TRANSITION};`,
       ]);
 
       expect(secondTimeline.read()).toEqual([
         'flex-grow: 1;',
-        '',
         'flex-grow: 0.5;',
         'flex-grow: 0.5; opacity: 0;',
         `flex-grow: 0.5; opacity: 0; transition: ${WIDTH_TRANSITION};`,
-        `opacity: 0; transition: ${WIDTH_TRANSITION};`,
-        `opacity: 0; transition: ${WIDTH_TRANSITION}; flex-grow: 1;`,
-        `opacity: 1; transition: ${WIDTH_TRANSITION}; flex-grow: 1;`,
+        `flex-grow: 1; opacity: 0; transition: ${WIDTH_TRANSITION};`,
+        `flex-grow: 1; opacity: 1; transition: ${WIDTH_TRANSITION};`,
       ]);
     });
   });
@@ -456,7 +453,7 @@ describe('ColumnDropAnimation — mutation coverage', () => {
 
       // `container?.height ?? 0` collapsed the missing container to a zero
       // height, so the pin was skipped and nothing needed releasing.
-      expect(first.getAttribute('style')).toBe(`transition: ${WIDTH_TRANSITION}; flex-grow: 1;`);
+      expect(first.getAttribute('style')).toBe(`flex-grow: 1; transition: ${WIDTH_TRANSITION};`);
 
       expect(() => finishColumnDropAnimations()).not.toThrow();
 

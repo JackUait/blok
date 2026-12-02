@@ -1360,7 +1360,7 @@
   "tools.database.automationScope": "វិសាលភាព",
   "tools.database.automationEntireDatabase": "មូលដ្ឋានទិន្នន័យទាំងមូល",
   "tools.database.automationMode": "កត្តាបង្ក",
-  "tools.database.automationAny": "នៅពេលណាមួយក្នុងចំណោមទាំងនេះកើតឡើង",
+  "tools.database.automationAny": "នៅពេលណាមួយកើតឡើង",
   "tools.database.automationAll": "នៅពេលទាំងអស់នេះកើតឡើង",
   "tools.database.automationAddTrigger": "បន្ថែមកត្តាបង្ក",
   "tools.database.automationPageAdded": "បានបន្ថែមទំព័រ",

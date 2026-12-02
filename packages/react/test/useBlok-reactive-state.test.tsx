@@ -13,7 +13,8 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, act, waitFor } from '@testing-library/react';
-import React, { useEffect } from 'react';
+import type React from 'react';
+import { useEffect } from 'react';
 
 // Direct src import: the published DATA_ATTR declaration is a hand-authored
 // subset that does not carry `toolbarHidden`; tests may reach the real map.

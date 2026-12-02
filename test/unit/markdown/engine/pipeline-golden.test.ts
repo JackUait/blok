@@ -11,6 +11,7 @@ import { loadCorpus, normalizeIds, readFixture, writeFixture, type CorpusCase } 
  * Re-recorded on purpose: six preview goldens (217, 839, 1961, 1975, 1995,
  * 1996), since the preview now resolves definitions inside quotes and lists,
  * and real-world html 60, whose code block the new highlighter colours.
+ * Preview 3541: jsdom 31 puts text foster-parented out of a table before it, as the spec does.
  *
  * `MD_PIPELINE_REWRITE=1` re-records these files from the current code. Use it
  * only when the difference comes from outside the parser (the highlighter,

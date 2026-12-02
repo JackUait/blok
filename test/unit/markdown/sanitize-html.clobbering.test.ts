@@ -4,8 +4,8 @@ import { sanitizeBlockHtml } from '../../../src/markdown/sanitize-html';
 
 /**
  * Firefox and WebKit let `<img name="body">` (or `createNodeIterator`,
- * `createTextNode`) shadow that member of the parsed document. jsdom does not,
- * so these tests shadow it the same way: an own property on the document.
+ * `createTextNode`) shadow that member of the parsed document. jsdom 30+ does
+ * too (and refuses a redefinition); older jsdom gets an own property instead.
  * @param name - document member to shadow
  */
 const shadowParsedDocument = (name: string): void => {
@@ -13,8 +13,11 @@ const shadowParsedDocument = (name: string): void => {
 
   vi.spyOn(DOMParser.prototype, 'parseFromString').mockImplementation(function (this: DOMParser, html, type) {
     const doc = parse.call(this, html, type);
+    const element = doc.querySelector(`[name="${name}"]`);
 
-    Object.defineProperty(doc, name, { value: doc.querySelector(`[name="${name}"]`) });
+    if (Reflect.get(doc, name) !== element) {
+      Object.defineProperty(doc, name, { value: element });
+    }
 
     return doc;
   });

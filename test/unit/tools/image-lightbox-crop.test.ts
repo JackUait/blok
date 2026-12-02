@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { openLightbox } from '../../../src/tools/image/ui';
+import { cssValue } from '../helpers/css-value';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -37,7 +38,7 @@ describe('openLightbox with crop', () => {
     expect(img.style.width).toBe('200%');
     // Height intentionally unset — img keeps its natural aspect inside the wrapper clip.
     expect(img.style.height).toBe('');
-    expect(img.style.transform).toBe('translate(-10%, -20%)');
+    expect(img.style.transform).toBe(cssValue('transform', 'translate(-10%, -20%)'));
     expect(img.style.maxWidth).toBe('none');
     close();
   });
@@ -62,8 +63,8 @@ describe('openLightbox with crop', () => {
 
     const wrapper = dialog().querySelector<HTMLElement>('.blok-image-lightbox__crop')!;
     const img = wrapper.querySelector<HTMLImageElement>('img')!;
-    expect(wrapper.style.transform).toBe('translate(0px, 0px) scale(1)');
-    expect(img.style.transform).toBe('translate(-10%, -20%)');
+    expect(wrapper.style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
+    expect(img.style.transform).toBe(cssValue('transform', 'translate(-10%, -20%)'));
     close();
   });
 
@@ -73,7 +74,7 @@ describe('openLightbox with crop', () => {
     expect(dialog().querySelector('.blok-image-lightbox__crop')).toBeNull();
     const img = dialog().querySelector<HTMLImageElement>('img.blok-image-lightbox__image')!;
     expect(img).not.toBeNull();
-    expect(img.style.transform).toBe('translate(0px, 0px) scale(1)');
+    expect(img.style.transform).toBe(cssValue('transform', 'translate(0px, 0px) scale(1)'));
     close();
   });
 });

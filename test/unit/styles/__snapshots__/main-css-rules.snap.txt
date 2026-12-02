@@ -27875,11 +27875,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   align-items: center;
   gap: var(--blok-space-0-5);
   padding: var(--blok-space-1);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   background: var(--blok-popover-bg);
   box-shadow: var(--blok-video-paper-shadow);
   --blok-video-thumb-shadow: none;
-  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-1)));
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control-lg) - var(--blok-space-1)));
   pointer-events: auto;
   opacity: 0;
   --blok-video-bar-on: 0;

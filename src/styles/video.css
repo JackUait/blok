@@ -542,12 +542,13 @@
   align-items: center;
   gap: var(--blok-space-0-5);
   padding: var(--blok-space-1);
-  border-radius: var(--blok-radius-control);
+  /* 36px tall at rest: a large part, so 10, and its 28px buttons 4px in get 10 − 4. */
+  border-radius: var(--blok-radius-control-lg);
   background: var(--blok-popover-bg);
   box-shadow: var(--blok-video-paper-shadow);
   /* Ink knobs on the bar cast no shadow. The card keeps it for the switch's knob. */
   --blok-video-thumb-shadow: none;
-  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-1)));
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control-lg) - var(--blok-space-1)));
   pointer-events: auto;
   opacity: 0;
   /* 0 hidden, 1 shown. A capsule has no bar box, so its parts read this instead. */

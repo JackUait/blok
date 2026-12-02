@@ -22,6 +22,17 @@ declare global {
 
 const EMBED_ROUTE = 'https://codepen.io/**';
 
+/**
+ * Waits for every finite animation and transition, then two frames. Highlight attributes start transitions
+ * (a bar fading in), and a mid-transition read would judge half-drawn chrome. Endless loops never finish, so they are skipped.
+ */
+const settle = (page: Page): Promise<unknown> => page.evaluate(async () => {
+  await Promise.allSettled(document.getAnimations()
+    .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+    .map((animation) => animation.finished));
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+});
+
 /** Parts the corner rules do not judge. Each says why. */
 const SKIP: { selector: string; reason: string }[] = [];
 
@@ -58,6 +69,7 @@ const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> =>
     await blok.isReady;
   }, blocks);
   await openFixtureToggles(page, { blocks });
+  await settle(page);
 };
 
 /** The content wrapper of every top-level block. */
@@ -90,6 +102,7 @@ test('every tool, everywhere, follows the corner rules', async ({ page }) => {
     const atRest = await wrapper.evaluate(checkRounding, { card: 'block', skip: SKIP } as const);
 
     await wrapper.evaluate(setHighlights, true);
+    await settle(page);
     const highlighted = await wrapper.evaluate(checkRounding, { card: 'block', skip: SKIP } as const);
 
     await wrapper.evaluate(setHighlights, false);

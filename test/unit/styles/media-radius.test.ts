@@ -112,7 +112,7 @@ const RADII: Array<[string, string, string]> = [
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-error-state', role('player')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-retry', role('control')],
   // The bar is a paper card and its buttons nest in it, in a capsule too: the bar has no box there but still publishes.
-  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__bar', role('control')],
+  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__bar', role('control-lg')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__btn', nested('pill')],
   // A capsule: the scrubber, the corner card and the quick row are cut from the bar's card.
   ['styles/video.css', `${VIDEO_CAPSULE} .blok-video-controls__bar .blok-video-controls__seek-wrap`, role('surface')],
@@ -198,7 +198,7 @@ const INNER: Array<[string, string, string]> = [
   ['styles/main.css', '.blok-image-lightbox__bar', inner('surface', '--blok-space-1-5')],
   ['styles/main.css', '.blok-image-lightbox__nav', inner('surface', '--blok-space-1-5')],
   // The preset bar sits on the card's padding edge, so its chips nest one more ring in.
-  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__bar', inner('control', '--blok-space-1')],
+  ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__bar', inner('control-lg', '--blok-space-1')],
   ['styles/video.css', VIDEO_ROW, inner('surface', '--blok-space-1')],
   ['styles/media-empty.css', '[data-blok-field].blok-media-empty__embed-bar', inner('field', BORDER, '--blok-space-1')],
   ['styles/video.css', '[data-blok-tool="video"] .blok-video-controls__ctx', inner('surface', '--blok-menu-plate-inset')],

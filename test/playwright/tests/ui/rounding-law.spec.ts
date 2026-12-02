@@ -12,7 +12,16 @@ import { ROUND_SURFACES } from '../../fixtures/rounding-surfaces';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
-const settle = (page: Page): Promise<unknown> => page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+/**
+ * Waits for every finite animation and transition, then two frames. Highlight attributes start transitions
+ * (a bar fading in), and a mid-transition read would judge half-drawn chrome. Endless loops never finish, so they are skipped.
+ */
+const settle = (page: Page): Promise<unknown> => page.evaluate(async () => {
+  await Promise.allSettled(document.getAnimations()
+    .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+    .map((animation) => animation.finished));
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+});
 
 /** Elements the corner rules do not judge. Each says why. */
 const SKIP: { selector: string; reason: string }[] = [];
@@ -52,6 +61,7 @@ for (const surface of ROUND_SURFACES) {
 
     await page.evaluate(installHighlights);
     await card.evaluate(setHighlights, true);
+    await settle(page);
     const highlighted = await card.evaluate(checkRounding, options);
 
     expect({ atRest, highlighted }).toEqual({ atRest: [], highlighted: [] });

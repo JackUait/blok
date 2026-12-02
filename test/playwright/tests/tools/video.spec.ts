@@ -298,7 +298,7 @@ test('the settings card is one Blok menu card on the bar\'s edge, laid out on tw
   await expect(loop).toHaveCSS('border-radius', '6px');
   await expect(loop).toHaveCSS('min-height', '28px');
 
-  // The bar: 8px from the frame, a 34px bar with 6px corners, 28px buttons nested at 4px, no glass.
+  // The bar: 8px from the frame, a 36px bar with the large 10 corner, 28px buttons nested 4px in at 6, no glass.
   await settle();
   const frame = await box(media);
 
@@ -309,10 +309,10 @@ test('the settings card is one Blok menu card on the bar\'s edge, laid out on tw
   expect(barBox.x - frame.x).toBeCloseTo(8, 0);
   expect(frame.x + frame.width - (barBox.x + barBox.width)).toBeCloseTo(8, 0);
   expect(frame.y + frame.height - (barBox.y + barBox.height)).toBeCloseTo(8, 0);
-  await expect(bar).toHaveCSS('border-radius', '6px');
+  await expect(bar).toHaveCSS('border-radius', '10px');
   await expect(bar).toHaveCSS('backdrop-filter', 'none');
   await expect(gear).toHaveCSS('width', '28px');
-  await expect(gear).toHaveCSS('border-radius', '4px');
+  await expect(gear).toHaveCSS('border-radius', '6px');
   await expect(block.locator('[data-action="play-toggle"]')).toHaveCSS('width', '28px');
   await expect(block.locator('[data-action="play-toggle"]')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   // The frame itself is flat, with an image block's corners.

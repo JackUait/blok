@@ -197,8 +197,16 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
     const attrs = Array.from(el.attributes).map((at) => at.name).filter((n) => n.startsWith('data-blok-') || n === 'role').sort();
 
     // Same kind and same short side: a row of words of different lengths is still one group.
-    // A part with no data attribute is told apart by its first class.
-    const kind = attrs.length > 0 ? attrs.join(',') : (el.classList[0] ?? '');
+    // A part with no data attribute is told apart by its first class, and a bare one by the nearest
+    // ancestor that has a kind, so two toolbars' plain buttons never merge into one group.
+    const own = attrs.length > 0 ? attrs.join(',') : (el.classList[0] ?? '');
+    let kind = own;
+
+    for (let a = el.parentElement; kind === '' && a !== null; a = a.parentElement) {
+      const named = Array.from(a.attributes).find((at) => at.name.startsWith('data-blok-'));
+
+      kind = a.classList[0] ?? (named === undefined ? '' : `in:${named.name}`);
+    }
 
     return `${el.tagName}|${kind}|${Math.round(Math.min(r.width, r.height))}`;
   };

@@ -10800,6 +10800,13 @@ button[data-blok-database-layout-group-name], button[data-blok-database-layout-p
   row-gap: var(--blok-menu-row-gap);
 }
 
+[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-label] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 [data-blok-database-property-type-rule] {
   grid-column: 1 / -1;
   height: 1px;

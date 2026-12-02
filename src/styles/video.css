@@ -396,8 +396,7 @@
    class (re-applied per toggle) drives the one-shot animation. */
 @keyframes blok-video-burst {
   0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.7); }
-  22%  { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
-  38%  { transform: translate(-50%, -50%) scale(1); }
+  22%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   70%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
 }
@@ -461,20 +460,18 @@
 /* arrow-key seek indicator — a frosted pill that flashes in from the matching
    edge (rewind ← left, skip → right) when the user nudges playback 5s. Reuses
    the burst frosting tokens. Inert until the .is-active class re-arms the side
-   keyframe. The pill slides in with a slight inward overshoot, holds, then
+   keyframe. The pill slides in, holds, then
    drifts back out toward its edge; the glyph marquees in the seek direction to
    sell the motion. */
 @keyframes blok-video-seek-flash-back {
   0%   { opacity: 0; transform: translate(-16px, -50%) scale(0.9); }
-  18%  { opacity: 1; transform: translate(3px, -50%) scale(1.03); }
-  32%  { transform: translate(0, -50%) scale(1); }
+  18%  { opacity: 1; transform: translate(0, -50%) scale(1); }
   64%  { opacity: 1; transform: translate(0, -50%) scale(1); }
   100% { opacity: 0; transform: translate(-18px, -50%) scale(0.95); }
 }
 @keyframes blok-video-seek-flash-forward {
   0%   { opacity: 0; transform: translate(16px, -50%) scale(0.9); }
-  18%  { opacity: 1; transform: translate(-3px, -50%) scale(1.03); }
-  32%  { transform: translate(0, -50%) scale(1); }
+  18%  { opacity: 1; transform: translate(0, -50%) scale(1); }
   64%  { opacity: 1; transform: translate(0, -50%) scale(1); }
   100% { opacity: 0; transform: translate(18px, -50%) scale(0.95); }
 }
@@ -555,7 +552,7 @@
   --blok-video-bar-on: 0;
   transform: translateY(18px) scale(0.94);
   transform-origin: 50% 100%;
-  transition: opacity 180ms ease, transform 420ms var(--blok-ease-spring-island);
+  transition: opacity 180ms ease, transform 420ms var(--blok-ease-popover);
 }
 [data-blok-tool="video"] .blok-video-controls__bar .blok-video-controls__seek-wrap { margin-inline: 0 var(--blok-space-0-5); }
 /* Paper: the bar, the capsule's parts and the settings draw in the menu ink.
@@ -800,7 +797,7 @@
   100% { transform: scale(1); }
 }
 [data-blok-tool="video"] .blok-video-controls__btn[data-action="mute-toggle"].is-bumped svg {
-  animation: blok-video-mute-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: blok-video-mute-pop 260ms ease-out;
 }
 
 /* gear settings: one element. Above 400px it floats over the bar as a card ("the floating
@@ -832,7 +829,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-blok-tool="video"] .blok-video-controls__menu {
-    animation: blok-video-menu-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.12);
+    animation: blok-video-menu-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1);
   }
 }
 
@@ -910,8 +907,7 @@
   border-radius: inherit;
   background: var(--blok-video-thumb);
   box-shadow: var(--blok-video-thumb-shadow);
-  /* Spring curve: the knob overshoots a touch and settles. */
-  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), background 200ms ease;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), background 200ms ease;
 }
 [data-blok-tool="video"] .blok-video-controls__menu-row[aria-checked="true"] .blok-video-controls__switch {
   background: var(--blok-video-accent);
@@ -1049,7 +1045,7 @@
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transform: translateX(-50%);
-  transition: background 140ms ease, color 140ms ease, transform 160ms cubic-bezier(0.3, 1.35, 0.5, 1), opacity 160ms ease;
+  transition: background 140ms ease, color 140ms ease, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease;
 }
 [data-blok-tool="video"] .blok-video-controls__speed-preset:hover {
   background: var(--blok-video-control-bg-hover);
@@ -1172,7 +1168,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-blok-tool="video"] .blok-video-controls__btn[data-action="gear"] svg {
-    transition: transform 420ms cubic-bezier(0.3, 1.35, 0.5, 1);
+    transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 
@@ -1286,7 +1282,7 @@
   cursor: pointer;
   pointer-events: auto;
   transition:
-    transform 320ms var(--blok-ease-spring-island),
+    transform 320ms var(--blok-ease-popover),
     opacity 160ms ease,
     width 200ms ease,
     height 200ms ease;
@@ -1300,7 +1296,7 @@
 }
 [data-blok-tool="video"] .blok-video-controls__center[hidden] { display: none; }
 /* Full size: a disc cut from the bar's card. It shrinks away as the video starts and
-   springs back on pause; controls.ts hides it when the 200ms exit is over. */
+   grows back on pause; controls.ts hides it when the 200ms exit is over. */
 [data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__center {
   width: 56px; height: 56px;
   background: var(--blok-popover-bg);
@@ -1309,7 +1305,7 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   transition:
-    transform 320ms var(--blok-ease-spring-island),
+    transform 320ms var(--blok-ease-popover),
     opacity 160ms ease,
     box-shadow 120ms ease,
     width 200ms ease,
@@ -1331,7 +1327,7 @@
   pointer-events: none;
 }
 [data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__center.is-entering {
-  animation: blok-video-center-in 380ms var(--blok-ease-spring-island) both;
+  animation: blok-video-center-in 380ms var(--blok-ease-popover) both;
 }
 [data-blok-tool="video"] .blok-video-controls__center svg {
   width: 24px; height: 24px;
@@ -1577,7 +1573,6 @@
   position: absolute;
   margin: 0;
   opacity: var(--blok-video-bar-on, 0);
-  /* The parts fade in place. A rise on the island spring overshot its mark. */
   transition:
     opacity 180ms ease,
     background 120ms ease,
@@ -1772,13 +1767,12 @@
   to { background: transparent; }
 }
 @keyframes blok-video-pop-glyph {
-  0% { transform: scale(0.5); }
-  55% { transform: scale(1.18); }
-  100% { transform: scale(1); }
+  from { transform: scale(0.5); }
+  to { transform: scale(1); }
 }
 [data-blok-tool="video"] .blok-video-inner[data-flash="pop"] .blok-video-controls__burst { display: none; }
 [data-blok-tool="video"] .blok-video-inner[data-flash="pop"] .blok-video-controls__btn[data-action="play-toggle"].is-pop { animation: blok-video-pop-disc 420ms ease-out; }
-[data-blok-tool="video"] .blok-video-inner[data-flash="pop"] .blok-video-controls__btn[data-action="play-toggle"].is-pop svg { animation: blok-video-pop-glyph 420ms var(--blok-ease-spring-island); }
+[data-blok-tool="video"] .blok-video-inner[data-flash="pop"] .blok-video-controls__btn[data-action="play-toggle"].is-pop svg { animation: blok-video-pop-glyph 420ms var(--blok-ease-popover); }
 
 /* ---------- the quick row: the settings of a capsule ----------
    controls.ts moves the menu into this layer below 400px. The layer sits where the
@@ -1857,7 +1851,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu {
-    animation: blok-video-row-in 300ms var(--blok-ease-spring-island);
+    animation: blok-video-row-in 300ms var(--blok-ease-popover);
   }
 }
 @media (prefers-reduced-motion: reduce) {

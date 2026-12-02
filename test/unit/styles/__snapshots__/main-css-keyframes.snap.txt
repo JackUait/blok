@@ -1102,8 +1102,7 @@
 
 @keyframes blok-video-burst {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(0.7) }
-  22% { opacity: 1; transform: translate(-50%, -50%) scale(1.04) }
-  38% { transform: translate(-50%, -50%) scale(1) }
+  22% { opacity: 1; transform: translate(-50%, -50%) scale(1) }
   70% { opacity: 1; transform: translate(-50%, -50%) scale(1) }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9) }
 }
@@ -1156,9 +1155,8 @@
 }
 
 @keyframes blok-video-pop-glyph {
-  0% { transform: scale(0.5) }
-  55% { transform: scale(1.18) }
-  100% { transform: scale(1) }
+  from { transform: scale(0.5) }
+  to { transform: scale(1) }
 }
 
 @keyframes blok-video-rise {
@@ -1172,16 +1170,14 @@
 
 @keyframes blok-video-seek-flash-back {
   0% { opacity: 0; transform: translate(-16px, -50%) scale(0.9) }
-  18% { opacity: 1; transform: translate(3px, -50%) scale(1.03) }
-  32% { transform: translate(0, -50%) scale(1) }
+  18% { opacity: 1; transform: translate(0, -50%) scale(1) }
   64% { opacity: 1; transform: translate(0, -50%) scale(1) }
   100% { opacity: 0; transform: translate(-18px, -50%) scale(0.95) }
 }
 
 @keyframes blok-video-seek-flash-forward {
   0% { opacity: 0; transform: translate(16px, -50%) scale(0.9) }
-  18% { opacity: 1; transform: translate(-3px, -50%) scale(1.03) }
-  32% { transform: translate(0, -50%) scale(1) }
+  18% { opacity: 1; transform: translate(0, -50%) scale(1) }
   64% { opacity: 1; transform: translate(0, -50%) scale(1) }
   100% { opacity: 0; transform: translate(18px, -50%) scale(0.95) }
 }

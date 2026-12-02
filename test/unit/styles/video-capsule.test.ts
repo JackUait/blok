@@ -47,7 +47,6 @@ describe('video capsule — narrow player', () => {
     for (const rule of [block(`${C} .blok-video-controls__bar > *`), block(`${C} ${WRAP}`)]) {
       expect(rule).not.toMatch(/^\s*(translate|scale):/m);
       expect(rule).not.toMatch(/(translate|scale) \d+ms/);
-      expect(rule).not.toContain('--blok-ease-spring-island');
     }
   });
 

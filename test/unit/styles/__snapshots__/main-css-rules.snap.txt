@@ -2876,7 +2876,6 @@
   --blok-video-island-play-fg: #111111;
   --blok-video-island-play-bg-hover: #ececec;
   --blok-video-island-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 18px 40px -16px rgba(0, 0, 0, 0.7);
-  --blok-ease-spring-island: cubic-bezier(0.34, 1.56, 0.64, 1);
   --blok-find-match-bg: rgba(255, 212, 0, 0.32);
   --blok-find-match-active-bg: rgba(255, 138, 0, 0.5);
   --blok-find-lens-ring: rgba(255, 128, 0, 0.72);
@@ -27889,7 +27888,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-video-bar-on: 0;
   transform: translateY(18px) scale(0.94);
   transform-origin: 50% 100%;
-  transition: opacity 180ms ease, transform 420ms var(--blok-ease-spring-island);
+  transition: opacity 180ms ease, transform 420ms var(--blok-ease-popover);
 }
 
 [data-blok-tool="video"] .blok-video-controls__bar .blok-video-controls__seek-wrap {
@@ -28147,7 +28146,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-tool="video"] .blok-video-controls__btn[data-action="mute-toggle"].is-bumped svg {
-  animation: blok-video-mute-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: blok-video-mute-pop 260ms ease-out;
 }
 
 [data-blok-tool="video"] .blok-video-controls__menu-wrap {
@@ -28172,7 +28171,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [@media (prefers-reduced-motion: no-preference)] [data-blok-tool="video"] .blok-video-controls__menu {
-  animation: blok-video-menu-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1.12);
+  animation: blok-video-menu-in 320ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
 [data-blok-tool="video"] .blok-video-controls__menu-row {
@@ -28264,7 +28263,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   border-radius: inherit;
   background: var(--blok-video-thumb);
   box-shadow: var(--blok-video-thumb-shadow);
-  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), background 200ms ease;
+  transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1), background 200ms ease;
 }
 
 [data-blok-tool="video"] .blok-video-controls__menu-row[aria-checked="true"] .blok-video-controls__switch {
@@ -28405,7 +28404,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transform: translateX(-50%);
-  transition: background 140ms ease, color 140ms ease, transform 160ms cubic-bezier(0.3, 1.35, 0.5, 1), opacity 160ms ease;
+  transition: background 140ms ease, color 140ms ease, transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease;
 }
 
 [data-blok-tool="video"] .blok-video-controls__speed-preset:hover {
@@ -28547,7 +28546,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [@media (prefers-reduced-motion: no-preference)] [data-blok-tool="video"] .blok-video-controls__btn[data-action="gear"] svg {
-  transition: transform 420ms cubic-bezier(0.3, 1.35, 0.5, 1);
+  transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 [data-blok-tool="video"] .blok-video-inner[data-theater="true"] {
@@ -28627,7 +28626,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   box-shadow: var(--blok-video-paper-shadow);
   cursor: pointer;
   pointer-events: auto;
-  transition: transform 320ms var(--blok-ease-spring-island), opacity 160ms ease, width 200ms ease, height 200ms ease;
+  transition: transform 320ms var(--blok-ease-popover), opacity 160ms ease, width 200ms ease, height 200ms ease;
 }
 
 [data-blok-tool="video"] .blok-video-controls__center:hover {
@@ -28651,7 +28650,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   box-shadow: var(--blok-video-paper-shadow);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-  transition: transform 320ms var(--blok-ease-spring-island), opacity 160ms ease, box-shadow 120ms ease, width 200ms ease, height 200ms ease;
+  transition: transform 320ms var(--blok-ease-popover), opacity 160ms ease, box-shadow 120ms ease, width 200ms ease, height 200ms ease;
 }
 
 [data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__center:hover {
@@ -28669,7 +28668,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-tool="video"] .blok-video-inner:not([data-capsule]) .blok-video-controls__center.is-entering {
-  animation: blok-video-center-in 380ms var(--blok-ease-spring-island) both;
+  animation: blok-video-center-in 380ms var(--blok-ease-popover) both;
 }
 
 [data-blok-tool="video"] .blok-video-controls__center svg {
@@ -29210,7 +29209,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-tool="video"] .blok-video-inner[data-flash="pop"] .blok-video-controls__btn[data-action="play-toggle"].is-pop svg {
-  animation: blok-video-pop-glyph 420ms var(--blok-ease-spring-island);
+  animation: blok-video-pop-glyph 420ms var(--blok-ease-popover);
 }
 
 [data-blok-tool="video"] .blok-video-controls__sheet {
@@ -29314,7 +29313,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [@media (prefers-reduced-motion: no-preference)] [data-blok-tool="video"] .blok-video-controls__sheet .blok-video-controls__menu {
-  animation: blok-video-row-in 300ms var(--blok-ease-spring-island);
+  animation: blok-video-row-in 300ms var(--blok-ease-popover);
 }
 
 [@media (prefers-reduced-motion: reduce)] [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar > *, [data-blok-tool="video"] .blok-video-inner[data-capsule] .blok-video-controls__bar .blok-video-controls__seek-wrap {

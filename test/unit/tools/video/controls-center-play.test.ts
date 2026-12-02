@@ -94,7 +94,7 @@ describe('video controls — the centre play button on a full-size player', () =
     expect(h.centre.classList.contains('is-leaving')).toBe(true);
   });
 
-  it('springs back on pause', () => {
+  it('grows back on pause', () => {
     fire(h, 'play');
     vi.advanceTimersByTime(200);
     fire(h, 'pause');

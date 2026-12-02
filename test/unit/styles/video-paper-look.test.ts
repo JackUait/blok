@@ -189,9 +189,9 @@ describe('video centre play on paper', () => {
     expect(block(`${CENTRE}:active`)).toContain('transform: translate(-50%, -50%) scale(0.93)');
   });
 
-  it('shrinks away in 200ms and springs back in 380ms', () => {
+  it('shrinks away in 200ms and grows back in 380ms, landing once', () => {
     expect(block(`${CENTRE}.is-leaving`)).toContain('animation: blok-video-center-out 200ms ease-in forwards');
-    expect(block(`${CENTRE}.is-entering`)).toContain('animation: blok-video-center-in 380ms var(--blok-ease-spring-island) both');
+    expect(block(`${CENTRE}.is-entering`)).toContain('animation: blok-video-center-in 380ms var(--blok-ease-popover) both');
     expect(css).toMatch(/@keyframes blok-video-center-out\s*\{\s*to\s*\{[^}]*opacity: 0;[^}]*scale\(0\.6\)/);
     expect(css).toMatch(/@keyframes blok-video-center-in\s*\{\s*from\s*\{[^}]*opacity: 0;[^}]*scale\(0\.6\)/);
   });
@@ -311,9 +311,9 @@ describe('video flash on a small player', () => {
     expect(base).not.toContain('--blok-video-burst-');
   });
 
-  it('pops in, holds, and sinks away, with a still glyph', () => {
+  it('grows in to full size once, holds, and sinks away, with a still glyph', () => {
     expect(block(`${BURST}.is-active`)).toContain('animation: blok-video-burst 520ms ease forwards');
-    expect(css).toMatch(/@keyframes blok-video-burst\s*\{\s*0%\s*\{\s*opacity: 0; transform: translate\(-50%, -50%\) scale\(0\.7\); \}\s*22%\s*\{\s*opacity: 1; transform: translate\(-50%, -50%\) scale\(1\.04\); \}\s*38%\s*\{\s*transform: translate\(-50%, -50%\) scale\(1\); \}\s*70%\s*\{\s*opacity: 1; transform: translate\(-50%, -50%\) scale\(1\); \}\s*100%\s*\{\s*opacity: 0; transform: translate\(-50%, -50%\) scale\(0\.9\); \}\s*\}/);
+    expect(css).toMatch(/@keyframes blok-video-burst\s*\{\s*0%\s*\{\s*opacity: 0; transform: translate\(-50%, -50%\) scale\(0\.7\); \}\s*22%\s*\{\s*opacity: 1; transform: translate\(-50%, -50%\) scale\(1\); \}\s*70%\s*\{\s*opacity: 1; transform: translate\(-50%, -50%\) scale\(1\); \}\s*100%\s*\{\s*opacity: 0; transform: translate\(-50%, -50%\) scale\(0\.9\); \}\s*\}/);
     expect(css).not.toContain('blok-video-burst-glyph');
   });
 

@@ -324,7 +324,7 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   };
   // The centre play is shown whenever paused, at any position: a paused video with no
   // play button looks like a picture. On a full-size player it shrinks away as the video
-  // starts and springs back on pause; video.css runs both, timed by CENTER_LEAVE_MS.
+  // starts and grows back on pause; video.css runs both, timed by CENTER_LEAVE_MS.
   const CENTER_LEAVE_MS = 200;
   const centerLeave = { timer: 0 };
   const stillMotion = !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;

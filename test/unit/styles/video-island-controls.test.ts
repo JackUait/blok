@@ -1,6 +1,6 @@
 /**
  * Island controls: the bar floats over the picture instead of a full-width dark
- * scrim, and springs in. Its paper look is in video-paper-look.test.ts.
+ * scrim, and rises in. Its paper look is in video-paper-look.test.ts.
  * jsdom has no CSS, so this reads the source.
  */
 import { readFileSync } from 'node:fs';
@@ -30,9 +30,10 @@ describe('video island controls', () => {
     expect(bar).not.toContain('linear-gradient');
   });
 
-  it('springs the bar up from below when it appears', () => {
+  it('rises the bar up from below when it appears, landing once', () => {
     expect(block(BAR)).toMatch(/transform: translateY\(\d+px\) scale\(0\.\d+\)/);
-    expect(block(BAR)).toContain('var(--blok-ease-spring-island)');
+    expect(block(BAR)).toContain('transform 420ms var(--blok-ease-popover)');
+    expect(colors).toContain('--blok-ease-popover: cubic-bezier(0.16, 1, 0.3, 1);');
     expect(block(`${T} .blok-video-inner[data-controls-hidden="true"] .blok-video-controls__bar`))
       .toMatch(/transform: translateY\(\d+px\) scale\(0\.\d+\)/);
   });
@@ -61,7 +62,7 @@ describe('video island controls', () => {
   });
 
   it('defines every island token once in the palette', () => {
-    ['--blok-video-island-bg', '--blok-video-island-play-bg', '--blok-video-island-play-fg', '--blok-video-island-shadow', '--blok-ease-spring-island']
+    ['--blok-video-island-bg', '--blok-video-island-play-bg', '--blok-video-island-play-fg', '--blok-video-island-shadow']
       .forEach((token) => expect(colors).toMatch(new RegExp(`${token}:`)));
   });
 

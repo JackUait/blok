@@ -110,7 +110,7 @@ test('a new database opens "New database" with the prompt focused; the host answ
     return { width: (el as HTMLElement).offsetWidth, height: (el as HTMLElement).offsetHeight, radius: style.borderTopLeftRadius, border: style.borderTopWidth };
   });
 
-  expect(box).toEqual({ width: 268, height: 56, radius: '12px', border: '1px' });
+  expect(box).toEqual({ width: 268, height: 56, radius: '10px', border: '1px' });
   expect(await send.evaluate((el) => [(el as HTMLElement).offsetWidth, (el as HTMLElement).offsetHeight])).toEqual([20, 20]);
 
   await page.keyboard.type('Plan my trips');

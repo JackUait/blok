@@ -1016,8 +1016,14 @@ describe('runtime reachability of hand-copied public surfaces', () => {
   // exports explicitly, so a missing runtime re-export is invisible until the
   // import blows up in production. Source-level tests cannot catch that gap —
   // only reading the emitted bundle can.
-  const exportsName = (file: string, name: string): boolean =>
-    new RegExp(`\\b(?:as\\s+)?${name}\\b`).test(readFileSync(file, 'utf-8').slice(-8192))
+  // Export lists sit at the end, but CJS output may also assign `exports.X=`
+  // mid-file (rolldown 1.3 inlines it next to the value).
+  const exportsName = (file: string, name: string): boolean => {
+    const code = readFileSync(file, 'utf-8')
+
+    return new RegExp(`\\b(?:as\\s+)?${name}\\b`).test(code.slice(-8192)) ||
+      (file.endsWith('.cjs') && new RegExp(`\\bexports\\.${name}\\s*=`).test(code))
+  }
 
   const reactDist = resolve(dist, '../packages/react/dist')
 

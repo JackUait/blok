@@ -285,8 +285,10 @@ export class PasteEngine {
         continue;
       }
 
-      const literalText = handler instanceof TextHandler && this.htmlAsLiteralText(flavours) !== null;
-      const handled = await handler.handle(dataToCheck, literalText ? { ...context, literalText } : context);
+      const literalText = handler instanceof TextHandler ? this.htmlAsLiteralText(flavours) : null;
+      const handled = handler instanceof TextHandler && literalText !== null
+        ? await handler.handleLiteralText(literalText, context)
+        : await handler.handle(dataToCheck, context);
 
       if (handled) {
         return true;
@@ -327,8 +329,9 @@ export class PasteEngine {
       return this.htmlAsLiteralText(flavours) === null ? plainData : undefined;
     }
 
+    // Literal html text reaches TextHandler through handleLiteralText, not here.
     if (handler instanceof TextHandler) {
-      return this.htmlAsLiteralText(flavours) ?? plainData;
+      return plainData;
     }
 
     if (!(handler instanceof HtmlHandler)) {

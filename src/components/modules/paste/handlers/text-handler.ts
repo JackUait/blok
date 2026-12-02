@@ -54,8 +54,20 @@ export class TextHandler extends BasePasteHandler implements PasteHandler {
       return false;
     }
 
+    return this.insertText(data, context, this.Blok.Tools.blockTools.has('divider'));
+  }
+
+  /**
+   * Paste the text of an html flavour that says it is literal, so no line is
+   * read as a separator. It is a method of its own, not `handle`, so the
+   * html's text never shares the input every handler reads.
+   */
+  async handleLiteralText(text: string, context: HandlerContext): Promise<boolean> {
+    return this.insertText(text, context, false);
+  }
+
+  private async insertText(data: string, context: HandlerContext, withSeparators: boolean): Promise<boolean> {
     const listTarget = await this.resolveListTarget();
-    const withSeparators = context.literalText !== true && this.Blok.Tools.blockTools.has('divider');
     const dataToInsert = this.processPlain(data, listTarget, withSeparators);
 
     if (!dataToInsert.length) {

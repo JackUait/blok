@@ -100,7 +100,7 @@ describe('TextHandler — a lone separator line in plain text', () => {
   it('keeps separators as text when the html flavour says the text is literal', async () => {
     const { handler, pasted } = setup();
 
-    await handler.handle('Before\n\n---\n\nAfter', { canReplaceCurrentBlock: true, literalText: true });
+    await handler.handleLiteralText('Before\n\n---\n\nAfter', { canReplaceCurrentBlock: true });
 
     expect(pasted.map((item) => item.tool)).toEqual(['paragraph', 'paragraph', 'paragraph']);
   });

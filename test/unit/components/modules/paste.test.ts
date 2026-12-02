@@ -2463,9 +2463,13 @@ describe('Paste module', () => {
         await paste.prepare();
 
         const markdown = vi.spyOn(MarkdownHandler.prototype, 'handle').mockResolvedValue(true);
-        const text = vi.spyOn(TextHandler.prototype, 'handle').mockResolvedValue(true);
+        const plain = vi.spyOn(TextHandler.prototype, 'handle').mockResolvedValue(true);
+        const text = vi.spyOn(TextHandler.prototype, 'handleLiteralText').mockResolvedValue(true);
 
         await paste.processDataTransfer(new MockDataTransfer(data, {} as FileList, Object.keys(data)));
+
+        // The html's text has its own entry, so the shared plain-text input never carries it.
+        expect(plain).not.toHaveBeenCalled();
 
         return { markdown, text };
       };

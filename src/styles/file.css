@@ -411,7 +411,7 @@
   margin: calc(var(--blok-file-u) * 3) 0;
   padding: calc(var(--blok-file-u) * 4) calc(var(--blok-file-u) * 6);
   overflow: hidden;
-  border-radius: var(--blok-radius-checkbox);
+  border-radius: var(--blok-radius-control);
   background: color-mix(in srgb, var(--blok-file-ink-mid) 10%, transparent);
   font: 500 6px / 9.5px var(--blok-font-mono, ui-monospace, monospace);
 }

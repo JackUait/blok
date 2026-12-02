@@ -66,6 +66,16 @@ const frameworkPackageDrift = (path: string, xml: string, majors: string[]): str
       .map(([, id, major]) => `${path}: ${id} ${major}.x in ${condition ?? 'an unconditioned group'}`);
   });
 
+// Without it a machine with only the older SDK (yarn serve) cannot build the host.
+const sdkFallbackDrift = (path: string, xml: string): string[] => {
+  const newest = SUPPORTED[SUPPORTED.length - 1];
+  const fallback = `<TargetFrameworks Condition="$([MSBuild]::VersionLessThan('$(NETCoreSdkVersion)', '${newest}.0'))">net${RUNTIME}.0</TargetFrameworks>`;
+
+  return /<IsPackable>\s*true\s*<\/IsPackable>/.test(xml) && !xml.includes(fallback)
+    ? [`${path}: no net${RUNTIME}.0 fallback for an SDK older than ${newest}`]
+    : [];
+};
+
 const projectDrift = (path: string, xml: string): string[] => {
   const majors = frameworksOf(xml).map(majorOf);
   const expected = expectedMajors(path, xml);
@@ -73,7 +83,7 @@ const projectDrift = (path: string, xml: string): string[] => {
     ? []
     : [`${path}: targets ${majors.join(',') || 'nothing'}, expected ${expected.join(',')}`];
 
-  return [...drift, ...frameworkPackageDrift(path, xml, majors)];
+  return [...drift, ...sdkFallbackDrift(path, xml), ...frameworkPackageDrift(path, xml, majors)];
 };
 
 const imageDrift = (path: string, text: string): string[] =>
@@ -174,6 +184,8 @@ describe('.NET majors across the C# server', () => {
       text.replace('net10.0;net11.0', 'net11.0')],
     ['a package drops net11.0', LIBRARY, (text: string) =>
       text.replace('net10.0;net11.0', 'net10.0')],
+    ['a package loses its SDK 10 fallback', CORE, (text: string) =>
+      text.replace(/<TargetFrameworks Condition=[^\n]*\n/, '')],
     ['the host moves to net11.0', HOST, (text: string) =>
       text.replace('net10.0', 'net11.0')],
     ['a test project moves to net11.0', TESTS, (text: string) =>

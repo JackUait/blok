@@ -2674,7 +2674,7 @@ const RUSSIAN_REVIEWED_EXPECTATIONS: Readonly<Record<string, string>> = {
   'tools.video.seek': 'Позиция воспроизведения',
   'tools.video.toggleTimeDisplay': 'Переключить отображение прошедшего и оставшегося времени',
   'tools.video.speedPresets': 'Предустановленные скорости',
-  'tools.video.ctxStats': 'Статистика воспроизведения',
+  'tools.video.ctxStats': 'Статистика видео',
   'tools.callout.emojiCategoryTravel': 'Путешествия и места',
   'blockSettings.lastEdited': 'Последнее изменение',
   'blockSettings.lastEditedBy': 'Автор последнего изменения: {name}',

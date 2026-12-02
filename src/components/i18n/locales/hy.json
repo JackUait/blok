@@ -1845,7 +1845,7 @@
   "find.replaceAllUnavailable": "Համընկնումներից ոչ մեկը հնարավոր չէ խմբագրել",
   "find.replaceUnchanged": "Ոչինչ չի փոխվի",
   "find.matchCase": "Հաշվի առնել մեծատառերը",
-  "find.wholeWord": "Միայն ամբողջական բառեր",
+  "find.wholeWord": "Միայն ամբողջ բառեր",
   "find.options": "Որոնման ընտրանքներ",
   "title.placeholder": "Նոր էջ",
   "title.ariaLabel": "Էջի վերնագիր",

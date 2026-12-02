@@ -1166,7 +1166,7 @@
   "tools.video.pip": "Картинка в картинке",
   "tools.video.ctxCopyUrl": "Копировать URL видео",
   "tools.video.ctxCopyUrlAtTime": "Копировать URL видео с текущего момента",
-  "tools.video.ctxStats": "Статистика воспроизведения",
+  "tools.video.ctxStats": "Статистика видео",
   "tools.video.ctxCopyLink": "Копировать ссылку",
   "tools.video.ctxCopyLinkAt": "Копировать ссылку с {time}",
   "tools.video.ctxCopied": "Скопировано",

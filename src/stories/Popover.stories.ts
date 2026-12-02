@@ -745,7 +745,7 @@ export const BlockSettingsConvertToOpen: Story = {
 
       await waitFor(
         () => {
-          const blockTunesPopover = document.querySelector(BLOCK_TUNES_POPOVER_TESTID);
+          const blockTunesPopover = document.querySelector(BLOCK_TUNES_POPOVER_TESTID + POPOVER_OPENED_SELECTOR);
 
           expect(blockTunesPopover).toBeInTheDocument();
         },
@@ -754,17 +754,18 @@ export const BlockSettingsConvertToOpen: Story = {
     });
 
     await step('Click convert-to button to open nested popover', async () => {
+      // The previous story's menu may still be playing its exit in the document.
       // Wait for the convert-to button to appear (it's rendered async after block settings opens)
       await waitFor(
         () => {
-          const convertToButton = document.querySelector(CONVERT_TO_SELECTOR);
+          const convertToButton = document.querySelector(`${BLOCK_TUNES_POPOVER_TESTID}${POPOVER_OPENED_SELECTOR} ${CONVERT_TO_SELECTOR}`);
 
           expect(convertToButton).toBeInTheDocument();
         },
         TIMEOUT_ACTION
       );
 
-      const convertToButton = document.querySelector(CONVERT_TO_SELECTOR);
+      const convertToButton = document.querySelector(`${BLOCK_TUNES_POPOVER_TESTID}${POPOVER_OPENED_SELECTOR} ${CONVERT_TO_SELECTOR}`);
 
       if (convertToButton) {
         simulateClick(convertToButton);

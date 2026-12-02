@@ -17,12 +17,6 @@ export interface MenuSurface {
   pending?: string;
 }
 
-declare global {
-  interface Window {
-    blokInstance?: { destroy?: () => Promise<void> | void; isReady: Promise<void> };
-  }
-}
-
 type Setup = 'plain' | 'pages';
 
 export const mountBlocks = async (page: Page, blocks: OutputBlockData[], setup: Setup = 'plain', width = 650): Promise<void> => {

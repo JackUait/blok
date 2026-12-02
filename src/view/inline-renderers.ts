@@ -117,13 +117,18 @@ export const applyInlineRenderers = (
     }
 
     const renderer = renderers[node.tagName.toLowerCase()];
+    // html and text are read on demand: building them for every element of a deep chain is quadratic.
     const rendered = renderer === undefined
       ? undefined
       : renderer({
         tag: node.tagName.toLowerCase(),
         attrs: Object.fromEntries(node.attrs.map((attr) => [attr.name, attr.value])),
-        html: serialize(node),
-        text: textOf(node),
+        get html(): string {
+          return serialize(node);
+        },
+        get text(): string {
+          return textOf(node);
+        },
       });
 
     if (typeof rendered !== 'string') {

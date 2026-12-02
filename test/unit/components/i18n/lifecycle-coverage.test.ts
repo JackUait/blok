@@ -305,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2253 + 145 + 639 + 13 closure for all 3050 keys', () => {
+  it('rebuilds a disjoint 2253 + 141 + 643 + 13 closure for all 3050 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -622,7 +622,9 @@ describe('current English catalog lifecycle coverage', () => {
       // +1: the audio seek slider's tools.audio.seek, built by i18nLabel like play and volume.
       // +4: the video speed submenu's back, speedDecrease, speedIncrease and the new speedNormal, built by i18nLabel.
       // -1: tools.video.ctxCopyUrl left the read-only video menu (catalog-only below).
-      'finite-dynamic': 145,
+      // -4: the paper player dropped the speed submenu, so tools.video.back, speedDecrease,
+      // speedIncrease and speedNormal lost their i18nLabel calls (registered-namespace below).
+      'finite-dynamic': 141,
       // 12 of the 20 image darkroom keys are called by literal. The 8 filter
       // names stay here: filter-strip.ts builds them from the preset name.
       // +9: the markup tool names; markup-panel.ts builds them from a short key.
@@ -733,7 +735,8 @@ describe('current English catalog lifecycle coverage', () => {
       // tools.image.filterNone is now called by literal.
       // -1: tools.image.size is now called by literal (see above).
       // +11: the read-only video menu's copy rows, Copied, and its statistics page, through tools.video.
-      'registered-namespace-compatible': 639,
+      // +4: tools.video.back, speedDecrease, speedIncrease and speedNormal, above.
+      'registered-namespace-compatible': 643,
       // +1: Settings › Group's pin button names itself with groupPin through the panel's tools.database. prefix.
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.

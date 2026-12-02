@@ -1,13 +1,13 @@
 /* eslint-disable no-restricted-syntax, max-depth, no-param-reassign, @typescript-eslint/switch-exhaustiveness-check -- ported line by line from parse5; restyling it risks behaviour the conformance suite would have to catch */
 /**
- * The HTML tree builder. Ported from parse5 8.0.1, plus the tree fixes of 8.1.1 (MIT, see NOTICE), with its
+ * The HTML tree builder. Ported from parse5 8.0.1, plus the tree fixes and stack complexity fixes of 8.1.1 (MIT, see NOTICE), with its
  * structure, names and order kept, so upstream fixes stay portable. Dropped:
  * source locations, parse errors, tree adapters, the scripting option (always
  * on) and streaming.
  */
 import { Tokenizer } from './tokenizer';
 import { OpenElementStack, type StackHandler } from './open-element-stack';
-import { FormattingElementList, EntryType, type ElementEntry } from './formatting-element-list';
+import { FormattingElementList, EntryType, type ElementEntry, type Entry } from './formatting-element-list';
 import * as doctype from './doctype';
 import * as foreignContent from './foreign-content';
 import { TAG_ID as $, NS, SPECIAL_ELEMENTS, DOCUMENT_MODE, NUMBERED_HEADERS, getTagID } from './tags';
@@ -110,6 +110,28 @@ enum InsertionMode {
 
 const TABLE_STRUCTURE_TAGS = new Set([$.TABLE, $.TBODY, $.TFOOT, $.THEAD, $.TR]);
 
+// Elements that can select an insertion mode when it is reset.
+const INSERTION_MODE_TAGS = [
+    $.TR,
+    $.TBODY,
+    $.THEAD,
+    $.TFOOT,
+    $.CAPTION,
+    $.COLGROUP,
+    $.TABLE,
+    $.FRAMESET,
+    $.SELECT,
+    $.TEMPLATE,
+    $.TD,
+    $.TH,
+    $.HEAD,
+    $.BODY,
+    $.HTML,
+];
+
+// For the integration-point check of elements whose attributes do not matter; never attached to a node.
+const EMPTY_ATTRS: Attribute[] = [];
+
 //Parser
 export class Parser implements TokenHandler, StackHandler {
     public document: Document;
@@ -152,7 +174,7 @@ export class Parser implements TokenHandler, StackHandler {
         const parser = new this(documentMock, fragmentContext);
 
         if (parser.fragmentContextID === $.TEMPLATE) {
-            parser.tmplInsertionModeStack.unshift(InsertionMode.IN_TEMPLATE);
+            parser.tmplInsertionModeStack.push(InsertionMode.IN_TEMPLATE);
         }
 
         parser._initTokenizerForFragmentParsing();
@@ -196,8 +218,7 @@ export class Parser implements TokenHandler, StackHandler {
     protected currentNotInHTML = false;
 
     /**
-     * The template insertion mode stack is maintained from the left.
-     * Ie. the topmost element will always have index 0.
+     * The topmost template insertion mode is the last element.
      *
      * @internal
      */
@@ -223,7 +244,9 @@ export class Parser implements TokenHandler, StackHandler {
     }
 
     /** @internal */
-    onItemPop(_node: Element, isTop: boolean): void {
+    onItemPop(node: Element, isTop: boolean): void {
+        this.annotationXmlIntegrationPoints?.delete(node);
+
         if (isTop) {
             let current;
             let currentTagId;
@@ -420,6 +443,23 @@ export class Parser implements TokenHandler, StackHandler {
         }
     }
 
+    /** The attribute names of each element a repeated `<html>` or `<body>` tag merged into, kept between merges. */
+    private adoptedNames: Map<Element, Set<string>> | undefined;
+
+    /** @protected */
+    _adoptAttributes(recipient: Element, attrs: Attribute[]): void {
+        if (attrs.length === 0) return;
+
+        const adoptedNames = (this.adoptedNames ??= new Map());
+        let names = adoptedNames.get(recipient);
+
+        if (names === undefined) {
+            names = new Set(recipient.attrs.map((attr) => attr.name));
+            adoptedNames.set(recipient, names);
+        }
+        adoptAttributes(recipient, attrs, names);
+    }
+
     //Token processing
     protected shouldProcessStartTagTokenInForeignContent(token: TagToken): boolean {
         // Check that neither current === document, or ns === NS.HTML
@@ -494,32 +534,48 @@ export class Parser implements TokenHandler, StackHandler {
 
     //Integration points
 
+    /**
+     * Whether each open MathML `annotation-xml` element, or the fragment context, is an HTML integration point. The
+     * standard decides this by the element's start tag, so its attributes are read once; `onItemPop` drops the entry.
+     */
+    private annotationXmlIntegrationPoints: Map<Element, boolean> | undefined;
+
     /** @protected */
     _isIntegrationPoint(tid: $, element: Element, foreignNS?: NS): boolean {
         const ns = element.namespaceURI;
-        const attrs = element.attrs;
 
-        return foreignContent.isIntegrationPoint(tid, ns, attrs, foreignNS);
+        if (tid === $.ANNOTATION_XML && ns === NS.MATHML && foreignNS !== NS.MATHML) {
+            const verdicts = (this.annotationXmlIntegrationPoints ??= new Map());
+            let isIntegrationPoint = verdicts.get(element);
+
+            if (isIntegrationPoint === undefined) {
+                isIntegrationPoint = foreignContent.isIntegrationPoint(tid, ns, element.attrs);
+                verdicts.set(element, isIntegrationPoint);
+            }
+
+            return isIntegrationPoint;
+        }
+
+        return foreignContent.isIntegrationPoint(tid, ns, EMPTY_ATTRS, foreignNS);
     }
 
     //Active formatting elements reconstruction
 
     /** @protected */
     _reconstructActiveFormattingElements(): void {
-        const listLength = this.activeFormattingElements.entries.length;
+        let oldest: Entry | null = null;
 
-        if (listLength) {
-            const endIndex = this.activeFormattingElements.entries.findIndex(
-                (entry) => entry.type === EntryType.Marker || this.openElements.contains(entry.element),
-            );
+        for (
+            let entry = this.activeFormattingElements.newest;
+            entry !== null && entry.type === EntryType.Element && !this.openElements.contains(entry.element);
+            entry = entry.older
+        ) {
+            oldest = entry;
+        }
 
-            const unopenIdx = endIndex === -1 ? listLength - 1 : endIndex - 1;
-
-            for (let i = unopenIdx; i >= 0; i--) {
-                const entry = this.activeFormattingElements.entries[i] as ElementEntry;
-                this._insertElement({ ...entry.token, attrs: copyAttrs(entry.token) }, entry.element.namespaceURI);
-                entry.element = this.openElements.current;
-            }
+        for (let entry: Entry | null = oldest; entry !== null && entry.type === EntryType.Element; entry = entry.newer) {
+            this._insertElement({ ...entry.token, attrs: copyAttrs(entry.token) }, entry.element.namespaceURI);
+            this.activeFormattingElements.replaceElement(entry, this.openElements.current);
         }
     }
 
@@ -543,15 +599,15 @@ export class Parser implements TokenHandler, StackHandler {
 
     /** @protected */
     _resetInsertionMode(): void {
-        for (let i = this.openElements.stackTop; i >= 0; i--) {
-            const node = i === 0 && this.fragmentContext ? this.fragmentContext : this.openElements.items[i];
+        // The topmost open HTML element that selects a mode; the fragment context stands in for the root.
+        const i = this.openElements.indexOfTopmostOf(INSERTION_MODE_TAGS);
+        const tn = i === 0 && this.fragmentContext ? this.fragmentContextID : this.openElements.tagIDs[i];
+        const node = i === 0 && this.fragmentContext ? this.fragmentContext : this.openElements.items[i];
 
-            // Only HTML elements select an insertion mode.
-            if (node.namespaceURI !== NS.HTML) {
-                continue;
-            }
+        // Only HTML elements select an insertion mode.
+        if (node !== undefined && node.namespaceURI === NS.HTML) {
             //Insertion mode reset map
-            switch (i === 0 && this.fragmentContext ? this.fragmentContextID : this.openElements.tagIDs[i]) {
+            switch (tn) {
                 case $.TR: {
                     this.insertionMode = InsertionMode.IN_ROW;
                     return;
@@ -587,7 +643,7 @@ export class Parser implements TokenHandler, StackHandler {
                     return;
                 }
                 case $.TEMPLATE: {
-                    this.insertionMode = this.tmplInsertionModeStack[0];
+                    this.insertionMode = this.tmplInsertionModeStack[this.tmplInsertionModeStack.length - 1];
                     return;
                 }
                 case $.HTML: {
@@ -617,19 +673,13 @@ export class Parser implements TokenHandler, StackHandler {
 
     /** @protected */
     _resetInsertionModeForSelect(selectIdx: number): void {
+        // The select is the topmost element that selects a mode, so open tables and templates are below it.
         if (selectIdx > 0) {
-            for (let i = selectIdx - 1; i > 0; i--) {
-                const tn = this.openElements.tagIDs[i];
+            const tableIdx = this.openElements.indexOfTopmost($.TABLE);
 
-                if ((tn !== $.TEMPLATE && tn !== $.TABLE) || this.openElements.items[i].namespaceURI !== NS.HTML) {
-                    continue;
-                }
-                if (tn === $.TEMPLATE) {
-                    break;
-                } else if (tn === $.TABLE) {
-                    this.insertionMode = InsertionMode.IN_SELECT_IN_TABLE;
-                    return;
-                }
+            if (tableIdx > 0 && tableIdx > this.openElements.indexOfTopmost($.TEMPLATE)) {
+                this.insertionMode = InsertionMode.IN_SELECT_IN_TABLE;
+                return;
             }
         }
 
@@ -654,31 +704,26 @@ export class Parser implements TokenHandler, StackHandler {
 
     /** @protected */
     _findFosterParentingLocation(): { parent: ParentNode; beforeElement: Element | null } {
-        for (let i = this.openElements.stackTop; i >= 0; i--) {
-            const openElement = this.openElements.items[i];
+        const { openElements } = this;
+        const tableIdx = openElements.indexOfTopmost($.TABLE);
+        const templateIdx = openElements.indexOfTopmost($.TEMPLATE);
 
-            switch (this.openElements.tagIDs[i]) {
-                case $.TEMPLATE: {
-                    if (openElement.namespaceURI === NS.HTML) {
-                        return { parent: (openElement as Template).content, beforeElement: null };
-                    }
-                    break;
-                }
-                case $.TABLE: {
-                    const parent = openElement.parentNode;
-
-                    if (parent) {
-                        return { parent, beforeElement: openElement };
-                    }
-
-                    return { parent: this.openElements.items[i - 1], beforeElement: null };
-                }
-                default:
-                // Do nothing
-            }
+        if (templateIdx > tableIdx) {
+            return { parent: (openElements.items[templateIdx] as Template).content, beforeElement: null };
         }
 
-        return { parent: this.openElements.items[0], beforeElement: null };
+        if (tableIdx !== -1) {
+            const table = openElements.items[tableIdx];
+            const parent = table.parentNode;
+
+            if (parent) {
+                return { parent, beforeElement: table };
+            }
+
+            return { parent: openElements.items[openElements.slotBelow(tableIdx)], beforeElement: null };
+        }
+
+        return { parent: openElements.items[0], beforeElement: null };
     }
 
     /** @protected */
@@ -1252,42 +1297,37 @@ function aaObtainFormattingElementEntry(
 function aaObtainFurthestBlock(
     p: Parser,
     formattingElementEntry: ElementEntry,
-): Element | null {
-    let furthestBlock = null;
-    let idx = p.openElements.stackTop;
+): number {
+    const { openElements } = p;
+    const formattingIdx = openElements._indexOf(formattingElementEntry.element);
 
-    for (; idx >= 0; idx--) {
-        const element = p.openElements.items[idx];
-
-        if (element === formattingElementEntry.element) {
-            break;
-        }
-
-        if (p._isSpecialElement(element, p.openElements.tagIDs[idx])) {
-            furthestBlock = element;
+    // The furthest block is the lowest special element above the formatting element.
+    for (let idx = openElements.slotAbove(formattingIdx); idx !== -1; idx = openElements.slotAbove(idx)) {
+        if (p._isSpecialElement(openElements.items[idx], openElements.tagIDs[idx])) {
+            return idx;
         }
     }
 
-    if (!furthestBlock) {
-        p.openElements.shortenToLength(Math.max(idx, 0));
-        p.activeFormattingElements.removeEntry(formattingElementEntry);
-    }
+    openElements.shortenToLength(formattingIdx);
+    p.activeFormattingElements.removeEntry(formattingElementEntry);
 
-    return furthestBlock;
+    return -1;
 }
 
 //Step 13 of the algorithm
 function aaInnerLoop(
     p: Parser,
-    furthestBlock: Element,
+    furthestBlockIdx: number,
     formattingElement: Element,
 ): Element {
+    const furthestBlock = p.openElements.items[furthestBlockIdx];
     let lastElement = furthestBlock;
-    let nextElement = p.openElements.getCommonAncestor(furthestBlock) as Element;
+    let nextIdx = p.openElements.slotBelow(furthestBlockIdx);
 
-    for (let i = 0, element = nextElement; element !== formattingElement; i++, element = nextElement) {
-        //NOTE: store the next element for the next loop iteration (it may be deleted from the stack by step 9.5)
-        nextElement = p.openElements.getCommonAncestor(element) as Element;
+    for (let i = 0, idx = nextIdx; p.openElements.items[idx] !== formattingElement; i++, idx = nextIdx) {
+        let element = p.openElements.items[idx];
+        // Store the next element for the next loop iteration (this one may be removed from the stack by step 9.5).
+        nextIdx = p.openElements.slotBelow(idx);
 
         const elementEntry = p.activeFormattingElements.getElementEntry(element);
         const counterOverflow = elementEntry && i >= AA_INNER_LOOP_ITER;
@@ -1298,7 +1338,7 @@ function aaInnerLoop(
                 p.activeFormattingElements.removeEntry(elementEntry);
             }
 
-            p.openElements.remove(element);
+            p.openElements.removeAt(idx);
         } else {
             element = aaRecreateElementFromEntry(p, elementEntry);
 
@@ -1324,7 +1364,7 @@ function aaRecreateElementFromEntry(
     const newElement = createElement(elementEntry.token.tagName, ns, copyAttrs(elementEntry.token));
 
     p.openElements.replace(elementEntry.element, newElement);
-    elementEntry.element = newElement;
+    p.activeFormattingElements.replaceElement(elementEntry, newElement);
 
     return newElement;
 }
@@ -1367,8 +1407,15 @@ function aaReplaceFormattingElement(
     p.activeFormattingElements.insertElementAfterBookmark(newElement, token);
     p.activeFormattingElements.removeEntry(formattingElementEntry);
 
-    p.openElements.remove(formattingElementEntry.element);
-    p.openElements.insertAfter(furthestBlock, newElement, token.tagID);
+    // Only the elements the inner loop kept are open between the formatting element and the furthest block.
+    const formattingIdx = p.openElements._indexOf(formattingElementEntry.element);
+    let furthestBlockIdx = p.openElements.slotAbove(formattingIdx);
+
+    while (p.openElements.items[furthestBlockIdx] !== furthestBlock) {
+        furthestBlockIdx = p.openElements.slotAbove(furthestBlockIdx);
+    }
+
+    p.openElements.replaceFormattingElement(formattingIdx, furthestBlockIdx, newElement, token.tagID);
 }
 
 //Algorithm entry point
@@ -1388,15 +1435,17 @@ function callAdoptionAgency(p: Parser, token: TagToken): void {
             break;
         }
 
-        const furthestBlock = aaObtainFurthestBlock(p, formattingElementEntry);
+        const furthestBlockIdx = aaObtainFurthestBlock(p, formattingElementEntry);
 
-        if (!furthestBlock) {
+        if (furthestBlockIdx === -1) {
             break;
         }
 
+        const furthestBlock = p.openElements.items[furthestBlockIdx];
+
         p.activeFormattingElements.bookmark = formattingElementEntry;
 
-        const lastElement = aaInnerLoop(p, furthestBlock, formattingElementEntry.element);
+        const lastElement = aaInnerLoop(p, furthestBlockIdx, formattingElementEntry.element);
         const commonAncestor = p.openElements.getCommonAncestor(formattingElementEntry.element);
 
         detachNode(lastElement);
@@ -1540,7 +1589,7 @@ function startTagInHead(p: Parser, token: TagToken): void {
             p.activeFormattingElements.insertMarker();
             p.framesetOk = false;
             p.insertionMode = InsertionMode.IN_TEMPLATE;
-            p.tmplInsertionModeStack.unshift(InsertionMode.IN_TEMPLATE);
+            p.tmplInsertionModeStack.push(InsertionMode.IN_TEMPLATE);
             break;
         }
         case $.HEAD: {
@@ -1581,7 +1630,7 @@ function templateEndTagInHead(p: Parser, _token: TagToken): void {
 
         p.openElements.popUntilTagNamePopped($.TEMPLATE);
         p.activeFormattingElements.clearToLastMarker();
-        p.tmplInsertionModeStack.shift();
+        p.tmplInsertionModeStack.pop();
         p._resetInsertionMode();
     }
 }
@@ -1705,7 +1754,7 @@ function characterInBody(p: Parser, token: CharacterToken): void {
 
 function htmlStartTagInBody(p: Parser, token: TagToken): void {
     if (p.openElements.tmplCount === 0) {
-        adoptAttributes(p.openElements.items[0], token.attrs);
+        p._adoptAttributes(p.openElements.items[0], token.attrs);
     }
 }
 
@@ -1714,7 +1763,7 @@ function bodyStartTagInBody(p: Parser, token: TagToken): void {
 
     if (bodyElement && p.openElements.tmplCount === 0) {
         p.framesetOk = false;
-        adoptAttributes(bodyElement, token.attrs);
+        p._adoptAttributes(bodyElement, token.attrs);
     }
 }
 
@@ -1780,28 +1829,18 @@ function formStartTagInBody(p: Parser, token: TagToken): void {
 function listItemStartTagInBody(p: Parser, token: TagToken): void {
     p.framesetOk = false;
 
-    const tn = token.tagID;
+    // The topmost open item of the token's kind closes, unless a special element other than address, div and p is
+    // above it.
+    const idx =
+        token.tagID === $.LI
+            ? p.openElements.indexOfTopmost($.LI)
+            : Math.max(p.openElements.indexOfTopmost($.DD), p.openElements.indexOfTopmost($.DT));
 
-    for (let i = p.openElements.stackTop; i >= 0; i--) {
-        const elementId = p.openElements.tagIDs[i];
+    if (idx !== -1 && !p.openElements.hasListItemBoundaryAbove(idx)) {
+        const elementId = p.openElements.tagIDs[idx];
 
-        if (
-            (tn === $.LI && elementId === $.LI) ||
-            ((tn === $.DD || tn === $.DT) && (elementId === $.DD || elementId === $.DT))
-        ) {
-            p.openElements.generateImpliedEndTagsWithExclusion(elementId);
-            p.openElements.popUntilTagNamePopped(elementId);
-            break;
-        }
-
-        if (
-            elementId !== $.ADDRESS &&
-            elementId !== $.DIV &&
-            elementId !== $.P &&
-            p._isSpecialElement(p.openElements.items[i], elementId)
-        ) {
-            break;
-        }
+        p.openElements.generateImpliedEndTagsWithExclusion(elementId);
+        p.openElements.popUntilTagNamePopped(elementId);
     }
 
     if (p.openElements.hasInButtonScope($.P)) {
@@ -2337,23 +2376,17 @@ function brEndTagInBody(p: Parser): void {
 }
 
 function genericEndTagInBody(p: Parser, token: TagToken): void {
-    const tn = token.tagName;
     const tid = token.tagID;
+    // The topmost open HTML element with the token's name closes, unless a special element is above it. A tag without
+    // an ID is matched by name.
+    const i =
+        tid === $.UNKNOWN
+            ? p.openElements.indexOfTopmostByName(NS.HTML, token.tagName)
+            : p.openElements.indexOfTopmost(tid);
 
-    for (let i = p.openElements.stackTop; i > 0; i--) {
-        const element = p.openElements.items[i];
-        const elementId = p.openElements.tagIDs[i];
-
-        // Only an HTML element matches; a foreign one falls through to the special check.
-        if (tid === elementId && element.namespaceURI === NS.HTML && (tid !== $.UNKNOWN || element.tagName === tn)) {
-            p.openElements.generateImpliedEndTagsWithExclusion(tid);
-            if (p.openElements.stackTop >= i) p.openElements.shortenToLength(i);
-            break;
-        }
-
-        if (p._isSpecialElement(element, elementId)) {
-            break;
-        }
+    if (i > 0 && !p.openElements.hasSpecialElementAbove(i)) {
+        p.openElements.generateImpliedEndTagsWithExclusion(tid);
+        if (p.openElements.stackTop >= i) p.openElements.shortenToLength(i);
     }
 }
 
@@ -3078,7 +3111,7 @@ function endTagInSelect(p: Parser, token: TagToken): void {
             if (
                 p.openElements.stackTop > 0 &&
                 p.openElements.currentTagId === $.OPTION &&
-                p.openElements.tagIDs[p.openElements.stackTop - 1] === $.OPTGROUP
+                p.openElements.tagIDs[p.openElements.slotBelow(p.openElements.stackTop)] === $.OPTGROUP
             ) {
                 p.openElements.pop();
             }
@@ -3181,32 +3214,32 @@ function startTagInTemplate(p: Parser, token: TagToken): void {
         case $.TBODY:
         case $.TFOOT:
         case $.THEAD: {
-            p.tmplInsertionModeStack[0] = InsertionMode.IN_TABLE;
+            p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_TABLE;
             p.insertionMode = InsertionMode.IN_TABLE;
             startTagInTable(p, token);
             break;
         }
         case $.COL: {
-            p.tmplInsertionModeStack[0] = InsertionMode.IN_COLUMN_GROUP;
+            p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_COLUMN_GROUP;
             p.insertionMode = InsertionMode.IN_COLUMN_GROUP;
             startTagInColumnGroup(p, token);
             break;
         }
         case $.TR: {
-            p.tmplInsertionModeStack[0] = InsertionMode.IN_TABLE_BODY;
+            p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_TABLE_BODY;
             p.insertionMode = InsertionMode.IN_TABLE_BODY;
             startTagInTableBody(p, token);
             break;
         }
         case $.TD:
         case $.TH: {
-            p.tmplInsertionModeStack[0] = InsertionMode.IN_ROW;
+            p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_ROW;
             p.insertionMode = InsertionMode.IN_ROW;
             startTagInRow(p, token);
             break;
         }
         default: {
-            p.tmplInsertionModeStack[0] = InsertionMode.IN_BODY;
+            p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_BODY;
             p.insertionMode = InsertionMode.IN_BODY;
             startTagInBody(p, token);
         }
@@ -3221,9 +3254,12 @@ function endTagInTemplate(p: Parser, token: TagToken): void {
 
 function eofInTemplate(p: Parser, token: EOFToken): void {
     if (p.openElements.tmplCount > 0) {
-        p.openElements.popUntilTagNamePopped($.TEMPLATE);
-        p.activeFormattingElements.clearToLastMarker();
-        p.tmplInsertionModeStack.shift();
+        // EOF closes every open template.
+        do {
+            p.openElements.popUntilTagNamePopped($.TEMPLATE);
+            p.activeFormattingElements.clearToLastMarker();
+            p.tmplInsertionModeStack.pop();
+        } while (p.openElements.tmplCount > 0);
         p._resetInsertionMode();
         p.onEof(token);
     } else {
@@ -3398,8 +3434,6 @@ function startTagInForeignContent(p: Parser, token: TagToken): void {
     }
 }
 
-const ASCII_UPPER = /[A-Z]+/g;
-const toLower = (run: string): string => run.toLowerCase();
 
 function endTagInForeignContent(p: Parser, token: TagToken): void {
     if (token.tagID === $.P || token.tagID === $.BR) {
@@ -3413,18 +3447,24 @@ function endTagInForeignContent(p: Parser, token: TagToken): void {
     if (p.openElements.stackTop === 0) {
         return;
     }
-    for (let i = p.openElements.stackTop; i >= 0; i--) {
-        const element = p.openElements.items[i];
+    // The topmost foreign element with the token's name closes, unless an HTML element is above it. Foreign names are
+    // the lowercased start-tag name or its SVG adjustment, so these two are the ASCII case-insensitive match.
+    const { tagName } = token;
+    const adjustedTagName = foreignContent.SVG_TAG_NAMES_ADJUSTMENT_MAP.get(tagName);
+    // Elements outside HTML, SVG and MathML only come from a fragment context in their namespace.
+    const contextNs = p.fragmentContext ? p.fragmentContext.namespaceURI : NS.HTML;
+    const i = Math.max(
+        p.openElements.indexOfTopmostByName(NS.SVG, tagName),
+        p.openElements.indexOfTopmostByName(NS.MATHML, tagName),
+        adjustedTagName === undefined ? -1 : p.openElements.indexOfTopmostByName(NS.SVG, adjustedTagName),
+        contextNs === NS.HTML || contextNs === NS.SVG || contextNs === NS.MATHML
+            ? -1
+            : p.openElements.indexOfTopmostByName(contextNs, tagName),
+    );
 
-        if (element.namespaceURI === NS.HTML) {
-            p._endTagOutsideForeignContent(token);
-            break;
-        }
-
-        // ASCII case-insensitive: toLowerCase would fold U+212A KELVIN SIGN to "k".
-        if (element.tagName.replace(ASCII_UPPER, toLower) === token.tagName) {
-            p.openElements.shortenToLength(i);
-            break;
-        }
+    if (i > p.openElements.indexOfTopmostHtmlElement()) {
+        p.openElements.shortenToLength(i);
+    } else {
+        p._endTagOutsideForeignContent(token);
     }
 }

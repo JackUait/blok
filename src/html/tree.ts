@@ -132,11 +132,22 @@ export const insertTextBefore = (parentNode: ParentNode, text: string, reference
   insertBefore(parentNode, createTextNode(text), referenceNode);
 };
 
-/** Adds the attributes the element does not have yet (a second `<html>` or `<body>` tag). */
-export const adoptAttributes = (recipient: Element, attrs: Attribute[]): void => {
-  const present = new Set(recipient.attrs.map((attr) => attr.name));
-
-  recipient.attrs.push(...attrs.filter((attr) => !present.has(attr.name)));
+/**
+ * Adds the attributes the element does not have yet (a second `<html>` or `<body>` tag).
+ * `names` holds the element's attribute names and gains the added ones, so a
+ * caller that keeps it pays per merge only for the attributes merged.
+ */
+export const adoptAttributes = (
+  recipient: Element,
+  attrs: Attribute[],
+  names: Set<string> = new Set(recipient.attrs.map((attr) => attr.name))
+): void => {
+  for (const attr of attrs) {
+    if (!names.has(attr.name)) {
+      names.add(attr.name);
+      recipient.attrs.push(attr);
+    }
+  }
 };
 
 export const setTemplateContent = (template: Element, content: DocumentFragment): void => {

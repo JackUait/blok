@@ -100,7 +100,7 @@ const XML_ATTRS_ADJUSTMENT_MAP = new Map([
 ]);
 
 //SVG tag names adjustment map
-const SVG_TAG_NAMES_ADJUSTMENT_MAP = new Map(
+export const SVG_TAG_NAMES_ADJUSTMENT_MAP = new Map(
     [
         'altGlyph',
         'altGlyphDef',

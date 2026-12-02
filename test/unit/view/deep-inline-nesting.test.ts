@@ -47,10 +47,10 @@ const readView = (nodes: ViewNode[]): { text: string; depth: number } => {
     depth = Math.max(depth, entry.depth);
     if ('text' in entry.node) {
       text += entry.node.text;
-    } else {
-      for (let i = entry.node.children.length - 1; i >= 0; i--) {
-        stack.push({ node: entry.node.children[i], depth: entry.depth + 1 });
-      }
+      continue;
+    }
+    for (let i = entry.node.children.length - 1; i >= 0; i--) {
+      stack.push({ node: entry.node.children[i], depth: entry.depth + 1 });
     }
   }
 

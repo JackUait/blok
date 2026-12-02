@@ -19,9 +19,16 @@ const canScrollBy = (el: Element, delta: number): boolean => {
 const innerScrollerTakes = (el: Element | null, host: Element, delta: number): boolean =>
   el !== null && el !== host && ((isHorizontalScroller(el) && canScrollBy(el, delta)) || innerScrollerTakes(el.parentElement, host, delta));
 
-/** How far the text column starts from the window's start edge: a block's content box, else the page's own. */
+/**
+ * How far the text column starts from the window's start edge.
+ * A stretched block (a database) spans the page, so it reads the first unstretched
+ * top-level block, else a database title, which sits on the column. Else the page's own box.
+ */
 export const pageColumnStart = (host: HTMLElement, rtl: boolean): number => {
-  const rect = (host.querySelector<HTMLElement>('[data-blok-element-content]') ?? host).getBoundingClientRect();
+  const column = host.querySelector<HTMLElement>('[data-blok-redactor] > [data-blok-element]:not([data-blok-stretched="true"]) > [data-blok-element-content]')
+    ?? host.querySelector<HTMLElement>('[data-blok-database-title]')
+    ?? host;
+  const rect = column.getBoundingClientRect();
 
   return rtl ? window.innerWidth - rect.right : rect.left;
 };

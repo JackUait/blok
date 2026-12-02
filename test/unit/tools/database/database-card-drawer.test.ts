@@ -228,10 +228,16 @@ describe('DatabaseCardDrawer', () => {
       vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1512);
 
       const host = document.createElement('div');
+      const redactor = document.createElement('div');
+      const holder = document.createElement('div');
       const column = document.createElement('div');
 
+      redactor.setAttribute('data-blok-redactor', '');
+      holder.setAttribute('data-blok-element', '');
       column.setAttribute('data-blok-element-content', '');
-      host.appendChild(column);
+      holder.appendChild(column);
+      redactor.appendChild(holder);
+      host.appendChild(redactor);
       vi.spyOn(host, 'getBoundingClientRect').mockReturnValue(new DOMRect(hostRect.left, 0, hostRect.right - hostRect.left, 800));
       vi.spyOn(column, 'getBoundingClientRect').mockReturnValue(new DOMRect(columnLeft, 0, 720, 20));
       document.body.appendChild(host);

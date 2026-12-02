@@ -693,11 +693,14 @@ export class OpenElementStack {
      * itself, is open above every element of the `scope` class; true if neither is open.
      */
     private _scanScope(tagID: $, tagIDs: readonly $[] | null, scope: number, element?: Element | null): boolean {
+        // An HTML tag's key is its tag ID.
+        const htmlKey: number = tagID;
+
         for (let i = this.stackTop; i >= 0; i--) {
             const key = tagKey(this.items[i].namespaceURI, this.tagIDs[i]);
 
             if (key === -1) continue;
-            if ((tagIDs ? tagIDs.includes(key) : key === tagID) && (!element || this.items[i] === element)) return true;
+            if ((tagIDs ? tagIDs.includes(key) : key === htmlKey) && (!element || this.items[i] === element)) return true;
             if (KEY_CLASSES[key] & scope) return false;
         }
 

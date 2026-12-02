@@ -246,13 +246,15 @@ const serializeNodes = (
     }
     // A slot for the prefix a wrapper writes once the children are known.
     out.push('');
-    scopes.push({
+    const open: OpenElement = {
       node,
       escape: scope.childEscape,
       childEscape: node.nodeName === 'code' ? RAW_TEXT : scope.childEscape,
       start: out.length,
       blank: true,
-    } satisfies OpenElement);
+    };
+
+    scopes.push(open);
     pending.push({ children: node.childNodes, index: 0 });
   };
 

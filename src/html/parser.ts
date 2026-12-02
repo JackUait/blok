@@ -450,7 +450,7 @@ export class Parser implements TokenHandler, StackHandler {
     _adoptAttributes(recipient: Element, attrs: Attribute[]): void {
         if (attrs.length === 0) return;
 
-        const adoptedNames = (this.adoptedNames ??= new Map());
+        const adoptedNames = (this.adoptedNames ??= new Map<Element, Set<string>>());
         let names = adoptedNames.get(recipient);
 
         if (names === undefined) {
@@ -545,7 +545,7 @@ export class Parser implements TokenHandler, StackHandler {
         const ns = element.namespaceURI;
 
         if (tid === $.ANNOTATION_XML && ns === NS.MATHML && foreignNS !== NS.MATHML) {
-            const verdicts = (this.annotationXmlIntegrationPoints ??= new Map());
+            const verdicts = (this.annotationXmlIntegrationPoints ??= new Map<Element, boolean>());
             let isIntegrationPoint = verdicts.get(element);
 
             if (isIntegrationPoint === undefined) {

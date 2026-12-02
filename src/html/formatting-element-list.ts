@@ -1,4 +1,5 @@
 /* eslint-disable no-restricted-syntax, max-depth -- ported line by line from parse5; restyling it risks behaviour the conformance suite would have to catch */
+/* eslint-disable no-param-reassign -- the list is linked through its entries, so linking and unlinking writes the entries passed in */
 /**
  * The list of active formatting elements. Ported from parse5 8.1.1 (MIT, see NOTICE).
  */

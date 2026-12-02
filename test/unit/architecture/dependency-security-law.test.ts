@@ -197,6 +197,11 @@ const ADVISORY_RULES: AdvisoryRule[] = [
       (compareVersions(value, [7, 0, 0]) >= 0 && before(value, [7, 28, 0])) ||
       (compareVersions(value, [8, 0, 0]) >= 0 && before(value, [8, 5, 0])),
   },
+  {
+    packageName: 'glob',
+    advisories: 'GHSA-qxr8-q827-836c',
+    isVulnerable: value => compareVersions(value, [13, 0, 5]) >= 0 && compareVersions(value, [14, 0, 5]) <= 0,
+  },
 ];
 
 const ROOT_RULES = ADVISORY_RULES;
@@ -267,6 +272,11 @@ const ADVISORY_BOUNDARIES = [
     packageName: 'undici',
     vulnerable: ['6.26.0', '7.27.2', '8.4.0'],
     patched: ['6.27.0', '7.28.0', '8.5.0'],
+  },
+  {
+    packageName: 'glob',
+    vulnerable: ['13.0.5', '14.0.5'],
+    patched: ['13.0.4', '14.0.6'],
   },
 ] as const;
 

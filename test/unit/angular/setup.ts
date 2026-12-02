@@ -1,6 +1,6 @@
 // Patches Vitest's describe/it/beforeEach to run inside a Zone (zone.js target,
 // per decision D7) and pulls in zone.js/testing — must come before TestBed use.
-import '@analogjs/vite-plugin-angular/setup-vitest';
+import '@analogjs/vitest-angular/setup-zone';
 
 import { NgModule, provideZoneChangeDetection } from '@angular/core';
 import { getTestBed } from '@angular/core/testing';

@@ -83,7 +83,7 @@ func (s *Server) handler() http.Handler {
 	sdk := mcp.NewStreamableHTTPHandler(func(r *http.Request) *mcp.Server {
 		who, _ := r.Context().Value(identityKey{}).(identity)
 		return s.newSDKServer(who)
-	}, &mcp.StreamableHTTPOptions{Stateless: true, DisableLocalhostProtection: true, MaxRequestBodyBytes: -1})
+	}, &mcp.StreamableHTTPOptions{Stateless: true, DisableLocalhostProtection: true, MaxRequestBodyBytes: -1, StreamKeepAlive: -1})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin, hasOrigin := r.Header["Origin"]
 		if (hasOrigin && !loopbackOrigin.MatchString(strings.Join(origin, ", "))) || (!s.options.Transport.Public && !isLoopbackHost(r)) {

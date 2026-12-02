@@ -5,10 +5,9 @@ namespace Blok.Server.Mcp.Tests;
 
 /// <summary>
 /// How Jint runs an await inside a declaration list, the shape esbuild makes when it
-/// joins declarations. Measured: a plain declarator before the await runs AGAIN when the
-/// await resumes; one that awaits itself does not. So a bundle site is safe only while its
-/// earlier plain declarators are pure (history.restore's String(...) and the page
-/// backend's lookup are); one that builds a value the await mutates is not (723a7c36).
+/// joins declarations. Before Jint 4.18 a plain declarator before the await ran AGAIN when
+/// the await resumed, and wiped what the await wrote into it (723a7c36). These pin the
+/// spec behaviour, so a Jint that brings the re-run back fails here.
 /// </summary>
 public sealed class JintDeclarationAwaitTests
 {
@@ -23,19 +22,19 @@ public sealed class JintDeclarationAwaitTests
   }
 
   [Fact]
-  public async Task RunsAnEarlierPlainDeclaratorAgainWhenALaterAwaitResumes()
+  public async Task RunsAnEarlierPlainDeclaratorOnceWhenALaterAwaitResumes()
   {
     var answer = await RunAsync("const first = count(), second = await tick(2); return JSON.stringify({ first, second, calls });");
 
-    Assert.Equal("""{"first":2,"second":2,"calls":2}""", answer);
+    Assert.Equal("""{"first":1,"second":2,"calls":1}""", answer);
   }
 
   [Fact]
-  public async Task LosesWhatTheAwaitWroteIntoAnEarlierDeclarator()
+  public async Task KeepsWhatTheAwaitWroteIntoAnEarlierDeclarator()
   {
     var answer = await RunAsync("const seen = new Set(), done = await tick(seen.add(1)); return JSON.stringify({ size: seen.size });");
 
-    Assert.Equal("""{"size":0}""", answer);
+    Assert.Equal("""{"size":1}""", answer);
   }
 
   [Fact]

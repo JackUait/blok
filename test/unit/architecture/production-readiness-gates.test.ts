@@ -345,7 +345,7 @@ describe('production readiness gates', () => {
       .filter(path => /\.ya?ml$/.test(path));
     const unpinned = yamlFiles.flatMap(path => {
       const source = read(resolve('.github', path));
-      const actions = source.matchAll(/^\s*uses:\s+([^./\s][^@\s]+)@([^\s#]+)/gm);
+      const actions = source.matchAll(/^\s*(?:-\s+)?uses:\s+([^./\s][^@\s]+)@([^\s#]+)/gm);
 
       return Array.from(actions)
         .filter(action => !/^[a-f0-9]{40}$/.test(action[2]))
@@ -353,6 +353,42 @@ describe('production readiness gates', () => {
     });
 
     expect(unpinned).toEqual([]);
+  });
+
+  // Dependabot bumps only the call sites it rewrites, so one action can end up
+  // on two SHAs. Subpaths of one repo (cache/restore, codeql init/analyze) ship
+  // together and must share a SHA too.
+  it('pins each external action repo to one SHA with one version comment', () => {
+    const githubRoot = resolve(root, '.github');
+    const yamlFiles = readdirSync(githubRoot, { recursive: true })
+      .map(path => path.toString())
+      .filter(path => /\.ya?ml$/.test(path));
+    const pinsByRepo = new Map<string, Set<string>>();
+    const uncommented: string[] = [];
+
+    for (const path of yamlFiles) {
+      const source = read(resolve('.github', path));
+      const uses = source.matchAll(
+        /^\s*(?:-\s+)?uses:\s+['"]?([^./\s'"][^@\s'"]*)@([^\s#'"]+)['"]?[ \t]*(?:#[ \t]*(\S+))?/gm,
+      );
+
+      for (const [, action, sha, comment] of uses) {
+        const repo = action.split('/').slice(0, 2).join('/');
+
+        if (comment === undefined || !/^v?\d+(\.\d+)*$/.test(comment)) {
+          uncommented.push(`${path}: ${action}@${sha}`);
+        }
+        pinsByRepo.set(repo, (pinsByRepo.get(repo) ?? new Set<string>()).add(`${sha} # ${comment}`));
+      }
+    }
+
+    const drifted = Array.from(pinsByRepo)
+      .filter(([, pins]) => pins.size > 1)
+      .map(([repo, pins]) => `${repo}: ${Array.from(pins).sort().join(' | ')}`);
+
+    expect(pinsByRepo.size).toBeGreaterThan(10);
+    expect(uncommented).toEqual([]);
+    expect(drifted).toEqual([]);
   });
 
   // The pin policy walks into composite actions too. upload-pages-artifact

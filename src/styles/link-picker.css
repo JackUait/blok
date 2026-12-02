@@ -51,6 +51,16 @@
     > [data-blok-popover-items] {
       padding-block: var(--blok-menu-plate-inset);
     }
+
+    /* This card is the inline toolbar's 14 card. The field sits 12px in, the
+       46px suggestion row 4px in, so each takes 14 minus its gap. */
+    [data-link-field] > input[data-blok-field] {
+      border-radius: max(var(--blok-radius-floor), calc(var(--blok-radius-inline-card) - var(--blok-menu-edge)));
+    }
+
+    [data-link-suggestion-row] {
+      border-radius: calc(var(--blok-radius-inline-card) - var(--blok-menu-plate-inset));
+    }
   }
 
   [data-blok-nested] [data-blok-popover-items]:not(:has(~ [data-blok-popover-scrollbar]:not([hidden]))) [data-link-field] {
@@ -59,7 +69,7 @@
 }
 
 [data-link-field] > input[data-blok-field] {
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-field);
 
   &::placeholder {
     color: var(--blok-gray-text);

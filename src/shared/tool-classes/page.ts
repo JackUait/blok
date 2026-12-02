@@ -42,7 +42,7 @@ export const PAGE_ICON_CLASSES: readonly string[] = [
   '[&>svg]:size-5',
   '[&>img]:size-[1.125rem]',
   '[&>img]:object-cover',
-  '[&>img]:rounded-(--blok-radius-mark)',
+  '[&>img]:rounded-(--blok-radius-control-sm)',
 ];
 
 /**
@@ -117,7 +117,7 @@ export const PAGE_REFERENCE_ICON_CLASSES: readonly string[] = [
   '[&>svg]:size-full',
   '[&>img]:size-full',
   '[&>img]:object-cover',
-  '[&>img]:rounded-(--blok-radius-mark)',
+  '[&>img]:rounded-(--blok-radius-control-sm)',
   // The badge corner is cut out of the glyph, not painted over it, so it
   // works on any background (callout, block color, selection, hover).
   '[&>svg:first-child]:[mask:var(--blok-page-reference-cut)]',

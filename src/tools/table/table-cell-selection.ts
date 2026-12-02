@@ -1302,7 +1302,8 @@ export class TableCellSelection {
       this.overlay.style.border = SELECTION_BORDER;
       this.overlay.style.pointerEvents = 'none';
       this.overlay.style.boxSizing = 'border-box';
-      this.overlay.style.borderRadius = 'var(--blok-radius-mark)';
+      // A cell is at least 35px tall, so any range takes the large corner.
+      this.overlay.style.borderRadius = 'var(--blok-radius-control-lg)';
       this.grid.appendChild(this.overlay);
     }
 

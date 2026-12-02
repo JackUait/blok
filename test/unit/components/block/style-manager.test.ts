@@ -5,7 +5,7 @@ import { StyleManager } from '../../../../src/components/block/style-manager';
 import { DATA_ATTR } from '../../../../src/components/constants';
 
 // main.css draws the selection layer over the content wrapper with `border-radius: inherit`.
-const SELECTED_RADIUS = 'rounded-(--blok-radius-frame,var(--blok-radius-control))';
+const SELECTED_RADIUS = 'rounded-(--blok-radius-selection)';
 const SELECTED_NO_TEXT_SELECT = '**:[[contenteditable]]:select-none';
 
 describe('StyleManager', () => {

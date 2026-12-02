@@ -124,7 +124,7 @@ describe('tooltips take Notion\'s look in both themes (research/26 §5, research
   it('the toolbox preview card, Notion\'s slash-menu hint, writes in the tooltip ink', () => {
     const preview = read('block-preview.css');
 
-    expect(preview).toContain("[data-blok-interface='block-preview'] [data-blok-preview-card] { padding: var(--blok-preview-card-pad); border-radius: var(--blok-radius-surface); --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-preview-card-pad))); background: var(--blok-tooltip-bg); color: var(--blok-tooltip-font);");
+    expect(preview).toContain("[data-blok-interface='block-preview'] [data-blok-preview-card] { padding: var(--blok-preview-card-pad); border-radius: var(--blok-radius-surface); background: var(--blok-tooltip-bg); color: var(--blok-tooltip-font);");
   });
 
   it('a hint\'s second line is Notion\'s inverse secondary ink', () => {
@@ -689,16 +689,16 @@ describe('research/35 §9 and 36 §7: the place editor after a pick', () => {
     expect(ruleBody('[data-blok-database-place-view] [data-blok-database-place-name]')).toContain('font-size: 14px');
   });
 
-  it('notion-spec-2 §19.18: the hover card is a white menu surface with 6px corners and the menu shadow', () => {
+  it('notion-spec-2 §19.18: the hover card is a white menu surface with floating-card corners and the menu shadow', () => {
     const CARD = '[data-blok-database-place-card]';
 
     expect(ruleBody(CARD)).toContain('background-color: var(--blok-database-popover-bg)');
-    expect(ruleBody(CARD)).toContain('border-radius: var(--blok-radius-control)');
+    expect(ruleBody(CARD)).toContain('border-radius: var(--blok-radius-surface)');
     expect(ruleBody(CARD)).toContain('box-shadow: var(--blok-database-popover-shadow)');
     expect(themed('--blok-database-popover-shadow').light).toBe('rgba(25, 25, 25, 0.05) 0 20px 24px, rgba(25, 25, 25, 0.027) 0 5px 8px, rgba(42, 28, 0, 0.07) 0 0 0 1px');
   });
 
-  it('notion-live-3 hover-16, research/20 35-place-cell-hovercard: the card hugs its text with 12px sides (216 at least), the name 14/20 bold over a 12/16 grey address, and a 168-tall map with 6px corners', () => {
+  it('notion-live-3 hover-16, research/20 35-place-cell-hovercard: the card hugs its text with 12px sides (216 at least), the name 14/20 bold over a 12/16 grey address, and a 168-tall map nested in the card bottom corners', () => {
     const CARD = '[data-blok-database-place-card]';
 
     expect(ruleBody(CARD)).toContain('inline-size: max-content');
@@ -711,7 +711,7 @@ describe('research/35 §9 and 36 §7: the place editor after a pick', () => {
     expect(ruleBody(`${CARD} [data-blok-database-place-card-address]`)).toContain('color: var(--blok-database-ink-secondary)');
     expect(ruleBody(`${CARD} [data-blok-database-place-card-map]`)).toContain('block-size: 168px');
     expect(ruleBody(`${CARD} [data-blok-database-place-card-map]`)).toContain('margin-block-start: var(--blok-space-2)');
-    expect(ruleBody(`${CARD} [data-blok-database-place-card-map]`)).toContain('border-radius: var(--blok-radius-control)');
+    expect(ruleBody(`${CARD} [data-blok-database-place-card-map]`)).toContain('border-radius: var(--blok-radius-control-lg)');
   });
 
   it('notion-spec-2 §18.2, notion-live-3 created-by-editor: the profile card is 280x84, 10px corners, the menu shadow, a 56px round avatar 12px in, the name 14/24 bold 12px after it', () => {

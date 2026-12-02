@@ -38,12 +38,12 @@ describe('video frame', () => {
 });
 
 describe('video paper bar', () => {
-  it('is a menu card: page fill, hairline, soft shadow, no glass', () => {
+  it('is a floating bar: page fill, hairline, soft shadow, no glass', () => {
     const bar = block(BAR);
 
     expect(bar).toContain('background: var(--blok-popover-bg)');
     expect(bar).toContain('box-shadow: var(--blok-video-paper-shadow)');
-    expect(bar).toContain('border-radius: var(--blok-radius-surface)');
+    expect(bar).toContain('border-radius: var(--blok-radius-control)');
     expect(bar).not.toContain('backdrop-filter');
   });
 
@@ -68,13 +68,13 @@ describe('video paper bar', () => {
     expect(paper).toContain('--blok-video-track: color-mix(in srgb, var(--blok-block-menu-label) 16%, transparent)');
   });
 
-  it('has 28px buttons with 6px corners', () => {
+  it('has 28px buttons nested in the bar\'s corner', () => {
     const btn = block(`${T} .blok-video-controls__btn`);
 
     expect(btn).toContain('width: 28px; height: 28px');
     // The pill is only a fallback for a button outside any bar.
     expect(btn).toContain('border-radius: var(--blok-radius-inner, var(--blok-radius-pill))');
-    expect(block(BAR)).toContain('--blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)))');
+    expect(block(BAR)).toContain('--blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-1)))');
   });
 
   it('gives play no disc of its own', () => {
@@ -94,12 +94,12 @@ describe('video paper bar', () => {
 });
 
 describe('video settings card', () => {
-  it('is a 264px menu card with 10px air and 12px corners', () => {
+  it('is a 264px menu card with 10px air and 10px corners', () => {
     const menu = block(CARD);
 
     expect(block(`${T} .blok-video-controls__menu`)).toContain('min-width: 264px');
     expect(menu).toContain('padding: var(--blok-space-2-5)');
-    expect(menu).toContain('border-radius: var(--blok-radius-dialog)');
+    expect(menu).toContain('border-radius: var(--blok-radius-surface)');
     expect(menu).toContain('background: var(--blok-popover-bg)');
     expect(menu).toContain('font-size: 14px');
     expect(menu).toContain('font-weight: 400');

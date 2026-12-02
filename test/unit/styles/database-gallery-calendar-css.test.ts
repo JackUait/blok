@@ -286,10 +286,10 @@ describe('database gallery and calendar styles', () => {
     expect(css.indexOf(fromIn)).toBeGreaterThan(css.indexOf(outside));
   });
 
-  it('draws the day "+" as a 24px white radius-8 chip with a 20px button inside (notion-motion.md, Round 24 §4 Calendar)', () => {
+  it('draws the day "+" as a 24px white control chip with a 20px button inside (notion-motion.md, Round 24 §4 Calendar)', () => {
     const add = ruleBody('[data-blok-database-calendar-add]');
 
-    expect(add).toMatch(/border-radius:\s*var\(--blok-radius-control-lg\)/);
+    expect(add).toMatch(/border-radius:\s*var\(--blok-radius-control\)/);
     expect(add).toMatch(/inset-block-start:\s*6px/);
     expect(add).toMatch(/inset-inline-start:\s*6px/);
     expect(add).toMatch(/inline-size:\s*24px/);
@@ -301,7 +301,7 @@ describe('database gallery and calendar styles', () => {
     const inner = ruleBody('[data-blok-database-calendar-add]::before');
 
     expect(inner).toMatch(/inset:\s*2px/);
-    expect(inner).toMatch(/border-radius:\s*var\(--blok-radius-control\)/);
+    expect(inner).toMatch(/border-radius:\s*var\(--blok-radius-control-sm\)/);
   });
 
   // The keyboard reaches the "+" through the day's Tab stop, so it shows with the day's or its own keyboard focus.
@@ -396,8 +396,10 @@ describe('database gallery and calendar styles', () => {
     const halo = ruleBody(`${picked}::after`);
 
     expect(halo).toContain('inset: 1px');
-    expect(halo).toContain('border-start-start-radius: inherit');
-    expect(halo).toContain('border-end-end-radius: inherit');
+    // 1px in, the halo is its own 26px box; a week-cut card squares the cut side.
+    expect(halo).toContain('border-radius: var(--blok-radius-control)');
+    expect(ruleBody('[data-blok-database-calendar-event][data-continues-before]::after')).toContain('border-start-start-radius: 0');
+    expect(ruleBody('[data-blok-database-calendar-event][data-continues-after]::after')).toContain('border-end-end-radius: 0');
     expect(halo).toContain('pointer-events: none');
     expect(halo).toContain('background-color: var(--blok-icon-active-bg)');
   });

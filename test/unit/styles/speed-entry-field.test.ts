@@ -36,7 +36,7 @@ describe('audio speed field', () => {
 
     expect(box).toMatch(/padding: var\(--blok-space-0-5\) var\(--blok-space-2\);/);
     expect(box).toMatch(/margin: calc\(-1 \* var\(--blok-space-0-5\)\) 0;/);
-    expect(box).toMatch(/border-radius: var\(--blok-radius-field\);/);
+    expect(box).toMatch(/border-radius: var\(--blok-radius-control-lg\);/);
   });
 
   it('shows the well on hover and keeps it while typing', () => {

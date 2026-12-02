@@ -65,7 +65,7 @@
   width: 24px;
   height: 24px;
   margin-inline-end: -6px;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   color: var(--blok-text-secondary);
   cursor: pointer;
 }
@@ -79,7 +79,7 @@
 [data-blok-emoji-picker] :is([data-emoji-picker-skin-toggle], [data-emoji-picker-random], [data-emoji-picker-remove]) {
   width: 32px;
   height: 28px;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   color: var(--blok-text-secondary);
   transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -319,15 +319,13 @@
   border: 0;
   padding: var(--blok-space-1) var(--blok-space-2);
   gap: var(--blok-space-0-5);
-  /* The nav meets the card's bottom corners: card border 1px + the smaller (block) padding. */
-  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-border-width-hairline) - var(--blok-space-1)));
 }
 
 [data-blok-emoji-picker] [data-emoji-nav] {
   position: relative;
   z-index: 1;
   height: 36px;
-  border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
+  border-radius: var(--blok-radius-control-lg);
   background: transparent;
   color: var(--blok-text-secondary);
   opacity: 1;
@@ -355,7 +353,7 @@
   left: 0;
   height: 36px;
   border: 1px solid var(--blok-popover-border);
-  border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
+  border-radius: var(--blok-radius-control-lg);
   background: var(--blok-icon-bg);
   pointer-events: none;
   transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -551,6 +549,12 @@
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-header] {
   padding: var(--blok-space-2) var(--blok-space-2) var(--blok-space-2) var(--blok-space-3);
   border-bottom: 1px solid var(--blok-popover-border);
+  /* The field and buttons sit 8px from the card's top corners. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
+}
+
+[data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-header] [data-blok-field] {
+  border-radius: var(--blok-radius-inner, var(--blok-radius-field));
 }
 
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-footer] {
@@ -626,6 +630,7 @@
 [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-native] {
   height: 34px;
   aspect-ratio: auto;
+  border-radius: var(--blok-radius-control);
   font-size: 24px;
 }
 

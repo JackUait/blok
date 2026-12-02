@@ -229,20 +229,21 @@ describe('list row hover chrome (findings-listgallery L03, L04)', () => {
     expect(body).toContain('height: 24px');
     expect(body).toContain('padding: var(--blok-space-0-5)');
     expect(ruleBody(database, '[data-blok-database-list-row-edit] svg')).toContain('width: 16px');
-    expect(body).toContain('border-radius: var(--blok-radius-control)');
+    expect(body).toContain('border-radius: var(--blok-radius-control-sm)');
     expect(body).toContain('background: var(--blok-database-card-actions-bg)');
     expect(body).toContain('box-shadow: var(--blok-database-card-actions-shadow)');
     expect(ruleBody(database, '[data-blok-database-list-row]:hover [data-blok-database-list-row-edit]')).toContain('display: inline-flex');
   });
 
-  // notion-motion.md Round 46 §C.3: on hover only the inner 26x20 fills, radius 6, `background 0.1s ease-in-out`;
+  // notion-motion.md Round 46 §C.3: on hover only the inner 26x20 fills, `background 0.1s ease-in-out`;
   // the 2px white frame stays white.
   it('fills only the inner 26x20 of the Edit frame on hover', () => {
     const inner = ruleBody(database, '[data-blok-database-list-row-edit]::before');
 
     expect(ruleBody(database, '[data-blok-database-list-row-edit]')).toContain('position: relative');
     expect(inner).toContain('inset: var(--blok-space-0-5)');
-    expect(inner).toContain('border-radius: var(--blok-radius-control)');
+    // A 20px tall plate is a small control.
+    expect(inner).toContain('border-radius: var(--blok-radius-control-sm)');
     expect(inner).toContain('transition: background-color 100ms ease-in-out');
     expect(ruleBody(database, '[data-blok-database-list-row-edit]:hover::before')).toContain('background-color: var(--blok-database-card-menu-hover-bg)');
     expect(ruleBody(database, '[data-blok-database-list-row-edit]:hover')).not.toContain('background');
@@ -585,7 +586,7 @@ describe('conditional color rule handle (notion-motion.md Round 20 §4)', () => 
 describe('conditional color swatches (notion-motion.md Round 20 §4, r20-cc-swatches.raw)', () => {
   const COLORS = ['default', 'gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'];
 
-  it('lays 10 swatches in 2 rows of 5: 30x30 buttons holding 26x26 chips, radius 6', () => {
+  it('lays 10 swatches in 2 rows of 5: 30x30 buttons holding 26x26 chips, radius 6 and 4', () => {
     const grid = ruleBody(database, '[data-blok-database-color-swatches]');
 
     expect(grid).toContain('grid-template-columns: repeat(5, 30px)');
@@ -600,7 +601,8 @@ describe('conditional color swatches (notion-motion.md Round 20 §4, r20-cc-swat
     const chip = ruleBody(database, '[data-blok-database-color-swatch] > [data-blok-database-color-chip]');
 
     expect(chip).toContain('width: 26px');
-    expect(chip).toContain('border-radius: var(--blok-radius-control)');
+    // 2px inside the 6px swatch.
+    expect(chip).toContain('border-radius: var(--blok-radius-control-sm)');
   });
 
   it('fills each chip with the row fill and rings it with the option colour; Default rings gray', () => {

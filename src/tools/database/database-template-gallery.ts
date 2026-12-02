@@ -250,7 +250,7 @@ export const openTemplateGallery = (options: TemplateGalleryOptions): { close: (
   close.addEventListener('click', () => finish());
   body.appendChild(column);
   surface.append(header, body);
-  // The native bar would run into the surface's rounded bottom corner.
+  // The native bar would run into the surface's round bottom corner.
   new ScrollThumb({ host: surface, scroller: body });
   backdrop.appendChild(surface);
   draw();

@@ -37,6 +37,7 @@
   padding-inline-end: calc(var(--file-action-size) + var(--blok-space-3-5) + var(--blok-space-3));
   border: 1px solid var(--blok-border-subtle);
   border-radius: var(--blok-radius-block);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-block) - var(--blok-border-width-hairline)));
   background: var(--blok-bg-primary);
   font: inherit;
   text-align: start;
@@ -48,9 +49,9 @@
     border-color var(--blok-duration-base) var(--blok-ease-standard),
     background-color var(--blok-duration-base) var(--blok-ease-standard);
 }
-/* The transparent activator laid over the card (tools/file/ui.ts). */
+/* The transparent activator laid over the card (tools/file/ui.ts), inside its 1px line. */
 [data-blok-tool="file"] [data-role="file-card"] {
-  border-radius: inherit;
+  border-radius: var(--blok-radius-inner);
 }
 [data-blok-tool="file"] .blok-file-card:hover {
   border-color: var(--blok-border-strong);
@@ -156,7 +157,7 @@
   justify-content: center;
   width: var(--file-action-size);
   height: var(--file-action-size);
-  border-radius: var(--blok-radius-pill);
+  border-radius: var(--blok-radius-control);
   color: var(--blok-text-secondary);
   text-decoration: none;
   /* translateY(-50%) keeps it vertically centred; scale composes onto it */
@@ -251,7 +252,8 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  border-radius: inherit;
+  /* The card publishes its corner inside its 1px line. */
+  border-radius: var(--blok-radius-inner, var(--blok-radius-block));
   pointer-events: none;
   font-family: inherit;
   color: var(--blok-file-ink-mid);
@@ -324,7 +326,8 @@
 }
 [data-blok-tool="file"] .blok-file-obj[data-shape="land"] .blok-file-face,
 [data-blok-tool="file"] .blok-file-under[data-shape="land"] {
-  border-radius: var(--blok-radius-control-sm);
+  /* The stage clips the sheet, so it meets the card's edge and takes the card's inner corner. */
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
 }
 
 /* A real page or slide, drawn at full size and scaled down to the sheet. */
@@ -357,7 +360,7 @@
   top: 5px;
   inset-inline-end: 8px;
   padding: calc(var(--blok-file-u) * 1) calc(var(--blok-file-u) * 2);
-  border-radius: var(--blok-radius-notch);
+  border-radius: var(--blok-radius-control-sm);
   background: var(--blok-file-paper);
   font: 500 5px / 1 var(--blok-font-mono, ui-monospace, monospace);
   color: var(--blok-file-ink-2);
@@ -413,6 +416,7 @@
   font: 500 6px / 9.5px var(--blok-font-mono, ui-monospace, monospace);
 }
 [data-blok-tool="file"] .blok-file-md code {
+  border-radius: var(--blok-radius-control-sm);
   font-family: var(--blok-font-mono, ui-monospace, monospace);
   font-size: 6px;
 }
@@ -472,7 +476,7 @@
   inset-inline-start: calc(26px + var(--blok-file-col) * 35.5px);
   width: 36px;
   height: 12px;
-  border-radius: var(--blok-radius-notch);
+  border-radius: var(--blok-radius-control-sm);
   box-shadow: 0 0 0 1.3px var(--blok-file-hue);
   background: color-mix(in srgb, var(--blok-file-hue) 9%, transparent);
   transition: inset-inline-start 200ms var(--blok-ease-spring);
@@ -529,7 +533,7 @@
   min-width: 8px;
   height: 8px;
   padding: 0 calc(var(--blok-file-u) * 1.5);
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-control-sm);
   background: var(--blok-file-badge);
   font: 700 4.5px / 8px var(--blok-font-mono, ui-monospace, monospace);
   text-align: center;
@@ -604,18 +608,18 @@
   height: 120px;
 }
 [data-blok-tool="file"] .blok-file-under[data-shape="print"] {
-  border-radius: var(--blok-radius-checkbox);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
   background: var(--blok-file-paper);
 }
 [data-blok-tool="file"] .blok-file-obj[data-shape="print"] .blok-file-face {
-  border-radius: var(--blok-radius-checkbox);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
   background: var(--blok-file-paper);
 }
 [data-blok-tool="file"] .blok-file-pic {
   position: absolute;
   inset: 6px;
   overflow: hidden;
-  border-radius: var(--blok-radius-notch);
+  border-radius: var(--blok-radius-control-lg);
 }
 [data-blok-tool="file"] .blok-file-pic img {
   display: block;
@@ -637,7 +641,7 @@
   height: 72px;
 }
 [data-blok-tool="file"] .blok-file-obj[data-shape="strip"] .blok-file-face {
-  border-radius: var(--blok-radius-checkbox);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
   background: var(--blok-file-frame-2);
 }
 [data-blok-tool="file"] .blok-file-sprockets {
@@ -663,7 +667,7 @@
   flex: none;
   width: 62px;
   height: 38px;
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
   background: var(--blok-file-frame-1);
 }
 
@@ -729,7 +733,7 @@
   width: 106px;
   height: 106px;
   padding: calc(var(--blok-file-u) * 8) calc(var(--blok-file-u) * 9);
-  border-radius: var(--blok-radius-checkbox);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
   background: color-mix(in srgb, var(--blok-file-hue) 18%, var(--blok-file-paper));
   box-shadow:
     0 0 0 0.5px var(--blok-file-paper-edge),
@@ -837,7 +841,7 @@
   gap: calc(var(--blok-file-u) * 6);
   max-width: 150px;
   padding: calc(var(--blok-file-u) * 3) calc(var(--blok-file-u) * 7);
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-control-sm);
   background: var(--blok-file-paper);
   box-shadow: 0 0 0 0.5px var(--blok-file-paper-edge);
   white-space: nowrap;
@@ -865,7 +869,8 @@
   filter: drop-shadow(0 6px 8px var(--blok-file-paper-shadow)) drop-shadow(0 0 0.5px var(--blok-file-ink-1));
 }
 [data-blok-tool="file"] .blok-file-obj[data-shape="punch"] .blok-file-face {
-  border-radius: var(--blok-radius-checkbox);
+  /* It fills the stage, inside the card's line. */
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control-lg));
   background: var(--blok-file-stock);
   box-shadow: none;
   clip-path: polygon(13px 0, 100% 0, 100% 100%, 0 100%, 0 13px);
@@ -1065,6 +1070,8 @@
   height: min(90vh, 100%);
   overflow: hidden;
   border-radius: var(--blok-radius-dialog);
+  /* The header's buttons sit 8px under the top edge. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-space-2)));
   background: var(--blok-bg-primary);
   box-shadow: var(--blok-image-shadow-resting);
   transform-origin: center bottom;
@@ -1181,7 +1188,7 @@
   width: var(--file-action-size, 32px);
   height: var(--file-action-size, 32px);
   border: 0;
-  border-radius: var(--blok-radius-pill);
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
   background: transparent;
   color: var(--blok-text-secondary);
   font: inherit;
@@ -1299,7 +1306,8 @@
   align-items: center;
   gap: var(--blok-space-0-5);
   padding: var(--blok-space-1);
-  border-radius: var(--blok-radius-pill);
+  border-radius: var(--blok-radius-surface);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
   background: var(--blok-bg-primary);
   box-shadow: var(--blok-image-shadow-resting), 0 0 0 1px var(--blok-border-subtle);
   font-size: var(--blok-font-size-ui-compact);
@@ -1829,7 +1837,7 @@
   font-size: 0.875em;
   background: var(--blok-bg-tertiary);
   padding: var(--blok-space-0-5) var(--blok-space-1);
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-control);
 }
 
 .blok-file-preview-md pre {
@@ -1844,6 +1852,7 @@
 
 .blok-file-preview-md pre code {
   padding: 0;
+  border-radius: 0;
   background: none;
   font-size: inherit;
 }
@@ -1887,7 +1896,8 @@
   align-items: flex-end;
   max-height: 80%;
   padding: var(--blok-space-2);
-  border-radius: var(--blok-radius-surface);
+  /* Closed, it paints nothing; it rounds as a card once open. */
+  border-radius: 0;
   overflow-y: auto;
   scrollbar-width: none;
 }
@@ -1937,6 +1947,7 @@
 }
 .blok-file-preview-rail[data-open] {
   align-items: stretch;
+  border-radius: var(--blok-radius-surface);
   padding: var(--blok-space-2) var(--blok-space-3);
   background: var(--blok-bg-primary);
   box-shadow: var(--blok-image-shadow-resting), 0 0 0 1px var(--blok-border-subtle);
@@ -2173,8 +2184,8 @@
   font: 10pt / normal "Times New Roman", serif;
   color: var(--blok-docx-ink);
   background: var(--blok-docx-paper);
-  /* Paper: square corners and a soft drop, like a sheet on a desk. */
-  border-radius: var(--blok-radius-mark);
+  /* Paper: a soft drop, like a sheet on a desk. Same corner as a PDF page. */
+  border-radius: var(--blok-radius-block);
   box-shadow: var(--blok-image-shadow-resting);
   text-underline-position: from-font;
 }
@@ -2236,7 +2247,7 @@
   flex: none;
   overflow: hidden;
   background: var(--blok-pdf-paper);
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-block);
   box-shadow: var(--blok-image-shadow-resting);
 }
 
@@ -2380,7 +2391,7 @@
 .blok-file-preview-pdf-thumb-canvas {
   display: block;
   background: var(--blok-pdf-paper, #ffffff);
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-control-lg);
   outline: 1px solid var(--blok-border-primary);
 }
 
@@ -2557,7 +2568,7 @@
 .blok-file-preview-stage-frame {
   position: relative;
   overflow: hidden;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   background: var(--blok-pptx-paper);
   box-shadow: var(--blok-image-shadow-resting);
   cursor: pointer;
@@ -2598,7 +2609,7 @@
   background: var(--blok-bg-hover);
 }
 .blok-file-preview-thumb > div {
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-control-lg);
   outline: 1px solid var(--blok-border-primary);
 }
 /* The current slide: primary ink, never blue. */

@@ -562,7 +562,7 @@ describe('DatabaseView', () => {
       expect(card.style.padding).toBe('10px 12px');
     });
 
-    it('card element has border-radius of 8px', () => {
+    it('card element has the 10px block radius', () => {
       const view = new DatabaseView({ readOnly: false, i18n });
       const columns = [makeColumn({ id: 'col-1' })];
       const cards = [makeCard({ id: 'card-1', columnId: 'col-1' })];
@@ -570,7 +570,7 @@ describe('DatabaseView', () => {
 
       const card = board.querySelector('[data-blok-database-card]') as HTMLElement;
 
-      expect(card.style.borderRadius).toBe('8px');
+      expect(card.style.borderRadius).toBe('10px');
     });
   });
 

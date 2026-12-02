@@ -141,7 +141,7 @@ const skeletonRow = (): HTMLElement => {
   row.setAttribute(DATA_ATTR.testid, 'page-picker-skeleton');
   row.setAttribute('aria-hidden', 'true');
   row.className = 'flex items-center gap-2 px-2 py-1';
-  square.className = 'size-5 flex-none rounded-(--blok-radius-mark) bg-(--blok-skeleton-bar)';
+  square.className = 'size-5 flex-none rounded-(--blok-radius-control-sm) bg-(--blok-skeleton-bar)';
   bars.className = 'flex flex-col gap-1.5';
   long.className = 'h-2.5 w-36 rounded-full bg-(--blok-skeleton-bar)';
   short.className = 'h-2 w-16 rounded-full bg-(--blok-skeleton-bar)';

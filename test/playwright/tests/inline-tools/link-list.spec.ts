@@ -143,7 +143,7 @@ test.describe('link field: recent links as a list', () => {
     await expect(input).toBeFocused();
     await expect(input).toHaveAttribute('placeholder', 'Paste link or search headings');
     await expect(input).toHaveCSS('height', '28px');
-    await expect(input).toHaveCSS('border-radius', '6px');
+    await expect(input).toHaveCSS('border-radius', '7px');
     await expect(input).toHaveCSS('background-color', 'rgba(55, 53, 47, 0.055)');
     expect(await input.evaluate((element) => getComputedStyle(element, '::placeholder').color)).toBe('rgba(55, 53, 47, 0.7)');
 

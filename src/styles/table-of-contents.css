@@ -13,7 +13,7 @@
 
   padding-block: 0.25rem;
   color: var(--blok-text-secondary);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-block);
 }
 
 /*

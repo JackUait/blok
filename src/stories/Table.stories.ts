@@ -908,7 +908,7 @@ export const SelectionPillExpanded: Story = {
         pill.style.width = '16px';
         pill.style.height = '20px';
         pill.style.backgroundColor = '#3b82f6';
-        pill.style.borderRadius = '2px';
+        pill.style.borderRadius = '4px';
         pill.style.cursor = 'pointer';
         pill.setAttribute('data-blok-table-selection-pill', '');
 

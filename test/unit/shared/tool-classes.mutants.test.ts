@@ -152,7 +152,7 @@ describe('shared tool classes mutants', () => {
 
   describe('spacer', () => {
     it('carries no height, because the size is an inline style', () => {
-      expect(SPACER_WRAPPER_CLASSES).toStrictEqual(['relative', 'rounded-(--blok-radius-control)']);
+      expect(SPACER_WRAPPER_CLASSES).toStrictEqual(['relative', 'rounded-(--blok-radius-control-lg)']);
 
       for (const className of SPACER_WRAPPER_CLASSES) {
         expect(className).not.toMatch(/^h-|^min-h-|^max-h-/);

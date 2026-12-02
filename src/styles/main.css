@@ -208,7 +208,7 @@
  * w-content-width + mx-auto shifted the block right).
  */
 [data-blok-navigation-focused="true"] {
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-selection);
 }
 
 /**
@@ -350,7 +350,7 @@
 /* Spring-loaded: flash selection highlight on toggle after it auto-expands */
 [data-blok-spring-loaded] [data-blok-element-content] {
   animation: spring-loaded-flash 700ms ease-out forwards;
-  border-radius: var(--blok-radius-frame, var(--blok-radius-control));
+  border-radius: var(--blok-radius-selection);
 }
 
 /*
@@ -359,7 +359,7 @@
  */
 .blok-block--target {
   animation: blok-block-target-pulse 1.5s ease-out;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-selection);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -879,8 +879,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   display: inline-flex;
   align-items: center;
   padding: var(--blok-space-0-75);
-  border-radius: var(--blok-radius-surface);
-  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-0-75)));
+  border-radius: var(--blok-radius-control);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-0-75)));
   background: var(--blok-overlay-surface);
   box-shadow:
     inset 0 0 0 1px var(--blok-overlay-ring),

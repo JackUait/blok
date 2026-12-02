@@ -10,6 +10,7 @@
   color: var(--blok-text-primary, #1d1d1d);
   border: 1px solid var(--blok-border-primary, #e0ddd6);
   border-radius: var(--blok-radius-surface);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-border-width-hairline) - var(--blok-space-1-5)));
   box-shadow: var(--blok-popover-box-shadow);
   z-index: 9999;
   display: grid;
@@ -32,4 +33,6 @@
    the selector must outweigh field.css's textarea[data-blok-field]. */
 .blok-image-alt-popover textarea.blok-image-alt-popover__input {
   resize: none;
+  /* The field sits 6px inside the card's corner, so it shares that corner's centre. */
+  border-radius: min(var(--blok-radius-field), var(--blok-radius-inner));
 }

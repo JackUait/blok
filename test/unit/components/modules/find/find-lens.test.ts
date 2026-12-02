@@ -62,13 +62,13 @@ describe('FindLens', () => {
     expect(boxesIn(container)[0].style.transform).toBe('translate(25px, 110px)');
   });
 
-  it('copies the notch radius from the theme source, since the lens root is outside it', () => {
+  it('copies the small-control radius from the theme source, since the lens root is outside it', () => {
     const lens = new FindLens(container);
 
-    container.style.setProperty('--blok-radius-notch', '0.09375rem');
+    container.style.setProperty('--blok-radius-control-sm', '0.25rem');
     lens.moveTo([rect(10, 20, 100, 18)]);
 
-    expect(lensIn(container)?.style.getPropertyValue('--blok-radius-notch')).toBe('0.09375rem');
+    expect(lensIn(container)?.style.getPropertyValue('--blok-radius-control-sm')).toBe('0.25rem');
 
     lens.destroy();
   });

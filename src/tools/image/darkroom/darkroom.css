@@ -112,7 +112,8 @@
   justify-content: center;
   height: var(--blok-menu-row);
   border: 0;
-  border-radius: var(--blok-radius-control);
+  /* Like parts share one corner, and some sit by the studio card's edge. */
+  border-radius: var(--blok-radius-control-sm);
   padding: 0 var(--blok-menu-plate-pad);
   font-family: inherit;
   font-size: 12px;
@@ -128,6 +129,8 @@
 .blok-darkroom__btn--icon {
   width: var(--blok-menu-row);
   padding: 0;
+  /* Like parts share one corner, and one of these sits by the studio card's edge. */
+  border-radius: var(--blok-radius-control-sm);
   color: var(--blok-darkroom-ink);
 }
 
@@ -312,7 +315,7 @@
   display: flex;
   flex-direction: column;
   width: var(--blok-darkroom-studio-width);
-  border-radius: var(--blok-radius-dialog);
+  border-radius: var(--blok-radius-surface);
   background: var(--blok-darkroom-paper);
   box-shadow: 0 0 0 1px var(--blok-darkroom-paper-edge), var(--blok-darkroom-studio-shadow);
   font-family: var(--blok-font-family, system-ui, sans-serif);
@@ -376,7 +379,7 @@
   gap: var(--blok-space-1-25);
   min-width: 0;
   border: 0;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   padding: var(--blok-space-2) 0 var(--blok-space-1-75);
   font-family: inherit;
   font-size: 11px;
@@ -402,6 +405,12 @@
   justify-content: space-between;
   padding: var(--blok-space-2);
   border-top: 1px solid var(--blok-darkroom-paper-line);
+  /* Its buttons sit 8px above the studio's bottom edge. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
+}
+
+.blok-darkroom__studio-foot .blok-darkroom__btn {
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
 }
 
 .blok-darkroom__studio-foot-group { display: flex; gap: var(--blok-darkroom-plate-gap); }
@@ -636,7 +645,8 @@
   content: '';
   position: absolute;
   inset: var(--blok-space-1-75) calc(-1 * var(--blok-darkroom-thumb-half));
-  border-radius: var(--blok-radius-mark);
+  /* A 2px rail: round ends either way, and it reads as the pill it is. */
+  border-radius: var(--blok-radius-pill);
   background: var(--blok-darkroom-rail);
 }
 
@@ -721,6 +731,7 @@
   justify-content: space-between;
   row-gap: var(--blok-menu-row-gap);
   padding: 0 var(--blok-space-2) var(--blok-space-1-5);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
 }
 
 .blok-darkroom__tab {
@@ -737,6 +748,11 @@
   cursor: pointer;
   background: transparent;
   color: var(--blok-darkroom-soft);
+}
+
+/* The first and last family word sit 8px inside the studio's sides; every word takes their corner. */
+.blok-darkroom__tabs--families > .blok-darkroom__tab {
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
 }
 
 .blok-darkroom__tab:hover { background: var(--blok-darkroom-row); color: var(--blok-darkroom-ink); }
@@ -766,9 +782,7 @@
   gap: var(--blok-space-1-25);
   min-width: 0;
   border: 0;
-  /* One corner inside another: the picture takes the tile's radius less the space between them. */
-  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-field) - var(--blok-space-0-75)));
-  border-radius: var(--blok-radius-field);
+  border-radius: var(--blok-radius-control-lg);
   padding: var(--blok-space-1) var(--blok-space-0-5) var(--blok-space-1-5);
   font-family: inherit;
   font-size: 11px;
@@ -803,7 +817,7 @@
   margin-inline: var(--blok-space-0-5);
   aspect-ratio: 1;
   object-fit: cover;
-  border-radius: var(--blok-radius-inner, var(--blok-radius-control-sm));
+  border-radius: var(--blok-radius-control-lg);
   background: var(--blok-darkroom-thumb-bg);
   pointer-events: none;
 }
@@ -826,7 +840,7 @@
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--blok-space-2) var(--blok-space-6);
   border: var(--blok-border-width-hairline) solid var(--blok-darkroom-pill-edge);
-  border-radius: var(--blok-radius-surface);
+  border-radius: var(--blok-radius-dialog);
   background: var(--blok-darkroom-bg-center);
   box-shadow: 0 12px 40px var(--blok-darkroom-pill-shadow);
   color: var(--blok-darkroom-ink);

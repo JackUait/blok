@@ -462,7 +462,7 @@
   height: var(--blok-audio-ctrl-size);
   padding: 0;
   border: 0;
-  border-radius: var(--blok-radius-pill);
+  border-radius: var(--blok-radius-control);
   background: transparent;
   color: var(--blok-text-secondary);
   cursor: pointer;
@@ -485,6 +485,8 @@
   width: var(--blok-audio-play-size);
   height: var(--blok-audio-play-size);
   margin-inline-end: var(--blok-space-0-5);
+  /* The play puck stays round; the other buttons in the row are squares. */
+  border-radius: var(--blok-radius-pill);
   background: var(--blok-text-primary);
   color: var(--blok-bg-primary);
   box-shadow: var(--blok-image-shadow-resting);
@@ -646,7 +648,7 @@
   padding: var(--blok-space-1-5);
   background: var(--blok-bg-primary);
   border: 1px solid var(--blok-border-subtle);
-  border-radius: var(--blok-radius-glass);
+  border-radius: var(--blok-radius-surface);
   box-shadow: var(--blok-image-shadow-popover);
   z-index: var(--blok-z-popover);
 }
@@ -666,7 +668,7 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: var(--blok-radius-pill);
+  border-radius: var(--blok-radius-control);
   background: var(--blok-item-hover-bg);
   color: var(--blok-text-primary);
   cursor: pointer;
@@ -704,7 +706,8 @@
 [data-blok-tool="audio"] .blok-audio-controls__speed-entry {
   padding: var(--blok-space-0-5) var(--blok-space-2);
   margin: calc(-1 * var(--blok-space-0-5)) 0;
-  border-radius: var(--blok-radius-field);
+  /* 44px tall with its 40px digits: a large control, not a field. */
+  border-radius: var(--blok-radius-control-lg);
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-readout[role="button"] {
   cursor: pointer;
@@ -904,7 +907,7 @@
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--blok-radius-pill);
+  border-radius: var(--blok-radius-control);
   background: transparent;
   color: var(--blok-text-secondary);
   font-size: 11.5px;

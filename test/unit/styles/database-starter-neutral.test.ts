@@ -29,12 +29,12 @@ describe('starter Customize picks are neutral', () => {
 });
 
 describe('the database icon a template gives (research/27:42)', () => {
-  it('is a 21x21 tile, radius 4px, tinted with the Suggested tile tokens', () => {
+  it('is a 21x21 tile with the 21–34px control corner, tinted with the Suggested tile tokens', () => {
     const body = rule('[data-blok-database-icon]');
 
     expect(body).toMatch(/inline-size:\s*21px/);
     expect(body).toMatch(/block-size:\s*21px/);
-    expect(body).toContain('border-radius: var(--blok-radius-control-sm)');
+    expect(body).toContain('border-radius: var(--blok-radius-control)');
     for (const tint of ['green', 'blue', 'gray']) {
       const tinted = rule(`[data-blok-database-icon="${tint}"]`);
 

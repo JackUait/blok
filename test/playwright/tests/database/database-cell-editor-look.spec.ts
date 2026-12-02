@@ -1,6 +1,6 @@
 /**
  * Table cell editors look like Notion's (research/22 §4): a box over the cell
- * at its top-left minus 1px, radius 6px, the menu shadow, no ring. Text grows
+ * at its top-left minus 1px, a 10px card corner, the menu shadow, no ring. Text grows
  * downward; select is 300 wide; date is 248 wide and never scrolls inside.
  */
 
@@ -136,14 +136,14 @@ for (const scheme of ['light', 'dark'] as const) {
       await mount(page);
     });
 
-    test('text: a 240x39 box over the cell, radius 6px, the menu shadow, padding 8px 9px, no ring', async ({ page }) => {
+    test('text: a 240x39 box over the cell, radius 10px, the menu shadow, padding 8px 9px, no ring', async ({ page }) => {
       const { cell: at, box: measured } = await open(page, 'p-notes');
 
       expect(measured.width).toBe(240);
       expect(measured.height).toBe(39);
       expect(Math.abs(measured.x - (at.x - 1))).toBeLessThan(0.5);
       expect(Math.abs(measured.y - (at.y - 1))).toBeLessThan(0.5);
-      expect(measured.radius).toBe('6px');
+      expect(measured.radius).toBe('10px');
       expect(measured.shadow).toBe(SHADOW[scheme]);
       expect(measured.bg).toBe(BG[scheme]);
       expect(measured.padding).toBe('0px');
@@ -204,7 +204,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(measured.width).toBe(300);
       expect(Math.abs(measured.x - (at.x - 1))).toBeLessThan(0.5);
       expect(Math.abs(measured.y - (at.y - 1))).toBeLessThan(0.5);
-      expect(measured.radius).toBe('6px');
+      expect(measured.radius).toBe('10px');
       expect(measured.shadow).toBe(SHADOW[scheme]);
       expect(measured.padding).toBe('0px');
     });
@@ -231,7 +231,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect((clear?.y ?? Infinity) + (clear?.height ?? 0)).toBeLessThanOrEqual(measured.y + measured.height);
       expect(Math.abs(measured.x - (at.x - 1))).toBeLessThan(0.5);
       expect(measured.y + measured.height).toBeLessThanOrEqual(717);
-      expect(measured.radius).toBe('6px');
+      expect(measured.radius).toBe('10px');
       expect(measured.shadow).toBe(SHADOW[scheme]);
     });
   });

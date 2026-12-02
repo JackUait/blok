@@ -488,7 +488,7 @@
   height: 30px;
   padding: var(--blok-toast-action-pad);
   border: none;
-  border-radius: var(--blok-radius-pill);
+  border-radius: var(--blok-radius-control);
   background: transparent;
   color: var(--blok-toast-ink-soft);
   font-size: 13px;
@@ -789,7 +789,7 @@
   margin-bottom: 8px;
   padding: 11px 16px;
   border: none;
-  border-radius: var(--blok-radius-control-lg);
+  border-radius: var(--blok-radius-surface);
   background-color: var(--blok-toast-compact-bg);
   color: var(--blok-toast-compact-ink);
   font-size: 14px;
@@ -806,7 +806,7 @@
 [data-blok-toast='compact'] [data-blok-toast-part='action'] {
   padding: var(--blok-toast-compact-action-pad);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background-color: transparent;
   color: inherit;
   font: inherit;

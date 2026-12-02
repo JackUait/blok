@@ -25,7 +25,7 @@
   align-items: center;
   gap: var(--blok-preview-space-4);
   padding: 0 var(--blok-preview-space-6) 0 var(--blok-preview-space-5);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-pill);
   background: var(--pill-bg);
   color: var(--pill-text);
   font-size: 10.5px;
@@ -165,6 +165,7 @@
   height: 100%;
   padding: var(--blok-preview-space-6);
   border-radius: var(--blok-radius-block);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-block) - var(--blok-preview-space-6)));
   background: var(--pill-bg);
 }
 
@@ -216,7 +217,7 @@
   height: 44px;
   padding: var(--blok-preview-space-5) var(--blok-preview-space-7);
   border: 1px solid var(--blok-database-card-colored-border);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-block);
   background: var(--blok-database-card-bg);
 }
 
@@ -434,7 +435,7 @@
   flex-direction: column;
   gap: var(--blok-preview-space-2);
   padding: var(--blok-preview-space-7) var(--blok-preview-space-8);
-  border-radius: var(--blok-radius-dialog);
+  border-radius: var(--blok-radius-block);
   background: var(--blok-database-feed-card-bg);
   box-shadow: var(--blok-database-feed-card-shadow);
 }
@@ -580,7 +581,7 @@
   width: calc(100% * 5 / 9);
   height: 20px;
   padding: 0 var(--blok-preview-space-6);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: var(--blok-database-timeline-bar-bg);
   box-shadow: var(--blok-database-timeline-bar-shadow);
   color: var(--blok-database-timeline-text);
@@ -617,7 +618,7 @@
   flex-direction: column;
   gap: var(--blok-preview-space-2);
   padding: var(--blok-preview-space-3) var(--blok-preview-space-8);
-  border-radius: var(--blok-radius-dialog);
+  border-radius: var(--blok-radius-block);
   background: var(--blok-database-form-question-bg);
   box-shadow: var(--blok-database-form-question-ring) 0 0 0 0.5px inset;
 }
@@ -666,6 +667,19 @@
     background: var(--blok-database-add-hover-bg);
     opacity: 0;
     animation: blok-preview-database-row-wash 3.2s ease-out infinite;
+  }
+
+  /* The wash takes its own box's height role: a 25px list row, a 96px gallery card, a 67px feed card. */
+  [data-blok-interface='block-preview'] [data-blok-preview='database'] [data-list-row][data-new]::before {
+    border-radius: var(--blok-radius-control);
+  }
+
+  [data-blok-interface='block-preview'] [data-blok-preview='database'] [data-gallery-card][data-new]::before {
+    border-radius: var(--blok-radius-control-lg);
+  }
+
+  [data-blok-interface='block-preview'] [data-blok-preview='database'] [data-feed-card][data-new]::before {
+    border-radius: var(--blok-radius-control-lg);
   }
 
   [data-blok-interface='block-preview'] [data-blok-preview='database'] [data-pin='new'] {

@@ -249,9 +249,9 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
    */
   const recentClassName = twMerge(
     'relative flex h-8.5 w-7 shrink-0 items-center justify-center p-0',
-    'rounded-(--blok-radius-control-lg) cursor-pointer border-none outline-hidden bg-transparent',
+    'rounded-(--blok-radius-control) cursor-pointer border-none outline-hidden bg-transparent',
     "before:absolute before:inset-y-0 before:-inset-x-0.75 before:content-['']",
-    'before:rounded-(--blok-radius-control-lg) before:transition-colors before:duration-150',
+    'before:rounded-(--blok-radius-control) before:transition-colors before:duration-150',
     'hover:before:bg-item-hover-bg active:before:bg-swatch-ring-hover motion-reduce:before:transition-none',
     focusRingClassName
   );

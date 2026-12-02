@@ -26,15 +26,16 @@ export const RADIUS_ROLES: RadiusRole[] = [
   { token: '--blok-radius-surface', specimen: 'popover' },
   { token: '--blok-radius-block', specimen: 'callout' },
   { token: '--blok-radius-player', specimen: 'callout' },
-  { token: '--blok-radius-glass', specimen: 'popover' },
-  { token: '--blok-radius-glass-row', specimen: 'button', height: 36 },
+  { token: '--blok-radius-inline-card', specimen: 'popover' },
+  { token: '--blok-radius-tabs', specimen: 'callout' },
+  { token: '--blok-radius-tabs-neck', specimen: 'button', height: 28 },
   { token: '--blok-radius-field', specimen: 'field' },
   { token: '--blok-radius-control-lg', specimen: 'button', height: 36 },
   { token: '--blok-radius-control', specimen: 'button', height: 28 },
   { token: '--blok-radius-control-sm', specimen: 'button', height: 20 },
   { token: '--blok-radius-mark', specimen: 'mark' },
   { token: '--blok-radius-checkbox', specimen: 'button', height: 16 },
-  { token: '--blok-radius-selection-bar', specimen: 'button', height: 32 },
+  { token: '--blok-radius-selection', specimen: 'callout' },
   { token: '--blok-radius-pill', specimen: 'pill' },
   { token: '--blok-radius-notch', specimen: 'caret' },
   { token: '--blok-radius-table', specimen: 'table' },
@@ -251,7 +252,7 @@ const renderRoles = (root: HTMLElement, pxOf: (token: string) => number): void =
 const FALLBACK_PX: Record<string, number> = {
   '--blok-radius-surface': 10,
   '--blok-radius-dialog': 12,
-  '--blok-radius-control-lg': 8,
+  '--blok-radius-control-lg': 10,
 };
 
 const renderNesting = (root: HTMLElement, pxOf: (token: string) => number): void => {

@@ -74,26 +74,29 @@ describe('radius tokens in database, table, columns and checklist CSS', () => {
 });
 
 describe('database board', () => {
-  // Notion measures the column body, the card and "+ New page" all at 10px
-  // (research/08), so the card takes the block role instead of nesting.
-  it('a column, its cards and its add-card button are blocks', () => {
+  // Cards and "+ New page" are large parts 8px inside the column's 10 corner, so they keep their own 10 (corner rule 2).
+  it('a column is a block and its cards and add-card button keep the block corner inside it', () => {
     expect(radiusOf('database.css', '[data-blok-database-column]')).toEqual([role('block')]);
-    expect(innerOf('database.css', '[data-blok-database-column]')).toEqual([]);
+    expect(innerOf('database.css', '[data-blok-database-column]')).toEqual([derive('block', '2')]);
     expect(radiusOf('database.css', '[data-blok-database-card]')).toEqual([role('block')]);
     expect(radiusOf('database.css', '[data-blok-database-add-card]')).toEqual([role('block')]);
   });
 
-  it('the column header nests its small-control radius', () => {
-    expect(radiusOf('database.css', '[data-blok-database-column-header]')).toEqual([inner('control-sm')]);
+  it('the 40px column header is a large control and hands its buttons the nested corner', () => {
+    expect(radiusOf('database.css', '[data-blok-database-column-header]')).toEqual([role('control-lg')]);
+    expect(innerOf('database.css', '[data-blok-database-column-header]')).toEqual([derive('control-lg', '2')]);
+    expect(radiusOf('database.css', '[data-blok-database-column-actions] [data-blok-database-column-menu]')).toEqual([inner('control')]);
   });
 
-  it('the add-column button is a large control', () => {
-    expect(radiusOf('database.css', '[data-blok-database-add-column]')).toEqual([role('control-lg')]);
+  it('the 30px add-column button is a control', () => {
+    expect(radiusOf('database.css', '[data-blok-database-add-column]')).toEqual([role('control')]);
   });
 
-  it('the card action pill is a 4px small control and its buttons share its radius (research/21 §1f)', () => {
-    expect(radiusOf('database.css', '[data-blok-database-card-actions]')).toEqual([role('control-sm')]);
-    expect(innerOf('database.css', '[data-blok-database-card-actions]')).toEqual([role('control-sm')]);
+  // A board card's actions sit 8px inside its 10 corner, so they nest to 4.
+  it('the card action group takes the corner its card hands down', () => {
+    expect(radiusOf('database.css', '[data-blok-database-card-actions]')).toEqual([inner('control')]);
+    expect(innerOf('database.css', '[data-blok-database-card]')).toEqual([derive('block', '2')]);
+    expect(innerOf('database.css', '[data-blok-database-gallery-card], [data-blok-database-gallery-new]')).toEqual([derive('surface', '2')]);
     expect(radiusOf('database.css', '[data-blok-database-edit-card], [data-blok-database-card-menu]'))
       .toEqual([inner('control')]);
   });
@@ -148,8 +151,8 @@ describe('database tabs and menus', () => {
     expect(radiusOf('database.css', selector)).toEqual([inner('control')]);
   });
 
-  it("an Add view tile takes Notion's 8px, the large control role", () => {
-    expect(radiusOf('database.css', '[data-blok-database-view-option]')).toEqual([role('control-lg')]);
+  it('an Add view tile is a menu row, so it keeps the control radius', () => {
+    expect(radiusOf('database.css', '[data-blok-database-view-option]')).toEqual([role('control')]);
   });
 });
 
@@ -158,7 +161,7 @@ describe('database list and drawer', () => {
     expect(radiusOf('database.css', '[data-blok-database-list-row]')).toEqual([role('control')]);
     // A 30px property slot (research/07) is a control, not a small tag; so is the "Add Date" ghost (Notion 5, Round 26 §4).
     expect(radiusOf('database.css', '[data-blok-database-list-row-property], [data-blok-database-list-row-ghost]')).toEqual([role('control')]);
-    expect(radiusOf('database.css', '[data-blok-database-list-group-toggle], [data-blok-database-list-group-actions] button')).toEqual([role('control-sm')]);
+    expect(radiusOf('database.css', '[data-blok-database-list-group-toggle], [data-blok-database-list-group-actions] button')).toEqual([role('control')]);
     expect(radiusOf('database.css', '[data-blok-database-drawer-add-prop]')).toEqual([role('control')]);
     expect(radiusOf(
       'database.css',
@@ -167,9 +170,10 @@ describe('database list and drawer', () => {
   });
 
   it('small row buttons and tags are small controls; the chevron tip is a notch', () => {
-    expect(radiusOf('database.css', '[data-blok-database-list-row-add], [data-blok-database-list-row-handle], [data-blok-database-timeline-table-row-add], [data-blok-database-timeline-table-row-handle]')).toEqual([role('control-sm')]);
-    expect(radiusOf('database.css', '[data-blok-database-list-row-edit]')).toEqual([role('control')]);
-    expect(radiusOf('database.css', '[data-blok-database-drawer-close]')).toEqual([role('control-sm')]);
+    expect(radiusOf('database.css', '[data-blok-database-list-row-handle], [data-blok-database-timeline-table-row-handle]')).toEqual([role('control-sm')]);
+    expect(radiusOf('database.css', '[data-blok-database-list-row-add], [data-blok-database-timeline-table-row-add]')).toEqual([role('control')]);
+    expect(radiusOf('database.css', '[data-blok-database-list-row-edit]')).toEqual([role('control-sm')]);
+    expect(radiusOf('database.css', '[data-blok-database-drawer-close]')).toEqual([role('control')]);
   });
 
   it('drops the drawer status pill rules, which nothing renders', () => {
@@ -182,9 +186,9 @@ describe('columns and checklist', () => {
     expect(radiusOf('columns.css', '[data-blok-column-resizer]::before')).toEqual([role('pill')]);
   });
 
-  it('the 20px checklist checkbox is a small control', () => {
+  it('the checklist checkbox takes the checkbox corner', () => {
     expect(radiusOf('checklist.css', '[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]'))
-      .toEqual([role('control-sm')]);
+      .toEqual([role('checkbox')]);
   });
 });
 

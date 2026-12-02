@@ -150,9 +150,9 @@ describe('Ask AI bar colours', () => {
     expect(body).not.toMatch(/inset:/);
   });
 
-  it('Keep and Discard are pills; Keep is ink and redraws its check on hover', () => {
-    expect(bodyOf('[data-blok-assistant-keep]')).toMatch(/border-radius:\s*var\(--blok-radius-pill\)/);
-    expect(bodyOf('[data-blok-assistant-undo]')).toMatch(/border-radius:\s*var\(--blok-radius-pill\)/);
+  it('Keep and Discard are 30px controls; Keep is ink and redraws its check on hover', () => {
+    expect(bodyOf('[data-blok-assistant-keep]')).toMatch(/border-radius:\s*var\(--blok-radius-inner, var\(--blok-radius-control\)\)/);
+    expect(bodyOf('[data-blok-assistant-undo]')).toMatch(/border-radius:\s*var\(--blok-radius-inner, var\(--blok-radius-control\)\)/);
     expect(bodyOf('[data-blok-assistant-keep]::after')).toMatch(/background:\s*var\(--blok-text-primary\)/);
     expect(bodyOf('[data-blok-assistant-keep]:hover svg path')).toMatch(/animation:[^;]*blok-assistant-draw/);
   });

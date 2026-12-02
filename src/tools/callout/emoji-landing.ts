@@ -382,7 +382,7 @@ const RUNNERS: Record<Landing, (run: LandingRun, scene: LandingScene) => void> =
       ghost.remove();
 
       const box = surface.getBoundingClientRect();
-      const glow = run.dot(`left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;border-radius:8px;background:radial-gradient(240px 90px at ${b.x - box.left}px 50%, ${run.color}, transparent 80%);`);
+      const glow = run.dot(`left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px;border-radius:${getComputedStyle(surface).borderRadius};background:radial-gradient(240px 90px at ${b.x - box.left}px 50%, ${run.color}, transparent 80%);`);
 
       run.animate(glow, [{ opacity: 0.45 }, { opacity: 0 }], { duration: 1100, easing: 'ease-out' }, () => glow.remove());
       run.ring(b, 36);

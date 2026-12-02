@@ -118,12 +118,12 @@ export const TAB_ROW_STYLES = 'flex items-end gap-2 min-w-0';
 /**
  * A folder tab on the card's top edge. `-mb-px` lays its open bottom over the
  * card's top border, so tab and card read as one shape. Publishes the corner
- * radius for its controls: the block radius minus its 1px border and `pt-1`.
+ * radius for its controls: the block radius minus its `pt-1` (the law measures the gap inside the border).
  */
 export const TAB_STYLES = [
   'relative z-1 -mb-px flex min-w-0 max-w-[75%] items-center gap-0.5 px-1 pt-1 pb-0.75',
   'border border-b-0 border-border-secondary bg-code-bg rounded-t-(--blok-radius-block) text-xs text-gray-text',
-  '[--blok-radius-inner:max(var(--blok-radius-floor),calc(var(--blok-radius-block)-var(--blok-border-width-hairline)-var(--blok-space-1)))]',
+  '[--blok-radius-inner:max(var(--blok-radius-floor),calc(var(--blok-radius-block)-var(--blok-space-1)))]',
 ].join(' ');
 /**
  * An empty filename takes no room at rest; it shows while the block is hovered or focused.
@@ -147,7 +147,7 @@ export const LANGUAGE_DOT_STYLES = 'size-2 shrink-0 rounded-full shadow-[inset_0
 const FILENAME_TEXT_STYLES = 'min-w-0 max-w-64 truncate px-1.5 py-0.5 font-mono text-xs text-text-primary';
 export const FILENAME_BUTTON_STYLES = [
   FILENAME_TEXT_STYLES,
-  'text-start select-none rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-text bg-transparent border-0 transition-colors can-hover:hover:bg-item-hover-bg',
+  'text-start select-none rounded-(--blok-radius-control-sm) cursor-text bg-transparent border-0 transition-colors can-hover:hover:bg-item-hover-bg',
   'data-[empty=true]:text-gray-text',
 ].join(' ');
 export const FILENAME_LABEL_STYLES = FILENAME_TEXT_STYLES;
@@ -188,8 +188,8 @@ export const SIDE_BY_SIDE_KEY = 'tools.code.sideBySide';
 export type CodeViewMode = 'code' | 'preview' | 'split';
 
 // CSS — view mode segmented control
-/** Publishes its own inner radius: large-control radius minus 1px border and `p-0.5`. */
-export const VIEW_MODE_CONTAINER_STYLES = 'flex items-center rounded-(--blok-radius-control-lg) border border-border-secondary p-0.5 gap-0.5 [--blok-radius-inner:max(var(--blok-radius-floor),calc(var(--blok-radius-control-lg)-var(--blok-border-width-hairline)-var(--blok-space-0-5)))]';
+/** Publishes its own inner radius: control radius minus 1px border and `p-0.5`. */
+export const VIEW_MODE_CONTAINER_STYLES = 'flex items-center rounded-(--blok-radius-control) border border-border-secondary p-0.5 gap-0.5 [--blok-radius-inner:max(var(--blok-radius-floor),calc(var(--blok-radius-control)-var(--blok-border-width-hairline)-var(--blok-space-0-5)))]';
 export const VIEW_MODE_BUTTON_STYLES = 'p-1 rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer bg-transparent border-0 text-gray-text transition-colors flex items-center justify-center';
 export const VIEW_MODE_BUTTON_ACTIVE_STYLES = 'p-1 rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer bg-item-hover-bg border-0 text-text-primary transition-colors flex items-center justify-center';
 

@@ -53,7 +53,7 @@ export const PAGE_PATH_SEPARATOR = ' / ';
 export const PAGE_DRAFT_BADGE_CLASSES = [
   'flex-none',
   'px-1.5',
-  'rounded-(--blok-radius-mark)',
+  'rounded-(--blok-radius-control-sm)',
   'text-xs',
   'leading-5',
   'font-normal',
@@ -70,7 +70,7 @@ export const PAGE_REFERENCE_DRAFT_CLASSES = [
   'inline-block',
   'ms-[0.375em]',
   'px-[0.375em]',
-  'rounded-(--blok-radius-mark)',
+  'rounded-(--blok-radius-control-sm)',
   'text-[0.75em]',
   'font-normal',
   'bg-(--blok-color-gray-bg)',

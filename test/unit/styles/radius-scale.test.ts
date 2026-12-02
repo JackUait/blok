@@ -43,8 +43,10 @@ const ROLES: Record<string, string> = {
   surface: '10',
   block: '10',
   player: '10',
-  field: '8',
-  'control-lg': '8',
+  'control-lg': '10',
+  tabs: '16',
+  'tabs-neck': '8',
+  selection: '4',
   control: '6',
   'control-sm': '4',
   mark: '2',
@@ -84,6 +86,12 @@ describe('radius roles', () => {
     }
 
     expect(declared(colors, '--blok-radius-pill')).toBe('var(--blok-radius-full)');
+  });
+
+  it('keeps the off-scale corner rules exact: field 7, inline toolbar card 14, checkbox 1.5', () => {
+    expect(toPx(declared(colors, '--blok-radius-field') ?? '')).toBe(7);
+    expect(toPx(declared(colors, '--blok-radius-inline-card') ?? '')).toBe(14);
+    expect(toPx(declared(colors, '--blok-radius-checkbox') ?? '')).toBe(1.5);
   });
 
   it('keeps sub-step notches (crop handles, carets) on one micro token', () => {

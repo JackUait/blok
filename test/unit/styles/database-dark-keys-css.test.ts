@@ -58,11 +58,11 @@ describe('date picker dividers (findings K12, research/33 §4.1)', () => {
 describe('property menu name field (findings K04)', () => {
   const field = '[data-blok-database-property-menu-name] > [data-blok-database-property-menu-name-input]';
 
-  it('takes Notion\'s box: 28px tall, radius 6px, padding 3px 6px, beside the icon', () => {
+  it('takes Notion\'s box: 28px tall, nested in the card corner, padding 3px 6px, beside the icon', () => {
     const body = ruleBody(field);
 
     expect(body).toContain('height: 28px');
-    expect(body).toContain('border-radius: var(--blok-radius-control)');
+    expect(body).toContain('border-radius: var(--blok-radius-inner, var(--blok-radius-field))');
     expect(body).toContain('padding-block: var(--blok-space-0-75)');
     expect(body).toContain('padding-inline: var(--blok-space-1-5)');
     expect(body).toContain('flex: 1 1 auto');

@@ -207,7 +207,7 @@ export class DatabasePropertyTypePopover {
     }
     body.append(heading, grid);
     popover.appendChild(body);
-    // The native bar would run into the card's rounded corners.
+    // The native bar would run into the card's round corners.
     new ScrollThumb({ host: popover, scroller: body });
 
     for (const type of this.grid ? headerPickerTypes(this.hasPeople) : addablePropertyTypes(this.hasPeople)) {

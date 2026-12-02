@@ -58,21 +58,21 @@ describe('published @utility classes', () => {
 });
 
 describe('block highlights', () => {
-  it('the keyboard-focused block and the #anchor arrival pulse use the control role', () => {
-    expect(radiusOf(main, '[data-blok-navigation-focused="true"]')).toBe('var(--blok-radius-control)');
-    expect(radiusOf(main, '.blok-block--target')).toBe('var(--blok-radius-control)');
+  it('the keyboard-focused block and the #anchor arrival pulse use the selection role', () => {
+    expect(radiusOf(main, '[data-blok-navigation-focused="true"]')).toBe('var(--blok-radius-selection)');
+    expect(radiusOf(main, '.blok-block--target')).toBe('var(--blok-radius-selection)');
   });
 
-  it('the spring-loaded flash on a content wrapper follows the block frame', () => {
+  it('the spring-loaded flash on a content wrapper uses the selection role, not the block frame', () => {
     expect(radiusOf(main, '[data-blok-spring-loaded] [data-blok-element-content]'))
-      .toBe('var(--blok-radius-frame, var(--blok-radius-control))');
+      .toBe('var(--blok-radius-selection)');
   });
 
   it('a content wrapper does not inherit its parent block frame', () => {
     expect(ruleBody(main, '[data-blok-element-content]')).toMatch(/--blok-radius-frame:\s*initial;/);
   });
 
-  it('the selection layer takes the content wrapper radius, which StyleManager sets from the frame', () => {
+  it('the selection layer takes the content wrapper radius, which StyleManager sets to the selection role', () => {
     expect(radiusOf(main, '[data-blok-selected="true"] > [data-blok-element-content]::after')).toBe('inherit');
   });
 
@@ -83,30 +83,31 @@ describe('block highlights', () => {
 });
 
 describe('marks and handles inside blocks', () => {
-  it('inline code and the equation being edited use the mark role', () => {
+  it('inline code and the equation being edited take their corner from their height', () => {
     const preflight = read('src/styles/preflight.css');
 
-    expect(preflight).toMatch(/code:not\(pre code\),[^{]*\{\s*border-radius:\s*var\(--blok-radius-mark\);/);
+    expect(preflight).toMatch(/code:not\(pre code\)\s*\{\s*border-radius:\s*var\(--blok-radius-control\);/);
+    expect(preflight).toMatch(/span\[data-latex\]\[data-blok-equation-editing\]\s*\{\s*border-radius:\s*var\(--blok-radius-control-sm\);/);
   });
 
-  it('the checklist checkbox is a small control (20px tall)', () => {
+  it('the checklist checkbox uses the checkbox role', () => {
     expect(radiusOf(read('src/styles/checklist.css'), '[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]'))
-      .toBe('var(--blok-radius-control-sm)');
+      .toBe('var(--blok-radius-checkbox)');
   });
 
   it('the column resizer bar is a pill', () => {
     expect(radiusOf(read('src/styles/columns.css'), '[data-blok-column-resizer]::before')).toBe('var(--blok-radius-pill)');
   });
 
-  it('the toggle arrow uses the small control role', () => {
-    expect(roundedTokens(ARROW_STYLES)).toEqual(['rounded-(--blok-radius-control-sm)']);
+  it('the 28px toggle arrow uses the control role', () => {
+    expect(roundedTokens(ARROW_STYLES)).toEqual(['rounded-(--blok-radius-control)']);
   });
 });
 
 describe('code block header', () => {
   it('the tab publishes the inner radius for the controls at its corner', () => {
     expect(tokens(TAB_STYLES)).toContain(
-      '[--blok-radius-inner:max(var(--blok-radius-floor),calc(var(--blok-radius-block)-var(--blok-border-width-hairline)-var(--blok-space-1)))]'
+      '[--blok-radius-inner:max(var(--blok-radius-floor),calc(var(--blok-radius-block)-var(--blok-space-1)))]'
     );
   });
 
@@ -122,10 +123,10 @@ describe('code block header', () => {
     expect(roundedTokens(classes)).toEqual([INNER_OR_CONTROL]);
   });
 
-  it('the view-mode track is a large control that publishes its own inner radius', () => {
-    expect(roundedTokens(VIEW_MODE_CONTAINER_STYLES)).toEqual(['rounded-(--blok-radius-control-lg)']);
+  it('the view-mode track is a 34px control that publishes its own inner radius', () => {
+    expect(roundedTokens(VIEW_MODE_CONTAINER_STYLES)).toEqual(['rounded-(--blok-radius-control)']);
     expect(tokens(VIEW_MODE_CONTAINER_STYLES)).toContain(
-      '[--blok-radius-inner:max(var(--blok-radius-floor),calc(var(--blok-radius-control-lg)-var(--blok-border-width-hairline)-var(--blok-space-0-5)))]'
+      '[--blok-radius-inner:max(var(--blok-radius-floor),calc(var(--blok-radius-control)-var(--blok-border-width-hairline)-var(--blok-space-0-5)))]'
     );
     expect(roundedTokens(VIEW_MODE_BUTTON_STYLES)).toEqual([INNER_OR_CONTROL]);
     expect(roundedTokens(VIEW_MODE_BUTTON_ACTIVE_STYLES)).toEqual([INNER_OR_CONTROL]);

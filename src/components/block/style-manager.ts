@@ -19,12 +19,8 @@ export class StyleManager {
      */
     wrapper: BLOCK_WRAPPER_CLASSES.join(' '),
     content: BLOCK_CONTENT_CLASSES.join(' '),
-    /**
-     * The selection tint is a layer over the content wrapper (main.css) that
-     * takes this radius. The wrapper has no padding, so the gap to a framed
-     * tool's corner is 0 and the radius is the frame radius itself.
-     */
-    contentSelected: 'rounded-(--blok-radius-frame,var(--blok-radius-control)) **:[[contenteditable]]:select-none',
+    /** The selection tint (main.css) takes this radius: a flat 4 on every block, whatever its frame. */
+    contentSelected: 'rounded-(--blok-radius-selection) **:[[contenteditable]]:select-none',
     contentStretched: 'max-w-none',
   };
 

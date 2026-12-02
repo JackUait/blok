@@ -331,13 +331,13 @@ describe('database toolbar search', () => {
 describe('database Locked button', () => {
   const LOCK = '[data-blok-database-view-toolbar] > [data-blok-database-lock-badge]';
 
-  it('is a 24px text button with a 20px glyph, radius 4, padding 0 6 and gap 4', () => {
+  it('is a 24px text button with a 20px glyph, radius 6, padding 0 6 and gap 4', () => {
     const rest = lastBody(database, LOCK);
 
     expect(rest).toContain('height: 24px');
     expect(rest).toContain('padding: 0 var(--blok-space-1-5)');
     expect(rest).toContain('gap: var(--blok-space-1)');
-    expect(rest).toContain('border-radius: var(--blok-radius-control-sm)');
+    expect(rest).toContain('border-radius: var(--blok-radius-control)');
     expect(rest).toContain('transition: background-color 0.02s ease-in');
     expect(lastBody(database, `${LOCK} svg`)).toContain('width: 20px');
     expect(lastBody(database, `${LOCK} svg`)).toContain('height: 20px');

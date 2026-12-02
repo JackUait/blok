@@ -192,14 +192,13 @@ describe('database table view styles', () => {
       expect(ruleBody(`${BOX}:hover`)).toContain('background-color: var(--blok-database-checkbox-hover-bg)');
     });
 
-    // notion-motion.md Round 69 §4: Notion's row checkbox is r3. Round 70 §2: the header box too.
-    it('rounds the row and header checkboxes 3px, the checkbox radius role', () => {
+    it('rounds the row and header checkboxes 1.5px, the checkbox radius role', () => {
       const radii = (selector: string): Array<string | undefined> => Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
         .filter((match) => (match[1] ?? '').split(',').map((part) => part.trim()).includes(selector))
         .flatMap((match) => Array.from((match[2] ?? '').matchAll(/border-radius:\s*([^;]+);/g), (decl) => decl[1]));
 
       expect(radii(BOX)).toEqual(['var(--blok-radius-checkbox)']);
-      expect(colors).toMatch(/--blok-radius-checkbox:\s*0\.1875rem;/);
+      expect(colors).toMatch(/--blok-radius-checkbox:\s*0\.09375rem;/);
       expect(radii('[data-blok-database-table-select-all]')).toEqual(['var(--blok-radius-checkbox)']);
     });
 
@@ -436,11 +435,11 @@ describe('database table rollup hover box', () => {
   });
 
   // notion-spec-2 §18.2: Configure rollup is 20x20 with radius 6px, so the box is 48 wide.
-  it('Configure rollup is a 20px square with 6px corners', () => {
+  it('Configure rollup is a 20px square with small-control corners', () => {
     const body = ruleBody('[data-blok-database-table-cell-action="configure"]');
 
     expect(body).toMatch(/width:\s*20px/);
-    expect(body).toMatch(/border-radius:\s*var\(--blok-radius-control\)/);
+    expect(body).toMatch(/border-radius:\s*var\(--blok-radius-control-sm\)/);
   });
 });
 

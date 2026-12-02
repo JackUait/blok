@@ -187,8 +187,8 @@
   .rounded-\(--blok-radius-block\) {
     border-radius: var(--blok-radius-block);
   }
-  .rounded-\(--blok-radius-control\) {
-    border-radius: var(--blok-radius-control);
+  .rounded-\(--blok-radius-control-lg\) {
+    border-radius: var(--blok-radius-control-lg);
   }
   .border {
     border-style: var(--tw-border-style);
@@ -450,8 +450,8 @@
     width: 1.125rem;
     height: 1.125rem;
   }
-  .\[\&\>img\]\:rounded-\(--blok-radius-mark\) > img {
-    border-radius: var(--blok-radius-mark);
+  .\[\&\>img\]\:rounded-\(--blok-radius-control-sm\) > img {
+    border-radius: var(--blok-radius-control-sm);
   }
   .\[\&\>img\]\:object-cover > img {
     object-fit: cover;
@@ -520,8 +520,8 @@
     padding: var(--blok-space-0-5) var(--blok-space-1);
     font-size: 0.875em;
   }
-  :where([data-blok-interface], [data-blok-popover]) code:not(pre code), :where([data-blok-interface]) span[data-latex][data-blok-equation-editing] {
-    border-radius: var(--blok-radius-mark);
+  :where([data-blok-interface], [data-blok-popover]) code:not(pre code) {
+    border-radius: var(--blok-radius-control);
   }
   :where([data-blok-interface], [data-blok-popover]) :-moz-focusring {
     outline: auto;
@@ -807,15 +807,16 @@
   --blok-radius-surface: var(--blok-radius-10);
   --blok-radius-block: var(--blok-radius-10);
   --blok-radius-player: var(--blok-radius-10);
-  --blok-radius-glass: 0.875rem;
-  --blok-radius-glass-row: 0.5625rem;
-  --blok-radius-field: var(--blok-radius-8);
-  --blok-radius-control-lg: var(--blok-radius-8);
+  --blok-radius-inline-card: 0.875rem;
+  --blok-radius-tabs: var(--blok-radius-16);
+  --blok-radius-tabs-neck: var(--blok-radius-8);
+  --blok-radius-field: 0.4375rem;
+  --blok-radius-control-lg: var(--blok-radius-10);
   --blok-radius-control: var(--blok-radius-6);
   --blok-radius-control-sm: var(--blok-radius-4);
   --blok-radius-mark: var(--blok-radius-2);
-  --blok-radius-checkbox: 0.1875rem;
-  --blok-radius-selection-bar: 0.3125rem;
+  --blok-radius-checkbox: 0.09375rem;
+  --blok-radius-selection: var(--blok-radius-4);
   --blok-radius-floor: var(--blok-radius-4);
   --blok-radius-notch: 0.09375rem;
   --blok-radius-table: var(--blok-radius-0);
@@ -1282,7 +1283,7 @@
   appearance: none;
   -webkit-appearance: none;
   flex-shrink: 0;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-checkbox);
   border: 2px solid var(--blok-checklist-border);
   background-color: transparent;
   box-shadow: inset 0 1px 2px var(--blok-checklist-shadow);
@@ -1456,7 +1457,7 @@
   --blok-toc-hairline: 1px;
   padding-block: 0.25rem;
   color: var(--blok-text-secondary);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-block);
 }
 [data-blok-toc-list] {
   margin: 0;

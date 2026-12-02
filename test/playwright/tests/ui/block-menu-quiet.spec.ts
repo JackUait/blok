@@ -54,11 +54,11 @@ test.beforeEach(async ({ page }) => {
   await mount(page, 1280);
 });
 
-test('the block menu is a 264px card with 12px corners', async ({ page }) => {
+test('the block menu is a 264px card with 10px corners', async ({ page }) => {
   const container = await openMenu(page);
 
   expect((await box(container)).width).toBe(264);
-  expect(await style(container, 'border-radius')).toBe('12px');
+  expect(await style(container, 'border-radius')).toBe('10px');
 });
 
 test('the field sits 12px in and the row plates 4px in, as in every menu', async ({ page }) => {
@@ -84,7 +84,7 @@ test('the search field is a soft fill with no glyph, and keeps the fill under th
   expect(await style(field, 'border-top-color')).toBe('rgb(35, 131, 226)');
   expect(await style(field, 'box-shadow')).toBe('rgb(35, 131, 226) 0px 0px 0px 1px inset');
   expect(await style(field, 'background-color')).toBe('rgba(55, 53, 47, 0.043)');
-  expect(await style(field, 'border-radius')).toBe('6px');
+  expect(await style(field, 'border-radius')).toBe('7px');
   expect((await box(field)).height).toBe(28);
   expect(await style(input, 'font-size')).toBe('14px');
 });

@@ -96,6 +96,15 @@
   align-self: center;
   gap: var(--blok-markup-gap);
   margin: 0 var(--blok-space-2) var(--blok-markup-lip);
+  /* Its first icon sits 8px inside the tray's side. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control-lg) - var(--blok-space-2)));
+}
+
+/* Every icon takes the first icon's corner: like parts share one.
+   The plate is not one of them: it nests only while it rests on the first slot. markup-panel.ts stamps data-at. */
+.blok-darkroom__markup-set > .blok-darkroom__markup-tool,
+.blok-darkroom__markup-set > .blok-darkroom__markup-puck[data-at="0"] {
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
 }
 
 .blok-darkroom__markup-sep {
@@ -337,7 +346,8 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--blok-radius-control);
+  /* Like parts share one corner, and one of them sits by the studio card's edge. */
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   /* An icon is drawn in full ink, idle or not. */
   color: var(--blok-darkroom-ink);
@@ -637,6 +647,17 @@
   display: flex;
   gap: var(--blok-markup-gap);
   color: var(--blok-markup-color);
+  /* Its last cell sits 8px inside the studio's side. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
+}
+
+/* Every cell takes the last cell's corner: like parts share one.
+   The plate nests only while it rests on the last slot (three cells: data-at 2),
+   or while the tool rail's plate shows on its first slot: the two plates are like parts, and that one sits by the rail's edge. */
+.blok-darkroom__markup-sizes > .blok-darkroom__markup-size,
+.blok-darkroom__markup-sizes > .blok-darkroom__markup-puck[data-at="2"],
+.blok-darkroom__studio:has(.blok-darkroom__markup-set > .blok-darkroom__markup-puck[data-at="0"]:not([data-off])) .blok-darkroom__markup-sizes > .blok-darkroom__markup-puck {
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
 }
 
 /* The eraser's cells are drawn in the pen's ink: the ink it will clear. */

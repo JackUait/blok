@@ -288,19 +288,20 @@ describe('selection bar (T13)', () => {
     expect(declared('[data-blok-database-view-bar][data-blok-database-selecting] > :not([data-blok-database-table-selection-bar])', 'visibility')).toEqual([]);
   });
 
-  // notion-motion.md Round 27 §3 "Row gutter and selection": gap 0, radius 5, Trash 28x32 with a 20 glyph, ⋯ 30x32.
-  it('draws the bar with abutting segments, a 5px radius, a 28-wide Trash with a 20px glyph and a 30-wide ⋯', () => {
+  // Corner rules: a bar is not a card, so its 32px height gives 6. Trash 28x32 with a 20 glyph, ⋯ 30x32.
+  it('draws the bar with abutting segments, the 6px control radius, a 28-wide Trash with a 20px glyph and a 30-wide ⋯', () => {
     for (const bar of ['[data-blok-database-table-selection-bar]', '[data-blok-database-table-selection-bar-leaving]']) {
       expect(declared(bar, 'gap')).toEqual(['0']);
-      expect(declared(bar, 'border-radius')).toEqual(['var(--blok-radius-selection-bar)']);
+      expect(declared(bar, 'border-radius')).toEqual(['var(--blok-radius-control)']);
       expect(declared(`${bar} [data-blok-database-table-selection-delete]`, 'width')).toEqual(['28px']);
       expect(declared(`${bar} [data-blok-database-table-selection-delete] svg`, 'width')).toEqual(['20px']);
       expect(declared(`${bar} [data-blok-database-table-selection-delete] svg`, 'height')).toEqual(['20px']);
       expect(declared(`${bar} [data-blok-database-table-selection-more]`, 'width')).toEqual(['30px']);
-      expect(declared(`${bar} [data-blok-database-table-selection-more]`, 'border-start-end-radius')).toEqual(['var(--blok-radius-selection-bar)']);
-      expect(declared(`${bar} [data-blok-database-table-selection-more]`, 'border-end-end-radius')).toEqual(['var(--blok-radius-selection-bar)']);
+      expect(declared(`${bar} [data-blok-database-table-selection-more]`, 'border-start-end-radius')).toEqual(['var(--blok-radius-control)']);
+      expect(declared(`${bar} [data-blok-database-table-selection-more]`, 'border-end-end-radius')).toEqual(['var(--blok-radius-control)']);
     }
-    expect(colors).toMatch(/--blok-radius-selection-bar: 0\.3125rem;/);
+    expect(colors).toMatch(/--blok-radius-surface: var\(--blok-radius-10\);/);
+    expect(colors).not.toContain('--blok-radius-selection-bar');
   });
 
   it('still hides the whole toolbar under the uncapped board and list bar', () => {

@@ -152,7 +152,7 @@ describe('Tooltip utility — mutation coverage', () => {
         'data-[blok-tooltip-surface]:bg-transparent',
         'data-[blok-tooltip-surface]:shadow-none',
         'select-none',
-        'rounded-(--blok-radius-control)',
+        'rounded-(--blok-radius-surface)',
         'shadow-tooltip',
         'transition-opacity',
         'duration-[50ms]',

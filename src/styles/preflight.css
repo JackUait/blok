@@ -164,7 +164,7 @@
     /* MUST stay 2px or less, and equal to the ::highlight(blok-annotation-open) offset:
        engines clip a highlight's underline to the text box, and a deeper one vanishes. */
     text-underline-offset: 2px;
-    border-radius: var(--blok-radius-mark);
+    border-radius: var(--blok-radius-control-sm);
     /* No fade on the fill: it hands over to ::highlight(blok-annotation-open), which
        cannot fade, and a fading fill would stack with it for a moment. */
     transition: text-decoration-color 120ms ease-out;
@@ -188,9 +188,13 @@
     }
   }
 
-  :where([data-blok-interface], [data-blok-popover]) code:not(pre code),
+  /* Corners follow the height in body text: code is 22px tall, the equation chip 18px. */
+  :where([data-blok-interface], [data-blok-popover]) code:not(pre code) {
+    border-radius: var(--blok-radius-control);
+  }
+
   :where([data-blok-interface]) span[data-latex][data-blok-equation-editing] {
-    border-radius: var(--blok-radius-mark);
+    border-radius: var(--blok-radius-control-sm);
   }
 
   /* Add the correct font size in all browsers. */

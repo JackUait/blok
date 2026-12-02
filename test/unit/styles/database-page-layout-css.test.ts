@@ -410,7 +410,7 @@ describe('database row page layout css', () => {
     const name = ruleBody('[data-blok-database-layout-module-name]');
 
     expect(card).toContain('background-color: var(--blok-database-builder-canvas-bg)');
-    expect(card).toContain('border-radius: var(--blok-radius-control-lg)');
+    expect(card).toContain('border-radius: var(--blok-radius-block)');
     expect(card).toContain('box-shadow: inset 0 0 0 1px var(--blok-database-builder-canvas-ring)');
     expect(strip).toContain('background-color: var(--blok-database-builder-canvas-ring)');
     expect(name).toContain('color: var(--blok-database-ink-secondary)');
@@ -558,8 +558,8 @@ describe('database row page layout css', () => {
     expect(database).not.toMatch(/data-peek-mode="(?:side|center)"\][^{]*data-full-width/);
   });
 
-  // research/10 §10: "Properties" 13px/500 grey; "Close panel" a 24px circle with no fill.
-  it('draws the panel header and a round Close panel button', () => {
+  // research/10 §10: "Properties" 13px/500 grey; "Close panel" a 24px button with no fill.
+  it('draws the panel header and a Close panel button', () => {
     const title = ruleBody('[data-blok-database-drawer-details-title]');
     const close = ruleBody('[data-blok-database-drawer-details-close]');
 
@@ -568,7 +568,7 @@ describe('database row page layout css', () => {
     expect(title).toContain('color: var(--blok-database-ink-secondary)');
     expect(close).toContain('inline-size: 24px');
     expect(close).toContain('block-size: 24px');
-    expect(close).toContain('border-radius: var(--blok-radius-pill)');
+    expect(close).toContain('border-radius: var(--blok-radius-control)');
     expect(close).toContain('background: none');
     expect(ruleBody('[dir="rtl"] [data-blok-database-drawer-details-close] svg')).toContain('transform: scaleX(var(--_blok-inline-sign, 1))');
   });
@@ -597,18 +597,21 @@ describe('database row page layout css', () => {
     expect(ruleBody('[data-blok-database-peek-actions] svg')).toContain('width: 24px');
   });
 
-  // notion-motion.md Round 65 §3 and Round 66 §4: every header button of the side and center peeks, the Favorite star
+  // notion-motion.md Round 65 §3 and Round 66 §4: every header button of the side peek, the Favorite star
   // among them, and the page top bar's Copy link, Favorite and Actions are radius 6.
-  it('rounds the peeks\' and the full page\'s header buttons to 6', () => {
-    const side = ['drawer-close', 'peek-expand', 'peek-mode', 'peek-prev', 'peek-next', 'peek-copy-link', 'peek-actions']
+  // The center peek's toolbar sits 8px under the dialog's 12 corner, so its buttons nest (corner rule 2).
+  it('rounds the side peek\'s and the full page\'s header buttons to 6, and nests the center peek\'s', () => {
+    const side = ['drawer-close', 'peek-expand', 'peek-mode', 'peek-prev', 'peek-next', 'peek-copy-link', 'peek-actions', 'peek-favorite']
       .map((name) => `[data-peek-mode="side"] [data-blok-database-${name}]`);
-    const center = ['peek-expand', 'peek-mode', 'peek-prev', 'peek-next', 'peek-copy-link', 'peek-actions']
+    const center = ['drawer-close', 'peek-expand', 'peek-mode', 'peek-prev', 'peek-next', 'peek-copy-link', 'peek-page-info', 'peek-actions', 'peek-favorite']
       .map((name) => `[data-peek-mode="center"] [data-blok-database-${name}]`);
-    const star = ['side', 'center'].map((mode) => `[data-peek-mode="${mode}"] [data-blok-database-peek-favorite]`);
     const full = ['peek-copy-link', 'peek-favorite', 'peek-actions']
       .map((name) => `[data-peek-mode="full"] [data-blok-database-${name}]`);
 
-    expect(ruleBody([...side, ...center, ...star, ...full].join(', '))).toContain('border-radius: var(--blok-radius-control)');
+    expect(ruleBody([...side, ...full].join(', '))).toContain('border-radius: var(--blok-radius-control)');
+    expect(ruleBody(center.join(', '))).toContain('border-radius: var(--blok-radius-inner, var(--blok-radius-control))');
+    expect(ruleBody('[data-peek-mode="center"] [data-blok-database-drawer-toolbar]'))
+      .toContain('--blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-space-2)))');
   });
 
   // notion-motion.md Round 44 §5: the center peek's ⤢ is 11 x 11 of ink; Keyline's is drawn at 24px.

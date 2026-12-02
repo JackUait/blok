@@ -214,6 +214,19 @@ describe('markup panel', () => {
       expect(puck?.style.getPropertyValue('--blok-markup-slide-i')).toBe('1');
     });
 
+    it('stamps the slot the plate rests on, and keeps it while the plate is away', () => {
+      make({ tool: 'pen' });
+      const puck = panel.el.querySelector<HTMLElement>('.blok-darkroom__markup-puck');
+
+      // Pen is in the rack, so the plate is away, resting on the first icon.
+      expect(puck?.hasAttribute('data-off')).toBe(true);
+      expect(puck?.getAttribute('data-at')).toBe('0');
+      tool('text').click();
+      expect(puck?.getAttribute('data-at')).toBe('1');
+      tool('pen').click();
+      expect(puck?.getAttribute('data-at')).toBe('1');
+    });
+
     it('renders nine labelled swatches in palette order', () => {
       make();
       const swatches = [...group('Colors').querySelectorAll<HTMLElement>('[role="radio"]')];

@@ -74,7 +74,7 @@
   width: 16px;
   height: 16px;
   border: 1.75px solid var(--blok-checklist-border);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-checkbox);
   box-shadow: inset 0 1px 2px var(--blok-checklist-shadow);
 }
 
@@ -258,7 +258,7 @@
 
 [data-blok-interface='block-preview'] [data-blok-preview='callout'] kbd {
   padding: var(--blok-preview-space-1) var(--blok-preview-space-5);
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-control-sm);
   background: var(--blok-inline-code-bg);
   color: var(--blok-inline-code-text);
   font-family: var(--font-mono);
@@ -324,7 +324,7 @@
   gap: var(--blok-preview-space-4);
   margin-inline: calc(-1 * var(--blok-preview-space-4));
   padding: var(--blok-preview-space-3) var(--blok-preview-space-4);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: var(--blok-item-hover-bg);
   white-space: nowrap;
 }

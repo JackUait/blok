@@ -169,6 +169,7 @@ const WIPE_STEP = 70;
 /**
  * Moves a plate or the colour ring to slot `i`; -1 takes it away.
  * `data-dir` tells the stylesheet which edge leads, and "none" lets it appear in place.
+ * `data-at` is the slot it rests on, kept while it is away; its corner follows that slot.
  */
 const slide = (marker: HTMLElement, i: number): void => {
   const prev = Number(marker.getAttribute('data-i') ?? -1);
@@ -176,6 +177,7 @@ const slide = (marker: HTMLElement, i: number): void => {
   marker.toggleAttribute('data-off', i < 0);
   marker.setAttribute('data-i', String(i));
   if (i < 0 || i === prev) return;
+  marker.setAttribute('data-at', String(i));
   const dir = i > prev ? 'fwd' : 'back';
 
   marker.setAttribute('data-dir', prev < 0 ? 'none' : dir);
@@ -340,6 +342,8 @@ export function createMarkupPanel(o: MarkupPanelOptions): MarkupPanel {
 
     marker.className = className;
     marker.setAttribute('aria-hidden', 'true');
+    // The stylesheet's --blok-markup-slide-i starts at 0.
+    marker.setAttribute('data-at', '0');
 
     return marker;
   };

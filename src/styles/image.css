@@ -553,6 +553,7 @@
   background: color-mix(in srgb, var(--blok-color-danger) 6%, var(--blok-bg-secondary));
   border: 1px solid color-mix(in srgb, var(--blok-color-danger) 18%, var(--blok-border-subtle));
   border-radius: var(--blok-radius-block);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-block) - var(--blok-border-width-hairline)));
   display: flex; gap: var(--blok-space-3); align-items: center;
   color: var(--blok-text-primary);
   font-family: var(--blok-font-family, var(--blok-font-sans));
@@ -1058,7 +1059,8 @@
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  border-radius: inherit;
+  /* It fills the card inside its 1px line. */
+  border-radius: var(--blok-radius-inner, var(--blok-radius-block));
   pointer-events: none;
 }
 .blok-image-error__fill {

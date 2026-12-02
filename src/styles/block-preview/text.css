@@ -248,7 +248,7 @@
   width: 23px;
   height: 23px;
   font-size: var(--blok-preview-heading-size);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   transform: translateY(-50%);
 }
 

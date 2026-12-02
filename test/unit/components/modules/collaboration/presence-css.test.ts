@@ -415,7 +415,7 @@ describe('agent marker and agent face styles', () => {
     agent.setAttribute('data-blok-presence-agent', '');
     holder.append(person, agent);
 
-    expect(getComputedStyle(agent).borderRadius).toBe('var(--blok-radius-control-sm)');
+    expect(getComputedStyle(agent).borderRadius).toBe('var(--blok-radius-control)');
     expect(getComputedStyle(person).borderRadius).toBe('50%');
   });
 });

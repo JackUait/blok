@@ -376,30 +376,32 @@
   --blok-radius-20: 1.25rem;
   --blok-radius-full: 9999px;
 
-  /* Radius roles. Controls follow height: up to 20px → sm, 24–32px → control,
-     36px and up → lg. A child near a rounded parent's corner uses
-     max(floor, parent − border − gap) instead (the container publishes it as
-     --blok-radius-inner). */
+  /* Radius roles: the corner rules (CLAUDE.md "Corner rules"). Controls follow
+     height: up to 20px → sm, 21–34px → control, 35px and up → lg. A child near a
+     rounded parent's edge uses max(floor, parent − border − gap) instead (the
+     container publishes it as --blok-radius-inner).
+     `test/playwright/tests/ui/rounding-law.spec.ts` measures every surface. */
   --blok-radius-dialog: var(--blok-radius-12);
   --blok-radius-surface: var(--blok-radius-10);
   --blok-radius-block: var(--blok-radius-10);
-  /* the video frame: a touch rounder than other media, to suit the floating island */
   --blok-radius-player: var(--blok-radius-10);
-  /* The video settings card: rounder glass, and its rows. Off the scale on purpose:
-     14 and 9 are the corners picked in the design lab. */
-  --blok-radius-glass: 0.875rem;
-  --blok-radius-glass-row: 0.5625rem;
-  --blok-radius-field: var(--blok-radius-8);
-  --blok-radius-control-lg: var(--blok-radius-8);
+  /* The inline text toolbar's own card: Notion's 14. Its submenus stay on surface. */
+  --blok-radius-inline-card: 0.875rem;
+  --blok-radius-tabs: var(--blok-radius-16);
+  /* The tabs block's folder neck is a shape, not a corner: it keeps 8. */
+  --blok-radius-tabs-neck: var(--blok-radius-8);
+  /* Fields: a 6 fill inside a 1px line, so 7 outside. Off the scale on purpose. */
+  --blok-radius-field: 0.4375rem;
+  --blok-radius-control-lg: var(--blok-radius-10);
   --blok-radius-control: var(--blok-radius-6);
   --blok-radius-control-sm: var(--blok-radius-4);
   --blok-radius-mark: var(--blok-radius-2);
-  /* Database checkbox: Notion's 3, off the scale. */
-  --blok-radius-checkbox: 0.1875rem;
-  /* Database selection bar: Notion's 5, off the scale. */
-  --blok-radius-selection-bar: 0.3125rem;
+  /* Every checkbox: Notion's 1.5, off the scale. */
+  --blok-radius-checkbox: 0.09375rem;
+  /* The selected-block tint: a flat 4 on every block, whatever the block's own frame. */
+  --blok-radius-selection: var(--blok-radius-4);
   --blok-radius-floor: var(--blok-radius-4);
-  /* Below the scale on purpose: chevron and caret stroke ends, and the find lens. */
+  /* Below the scale on purpose: chevron and caret stroke ends. */
   --blok-radius-notch: 0.09375rem;
   /* Table frame. */
   --blok-radius-table: var(--blok-radius-0);

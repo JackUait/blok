@@ -222,7 +222,7 @@ const BADGE_STYLES = [
 ].join(' ');
 
 /** Laid out like the TS logo: a square with bold letters in its bottom-right corner. */
-const MONOGRAM_STYLES = 'inline-flex size-[18px] items-end justify-end rounded-(--blok-radius-mark) pr-[1.5px] pb-px font-sans text-[8.5px] font-bold leading-none tracking-[-0.02em]';
+const MONOGRAM_STYLES = 'inline-flex size-[18px] items-end justify-end rounded-(--blok-radius-control-sm) pr-[1.5px] pb-px font-sans text-[8.5px] font-bold leading-none tracking-[-0.02em]';
 
 const AA = 4.5;
 

@@ -563,7 +563,7 @@
 }
 
 /* The padding insets each step chip, so its fill never touches the border.
-   Chip radius is the frame's minus that inset: --blok-radius-control. */
+   Chip radius is the frame's minus that inset. */
 [data-blok-table-fullscreen-stepper] {
   box-sizing: border-box;
   display: flex;
@@ -571,7 +571,8 @@
   height: 28px;
   padding: var(--blok-space-0-5);
   border: 1px solid var(--blok-border-primary);
-  border-radius: var(--blok-radius-field);
+  border-radius: var(--blok-radius-control);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-0-5)));
 
   /* Notion's 2px focus ring, as on every field (field.css). */
   &:has(input:focus) {
@@ -589,7 +590,7 @@
   height: 22px;
   padding: 0;
   border: 0;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background: transparent;
   color: var(--blok-text-primary);
   cursor: pointer;
@@ -638,7 +639,7 @@
   justify-self: end;
   padding: var(--blok-space-1) var(--blok-space-2-5);
   border: 0;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background-color: var(--blok-text-primary);
   color: var(--blok-bg-primary);
   font: inherit;
@@ -660,7 +661,8 @@
   margin-inline-start: calc(-1 * var(--blok-space-1-5));
   padding: var(--blok-space-1) var(--blok-space-1-5);
   border: 0;
-  border-radius: var(--blok-radius-control-sm);
+  /* It bleeds 6px into the card's 12px padding, so it sits 6px from the card's corner. */
+  border-radius: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1-5)));
   background: transparent;
   color: var(--blok-text-secondary);
   font: inherit;
@@ -693,7 +695,7 @@
   grid-template-columns: repeat(10, 18px);
   gap: var(--blok-space-0-5);
   justify-content: start;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control-lg);
   cursor: pointer;
   touch-action: none;
   user-select: none;
@@ -731,7 +733,7 @@
   height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   color: var(--blok-text-secondary);
   background-color: var(--blok-bg-primary);
   box-shadow: 0 0 0 1px var(--blok-border-subtle);

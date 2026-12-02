@@ -542,10 +542,10 @@ describe('row page label cell', () => {
     expect(tokenValues('--blok-database-peek-label')[0]).toBe('var(--blok-database-ink-secondary)');
   });
 
-  it('rounds the value cell 4px', () => {
+  it('rounds the 34px value cell as a control', () => {
     const value = ruleBody('[data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-value]');
 
-    expect(value).toContain('border-radius: var(--blok-radius-control-sm)');
+    expect(value).toContain('border-radius: var(--blok-radius-control)');
   });
 });
 
@@ -666,14 +666,14 @@ describe('row page body start', () => {
   });
 });
 
-// feel/findings-rowpage R16: the value actions sit in a bordered pill: page bg, ring and shadow, radius 6.
+// feel/findings-rowpage R16: the value actions sit in a bordered pill: page bg, ring and shadow. It sits 3px inside the value's 6 corner, so it nests to 4.
 describe('row page value actions pill', () => {
   it('wraps Comment and Copy in a ringed pill', () => {
     const pill = ruleBody('[data-blok-database-drawer-prop-actions]');
 
     expect(pill).toContain('background-color: var(--blok-database-table-open-bg)');
     expect(pill).toContain('box-shadow: var(--blok-database-table-open-shadow)');
-    expect(pill).toContain('border-radius: var(--blok-radius-control)');
+    expect(pill).toContain('border-radius: var(--blok-radius-control-sm)');
   });
 });
 
@@ -698,9 +698,9 @@ describe('status pill', () => {
 
 // notion-motion.md Round 26 §5 (r26-cb-parts.raw): the database checkbox is 16x16 with a 3px radius.
 describe('database checkbox', () => {
-  it('rounds the box 3px', () => {
+  it('rounds the box 1.5px, the checkbox radius role', () => {
     expect(ruleBody('[data-blok-database-checkbox]')).toContain('border-radius: var(--blok-radius-checkbox)');
-    expect(colors).toContain('--blok-radius-checkbox: 0.1875rem;');
+    expect(colors).toContain('--blok-radius-checkbox: 0.09375rem;');
   });
 });
 
@@ -762,6 +762,7 @@ describe('map view chrome', () => {
       .toContain('--max-height: 70vh');
   });
 
+  // A floating bar is not a card: its 28px height gives 6 (corner rules).
   it('holds Add pin in a 28px white pill, radius 6, padding 2, 8 in from the corner', () => {
     const pill = ruleBody('[data-blok-database-map-add-pin-pill]');
 
@@ -777,7 +778,9 @@ describe('map view chrome', () => {
 
     expect(button).toContain('inline-size: 24px');
     expect(button).toContain('block-size: 24px');
-    expect(button).toContain('border-radius: var(--blok-radius-control-sm)');
+    // 2px inside the pill's 6 corner, so it nests to 4.
+    expect(pill).toContain('--blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-0-5)))');
+    expect(button).toContain('border-radius: var(--blok-radius-inner, var(--blok-radius-control))');
     expect(button).not.toContain('box-shadow');
     // Round 52 §2: the button is clear on the white pill; its hover fill eases in 100ms.
     expect(button).toContain('background-color: transparent');

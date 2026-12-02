@@ -189,6 +189,7 @@
    shared field gap, which loads after this file. */
 [data-blok-find-field][data-blok-field] {
   gap: 0;
+  border-radius: var(--blok-radius-inner, var(--blok-radius-field));
 }
 
 /* find-bar.ts sets data-blok-find-overflow while text hides past the end. */
@@ -547,7 +548,8 @@
   position: absolute;
   top: 0;
   left: 0;
-  border-radius: var(--blok-radius-notch);
+  /* A line of body text is under 20px tall, so the ring takes the small-control corner. */
+  border-radius: var(--blok-radius-control-sm);
   box-shadow: 0 0 0 1.5px var(--blok-find-lens-ring);
 }
 

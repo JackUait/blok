@@ -68,6 +68,7 @@ describe('database timeline styles', () => {
     expect(ruleBody(selector)).toMatch(/max-block-size:\s*none/);
   });
 
+  // A bar is not a card: its 34px height gives 6 (corner rules).
   it('draws 34px bars with a 6px radius in 36px rows', () => {
     expect(ruleBody('[data-blok-database-timeline-row]')).toMatch(/block-size:\s*36px/);
     expect(ruleBody('[data-blok-database-timeline-bar]')).toMatch(/block-size:\s*34px/);
@@ -353,8 +354,7 @@ describe('database timeline styles', () => {
 
     expect(ruleBody(`${picked} [data-blok-database-timeline-bar]::after`)).toContain('opacity: 1');
     expect(halo).toContain('inset: 2px');
-    expect(halo).toContain('border-start-start-radius: inherit');
-    expect(halo).toContain('border-end-end-radius: inherit');
+    expect(halo).toContain('border-radius: var(--blok-radius-control)');
     expect(halo).toContain('pointer-events: none');
     expect(halo).toContain('background-color: var(--blok-icon-active-bg)');
   });

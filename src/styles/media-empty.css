@@ -449,6 +449,8 @@
   min-height: var(--blok-space-10);
   gap: var(--blok-space-1-5);
   padding: var(--blok-space-1) var(--blok-space-1) var(--blok-space-1) var(--blok-space-3);
+  /* "Add" and the cross sit 4px inside the field's 1px line. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-field) - var(--blok-border-width-hairline) - var(--blok-space-1)));
 }
 
 .blok-media-empty__embed-icon {
@@ -539,7 +541,7 @@
   cursor: default;
   color: var(--blok-text-primary);
   background: transparent;
-  border-radius: var(--blok-radius-control);
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
   transition:
     max-width 320ms cubic-bezier(0.22, 1, 0.36, 1),
     padding 320ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -587,7 +589,7 @@
   cursor: pointer;
   color: var(--blok-text-secondary);
   background: transparent;
-  border-radius: var(--blok-radius-control);
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-inner, var(--blok-radius-control)));
   transition: background var(--blok-duration-base) ease, color var(--blok-duration-base) ease;
 }
 .blok-media-empty__embed-cancel:hover { background: var(--blok-bg-hover); color: var(--blok-text-primary); }

@@ -1,8 +1,7 @@
 /**
- * A rounded block's selection layer follows its frame: the tool declares
- * `static frameRadius`, core writes it on the content wrapper as
- * `--blok-radius-frame`, the wrapper's selected radius reads it, and the
- * layer drawn over the wrapper (main.css `::after`) inherits that radius.
+ * A tool declares `static frameRadius` and core writes it on the content
+ * wrapper as `--blok-radius-frame`. The selection layer (main.css `::after`)
+ * does not read it: it inherits the wrapper's selected radius, a flat 4.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,7 +11,7 @@ import { ToolsCollection } from '../../../../src/components/tools/collection';
 import type { API as ApiModules } from '../../../../src/components/modules/api';
 import type { API, BlockToolConstructable } from '@/types';
 
-const SELECTED_RADIUS_CLASS = 'rounded-(--blok-radius-frame,var(--blok-radius-control))';
+const SELECTED_RADIUS_CLASS = 'rounded-(--blok-radius-selection)';
 
 const makeTool = (statics: Record<string, unknown> = {}): BlockToolConstructable => {
   class FramedTool {
@@ -61,7 +60,7 @@ const contentOf = (block: Block): HTMLElement => {
   return content;
 };
 
-describe('selection layer follows the block frame', () => {
+describe('block frame radius and the selection layer', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -83,7 +82,7 @@ describe('selection layer follows the block frame', () => {
     expect(contentOf(block).style.getPropertyValue('--blok-radius-frame')).toBe('');
   });
 
-  it('rounds the selection layer from the frame, keeping the frame through select and unselect', () => {
+  it('rounds the selection layer a flat 4 on a framed block, keeping the frame through select and unselect', () => {
     const block = makeBlock(makeTool({ frameRadius: 'var(--blok-radius-block)' }));
     const content = contentOf(block);
 
@@ -91,6 +90,7 @@ describe('selection layer follows the block frame', () => {
 
     expect(block.holder.getAttribute('data-blok-selected')).toBe('true');
     expect(content.classList.contains(SELECTED_RADIUS_CLASS)).toBe(true);
+    expect([...content.classList].some((name) => name.includes('--blok-radius-frame'))).toBe(false);
     expect(content.style.getPropertyValue('--blok-radius-frame')).toBe('var(--blok-radius-block)');
 
     block.selected = false;

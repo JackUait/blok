@@ -28,8 +28,9 @@ describe('table size stepper look', () => {
   });
 
   it('rounds the chip less than the frame so the curves stay parallel', () => {
-    expect(frame).toMatch(/border-radius:\s*var\(--blok-radius-field\)/);
-    expect(step).toMatch(/border-radius:\s*var\(--blok-radius-control\)/);
+    expect(frame).toMatch(/border-radius:\s*var\(--blok-radius-control\)/);
+    expect(frame).toMatch(/--blok-radius-inner:\s*max\(var\(--blok-radius-floor\), calc\(var\(--blok-radius-control\) - var\(--blok-space-0-5\)\)\)/);
+    expect(step).toMatch(/border-radius:\s*var\(--blok-radius-inner, var\(--blok-radius-control\)\)/);
   });
 
   it('centres the glyph in the chip', () => {

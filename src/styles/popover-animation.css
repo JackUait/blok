@@ -58,15 +58,16 @@
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));
 }
 
-/* The inline toolbar card pads 6–8px, so surface minus padding would floor its
-   rows at 4px. Control gives them the 6px rows of the 4px-padded menus. */
+/* The inline toolbar's own card is 14. It pads 8px, so its rows are 14 − 8 = 6.
+   Only the direct child: its submenus are nested popovers and stay on surface. */
 [data-blok-popover-inline] > [data-blok-popover-container] {
-  --blok-radius-inner: var(--blok-radius-control);
+  border-radius: var(--blok-radius-inline-card);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-inline-card) - var(--blok-space-2)));
 }
 
-/* Only a field at the card's edge follows the card; fields deeper inside keep their role. */
+/* A field 12px in clears the card's corner, so it keeps the field corner. */
 [data-blok-popover-container] > [data-blok-field] {
-  border-radius: var(--blok-radius-inner, var(--blok-radius-field));
+  border-radius: var(--blok-radius-field);
 }
 
 [data-blok-popover][data-blok-popover-open-top='true'] [data-blok-popover-container] {
@@ -129,13 +130,10 @@
 @media (min-width: 651px) {
   [data-blok-popover][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container][data-blok-testid='popover-container'],
   [data-blok-popover][data-blok-testid='block-tunes-popover'] [data-blok-nested='true'] > [data-blok-popover-container][data-blok-testid='popover-container'] {
-    border-radius: var(--blok-radius-dialog);
-    --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-menu-plate-inset)));
     /* Every row takes the soft label ink. */
     --blok-popover-item-label-text: var(--blok-block-menu-label);
 
     > [data-blok-testid='popover-search-field'] {
-      border-radius: var(--blok-radius-control);
       background-color: var(--blok-block-menu-field-bg);
       font-size: 14px;
 

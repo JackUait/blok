@@ -171,8 +171,8 @@ export enum InternalBlockToolSettings {
   AssetKind = 'assetKind',
   /**
    * CSS radius of the rounded frame at the Tool's edge. Core writes it on the
-   * block's content wrapper as `--blok-radius-frame` so the selection fill
-   * rounds with the frame
+   * block's content wrapper as `--blok-radius-frame`; the selection fill keeps
+   * its own flat corner
    */
   FrameRadius = 'frameRadius',
   /**

@@ -134,6 +134,7 @@ test.describe('timeline', () => {
     // notion-motion.md Round 71 §3: 2px in from the first day's start, 1px short of the last day's end.
     expect(one?.width).toBeCloseTo(37, 0);
     expect(three?.width).toBeCloseTo(117, 0);
+    // A bar, not a card: its 34px height gives 6 (corner rules).
     await expect(bar(page, 'r1')).toHaveCSS('border-radius', '6px');
     expect((await page.locator('[data-blok-database-timeline-row]').first().boundingBox())?.height).toBeCloseTo(36, 0);
   });

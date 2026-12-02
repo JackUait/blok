@@ -30,11 +30,11 @@ const rulesNaming = (part: string): string[] =>
     .map(([, selector, declarations]) => `${selector.trim()} {${declarations}}`);
 
 describe('video speed presets', () => {
-  it('gives every preset the same 42 × 24 pill, whatever its label', () => {
+  it('gives every preset the same 42 × 24 button with a 24px control corner, whatever its label', () => {
     expect(px(PRESET, 'width')).toBe(42);
     expect(px(PRESET, 'height')).toBe(24);
     expect(block(PRESET)).toContain('padding: 0');
-    expect(block(PRESET)).toContain('border-radius: var(--blok-radius-pill)');
+    expect(block(PRESET)).toContain('border-radius: var(--blok-radius-control)');
   });
 
   it('centres each preset under its peg with the wire\'s own formula', () => {

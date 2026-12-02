@@ -9,16 +9,16 @@
  */
 [data-blok-tabs] {
   --blok-tabs-pill-height: 2rem;
-  --blok-tabs-neck-radius: var(--blok-radius-control-lg);
+  --blok-tabs-neck-radius: var(--blok-radius-tabs-neck);
   --blok-tabs-paragraph-inset: var(--blok-block-padding-inline, 2px);
   --blok-tabs-sheet: var(--blok-bg-primary);
   --blok-tabs-band: var(--blok-bg-secondary);
   --blok-tabs-edge: var(--blok-border-subtle);
-  --blok-tabs-inner-radius: max(var(--blok-radius-floor), calc(var(--blok-radius-block) - var(--blok-border-width-hairline)));
+  --blok-tabs-inner-radius: max(var(--blok-radius-floor), calc(var(--blok-radius-tabs) - var(--blok-border-width-hairline)));
   display: flex;
   flex-direction: column;
   border: var(--blok-border-width-hairline) solid var(--blok-tabs-edge);
-  border-radius: var(--blok-radius-block);
+  border-radius: var(--blok-radius-tabs);
 }
 
 @media (hover: hover) {
@@ -268,7 +268,7 @@
   margin-inline: calc(-1 * var(--blok-space-1));
   padding-block: var(--blok-block-padding-top, 7px) var(--blok-block-padding-bottom, 7px);
   padding-inline: calc(var(--blok-tabs-paragraph-inset) + var(--blok-space-1));
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   font-size: var(--blok-paragraph-font-size, inherit);
   line-height: 1.5;
   color: var(--blok-text-secondary);

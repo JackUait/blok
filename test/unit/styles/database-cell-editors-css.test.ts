@@ -22,12 +22,11 @@ const declared = (selector: string, name: string): string[] =>
     .flatMap((rule) => [...rule[2].matchAll(new RegExp(`(?:^|[;\\s])${escape(name)} ?: ?([^;]+);`, 'g'))].map((m) => m[1].trim()));
 
 describe('cell editor CSS', () => {
-  // notion-spec-2 §18.3: the Edit formula box is radius 12px, its title row has the close × at the end.
+  // notion-spec-2 §18.3: the Edit formula box's title row has the close × at the end.
   describe('Edit formula box', () => {
-    it('rounds the box 12px', () => {
+    it('rounds the box like every floating card', () => {
       expect(declared("[data-blok-popover-custom-class~='blok-database-cell-editor'] [data-blok-popover-container]:has([data-blok-database-formula-editor])", 'border-radius'))
-        .toEqual(['var(--blok-radius-dialog)']);
-      expect(colors).toContain('--blok-radius-dialog: var(--blok-radius-12)');
+        .toEqual(['var(--blok-radius-surface)']);
     });
 
     // §18.3: the box's bottom sits 12px from the window edge; a window under 764px must not cut its ×.
@@ -186,8 +185,8 @@ describe('cell editor CSS', () => {
     const PICKER = '[data-blok-database-relation-editor] [data-blok-database-relation-head] ~ [role="listbox"]';
     const TOGGLE = `${PICKER} [data-blok-database-relation-toggle]`;
 
-    it('rounds the row 4px and drops the check mark', () => {
-      expect(declared(`${PICKER} [data-blok-database-relation-option]`, 'border-radius')).toEqual(['var(--blok-radius-control-sm)']);
+    it('rounds the 28px row 6px and drops the check mark', () => {
+      expect(declared(`${PICKER} [data-blok-database-relation-option]`, 'border-radius')).toEqual(['var(--blok-radius-control)']);
       expect(declared(`${PICKER} [data-blok-database-relation-option][aria-selected="true"]::after`, 'content')).toEqual(['none']);
     });
 
@@ -438,8 +437,8 @@ describe('cell editor CSS', () => {
     // More specific than the shared menu frame in popover-animation.css, which must not pad an editor.
     const ITEMS = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-cell-editor'] [data-blok-popover-container] > [data-blok-popover-items]";
 
-    it('is a 6px box with the menu shadow and no padding of its own', () => {
-      expect(declared(BOX, 'border-radius')).toEqual(['var(--blok-radius-control)']);
+    it('is a floating card with the menu shadow and no padding of its own', () => {
+      expect(declared(BOX, 'border-radius')).toEqual(['var(--blok-radius-surface)']);
       expect(declared(BOX, '--blok-popover-box-shadow')).toEqual(['var(--blok-database-cell-editor-shadow)']);
       expect(declared(BOX, 'padding')).toEqual(['0']);
       expect(declared(ITEMS, 'padding')).toEqual(['0']);
@@ -567,8 +566,8 @@ describe('cell editor CSS', () => {
     });
 
     // notion-motion.md Round 9 "Multi-select cell editor": the input row is rounded 6 like the box.
-    it('round the multi-select head 6px', () => {
-      expect(declared(`${TABLE} [data-blok-database-select-editor="multiSelect"] [data-blok-database-select-chips]`, 'border-radius')).toEqual(['var(--blok-radius-control)']);
+    it('round the multi-select head like the card it sits flush in', () => {
+      expect(declared(`${TABLE} [data-blok-database-select-editor="multiSelect"] [data-blok-database-select-chips]`, 'border-radius')).toEqual(['var(--blok-radius-surface)']);
     });
 
     it('draw the hint at 12/14.4 weight 500', () => {
@@ -688,9 +687,9 @@ describe('cell editor CSS', () => {
     });
 
     // notion-motion.md Round 9 "Multi-select cell editor": the chip × and the option ⋯ round 6, not 4.
-    it('rounds the chip × and the option ⋯ 6px', () => {
-      expect(declared('[data-blok-database-select-chip-remove]', 'border-radius')).toEqual(['var(--blok-radius-control)']);
-      expect(declared('[data-blok-database-select-option-menu]', 'border-radius')).toEqual(['var(--blok-radius-control)']);
+    it('rounds the small chip × and the option ⋯ 4px', () => {
+      expect(declared('[data-blok-database-select-chip-remove]', 'border-radius')).toEqual(['var(--blok-radius-control-sm)']);
+      expect(declared('[data-blok-database-select-option-menu]', 'border-radius')).toEqual(['var(--blok-radius-control-sm)']);
     });
   });
 
@@ -955,7 +954,7 @@ describe('cell editor CSS', () => {
 
       expect(declared(`${LIST} [data-blok-database-relation-option][data-active]`, 'background-color')).toEqual(['var(--blok-database-add-hover-bg)']);
       expect(colors).toContain('--blok-database-add-hover-bg: rgba(55, 53, 47, 0.06)');
-      expect(declared(`${LIST} [data-blok-database-relation-option]`, 'border-radius')).toEqual(['var(--blok-radius-control-sm)']);
+      expect(declared(`${LIST} [data-blok-database-relation-option]`, 'border-radius')).toEqual(['var(--blok-radius-control)']);
       expect(declared('[data-blok-database-relation-create][data-active]', 'background-color')).toEqual(['var(--blok-database-hover-bg)']);
       expect(declared('[data-blok-database-relation-create]', 'border-radius')).toEqual(['var(--blok-radius-control)']);
     });
@@ -963,8 +962,8 @@ describe('cell editor CSS', () => {
 
   // notion-spec-2 §22.3: a 24x24 "⋯" at radius 6, a 200x94 menu with 28px rows 29px apart, a 364px Rename field.
   describe('table file menu', () => {
-    it('rounds the "⋯" 6px and tints it in 0.02s', () => {
-      expect(declared('[data-blok-database-file-menu]', 'border-radius')).toEqual(['var(--blok-radius-control)']);
+    it('rounds the "⋯" 4px, 2px inside its 6px row, and tints it in 0.02s', () => {
+      expect(declared('[data-blok-database-file-menu]', 'border-radius')).toEqual(['var(--blok-radius-control-sm)']);
       expect(declared('[data-blok-database-file-menu]', 'transition')).toEqual(['background-color 0.02s ease-in']);
     });
 

@@ -98,7 +98,7 @@ class Tooltip {
          * exactly like the `visibility` case in updateTooltipVisibility().
          */
         'select-none',
-        'rounded-(--blok-radius-control) shadow-tooltip',
+        'rounded-(--blok-radius-surface) shadow-tooltip',
         // Tailwind's `ease-out` is a cubic-bezier; Notion fades with the plain keyword.
         'transition-opacity duration-[50ms] ease-[ease-out]',
         'mobile:hidden'

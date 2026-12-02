@@ -1384,6 +1384,8 @@
 [data-blok-database-column] {
   background-color: var(--_blok-group-tint, var(--blok-database-column-bg));
   border-radius: var(--blok-radius-block);
+  /* Cards and buttons sit 8px in from the column edge. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-block) - var(--blok-space-2)));
   padding: 0 var(--blok-space-2) var(--blok-space-2);
 }
 
@@ -1395,7 +1397,9 @@
   min-height: 40px;
   box-sizing: border-box;
   cursor: grab;
-  border-radius: var(--blok-radius-inner, var(--blok-radius-control-sm));
+  border-radius: var(--blok-radius-control-lg);
+  /* Its buttons sit 8px in. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control-lg) - var(--blok-space-2)));
 }
 
 /**
@@ -1410,7 +1414,10 @@
   background-color: var(--_blok-group-card, var(--blok-database-card-bg));
   box-shadow: var(--blok-database-card-lift), var(--_blok-group-ring, var(--blok-database-card-ring)) 0 0 0 1px;
   border: none;
+  /* A large part 8px inside its column keeps its own corner. */
   border-radius: var(--blok-radius-block);
+  /* Its actions sit 8px in, its properties 6px in. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-block) - var(--blok-space-2)));
   transition: background-color 100ms ease-out;
 }
 
@@ -1522,8 +1529,8 @@
   transition: opacity 200ms ease;
   background: var(--blok-database-card-actions-bg);
   box-shadow: var(--blok-database-card-actions-shadow);
-  border-radius: var(--blok-radius-control-sm);
-  --blok-radius-inner: var(--blok-radius-control-sm);
+  /* Its buttons fill it edge to edge and take the corner the card hands down. */
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
 }
 
 [data-blok-database-card]:hover [data-blok-database-card-actions],
@@ -1686,7 +1693,7 @@
   /* notion-motion.md Round 23 §5. */
   padding: 0 var(--blok-space-2) 0 var(--blok-space-1-5);
   border: none;
-  border-radius: var(--blok-radius-control-lg);
+  border-radius: var(--blok-radius-control);
   background: none;
   color: var(--blok-database-add-text);
   font-size: 14px;
@@ -1752,6 +1759,11 @@
   /* notion-motion.md Round 42 §1: the group colour while Color columns is on (database-board-view.ts sets it), else gray. */
   color: var(--_blok-group-glyph, var(--blok-database-column-glyph-off));
   cursor: pointer;
+}
+
+/* The ⋯ sits 8px under the header's corner; "+" touches the header's end, so it keeps its own corner. */
+[data-blok-database-column-actions] [data-blok-database-column-menu] {
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
 }
 
 [data-blok-database-column-actions] button:hover {
@@ -2158,7 +2170,7 @@
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: none;
   color: var(--blok-database-peek-glyph);
   cursor: pointer;
@@ -2172,18 +2184,28 @@
 [data-peek-mode="side"] [data-blok-database-peek-next],
 [data-peek-mode="side"] [data-blok-database-peek-copy-link],
 [data-peek-mode="side"] [data-blok-database-peek-actions],
+[data-peek-mode="side"] [data-blok-database-peek-favorite],
+[data-peek-mode="full"] [data-blok-database-peek-copy-link],
+[data-peek-mode="full"] [data-blok-database-peek-favorite],
+[data-peek-mode="full"] [data-blok-database-peek-actions] {
+  border-radius: var(--blok-radius-control);
+}
+
+/* The center peek's toolbar sits 8px under the dialog's 12 corner, so its buttons share that corner's centre. */
+[data-peek-mode="center"] [data-blok-database-drawer-toolbar] {
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-space-2)));
+}
+
+[data-peek-mode="center"] [data-blok-database-drawer-close],
 [data-peek-mode="center"] [data-blok-database-peek-expand],
 [data-peek-mode="center"] [data-blok-database-peek-mode],
 [data-peek-mode="center"] [data-blok-database-peek-prev],
 [data-peek-mode="center"] [data-blok-database-peek-next],
 [data-peek-mode="center"] [data-blok-database-peek-copy-link],
+[data-peek-mode="center"] [data-blok-database-peek-page-info],
 [data-peek-mode="center"] [data-blok-database-peek-actions],
-[data-peek-mode="side"] [data-blok-database-peek-favorite],
-[data-peek-mode="center"] [data-blok-database-peek-favorite],
-[data-peek-mode="full"] [data-blok-database-peek-copy-link],
-[data-peek-mode="full"] [data-blok-database-peek-favorite],
-[data-peek-mode="full"] [data-blok-database-peek-actions] {
-  border-radius: var(--blok-radius-control);
+[data-peek-mode="center"] [data-blok-database-peek-favorite] {
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
 }
 
 /* The end group is 28px with the brighter ink (research/10 §10, feel/findings-rowpage R04). */
@@ -2238,7 +2260,7 @@
   height: 24px;
   padding-inline: var(--blok-space-1-5);
   border: none;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: none;
   color: inherit;
   font: inherit;
@@ -2427,7 +2449,7 @@
   border: none;
   cursor: pointer;
   padding: 0;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   color: var(--blok-database-peek-glyph);
 }
 
@@ -2736,7 +2758,9 @@
   display: flex;
   align-items: center;
   padding: var(--blok-space-0-5);
+  /* A bar, not a card: 28px tall. Its buttons sit 2px in. */
   border-radius: var(--blok-radius-control);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-0-5)));
   background-color: var(--blok-database-table-open-bg);
   box-shadow: var(--blok-database-table-open-shadow);
   opacity: 0;
@@ -2757,7 +2781,7 @@
   block-size: 24px;
   padding: 0 var(--blok-space-1-5);
   border: none;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background: transparent;
   color: var(--blok-database-ink-secondary);
   font-size: 12px;
@@ -2823,7 +2847,7 @@
   text-align: center;
   text-overflow: ellipsis;
   padding: 3.6px var(--blok-space-4-5);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: var(--blok-page-cover-hint-bg, rgba(0, 0, 0, 0.4));
   color: var(--blok-page-cover-hint-fg, #fff);
   font-size: 12px;
@@ -2884,7 +2908,7 @@
 [data-blok-database-drawer-icon] {
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   background: none;
   font-size: 56px;
   line-height: 1.1;
@@ -2903,7 +2927,7 @@
   gap: var(--blok-space-1);
   padding: var(--blok-space-0-5) var(--blok-space-1-5);
   border: none;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: none;
   color: var(--blok-database-add-text);
   font-size: 14px;
@@ -2988,6 +3012,11 @@
 
 [data-blok-database-drawer-hidden-props] {
   align-self: flex-start;
+}
+
+/* In the layout builder the caret sits 6px inside the module card's 10 corner. */
+[data-blok-database-layout-module] [data-blok-database-drawer-props-toggle] {
+  border-radius: var(--blok-radius-control-sm);
 }
 
 @media (hover: hover) {
@@ -4411,7 +4440,7 @@ button[data-blok-database-board-lane-count]:hover {
   height: 62px;
   padding: var(--blok-space-1);
   border: none;
-  border-radius: var(--blok-radius-control-lg);
+  border-radius: var(--blok-radius-control);
   background: none;
   color: var(--blok-database-ink);
   font: inherit;
@@ -4741,16 +4770,22 @@ button[data-blok-database-board-lane-count]:hover {
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: var(--blok-database-table-gutter-icon);
   cursor: grab;
+}
+
+/* The handle is a thin grip; the add button is a 24px square. */
+[data-blok-database-list-row-handle],
+[data-blok-database-timeline-table-row-handle] {
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-list-row-add],
 [data-blok-database-timeline-table-row-add] {
   width: 24px;
   cursor: pointer;
+  border-radius: var(--blok-radius-control);
 }
 
 [data-blok-database-list-row-add]:hover,
@@ -4833,7 +4868,7 @@ button[data-blok-database-board-lane-count]:hover {
   margin-inline-start: var(--blok-space-1-75);
   padding: var(--blok-space-0-5);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: var(--blok-database-card-actions-bg);
   box-shadow: var(--blok-database-card-actions-shadow);
   color: var(--blok-database-card-actions-icon);
@@ -4850,7 +4885,7 @@ button[data-blok-database-board-lane-count]:hover {
   position: absolute;
   inset: var(--blok-space-0-5);
   z-index: -1;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   transition: background-color 100ms ease-in-out;
 }
 
@@ -5041,6 +5076,7 @@ button[data-blok-database-board-lane-count]:hover {
   height: 20px;
   font-size: 13px;
   line-height: 20px;
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-list-row-property] [data-blok-database-file-chip] > [data-blok-database-cell-link] {
@@ -5204,7 +5240,7 @@ button[data-blok-database-board-lane-count]:hover {
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: transparent;
   cursor: pointer;
 }
@@ -5674,7 +5710,7 @@ button[data-blok-database-board-lane-count]:hover {
  */
 [data-blok-database-layout-module] {
   margin-block-end: var(--blok-space-3);
-  border-radius: var(--blok-radius-control-lg);
+  border-radius: var(--blok-radius-block);
   background-color: var(--blok-database-builder-canvas-bg);
   box-shadow: inset 0 0 0 1px var(--blok-database-builder-canvas-ring);
   cursor: pointer;
@@ -5711,7 +5747,7 @@ button[data-blok-database-board-lane-count]:hover {
   block-size: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: none;
   color: var(--blok-database-ink-secondary);
   cursor: pointer;
@@ -5887,7 +5923,7 @@ button[data-blok-database-board-lane-count]:hover {
   gap: var(--blok-space-2);
   min-block-size: 28px;
   padding-inline: var(--blok-space-2) var(--blok-space-1);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   font-size: 14px;
 }
 
@@ -6011,7 +6047,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   margin-block-start: var(--blok-space-1);
   padding-inline: var(--blok-space-2);
   border: none;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: none;
   color: var(--blok-database-ink-secondary);
   font-size: 14px;
@@ -6027,6 +6063,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   gap: var(--blok-space-2);
   margin-block-start: var(--blok-space-1);
   padding-inline: var(--blok-space-2) var(--blok-space-1);
+  /* Done sits 8 in from the card: the 4 card pad plus this row's 4. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
 }
 
 [data-blok-database-layout-section-rename] input {
@@ -6046,7 +6084,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   block-size: 28px;
   padding-inline: var(--blok-space-2);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background-color: var(--blok-database-new-bg);
   color: var(--blok-database-new-text);
   font-size: 14px;
@@ -6065,6 +6103,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   gap: 0;
   margin-block-start: 0;
   padding: var(--blok-space-1-5);
+  /* This card has no padding: Done sits 6 in. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1-5)));
 }
 
 [data-blok-database-group-name-field] input {
@@ -6201,7 +6241,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   block-size: 80px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   background-color: var(--blok-database-builder-tile-bg);
   box-shadow: inset 0 0 0 1px var(--blok-database-builder-tile-ring);
   color: var(--blok-database-builder-tile-text);
@@ -6260,7 +6300,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   min-height: 28px;
   padding: 0 var(--blok-space-2);
   border: none;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: none;
   color: var(--blok-database-add-text);
   font-size: 14px;
@@ -6528,7 +6568,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   block-size: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-pill);
+  border-radius: var(--blok-radius-control);
   background: none;
   color: var(--blok-database-add-text);
   cursor: pointer;
@@ -6770,6 +6810,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   gap: var(--blok-space-1-5);
   flex-shrink: 0;
   padding: var(--blok-space-1) var(--blok-space-2);
+  /* The glyph and field sit 8 in from the card: the 4 card pad plus this 4. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
 }
 
 /* The type a new property starts as, beside its name field. */
@@ -6782,7 +6824,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   width: 28px;
   height: 28px;
   border: 1px solid var(--blok-database-table-control-border);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   color: var(--blok-database-property-icon-button-ink);
 }
 
@@ -6840,6 +6882,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   background: var(--blok-database-popover-bg);
   border-radius: var(--blok-radius-control);
   box-shadow: none;
+  /* The field fills the box, so it shares its corner. */
+  --blok-radius-inner: var(--blok-radius-control);
 }
 
 /* notion-motion.md Round 44 §3: 8 from the search button to the first type. */
@@ -6863,7 +6907,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: var(--blok-database-type-icon);
   cursor: pointer;
@@ -7034,7 +7078,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 /* r44-tp-add-head.raw: "Basic" is 11/500 on a 14.3 line, padded 2px 4px. The ink stays the AA step. */
 [data-blok-database-property-autofill-tag] {
   padding: var(--blok-space-0-5) var(--blok-space-1);
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-control-sm);
   background: var(--blok-database-option-gray-bg);
   color: var(--blok-database-option-gray-text);
   font-size: 11px;
@@ -7158,7 +7202,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  /* 10px under the dialog's 12 corner. */
+  border-radius: var(--blok-radius-control-sm);
   background-color: var(--blok-database-confirm-close-bg);
   color: var(--blok-database-table-header-icon);
   cursor: pointer;
@@ -7520,17 +7565,22 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 [data-blok-database-autofill-tab],
 [data-blok-database-autofill-action] {
   border: none;
-  border-radius: var(--blok-radius-control);
   background: transparent;
   color: inherit;
   font: inherit;
   cursor: pointer;
 }
 
+[data-blok-database-autofill-tab],
+[data-blok-database-autofill-action] {
+  border-radius: var(--blok-radius-control);
+}
+
 [data-blok-database-autofill-close],
 [data-blok-database-autofill-more] {
   display: inline-flex;
   padding: var(--blok-space-0-5);
+  border-radius: var(--blok-radius-control-sm);
   color: var(--blok-database-ink-secondary);
 }
 
@@ -7576,7 +7626,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   width: 100%;
   padding: var(--blok-space-1-5) var(--blok-space-2);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-field);
   background-color: var(--blok-database-table-header-hover-bg);
   color: var(--blok-database-ink);
   font: inherit;
@@ -7598,6 +7648,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   color: var(--blok-database-ink);
   font-size: 14px;
   line-height: 20px;
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-space-1)));
 }
 
 [data-blok-database-csv-side] {
@@ -7617,8 +7668,8 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   padding: var(--blok-space-10) var(--blok-space-10) 0;
   overflow: hidden;
   border: 1px solid var(--blok-database-table-control-border);
-  /* 12px dialog less the 4px gap. */
-  border-radius: var(--blok-radius-field);
+  /* A large part 4px inside the dialog keeps its own corner. */
+  border-radius: var(--blok-radius-control-lg);
   background-color: var(--blok-bg-secondary);
 }
 
@@ -7797,7 +7848,6 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   gap: var(--blok-space-1-5);
   box-sizing: border-box;
   border: none;
-  border-radius: var(--blok-radius-control);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -7822,9 +7872,16 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   white-space: nowrap;
 }
 
+[data-blok-database-csv-choose],
+[data-blok-database-csv-secondary],
+[data-blok-database-csv-type] {
+  border-radius: var(--blok-radius-control);
+}
+
 [data-blok-database-csv-corner] {
   align-self: flex-start;
   padding: var(--blok-space-0-5);
+  border-radius: var(--blok-radius-control-sm);
   color: var(--blok-database-ink-secondary);
 }
 
@@ -7854,6 +7911,8 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   width: 24px;
   height: 24px;
   color: var(--blok-database-ink-secondary);
+  /* 4px inside the file chip's 6 corner. */
+  border-radius: var(--blok-radius-control-sm);
 }
 
 /* research/30 §9f: Merge with CSV's "Import Location", faded and disabled. */
@@ -7871,7 +7930,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   height: 36px;
   padding-inline: var(--blok-space-2-5);
   border: 1px solid var(--blok-database-table-control-border);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   background: transparent;
   color: var(--blok-database-ink-secondary);
   font: inherit;
@@ -7893,6 +7952,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   justify-content: center;
   width: 100%;
   height: 36px;
+  border-radius: var(--blok-radius-control-lg);
   margin-top: var(--blok-space-4);
   background-color: var(--blok-database-new-bg);
   color: var(--blok-database-new-text);
@@ -8461,7 +8521,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   gap: var(--blok-space-1);
   height: 24px;
   padding: 0 var(--blok-space-1-5);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background-color: var(--blok-database-option-default-bg);
   line-height: 24px;
   max-width: 100%;
@@ -8478,6 +8538,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
 /* feel/findings-rowpage R29, R32: on the row page a chip is at most 200 wide and its name ends in "…". */
 [data-blok-database-drawer-prop-value] [data-blok-database-file-chip] {
   max-width: 200px;
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
 }
 
 [data-blok-database-drawer-prop-value] [data-blok-database-file-chip] > [data-blok-database-cell-link] {
@@ -8578,6 +8639,8 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   flex-wrap: wrap;
   gap: var(--blok-space-2);
   padding-inline: var(--blok-space-1);
+  /* The icon and field sit 8 in from the card: the 4 card pad plus this 4. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
 }
 
 /* Round 35: the (i) sits inside the field, 6px from its end. -29px = the 8px gap + 15px glyph + 6px. */
@@ -8597,7 +8660,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   padding-block: var(--blok-space-0-75);
   padding-inline: var(--blok-space-1-5);
   border-color: var(--blok-database-name-field-ring);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-field));
   background-color: var(--blok-database-name-field-bg);
 }
 
@@ -8630,7 +8693,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   padding-block: var(--blok-space-0-75);
   padding-inline: var(--blok-space-1-5);
   border-color: var(--blok-database-name-field-ring);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-field);
   background-color: var(--blok-database-name-field-bg);
   font-size: 14px;
   color: var(--blok-database-ink);
@@ -8654,7 +8717,7 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   height: 28px;
   padding: 0;
   border: 1px solid var(--blok-database-table-control-border);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background: transparent;
   color: var(--blok-database-property-icon-button-ink);
   cursor: pointer;
@@ -8747,7 +8810,18 @@ textarea[data-blok-database-property-description][data-blok-field] {
    Notion rounds this cell 4px (live, 2026-10-25); its 34px height would pick the 6px role. */
 [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-value] {
   min-height: 34px;
+  border-radius: var(--blok-radius-control);
+}
+
+/* A value's 24px chips sit 5px inside its 6 corner. */
+[data-blok-database-drawer-prop-value] {
+  --blok-radius-inner: var(--blok-radius-floor);
+}
+
+/* A details module's head and value sit 4px inside its 6 corner, so they take 4; the page's other heads and values share it (corner rule 9). Inside a 4 value, a chip is past the corner. */
+[data-blok-database-drawer]:has([data-blok-database-drawer-module]) [data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > :is([data-blok-database-drawer-prop-head], [data-blok-database-drawer-prop-value]) {
   border-radius: var(--blok-radius-control-sm);
+  --blok-radius-inner: var(--blok-radius-control);
 }
 
 [data-blok-database-drawer-prop-value][role="button"] {
@@ -8772,7 +8846,7 @@ textarea[data-blok-database-property-description][data-blok-field] {
   margin-inline-start: auto;
   flex-shrink: 0;
   padding: var(--blok-space-0-5);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background-color: var(--blok-database-table-open-bg);
   box-shadow: var(--blok-database-table-open-shadow);
 }
@@ -8786,7 +8860,7 @@ textarea[data-blok-database-property-description][data-blok-field] {
 [data-blok-popover-custom-class~='blok-database-cell-editor'] [data-blok-popover-container] {
   --blok-popover-box-shadow: var(--blok-database-cell-editor-shadow);
   --max-height: calc(100dvh - 2 * var(--blok-space-3));
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-surface);
   padding: 0;
 }
 
@@ -8937,7 +9011,7 @@ textarea[data-blok-database-cell-input] {
 /* notion-motion.md Round 9: the chip × and the option ⋯ round 6. */
 [data-blok-database-select-chip-remove],
 [data-blok-database-select-option-menu] {
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
 }
 
 /* notion-motion.md Round 113 §1 #8: the token × fills on hover. Notion's dark fill is unread. */
@@ -9391,7 +9465,7 @@ textarea[data-blok-database-cell-input] {
   block-size: 48px;
   padding: var(--blok-space-1-5) var(--blok-space-3);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   background-color: transparent;
   box-shadow: 0 0 0 1px var(--blok-database-card-ring);
   color: var(--blok-database-show-as-tile-text);
@@ -9652,7 +9726,7 @@ textarea[data-blok-database-cell-input] {
 
 /* notion-motion.md Round 9: the multi-select input row rounds 6 like its box. */
 [data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-select-editor="multiSelect"] [data-blok-database-select-chips] {
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-surface);
 }
 
 /* research/08: the select hint is 12/14.4 weight 500. */
@@ -9745,7 +9819,7 @@ textarea[data-blok-database-cell-input] {
 [data-blok-database-option-name] {
   padding: var(--blok-space-1) var(--blok-space-2);
   border: 1px solid var(--blok-database-drawer-border);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-field);
 }
 
 /* notion-motion.md Round 59 §5: Edit property's add field is 276x28, 12 in from the 300 flyout (the list sits 4 in). */
@@ -10097,6 +10171,7 @@ textarea[data-blok-database-cell-input] {
   max-width: 200px;
   height: 20px;
   line-height: 20px;
+  border-radius: var(--blok-radius-control-sm);
 }
 
 /* notion-spec-2 §21.9: the Button pill is 20 tall here, 24 on board, gallery and table. */
@@ -11055,7 +11130,8 @@ textarea[data-blok-database-cell-input] {
 }
 
 [data-blok-database-table-cell][data-blok-database-table-cell-anchor] {
-  border-radius: var(--blok-radius-mark);
+  /* The ring is drawn on the square grid cell, so it keeps the cell's square corner (corner rule 9). */
+  border-radius: 0;
   box-shadow: inset 0 0 0 2px var(--blok-database-table-cell-ring);
 }
 
@@ -11206,7 +11282,7 @@ textarea[data-blok-database-cell-input] {
 /* notion-spec-2 §18.2: Configure rollup is 20x20 with 6px corners, so its box with Copy is 48 wide. */
 [data-blok-database-table-cell-action="configure"] {
   width: 20px;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-table-cell-action]:hover {
@@ -11228,7 +11304,7 @@ textarea[data-blok-database-cell-input] {
   height: 20px;
   padding: 0 var(--blok-space-1);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: var(--blok-database-comment-badge-text);
   font: inherit;
@@ -11270,7 +11346,7 @@ textarea[data-blok-database-cell-input] {
 [data-blok-database-comment] {
   position: relative;
   padding: var(--blok-space-1) var(--blok-space-1) var(--blok-space-1) 32px;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
 }
 
 [data-blok-database-comment] > div:first-of-type {
@@ -11340,6 +11416,11 @@ textarea[data-blok-database-cell-input] {
   color: var(--blok-database-ink-secondary);
   cursor: pointer;
   transition: background-color 0.1s ease-in-out;
+}
+
+/* In the cell popover, Send ends 8 in from the card, so it nests in the card's corner. */
+[data-blok-popover-item-html] > [data-blok-database-comments] > [data-blok-database-comment-composer] > [data-blok-database-comment-send] {
+  border-radius: var(--blok-radius-control-sm);
 }
 
 /* notion-motion.md Round 62 §2: Attach at + 378, Mention at + 408, Send at + 438: 30 apart, the composer gap is 4. */
@@ -11480,7 +11561,7 @@ textarea[data-blok-database-cell-input] {
   height: 20px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: var(--blok-database-ink-secondary);
   cursor: pointer;
@@ -11710,7 +11791,7 @@ a[data-blok-database-comment-mention-chip] {
   height: 20px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background-color: var(--blok-database-table-open-bg);
   box-shadow: var(--blok-database-table-open-shadow);
   color: var(--blok-database-ink-secondary);
@@ -11767,7 +11848,7 @@ a[data-blok-database-comment-mention-chip] {
   margin-inline-end: var(--blok-space-2);
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: var(--blok-database-ink-secondary);
   cursor: pointer;
@@ -11806,7 +11887,6 @@ a[data-blok-database-comment-mention-chip] {
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: var(--blok-database-table-gutter-icon);
   cursor: pointer;
@@ -11814,12 +11894,14 @@ a[data-blok-database-comment-mention-chip] {
 
 [data-blok-database-table-row-add] {
   width: 24px;
+  border-radius: var(--blok-radius-control);
 }
 
 /* Notion's "+" and grip centres sit 75px and 53px before the table, 8px clear of the checkbox slot. */
 [data-blok-database-table-row-handle] {
   width: 18px;
   margin-inline-end: var(--blok-space-2);
+  border-radius: var(--blok-radius-control-sm);
   cursor: grab;
 }
 
@@ -12238,7 +12320,7 @@ button[data-blok-database-table-calc] > [data-blok-database-table-calc-box]:hove
   height: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: transparent;
   color: var(--blok-database-table-cell-text);
   cursor: pointer;
@@ -12447,7 +12529,8 @@ button[data-blok-database-table-group-count]:hover {
   /* notion-motion.md Round 27 §3 "Row gutter and selection": segments abut, radius 5. */
   gap: 0;
   height: 32px;
-  border-radius: var(--blok-radius-selection-bar);
+  /* A bar, not a card: 32px tall. */
+  border-radius: var(--blok-radius-control);
   background-color: var(--blok-database-popover-bg);
   box-shadow: var(--blok-database-table-selection-shadow);
 }
@@ -12557,8 +12640,8 @@ button[data-blok-database-table-group-count]:hover {
   width: 30px;
   border-start-start-radius: 0;
   border-end-start-radius: 0;
-  border-start-end-radius: var(--blok-radius-selection-bar);
-  border-end-end-radius: var(--blok-radius-selection-bar);
+  border-start-end-radius: var(--blok-radius-control);
+  border-end-end-radius: var(--blok-radius-control);
 }
 
 [data-blok-database-table-selection-bar] button:hover {
@@ -12847,7 +12930,7 @@ button[data-blok-database-table-group-count]:hover {
   height: 24px;
   padding: 0 var(--blok-space-1-5);
   gap: var(--blok-space-1);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   transition: background-color 0.02s ease-in;
 }
 
@@ -13227,7 +13310,7 @@ button[data-blok-database-table-group-count]:hover {
   height: 20px;
   padding-inline: var(--blok-space-1);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: var(--blok-database-ink-secondary);
   font: inherit;
@@ -13315,10 +13398,20 @@ button[data-blok-database-table-group-count]:hover {
   margin: 0;
   padding-inline: var(--blok-space-2);
   border: 1px solid var(--blok-database-table-control-border);
-  border-radius: var(--blok-radius-control);
   background-color: transparent;
   color: var(--blok-database-ink);
   font: inherit;
+}
+
+[data-blok-database-chip-select] {
+  /* 8px inside the filter card's 10 corner. */
+  border-radius: var(--blok-radius-control-sm);
+}
+
+[data-blok-database-chip-relative] [data-blok-database-panel-input],
+[data-blok-database-chip-between] [data-blok-database-panel-input] {
+  /* 8px inside the filter card's 10 corner. */
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-chip-relative] [data-blok-database-panel-input] {
@@ -13403,7 +13496,7 @@ button[data-blok-database-table-group-count]:hover {
 /* r22-d-t5-tip.raw: invalid text keeps its ink. "Invalid date" sits left of the field, on the body. */
 [data-blok-database-chip-date-error] {
   position: fixed;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-surface);
   background: var(--blok-tooltip-bg);
   pointer-events: none;
 }
@@ -13441,6 +13534,16 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-chip-date-field] > [data-blok-database-chip-date-clear] {
   border-radius: var(--blok-radius-pill);
+}
+
+/* The filter calendar's arrows are 24px buttons. */
+[data-blok-database-chip-month] :is([data-blok-database-date-prev], [data-blok-database-date-next]) {
+  border-radius: var(--blok-radius-control);
+}
+
+/* As the card's last part, the month's bottom row sits 6px inside the card's 10 corner; every day shares that corner (corner rule 9). */
+[data-blok-database-chip-month]:last-child [data-blok-database-date-day] {
+  border-radius: var(--blok-radius-control-sm);
 }
 
 /* Round 21 §6: under the day calendar the note has no rule above it. */
@@ -13644,7 +13747,8 @@ button[data-blok-database-table-group-count]:hover {
   padding-block: calc(var(--blok-space-2) - var(--blok-border-width-hairline));
   padding-inline: var(--blok-space-2);
   border: var(--blok-border-width-hairline) solid var(--blok-database-table-border);
-  border-radius: var(--blok-radius-dialog);
+  /* 56px tall: past a field's height, so it takes the large corner. */
+  border-radius: var(--blok-radius-control-lg);
 }
 
 [data-blok-database-ai-prompt] > span {
@@ -13798,7 +13902,7 @@ button[data-blok-database-table-group-count]:hover {
   --blok-database-tpl-card-tint: var(--blok-database-starter-tile-pink-ink);
 }
 
-/* A template's database icon (research/27:42): 21x21, radius 4px, before the title. */
+/* A template's database icon (research/27:42): 21x21, before the title. */
 [data-blok-database-icon] {
   display: inline-flex;
   flex: none;
@@ -13808,7 +13912,7 @@ button[data-blok-database-table-group-count]:hover {
   justify-content: center;
   margin-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
   margin-inline-end: var(--blok-space-2);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
 }
 
 /* The icon carries the title's centring offset; a single-view row carries it already. */
@@ -13964,7 +14068,7 @@ button[data-blok-database-table-group-count]:hover {
   gap: var(--blok-space-2);
   block-size: 52px;
   padding: var(--blok-space-4);
-  border-radius: var(--blok-radius-dialog);
+  border-radius: var(--blok-radius-control-lg);
   font-size: 14px;
   line-height: 20px;
   font-weight: 500;
@@ -13989,7 +14093,7 @@ button[data-blok-database-table-group-count]:hover {
 [data-blok-database-starter-primary] {
   block-size: 32px;
   border: 0;
-  border-radius: var(--blok-radius-control-lg);
+  border-radius: var(--blok-radius-control);
   background-color: var(--blok-database-new-bg);
   color: var(--blok-database-new-text);
   font-size: 14px;
@@ -14003,7 +14107,7 @@ button[data-blok-database-table-group-count]:hover {
   overflow: hidden;
   padding: var(--blok-space-10);
   border: 1px solid var(--blok-database-tpl-border);
-  border-radius: var(--blok-radius-dialog);
+  border-radius: var(--blok-radius-control-lg);
   color: var(--blok-database-ink);
 }
 
@@ -14079,7 +14183,8 @@ button[data-blok-database-table-group-count]:hover {
 [data-blok-database-card-layout] {
   margin: var(--blok-space-2) var(--blok-space-1) var(--blok-space-1);
   padding: var(--blok-space-2) var(--blok-space-3) var(--blok-space-3);
-  border-radius: var(--blok-radius-control);
+  /* A large part 4px inside the settings card keeps its own corner. */
+  border-radius: var(--blok-radius-control-lg);
   background: var(--blok-database-hover-bg);
 }
 
@@ -14221,7 +14326,7 @@ button[data-blok-database-table-group-count]:hover {
   block-size: 36px;
   padding-inline: var(--blok-space-3);
   border: 1px solid var(--blok-database-tpl-border);
-  border-radius: var(--blok-radius-surface);
+  border-radius: var(--blok-radius-field);
   background-color: var(--blok-database-confirm-bg);
   color: var(--blok-database-ink);
   font: inherit;
@@ -14252,7 +14357,7 @@ button[data-blok-database-table-group-count]:hover {
   box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--blok-database-tpl-border);
-  border-radius: var(--blok-radius-dialog);
+  border-radius: var(--blok-radius-control-lg);
   color: var(--blok-database-ink);
   font: inherit;
   text-align: start;
@@ -14381,7 +14486,7 @@ button[data-blok-database-table-group-count]:hover {
   display: block;
   block-size: 24px;
   margin-block-start: var(--blok-space-1);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background-color: transparent;
   box-shadow: 0 0 0 1px var(--blok-database-tpl-border);
 }
@@ -14735,7 +14840,7 @@ button[data-blok-database-table-group-count]:hover {
   padding-block: var(--blok-space-0-75);
   padding-inline: calc(var(--blok-menu-field-pad) + var(--blok-border-width-hairline));
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-field);
   background-color: var(--blok-database-panel-input-bg);
   color: var(--blok-database-ink);
   font: inherit;
@@ -15323,6 +15428,16 @@ button[data-blok-database-table-group-count]:hover {
   cursor: pointer;
 }
 
+/* The last row sits 6 above the card bottom, so its eye nests in the card's corner.
+   Every eye in the card takes that corner: like parts share one. */
+[data-blok-database-panel]:has([data-blok-database-panel-list]:last-child > [data-blok-database-panel-list-item]:last-child > [data-blok-database-property-visibility-row]) [data-blok-database-property-visibility-row] {
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1-5)));
+}
+
+[data-blok-database-property-visibility-row] > [data-blok-database-property-eye] {
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
+}
+
 /* notion-motion.md Round 24 §1 (r24-grp.raw): the pin touches the eye. */
 [data-blok-database-group-pin] + [data-blok-database-property-eye] {
   margin-inline-start: calc(-1 * var(--blok-space-2));
@@ -15436,6 +15551,7 @@ button[data-blok-database-table-group-count]:hover {
 
 /* r21-cc-*-cc.raw: the name's text starts 13 in from the card, as the lines below it. */
 [data-blok-database-color-rule-header] {
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-border-width-hairline) - var(--blok-space-1-25)));
   padding: 0 0 0 var(--blok-space-2);
 }
 
@@ -15482,7 +15598,8 @@ button[data-blok-database-table-group-count]:hover {
   margin-inline-end: var(--blok-space-1);
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control);
+  /* 5 below the rule card's top: the header publishes that corner. */
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background: transparent;
   color: var(--blok-database-table-header-icon);
   cursor: pointer;
@@ -15507,7 +15624,7 @@ button[data-blok-database-color-rule-value] {
   margin: var(--blok-space-1-5) var(--blok-space-1) var(--blok-space-0-75);
   padding: var(--blok-space-0-5) var(--blok-space-1);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   font: inherit;
   cursor: pointer;
@@ -15558,7 +15675,7 @@ label[data-blok-database-color-rule-box]:has([data-blok-database-color-rule-pref
   line-height: 22px;
   padding: var(--blok-space-1) var(--blok-space-1-5);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-field);
   background-color: var(--blok-database-panel-input-bg);
   box-shadow: inset 0 0 0 1px var(--blok-database-table-control-border);
   color: var(--blok-database-ink);
@@ -15578,6 +15695,7 @@ label[data-blok-database-color-rule-box]:has([data-blok-database-color-rule-pref
 /* r20-cc-is-parts.raw: the "Select..." field ends in a 16x16 ⌄ in rgb(173, 169, 163).
    Round 104 §2: the text is 200 wide; the ⌄ is level with its top, 2 after it and 8 in from the end. */
 button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-field] {
+  border-radius: var(--blok-radius-control-sm);
   display: flex;
   align-items: flex-start;
   gap: var(--blok-space-0-5);
@@ -15730,7 +15848,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-color-swatch] > [data-blok-database-color-chip] {
   width: 26px;
   height: 26px;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-color-setting-value] > [data-blok-database-color-chip] {
@@ -15836,10 +15954,19 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   margin: var(--blok-space-0-25);
   padding: var(--blok-space-2) var(--blok-space-2) var(--blok-space-1);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   background-color: var(--blok-database-column-bg);
   /* Round 83 §5 (r83-n-af-group-box.raw): a ring, not a border, so the box keeps its measured size. */
   box-shadow: 0 0 0 1px var(--blok-database-table-border);
+}
+
+/* A nested group's rules sit 8px inside its 10 box, so they take 4; the panel's other rule controls share it (corner rules 2 and 9). */
+[data-blok-database-panel]:has([data-blok-database-filter-group]) [data-blok-database-filter-rule-button],
+[data-blok-database-panel]:has([data-blok-database-filter-group]) [data-blok-database-filter-rule-value],
+[data-blok-database-panel]:has([data-blok-database-filter-group]) [data-blok-database-filter-rule-more],
+[data-blok-database-panel]:has([data-blok-database-filter-group]) [data-blok-database-filter-group-more],
+[data-blok-database-panel]:has([data-blok-database-filter-group]) [data-blok-database-filter-conjunction] {
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-filter-group] > [data-blok-database-filter-rule],
@@ -16035,6 +16162,23 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   height: 20px;
 }
 
+/* A rule sits 8 in from the card, so its end and start buttons nest in the card's corner.
+   The first rule's buttons nest under the top; every rule's take the same corner: like parts share one. */
+[data-blok-database-panel] > [data-blok-database-filter-rule] {
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
+}
+
+[data-blok-database-panel] > [data-blok-database-filter-rule] > [data-blok-database-filter-rule-more],
+[data-blok-database-panel] > [data-blok-database-filter-rule] [data-blok-database-filter-conjunction],
+[data-blok-database-panel] > [data-blok-database-filter-rule] > :is([data-blok-database-filter-rule-button], [data-blok-database-filter-rule-value]) {
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
+}
+
+/* The first sort sits 8 below the card top: its buttons nest in the card's corner. */
+[data-blok-database-panel] > [data-blok-database-panel-list]:first-child > [data-blok-database-panel-list-item]:first-child > [data-blok-database-sort-row] {
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
+}
+
 /* r35:497-509, r10-sort-popover.png: rules 40px apart, the first 8px down, Add sort 6px under the last, 4px under Delete sort. */
 [data-blok-database-panel-page="sort"] {
   padding-block-end: var(--blok-space-1);
@@ -16108,7 +16252,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   height: 32px;
   padding: 0 var(--blok-space-2);
   border: 1px solid var(--blok-database-table-control-border);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background-color: var(--blok-database-sort-button-bg);
   color: var(--blok-database-table-cell-text);
   font-weight: 500;
@@ -16249,6 +16393,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   min-width: 0;
   overflow: hidden;
   border-radius: var(--blok-radius-surface);
+  /* The hover actions sit 8px in. */
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
   background-color: var(--blok-database-gallery-card-bg);
   box-shadow: var(--blok-database-gallery-card-shadow);
   cursor: pointer;
@@ -16471,6 +16617,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   height: 20px;
   line-height: 20px;
   max-width: 200px;
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-gallery-property] [data-blok-database-file-chip] > [data-blok-database-cell-link],
@@ -16517,7 +16664,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding: 0 var(--blok-space-2);
   min-height: 32px;
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background: transparent;
   color: var(--blok-database-gallery-muted-text);
   font-size: 14px;
@@ -16802,7 +16949,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   block-size: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control-lg);
+  border-radius: var(--blok-radius-control);
   background-color: var(--blok-database-calendar-add-bg);
   box-shadow: var(--blok-database-popover-shadow);
   color: var(--blok-database-calendar-nav-icon);
@@ -16814,7 +16961,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   content: "";
   position: absolute;
   inset: 2px;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-calendar-add] svg {
@@ -16853,6 +17000,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   column-gap: var(--blok-space-1-5);
   padding: var(--blok-space-0-5) var(--blok-space-1-5);
   white-space: nowrap;
+  /* A bar, not a block: 28px tall. */
   border-radius: var(--blok-radius-control);
   background-color: var(--blok-database-calendar-event-bg);
   box-shadow: var(--blok-database-calendar-event-shadow);
@@ -16876,13 +17024,21 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   content: "";
   position: absolute;
   inset: 1px;
-  /* Longhands: a week-cut card squares its cut corners. */
-  border-start-start-radius: inherit;
-  border-start-end-radius: inherit;
-  border-end-start-radius: inherit;
-  border-end-end-radius: inherit;
+  /* 1px in, the halo is its own 26px box with the 26px role. */
+  border-radius: var(--blok-radius-control);
   background-color: var(--blok-icon-active-bg);
   pointer-events: none;
+}
+
+/* A week-cut card's halo squares its cut corners too. */
+[data-blok-database-calendar-event][data-continues-before]::after {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+[data-blok-database-calendar-event][data-continues-after]::after {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
 }
 
 [data-blok-database-calendar-event]:focus-visible {
@@ -16906,6 +17062,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding: var(--blok-space-0-5) var(--blok-space-1-5);
   overflow: hidden;
   white-space: nowrap;
+  /* The event it carries is a bar, not a card. */
   border-radius: var(--blok-radius-control);
   background-color: var(--blok-database-calendar-event-bg);
   box-shadow: var(--blok-database-calendar-event-shadow);
@@ -17317,6 +17474,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   block-size: 36px;
   padding: 0;
   line-height: 20px;
+  border-radius: var(--blok-radius-control-lg);
 }
 
 [data-blok-database-timeline-new-lane] [data-blok-database-timeline-new]:hover {
@@ -17901,6 +18059,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   /* A short bar runs its title and properties past its end (research/21, 80-alarm-timeline.png). */
   overflow: visible;
   white-space: nowrap;
+  /* A bar, not a block: 34px tall. */
   border-radius: var(--blok-radius-control);
   background-color: var(--blok-database-timeline-bar-bg);
   box-shadow: var(--blok-database-timeline-bar-shadow);
@@ -17958,10 +18117,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   content: "";
   position: absolute;
   inset: 2px;
-  border-start-start-radius: inherit;
-  border-start-end-radius: inherit;
-  border-end-start-radius: inherit;
-  border-end-end-radius: inherit;
+  /* 2px in, the plate is its own 30px box with the 30px role. */
+  border-radius: var(--blok-radius-control);
   background-color: var(--blok-icon-active-bg);
   pointer-events: none;
   opacity: 0;
@@ -18302,7 +18459,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   min-block-size: 28px;
   box-sizing: border-box;
   padding: var(--blok-space-1-25);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   font-size: 12px;
   line-height: 18px;
   overflow: hidden;
@@ -18465,7 +18622,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   height: 24px;
   padding: 0 var(--blok-space-1-5);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -18697,7 +18854,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-relation-editor] [data-blok-database-relation-head] ~ [role="listbox"] [data-blok-database-relation-option] {
   min-height: var(--blok-menu-row);
   padding: 0 var(--blok-menu-plate-pad);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   font-weight: 500;
   line-height: 16.8px;
 }
@@ -18782,6 +18939,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   width: 24px;
   height: 24px;
   margin-inline-start: auto;
+  /* 2px inside the 6 row. */
   border-radius: var(--blok-radius-control-sm);
   background-color: var(--blok-database-popover-bg);
   box-shadow: var(--blok-database-relation-toggle-shadow);
@@ -18917,7 +19075,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-file-menu] {
   width: 24px;
   height: 24px;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   color: var(--blok-database-ink-secondary);
   transition: background-color 0.02s ease-in;
 }
@@ -19037,7 +19195,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   height: 28px;
   padding: 0 var(--blok-space-2);
   border: none;
-  border-radius: var(--blok-radius-control);
+  /* 6px inside the panel's 10 corner. */
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   font: inherit;
   line-height: 16.8px;
@@ -19114,6 +19273,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   width: auto;
   height: 36px;
   margin: var(--blok-space-1);
+  /* 4px inside the panel's 10 corner, so the field shares its centre. */
+  border-radius: var(--blok-radius-control);
 }
 
 [data-blok-database-files-panel] [data-blok-database-files-link-submit] {
@@ -19125,12 +19286,12 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   flex-direction: column;
 }
 
-/* notion-spec-2 §18.3: the Edit formula box is radius 12px. */
+/* The Edit formula box is a floating card like every cell editor. */
 [data-blok-popover-custom-class~='blok-database-cell-editor'] [data-blok-popover-container]:has([data-blok-database-formula-editor]) {
   /* The popover's min-width is its --width (740); without 0 here the cap cannot win. */
   min-inline-size: 0;
   max-inline-size: calc(100vw - 2 * var(--blok-space-3));
-  border-radius: var(--blok-radius-dialog);
+  border-radius: var(--blok-radius-surface);
 }
 
 /* Title then close ×. `formula-editor.png`: the title starts 18px in. Title type is a Blok value: unmeasured. */
@@ -19197,6 +19358,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   white-space: pre-wrap;
   font-family: var(--blok-font-mono, ui-monospace, monospace);
   cursor: text;
+  border-radius: var(--blok-radius-field);
 }
 
 /* `30-formula-empty.png`: "Your formula" is sans, warm grey rgb(188,186,182) (784,284), 1.8:1 on the box;
@@ -19573,7 +19735,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   column-gap: var(--blok-space-2);
   padding: var(--blok-space-1-5);
   border: 1px solid var(--blok-database-formula-example-border);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   background: transparent;
   font-family: var(--blok-font-mono, ui-monospace, monospace);
   font-size: 12px;
@@ -19606,7 +19768,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   margin-block: calc(-1 * var(--blok-space-0-75));
   padding: 0;
   border: 0;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: var(--blok-database-ink-secondary);
   cursor: pointer;
@@ -19718,7 +19880,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   flex: none;
   inline-size: 8px;
   block-size: 8px;
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-chart-anchor] {
@@ -19812,7 +19974,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   display: inline-flex;
   padding: var(--blok-space-1);
   border: none;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background: transparent;
   color: var(--blok-database-table-header-icon);
   cursor: pointer;
@@ -20068,7 +20230,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   inline-size: 100%;
   max-inline-size: 692px;
   padding: var(--blok-space-4);
-  border-radius: var(--blok-radius-dialog);
+  border-radius: var(--blok-radius-block);
   background-color: var(--blok-database-feed-card-bg);
   box-shadow: var(--blok-database-feed-card-shadow);
 }
@@ -20170,7 +20332,9 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   gap: var(--blok-space-0-25);
   padding: var(--blok-space-0-5);
   border: 1px solid var(--blok-database-feed-actions-border);
+  /* A bar, not a card: 30px tall. Its buttons sit 1px + 2px in. */
   border-radius: var(--blok-radius-control);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-border-width-hairline) - var(--blok-space-0-5)));
   background-color: var(--blok-database-feed-actions-bg);
   box-shadow: var(--blok-database-feed-actions-shadow);
   opacity: 0;
@@ -20196,7 +20360,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   block-size: 24px;
   padding: 0;
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background: transparent;
   color: var(--blok-database-table-header-icon);
   cursor: pointer;
@@ -20757,7 +20921,7 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-template-banner] {
   margin-block-end: var(--blok-space-3);
   padding: var(--blok-space-2) var(--blok-space-3);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-block);
   background-color: var(--blok-bg-secondary);
   color: var(--blok-database-ink-secondary);
   font-size: 14px;
@@ -20776,7 +20940,7 @@ button[data-blok-database-feed-reaction]:hover,
   gap: var(--blok-space-0-5);
   padding: var(--blok-space-0-5) var(--blok-space-2);
   border: 1px solid var(--blok-database-table-control-border);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -20826,7 +20990,7 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-template-cadence-save] {
   padding: 0 var(--blok-space-1);
   border: none;
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   background: transparent;
   color: var(--blok-database-ink);
   font: inherit;
@@ -20874,10 +21038,19 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-template-cadence-row] select,
 [data-blok-database-template-cadence-field] input {
   border: 1px solid var(--blok-database-table-control-border);
-  border-radius: var(--blok-radius-control);
   background: transparent;
   color: inherit;
   font: inherit;
+}
+
+[data-blok-database-template-cadence-row] input,
+[data-blok-database-template-cadence-field] input {
+  border-radius: var(--blok-radius-field);
+}
+
+/* A select is a button, not a field: it takes its height role. */
+[data-blok-database-template-cadence-row] select {
+  border-radius: var(--blok-radius-control);
 }
 
 [data-blok-database-template-cadence-ordinal] {
@@ -21355,7 +21528,7 @@ button[data-blok-database-feed-reaction]:hover,
   padding: var(--blok-space-3);
   /* notion-motion.md Round 65 §4: the title sits 22 under the card top. */
   padding-block-start: 22px;
-  border-radius: var(--blok-radius-dialog);
+  border-radius: var(--blok-radius-block);
   background-color: var(--blok-database-form-question-bg);
   box-shadow: var(--blok-database-form-question-ring) 0 0 0 0, var(--blok-database-form-question-ring) 0 0 0 0.5px inset;
   transition: box-shadow 0.3s;
@@ -21450,7 +21623,7 @@ button[data-blok-database-feed-reaction]:hover,
 }
 
 [data-blok-database-form-header] [data-blok-page-icon] {
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control-lg);
 }
 
 [data-blok-database-form-header] [data-blok-page-icon]:hover:not(:disabled) {
@@ -21626,7 +21799,7 @@ button[data-blok-database-feed-reaction]:hover,
 
 [data-blok-database-form-slot] {
   block-size: 36px;
-  border-radius: var(--blok-radius-dialog);
+  border-radius: var(--blok-radius-block);
   background: var(--blok-database-hover-bg);
   transition: opacity 200ms ease-out;
 }
@@ -21737,7 +21910,7 @@ button[data-blok-database-feed-reaction]:hover,
   align-items: center;
   justify-content: center;
   border: 1px solid var(--blok-database-form-type-frame);
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-control);
   background-color: var(--blok-database-form-type-bg);
 }
 
@@ -21838,10 +22011,15 @@ button[data-blok-database-feed-reaction]:hover,
   padding-block: var(--blok-space-1);
   padding-inline: var(--blok-space-2);
   border: 1px solid var(--blok-database-form-answer-border);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-field);
   background-color: transparent;
   color: var(--blok-database-ink);
   font: inherit;
+}
+
+/* A picker answer is a button, not a field: its 38px height takes the large corner. */
+[data-blok-database-form-question] button[data-blok-database-form-provider-answer]:not([data-blok-database-form-checkbox-label]) {
+  border-radius: var(--blok-radius-control-lg);
 }
 
 /* notion-motion.md Round 74 §5: a text answer's text is 9px 10px in, the border included. Other answer types are unmeasured. */
@@ -22013,7 +22191,7 @@ button[data-blok-database-feed-reaction]:hover,
   inline-size: 15px;
   block-size: 15px;
   margin: 1.5px;
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-checkbox);
   /* Round 77 §4: the page colour, rgb(25,25,25) in dark, not the 32 card fill. */
   background-color: var(--blok-bg-primary);
   box-shadow: 0 0 0 1.5px var(--blok-database-form-mark-ring, var(--blok-database-table-border));
@@ -22056,6 +22234,11 @@ button[data-blok-database-feed-reaction]:hover,
   color: var(--blok-database-ink-tertiary);
   cursor: pointer;
   visibility: hidden;
+}
+
+/* Delete sits 4px inside the option's 6 corner. */
+[data-blok-database-form-option-delete] {
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-form-option]:hover :is([data-blok-database-form-option-handle], [data-blok-database-form-option-delete]),
@@ -22114,7 +22297,8 @@ button[data-blok-database-feed-reaction]:hover,
   margin-block-end: var(--blok-space-1);
   padding-inline: calc(var(--blok-space-2-5) - var(--blok-border-width-hairline)) calc(var(--blok-space-1-5) - var(--blok-border-width-hairline));
   border: 1px solid var(--blok-database-form-answer-border);
-  border-radius: var(--blok-radius-control);
+  /* A picker box, not a field: its 38px height takes the large corner. */
+  border-radius: var(--blok-radius-control-lg);
   color: var(--blok-database-title-placeholder);
 }
 
@@ -22144,7 +22328,7 @@ button[data-blok-database-feed-reaction]:hover,
   max-inline-size: 560px;
   margin-block-end: var(--blok-space-4);
   padding: var(--blok-space-2) var(--blok-space-3);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-block);
   /* Measured the column tint in both themes (research/21 §1k). */
   background-color: var(--blok-database-column-bg);
   color: var(--blok-database-ink-secondary);
@@ -22220,7 +22404,7 @@ button[data-blok-database-feed-reaction]:hover,
 [data-blok-database-form-share-badge] {
   margin-inline-start: var(--blok-space-1-5);
   padding: 0 var(--blok-space-1);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-sm);
   font-size: 11px;
   font-weight: 500;
 }
@@ -22253,7 +22437,7 @@ button[data-blok-database-feed-reaction]:hover,
   gap: var(--blok-space-1);
   padding: var(--blok-space-1) var(--blok-space-2);
   border: 1px solid var(--blok-database-table-control-border);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-control-lg);
   background: transparent;
   color: var(--blok-database-ink);
   font: inherit;
@@ -22416,7 +22600,9 @@ button[data-blok-database-feed-reaction]:hover,
   inset-inline-end: var(--blok-space-2);
   display: flex;
   padding: var(--blok-space-0-5);
+  /* A bar, not a card: 28px tall. Its button sits 2px in. */
   border-radius: var(--blok-radius-control);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-0-5)));
   background-color: var(--blok-bg-primary);
   /* notion-motion.md Round 52 §2: the same shadow as the place cell's map link. */
   box-shadow: var(--blok-database-place-map-link-shadow);
@@ -22431,7 +22617,7 @@ button[data-blok-database-feed-reaction]:hover,
   block-size: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--blok-radius-control-sm);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   background-color: transparent;
   color: var(--blok-database-map-add-pin-icon);
   cursor: pointer;
@@ -22537,7 +22723,7 @@ button[data-blok-database-feed-reaction]:hover,
   min-inline-size: 216px;
   max-inline-size: min(360px, 100vw);
   padding: var(--blok-space-2-5) var(--blok-space-3) var(--blok-space-2);
-  border-radius: var(--blok-radius-control);
+  border-radius: var(--blok-radius-surface);
   background-color: var(--blok-database-popover-bg);
   box-shadow: var(--blok-database-popover-shadow);
   color: var(--blok-database-ink);
@@ -22562,7 +22748,8 @@ button[data-blok-database-feed-reaction]:hover,
   position: relative;
   block-size: 168px;
   margin-block-start: var(--blok-space-2);
-  border-radius: var(--blok-radius-control);
+  /* A large part inside the card keeps its own corner. */
+  border-radius: var(--blok-radius-control-lg);
   overflow: hidden;
 }
 
@@ -22680,7 +22867,8 @@ button[data-blok-database-feed-reaction]:hover,
   position: relative;
   block-size: 168px;
   margin: var(--blok-space-1);
-  border-radius: var(--blok-radius-control);
+  /* A large part 4px inside the card keeps its own corner. */
+  border-radius: var(--blok-radius-control-lg);
   overflow: hidden;
 }
 
@@ -22799,13 +22987,21 @@ button[data-blok-database-feed-reaction]:hover,
   height: 28px;
   padding: 0 var(--blok-space-1-5);
   border: none;
-  border-radius: var(--blok-radius-control);
   background: none;
   color: var(--blok-database-ink-secondary);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
   transition: background-color 100ms ease-in-out;
+}
+
+[data-blok-database-dashboard-add-widget] {
+  border-radius: var(--blok-radius-control);
+}
+
+/* The ⋯ is 20 wide, so its short side takes the small corner. */
+[data-blok-database-dashboard-widget-menu] {
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-database-dashboard-widget-menu] {

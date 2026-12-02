@@ -74,7 +74,7 @@ describe('toast card', () => {
     expect(radius(css, "[data-blok-toast='card'] [data-blok-toast-part='thumb']")).toBe('var(--blok-radius-control-lg)');
     expect(radius(css, "[data-blok-toast='card'] [data-blok-toast-part='check']")).toBe('var(--blok-radius-control-lg)');
     expect(radius(css, "[data-blok-toast='card'] [data-blok-toast-part='count']")).toBe('var(--blok-radius-pill)');
-    expect(radius(css, "[data-blok-toast='card'] [data-blok-toast-part='action']")).toBe('var(--blok-radius-pill)');
+    expect(radius(css, "[data-blok-toast='card'] [data-blok-toast-part='action']")).toBe('var(--blok-radius-control)');
   });
 
   it('declares no per-component radius tokens', () => {
@@ -92,9 +92,13 @@ describe('emoji picker', () => {
   });
 
   it('header controls use control roles by height', () => {
-    expect(radius(css, `${scope} [data-emoji-picker-clear]`)).toBe('var(--blok-radius-control)');
+    // 1px inside the search field's corner, so it takes the floor.
+    expect(radius(css, `${scope} [data-emoji-picker-clear]`)).toBe('var(--blok-radius-control-sm)');
+    // Fallback for the inline picker; the full picker's header publishes an inner radius (8px from the card's corners).
     expect(radius(css, `${scope} :is([data-emoji-picker-skin-toggle], [data-emoji-picker-random], [data-emoji-picker-remove])`))
-      .toBe('var(--blok-radius-control)');
+      .toBe('var(--blok-radius-inner, var(--blok-radius-control))');
+    expect(prop(css, `${scope}:not([data-emoji-picker-inline]) [data-emoji-picker-header]`, '--blok-radius-inner'))
+      .toBe('max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)))');
     expect(radius(css, `${scope} [data-emoji-picker-empty] button`)).toBe('var(--blok-radius-control)');
     expect(radius(css, `${scope} [data-emoji-native]`)).toBe('var(--blok-radius-control-lg)');
     expect(radius(css, '[data-emoji-picker-body]::-webkit-scrollbar-thumb')).toBe('var(--blok-radius-control-sm)');
@@ -108,13 +112,10 @@ describe('emoji picker', () => {
     expect(radius(css, `${dial} button`)).toBeNull();
   });
 
-  it('category nav nests inside the card border + its 4px block padding', () => {
-    const nav = `${scope} [data-emoji-picker-nav]`;
-
-    expect(prop(css, nav, '--blok-radius-inner'))
-      .toBe('max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-border-width-hairline) - var(--blok-space-1)))');
-    expect(radius(css, `${scope} [data-emoji-nav]`)).toBe(inner('control-lg'));
-    expect(radius(css, `${scope} [data-emoji-nav-indicator]`)).toBe(inner('control-lg'));
+  it('category nav tabs are 36px tall, so they keep their own corner', () => {
+    expect(prop(css, `${scope} [data-emoji-picker-nav]`, '--blok-radius-inner')).toBeNull();
+    expect(radius(css, `${scope} [data-emoji-nav]`)).toBe('var(--blok-radius-control-lg)');
+    expect(radius(css, `${scope} [data-emoji-nav-indicator]`)).toBe('var(--blok-radius-control-lg)');
   });
 
   it('empty-state art cards are surfaces', () => {
@@ -135,8 +136,8 @@ describe('find', () => {
     expect(radius(css, '[data-blok-find-text-button]')).toBe(inner('control'));
   });
 
-  it('micro shapes use the notch', () => {
-    expect(radius(css, '[data-blok-find-lens-box]')).toBe('var(--blok-radius-notch)');
+  it('the lens ring around a line of text takes the small-control corner', () => {
+    expect(radius(css, '[data-blok-find-lens-box]')).toBe('var(--blok-radius-control-sm)');
   });
 
   it('paints the bar from a skin on the dock, so the bloom can grow it without moving layout', () => {
@@ -168,8 +169,8 @@ describe('presence', () => {
 
   it('pins agent label, outline and face roles separately from human circles', () => {
     expect(radius(css, '[data-blok-agent-marker-label]')).toBe('var(--blok-radius-control-sm)');
-    expect(radius(css, '[data-blok-agent-marker]')).toBe('var(--blok-radius-control)');
-    expect(radius(css, '[data-blok-presence-face][data-blok-presence-agent]')).toBe('var(--blok-radius-control-sm)');
+    expect(radius(css, '[data-blok-agent-marker]')).toBe('var(--blok-radius-block)');
+    expect(radius(css, '[data-blok-presence-face][data-blok-presence-agent]')).toBe('var(--blok-radius-control)');
     expect(radius(css, '[data-blok-presence-face]')).toBe('50%');
     expect(radius(css, '[data-blok-presence-face-overflow]')).toBe('50%');
   });

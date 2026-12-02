@@ -99,6 +99,13 @@ describe('renderRadiusGallery', () => {
     }
   });
 
+  it('falls back to the colors.css px of each outer radius before the stylesheet loads', () => {
+    const outer = queryOne<HTMLSelectElement>(container, '[data-radius-demo="outer"]');
+
+    // surface 10, dialog 12, control-lg 10.
+    expect([...outer.options].map((option) => option.textContent)).toEqual(['10px', '12px', '10px']);
+  });
+
   it('updates the nesting demo when the padding changes', () => {
     const outer = queryOne<HTMLSelectElement>(container, '[data-radius-demo="outer"]');
     const gap = queryOne<HTMLInputElement>(container, '[data-radius-demo="gap"]');

@@ -552,11 +552,12 @@ describe('Notifier draw', () => {
   });
 
   describe('CSS', () => {
-    it('rounds the toast as a surface, its ~28px buttons as controls and its input as a field', () => {
+    it('rounds the toast as a surface, its ~28px buttons by the dialog corner 8px away, and its input as a field', () => {
       expect(CSS.surface).toBe('rounded-(--blok-radius-surface)');
       expect(CSS.dialog).toBe('rounded-(--blok-radius-dialog)');
       expect(CSS.notification).not.toMatch(/(^|\s)rounded/);
-      expect(CSS.btn.split(' ')).toContain('rounded-(--blok-radius-control)');
+      expect(CSS.btnsWrapper.split(' ')).toContain('[--blok-radius-inner:max(var(--blok-radius-floor),calc(var(--blok-radius-dialog)-var(--blok-space-2)))]');
+      expect(CSS.btn.split(' ')).toContain('rounded-(--blok-radius-inner,var(--blok-radius-control))');
       expect(CSS.input.split(' ')).toContain('rounded-(--blok-radius-field)');
     });
 

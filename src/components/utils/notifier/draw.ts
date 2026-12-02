@@ -32,8 +32,9 @@ export const CSS = {
   surface: 'rounded-(--blok-radius-surface)',
   dialog: 'rounded-(--blok-radius-dialog)',
   messageWrapper: 'flex-1 min-w-0',
-  btnsWrapper: 'flex flex-row flex-nowrap mt-[8px] gap-2',
-  btn: 'border-none rounded-(--blok-radius-control) text-[13px] py-[5px] px-3 cursor-pointer outline-hidden font-medium',
+  // Only dialogs have buttons. They sit py-2 (8px) from the dialog's bottom corners.
+  btnsWrapper: 'flex flex-row flex-nowrap mt-[8px] gap-2 [--blok-radius-inner:max(var(--blok-radius-floor),calc(var(--blok-radius-dialog)-var(--blok-space-2)))]',
+  btn: 'border-none rounded-(--blok-radius-inner,var(--blok-radius-control)) text-[13px] py-[5px] px-3 cursor-pointer outline-hidden font-medium',
   okBtn: 'bg-white/15 text-[#f5f5f5] hover:bg-white/25',
   cancelBtn: 'bg-white/8 text-[#a1a1aa] hover:bg-white/12',
   input: twJoin(
@@ -43,7 +44,7 @@ export const CSS = {
     'placeholder:text-white/30 focus:border-focus-ring focus:shadow-[inset_0_0_0_1px_var(--blok-focus-ring)]'
   ),
   dismissBtn: twJoin(
-    'shrink-0 ms-3 -me-2 grid place-items-center w-6 h-6 rounded-full',
+    'shrink-0 ms-3 -me-2 grid place-items-center w-6 h-6 rounded-(--blok-radius-control-sm)',
     'border-none bg-transparent text-[#a1a1aa] text-[16px] leading-none cursor-pointer',
     'outline-hidden hover:bg-white/10 hover:text-[#f5f5f5]',
     'focus-visible:ring-2 focus-visible:ring-focus-ring'

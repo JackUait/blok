@@ -181,7 +181,8 @@ for (const path of paths) {
 
       for (const button of [ property, direction ]) {
         await expect(button).toHaveCSS('border-top', `1px solid ${look.border}`);
-        await expect(button).toHaveCSS('border-radius', '6px');
+        // The first sort sits 8px inside the 10px card: max(4, 10 - 8).
+        await expect(button).toHaveCSS('border-radius', '4px');
         await expect(button).toHaveCSS('background-color', look.sortBg);
         await expect(button).toHaveCSS('font-weight', '500');
         await expect(button).toHaveCSS('color', look.sortLabel);
@@ -233,7 +234,7 @@ for (const path of paths) {
       await expect(icon).toBeVisible();
       expect(await size(icon)).toEqual({ width: 28, height: 28 });
       await expect(icon).toHaveCSS('border-top', `1px solid ${look.border}`);
-      await expect(icon).toHaveCSS('border-radius', '6px');
+      await expect(icon).toHaveCSS('border-radius', '4px');
       await expect(icon).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect(icon).toHaveCSS('color', look.iconInk);
       await icon.hover();
@@ -530,7 +531,7 @@ test.describe('property header menu: Edit property opens one level at a time (re
     expect(short?.x).toBeCloseTo(headerBox?.x ?? -1, 1);
     // Sub-pixel: the tooltip places itself with the whole-pixel clientHeight.
     expect((short?.y ?? 0) + (short?.height ?? 0)).toBeCloseTo((headerBox?.y ?? 0) - 6, 0);
-    await expect(hint).toHaveCSS('border-radius', '6px');
+    await expect(hint).toHaveCSS('border-radius', '10px');
     expect(await hintLines()).toEqual([
       { text: 'Amount', size: '12px', weight: '400' },
       { text: 'Short one', size: '12px', weight: '400' },

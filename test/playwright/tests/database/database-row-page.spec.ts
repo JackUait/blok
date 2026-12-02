@@ -959,6 +959,7 @@ test.describe('row page cover', () => {
       await expect(change).toHaveCSS('font-size', '12px');
       await expect(change).toHaveCSS('line-height', '16px');
       await expect(change).toHaveCSS('padding', '0px 6px');
+      // A 28px bar is 6; its buttons sit 2px inside it, so they nest to 4 (corner rules).
       await expect(change).toHaveCSS('border-radius', '4px');
       await expect(coverGroup(page)).toHaveCSS('padding', '2px');
       await expect(coverGroup(page)).toHaveCSS('border-radius', '6px');

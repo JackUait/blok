@@ -165,12 +165,12 @@ describe('form preview cover and icon', () => {
 describe('form builder question card (research/21 §1k)', () => {
   const card = '[data-blok-database-form-question]:has(> [data-blok-database-form-question-header])';
 
-  it('draws an editable question as a 12px card with a 0.5px inset ring, builder only', () => {
+  it('draws an editable question as a block card with a 0.5px inset ring, builder only', () => {
     const body = ruleBody(card);
 
     expect(body).toContain('background-color: var(--blok-database-form-question-bg)');
     expect(body).toContain('box-shadow: var(--blok-database-form-question-ring) 0 0 0 0, var(--blok-database-form-question-ring) 0 0 0 0.5px inset');
-    expect(body).toContain('border-radius: var(--blok-radius-dialog)');
+    expect(body).toContain('border-radius: var(--blok-radius-block)');
     expect(body).toContain('padding: var(--blok-space-3)');
     // notion-motion.md Round 65 §4: the title sits 22 under the card top (Round 31's 144 pitch: 120-tall cards).
     expect(body).toContain('padding-block-start: 22px');
@@ -323,7 +323,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(text).toContain('padding-block: calc(var(--blok-space-2-25) - var(--blok-border-width-hairline))');
     expect(text).toContain('padding-inline: calc(var(--blok-space-2-5) - var(--blok-border-width-hairline))');
     expect(ruleBody('[data-blok-database-form-question] :is(input:not([type="checkbox"], [type="radio"], [data-blok-database-form-question-name], [data-blok-database-form-option-name]), textarea, select, [data-blok-database-form-provider-answer]):not([data-blok-database-form-checkbox-label])'))
-      .toContain('border-radius: var(--blok-radius-control)');
+      .toContain('border-radius: var(--blok-radius-field)');
   });
 
   // notion-motion.md Round 75 §2 (r75-n-form-answers.raw): Date, Select and Multi-select answers start 62 under the card top,
@@ -364,7 +364,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(mark).toContain('box-shadow: 0 0 0 1.5px var(--blok-database-form-mark-ring, var(--blok-database-table-border))');
     // Round 77 §4 "Dark marks": the fill is the page colour, white in light and rgb(25,25,25) in dark.
     expect(mark).toContain('background-color: var(--blok-bg-primary)');
-    expect(mark).toContain('border-radius: var(--blok-radius-mark)');
+    expect(mark).toContain('border-radius: var(--blok-radius-checkbox)');
     expect(ruleBody('[data-blok-database-form-option] input[type="radio"]')).toContain('border-radius: 50%');
   });
 
@@ -425,7 +425,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(ruleBody('[data-blok-database-form-checkbox-text]')).toContain('color: var(--blok-database-ink)');
   });
 
-  // Round 78 §3 "Respondent checkbox": an 18 box holding a 15x15 white mark at +1.5, r2, ring rgba(27,21,0,0.19) 1.5px.
+  // Round 78 §3 "Respondent checkbox": an 18 box holding a 15x15 white mark at +1.5, ring rgba(27,21,0,0.19) 1.5px.
   // Dark is unmeasured: the builder mark's dark ring (Round 77 §4).
   it('draws a respondent\'s checkbox as the builder\'s 18px box and 15px mark, with a darker ring', () => {
     const slot = ruleBody(':is([data-blok-database-form-option], [data-blok-database-form-checkbox-row], [data-blok-database-form-checkbox-answer]) input:is([type="radio"], [type="checkbox"])');
@@ -434,7 +434,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(slot).toContain('inline-size: 18px');
     expect(mark).toContain('inline-size: 15px');
     expect(mark).toContain('margin: 1.5px');
-    expect(mark).toContain('border-radius: var(--blok-radius-mark)');
+    expect(mark).toContain('border-radius: var(--blok-radius-checkbox)');
     expect(mark).toContain('box-shadow: 0 0 0 1.5px var(--blok-database-form-mark-ring, var(--blok-database-table-border))');
     expect(ruleBody('[data-blok-database-form-checkbox-answer]')).toContain('--blok-database-form-mark-ring: var(--blok-database-form-answer-mark-ring)');
     expect(tokenValues('--blok-database-form-answer-mark-ring')).toEqual(['rgba(27, 21, 0, 0.19)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)']);
@@ -488,17 +488,17 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(database).not.toContain('[data-blok-database-form-required-toggle]');
   });
 
-  it('draws the insert slot 36 tall and 12 round, and Select type rows 44 tall with a framed 32px icon', () => {
+  it('draws the insert slot 36 tall and block round, and Select type rows 44 tall with a framed 32px icon', () => {
     const slot = ruleBody('[data-blok-database-form-slot]');
     const icon = ruleBody('[data-blok-database-form-type-row] > [data-blok-database-panel-icon]');
 
     expect(slot).toContain('block-size: 36px');
-    expect(slot).toContain('border-radius: var(--blok-radius-dialog)');
+    expect(slot).toContain('border-radius: var(--blok-radius-block)');
     expect(slot).not.toMatch(/35, 131, 226/);
     expect(ruleBody('[data-blok-database-form-type-row]')).toContain('min-height: 44px');
     expect(icon).toContain('inline-size: 32px');
     expect(icon).toContain('block-size: 32px');
-    expect(icon).toContain('border-radius: var(--blok-radius-control-sm)');
+    expect(icon).toContain('border-radius: var(--blok-radius-control)');
     expect(icon).toContain('border: 1px solid var(--blok-database-form-type-frame)');
     expect(tokenValues('--blok-database-form-type-frame')[0]).toBe('rgba(84, 72, 49, 0.15)');
   });
@@ -552,7 +552,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(tile).toContain('inline-size: 32px');
     expect(tile).toContain('block-size: 32px');
     expect(tile).toContain('border: 1px solid var(--blok-database-form-type-frame)');
-    expect(tile).toContain('border-radius: var(--blok-radius-control-sm)');
+    expect(tile).toContain('border-radius: var(--blok-radius-control)');
     expect(tile).toContain('background-color: var(--blok-database-form-type-bg)');
     expect(ruleBody('[data-blok-database-form-existing-row] > [data-blok-database-panel-icon] svg')).toContain('width: 20px');
   });
@@ -668,9 +668,10 @@ describe('form builder question card (research/21 §1k)', () => {
       const withIcon = `${header} > [data-blok-database-form-header-row]:has(> [data-blok-page-icon])`;
       const withCover = `${header}:has(> [data-blok-page-cover])`;
 
-      it('draws the icon as a 78 box with radius 4 and no hover fill, 8 right of the title', () => {
+      // A 78px box takes the large corner (corner rules).
+      it('draws the icon as a 78 box with radius 10 and no hover fill, 8 right of the title', () => {
         expect(ruleBody('[data-blok-database-form-header]')).toContain('--blok-page-icon-box: 78px');
-        expect(ruleBody('[data-blok-database-form-header] [data-blok-page-icon]')).toContain('border-radius: var(--blok-radius-control-sm)');
+        expect(ruleBody('[data-blok-database-form-header] [data-blok-page-icon]')).toContain('border-radius: var(--blok-radius-control-lg)');
         expect(ruleBody('[data-blok-database-form-header] [data-blok-page-icon]:hover:not(:disabled)')).toContain('background: transparent');
         expect(ruleBody(`${withIcon} > [data-blok-page-icon]`)).toContain('margin-inline-start: calc(var(--blok-space-2) - var(--blok-space-1-25))');
       });

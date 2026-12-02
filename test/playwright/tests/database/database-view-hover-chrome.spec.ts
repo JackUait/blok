@@ -169,7 +169,8 @@ for (const theme of THEMES) {
       expect(await size(card.locator('[data-blok-database-card-actions]'))).toEqual({ width: 57, height: 24 });
     });
 
-    test('board: the card action pill and its buttons have 4px corners, as measured', async ({ page }) => {
+    // The card keeps its 10 inside its column; the pill sits 8px inside that corner, so it nests to 4 (corner rules).
+    test('board: the card action pill and its buttons have 4px corners', async ({ page }) => {
       await mount(page, blocks({ type: 'board', groupBy: 'p-stage' }));
       const card = page.locator('[data-blok-database-card][data-row-id="r1"]');
 

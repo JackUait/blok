@@ -221,7 +221,7 @@ export class DatabaseView {
     cardEl.setAttribute('data-card-id', card.id);
     cardEl.setAttribute('role', 'listitem');
     cardEl.style.padding = '10px 12px';
-    cardEl.style.borderRadius = '8px';
+    cardEl.style.borderRadius = '10px';
     cardEl.style.cursor = 'pointer';
     cardEl.style.position = 'relative';
 

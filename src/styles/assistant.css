@@ -18,8 +18,8 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--blok-popover-border);
-  border-radius: var(--blok-radius-dialog);
-  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-dialog) - var(--blok-space-2)));
+  border-radius: var(--blok-radius-surface);
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-2)));
   background: var(--blok-popover-bg);
   /* The mockup's 4% and 6% lift, from the popover shadow token so dark mode follows. */
   box-shadow:
@@ -397,6 +397,11 @@
   animation-play-state: paused;
 }
 
+/* Keep's halo is a 36px box of its own, so it takes its own height's corner, not the button's. */
+[data-blok-assistant-keep]::before {
+  border-radius: var(--blok-radius-control-lg);
+}
+
 [data-blok-assistant-send]:hover:not(:disabled)::before,
 [data-blok-assistant-keep]:hover::before {
   opacity: 0.3;
@@ -448,7 +453,7 @@
 [data-blok-assistant-stop-glyph] {
   width: 9px;
   aspect-ratio: 1;
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-control-sm);
   background: var(--blok-popover-bg);
 }
 
@@ -465,7 +470,7 @@
   transform: scale(1.06);
 }
 
-/* Discard and Keep: labelled pills. Discard is outlined; Keep is ink and redraws its check on hover. */
+/* Discard and Keep: labelled buttons. Discard is outlined; Keep is ink and redraws its check on hover. */
 [data-blok-assistant-undo],
 [data-blok-assistant-keep] {
   display: inline-flex;
@@ -473,7 +478,7 @@
   gap: var(--blok-space-1-5);
   height: var(--_blok-assistant-pill);
   padding-inline: var(--blok-space-2-5) var(--blok-space-3);
-  border-radius: var(--blok-radius-pill);
+  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   font-size: var(--blok-font-size-ui-compact);
   font-weight: var(--blok-font-weight-medium);
   white-space: nowrap;
@@ -740,7 +745,7 @@
   font-size: 0.875em;
   background: var(--blok-bg-tertiary);
   padding: var(--blok-space-0-5) var(--blok-space-1);
-  border-radius: var(--blok-radius-mark);
+  border-radius: var(--blok-radius-control-sm);
 }
 
 [data-blok-assistant-reply] pre {

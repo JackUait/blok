@@ -74,7 +74,8 @@ describe('advanced filter popover', () => {
 
     expect(declared(group, 'border')).toEqual(['none']);
     expect(declared(group, 'background-color')).toEqual(['var(--blok-database-column-bg)']);
-    expect(declared(group, 'border-radius')).toEqual(['var(--blok-radius-control)']);
+    // A 120px box takes the large corner.
+    expect(declared(group, 'border-radius')).toEqual(['var(--blok-radius-control-lg)']);
     expect(declared(group, 'padding')).toEqual(['var(--blok-space-2) var(--blok-space-2) var(--blok-space-1)']);
     expect(declared(group, 'gap')).toEqual(['var(--blok-space-2)']);
   });

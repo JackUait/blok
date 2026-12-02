@@ -1,4 +1,4 @@
-import React, { useEffect, type ReactElement } from 'react';
+import { useEffect, type ReactElement } from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, renderHook, act } from '@testing-library/react';
 

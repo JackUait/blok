@@ -13,7 +13,7 @@
  * holder stays empty until reload. The tools pass their own host element so the
  * registry's ownership check can reject the stale teardown.
  */
-import React from 'react';
+import type React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 

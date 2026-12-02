@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
-import React, { type DependencyList } from 'react';
+import type { DependencyList } from 'react';
 import { useBlok } from '../../../packages/react/src/useBlok';
 import { BlokContent } from '../../../packages/react/src/BlokContent';
 import type { UseBlokConfig } from '../../../packages/react/src/types';

@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import React from 'react';
+import type React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 // Deep imports on purpose: the package index re-exports the full editor

@@ -13,7 +13,6 @@
  * restore (`load`, `replay`, `paste`) or the off-tree `probe`, and never before
  * the portal has committed.
  */
-import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, act } from '@testing-library/react';
 

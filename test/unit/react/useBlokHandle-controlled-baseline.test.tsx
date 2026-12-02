@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
-import React from 'react';
+import type React from 'react';
 import { BlokEditor } from '../../../packages/react/src/BlokEditor';
 import { useBlokHandle, type BlokEditorHandle } from '../../../packages/react/src/useBlokHandle';
 import type { OutputData } from '../../../types';

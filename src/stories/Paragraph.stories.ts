@@ -102,7 +102,7 @@ const createFullCustomEditor = (args: ParagraphArgs): HTMLElement => createEdito
   tools: {
     paragraph: {
       class: Paragraph,
-      config: fullCustomConfig,
+      ...fullCustomConfig,
     },
   },
 });

@@ -79,7 +79,7 @@ function buildRuleIndex(css: string): RuleRecord[] {
           declarations.push({
             prop: decl.prop,
             value: normalizeValue(decl.value),
-            important: decl.important,
+            important: decl.important === true,
           });
         });
         records.push({

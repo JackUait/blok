@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
-import { basename, resolve, join, dirname } from 'node:path'
+import { basename, resolve, join, dirname, relative } from 'node:path'
 import { init as initLexer, parse as parseModule } from 'es-module-lexer/minimal'
 import postcss from 'postcss'
 import ts from 'typescript'
@@ -482,6 +482,22 @@ describe('eager ESM path ships no ES2023+ runtime APIs', () => {
     ).toBe(true)
   })
 
+  // Mermaid loads each diagram and each layout (grid, elk, swimlanes...) through its own
+  // import(). If a bump or a bundler change pulls one in statically, every diagram fetches it.
+  it("keeps mermaid's lazy diagrams and layouts out of what every diagram loads", async () => {
+    await initLexer()
+    const core = listJsFiles(dist).find((file) => /mermaid\.core-[^/]*\.mjs$/.test(file))
+    expect(core).toBeDefined()
+    const coreFile = core ?? ''
+    const lazy = parseModule(readFileSync(coreFile, 'utf-8'))[0]
+      .filter(({ n: spec, d }) => d >= 0 && spec?.startsWith('.'))
+      .map(({ n: spec }) => join(dirname(coreFile), spec ?? ''))
+    expect(lazy.some((file) => basename(file).startsWith('grid-'))).toBe(true)
+    expect(lazy.some((file) => basename(file).startsWith('elk-'))).toBe(true)
+    const eager = new Set([...staticClosure(), ...staticClosure([relative(dist, coreFile).replace(/\.mjs$/, '')])])
+    expect(lazy.filter((file) => eager.has(file)).map((file) => basename(file))).toEqual([])
+  })
+
   it('keeps MapLibre behind a dynamic import (non-vacuity)', async () => {
     await initLexer()
     const closure = [...staticClosure()]
@@ -919,6 +935,8 @@ describe('dist weight (consumer parse cost)', () => {
     // 470,957 bytes; code measured 17,261,125. pdf.js's cmaps, fonts and wasm are base64 data chunks.
     // 15.25 MiB (USER, 2026-11-26): string-only chunks count as data. Code measured 17,549,726 before,
     // 1,793,846 of it in 8 string-only chunks (database CSS 583 KB, pdf.js decoder source 471 KB).
+    // 15.75 MiB (mermaid 12.4, maplibre 6.20): code went 15,895,733 -> 16,231,736 bytes, all of it in lazy
+    // chunks (grid 134 KB, layered 62 KB, elkjs +40 KB, MapLibre +50 KB); the entries' static closure shrank 544 bytes.
     const codeBytes = esFiles
       .filter((file) => {
         const code = readFileSync(file, 'utf-8')
@@ -927,7 +945,7 @@ describe('dist weight (consumer parse cost)', () => {
       })
       .reduce((sum, file) => sum + readFileSync(file).byteLength, 0)
     expect(esFiles.filter((file) => BASE64_DATA_CHUNK.test(readFileSync(file, 'utf-8'))).length).toBeGreaterThan(100)
-    expect(codeBytes).toBeLessThan(15.25 * 1024 * 1024)
+    expect(codeBytes).toBeLessThan(15.75 * 1024 * 1024)
   })
 
   // Minifiers keep the newlines inside string and template literals (the SVG
@@ -1016,8 +1034,14 @@ describe('runtime reachability of hand-copied public surfaces', () => {
   // exports explicitly, so a missing runtime re-export is invisible until the
   // import blows up in production. Source-level tests cannot catch that gap —
   // only reading the emitted bundle can.
-  const exportsName = (file: string, name: string): boolean =>
-    new RegExp(`\\b(?:as\\s+)?${name}\\b`).test(readFileSync(file, 'utf-8').slice(-8192))
+  // Export lists sit at the end, but CJS output may also assign `exports.X=`
+  // mid-file (rolldown 1.3 inlines it next to the value).
+  const exportsName = (file: string, name: string): boolean => {
+    const code = readFileSync(file, 'utf-8')
+
+    return new RegExp(`\\b(?:as\\s+)?${name}\\b`).test(code.slice(-8192)) ||
+      (file.endsWith('.cjs') && new RegExp(`\\bexports\\.${name}\\s*=`).test(code))
+  }
 
   const reactDist = resolve(dist, '../packages/react/dist')
 

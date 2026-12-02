@@ -163,7 +163,7 @@ test('time zone list: its scrollbar is the shared thumb and stays out of the men
   await page.locator('[data-blok-database-date-setting="timeZone"]').click();
   const menu = page.locator('[data-blok-database-date-setting-menu="timeZone"]');
   const list = menu.locator('[data-blok-database-date-zone-list]');
-  const read = (): Promise<{ lane: number; hidden: boolean; top: number; bottom: number; radius: number; inside: boolean }> =>
+  const read = (): Promise<{ lane: number; hidden: boolean | 'until-found'; top: number; bottom: number; radius: number; inside: boolean }> =>
     menu.evaluate((card) => {
       const scroller = card.querySelector('[data-blok-database-date-zone-list]');
       const thumb = card.querySelector(':scope > [data-blok-scroll-thumb]');

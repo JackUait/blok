@@ -51,7 +51,7 @@ interface Geometry {
   /** Width the native scrollbar takes from the list. */
   nativeLane: number;
   nativeWidth: string;
-  thumbHidden: boolean;
+  thumbHidden: boolean | 'until-found';
   /** Thumb top below the card top, and thumb bottom above the card bottom. */
   top: number;
   bottom: number;

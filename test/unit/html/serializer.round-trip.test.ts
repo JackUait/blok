@@ -113,7 +113,9 @@ const reasons = (tree: ParentNode): Set<string> => {
     add(isHtml(node, 'nobr') && hasAncestor(node, (up) => isHtml(up, 'nobr')), 'misnesting the parser undoes');
     add(isHtml(node, 'form') && hasAncestor(node, (up) => isHtml(up, 'form')), 'misnesting the parser undoes');
     add(isHtml(node, HEADING) && hasAncestor(node, (up) => isHtml(up, HEADING)), 'misnesting the parser undoes');
-    add(isHtml(node) && CLOSES_P.has(node.tagName) && isHtml(parent, 'p'), 'misnesting the parser undoes');
+    add(isHtml(node) && CLOSES_P.has(node.tagName) && hasAncestor(node, (up) => isHtml(up, 'p')), 'misnesting the parser undoes');
+    // Whitespace after </frameset> reconstructs formatting elements into <html>.
+    add(isHtml(node) && FORMATTING.has(node.tagName) && isHtml(parent, 'html'), 'formatting element outside body');
     add(isHtml(node, 'table') && isHtml(parent) && FORMATTING.has(parent.tagName), 'misnesting the parser undoes');
   });
 
@@ -143,15 +145,6 @@ const attributeKeys = (tree: ParentNode): string[] =>
     .filter(isElementNode)
     .flatMap((node) => node.attrs.map((attr) => `${node.tagName} ${attr.namespace ?? ''} ${attr.name}=${attr.value}`));
 
-const tryParse = (build: (html: string) => ParentNode, html: string): ParentNode | null => {
-  try {
-    return build(html);
-  } catch {
-    // parse5 throws a RangeError on adjacent low surrogates.
-    return null;
-  }
-};
-
 describe('html serializer round trip through parse5', () => {
   it('never adds an attribute, and adds only <p> and formatting elements, on the whole corpus (scripting on both times)', () => {
     const inputs = [
@@ -160,35 +153,25 @@ describe('html serializer round trip through parse5', () => {
       ...storedFields(),
       ...Array.from({ length: 20_000 }, (_, seed) => fuzzHtml(seed)),
     ];
-    const tally = { trees: 0, changed: 0, oneReason: 0, reparseThrew: 0, addedAttributes: [] as string[], addedElements: new Set<string>(), unexplained: [] as string[] };
+    const tally = { trees: 0, changed: 0, oneReason: 0, addedAttributes: [] as string[], addedElements: new Set<string>(), unexplained: [] as string[] };
     // Re-parsed with scripting off, noscript content turns from text into markup.
     const scriptingOff = { gainedWithNoscript: 0, gainedWithout: [] as string[] };
     const reasonCounts = new Map<string, number>();
 
     inputs.forEach((html) => {
       MODES.forEach(([build, buildScriptingOff]) => {
-        const tree = tryParse(build, html);
-
-        if (tree === null) {
-          return;
-        }
+        const tree = build(html);
         const output = serialize(tree);
-        const again = tryParse(build, output);
+        const again = build(output);
 
         tally.trees += 1;
-        if (again === null) {
-          // A tree can hold two lone low surrogates in separate text nodes; written out, they sit side by side.
-          tally.reparseThrew += 1;
-
-          return;
-        }
         const original = new Set(attributeKeys(tree));
         // Reconstructing a formatting element clones it with its attributes:
         // another copy of a pair the tree already had, never a new one.
         const newAttributes = (reparsed: ParentNode): string[] =>
           added(attributeKeys(tree), attributeKeys(reparsed)).filter((key) => !(FORMATTING.has(key.split(' ')[0]) && original.has(key)));
-        const off = tryParse(buildScriptingOff, output);
-        const offGained = off !== null && (added(elementKeys(tree), elementKeys(off)).length > 0 || newAttributes(off).length > 0);
+        const off = buildScriptingOff(output);
+        const offGained = added(elementKeys(tree), elementKeys(off)).length > 0 || newAttributes(off).length > 0;
 
         if (offGained && allNodes(tree).some((node) => isHtml(node, 'noscript'))) {
           scriptingOff.gainedWithNoscript += 1;

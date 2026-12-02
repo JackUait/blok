@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeAll, hitsEntitiesBug, parse5Attribute, parse5Text } from './entities-oracle-bug';
+import { decodeAll, parse5Attribute, parse5Text } from './char-ref-oracle';
 import { LEGACY_ENTITIES, NAMED_ENTITIES } from '../../../src/html/entities';
 import { PACKED_ENTITIES } from '../../../src/markdown/engine/entities';
 
@@ -7,9 +7,6 @@ const names = [
   ...PACKED_ENTITIES.split('~').map((pair) => `${pair.slice(0, pair.indexOf(' '))};`),
   ...LEGACY_ENTITIES.split(' '),
 ];
-// Inputs parse5 8.0.1 (entities 8.0.0 inside) misreads; see entities-oracle-bug.ts.
-// entities 8.1.0, which follows the spec, agreed with us on every input (checked out of tree).
-const KNOWN_ORACLE_BUGS = 364;
 const SUFFIXES = ['', ';', '=', 'x', 'Z', '1', '#', ' ', '<', '&amp;', '"'];
 
 describe('readCharRef', () => {
@@ -28,11 +25,9 @@ describe('readCharRef', () => {
 
       return SUFFIXES.flatMap((suffix) => [`&${bare}${suffix}`, `&${name}${suffix}`, `a&${bare.slice(0, -1)}${suffix}`]);
     });
-    const checked = inputs.filter((input) => !hitsEntitiesBug(input));
-    const textDiffs = checked.filter((input) => decodeAll(input, false) !== parse5Text(input));
-    const attrDiffs = checked.filter((input) => decodeAll(input, true) !== parse5Attribute(input));
+    const textDiffs = inputs.filter((input) => decodeAll(input, false) !== parse5Text(input));
+    const attrDiffs = inputs.filter((input) => decodeAll(input, true) !== parse5Attribute(input));
 
-    expect(inputs.length - checked.length).toBe(KNOWN_ORACLE_BUGS);
     expect(textDiffs).toEqual([]);
     expect(attrDiffs).toEqual([]);
   });

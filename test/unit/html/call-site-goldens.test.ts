@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * What every HTML-parsing call site in Blok returned on parse5 8.0.1, over
+ * What every HTML-parsing call site in Blok returns (parser matching parse5 8.1.1), over
  * the parser corpus. src/html must keep every row byte-identical.
  *
  * Re-record only on purpose, after reading why a row changed:

@@ -4,8 +4,6 @@ import { Tokenizer as Parse5Tokenizer, TokenizerMode as Parse5Mode } from 'parse
 import { Tokenizer } from '../../../src/html/tokenizer';
 import { TokenizerMode } from '../../../src/html/token';
 import { fuzzHtml, realDocuments, storedFields, treeConstructionInputs } from './corpus';
-import { hitsEntitiesBug } from './entities-oracle-bug';
-import { repairSurrogates } from '../../../src/view/html-text';
 import { Collector, type Collected } from './token-collector';
 
 /** What the tree builder may set on a tokenizer: the same three fields on ours and parse5's. */
@@ -90,7 +88,7 @@ interface Start {
 
 const DATA: Start = { mode: TokenizerMode.DATA, lastStartTagName: '', foreign: false };
 
-/** Our tokens, or null when ours throws like parse5 (see `rejectLikeParse5`). */
+/** Our tokens, or null when ours throws a RangeError. */
 const ours = (html: string, start: Start): { tokens: Collected; mixed: string[] } | null => {
   const simulator = new FeedbackSimulator(MODES, true);
   const tokenizer = new Tokenizer(simulator);
@@ -111,7 +109,7 @@ const ours = (html: string, start: Start): { tokens: Collected; mixed: string[] 
   return { tokens: simulator.tokens, mixed: simulator.mixed };
 };
 
-/** parse5's tokens, or null when parse5 throws (two low surrogates in a row). */
+/** parse5's tokens, or null when parse5 throws a RangeError. */
 const theirs = (html: string, start: Start): Collected | null => {
   const simulator = new FeedbackSimulator(PARSE5_MODES, false);
   const tokenizer = new Parse5Tokenizer({}, simulator);
@@ -134,70 +132,33 @@ const theirs = (html: string, start: Start): Collected | null => {
 
 interface Tally {
   compared: number;
-  parse5Throws: number;
-  entitiesBug: number;
   diffs: string[];
-  /** Inputs compared again after the surrogate repair. */
-  repaired: number;
 }
 
-/**
- * Compares every input. Inputs both tokenizers throw on are compared again
- * after the repair Blok's callers apply, so the rest of them is still checked.
- */
+/** Compares every input; a throw on either side is a diff. */
 const compare = (inputs: string[], start: Start): Tally => {
-  const tally = compareOnce(inputs, start);
-  const repaired = compareOnce(repairedInputs.splice(0), start);
-
-  return {
-    compared: tally.compared + repaired.compared,
-    parse5Throws: tally.parse5Throws + repaired.parse5Throws,
-    entitiesBug: tally.entitiesBug + repaired.entitiesBug,
-    diffs: [...tally.diffs, ...repaired.diffs.map((diff) => `after repair: ${diff}`)],
-    repaired: repaired.compared,
-  };
-};
-
-const repairedInputs: string[] = [];
-
-const compareOnce = (inputs: string[], start: Start): Tally => {
-  const tally: Tally = { compared: 0, parse5Throws: 0, entitiesBug: 0, diffs: [], repaired: 0 };
+  const tally: Tally = { compared: 0, diffs: [] };
 
   inputs.forEach((html) => {
     const actual = ours(html, start);
     const expected = theirs(html, start);
 
+    tally.compared += 1;
     if (actual === null || expected === null) {
-      if (actual === null && expected === null) {
-        tally.parse5Throws += 1;
-        repairedInputs.push(repairSurrogates(html));
-      } else {
-        tally.diffs.push(`${actual === null ? 'only ours' : 'only parse5'} throws ${JSON.stringify(html.slice(0, 200))}`);
-        tally.compared += 1;
-      }
-
-      return;
-    }
-
-    if (actual.mixed.length > 0) {
+      tally.diffs.push(`${actual === null ? 'ours' : 'parse5'} throws ${JSON.stringify(html.slice(0, 200))}`);
+    } else if (actual.mixed.length > 0) {
       tally.diffs.push(`mixed kinds ${JSON.stringify(html.slice(0, 200))}: ${actual.mixed.join(', ')}`);
     } else if (JSON.stringify(actual.tokens) !== JSON.stringify(expected)) {
-      if (hitsEntitiesBug(html)) {
-        tally.entitiesBug += 1;
-
-        return;
-      }
       tally.diffs.push(JSON.stringify(html.slice(0, 200)));
     }
-    tally.compared += 1;
   });
 
   return tally;
 };
 
-/** Printed so a run shows how much was compared and what was skipped. */
+/** Printed so a run shows how much was compared. */
 const report = (name: string, tally: Tally): void => {
-  console.info(`${name}: ${tally.compared} compared, ${tally.parse5Throws} both threw (${tally.repaired} compared after repair), ${tally.entitiesBug} skipped (entities 8.0.0 bug), ${tally.diffs.length} diffs`);
+  console.info(`${name}: ${tally.compared} compared, ${tally.diffs.length} diffs`);
 };
 
 const FUZZ_SEEDS = 20_000;
@@ -213,7 +174,6 @@ describe('Tokenizer against parse5', SLOW, () => {
     report('real documents', tally);
     expect(tally.diffs).toEqual([]);
     expect(tally.compared).toBeGreaterThan(10);
-    expect(tally.entitiesBug).toBe(0);
   });
 
   it('matches on every tree-construction input', () => {
@@ -222,8 +182,7 @@ describe('Tokenizer against parse5', SLOW, () => {
 
     report('tree-construction inputs', tally);
     expect(tally.diffs).toEqual([]);
-    expect(tally.compared - tally.repaired + tally.parse5Throws + tally.entitiesBug).toBe(inputs.length);
-    expect(tally.entitiesBug).toBe(0);
+    expect(tally.compared).toBe(inputs.length);
   });
 
   it('matches on stored fields', () => {
@@ -232,8 +191,7 @@ describe('Tokenizer against parse5', SLOW, () => {
 
     report('stored fields', tally);
     expect(tally.diffs).toEqual([]);
-    expect(tally.compared - tally.repaired + tally.parse5Throws).toBe(inputs.length);
-    expect(tally.entitiesBug).toBe(0);
+    expect(tally.compared).toBe(inputs.length);
   });
 
   it(`matches on ${FUZZ_SEEDS} fuzzed fragments`, () => {
@@ -241,9 +199,7 @@ describe('Tokenizer against parse5', SLOW, () => {
 
     report('fuzz', tally);
     expect(tally.diffs).toEqual([]);
-    expect(tally.compared - tally.repaired + tally.parse5Throws + tally.entitiesBug).toBe(FUZZ_SEEDS);
-    expect(tally.repaired).toBe(tally.parse5Throws);
-    expect(tally.entitiesBug).toBe(0);
+    expect(tally.compared).toBe(FUZZ_SEEDS);
   });
 
   it.each([
@@ -260,8 +216,6 @@ describe('Tokenizer against parse5', SLOW, () => {
 
     report(`mode ${start.mode} after <${start.lastStartTagName}> foreign ${String(start.foreign)}`, tally);
     expect(tally.diffs).toEqual([]);
-    expect(tally.compared - tally.repaired + tally.parse5Throws).toBe(inputs.length);
-    expect(tally.repaired).toBe(tally.parse5Throws);
-    expect(tally.entitiesBug).toBe(0);
+    expect(tally.compared).toBe(inputs.length);
   });
 });

@@ -217,6 +217,59 @@ describe('Table scroll container', () => {
     });
   });
 
+  describe('scroll thumb', () => {
+    it('hides the native scrollbar from the first render: the thumb under the table replaces it', () => {
+      const table = new Table(createTableOptions({ content: [['A', 'B'], ['C', 'D']] }));
+      const element = table.render();
+
+      // Set at render: a later write on the scroller would count as an edit.
+      expect(element.querySelector('[data-blok-table-scroll]')).toHaveAttribute('data-blok-thumb-scroller');
+    });
+
+    it('puts the thumb rail right under the scroller after rendered()', () => {
+      const table = new Table(createTableOptions({ content: [['A', 'B'], ['C', 'D']], colWidths: [200, 200] }));
+      const element = table.render();
+
+      document.body.appendChild(element);
+      table.rendered();
+
+      const scroller = element.querySelector('[data-blok-table-scroll]');
+
+      expect(scroller?.nextElementSibling).toHaveAttribute('data-blok-table-thumb-rail');
+      expect(element.querySelectorAll('[data-blok-table-thumb-rail]')).toHaveLength(1);
+
+      document.body.removeChild(element);
+    });
+
+    it('a read-only table gets the thumb too: it is the only scrollbar', () => {
+      const table = new Table({
+        ...createTableOptions({ content: [['A', 'B'], ['C', 'D']], colWidths: [200, 200] }),
+        readOnly: true,
+      });
+      const element = table.render();
+
+      document.body.appendChild(element);
+      table.rendered();
+
+      expect(element.querySelector('[data-blok-table-scroll]')?.nextElementSibling).toHaveAttribute('data-blok-table-thumb-rail');
+
+      document.body.removeChild(element);
+    });
+
+    it('keeps one rail when the table is set up again', () => {
+      const table = new Table(createTableOptions({ content: [['A', 'B'], ['C', 'D']], colWidths: [200, 200] }));
+      const element = table.render();
+
+      document.body.appendChild(element);
+      table.rendered();
+      table.rendered();
+
+      expect(element.querySelectorAll('[data-blok-table-thumb-rail]')).toHaveLength(1);
+
+      document.body.removeChild(element);
+    });
+  });
+
   describe('with colWidths (readOnly)', () => {
     it('initializes scroll haze overlays after rendered()', () => {
       const options: BlockToolConstructorOptions<TableData, TableConfig> = {

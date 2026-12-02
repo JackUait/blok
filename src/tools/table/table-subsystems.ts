@@ -47,6 +47,7 @@ import type { PendingHighlight } from './table-row-col-action-handler';
 import { TableRowColControls } from './table-row-col-controls';
 import type { RowColAction } from './table-row-col-controls';
 import { TableScrollHaze } from './table-scroll-haze';
+import { TableScrollThumb } from './table-scroll-thumb';
 import { scrollToInlineEnd } from './table-direction';
 import type { CellPlacement, ClipboardBlockData, TableCellsClipboard } from './types';
 import { BLOK_MIME_TYPE } from '../../components/modules/paste/constants';
@@ -159,6 +160,7 @@ export class TableSubsystems {
   private cellSelection: TableCellSelection | null = null;
   private cornerDrag: TableCornerDrag | null = null;
   private scrollHaze: TableScrollHaze | null = null;
+  private scrollThumb: TableScrollThumb | null = null;
   private gridPasteCleanup: (() => void) | null = null;
   private directionObserver: MutationObserver | null = null;
   private emojiLines: TableEmojiLines | null = null;
@@ -247,6 +249,8 @@ export class TableSubsystems {
     this.cellSelection = null;
     this.scrollHaze?.destroy();
     this.scrollHaze = null;
+    this.scrollThumb?.destroy();
+    this.scrollThumb = null;
     this.gridPasteCleanup?.();
     this.gridPasteCleanup = null;
     this.directionObserver?.disconnect();
@@ -286,7 +290,7 @@ export class TableSubsystems {
       this.rowColControls?.positionGrips();
       this.addControls?.syncRowButtonWidth();
       this.cornerDrag?.syncPosition();
-      this.scrollHaze?.update();
+      this.syncScrollHints();
       this.cellSelection?.reposition();
     });
     this.directionObserver.observe(root, { attributes: true, attributeFilter: ['dir'], subtree: true });
@@ -689,7 +693,7 @@ export class TableSubsystems {
           updateHeadingColumnStyles(this.host.gridElement, this.host.model.withHeadingColumn);
           // Refresh the overflow haze so the right-edge scroll affordance
           // appears immediately when the new column overflows the container.
-          this.scrollHaze?.update();
+          this.syncScrollHints();
         });
       },
       onRemoveLastRow: () => {
@@ -1293,7 +1297,7 @@ export class TableSubsystems {
     this.rowColControls?.positionGrips();
     this.addControls?.syncRowButtonWidth();
     this.cornerDrag?.syncPosition();
-    this.scrollHaze?.update();
+    this.syncScrollHints();
     this.cellSelection?.reposition();
   }
 
@@ -1321,14 +1325,14 @@ export class TableSubsystems {
         enableScrollOverflow(this.host.ensureScrollContainer());
         this.rowColControls?.positionGrips();
         this.addControls?.syncRowButtonWidth();
-        this.scrollHaze?.update();
+        this.syncScrollHints();
       },
       () => {
         this.rowColControls?.hideAllGrips();
       },
       () => {
         this.addControls?.syncRowButtonWidth();
-        this.scrollHaze?.update();
+        this.syncScrollHints();
       },
       isPercentMode,
       () => {
@@ -1340,7 +1344,7 @@ export class TableSubsystems {
     // paste-grow) funnels through initResize. Refresh the overflow haze here so
     // the right-edge scroll affordance is always correct after the table grows,
     // instead of spot-patching each call site (and missing some).
-    this.scrollHaze?.update();
+    this.syncScrollHints();
   }
 
   /**
@@ -1741,13 +1745,27 @@ export class TableSubsystems {
 
   private initScrollHaze(): void {
     this.scrollHaze?.destroy();
+    this.scrollThumb?.destroy();
+    this.scrollThumb = null;
 
     if (!this.host.element || !this.host.scrollContainer) {
       return;
     }
 
+    // The thumb first: its rail makes the wrapper taller, and the hazes end with the scroller.
+    this.scrollThumb = new TableScrollThumb();
+    this.scrollThumb.init(this.host.element, this.host.scrollContainer, () => {
+      this.addControls?.syncRowButtonWidth();
+      this.scrollHaze?.update();
+    });
     this.scrollHaze = new TableScrollHaze();
     this.scrollHaze.init(this.host.element, this.host.scrollContainer);
+  }
+
+  /** The haze and the thumb both follow how far the table overflows. */
+  private syncScrollHints(): void {
+    this.scrollThumb?.update();
+    this.scrollHaze?.update();
   }
 
   private initGridPasteListener(gridEl: HTMLElement): void {

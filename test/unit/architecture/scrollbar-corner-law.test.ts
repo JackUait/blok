@@ -106,11 +106,11 @@ const SCROLL_AREAS: Record<string, Verdict> = {
   'src/tools/database/database-board-view.ts :: overflowX=\'auto\'': clear('no rounded ancestor'),
   'src/tools/database/database-dashboard-view.ts :: overflow=\'auto\'': unchecked('where a dashboard with no chrome is mounted'),
   'src/tools/database/database-view.ts :: overflowX=\'auto\'': clear('no rounded ancestor'),
-  'src/tools/table/table-operations.ts :: overflow-x-auto': broken('fullscreen: x bar on the 12px box bottom'),
+  'src/tools/table/table-operations.ts :: overflow-x-auto': thumb('sideways ScrollThumb on a rail under the grid: table-scroll-thumb.ts'),
 };
 
 /** Never raise it. Lower it with each fix. */
-const BROKEN_BUDGET = 20;
+const BROKEN_BUDGET = 19;
 
 const walk = (dir: string, extension: string): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

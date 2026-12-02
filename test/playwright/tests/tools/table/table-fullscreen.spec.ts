@@ -450,9 +450,9 @@ test.describe('Table full screen', () => {
       await page.setViewportSize({ width: 1400, height: 900 });
       await createBlok(page, false, resizedData);
 
-      /** From the table's bottom to the next block. */
+      /** From the table's bottom to the next block. The table's box, not the grid: a table grown past its width gains a scroll thumb under the grid. */
       const gapBelow = (): Promise<number> => page.evaluate(() => {
-        const grid = document.querySelector('[data-blok-table-row]')?.parentElement?.getBoundingClientRect();
+        const grid = document.querySelector('[data-blok-table-root]')?.getBoundingClientRect();
         const after = document.querySelector('[data-blok-id="after"]')?.getBoundingClientRect();
 
         if (grid === undefined || after === undefined) {

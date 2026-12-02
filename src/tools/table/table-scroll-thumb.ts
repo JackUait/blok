@@ -1,0 +1,113 @@
+/**
+ * The scroll thumb under a wide table: a slim bar on a rail of its own.
+ *
+ * The rail runs from where the table starts to where its end sits once
+ * scrolled to the end, so the bar ends on the table's edge. tables.css shows
+ * it while the pointer is over the table, and always on touch screens.
+ */
+
+import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { getElementDirection } from '../../components/utils/direction';
+import { ScrollThumb } from '../../components/utils/scroll-thumb';
+
+const RAIL_ATTR = 'data-blok-table-thumb-rail';
+
+const px = (value: string): number => parseFloat(value) || 0;
+
+export class TableScrollThumb {
+  private rail: HTMLDivElement | null = null;
+  private thumb: ScrollThumb | null = null;
+  private wrapper: HTMLElement | null = null;
+  private scrollContainer: HTMLElement | null = null;
+  private observer: ResizeObserver | null = null;
+  private onToggle: (() => void) | null = null;
+  private shown = false;
+
+  /**
+   * @param wrapper - The table root, the scroller's parent
+   * @param scrollContainer - The scroll container with overflow-x: auto
+   * @param onToggle - Called when the rail comes or goes: it changes the wrapper's height
+   */
+  public init(wrapper: HTMLElement, scrollContainer: HTMLElement, onToggle?: () => void): void {
+    const rail = document.createElement('div');
+
+    rail.setAttribute(RAIL_ATTR, '');
+    // Chrome, not content: showing or placing it is not an edit.
+    rail.setAttribute(DATA_ATTR.mutationFree, 'true');
+    rail.setAttribute('aria-hidden', 'true');
+    // In flow, right under the scroller: the rail's height is room the table keeps.
+    scrollContainer.after(rail);
+
+    this.rail = rail;
+    this.wrapper = wrapper;
+    this.scrollContainer = scrollContainer;
+    this.onToggle = onToggle ?? null;
+    this.thumb = new ScrollThumb({ host: rail, scroller: scrollContainer, axis: 'x' });
+    // The thumb watches the scroller's box only. The page can change width with
+    // that box unchanged, and the grid can outgrow it.
+    this.observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.update());
+    [wrapper, scrollContainer, scrollContainer.firstElementChild].forEach((el) => {
+      if (el !== null) {
+        this.observer?.observe(el);
+      }
+    });
+    this.update();
+  }
+
+  /** Measure again, e.g. after a column resize or add/delete. */
+  public update(): void {
+    // Shown first: a hidden rail cannot be measured.
+    this.thumb?.update();
+    this.place();
+    this.thumb?.update();
+
+    const shown = this.rail !== null && !this.rail.hidden;
+
+    if (shown !== this.shown) {
+      this.shown = shown;
+      this.onToggle?.();
+    }
+  }
+
+  public destroy(): void {
+    this.observer?.disconnect();
+    this.thumb?.destroy();
+    this.rail?.remove();
+    this.observer = null;
+    this.onToggle = null;
+    this.shown = false;
+    this.thumb = null;
+    this.rail = null;
+    this.wrapper = null;
+    this.scrollContainer = null;
+  }
+
+  /**
+   * Offsets, not rects: the full-screen transforms would skew rects.
+   * The grid's end margin is negative on a table that spans the editor.
+   */
+  private place(): void {
+    const { rail, wrapper, scrollContainer: sc } = this;
+    const grid = sc?.firstElementChild;
+
+    if (rail === null || wrapper === null || !sc || rail.hidden || !(grid instanceof HTMLElement)) {
+      return;
+    }
+
+    const isRtl = getElementDirection(wrapper) === 'rtl';
+    const wrapperStyle = getComputedStyle(wrapper);
+    const scStyle = getComputedStyle(sc);
+    const gridStyle = getComputedStyle(grid);
+    const gapLeft = sc.offsetLeft;
+    const gapRight = wrapper.clientWidth - sc.offsetLeft - sc.offsetWidth;
+    const start = isRtl
+      ? gapRight + px(scStyle.paddingRight) - px(wrapperStyle.paddingRight)
+      : gapLeft + px(scStyle.paddingLeft) - px(wrapperStyle.paddingLeft);
+    const end = isRtl
+      ? gapLeft + px(scStyle.paddingLeft) + px(gridStyle.marginLeft) - px(wrapperStyle.paddingLeft)
+      : gapRight + px(scStyle.paddingRight) + px(gridStyle.marginRight) - px(wrapperStyle.paddingRight);
+
+    rail.style.marginInlineStart = `${Math.round(start)}px`;
+    rail.style.marginInlineEnd = `${Math.round(end)}px`;
+  }
+}

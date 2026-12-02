@@ -49,6 +49,7 @@ export class TableScrollHaze {
   private scrollContainer: HTMLElement | null = null;
   private wrapper: HTMLElement | null = null;
   private boundOnScroll: (() => void) | null = null;
+  private resizeObserver: ResizeObserver | null = null;
   private ticking = false;
 
   /**
@@ -78,6 +79,9 @@ export class TableScrollHaze {
     };
 
     scrollContainer.addEventListener('scroll', this.boundOnScroll, { passive: true });
+    // A top-level table reaches the editor's edges only after its first layout (table-bleed.ts).
+    this.resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => this.syncVisibility());
+    this.resizeObserver?.observe(scrollContainer);
 
     this.syncVisibility();
   }
@@ -97,6 +101,8 @@ export class TableScrollHaze {
       this.scrollContainer.removeEventListener('scroll', this.boundOnScroll);
     }
 
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     this.leftHaze?.remove();
     this.rightHaze?.remove();
 
@@ -150,7 +156,8 @@ export class TableScrollHaze {
 
   /**
    * Hazes hug the scroller's clip box. It is not the wrapper's content box:
-   * the scroller hangs into the inline-end padding (pill room in tables.css).
+   * the scroller hangs into the inline-end padding (pill room in tables.css),
+   * and out to the editor's edges on a top-level table.
    */
   private placeHazes(): void {
     const sc = this.scrollContainer;
@@ -160,9 +167,15 @@ export class TableScrollHaze {
     }
 
     const right = this.wrapper.clientWidth - sc.offsetLeft - sc.offsetWidth;
+    // The wrapper is taller than the scroller: the scroll thumb's rail is under it.
+    const top = `${sc.offsetTop}px`;
+    const bottom = `${Math.max(0, this.wrapper.clientHeight - sc.offsetTop - sc.offsetHeight)}px`;
 
     this.leftHaze.style.left = `${sc.offsetLeft}px`;
     this.rightHaze.style.right = `${right}px`;
+    [this.leftHaze, this.rightHaze].forEach((haze) => {
+      Object.assign(haze.style, { top, bottom });
+    });
   }
 
   private setVisible(el: HTMLElement | null, visible: boolean): void {

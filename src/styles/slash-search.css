@@ -119,6 +119,11 @@ span[data-blok-slash-search] {
   pointer-events: auto;
   cursor: default;
 }
+/* A sideways thumb (axis: 'x') lies along a rail of its own. The rail's owner sets its top and thickness. */
+[data-blok-scroll-thumb="x"] {
+  right: auto;
+  inset-inline-start: 0;
+}
 /* The thumb is placed against its host. A top-layer popover is fixed already. */
 :where(:has(> [data-blok-scroll-thumb]):not([popover])) {
   position: relative;

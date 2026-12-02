@@ -143,13 +143,21 @@ test.describe('a wide simple table', () => {
     expect((await box(page, TABLE_GRID)).right).toBeCloseTo(redactor.right - TABLE_END_GAP, 0);
   });
 
-  test('shows no fade at the editor edges', async ({ page }) => {
+  test('fades at the editor edges, where the table is cut', async ({ page }) => {
     await mount(page, [paragraph('Text'), wideTable()]);
     await page.locator(TABLE_GRID).waitFor();
-    await page.locator(TABLE_SCROLL).evaluate((el) => el.scrollTo({ left: 200 }));
+    await page.locator(TABLE_SCROLL).evaluate((el) => el.scrollTo({ left: 20 }));
 
-    await expect(page.locator('[data-blok-table-haze="left"]')).toBeHidden();
-    await expect(page.locator('[data-blok-table-haze="right"]')).toBeHidden();
+    const left = page.locator('[data-blok-table-haze="left"]');
+    const right = page.locator('[data-blok-table-haze="right"]');
+
+    await expect(left).toHaveAttribute('data-blok-table-haze-visible', '');
+    await expect(right).toHaveAttribute('data-blok-table-haze-visible', '');
+
+    const redactor = await box(page, REDACTOR);
+
+    expect((await box(page, '[data-blok-table-haze="left"]')).left).toBeCloseTo(redactor.left, 0);
+    expect((await box(page, '[data-blok-table-haze="right"]')).right).toBeCloseTo(redactor.right, 0);
   });
 
   test('mirrors in RTL', async ({ page }) => {

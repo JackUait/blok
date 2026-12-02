@@ -19,6 +19,10 @@ const ADD_BAR_GAP = 6;
 /** The add bars' hit area across the bar. */
 const ADD_BAR_HIT = 32;
 const ADD_BAR_OFFSET = `-${ADD_BAR_HIT + ADD_BAR_GAP}px`;
+/** The scroll thumb's rail under a wide table (table-scroll-thumb.ts). The add-row bar sits below it. */
+const THUMB_RAIL_SELECTOR = ':scope > [data-blok-table-thumb-rail]';
+/** Space between the rail and the add-row bar. The rail holds its own air around the thumb. */
+const THUMB_RAIL_GAP = 2;
 const DRAG_THRESHOLD = 5;
 
 /**
@@ -303,8 +307,12 @@ export class TableAddControls {
 
       // add-row: fix top to grid bottom (relative to wrapper top) + the gap
       const gridBottomRelativeToWrapper = gridRect.bottom - wrapperRect.top;
+      const rail = this.wrapper.querySelector<HTMLElement>(THUMB_RAIL_SELECTOR);
+      const top = rail === null || rail.hidden
+        ? gridBottomRelativeToWrapper + ADD_BAR_GAP
+        : rail.getBoundingClientRect().bottom - wrapperRect.top + THUMB_RAIL_GAP;
 
-      this.addRowBtn.style.top = `${gridBottomRelativeToWrapper + ADD_BAR_GAP}px`;
+      this.addRowBtn.style.top = `${top}px`;
       this.addRowBtn.style.bottom = '';
     } else {
       // Pre-layout fallback (e.g. JSDOM where getBoundingClientRect returns zeros)

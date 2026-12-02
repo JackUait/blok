@@ -576,11 +576,20 @@
   :where([data-blok-interface], [data-blok-popover]) ::-webkit-datetime-edit-fields-wrapper {
     padding: 0;
   }
+  :where([data-blok-interface], [data-blok-popover]) :is( ::-webkit-datetime-edit, ::-webkit-datetime-edit-year-field, ::-webkit-datetime-edit-month-field, ::-webkit-datetime-edit-day-field, ::-webkit-datetime-edit-hour-field, ::-webkit-datetime-edit-minute-field, ::-webkit-datetime-edit-second-field, ::-webkit-datetime-edit-millisecond-field, ::-webkit-datetime-edit-meridiem-field ) {
+    padding-block: 0;
+  }
   :where([data-blok-interface], [data-blok-popover]) ::-webkit-calendar-picker-indicator {
     line-height: 1;
   }
   :where([data-blok-interface], [data-blok-popover]) :-moz-ui-invalid {
     box-shadow: none;
+  }
+  :where([data-blok-interface], [data-blok-popover]) :is(button, input:where([type='button'], [type='reset'], [type='submit']), ::file-selector-button) {
+    appearance: button;
+  }
+  :where([data-blok-interface], [data-blok-popover]) :is(::-webkit-inner-spin-button, ::-webkit-outer-spin-button) {
+    height: auto;
   }
 }
 @layer base {
@@ -769,6 +778,8 @@
   --blok-table-add-pill-bg: transparent;
   --blok-table-add-pill-bg-hover: #f7f7f7;
   --blok-table-add-pill-icon: currentColor;
+  --blok-table-thumb: rgba(55, 53, 47, 0.22);
+  --blok-table-thumb-active: rgba(55, 53, 47, 0.42);
   --blok-text-on-dark: #ffffff;
   --blok-database-card-actions-bg: #1e2533;
   --blok-button-focus-bg-hover: #fbfcfe;
@@ -1073,6 +1084,8 @@
     --blok-table-add-pill-bg: #2c2c2b;
     --blok-table-add-pill-bg-hover: #2e2e2d;
     --blok-table-add-pill-icon: #9e9e9d;
+    --blok-table-thumb: rgba(255, 255, 255, 0.22);
+    --blok-table-thumb-active: rgba(255, 255, 255, 0.42);
     --blok-text-on-dark: #ffffff;
     --blok-database-card-actions-bg: #0f1420;
     --blok-button-focus-bg-hover: #2d2d2c;
@@ -1248,6 +1261,8 @@
   --blok-table-add-pill-bg: #2c2c2b;
   --blok-table-add-pill-bg-hover: #2e2e2d;
   --blok-table-add-pill-icon: #9e9e9d;
+  --blok-table-thumb: rgba(255, 255, 255, 0.22);
+  --blok-table-thumb-active: rgba(255, 255, 255, 0.42);
   --blok-text-on-dark: #ffffff;
   --blok-database-card-actions-bg: #0f1420;
   --blok-button-focus-bg-hover: #2d2d2c;

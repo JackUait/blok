@@ -630,6 +630,9 @@ export class Table implements BlockTool {
     sc.setAttribute('data-blok-table-scroll', '');
     // The + and drag handles ride this scroll (main.css).
     sc.setAttribute(DATA_ATTR.toolbarScroller, '');
+    // The thumb under the table is the scrollbar (table-scroll-thumb.ts). Set here:
+    // a write on the scroller after the block is watched counts as an edit.
+    sc.setAttribute(DATA_ATTR.thumbScroller, '');
     sc.tabIndex = 0;
 
     const grid = this.gridElement;
@@ -691,6 +694,9 @@ export class Table implements BlockTool {
 
     sc.setAttribute('data-blok-table-scroll', '');
     sc.setAttribute(DATA_ATTR.toolbarScroller, '');
+    // The thumb under the table is the scrollbar (table-scroll-thumb.ts). Set here:
+    // a write on the scroller after the block is watched counts as an edit.
+    sc.setAttribute(DATA_ATTR.thumbScroller, '');
     sc.tabIndex = 0;
     sc.classList.add(...SCROLL_OVERFLOW_CLASSES);
     sc.appendChild(gridEl);

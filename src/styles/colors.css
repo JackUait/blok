@@ -330,6 +330,9 @@
   --blok-table-add-pill-bg: transparent;
   --blok-table-add-pill-bg-hover: #f7f7f7;
   --blok-table-add-pill-icon: currentColor;
+  /* The scroll thumb under a wide table: at rest, and under the pointer or dragged. */
+  --blok-table-thumb: rgba(55, 53, 47, 0.22);
+  --blok-table-thumb-active: rgba(55, 53, 47, 0.42);
 
   /* Foreground used on tinted dark surfaces (card hover, database actions). */
   --blok-text-on-dark: #ffffff;
@@ -810,6 +813,8 @@
     --blok-table-add-pill-bg: #2c2c2b;
     --blok-table-add-pill-bg-hover: #2e2e2d;
     --blok-table-add-pill-icon: #9e9e9d;
+    --blok-table-thumb: rgba(255, 255, 255, 0.22);
+    --blok-table-thumb-active: rgba(255, 255, 255, 0.42);
 
     --blok-text-on-dark: #ffffff;
     --blok-database-card-actions-bg: #0f1420;
@@ -1021,6 +1026,8 @@
   --blok-table-add-pill-bg: #2c2c2b;
   --blok-table-add-pill-bg-hover: #2e2e2d;
   --blok-table-add-pill-icon: #9e9e9d;
+  --blok-table-thumb: rgba(255, 255, 255, 0.22);
+  --blok-table-thumb-active: rgba(255, 255, 255, 0.42);
 
   --blok-text-on-dark: #ffffff;
   --blok-database-card-actions-bg: #0f1420;

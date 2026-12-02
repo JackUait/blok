@@ -519,6 +519,9 @@ test.describe('Add Controls Edge Cases', () => {
       const gridRect = grid.getBoundingClientRect();
       const colBtnRect = addColBtnEl.getBoundingClientRect();
       const rowBtnRect = addRowBtnEl.getBoundingClientRect();
+      // A table that overflows has its scroll thumb's rail under the grid; the add-row bar sits under that.
+      const rail = document.querySelector<HTMLElement>('[data-blok-table-thumb-rail]:not([hidden])');
+      const rowFloor = rail === null ? gridRect.bottom : rail.getBoundingClientRect().bottom;
 
       // The scroller spans the editor, so the grid's visible part is clipped on both sides.
       const visibleGridWidth = Math.min(gridRect.right, scrollRect.right) - Math.max(gridRect.left, scrollRect.left);
@@ -527,7 +530,8 @@ test.describe('Add Controls Edge Cases', () => {
         colGap: colBtnRect.left - gridRect.right,
         gridEndInView: gridRect.right <= scrollRect.right + 1,
         colHidden: getComputedStyle(addColBtnEl).visibility === 'hidden',
-        rowGap: rowBtnRect.top - gridRect.bottom,
+        rowGap: rowBtnRect.top - rowFloor,
+        railShown: rail !== null,
         addRowWidth: addRowBtnEl.getBoundingClientRect().width,
         visibleGridWidth,
       };
@@ -537,14 +541,16 @@ test.describe('Add Controls Edge Cases', () => {
     const safeGaps = gaps as NonNullable<typeof gaps>;
 
     // The add-column bar sits past the grid while its end is in view, and hides while it is not.
+    expect(safeGaps.railShown).toBe(!safeGaps.gridEndInView);
     expect(safeGaps.colHidden).toBe(!safeGaps.gridEndInView);
     // A hidden bar has no gap to check, so it counts as the usual 6px.
     const shownColGap = safeGaps.gridEndInView ? safeGaps.colGap : 6;
 
     expect(shownColGap).toBeGreaterThanOrEqual(0);
     expect(shownColGap).toBeLessThanOrEqual(10);
-    expect(safeGaps.rowGap).toBeGreaterThanOrEqual(6);
-    expect(safeGaps.rowGap).toBeLessThanOrEqual(10);
+    // 6px under the grid, or 2px under the thumb's rail.
+    expect(safeGaps.rowGap).toBeGreaterThanOrEqual(safeGaps.railShown ? 2 : 6);
+    expect(safeGaps.rowGap).toBeLessThanOrEqual(safeGaps.railShown ? 2 : 10);
     // add-row button width must match the visible portion of the grid
     // (may be narrower than sc.clientWidth when scrolled past the grid's right edge)
     expect(Math.abs(safeGaps.addRowWidth - safeGaps.visibleGridWidth)).toBeLessThanOrEqual(2);
@@ -667,7 +673,11 @@ test.describe('Add Controls Edge Cases', () => {
 
       const wrapperRect = wrapper.getBoundingClientRect();
       const gridRect = grid.getBoundingClientRect();
-      const expectedTop = gridRect.bottom - wrapperRect.top + 6;
+      // An overflowing table has its scroll thumb's rail under the grid; the bar then sits 2px under the rail.
+      const rail = document.querySelector<HTMLElement>('[data-blok-table-thumb-rail]:not([hidden])');
+      const expectedTop = rail === null
+        ? gridRect.bottom - wrapperRect.top + 6
+        : rail.getBoundingClientRect().bottom - wrapperRect.top + 2;
 
       return {
         // Parsed numeric value of btn.style.top (NaN if '' or unset)

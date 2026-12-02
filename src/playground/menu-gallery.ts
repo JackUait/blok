@@ -6,7 +6,11 @@
 import { ALL_LOCALE_CODES } from '../components/i18n/locales/catalog';
 import { MENU_SURFACES } from '../../test/playwright/fixtures/menu-geometry-surfaces';
 
-export const MENU_FRAME_MESSAGE = 'blok-menu-frame';
+/**
+ * The frame reports by firing this on its own iframe element (same origin), never with
+ * postMessage: a window message listener is one any frame could reach.
+ */
+export const MENU_FRAME_EVENT = 'blok-menu-frame';
 
 const FRAME_URL = '/src/playground/menus-frame.html';
 /** The menu geometry law's viewport, so a menu opens where its test opens it. */
@@ -22,7 +26,7 @@ export type MenusRoute = { view: 'locale'; locale: string } | { view: 'menu'; me
 
 interface Box { x: number; y: number; width: number; height: number }
 
-type FrameMessage = { type: string; state: 'open'; box: Box } | { type: string; state: 'error'; error: string };
+type FrameMessage = { state: 'open'; box: Box } | { state: 'error'; error: string };
 
 interface MenuGalleryOptions {
   container: HTMLElement;
@@ -77,7 +81,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   return node;
 };
 
-const isFrameMessage = (data: unknown): data is FrameMessage => typeof data === 'object' && data !== null && Reflect.get(data, 'type') === MENU_FRAME_MESSAGE;
+const isFrameMessage = (data: unknown): data is FrameMessage => typeof data === 'object' && data !== null && ['open', 'error'].includes(String(Reflect.get(data, 'state')));
 
 export const renderMenuGallery = (options: MenuGalleryOptions): MenuGalleryHandle => {
   const { container, navigate } = options;
@@ -88,24 +92,15 @@ export const renderMenuGallery = (options: MenuGalleryOptions): MenuGalleryHandl
 
   /** The view on screen, and the language and menu each view last showed. */
   const state = { route: parseMenusRoute(options.subpath, locales, ids), lastLocale: 'en', lastMenu: ids[0] };
-  /** Cards waiting for a loading slot, and the frames loading now with what to do when they report. */
+  /** Cards waiting for a loading slot, and the frames loading now. */
   const waiting: Array<() => void> = [];
-  const loading = new Map<Window, (message: FrameMessage) => void>();
+  const loading = new Set<HTMLIFrameElement>();
 
   const pump = (): void => {
     while (loading.size < MAX_LOADING && waiting.length > 0) {
       waiting.shift()?.();
     }
   };
-
-  window.addEventListener('message', (event) => {
-    const source = event.source as Window | null;
-    const done = source === null ? undefined : loading.get(source);
-
-    if (done !== undefined && isFrameMessage(event.data)) {
-      done(event.data);
-    }
-  });
 
   const go = (subpath: string): void => {
     setRoute(subpath);
@@ -140,14 +135,11 @@ export const renderMenuGallery = (options: MenuGalleryOptions): MenuGalleryHandl
       frame.style.height = `${FRAME_HEIGHT}px`;
       figure.setAttribute('data-menu-state', 'loading');
       viewport.append(frame);
-      const target = frame.contentWindow;
-
-      if (target === null) {
-        return;
-      }
       const finish = (message: FrameMessage): void => {
+        if (!loading.delete(frame)) {
+          return;
+        }
         clearTimeout(timer);
-        loading.delete(target);
         if (message.state === 'open') {
           const { box } = message;
 
@@ -165,9 +157,17 @@ export const renderMenuGallery = (options: MenuGalleryOptions): MenuGalleryHandl
         }
         pump();
       };
-      const timer = setTimeout(() => finish({ type: MENU_FRAME_MESSAGE, state: 'error', error: `no answer in ${FRAME_TIMEOUT_MS / 1000}s` }), FRAME_TIMEOUT_MS);
+      const timer = setTimeout(() => finish({ state: 'error', error: `no answer in ${FRAME_TIMEOUT_MS / 1000}s` }), FRAME_TIMEOUT_MS);
 
-      loading.set(target, finish);
+      loading.add(frame);
+      frame.addEventListener(MENU_FRAME_EVENT, (event) => {
+        // Built in the frame's window, so `instanceof CustomEvent` is false here.
+        const detail: unknown = Reflect.get(event, 'detail');
+
+        if (isFrameMessage(detail)) {
+          finish(detail);
+        }
+      });
     };
 
     observe(figure, () => {

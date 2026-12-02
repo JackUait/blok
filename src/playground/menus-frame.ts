@@ -2,8 +2,8 @@
  * One Menus page card: mounts Blok in the asked language and opens one menu with the same opener
  * the menu geometry law runs (test/playwright/fixtures/menu-geometry/), through the in-browser shim.
  *
- * URL: menus-frame.html?id=<registry id>&locale=<code>. Reports to the parent with postMessage
- * and on <html> (data-menu-state, data-menu-box, data-menu-error) so a script can read it too.
+ * URL: menus-frame.html?id=<registry id>&locale=<code>. Reports to the parent with an event on
+ * its iframe element, and on <html> (data-menu-state, data-menu-box, data-menu-error) so a script can read it too.
  */
 import type { Page } from '@playwright/test';
 
@@ -13,7 +13,7 @@ import type { SupportedLocale } from '../../types/configs/i18n-config';
 import { Audio, Bold, Bookmark, Callout, Code, Column, ColumnList, Convert, Database, DatabaseComment, DatabaseRow, Divider, Embed, File, Header, Image, InlineCode, Italic, Link, List, Marker, Page as PageTool, PageLink, Paragraph, Quote, Spacer, Strikethrough, Table, TableOfContents, TabTool, TabsTool, Toggle, Underline, Video } from '../tools';
 import { MENU_SURFACES } from '../../test/playwright/fixtures/menu-geometry-surfaces';
 
-import { MENU_FRAME_MESSAGE } from './menu-gallery';
+import { MENU_FRAME_EVENT } from './menu-gallery';
 import { localeVariants } from './menu-locale';
 import { createShimPage } from './menu-shim';
 
@@ -72,7 +72,7 @@ const report = (id: string, locale: string, result: Report): void => {
   } else {
     root.setAttribute('data-menu-error', result.error);
   }
-  window.parent.postMessage({ type: MENU_FRAME_MESSAGE, id, locale, ...result }, location.origin);
+  window.frameElement?.dispatchEvent(new CustomEvent(MENU_FRAME_EVENT, { detail: { id, locale, ...result } }));
 };
 
 /** Exposes what the openers read on window, with every editor in `locale`. */

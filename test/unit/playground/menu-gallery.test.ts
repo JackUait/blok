@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MENU_FRAME_MESSAGE, parseMenusRoute, renderMenuGallery } from '../../../src/playground/menu-gallery';
+import { MENU_FRAME_EVENT, parseMenusRoute, renderMenuGallery } from '../../../src/playground/menu-gallery';
 
 const SURFACES = [{ id: 'block-menu' }, { id: 'toolbox' }, { id: 'database-row-menu' }, { id: 'at-menu' }];
 const LOCALES = ['en', 'ru', 'hy'];
@@ -108,7 +108,7 @@ describe('menu gallery', () => {
     observer.show(first);
     observer.show(second);
     const post = (card: HTMLElement, data: Record<string, unknown>): void => {
-      window.dispatchEvent(new MessageEvent('message', { data: { type: MENU_FRAME_MESSAGE, id: card.dataset.menuId, locale: 'en', ...data }, source: frameOf(card)?.contentWindow ?? null }));
+      frameOf(card)?.dispatchEvent(new CustomEvent(MENU_FRAME_EVENT, { detail: { id: card.dataset.menuId, locale: 'en', ...data } }));
     };
 
     post(first, { state: 'open', box: { x: 136, y: 94, width: 264.4, height: 250 } });
@@ -122,6 +122,25 @@ describe('menu gallery', () => {
     expect(frameOf(first)?.style.top).toBe('-86px');
     expect(second.dataset.menuState).toBe('error');
     expect(second.textContent).toContain("Can't open in the browser: Timed out waiting for x");
+  });
+
+  it('reads a report built in the frame, whose event comes from the frame\'s own window', () => {
+    const observer = manualObserver();
+
+    renderMenuGallery({ container, surfaces: SURFACES, locales: LOCALES, subpath: '', navigate: vi.fn(), observe: observer.observe });
+    const [first] = cards(container);
+
+    observer.show(first);
+    const frame = frameOf(first);
+    const FrameEvent = (frame?.contentWindow as (Window & typeof globalThis) | null)?.CustomEvent;
+
+    expect(FrameEvent).toBeDefined();
+    expect(FrameEvent).not.toBe(CustomEvent);
+    if (frame === null || FrameEvent === undefined) {
+      return;
+    }
+    frame.dispatchEvent(new FrameEvent(MENU_FRAME_EVENT, { detail: { id: 'block-menu', locale: 'en', state: 'open', box: { x: 0, y: 0, width: 10, height: 10 } } }));
+    expect(first.dataset.menuState).toBe('open');
   });
 
   it('frees the loading slots when the view changes, so the new cards load', () => {
@@ -144,7 +163,7 @@ describe('menu gallery', () => {
 
     list.forEach((card) => observer.show(card));
     expect(list.map((card) => frameOf(card) !== null)).toEqual([true, true, true, false]);
-    window.dispatchEvent(new MessageEvent('message', { data: { type: MENU_FRAME_MESSAGE, id: 'block-menu', locale: 'en', state: 'open', box: { x: 0, y: 0, width: 10, height: 10 } }, source: frameOf(list[0])?.contentWindow ?? null }));
+    frameOf(list[0])?.dispatchEvent(new CustomEvent(MENU_FRAME_EVENT, { detail: { id: 'block-menu', locale: 'en', state: 'open', box: { x: 0, y: 0, width: 10, height: 10 } } }));
     expect(frameOf(list[3])).not.toBeNull();
   });
 });

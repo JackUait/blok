@@ -135,18 +135,25 @@ const createWithCap = async (page: Page, cap: number | null): Promise<void> => {
  * `[data-blok-database-title-row][data-single-view]` — so measuring the title
  * yields a trivially-passing 0 regardless of the token.
  *
- * The board is block-level with no margins, so its own border-box width equals
- * the containing-block width that `100%` resolves against.
+ * A top-level board hangs into the editor gutters: a negative margin, paid back
+ * as padding. Undoing both gives the centring alone and the containing-block
+ * width that `100%` resolves against.
  */
 const measureBoardCentring = async (page: Page): Promise<{ padding: number; basis: number }> => {
   const board = page.locator('[data-blok-database-board]').first();
 
   await board.waitFor({ state: 'attached' });
 
-  return board.evaluate((el) => ({
-    padding: parseFloat(getComputedStyle(el).paddingLeft),
-    basis: el.getBoundingClientRect().width,
-  }));
+  return board.evaluate((el) => {
+    const style = getComputedStyle(el);
+    const hangStart = -parseFloat(style.marginLeft);
+    const hangEnd = -parseFloat(style.marginRight);
+
+    return {
+      padding: parseFloat(style.paddingLeft) - hangStart,
+      basis: el.getBoundingClientRect().width - hangStart - hangEnd,
+    };
+  });
 };
 
 test.beforeAll(() => {

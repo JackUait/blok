@@ -11,6 +11,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/andybalholm/brotli"
 )
 
 // The C# /unfurl answers for each Content-Encoding the fixture origin sends
@@ -125,6 +127,25 @@ func TestGzipHeaderCRCCoversALongName(t *testing.T) {
 		got, err := io.ReadAll(&gzipMembers{in: bufio.NewReader(bytes.NewReader(body))})
 		if c.fail != (err != nil) || !c.fail && !bytes.Equal(got, page) {
 			t.Errorf("crc %x: got %q, %v", c.crc, got, err)
+		}
+	}
+}
+
+// decode.go matches brotli's trailing-bytes error by its text, so a brotli
+// release that rewords it would fail every such body. The black-box run
+// covers this too, but only go test runs on a Go module bump.
+func TestBrotliTrailingBytesEndTheBody(t *testing.T) {
+	page := []byte(`<meta property="og:title" content="t">`)
+	var packed bytes.Buffer
+	writer := brotli.NewWriter(&packed)
+	writer.Write(page)
+	writer.Close()
+	for _, tail := range [][]byte{nil, []byte("garbage"), bytes.Repeat([]byte{0}, 64)} {
+		body := append(append([]byte{}, packed.Bytes()...), tail...)
+		reader, _ := decoder("br", bytes.NewReader(body))
+		got, err := io.ReadAll(reader)
+		if err != nil || !bytes.Equal(got, page) {
+			t.Errorf("tail %q: got %q, %v; want %q", tail, got, err, page)
 		}
 	}
 }

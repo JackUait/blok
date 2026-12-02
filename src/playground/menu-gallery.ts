@@ -1,0 +1,242 @@
+/**
+ * The playground's Menus page: every menu in the menu geometry registry, opened live in a frame.
+ * Two views: every menu in one language (/menus/<locale>), or one menu in every language
+ * (/menus/menu/<id>). Menus and languages come from their registries, so new ones show up here.
+ */
+import { ALL_LOCALE_CODES } from '../components/i18n/locales/catalog';
+import { MENU_SURFACES } from '../../test/playwright/fixtures/menu-geometry-surfaces';
+
+export const MENU_FRAME_MESSAGE = 'blok-menu-frame';
+
+const FRAME_URL = '/src/playground/menus-frame.html';
+/** The menu geometry law's viewport, so a menu opens where its test opens it. */
+const FRAME_WIDTH = 1400;
+const FRAME_HEIGHT = 1000;
+/** Space kept around the menu card inside its tile. */
+const PAD = 8;
+/** Each frame loads the whole editor, so only a few load at once. */
+const MAX_LOADING = 3;
+const FRAME_TIMEOUT_MS = 60_000;
+
+export type MenusRoute = { view: 'locale'; locale: string } | { view: 'menu'; menu: string };
+
+interface Box { x: number; y: number; width: number; height: number }
+
+type FrameMessage = { type: string; state: 'open'; box: Box } | { type: string; state: 'error'; error: string };
+
+interface MenuGalleryOptions {
+  container: HTMLElement;
+  /** Changes the URL to /menus/<subpath>. */
+  navigate: (subpath: string) => void;
+  subpath: string;
+  surfaces?: ReadonlyArray<{ id: string }>;
+  locales?: readonly string[];
+  /** Calls back once when the element comes near the screen. */
+  observe?: (element: Element, onVisible: () => void) => void;
+}
+
+export interface MenuGalleryHandle {
+  setRoute: (subpath: string) => void;
+}
+
+export const parseMenusRoute = (subpath: string, locales: readonly string[], ids: readonly string[]): MenusRoute => {
+  const [first, second] = subpath.split('/').filter(Boolean);
+
+  if (first === 'menu') {
+    return { view: 'menu', menu: second !== undefined && ids.includes(second) ? second : ids[0] };
+  }
+
+  return { view: 'locale', locale: first !== undefined && locales.includes(first) ? first : 'en' };
+};
+
+const languageName = (code: string): string => {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'language' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
+};
+
+const observeNearScreen = (element: Element, onVisible: () => void): void => {
+  const observer = new IntersectionObserver((entries) => {
+    if (entries.some((entry) => entry.isIntersecting)) {
+      observer.disconnect();
+      onVisible();
+    }
+  }, { rootMargin: '400px 0px' });
+
+  observer.observe(element);
+};
+
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text = ''): HTMLElementTagNameMap[K] => {
+  const node = document.createElement(tag);
+
+  Object.entries(attrs).forEach(([name, value]) => node.setAttribute(name, value));
+  node.textContent = text;
+
+  return node;
+};
+
+const isFrameMessage = (data: unknown): data is FrameMessage => typeof data === 'object' && data !== null && Reflect.get(data, 'type') === MENU_FRAME_MESSAGE;
+
+export const renderMenuGallery = (options: MenuGalleryOptions): MenuGalleryHandle => {
+  const { container, navigate } = options;
+  const surfaces = options.surfaces ?? MENU_SURFACES;
+  const locales = options.locales ?? ALL_LOCALE_CODES;
+  const observe = options.observe ?? observeNearScreen;
+  const ids = surfaces.map((surface) => surface.id);
+
+  /** The view on screen, and the language and menu each view last showed. */
+  const state = { route: parseMenusRoute(options.subpath, locales, ids), lastLocale: 'en', lastMenu: ids[0] };
+  /** Cards waiting for a loading slot, and the frames loading now with what to do when they report. */
+  const waiting: Array<() => void> = [];
+  const loading = new Map<Window, (message: FrameMessage) => void>();
+
+  const pump = (): void => {
+    while (loading.size < MAX_LOADING && waiting.length > 0) {
+      waiting.shift()?.();
+    }
+  };
+
+  window.addEventListener('message', (event) => {
+    const source = event.source as Window | null;
+    const done = source === null ? undefined : loading.get(source);
+
+    if (done !== undefined && isFrameMessage(event.data)) {
+      done(event.data);
+    }
+  });
+
+  const go = (subpath: string): void => {
+    setRoute(subpath);
+    navigate(subpath);
+  };
+
+  const card = (id: string, locale: string, title: string): HTMLElement => {
+    const { route } = state;
+    const figure = el('figure', { 'data-menu-card': '', 'data-menu-id': id, 'data-menu-locale': locale, 'data-menu-state': 'waiting' });
+    const viewport = el('div', { 'data-menu-viewport': '' });
+    const status = el('div', { 'data-menu-status': '' }, 'Opening…');
+    const caption = el('figcaption');
+    const name = route.view === 'locale' ? el('button', { type: 'button', 'data-menu-open-all': '', title: 'This menu in every language' }, title) : el('span', {}, title);
+    const width = el('span', { 'data-menu-width': '' });
+
+    if (route.view === 'locale') {
+      name.addEventListener('click', () => go(`menu/${id}`));
+    }
+    viewport.append(status);
+    caption.append(name, width);
+    figure.append(viewport, caption);
+
+    const mount = (): void => {
+      if (!figure.isConnected) {
+        pump();
+
+        return;
+      }
+      const frame = el('iframe', { src: `${FRAME_URL}?id=${encodeURIComponent(id)}&locale=${encodeURIComponent(locale)}`, title: `${id} (${locale})`, tabindex: '-1' });
+
+      frame.style.width = `${FRAME_WIDTH}px`;
+      frame.style.height = `${FRAME_HEIGHT}px`;
+      figure.setAttribute('data-menu-state', 'loading');
+      viewport.append(frame);
+      const target = frame.contentWindow;
+
+      if (target === null) {
+        return;
+      }
+      const finish = (message: FrameMessage): void => {
+        clearTimeout(timer);
+        loading.delete(target);
+        if (message.state === 'open') {
+          const { box } = message;
+
+          figure.setAttribute('data-menu-state', 'open');
+          status.remove();
+          viewport.style.width = `${box.width + PAD * 2}px`;
+          viewport.style.height = `${box.height + PAD * 2}px`;
+          frame.style.left = `${-(box.x - PAD)}px`;
+          frame.style.top = `${-(box.y - PAD)}px`;
+          width.textContent = `${Math.round(box.width)}px`;
+        } else {
+          figure.setAttribute('data-menu-state', 'error');
+          frame.remove();
+          status.textContent = `Can't open in the browser: ${message.error}`;
+        }
+        pump();
+      };
+      const timer = setTimeout(() => finish({ type: MENU_FRAME_MESSAGE, state: 'error', error: `no answer in ${FRAME_TIMEOUT_MS / 1000}s` }), FRAME_TIMEOUT_MS);
+
+      loading.set(target, finish);
+    };
+
+    observe(figure, () => {
+      waiting.push(mount);
+      pump();
+    });
+
+    return figure;
+  };
+
+  const picker = (attr: string, label: string, values: readonly string[], current: string, text: (value: string) => string, onPick: (value: string) => void): HTMLLabelElement => {
+    const wrap = el('label', { 'data-menu-field': '' });
+    const select = el('select', { [attr]: '' });
+
+    values.forEach((value) => select.append(el('option', { value }, text(value))));
+    select.value = current;
+    select.addEventListener('change', () => onPick(select.value));
+    wrap.append(el('span', {}, label), select);
+
+    return wrap;
+  };
+
+  const render = (): void => {
+    const { route } = state;
+    waiting.length = 0;
+    // The old frames are gone and will never answer.
+    loading.clear();
+    container.replaceChildren();
+    const header = el('header', { 'data-menu-header': '' });
+    const heading = el('h2', {}, 'Menus');
+    const note = el('p', {}, `${surfaces.length} menus, ${locales.length} languages. Each card is a live editor that opens its menu the way the menu geometry test does.`);
+    const views = el('div', { 'data-menu-views': '', role: 'group', 'aria-label': 'View' });
+    const byLocale = el('button', { type: 'button', 'data-menu-view': 'locale', 'aria-pressed': String(route.view === 'locale') }, 'Every menu');
+    const byMenu = el('button', { type: 'button', 'data-menu-view': 'menu', 'aria-pressed': String(route.view === 'menu') }, 'Every language');
+
+    byLocale.addEventListener('click', () => go(state.lastLocale));
+    byMenu.addEventListener('click', () => go(`menu/${state.lastMenu}`));
+    views.append(byLocale, byMenu);
+    const controls = el('div', { 'data-menu-controls': '' });
+
+    controls.append(views, route.view === 'locale'
+      ? picker('data-menu-locale-picker', 'Language', locales, route.locale, (code) => `${languageName(code)} (${code})`, (code) => go(code))
+      : picker('data-menu-picker', 'Menu', ids, route.menu, (id) => id, (id) => go(`menu/${id}`)));
+    header.append(heading, note, controls);
+    const grid = el('div', { 'data-menu-grid': '' });
+
+    if (route.view === 'locale') {
+      const { locale } = route;
+
+      surfaces.forEach((surface) => grid.append(card(surface.id, locale, surface.id)));
+    } else {
+      const { menu } = route;
+
+      locales.forEach((locale) => grid.append(card(menu, locale, `${languageName(locale)} (${locale})`)));
+    }
+    container.append(header, grid);
+  };
+
+  const setRoute = (subpath: string): void => {
+    state.route = parseMenusRoute(subpath, locales, ids);
+    if (state.route.view === 'locale') {
+      state.lastLocale = state.route.locale;
+    } else {
+      state.lastMenu = state.route.menu;
+    }
+    render();
+  };
+
+  setRoute(options.subpath);
+
+  return { setRoute };
+};

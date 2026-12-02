@@ -7,7 +7,8 @@ import type { OutputBlockData } from '@/types';
 import type { MenuSurface } from './helpers';
 import { POPOVER, PAGE_PICKER, colorPicker, editable, mountBlocks, openedPopover, para, selectWord, TABLE, tableCell } from './helpers';
 
-const MOD = process.platform === 'darwin' ? 'Meta' : 'Control';
+// Not `process.platform`: the playground's Menus page runs these openers in a browser.
+const MOD = 'ControlOrMeta';
 
 /** The shared popover, with the "✓" a picked row ends on. */
 const POPOVER_CHECKED = {
@@ -56,9 +57,8 @@ const mountWith = async (page: Page, blocks: OutputBlockData[], extra: Extra): P
       };
     }
     if (kind === 'page-link') {
-      // A variable keeps tsc from resolving the built bundle.
-      const toolsUrl = '/dist/tools.mjs?_v=1';
-      const { PageLink } = await import(toolsUrl) as { PageLink: unknown };
+      // The page sets it, so the Menus page gets the same build as Blok itself.
+      const PageLink = (window as unknown as { BlokPageLink: unknown }).BlokPageLink;
 
       config.tools = {
         page: { class: win.defaultBlockTools.page.class, config: pageConfig },
@@ -178,7 +178,10 @@ export const CORE_REST: MenuSurface[] = [
     open: async (page) => {
       await mountBlocks(page, para('Find a word here'));
       await editable(page).click();
-      await page.keyboard.press(process.platform === 'darwin' ? 'Meta+Alt+f' : 'Control+h');
+      // Blok picks the replace shortcut from the user agent, so ask the page.
+      const mac = await page.evaluate(() => navigator.userAgent.toLowerCase().includes('mac'));
+
+      await page.keyboard.press(mac ? 'Meta+Alt+f' : 'Control+h');
       await page.getByTestId('find-input').fill('word');
       await page.getByTestId('find-replace-input').fill('term');
       await page.getByTestId('find-replace-menu').click();

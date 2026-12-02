@@ -171,7 +171,7 @@ func serveHTTP(ctx context.Context, listen string, build func() (*mcp.Server, er
 			return nil
 		}
 		return server
-	}, &mcp.StreamableHTTPOptions{Stateless: true, DisableLocalhostProtection: true})
+	}, &mcp.StreamableHTTPOptions{Stateless: true, DisableLocalhostProtection: true, StreamKeepAlive: -1})
 	mux := http.NewServeMux()
 	mux.Handle("/mcp", withSignIn(sdk))
 	listener, err := net.Listen("tcp", listen)

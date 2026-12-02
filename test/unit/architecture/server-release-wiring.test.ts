@@ -15,10 +15,10 @@ const SERVER_MANIFEST = 'packages/server/package.json';
 const RELEASE_WORKFLOW = '.github/workflows/release-server.yml';
 const SETUP_NODE_ACTION = '.github/actions/setup-node-deps/action.yml';
 const CHECKOUT_ACTION = 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1';
-const SETUP_DOTNET_ACTION = 'actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68';
+const SETUP_DOTNET_ACTION = 'actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73';
 const BUILDX_ACTION = 'docker/setup-buildx-action@';
 const QEMU_ACTION = 'docker/setup-qemu-action@';
-const LOGIN_ACTION = 'docker/login-action@81c6f93d4bc991e510b342a00b419b3bb4efc5c6';
+const LOGIN_ACTION = 'docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550';
 const NUGET_LOGIN_ACTION = 'NuGet/login@8d196754b4036150537f80ac539e15c2f1028841';
 const SETUP_NODE_ACTION_SHA = 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1';
 const PUBLIC_PUBLISH_STEP = 'Publish NuGet packages';
@@ -698,6 +698,22 @@ describe('server release wiring', () => {
       expect(verify).toContain(`"${id}.$BLOK_SERVER_VERSION.nupkg"`);
     }
     expect(verify).toContain('for package in blok.server blok.server.aspnetcore blok.server.mcp blok.mcp; do');
+  });
+
+  // The fixture pins Blok.Server's direct NuGet dependencies by hand, so a
+  // csproj bump that misses it fails only in Server Delivery.
+  it('pins the same Blok.Server dependencies in the package fixture as the csproj', () => {
+    const fixture = read('scripts/test-server-packages.mjs');
+    const project = read('packages/server/dotnet/Blok.Server/Blok.Server.csproj');
+    const fromProject = [
+      ...project.matchAll(/<PackageReference\s+Include="([^"]+)"\s+Version="([^"]+)"/g),
+    ].map(([, id, version]) => `${id}@${version}`);
+    const fromFixture = [
+      ...fixture.matchAll(/\{ id: '([^']+)', version: '([^']+)', exclude: '[^']*' \}/g),
+    ].map(([, id, version]) => `${id}@${version}`);
+
+    expect(fromProject.length).toBeGreaterThan(0);
+    expect(fromFixture.sort()).toEqual(fromProject.sort());
   });
 
   it('lets the package fixture validate the exact release NuGets', () => {

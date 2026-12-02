@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render as rtlRender, act, waitFor } from '@testing-library/react';
-import React, { StrictMode, useState } from 'react';
+import type React from 'react';
+import { StrictMode, useState } from 'react';
 
 import { BlokEditor } from '../../../packages/react/src/BlokEditor';
 import { BlokTitle } from '../../../packages/react/src/BlokTitle';

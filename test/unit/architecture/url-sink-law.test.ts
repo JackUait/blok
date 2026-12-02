@@ -130,8 +130,6 @@ const EXEMPT_SINKS: Record<string, string> = {
     '<source src> inside a <video> — media elements do not execute javascript: URLs, and readVariants drops script schemes first',
   'tools/video/controls.ts » src':
     'HTMLVideoElement src (seek-preview clone, copied from the rendered video) — media elements do not execute javascript: URLs',
-  'components/modules/paste/handlers/pattern-handler.ts » url':
-    'anchor href, but the URL reached this handler through the isHttpUrl() guard in onPaste',
   'components/modules/blockEvents/composers/markdownShortcuts.ts » url':
     'anchor href, but the markdown-link composer returns early on hasUnsafeScheme(url)',
   'components/utils/resolve-link-attributes.ts » resolved.href':

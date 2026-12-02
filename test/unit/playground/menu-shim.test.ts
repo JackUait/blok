@@ -56,6 +56,17 @@ describe('createShimPage', () => {
       await expect(page.locator('i').nth(1).evaluate(text)).resolves.toBe('2');
     });
 
+    it('getByTestId() matches an id holding quotes and backslashes', async () => {
+      const id = 'a\\b"c';
+      const el = document.createElement('i');
+
+      el.setAttribute('data-blok-testid', id);
+      document.body.append(el);
+      const page = createShimPage({ timeout: TIMEOUT });
+
+      await expect(page.getByTestId(id).count()).resolves.toBe(1);
+    });
+
     it('getByTestId() reads data-blok-testid', async () => {
       html('<button data-blok-testid="settings-toggler">x</button>');
       const page = createShimPage({ timeout: TIMEOUT });

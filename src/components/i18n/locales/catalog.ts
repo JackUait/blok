@@ -275,8 +275,13 @@ export const loadLocale = async (code: SupportedLocale): Promise<LocaleConfig> =
   }
 
   // Load and cache
-  const importer = localeImporters[code];
-  const module = await importer();
+  // JS callers and URL params can pass any string; an inherited key like
+  // "constructor" would otherwise resolve to an Object method.
+  if (!Object.hasOwn(localeImporters, code)) {
+    throw new Error(`Unsupported locale "${code}"`);
+  }
+
+  const module = await localeImporters[code]();
   const config = buildConfig(code, module.default);
 
   localeCache.set(code, config);

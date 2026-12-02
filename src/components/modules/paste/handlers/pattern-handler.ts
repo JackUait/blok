@@ -13,6 +13,7 @@ import type { BlokModules } from '../../../../types-internal/blok-modules';
 import { pastedPageId } from '../pasted-page-id';
 import { applyResolvedLinkAttributes, resolveLinkAttributes } from '../../../utils/resolve-link-attributes';
 import { ownClone } from '../../../utils/own-element';
+import { safeHref } from '../../../../shared/sanitize-url';
 import type { SanitizerConfigBuilder } from '../sanitizer-config';
 import type { ToolRegistry } from '../tool-registry';
 import type { HandlerContext, PatternMatch } from '../types';
@@ -478,7 +479,11 @@ export class PatternHandler extends BasePasteHandler implements PasteHandler {
   private buildAnchor(url: string): HTMLAnchorElement {
     const anchor = document.createElement('a');
 
-    anchor.href = url;
+    const href = safeHref(url);
+
+    if (href !== null) {
+      anchor.href = href;
+    }
     // A pasted URL pointing at the current page opens in the same window.
     anchor.target = isSamePageLink(url) ? '_self' : '_blank';
     anchor.rel = 'nofollow';

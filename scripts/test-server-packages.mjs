@@ -121,9 +121,11 @@ function frameworksOf(projectPath) {
   return frameworks;
 }
 
-// One nuspec <group> per framework, each with its own dependencies.
+// One <dependencies> group per framework. <frameworkReferences> has groups too.
 function dependencyGroups(nuspec) {
-  return [...nuspec.matchAll(/<group\b[^>]*?(?:\/>|>[\s\S]*?<\/group>)/g)].map(([group]) => ({
+  const dependencies = nuspec.match(/<dependencies>[\s\S]*?<\/dependencies>/)?.[0] ?? '';
+
+  return [...dependencies.matchAll(/<group\b[^>]*?(?:\/>|>[\s\S]*?<\/group>)/g)].map(([group]) => ({
     targetFramework: xmlAttributes(group.match(/<group\b[^>]*>/)[0]).targetFramework,
     dependencies: [...group.matchAll(/<dependency\b[^>]*>/g)].map((match) => xmlAttributes(match[0])),
   }));
@@ -476,6 +478,9 @@ function feedConfig(feed) {
       <package pattern="Acornima" />
       <package pattern="AngleSharp" />
       <package pattern="BouncyCastle.Cryptography" />
+      <!-- An SDK carries packs for its own major only; the other is downloaded. -->
+      <package pattern="Microsoft.NETCore.App.*" />
+      <package pattern="Microsoft.AspNetCore.App.*" />
     </packageSource>
   </packageSourceMapping>
 </configuration>

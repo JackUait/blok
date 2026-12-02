@@ -23,7 +23,7 @@ const EXAMPLES = 'packages/server/dotnet/examples/';
 // These run net10.0 builds, so their jobs need the 10 runtime too.
 const RUNS_OLDEST = /test-server-packages\.mjs|test-mcp-conformance\.mjs/;
 
-type Step = { uses?: string; run?: string; with?: Record<string, unknown> };
+type Step = { uses?: string; run?: string; with?: Record<string, string | number | boolean> };
 type Workflow = { jobs?: Record<string, { steps?: Step[] }> };
 
 const csprojFiles = (dir: string): string[] =>
@@ -48,20 +48,20 @@ const frameworksOf = (xml: string): string[] =>
     .map((value) => value.trim())
     .filter(Boolean);
 
-const expectedMajors = (path: string, xml: string): string[] => {
-  if (/<IsPackable>\s*true\s*<\/IsPackable>/.test(xml) || path.startsWith(CONSUMER_FIXTURE)) {
-    return SUPPORTED;
-  }
+const isShipped = (path: string, xml: string): boolean =>
+  /<IsPackable>\s*true\s*<\/IsPackable>/.test(xml) || path.startsWith(CONSUMER_FIXTURE);
 
-  // An example is what a consumer copies, so it proves the oldest major.
-  return path.startsWith(EXAMPLES) ? [SUPPORTED[0]] : [CURRENT];
-};
+// An example is what a consumer copies, so it proves the oldest major.
+const ownMajors = (path: string): string[] => (path.startsWith(EXAMPLES) ? [SUPPORTED[0]] : [CURRENT]);
+const expectedMajors = (path: string, xml: string): string[] =>
+  (isShipped(path, xml) ? SUPPORTED : ownMajors(path));
 
 // Microsoft.AspNetCore.* and Microsoft.Extensions.* ship one major per runtime.
 const frameworkPackageDrift = (path: string, xml: string, majors: string[]): string[] =>
   [...xml.matchAll(/<ItemGroup\b([^>]*)>([\s\S]*?)<\/ItemGroup>/g)].flatMap(([, attributes, body]) => {
     const condition = /'\$\(TargetFramework\)'\s*==\s*'(net\d+\.\d+)'/.exec(attributes)?.[1];
-    const groupMajor = condition === undefined ? (majors.length === 1 ? majors[0] : undefined) : majorOf(condition);
+    const onlyMajor = majors.length === 1 ? majors[0] : undefined;
+    const groupMajor = condition === undefined ? onlyMajor : majorOf(condition);
 
     return [...body.matchAll(/<PackageReference\s+Include="(Microsoft\.(?:AspNetCore|Extensions)\.[^"]+)"\s+Version="(\d+)\./g)]
       .filter(([, , major]) => major !== groupMajor)
@@ -95,7 +95,7 @@ const workflowDrift = (path: string, text: string): string[] => {
       return steps
         .filter((step) => step.uses?.startsWith('actions/setup-dotnet@'))
         .flatMap((step) => {
-          const installed = String(step.with?.['dotnet-version'] ?? '')
+          const installed = `${step.with?.['dotnet-version'] ?? ''}`
             .split(/[\s,]+/)
             .filter(Boolean)
             .map((version) => version.split('.')[0]);
@@ -147,6 +147,15 @@ describe('.NET majors across the C# server', () => {
 
   it('has no drift in the tree', () => {
     expect(dotnetMajorDrift(files)).toEqual([]);
+  });
+
+  // Two frameworks built into one --output silently overwrite each other.
+  it('builds one framework of the multi-target tool for MCP conformance', () => {
+    const runner = read('scripts/test-mcp-conformance.mjs');
+    const toolBuild = runner.slice(runner.indexOf("project: 'packages/server/dotnet/Blok.Mcp/Blok.Mcp.csproj'"));
+
+    expect(frameworksOf(files['packages/server/dotnet/Blok.Mcp/Blok.Mcp.csproj']).length).toBeGreaterThan(1);
+    expect(toolBuild.slice(0, toolBuild.indexOf('embedProject:'))).toContain("'--framework', framework");
   });
 
   // Each copy breaks one half of a major move; the law must see it.

@@ -40,7 +40,7 @@ const FILL_ONLY_ICONS: Readonly<Record<string, string>> = {
 };
 
 /** Every exported icon markup string, keyed by its export name. */
-const iconEntries = Object.entries(icons).filter(
+const iconEntries = Object.entries<unknown>(icons).filter(
   (entry): entry is [string, string] => entry[0].startsWith('Icon') && typeof entry[1] === 'string'
 );
 

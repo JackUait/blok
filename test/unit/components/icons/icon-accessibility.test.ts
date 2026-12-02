@@ -7,7 +7,7 @@ import * as Icons from '../../../../src/components/icons';
  * unfocusable in IE/legacy-Edge (focusable="false").
  */
 describe('icon accessibility attributes', () => {
-  const iconEntries = Object.entries(Icons).filter(
+  const iconEntries = Object.entries<unknown>(Icons).filter(
     (entry): entry is [string, string] => typeof entry[1] === 'string'
   );
 

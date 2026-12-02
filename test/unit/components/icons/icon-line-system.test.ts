@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as icons from '../../../../src/components/icons';
 
-const entries = Object.entries(icons).filter(
+const entries = Object.entries<unknown>(icons).filter(
   (entry): entry is [string, string] => entry[0].startsWith('Icon') && typeof entry[1] === 'string'
 );
 

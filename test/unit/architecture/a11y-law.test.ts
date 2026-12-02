@@ -370,7 +370,7 @@ const collectNonModalDialogs = (): Finding[] =>
   });
 
 const iconMarkup = (): Array<[string, string]> =>
-  Object.entries(icons).filter(
+  Object.entries<unknown>(icons).filter(
     (entry): entry is [string, string] => entry[0].startsWith('Icon') && typeof entry[1] === 'string'
   );
 

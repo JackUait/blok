@@ -272,7 +272,7 @@ const aliasTarget = (name: string): string | null => {
   return is16 ? alias.of.replace(/20$/, '16') : alias.of;
 };
 
-const iconEntries = Object.entries(icons).filter(
+const iconEntries = Object.entries<unknown>(icons).filter(
   (entry): entry is [string, string] => entry[0].startsWith('Icon') && typeof entry[1] === 'string'
 );
 

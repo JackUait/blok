@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
-import { basename, resolve, join, dirname } from 'node:path'
+import { basename, resolve, join, dirname, relative } from 'node:path'
 import { init as initLexer, parse as parseModule } from 'es-module-lexer/minimal'
 import postcss from 'postcss'
 import ts from 'typescript'
@@ -480,6 +480,22 @@ describe('eager ESM path ships no ES2023+ runtime APIs', () => {
     expect(
       closure.some((file) => /import\(\s*[`'"]\.{1,2}\/(?:[\w-]+\/)?mermaid\.core-[^`'"]+\.mjs[`'"]\s*\)/.test(readFileSync(file, 'utf-8')))
     ).toBe(true)
+  })
+
+  // Mermaid loads each diagram and each layout (grid, elk, swimlanes...) through its own
+  // import(). If a bump or a bundler change pulls one in statically, every diagram fetches it.
+  it("keeps mermaid's lazy diagrams and layouts out of what every diagram loads", async () => {
+    await initLexer()
+    const core = listJsFiles(dist).find((file) => /mermaid\.core-[^/]*\.mjs$/.test(file))
+    expect(core).toBeDefined()
+    const coreFile = core ?? ''
+    const lazy = parseModule(readFileSync(coreFile, 'utf-8'))[0]
+      .filter(({ n: spec, d }) => d >= 0 && spec?.startsWith('.'))
+      .map(({ n: spec }) => join(dirname(coreFile), spec ?? ''))
+    expect(lazy.some((file) => basename(file).startsWith('grid-'))).toBe(true)
+    expect(lazy.some((file) => basename(file).startsWith('elk-'))).toBe(true)
+    const eager = new Set([...staticClosure(), ...staticClosure([relative(dist, coreFile).replace(/\.mjs$/, '')])])
+    expect(lazy.filter((file) => eager.has(file)).map((file) => basename(file))).toEqual([])
   })
 
   it('keeps MapLibre behind a dynamic import (non-vacuity)', async () => {

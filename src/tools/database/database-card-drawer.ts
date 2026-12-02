@@ -1548,9 +1548,8 @@ export class DatabaseCardDrawer {
       trigger: anchor,
       // notion-motion.md Round 56 §8: the list touches the button's bottom.
       offset: 0,
-      width: 'auto',
-      // Notion's list is 500 wide; a phone keeps a 16px gutter.
-      minWidth: `${Math.max(0, Math.min(500, window.innerWidth - 32))}px`,
+      // Notion's list is a set 500, not a floor: a long title is cut, the card never grows. A phone keeps a 16px gutter.
+      width: `${Math.max(0, Math.min(500, window.innerWidth - 32))}px`,
       items: [
         { type: PopoverItemType.Html, element: heading },
         ...items.map((item): PopoverItemParams => ({

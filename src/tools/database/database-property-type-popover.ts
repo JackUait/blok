@@ -227,6 +227,7 @@ export class DatabasePropertyTypePopover {
       item.appendChild(iconEl);
 
       const label = document.createElement('span');
+      label.setAttribute('data-blok-database-property-type-label', '');
       label.textContent = this.i18n?.t(meta.labelKey) ?? meta.labelKey;
       item.appendChild(label);
 

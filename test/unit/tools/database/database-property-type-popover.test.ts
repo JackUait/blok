@@ -4,6 +4,8 @@ import type { PropertyType } from '../../../../src/tools/database/types';
 import type { I18n } from '../../../../types';
 import { propertyTypeMeta } from '../../../../src/tools/database/database-property-types';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { hover, shownHint } from './hint-harness';
 
 const rect = (overrides: Partial<DOMRect>): DOMRect => ({
@@ -473,6 +475,31 @@ describe('DatabasePropertyTypePopover', () => {
         'verification',
       ]);
       grid.destroy();
+    });
+
+    // notion-400-500.md §1: Notion keeps the card 400 and cuts a long name with "…" on one line.
+    it('cuts a long type name to one line with "…" and keeps the 400 card', () => {
+      const long = 'Čas zadnjega urejanja in še nekaj besed';
+      const i18n = { t: () => long, has: () => true } as unknown as I18n;
+      const grid = new DatabasePropertyTypePopover({ onSelect: vi.fn(), withNameField: true, i18n, layout: 'grid' });
+
+      grid.open(anchor);
+      const label = document.querySelector('[data-blok-database-property-type-option="text"] [data-blok-database-property-type-label]');
+
+      // The full name stays in the text, so a screen reader reads it whole.
+      expect(label?.textContent).toBe(long);
+      grid.destroy();
+
+      const css = readFileSync(resolve(__dirname, '../../../../src/styles/database.css'), 'utf8');
+      const body = (selector: string): string => css.match(new RegExp(`${selector.replace(/[[\]().*+?^$|\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+      const labelRule = body("[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-label]");
+
+      expect(labelRule).toContain('white-space: nowrap');
+      expect(labelRule).toContain('overflow: hidden');
+      expect(labelRule).toContain('text-overflow: ellipsis');
+      expect(labelRule).toContain('min-width: 0');
+      expect(body("[data-blok-database-property-type-layout='grid']")).toContain('width: 400px');
+      expect(body("[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-grid]")).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
     });
 
     // notion-spec-2 §19.11: the table header "+" puts its name box in the header cell, at the "+", and the type grid under the header row.

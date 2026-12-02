@@ -141,6 +141,20 @@ describe('row page backlinks', () => {
     drawer.destroy();
   });
 
+  // notion-400-500.md §2: Notion's card is 500 wide, set, not a floor; a long title is cut with "…" instead.
+  it('keeps the list 500 wide when a title is wider than that', () => {
+    const drawer = new DatabaseCardDrawer(createOptions({ backlinks: () => [link('r2', 'A very long page title '.repeat(10))] }));
+
+    drawer.open(ROW);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ x: 0, y: 0, width: 700, height: 28 }));
+    button()?.click();
+
+    const list = q('[data-blok-database-backlinks-heading]')?.closest<HTMLElement>('[data-blok-popover]');
+
+    expect(list?.style.getPropertyValue('--width')).toBe('500px');
+    drawer.destroy();
+  });
+
   // notion-spec-2 §18.1: a page with no emoji shows Notion's pageEmpty, not a page with text lines.
   it('draws the empty page before a linked page with no emoji', () => {
     const drawer = new DatabaseCardDrawer(createOptions({ backlinks: () => [link('r2', 'Bravo')] }));

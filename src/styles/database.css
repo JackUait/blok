@@ -6862,6 +6862,14 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   row-gap: var(--blok-menu-row-gap);
 }
 
+/* notion-400-500.md §1: Notion cuts a long name with "…" on one line; the card never widens. */
+[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-label] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* A line runs 12 to 12 and keeps 4 clear of the rows, counting the 1px row gap on each side. */
 [data-blok-database-property-type-rule] {
   grid-column: 1 / -1;

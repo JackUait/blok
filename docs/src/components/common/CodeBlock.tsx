@@ -99,7 +99,7 @@ const languageDisplayNames: Record<string, string> = {
   vue: "Vue",
 };
 
-const getHighlighter = async (): Promise<HighlighterCore> => {
+export const getHighlighter = async (): Promise<HighlighterCore> => {
   const highlighterInstance = getHighlighterInstance();
 
   if (highlighterInstance) {

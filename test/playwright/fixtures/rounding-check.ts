@@ -186,7 +186,7 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
     const rect = el.getBoundingClientRect();
     const parent = parentOf(el, rect);
     // A floating toolbar or bar takes its height (Notion's 28px code toolbar is 6), so only cards get a card role.
-    const rootRole: RoundRole = options.card === 'toolbar' ? 'other' : options.card;
+    const rootRole: RoundRole = options.card === 'toolbar' || options.card === 'block' ? 'other' : options.card;
     const role: RoundRole = el === card && options.card !== 'block' ? rootRole : roleOf(el);
 
     return { radii, pseudo, own: Math.max(...radii), rect, parent, role, verdict: rule({ width: rect.width, height: rect.height, radii, pseudo, role }, parent) };

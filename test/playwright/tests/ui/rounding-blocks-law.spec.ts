@@ -23,15 +23,18 @@ declare global {
 const EMBED_ROUTE = 'https://codepen.io/**';
 
 /**
- * Waits for every finite animation and transition, then two frames. Highlight attributes start transitions
- * (a bar fading in), and a mid-transition read would judge half-drawn chrome. Endless loops never finish, so they are skipped.
+ * Waits for every finite animation and transition, a second at most. Highlight attributes start transitions
+ * (a bar fading in), and a mid-transition read would judge half-drawn chrome. Endless loops are skipped.
+ * The limit runs in Node: a scenario may hold its state on a paused page clock, where page timers never fire.
  */
-const settle = (page: Page): Promise<unknown> => page.evaluate(async () => {
-  await Promise.allSettled(document.getAnimations()
+const settle = (page: Page): Promise<unknown> => Promise.race([
+  page.evaluate(() => Promise.allSettled(document.getAnimations()
     .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-    .map((animation) => animation.finished));
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-});
+    .map((animation) => animation.finished))),
+  new Promise((resolve) => {
+    setTimeout(resolve, 1000);
+  }),
+]);
 
 /** Parts the corner rules do not judge. Each says why. */
 const SKIP: { selector: string; reason: string }[] = [];

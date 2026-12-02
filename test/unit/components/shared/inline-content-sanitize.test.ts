@@ -79,8 +79,7 @@ describe('inline-content-sanitize', () => {
       const rendered = '<span data-latex="a &lt; b &amp; c">rendered junk</span>';
       const result = clean(rendered, INLINE_TEXT_SANITIZE);
 
-      // `<` needs no escape inside an attribute value, but does in text.
-      expect(result).toBe('<span data-latex="a < b &amp; c">a &lt; b &amp; c</span>');
+      expect(result).toBe('<span data-latex="a &lt; b &amp; c">a &lt; b &amp; c</span>');
     });
   });
 

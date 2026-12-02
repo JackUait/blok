@@ -27,7 +27,7 @@ same bytes for every input here.
 
 ## Compare bytes under jsdom only
 
-The goldens were serialised by jsdom 29.1.1. A browser may escape attribute values differently, so a byte comparison belongs in vitest/jsdom, not in Playwright.
+The goldens were serialised by jsdom 29.1.1. Since parse5 8.1.1, jsdom writes `<` and `>` in attribute values as `&lt;` and `&gt;`; four rows were updated for that. A browser may escape attribute values differently, so a byte comparison belongs in vitest/jsdom, not in Playwright.
 
 ## Re-recording
 

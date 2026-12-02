@@ -5,6 +5,8 @@ import { INLINE_TEXT_SANITIZE } from '../../../../src/shared/inline-text-sanitiz
 import { parseCellContentToBlocks, serializeCellBlocksToHtml } from '../../../../src/tools/table/table-cell-paste';
 
 const HINT = '<span data-blok-annotation="A quote with a <br> in it" data-blok-annotation-subtitle="Anna">the phrase</span>';
+// The DOM writes < and > in an attribute value escaped.
+const HINT_WRITTEN = HINT.replace('<br>', '&lt;br&gt;');
 
 describe('a hint inside a table cell', () => {
   beforeEach(() => {
@@ -19,8 +21,8 @@ describe('a hint inside a table cell', () => {
     const html = `first line<br>see ${HINT} here`;
     const blocks = parseCellContentToBlocks(html);
 
-    expect(blocks.map(block => ('text' in block.data ? block.data.text : null))).toEqual([ 'first line', `see ${HINT} here` ]);
-    expect(serializeCellBlocksToHtml(blocks)).toBe(html);
+    expect(blocks.map(block => ('text' in block.data ? block.data.text : null))).toEqual([ 'first line', `see ${HINT_WRITTEN} here` ]);
+    expect(serializeCellBlocksToHtml(blocks)).toBe(`first line<br>see ${HINT_WRITTEN} here`);
   });
 
   it('is not split at a <br> written inside the hint text', () => {

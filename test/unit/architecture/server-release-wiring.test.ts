@@ -700,6 +700,22 @@ describe('server release wiring', () => {
     expect(verify).toContain('for package in blok.server blok.server.aspnetcore blok.server.mcp blok.mcp; do');
   });
 
+  // The fixture pins Blok.Server's direct NuGet dependencies by hand, so a
+  // csproj bump that misses it fails only in Server Delivery.
+  it('pins the same Blok.Server dependencies in the package fixture as the csproj', () => {
+    const fixture = read('scripts/test-server-packages.mjs');
+    const project = read('packages/server/dotnet/Blok.Server/Blok.Server.csproj');
+    const fromProject = [
+      ...project.matchAll(/<PackageReference\s+Include="([^"]+)"\s+Version="([^"]+)"/g),
+    ].map(([, id, version]) => `${id}@${version}`);
+    const fromFixture = [
+      ...fixture.matchAll(/\{ id: '([^']+)', version: '([^']+)', exclude: '[^']*' \}/g),
+    ].map(([, id, version]) => `${id}@${version}`);
+
+    expect(fromProject.length).toBeGreaterThan(0);
+    expect(fromFixture.sort()).toEqual(fromProject.sort());
+  });
+
   it('lets the package fixture validate the exact release NuGets', () => {
     const fixture = read('scripts/test-server-packages.mjs');
     const project = read(

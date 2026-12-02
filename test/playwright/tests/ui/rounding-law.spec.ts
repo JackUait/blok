@@ -1,0 +1,59 @@
+/**
+ * Rounding law: every rounded element in every menu, card, panel, toolbar and dialog follows the corner rules
+ * (CLAUDE.md "Corner rules"). Each surface is checked at rest and with every hover, focus and selected style on.
+ */
+import type { Locator, Page } from '@playwright/test';
+
+import { expectedRadius } from '../../fixtures/rounding-rules';
+import type { RoundOptions } from '../../fixtures/rounding-check';
+import { checkRounding, installHighlights, setHighlights } from '../../fixtures/rounding-check';
+import type { RoundSurface } from '../../fixtures/rounding-surfaces';
+import { ROUND_SURFACES } from '../../fixtures/rounding-surfaces';
+import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { expect, gotoTestPage, test } from '../helpers/shared-page';
+
+const settle = (page: Page): Promise<unknown> => page.evaluate(() => Promise.allSettled(document.getAnimations().map((animation) => animation.finished)));
+
+/** Elements the corner rules do not judge. Each says why. */
+const SKIP: { selector: string; reason: string }[] = [];
+
+/** What the returned root is: a block state, a dialog, the inline toolbar's own card, or a card. */
+const cardKind = async (surface: RoundSurface, card: Locator): Promise<RoundOptions['card']> => {
+  if (surface.block === true) {
+    return 'block';
+  }
+  if (surface.dialog === true) {
+    return 'dialog';
+  }
+  if (surface.toolbar === true) {
+    return 'toolbar';
+  }
+
+  return card.evaluate((el) => (el.matches('[data-blok-testid="inline-toolbar"] > [data-blok-popover-inline] > [data-blok-popover-container]') ? 'inline-card' : 'card'));
+};
+
+test.beforeAll(ensureBlokBundleBuilt);
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 1000 });
+  await gotoTestPage(page);
+  await page.waitForFunction(() => typeof (window as unknown as { Blok?: unknown }).Blok === 'function');
+  await page.evaluate(`window.__blokRoundRule = ${expectedRadius.toString()}`);
+});
+
+for (const surface of ROUND_SURFACES) {
+  test(`${surface.id} follows the corner rules`, async ({ page }) => {
+    const card = await surface.open(page);
+
+    await expect(card).toBeVisible();
+    await settle(page);
+    const options = { card: await cardKind(surface, card), skip: SKIP };
+    const atRest = await card.evaluate(checkRounding, options);
+
+    await page.evaluate(installHighlights);
+    await card.evaluate(setHighlights, true);
+    const highlighted = await card.evaluate(checkRounding, options);
+
+    expect({ atRest, highlighted }).toEqual({ atRest: [], highlighted: [] });
+  });
+}

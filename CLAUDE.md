@@ -219,6 +219,24 @@ Every menu has the same bones: **4 · 12 · 40 · 28**. Measured from Notion's m
 - The numbers live in one place: the `--blok-menu-*` tokens at the top of `src/styles/popover-animation.css`. Never write 4, 12, 28 or 40 by hand in a menu rule.
 - `test/playwright/tests/ui/menu-geometry-law.spec.ts` opens every menu and checks each number to 0.5px. `test/unit/architecture/menu-geometry-coverage-law.test.ts` fails when a file that builds a menu is not in that spec's registry (`test/playwright/fixtures/menu-geometry-surfaces.ts`, plus one file per area in `test/playwright/fixtures/menu-geometry/`). A new menu is not done until it is there and green. Its `PENDING` list is debt: register a menu and remove its line; never add one.
 
+### Corner rules
+Every rounded thing in Blok, now and in future, takes its corner from these rules (USER, 2026-12-01). Measured from Notion. Desktop and phone alike.
+
+1. **Cards are 10.** Menus, popovers, panels, pickers and hover cards. The inline text toolbar's own card is 14; its submenus are 10. Modal dialogs are 12. A floating toolbar or bar is not a card: it takes rule 3 (Notion's 28px code-block toolbar is 6).
+2. **Nested rows and controls share a centre.** A row or a control (short side 34px or less) near a rounded parent's edge is `max(4, min(own, parent − gap))`, measured from the parent's padding edge: rows 4px inside a 10 card are 6. Larger parts keep their own corner (Notion's board card sits 8px inside its column and is still 10), unless they sit flush against the parent's edge, where they take the parent's inner corner. The parent publishes `--blok-radius-inner`.
+3. **Otherwise the short side decides.** Up to 20px → 4. 21–34px → 6. 35px and up → 10. Menu rows stay 6 at any height.
+4. **Fields are 7** at any height (a 6 fill inside a 1px line).
+5. **Pills stay pills**: chips, status labels, switches, avatars, colour dots. A button is never a pill; it takes rule 3.
+6. **Blocks are 10** (code, bookmark, callout, board cards, media). The tabs block frame is 16.
+7. **The selected-block tint is a flat 4**, whatever the block's own frame.
+8. **Checkboxes are 1.5.**
+9. **Like parts share one corner.** Repeated parts of the same kind and size in one card (tiles, tabs, a row's buttons) all take the smallest corner any of them gets, so a grid never rounds its edge tiles differently.
+
+- The values live in role tokens in `src/styles/colors.css` (`--blok-radius-surface`, `-inline-card`, `-dialog`, `-field`, `-control-sm/-control/-control-lg`, `-block`, `-tabs`, `-selection`, `-checkbox`, `-pill`). Never write a radius by hand; `radius-law.test.ts` bans it.
+- `test/playwright/tests/ui/rounding-law.spec.ts` opens every surface in `test/playwright/fixtures/rounding-surfaces.ts` and judges every rounded element in it, at rest and with every hover, focus and selected style on. `rounding-blocks-law.spec.ts` does the same for every block tool. The rules are one pure function, `test/playwright/fixtures/rounding-rules.ts`, unit-tested in `rounding-rules.test.ts`.
+- `test/unit/architecture/rounding-coverage-law.test.ts` fails when a file that builds a floating surface is not in that registry. A new surface is not done until it is there and green.
+- The law cannot tell a button from a chip, so it accepts any pill. Rule 5 for buttons is on you.
+
 ### A scrollbar never runs into a rounded corner
 A scroll area that fills a rounded card puts the ends of its scrollbar under the card's corner curves, and the curve clips them (USER, 2026-12-01). The bar stops where the straight edge stops.
 

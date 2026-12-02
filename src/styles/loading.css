@@ -103,6 +103,8 @@
 [data-blok-skeleton-bar="heading"] {
   height: 1.5em;
   margin-block: 0.4em 0.9em;
+  /* 24px tall at body size, so it takes the control corner, not the bar hook. */
+  border-radius: var(--blok-radius-control);
 }
 
 /* Shift must equal the indent, or list bars lose the shared band. */

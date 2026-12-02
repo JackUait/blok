@@ -85,6 +85,10 @@ describe('dist override wrappers', () => {
       });
       const { output } = await bundle.generate({ format: 'es' });
       await bundle.close();
+      // A followed lazy chunk shows up as a second chunk. Following all of
+      // them still only times out or hangs the worker.
+      expect(output, `${importFrom} probe split into chunks: a dynamic import was followed`).toHaveLength(1);
+      expect(output[0].dynamicImports.length, `${importFrom} probe saw no dynamic imports`).toBeGreaterThan(0);
       return output.reduce((sum, chunk) => sum + ('code' in chunk ? chunk.code.length : 0), 0);
     };
 

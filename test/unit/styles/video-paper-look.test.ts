@@ -43,7 +43,7 @@ describe('video paper bar', () => {
 
     expect(bar).toContain('background: var(--blok-popover-bg)');
     expect(bar).toContain('box-shadow: var(--blok-video-paper-shadow)');
-    expect(bar).toContain('border-radius: var(--blok-radius-control)');
+    expect(bar).toContain('border-radius: var(--blok-radius-control-lg)');
     expect(bar).not.toContain('backdrop-filter');
   });
 
@@ -74,7 +74,7 @@ describe('video paper bar', () => {
     expect(btn).toContain('width: 28px; height: 28px');
     // The pill is only a fallback for a button outside any bar.
     expect(btn).toContain('border-radius: var(--blok-radius-inner, var(--blok-radius-pill))');
-    expect(block(BAR)).toContain('--blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control) - var(--blok-space-1)))');
+    expect(block(BAR)).toContain('--blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-control-lg) - var(--blok-space-1)))');
   });
 
   it('gives play no disc of its own', () => {

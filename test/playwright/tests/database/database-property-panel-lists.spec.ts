@@ -233,7 +233,7 @@ test('a list flips above its row when less than 12px would be left under it', as
   expect(list.y + list.height).toBe(moved.y);
 });
 
-// §17.2: Notion's search input is 244x20, 18px in and 16px down; the rows start 52 down. 258 tall with 7 properties.
+// §17.2: Notion's search input is 244x20, 18px in and 16px down. The rows start 48 down: menu geometry 12 + 28 + 4 + 4.
 test('Target property\'s search field has Notion\'s size, so the list is Notion\'s height', async ({ page }) => {
   await openPanel(page);
   await page.locator('[data-blok-item-name="rollupProperty"]').click();
@@ -243,11 +243,11 @@ test('Target property\'s search field has Notion\'s size, so the list is Notion\
   const count = await page.locator('[data-blok-item-name^="rollupProperty-"]').count();
 
   expect({ x: (input?.x ?? 0) - list.x, y: (input?.y ?? 0) - list.y, width: input?.width, height: input?.height }).toEqual({ x: 18, y: 16, width: 244, height: 20 });
-  expect(first.y - list.y).toBe(52);
-  expect(list.height).toBe(52 + count * 29 - 1 + 4);
+  expect(first.y - list.y).toBe(48);
+  expect(list.height).toBe(48 + count * 29 - 1 + 4);
 });
 
-// notion-motion.md Round 83 §4: "Filter formats…" 14px, 156x20 at +18,+16; the first row 52 down.
+// notion-motion.md Round 83 §4: "Filter formats…" 14px, 156x20 at +18,+16. The first row is 48 down (menu geometry).
 test('Number format\'s search field is Notion\'s "Filter formats…" field', async ({ page }) => {
   await openPanel(page);
   await page.locator('[data-blok-item-name="numberFormat"]').click();
@@ -259,7 +259,7 @@ test('Number format\'s search field is Notion\'s "Filter formats…" field', asy
   await expect(field).toHaveAttribute('placeholder', 'Filter formats…');
   await expect(field).toHaveCSS('font-size', '14px');
   expect({ x: (input?.x ?? 0) - list.x, y: (input?.y ?? 0) - list.y, width: input?.width, height: input?.height }).toEqual({ x: 18, y: 16, width: 156, height: 20 });
-  expect(first.y - list.y).toBe(52);
+  expect(first.y - list.y).toBe(48);
 });
 
 // notion-motion.md Round 83 §4, R94 §1 #6: Escape closes the list and puts DOM focus on the Number format row.

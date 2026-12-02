@@ -51,7 +51,7 @@ const readLockEdges = (lockPath: string): LockEdge[] =>
       })
     })
 
-// "a/b@^1" -> { parent: "a", name: "b", range: "^1" }; yarn adds "npm:" to bare ranges.
+// "a/b@^1" -> { parent: "a", name: "b", range: "npm:^1" }; yarn adds "npm:" to bare ranges.
 const parseSelector = (key: string): { parent?: string; name: string; range?: string } => {
   const target = key.match(/(?:@[^/]+\/)?[^/@]+(?:@[^/]*)?$/)?.[0] ?? key
   const parentPart = key.slice(0, key.length - target.length).replace(/\/$/, '')

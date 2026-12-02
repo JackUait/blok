@@ -587,7 +587,17 @@ export class ShimPage {
 
   /** A string label and every text it shows as in the page's language. */
   public variants(matcher: Matcher): Matcher[] {
-    return matcher instanceof RegExp ? [matcher] : [...new Set([...this.translate(matcher), matcher])];
+    if (!(matcher instanceof RegExp)) {
+      return [...new Set([...this.translate(matcher), matcher])];
+    }
+    // A RegExp of plain words, like /Comment/, also matches the words' translation anywhere in the text.
+    if (!/^[\w ]+$/.test(matcher.source)) {
+      return [matcher];
+    }
+
+    return [matcher, ...this.translate(matcher.source)
+      .filter((text) => text !== matcher.source)
+      .map((text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), matcher.flags))];
   }
 
   private root(): ShimLocator {

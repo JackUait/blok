@@ -138,6 +138,14 @@ describe('createShimPage', () => {
       await expect(page.getByText('Group', { exact: true }).count()).resolves.toBe(1);
       await expect(page.locator('li').filter({ hasText: 'Group' }).count()).resolves.toBe(1);
     });
+
+    it('a RegExp of plain words also matches the words\' translation', async () => {
+      html('<div role="menuitem">Комментарий 2</div>');
+      const translate = (text: string): string[] => ({ Comment: ['Комментарий'] }[text] ?? [text]);
+      const page = createShimPage({ timeout: TIMEOUT, translate });
+
+      await expect(page.getByRole('menuitem', { name: /Comment/ }).count()).resolves.toBe(1);
+    });
   });
 
   describe('actions', () => {

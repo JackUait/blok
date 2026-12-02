@@ -49,7 +49,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          # 10 runs the net10.0 builds that prove .NET 10 consumers.
+          # 11 builds the packages' net11.0 target. The host and tests run on 10.
           dotnet-version: |
             10.0.x
             11.0.x
@@ -196,7 +196,7 @@ jobs:
           tar -xzf .server-release-dist/blok-server_linux_musl_amd64.tar.gz -C .server-release-smoke/musl
           docker run --rm --platform linux/amd64 \
             --volume "$PWD/.server-release-smoke/musl:/smoke:ro" \
-            mcr.microsoft.com/dotnet/runtime-deps:11.0-alpine sh -euc '
+            mcr.microsoft.com/dotnet/runtime-deps:10.0-alpine sh -euc '
               /smoke/blok-server --help >/dev/null
             '
 

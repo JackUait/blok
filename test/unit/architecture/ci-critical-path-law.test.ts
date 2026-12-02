@@ -330,7 +330,7 @@ describe('CI critical-path law', () => {
         name: 'Setup .NET',
         uses: 'actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73',
         with: {
-          'dotnet-version': '11.0.x',
+          'dotnet-version': '10.0.x\n11.0.x\n',
         },
       },
       // Build inside `dotnet test`: a separate build plus --no-build runs all

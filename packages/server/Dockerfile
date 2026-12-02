@@ -26,7 +26,7 @@ RUN npm install -g corepack@0.35.0 \
 COPY . .
 RUN node scripts/build-server-runtime.mjs
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0 AS publish
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0 AS publish
 WORKDIR /workspace
 
 COPY --from=runtime-build /workspace/packages/server/dotnet/ packages/server/dotnet/
@@ -53,7 +53,7 @@ RUN case "$TARGETARCH" in \
     && mkdir /data \
     && chown 65532:65532 /data
 
-FROM mcr.microsoft.com/dotnet/runtime-deps:11.0
+FROM mcr.microsoft.com/dotnet/runtime-deps:10.0
 # The base image ships Ubuntu fixes days after they land, and the CI scan
 # fails on any fixable HIGH. This targets the final platform, so the arm64
 # push needs QEMU (release-server.yml).

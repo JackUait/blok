@@ -38,9 +38,11 @@ describe('database date reminder css', () => {
     expect(values).toEqual(['rgb(35, 119, 211)', 'rgb(41, 137, 232)', 'rgb(41, 137, 232)']);
   });
 
-  // research/23 §1: 342 wide; the search stays put while the list scrolls; two-line rows.
-  it('the time zone menu is 342 wide and scrolls its list under a fixed search', () => {
-    expect(rulesFor('[data-blok-database-date-zone-menu][data-blok-top-layer][popover]')).toContain('width: 342px');
+  // research/23 §1: the search stays put while the list scrolls; two-line rows.
+  // The width comes from the menu width table in date-editor.ts; date-editor.test.ts
+  // "opens the picker and its menus at their menu width table widths" checks it.
+  it('the time zone menu leaves its width to the table and scrolls its list under a fixed search', () => {
+    expect(rulesFor('[data-blok-database-date-zone-menu][data-blok-top-layer][popover]')).not.toMatch(/(?:^|[;\s])(?:min-)?width:/);
     expect(rulesFor('[data-blok-database-date-zone-list]')).toContain('overflow-y: auto');
     expect(rulesFor('[data-blok-database-date-setting-menu="timeZone"][data-blok-top-layer][popover]')).not.toContain('overflow-y');
     expect(rulesFor('[data-blok-database-date-zone-search][data-blok-field]')).toContain('font-size: 14px');

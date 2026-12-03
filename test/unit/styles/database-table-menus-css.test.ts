@@ -95,9 +95,11 @@ describe('view tab menu Display as row (Round 35)', () => {
 });
 
 describe('add property menu (T12)', () => {
-  // Notion 2026-10-25: 290 wide, one column of types.
-  it('is 290 wide with one column of types', () => {
-    expect(declared('[data-blok-database-property-type-popover]', 'width')).toEqual(['290px']);
+  // Notion 2026-10-25: one column of types. The width comes from the menu width table in
+  // database-property-type-popover.ts; database-property-type-popover.test.ts
+  // "sets the grid and the list to their table widths" checks it.
+  it('leaves its width to the menu width table and has one column of types', () => {
+    expect(declared('[data-blok-database-property-type-popover]', 'width')).toEqual([]);
     expect(declared('[data-blok-database-property-type-popover]', 'box-sizing')).toEqual(['border-box']);
     expect(declared('[data-blok-database-property-type-grid]', 'grid-template-columns')).toEqual(['minmax(0, 1fr)']);
   });
@@ -157,11 +159,12 @@ describe('add property menu (T12)', () => {
     expect(declared('[data-blok-database-property-autofill-tag]', 'padding')).toEqual(['var(--blok-space-0-5) var(--blok-space-1)']);
   });
 
-  // research/08 line 203, 267: the table header "+" menu is 400 wide, a two-column grid. Its items are 28 like every row.
-  it('draws the header "+" grid 400 wide in two columns of 28px items', () => {
+  // research/08 line 203, 267: the table header "+" menu is a two-column grid. Its items are 28 like every row.
+  // Its width comes from the menu width table (see "sets the grid and the list to their table widths").
+  it('draws the header "+" grid in two columns of 28px items, at the table width', () => {
     const GRID = "[data-blok-database-property-type-layout='grid']";
 
-    expect(declared(GRID, 'width')).toEqual(['400px']);
+    expect(declared(GRID, 'width')).toEqual([]);
     expect(declared(`${GRID} [data-blok-database-property-type-grid]`, 'grid-template-columns')).toEqual(['repeat(2, minmax(0, 1fr))']);
     expect(declared(`${GRID} [data-blok-database-property-type-option]`, 'min-height')).toEqual([]);
   });

@@ -74,11 +74,16 @@ describe('date picker (research/26 §1c, §1d, §1f)', () => {
     expect(body).toContain('background: transparent');
   });
 
-  it('Date format and Time format submenus are 180 wide; Remind stays 250', () => {
-    for (const kind of ['dateFormat', 'timeFormat']) {
-      expect(ruleBody(`[data-blok-database-date-setting-menu="${kind}"][data-blok-top-layer][popover]`)).toContain('width: 180px');
+  // The widths come from the menu width table in date-editor.ts; date-editor.test.ts
+  // "opens the picker and its menus at their menu width table widths" checks them.
+  it('Date format, Time format and Remind leave their widths to the menu width table', () => {
+    for (const selector of [
+      '[data-blok-database-date-setting-menu="dateFormat"][data-blok-top-layer][popover]',
+      '[data-blok-database-date-setting-menu="timeFormat"][data-blok-top-layer][popover]',
+      '[data-blok-database-date-remind-menu][data-blok-top-layer][popover]',
+    ]) {
+      expect(ruleBody(selector)).not.toMatch(/(?:^|[;\s])(?:min-)?width:/);
     }
-    expect(ruleBody('[data-blok-database-date-remind-menu][data-blok-top-layer][popover]')).toContain('width: 250px');
   });
 });
 

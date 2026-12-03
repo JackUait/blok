@@ -27,26 +27,7 @@ const ellipsizes = (selector: string): void => {
   expect(declared(selector, 'white-space').at(-1)).toBe('nowrap');
 };
 
-const wraps = (selector: string): void => {
-  expect(declared(selector, 'white-space').at(-1)).toBe('normal');
-  expect(declared(selector, 'overflow-wrap').at(-1)).toBe('anywhere');
-  expect(declared(selector, 'min-width').at(-1)).toBe('0');
-};
-
-describe('database panel rows in a fixed-width menu', () => {
-  it('ends a long label in "…"', () => {
-    ellipsizes('[data-blok-database-panel-label]');
-  });
-
-  it('never squeezes the value on the right', () => {
-    expect(declared('[data-blok-database-panel-value]', 'flex').at(-1)).toBe('0 0 auto');
-  });
-
-  it('wraps a panel note instead of widening the menu', () => {
-    wraps('[data-blok-database-panel-note]');
-  });
-});
-
+// Panel rows, values and notes: database-panel-row-fit-css.test.ts.
 describe('custom database menus in a fixed-width card', () => {
   it.each([
     '[data-blok-database-date-option-label]',

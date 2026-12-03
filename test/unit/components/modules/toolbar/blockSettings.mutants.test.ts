@@ -35,6 +35,7 @@ type CapturedPopoverParams = {
   searchable?: boolean;
   autoFocusFirstItem?: boolean;
   minWidth?: string;
+  width?: string;
   messages?: Record<string, string>;
   flipper?: unknown;
 };

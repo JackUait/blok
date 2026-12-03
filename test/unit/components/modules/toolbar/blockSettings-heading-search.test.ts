@@ -4,6 +4,7 @@ import { BlockSettings } from '../../../../../src/components/modules/toolbar/blo
 import { BlockToolAdapter } from '../../../../../src/components/tools/block';
 import { EventsDispatcher } from '../../../../../src/components/utils/events';
 import { PopoverDesktop } from '../../../../../src/components/utils/popover';
+import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
 import type { Block } from '../../../../../src/components/block';
 import type { BlokEventMap } from '../../../../../src/components/events';
 import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
@@ -193,12 +194,12 @@ describe('Heading search in real block settings', () => {
     expect(document.querySelector('[data-blok-item-name="header-3"]')?.textContent).toContain('Heading 3');
   });
 
-  it('gives the built-in menu a 264px width', async () => {
+  it('gives the built-in menu the block menu width from the table', async () => {
     const { settings, block } = createSettings();
 
     await settings.open(block);
 
-    expect(getMenu().style.getPropertyValue('--width')).toBe('264px');
+    expect(getMenu().style.getPropertyValue('--width')).toBe(menuWidthPx('block-menu', 'en'));
   });
 
   it('does not change a custom popover width', () => {

@@ -425,6 +425,15 @@ describe('FindBar', () => {
         el.getAttribute('aria-label') === 'find.matchCase' || el.getAttribute('aria-label') === 'find.wholeWord')).toBe(false);
     });
 
+    // The lock sets overflow on <body>, and that cuts a smooth scroll to a match short: the page jumps.
+    it('leaves the page free to scroll while the options menu is open', () => {
+      optionsButton().click();
+
+      expect(document.body.style.overflow).not.toBe('hidden');
+      expect(document.body.hasAttribute('data-blok-scroll-locked')).toBe(false);
+      expect(menuRows()).toHaveLength(2);
+    });
+
     it('opens a menu with a checkbox row per option', () => {
       optionsButton().click();
 
@@ -921,6 +930,17 @@ describe('FindBar', () => {
       expect(callbacks.onReplace).toHaveBeenCalledWith('new');
       expect(callbacks.onReplaceAll).toHaveBeenCalledWith('new');
       expect(byTestId(bar.element, 'find-replace').textContent).toBe('find.replace');
+    });
+
+    it('leaves the page free to scroll while the Replace all menu is open', () => {
+      bar.open({ replace: true, readOnly: false });
+      bar.setResults({ current: 0, total: 2 });
+
+      byTestId(bar.element, 'find-replace-menu').click();
+
+      expect(document.body.style.overflow).not.toBe('hidden');
+      expect(document.body.hasAttribute('data-blok-scroll-locked')).toBe(false);
+      expect(replaceAllRow()).not.toBeNull();
     });
 
     describe('replace split button', () => {

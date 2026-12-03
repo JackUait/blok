@@ -126,6 +126,16 @@ const replay = (element: HTMLElement, attribute: string): void => {
   element.setAttribute(attribute, '');
 };
 
+/**
+ * A menu of the find bar. It never locks page scroll: the lock sets overflow
+ * on <body>, and that cuts a smooth scroll to a match short.
+ */
+class FindMenu extends PopoverDesktop {
+  protected override get locksPageScroll(): boolean {
+    return false;
+  }
+}
+
 export class FindBar {
   public readonly element: HTMLElement;
 
@@ -662,7 +672,7 @@ export class FindBar {
     items: PopoverItemParams[],
     release: (menu: PopoverDesktop) => boolean
   ): PopoverDesktop {
-    const menu = new PopoverDesktop({ items, trigger, flippable: true });
+    const menu = new FindMenu({ items, trigger, flippable: true });
 
     // One Escape closes one layer: the menu, not the bar. Window capture runs
     // before the bar's own handler and the popover registry's.

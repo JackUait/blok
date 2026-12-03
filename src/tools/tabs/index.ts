@@ -703,6 +703,12 @@ export class TabsTool implements BlockTool, TabsHandle {
       event.preventDefault();
       this.addTab();
     });
+    // Must be added before onHover: on the side the row shows its name, so the hint is held back.
+    add.addEventListener('mouseenter', (event) => {
+      if (this.view === 'side') {
+        event.stopImmediatePropagation();
+      }
+    });
     this.api.tooltip?.onHover?.(add, label, { placement: 'top' });
 
     return add;
@@ -971,6 +977,7 @@ export class TabsTool implements BlockTool, TabsHandle {
 
     this.view = view;
     strip?.toggleAttribute(TABS_ATTR.side, view === 'side');
+    strip?.toggleAttribute(TABS_ATTR.liftable, !this.readOnly && this.fitsColumn());
     this.panels?.toggleAttribute(TABS_ATTR.side, view === 'side');
     this.scroller?.setAttribute('aria-orientation', view === 'side' ? 'vertical' : 'horizontal');
 

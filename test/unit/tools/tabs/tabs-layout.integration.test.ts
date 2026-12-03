@@ -285,6 +285,41 @@ describe('tabs block: strip parts', () => {
     expect(add.querySelector('[data-blok-tabs-add-label]')?.textContent).toBe('Add tab');
     expect(add.getAttribute('aria-label')).toBe('Add tab');
   });
+
+  const hintAfterHover = async (): Promise<string | null> => {
+    const add = part('add');
+
+    add.dispatchEvent(new MouseEvent('mouseenter'));
+    await new Promise(resolve => {
+      setTimeout(resolve, 650);
+    });
+
+    return add.getAttribute('aria-describedby');
+  };
+
+  it('shows no hint on the add row on the side, where the row says its name', async () => {
+    await boot(doc({ layout: 'side' }));
+
+    expect(await hintAfterHover()).toBeNull();
+  });
+
+  it('marks the strip as liftable, for the grab cursor', async () => {
+    await boot(doc());
+
+    expect(part('strip').hasAttribute('data-blok-tabs-liftable')).toBe(true);
+  });
+
+  it('does not mark a read-only strip as liftable', async () => {
+    await boot(doc(), true);
+
+    expect(part('strip').hasAttribute('data-blok-tabs-liftable')).toBe(false);
+  });
+
+  it('keeps the hint on the bare add button on top', async () => {
+    await boot(doc());
+
+    expect(await hintAfterHover()).not.toBeNull();
+  });
 });
 
 describe('tabs block: turning the strip', () => {

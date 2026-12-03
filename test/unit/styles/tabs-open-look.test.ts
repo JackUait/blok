@@ -80,6 +80,22 @@ describe('tabs open look', () => {
     expect(declaration(add, 'color')).toBe('var(--blok-text-primary)');
   });
 
+  it('leaves the same gap above and below the side column', () => {
+    expect(declaration(ruleBody('[data-blok-tabs-strip][data-blok-tabs-side]'), 'padding-block')).toBe('var(--blok-radius-tabs)');
+    // The add row ends the column the way the first tab starts it: one neck from the padding.
+    expect(declaration(ruleBody('[data-blok-tabs-side] > [data-blok-tabs-add]'), 'margin-block')).toBe('var(--blok-space-0-5) var(--blok-tabs-neck-radius)');
+  });
+
+  it('shows a grab hand over the empty part of a strip that can be lifted', () => {
+    expect(declaration(ruleBody('[data-blok-tabs-strip][data-blok-tabs-liftable]'), 'cursor')).toBe('grab');
+  });
+
+  it('draws the add row on the side in one gray at rest, cross and name alike', () => {
+    expect(declaration(ruleBody('[data-blok-tabs-side] > [data-blok-tabs-add]'), 'color')).toBe('var(--blok-text-secondary)');
+    expect(declaration(ruleBody('[data-blok-tabs-side] > [data-blok-tabs-add] > [data-blok-tabs-add-label]'), 'color')).toBeUndefined();
+    expect(css).toMatch(/\[data-blok-tabs-side\] > \[data-blok-tabs-add\]:hover \{\s*color: var\(--blok-text-primary\);/);
+  });
+
   it('sets the open tab in medium weight without moving its neighbours', () => {
     expect(declaration(ruleBody('[data-blok-tabs-pill][aria-selected="true"]'), 'font-weight')).toBe('var(--blok-font-weight-medium)');
 

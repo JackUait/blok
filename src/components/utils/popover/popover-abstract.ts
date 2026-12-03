@@ -1299,6 +1299,7 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
         el.className = 'shrink-0 pl-2 pr-3 pt-2 pb-1.5 text-xs font-medium text-gray-text cursor-default bg-popover-bg';
         el.setAttribute('role', 'status');
         el.setAttribute('data-blok-testid', 'popover-context-label');
+        el.setAttribute(DATA_ATTR.menuLabel, '');
         el.textContent = this.params.contextLabel;
 
         return el;

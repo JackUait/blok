@@ -218,7 +218,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
   const pickerId = generateId('blok-color-picker-');
   const sectionGrids: HTMLDivElement[] = [];
 
-  const sectionClassName = 'flex min-w-0 flex-col gap-1';
+  const sectionClassName = 'flex min-w-0 flex-col gap-(--blok-menu-row-gap) mobile:gap-1';
   /**
    * A line in the middle of the column gap. Without it a row's checkmark
    * reads as the mark of the next column's tile.
@@ -318,6 +318,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
     const title = document.createElement('div');
 
     title.className = titleClassName;
+    title.setAttribute(DATA_ATTR.menuLabel, '');
     title.setAttribute('data-blok-testid', `${testIdPrefix}-title`);
     title.textContent = i18n.t(RECENTLY_USED_LABEL_KEY);
 
@@ -370,6 +371,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
 
     title.id = `${pickerId}-title-${modeIndex}`;
     title.className = titleClassName;
+    title.setAttribute(DATA_ATTR.menuLabel, '');
     title.setAttribute('data-blok-testid', `${testIdPrefix}-title`);
     title.textContent = i18n.t(mode.presetField === 'bg' ? BACKGROUND_TITLE_KEY : mode.labelKey);
 

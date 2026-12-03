@@ -1,6 +1,7 @@
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { PopoverItemType } from '@/types/utils/popover/popover-item-type';
 import { IconCheck20 } from '../../components/icons';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import type { LanguageLogo } from './language-logos';
 import type { DrawnLogo } from './language-logos-own';
 
@@ -325,6 +326,7 @@ function sectionHeader(label: string): PopoverItemParams {
   element.setAttribute('data-blok-testid', 'code-language-section');
   // Stylesheets key the picker's search field off this.
   element.setAttribute('data-blok-code-language-section', '');
+  element.setAttribute(DATA_ATTR.menuLabel, '');
   name.setAttribute('data-label', '');
   name.textContent = label;
   element.append(name);
@@ -362,7 +364,9 @@ export function buildLanguagePickerItems(options: LanguagePickerOptions): Popove
     onActivate: (): void => onPick(id),
   });
 
-  return LANGUAGE_FAMILIES.flatMap((family) => [
+  // A line opens every family after the first (menu gap rule 5).
+  return LANGUAGE_FAMILIES.flatMap((family, index) => [
+    ...(index === 0 ? [] : [{ type: PopoverItemType.Separator } as const]),
     sectionHeader(t(family.key)),
     ...family.languages.map(row),
   ]);

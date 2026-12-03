@@ -394,7 +394,7 @@ describe('color-picker mutant kills', () => {
         const section = byTestId(element, `test-section-${key}`);
 
         expect(section.hidden).toBe(false);
-        expect([...section.classList]).toEqual(expect.arrayContaining(['flex', 'min-w-0', 'flex-col', 'gap-1']));
+        expect([...section.classList]).toEqual(expect.arrayContaining(['flex', 'min-w-0', 'flex-col', 'gap-(--blok-menu-row-gap)']));
       }
 
       const firstColumn = [...byTestId(element, 'test-section-text').classList];
@@ -528,7 +528,7 @@ describe('color-picker mutant kills', () => {
       const { element } = createColorPicker(createOptions());
       const section = byTestId(element, 'test-section-recent');
 
-      expect(section.className).toBe('flex min-w-0 flex-col gap-1');
+      expect(section.className).toBe('flex min-w-0 flex-col gap-(--blok-menu-row-gap) mobile:gap-1');
       // Recents lead the panel and span both columns.
       expect(element.firstElementChild?.contains(section)).toBe(true);
       expect(element.firstElementChild?.className).toBe('col-span-2');

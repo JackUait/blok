@@ -264,6 +264,10 @@ export const DATA_ATTR: {
   readonly promotedItem: 'data-blok-promoted-item';
   /** Group label for top-level matches in search results */
   readonly topLevelGroupLabel: 'data-blok-top-level-group-label';
+  /** A menu's section label. The menu stylesheet sets its gaps. Value "after-line": it sits right under a line. */
+  readonly menuLabel: 'data-blok-menu-label';
+  /** A group's line drawn inside the section label it opens. */
+  readonly menuLine: 'data-blok-menu-line';
 
   // Popover Header
 

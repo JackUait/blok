@@ -1203,7 +1203,12 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     // straight back into the flat items container.
     element.setAttribute('role', 'presentation');
     element.setAttribute('data-blok-testid', 'toolbox-section-title');
-    element.textContent = this.i18n.t(Toolbox.SECTION_TITLE_KEYS[section]);
+    element.setAttribute(DATA_ATTR.menuLabel, '');
+    // In a span, so the text's own box leaves out the line above it.
+    const name = document.createElement('span');
+
+    name.textContent = this.i18n.t(Toolbox.SECTION_TITLE_KEYS[section]);
+    element.append(name);
 
     if (!isFirst) {
       // A line inside the header, not a Separator item: role="separator" is an
@@ -1213,6 +1218,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       divider.className = 'h-px -mr-1 mb-2 bg-popover-border/60';
       divider.setAttribute('aria-hidden', 'true');
       divider.setAttribute('data-blok-testid', 'toolbox-section-divider');
+      divider.setAttribute(DATA_ATTR.menuLine, '');
       element.prepend(divider);
     }
 

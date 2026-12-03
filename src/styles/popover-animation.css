@@ -428,10 +428,45 @@
         line-height: normal;
       }
 
+      /* A popover line before a labeled group sits 9 under the last row (rule 5). */
+      > [data-blok-popover-item-separator]:has(+ [data-blok-popover-item-html] > [data-blok-menu-label]) {
+        padding-top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap));
+      }
+
+      > [data-blok-popover-item-separator] + [data-blok-popover-item-html] > [data-blok-menu-label] {
+        padding-top: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear));
+      }
+
       /* Custom content (a picker, a note) keeps the same 1px gap, so it ends 4px from the bottom too. */
       > [data-blok-popover-item-html]:not([data-blok-hidden]) {
         margin-block-end: var(--blok-menu-row-gap);
       }
+    }
+
+    /* A section label (rules 3, 4, 5). line-height: normal makes its box the text's box, so the gaps land on the text.
+       The top counts the 4px above it: the list's padding, or a search field's gap. The bottom counts the next row's 1px gap. */
+    [data-blok-menu-label] {
+      line-height: normal;
+      padding-block: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
+    }
+
+    /* Under a line that keeps 4 below itself. */
+    [data-blok-menu-label='after-line'] {
+      padding-top: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear));
+    }
+
+    /* The line drawn inside the label, after a row with its 1px gap. */
+    [data-blok-menu-label]:has(> [data-blok-menu-line]) {
+      padding-top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap));
+
+      > [data-blok-menu-line] {
+        margin-bottom: var(--blok-menu-line-label);
+      }
+    }
+
+    /* The card's own label, over the list: nothing above it, the list's 4px below it. */
+    > [data-blok-menu-label] {
+      padding-block: var(--blok-menu-label-top) calc(var(--blok-menu-label-gap) - var(--blok-menu-plate-inset));
     }
   }
 }

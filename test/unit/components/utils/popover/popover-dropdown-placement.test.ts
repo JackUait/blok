@@ -78,6 +78,15 @@ describe('Popover: children.placement dropdown', () => {
     expect(button?.closest('[data-blok-popover-item-children-open]')).toBe(itemEl('color'));
   });
 
+  // A plain value keeps 12px from its label (ps-3); wrapped in the button, the button keeps it.
+  it('keeps the value\'s 12px gap from the label on the button', () => {
+    open();
+    const button = itemEl('color')?.querySelector('[data-blok-popover-item-dropdown-button]');
+
+    expect(button?.classList.contains('ps-3')).toBe(true);
+    expect(button?.querySelector('[data-blok-popover-item-value]')?.classList.contains('ps-3')).toBe(false);
+  });
+
   it('hovering the row never opens the list', () => {
     vi.useFakeTimers();
     open();

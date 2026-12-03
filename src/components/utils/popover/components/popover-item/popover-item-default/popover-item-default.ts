@@ -479,7 +479,7 @@ export class PopoverItemDefault extends PopoverItem {
       // No role or tabindex: a control inside a menuitem would nest controls.
       const button = document.createElement('div');
 
-      button.className = 'ms-auto shrink-0 flex items-center';
+      button.className = 'ms-auto shrink-0 flex items-center ps-3';
       button.setAttribute(DATA_ATTR.popoverItemDropdownButton, '');
       valueEl.classList.remove('ms-auto', 'ps-3');
       root.insertBefore(button, valueEl);

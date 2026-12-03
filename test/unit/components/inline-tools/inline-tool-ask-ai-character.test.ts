@@ -18,7 +18,7 @@ describe('AskAiInlineTool: Blok in its row', () => {
     vi.restoreAllMocks();
   });
 
-  it('mounts him at 20px in the row\'s icon box, and he reacts to the whole row', () => {
+  it('mounts him at 24px in the row\'s icon box, and he reacts to the whole row', () => {
     const api = {
       agent: { openAssistant: vi.fn() },
       inlineToolbar: { close: vi.fn() },
@@ -33,7 +33,7 @@ describe('AskAiInlineTool: Blok in its row', () => {
     const open = item.element.querySelector('[data-blok-ask-ai-open]');
     const made = vi.mocked(mountCharacter).mock.results[0]?.value as { pressOn: ReturnType<typeof vi.fn> } | undefined;
 
-    expect(vi.mocked(mountCharacter).mock.calls).toEqual([[open?.querySelector('[data-blok-ask-ai-glyph]'), 20]]);
+    expect(vi.mocked(mountCharacter).mock.calls).toEqual([[open?.querySelector('[data-blok-ask-ai-glyph]'), 24]]);
     expect(made?.pressOn).toHaveBeenCalledWith(open);
   });
 });

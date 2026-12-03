@@ -58,12 +58,14 @@ describe('AskAiInlineTool — motion', () => {
     vi.restoreAllMocks();
   });
 
-  it('marks Ask AI with Blok at 20px, with no rose and no light', () => {
+  it('marks Ask AI with Blok at 24px, filling the row\'s icon box, with no rose and no light', () => {
     const glyph = render().querySelector('[data-blok-ask-ai-open] [data-blok-ask-ai-glyph]');
 
     expect(glyph?.querySelectorAll('svg')).toHaveLength(1);
     expect(glyph?.querySelector('svg')?.getAttribute('data-blok-character')).toBe('rest');
-    expect(glyph?.querySelector('svg')?.getAttribute('width')).toBe('20');
+    expect(glyph?.querySelector('svg')?.getAttribute('width')).toBe('24');
+    // The shared icon box would shrink any svg in it to 20px.
+    expect(glyph?.className).not.toContain('w-icon');
     expect(glyph?.querySelector('[data-blok-character-part="doodle"]')?.getAttribute('d')).toBe(LOOPS);
     expect(glyph?.querySelector('[data-blok-assistant-light]')).toBeNull();
     expect(glyph?.querySelector('linearGradient')).toBeNull();

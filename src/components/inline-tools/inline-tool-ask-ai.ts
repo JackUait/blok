@@ -52,8 +52,10 @@ export class AskAiInlineTool implements InlineTool {
     open.className = `${BUTTON} flex-1 min-w-0`;
     open.setAttribute('data-blok-ask-ai-open', '');
     if (mark) {
+      // He fills the 24px icon box; the shared icon class would shrink his svg to 20px.
+      mark.className = 'grid place-items-center w-6 h-6 shrink-0';
       // He stops by himself when the toolbar closes and he leaves the screen.
-      mountCharacter(mark, 20).pressOn(open);
+      mountCharacter(mark, 24).pressOn(open);
     }
 
     toggle.type = 'button';

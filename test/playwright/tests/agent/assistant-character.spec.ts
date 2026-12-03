@@ -210,7 +210,7 @@ test.describe('Blok, the Ask AI character', () => {
     await expect.poll(async () => await see(bar(page)), { timeout: 1500, intervals: [300] }).toEqual(before);
   });
 
-  test('sits in the toolbar\'s Ask AI row at 20px and perks up while the row is hovered', async ({ page }) => {
+  test('sits in the toolbar\'s Ask AI row at 24px, with the same 1.25px line, and perks up while the row is hovered', async ({ page }) => {
     await setup(page, []);
     await page.getByText('The quick brown fox').click();
     await page.keyboard.press(`${MOD}+a`);
@@ -221,7 +221,8 @@ test.describe('Blok, the Ask AI character', () => {
     await page.mouse.move(5, 5);
     await expect.poll(async () => (await see(row))?.eye).toBeCloseTo(3.4, 1);
     // The toolbar scales in, so his size settles a moment after he shows.
-    await expect.poll(async () => await see(row)).toMatchObject({ state: 'rest', size: 20, line: '1.25px', doodle: LOOPS });
+    await expect.poll(async () => await see(row)).toMatchObject({ state: 'rest', size: 24, doodle: LOOPS });
+    expect(Number.parseFloat((await see(row))?.line ?? '0') * 24 / 20).toBeCloseTo(1.25, 2);
 
     await row.hover();
     await expect.poll(async () => (await see(row))?.eye).toBeCloseTo(3.4 * 1.16, 1);

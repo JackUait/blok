@@ -1,3 +1,4 @@
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import type { I18n } from '../../../types';
 import { IconTrash20, IconCross16, IconDotsHorizontal16 } from '../../components/icons';
 import { openModalDialog } from '../../components/utils/modal-dialog';
@@ -180,8 +181,9 @@ export const openAutofillSetup = (options: AutofillSetupOptions): { close: () =>
   };
 
   // Focus left in the removed menu would fall to body. Focus already back in the panel stays put.
-  const menu = (anchor: HTMLElement, items: Parameters<typeof openMenu>[1]): void => {
+  const menu = (anchor: HTMLElement, items: Parameters<typeof openMenu>[1], width?: string): void => {
     openMenu(anchor, items, {
+      ...(width !== undefined ? { width } : {}),
       onClose: () => {
         if (!panel.contains(document.activeElement)) anchor.focus({ preventScroll: true });
       },
@@ -198,7 +200,7 @@ export const openAutofillSetup = (options: AutofillSetupOptions): { close: () =>
       title: i18n.t('tools.database.aiAutofillParagraph'),
       closeOnActivate: true,
       onActivate: () => update({ ...presetDraft('summary', i18n), language: undefined }),
-    }]);
+    }], menuWidthPx('db-autofill-summarize-menu', i18n.getLocale()));
   });
 
   /** Notion's trigger choices (research/12 §2). "Only specific properties" lists the properties to watch. */

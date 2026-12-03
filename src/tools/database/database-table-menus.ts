@@ -249,6 +249,8 @@ export interface OpenMenuOptions {
   offset?: number;
   /** The least width, instead of the kind's own. */
   minWidth?: string;
+  /** A fixed width from the menu width table; it replaces the least width. */
+  width?: string;
   /** The menu's end edge on the anchor's end edge. */
   alignEnd?: boolean;
   /** A card menu that does not fit below opens above, its bottom this far over the anchor's top, when it fits there. */
@@ -276,7 +278,7 @@ const MENU_CLASS = {
 const HANDLE_MENU_WIDTH = 265;
 const HANDLE_MENU_GAP = 5;
 
-const MENU_MIN_WIDTH: Partial<Record<NonNullable<OpenMenuOptions['kind']>, string>> = { row: `${HANDLE_MENU_WIDTH}px`, card: '265px', handle: `${HANDLE_MENU_WIDTH}px`, calc: CALC_MENU_MIN_WIDTH, selection: '265px' };
+const MENU_MIN_WIDTH: Partial<Record<NonNullable<OpenMenuOptions['kind']>, string>> = { row: `${HANDLE_MENU_WIDTH}px`, card: '265px', handle: `${HANDLE_MENU_WIDTH}px`, calc: CALC_MENU_MIN_WIDTH };
 
 /** Left of the handle, or right when a 265px menu and its gap do not fit before the window's left edge. */
 const handleMenuSide = (anchor: HTMLElement): 'left' | 'right' =>
@@ -304,8 +306,8 @@ export const openMenu = (
     animateClose: true,
     trigger: anchor,
     items,
-    width: 'auto' as const,
-    minWidth: options.minWidth ?? (options.kind === undefined ? undefined : MENU_MIN_WIDTH[options.kind]) ?? '220px',
+    width: options.width ?? 'auto',
+    ...(options.width === undefined ? { minWidth: options.minWidth ?? (options.kind === undefined ? undefined : MENU_MIN_WIDTH[options.kind]) ?? '220px' } : {}),
     // A card's menu opens over its "•••", shifted to stay in the window (feel findings B15, 09-notion-card-menu.png).
     // Round 35: a tall card menu stops 12px above the window bottom.
     ...(options.kind === 'card' ? { cover: true, viewportMargin: 12 } : {}),

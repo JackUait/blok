@@ -49,7 +49,8 @@ import { safeHref } from '../../components/utils/sanitize-url';
 import { announce } from '../../components/utils/announcer';
 import { isKeyboardModality } from '../../components/utils/input-modality';
 import { bulkCloseClearsSelection, bulkEditableProperties, bulkStartValue, createSelectionBar, watchBulkCloseKey } from './database-selection-bar';
-import { CALC_MENU_MIN_WIDTH, CALCULATION_LABEL_KEYS, calcHighlight, calcMenuAt, calculationItems, DATABASE_CALC_MENU_CLASS, DATABASE_HEADER_MENU_CLASS, openMenu, rowMenuFooter, rowMenuItems, selectionActionItems, selectionMenuItems } from './database-table-menus';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
+import { CALCULATION_LABEL_KEYS, calcHighlight, calcMenuAt, calculationItems, DATABASE_CALC_MENU_CLASS, DATABASE_HEADER_MENU_CLASS, openMenu, rowMenuFooter, rowMenuItems, selectionActionItems, selectionMenuItems } from './database-table-menus';
 import type { OpenMenuOptions, RowFavorite } from './database-table-menus';
 import { EmojiPicker, prefetchEmojiPickerData } from '../callout/emoji-picker';
 import { refreshCommentBadges } from './database-comment-badge';
@@ -7021,6 +7022,7 @@ export class DatabaseTool implements BlockTool {
     openCsvImportDialog({
       t: (key, vars) => this.api.i18n.t(key, vars),
       locale: editorLocale(this.api.i18n),
+      uiLocale: this.api.i18n.getLocale?.(),
       hasPeople: this.hasPeople,
       directionSource: this.element,
       onImport: then,
@@ -7035,6 +7037,7 @@ export class DatabaseTool implements BlockTool {
     openCsvImportDialog({
       t: (key, vars) => this.api.i18n.t(key, vars),
       locale: editorLocale(this.api.i18n),
+      uiLocale: this.api.i18n.getLocale?.(),
       hasPeople: this.hasPeople,
       directionSource: this.element,
       merge: {
@@ -10827,15 +10830,15 @@ export class DatabaseTool implements BlockTool {
   }
 
   /** `owner` keeps `data-popover-open` while the menu is up, so its hover-only buttons stay shown. */
-  private showGroupPopover(anchor: HTMLElement, items: ReturnType<typeof groupMenuItems>, owner?: HTMLElement, layout: { minWidth?: string; scopeElement?: HTMLElement; class?: string; offset?: number; highlight?: string; keyboardStart?: string; edgeMargin?: number; position?: DOMRect } = {}): void {
+  private showGroupPopover(anchor: HTMLElement, items: ReturnType<typeof groupMenuItems>, owner?: HTMLElement, layout: { minWidth?: string; width?: string; scopeElement?: HTMLElement; class?: string; offset?: number; highlight?: string; keyboardStart?: string; edgeMargin?: number; position?: DOMRect } = {}): void {
     this.groupMenuPopover?.destroy();
 
     const params: PopoverDesktopParams = {
       class: layout.class ?? DATABASE_MENU_CLASS,
       animateClose: true,
       trigger: anchor,
-      width: 'auto',
-      minWidth: layout.minWidth ?? '220px',
+      width: layout.width ?? 'auto',
+      ...(layout.width === undefined ? { minWidth: layout.minWidth ?? '220px' } : {}),
       ...(layout.offset !== undefined ? { offset: layout.offset } : {}),
       autoFocusFirstItem: false,
       items,
@@ -10950,7 +10953,7 @@ export class DatabaseTool implements BlockTool {
       onTrash: () => this.trashGroup(key, (shown) => this.laneRows(shown, key)),
       onRecolor: (color) => this.recolorGroup(key, color, subGroupBy),
     }), header, {
-      minWidth: '180px',
+      width: menuWidthPx('db-board-lane-menu', this.api.i18n.getLocale?.()),
       offset: 0,
       class: DATABASE_GROUP_MENU_CLASS,
       // notion-motion.md Round 39 §4 (r39-subgroup-menu.raw): opens with its first row filled, like a column's.
@@ -11017,9 +11020,9 @@ export class DatabaseTool implements BlockTool {
         save(groupCalculationCapped(current, cap, titleId));
       },
     }), tableHeader ?? anchor.closest<HTMLElement>(sub ? '[data-blok-database-board-lane-header]' : '[data-blok-database-column-header]') ?? undefined, {
-      // notion-motion.md Round 11: the footer's menu, 200x123, its top on the count's bottom.
+      // notion-motion.md Round 11: the footer's menu, its top on the count's bottom.
       class: `${DATABASE_HEADER_MENU_CLASS} ${DATABASE_CALC_MENU_CLASS}`,
-      minWidth: CALC_MENU_MIN_WIDTH,
+      width: menuWidthPx('db-group-calc-menu', this.api.i18n.getLocale?.()),
       offset: 0,
     });
   }
@@ -12677,6 +12680,7 @@ export class DatabaseTool implements BlockTool {
     }), {
       searchable: true,
       kind: 'selection',
+      width: menuWidthPx('db-board-selection-menu', this.api.i18n.getLocale?.()),
       searchPlaceholder: this.api.i18n.t('tools.database.searchActions'),
       onClose: () => {
         point.remove();

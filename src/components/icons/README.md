@@ -37,7 +37,8 @@ every menu and at every size. Seven rules make that hold.
    cross that sits next to chevrons spans 7 units, as wide as a chevron, so it
    does not outweigh them. So are the small arrow and the small "Aa", for the same
    row: the arrow is as wide as the small close, on a short shaft, and the
-   "Aa" is as tall as the arrow. A diagonal mark is shorter:
+   "Aa" is as tall as the arrow. The Replace loop sits in that row too: it is
+   11 units tall, a little more than the arrow. A diagonal mark is shorter:
    the cross spans 11 units of geometry (9 on the 16 canvas), and a diagonal
    arrow or line spans 11.5 (9.5 on the 16 canvas).
 5. **Centre on the box.** The ink box sits on the centre of the canvas, within

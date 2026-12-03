@@ -135,10 +135,8 @@ const openBar = (): HTMLElement => {
   return dock;
 };
 
-/** Replace all lives in the menu behind the Replace split button. */
 const clickReplaceAll = (): void => {
-  openBar().querySelector<HTMLButtonElement>('[data-blok-testid="find-replace-menu"]')?.click();
-  document.querySelector<HTMLElement>('[data-blok-item-name="replace-all"]')?.click();
+  openBar().querySelector<HTMLButtonElement>('[data-blok-testid="find-replace-all"]')?.click();
 };
 
 const searchInput = (_wrapper?: HTMLElement): HTMLInputElement => {
@@ -992,7 +990,7 @@ describe('Find module', () => {
 
   describe('replace buttons', () => {
     const replaceButton = (): HTMLButtonElement => byTestIdIn(openBar(), 'find-replace');
-    const replaceAllButton = (): HTMLButtonElement => byTestIdIn(openBar(), 'find-replace-menu');
+    const replaceAllButton = (): HTMLButtonElement => byTestIdIn(openBar(), 'find-replace-all');
     const byTestIdIn = (root: Element, testId: string): HTMLButtonElement => {
       const button = root.querySelector(`[data-blok-testid="${testId}"]`);
 

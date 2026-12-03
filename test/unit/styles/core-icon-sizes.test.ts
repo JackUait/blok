@@ -62,9 +62,9 @@ describe('core icon sizes in css', () => {
       expect(values(root, '[data-blok-find-icon-button] svg', 'height')).toEqual(['20px']);
     });
 
-    it('the replace menu chevron is 16px', () => {
-      expect(values(root, '[data-blok-find-split] > [data-blok-find-replace-menu] svg', 'width')).toEqual(['16px']);
-      expect(values(root, '[data-blok-find-split] > [data-blok-find-replace-menu] svg', 'height')).toEqual(['16px']);
+    it('the Enter sign in Replace is 16px', () => {
+      expect(values(root, '[data-blok-find-primary] svg', 'width')).toEqual(['16px']);
+      expect(values(root, '[data-blok-find-primary] svg', 'height')).toEqual(['16px']);
     });
   });
 

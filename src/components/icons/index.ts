@@ -119,6 +119,15 @@ export const IconReplace20 = `
 </svg>
 `;
 
+// The find bar's Replace button: two arrows chasing round a loop, small like the arrows beside it.
+// The second path is the first turned half a turn; keep both in absolute commands.
+export const IconReplaceLoop20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M5 9.75V8.5A2 2 0 0 1 7 6.5H15M13 4.5L15 6.5L13 8.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 10.25V11.5A2 2 0 0 1 13 13.5H5M7 15.5L5 13.5L7 11.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
 // Menu icon (6-dot grip)
 export const IconMenu20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -3099,6 +3108,13 @@ export const IconReplace16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3 5h10M10.5 2.5 13 5l-2.5 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M13 11H3M5.5 8.5 3 11l2.5 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+export const IconReplaceLoop16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M4 7.75V7A1.5 1.5 0 0 1 5.5 5.5H12M10.5 4L12 5.5L10.5 7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 8.25V9A1.5 1.5 0 0 1 10.5 10.5H4M5.5 12L4 10.5L5.5 9" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

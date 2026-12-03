@@ -1,10 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { expectBlokField } from '../helpers/field';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
-
-// 4px inside the bar's 10px card: corner rule 2 gives max(4, min(7, 10 - 4)).
-const FIELD = { radius: '6px' };
 
 const IS_MAC = process.platform === 'darwin';
 const REPLACE_KEY = IS_MAC ? 'Meta+Alt+f' : 'Control+h';
@@ -44,31 +40,42 @@ for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] a
       await gotoTestPage(page);
     });
 
-    test('find input is the shared text field, no search glyph', async ({ page }) => {
-      await openReplace(page, theme);
-      await expect(page.getByTestId('find-field')).toBeVisible();
-      await expectBlokField(page.getByTestId('find-field'), page.getByTestId('find-input'), 'text', FIELD);
-    });
+    // Bare text on the card: the caret alone shows focus.
+    for (const name of ['find', 'find-replace'] as const) {
+      test(`the ${name} field is bare, focused or not`, async ({ page }) => {
+        await openReplace(page, theme);
+        const field = page.getByTestId(`${name}-field`);
+        const input = page.getByTestId(`${name}-input`);
+        const paint = (): Promise<string[]> => field.evaluate((el) => {
+          const input = el.querySelector('input');
 
-    test('replace input is the shared text field', async ({ page }) => {
-      await openReplace(page, theme);
-      await expect(page.getByTestId('find-replace-field')).toBeVisible();
-      await expectBlokField(page.getByTestId('find-replace-field'), page.getByTestId('find-replace-input'), 'text', FIELD);
-    });
+          return [el, ...(input === null ? [] : [input])].flatMap((part) => {
+            const style = getComputedStyle(part);
 
-    test('the find and replace fields share the expected width', async ({ page }) => {
+            return [style.backgroundColor, style.boxShadow, style.borderTopWidth, style.outlineStyle];
+          });
+        });
+        const bare = ['rgba(0, 0, 0, 0)', 'none', '0px', 'none', 'rgba(0, 0, 0, 0)', 'none', '0px', 'none'];
+
+        await input.focus();
+        await expect(input).toBeFocused();
+        expect(await paint()).toEqual(bare);
+
+        await page.getByTestId('find-close').focus();
+        expect(await paint()).toEqual(bare);
+        expect(await field.evaluate((el) => getComputedStyle(el, '::before').content)).toBe('none');
+      });
+    }
+
+    test('the find and replace text start on one edge', async ({ page }) => {
       await openReplace(page, theme);
 
       const [find, replace] = await Promise.all([
-        page.getByTestId('find-field').boundingBox(),
-        page.getByTestId('find-replace-field').boundingBox(),
+        page.getByTestId('find-input').boundingBox(),
+        page.getByTestId('find-replace-input').boundingBox(),
       ]);
 
-      // Phones cap the bar at the viewport, so the field fills what is left.
-      const expected = width < 651 ? 196 : 200;
-
-      expect(Math.round(find?.width ?? 0)).toBe(expected);
-      expect(replace?.width).toBe(find?.width);
+      expect(replace?.x).toBe(find?.x);
     });
 
     test('a long query runs up to the counter digits', async ({ page }) => {

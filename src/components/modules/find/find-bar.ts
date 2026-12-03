@@ -2,7 +2,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import type { FindConfig, FindPlacement } from '../../../../types';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
-import { IconArrowUpSmall20, IconCheck20, IconChevronDown16, IconChevronRight20, IconCrossSmall20, IconLetterCaseSmall20 } from '../../icons';
+import { IconArrowUpSmall20, IconCheck20, IconCrossSmall20, IconLetterCaseSmall20, IconReplaceLoop20, IconReturn16 } from '../../icons';
 import { hide as hideTooltip, onHover } from '../../utils/tooltip';
 import { PopoverDesktop } from '../../utils/popover';
 import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
@@ -61,13 +61,15 @@ const ATTR = {
   optionsActive: 'data-blok-find-options-active',
   optionsCount: 'data-blok-find-options-count',
   optionsMenu: 'data-blok-find-options-menu',
-  split: 'data-blok-find-split',
-  replaceMenu: 'data-blok-find-replace-menu',
   divider: 'data-blok-find-divider',
   controls: 'data-blok-find-controls',
   replaceToggle: 'data-blok-find-replace-toggle',
   replaceRow: 'data-blok-find-replace-row',
+  panel: 'data-blok-find-panel',
+  rule: 'data-blok-find-rule',
+  actions: 'data-blok-find-actions',
   textButton: 'data-blok-find-text-button',
+  primary: 'data-blok-find-primary',
   active: 'data-blok-find-active',
   empty: 'data-blok-find-empty',
   overflow: 'data-blok-find-overflow',
@@ -157,8 +159,7 @@ export class FindBar {
   private readonly replaceRow: HTMLElement;
   private readonly replaceInput: HTMLInputElement;
   private readonly replaceButton: HTMLButtonElement;
-  /** Opens the menu that holds Replace all. */
-  private readonly replaceMenuButton: HTMLButtonElement;
+  private readonly replaceAllButton: HTMLButtonElement;
 
   private opened = false;
   private readOnly = false;
@@ -177,7 +178,6 @@ export class FindBar {
   private shown = { current: -1, total: 0 };
 
   private optionsMenu: PopoverDesktop | null = null;
-  private replaceMenu: PopoverDesktop | null = null;
   private readonly replaceField: HTMLElement;
   private motion: Animation[] = [];
   private flight: Hop | null = null;
@@ -212,12 +212,12 @@ export class FindBar {
 
     const row = build('div', { [ATTR.row]: '' });
 
-    this.replaceToggle = this.makeIconButton('find.toggleReplace', IconChevronRight20, 'find-replace-toggle');
+    this.replaceToggle = this.makeIconButton('find.toggleReplace', IconReplaceLoop20, 'find-replace-toggle');
     this.replaceToggle.setAttribute(ATTR.replaceToggle, '');
     this.replaceToggle.setAttribute('aria-expanded', 'false');
     this.replaceToggle.setAttribute('aria-controls', replaceRowId);
 
-    this.field = build('div', { [ATTR.field]: '', 'data-blok-field': 'text', 'data-blok-testid': 'find-field' });
+    this.field = build('div', { [ATTR.field]: '', 'data-blok-testid': 'find-field' });
 
     this.input = build('input', {
       type: 'search',
@@ -253,25 +253,27 @@ export class FindBar {
     this.nextButton.setAttribute('data-blok-find-next', '');
     this.closeButton = this.makeIconButton('find.close', IconCrossSmall20, 'find-close');
 
-    const divider = build('span', { [ATTR.divider]: '', 'aria-hidden': 'true' });
-
-    // find.css lays both rows on one grid: toggle | field | controls.
+    const gap = (): HTMLElement => build('span', { [ATTR.divider]: '', 'aria-hidden': 'true' });
     const controls = build('div', { [ATTR.controls]: '' });
 
     controls.append(
       this.optionsButton,
-      divider,
+      gap(),
       this.previousButton,
       this.nextButton,
+      this.replaceToggle,
+      gap(),
       this.closeButton
     );
-    row.append(this.replaceToggle, this.field, controls);
+    row.append(this.field, controls);
 
     this.replaceRow = build('div', { [ATTR.replaceRow]: '', id: replaceRowId, 'data-blok-testid': 'find-replace-row' });
     this.replaceRow.hidden = true;
 
-    const replaceInner = build('div', { [ATTR.row]: '' });
-    this.replaceField = build('div', { [ATTR.field]: '', 'data-blok-field': 'text', 'data-blok-testid': 'find-replace-field' });
+    // find.css folds the row shut by this one child.
+    const panel = build('div', { [ATTR.panel]: '' });
+    const rule = build('div', { [ATTR.rule]: '', 'aria-hidden': 'true' });
+    this.replaceField = build('div', { [ATTR.field]: '', 'data-blok-testid': 'find-replace-field' });
 
     this.replaceInput = build('input', {
       type: 'text',
@@ -283,24 +285,22 @@ export class FindBar {
     });
     this.replaceField.append(this.replaceInput);
 
+    this.replaceAllButton = this.makeTextButton('find.replaceAll', 'find-replace-all');
     this.replaceButton = this.makeTextButton('find.replace', 'find-replace');
-    // Its label names the one thing the menu does, so it reads as "Replace all, menu".
-    this.replaceMenuButton = this.makeIconButton('find.replaceAll', IconChevronDown16, 'find-replace-menu');
-    this.replaceMenuButton.setAttribute(ATTR.replaceMenu, '');
-    this.replaceMenuButton.setAttribute('aria-haspopup', 'menu');
-    this.replaceMenuButton.setAttribute('aria-expanded', 'false');
-    const split = build('div', { [ATTR.split]: '' });
-    const replaceControls = build('div', { [ATTR.controls]: '' });
+    this.replaceButton.setAttribute(ATTR.primary, '');
+    // No space between tags: the button's text stays its label alone.
+    this.replaceButton.insertAdjacentHTML('beforeend', IconReturn16.trim().replace(/>\s+</g, '><'));
+    const actions = build('div', { [ATTR.actions]: '' });
 
-    split.append(this.replaceButton, this.replaceMenuButton);
-    replaceControls.append(split);
-    replaceInner.append(this.replaceField, replaceControls);
-    this.replaceRow.append(replaceInner);
+    actions.append(this.replaceAllButton, this.replaceButton);
+    panel.append(rule, this.replaceField, actions);
+    this.replaceRow.append(panel);
 
     this.bar.append(row, this.replaceRow);
     this.element.append(this.bar);
 
     this.bindTooltip(this.optionsButton, 'find.options');
+    this.bindTooltip(this.replaceToggle, 'find.replace');
     this.bindTooltip(this.previousButton, 'find.previous', shortcuts.previous);
     this.bindTooltip(this.nextButton, 'find.next', shortcuts.next);
     this.bindTooltip(this.closeButton, 'find.close', shortcuts.close);
@@ -309,7 +309,11 @@ export class FindBar {
     this.listen(this.input, 'input', () => this.syncOverflow());
     this.listen(this.input, 'scroll', () => this.syncOverflow());
     this.listen(this.bar, 'keydown', (event) => this.handleKeydown(event));
-    this.listen(this.replaceToggle, 'click', () => this.setReplaceOpen(!this.replaceOpen));
+    this.listen(this.replaceToggle, 'click', () => {
+      this.setReplaceOpen(!this.replaceOpen);
+      // The caret goes where the reader types next. A closed row cannot keep it.
+      (this.replaceOpen ? this.replaceInput : this.input).focus({ preventScroll: true });
+    });
     // close() froze the motion for the fade; once faded, let it go. Chrome ends
     // the fade with transitioncancel, as display:none lands when it finishes.
     const faded = (event: TransitionEvent): void => {
@@ -325,7 +329,7 @@ export class FindBar {
     this.listen(this.nextButton, 'click', () => this.callbacks.onNext());
     this.listen(this.closeButton, 'click', () => this.callbacks.onClose());
     this.listen(this.replaceButton, 'click', () => this.callbacks.onReplace(this.replaceInput.value));
-    this.listen(this.replaceMenuButton, 'click', () => this.toggleReplaceMenu());
+    this.listen(this.replaceAllButton, 'click', () => this.replaceAll());
     this.listen(this.replaceInput, 'input', () => this.callbacks.onReplaceChange());
     this.listen(this.counter, 'animationend', () => this.counter.removeAttribute(ATTR.bump));
     this.watchInputWidth();
@@ -392,7 +396,7 @@ export class FindBar {
       bar: this.bar,
       field: this.field,
       counter: hopping ? null : this.counter,
-      controls: [this.replaceToggle, this.optionsButton, this.previousButton, this.nextButton, this.closeButton].filter((control) => !control.hidden),
+      controls: [this.optionsButton, this.previousButton, this.nextButton, this.replaceToggle, this.closeButton].filter((control) => !control.hidden),
     }, this.corner()));
 
     // A reopened bar keeps its last query, which must be searched again.
@@ -420,7 +424,6 @@ export class FindBar {
     this.opened = false;
     hideTooltip();
     this.optionsMenu?.hide();
-    this.replaceMenu?.hide();
     // `hidden` and `inert` land now; the exit animation rides a discrete `display` transition in find.css.
     this.element.toggleAttribute('inert', true);
     this.element.hidden = true;
@@ -452,7 +455,6 @@ export class FindBar {
     this.opened = false;
     hideTooltip();
     this.optionsMenu?.destroy();
-    this.replaceMenu?.destroy();
     this.listeners.forEach((remove) => remove());
     this.listeners.length = 0;
     this.inputResize?.disconnect();
@@ -572,7 +574,7 @@ export class FindBar {
       return;
     }
 
-    if (mod && !this.replaceMenuButton.disabled) {
+    if (mod && !this.replaceAllButton.disabled) {
       this.replaceAll();
     }
 
@@ -634,30 +636,6 @@ export class FindBar {
     this.optionsMenu.show();
   }
 
-  private toggleReplaceMenu(): void {
-    if (this.replaceMenu !== null) {
-      this.replaceMenu.hide();
-
-      return;
-    }
-
-    this.replaceMenu = this.openMenu(this.replaceMenuButton, ATTR.replaceMenu, [{
-      title: this.t('find.replaceAll'),
-      name: 'replace-all',
-      secondaryLabel: this.shortcuts.replaceAll,
-      closeOnActivate: true,
-      onActivate: () => this.replaceAll(),
-    }], (menu) => {
-      if (this.replaceMenu !== menu) {
-        return false;
-      }
-      this.replaceMenu = null;
-
-      return true;
-    });
-    this.replaceMenu.show();
-  }
-
   private replaceAll(): void {
     this.callbacks.onReplaceAll(this.replaceInput.value);
   }
@@ -695,11 +673,8 @@ export class FindBar {
       trigger.setAttribute('aria-expanded', 'false');
 
       // A row click or Escape would leave focus on <body>, where the bar's keys stop working.
-      // A row's action can disable the trigger (Replace all left nothing), so fall back to its field.
       if (this.opened && (document.activeElement === document.body || (document.activeElement !== null && menu.hasNode(document.activeElement)))) {
-        const fallback = trigger === this.replaceMenuButton ? this.replaceInput : this.input;
-
-        (trigger.disabled ? fallback : trigger).focus({ preventScroll: true });
+        trigger.focus({ preventScroll: true });
       }
 
       menu.destroy();
@@ -785,9 +760,6 @@ export class FindBar {
     this.replaceOpen = next;
     this.replaceRow.hidden = !next;
 
-    if (!next) {
-      this.replaceMenu?.hide();
-    }
     this.replaceToggle.setAttribute('aria-expanded', String(next));
     this.bar.toggleAttribute(ATTR.open, next);
 
@@ -797,7 +769,7 @@ export class FindBar {
         dock: this.element,
         bar: this.bar,
         field: this.replaceField,
-        buttons: [this.replaceButton, this.replaceMenuButton],
+        buttons: [this.replaceAllButton, this.replaceButton],
       }, from, this.corner());
     }
 
@@ -840,13 +812,13 @@ export class FindBar {
       [this.previousButton, none],
       [this.nextButton, none],
       [this.replaceButton, none || !this.currentReplaceable],
-      [this.replaceMenuButton, none || this.replaceable === 0],
+      [this.replaceAllButton, none || this.replaceable === 0],
     ]);
     const focused = document.activeElement;
 
     // A disabled button drops focus to <body>, where Escape no longer reaches the bar.
     if (focused instanceof HTMLButtonElement && disabled.get(focused) === true) {
-      const isReplace = focused === this.replaceButton || focused === this.replaceMenuButton;
+      const isReplace = focused === this.replaceButton || focused === this.replaceAllButton;
 
       (isReplace ? this.replaceInput : this.input).focus({ preventScroll: true });
     }
@@ -855,17 +827,13 @@ export class FindBar {
       button.disabled = isDisabled;
     }
 
-    if (this.replaceMenuButton.disabled) {
-      this.replaceMenu?.hide();
-    }
-
     const replaceBlocker = this.currentUnchanged ? 'find.replaceUnchanged' : 'find.replaceUnavailable';
     const replaceAllBlocker = this.unchanged ? 'find.replaceUnchanged' : 'find.replaceAllUnavailable';
     const replaceHint = this.currentReplaceable ? null : replaceBlocker;
     const replaceAllHint = this.replaceable > 0 ? null : replaceAllBlocker;
 
     this.syncReplaceHint(this.replaceButton, 'find.replace', this.shortcuts.replace, none ? 'find.noResults' : replaceHint);
-    this.syncReplaceHint(this.replaceMenuButton, 'find.replaceAll', this.shortcuts.replaceAll, none ? 'find.noResults' : replaceAllHint);
+    this.syncReplaceHint(this.replaceAllButton, 'find.replaceAll', this.shortcuts.replaceAll, none ? 'find.noResults' : replaceAllHint);
   }
 
   /** Rebind only on change: renderResults runs on every search and resize. */

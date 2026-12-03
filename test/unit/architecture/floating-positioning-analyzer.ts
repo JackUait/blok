@@ -309,6 +309,18 @@ export const analyzeFloatingSource = (
     changed = false;
 
     nodes.forEach((node) => {
+      if (ts.isClassDeclaration(node) && node.name !== undefined) {
+        const parent = node.heritageClauses
+          ?.find((clause) => clause.token === ts.SyntaxKind.ExtendsKeyword)
+          ?.types[0]?.expression;
+
+        if (parent !== undefined && includesPopoverConstructor(parent)) {
+          changed = addName(popoverConstructorAliases, node.name.text) || changed;
+        }
+
+        return;
+      }
+
       if (ts.isVariableDeclaration(node) && node.initializer !== undefined) {
         changed = collectBindingAliases(node.name, node.initializer) || changed;
 

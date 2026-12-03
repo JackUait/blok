@@ -613,6 +613,10 @@
   --blok-find-match-active-text: #1f1a00;
   --blok-find-match-active-tint: rgba(255, 138, 0, 0.5);
   --blok-find-match-seam: rgba(232, 160, 0, 0.6);
+  /* The Replace button's fill. The same in both themes: white text needs the deeper blue. */
+  --blok-find-primary-bg: #2383e2;
+  --blok-find-primary-bg-hover: #1f76cc;
+  --blok-find-primary-text: #ffffff;
   --blok-find-bar-width: 362px;
   /* Distance from the window edges named by the find.placement config; find.offset overrides per editor. */
   --blok-find-offset-x: 16px;

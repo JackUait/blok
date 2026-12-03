@@ -173,24 +173,6 @@ export const CORE_REST: MenuSurface[] = [
     parts: POPOVER,
   },
   {
-    id: 'find-replace',
-    source: ['src/components/modules/find/find-bar.ts'],
-    open: async (page) => {
-      await mountBlocks(page, para('Find a word here'));
-      await editable(page).click();
-      // Blok picks the replace shortcut from the user agent, so ask the page.
-      const mac = await page.evaluate(() => navigator.userAgent.toLowerCase().includes('mac'));
-
-      await page.keyboard.press(mac ? 'Meta+Alt+f' : 'Control+h');
-      await page.getByTestId('find-input').fill('word');
-      await page.getByTestId('find-replace-input').fill('term');
-      await page.getByTestId('find-replace-menu').click();
-
-      return page.locator('[data-blok-popover][data-blok-find-replace-menu] [data-blok-popover-container]');
-    },
-    parts: POPOVER,
-  },
-  {
     id: 'paste-url-menu',
     source: ['src/tools/link/paste-menu/controller.ts'],
     open: async (page) => {

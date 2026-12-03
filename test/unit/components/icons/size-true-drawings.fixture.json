@@ -664,6 +664,10 @@
   "d20": "<path d=\"M4 6.5H16M13 3.5L16 6.5L13 9.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M16 13.5H4M7 10.5L4 13.5L7 16.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
   "d16": "<path d=\"M3 5h10M10.5 2.5 13 5l-2.5 2.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M13 11H3M5.5 8.5 3 11l2.5 2.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
  },
+ "ReplaceLoop": {
+  "d20": "<path d=\"M5 9.75V8.5A2 2 0 0 1 7 6.5H15M13 4.5L15 6.5L13 8.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M15 10.25V11.5A2 2 0 0 1 13 13.5H5M7 15.5L5 13.5L7 11.5\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
+  "d16": "<path d=\"M4 7.75V7A1.5 1.5 0 0 1 5.5 5.5H12M10.5 4L12 5.5L10.5 7\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M12 8.25V9A1.5 1.5 0 0 1 10.5 10.5H4M5.5 12L4 10.5L5.5 9\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
  "Return": {
   "d20": "<path d=\"M16.5 4v6A2.5 2.5 0 0 1 14 12.5H3.5M7 9l-3.5 3.5L7 16\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>",
   "d16": "<path d=\"M13.5 3v5a2 2 0 0 1-2 2h-9M5.5 7l-3 3 3 3\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"

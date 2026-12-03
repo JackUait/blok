@@ -175,6 +175,13 @@ describe('floating-positioning AST analyzer', () => {
     expect(ordinary).not.toContain('unclassified-virtual-position');
   });
 
+  it('follows a subclass of PopoverDesktop back to it', () => {
+    expectKinds(`
+      class QuietMenu extends PopoverDesktop {}
+      new QuietMenu({ items, trigger });
+    `, ['popover-desktop-construction']);
+  });
+
   it('follows PopoverDesktop constructor aliases and updatePosition lifecycle objects', () => {
     expectKinds(`
       const PopoverClass = mobile ? PopoverMobile : PopoverDesktop;

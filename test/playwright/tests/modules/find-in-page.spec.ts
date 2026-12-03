@@ -465,7 +465,7 @@ test.describe('find in page', () => {
       await expect(page.getByTestId('find-replace-toggle')).toHaveAttribute('aria-expanded', 'true');
     });
 
-    test('the chevron toggles the replace row', async ({ page }) => {
+    test('the Replace button opens the replace row and puts the caret in its field', async ({ page }) => {
       await createEditor(page, paragraphs('alpha'));
       await focusParagraph(page, 'alpha');
       await page.keyboard.press(FIND_KEY);
@@ -475,6 +475,26 @@ test.describe('find in page', () => {
 
       await expect(page.getByTestId('find-replace-row')).toBeVisible();
       await expect(page.getByTestId('find-replace-toggle')).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByTestId('find-replace-input')).toBeFocused();
+
+      await page.getByTestId('find-replace-toggle').click();
+
+      await expect(page.getByTestId('find-replace-row')).toBeHidden();
+      await expect(page.getByTestId('find-input')).toBeFocused();
+    });
+
+    test('the Replace button sits between the arrows and the close', async ({ page }) => {
+      await createEditor(page, paragraphs('alpha'));
+      await focusParagraph(page, 'alpha');
+      await page.keyboard.press(FIND_KEY);
+      await page.waitForFunction(() =>
+        document.getAnimations().every((animation) => animation.playState !== 'running'));
+
+      const lefts = await Promise.all(['find-field', 'find-options', 'find-previous', 'find-next', 'find-replace-toggle', 'find-close']
+        .map(async (testId) => (await page.getByTestId(testId).boundingBox())?.x ?? NaN));
+
+      expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
+      expect(new Set(lefts).size).toBe(lefts.length);
     });
 
     test('the replace row lines up under the find row', async ({ page }) => {
@@ -496,17 +516,26 @@ test.describe('find in page', () => {
 
         return { left: rect.x, right: rect.x + rect.width, top: rect.y, bottom: rect.y + rect.height };
       };
-      const findField = await box('find-field');
-      const replaceField = await box('find-replace-field');
+      const bar = await box('find-bar');
+      const findInput = await box('find-input');
+      const replaceInput = await box('find-replace-input');
       const close = await box('find-close');
-      const replaceMenu = await box('find-replace-menu');
+      const replaceAll = await box('find-replace-all');
       const replace = await box('find-replace');
-      const options = await box('find-options');
+      const line = await page.locator('[data-blok-find-rule]').boundingBox();
 
-      expect(replaceField.left).toBeCloseTo(findField.left, 0);
-      expect(replaceField.right).toBeCloseTo(findField.right, 0);
-      expect(replaceMenu.right).toBeCloseTo(close.right, 0);
-      expect(replace.left).toBeCloseTo(options.left, 0);
+      // The defect first: the two texts start on one edge, 12px from the card.
+      expect(replaceInput.left).toBeCloseTo(findInput.left, 0);
+      expect(findInput.left - bar.left).toBeCloseTo(12, 0);
+      expect(replace.right).toBeCloseTo(close.right, 0);
+      expect(replaceAll.right).toBeLessThan(replace.left);
+      expect(replaceAll.top).toBeCloseTo(replace.top, 0);
+      expect(bar.bottom - replace.bottom).toBeCloseTo(4, 0);
+      // The line runs from edge to edge of the card, between the two fields.
+      expect(line?.x).toBeCloseTo(bar.left, 0);
+      expect(line?.width).toBeCloseTo(bar.right - bar.left, 0);
+      expect(line?.y ?? 0).toBeGreaterThan(findInput.bottom);
+      expect(line?.y ?? Infinity).toBeLessThan(replaceInput.top);
     });
 
     test('opening the replace row moves nothing in the find row', async ({ page }) => {
@@ -542,7 +571,7 @@ test.describe('find in page', () => {
       expect(await edge('find-options', 'left')).toBeCloseTo(closedOptions, 0);
       expect(await edge('find-field', 'right')).toBeCloseTo(closedField, 0);
       expect(await fieldToOptions()).toBeCloseTo(closedGap, 0);
-      expect(await edge('find-close', 'right')).toBeCloseTo(await edge('find-replace-menu', 'right'), 0);
+      expect(await edge('find-close', 'right')).toBeCloseTo(await edge('find-replace', 'right'), 0);
     });
   });
 
@@ -1172,8 +1201,7 @@ test.describe('find in page', () => {
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
       await page.getByTestId('find-replace-input').fill('changed');
 
-      await page.getByTestId('find-replace-menu').click();
-      await page.getByRole('menuitem', { name: /Replace all/ }).click();
+      await page.getByTestId('find-replace-all').click();
 
       await expect.poll(() => savedTexts(page)).toEqual(['changed in editor']);
       await expect(page.getByTestId('host-editable')).toHaveText('amberneedle outside');
@@ -1582,9 +1610,9 @@ test.describe('find in page', () => {
       await page.keyboard.press(REPLACE_KEY);
       await page.getByTestId('find-input').fill('hostneedle');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 1');
-      await expect(page.getByTestId('find-replace-menu')).toBeDisabled();
+      await expect(page.getByTestId('find-replace-all')).toBeDisabled();
 
-      await page.getByTestId('find-replace-menu').hover();
+      await page.getByTestId('find-replace-all').hover();
 
       await expect(page.getByRole('tooltip')).toContainText('None of the matches can be edited');
     });
@@ -1644,8 +1672,7 @@ test.describe('find in page', () => {
       await page.getByTestId('find-input').fill('foo');
       await expect(page.getByTestId('find-counter')).toHaveText('1 of 2');
       await page.getByTestId('find-replace-input').fill('bar');
-      await page.getByTestId('find-replace-menu').click();
-      await page.getByRole('menuitem', { name: /Replace all/ }).click();
+      await page.getByTestId('find-replace-all').click();
       await expect.poll(() => savedTexts(page)).toEqual(['bar one', 'two bar']);
 
       await page.keyboard.press('Escape');

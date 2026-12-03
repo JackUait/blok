@@ -28,11 +28,6 @@ describe('find bar look', () => {
     }
   });
 
-  // A colour on the split half outranks the disabled gray and keeps its chevron black.
-  it('leaves the Replace menu half its ink from the shared icon button rule', () => {
-    expect(rule('[data-blok-find-split] > [data-blok-find-replace-menu]')).not.toContain('color:');
-  });
-
   it('turns the one arrow drawing down for Next and leaves it up for Previous', () => {
     expect(rule('[data-blok-find-next] svg')).toContain('transform: rotate(180deg);');
     expect(rule('[data-blok-find-previous] svg')).toBe('');
@@ -45,16 +40,70 @@ describe('find bar look', () => {
     expect(bar).toContain('--blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-space-1)));');
   });
 
-  // 20px wide: the corner rules give a part that narrow a 4px corner, even beside 6px buttons.
-  it('gives the narrow Replace toggle the small-control corner', () => {
-    expect(rule('[data-blok-find-replace-toggle]')).toContain('border-radius: var(--blok-radius-control-sm);');
-  });
-
-  it('parts the options button from the arrows with space, not a line', () => {
+  it('parts the options button and the close from the arrows with space, not a line', () => {
     const divider = rule('[data-blok-find-divider]');
 
-    expect(divider).toContain('flex: 1 0 var(--blok-space-1-5);');
+    expect(divider).toContain('flex: 0 0 var(--blok-space-1-5);');
     expect(divider).not.toContain('background');
+  });
+
+  // Bare text on the card: no fill, no box, no ring. The caret alone shows focus.
+  it('draws both fields bare', () => {
+    const field = rule('[data-blok-find-field]');
+
+    expect(field).not.toMatch(/^\s*(background|border|box-shadow)[-a-z]*:/m);
+    expect(css).not.toContain('[data-blok-find-field][data-blok-field]');
+    expect(css).not.toMatch(/\[data-blok-find-field\][^{]*:focus/);
+  });
+
+  it('starts the text of both fields 12px from the card, one under the other', () => {
+    expect(rule('[data-blok-find-field]')).toContain('padding-inline: var(--blok-space-2);');
+    expect(rule('[data-blok-find-panel] > [data-blok-find-field]')).toContain('padding-inline: calc(var(--blok-space-1) + var(--blok-space-2));');
+  });
+
+  // A selected state is never blue: the open Replace button gets the neutral plate.
+  it('marks the open Replace button with the gray plate and the same ink', () => {
+    const start = css.indexOf("[data-blok-find-replace-toggle][aria-expanded='true']");
+    const open = css.slice(start, css.indexOf('}', start));
+
+    expect(start).toBeGreaterThan(-1);
+    expect(open).toContain('background: var(--blok-popover-icon-active-bg);');
+    expect(open).toContain('color: var(--blok-icon-active-text);');
+    expect(open).not.toMatch(/accent|focus-ring|primary-bg/);
+  });
+
+  it('keeps the Replace button the size and corner of the arrows beside it', () => {
+    expect(rule('[data-blok-find-replace-toggle]')).toBe('');
+    expect(css).not.toContain('[data-blok-find-replace-toggle] svg');
+  });
+
+  it('runs a hairline from edge to edge of the card, over the replace field', () => {
+    expect(rule('[data-blok-find-replace-row]')).toContain('margin: var(--blok-space-1) calc(-1 * var(--blok-space-1)) calc(-1 * var(--blok-space-1));');
+    expect(rule('[data-blok-find-rule]')).toContain('height: var(--blok-border-width-hairline);');
+    expect(rule('[data-blok-find-rule]')).toContain('background: var(--blok-popover-border);');
+  });
+
+  it('leaves Replace all plain and fills Replace blue', () => {
+    const plain = rule('[data-blok-find-text-button]');
+
+    expect(plain).not.toMatch(/^\s*background[-a-z]*:/m);
+    expect(plain).toContain('color: var(--blok-text-secondary);');
+    expect(rule('[data-blok-find-primary]')).toContain('background: var(--blok-find-primary-bg);');
+    expect(rule('[data-blok-find-primary]')).toContain('color: var(--blok-find-primary-text);');
+    expect(rule('[data-blok-find-actions]')).toContain('justify-content: flex-end;');
+  });
+
+  it('takes the blue off a Replace that cannot be pressed', () => {
+    const off = rule('[data-blok-find-primary]:disabled');
+
+    expect(off).toContain('background: var(--blok-icon-bg);');
+    expect(off).toContain('color: var(--blok-text-tertiary);');
+    expect(off).not.toContain('opacity');
+  });
+
+  it('has no split button and no menu for Replace all', () => {
+    expect(css).not.toContain('data-blok-find-split');
+    expect(css).not.toContain('data-blok-find-replace-menu');
   });
 
   it('says "No results" in red words only: the field keeps its own look', () => {

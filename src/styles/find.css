@@ -173,14 +173,6 @@
 [data-blok-find-bar] {
   position: relative;
   box-sizing: border-box;
-  /*
-    Both rows share these columns (toggle | field | controls) through
-    subgrid, so the replace field sits exactly under the find field and
-    both control groups end at the same edge.
-  */
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  column-gap: var(--blok-space-0-5);
   width: min(var(--blok-find-bar-width), calc(100vw - 2 * var(--blok-space-4)));
   padding: var(--blok-space-1);
   border-radius: var(--blok-radius-surface);
@@ -214,44 +206,48 @@
   font: inherit;
 }
 
-[data-blok-find-bar] > *,
 [data-blok-find-row] {
-  grid-column: 1 / -1;
-}
-
-[data-blok-find-row],
-[data-blok-find-replace-row] {
-  display: grid;
-  grid-template-columns: subgrid;
+  display: flex;
   align-items: center;
   min-width: 0;
 }
 
 [data-blok-find-controls] {
   display: flex;
-  grid-column: 3;
+  flex: none;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--blok-space-0-5);
 }
 
 /* ─── Field ─── */
 
-/* The box itself is the shared field look (field.css, data-blok-field). */
-/* Pinned to column 2: read-only drops the toggle, and the field would
-   otherwise fall into the empty auto column 1. */
+/* Bare text on the card. Its start is the card's content edge: 4px padding + 8px. */
 [data-blok-find-field] {
-  grid-column: 2;
+  display: flex;
   flex: 1 1 auto;
+  align-items: center;
+  box-sizing: border-box;
   min-width: 0;
+  height: var(--blok-find-control-size);
+  padding-inline: var(--blok-space-2);
   margin-inline-end: var(--blok-space-1);
+
+  /* Phones: tall enough to tap. */
+  @media (max-width: 650px) {
+    height: 36px;
+  }
 }
 
-/* The text runs up to the counter's digits. Two attributes to beat the
-   shared field gap, which loads after this file. */
-[data-blok-find-field][data-blok-field] {
-  gap: 0;
-  border-radius: var(--blok-radius-inner, var(--blok-radius-field));
+[data-blok-find-field] > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  outline: none;
+  line-height: 22px;
+}
+
+[data-blok-find-field] > input::placeholder {
+  color: var(--blok-search-input-placeholder);
 }
 
 /* find-bar.ts sets data-blok-find-overflow while text hides past the end. */
@@ -282,7 +278,7 @@
   mask-image: linear-gradient(transparent, black var(--blok-space-1-5), black calc(100% - var(--blok-space-1-5)), transparent);
   color: var(--blok-text-secondary);
   font-size: var(--blok-font-size-ui-compact);
-  /* The field sets a 22px line; with this padding that would grow it past 28px. */
+  /* The input sets a 22px line; with this padding that would grow the field past 28px. */
   line-height: var(--blok-line-height-body);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -368,25 +364,12 @@
   transform: rotate(180deg);
 }
 
-[data-blok-find-open] [data-blok-find-replace-toggle] svg {
-  transform: rotate(90deg);
-}
-
-/* Collapsed, the toggle points toward the inline end: left in RTL. */
-[data-blok-find][dir="rtl"] [data-blok-find-bar]:not([data-blok-find-open]) [data-blok-find-replace-toggle] svg {
-  transform: scaleX(-1);
-}
-
-[data-blok-find-replace-toggle] {
-  width: 20px;
-  /* 20px wide: a part that narrow takes the small corner, even beside the 6px buttons. */
-  border-radius: var(--blok-radius-control-sm);
-}
-
-/* An option is on: say so, or a filtered search looks unfiltered. */
+/* An option is on: say so, or a filtered search looks unfiltered. The open Replace button takes the same plate. */
 [data-blok-find-options][data-blok-find-options-active],
 [data-blok-find-options][data-blok-find-options-active]:hover,
-[data-blok-find-options][aria-expanded='true'] {
+[data-blok-find-options][aria-expanded='true'],
+[data-blok-find-replace-toggle][aria-expanded='true'],
+[data-blok-find-replace-toggle][aria-expanded='true']:hover {
   background: var(--blok-popover-icon-active-bg);
   color: var(--blok-icon-active-text);
 }
@@ -429,29 +412,28 @@
   outline-offset: -2px;
 }
 
-/*
-  A gap, not a line. It grows into the slack the wider Replace buttons leave in
-  the shared column, so the options button stays against the find field.
-*/
+/* A gap, not a line: on each side of the arrows and the Replace button. */
 [data-blok-find-divider] {
-  flex: 1 0 var(--blok-space-1-5);
+  flex: 0 0 var(--blok-space-1-5);
 }
 
 /* ─── Replace row ─── */
 
-/* Opening snaps: find-motion.ts springs the skin and clip over it. Closing still eases. */
+/*
+  Opening snaps: find-motion.ts springs the skin and clip over it. Closing still eases.
+  The row reaches the card's edges, so its line does too. Its bottom margin gives
+  the bar's padding to the buttons row, which keeps a focus ring inside the fold.
+*/
 [data-blok-find-replace-row] {
   display: grid;
   grid-template-rows: 1fr;
-  margin-top: var(--blok-space-1);
+  margin: var(--blok-space-1) calc(-1 * var(--blok-space-1)) calc(-1 * var(--blok-space-1));
   opacity: 1;
 }
 
 /*
-  A closed row stays in layout, flat and invisible, so its wider buttons
-  still size the shared controls column and the find row never moves on
-  toggle. !important beats preflight's [hidden] display: none. Read-only
-  has no replace row, so it keeps display: none.
+  A closed row folds flat, so closing can ease. !important beats preflight's
+  [hidden] display: none. Read-only has no replace row, so it keeps display: none.
 */
 [data-blok-find-bar]:not([data-blok-find-read-only]) [data-blok-find-replace-row][hidden] {
   display: grid !important;
@@ -459,34 +441,56 @@
 
 [data-blok-find-replace-row][hidden] {
   grid-template-rows: 0fr;
-  margin-top: 0;
+  margin-block: 0;
   opacity: 0;
   visibility: hidden;
   transition:
     grid-template-rows var(--blok-duration-slow) var(--blok-ease-popover),
     margin-top var(--blok-duration-slow) var(--blok-ease-popover),
+    margin-bottom var(--blok-duration-slow) var(--blok-ease-popover),
     opacity var(--blok-duration-slow) var(--blok-ease-popover),
     visibility var(--blok-duration-slow) allow-discrete;
 }
 
-[data-blok-find-replace-row] > [data-blok-find-row] {
+[data-blok-find-panel] {
   min-height: 0;
   overflow: hidden;
 }
 
-/* Column 1 is the chevron's; the replace field starts under the find field. */
-[data-blok-find-replace-row] [data-blok-find-field] {
-  grid-column: 2;
+[data-blok-find-rule] {
+  height: var(--blok-border-width-hairline);
+  background: var(--blok-popover-border);
+}
+
+/* Its text starts under the find field's text. */
+[data-blok-find-panel] > [data-blok-find-field] {
+  height: calc(var(--blok-find-control-size) + var(--blok-space-2));
+  padding-block: var(--blok-space-1-5) var(--blok-space-0-5);
+  padding-inline: calc(var(--blok-space-1) + var(--blok-space-2));
+  margin-inline-end: 0;
+
+  @media (max-width: 650px) {
+    height: calc(36px + var(--blok-space-2));
+  }
+}
+
+[data-blok-find-actions] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--blok-space-1);
+  padding: var(--blok-space-1);
 }
 
 [data-blok-find-text-button] {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: var(--blok-space-1);
   height: var(--blok-find-control-size);
   padding-inline: var(--blok-space-2-5);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
-  background: var(--blok-icon-bg);
-  color: var(--blok-text-primary);
-  font-size: var(--blok-font-size-ui-compact);
+  color: var(--blok-text-secondary);
   font-weight: var(--blok-font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
@@ -508,35 +512,30 @@
   cursor: default;
 }
 
-/* Replace and its chevron read as one button, split by a hairline. It fills
-   the column, so Replace starts under the options button. */
-[data-blok-find-split] {
-  display: flex;
-  flex: 1 1 auto;
-  gap: var(--blok-border-width-hairline);
+/* The one action Enter runs. Its icon sits closer to the edge than its text. */
+[data-blok-find-primary] {
+  padding-inline-end: var(--blok-space-2);
+  background: var(--blok-find-primary-bg);
+  color: var(--blok-find-primary-text);
 }
 
-[data-blok-find-split] > [data-blok-find-text-button] {
-  flex: 1 1 auto;
-  border-start-end-radius: 0;
-  border-end-end-radius: 0;
+[data-blok-find-primary]:hover:not(:disabled) {
+  background: var(--blok-find-primary-bg-hover);
 }
 
-[data-blok-find-split] > [data-blok-find-replace-menu] {
-  width: 22px;
-  border-start-start-radius: 0;
-  border-end-start-radius: 0;
+[data-blok-find-primary]:disabled {
   background: var(--blok-icon-bg);
+  color: var(--blok-text-tertiary);
 }
 
-[data-blok-find-split] > [data-blok-find-replace-menu] svg {
+[data-blok-find-primary] svg {
   width: 16px;
   height: 16px;
 }
 
-[data-blok-find-replace-menu][aria-expanded='true'] {
-  background: var(--blok-popover-icon-active-bg);
-  color: var(--blok-icon-active-text);
+/* An inset ring would be lost on the blue fill. */
+[data-blok-find-bar] [data-blok-find-primary]:focus-visible {
+  outline-offset: var(--blok-space-0-25);
 }
 
 /* ─── Word hop ─── */

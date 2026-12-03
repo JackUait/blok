@@ -329,7 +329,6 @@ describe('bloom and stretch', () => {
     expect(delayOf(p.controls[0])).toBeLessThan(delayOf(p.controls[1]));
   });
 
-  // A disabled control rests at opacity 0.4; a keyframe ending at 1 would pop it down when the motion ends.
   it('lands each control on its own opacity, so a disabled one does not pop at the end', () => {
     const animate = stubAnimate();
 

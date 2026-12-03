@@ -2,7 +2,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import type { FindConfig, FindPlacement } from '../../../../types';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
-import { IconCheck20, IconChevronDown20, IconChevronDown16, IconChevronRight20, IconCrossSmall20, IconLetterCase20 } from '../../icons';
+import { IconArrowUpSmall20, IconCheck20, IconChevronDown16, IconChevronRight20, IconCrossSmall20, IconLetterCaseSmall20 } from '../../icons';
 import { hide as hideTooltip, onHover } from '../../utils/tooltip';
 import { PopoverDesktop } from '../../utils/popover';
 import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
@@ -229,16 +229,18 @@ export class FindBar {
 
     this.field.append(this.input, this.counter);
 
-    this.optionsButton = this.makeIconButton('find.options', IconLetterCase20, 'find-options');
+    this.optionsButton = this.makeIconButton('find.options', IconLetterCaseSmall20, 'find-options');
     this.optionsButton.setAttribute(ATTR.options, '');
     this.optionsButton.setAttribute('aria-haspopup', 'menu');
     this.optionsButton.setAttribute('aria-expanded', 'false');
     this.optionsCount = build('span', { [ATTR.optionsCount]: '', 'data-blok-testid': 'find-options-count', 'aria-hidden': 'true' });
     this.optionsCount.hidden = true;
     this.optionsButton.append(this.optionsCount);
-    this.previousButton = this.makeIconButton('find.previous', IconChevronDown20, 'find-previous');
+    this.previousButton = this.makeIconButton('find.previous', IconArrowUpSmall20, 'find-previous');
+    // Published hook; nothing in Blok styles it.
     this.previousButton.setAttribute('data-blok-find-previous', '');
-    this.nextButton = this.makeIconButton('find.next', IconChevronDown20, 'find-next');
+    this.nextButton = this.makeIconButton('find.next', IconArrowUpSmall20, 'find-next');
+    this.nextButton.setAttribute('data-blok-find-next', '');
     this.closeButton = this.makeIconButton('find.close', IconCrossSmall20, 'find-close');
 
     const divider = build('span', { [ATTR.divider]: '', 'aria-hidden': 'true' });

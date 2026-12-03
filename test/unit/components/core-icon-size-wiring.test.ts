@@ -129,6 +129,6 @@ describe('core icon size wiring', () => {
     const text = source('modules/find/find-bar.ts');
 
     expect(text).toContain("this.makeIconButton('find.replaceAll', IconChevronDown16, 'find-replace-menu')");
-    expect(text).toContain("this.makeIconButton('find.next', IconChevronDown20, 'find-next')");
+    expect(text).toContain("this.makeIconButton('find.next', IconArrowUpSmall20, 'find-next')");
   });
 });

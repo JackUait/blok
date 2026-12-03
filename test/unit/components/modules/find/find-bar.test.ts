@@ -4,7 +4,7 @@ import type { Mock } from 'vitest';
 import { FindBar } from '../../../../../src/components/modules/find/find-bar';
 import type { FindBarCallbacks } from '../../../../../src/components/modules/find/find-bar';
 import { DATA_ATTR } from '../../../../../src/components/constants/data-attributes';
-import { IconChevronDown20, IconCrossSmall20, IconLetterCase20 } from '../../../../../src/components/icons';
+import { IconArrowUpSmall20, IconCrossSmall20, IconLetterCaseSmall20 } from '../../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../../src/components/utils/tooltip';
 
 const t = (key: string, vars?: Record<string, string | number>): string =>
@@ -115,22 +115,32 @@ describe('FindBar', () => {
       expect(byTestId(bar.element, 'find-field').getAttribute('data-blok-field')).toBe('text');
     });
 
+    const drawingOf = (markup: string): string => new DOMParser().parseFromString(markup, 'text/html').querySelector('path')?.getAttribute('d') ?? '';
+
     it('labels every icon button', () => {
       for (const key of ['find.previous', 'find.next', 'find.close', 'find.options', 'find.toggleReplace']) {
         expect(button(bar.element, key).type).toBe('button');
       }
     });
 
-    // A full-size cross is 11 units wide next to 7-unit arrows, and reads as the biggest thing in the bar.
-    it('closes with a cross as wide as the arrows beside it', () => {
-      const drawing = (markup: string): string => new DOMParser().parseFromString(markup, 'text/html').querySelector('path')?.getAttribute('d') ?? '';
+    it('closes with the small cross', () => {
+      expect(button(bar.element, 'find.close').querySelector('path')?.getAttribute('d')).toBe(drawingOf(IconCrossSmall20));
+    });
 
-      expect(button(bar.element, 'find.close').querySelector('path')?.getAttribute('d')).toBe(drawing(IconCrossSmall20));
-      expect(button(bar.element, 'find.next').querySelector('path')?.getAttribute('d')).toBe(drawing(IconChevronDown20));
+    // The small arrow is as wide as the small cross. A full-size one stands out of the row.
+    it('steps with the small arrow, one drawing for both ways', () => {
+      expect(button(bar.element, 'find.previous').querySelector('path')?.getAttribute('d')).toBe(drawingOf(IconArrowUpSmall20));
+      expect(button(bar.element, 'find.next').querySelector('path')?.getAttribute('d')).toBe(drawingOf(IconArrowUpSmall20));
+    });
+
+    // find.css turns the arrow down by this attribute.
+    it('marks Next, and only Next, as the arrow to turn down', () => {
+      expect(button(bar.element, 'find.next').hasAttribute('data-blok-find-next')).toBe(true);
+      expect(button(bar.element, 'find.previous').hasAttribute('data-blok-find-next')).toBe(false);
     });
 
     it('marks search options with Aa, not a gear', () => {
-      const drawing = new DOMParser().parseFromString(IconLetterCase20, 'text/html').querySelector('path')?.getAttribute('d');
+      const drawing = new DOMParser().parseFromString(IconLetterCaseSmall20, 'text/html').querySelector('path')?.getAttribute('d');
 
       expect(drawing).toBeTruthy();
       expect(button(bar.element, 'find.options').querySelector('path')?.getAttribute('d')).toBe(drawing);

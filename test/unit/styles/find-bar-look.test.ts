@@ -20,6 +20,24 @@ describe('find bar look', () => {
     expect(rule('[data-blok-find-icon-button]')).not.toContain('--blok-text-secondary');
   });
 
+  // Icons are never faded: a disabled one is solid gray ink, and its plate stays whole.
+  it('turns a disabled button gray instead of fading it', () => {
+    for (const selector of ['[data-blok-find-icon-button]:disabled', '[data-blok-find-text-button]:disabled']) {
+      expect(rule(selector)).toContain('color: var(--blok-text-tertiary);');
+      expect(rule(selector)).not.toContain('opacity');
+    }
+  });
+
+  // A colour on the split half outranks the disabled gray and keeps its chevron black.
+  it('leaves the Replace menu half its ink from the shared icon button rule', () => {
+    expect(rule('[data-blok-find-split] > [data-blok-find-replace-menu]')).not.toContain('color:');
+  });
+
+  it('turns the one arrow drawing down for Next and leaves it up for Previous', () => {
+    expect(rule('[data-blok-find-next] svg')).toContain('transform: rotate(180deg);');
+    expect(rule('[data-blok-find-previous] svg')).toBe('');
+  });
+
   it('keeps 4px around its parts, and gives them the corner that shares the card\'s centre', () => {
     const bar = rule('[data-blok-find-bar]');
 

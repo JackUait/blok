@@ -38895,11 +38895,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-find-icon-button]:disabled {
-  opacity: 0.4;
+  color: var(--blok-text-tertiary);
   cursor: default;
 }
 
-[data-blok-find-previous] svg {
+[data-blok-find-next] svg {
   transform: rotate(180deg);
 }
 
@@ -39012,7 +39012,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-find-text-button]:disabled {
-  opacity: 0.4;
+  color: var(--blok-text-tertiary);
   cursor: default;
 }
 
@@ -39033,7 +39033,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   border-start-start-radius: 0;
   border-end-start-radius: 0;
   background: var(--blok-icon-bg);
-  color: var(--blok-text-primary);
 }
 
 [data-blok-find-split] > [data-blok-find-replace-menu] svg {

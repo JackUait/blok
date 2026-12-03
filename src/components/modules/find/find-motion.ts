@@ -198,7 +198,6 @@ export const bloom = (parts: BloomParts, corner: Corner): Animation[] => {
       [{ translate: `${12 * sign}px 0`, opacity: 0 }, { translate: '0 0', opacity: 1 }],
       { ...calm, delay: 30, fill: 'backwards' }
     ),
-    // No end opacity: a disabled control rests at 0.4 and must land there, not pop down from 1.
     ...parts.controls.map((control, index) => control.animate(
       [{ translate: `${8 * sign}px 0`, opacity: 0 }, { translate: '0 0' }],
       { ...calm, delay: 50 + 16 * index, fill: 'backwards' }
@@ -246,7 +245,6 @@ export const stretch = (
       [{ translate: '0 -8px', opacity: 0 }, { translate: '0 0', opacity: 1 }],
       { ...calm, fill: 'backwards' }
     ),
-    // No end opacity, as in bloom: Replace is disabled until there is a match.
     ...parts.buttons.map((button) => button.animate(
       [{ translate: '0 -8px', opacity: 0 }, { translate: '0 0' }],
       { ...calm, fill: 'backwards' }

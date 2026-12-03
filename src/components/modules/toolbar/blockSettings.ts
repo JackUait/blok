@@ -1208,6 +1208,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     element.className = 'pl-2 pr-3 pt-0.5 pb-1 text-xs font-medium text-menu-section-label cursor-default select-none';
     element.setAttribute('role', 'presentation');
     element.setAttribute('data-blok-testid', 'block-menu-title');
+    element.setAttribute(DATA_ATTR.menuLabel, '');
     element.textContent = entry === undefined ? block.name : translateToolTitle(this.Blok.I18n, entry, block.name);
 
     return element;

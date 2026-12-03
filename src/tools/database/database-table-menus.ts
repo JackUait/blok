@@ -717,8 +717,8 @@ export const loadLimitItems = (i18n: T, current: LoadLimit, onPick: (limit: Load
 const rowMenuHeading = (i18n: T): PopoverItemParams => {
   const element = document.createElement('div');
 
-  // Same look as the block menu's title. Presentation: the menu's list may only own items.
-  element.className = 'pl-2 pr-3 pt-0.5 pb-1 text-xs font-medium text-menu-section-label cursor-default select-none';
+  // Same look as the block menu's title; database.css sets its gaps. Presentation: the menu's list may only own items.
+  element.className = 'pl-2 pr-3 text-xs font-medium text-menu-section-label cursor-default select-none';
   element.setAttribute('role', 'presentation');
   element.setAttribute('data-blok-database-row-menu-heading', '');
   element.textContent = i18n.t('tools.database.rowMenuPage');

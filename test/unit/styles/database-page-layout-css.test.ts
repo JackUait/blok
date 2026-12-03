@@ -372,16 +372,16 @@ describe('database row page layout css', () => {
     expect(ruleBody('[data-blok-database-show-as-glyph] > [data-blok-database-number-ring]')).toContain('block-size: 20px');
   });
 
-  // notion-spec-2 §2: heading 12px 500 at the panel's +20, 12px under the rule, 16px over the tiles.
+  // notion-spec-2 §2: heading 12px 500 at the panel's +20. The menu gap rules: 12 under the line, 9 over the tiles.
   // Notion's heading ink rgb(125,122,117) fails AA at 12px, so it keeps Blok's secondary ink.
   it('sets the Show as heading as Notion\'s', () => {
     const root = ruleBody('[data-blok-database-show-as]');
     const heading = ruleBody('[data-blok-database-show-as-heading]');
 
-    expect(root).toContain('padding: var(--blok-space-2) var(--blok-space-4);');
+    expect(root).toContain('padding: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear)) var(--blok-space-4) var(--blok-space-2);');
     expect(heading).toContain('font-weight: 500');
-    expect(heading).toContain('line-height: 1.2');
-    expect(heading).toContain('padding-block-end: var(--blok-space-4)');
+    expect(heading).toContain('line-height: normal');
+    expect(heading).toContain('padding-block-end: var(--blok-menu-label-gap)');
     expect(ruleBody('[data-blok-database-show-as-tiles]')).toContain('padding-inline: var(--blok-space-2)');
   });
 

@@ -1227,10 +1227,11 @@ describe('cell editor CSS', () => {
     const MENU = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-group-menu']";
 
     it('heads the colours with a small gray label on the content edge', () => {
-      expect(declared('[data-blok-database-group-menu-heading]', 'padding')).toEqual(['var(--blok-space-3) var(--blok-menu-plate-pad) 0']);
+      expect(declared('[data-blok-database-group-menu-heading]', 'padding-inline')).toEqual(['var(--blok-menu-plate-pad)']);
       expect(declared('[data-blok-database-group-menu-heading]', 'font-size')).toEqual(['12px']);
       expect(declared('[data-blok-database-group-menu-heading]', 'font-weight')).toEqual(['500']);
-      expect(declared(`${MENU} [data-blok-popover-item-html] + [data-blok-popover-item]`, 'margin-block-start')).toEqual(['var(--blok-space-2-25)']);
+      // Its gaps come from the shared section label rule, not a fork of its own.
+      expect(declared(`${MENU} [data-blok-popover-item-html] + [data-blok-popover-item]`, 'margin-block-start')).toEqual([]);
     });
 
     it('draws the current colour\'s check at 16px', () => {

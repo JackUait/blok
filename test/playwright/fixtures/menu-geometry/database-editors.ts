@@ -300,7 +300,7 @@ export const DATABASE_EDITORS: MenuSurface[] = [
     id: 'db-date-editor',
     source: ['src/tools/database/cells/date-editor.ts'],
     // Its field is a date input, not a search or a name: rules 6 and 7 do not read it.
-    gaps: { skipField: true },
+    gaps: { skipField: true, allow: [{ what: '"3" to line', want: 6, why: 'Notion date editor, calendar to line, measured 2026-12-04' }] },
     open: async (page) => {
       await mountDatabase(page);
       await openDate(page);

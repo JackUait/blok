@@ -19,6 +19,7 @@ import type { InlineAxis } from './table-direction';
 
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 const SELECTED_ATTR = 'data-blok-table-cell-selected';
 
@@ -1562,6 +1563,7 @@ export class TableCellSelection {
       trigger: this.pill,
       flippable: true,
       class: 'blok-table-menu',
+      width: menuWidthPx('table-cell-menu', this.i18n.getLocale?.()),
       // The reference menu tucks its top-left corner under the pill's centre.
       cover: true,
       position: new DOMRect(pillBox.left + pillBox.width / 2, pillBox.top + pillBox.height / 2, 0, 0),

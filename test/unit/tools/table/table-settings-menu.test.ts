@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Table } from '../../../../src/tools/table';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import type { TableData, TableConfig } from '../../../../src/tools/table/types';
 import type { API, BlockAPI, BlockToolConstructorOptions } from '../../../../types';
 
@@ -14,8 +15,10 @@ interface SettingsItem {
   isActive?: boolean | (() => boolean);
   closeOnActivate?: boolean;
   onActivate: () => void;
-  children?: { items: SettingsItem[] };
+  children?: { items: SettingsItem[]; width?: string };
 }
+
+const locale = { current: 'en' };
 
 const createMockAPI = (): API => {
   return {
@@ -24,6 +27,7 @@ const createMockAPI = (): API => {
     },
     i18n: {
       t: (key: string) => key,
+      getLocale: () => locale.current,
     },
     blocks: {
       delete: () => {},
@@ -257,7 +261,18 @@ describe('Table block settings menu', () => {
       return item as SettingsItem;
     };
 
-    it('exposes a text size submenu holding compact and comfortable entries', () => {
+    it('sizes the text size submenu from the width table, in the editor locale', () => {
+      for (const code of ['en', 'hy']) {
+        locale.current = code;
+        const { tool } = mountTable({ content: [['A', 'B'], ['C', 'D']] });
+
+        expect(getSettingsItem(tool, 'table-text-size').children?.width).toBe(menuWidthPx('table-text-size', code));
+      }
+      locale.current = 'en';
+      expect(menuWidthPx('table-text-size', 'hy')).not.toBe('180px');
+    });
+
+        it('exposes a text size submenu holding compact and comfortable entries', () => {
       const { tool } = mountTable({ content: [['A', 'B'], ['C', 'D']] });
       const submenu = getSettingsItem(tool, 'table-text-size');
 

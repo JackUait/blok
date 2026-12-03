@@ -1176,7 +1176,7 @@ describe('LinkInlineTool — mutation coverage', () => {
     it('gives the wrapper no side padding, so the rows start and end where the field does', () => {
       const harness = createHarness();
 
-      expect(harness.wrapper.className).toBe('pt-0.5 w-80 mobile:w-auto');
+      expect(harness.wrapper.className).toBe('pt-0.5 self-stretch');
     });
 
     it('gives the error region a collision-free id', () => {
@@ -1250,7 +1250,9 @@ describe('LinkInlineTool — mutation coverage', () => {
       expect(harness.suggestionRow.getAttribute('data-link-suggestion-row')).toBe('');
       expect(harness.suggestionIcon.getAttribute('data-link-suggestion-icon')).toBe('');
       expect(harness.suggestionUrl.getAttribute('data-link-suggestion-url')).toBe('');
-      expect(harness.suggestionUrl.className).toContain('truncate');
+      // Ends in "…" without overflow: hidden, which cuts marks above and below the line.
+      expect(harness.suggestionUrl.className.split(' ')).toEqual(expect.arrayContaining(['min-w-0', 'overflow-x-clip', 'text-ellipsis', 'whitespace-nowrap']));
+      expect(harness.suggestionUrl.className.split(' ')).not.toContain('truncate');
       expect(harness.suggestionType.getAttribute('data-link-suggestion-type')).toBe('');
       expect(harness.suggestionUrl.parentElement?.className).toBe('flex-1 min-w-0');
     });

@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 const ROW_ATTR = 'data-blok-table-row';
 const CELL_ATTR = 'data-blok-table-cell';
@@ -18,6 +19,7 @@ interface MockPopoverArgs {
   trigger?: HTMLElement;
   flippable?: boolean;
   class?: string;
+  width?: string;
   cover?: boolean;
   position?: DOMRect;
   positionContext?: HTMLElement;
@@ -729,6 +731,17 @@ describe('TableCellSelection', () => {
       expect(lastPopoverArgs?.items?.[0]?.secondaryLabel).toBeUndefined();
       expect(document.querySelector('[data-blok-popover-opened]')).not.toBeNull();
       expect(lastPopoverArgs?.class).toBe('blok-table-menu');
+    });
+
+    it('opens the cell menu at its table width, in the editor locale', () => {
+      mockI18n.getLocale.mockReturnValue('hy');
+      vi.useFakeTimers();
+      simulateDrag(grid, 0, 0, 1, 1);
+      vi.runAllTimers();
+      grid.querySelector<HTMLElement>(`[${PILL_ATTR}]`)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+      vi.useRealTimers();
+
+      expect(lastPopoverArgs?.width).toBe(menuWidthPx('table-cell-menu', 'hy'));
     });
 
     it('opens the cell menu with its corner on the pill centre, like the reference', () => {

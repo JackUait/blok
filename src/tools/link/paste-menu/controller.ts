@@ -3,6 +3,7 @@ import type { PopoverVirtualPositionParams } from '../../../../types/utils/popov
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
 
 import { buildPasteMenuItems, type PasteMenuI18n } from './items';
+import { menuWidthPx } from '../../../components/utils/popover/menu-width';
 import {
   buildPasteMenuOptions,
   type PasteMenuActionType,
@@ -106,6 +107,7 @@ export class PasteMenuController implements LinkPasteMenu {
     const popover = new PopoverDesktop({
       items,
       flippable: true,
+      width: menuWidthPx('paste-url-menu', this.i18n.getLocale?.()),
       ...(params.direction ? { direction: params.direction } : {}),
       ...(params.trigger ? { trigger: params.trigger } : {}),
       ...virtualPositionParams(params.position, params.trigger),

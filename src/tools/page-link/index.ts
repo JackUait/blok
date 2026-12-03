@@ -29,6 +29,7 @@ import { searchVisiblePages } from '../page/search-pages';
 import type { PageConfig, PageInfo } from '../page/types';
 import { overrideStatic } from '../../components/utils/override-static';
 import { renderPageLinkPreview } from './preview';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 export interface PageLinkData extends BlockToolData {
   pageId: string;
@@ -137,6 +138,8 @@ export class PageLink implements BlockTool {
       };
 
       signal.addEventListener('abort', onAbort, { once: true });
+      const popover = { width: `min(${menuWidthPx('link-to-page', api.i18n.getLocale?.())}, calc(100vw - 32px))` };
+
       picker.open('', anchor, (pageId) => {
         stop();
         resolve({ pageId });
@@ -144,7 +147,7 @@ export class PageLink implements BlockTool {
         showAll: true,
         ...(search === undefined
           ? { searchField: { placeholder: t('tools.page.search'), onQuery: (query: string) => void show(query) } }
-          : { heading: t('tools.database.filterSelectPage'), popover: { width: 'min(460px, calc(100vw - 32px))' } }),
+          : { heading: t('tools.database.filterSelectPage'), popover }),
         onClose: () => {
           stop();
           reject(new Error('Link to page was cancelled'));

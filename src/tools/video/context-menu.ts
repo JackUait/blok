@@ -10,6 +10,7 @@ import {
 import { getElementDirection } from '../../components/utils/direction';
 import { isKeyboardModality } from '../../components/utils/input-modality';
 import type { I18nInstance } from '../../components/utils/tools';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import { tr } from './i18n';
 
 export interface VideoContextMenuOptions {
@@ -18,7 +19,7 @@ export interface VideoContextMenuOptions {
   overlay: HTMLElement;
   /** The card mounts here, outside the media box's clip. Must be positioned. */
   host: HTMLElement;
-  i18n?: I18nInstance;
+  i18n?: I18nInstance & { getLocale?(): string };
   formatTime(seconds: number): string;
   setLoop(next: boolean): void;
 }
@@ -311,6 +312,7 @@ export function attachVideoContextMenu({ video, overlay, host, i18n, formatTime,
     window.clearTimeout(state.pageTimer);
     pages.style.removeProperty('height');
     render();
+    card.style.width = menuWidthPx('video-context-menu', i18n?.getLocale?.());
     card.hidden = false;
     place(event.clientX, event.clientY);
     // Restart the enter animation on every open.

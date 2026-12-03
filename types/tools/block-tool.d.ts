@@ -496,7 +496,8 @@ export interface BlockToolConstructable extends BaseToolConstructable {
    * `lead` names the Tool's own items (by `name`) that come before Turn into
    * in a titled menu.
    * `class` is added to the menu's popover, for the Tool's stylesheet.
-   * `minWidth` replaces the menu's 280px width floor.
+   * `minWidth` (a CSS length) is a floor: the menu takes Blok's width for it
+   * in the editor's language, or `minWidth` when that is wider.
    */
   blockMenu?: { titled?: boolean; trash?: boolean; trashToast?: boolean; lead?: string[]; class?: string; minWidth?: string };
 

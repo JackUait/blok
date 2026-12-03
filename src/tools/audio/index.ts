@@ -55,6 +55,7 @@ import { renderAudioPreview } from './preview';
 import { overrideStatic } from '../../components/utils/override-static';
 import { whenNearViewport } from '../../components/utils/near-viewport';
 import type { LazySheet } from '../../components/utils/lazy-styles';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 type ToolState = 'EMPTY' | 'LOADING' | 'RENDERED' | 'ERROR';
 
@@ -276,6 +277,7 @@ export class AudioTool implements BlockTool {
         title: tr(i18n, 'tools.audio.alignment', 'Alignment'),
         name: 'audio-alignment',
         children: {
+          width: menuWidthPx('audio-alignment', i18n.getLocale?.()),
           items: alignments.map((a) => ({
             icon: a.icon,
             title: a.title,

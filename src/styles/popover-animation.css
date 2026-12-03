@@ -179,8 +179,10 @@
         }
       }
 
-      /* One line: the label, then the date. */
+      /* One line: the label, then the date. A long name wraps instead of widening the menu. */
       > [data-blok-item-name='edit-metadata'] > div {
+        min-width: 0;
+        overflow-wrap: anywhere;
         color: var(--blok-block-menu-hint);
         font-size: 12px;
         line-height: 17px;
@@ -198,10 +200,10 @@
   }
 }
 
-/* The inline toolbar sets width on the element. Search moves convert items into
+/* The width comes from the menu's width param. Search moves convert items into
    the block menu; the promoted mark keeps that menu from taking this layout. */
 [data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item])) {
-  width: min(232px, calc(100vw - 16px)) !important;
+  max-width: calc(100vw - 16px);
   min-width: 0;
   /* Grows to fit every option; the window is the only cap. */
   max-height: calc(100dvh - 16px);
@@ -221,13 +223,6 @@
     font-size: 13px;
     font-weight: 400;
   }
-}
-
-/* Labelled choices may wrap in narrow menus or longer translations. */
-[data-blok-convert-item] > [data-blok-popover-item-title] {
-  min-width: 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 650px) {

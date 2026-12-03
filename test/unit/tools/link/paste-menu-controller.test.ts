@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 
 import { PasteMenuController } from '../../../../src/tools/link/paste-menu/controller';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 const createRect = (overrides: Partial<DOMRect>): DOMRect => ({
   x: 0,
@@ -46,6 +47,24 @@ describe('PasteMenuController virtual anchor lifecycle', () => {
     rafSpy?.mockRestore();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
+  });
+
+  it('opens at its table width, in the editor locale', () => {
+    for (const code of ['en', 'fil'] as const) {
+      const controller = new PasteMenuController({ t: (key) => key, getLocale: () => code });
+
+      controller.open({
+        url: 'https://example.com/article',
+        hasSelection: false,
+        position: createRect({ top: 110, bottom: 126, left: 80, right: 80, width: 0, height: 16 }),
+        onSelect: vi.fn(),
+        onDismiss: vi.fn(),
+      });
+
+      expect(document.querySelector<HTMLElement>('[data-blok-popover-opened]')?.style.getPropertyValue('--width')).toBe(menuWidthPx('paste-url-menu', code));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    }
+    expect(menuWidthPx('paste-url-menu', 'fil')).not.toBe('240px');
   });
 
   it('keeps the menu attached to its link block when a nested scroller moves', () => {

@@ -22,7 +22,7 @@ const createOptions = (): BlockToolConstructorOptions<CodeData> =>
     config: {},
     api: {
       styles: {},
-      i18n: { t: (key: string): string => key },
+      i18n: { t: (key: string): string => key, getLocale: () => 'en' },
     } as unknown as API,
     readOnly: false,
     block: { id: 'code-1' },

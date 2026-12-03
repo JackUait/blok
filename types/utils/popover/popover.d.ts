@@ -121,8 +121,8 @@ export interface PopoverParamsBase {
   onNavigateBack?: () => void;
 
   /**
-   * Width of the popover. Defaults to '280px'.
-   * Use 'auto' to fit content width.
+   * Width of the popover, a CSS length (e.g. '265px').
+   * Unset or 'auto' sizes it to its content.
    */
   width?: string;
 

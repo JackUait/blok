@@ -22,6 +22,7 @@ import type { RowColAction } from './table-row-col-controls';
 
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 /**
  * State for the currently active grip popover.
@@ -294,6 +295,7 @@ export const createGripPopover = (
     flippable: true,
     searchable: true,
     class: 'blok-table-menu',
+    width: menuWidthPx(type === 'col' ? 'table-column-menu' : 'table-row-menu', menuOptions.i18n.getLocale?.()),
     messages: {
       search: menuOptions.i18n.t('tools.database.searchActions'),
       nothingFound: menuOptions.i18n.t('popover.nothingFound'),

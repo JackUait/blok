@@ -5,7 +5,7 @@ import { PopoverItemType } from '../../../../../../src/components/utils/popover'
 
 import type { PopoverItemChildren, PopoverItemDefaultParams, PopoverItemParams } from '@/types';
 
-const OPTIONS = { title: 'More options', icon: '<svg>dots</svg>' };
+const OPTIONS = { title: 'More options', icon: '<svg>dots</svg>', width: '220px' };
 
 const button = (name: string, extra: Partial<PopoverItemDefaultParams> = {}): PopoverItemParams => ({
   type: PopoverItemType.Default,
@@ -95,6 +95,12 @@ describe('groupIntoMoreMenu', () => {
 
     expect(more.children.placement).toBe('beside');
     expect(more.children.align).toBe('start');
+  });
+
+  it('gives the ⋯ menu the width it is handed', () => {
+    const more = moreOf(groupIntoMoreMenu([button('equation')], OPTIONS));
+
+    expect(more.children.width).toBe('220px');
   });
 
   it('marks ⋯ active while a tool inside it is on', () => {

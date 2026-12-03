@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { IconTableGripDots20 } from '../../../../src/components/icons';
 import { TableRowColControls } from '../../../../src/tools/table/table-row-col-controls';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 const CELL_ATTR = 'data-blok-table-cell';
 const ROW_ATTR = 'data-blok-table-row';
@@ -980,6 +981,42 @@ describe('TableRowColControls', () => {
 
       expect(isGripVisible(colGrips[0])).toBe(false);
       expect(isGripVisible(rowGrips[0])).toBe(false);
+    });
+  });
+
+  describe('grip menu width', () => {
+    it.each([['col', 'table-column-menu'], ['row', 'table-row-menu']] as const)('the %s menu opens at its table width, in the editor locale', async (type, id) => {
+      mockI18n.getLocale.mockReturnValue(type === 'col' ? 'ta' : 'ka');
+      grid = createGrid(2, 2);
+      controls = new TableRowColControls({
+        grid,
+        getColumnCount: () => 2,
+        getRowCount: () => 2,
+        isHeadingRow: () => false,
+        isHeadingColumn: () => false,
+        onAction: vi.fn(),
+        onClearContents: vi.fn(),
+        onColorChange: vi.fn(),
+        i18n: mockI18n,
+      });
+
+      const grip = grid.querySelectorAll<HTMLElement>(`[${type === 'col' ? GRIP_COL_ATTR : GRIP_ROW_ATTR}]`)[0];
+
+      grip.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 0, clientY: 0 }));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
+
+      const popover = await vi.waitFor(() => {
+        const found = document.querySelector<HTMLElement>('[data-blok-popover-opened]');
+
+        if (found === null) throw new Error('no menu');
+
+        return found;
+      });
+
+      const locale = type === 'col' ? 'ta' : 'ka';
+
+      expect(popover.style.getPropertyValue('--width')).toBe(menuWidthPx(id, locale));
+      expect(menuWidthPx(id, locale)).not.toBe('265px');
     });
   });
 

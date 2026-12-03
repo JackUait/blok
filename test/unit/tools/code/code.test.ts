@@ -52,7 +52,7 @@ const createMockAPI = (
       settingsButtonActive: '',
       selected: '',
     },
-    i18n: { t: (k: string) => translations[k] ?? k },
+    i18n: { t: (k: string) => translations[k] ?? k, getLocale: () => 'en' },
     blocks: {
       getCurrentBlockIndex: vi.fn().mockReturnValue(0),
       insert: vi.fn(),
@@ -216,7 +216,19 @@ describe('CodeTool', () => {
       tool.removed();
     });
 
-    it('clicking language button toggles the picker (closes if already open)', async () => {
+    it('opens the language picker at its table width', async () => {
+      const { CodeTool } = await import('../../../../src/tools/code');
+      const { menuWidthPx } = await import('../../../../src/components/utils/popover/menu-width');
+      const tool = new CodeTool(createOptions({ language: 'javascript' }));
+      const el = tool.render();
+
+      el.querySelector<HTMLButtonElement>('[data-blok-testid="code-language-btn"]')?.click();
+
+      expect(document.querySelector<HTMLElement>('[data-blok-popover-opened]')?.style.getPropertyValue('--width')).toBe(menuWidthPx('code-lang-picker', 'en'));
+      tool.removed();
+    });
+
+        it('clicking language button toggles the picker (closes if already open)', async () => {
       const { CodeTool } = await import('../../../../src/tools/code');
       const tool = new CodeTool(createOptions({ language: 'javascript' }));
       const el = tool.render();

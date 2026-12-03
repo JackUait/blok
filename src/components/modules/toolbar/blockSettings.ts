@@ -24,6 +24,7 @@ import { runConvert } from '../../utils/convert-refusal';
 import type { PopoverItemParams, Popover } from '../../utils/popover';
 import { PopoverDesktop, PopoverMobile, PopoverItemType } from '../../utils/popover';
 import { css as popoverItemCls } from '../../utils/popover/components/popover-item';
+import { menuWidthPx } from '../../utils/popover/menu-width';
 import { isToolConvertable, translateToolTitle } from '../../utils/tools';
 import { prepareImportString } from '../blockManager/block-mutation';
 import { isBlockReadOnly } from '../../utils/read-only-blocks';
@@ -376,9 +377,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
           searchResults: this.Blok.I18n.t('a11y.searchResults'),
         },
         autoFocusFirstItem: false,
-        // A floor, not a fixed width: a long translation plus its shortcut
-        // would otherwise be pushed past the menu edge.
-        minWidth: block.tool?.blockMenu?.minWidth ?? '264px',
+        // A phone shows a full-width sheet. A tool's minWidth is a floor under the table width.
+        ...(PopoverClass === PopoverDesktop ? { width: this.menuWidth(block.tool?.blockMenu?.minWidth) } : {}),
         ...(block.tool?.blockMenu?.class === undefined ? {} : { class: block.tool.blockMenu.class }),
         /**
          * A cursor/holder-anchored menu (context menu, Shift+F10) opens AT the
@@ -890,7 +890,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         title: this.Blok.I18n.t('popover.convertTo'),
         children: {
           items: convertToItems,
-          width: '320px',
+          width: menuWidthPx('block-menu-turn-into', this.Blok.I18n.getLocale()),
         },
       });
     }
@@ -956,6 +956,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         title: this.Blok.I18n.t('blockSettings.duplicate'),
         name: 'duplicate',
         children: {
+          width: menuWidthPx('block-menu-duplicate', this.Blok.I18n.getLocale()),
           // Notion fills the first row even on a hover open. A microtask: the submenu shows after onOpen.
           onOpen: () => queueMicrotask(() => {
             if (this.popover instanceof PopoverDesktop) this.popover.focusItemByName('duplicate-with-content');
@@ -1122,6 +1123,16 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
   }
 
   /**
+   * The block menu's width in the editor's locale.
+   * @param floor - a tool's `blockMenu.minWidth`; the menu is never narrower
+   */
+  private menuWidth(floor: string | undefined): string {
+    const width = menuWidthPx('block-menu', this.Blok.I18n.getLocale());
+
+    return floor === undefined ? width : `max(${width}, ${floor})`;
+  }
+
+  /**
    * Opens the page picker for "Move to" and moves `rootIds` under the picked page.
    * @param rootIds - the blocks to move, in document order
    * @param targets - the pages offered
@@ -1152,6 +1163,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         placeholder: t('tools.page.search'),
         onQuery: (query) => picker.setResults(filterMoveTargets(targets, query, untitled)),
       },
+      popover: { width: menuWidthPx('move-to', this.Blok.I18n.getLocale()) },
       onClose: stop,
     });
 

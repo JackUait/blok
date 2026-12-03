@@ -362,7 +362,7 @@ export class AssistantBody extends Module {
         this.level = level;
         this.syncThinking();
       },
-    });
+    }, () => this.Blok.I18n.getLocale());
 
     return this.bar;
   }

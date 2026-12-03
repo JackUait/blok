@@ -8,6 +8,7 @@ import { capitalize, isMobileScreen } from '../utils';
 import { getCaretOffset } from '../utils/caret/selection';
 import { getConvertibleToolsForBlock } from '../utils/blocks';
 import { buildConvertMenuEntries, buildConvertMenuItems, type ConvertMenuI18n } from '../utils/convert-menu';
+import { menuWidthPx } from '../utils/popover/menu-width';
 import { runConvert } from '../utils/convert-refusal';
 import { translateToolTitle, translateToolName } from '../utils/tools';
 
@@ -151,7 +152,7 @@ export class ConvertInlineTool implements InlineTool {
       children: {
         placement: 'beside',
         items: convertToItems,
-        width: '320px',
+        width: menuWidthPx('inline-turn-into', this.i18nAPI.getLocale?.()),
         onOpen: () => {
           if (isDesktop) {
             this.selectionAPI.setFakeBackground();

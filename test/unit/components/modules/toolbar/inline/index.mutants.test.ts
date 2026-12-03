@@ -223,6 +223,7 @@ describe('InlineToolbar (mutation coverage)', () => {
       },
       I18n: {
         t: vi.fn((key: string) => key),
+        getLocale: vi.fn(() => 'en'),
         has: vi.fn(() => false),
       },
       BlockManager: {

@@ -56,6 +56,7 @@ import { renderVideoPreview } from './preview';
 import { overrideStatic } from '../../components/utils/override-static';
 import { whenNearViewport } from '../../components/utils/near-viewport';
 import type { LazySheet } from '../../components/utils/lazy-styles';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 type ToolState = 'EMPTY' | 'LOADING' | 'RENDERED' | 'ERROR';
 
@@ -246,6 +247,7 @@ export class VideoTool implements BlockTool {
         title: tr(i18n, 'tools.video.alignment', 'Alignment'),
         name: 'video-alignment',
         children: {
+          width: menuWidthPx('video-alignment', i18n.getLocale?.()),
           items: alignments.map((a) => ({
             icon: a.icon,
             title: a.title,

@@ -139,8 +139,8 @@ describe('table card look', () => {
   describe('table menus', () => {
     const MENU = "[data-blok-popover][data-blok-popover-custom-class~='blok-table-menu']";
 
-    it('is 265px wide', () => {
-      expect(ruleBody(`${MENU} [data-blok-popover-container]`)).toMatch(/width:\s*265px/);
+    it('leaves the width to the menu width table', () => {
+      expect(ruleBody(`${MENU} [data-blok-popover-container]`)).toBeUndefined();
     });
 
     it('keeps regular 14px labels in the table ink and takes its spacing from the shared menu geometry', () => {

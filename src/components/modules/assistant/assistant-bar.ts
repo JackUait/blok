@@ -13,6 +13,7 @@ import { mountCharacter } from './character';
 import type { Character, CharacterState } from './character';
 import { gapSize, releaseGap, reserveGap } from './gap';
 import type { GapSide } from './gap';
+import { menuWidthPx } from '../../utils/popover/menu-width';
 
 export interface AssistantBarCallbacks {
   onSubmit(prompt: string): void;
@@ -221,7 +222,8 @@ export class AssistantBar {
 
   public constructor(
     private readonly t: (key: string, vars?: Record<string, string | number>) => string,
-    private readonly callbacks: AssistantBarCallbacks
+    private readonly callbacks: AssistantBarCallbacks,
+    private readonly locale: () => string = (): string => 'en'
   ) {
     this.element = build('div', {
       [ATTR.dock]: '',
@@ -692,8 +694,7 @@ export class AssistantBar {
     const menu = new PopoverDesktop({
       trigger: this.thinking,
       flippable: true,
-      width: 'auto',
-      minWidth: '180px',
+      width: menuWidthPx('ai-thinking-menu', this.locale()),
       autoFocusFirstItem: false,
       contextLabel: this.t('assistant.thinking'),
       messages: { actions: this.t('assistant.thinking') },

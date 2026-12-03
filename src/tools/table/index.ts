@@ -69,6 +69,7 @@ import type { TableHost } from './table-subsystems';
 import type { LegacyCellContent, TableData, TableConfig, TableTextSize } from './types';
 import { isCellWithBlocks } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 const DEFAULT_ROWS = 3;
 const DEFAULT_COLS = 3;
@@ -823,6 +824,7 @@ export class Table implements BlockTool {
         title: i18n.t('tools.table.textSize'),
         name: 'table-text-size',
         children: {
+          width: menuWidthPx('table-text-size', i18n.getLocale?.()),
           items: [
             {
               icon: IconTextSizeSmall20,

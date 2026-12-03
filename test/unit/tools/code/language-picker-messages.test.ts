@@ -38,7 +38,7 @@ import { CodeTool } from '../../../../src/tools/code';
 const createMockAPI = (): API =>
   ({
     styles: { block: 'ce-block' },
-    i18n: { t: (key: string) => key },
+    i18n: { t: (key: string) => key, getLocale: () => 'en' },
     blocks: {
       getCurrentBlockIndex: vi.fn().mockReturnValue(0),
       insert: vi.fn(),

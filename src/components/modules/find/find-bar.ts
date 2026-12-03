@@ -7,6 +7,7 @@ import { hide as hideTooltip, onHover } from '../../utils/tooltip';
 import { PopoverDesktop } from '../../utils/popover';
 import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
 import { createTooltipContent } from '../toolbar/tooltip';
+import { menuWidthPx } from '../../utils/popover/menu-width';
 
 import { bloom, cornerOf, hop, HOP_DELAY, HOP_MS, springEasing, SPRINGS, stretch, type Corner, type Hop, type HopSource } from './find-motion';
 
@@ -40,6 +41,8 @@ export interface FindBarResults {
 
 export interface FindBarInit {
   t: (key: string, vars?: Record<string, string | number>) => string;
+  /** The editor's locale, read when a menu opens. */
+  locale?: () => string;
   callbacks: FindBarCallbacks;
   isMac: boolean;
   /** Where the host wants the bar; see FindConfig. */
@@ -142,6 +145,7 @@ export class FindBar {
   public readonly element: HTMLElement;
 
   private readonly t: FindBarInit['t'];
+  private readonly locale: () => string;
   private readonly callbacks: FindBarCallbacks;
   private readonly isMac: boolean;
 
@@ -187,6 +191,7 @@ export class FindBar {
 
   constructor(init: FindBarInit) {
     this.t = init.t;
+    this.locale = init.locale ?? ((): string => 'en');
     this.callbacks = init.callbacks;
     this.isMac = init.isMac;
     this.shortcuts = shortcutsFor(this.isMac);
@@ -655,7 +660,7 @@ export class FindBar {
     items: PopoverItemParams[],
     release: (menu: PopoverDesktop) => boolean
   ): PopoverDesktop {
-    const menu = new FindMenu({ items, trigger, flippable: true });
+    const menu = new FindMenu({ items, trigger, flippable: true, width: menuWidthPx('find-options', this.locale()) });
 
     // One Escape closes one layer: the menu, not the bar. Window capture runs
     // before the bar's own handler and the popover registry's.

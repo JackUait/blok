@@ -2032,10 +2032,10 @@ export class PopoverDesktop extends PopoverAbstract {
     // parent but lines up with its trigger item, flipping above only when the
     // viewport leaves no room below.
     if (triggerItem.childrenPlacement !== 'beside') {
-      // The link field sizes its input to the typed content, so the card must
-      // not stay frozen at the show()-time --width: the container follows its
-      // content live, and the resize observer attached in showNestedPopover
-      // re-runs this placement whenever the content grows or shrinks.
+      // A card with no width of its own must not stay frozen at the show()-time
+      // --width: the container follows its content live, and the resize
+      // observer attached in showNestedPopover re-runs this placement whenever
+      // the content grows or shrinks.
       nestedContainer.style.width = triggerItem.childrenWidth ?? 'max-content';
       nestedContainer.style.minWidth = triggerItem.childrenMinWidth ?? '0';
 

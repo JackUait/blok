@@ -28,6 +28,7 @@ import { tabRegistry, type TabsHandle } from './registry';
 import type { TabData, TabsData, TabsLayout } from './types';
 import { layoutDraftOf, type LayoutDraft } from './draft';
 import { overrideStatic } from '../../components/utils/override-static';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 /** Origins that mean "the author just made this block". Only these seed tabs. */
 const CREATION_ORIGINS: ReadonlySet<BlockOrigin | undefined> = new Set<BlockOrigin | undefined>([
@@ -1037,8 +1038,7 @@ export class TabsTool implements BlockTool, TabsHandle {
 
     const menu = new PopoverDesktop({
       trigger: pill,
-      width: 'auto',
-      minWidth: '160px',
+      width: menuWidthPx('tabs-tab-menu', this.api.i18n.getLocale?.()),
       autoFocusFirstItem: false,
       messages: { actions: t('tools.tabs.tabOptions') },
       items,

@@ -11,7 +11,7 @@ import type { MenuConfig } from '../../../types/tools';
 import { DATA_ATTR, createSelector, INLINE_TOOLBAR_INTERFACE_VALUE } from '../constants';
 import { IconLink20, IconGlobe20, IconGlobe16, IconMail20, IconMail16, IconTableOfContents16, IconTrash20, IconReturn16, IconWarning16, IconPage16, IconTable16, IconPhone16 } from '../icons';
 import { SelectionUtils } from '../selection/index';
-import { log } from '../utils';
+import { isMobileScreen, log } from '../utils';
 import { PopoverItemType } from '../utils/popover';
 import { setFieldValidity } from '../utils/field-validity';
 import { applyResolvedLinkAttributes, resolveLinkAttributes } from '../utils/resolve-link-attributes';
@@ -25,6 +25,7 @@ import { PAGE_PATH_SEPARATOR } from '../../tools/page/constants';
 import { pageIconNode } from '../../tools/page/icon-node';
 import { searchVisiblePages } from '../../tools/page/search-pages';
 import type { PageConfig, PageSearchResult } from '../../tools/page/types';
+import { menuWidthPx } from '../utils/popover/menu-width';
 
 // On the list rows' columns: the icon box on 12, the text on 40.
 // The suggestion row and the error that takes its place share this box, so
@@ -39,7 +40,7 @@ const SUGGESTION_ROW_INVALID = `${SUGGESTION_ROW_BASE} bg-transparent pointer-ev
 const TYPED_ROW_ICON = 'flex items-center justify-center size-(--blok-menu-icon-box) shrink-0 [&_svg]:size-4 mobile:size-6 mobile:-mt-0.5';
 const SUGGESTION_ICON_CLASSES = `${TYPED_ROW_ICON} text-gray-text transition-opacity duration-150`;
 // The type of the Recents and Pages rows.
-const TYPED_ROW_TITLE = 'block text-sm leading-5 truncate';
+const TYPED_ROW_TITLE = 'block text-sm leading-5 min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap';
 const TYPED_ROW_META = 'block text-xs leading-4 text-gray-text';
 const SUGGESTION_URL_TEXT = TYPED_ROW_TITLE;
 const SUGGESTION_TYPE_TEXT = TYPED_ROW_META;
@@ -86,8 +87,8 @@ interface HeadingTarget {
 const OPTION_ROW_CLASSES = 'group flex items-start gap-(--blok-menu-icon-gap) w-full min-h-(--blok-menu-row) py-1 px-(--blok-menu-plate-pad) mobile:gap-2.5 mobile:min-h-8 mobile:py-[5px] mobile:ps-1 mobile:pe-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer can-hover:hover:bg-item-hover-bg aria-selected:bg-item-hover-bg transition-colors motion-safe:animate-[blok-link-reveal_160ms_ease-out_both]';
 // The title, with where it leads on a second line under it.
 const OPTION_TEXT_CLASSES = 'flex-1 min-w-0 flex flex-col';
-const OPTION_TITLE_CLASSES = 'min-w-0 text-sm leading-5 text-text-primary truncate';
-const OPTION_META_CLASSES = 'min-w-0 text-xs leading-4 text-gray-text truncate';
+const OPTION_TITLE_CLASSES = 'min-w-0 text-sm leading-5 text-text-primary overflow-x-clip text-ellipsis whitespace-nowrap';
+const OPTION_META_CLASSES = 'min-w-0 text-xs leading-4 text-gray-text overflow-x-clip text-ellipsis whitespace-nowrap';
 const OPTION_ICON_CLASSES = 'flex items-center justify-center size-5 shrink-0 text-gray-text [&_svg]:size-5';
 // A section that follows a visible one gets extra room above its label.
 const SECTION_CLASSES = 'w-0 min-w-full [[data-link-group]:not([hidden])~&]:pt-2';
@@ -335,8 +336,8 @@ export class LinkInlineTool implements InlineTool {
     this.nodes.divider = this.createDivider();
     this.nodes.removeButton = this.createRemoveButton();
     this.nodes.inputWrapper = document.createElement('div');
-    // One card width for every state, so the lists never make it jump.
-    this.nodes.inputWrapper.className = 'pt-0.5 w-80 mobile:w-auto';
+    // The item holder centres its child; stretch so the field fills the card width.
+    this.nodes.inputWrapper.className = 'pt-0.5 self-stretch';
     this.nodes.inputWrapper.setAttribute('data-link-field', '');
     this.nodes.inputWrapper.append(
       this.nodes.urlLabel,
@@ -361,6 +362,8 @@ export class LinkInlineTool implements InlineTool {
       isActive: () => !!this.selection.findParentTag('A'),
       children: {
         hideChevron: true,
+        // One card width for every state, so the lists never make it jump. A phone sizes it to the screen.
+        ...(isMobileScreen() ? {} : { width: menuWidthPx('inline-link-card', this.i18n.getLocale?.()) }),
         items: [
           {
             type: PopoverItemType.Html,

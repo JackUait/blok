@@ -199,7 +199,6 @@
       > [data-blok-item-name='edit-metadata'] > div {
         color: var(--blok-block-menu-hint);
         font-size: 12px;
-        line-height: 17px;
 
         > * {
           display: inline;
@@ -377,7 +376,8 @@
 
     > [data-blok-testid='popover-search-field'] {
       min-height: var(--blok-menu-field);
-      margin: var(--blok-menu-edge) var(--blok-menu-plate-pad) var(--blok-menu-plate-inset);
+      /* The list's own top padding makes up the rest of the gap to the first row. */
+      margin: var(--blok-menu-edge) var(--blok-menu-plate-pad) calc(var(--blok-menu-search-gap) - var(--blok-menu-plate-inset));
       padding-inline: var(--blok-menu-field-pad);
     }
 
@@ -421,8 +421,11 @@
         padding-inline: var(--blok-menu-plate-pad);
       }
 
+      /* line-height: normal makes the box the text's own box, so the paddings land on the text.
+         The bottom padding counts the item's 1px gap and the list's 3px. */
       > [data-blok-item-name='edit-metadata'] > div {
-        padding-inline: var(--blok-menu-plate-pad);
+        padding: calc(var(--blok-menu-note-line) - var(--blok-menu-line-clear)) var(--blok-menu-plate-pad) calc(var(--blok-menu-note-bottom) - var(--blok-menu-plate-inset));
+        line-height: normal;
       }
 
       /* Custom content (a picker, a note) keeps the same 1px gap, so it ends 4px from the bottom too. */

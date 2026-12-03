@@ -145,9 +145,10 @@ export class PageLink implements BlockTool {
         resolve({ pageId });
       }, {
         showAll: true,
+        popover,
         ...(search === undefined
           ? { searchField: { placeholder: t('tools.page.search'), onQuery: (query: string) => void show(query) } }
-          : { heading: t('tools.database.filterSelectPage'), popover }),
+          : { heading: t('tools.database.filterSelectPage') }),
         onClose: () => {
           stop();
           reject(new Error('Link to page was cancelled'));

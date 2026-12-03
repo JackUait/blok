@@ -1163,7 +1163,7 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         placeholder: t('tools.page.search'),
         onQuery: (query) => picker.setResults(filterMoveTargets(targets, query, untitled)),
       },
-      popover: { width: menuWidthPx('move-to', this.Blok.I18n.getLocale()) },
+      popover: { width: `min(${menuWidthPx('move-to', this.Blok.I18n.getLocale())}, calc(100vw - 32px))` },
       onClose: stop,
     });
 

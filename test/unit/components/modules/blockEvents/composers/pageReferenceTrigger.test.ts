@@ -157,7 +157,7 @@ describe('PageReferenceTrigger', () => {
 
     await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
 
-    expect(popovers.at(-1)?.width).toBe(menuWidthPx('at-menu', 'ms'));
+    expect(popovers.at(-1)?.width).toBe(`min(${menuWidthPx('at-menu', 'ms')}, calc(100vw - 32px))`);
     expect(menuWidthPx('at-menu', 'ms')).not.toBe('240px');
   });
 

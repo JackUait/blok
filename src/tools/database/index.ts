@@ -10739,7 +10739,8 @@ export class DatabaseTool implements BlockTool {
     }), {
       searchable: true,
       kind: options.kind ?? 'card',
-      width: dbMenuWidthPx('database-board-card-menu', this.api.i18n),
+      // A list or timeline row's ⋮⋮ menu (kind 'handle') is a row menu, not a card menu.
+      width: dbMenuWidthPx(options.kind === 'handle' ? 'database-row-menu' : 'database-board-card-menu', this.api.i18n),
       ...(options.at !== undefined ? { at: options.at } : {}),
       ...(options.viewportMargin !== undefined ? { viewportMargin: options.viewportMargin } : {}),
       ...(options.coverFlipOffset !== undefined ? { coverFlipOffset: options.coverFlipOffset } : {}),

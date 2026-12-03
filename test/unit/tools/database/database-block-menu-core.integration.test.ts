@@ -502,7 +502,7 @@ describe('the database block menu in core', () => {
       return found;
     });
 
-    expect(popover.style.getPropertyValue('--width')).toBe(menuWidthPx('move-to', 'en'));
+    expect(popover.style.getPropertyValue('--width')).toBe(`min(${menuWidthPx('move-to', 'en')}, calc(100vw - 32px))`);
   });
 
   // notion-motion.md Round 67 §1: a locked database's menu keeps only the open rows and Copy link.

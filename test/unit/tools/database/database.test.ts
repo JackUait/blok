@@ -14,7 +14,6 @@ import { NO_VALUE_GROUP_KEY, type DatabaseModel } from '../../../../src/tools/da
 import type { CardDragResult, DatabaseCardDrag } from '../../../../src/tools/database/database-card-drag';
 import type { GroupDragResult, DatabaseColumnDrag } from '../../../../src/tools/database/database-column-drag';
 import type { TableRowDropResult } from '../../../../src/tools/database/database-table-row-drag';
-import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 interface NestedEditorConfig {
   holder: HTMLElement;

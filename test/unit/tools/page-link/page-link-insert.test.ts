@@ -102,6 +102,16 @@ describe('PageLink.pickInsert', () => {
     expect(options().map((option) => option.textContent)).toEqual(['Roadmaptools.page.draftWork']);
   });
 
+  // Same page picker as with the block's search: the same fixed width, not sized by page titles.
+  it('opens at the Link to page width of the table, capped by the window, with its own search field too', async () => {
+    void pick({ search: vi.fn(() => Promise.resolve<PageSearchResult[]>([{ pageId: 'p1', title: 'Roadmap' }])) }).catch(() => undefined);
+    await flush();
+
+    const popover = options()[0]?.closest<HTMLElement>('[data-blok-popover]');
+
+    expect(popover?.style.getPropertyValue('--width')).toBe(`min(${menuWidthPx('link-to-page', 'en')}, calc(100vw - 32px))`);
+  });
+
   it('filters by resolve, as "@" does', async () => {
     const config: PageConfig = {
       search: () => Promise.resolve([{ pageId: 'p1', title: 'Old' }, { pageId: 'p2', title: 'Gone' }]),

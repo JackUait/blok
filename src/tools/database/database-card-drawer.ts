@@ -3799,7 +3799,7 @@ export class DatabaseCardDrawer {
   private paintValue(slot: HTMLElement, def: PropertyDefinition, value: PropertyValue | undefined): void {
     const cell = renderCellValue(def, value, {
       ...this.cellContext(),
-      i18n: { t: (key, params) => this.t(key, params) },
+      i18n: { t: (key, params) => this.t(key, params), getLocale: () => this.i18n?.getLocale() ?? 'en' },
       readOnly: this.readOnly,
       followLinks: true,
       shortUrls: true,
@@ -3937,7 +3937,8 @@ export class DatabaseCardDrawer {
 
     this.cellEditor = openCellEditor(def, readPropertyValue(row, def), slot, {
       ...this.cellContext(),
-      i18n: { t: (key) => this.t(key) },
+      // getLocale: the editors size their menus from the menu width table.
+      i18n: { t: (key) => this.t(key), getLocale: () => this.i18n?.getLocale() ?? 'en' },
       readOnly: this.readOnly,
       options: shownOptions.list,
       // Every editor opens over its value, so the value seems to turn editable in place.

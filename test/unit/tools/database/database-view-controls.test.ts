@@ -9,7 +9,6 @@ import { PopoverDesktop } from '../../../../src/components/utils/popover/popover
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import { PAGE_LIST_ROLLUP } from '../../../../src/shared/database/value-helpers';
 import { IconLockOpen20, IconPencilLine20, IconSigma20 } from '../../../../src/components/icons';
-import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 const schema: PropertyDefinition[] = [
   { id: 'title', name: 'Name', type: 'title', position: 'a0' },

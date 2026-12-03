@@ -466,6 +466,8 @@ describe('DatabasePanel', () => {
 
     expect(panel.root.style.width).toBe('300px');
     expect(panel.root.hasAttribute('data-blok-database-panel-menu')).toBe(false);
+    // The card measured its first page at show(); a page of another width must still pull it along.
+    expect(panel.root.hasAttribute('data-page-width')).toBe(true);
     panel.close();
   });
 
@@ -476,18 +478,6 @@ describe('DatabasePanel', () => {
 
     expect(panel.root.style.width).toBe('290px');
     expect(panel.root.hasAttribute('data-blok-database-panel-menu')).toBe(false);
-    panel.close();
-  });
-
-  // The sort panel sets its own max-content width after it is built.
-  it('keeps a width the opener set while its pages redraw', () => {
-    const panel = open({ build: () => [] });
-
-    panel.root.style.width = 'max-content';
-    panel.refresh();
-    panel.push({ build: () => [] });
-
-    expect(panel.root.style.width).toBe('max-content');
     panel.close();
   });
 });

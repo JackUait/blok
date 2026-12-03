@@ -33,8 +33,6 @@ export interface PropertyPickerOptions {
   width?: number;
   footer?: (close: () => void) => HTMLElement;
   used?: string[];
-  /** Its width when not `over`; 290 when unset. */
-  width?: number;
   /** Opens over an open panel, which stays: this fixed box, flush under the anchor, or flush above it when it does not fit under. */
   over?: { width: number; height: number };
   /** Space under the anchor when not `over`; the panel's usual gap when unset. */

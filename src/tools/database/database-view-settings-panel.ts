@@ -989,7 +989,8 @@ export class ViewSettingsPages {
               { id: choice.id, title: this.sourceName(choice), parent: choice.parent ?? '' },
               { label: this.t('linkedNewTableView'), testId: 'database-manage-new-table-view', onClick: () => undefined },
               made.views,
-              made.copy
+              made.copy,
+              menuWidth('db-linked-new-view', this.ctx.i18n.getLocale?.())
             ));
           },
         })));

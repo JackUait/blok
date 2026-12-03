@@ -295,7 +295,6 @@ export class DatabasePanel {
     const fixed = menu === undefined ? page.width ?? this.options.width : menuWidth(menu, locale);
     const width = fit ? 'max-content' : `${fixed}px`;
 
-    // Only on a change: an opener may have set its own width (the sort panel's max-content).
     // database.css lets the popover box follow the panel when a page swap or a refresh changes its width.
     if (width !== this.sizing) {
       this.sizing = width;
@@ -308,7 +307,8 @@ export class DatabasePanel {
     } else {
       this.element.setAttribute('data-blok-database-panel-menu', menu);
     }
-    this.element.toggleAttribute('data-page-width', menu === undefined && !fit && page.width !== undefined);
+    // A panel with a locale swaps pages of different widths, so the card follows every page, not only its first.
+    this.element.toggleAttribute('data-page-width', menu === undefined && !fit && (page.width !== undefined || locale !== undefined));
     this.element.replaceChildren(...children);
   }
 

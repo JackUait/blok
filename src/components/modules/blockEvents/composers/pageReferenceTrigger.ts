@@ -136,7 +136,7 @@ export class PageReferenceTrigger extends BlockEventComposer {
         void this.commit(pageId);
       }, {
         newPage: this.newPageActions(page),
-        popover: { width: menuWidthPx('at-menu', this.Blok.I18n.getLocale()) },
+        popover: { width: `min(${menuWidthPx('at-menu', this.Blok.I18n.getLocale())}, calc(100vw - 32px))` },
         onClose: () => this.handlePickerClosed(picker),
         onActiveTitle: (title) => {
           this.activeTitle = title;

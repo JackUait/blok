@@ -2402,8 +2402,11 @@ export class ViewSettingsPages {
 
     return {
       ...(titled ? { title: this.t('filterAdvanced') } : {}),
-      menu: 'db-settings-advanced-filter',
-      // Only on its own, with no table width: notion-motion.md Round 18 §2 (r18-adv-open.raw), 508.2 wide for one Name rule.
+      // Empty, it is a menu at the table width. With rules it is a rule editor that fits them:
+      // notion-motion.md Round 18 §2 (r18-adv-open.raw), 508.2 wide for one Name rule. At 290 the value and ⋯ fall off.
+      get menu() {
+        return tree().filterRules.length === 0 ? 'db-settings-advanced-filter' as const : undefined;
+      },
       fitContent: true,
       build: (panel) => [
         ...this.groupRows(panel, tree(), 1, tree, write),

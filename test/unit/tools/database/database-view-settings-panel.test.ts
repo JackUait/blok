@@ -3994,6 +3994,19 @@ describe('view settings: page widths', () => {
     expect(q('database-view-settings')?.hasAttribute('data-fit-content')).toBe(false);
   });
 
+  // With rules it is a rule editor: a fixed 290 cut its value field and ⋯ off (measured 214px over in Chromium).
+  it('lets the advanced filter in the card fit its rules once it has one', () => {
+    inLocale('en').open();
+    click('database-settings-filter');
+    click('database-filter-advanced');
+    document.querySelector<HTMLElement>('[data-blok-database-filter-add-rule]')?.click();
+    click('database-filter-add-rule');
+
+    expect(panelWidth()).toBe('max-content');
+    expect(q('database-view-settings')?.hasAttribute('data-fit-content')).toBe(true);
+    expect(q('database-view-settings')?.hasAttribute('data-blok-database-panel-menu')).toBe(false);
+  });
+
   it('gives Automations and the automation editor their own widths in hy', () => {
     const h = inLocale('hy');
 

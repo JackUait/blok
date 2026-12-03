@@ -25,6 +25,9 @@ const SKIPPED_SELECTOR = [
   `[${DATA_ATTR.chrome}]`, `[${DATA_ATTR.toolbar}]`, `[${DATA_ATTR.annotation}]`,
   '[data-blok-interface]:not([data-blok-interface="blok"]):not([data-blok-interface="view"]):not([data-blok-interface="page-title"])', '[data-blok-popover]',
   'script', 'style', 'template', 'noscript', 'textarea', 'input', 'select', 'svg',
+  // Text nobody can reach: a file card's miniature of the file is inert, and a
+  // modal (a file preview) is not the page.
+  '[inert]', '[aria-modal="true"]',
 ].join(', ');
 
 interface Segment {

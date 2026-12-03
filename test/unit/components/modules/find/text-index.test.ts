@@ -109,6 +109,18 @@ describe('findRanges', () => {
     expect(found(root, 'parent')).toEqual(['parent', 'parent']);
   });
 
+  it('never searches a miniature of a file, which is inert', () => {
+    const root = mount('<div><div contenteditable="true">README.md</div><span inert>readme body</span></div>');
+
+    expect(found(root, 'readme')).toEqual(['README']);
+  });
+
+  it('never searches a modal dialog over the page', () => {
+    const root = mount('<div contenteditable="true">page text</div><div role="dialog" aria-modal="true"><p>file text</p></div>');
+
+    expect(found(root, 'text')).toEqual(['text']);
+  });
+
   it('never searches a comment thread', () => {
     const root = mount('<div data-blok-annotation hidden><div contenteditable="true">apple note</div></div><div contenteditable="true">apple</div>');
 

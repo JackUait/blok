@@ -380,6 +380,7 @@ export function buildCardObject(content: CardContent): BuiltObject {
   stage.setAttribute('data-file-object', content.kind);
   stage.setAttribute('aria-hidden', 'true');
   // Real page markup may hold links; nothing in the miniature takes focus.
+  // Find in page skips inert text, so it never searches inside the file.
   stage.setAttribute('inert', '');
   const parts = buildParts(content);
   // Deepest sheet first, so each one paints over the one below it.

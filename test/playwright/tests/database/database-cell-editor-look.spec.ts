@@ -464,7 +464,9 @@ test.describe('date picker submenus', () => {
   });
 
   // RTL is unmeasured: the LTR rule mirrored. This picker has no room on its left, so the menu takes the other side.
+  // The picker ends 1px past the cell's end edge, so a narrower window puts it near the left edge.
   test('Time zone in RTL with no room on the left opens over the right edge of the picker', async ({ page }) => {
+    await page.setViewportSize({ width: 1300, height: 717 });
     await mount(page, ORDER, 'rtl');
     await openZones(page);
     const menuBox = await zoneMenu(page).boundingBox();

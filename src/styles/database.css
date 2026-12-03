@@ -4222,8 +4222,8 @@ button[data-blok-database-board-lane-count]:hover {
   color: var(--blok-database-row-menu-heading-ink);
 }
 
-/* Section labels in a core menu. Core gives the list 4 on top, a line 4 under it, the search 12 over the first
-   item, and each item a 1px bottom margin; these paddings put the text on the gap rules from there.
+/* Section labels in a core menu. Core gives the list 4 on top, a line 4 under it, each item a 1px bottom margin,
+   and (gap rule 6) the search field 12 over the first item; these paddings put the text on the rules from there.
    Unlayered, so they win over Tailwind's pt/pb. line-height: normal makes the box the text's own box. */
 :is([data-blok-database-view-popover-heading], [data-blok-database-row-menu-heading], [data-blok-database-group-menu-heading], [data-blok-database-rollup-setup-label]) {
   padding-block: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));

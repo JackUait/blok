@@ -263,7 +263,7 @@ const savedData: Record<string, Record<string, unknown>> = {
   column: new Column(options({ widthRatio: 2 })).save(),
 
   // A database layout draft mark, so the sample covers every key the tool can save.
-  tabs: new TabsTool(options({ layout: 'side', draft: { at: 1, by: [2] } })).save(),
+  tabs: new TabsTool(options({ layout: 'side' as const, draft: { at: 1, by: [2] } })).save(),
 
   // TabData is an interface, so spread it into a plain record.
   tab: { ...new TabTool(options({ title: 'Overview', icon: '📋', draft: { at: 1, by: [2] } })).save() },

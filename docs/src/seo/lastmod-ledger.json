@@ -84,8 +84,8 @@
     "date": "2026-11-25"
   },
   "/docs/config": {
-    "hash": "c8b042c4d259f613",
-    "date": "2026-11-25"
+    "hash": "f12b8c4994fcc2fd",
+    "date": "2026-12-03"
   },
   "/docs/core": {
     "hash": "65a488f21448319b",
@@ -240,8 +240,8 @@
     "date": "2026-10-07"
   },
   "/docs/styles-api": {
-    "hash": "1d10237121dc9acc",
-    "date": "2026-11-25"
+    "hash": "4609b43f7dfd414e",
+    "date": "2026-12-03"
   },
   "/docs/supSub": {
     "hash": "f4182c1d77d1a87b",
@@ -264,8 +264,8 @@
     "date": "2026-10-05"
   },
   "/docs/tabs": {
-    "hash": "a43527b1090115f1",
-    "date": "2026-10-06"
+    "hash": "db878b14a1faf2ac",
+    "date": "2026-12-03"
   },
   "/docs/theme-api": {
     "hash": "0849ad5ffe7a14ea",
@@ -424,8 +424,8 @@
     "date": "2026-11-25"
   },
   "/ru/docs/config": {
-    "hash": "597d3dfef0b59034",
-    "date": "2026-11-25"
+    "hash": "6da6377af07aa4c1",
+    "date": "2026-12-03"
   },
   "/ru/docs/core": {
     "hash": "4ed5a558b2faa24b",
@@ -580,8 +580,8 @@
     "date": "2026-10-07"
   },
   "/ru/docs/styles-api": {
-    "hash": "a4221ec783961396",
-    "date": "2026-11-25"
+    "hash": "84cc0be21eb15422",
+    "date": "2026-12-03"
   },
   "/ru/docs/supSub": {
     "hash": "fc6ca0a0cbb18eeb",
@@ -604,8 +604,8 @@
     "date": "2026-10-05"
   },
   "/ru/docs/tabs": {
-    "hash": "974b2b3774cfba7a",
-    "date": "2026-10-06"
+    "hash": "e6d5516a1ef26aa6",
+    "date": "2026-12-03"
   },
   "/ru/docs/theme-api": {
     "hash": "d0216ca64c953da2",

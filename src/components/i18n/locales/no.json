@@ -2349,7 +2349,7 @@
   "tools.database.csvFileColumns": "Kolonner i CSV-filen",
   "tools.database.csvFirstRowHeaders": "Bruk første rad som overskrifter",
   "tools.database.csvNewTable": "Ny tabell",
-  "tools.database.csvSearchTypes": "Søk etter egenskapstyper…",
+  "tools.database.csvSearchTypes": "Søk etter typer…",
   "tools.database.csvExistingProperty": "Eksisterende egenskap",
   "tools.database.csvDontImport": "Ikke importer",
   "tools.database.csvAddProperty": "Legg til ny egenskap",

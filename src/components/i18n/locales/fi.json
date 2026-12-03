@@ -1497,7 +1497,7 @@
   "tools.database.filterOrDescription": "Vähintään yhden suodattimen on täsmättävä",
   "tools.database.filterValue": "Arvo",
   "tools.database.filterValuePlaceholder": "Kirjoita arvo…",
-  "tools.database.filterOptionsPlaceholder": "Valitse yksi tai useampi vaihtoehto…",
+  "tools.database.filterOptionsPlaceholder": "Valitse vaihtoehdot…",
   "tools.database.filterSelectOption": "Valitse vaihtoehto",
   "tools.database.filterSelectValue": "Valitse arvo",
   "tools.database.filterSelectPeople": "Valitse niin monta kuin haluat",

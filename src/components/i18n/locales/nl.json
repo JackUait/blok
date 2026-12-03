@@ -2502,7 +2502,7 @@
   "tools.database.linkedLinkSource": "Gegevensbron koppelen",
   "tools.database.linkedPanelTitle": "Nieuwe database",
   "tools.database.aiSetupPlaceholder": "Beschrijf wat je wilt bouwen",
-  "tools.database.linkedSearch": "Gegevensbron toevoegen of koppelen…",
+  "tools.database.linkedSearch": "Bron toevoegen of koppelen…",
   "tools.database.linkedNewEmpty": "Nieuwe lege gegevensbron",
   "tools.database.linkedNewNamed": "Nieuwe gegevensbron ‘{name}’",
   "tools.database.linkedShowMore": "Meer weergeven",

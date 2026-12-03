@@ -4,6 +4,7 @@ import type { PinnedGroupModalHandle } from '../../../../src/tools/database/data
 import { filterPillLabel } from '../../../../src/tools/database/database-filter-labels';
 import { NO_VALUE_GROUP_KEY } from '../../../../src/tools/database/group-keys';
 import type { DatabaseViewConfig, FilterRule, PropertyDefinition } from '../../../../src/tools/database/types';
+import { menuWidth } from '../../../../src/components/utils/popover/menu-width';
 
 const i18n = {
   t: (key: string, vars?: Record<string, string | number>): string =>
@@ -253,6 +254,30 @@ describe('openPinnedGroupModal chip editors', () => {
     expect(q('database-sort-property-s')).not.toBeNull();
     expect(panel?.hasAttribute('data-blok-database-sort-compact')).toBe(true);
     expect(panel?.style.minWidth).toBe('290px');
+  });
+
+  it('opens the ⋯ menu at its table width, centred under its button', () => {
+    state.handle = openPinnedGroupModal({
+      pill: document.createElement('span'),
+      label: 'Todo',
+      view: view({}),
+      schema,
+      i18n: { ...i18n, getLocale: () => 'en' },
+      directionSource: null,
+      table: () => ({ root: document.createElement('div'), destroy: () => undefined }),
+      openDatabase: { name: 'Tasks', open: vi.fn() },
+      onClose: vi.fn(),
+    });
+    const more = document.querySelector<HTMLElement>('[data-blok-database-group-modal-more]');
+
+    if (more === null) throw new Error('no ⋯');
+    more.getBoundingClientRect = () => DOMRect.fromRect({ x: 500, y: 40, width: 28, height: 28 });
+    more.click();
+    const menu = document.querySelector<HTMLElement>('[data-blok-popover-custom-class~="blok-database-column-menu"]');
+    const width = menuWidth('database-pinned-group-more', 'en');
+
+    expect(menu?.style.getPropertyValue('--width')).toBe(`${width}px`);
+    expect(menu?.style.left).toBe(`${514 - width / 2}px`);
   });
 
   // notion-motion.md Round 27 §2 (r27-pm-rulepop.raw): the "1 rule" chip opens the advanced rule editor under it,

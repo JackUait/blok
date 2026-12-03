@@ -8,6 +8,7 @@ import { IconCross16, IconEmojiMap16 } from '../../../../src/components/icons';
 import { DatabaseMapView } from '../../../../src/tools/database/database-map-view';
 import type { DatabaseMapViewOptions } from '../../../../src/tools/database/database-map-view';
 import type { DatabaseMapContext, DatabaseMapItem, DatabaseRow, DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 const schema: PropertyDefinition[] = [
   { id: 'title', name: 'Name', type: 'title', position: 'a0' },
@@ -261,6 +262,16 @@ describe('DatabaseMapView', () => {
 
     expect(document.querySelector('[data-blok-database-map-no-place-search]')?.closest<HTMLElement>('[data-blok-popover]')
       ?.getAttribute('data-blok-popover-custom-class')).toContain('blok-database-map-no-place-menu');
+  });
+
+  it('opens the "No place" list at its table width', async () => {
+    const { mapView } = mount({ render: vi.fn(), writable: true });
+
+    await flush();
+    mapView.noPlaceControl()?.open(anchor());
+
+    expect(document.querySelector('[data-blok-database-map-no-place-search]')?.closest<HTMLElement>('[data-blok-popover]')
+      ?.style.getPropertyValue('--width')).toBe(menuWidthPx('database-map-no-place', 'en'));
   });
 
   // notion-motion.md Round 52 §2: each "No place" row is a page icon, then the title.

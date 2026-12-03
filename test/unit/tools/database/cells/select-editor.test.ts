@@ -9,6 +9,7 @@ import { IconSliders20 } from '../../../../../src/components/icons';
 import { DATA_ATTR, TOOLTIP_INTERFACE_VALUE } from '../../../../../src/components/constants';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../../src/components/utils/tooltip';
 import { PopoverDesktop } from '../../../../../src/components/utils/popover';
+import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
 
 const OPTIONS: SelectOption[] = [
   { id: 'o2', label: 'Doing', color: 'blue', position: 'a1' },
@@ -387,6 +388,14 @@ describe('select cell editor', () => {
 
       return el;
     };
+
+    it('opens the option menu at its table width, whatever its rows measure', () => {
+      openSelect(null);
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 600, height: 20 }));
+      openMenu('o1');
+
+      expect(menuPopover()?.style.getPropertyValue('--width')).toBe(menuWidthPx('db-option-menu', 'en'));
+    });
 
     it('opens a separate 220 panel menu while the editor and its list stay open', () => {
       openSelect(null);

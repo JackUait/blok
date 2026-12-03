@@ -165,10 +165,12 @@ import { positionFixedAnchored } from '../../../../src/components/utils/popover/
 import type { DatabaseViewConfig, ViewType } from '../../../../src/tools/database/types';
 import type { API } from '../../../../types';
 import { positionBetween } from '../../../../src/shared/database/positions';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 interface I18nStub {
   t(key: string, vars?: Record<string, string | number>): string;
   has(key: string): boolean;
+  getLocale?(): string;
 }
 
 const makeApi = (i18n: I18nStub): API => ({ i18n } as unknown as API);
@@ -721,20 +723,37 @@ describe('DatabaseTabBar — surviving-mutant coverage', () => {
       const probe = openContextOn(tabOf(el, 'v2'));
 
       expect(probe.params.trigger).toBe(tabOf(el, 'v2'));
-      expect(probe.params.width).toBe('auto');
+      expect(probe.params.width).toBe(menuWidthPx('database-view-tab-menu', 'en'));
       expect(probe.params.autoFocusFirstItem).toBe(false);
       expect(probe.shownCount).toBe(1);
     });
 
-    it('draws the view menu as Notion does: 28-tall rows in a 220-wide box, 4 under the tab (notion-motion.md Round 27 §3)', () => {
+    it('draws the view menu as Notion does: 28-tall rows at the table width, 4 under the tab (notion-motion.md Round 27 §3)', () => {
       const { el } = mount(threeViews(), 'v1');
       const probe = openContextOn(tabOf(el, 'v2'));
       const classes = probe.params.class?.split(' ') ?? [];
 
       // header-menu: 28-tall rows, 14px text; column-menu: 20px icon at +8, rules 12 in.
       expect(classes).toEqual(expect.arrayContaining(['blok-database-header-menu', 'blok-database-column-menu']));
-      expect(probe.params.minWidth).toBe('220px');
+      expect(probe.params.width).toBe(menuWidthPx('database-view-tab-menu', 'en'));
+      expect(probe.params.minWidth).toBeUndefined();
       expect(probe.params.offset).toBe(4);
+    });
+
+    it.each(['en', 'ru'])('sizes the view menu and the title menu from the table in %s', (locale) => {
+      const api = makeApi({ t: (key: string) => key, has: () => false, getLocale: () => locale });
+      const { el, bar } = mount(threeViews(), 'v1', { api });
+
+      const tabMenu = openContextOn(tabOf(el, 'v2'));
+
+      expect(tabMenu.params.width).toBe(menuWidthPx('database-view-tab-menu', locale));
+      tabMenu.fireClosed();
+      const more = bar.createTitleMoreButton();
+
+      document.body.appendChild(more);
+      more.click();
+      expect(lastContext()).not.toBe(tabMenu);
+      expect(lastContext().params.width).toBe(menuWidthPx('database-title-menu', locale));
     });
 
     it('routes duplicate and delete to the tab that was right-clicked', () => {

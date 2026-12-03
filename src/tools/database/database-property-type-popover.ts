@@ -9,6 +9,7 @@ import { DATA_ATTR } from '../../components/constants/data-attributes';
 import type { I18n } from '../../../types';
 import type { PropertyType } from './types';
 import { addablePropertyTypes, headerPickerTypes, propertyTypeMeta } from './database-property-types';
+import { dbMenuWidthPx } from './database-menu-width';
 import {
   createPositionTracker,
   positionFixedAnchored,
@@ -100,7 +101,7 @@ export interface PropertyTypePopoverOptions {
   /** The host has AI Autofill: Summarize and Translate head the list. `name` as in onSelect. */
   onAutofill?: (mode: 'summary' | 'translate', name: string) => void;
   /**
-   * 'grid': the table header "+" picker, 400 wide with two columns under "Select type" (research/08, research/12 §1).
+   * 'grid': the table header "+" picker, two columns under "Select type" (research/08, research/12 §1).
    * 'list' (default): the row page's one column under "Type" (notion-spec-2 §18.5).
    */
   layout?: 'list' | 'grid';
@@ -154,6 +155,7 @@ export class DatabasePropertyTypePopover {
     if (this.grid) popover.setAttribute('data-blok-database-property-type-layout', 'grid');
     if (this.nameOverAnchor) popover.setAttribute('data-blok-database-property-type-name-over-anchor', '');
     popover.style.zIndex = '1000';
+    popover.style.width = dbMenuWidthPx(this.grid ? 'db-property-type-picker' : 'db-peek-add-property', this.i18n);
     // Blok's editor keydown would blur the field on Escape instead of closing the menu.
     popover.setAttribute(DATA_ATTR.keyboardOwner, '');
     // One Escape closes the menu only; the mark keeps the peek under it open.

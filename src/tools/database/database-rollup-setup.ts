@@ -9,10 +9,12 @@ import { DATABASE_HEADER_MENU_CLASS } from './database-table-menus';
 import { DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
 import { ROLLUP_FUNCTIONS, rollupFunctionPatch, rollupFunctionsFor, rollupSettingsOf, rollupTargetPatch } from './rollup';
 import type { PropertyDefinition, PropertySettingsV2, RollupFunction } from './types';
+import { dbMenuWidthPx } from './database-menu-width';
 
 /** What the rollup setup menu reads and writes. */
 export interface RollupSetupHost {
-  i18n: Pick<I18n, 't'>;
+  /** `getLocale` sizes the menu from the menu width table. */
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   /** This database's properties: the relations to pick from. */
   schema: () => PropertyDefinition[];
   /** The related database's properties. */
@@ -154,7 +156,7 @@ const SETUP_CLASS = `${DATABASE_HEADER_MENU_CLASS} blok-database-rollup-setup`;
 /**
  * Opens the rollup setup menu over `cell`, 2px above the row: at the cell's
  * left once a relation is picked (notion-spec-2 §20.11), 6px in before
- * (§18.3). Its width follows its rows.
+ * (§18.3).
  * `host.update` should redraw the cell; the menu closes on a pick.
  */
 export const openRollupSetup = (cell: HTMLElement, property: PropertyDefinition, host: RollupSetupHost): PopoverDesktop => {
@@ -164,7 +166,7 @@ export const openRollupSetup = (cell: HTMLElement, property: PropertyDefinition,
     class: SETUP_CLASS,
     trigger: cell,
     items: rollupSetupItems(property, host),
-    width: 'auto',
+    width: dbMenuWidthPx('database-rollup-setup', host.i18n),
     cover: true,
     viewportMargin: 8,
     position: DOMRect.fromRect({ x: rect.left + inset, y: rect.top - 2, width: 0, height: 0 }),

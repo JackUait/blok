@@ -10,9 +10,10 @@ import { rowPageGlyph } from './page-icon';
 import { isPlaceValue, placeText } from './tier3-values';
 import { resolveLoadLimit } from './view-settings';
 import type { DatabaseMap, DatabaseMapContext, DatabaseMapItem, DatabaseMapLngLat, DatabaseRow, DatabaseViewConfig, MapHeight, PropertyDefinition } from './types';
+import { dbMenuWidthPx } from './database-menu-width';
 
 export interface DatabaseMapViewOptions {
-  i18n: Pick<I18n, 't'>;
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   view: DatabaseViewConfig;
   schema: PropertyDefinition[];
   /** The view's rows, filtered and sorted. */
@@ -254,7 +255,7 @@ export class DatabaseMapView implements DatabaseViewRenderer {
     const popover = new CellPopover({
       anchor,
       content,
-      minWidth: '320px',
+      width: dbMenuWidthPx('database-map-no-place', this.options.i18n),
       surfaceClass: 'blok-database-map-no-place-menu',
       // notion-motion.md Round 47 §D: 4 under the toolbar button, as the No date popover.
       gap: 4,

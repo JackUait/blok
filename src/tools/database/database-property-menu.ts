@@ -18,6 +18,7 @@ import { buttonEditItems } from './database-button-menu';
 import { createOptionsEditor } from './cells/options-editor';
 import { offersAutofill } from './database-autofill-setup';
 import { DATABASE_HEADER_MENU_CLASS, SHOW_PAGE_ICON_ITEM } from './database-table-menus';
+import { dbMenuWidth, dbMenuWidthPx } from './database-menu-width';
 import { DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
 import { reminderLabel, remindersFor } from './reminders';
 import { DATE_FORMATS, HOUR_CYCLES, TIME_FORMATS, resolveHourCycle, resolveLocale, timeZones } from './cells/date-format';
@@ -80,6 +81,9 @@ const headerMenuPosition = (anchor: HTMLElement): PlaceOver => {
 
 const ruleAfterSort = (items: PopoverItemParams[]): PopoverItemParams[] =>
   items.flatMap((item) => 'name' in item && item.name === 'optionSort' ? [item, { type: PopoverItemType.Separator } as const] : [item]);
+
+/** notion-spec-2 §25.5: Notion's Name column menu. */
+const TITLE_MENU_WIDTH = 243.3;
 
 /** Types whose Edit property is the options list. */
 const OPTION_TYPES: ReadonlySet<PropertyType> = new Set<PropertyType>(['select', 'multiSelect', 'status']);
@@ -416,8 +420,10 @@ export class DatabasePropertyMenu {
       ...groups.flatMap((group, index) => (index === 0 ? group : [separator, ...group])),
       ...this.customizeItem(),
     ];
-    // notion-spec-2 §25.5: the Name menu is 243.3 wide.
-    this.show(items, anchor, property.type === 'title' ? '243.3px' : '220px', COLUMN_MENU_CLASS, typed !== undefined);
+    const width = dbMenuWidth('database-column-menu', this.options.i18n);
+
+    // notion-spec-2 §25.5: Notion's Name menu is 243.3 wide.
+    this.show(items, anchor, { width: `${property.type === 'title' ? Math.max(TITLE_MENU_WIDTH, width) : width}px` }, COLUMN_MENU_CLASS, typed !== undefined);
     const input = name.querySelector('input');
 
     if (typed !== undefined && input !== null) input.value = typed;
@@ -517,7 +523,7 @@ export class DatabasePropertyMenu {
       ...this.customizeItem(),
     ];
 
-    this.show(items, anchor, '220px', ROW_PAGE_MENU_CLASS);
+    this.show(items, anchor, { width: dbMenuWidthPx('database-peek-property-menu', this.options.i18n) }, ROW_PAGE_MENU_CLASS);
     this.rowHint('editProperty', 'tools.database.editPropertyHint', 'start');
   }
 
@@ -586,7 +592,7 @@ export class DatabasePropertyMenu {
       ...(tail.length > 0 ? [separator, ...tail] : []),
     ];
 
-    this.show(items, anchor, '290px', PROPERTY_PANEL_CLASS, typed !== undefined);
+    this.show(items, anchor, { width: dbMenuWidthPx('database-peek-edit-property', this.options.i18n) }, PROPERTY_PANEL_CLASS, typed !== undefined);
     this.rowHint('decimals', 'tools.database.decimalPlacesHint', 'end');
     this.bindRowHints();
     const input = name.querySelector('input');
@@ -649,7 +655,7 @@ export class DatabasePropertyMenu {
       })),
     ];
 
-    this.show(items, anchor, '290px', PROPERTY_PANEL_CLASS, false, place);
+    this.show(items, anchor, { minWidth: '290px' }, PROPERTY_PANEL_CLASS, false, place);
     const popover = this.popover;
 
     if (popover === null) return;
@@ -676,19 +682,20 @@ export class DatabasePropertyMenu {
       }));
   }
 
+  /** `size`: a set width, or a floor the menu grows past with its rows. */
   /** `redraw`: stands in for the open menu, so it shows with no entrance. */
   /** `place`: a spot of its own in place of under `anchor`. */
   private show(
     items: PopoverItemParams[],
     anchor: HTMLElement,
-    minWidth: string,
+    size: { width: string } | { minWidth: string },
     className = COLUMN_MENU_CLASS,
     redraw = false,
     place?: PlaceOver,
   ): void {
     const rowPage = className.startsWith(ROW_PAGE_MENU_CLASS);
     const params: PopoverParams = {
-      class: className, animateClose: true, items, trigger: anchor, width: 'auto', minWidth, flippable: true, autoFocusFirstItem: false,
+      class: className, animateClose: true, items, trigger: anchor, ...('width' in size ? size : { width: 'auto' as const, ...size }), flippable: true, autoFocusFirstItem: false,
       // Notion opens the row page menu 1px under the label.
       ...(rowPage ? { offset: 1 } : {}),
     };
@@ -970,11 +977,11 @@ export class DatabasePropertyMenu {
           title: this.t(property.type === 'button' ? 'tools.database.editAutomation' : 'tools.database.editProperty'),
           // notion-live-8/80-menu-number.png: sliders. Edit automation's glyph is unmeasured: it keeps the pencil.
           icon: property.type === 'button' ? IconPencil20 : IconSliders20,
-          // research/27 §7: 300 wide. The all-views note wraps rather than widening it.
+          // research/27 §7: 300 wide; an options list takes the options editor's table width. The all-views note wraps rather than widening it.
           // The submenu's rows mount right after onOpen.
           // notion-spec-2 §25.6: the submenu's top is the row's top; a divider follows Sort.
           // database.css: the class fades it with no scale (notion-motion.md Round 10).
-          children: { items: ruleAfterSort(this.editItems(property, update)), align: 'start', width: '300px', class: 'blok-database-edit-property', onOpen: () => queueMicrotask(() => this.bindRowHints()) },
+          children: { items: ruleAfterSort(this.editItems(property, update)), align: 'start', width: OPTION_TYPES.has(property.type) ? dbMenuWidthPx('db-options-editor', this.options.i18n) : '300px', class: 'blok-database-edit-property', onOpen: () => queueMicrotask(() => this.bindRowHints()) },
         };
       case 'showFullUrl': {
         // notion-spec-2 §19.21: a click on the row toggles it. The row's icon was not measured: Blok draws URL's type icon.

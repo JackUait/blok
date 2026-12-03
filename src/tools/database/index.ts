@@ -8350,6 +8350,7 @@ export class DatabaseTool implements BlockTool {
         edit: { addWidget: t('tools.database.dashboardAddWidget'), menu: t('tools.database.tableMoreActions'), drag: t('blockSettings.dragToMove') },
         wire: (root: HTMLElement) => wireDashboardEditor(root, {
           t,
+          getLocale: () => this.api.i18n.getLocale?.() ?? 'en',
           addWidget: (kind) => this.addDashboardWidget(dashboardId, kind),
           editWidget: (widgetId, anchor) => this.editDashboardWidget(widgetId, anchor),
           duplicateWidget: (widgetId) => this.duplicateDashboardWidget(dashboardId, widgetId),
@@ -14211,8 +14212,7 @@ export class DatabaseTool implements BlockTool {
         onActivate: (): void => this.updatePropertySettings(propertyId, { relation: { targetDatabaseId: database.id } }),
       })),
       trigger: anchor,
-      width: 'auto',
-      minWidth: '240px',
+      width: dbMenuWidthPx('db-relation-related-to', this.api.i18n),
       flippable: true,
       autoFocusFirstItem: false,
     });

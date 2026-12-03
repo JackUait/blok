@@ -11,6 +11,7 @@ import { createDefaultStatusSettings } from '../../../../../src/tools/database/p
 import { PopoverRegistry } from '../../../../../src/components/utils/popover/popover-registry';
 import { PopoverDesktop } from '../../../../../src/components/utils/popover';
 import type { PropertyDefinition, SelectOption } from '../../../../../src/tools/database/types';
+import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
 
 const i18n = { t: (key: string) => key };
 
@@ -531,6 +532,16 @@ describe('options editor (Edit property for select, multi-select and status)', (
         ]);
         expect(inFlyout('[data-blok-database-option-group]').textContent).toContain('tools.database.groupStatusGroup');
         expect(inFlyout('[data-blok-database-option-group-value]').textContent).toBe('In progress');
+      });
+
+      it('opens the option menu and its Group › list at their table widths, whatever their rows measure', () => {
+        const { root } = mountStatus();
+
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 600, height: 20 }));
+        optionRow(root, 'n').click();
+        expect(flyout()?.style.getPropertyValue('--width')).toBe(menuWidthPx('db-options-flyout', 'en'));
+        inFlyout('[data-blok-database-option-group]').click();
+        expect(groupMenu()?.style.getPropertyValue('--width')).toBe(menuWidthPx('db-status-group-menu', 'en'));
       });
 
       it('Group › moves the option to the group picked there', () => {

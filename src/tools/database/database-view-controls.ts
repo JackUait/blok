@@ -20,7 +20,7 @@ import { SORTABLE_TYPES, propertyPicker, sortEditor } from './database-sort-pane
 import { clearSearchMatches, paintSearchMatches } from './database-search-highlight';
 import { offHover, onHover } from '../../components/utils/tooltip';
 import { openMenu } from './database-table-menus';
-import { dbMenuWidthPx } from './database-menu-width';
+import { dbMenuWidth, dbMenuWidthPx } from './database-menu-width';
 import type { PopoverDesktop } from '../../components/utils/popover';
 import type { AutofillPanelSettings, DataSourceSettings, EditPropertiesSettings, PersonalWriteOptions, StarterRow, StructureSettings, ViewGroupEntry, ViewSettingsAction, ViewSettingsContext, ViewSettingsStart } from './database-view-settings-panel';
 import { sortFromHeader } from './view-data';
@@ -1201,6 +1201,7 @@ export class DatabaseViewControls {
         kind: 'sort',
         // notion-motion.md Round 108 §1 #4: it stops 8 from the window bottom, as the filter picker does.
         verticalMargin: 8,
+        width: dbMenuWidth('db-sort-picker', this.host.i18n),
       });
 
       return;

@@ -83,11 +83,12 @@ export const openSortPropertyFlyout = (
   host: DatabasePanel,
   properties: PropertyDefinition[],
   onPick: (property: PropertyDefinition) => void,
-  storedType?: (propertyId: string) => PropertyType | undefined
+  storedType?: (propertyId: string) => PropertyType | undefined,
+  width = PROPERTY_FLYOUT_WIDTH
 ): DatabasePanel => {
   const ordered = [...properties.filter((p) => p.type === 'title'), ...properties.filter((p) => p.type !== 'title').sort((a, b) => a.name.localeCompare(b.name))];
 
-  return openFlyout(anchor, host, 'database-sort-property-picker', PROPERTY_FLYOUT_WIDTH, (pick) => ordered.map((property) => panelRow({
+  return openFlyout(anchor, host, 'database-sort-property-picker', width, (pick) => ordered.map((property) => panelRow({
     label: property.name,
     icon: propertyGlyph16(property, storedType),
     testId: `database-pick-property-${property.id}`,
@@ -102,8 +103,9 @@ export const openSortDirectionFlyout = (
   t: (key: string) => string,
   property: PropertyDefinition,
   current: SortConfig['direction'],
-  onPick: (direction: SortConfig['direction']) => void
-): DatabasePanel => openFlyout(anchor, host, 'database-sort-direction-picker', DIRECTION_FLYOUT_WIDTH, (pick) => (['asc', 'desc'] as const).map((direction) => panelRow({
+  onPick: (direction: SortConfig['direction']) => void,
+  width = DIRECTION_FLYOUT_WIDTH
+): DatabasePanel => openFlyout(anchor, host, 'database-sort-direction-picker', width, (pick) => (['asc', 'desc'] as const).map((direction) => panelRow({
   label: t(sortDirectionLabelKey(property.type, direction)),
   testId: `database-sort-direction-${direction}`,
   checked: current === direction,

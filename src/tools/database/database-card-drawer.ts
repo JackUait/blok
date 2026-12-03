@@ -67,6 +67,7 @@ import { logLabeled } from '../../components/utils/logger';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import type { BuilderTabs, PageLayoutModuleEntry } from './page-layout-builder';
 import { PeekPagePan, pageColumnStart } from './peek-page-pan';
+import { dbMenuWidth, dbMenuWidthPx } from './database-menu-width';
 
 /** Where a property made from a builder menu goes. */
 type AddedPlace = 'pin' | 'group' | 'page' | 'panel' | { sectionId: string };
@@ -1548,8 +1549,8 @@ export class DatabaseCardDrawer {
       trigger: anchor,
       // notion-motion.md Round 56 §8: the list touches the button's bottom.
       offset: 0,
-      // Notion's list is a set 500, not a floor: a long title is cut, the card never grows. A phone keeps a 16px gutter.
-      width: `${Math.max(0, Math.min(500, window.innerWidth - 32))}px`,
+      // A set width, not a floor: a long title is cut, the card never grows. A narrow window keeps a 16px gutter.
+      width: `${Math.max(0, Math.min(dbMenuWidth('db-peek-backlinks', this.i18n), window.innerWidth - 32))}px`,
       items: [
         { type: PopoverItemType.Html, element: heading },
         ...items.map((item): PopoverItemParams => ({
@@ -2136,7 +2137,7 @@ export class DatabaseCardDrawer {
       position: modeGroupRect(anchor),
       positionContext: anchor,
       offset: 0,
-      width: '220px',
+      width: dbMenuWidthPx('database-peek-mode-menu', this.i18n),
       autoFocusFirstItem: false,
       items: editDefault === undefined || this.readOnly ? items : [
         ...items,
@@ -2186,8 +2187,7 @@ export class DatabaseCardDrawer {
       class: DATABASE_MENU_CLASS,
       animateClose: true,
       trigger: anchor,
-      width: 'auto',
-      minWidth: '240px',
+      width: dbMenuWidthPx('db-peek-row-tab-menu', this.i18n),
       items: [
         ...(this.customizable ? [{
           type: PopoverItemType.Default as const,
@@ -2242,9 +2242,7 @@ export class DatabaseCardDrawer {
       trigger: anchor,
       position: DOMRect.fromRect({ x: end - box.width, y: box.top, width: box.width, height: box.height }),
       positionContext: anchor,
-      width: 'auto',
-      // notion-motion.md Round 35 (r35-peekmenu.raw): 256 wide.
-      minWidth: '256px',
+      width: dbMenuWidthPx('database-peek-page-actions', this.i18n),
       autoFocusFirstItem: false,
       searchable: true,
       messages: { search: this.label('tools.database.searchActions') },

@@ -7,14 +7,14 @@ import { propertyGlyph, propertyGlyph16 } from './database-property-types';
 import { sortDirectionLabelKey } from './database-filter-labels';
 import { openSortDirectionFlyout, openSortPropertyFlyout, sortChevron } from './database-sort-flyouts';
 import { withEntryIds } from './filter-tree';
+import { dbMenuWidth } from './database-menu-width';
 import { GROUPABLE_TYPES } from './group-keys';
 import type { PropertyDefinition, PropertyType, SortConfig } from './types';
 
 /** Notion's sort list adds files and ID to the groupable types (findings V20, shot 19). */
 export const SORTABLE_TYPES: readonly PropertyType[] = [...GROUPABLE_TYPES, 'files', 'uniqueId'];
 
-/** notion-motion.md Round 10: the "Add sort" picker box. */
-const ADD_SORT_PICKER_WIDTH = 280;
+/** notion-motion.md Round 10: the "Add sort" picker box's height; its width is in the menu width table. */
 const ADD_SORT_PICKER_HEIGHT = 287;
 
 export interface PropertyPickerOptions {
@@ -29,6 +29,8 @@ export interface PropertyPickerOptions {
   i18n: Pick<I18n, 't'>;
   onPick: (property: PropertyDefinition) => void;
   placeholder: string;
+  /** The panel's set width, when not `over`. 290 when unset. */
+  width?: number;
   footer?: (close: () => void) => HTMLElement;
   used?: string[];
   /** Its width when not `over`; 290 when unset. */
@@ -148,7 +150,8 @@ export const propertyPicker = (options: PropertyPickerOptions): DatabasePanel =>
 
 export interface SortEditorOptions {
   anchor: HTMLElement;
-  i18n: Pick<I18n, 't'>;
+  /** `getLocale` sizes its pickers from the menu width table. */
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   schema: () => PropertyDefinition[];
   storedType?: (propertyId: string) => PropertyType | undefined;
   sorts: () => SortConfig[];
@@ -202,7 +205,7 @@ export const sortEditor = (options: SortEditorOptions): DatabasePanel => {
       },
       placeholder: t('settingsSearchProperty'),
       used: sorts().map((sort) => sort.propertyId),
-      over: { width: ADD_SORT_PICKER_WIDTH, height: ADD_SORT_PICKER_HEIGHT },
+      over: { width: dbMenuWidth('db-sort-add-picker', options.i18n), height: ADD_SORT_PICKER_HEIGHT },
       // An outside press keeps the focus it made.
       onClose: (escape) => {
         state.addPicker = null;
@@ -254,7 +257,8 @@ export const sortEditor = (options: SortEditorOptions): DatabasePanel => {
               current,
               schema.filter((p) => SORTABLE_TYPES.includes(p.type)),
               (picked) => write(sorts().map((s) => (s.id === sort.id ? { ...s, propertyId: picked.id } : s))),
-              options.storedType
+              options.storedType,
+              dbMenuWidth('db-sort-property-flyout', options.i18n)
             ),
           }));
           const directionButton: HTMLElement = sortChevron(panelRow({
@@ -266,7 +270,8 @@ export const sortEditor = (options: SortEditorOptions): DatabasePanel => {
               (key) => options.i18n.t(key),
               property,
               sort.direction,
-              (direction) => write(sorts().map((s) => (s.id === sort.id ? { ...s, direction } : s)))
+              (direction) => write(sorts().map((s) => (s.id === sort.id ? { ...s, direction } : s))),
+              dbMenuWidth('db-sort-direction-flyout', options.i18n)
             ),
           }));
 

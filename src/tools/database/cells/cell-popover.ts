@@ -8,6 +8,8 @@ export interface CellPopoverOptions {
   anchor: HTMLElement;
   content: HTMLElement;
   minWidth?: string;
+  /** A set width, from the menu width table; `minWidth` is ignored then. */
+  width?: string;
   /** Open over the anchor instead of below it (see CellEditorContext.coverCell). */
   cover?: boolean | 'value';
   /** With `cover: true`, open under the anchor instead of over it, still kept inside the window. */
@@ -209,12 +211,12 @@ export class CellPopover {
       items: [{ type: PopoverItemType.Html, element: this.options.content }],
       trigger: anchor,
       flippable: false,
-      width: 'auto',
+      width: this.options.width ?? 'auto',
       autoFocusFirstItem: false,
       // Fades out like the database menus; an editor with no motion (database.css) still goes at once.
       animateClose: true,
       class: [CELL_EDITOR_CLASS, ...(panel === true ? [PANEL_CLASS] : []), ...(docked !== undefined && docked !== false ? [DOCKED_CLASS] : []), ...(docked === 'page' ? [DOCKED_PAGE_CLASS] : []), ...(cover === 'value' ? [VALUE_EDITOR_CLASS] : []), ...(cover === true ? [TABLE_EDITOR_CLASS] : []), ...(this.options.point === true ? [POINT_EDITOR_CLASS] : []), ...(this.options.surfaceClass !== undefined ? [this.options.surfaceClass] : [])].join(' '),
-      ...(this.options.minWidth !== undefined ? { minWidth: this.options.minWidth } : {}),
+      ...(this.options.minWidth !== undefined && this.options.width === undefined ? { minWidth: this.options.minWidth } : {}),
     };
     const { aside, beside, besideOf, besideFlipWidth } = this.options;
     const below = (): ReturnType<typeof fitPlacement> | ReturnType<typeof besidePlacement> => (beside !== undefined

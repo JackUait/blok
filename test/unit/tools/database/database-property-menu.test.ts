@@ -6,6 +6,7 @@ import { createDefaultStatusSettings } from '../../../../src/tools/database/prop
 import { propertyTypeMeta } from '../../../../src/tools/database/database-property-types';
 import { IconAlarm20, IconChangeType20, IconCheck20, IconClock20, IconInfo16, IconPageLayout20, IconPencil20, IconPreview20, IconReplace20, IconSliders20, IconSort20 } from '../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
+import { menuWidth, menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 interface CapturedItem {
   name?: string;
@@ -642,6 +643,47 @@ describe('DatabasePropertyMenu', () => {
     });
   });
 
+  describe('widths from the menu width table', () => {
+    const lastParams = (): Record<string, unknown> => captured.popovers[captured.popovers.length - 1]?.params ?? {};
+    const inLocale = (locale: string): InstanceType<typeof DatabasePropertyMenu> =>
+      new DatabasePropertyMenu({ i18n: { t: (key: string) => key, getLocale: () => locale } as never, hasPeople: false, ...callbacks() });
+
+    it.each(['en', 'hy'])('opens a column menu at its table width in %s', (locale) => {
+      inLocale(locale).open(prop('number'), document.createElement('button'));
+
+      expect(lastParams()).toMatchObject({ width: menuWidthPx('database-column-menu', locale) });
+      expect(lastParams()).not.toHaveProperty('minWidth');
+    });
+
+    // §25.5: Notion's Name menu is 243.3 wide; it grows with the column menu where a language needs more.
+    it.each(['en', 'hy'])('opens the title column\'s menu at least 243.3 wide in %s', (locale) => {
+      inLocale(locale).open(prop('title'), document.createElement('button'));
+
+      expect(lastParams()).toMatchObject({ width: `${Math.max(243.3, menuWidth('database-column-menu', locale))}px` });
+    });
+
+    it.each(['en', 'hy'])('opens a row page label menu at its table width in %s', (locale) => {
+      inLocale(locale).openRowPage(prop('number'), document.createElement('div'));
+
+      expect(lastParams()).toMatchObject({ width: menuWidthPx('database-peek-property-menu', locale) });
+    });
+
+    it.each(['en', 'ru'])('opens the row page Edit property panel at its table width in %s', (locale) => {
+      inLocale(locale).openRowPage(prop('number'), document.createElement('div'), { edit: true });
+
+      expect(lastParams()).toMatchObject({ width: menuWidthPx('database-peek-edit-property', locale) });
+    });
+
+    it('opens a select\'s Edit property submenu at the options editor width, and a number\'s at 300', () => {
+      const menu = inLocale('en');
+
+      menu.open(prop('select'), document.createElement('button'));
+      expect(byName(lastItems(), 'editProperty').children?.width).toBe(menuWidthPx('db-options-editor', 'en'));
+      menu.open(prop('number'), document.createElement('button'));
+      expect(byName(lastItems(), 'editProperty').children?.width).toBe('300px');
+    });
+  });
+
   // notion-live-8/83-menu-name.png, §25.5: "Show page icon" is a switch, and the Name menu is 243.3 wide.
   describe('Show page icon on the title header', () => {
     const openTitle = (on: boolean): { item: CapturedItem; activate: ReturnType<typeof vi.fn>; menu: InstanceType<typeof DatabasePropertyMenu> } => {
@@ -673,7 +715,7 @@ describe('DatabasePropertyMenu', () => {
     it('opens the title menu 243.3 wide', () => {
       const { menu } = openTitle(true);
 
-      expect(captured.popovers.at(-1)?.params.minWidth).toBe('243.3px');
+      expect(captured.popovers.at(-1)?.params.width).toBe('243.3px');
       menu.destroy();
     });
   });
@@ -1322,11 +1364,11 @@ describe('DatabasePropertyMenu', () => {
       menu.destroy();
     });
 
-    // notion-spec-2 §24.10: 220 wide for Text, Number, Select and Status; Text has no Edit property.
-    it.each(['text', 'number', 'select', 'status'] as const)('opens the %s header menu at least 220 wide', (type) => {
+    // notion-spec-2 §24.10: one width for Text, Number, Select and Status; Text has no Edit property.
+    it.each(['text', 'number', 'select', 'status'] as const)('opens the %s header menu at the column menu width', (type) => {
       const { menu } = headerMenu(prop(type));
 
-      expect(captured.popovers.at(-1)?.params.minWidth).toBe('220px');
+      expect(captured.popovers.at(-1)?.params.width).toBe(menuWidthPx('database-column-menu', 'en'));
       expect(lastItems().some((item) => item.name === 'editProperty')).toBe(type !== 'text');
       menu.destroy();
     });

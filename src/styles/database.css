@@ -4099,7 +4099,7 @@ button[data-blok-database-board-lane-count]:hover {
   color: var(--blok-database-menu-value-text);
 }
 
-/* The Edit property flyout is a fixed 300 (Round 84b §1), so a long value is cut, not let to widen it. */
+/* The Edit property flyout has a set width (Round 84b §1), so a long value is cut, not let to widen it. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-edit-property'] [data-blok-popover-item-value] {
   flex-shrink: 1;
   min-width: 0;
@@ -4152,13 +4152,9 @@ button[data-blok-database-board-lane-count]:hover {
   margin-inline: var(--blok-space-0-25);
 }
 
-/* notion-spec-2 §20.11, §18.3 and notion-live-3/rollup-editor.png: 180x214 for Relation, Property and
-   Calculate. Labels 12px in, a rule inset 12px from each side and 8px under a row (which keeps its 1px
-   margin). 180 is a floor: the unset menu is 224.7. The list's own 4px pads the top and bottom. */
-[data-blok-popover][data-blok-popover-custom-class~='blok-database-rollup-setup'] > [data-blok-popover-container] {
-  min-width: 180px;
-}
-
+/* notion-spec-2 §20.11, §18.3 and notion-live-3/rollup-editor.png: Relation, Property and Calculate.
+   Labels 12px in, a rule inset 12px from each side and 8px under a row (which keeps its 1px margin).
+   The list's own 4px pads the top and bottom. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-rollup-setup'] > [data-blok-popover-container] [data-blok-database-rollup-setup-label] {
   padding: var(--blok-space-1-5) var(--blok-menu-plate-pad) 10px;
   color: var(--blok-database-ink-secondary);
@@ -4569,7 +4565,7 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-tab-overflow-name] {
   flex: 1;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -6785,8 +6781,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  /* notion-spec-2 §19.10: 290 wide, at most 80% of the window tall; the types scroll inside. */
-  width: 290px;
+  /* notion-spec-2 §19.10: the width is set from the menu width table; at most 80% of the window tall, the types scroll inside. */
   max-width: calc(100vw - 2 * var(--blok-space-3));
   max-height: 80dvh;
   background: var(--blok-database-popover-bg);
@@ -6849,10 +6844,9 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* research/08: the table header "+" menu, 400 wide, types in two columns of 32px items.
+/* research/08: the table header "+" menu, types in two columns of 32px items.
    notion-spec-2 §19.11: it shows half the window. Round 86 §1 #10: Insert left/right opens the same box. */
 [data-blok-database-property-type-layout='grid'] {
-  width: 400px;
   max-height: 50dvh;
 }
 
@@ -6862,10 +6856,11 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   row-gap: var(--blok-menu-row-gap);
 }
 
-/* notion-400-500.md §1: Notion cuts a long name with "…" on one line; the card never widens. */
-[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-label] {
+/* notion-400-500.md §1: Notion cuts a long name with "…" on one line; the card never widens.
+   overflow-x, not overflow: a clip on both axes cuts marks above and below the line. */
+[data-blok-database-property-type-label] {
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -6994,6 +6989,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 /* notion-motion.md Round 26 §5: the type row's "?" shows on row hover. */
 [data-blok-database-property-type-help] {
   display: flex;
+  flex-shrink: 0;
   margin-inline-start: auto;
   color: var(--blok-database-peek-label-icon);
   opacity: 0;
@@ -9931,13 +9927,9 @@ textarea[data-blok-database-cell-input] {
 [data-blok-database-option-swatch][data-color="pink"] { box-shadow: inset 0 0 0 1px var(--blok-database-option-pink-ring, var(--blok-database-option-pink-bg)); }
 [data-blok-database-option-swatch][data-color="red"] { box-shadow: inset 0 0 0 1px var(--blok-database-option-red-ring, var(--blok-database-option-red-bg)); }
 
-/* notion-motion.md Round 26 "Option ⋯ menu", Round 55 §4: the select editor's option menu is its own 220 popover.
-   Field 196x28 at +12/+12, Delete at +52, Default at +125.9, colour rows 212x28 at +4, pitch 29, 4 under the last.
-   Edit property opens it from an option row (Round 56 §5, Round 57 §2). */
-[data-blok-popover-custom-class~='blok-database-option-menu'] [data-blok-popover-container] {
-  inline-size: 220px;
-}
-
+/* notion-motion.md Round 26 "Option ⋯ menu", Round 55 §4: the select editor's option menu is its own popover; its width
+   is in the menu width table. Field 28 tall at +12/+12, Delete at +52, Default at +125.9, colour rows 28 tall at +4, pitch 29,
+   4 under the last. Edit property opens it from an option row (Round 56 §5, Round 57 §2). */
 /* The field 12 from the top, the last plate 4 from the bottom. */
 [data-blok-popover-custom-class~='blok-database-option-menu'] [data-blok-database-option-panel] {
   padding: var(--blok-menu-edge) var(--blok-menu-plate-inset) var(--blok-menu-plate-inset);
@@ -22736,7 +22728,7 @@ button[data-blok-database-feed-reaction]:hover,
 
 [data-blok-database-map-no-place-title] {
   min-inline-size: 0;
-  overflow: hidden;
+  overflow-x: clip;
   white-space: nowrap;
   text-overflow: ellipsis;
 }

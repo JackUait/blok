@@ -4,10 +4,16 @@ import { ToolboxConfig } from './tool-settings';
 
 /**
  * Tabs Tool's input and output data format.
- * The tabs block saves no content itself: its tabs are its `tab` child blocks
- * (contentIds). Which tab is open is UI state and is never saved.
+ * The tabs are the block's `tab` child blocks (contentIds). Which tab is open
+ * is UI state and is never saved.
  */
 export interface TabsData extends BlockToolData {
+  /**
+   * Where the tabs stand. `'side'` puts them in a column beside the content.
+   * Tabs on top is the default and is saved as no value.
+   */
+  layout?: 'side';
+
   /**
    * Set on a database's row-page layout tabs block made in Customize layout
    * and not applied yet. Same shape as `TabData.draft`.
@@ -76,4 +82,9 @@ export declare class TabsTool implements BlockTool {
    * Toggle read-only mode in place
    */
   setReadOnly(state: boolean): void;
+
+  /**
+   * Put the tabs on top or on the side. Saved with the block.
+   */
+  setLayout(params: { layout: 'top' | 'side' }): void;
 }

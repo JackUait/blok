@@ -317,6 +317,8 @@
   "tools.columns.turnInto": "Convertir en colonnes",
   "tools.tabs.defaultTitle": "Onglet {number}",
   "tools.tabs.addTab": "Ajouter un onglet",
+  "tools.tabs.layoutTop": "Onglets en haut",
+  "tools.tabs.layoutSide": "Onglets sur le côté",
   "tools.tabs.rename": "Renommer",
   "tools.tabs.editIcon": "Modifier l’icône",
   "tools.tabs.delete": "Supprimer",

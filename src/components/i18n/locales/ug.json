@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "ئىستونلارغا ئايلاندۇرۇش",
   "tools.tabs.defaultTitle": "بەتكۈچ {number}",
   "tools.tabs.addTab": "بەتكۈچ قوشۇش",
+  "tools.tabs.layoutTop": "بەتكۈچلەر ئۈستىدە",
+  "tools.tabs.layoutSide": "بەتكۈچلەر يېنىدا",
   "tools.tabs.rename": "قايتا ئاتاش",
   "tools.tabs.editIcon": "سىنبەلگە تەھرىرلەش",
   "tools.tabs.delete": "ئۆچۈرۈش",

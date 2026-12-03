@@ -318,6 +318,8 @@
   "tools.columns.turnInto": "Преобразовать в колонки",
   "tools.tabs.defaultTitle": "Вкладка {number}",
   "tools.tabs.addTab": "Добавить вкладку",
+  "tools.tabs.layoutTop": "Вкладки сверху",
+  "tools.tabs.layoutSide": "Вкладки сбоку",
   "tools.tabs.rename": "Переименовать",
   "tools.tabs.editIcon": "Изменить значок",
   "tools.tabs.delete": "Удалить",

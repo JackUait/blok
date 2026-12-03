@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "کالموں میں تبدیل کریں",
   "tools.tabs.defaultTitle": "ٹیب {number}",
   "tools.tabs.addTab": "ٹیب شامل کریں",
+  "tools.tabs.layoutTop": "ٹیبز اوپر",
+  "tools.tabs.layoutSide": "ٹیبز پہلو میں",
   "tools.tabs.rename": "نام تبدیل کریں",
   "tools.tabs.editIcon": "آئیکن میں ترمیم کریں",
   "tools.tabs.delete": "حذف کریں",

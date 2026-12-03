@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "تبدیل به ستون‌ها",
   "tools.tabs.defaultTitle": "زبانه {number}",
   "tools.tabs.addTab": "افزودن زبانه",
+  "tools.tabs.layoutTop": "زبانه‌ها در بالا",
+  "tools.tabs.layoutSide": "زبانه‌ها در کنار",
   "tools.tabs.rename": "تغییر نام",
   "tools.tabs.editIcon": "ویرایش نماد",
   "tools.tabs.delete": "حذف",

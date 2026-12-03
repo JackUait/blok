@@ -346,6 +346,8 @@
   "tools.columns.turnInto": "Turn into columns",
   "tools.tabs.defaultTitle": "Tab {number}",
   "tools.tabs.addTab": "Add tab",
+  "tools.tabs.layoutTop": "Tabs on top",
+  "tools.tabs.layoutSide": "Tabs on the side",
   "tools.tabs.rename": "Rename",
   "tools.tabs.editIcon": "Edit icon",
   "tools.tabs.delete": "Delete",

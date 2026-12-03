@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Μετατροπή σε στήλες",
   "tools.tabs.defaultTitle": "Καρτέλα {number}",
   "tools.tabs.addTab": "Προσθήκη καρτέλας",
+  "tools.tabs.layoutTop": "Καρτέλες επάνω",
+  "tools.tabs.layoutSide": "Καρτέλες στο πλάι",
   "tools.tabs.rename": "Μετονομασία",
   "tools.tabs.editIcon": "Επεξεργασία εικονιδίου",
   "tools.tabs.delete": "Διαγραφή",

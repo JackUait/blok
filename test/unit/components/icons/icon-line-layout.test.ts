@@ -24,7 +24,10 @@ import {
   IconSplitView20,
   IconTable20,
   IconTableOfContents20,
+  IconTabs16,
   IconTabs20,
+  IconTabsSide16,
+  IconTabsSide20,
   IconTimeline20,
   IconUpload20,
 } from '../../../../src/components/icons';
@@ -375,6 +378,29 @@ describe('Blok Line layout geometry', () => {
     // The open tab is at least a third of the panel wide.
     expect(start[0] - x).toBeGreaterThanOrEqual(width / 3);
     expect(Math.min(...points.map(([, py]) => py))).toBe(y);
+  });
+
+  it.each([
+    ['20', IconTabs20, IconTabsSide20],
+    ['16', IconTabs16, IconTabsSide16],
+  ])('turns the tabs icon on its side on the same frame and line weight at %s', (_size, top, side) => {
+    const svg = svgOf(side);
+    const points = arcAwarePoints(required(svg, 'path'));
+    const [start] = points;
+    const end = points[points.length - 1];
+    const [x, y, , height] = frameOf(top);
+    const weights = (icon: string): Array<string | null> =>
+      Array.from(svgOf(icon).querySelectorAll('[stroke]')).map(part => part.getAttribute('stroke-width'));
+
+    expect(frameOf(side)).toStrictEqual(frameOf(top));
+    expect(weights(side)).toStrictEqual(weights(top));
+    expect(svg.querySelectorAll('path')).toHaveLength(1);
+    // The line leaves the frame's left edge, turns, and runs down to its bottom edge.
+    expect(start[0]).toBe(x);
+    expect(end[1]).toBe(y + height);
+    expect(required(svg, 'path').getAttribute('d')).toMatch(/A/i);
+    expect(end[0]).toBeGreaterThan(x);
+    expect(start[1]).toBeGreaterThan(y);
   });
 
   it('steps each table of contents row right by the same amount, as three equal rules', () => {

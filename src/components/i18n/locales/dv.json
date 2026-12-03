@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "ކޮލަމްތަކަށް ބަދަލުކޮށްލޭ",
   "tools.tabs.defaultTitle": "ޓެބް {number}",
   "tools.tabs.addTab": "ޓެބެއް އިތުރުކުރޭ",
+  "tools.tabs.layoutTop": "ޓެބްތައް މަތީގައި",
+  "tools.tabs.layoutSide": "ޓެބްތައް އަރިމަތީގައި",
   "tools.tabs.rename": "ނަން ބަދަލުކުރޭ",
   "tools.tabs.editIcon": "އައިކަން ބަދަލުކުރޭ",
   "tools.tabs.delete": "ފޮހެލާ",

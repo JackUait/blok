@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "სვეტებად გადაყვანა",
   "tools.tabs.defaultTitle": "ჩანართი {number}",
   "tools.tabs.addTab": "ჩანართის დამატება",
+  "tools.tabs.layoutTop": "ჩანართები ზემოთ",
+  "tools.tabs.layoutSide": "ჩანართები გვერდით",
   "tools.tabs.rename": "გადარქმევა",
   "tools.tabs.editIcon": "ხატულის რედაქტირება",
   "tools.tabs.delete": "წაშლა",

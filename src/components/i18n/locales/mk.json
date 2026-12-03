@@ -336,6 +336,8 @@
   "tools.columns.turnInto": "Претвори во колони",
   "tools.tabs.defaultTitle": "Јазиче {number}",
   "tools.tabs.addTab": "Додај јазиче",
+  "tools.tabs.layoutTop": "Јазичиња горе",
+  "tools.tabs.layoutSide": "Јазичиња странично",
   "tools.tabs.rename": "Преименувај",
   "tools.tabs.editIcon": "Уреди икона",
   "tools.tabs.delete": "Избриши",

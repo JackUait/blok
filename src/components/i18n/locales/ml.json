@@ -336,6 +336,8 @@
   "tools.columns.turnInto": "കോളങ്ങളാക്കി മാറ്റുക",
   "tools.tabs.defaultTitle": "ടാബ് {number}",
   "tools.tabs.addTab": "ടാബ് ചേർക്കുക",
+  "tools.tabs.layoutTop": "ടാബുകൾ മുകളിൽ",
+  "tools.tabs.layoutSide": "ടാബുകൾ വശത്ത്",
   "tools.tabs.rename": "പേരുമാറ്റുക",
   "tools.tabs.editIcon": "ഐക്കൺ തിരുത്തുക",
   "tools.tabs.delete": "ഇല്ലാതാക്കുക",

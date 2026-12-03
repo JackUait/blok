@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Преобразуване в колони",
   "tools.tabs.defaultTitle": "Раздел {number}",
   "tools.tabs.addTab": "Добави раздел",
+  "tools.tabs.layoutTop": "Раздели отгоре",
+  "tools.tabs.layoutSide": "Раздели отстрани",
   "tools.tabs.rename": "Преименувай",
   "tools.tabs.editIcon": "Редактирай иконата",
   "tools.tabs.delete": "Изтрий",

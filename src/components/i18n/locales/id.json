@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Ubah menjadi kolom",
   "tools.tabs.defaultTitle": "Tab {number}",
   "tools.tabs.addTab": "Tambah tab",
+  "tools.tabs.layoutTop": "Tab di atas",
+  "tools.tabs.layoutSide": "Tab di samping",
   "tools.tabs.rename": "Ubah nama",
   "tools.tabs.editIcon": "Edit ikon",
   "tools.tabs.delete": "Hapus",

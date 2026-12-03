@@ -336,6 +336,8 @@
   "tools.columns.turnInto": "स्तम्भहरूमा रूपान्तरण गर्नुहोस्",
   "tools.tabs.defaultTitle": "ट्याब {number}",
   "tools.tabs.addTab": "ट्याब थप्नुहोस्",
+  "tools.tabs.layoutTop": "ट्याबहरू माथि",
+  "tools.tabs.layoutSide": "ट्याबहरू छेउमा",
   "tools.tabs.rename": "नाम बदल्नुहोस्",
   "tools.tabs.editIcon": "आइकन सम्पादन गर्नुहोस्",
   "tools.tabs.delete": "मेटाउनुहोस्",

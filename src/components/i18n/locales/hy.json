@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Վերածել սյունակների",
   "tools.tabs.defaultTitle": "Ներդիր {number}",
   "tools.tabs.addTab": "Ավելացնել ներդիր",
+  "tools.tabs.layoutTop": "Ներդիրները վերևում",
+  "tools.tabs.layoutSide": "Ներդիրները կողքից",
   "tools.tabs.rename": "Վերանվանել",
   "tools.tabs.editIcon": "Խմբագրել պատկերակը",
   "tools.tabs.delete": "Ջնջել",

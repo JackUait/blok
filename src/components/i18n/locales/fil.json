@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "I-convert sa mga kolum",
   "tools.tabs.defaultTitle": "Tab {number}",
   "tools.tabs.addTab": "Magdagdag ng tab",
+  "tools.tabs.layoutTop": "Mga tab sa itaas",
+  "tools.tabs.layoutSide": "Mga tab sa gilid",
   "tools.tabs.rename": "Palitan ang pangalan",
   "tools.tabs.editIcon": "I-edit ang icon",
   "tools.tabs.delete": "Burahin",

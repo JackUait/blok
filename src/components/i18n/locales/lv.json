@@ -339,6 +339,8 @@
   "tools.columns.turnInto": "Pārvērst par kolonnām",
   "tools.tabs.defaultTitle": "Cilne {number}",
   "tools.tabs.addTab": "Pievienot cilni",
+  "tools.tabs.layoutTop": "Cilnes augšā",
+  "tools.tabs.layoutSide": "Cilnes sānos",
   "tools.tabs.rename": "Pārdēvēt",
   "tools.tabs.editIcon": "Rediģēt ikonu",
   "tools.tabs.delete": "Dzēst",

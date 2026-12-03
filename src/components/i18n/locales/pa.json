@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "ਕਾਲਮਾਂ ਵਿੱਚ ਬਦਲੋ",
   "tools.tabs.defaultTitle": "ਟੈਬ {number}",
   "tools.tabs.addTab": "ਟੈਬ ਜੋੜੋ",
+  "tools.tabs.layoutTop": "ਟੈਬਾਂ ਉੱਪਰ",
+  "tools.tabs.layoutSide": "ਟੈਬਾਂ ਪਾਸੇ",
   "tools.tabs.rename": "ਨਾਮ ਬਦਲੋ",
   "tools.tabs.editIcon": "ਆਈਕਨ ਸੰਪਾਦਿਤ ਕਰੋ",
   "tools.tabs.delete": "ਮਿਟਾਓ",

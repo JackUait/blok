@@ -318,6 +318,8 @@
   "tools.columns.turnInto": "Pretvori v stolpce",
   "tools.tabs.defaultTitle": "Zavihek {number}",
   "tools.tabs.addTab": "Dodaj zavihek",
+  "tools.tabs.layoutTop": "Zavihki zgoraj",
+  "tools.tabs.layoutSide": "Zavihki ob strani",
   "tools.tabs.rename": "Preimenuj",
   "tools.tabs.editIcon": "Uredi ikono",
   "tools.tabs.delete": "Izbriši",

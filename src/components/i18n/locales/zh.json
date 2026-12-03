@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "转换为分栏",
   "tools.tabs.defaultTitle": "标签页 {number}",
   "tools.tabs.addTab": "添加标签页",
+  "tools.tabs.layoutTop": "标签页在上方",
+  "tools.tabs.layoutSide": "标签页在侧边",
   "tools.tabs.rename": "重命名",
   "tools.tabs.editIcon": "编辑图标",
   "tools.tabs.delete": "删除",

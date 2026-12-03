@@ -317,6 +317,8 @@
   "tools.columns.turnInto": "המר לעמודות",
   "tools.tabs.defaultTitle": "כרטיסייה {number}",
   "tools.tabs.addTab": "הוסף כרטיסייה",
+  "tools.tabs.layoutTop": "כרטיסיות למעלה",
+  "tools.tabs.layoutSide": "כרטיסיות בצד",
   "tools.tabs.rename": "שנה שם",
   "tools.tabs.editIcon": "ערוך סמל",
   "tools.tabs.delete": "מחק",

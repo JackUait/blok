@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TABS_ATTR } from '../../../../src/tools/tabs/constants';
-import { moveIndicator } from '../../../../src/tools/tabs/motion';
+import { measurePill, moveIndicator } from '../../../../src/tools/tabs/motion';
 
 interface Call {
   target: HTMLElement;
@@ -43,12 +43,6 @@ describe('tabs switch motion', () => {
   });
 
   describe('moveIndicator', () => {
-    const tilt = (frame: Keyframe | undefined): number => {
-      const match = /rotateX\((-?[\d.]+)deg\)/.exec(String(frame?.transform ?? ''));
-
-      return match === null ? 0 : Number(match[1]);
-    };
-
     const strip = (): { scroller: HTMLElement; indicator: HTMLElement } => {
       const scroller = document.createElement('div');
       const indicator = document.createElement('div');
@@ -61,9 +55,6 @@ describe('tabs switch motion', () => {
       return { scroller, indicator };
     };
 
-    const ghosts = (scroller: HTMLElement): HTMLElement[] =>
-      Array.from(scroller.querySelectorAll<HTMLElement>(`[${TABS_ATTR.indicator}]`)).slice(1);
-
     it('places the indicator under the open pill', () => {
       const { indicator } = strip();
 
@@ -73,153 +64,86 @@ describe('tabs switch motion', () => {
       expect(indicator.style.width).toBe('60px');
     });
 
-    it('unfolds the new tab up out of the sheet', () => {
+    // The slide is a CSS transition on the position: one sheet, never a copy.
+    it('slides the one sheet to the new tab, without a second copy', () => {
+      const { scroller, indicator } = strip();
+
+      indicator.setAttribute('data-still', '');
+      moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 });
+
+      expect(indicator.hasAttribute('data-still')).toBe(false);
+      expect(scroller.querySelectorAll(`[${TABS_ATTR.indicator}]`)).toHaveLength(1);
+      expect(calls).toHaveLength(0);
+    });
+
+    it('puts the tab in place without motion the first time', () => {
       const { indicator } = strip();
 
-      moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 });
+      moveIndicator(indicator, null, { start: 120, width: 60 });
 
-      const rise = calls.find(call => call.target === indicator);
-
-      expect(Math.abs(tilt(rise?.frames[0]))).toBeGreaterThan(60);
-      expect(tilt(rise?.frames[rise.frames.length - 1])).toBe(0);
-      // Lying flat until it starts, never standing at full height first.
-      expect(rise?.options.fill).toBe('backwards');
-      expect(rise?.options.delay).toBeGreaterThan(0);
+      expect(indicator.hasAttribute('data-still')).toBe(true);
+      expect(indicator.style.insetInlineStart).toBe('120px');
     });
 
-    it('folds the old tab down flat where it stood', () => {
-      const { scroller, indicator } = strip();
+    it('stays still when the tab does not move', () => {
+      const { indicator } = strip();
 
-      moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 });
+      moveIndicator(indicator, { start: 120, width: 60 }, { start: 120, width: 60 });
 
-      const [ghost] = ghosts(scroller);
-      const fold = calls.find(call => call.target === ghost);
-
-      expect(ghost.getAttribute('aria-hidden')).toBe('true');
-      expect(ghost.style.insetInlineStart).toBe('0px');
-      expect(ghost.style.width).toBe('80px');
-      expect(tilt(fold?.frames[0])).toBe(0);
-      expect(Math.abs(tilt(fold?.frames[fold.frames.length - 1]))).toBeGreaterThan(60);
+      expect(indicator.hasAttribute('data-still')).toBe(true);
     });
 
-    it('starts the new tab rising before the old one has finished folding', () => {
-      const { scroller, indicator } = strip();
-
-      moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 });
-
-      const rise = calls.find(call => call.target === indicator);
-      const fold = calls.find(call => call.target === ghosts(scroller)[0]);
-
-      expect(rise?.options.delay).toBeLessThan(Number(fold?.options.duration));
-    });
-
-    it('removes the folded tab once it lies flat', () => {
-      const { scroller, indicator } = strip();
-
-      moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 });
-
-      const [ghost] = ghosts(scroller);
-      const fold = calls.find(call => call.target === ghost);
-
-      fold?.animation.onfinish?.call(fold.animation, new Event('finish') as AnimationPlaybackEvent);
-
-      expect(ghosts(scroller)).toHaveLength(0);
-    });
-
-    // The folded copy holds the strip's scroll width until it goes, and its removal resizes nothing.
-    it('reports when the folded tab is gone, so the strip can re-measure its overflow', () => {
-      const { scroller, indicator } = strip();
+    it('tells the strip to re-measure its overflow', () => {
+      const { indicator } = strip();
       const settled = vi.fn();
 
       moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 }, settled);
 
-      const fold = calls.find(call => call.target === ghosts(scroller)[0]);
-
-      expect(settled).not.toHaveBeenCalled();
-      fold?.animation.onfinish?.call(fold.animation, new Event('finish') as AnimationPlaybackEvent);
-
-      expect(ghosts(scroller)).toHaveLength(0);
       expect(settled).toHaveBeenCalledTimes(1);
     });
 
-    it('removes the folded tab when its fold is cut short', () => {
-      const { scroller, indicator } = strip();
+    // On its side the sheet spans the column: only its top and height are written.
+    it('places the indicator beside the open pill in a column', () => {
+      const { indicator } = strip();
 
-      moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 });
+      moveIndicator(indicator, { start: 8, width: 32 }, { start: 42, width: 32 }, undefined, 'block');
 
-      const [ghost] = ghosts(scroller);
-      const fold = calls.find(call => call.target === ghost);
-
-      fold?.animation.oncancel?.call(fold.animation, new Event('cancel') as AnimationPlaybackEvent);
-
-      expect(ghosts(scroller)).toHaveLength(0);
+      expect(indicator.style.insetBlockStart).toBe('42px');
+      expect(indicator.style.height).toBe('32px');
+      expect(indicator.style.insetInlineStart).toBe('');
+      expect(indicator.style.width).toBe('');
     });
 
-    // A click while the tab is still rising: the fold starts from that angle, not from upright.
-    it('folds a half-risen tab down from the angle it has reached', () => {
-      const { scroller, indicator } = strip();
+    // A position left over from the other view would pin the sheet in the wrong place.
+    it('drops the other view\'s position when the strip turns', () => {
+      const { indicator } = strip();
 
-      indicator.style.transform = 'perspective(240px) rotateX(40deg)';
-      moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 });
+      moveIndicator(indicator, null, { start: 120, width: 60 });
+      moveIndicator(indicator, null, { start: 42, width: 32 }, undefined, 'block');
 
-      const fold = calls.find(call => call.target === ghosts(scroller)[0]);
-
-      expect(tilt(fold?.frames[0])).toBe(40);
-    });
-
-    // A flat tab still covers the band's bottom line. Unseen, it leaves the line whole.
-    it('keeps the band edge unbroken under a tab that lies flat', () => {
-      const { scroller, indicator } = strip();
-
-      moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 });
-
-      const rise = calls.find(call => call.target === indicator);
-      const fold = calls.find(call => call.target === ghosts(scroller)[0]);
-
-      expect(rise?.frames[0].opacity).toBe(0);
-      expect(rise?.frames[rise.frames.length - 1].opacity).toBe(1);
-      expect(fold?.frames[0].opacity).toBe(1);
-      expect(fold?.frames[fold.frames.length - 1].opacity).toBe(0);
-    });
-
-    it('folds a half-faded tab down from the opacity it has reached', () => {
-      const { scroller, indicator } = strip();
-
-      indicator.style.opacity = '0.4';
-      moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 });
-
-      const fold = calls.find(call => call.target === ghosts(scroller)[0]);
-
-      expect(fold?.frames[0].opacity).toBe(0.4);
-    });
-
-    it('puts the tab in place without motion the first time', () => {
-      const { scroller, indicator } = strip();
+      expect(indicator.style.insetInlineStart).toBe('');
+      expect(indicator.style.width).toBe('');
 
       moveIndicator(indicator, null, { start: 120, width: 60 });
 
-      expect(calls).toHaveLength(0);
-      expect(ghosts(scroller)).toHaveLength(0);
+      expect(indicator.style.insetBlockStart).toBe('');
+      expect(indicator.style.height).toBe('');
     });
+  });
 
-    it('stays still when the tab does not move', () => {
-      const { scroller, indicator } = strip();
+  describe('measurePill', () => {
+    it('reads the pill box along the column when the strip is on its side', () => {
+      const pill = document.createElement('button');
 
-      moveIndicator(indicator, { start: 120, width: 60 }, { start: 120, width: 60 });
+      Object.defineProperties(pill, {
+        offsetTop: { value: 42 },
+        offsetHeight: { value: 32 },
+        offsetLeft: { value: 0 },
+        offsetWidth: { value: 168 },
+      });
 
-      expect(calls).toHaveLength(0);
-      expect(ghosts(scroller)).toHaveLength(0);
-    });
-
-    it('swaps the tab at once when the reader asks for less motion', () => {
-      vi.stubGlobal('matchMedia', () => ({ matches: true }));
-      const { scroller, indicator } = strip();
-
-      moveIndicator(indicator, { start: 0, width: 80 }, { start: 120, width: 60 });
-
-      expect(calls).toHaveLength(0);
-      expect(ghosts(scroller)).toHaveLength(0);
-      expect(indicator.style.insetInlineStart).toBe('120px');
+      expect(measurePill(pill, 'block')).toEqual({ start: 42, width: 32 });
+      expect(measurePill(pill)).toEqual({ start: 0, width: 168 });
     });
   });
 });

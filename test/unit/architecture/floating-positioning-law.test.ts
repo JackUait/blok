@@ -185,6 +185,7 @@ const MANUAL_POSITION_CLASSIFICATIONS: Record<string, string> = {
   'tools/table/table-resize.ts': 'Column-resize handles are placed from stored column widths; measured row rects only build a clip-path in the handle\'s own box so it ignores the pointer where a merged cell covers its border.',
   'tools/table/table-row-col-controls.ts': 'Row and column grips convert cell rects into offsets local to their table overlay; in full screen a column grip whose border scrolled under the header is held fixed at the header\'s measured bottom line.',
   'tools/table/table-row-col-drag.ts': 'Fixed ghost follows pointer coordinates while the local drop indicator uses table offsets.',
+  'tools/tabs/strip-dock.ts': 'The landing tray is absolute inside the tab strip it is appended to: its top, inline start and size come from the strip and block rects once, when the tabs lift. The lifted card follows the pointer by a transform. Nothing mounts on body.',
   'tools/video/controls.ts': 'Settings menu converts the gear rect into an offset local to the video figure, re-run on open and resize.',
   'components/modules/assistant/live-preview.ts': 'Ask AI preview boxes sit in the editor wrapper (position: relative) at the anchor holder\'s rect minus the wrapper rect; the assistant module calls relayout() on capture scroll, resize and each committed batch.',
 };
@@ -212,6 +213,7 @@ const DYNAMIC_STYLE_ACCESS_CLASSIFICATIONS: Record<string, string> = {
   'tools/file/docx/props.ts': 'Applies the Word preview\'s run and paragraph CSS maps; keys come from fixed property tables, never from the document, and no key is a position or offset.',
   'tools/file/docx/table.ts': 'Writes per-edge border and padding properties on Word preview table cells from a fixed side list; values are validated lengths and hex colours.',
   'tools/table/table-bleed.ts': 'Writes two named custom properties, how far the editor runs past the table on each side; tables.css turns them into the scroller\'s margins and padding, never a coordinate.',
+  'tools/tabs/motion.ts': 'Writes the open tab backdrop\'s start and size inside its strip, as inset-inline-start and width or inset-block-start and height, picked by the way the strip runs; values are the pill\'s own offsets, never viewport coordinates.',
   'tools/table/table-selection-tint.ts': 'Writes four named custom properties, the selection tint\'s insets inside its own block\'s content box; main.css reads them on the selection layer, which is not a floating element.',
   'tools/database/copy-ghost-radius.ts': 'Copies the board and column custom properties a drag ghost names (preview height, group tint/ring/accent) from its source onto the ghost; none set coordinates.',
 };

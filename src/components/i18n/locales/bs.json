@@ -317,6 +317,8 @@
   "tools.columns.turnInto": "Pretvori u kolone",
   "tools.tabs.defaultTitle": "Kartica {number}",
   "tools.tabs.addTab": "Dodaj karticu",
+  "tools.tabs.layoutTop": "Kartice gore",
+  "tools.tabs.layoutSide": "Kartice sa strane",
   "tools.tabs.rename": "Preimenuj",
   "tools.tabs.editIcon": "Uredi ikonu",
   "tools.tabs.delete": "Obriši",

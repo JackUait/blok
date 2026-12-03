@@ -1040,6 +1040,19 @@ describe('htmlToBlocks — tabs', () => {
     ]);
   });
 
+  it('reads the side view back', () => {
+    expect(shape(htmlToBlocks('<div data-blok-tabs data-blok-tabs-layout="side"><section data-blok-tab></section></div>'))).toEqual([
+      { type: 'tabs', data: { layout: 'side' } },
+      { type: 'tab', data: { title: '' }, parent: 0 },
+    ]);
+  });
+
+  it('ignores a view it does not know', () => {
+    expect(shape(htmlToBlocks('<div data-blok-tabs data-blok-tabs-layout="diagonal"><section data-blok-tab></section></div>'))[0]).toEqual(
+      { type: 'tabs', data: {} }
+    );
+  });
+
   it('keeps an untitled, empty tab as a tab', () => {
     expect(shape(htmlToBlocks('<div data-blok-tabs><section data-blok-tab></section></div>'))).toEqual([
       { type: 'tabs', data: {} },

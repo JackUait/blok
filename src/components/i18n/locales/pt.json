@@ -317,6 +317,8 @@
   "tools.columns.turnInto": "Converter em colunas",
   "tools.tabs.defaultTitle": "Aba {number}",
   "tools.tabs.addTab": "Adicionar aba",
+  "tools.tabs.layoutTop": "Abas em cima",
+  "tools.tabs.layoutSide": "Abas ao lado",
   "tools.tabs.rename": "Renomear",
   "tools.tabs.editIcon": "Editar ícone",
   "tools.tabs.delete": "Excluir",

@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Sütunlara dönüştür",
   "tools.tabs.defaultTitle": "Sekme {number}",
   "tools.tabs.addTab": "Sekme ekle",
+  "tools.tabs.layoutTop": "Sekmeler üstte",
+  "tools.tabs.layoutSide": "Sekmeler yanda",
   "tools.tabs.rename": "Yeniden adlandır",
   "tools.tabs.editIcon": "Simgeyi düzenle",
   "tools.tabs.delete": "Sil",

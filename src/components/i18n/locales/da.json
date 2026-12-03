@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Konverter til kolonner",
   "tools.tabs.defaultTitle": "Fane {number}",
   "tools.tabs.addTab": "Tilføj fane",
+  "tools.tabs.layoutTop": "Faner øverst",
+  "tools.tabs.layoutSide": "Faner i siden",
   "tools.tabs.rename": "Omdøb",
   "tools.tabs.editIcon": "Rediger ikon",
   "tools.tabs.delete": "Slet",

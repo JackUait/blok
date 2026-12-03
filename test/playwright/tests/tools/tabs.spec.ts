@@ -404,4 +404,166 @@ test.describe('Tabs tool', () => {
     expect(plusCenter).toBeGreaterThan(paragraphBox?.y ?? Number.NaN);
     expect(plusCenter).toBeLessThan((paragraphBox?.y ?? 0) + (paragraphBox?.height ?? 0));
   });
+  test.describe('tabs on the side', () => {
+    const sideTabs: Blocks = [{ ...threeTabs[0], data: { layout: 'side' } }, ...threeTabs.slice(1)];
+
+    const savedLayout = async (page: Page): Promise<unknown> =>
+      (await saveBlok(page)).blocks.find(block => block.type === 'tabs')?.data;
+
+    const boxOf = async (locator: ReturnType<Page['getByRole']>): Promise<{ x: number; y: number; width: number; height: number }> => {
+      const box = await locator.boundingBox();
+
+      if (box === null) {
+        throw new Error('no box');
+      }
+
+      return box;
+    };
+
+    test('a saved side view stands the tabs in a column beside the card', async ({ page }) => {
+      await createBlok(page, sideTabs);
+
+      const alpha = await boxOf(tab(page, 'Alpha'));
+      const beta = await boxOf(tab(page, 'Beta'));
+      const body = await boxOf(page.getByText('Alpha body'));
+
+      expect(beta.x).toBe(alpha.x);
+      expect(beta.y).toBeGreaterThan(alpha.y + alpha.height);
+      expect(body.x).toBeGreaterThan(alpha.x + alpha.width);
+      await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
+    });
+
+    test('on the side the add button is a row with its name, as wide as a tab', async ({ page }) => {
+      await createBlok(page, sideTabs);
+
+      const add = page.getByRole('button', { name: 'Add tab' });
+      const box = await boxOf(add);
+
+      await expect(add).toHaveText('Add tab');
+      expect(box.height).toBe(28);
+      expect(box.width).toBeGreaterThan(150);
+
+      await add.click();
+      await expect(page.getByRole('tab')).toHaveCount(4);
+    });
+
+    test('the block menu moves the tabs to the side and back, with a check on the current view', async ({ page }) => {
+      await createBlok(page, threeTabs);
+
+      const openMenu = async (): Promise<void> => {
+        await tab(page, 'Beta').hover();
+        await page.getByTestId('settings-toggler').click();
+      };
+
+      await openMenu();
+
+      const onTop = page.getByRole('menuitem', { name: 'Tabs on top' });
+      const onSide = page.getByRole('menuitem', { name: 'Tabs on the side' });
+
+      await expect(onTop.getByTestId('popover-item-trailing-icon')).toBeVisible();
+      await expect(onSide.getByTestId('popover-item-trailing-icon')).toHaveCount(0);
+
+      await onSide.click();
+      await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
+      expect(await savedLayout(page)).toEqual({ layout: 'side' });
+
+      await openMenu();
+      await expect(page.getByRole('menuitem', { name: 'Tabs on the side' }).getByTestId('popover-item-trailing-icon')).toBeVisible();
+      await page.getByRole('menuitem', { name: 'Tabs on top' }).click();
+      await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal');
+      expect(await savedLayout(page)).toEqual({});
+    });
+
+    test('pulling a tab off the strip lifts every tab, and the tray takes them to the side', async ({ page }) => {
+      await createBlok(page, threeTabs);
+
+      const strip = await boxOf(page.getByRole('tablist'));
+      const tabs = await boxOf(page.getByTestId('tabs'));
+      const alpha = await boxOf(tab(page, 'Alpha'));
+
+      await page.mouse.move(alpha.x + alpha.width / 2, alpha.y + alpha.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(alpha.x + alpha.width / 2 + 4, strip.y + strip.height + 20, { steps: 6 });
+      await page.mouse.move(tabs.x + 80, tabs.y + 60, { steps: 6 });
+      await page.mouse.up();
+
+      await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
+      expect(await savedLayout(page)).toEqual({ layout: 'side' });
+      // The drag was not a block selection, and did not switch or reorder tabs.
+      await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
+      await expect(page.getByRole('tab')).toHaveText(['Alpha', 'Beta', 'Gamma']);
+      await expect(tab(page, 'Alpha')).toHaveAttribute('aria-selected', 'true');
+    });
+
+    test('lifted tabs let go away from the tray go back where they were', async ({ page }) => {
+      await createBlok(page, threeTabs);
+
+      const tabs = await boxOf(page.getByTestId('tabs'));
+      const alpha = await boxOf(tab(page, 'Alpha'));
+
+      await page.mouse.move(alpha.x + alpha.width / 2, alpha.y + alpha.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(tabs.x + tabs.width - 60, tabs.y + 70, { steps: 8 });
+      await page.mouse.up();
+
+      await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal');
+      expect(await savedLayout(page)).toEqual({});
+      await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
+    });
+
+    test('a column of tabs reorders by dragging a tab down', async ({ page }) => {
+      await createBlok(page, sideTabs);
+
+      const alpha = await boxOf(tab(page, 'Alpha'));
+      const gamma = await boxOf(tab(page, 'Gamma'));
+
+      await page.mouse.move(alpha.x + 30, alpha.y + alpha.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(alpha.x + 32, gamma.y + gamma.height / 2 + 6, { steps: 8 });
+      await page.mouse.up();
+
+      await expect(page.getByRole('tab')).toHaveText(['Beta', 'Gamma', 'Alpha']);
+      await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
+    });
+
+    test('up and down arrows move between the tabs of a column', async ({ page }) => {
+      await createBlok(page, sideTabs);
+
+      await tab(page, 'Alpha').focus();
+      await page.keyboard.press('ArrowDown');
+
+      await expect(tab(page, 'Beta')).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByText('Beta body')).toBeVisible();
+    });
+
+    test('a block too narrow for a column shows the saved side view on top', async ({ page }) => {
+      const viewport = page.viewportSize();
+
+      // The page is shared with the next test: give it its width back.
+      try {
+        await page.setViewportSize({ width: 420, height: 800 });
+        await createBlok(page, sideTabs);
+
+        await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'horizontal');
+        expect(await savedLayout(page)).toEqual({ layout: 'side' });
+      } finally {
+        if (viewport !== null) {
+          await page.setViewportSize(viewport);
+        }
+      }
+    });
+
+    test('read-only keeps the side view and cannot lift the tabs', async ({ page }) => {
+      await createBlok(page, sideTabs, { readOnly: true });
+
+      const alpha = await boxOf(tab(page, 'Alpha'));
+
+      await page.mouse.move(alpha.x + 30, alpha.y + alpha.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(alpha.x + 300, alpha.y - 10, { steps: 6 });
+      await page.mouse.up();
+
+      await expect(page.getByRole('tablist')).toHaveAttribute('aria-orientation', 'vertical');
+    });
+  });
 });

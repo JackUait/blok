@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Sütunlara çevir",
   "tools.tabs.defaultTitle": "Vərəq {number}",
   "tools.tabs.addTab": "Vərəq əlavə et",
+  "tools.tabs.layoutTop": "Vərəqlər yuxarıda",
+  "tools.tabs.layoutSide": "Vərəqlər yanda",
   "tools.tabs.rename": "Adını dəyiş",
   "tools.tabs.editIcon": "Simvolu redaktə et",
   "tools.tabs.delete": "Sil",

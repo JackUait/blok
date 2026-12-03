@@ -1,7 +1,7 @@
 /**
- * Tabs block "folder" look: the open tab and the panels are one sheet of paper
- * rising out of a recessed band, joined by two concave corners that ride on
- * the sliding indicator.
+ * Tabs block "open top" look: closed tabs sit on the page, and the open tab is
+ * one sheet with the card that holds the content, joined by two concave corners
+ * that ride on the sliding indicator. The side view turns it on its side.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -26,7 +26,7 @@ const ruleBody = (selector: string): string => {
 const declaration = (body: string, property: string): string | undefined =>
   new RegExp(`(?:^|[;{\\s])${escape(property)}:\\s*([^;]+);`).exec(body)?.[1].trim();
 
-describe('tabs folder look', () => {
+describe('tabs open look', () => {
   it('paints the open tab and the panels with the same sheet surface', () => {
     const sheet = declaration(ruleBody('[data-blok-tabs]'), '--blok-tabs-sheet');
 
@@ -39,17 +39,90 @@ describe('tabs folder look', () => {
   // the panel takes the paragraph's own inset back off so the text lines up.
   it('starts the panel text where the first tab label starts', () => {
     expect(declaration(ruleBody('[data-blok-tabs-panels]'), 'padding-inline')).toBe(
-      'calc(var(--blok-space-1) + var(--blok-tabs-neck-radius) + var(--blok-space-3) - var(--blok-tabs-paragraph-inset))'
+      'calc(var(--blok-radius-tabs) + var(--blok-tabs-neck-radius) + var(--blok-space-3) - var(--blok-tabs-paragraph-inset))'
     );
   });
 
-  it('sets the strip on a band that differs from the sheet', () => {
+  // The card is the panels. A frame on the root would box the closed tabs in again.
+  it('frames only the content card, and leaves the closed tabs on the page', () => {
     const root = ruleBody('[data-blok-tabs]');
-    const band = declaration(root, '--blok-tabs-band');
+    const panels = ruleBody('[data-blok-tabs-panels]');
 
-    expect(band).toBeDefined();
-    expect(band).not.toBe(declaration(root, '--blok-tabs-sheet'));
-    expect(declaration(ruleBody('[data-blok-tabs-strip]'), 'background-color')).toBe('var(--blok-tabs-band)');
+    expect(declaration(panels, 'border')).toBe('var(--blok-border-width-hairline) solid var(--blok-tabs-edge)');
+    expect(declaration(panels, 'border-radius')).toBe('var(--blok-radius-tabs)');
+    expect(declaration(root, 'border')).toBeUndefined();
+    expect(declaration(root, 'border-radius')).toBeUndefined();
+    expect(declaration(root, '--blok-tabs-band')).toBeUndefined();
+    expect(declaration(ruleBody('[data-blok-tabs-strip]'), 'background-color')).toBeUndefined();
+  });
+
+  // The strip overlaps the card by its hairline, so the open tab covers the
+  // card's top line and the two read as one sheet.
+  it('lays the strip over the card top line', () => {
+    const strip = ruleBody('[data-blok-tabs-strip]');
+
+    expect(declaration(strip, 'margin-block-end')).toBe('calc(-1 * var(--blok-border-width-hairline))');
+    expect(declaration(strip, 'position')).toBe('relative');
+    expect(declaration(strip, 'z-index')).toBe('1');
+  });
+
+  // A concave corner needs a straight card edge under it: the first tab starts
+  // past the card's own corner curve plus the neck.
+  it('starts the first tab clear of the card corner', () => {
+    expect(declaration(ruleBody('[data-blok-tabs-strip]'), 'padding-inline')).toBe('var(--blok-radius-tabs)');
+    expect(declaration(ruleBody('[data-blok-tabs-scroller]'), 'padding-inline')).toBe('var(--blok-tabs-neck-radius)');
+  });
+
+  it('shows the add button at rest, in full ink', () => {
+    const add = ruleBody('[data-blok-tabs-add]');
+
+    expect(declaration(add, 'opacity')).toBeUndefined();
+    expect(declaration(add, 'color')).toBe('var(--blok-text-primary)');
+  });
+
+  it('sets the open tab in medium weight without moving its neighbours', () => {
+    expect(declaration(ruleBody('[data-blok-tabs-pill][aria-selected="true"]'), 'font-weight')).toBe('var(--blok-font-weight-medium)');
+
+    const twin = ruleBody('[data-blok-tabs-pill-label]::after');
+
+    expect(declaration(twin, 'content')).toBe('attr(data-blok-tabs-pill-label)');
+    expect(declaration(twin, 'font-weight')).toBe('var(--blok-font-weight-medium)');
+    expect(declaration(twin, 'height')).toBe('0');
+    expect(declaration(twin, 'visibility')).toBe('hidden');
+  });
+
+  it('gives a closed tab a hover plate shorter than the tab', () => {
+    const plate = ruleBody('[data-blok-tabs-pill]::before');
+
+    expect(declaration(plate, 'inset-block')).toBe('var(--blok-space-0-5)');
+    expect(declaration(plate, 'border-radius')).toBe('var(--blok-radius-control)');
+    expect(css).toContain('[data-blok-tabs-pill]:not([aria-selected="true"], [data-renaming]):hover::before');
+  });
+
+  // Corner rules: a part one tab tall is a bar (6), a taller one is a card (10).
+  it('rounds the lifted tabs and the tray by their height', () => {
+    expect(declaration(ruleBody('[data-blok-tabs-tray]'), 'border-radius')).toBe('var(--blok-radius-surface)');
+    expect(declaration(ruleBody('[data-blok-tabs-tray][data-to="top"]'), 'border-radius')).toBe('var(--blok-radius-control)');
+    expect(declaration(ruleBody('[data-blok-tabs-strip][data-lifted] > [data-blok-tabs-scroller]'), 'border-radius')).toBe('var(--blok-radius-surface)');
+    expect(declaration(ruleBody('[data-blok-tabs-strip][data-lifted]:not([data-blok-tabs-side]) > [data-blok-tabs-scroller]'), 'border-radius')).toBe('var(--blok-radius-control)');
+  });
+
+  it('presses the tray into the page: solid, with an inner shade', () => {
+    const tray = ruleBody('[data-blok-tabs-tray]');
+
+    expect(declaration(tray, 'pointer-events')).toBe('none');
+    expect(tray).toContain('var(--blok-tabs-tray-shade)');
+    expect(tray).toContain('var(--blok-bg-primary)');
+    expect(declaration(ruleBody('[data-blok-tabs-tray][data-on]'), 'opacity')).toBe('1');
+  });
+
+  // The open tab slides to the next one and lands once: no overshoot curve.
+  it('slides the open tab along the strip', () => {
+    const indicator = ruleBody('[data-blok-tabs-indicator]');
+
+    expect(declaration(indicator, 'transition-property')).toBe('inset-inline-start, width, inset-block-start, height');
+    expect(declaration(indicator, 'transition-timing-function')).toBe('var(--blok-tabs-settle)');
+    expect(declaration(ruleBody('[data-blok-tabs]'), '--blok-tabs-settle')).toBe('cubic-bezier(0.22, 1, 0.36, 1)');
   });
 
   it('joins the open tab to the sheet with a concave corner on each inline side', () => {
@@ -73,17 +146,12 @@ describe('tabs folder look', () => {
     expect(declaration(ruleBody('[data-blok-tabs-scroller]'), 'padding-inline')).toBe('var(--blok-tabs-neck-radius)');
   });
 
-  it('seats the open tab on the band edge so it covers the band hairline', () => {
+  it('seats the open tab on the strip bottom so it covers the card top line', () => {
     const strip = ruleBody('[data-blok-tabs-strip]');
 
     expect(declaration(strip, 'align-items')).toBe('flex-end');
-    expect(declaration(strip, 'padding-block-end')).toBe('0');
+    expect(declaration(strip, 'padding-block')).toBe('0');
     expect(declaration(ruleBody('[data-blok-tabs-indicator]'), 'inset-block-end')).toBe('0');
-  });
-
-  // motion.ts folds tabs down and up: hinged anywhere else, a tab would lift off the band.
-  it('hinges the open tab on its bottom edge', () => {
-    expect(declaration(ruleBody('[data-blok-tabs-indicator]'), 'transform-origin')).toBe('50% 100%');
   });
 
   // The open tab's top outline is a shadow drawn above its box. Flush with the

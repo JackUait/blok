@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Badilisha kuwa safu wima",
   "tools.tabs.defaultTitle": "Kichupo {number}",
   "tools.tabs.addTab": "Ongeza kichupo",
+  "tools.tabs.layoutTop": "Vichupo juu",
+  "tools.tabs.layoutSide": "Vichupo pembeni",
   "tools.tabs.rename": "Badilisha jina",
   "tools.tabs.editIcon": "Hariri ikoni",
   "tools.tabs.delete": "Futa",

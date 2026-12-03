@@ -2979,6 +2979,8 @@ export type BlokMessageKey =
   | 'tools.tabs.delete'
   | 'tools.tabs.editIcon'
   | 'tools.tabs.emptyTab'
+  | 'tools.tabs.layoutSide'
+  | 'tools.tabs.layoutTop'
   | 'tools.tabs.rename'
   | 'tools.tabs.tabOptions'
   | 'tools.tabs.titleLabel'

@@ -336,6 +336,8 @@
   "tools.columns.turnInto": "ປ່ຽນເປັນຖັນ",
   "tools.tabs.defaultTitle": "ແຖບ {number}",
   "tools.tabs.addTab": "ເພີ່ມແຖບ",
+  "tools.tabs.layoutTop": "ແຖບຢູ່ເທິງ",
+  "tools.tabs.layoutSide": "ແຖບຢູ່ຂ້າງ",
   "tools.tabs.rename": "ປ່ຽນຊື່",
   "tools.tabs.editIcon": "ແກ້ໄຂໄອຄອນ",
   "tools.tabs.delete": "ລຶບ",

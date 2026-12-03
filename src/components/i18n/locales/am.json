@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "ወደ ዓምዶች ቀይር",
   "tools.tabs.defaultTitle": "ትር {number}",
   "tools.tabs.addTab": "ትር አክል",
+  "tools.tabs.layoutTop": "ትሮች ከላይ",
+  "tools.tabs.layoutSide": "ትሮች በጎን",
   "tools.tabs.rename": "ዳግም ሰይም",
   "tools.tabs.editIcon": "አዶ አርትዕ",
   "tools.tabs.delete": "ሰርዝ",

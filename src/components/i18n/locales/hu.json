@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Konvertálás oszlopokká",
   "tools.tabs.defaultTitle": "Lapfül {number}",
   "tools.tabs.addTab": "Lapfül hozzáadása",
+  "tools.tabs.layoutTop": "Lapfülek felül",
+  "tools.tabs.layoutSide": "Lapfülek oldalt",
   "tools.tabs.rename": "Átnevezés",
   "tools.tabs.editIcon": "Ikon szerkesztése",
   "tools.tabs.delete": "Törlés",

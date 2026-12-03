@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Omzetten naar kolommen",
   "tools.tabs.defaultTitle": "Tabblad {number}",
   "tools.tabs.addTab": "Tabblad toevoegen",
+  "tools.tabs.layoutTop": "Tabbladen boven",
+  "tools.tabs.layoutSide": "Tabbladen opzij",
   "tools.tabs.rename": "Naam wijzigen",
   "tools.tabs.editIcon": "Pictogram bewerken",
   "tools.tabs.delete": "Verwijderen",

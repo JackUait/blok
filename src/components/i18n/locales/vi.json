@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Chuyển thành cột",
   "tools.tabs.defaultTitle": "Thẻ {number}",
   "tools.tabs.addTab": "Thêm thẻ",
+  "tools.tabs.layoutTop": "Thẻ ở trên",
+  "tools.tabs.layoutSide": "Thẻ ở bên",
   "tools.tabs.rename": "Đổi tên",
   "tools.tabs.editIcon": "Chỉnh sửa biểu tượng",
   "tools.tabs.delete": "Xóa",

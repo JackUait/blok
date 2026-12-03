@@ -336,6 +336,8 @@
   "tools.columns.turnInto": "열로 변환",
   "tools.tabs.defaultTitle": "탭 {number}",
   "tools.tabs.addTab": "탭 추가",
+  "tools.tabs.layoutTop": "탭을 위에 표시",
+  "tools.tabs.layoutSide": "탭을 옆에 표시",
   "tools.tabs.rename": "이름 바꾸기",
   "tools.tabs.editIcon": "아이콘 편집",
   "tools.tabs.delete": "삭제",

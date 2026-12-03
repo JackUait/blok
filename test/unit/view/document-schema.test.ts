@@ -263,7 +263,7 @@ const savedData: Record<string, Record<string, unknown>> = {
   column: new Column(options({ widthRatio: 2 })).save(),
 
   // A database layout draft mark, so the sample covers every key the tool can save.
-  tabs: new TabsTool(options({ draft: { at: 1, by: [2] } })).save(),
+  tabs: new TabsTool(options({ layout: 'side', draft: { at: 1, by: [2] } })).save(),
 
   // TabData is an interface, so spread it into a plain record.
   tab: { ...new TabTool(options({ title: 'Overview', icon: '📋', draft: { at: 1, by: [2] } })).save() },
@@ -443,7 +443,8 @@ describe('blokDocumentSchema', () => {
   describe('tabs', () => {
     it('describes a tabs container and a tab with a required plain title, an optional icon and a layout draft mark', () => {
       expect(defs.tabs).toMatchObject({ type: 'object', additionalProperties: false });
-      expect(Object.keys(defs.tabs.properties ?? {})).toEqual(['draft']);
+      expect(Object.keys(defs.tabs.properties ?? {})).toEqual(['layout', 'draft']);
+      expect(defs.tabs.properties?.layout).toMatchObject({ enum: ['side'] });
 
       expect(defs.tab.required).toEqual(['title']);
       expect(defs.tab.additionalProperties).toBe(false);

@@ -885,6 +885,15 @@ describe('blocksToHtml', () => {
       expect(html).toBe('<div data-blok-tabs><section data-blok-tab><h4 data-blok-tab-title><span data-blok-tab-icon>&lt;b&gt;</span> &lt;img src=x onerror=alert(1)&gt;</h4></section></div>');
     });
 
+    it('marks a side view, so reading the page back keeps it', () => {
+      const html = blocksToHtml(doc([
+        { id: 'tabs', type: 'tabs', data: { layout: 'side' } },
+        { id: 't1', type: 'tab', parent: 'tabs', data: { title: 'One' } },
+      ]));
+
+      expect(html).toBe('<div data-blok-tabs data-blok-tabs-layout="side"><section data-blok-tab><h4 data-blok-tab-title>One</h4></section></div>');
+    });
+
     it('writes no empty heading for an untitled tab without an icon', () => {
       const html = blocksToHtml(doc([
         { id: 'tabs', type: 'tabs', data: {} },

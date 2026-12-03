@@ -336,6 +336,8 @@
   "tools.columns.turnInto": "گۆڕین بۆ ستوونەکان",
   "tools.tabs.defaultTitle": "تاب {number}",
   "tools.tabs.addTab": "زیادکردنی تاب",
+  "tools.tabs.layoutTop": "تابەکان لە سەرەوە",
+  "tools.tabs.layoutSide": "تابەکان لە تەنیشت",
   "tools.tabs.rename": "ناو گۆڕینەوە",
   "tools.tabs.editIcon": "ئایکۆن دەستکاری بکە",
   "tools.tabs.delete": "سڕینەوە",

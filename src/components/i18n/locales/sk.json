@@ -318,6 +318,8 @@
   "tools.columns.turnInto": "Previesť na stĺpce",
   "tools.tabs.defaultTitle": "Karta {number}",
   "tools.tabs.addTab": "Pridať kartu",
+  "tools.tabs.layoutTop": "Karty hore",
+  "tools.tabs.layoutSide": "Karty na boku",
   "tools.tabs.rename": "Premenovať",
   "tools.tabs.editIcon": "Upraviť ikonu",
   "tools.tabs.delete": "Odstrániť",

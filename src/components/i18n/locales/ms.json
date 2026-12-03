@@ -336,6 +336,8 @@
   "tools.columns.turnInto": "Tukar kepada lajur",
   "tools.tabs.defaultTitle": "Tab {number}",
   "tools.tabs.addTab": "Tambah tab",
+  "tools.tabs.layoutTop": "Tab di atas",
+  "tools.tabs.layoutSide": "Tab di sisi",
   "tools.tabs.rename": "Namakan semula",
   "tools.tabs.editIcon": "Sunting ikon",
   "tools.tabs.delete": "Padam",

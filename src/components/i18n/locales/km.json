@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "បំប្លែងជាជួរឈរ",
   "tools.tabs.defaultTitle": "ផ្ទាំង {number}",
   "tools.tabs.addTab": "បន្ថែមផ្ទាំង",
+  "tools.tabs.layoutTop": "ផ្ទាំងនៅខាងលើ",
+  "tools.tabs.layoutSide": "ផ្ទាំងនៅចំហៀង",
   "tools.tabs.rename": "ប្ដូរឈ្មោះ",
   "tools.tabs.editIcon": "កែសម្រួលរូបតំណាង",
   "tools.tabs.delete": "លុប",

@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "In Spalten umwandeln",
   "tools.tabs.defaultTitle": "Registerkarte {number}",
   "tools.tabs.addTab": "Registerkarte hinzufügen",
+  "tools.tabs.layoutTop": "Registerkarten oben",
+  "tools.tabs.layoutSide": "Registerkarten seitlich",
   "tools.tabs.rename": "Umbenennen",
   "tools.tabs.editIcon": "Symbol bearbeiten",
   "tools.tabs.delete": "Löschen",

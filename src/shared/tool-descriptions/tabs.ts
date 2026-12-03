@@ -71,9 +71,14 @@ export const TABS_ACTIONS: ToolActionDeclaration[] = [
 
 export const TABS_DATA = {
   type: 'object',
-  description: "A set of tabs. Carries no data except a database's draft mark — the tabs are its `content` children, which are only `tab` blocks. The open tab is not saved.",
+  description: "A set of tabs. The tabs are its `content` children, which are only `tab` blocks. The open tab is not saved.",
   additionalProperties: false,
   properties: {
+    layout: {
+      type: 'string',
+      enum: ['side'],
+      description: 'Where the tabs stand. "side" puts them in a column beside the content. Omit it for tabs on top.',
+    },
     draft: {
       type: 'object',
       description: "Set by a database's Customize layout on a row-page view tab not applied yet. Other editors hide it; Apply removes it. Never write it.",
@@ -89,7 +94,7 @@ export const TABS_DATA = {
 
 export const describeTabs = (_config: Record<string, unknown> = {}): BlockToolDescription => ({
   summary: 'A set of tabs. Each tab is a child tab block.',
-  guidance: 'Create one with tabs.create. Add and delete tabs with tabs.addTab and tabs.deleteTab. Which tab is open is per person and never saved.',
+  guidance: 'Create one with tabs.create. Add and delete tabs with tabs.addTab and tabs.deleteTab. Set data.layout to "side" for tabs in a column; omit it for tabs on top. Which tab is open is per person and never saved.',
   data: TABS_DATA,
   inputFields: [],
   defaultData: {},

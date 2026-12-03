@@ -336,6 +336,8 @@
   "tools.columns.turnInto": "ಕಾಲಮ್‌ಗಳಿಗೆ ಪರಿವರ್ತಿಸಿ",
   "tools.tabs.defaultTitle": "ಟ್ಯಾಬ್ {number}",
   "tools.tabs.addTab": "ಟ್ಯಾಬ್ ಸೇರಿಸಿ",
+  "tools.tabs.layoutTop": "ಟ್ಯಾಬ್‌ಗಳು ಮೇಲೆ",
+  "tools.tabs.layoutSide": "ಟ್ಯಾಬ್‌ಗಳು ಬದಿಯಲ್ಲಿ",
   "tools.tabs.rename": "ಮರುಹೆಸರಿಸಿ",
   "tools.tabs.editIcon": "ಐಕಾನ್ ಸಂಪಾದಿಸಿ",
   "tools.tabs.delete": "ಅಳಿಸಿ",

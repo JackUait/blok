@@ -317,6 +317,8 @@
   "tools.columns.turnInto": "Convertește în coloane",
   "tools.tabs.defaultTitle": "Fila {number}",
   "tools.tabs.addTab": "Adaugă o filă",
+  "tools.tabs.layoutTop": "File sus",
+  "tools.tabs.layoutSide": "File în lateral",
   "tools.tabs.rename": "Redenumește",
   "tools.tabs.editIcon": "Editează pictograma",
   "tools.tabs.delete": "Șterge",

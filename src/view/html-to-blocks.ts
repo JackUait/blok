@@ -1060,7 +1060,7 @@ const emitTabs = (ctx: Ctx, element: HtmlElement): void => {
     return;
   }
 
-  const tabs = push(ctx, 'tabs', {});
+  const tabs = push(ctx, 'tabs', attr(element, 'data-blok-tabs-layout') === 'side' ? { layout: 'side' } : {});
 
   for (const section of sections) {
     later(ctx, () => emitTab(ctx, section, tabs));

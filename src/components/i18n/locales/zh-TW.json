@@ -346,6 +346,8 @@
   "tools.columns.turnInto": "轉換為多欄版面",
   "tools.tabs.defaultTitle": "分頁 {number}",
   "tools.tabs.addTab": "新增分頁",
+  "tools.tabs.layoutTop": "分頁在上方",
+  "tools.tabs.layoutSide": "分頁在側邊",
   "tools.tabs.rename": "重新命名",
   "tools.tabs.editIcon": "編輯圖示",
   "tools.tabs.delete": "刪除",

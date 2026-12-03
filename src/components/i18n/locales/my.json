@@ -336,6 +336,8 @@
   "tools.columns.turnInto": "ကော်လံများအဖြစ် ပြောင်းရန်",
   "tools.tabs.defaultTitle": "တဘ် {number}",
   "tools.tabs.addTab": "တဘ် ထည့်ရန်",
+  "tools.tabs.layoutTop": "တဘ်များ အပေါ်တွင်",
+  "tools.tabs.layoutSide": "တဘ်များ ဘေးတွင်",
   "tools.tabs.rename": "အမည်ပြောင်း",
   "tools.tabs.editIcon": "အိုင်ကွန် တည်းဖြတ်",
   "tools.tabs.delete": "ဖျက်ရန်",

@@ -1,8 +1,12 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { getElementDirection } from '../../components/utils/direction';
 import { TABS_ATTR } from './constants';
+import type { StripAxis } from './motion';
+import { awayFromStrip, createStripDock, type StripDockOptions } from './strip-dock';
 
 const DRAG_THRESHOLD_PX = 4;
+// Pulled this far across the strip, a drag stops reordering and lifts every tab.
+const LIFT_PX = 28;
 // How long a block dragged over a pill rests there before the tab opens.
 const DWELL_MS = 450;
 
@@ -16,17 +20,24 @@ export interface PillGesturesOptions {
   onReorder(id: string, before: string | undefined): void;
   /** Open a tab because a block is being dragged over its pill. */
   onDwell(id: string): void;
+  /** The way the strip runs. Tabs reorder along it. Default: along the line. */
+  axis?(): StripAxis;
+  /** Lets the tabs be lifted off and put down on the other side of the block. */
+  dock?: StripDockOptions;
 }
 
 interface DragState {
-  pill: HTMLElement;
+  /** Null when the press began on an empty part of the strip. */
+  pill: HTMLElement | null;
   pointerId: number;
   startX: number;
+  startY: number;
+  axis: StripAxis;
   moved: boolean;
   /** Index the dragged pill would land at once dropped. */
   target: number;
   from: number;
-  /** Inline-start offset of every pill at drag start, plus its width. */
+  /** Offset of every pill along the strip at drag start, plus its size. */
   slots: { start: number; width: number }[];
 }
 
@@ -34,7 +45,8 @@ const pillId = (pill: HTMLElement): string => pill.dataset.tabId ?? '';
 
 /**
  * Pointer gestures on the tab strip:
- * - drag a pill sideways to reorder; the other pills slide out of its way;
+ * - drag a pill along the strip to reorder; the other pills slide out of its way;
+ * - pull it across the strip and every tab lifts off, to dock on the other side;
  * - while a block is being dragged, rest on a pill to open that tab.
  * @param options - strip elements and callbacks
  * @returns a cleanup function
@@ -48,14 +60,37 @@ export const attachPillGestures = (options: PillGesturesOptions): (() => void) =
     suppressClick: false,
   };
 
-  const inlineSign = (): number => (getElementDirection(scroller) === 'rtl' ? -1 : 1);
+  const dock = options.dock === undefined ? null : createStripDock(strip, scroller, options.dock);
+  const axisNow = (): StripAxis => options.axis?.() ?? 'inline';
+  const canLift = (): boolean => options.dock?.canLift() === true;
+  // A column runs down the page in every reading direction.
+  const signOf = (axis: StripAxis): number => (axis === 'inline' && getElementDirection(scroller) === 'rtl' ? -1 : 1);
 
-  const slotOf = (pill: HTMLElement): { start: number; width: number } => {
+  const slotOf = (axis: StripAxis) => (pill: HTMLElement): { start: number; width: number } => {
     const rect = pill.getBoundingClientRect();
     const box = scroller.getBoundingClientRect();
-    const start = inlineSign() === 1 ? rect.left - box.left : box.right - rect.right;
+
+    if (axis === 'block') {
+      return { start: rect.top - box.top, width: rect.height };
+    }
+
+    const start = signOf(axis) === 1 ? rect.left - box.left : box.right - rect.right;
 
     return { start, width: rect.width };
+  };
+
+  // Core reads a press dragged over another block as a block-range selection
+  // (crossBlockSelection listens on document). A tab drag is not one. Core
+  // drops its own watch on the next mouseover that comes with no button held.
+  const swallow = (event: Event): void => event.stopPropagation();
+  const holdPointer = (held: boolean): void => {
+    (['mouseover', 'mousemove', 'mouseup'] as const).forEach((type) => {
+      if (held) {
+        document.addEventListener(type, swallow, true);
+      } else {
+        document.removeEventListener(type, swallow, true);
+      }
+    });
   };
 
   const clearShifts = (): void => {
@@ -67,23 +102,33 @@ export const attachPillGestures = (options: PillGesturesOptions): (() => void) =
   };
 
   const onPointerDown = (event: PointerEvent): void => {
-    const pill = event.target instanceof Element ? event.target.closest<HTMLElement>(`[${TABS_ATTR.pill}]`) : null;
+    const origin = event.target instanceof Element ? event.target : null;
+    const pill = origin?.closest<HTMLElement>(`[${TABS_ATTR.pill}]`) ?? null;
+    const onAdd = origin?.closest(`[${TABS_ATTR.add}]`) !== null && origin !== null;
 
-    if (pill === null || event.button !== 0 || options.isReadOnly() || pill.hasAttribute('data-renaming')) {
+    if (event.button !== 0 || options.isReadOnly() || onAdd || pill?.hasAttribute('data-renaming') === true) {
+      return;
+    }
+
+    // An empty part of the strip only lifts.
+    if (pill === null && !canLift()) {
       return;
     }
 
     const pills = options.pills();
-    const from = pills.indexOf(pill);
+    const from = pill === null ? -1 : pills.indexOf(pill);
+    const axis = axisNow();
 
     state.drag = {
       pill,
       pointerId: event.pointerId,
       startX: event.clientX,
+      startY: event.clientY,
+      axis,
       moved: false,
       target: from,
       from,
-      slots: pills.map(slotOf),
+      slots: pills.map(slotOf(axis)),
     };
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerup', onPointerUp);
@@ -97,24 +142,51 @@ export const attachPillGestures = (options: PillGesturesOptions): (() => void) =
       return;
     }
 
-    const dx = event.clientX - drag.startX;
+    if (dock?.isLifted() === true) {
+      dock.move(event);
 
-    if (!drag.moved && Math.abs(dx) < DRAG_THRESHOLD_PX) {
+      return;
+    }
+
+    const dx = event.clientX - drag.startX;
+    const dy = event.clientY - drag.startY;
+    const travel = drag.axis === 'block' ? dy : dx;
+    const away = awayFromStrip(drag.axis, dx, dy);
+    const pill = drag.pill;
+
+    if (!drag.moved && Math.max(Math.abs(travel), away) < DRAG_THRESHOLD_PX) {
+      return;
+    }
+
+    if (dock !== null && canLift() && (pill === null || away > LIFT_PX)) {
+      drag.moved = true;
+      holdPointer(true);
+      pill?.removeAttribute('data-dragging');
+      clearShifts();
+      dock.lift(event);
+      dock.move(event);
+
+      return;
+    }
+
+    if (pill === null) {
       return;
     }
 
     if (!drag.moved) {
       drag.moved = true;
-      drag.pill.setAttribute('data-dragging', '');
+      holdPointer(true);
+      pill.setAttribute('data-dragging', '');
       strip.setAttribute('data-reordering', '');
     }
 
-    const sign = inlineSign();
+    const sign = signOf(drag.axis);
+    const translate = drag.axis === 'block' ? 'translateY' : 'translateX';
     const self = drag.slots[drag.from];
     const first = drag.slots[0];
     const last = drag.slots[drag.slots.length - 1];
     // Keep the pill inside the strip, measured along the reading direction.
-    const along = Math.min(Math.max(dx * sign, first.start - self.start), last.start + last.width - (self.start + self.width));
+    const along = Math.min(Math.max(travel * sign, first.start - self.start), last.start + last.width - (self.start + self.width));
     const center = self.start + along + self.width / 2;
 
     // Final index = how many other pills now sit before the dragged one.
@@ -124,29 +196,29 @@ export const attachPillGestures = (options: PillGesturesOptions): (() => void) =
 
       return index !== drag.from && (other < center || (other === center && index > drag.from));
     }).length;
-    drag.pill.style.setProperty('transform', `translateX(${along * sign}px)`);
+    pill.style.setProperty('transform', `${translate}(${along * sign}px)`);
 
     const gap = drag.slots.length > 1 ? drag.slots[1].start - (drag.slots[0].start + drag.slots[0].width) : 0;
 
-    options.pills().forEach((pill, index) => {
-      if (pill === drag.pill) {
+    options.pills().forEach((other, index) => {
+      if (other === pill) {
         return;
       }
 
       const movesBack = drag.from < index && index <= drag.target;
       const movesForward = drag.target <= index && index < drag.from;
 
-      pill.setAttribute('data-shifting', '');
+      other.setAttribute('data-shifting', '');
 
       if (!movesBack && !movesForward) {
-        pill.style.removeProperty('transform');
+        other.style.removeProperty('transform');
 
         return;
       }
 
       const shift = (movesBack ? -1 : 1) * (self.width + gap);
 
-      pill.style.setProperty('transform', `translateX(${shift * sign}px)`);
+      other.style.setProperty('transform', `${translate}(${shift * sign}px)`);
     });
   };
 
@@ -162,22 +234,32 @@ export const attachPillGestures = (options: PillGesturesOptions): (() => void) =
       return;
     }
 
-    drag.pill.removeAttribute('data-dragging');
+    drag.pill?.removeAttribute('data-dragging');
     // The click a drag causes fires in the same task as pointerup. When the
     // pointer ends elsewhere no click comes, so the flag must not outlive the task.
     state.suppressClick = true;
+    // The same goes for the mouseup held back from core.
     window.setTimeout(() => {
       state.suppressClick = false;
+      holdPointer(false);
     }, 0);
     clearShifts();
 
-    if (!commit || drag.target === drag.from) {
+    if (dock?.isLifted() === true) {
+      dock.release(commit);
+
       return;
     }
 
-    const before = options.pills().filter(pill => pill !== drag.pill)[drag.target];
+    const pill = drag.pill;
 
-    options.onReorder(pillId(drag.pill), before === undefined ? undefined : pillId(before));
+    if (!commit || pill === null || drag.target === drag.from) {
+      return;
+    }
+
+    const before = options.pills().filter(other => other !== pill)[drag.target];
+
+    options.onReorder(pillId(pill), before === undefined ? undefined : pillId(before));
   };
 
   const onPointerUp = (event: PointerEvent): void => {

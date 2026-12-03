@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Muuta sarakkeiksi",
   "tools.tabs.defaultTitle": "Välilehti {number}",
   "tools.tabs.addTab": "Lisää välilehti",
+  "tools.tabs.layoutTop": "Välilehdet ylhäällä",
+  "tools.tabs.layoutSide": "Välilehdet sivulla",
   "tools.tabs.rename": "Nimeä uudelleen",
   "tools.tabs.editIcon": "Muokkaa kuvaketta",
   "tools.tabs.delete": "Poista",

@@ -320,6 +320,8 @@
   "tools.columns.turnInto": "تحويل إلى أعمدة",
   "tools.tabs.defaultTitle": "علامة التبويب {number}",
   "tools.tabs.addTab": "إضافة علامة تبويب",
+  "tools.tabs.layoutTop": "علامات التبويب في الأعلى",
+  "tools.tabs.layoutSide": "علامات التبويب على الجانب",
   "tools.tabs.rename": "إعادة تسمية",
   "tools.tabs.editIcon": "تعديل الأيقونة",
   "tools.tabs.delete": "حذف",

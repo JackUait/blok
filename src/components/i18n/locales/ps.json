@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "کالمونو ته بدل کړئ",
   "tools.tabs.defaultTitle": "ټب {number}",
   "tools.tabs.addTab": "ټب اضافه کړئ",
+  "tools.tabs.layoutTop": "ټبونه پورته",
+  "tools.tabs.layoutSide": "ټبونه په څنګ کې",
   "tools.tabs.rename": "نوم بدل کړئ",
   "tools.tabs.editIcon": "آیکون سم کړئ",
   "tools.tabs.delete": "ړنګ کړئ",

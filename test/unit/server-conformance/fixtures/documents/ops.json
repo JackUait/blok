@@ -9,13 +9,13 @@
     "name": "schema",
     "op": "schema",
     "input": "{}",
-    "outputSha256": "a05de1d0326164b496e12129411a2be0c9f73da61fbef9680183d7a5735129df"
+    "outputSha256": "b6f3ece0fe8ee10fd28783453b376900d10a0cab8bf1945cad5fd8bfb18e7925"
   },
   {
     "name": "manifest",
     "op": "manifest",
     "input": "{}",
-    "outputSha256": "3383a8af15dda9e37edb3084d71e7c36f585369e3784f00bd4136513f8f514f8"
+    "outputSha256": "12e378ac30c131b21cc92290192c3cdf735662fec2bfd556cc38c6d357923b8e"
   },
   {
     "name": "article.markdown",
@@ -712,6 +712,122 @@
     "input": "{\"markdown\":\"**🍎 Fruit & \\\\<Veg>**\\n\\nBody **one**\\n\\nPage\\n\\nBody two\\n\\n**Empty**\"}",
     "normalizeIds": true,
     "output": "{\"blocks\":[{\"id\":\"md-X-0\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"🍎 Fruit & <Veg>\",\"marks\":{\"bold\":true}}]}},{\"id\":\"md-X-1\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Body \"},{\"text\":\"one\",\"marks\":{\"bold\":true}}]}},{\"id\":\"md-X-2\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Page\"}]}},{\"id\":\"md-X-3\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Body two\"}]}},{\"id\":\"md-X-4\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Empty\",\"marks\":{\"bold\":true}}]}}],\"warnings\":[]}"
+  },
+  {
+    "name": "sideTabs.markdown",
+    "op": "blocksToMarkdown",
+    "input": "{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]}",
+    "output": "{\"markdown\":\"**One**\\n\\nBody one\\n\\n**Two**\\n\\nBody two\\n\\n**Three**\",\"warnings\":[{\"construct\":\"tabs\",\"action\":\"degraded\",\"detail\":\"tabs are written one after another, each under its bold title; switching between them is lost\"},{\"construct\":\"tabs\",\"action\":\"degraded\",\"detail\":\"tabs are written one after another, each under its bold title; switching between them is lost\"}]}"
+  },
+  {
+    "name": "sideTabs.html",
+    "op": "blocksToHtml",
+    "input": "{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]}",
+    "output": "<div data-blok-tabs data-blok-tabs-layout=\"side\"><section data-blok-tab><h4 data-blok-tab-title>One</h4><p>Body one</p></section><section data-blok-tab><h4 data-blok-tab-title>Two</h4><p>Body two</p></section></div><div data-blok-tabs><section data-blok-tab><h4 data-blok-tab-title>Three</h4></section></div>"
+  },
+  {
+    "name": "sideTabs.text",
+    "op": "blocksToPlainText",
+    "input": "{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]}",
+    "output": "One\n\nBody one\n\nTwo\n\nBody two\n\nThree"
+  },
+  {
+    "name": "sideTabs.text.hidden",
+    "op": "blocksToPlainText",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"includeHiddenText\":true}",
+    "output": "One\n\nBody one\n\nTwo\n\nBody two\n\nThree"
+  },
+  {
+    "name": "sideTabs.report",
+    "op": "blocksToPlainTextWithReport",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"includeHiddenText\":false}",
+    "output": "{\"text\":\"One\\n\\nBody one\\n\\nTwo\\n\\nBody two\\n\\nThree\",\"warnings\":[]}"
+  },
+  {
+    "name": "sideTabs.inspect",
+    "op": "inspect",
+    "input": "{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]}",
+    "output": "{\"blockCount\":7,\"malformedBlockCount\":0,\"isEmpty\":false,\"unrecognizedBlockTypes\":[]}"
+  },
+  {
+    "name": "sideTabs.extract",
+    "op": "extractTexts",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"includeCode\":false}",
+    "output": "[\"One\",\"Body one\",\"Two\",\"Body two\",\"Three\"]"
+  },
+  {
+    "name": "sideTabs.extract.code",
+    "op": "extractTexts",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"includeCode\":true}",
+    "output": "[\"One\",\"Body one\",\"Two\",\"Body two\",\"Three\"]"
+  },
+  {
+    "name": "sideTabs.pageIndex",
+    "op": "pageIndex",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]}}",
+    "output": "{\"owners\":[],\"text\":[{\"blockId\":\"tabs\",\"order\":0,\"text\":\"\"},{\"blockId\":\"t1\",\"order\":1,\"text\":\"One\"},{\"blockId\":\"p1\",\"order\":2,\"text\":\"Body one\"},{\"blockId\":\"t2\",\"order\":3,\"text\":\"Two\"},{\"blockId\":\"p2\",\"order\":4,\"text\":\"Body two\"},{\"blockId\":\"odd\",\"order\":5,\"text\":\"\"},{\"blockId\":\"t3\",\"order\":6,\"text\":\"Three\"}],\"references\":[]}"
+  },
+  {
+    "name": "sideTabs.markdown.title",
+    "op": "blocksToMarkdown",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"title\":true}",
+    "output": "{\"markdown\":\"**One**\\n\\nBody one\\n\\n**Two**\\n\\nBody two\\n\\n**Three**\",\"warnings\":[{\"construct\":\"tabs\",\"action\":\"degraded\",\"detail\":\"tabs are written one after another, each under its bold title; switching between them is lost\"},{\"construct\":\"tabs\",\"action\":\"degraded\",\"detail\":\"tabs are written one after another, each under its bold title; switching between them is lost\"}]}"
+  },
+  {
+    "name": "sideTabs.html.title",
+    "op": "blocksToHtml",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"title\":true}",
+    "output": "<div data-blok-tabs data-blok-tabs-layout=\"side\"><section data-blok-tab><h4 data-blok-tab-title>One</h4><p>Body one</p></section><section data-blok-tab><h4 data-blok-tab-title>Two</h4><p>Body two</p></section></div><div data-blok-tabs><section data-blok-tab><h4 data-blok-tab-title>Three</h4></section></div>"
+  },
+  {
+    "name": "sideTabs.text.title",
+    "op": "blocksToPlainText",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"includeHiddenText\":false,\"title\":true}",
+    "output": "One\n\nBody one\n\nTwo\n\nBody two\n\nThree"
+  },
+  {
+    "name": "sideTabs.html.pages",
+    "op": "blocksToHtmlWithPages",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"pages\":{\"pg-ref\":{\"title\":\"Specs\",\"icon\":{\"type\":\"emoji\",\"value\":\"📐\"},\"href\":\"/p/pg-ref\"},\"pg-elsewhere\":{\"access\":\"none\"},\"pg-child-a\":null,\"pg-cap\":{\"title\":\"Bad\",\"href\":\"javascript:alert(1)\"},\"pg-child-b\":{\"icon\":{\"type\":\"image\",\"url\":\"https://cdn/b.png\"},\"title\":\"\"},\"toString\":{\"title\":\"prototype key\"}}}",
+    "output": "<div data-blok-tabs data-blok-tabs-layout=\"side\"><section data-blok-tab><h4 data-blok-tab-title>One</h4><p>Body one</p></section><section data-blok-tab><h4 data-blok-tab-title>Two</h4><p>Body two</p></section></div><div data-blok-tabs><section data-blok-tab><h4 data-blok-tab-title>Three</h4></section></div>"
+  },
+  {
+    "name": "sideTabs.markdown.pages.title",
+    "op": "blocksToMarkdownWithPages",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"pages\":{\"pg-ref\":{\"title\":\"Specs\",\"icon\":{\"type\":\"emoji\",\"value\":\"📐\"},\"href\":\"/p/pg-ref\"},\"pg-elsewhere\":{\"access\":\"none\"},\"pg-child-a\":null,\"pg-cap\":{\"title\":\"Bad\",\"href\":\"javascript:alert(1)\"},\"pg-child-b\":{\"icon\":{\"type\":\"image\",\"url\":\"https://cdn/b.png\"},\"title\":\"\"},\"toString\":{\"title\":\"prototype key\"}},\"title\":true}",
+    "output": "{\"markdown\":\"**One**\\n\\nBody one\\n\\n**Two**\\n\\nBody two\\n\\n**Three**\",\"warnings\":[{\"construct\":\"tabs\",\"action\":\"degraded\",\"detail\":\"tabs are written one after another, each under its bold title; switching between them is lost\"},{\"construct\":\"tabs\",\"action\":\"degraded\",\"detail\":\"tabs are written one after another, each under its bold title; switching between them is lost\"}]}"
+  },
+  {
+    "name": "sideTabs.inject",
+    "op": "injectTexts",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"includeCode\":true,\"texts\":[\"«One»\",\"«Body one»\",\"«Two»\",\"«Body two»\",\"«Three»\"]}",
+    "output": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"«One»\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"«Body one»\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"«Two»\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"«Body two»\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"«Three»\"},\"parent\":\"odd\"}]}}"
+  },
+  {
+    "name": "sideTabs.inject.same",
+    "op": "injectTexts",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"includeCode\":false,\"texts\":[\"One\",\"Body one\",\"Two\",\"Body two\",\"Three\"]}",
+    "output": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]}}"
+  },
+  {
+    "name": "sideTabs.remap",
+    "op": "remapPageDocument",
+    "input": "{\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"t1\",\"t2\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"tabs\",\"content\":[\"p1\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"t3\"]},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"odd\"}]},\"blockIds\":{\"tabs\":\"N-tabs\",\"t1\":\"N-t1\",\"p1\":\"N-p1\",\"t2\":\"N-t2\",\"p2\":\"N-p2\",\"odd\":\"N-odd\",\"t3\":\"N-t3\"},\"pageIds\":{}}",
+    "output": "{\"document\":{\"blocks\":[{\"id\":\"N-tabs\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"},\"content\":[\"N-t1\",\"N-t2\"]},{\"id\":\"N-t1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"N-tabs\",\"content\":[\"N-p1\"]},{\"id\":\"N-p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body one\"},\"parent\":\"N-t1\"},{\"id\":\"N-t2\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"N-tabs\",\"content\":[\"N-p2\"]},{\"id\":\"N-p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"N-t2\"},{\"id\":\"N-odd\",\"type\":\"tabs\",\"data\":{\"layout\":\"diagonal\"},\"content\":[\"N-t3\"]},{\"id\":\"N-t3\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"N-odd\"}]}}"
+  },
+  {
+    "name": "sideTabs.html.reimport",
+    "op": "htmlToBlocks",
+    "input": "{\"html\":\"<div data-blok-tabs data-blok-tabs-layout=\\\"side\\\"><section data-blok-tab><h4 data-blok-tab-title>One</h4><p>Body one</p></section><section data-blok-tab><h4 data-blok-tab-title>Two</h4><p>Body two</p></section></div><div data-blok-tabs><section data-blok-tab><h4 data-blok-tab-title>Three</h4></section></div>\"}",
+    "normalizeIds": true,
+    "output": "{\"blocks\":[{\"id\":\"html-X-0\",\"type\":\"tabs\",\"data\":{\"layout\":\"side\"}},{\"id\":\"html-X-1\",\"type\":\"tab\",\"data\":{\"title\":\"One\"},\"parent\":\"html-X-0\"},{\"id\":\"html-X-2\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Body one\"}]},\"parent\":\"html-X-1\"},{\"id\":\"html-X-3\",\"type\":\"tab\",\"data\":{\"title\":\"Two\"},\"parent\":\"html-X-0\"},{\"id\":\"html-X-4\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Body two\"}]},\"parent\":\"html-X-3\"},{\"id\":\"html-X-5\",\"type\":\"tabs\",\"data\":{}},{\"id\":\"html-X-6\",\"type\":\"tab\",\"data\":{\"title\":\"Three\"},\"parent\":\"html-X-5\"}],\"warnings\":[]}"
+  },
+  {
+    "name": "sideTabs.markdown.reimport",
+    "op": "markdownToBlocks",
+    "input": "{\"markdown\":\"**One**\\n\\nBody one\\n\\n**Two**\\n\\nBody two\\n\\n**Three**\"}",
+    "normalizeIds": true,
+    "output": "{\"blocks\":[{\"id\":\"md-X-0\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"One\",\"marks\":{\"bold\":true}}]}},{\"id\":\"md-X-1\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Body one\"}]}},{\"id\":\"md-X-2\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Two\",\"marks\":{\"bold\":true}}]}},{\"id\":\"md-X-3\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Body two\"}]}},{\"id\":\"md-X-4\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Three\",\"marks\":{\"bold\":true}}]}}],\"warnings\":[]}"
   },
   {
     "name": "strayInToggle.markdown",
@@ -2295,13 +2411,13 @@
     "name": "mcp.surface.default",
     "op": "mcpSurface",
     "input": "{\"source\":true}",
-    "outputSha256": "9597a8825115c284867ace4ee99335a77ed834202615a1682e509915cfb493f5"
+    "outputSha256": "6a247a89b9cd21dd4be9adbd704dccf789e7fb6f62acb95c2fca9081d5d46931"
   },
   {
     "name": "mcp.surface.pageMap.live",
     "op": "mcpSurface",
     "input": "{\"pageTitles\":\"page-map\",\"sync\":true,\"source\":true,\"uploads\":true,\"comments\":false,\"schema\":\"full\",\"handleIdleMs\":90500}",
-    "outputSha256": "22e9a92beed42347ecf335e334ae50a8c4b4f641960195dbca11ca2a480a0e8c"
+    "outputSha256": "9df0b1beb729cb23355c757680f2cd0bec0c1b568724e9e66fa984217d53ff70"
   },
   {
     "name": "mcp.prompt",
@@ -2494,6 +2610,12 @@
     "op": "agentExecute",
     "input": "{\"services\":[],\"actor\":{\"id\":\"agent-x\",\"name\":\"Agent\",\"kind\":\"agent\"},\"document\":{\"blocks\":[{\"id\":\"db\",\"type\":\"database\",\"content\":[],\"data\":{\"title\":\"Tasks\",\"activeViewId\":\"v\",\"schema\":[{\"id\":\"t\",\"name\":\"Name\",\"type\":\"title\",\"position\":\"a0\"},{\"id\":\"uid\",\"name\":\"ID\",\"type\":\"uniqueId\",\"position\":\"a1\"},{\"id\":\"due\",\"name\":\"Due\",\"type\":\"date\",\"position\":\"a2\"},{\"id\":\"rel\",\"name\":\"Related\",\"type\":\"relation\",\"position\":\"a3\",\"relation\":{\"targetDatabaseId\":\"db\"}},{\"id\":\"names\",\"name\":\"Names\",\"type\":\"rollup\",\"position\":\"a4\",\"rollup\":{\"relationPropertyId\":\"rel\",\"targetPropertyId\":\"t\",\"function\":\"show_original\"}}],\"views\":[{\"id\":\"v\",\"name\":\"Table\",\"type\":\"table\",\"position\":\"a0\",\"sorts\":[],\"visibleProperties\":[],\"filters\":[{\"id\":\"f1\",\"propertyId\":\"uid\",\"operator\":\"is_empty\",\"value\":null},{\"id\":\"f2\",\"propertyId\":\"due\",\"operator\":\"end:before\",\"value\":\"2026-10-07\"}],\"filterTree\":{\"id\":\"g\",\"conjunction\":\"and\",\"filterRules\":[{\"id\":\"f3\",\"propertyId\":\"names\",\"operator\":\"none:starts_with\",\"value\":\"x\"}]}}]}}]},\"batch\":{\"commands\":[{\"name\":\"doc.read\",\"args\":{\"ids\":[\"db\"],\"detail\":\"full\"}}]}}",
     "output": "{\"result\":{\"ok\":true,\"revision\":\"h135fdb39d1f712\",\"results\":[{\"revision\":\"h135fdb39d1f712\",\"rootId\":null,\"blocks\":[{\"id\":\"db\",\"type\":\"database\",\"depth\":0,\"attrs\":{\"title\":\"Tasks\",\"activeViewId\":\"v\"},\"data\":{\"title\":\"Tasks\",\"activeViewId\":\"v\",\"schema\":[{\"id\":\"t\",\"name\":\"Name\",\"type\":\"title\",\"position\":\"a0\"},{\"id\":\"uid\",\"name\":\"ID\",\"type\":\"uniqueId\",\"position\":\"a1\"},{\"id\":\"due\",\"name\":\"Due\",\"type\":\"date\",\"position\":\"a2\"},{\"id\":\"rel\",\"name\":\"Related\",\"type\":\"relation\",\"position\":\"a3\",\"relation\":{\"targetDatabaseId\":\"db\"}},{\"id\":\"names\",\"name\":\"Names\",\"type\":\"rollup\",\"position\":\"a4\",\"rollup\":{\"relationPropertyId\":\"rel\",\"targetPropertyId\":\"t\",\"function\":\"show_original\"}}],\"views\":[{\"id\":\"v\",\"name\":\"Table\",\"type\":\"table\",\"position\":\"a0\",\"sorts\":[],\"visibleProperties\":[],\"filters\":[{\"id\":\"f1\",\"propertyId\":\"uid\",\"operator\":\"is_empty\",\"value\":null},{\"id\":\"f2\",\"propertyId\":\"due\",\"operator\":\"end:before\",\"value\":\"2026-10-07\"}],\"filterTree\":{\"id\":\"g\",\"conjunction\":\"and\",\"filterRules\":[{\"id\":\"f3\",\"propertyId\":\"names\",\"operator\":\"none:starts_with\",\"value\":\"x\"}]}}],\"automations\":{\"version\":1,\"definitions\":[]}}}]}],\"refs\":{},\"changed\":{\"created\":[],\"updated\":[],\"moved\":[],\"removed\":[]},\"warnings\":[]},\"document\":{\"blocks\":[{\"id\":\"db\",\"type\":\"database\",\"data\":{\"title\":\"Tasks\",\"activeViewId\":\"v\",\"schema\":[{\"id\":\"t\",\"name\":\"Name\",\"type\":\"title\",\"position\":\"a0\"},{\"id\":\"uid\",\"name\":\"ID\",\"type\":\"uniqueId\",\"position\":\"a1\"},{\"id\":\"due\",\"name\":\"Due\",\"type\":\"date\",\"position\":\"a2\"},{\"id\":\"rel\",\"name\":\"Related\",\"type\":\"relation\",\"position\":\"a3\",\"relation\":{\"targetDatabaseId\":\"db\"}},{\"id\":\"names\",\"name\":\"Names\",\"type\":\"rollup\",\"position\":\"a4\",\"rollup\":{\"relationPropertyId\":\"rel\",\"targetPropertyId\":\"t\",\"function\":\"show_original\"}}],\"views\":[{\"id\":\"v\",\"name\":\"Table\",\"type\":\"table\",\"position\":\"a0\",\"sorts\":[],\"visibleProperties\":[],\"filters\":[{\"id\":\"f1\",\"propertyId\":\"uid\",\"operator\":\"is_empty\",\"value\":null},{\"id\":\"f2\",\"propertyId\":\"due\",\"operator\":\"end:before\",\"value\":\"2026-10-07\"}],\"filterTree\":{\"id\":\"g\",\"conjunction\":\"and\",\"filterRules\":[{\"id\":\"f3\",\"propertyId\":\"names\",\"operator\":\"none:starts_with\",\"value\":\"x\"}]}}]}}]},\"edits\":[]}"
+  },
+  {
+    "name": "agent.tabs.layout.rejected",
+    "op": "agentExecute",
+    "input": "{\"services\":[],\"actor\":{\"id\":\"agent-x\",\"name\":\"Agent\",\"kind\":\"agent\"},\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{},\"content\":[\"t1\",\"t2\",\"t3\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"Fruit & <Veg>\",\"icon\":\"🍎\"},\"parent\":\"tabs\",\"content\":[\"p1\",\"pg\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body <b>one</b>\"},\"parent\":\"t1\"},{\"id\":\"pg\",\"type\":\"page\",\"data\":{\"pageId\":\"page-1\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":\"Body two\"},\"parent\":\"t2\"},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Empty\"},\"parent\":\"tabs\"}]},\"batch\":{\"commands\":[{\"name\":\"block.update\",\"args\":{\"id\":\"tabs\",\"data\":{\"layout\":\"diagonal\"}}}]}}",
+    "output": "{\"result\":{\"ok\":false,\"revision\":\"h16203c904eefad\",\"error\":{\"code\":\"DATA_REJECTED\",\"message\":\"Block \\\"tabs\\\": must be one of the allowed values. \\\"tabs\\\" takes: layout, draft. Full schema: describe({ tool: \\\"tabs\\\" }).\",\"commandIndex\":0,\"path\":\"/commands/0\",\"retryable\":false,\"details\":{\"blockId\":\"tabs\",\"problems\":[{\"path\":\"/layout\",\"message\":\"must be one of the allowed values\"}]}},\"warnings\":[]},\"document\":{\"blocks\":[{\"id\":\"tabs\",\"type\":\"tabs\",\"data\":{},\"content\":[\"t1\",\"t2\",\"t3\"]},{\"id\":\"t1\",\"type\":\"tab\",\"data\":{\"title\":\"Fruit & <Veg>\",\"icon\":\"🍎\"},\"parent\":\"tabs\",\"content\":[\"p1\",\"pg\"]},{\"id\":\"p1\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Body \"},{\"text\":\"one\",\"marks\":{\"bold\":true}}]},\"parent\":\"t1\"},{\"id\":\"pg\",\"type\":\"page\",\"data\":{\"pageId\":\"page-1\"},\"parent\":\"t1\"},{\"id\":\"t2\",\"type\":\"tab\",\"data\":{\"title\":\"\"},\"parent\":\"tabs\",\"content\":[\"p2\"]},{\"id\":\"p2\",\"type\":\"paragraph\",\"data\":{\"text\":[{\"text\":\"Body two\"}]},\"parent\":\"t2\"},{\"id\":\"t3\",\"type\":\"tab\",\"data\":{\"title\":\"Empty\"},\"parent\":\"tabs\"}]},\"edits\":[]}"
   },
   {
     "name": "mcp.execute.pageFailure",

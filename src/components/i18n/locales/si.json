@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "තීරු බවට පරිවර්තනය කරන්න",
   "tools.tabs.defaultTitle": "ටැබ {number}",
   "tools.tabs.addTab": "ටැබයක් එක් කරන්න",
+  "tools.tabs.layoutTop": "ටැබ් ඉහළින්",
+  "tools.tabs.layoutSide": "ටැබ් පැත්තෙන්",
   "tools.tabs.rename": "නැවත නම් කරන්න",
   "tools.tabs.editIcon": "නිරූපකය සංස්කරණය කරන්න",
   "tools.tabs.delete": "මකන්න",

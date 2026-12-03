@@ -2,8 +2,11 @@ import type { BlockToolData } from '../../../types';
 
 import type { LayoutDraft } from './draft';
 
-/** A tabs block saves nothing itself: its tabs are its child blocks. A database's unapplied layout block carries a draft mark. */
-export type TabsData = { draft?: LayoutDraft };
+/** Where the tabs stand. Tabs on top is the default and is never saved. */
+export type TabsLayout = 'top' | 'side';
+
+/** The tabs are child blocks. Saved here: a side view, and a database's draft mark on an unapplied layout block. */
+export type TabsData = { layout?: 'side'; draft?: LayoutDraft };
 
 export interface TabData extends BlockToolData {
   /** Plain text label shown in the tab strip. */

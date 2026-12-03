@@ -823,7 +823,12 @@ export const builtinEmitters: Record<string, Emitter> = {
   column: childrenDiv,
 
   /** A static page cannot switch tabs, so every tab renders, one after another. */
-  tabs: (block, env) => `<div data-blok-tabs>${env.renderList(env.childrenOf(block.id))}</div>`,
+  tabs: (block, env) => {
+    // `html-to-blocks.ts` reads the view back from this mark.
+    const layout = str(block.data, 'layout') === 'side' ? ' data-blok-tabs-layout="side"' : '';
+
+    return `<div data-blok-tabs${layout}>${env.renderList(env.childrenOf(block.id))}</div>`;
+  },
 
   /** `html-to-blocks.ts` reads the marked title and icon back into the tab's data. */
   tab: (block, env) => {

@@ -7,67 +7,27 @@ export interface PillBox {
   width: number;
 }
 
+/** Which way the strip runs: along the line (tabs on top) or down the column (tabs on the side). */
+export type StripAxis = 'inline' | 'block';
+
 const ENTER_MS = 300;
 // --blok-ease-popover: fast out, long settle. WAAPI cannot read a CSS var.
 const EASE_SETTLE = 'cubic-bezier(0.16, 1, 0.3, 1)';
-const FOLD_MS = 220;
-const RISE_MS = 560;
-// Under FOLD_MS: the new tab starts up while the old one is still going down.
-const RISE_DELAY_MS = 150;
-// Short of 90deg: an edge-on tab would vanish and pop back.
-const FLAT = 'perspective(240px) rotateX(88deg)';
-// A flat tab still covers the band's bottom line, so it is faded out near flat.
-const RISE_SHOWN_AT = 0.2;
-const FADE_FROM = 0.15;
-const UPRIGHT = 'perspective(240px) rotateX(0deg)';
-
-const springCache: { easing?: string } = {};
-
-const sampleSpring = (): string => {
-  const stiffness = 170;
-  const damping = 15;
-  const substeps = 4;
-  const dt = 1 / 60 / substeps;
-  const state = { x: 0, v: 0 };
-  const points = Array.from({ length: 60 }, () => {
-    const sample = Math.round(state.x * 1e4) / 1e4;
-
-    Array.from({ length: substeps }).forEach(() => {
-      state.v += (stiffness * (1 - state.x) - damping * state.v) * dt;
-      state.x += state.v * dt;
-    });
-
-    return sample;
-  });
-
-  return `linear(${[...points, 1].join(', ')})`;
-};
-
-/**
- * A damped spring sampled into a CSS linear() easing. Engines without
- * linear() get the settle curve, which lands without the overshoot.
- */
-const spring = (): string => {
-  if (springCache.easing === undefined) {
-    const supported = typeof CSS !== 'undefined'
-      && typeof CSS.supports === 'function'
-      && CSS.supports('transition-timing-function', 'linear(0, 1)');
-
-    springCache.easing = supported ? sampleSpring() : EASE_SETTLE;
-  }
-
-  return springCache.easing;
-};
 
 const canAnimate = (element: Element): boolean =>
   typeof (element as HTMLElement).animate === 'function' && !prefersReducedMotion();
 
 /**
- * The pill's box from the inline start of its offset parent (the scroller).
- * Uses offset metrics, so the result ignores transforms and scroll position.
+ * The pill's box from the start of its offset parent (the scroller), along
+ * the strip. Uses offset metrics, so the result ignores transforms and scroll position.
  * @param pill - a tab pill inside the scroller
+ * @param axis - the way the strip runs
  */
-export const measurePill = (pill: HTMLElement): PillBox => {
+export const measurePill = (pill: HTMLElement, axis: StripAxis = 'inline'): PillBox => {
+  if (axis === 'block') {
+    return { start: pill.offsetTop, width: pill.offsetHeight };
+  }
+
   const parent = pill.offsetParent instanceof HTMLElement ? pill.offsetParent : null;
   const isRtl = getElementDirection(pill) === 'rtl';
   const start = isRtl && parent !== null
@@ -78,62 +38,84 @@ export const measurePill = (pill: HTMLElement): PillBox => {
 };
 
 /**
- * Swap the open tab like folder dividers: a copy of the old tab folds down
- * flat into the sheet while the indicator unfolds up under the new pill.
+ * Put the open tab's sheet behind a pill. The slide itself is a CSS
+ * transition on the position (tabs.css), so one sheet moves and lands once.
  * @param indicator - the shared active-pill backdrop
- * @param from - its current box, or null when it has never been placed
+ * @param from - its current box, or null to place it without a slide
  * @param to - the active pill's box
- * @param onSettled - runs once the folded copy is gone; it held the scroll width until then
+ * @param onSettled - runs once the position is written
+ * @param axis - the way the strip runs
  */
-export const moveIndicator = (indicator: HTMLElement, from: PillBox | null, to: PillBox, onSettled?: () => void): void => {
-  // Read before the cancel below: a tab still rising folds from where it is.
-  const { transform: tilt, opacity } = getComputedStyle(indicator);
-  const shown = opacity === '' || Number.isNaN(Number(opacity)) ? 1 : Number(opacity);
-
-  indicator.style.setProperty('inset-inline-start', `${to.start}px`);
-  indicator.style.setProperty('width', `${to.width}px`);
-
+export const moveIndicator = (
+  indicator: HTMLElement,
+  from: PillBox | null,
+  to: PillBox,
+  onSettled?: () => void,
+  axis: StripAxis = 'inline'
+): void => {
   const unchanged = from !== null && from.start === to.start && from.width === to.width;
 
-  if (from === null || unchanged || !canAnimate(indicator)) {
+  indicator.toggleAttribute('data-still', from === null || unchanged);
+
+  // Only writes, no reads: a layout read between clearing one view's position
+  // and writing the other's would start the slide from "auto", which never animates.
+  const [startProperty, sizeProperty, otherStart, otherSize] = axis === 'block'
+    ? ['inset-block-start', 'height', 'inset-inline-start', 'width']
+    : ['inset-inline-start', 'width', 'inset-block-start', 'height'];
+
+  indicator.style.removeProperty(otherStart);
+  indicator.style.removeProperty(otherSize);
+  indicator.style.setProperty(startProperty, `${to.start}px`);
+  indicator.style.setProperty(sizeProperty, `${to.width}px`);
+  onSettled?.();
+};
+
+// --blok-tabs-settle: lands once, never passes its place. WAAPI cannot read a CSS var.
+const EASE_LAND = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const TURN_MS = 380;
+const TURN_STAGGER_MS = 16;
+const TURN_STAGGER_MAX = 8;
+const SHEET_MS = 440;
+
+/**
+ * A part of the block flies from where it stood before the strip turned to
+ * where it stands now.
+ * @param element - the part, already in its new place
+ * @param from - its box before the turn
+ * @param order - its place in the line of tabs: each leaves a moment after the one before
+ */
+export const flyFrom = (element: HTMLElement, from: DOMRect, order = 0): void => {
+  if (!canAnimate(element)) {
     return;
   }
 
-  indicator.getAnimations().forEach(animation => animation.cancel());
+  const to = element.getBoundingClientRect();
+  const dx = from.left - to.left;
+  const dy = from.top - to.top;
 
-  // A shallow clone keeps the indicator's look, corners included. The strip is mutation-free.
-  const old = indicator.cloneNode(false) as HTMLElement;
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
+    return;
+  }
 
-  old.style.setProperty('inset-inline-start', `${from.start}px`);
-  old.style.setProperty('width', `${from.width}px`);
-  old.style.removeProperty('transform');
-  indicator.after(old);
-
-  const fold = old.animate(
-    [
-      { transform: tilt === '' || tilt === 'none' ? UPRIGHT : tilt, filter: 'brightness(1)', opacity: shown },
-      { opacity: shown, offset: FADE_FROM },
-      { transform: FLAT, filter: 'brightness(0.92)', opacity: 0 },
-    ],
-    { duration: FOLD_MS, easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)', fill: 'forwards' }
+  element.animate(
+    [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+    // backwards: a late tab waits at its old place, not its new one.
+    { duration: TURN_MS, delay: Math.min(order, TURN_STAGGER_MAX) * TURN_STAGGER_MS, easing: EASE_LAND, fill: 'backwards' }
   );
+};
 
-  const settle = (): void => {
-    old.remove();
-    onSettled?.();
-  };
+/**
+ * The open tab's sheet stays out of sight while the tabs travel, then comes in.
+ * @param indicator - the shared active-pill backdrop
+ * @param ms - the whole wait and fade
+ * @param hold - the part of it spent out of sight
+ */
+export const revealIndicator = (indicator: HTMLElement, ms = SHEET_MS, hold = 0.6): void => {
+  if (!canAnimate(indicator)) {
+    return;
+  }
 
-  fold.onfinish = settle;
-  fold.oncancel = settle;
-
-  indicator.animate(
-    [
-      { transform: FLAT, opacity: 0 },
-      { opacity: 1, offset: RISE_SHOWN_AT },
-      { transform: UPRIGHT, opacity: 1 },
-    ],
-    { duration: RISE_MS, delay: RISE_DELAY_MS, easing: spring(), fill: 'backwards' }
-  );
+  indicator.animate([{ opacity: 0 }, { opacity: 0, offset: hold }, { opacity: 1 }], { duration: ms, easing: 'ease' });
 };
 
 /**

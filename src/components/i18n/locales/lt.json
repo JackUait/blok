@@ -342,6 +342,8 @@
   "tools.columns.turnInto": "Konvertuoti į stulpelius",
   "tools.tabs.defaultTitle": "Skirtukas {number}",
   "tools.tabs.addTab": "Pridėti skirtuką",
+  "tools.tabs.layoutTop": "Skirtukai viršuje",
+  "tools.tabs.layoutSide": "Skirtukai šone",
   "tools.tabs.rename": "Pervadinti",
   "tools.tabs.editIcon": "Redaguoti piktogramą",
   "tools.tabs.delete": "Ištrinti",

@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Teisenda veergudeks",
   "tools.tabs.defaultTitle": "Vahekaart {number}",
   "tools.tabs.addTab": "Lisa vahekaart",
+  "tools.tabs.layoutTop": "Vahekaardid üleval",
+  "tools.tabs.layoutSide": "Vahekaardid küljel",
   "tools.tabs.rename": "Nimeta ümber",
   "tools.tabs.editIcon": "Muuda ikooni",
   "tools.tabs.delete": "Kustuta",

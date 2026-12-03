@@ -98,7 +98,7 @@ const LAYOUT_DESCRIPTIONS: Array<{
     toolClass: BLOCK_CLASSES.tabs,
     expected: {
       summary: 'A set of tabs. Each tab is a child tab block.',
-      guidance: 'Create one with tabs.create. Add and delete tabs with tabs.addTab and tabs.deleteTab. Which tab is open is per person and never saved.',
+      guidance: 'Create one with tabs.create. Add and delete tabs with tabs.addTab and tabs.deleteTab. Set data.layout to "side" for tabs in a column; omit it for tabs on top. Which tab is open is per person and never saved.',
       inputFields: [],
       defaultData: {},
       actions: TABS_ACTIONS,

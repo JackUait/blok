@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "কলামে রূপান্তর করুন",
   "tools.tabs.defaultTitle": "ট্যাব {number}",
   "tools.tabs.addTab": "ট্যাব যোগ করুন",
+  "tools.tabs.layoutTop": "ট্যাব উপরে",
+  "tools.tabs.layoutSide": "ট্যাব পাশে",
   "tools.tabs.rename": "নাম পরিবর্তন",
   "tools.tabs.editIcon": "আইকন সম্পাদনা করুন",
   "tools.tabs.delete": "মুছুন",

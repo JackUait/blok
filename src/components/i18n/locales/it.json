@@ -317,6 +317,8 @@
   "tools.columns.turnInto": "Converti in colonne",
   "tools.tabs.defaultTitle": "Scheda {number}",
   "tools.tabs.addTab": "Aggiungi scheda",
+  "tools.tabs.layoutTop": "Schede in alto",
+  "tools.tabs.layoutSide": "Schede di lato",
   "tools.tabs.rename": "Rinomina",
   "tools.tabs.editIcon": "Modifica icona",
   "tools.tabs.delete": "Elimina",

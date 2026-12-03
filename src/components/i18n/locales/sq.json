@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "Konverto në kolona",
   "tools.tabs.defaultTitle": "Skeda {number}",
   "tools.tabs.addTab": "Shto skedë",
+  "tools.tabs.layoutTop": "Skedat sipër",
+  "tools.tabs.layoutSide": "Skedat anash",
   "tools.tabs.rename": "Riemërto",
   "tools.tabs.editIcon": "Ndrysho ikonën",
   "tools.tabs.delete": "Fshi",

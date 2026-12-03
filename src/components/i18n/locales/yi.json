@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "פֿאַרוואַנדלען אין קאָלאָנען",
   "tools.tabs.defaultTitle": "טאַב {number}",
   "tools.tabs.addTab": "צולייגן אַ טאַב",
+  "tools.tabs.layoutTop": "טאַבן אויבן",
+  "tools.tabs.layoutSide": "טאַבן אין דער זייט",
   "tools.tabs.rename": "בייט נאמען",
   "tools.tabs.editIcon": "רעדאַקטירן בילדל",
   "tools.tabs.delete": "אויסמעקן",

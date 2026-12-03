@@ -336,6 +336,8 @@
   "tools.columns.turnInto": "Баганууд болгон хөрвүүлэх",
   "tools.tabs.defaultTitle": "Таб {number}",
   "tools.tabs.addTab": "Таб нэмэх",
+  "tools.tabs.layoutTop": "Табууд дээр",
+  "tools.tabs.layoutSide": "Табууд хажууд",
   "tools.tabs.rename": "Нэр өөрчлөх",
   "tools.tabs.editIcon": "Дүрсийг засах",
   "tools.tabs.delete": "Устгах",

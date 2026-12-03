@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "நெடுவரிசைகளாக மாற்று",
   "tools.tabs.defaultTitle": "தாவல் {number}",
   "tools.tabs.addTab": "தாவலைச் சேர்",
+  "tools.tabs.layoutTop": "தாவல்கள் மேலே",
+  "tools.tabs.layoutSide": "தாவல்கள் பக்கத்தில்",
   "tools.tabs.rename": "மறுபெயரிடு",
   "tools.tabs.editIcon": "ஐகானைத் திருத்து",
   "tools.tabs.delete": "நீக்கு",

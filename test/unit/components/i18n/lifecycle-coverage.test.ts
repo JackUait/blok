@@ -305,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2253 + 141 + 643 + 13 closure for all 3050 keys', () => {
+  it('rebuilds a disjoint 2255 + 141 + 643 + 13 closure for all 3052 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -319,7 +319,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3050);
+    expect(lifecycle.size).toBe(3052);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -604,7 +604,8 @@ describe('current English catalog lifecycle coverage', () => {
       // Its mode tabs and local resets (tools.image.editModes, editModeAdjust, editModeFilters,
       // resetStraighten, resetBrightness, resetContrast, resetSaturation, resetFilter) lost their callers.
       // +1: the markup width row reads "Size" for text, by literal (tools.image.size).
-      'executable-literal': 2253,
+      // +2: the tabs block menu names its two view rows with tools.tabs.layoutTop and layoutSide by literal.
+      'executable-literal': 2255,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel

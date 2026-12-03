@@ -317,6 +317,8 @@
   "tools.columns.turnInto": "Претвори у колоне",
   "tools.tabs.defaultTitle": "Картица {number}",
   "tools.tabs.addTab": "Додај картицу",
+  "tools.tabs.layoutTop": "Картице горе",
+  "tools.tabs.layoutSide": "Картице са стране",
   "tools.tabs.rename": "Преименуј",
   "tools.tabs.editIcon": "Уреди икону",
   "tools.tabs.delete": "Обриши",

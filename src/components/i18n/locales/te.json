@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "నిలువు వరుసలకు మార్చు",
   "tools.tabs.defaultTitle": "ట్యాబ్ {number}",
   "tools.tabs.addTab": "ట్యాబ్‌ను జోడించండి",
+  "tools.tabs.layoutTop": "ట్యాబ్‌లు పైన",
+  "tools.tabs.layoutSide": "ట్యాబ్‌లు పక్కన",
   "tools.tabs.rename": "పేరు మార్చు",
   "tools.tabs.editIcon": "చిహ్నాన్ని సవరించండి",
   "tools.tabs.delete": "తొలగించు",

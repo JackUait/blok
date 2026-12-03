@@ -140,7 +140,8 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
     if (fill !== undefined && controls === 1 && fill.width >= box.width * 0.6 && fill.height >= box.height * 0.5) {
       return 'field';
     }
-    if (el.matches('[data-blok-tabs]')) {
+    // The tabs block's frame is the card that holds the open tab's content.
+    if (el.matches('[data-blok-tabs-panels]')) {
       return 'tabs';
     }
     const isRow = el.matches('[role=menuitem], [role=option], [role=menuitemradio], [role=menuitemcheckbox], [role=tab], [data-blok-popover-item]')

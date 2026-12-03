@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "แปลงเป็นคอลัมน์",
   "tools.tabs.defaultTitle": "แท็บ {number}",
   "tools.tabs.addTab": "เพิ่มแท็บ",
+  "tools.tabs.layoutTop": "แท็บอยู่ด้านบน",
+  "tools.tabs.layoutSide": "แท็บอยู่ด้านข้าง",
   "tools.tabs.rename": "เปลี่ยนชื่อ",
   "tools.tabs.editIcon": "แก้ไขไอคอน",
   "tools.tabs.delete": "ลบ",

@@ -317,6 +317,8 @@
   "tools.columns.turnInto": "Convertir en columnas",
   "tools.tabs.defaultTitle": "Pestaña {number}",
   "tools.tabs.addTab": "Añadir pestaña",
+  "tools.tabs.layoutTop": "Pestañas arriba",
+  "tools.tabs.layoutSide": "Pestañas al lado",
   "tools.tabs.rename": "Cambiar nombre",
   "tools.tabs.editIcon": "Editar icono",
   "tools.tabs.delete": "Eliminar",

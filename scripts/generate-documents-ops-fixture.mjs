@@ -85,6 +85,16 @@ const tabs = { blocks: [
   { id: 'p2', type: 'paragraph', data: { text: 'Body two' }, parent: 't2' },
   { id: 't3', type: 'tab', data: { title: 'Empty' }, parent: 'tabs' },
 ] };
+// A side view, and a layout the schema does not name: only "side" is written to the HTML.
+const sideTabs = { blocks: [
+  { id: 'tabs', type: 'tabs', data: { layout: 'side' }, content: ['t1', 't2'] },
+  { id: 't1', type: 'tab', data: { title: 'One' }, parent: 'tabs', content: ['p1'] },
+  { id: 'p1', type: 'paragraph', data: { text: 'Body one' }, parent: 't1' },
+  { id: 't2', type: 'tab', data: { title: 'Two' }, parent: 'tabs', content: ['p2'] },
+  { id: 'p2', type: 'paragraph', data: { text: 'Body two' }, parent: 't2' },
+  { id: 'odd', type: 'tabs', data: { layout: 'diagonal' }, content: ['t3'] },
+  { id: 't3', type: 'tab', data: { title: 'Three' }, parent: 'odd' },
+] };
 const strayInToggle = { blocks: [
   { id: 'tg', type: 'toggle', data: { text: 'Tog' }, content: ['tabs', 'after'] },
   { id: 'tabs', type: 'tabs', data: {}, parent: 'tg', content: ['s1', 't1'] },
@@ -213,7 +223,7 @@ const bigMarkdown = { parts: ['{"markdown":"', { repeat: 200, join: '\\n\\n', it
 const envelope = (inside, extra) => ({ parts: ['{"document":', ...inside.parts, extra] });
 
 const documents = {
-  article, callout, toc, media, pageDoc, tabs, strayInToggle, strayInCell, fullTable, textCellTable,
+  article, callout, toc, media, pageDoc, tabs, sideTabs, strayInToggle, strayInCell, fullTable, textCellTable,
   titled, imageTitled, unknownBlocks, parentAlias, nested, remapDoc,
 };
 
@@ -380,6 +390,11 @@ const buildCases = async (invoke) => {
       }],
     } }] },
     batch: { commands: [{ name: 'doc.read', args: { ids: ['db'], detail: 'full' } }] },
+  }));
+  // The tabs schema names one layout. Any other is refused, and a refused batch stamps no clock.
+  add('agent.tabs.layout.rejected', 'agentExecute', J({
+    services: [], actor: { id: 'agent-x', name: 'Agent', kind: 'agent' }, document: tabs,
+    batch: { commands: [{ name: 'block.update', args: { id: 'tabs', data: { layout: 'diagonal' } } }] },
   }));
   // The host could not make the second page: the batch fails at that insert with the host's error, the first page orphaned.
   add('mcp.execute.pageFailure', 'agentExecute', J({

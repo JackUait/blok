@@ -375,6 +375,8 @@ export const LEDGER: Record<CapabilityId, Coverage> = {
   // Named with a template (`table-duplicate-${type}`, `table-clear-${type}`), so one wildcard id each.
   'menu:tabs/tabs-rename': fld('tab.title'),
   'menu:tabs/tabs-edit-icon': fld('tab.icon'),
+  // Named with a template (`tabs-layout-${layout}`), so one wildcard id for both rows.
+  'menu:tabs/tabs-layout-*': fld('tabs.layout'),
   'menu:video/video-alignment-*': fld('video.alignment'),
   'menu:video/video-caption': fld('video.captionVisible'),
   'menu:video/video-autoplay': fld('video.autoplay'),

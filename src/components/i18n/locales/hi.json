@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "कॉलम में बदलें",
   "tools.tabs.defaultTitle": "टैब {number}",
   "tools.tabs.addTab": "टैब जोड़ें",
+  "tools.tabs.layoutTop": "टैब्स ऊपर",
+  "tools.tabs.layoutSide": "टैब्स किनारे पर",
   "tools.tabs.rename": "नाम बदलें",
   "tools.tabs.editIcon": "आइकन संपादित करें",
   "tools.tabs.delete": "हटाएं",

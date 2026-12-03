@@ -316,6 +316,8 @@
   "tools.columns.turnInto": "段組みに変換",
   "tools.tabs.defaultTitle": "タブ {number}",
   "tools.tabs.addTab": "タブを追加",
+  "tools.tabs.layoutTop": "タブを上に表示",
+  "tools.tabs.layoutSide": "タブを横に表示",
   "tools.tabs.rename": "名前を変更",
   "tools.tabs.editIcon": "アイコンを編集",
   "tools.tabs.delete": "削除",

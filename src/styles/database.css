@@ -4420,11 +4420,12 @@ button[data-blok-database-board-lane-count]:hover {
   min-width: 0;
 }
 
-/* With the grid's 4px and 1px row gap: the first tile 37.9 under the menu top (r9-addview-tiles.raw). */
+/* The list's 4 top padding and the item's 1px bottom margin are core's: the text sits 10 down and 9 over the tiles.
+   line-height: normal makes the box the text's own box. */
 [data-blok-database-view-popover-heading] {
-  padding: var(--blok-space-3) var(--blok-menu-plate-pad) 6.5px;
+  padding: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) var(--blok-menu-plate-pad) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
   font-size: 12px;
-  line-height: 14.4px;
+  line-height: normal;
   font-weight: 500;
   color: var(--blok-database-tab-text);
 }
@@ -14951,31 +14952,34 @@ button[data-blok-database-table-group-count]:hover {
   padding-block: var(--blok-database-settings-gap) var(--blok-space-2);
 }
 
-[data-blok-database-panel-page="root"] > [data-blok-database-panel-separator] + [data-blok-database-panel-section] {
+/* View settings and its pages: a line sits 11 under a row, 8 over a row, 16 over a label's text. */
+[data-blok-database-panel][data-docked]:not([data-blok-database-creation-panel]) > [data-blok-database-panel-separator] {
+  margin-block: var(--blok-panel-line-above) var(--blok-panel-line-row);
+}
+
+/* line-height: normal makes the box the text's own box, so the gaps land on the text. */
+[data-blok-database-panel][data-docked]:not([data-blok-database-creation-panel]) > [data-blok-database-panel-separator] + [data-blok-database-panel-section] {
   flex: none;
-  margin-block: var(--blok-space-2) 9px;
-  padding-block: var(--blok-space-1) 0;
-  line-height: 15px;
+  margin-block: 0 var(--blok-menu-label-gap);
+  padding-block: calc(var(--blok-panel-line-label) - var(--blok-panel-line-row)) 0;
+  line-height: normal;
+}
+
+/* The search field sits 12 over the first row. */
+[data-blok-database-panel][data-docked]:not([data-blok-database-creation-panel]) > [data-blok-database-panel-input] + :is([data-blok-database-picker-list], [data-blok-database-property-picker-list]) {
+  margin-block-start: calc(var(--blok-menu-search-gap) - var(--blok-space-1));
 }
 
 /*
  * notion-motion.md Round 38 §4 (r38-manage-sources.raw), offsets from the panel top: "Source" text at 52.3,
- * its row at 75.9, Add data source at 104.9, the line at 141.9 (inset 12), "Linked" text at 155.2, its row at 178.8.
+ * its row at 75.9.
  */
 [data-blok-database-panel-page="manage-sources"] > [data-blok-database-panel-section] {
   padding-block: 13.3px 9.2px;
 }
 
-[data-blok-database-panel-page="manage-sources"] > [data-blok-database-panel-separator] + [data-blok-database-panel-section] {
-  padding-block-start: 12.3px;
-}
-
 [data-blok-database-panel-page="manage-sources"] > :is([data-blok-database-panel-row], [data-blok-database-manage-source]) + :is([data-blok-database-panel-row], [data-blok-database-manage-source]) {
   margin-block-start: var(--blok-menu-row-gap);
-}
-
-[data-blok-database-panel-page="manage-sources"] > [data-blok-database-panel-separator] {
-  margin-block-end: 0;
 }
 
 [data-blok-database-panel][data-docked][data-blok-database-panel-page="manage-sources"] [data-blok-database-panel-icon] {
@@ -15093,10 +15097,6 @@ button[data-blok-database-table-group-count]:hover {
    box at y+54, the first option at y+94, options 29px apart with the name at x+44. */
 [data-blok-database-panel-page="pick"] > [data-blok-database-panel-input] {
   margin-block-start: 15px;
-}
-
-[data-blok-database-panel-page="pick"] > [data-blok-database-property-picker-list] {
-  margin-block-start: var(--blok-space-2);
 }
 
 /* notion-motion.md Round 18 §2 (r18-adv-addrule.raw), Round 19 §1 (r19-adv-groupmore.raw, r19-adv-andor.raw): a row with a hint is 45 tall. */
@@ -19650,12 +19650,18 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding: var(--blok-menu-plate-inset);
 }
 
-/* "Properties" / "Built-ins": 12px secondary ink, as Notion's menu section labels. */
+/* "Properties" / "Built-ins": 12px secondary ink, as Notion's menu section labels.
+   line-height: normal makes the box the text's own box, so the gaps land on the text. */
 [data-blok-database-formula-reference-label] {
-  padding: var(--blok-space-2) var(--blok-menu-plate-pad) var(--blok-space-1);
+  padding: var(--blok-space-2) var(--blok-menu-plate-pad) var(--blok-menu-label-gap);
   font-size: 12px;
   font-weight: 500;
+  line-height: normal;
   color: var(--blok-database-ink-secondary);
+}
+
+[data-blok-database-formula-reference-label]:first-child {
+  padding-block-start: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset));
 }
 
 [data-blok-database-formula-reference-item] {

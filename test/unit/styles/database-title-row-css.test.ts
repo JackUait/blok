@@ -120,8 +120,10 @@ describe("Add view is Notion's tile grid (V04)", () => {
     expect(grid).not.toMatch(/padding/);
   });
 
-  it('starts the heading on the content edge', () => {
-    expect(rule('[data-blok-database-view-popover-heading]')).toMatch(/padding: var\(--blok-space-3\) var\(--blok-menu-plate-pad\) 6\.5px/);
+  it('starts the heading on the content edge, its text 10 down and 9 over the tiles', () => {
+    expect(rule('[data-blok-database-view-popover-heading]')).toContain(
+      'padding: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) var(--blok-menu-plate-pad) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap))'
+    );
   });
 
   it('a tile is 62px tall, a menu row radius, a 24px glyph above a 14/20 label', () => {
@@ -146,10 +148,10 @@ describe("Add view is Notion's tile grid (V04)", () => {
     expect(rule('[data-blok-database-view-option]:active')).toMatch(/background-color: var\(--blok-database-pressed-bg\)/);
   });
 
-  it('the heading is 12/14.4 500 in sentence case', () => {
+  it('the heading is 12px 500 in sentence case, its box the text box', () => {
     const heading = rule('[data-blok-database-view-popover-heading]');
 
-    expect(heading).toMatch(/font-size: 12px; line-height: 14\.4px; font-weight: 500/);
+    expect(heading).toMatch(/font-size: 12px; line-height: normal; font-weight: 500/);
     expect(heading).not.toMatch(/text-transform/);
   });
 });

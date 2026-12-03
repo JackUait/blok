@@ -1089,9 +1089,12 @@ describe('cell editor CSS', () => {
   describe('view settings property picker page', () => {
     const PAGE = '[data-blok-database-panel-page="pick"]';
 
-    it('drops the search box to y+54 and the first option to y+94', () => {
+    it('drops the search box to y+54 and the first option 12 under it, as every View settings search', () => {
+      const SEARCH_THEN_LIST = '[data-blok-database-panel][data-docked]:not([data-blok-database-creation-panel]) > [data-blok-database-panel-input] + :is([data-blok-database-picker-list], [data-blok-database-property-picker-list])';
+
       expect(declared(`${PAGE} > [data-blok-database-panel-input]`, 'margin-block-start')).toEqual(['15px']);
-      expect(declared(`${PAGE} > [data-blok-database-property-picker-list]`, 'margin-block-start')).toEqual(['var(--blok-space-2)']);
+      expect(declared(`${PAGE} > [data-blok-database-property-picker-list]`, 'margin-block-start')).toEqual([]);
+      expect(declared(SEARCH_THEN_LIST, 'margin-block-start')).toEqual(['calc(var(--blok-menu-search-gap) - var(--blok-space-1))']);
     });
 
     // Menu geometry: every panel row is a plate 1px from the next, its icon box on 12 and its name on 40.

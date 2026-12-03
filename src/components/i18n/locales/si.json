@@ -2415,7 +2415,7 @@
   "tools.database.statusDefaultConfirmDescription": "නව පිටු {name} පෙරනිමි තත්ත්වය ලෙස ආරම්භ වේ. තත්ත්වය පැහැදිලිව සකසා නොමැති පවතින පිටු {name} වෙත මාරු වේ.",
   "tools.database.statusDefaultConfirmEmphasis": "තත්ත්වය පැහැදිලිව සකසා නොමැති",
   "tools.database.templateDefault": "පෙරනිමි",
-  "tools.database.templateRepeatSummaryNone": "සෑම… අනුපිටපත් කරන්න",
+  "tools.database.templateRepeatSummaryNone": "සෑම… අනුපිටපත්",
   "tools.database.templateRepeatSummaryDay": "සෑම දිනකම අනුපිටපත් කරන්න",
   "tools.database.templateRepeatSummaryWeek": "සෑම සතියකම අනුපිටපත් කරන්න",
   "tools.database.templateRepeatSummaryMonth": "සෑම මාසයකම අනුපිටපත් කරන්න",

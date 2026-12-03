@@ -1401,7 +1401,7 @@
   "tools.database.settingsSort": "Сортирай",
   "tools.database.settingsSource": "Източник",
   "tools.database.settingsDataSourceSettings": "Настройки на източника на данни",
-  "tools.database.settingsManageSources": "Управлявай източниците на данни",
+  "tools.database.settingsManageSources": "Управлявай източниците",
   "tools.database.manageSourcesAdd": "Добави източник на данни",
   "tools.database.manageSourcesLinked": "Свързани",
   "tools.database.manageSourcesLink": "Свържи източник на данни",

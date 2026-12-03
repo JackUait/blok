@@ -1672,7 +1672,7 @@
   "tools.database.calendarNextWeek": "পরের সপ্তাহ",
   "tools.database.calendarNewOnDay": "এই দিনে নতুন পৃষ্ঠা",
   "tools.database.calendarNoDateProperty": "এই ভিউটি ক্যালেন্ডার হিসেবে দেখতে একটি তারিখ বৈশিষ্ট্য যোগ করুন",
-  "tools.database.calendarShowBy": "ক্যালেন্ডার যে তারিখ অনুযায়ী দেখাবে",
+  "tools.database.calendarShowBy": "তারিখ অনুযায়ী ক্যালেন্ডার",
   "tools.database.calendarShowAs": "ক্যালেন্ডার এভাবে দেখান",
   "tools.database.calendarMonth": "মাস",
   "tools.database.calendarWeek": "সপ্তাহ",

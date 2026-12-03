@@ -804,7 +804,7 @@
   "tools.database.layoutLeaveSection": "Fjern fra seksjonen",
   "tools.database.layoutContentTab": "Innhold",
   "tools.database.layoutAddTab": "Legg til fane",
-  "tools.database.layoutLinkDataSource": "Koble til eksisterende datakilde",
+  "tools.database.layoutLinkDataSource": "Koble til datakilde",
   "tools.database.layoutLinkDataSourceSearch": "Koble til en datakilde…",
   "tools.database.layoutExistingDataSources": "Eksisterende datakilder",
   "tools.database.layoutRelatedTo": "Relatert til {name}",

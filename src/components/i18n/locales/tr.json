@@ -3018,7 +3018,7 @@
   "tools.database.linkedNewMapView": "Yeni harita görünümü",
   "tools.database.linkedNewCalendarView": "Yeni takvim görünümü",
   "tools.database.linkedViewsOn": "{name} görünümleri",
-  "tools.database.aiAutofill": "Yapay zekâ ile otomatik doldurma",
+  "tools.database.aiAutofill": "Yapay zekâ otomatik doldurma",
   "tools.database.aiAutofillBasic": "Temel",
   "tools.database.aiAutofillProperty": "Otomatik doldur: {name}",
   "tools.database.aiAutofillInstructions": "Talimatlar",

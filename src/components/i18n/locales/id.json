@@ -806,7 +806,7 @@
   "tools.database.layoutLeaveSection": "Keluarkan dari bagian",
   "tools.database.layoutContentTab": "Konten",
   "tools.database.layoutAddTab": "Tambah tab",
-  "tools.database.layoutLinkDataSource": "Tautkan sumber data yang ada",
+  "tools.database.layoutLinkDataSource": "Tautkan sumber data",
   "tools.database.layoutLinkDataSourceSearch": "Tautkan ke sumber data…",
   "tools.database.layoutExistingDataSources": "Sumber data yang ada",
   "tools.database.layoutRelatedTo": "Terkait dengan {name}",

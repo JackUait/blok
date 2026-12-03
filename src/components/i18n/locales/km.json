@@ -1898,7 +1898,7 @@
   "tools.database.propertyTypeEmail": "អ៊ីមែល",
   "tools.database.propertyTypeUniqueId": "លេខសម្គាល់",
   "tools.database.propertyTypeCreatedTime": "ពេលវេលាបង្កើត",
-  "tools.database.propertyTypeLastEditedTime": "ពេលវេលាកែសម្រួលចុងក្រោយ",
+  "tools.database.propertyTypeLastEditedTime": "ពេលវេលាកែសម្រួល",
   "tools.database.propertyTypeCreatedBy": "បង្កើតដោយ",
   "tools.database.propertyTypeLastEditedBy": "កែសម្រួលចុងក្រោយដោយ",
   "tools.database.personUnknown": "បុគ្គលមិនស្គាល់",

@@ -1427,7 +1427,7 @@
   "tools.database.settingsShowPageIcon": "ページアイコンを表示",
   "tools.database.settingsShowAuthorByline": "作成者の行を表示",
   "tools.database.settingsShowDataSourceTitle": "データソースのタイトルを表示",
-  "tools.database.hideDataSourceTitles": "データソースのタイトルを非表示",
+  "tools.database.hideDataSourceTitles": "データソース名を非表示",
   "tools.database.showDataSourceTitles": "データソースのタイトルを表示",
   "tools.database.editLayout": "レイアウトを編集",
   "tools.database.hideTitle": "タイトルを非表示",

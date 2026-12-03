@@ -3018,7 +3018,7 @@
   "tools.database.linkedNewMapView": "بینینی نەخشەی نوێ",
   "tools.database.linkedNewCalendarView": "بینینی ساڵنامەی نوێ",
   "tools.database.linkedViewsOn": "بینینەکان لەسەر {name}",
-  "tools.database.aiAutofill": "پڕکردنەوەی خۆکار بە زیرەکی دەستکرد",
+  "tools.database.aiAutofill": "پڕکردنەوەی خۆکار بە AI",
   "tools.database.aiAutofillBasic": "بنەڕەتی",
   "tools.database.aiAutofillProperty": "پڕکردنەوەی خۆکاری {name}",
   "tools.database.aiAutofillInstructions": "ڕێنماییەکان",

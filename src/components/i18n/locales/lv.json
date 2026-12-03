@@ -1914,7 +1914,7 @@
   "tools.database.propertyTypeEmail": "E-pasts",
   "tools.database.propertyTypeUniqueId": "Identifikators",
   "tools.database.propertyTypeCreatedTime": "Izveides laiks",
-  "tools.database.propertyTypeLastEditedTime": "Pēdējās rediģēšanas laiks",
+  "tools.database.propertyTypeLastEditedTime": "Rediģēšanas laiks",
   "tools.database.propertyTypeCreatedBy": "Izveidoja",
   "tools.database.propertyTypeLastEditedBy": "Pēdējo reizi rediģēja",
   "tools.database.personUnknown": "Nezināma persona",

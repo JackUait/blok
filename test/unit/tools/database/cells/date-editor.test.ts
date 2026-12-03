@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { openCellEditor } from '../../../../../src/tools/database/cells';
 import type { CellEditorContext } from '../../../../../src/tools/database/cells/types';
 import { PopoverRegistry } from '../../../../../src/components/utils/popover/popover-registry';
+import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
 import { editorRoot, makeAnchor, makeEditorContext, makeProperty, press } from './helpers';
 import en from '../../../../../src/components/i18n/locales/en.json';
 import type { DateReminderOffset, PropertyDefinition } from '../../../../../src/tools/database/types';
@@ -51,6 +52,22 @@ describe('date cell editor', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
+  });
+
+  it.each(['en', 'nl', 'de'])('opens the picker and its menus at their menu width table widths in %s', (locale) => {
+    openDate('2026-10-09', { i18n: { t: (key: string) => key, getLocale: () => locale }, onReminderChange: vi.fn(), onDateDisplayChange: vi.fn() });
+    const menuWidthOf = (selector: string): string | undefined => document.querySelector<HTMLElement>(selector)?.style.width;
+
+    expect(menuWidthOf('[data-blok-database-date-editor]')).toBe(menuWidthPx('db-date-editor', locale));
+    q('[data-blok-database-date-remind]').click();
+    expect(menuWidthOf('[data-blok-database-date-remind-menu]')).toBe(menuWidthPx('db-date-remind-menu', locale));
+    q('[data-blok-database-date-setting="dateFormat"]').click();
+    expect(menuWidthOf('[data-blok-database-date-setting-menu="dateFormat"]')).toBe(menuWidthPx('db-date-format-menu', locale));
+    q('[data-blok-database-date-time-toggle]').click();
+    q('[data-blok-database-date-setting="timeFormat"]').click();
+    expect(menuWidthOf('[data-blok-database-date-setting-menu="timeFormat"]')).toBe(menuWidthPx('db-date-time-format', locale));
+    q('[data-blok-database-date-setting="timeZone"]').click();
+    expect(menuWidthOf('[data-blok-database-date-setting-menu="timeZone"]')).toBe(menuWidthPx('db-date-zone-menu', locale));
   });
 
   it('opens on the month of the value with that day selected', () => {

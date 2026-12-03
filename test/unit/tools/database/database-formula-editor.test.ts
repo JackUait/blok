@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { IconUTurnLeft20 } from '../../../../src/components/icons';
 import { openFormulaEditor } from '../../../../src/tools/database/database-formula-editor';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import type { FormulaEditorOptions } from '../../../../src/tools/database/database-formula-editor';
 import { compileFormula } from '../../../../src/tools/database/formula';
 import type { PropertyDefinition } from '../../../../src/tools/database/types';
@@ -790,6 +791,13 @@ describe('formula editor', () => {
     const rowButton = (): HTMLButtonElement | null => document.querySelector<HTMLButtonElement>('[data-blok-database-formula-preview-row]');
     const picker = (): HTMLElement | null => document.querySelector<HTMLElement>('[data-blok-database-formula-preview-picker]');
     const options = (): Element[] => [...document.querySelectorAll('[data-blok-database-formula-preview-option]')];
+
+    it('opens the row picker at its menu width table width', () => {
+      open({ previewRows: ROWS, previewRowId: 'b' });
+      rowButton()?.click();
+
+      expect(picker()?.style.width).toBe(menuWidthPx('db-formula-preview-picker'));
+    });
 
     it('names the row it previews with', () => {
       open({ previewRows: ROWS, previewRowId: 'b' });

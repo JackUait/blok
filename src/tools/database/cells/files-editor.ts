@@ -1,3 +1,4 @@
+import { menuWidthPx } from '../../../components/utils/popover/menu-width';
 import { nanoid } from 'nanoid';
 import { IconMenu20, IconPlus20, IconCross16, IconDotsHorizontal16 } from '../../../components/icons';
 import { safeHref } from '../../../components/utils/sanitize-url';
@@ -354,13 +355,18 @@ class FilesEditor implements CellEditorHandle {
       item.setAttribute('role', 'menuitem');
       item.setAttribute('data-action', action);
       item.tabIndex = -1;
-      item.textContent = this.t(key);
+      const label = document.createElement('span');
+
+      label.setAttribute('data-blok-database-file-action-label', '');
+      label.textContent = this.t(key);
+      item.append(label);
       item.addEventListener('click', run);
 
       return item;
     });
 
     menu.setAttribute('data-blok-database-file-actions', '');
+    menu.style.width = menuWidthPx('db-file-actions', this.ctx.i18n.getLocale?.());
     menu.setAttribute('role', 'menu');
     menu.setAttribute('aria-label', file.name);
     menu.append(...buttons);

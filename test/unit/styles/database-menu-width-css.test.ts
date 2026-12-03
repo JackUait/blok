@@ -46,3 +46,26 @@ describe('database panel rows in a fixed-width menu', () => {
     wraps('[data-blok-database-panel-note]');
   });
 });
+
+describe('custom database menus in a fixed-width card', () => {
+  it.each([
+    '[data-blok-database-date-option-label]',
+    '[data-blok-database-date-zone-city]',
+    '[data-blok-database-date-zone-offset]',
+    '[data-blok-database-comment-mention-title]',
+    '[data-blok-database-comment-mention-hint]',
+    '[data-blok-database-file-action-label]',
+    '[data-blok-database-formula-preview-title]',
+  ])('ends a long %s in "…"', (selector) => {
+    ellipsizes(selector);
+  });
+
+  it('takes the width from the code, not a stylesheet floor or pin', () => {
+    expect(declared('[data-blok-database-file-actions]', 'min-width')).toEqual([]);
+    expect(declared('[data-blok-database-comment-mention-menu]', 'width')).toEqual([]);
+    expect(declared('[data-blok-database-formula-preview-picker]', 'width')).toEqual([]);
+    expect(declared('[data-blok-database-date-remind-menu]', 'width')).toEqual([]);
+    expect(declared('[data-blok-database-date-zone-menu]', 'width')).toEqual([]);
+    expect(declared('[data-blok-database-date-setting-menu="dateFormat"][data-blok-top-layer][popover]', 'width')).toEqual([]);
+  });
+});

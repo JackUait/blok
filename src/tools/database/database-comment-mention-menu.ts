@@ -1,3 +1,4 @@
+import { menuWidth } from '../../components/utils/popover/menu-width';
 import type { I18n } from '../../../types';
 import type { DatabaseCommentMention } from '../../../types/tools/database-comment';
 import { IconClock20, IconPage20 } from '../../components/icons';
@@ -15,7 +16,7 @@ export interface MentionMenuOptions {
   input: HTMLTextAreaElement;
   /** The menu's DOM parent, so a click on it stays inside the comment box. */
   host: HTMLElement;
-  i18n: Pick<I18n, 't'>;
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   locale: string;
   people?: () => readonly MentionPerson[];
   /** Absent: no Link to page section. */
@@ -36,8 +37,7 @@ interface Option {
   element: HTMLElement;
 }
 
-/** notion-motion.md Round 62 §2: 330 wide, its left 22 before the "@". */
-const MENU_WIDTH = 330;
+/** notion-motion.md Round 62 §2: its left 22 before the "@". */
 const AT_OFFSET = 22;
 /** Its bottom sits 3.5 above the comment box. */
 const GAP = 3.5;
@@ -92,6 +92,7 @@ const caretLeft = (input: HTMLTextAreaElement, index: number): number => {
  */
 export const createMentionMenu = (options: MentionMenuOptions): MentionMenu => {
   const { input, i18n: { t } } = options;
+  const width = (): number => menuWidth('db-comment-mention-menu', options.i18n.getLocale?.());
   const listId = `blok-database-comment-mention-${++ids.next}`;
   const state: {
     menu: HTMLElement | null;
@@ -172,7 +173,7 @@ export const createMentionMenu = (options: MentionMenuOptions): MentionMenu => {
 
     if (menu === null) return;
     const box = (input.closest('[data-blok-popover-container]') ?? options.host).getBoundingClientRect();
-    const left = Math.min(Math.max(caretLeft(input, state.start) - AT_OFFSET, EDGE), window.innerWidth - MENU_WIDTH - EDGE);
+    const left = Math.min(Math.max(caretLeft(input, state.start) - AT_OFFSET, EDGE), window.innerWidth - width() - EDGE);
     // Layout height: the open scale would shrink a measured rect.
     const fits = box.top - GAP - menu.offsetHeight >= EDGE;
 
@@ -265,6 +266,7 @@ export const createMentionMenu = (options: MentionMenuOptions): MentionMenu => {
 
     menu.id = listId;
     menu.setAttribute('data-blok-database-comment-mention-menu', '');
+    menu.style.width = `${width()}px`;
     menu.setAttribute('role', 'listbox');
     menu.setAttribute('aria-label', t('tools.database.commentMention'));
     state.menu = menu;

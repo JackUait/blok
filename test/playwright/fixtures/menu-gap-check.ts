@@ -113,9 +113,10 @@ export const checkGaps = (card: Element, options: GapOptions = {}): GapBreak[] =
 
       if (ps.content === 'none' || ps.display === 'none' || !(h <= 2.5) || transparent(ps.backgroundColor)) continue;
       const abs = ps.position === 'absolute' || ps.position === 'fixed';
-      const y = abs
-        ? (ps.top !== 'auto' ? r.top + parseFloat(s.borderTopWidth) + parseFloat(ps.top) : r.bottom - parseFloat(s.borderBottomWidth) - parseFloat(ps.bottom) - h)
-        : (pe === '::before' ? r.top + parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop) + (parseFloat(ps.marginTop) || 0) : r.bottom - parseFloat(s.borderBottomWidth) - parseFloat(s.paddingBottom) - (parseFloat(ps.marginBottom) || 0) - h);
+      const fromTop = abs ? ps.top !== 'auto' : pe === '::before';
+      const inTop = abs ? parseFloat(ps.top) : parseFloat(s.paddingTop) + (parseFloat(ps.marginTop) || 0);
+      const inBottom = abs ? parseFloat(ps.bottom) : parseFloat(s.paddingBottom) + (parseFloat(ps.marginBottom) || 0);
+      const y = fromTop ? r.top + parseFloat(s.borderTopWidth) + inTop : r.bottom - parseFloat(s.borderBottomWidth) - inBottom - h;
 
       add('line', { top: y, bottom: y + h, left: r.left, width: r.width });
     }
@@ -184,8 +185,28 @@ export const checkGaps = (card: Element, options: GapOptions = {}): GapBreak[] =
 
     if (Math.abs(got - want) > 0.6) broken.push({ rule, what, got: Math.round(got * 10) / 10, want });
   };
-  const nameOf = (i: number): string => (i < 0 ? 'top' : st[i].kind === 'line' ? 'line' : `"${st[i].name || st[i].kind}"`);
+  const nameOf = (i: number): string => {
+    if (i < 0) return 'top';
+
+    return st[i].kind === 'line' ? 'line' : `"${st[i].name || st[i].kind}"`;
+  };
   const hasField = !(options.skipField === true);
+  // Rules 3, 5, 6, 7 and 9: the gap above a section label depends on what sits above it.
+  const checkLabel = (i: number, what: string, gap: number): void => {
+    const prev = i > 0 ? st[i - 1] : null;
+
+    if (prev === null) {
+      near(3, what, gap, T.topLabel);
+    } else if (prev.kind === 'line') {
+      near(panel ? 9 : 5, what, gap, panel ? T.panelLineLabel : T.lineLabel);
+    } else if (prev.kind === 'field' && hasField) {
+      const header = prev.top < 1;
+
+      near(header ? 7 : 6, what, gap, header ? T.headerLabel : T.searchLabel);
+    } else if (prev.kind === 'row' || prev.kind === 'button') {
+      broken.push({ rule: 5, what: `no line before ${nameOf(i)}`, got: 0, want: 1 });
+    }
+  };
 
   for (let i = 0; i < st.length; i++) {
     const s = st[i];
@@ -195,15 +216,13 @@ export const checkGaps = (card: Element, options: GapOptions = {}): GapBreak[] =
     const isRow = s.kind === 'row' || s.kind === 'button';
     const prevRow = prev !== null && (prev.kind === 'row' || prev.kind === 'button');
 
-    if (isLabel(i)) {
-      if (prev === null) near(3, what, gap, T.topLabel);
-      else if (prev.kind === 'line') near(panel ? 9 : 5, what, gap, panel ? T.panelLineLabel : T.lineLabel);
-      else if (prev.kind === 'field' && hasField) near(prev.top < 1 ? 7 : 6, what, gap, prev.top < 1 ? T.headerLabel : T.searchLabel);
-      else if (prevRow) broken.push({ rule: 5, what: `no line before ${nameOf(i)}`, got: 0, want: 1 });
-    } else if (s.kind === 'line' && prevRow) {
-      const labeled = i + 1 < st.length && isLabel(i + 1);
+    const labeled = s.kind === 'line' && i + 1 < st.length && isLabel(i + 1);
+    const lineAbove = labeled ? { rule: 5, want: T.groupLine } : { rule: 2, want: T.plain };
 
-      near(panel ? 9 : labeled ? 5 : 2, what, gap, panel ? T.panelRowLine : labeled ? T.groupLine : T.plain);
+    if (isLabel(i)) {
+      checkLabel(i, what, gap);
+    } else if (s.kind === 'line' && prevRow) {
+      near(panel ? 9 : lineAbove.rule, what, gap, panel ? T.panelRowLine : lineAbove.want);
     } else if (isRow && prev !== null && prev.kind === 'line') {
       near(panel ? 9 : 2, what, gap, panel ? T.panelLineRow : T.plain);
     } else if (isRow && i > 0 && isLabel(i - 1)) {
@@ -213,7 +232,9 @@ export const checkGaps = (card: Element, options: GapOptions = {}): GapBreak[] =
     } else if (isNote(i) && prev !== null && prev.kind === 'line') {
       near(8, what, gap, T.noteLine);
     } else if (isNote(i) && i > 0 && isNote(i - 1)) {
-      near(8, what, gap, i >= 2 && st[i - 2].kind === 'line' ? T.noteTitle : T.noteGap);
+      const underTitle = i >= 2 && st[i - 2].kind === 'line';
+
+      near(8, what, gap, underTitle ? T.noteTitle : T.noteGap);
     }
   }
   const last = st.length - 1;

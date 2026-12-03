@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import { DatabaseFormView } from '../../../../src/tools/database/database-form-view';
 import type { DatabaseFormViewOptions } from '../../../../src/tools/database/database-form-view';
 import { IconChevronUpDown20 } from '../../../../src/components/icons';
@@ -549,6 +550,20 @@ describe('DatabaseFormView question options rows', () => {
   const panel = (): HTMLElement | null => document.querySelector('[data-blok-testid="database-form-question-settings"]');
   const row = (testId: string): HTMLButtonElement | null => document.querySelector(`[data-blok-testid="${testId}"]`);
   const labels = (): string[] => [...(panel()?.querySelectorAll('[data-blok-database-panel-label]') ?? [])].map((el) => el.textContent ?? '');
+
+  it.each(['en', 'ru'])('Question options and Select type are their menu width table widths in %s', (locale) => {
+    const i18n = { t: (key: string) => key, getLocale: () => locale };
+    const { root } = mount({ i18n, setQuestionSetting: vi.fn(), addQuestion: vi.fn() });
+
+    question(root, 'size')?.querySelector<HTMLButtonElement>('[data-blok-testid="database-form-question-menu"]')?.click();
+    expect(panel()?.style.width).toBe(menuWidthPx('db-form-question-options', locale));
+
+    document.body.innerHTML = '';
+    const again = mount({ i18n, setQuestionSetting: vi.fn(), addQuestion: vi.fn() }).root;
+
+    again.querySelector<HTMLElement>('[data-blok-testid="database-form-add-question"]')?.click();
+    expect(document.querySelector<HTMLElement>('[data-blok-testid="database-form-select-type"]')?.style.width).toBe(menuWidthPx('db-form-select-type', locale));
+  });
 
   it('is headed "Question options" and lists Notion\'s rows in Notion\'s order', () => {
     open('size', { openLinkedProperty: vi.fn(), moveQuestion: vi.fn() });

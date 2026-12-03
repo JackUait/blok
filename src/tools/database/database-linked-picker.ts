@@ -1,4 +1,5 @@
 import { IconDatabase20, IconDatabase16, IconDotsHorizontal16, IconPlus16 } from '../../components/icons';
+import { menuWidth } from '../../components/utils/popover/menu-width';
 import { DatabasePanel, panelCloseButton, panelInput, panelLabel, panelRow, panelSeparator } from './database-panel';
 import type { PanelPage } from './database-panel';
 import { VIEW_ICONS_16 } from './database-tab-bar';
@@ -17,6 +18,8 @@ export interface LinkedPickerSource {
 export interface LinkedPickerOptions {
   anchor: HTMLElement;
   t: (key: string, vars?: Record<string, string>) => string;
+  /** The editor's locale: it picks the menu widths. */
+  locale?: string;
   sources: () => LinkedPickerSource[];
   /** Databases in other documents, listed after this document's. The host does the matching. */
   remoteSources?: (query: string) => Promise<LinkedPickerSource[]>;
@@ -48,10 +51,12 @@ export const newViewPage = (
   source: LinkedPickerSource,
   fresh: { label: string; testId: string; onClick: () => void },
   views: DatabaseViewConfig[],
-  copyView: (view: DatabaseViewConfig) => void
+  copyView: (view: DatabaseViewConfig) => void,
+  width?: number
 ): PanelPage => ({
   title: t('tools.database.newView'),
   name: 'linked-new-view',
+  ...(width !== undefined ? { width } : {}),
   build: (panel) => [
     panelRow({
       label: fresh.label,
@@ -89,7 +94,8 @@ export const openLinkedPicker = (options: LinkedPickerOptions): DatabasePanel =>
     source,
     { label: t('tools.database.linkedNewTableView'), testId: 'database-linked-new-table-view', onClick: options.newTableView },
     options.views(source),
-    options.copyView
+    options.copyView,
+    menuWidth('db-linked-new-view', options.locale)
   );
 
   const state = { query: '', expanded: false, closed: false, remote: [] as LinkedPickerSource[], remoteQuery: '', asked: false };
@@ -194,7 +200,7 @@ export const openLinkedPicker = (options: LinkedPickerOptions): DatabasePanel =>
     anchor: options.anchor,
     root: sourcePage,
     testId: 'database-linked-picker',
-    width: 290,
+    width: menuWidth('db-linked-source-picker', options.locale),
     backLabel: t('tools.database.peekBack'),
     onClose: () => {
       state.closed = true;
@@ -217,6 +223,8 @@ export const openLinkedPicker = (options: LinkedPickerOptions): DatabasePanel =>
 export interface LinkedAddViewOptions {
   anchor: HTMLElement;
   t: (key: string, vars?: Record<string, string>) => string;
+  /** The editor's locale: it picks the menu widths. */
+  locale?: string;
   /** The linked view's own source: the one "Suggested" row. */
   source: LinkedPickerSource;
   /** "New <layout> view": keeps the tab just added. */
@@ -254,7 +262,8 @@ export const openLinkedAddView = (options: LinkedAddViewOptions): DatabasePanel 
             source,
             { label: options.newViewLabel, testId: 'database-linked-new-view', onClick: () => undefined },
             options.views(),
-            options.copyView
+            options.copyView,
+            menuWidth('db-linked-new-view', options.locale)
           )),
         }),
       ]
@@ -282,7 +291,7 @@ export const openLinkedAddView = (options: LinkedAddViewOptions): DatabasePanel 
       },
     },
     testId: 'database-linked-add-view',
-    width: 290,
+    width: menuWidth('db-linked-add-view', options.locale),
     backLabel: t('tools.database.peekBack'),
     ...(options.onClose !== undefined ? { onClose: options.onClose } : {}),
   });

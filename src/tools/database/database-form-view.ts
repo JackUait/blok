@@ -1,3 +1,4 @@
+import { menuWidth } from '../../components/utils/popover/menu-width';
 import { createCoverControl } from '../../components/modules/pageTitle/cover-control';
 import { createIconControl } from '../../components/modules/pageTitle/icon-control';
 import { EmojiPicker } from '../callout/emoji-picker';
@@ -1273,7 +1274,7 @@ export class DatabaseFormView implements DatabaseViewRenderer {
       beside: QUESTION_PANEL_GAP,
       besideFlip: true,
       testId: 'database-form-select-type',
-      width: 290,
+      width: menuWidth('db-form-select-type', i18n.getLocale?.()),
       surfaceClass: 'blok-database-form-type-menu',
       backLabel: i18n.t('tools.database.peekBack'),
       onClose: () => {
@@ -1384,7 +1385,7 @@ export class DatabaseFormView implements DatabaseViewRenderer {
       anchor: card ?? anchor,
       ...(card !== null ? { beside: QUESTION_PANEL_GAP, besideOf: card, besideFlip: true } : {}),
       testId: 'database-form-question-settings',
-      width: 290,
+      width: menuWidth('db-form-question-options', i18n.getLocale?.()),
       backLabel: i18n.t('tools.database.peekBack'),
       onClose: () => {
         this.panel = null;

@@ -2,6 +2,7 @@ import { nanoid } from 'nanoid';
 import type { I18n } from '../../../types';
 import { databaseEnglish } from './database-english';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { menuWidth, type MenuWidthId } from '../../components/utils/popover/menu-width';
 import { IconCheck20, IconDatabase20, IconPage20, IconPlus20, IconSplitView20, IconTabs20, IconUndo20, IconCheck16, IconChevronDown16, IconCross16, IconDotsHorizontal16, IconInfo16, IconMenu16, IconPin16, IconPinFilled16, IconPlus16, IconArrowUp16, IconDatabase16, IconMoveDown16, IconPencil16, IconArrowDiagonal16, IconChevronLeft16, IconChevronRight16, IconCopy16, IconEyeClosed16, IconEyeSlash16, IconMinus16, IconPreview16, IconSplitView16, IconTrash16 } from '../../components/icons';
 import { holdLeave } from '../../components/utils/leave-guards';
 import { openModalDialog } from '../../components/utils/modal-dialog';
@@ -494,19 +495,19 @@ export class PageLayoutBuilder {
       ? pages[key]()
       : { title: this.options.properties().find((def) => def.id === id)?.name ?? '', build: () => this.propertyMenuPage(id) };
 
-    this.openPanel(key, anchor, id !== null ? 'database-layout-module-menu' : `database-layout-${key}-menu`, root);
+    this.openPanel(key, anchor, id !== null ? 'database-layout-module-menu' : `database-layout-${key}-menu`, root, key === 'heading' ? 'db-layout-heading-menu' : 'db-layout-group-menu');
     // The panel focuses its first control, which in the group menu is the header's Add section.
     this.moduleMenu?.panel.root.querySelector<HTMLElement>('[data-blok-database-panel-input]')?.focus();
   }
 
-  /** Opens one builder menu on `anchor`, closing any other. */
-  private openPanel(key: string, anchor: HTMLElement, testId: string, root: PanelPage): void {
+  /** Opens one builder menu on `anchor`, closing any other. Menus with no entry in the width table are 290. */
+  private openPanel(key: string, anchor: HTMLElement, testId: string, root: PanelPage, widthId?: MenuWidthId): void {
     this.closeMenu();
     this.closeModuleMenu();
     const panel = new DatabasePanel({
       anchor,
       testId,
-      width: 290,
+      width: widthId === undefined ? 290 : menuWidth(widthId, this.options.i18n?.getLocale()),
       backLabel: this.label('tools.database.settingsBack'),
       root,
       onClose: () => {
@@ -584,7 +585,7 @@ export class PageLayoutBuilder {
     this.openPanel(key, anchor, place === 'page' ? 'database-layout-add-module-menu' : 'database-layout-add-panel-menu', {
       title: this.label(place === 'page' ? 'tools.database.layoutAddToPage' : 'tools.database.layoutAddToPanel'),
       build: () => this.addMenuPage(place, anchor),
-    });
+    }, place === 'page' ? 'db-layout-add-module' : undefined);
   }
 
   /**

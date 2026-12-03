@@ -8886,7 +8886,7 @@ textarea[data-blok-database-property-description][data-blok-field] {
 /* A panel sized to its rows (the advanced filter), or a page with its own table width (view settings):
    the box follows the panel when a redraw or a page swap changes its width.
    The popover's min-width is its show()-time --width, so it goes to 0 too. */
-[data-blok-popover-custom-class~='blok-database-panel'] [data-blok-popover-container]:has([data-blok-database-panel]:is([data-fit-content], [data-blok-database-panel-menu])) {
+[data-blok-popover-custom-class~='blok-database-panel'] [data-blok-popover-container]:has([data-blok-database-panel]:is([data-fit-content], [data-blok-database-panel-menu], [data-page-width])) {
   inline-size: max-content;
   min-inline-size: 0;
 }

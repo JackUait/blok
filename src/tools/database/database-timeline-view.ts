@@ -99,7 +99,7 @@ export interface TimelineOrigin {
 
 export interface DatabaseTimelineViewOptions {
   readOnly: boolean;
-  i18n: Pick<I18n, 't'>;
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   view: DatabaseViewConfig;
   /** Localized schema. */
   schema: PropertyDefinition[];

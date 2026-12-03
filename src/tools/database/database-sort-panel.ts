@@ -31,6 +31,8 @@ export interface PropertyPickerOptions {
   placeholder: string;
   footer?: (close: () => void) => HTMLElement;
   used?: string[];
+  /** Its width when not `over`; 290 when unset. */
+  width?: number;
   /** Opens over an open panel, which stays: this fixed box, flush under the anchor, or flush above it when it does not fit under. */
   over?: { width: number; height: number };
   /** Space under the anchor when not `over`; the panel's usual gap when unset. */
@@ -131,7 +133,7 @@ export const propertyPicker = (options: PropertyPickerOptions): DatabasePanel =>
       },
     },
     testId: options.testId,
-    width: options.over?.width ?? 290,
+    width: options.over?.width ?? options.width ?? 290,
     backLabel: options.i18n.t('tools.database.settingsBack'),
     ...(options.gap !== undefined ? { gap: options.gap } : {}),
     ...(options.over !== undefined ? { gap: 0, flip: true } : {}),

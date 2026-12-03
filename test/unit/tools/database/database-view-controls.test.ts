@@ -6,6 +6,7 @@ import type { DatabaseViewConfig, FilterRule, PropertyDefinition } from '../../.
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
 import { PopoverDesktop } from '../../../../src/components/utils/popover/popover-desktop';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import { PAGE_LIST_ROLLUP } from '../../../../src/shared/database/value-helpers';
 import { IconLockOpen20, IconPencilLine20, IconSigma20 } from '../../../../src/components/icons';
 
@@ -386,6 +387,13 @@ describe('DatabaseViewControls', () => {
 
     expect(q('database-pick-property-num')).not.toBeNull();
     expect(q('database-pick-property-act')).toBeNull();
+  });
+
+  it.each(['en', 'ka'])('opens "+ Filter" at its menu width table width in %s', (locale) => {
+    setup({ levers: { i18n: { t: (key: string) => key, getLocale: () => locale } } });
+    click('database-toolbar-filter');
+
+    expect(q('database-filter-picker')?.style.width).toBe(menuWidthPx('db-filter-picker', locale));
   });
 
   // research/21 §1c (feel/findings-table T27): 290 wide, search on top, first option highlighted on open.
@@ -1547,6 +1555,20 @@ describe('DatabaseViewControls', () => {
 
       return env;
     };
+
+    it.each(['en', 'ka'])('opens a value-field filter, its ⋯ and its operator list at their menu width table widths in %s', (locale) => {
+      const env = setup({ levers: { i18n: { t: (key: string) => key, getLocale: () => locale } } });
+
+      env.saved.view = { ...env.saved.view, filters: [{ id: 'f2', propertyId: 'title', operator: 'contains', value: '' }] };
+      env.controls.refresh();
+      click('database-filter-pill-f2');
+      expect(q('database-filter-popover')?.style.width).toBe(menuWidthPx('db-filter-rule', locale));
+      click('database-filter-more');
+      expect(q('database-filter-more-menu')?.style.width).toBe(menuWidthPx('db-filter-more-flyout', locale));
+      click('database-filter-more');
+      click('database-filter-operator');
+      expect(q('database-filter-operator-picker')?.style.width).toBe(menuWidthPx('db-filter-operator-flyout', locale));
+    });
 
     // research/08:232 and shots-08/67-filter-number.png: a value-field filter popover is 220 wide. The option
     // token field's width was never measured, so it keeps 260.

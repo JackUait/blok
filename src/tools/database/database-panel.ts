@@ -22,6 +22,8 @@ export interface PanelPage {
   fitContent?: boolean;
   /** This page's id in the menu width table. With the panel's `locale` it fixes the width and beats `fitContent`. */
   menu?: MenuWidthId;
+  /** This page's own width, when it is a different menu from the panel's first page. */
+  width?: number;
   /** The undo and redo keys walk no history while this page shows, as {@link DatabasePanelOptions.ignoresHistoryKeys}. */
   ignoresHistoryKeys?: boolean;
   build: (panel: DatabasePanel) => HTMLElement[];
@@ -290,7 +292,7 @@ export class DatabasePanel {
     const locale = this.options.locale;
     const menu = locale === undefined ? undefined : page.menu;
     const fit = menu === undefined && page.fitContent === true;
-    const fixed = menu === undefined ? this.options.width : menuWidth(menu, locale);
+    const fixed = menu === undefined ? page.width ?? this.options.width : menuWidth(menu, locale);
     const width = fit ? 'max-content' : `${fixed}px`;
 
     // Only on a change: an opener may have set its own width (the sort panel's max-content).
@@ -306,6 +308,7 @@ export class DatabasePanel {
     } else {
       this.element.setAttribute('data-blok-database-panel-menu', menu);
     }
+    this.element.toggleAttribute('data-page-width', menu === undefined && !fit && page.width !== undefined);
     this.element.replaceChildren(...children);
   }
 

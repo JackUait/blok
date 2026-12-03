@@ -1416,6 +1416,7 @@ export class DatabaseTool implements BlockTool {
     this.sourcePicker = openLinkedPicker({
       anchor,
       t: (key, vars) => this.api.i18n.t(key, vars),
+      locale: this.api.i18n.getLocale?.(),
       sources: () => this.pickerSources(),
       ...(this.config.linkedSources?.search !== undefined ? { remoteSources: (query: string) => this.remotePickerSources(query) } : {}),
       views: (source) => (source.documentId === undefined ? this.sourceViews(source.id) : this.remoteSnapshot?.views ?? [])
@@ -1465,6 +1466,7 @@ export class DatabaseTool implements BlockTool {
     const panel = openNewSourcePanel({
       anchor,
       t: (key, vars) => this.api.i18n.t(key, vars),
+      locale: this.api.i18n.getLocale?.(),
       sources: () => this.pickerSources(),
       linkExisting: (id) => this.linkTo(id),
       newDatabase: true,
@@ -5293,6 +5295,7 @@ export class DatabaseTool implements BlockTool {
     const panel = openNewSourcePanel({
       anchor,
       t: (key, vars) => this.api.i18n.t(key, vars),
+      locale: this.api.i18n.getLocale?.(),
       sources: () => this.linkableSources(),
       suggested: () => this.dataSourceChoices().filter((choice) => choice.id !== made.sourceId && choice.fits),
       importCsv: () => this.openCsvImport((file, targets, settings) => this.importCsvIntoSource(made.sourceId, file.text, targets, settings)),
@@ -5458,6 +5461,7 @@ export class DatabaseTool implements BlockTool {
     const panel = openLinkedAddView({
       anchor,
       t: (key, vars) => this.api.i18n.t(key, vars),
+      locale: this.api.i18n.getLocale?.(),
       source: {
         id: source.databaseId,
         title: this.lastSourceTitle,

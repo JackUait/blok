@@ -1,4 +1,5 @@
 import { nanoid } from 'nanoid';
+import { menuWidth } from '../../components/utils/popover/menu-width';
 import { IconChevronDown20, IconCross20, IconTrash20, IconDotsHorizontal16, IconFilter16, IconSort16, IconChevronDown16, IconCross16 } from '../../components/icons';
 import { DatabasePanel, panelInput, panelRow, panelSeparator, panelText } from './database-panel';
 import type { PanelPage } from './database-panel';
@@ -29,10 +30,8 @@ import type { FilterConfig, PropertyDefinition, PropertyType, SelectOption } fro
 
 type Filter = FilterConfig & { id: string };
 
-/** notion-motion.md Round 18 §2 (r18-filter-op-open.raw): rows 182x28 in a 190-wide list. */
+/** notion-motion.md Round 18 §2 (r18-filter-op-open.raw): rows 182x28 in a 190-wide list. A color rule's header lists use it. */
 export const OPERATOR_FLYOUT_WIDTH = 190;
-/** notion-motion.md Round 18 §2 (r18-filter-more.raw): the rule ⋯ list. */
-export const MORE_FLYOUT_WIDTH = 240;
 export const MORE_FLYOUT_GAP = 2;
 const INVALID_NOTE_MARGIN = 12;
 const INVALID_NOTE_OVERLAP = 4;
@@ -399,7 +398,7 @@ class FilterChipPages {
   private sideFlyout(button: HTMLElement, panel: DatabasePanel): void {
     const { lead, operator } = splitOperator(this.current()?.operator ?? '');
 
-    openFlyout(button, panel, 'database-filter-side-picker', OPERATOR_FLYOUT_WIDTH, (pick) => (['start', 'end'] as const).map((side) => panelRow({
+    openFlyout(button, panel, 'database-filter-side-picker', menuWidth('db-filter-side-flyout', this.ctx.i18n.getLocale?.()), (pick) => (['start', 'end'] as const).map((side) => panelRow({
       label: this.t(side === 'end' ? 'dateEnd' : 'dateStart'),
       testId: `database-filter-side-${side}`,
       checked: (lead === 'end') === (side === 'end'),
@@ -433,7 +432,7 @@ class FilterChipPages {
   private operatorFlyout(button: HTMLElement, panel: DatabasePanel, property: PropertyDefinition): void {
     const current = this.current()?.operator ?? '';
 
-    openFlyout(button, panel, 'database-filter-operator-picker', OPERATOR_FLYOUT_WIDTH, (pick) => operatorChoicesFor(property, current).map((choice) => panelRow({
+    openFlyout(button, panel, 'database-filter-operator-picker', menuWidth('db-filter-operator-flyout', this.ctx.i18n.getLocale?.()), (pick) => operatorChoicesFor(property, current).map((choice) => panelRow({
       label: this.ctx.i18n.t(choice.labelKey),
       testId: `database-filter-op-${choice.operator}`,
       checked: menuOperatorOf(current) === choice.operator,
@@ -450,7 +449,7 @@ class FilterChipPages {
 
   /** notion-motion.md Round 18 §2 (r18-filter-more.raw): 240x65, left on the button's right + 2, top on its top. */
   private moreFlyout(button: HTMLElement, panel: DatabasePanel): void {
-    openFlyout(button, panel, 'database-filter-more-menu', MORE_FLYOUT_WIDTH, (pick) => [
+    openFlyout(button, panel, 'database-filter-more-menu', menuWidth('db-filter-more-flyout', this.ctx.i18n.getLocale?.()), (pick) => [
       panelRow({
         label: this.t('filterDelete'),
         testId: 'database-filter-delete',
@@ -1080,11 +1079,9 @@ export const dateRuleControls = (
   : { ...patch, operator: keepLead(filter.operator, patch.operator) })).dateRuleControls(filter.operator, filter.value);
 
 /**
- * research/08:232 and shots-08/67-filter-number.png: the popover with a value
- * field is 220 wide. notion-motion.md Round 19 §2: Select, Multi-select, Person
- * and Date are 260, Checkbox 220 (r19-cb-new.raw). Relations are unmeasured.
+ * notion-motion.md Round 19 §2: Select, Multi-select, Person and Date are 260. A value field or
+ * Checkbox (r19-cb-new.raw) is the menu width table's `db-filter-rule`. Relations are unmeasured.
  */
-const VALUE_FIELD_FILTER_WIDTH = 220;
 const LIST_FILTER_WIDTH = 260;
 const LIST_FILTER_TYPES: readonly PropertyType[] = [
   'select', 'multiSelect', 'status', 'person', 'createdBy', 'lastEditedBy', 'relation', 'date', 'createdTime', 'lastEditedTime',
@@ -1117,7 +1114,7 @@ export const openFilterChip = (
     anchor,
     root: pages.root(),
     testId: 'database-filter-popover',
-    width: listed ? LIST_FILTER_WIDTH : VALUE_FIELD_FILTER_WIDTH,
+    width: listed ? LIST_FILTER_WIDTH : menuWidth('db-filter-rule', ctx.i18n.getLocale?.()),
     ignoresHistoryKeys: true,
     backLabel: ctx.i18n.t('tools.database.settingsBack'),
     gap: CHIP_POPOVER_GAP,

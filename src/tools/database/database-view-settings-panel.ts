@@ -94,6 +94,7 @@ import type {
   ViewType,
 } from './types';
 import { nanoid } from 'nanoid';
+import { menuWidth } from '../../components/utils/popover/menu-width';
 import { CARD_LAYOUTS, resolveSubItemsDisplay, resolveSubItemsFilter } from './sub-items';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { automationListPage } from './database-automations-panel';
@@ -2580,7 +2581,7 @@ export class ViewSettingsPages {
       })));
     }, propertyGlyph(property, this.ctx.storedType));
     const operatorButton = button(`database-filter-rule-operator-${id}`, opKey === undefined ? node.operator : this.ctx.i18n.t(opKey), (self) => {
-      openFlyout(self, panel, 'database-filter-operator-picker', OPERATOR_FLYOUT_WIDTH, (pick) => operatorChoicesFor(property, node.operator).map((choice) => panelRow({
+      openFlyout(self, panel, 'database-filter-operator-picker', menuWidth('db-filter-operator-flyout', this.ctx.i18n.getLocale?.()), (pick) => operatorChoicesFor(property, node.operator).map((choice) => panelRow({
         label: this.ctx.i18n.t(choice.labelKey),
         testId: `database-filter-op-${choice.operator}`,
         checked: menuOperatorOf(node.operator) === choice.operator,
@@ -2603,7 +2604,7 @@ export class ViewSettingsPages {
       const { lead, operator } = splitOperator(node.operator);
 
       const sideButton = button(`database-filter-rule-side-${id}`, this.t(lead === 'end' ? 'dateEnd' : 'dateStart'), (self) => {
-        openFlyout(self, panel, 'database-filter-side-picker', OPERATOR_FLYOUT_WIDTH, (pick) => (['start', 'end'] as const).map((side) => panelRow({
+        openFlyout(self, panel, 'database-filter-side-picker', menuWidth('db-filter-side-flyout', this.ctx.i18n.getLocale?.()), (pick) => (['start', 'end'] as const).map((side) => panelRow({
           label: this.t(side === 'end' ? 'dateEnd' : 'dateStart'),
           testId: `database-filter-side-${side}`,
           checked: (lead === 'end') === (side === 'end'),
@@ -3469,7 +3470,7 @@ export class ViewSettingsPages {
       field.append(chevron);
     }
     button.append(field);
-    button.addEventListener('click', () => openRuleValueFlyout(button, panel, scoped, read, save, COLOR_VALUE_FLYOUT_WIDTH, COLOR_VALUE_FLYOUT_GAP, true));
+    button.addEventListener('click', () => openRuleValueFlyout(button, panel, scoped, read, save, menuWidth('db-filter-value-flyout', this.ctx.i18n.getLocale?.()), COLOR_VALUE_FLYOUT_GAP, true));
 
     return [button];
   }
@@ -3745,8 +3746,6 @@ const matchOptionLabelKey = (property: PropertyDefinition | undefined): string =
 const COLOR_PROPERTY_FLYOUT_WIDTH = 258;
 const COLOR_PROPERTY_FLYOUT_GAP = 4;
 
-/** notion-motion.md Round 20 §4 (r20-cc-selval.raw): a colour rule's value flyout is 240 wide. */
-const COLOR_VALUE_FLYOUT_WIDTH = 240;
 /** r20-cc-is.raw, r20-cc-selval.raw: the button ends at 493, the flyout starts at 497. */
 const COLOR_VALUE_FLYOUT_GAP = 4;
 
@@ -3907,7 +3906,7 @@ export const openFilterList = (anchor: HTMLElement, ctx: ViewSettingsContext, te
     anchor,
     root: new ViewSettingsPages(ctx).filters(),
     testId,
-    width: 290,
+    width: menuWidth('db-button-filter-list', ctx.i18n.getLocale?.()),
     backLabel: ctx.i18n.t('tools.database.settingsBack'),
   });
 

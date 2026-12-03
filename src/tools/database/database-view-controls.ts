@@ -1,5 +1,6 @@
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { nanoid } from 'nanoid';
+import { menuWidth } from '../../components/utils/popover/menu-width';
 import { IconSearch20, IconSliders20, IconLock20, IconLockOpen20, IconPencilLine20, IconPlus20, IconChevronDown20, IconFilter20, IconSort20, IconPreview20, IconBolt20, IconWand20, IconCross20, IconChevronDoubleRight20, IconPageLayout20, IconExpandDiagonal20, IconArrowUp16, IconFilter16, IconPlus16, IconSort16 } from '../../components/icons';
 import { openDatabaseConfirm } from './database-confirm-dialog';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
@@ -1091,6 +1092,7 @@ export class DatabaseViewControls {
     this.openPropertyPicker(anchor, 'database-filter-picker', FILTERABLE_TYPES, (property) => this.filterBy(property.id, anchor), {
       placeholder: this.t('filterByPlaceholder'),
       kind: 'filter',
+      width: menuWidth('db-filter-picker', this.host.i18n.getLocale?.()),
       // notion-motion.md Round 89 §1 #9: it stops 8 from the window bottom.
       verticalMargin: 8,
       // notion-motion.md Round 10 "Add filter picker": a property already filtered is left out.
@@ -1154,6 +1156,7 @@ export class DatabaseViewControls {
       used?: string[];
       kind?: 'filter' | 'sort';
       verticalMargin?: number;
+      width?: number;
     }
   ): DatabasePanel {
     const panel = propertyPicker({

@@ -18,6 +18,22 @@
   --blok-menu-field: 28px;
   /* Plus the field's 1px border: the text starts 6px inside the box. */
   --blok-menu-field-pad: 5px;
+  /* Gaps (CLAUDE.md "Menu gap rules"). Text gaps run to the text itself, not its line box. */
+  --blok-menu-label-top: 10px;
+  --blok-menu-label-gap: 9px;
+  --blok-menu-group-line: 9px;
+  --blok-menu-line-label: 12px;
+  --blok-menu-search-gap: 12px;
+  --blok-menu-search-label: 18px;
+  --blok-menu-name-gap: 8px;
+  --blok-menu-header-label: 10px;
+  --blok-menu-note-line: 13px;
+  --blok-menu-note-title: 6px;
+  --blok-menu-note-gap: 4px;
+  --blok-menu-note-bottom: 13px;
+  --blok-panel-line-above: 11px;
+  --blok-panel-line-row: 8px;
+  --blok-panel-line-label: 16px;
 }
 
 /* ─── Popover entrance & exit animation ─────────────────────────────────── */

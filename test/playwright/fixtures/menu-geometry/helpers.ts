@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test';
 
 import type { OutputBlockData } from '@/types';
 import type { MenuParts } from '../menu-geometry-check';
+import type { GapOptions } from '../menu-gap-check';
 
 export interface MenuSurface {
   id: string;
@@ -13,6 +14,8 @@ export interface MenuSurface {
   /** Opens the menu on a fresh test page and returns its card. */
   open: (page: Page) => Promise<Locator>;
   parts: MenuParts;
+  /** How the gap rules read this menu (CLAUDE.md "Menu gap rules"). Default: a menu. */
+  gaps?: GapOptions;
   /** Set while another lane owns the menu's look. Says who and why. */
   pending?: string;
 }

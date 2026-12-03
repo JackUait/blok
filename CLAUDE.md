@@ -213,12 +213,29 @@ Every menu has the same bones: **4 · 12 · 40 · 28**. Measured from Notion's m
 2. **12 — the content edge.** Everything that is not a plate sits 12px in from the card, on both sides: the search field, section labels, divider lines, footer notes, the icon box's left side, and the right end of shortcuts, "›", "✓" and switches.
 3. **40 — the label.** A label starts 40px in: 4 plate + 8 padding + 20 icon box + 8 gap. A row with no icon starts its text on 12.
 4. **28 — the row.** A plate is 28px tall. Plates sit 1px apart. A two-line row grows; its label stays on 40.
-5. **Lines** run from 12 to 12, never to the card's edge. They keep 4px clear of the plates above and below.
+5. **Lines** run from 12 to 12, never to the card's edge. A plain line keeps 4px clear of the plates above and below; a line that starts a labeled group follows the gap rules below.
 6. **The search field** sits 12px from the card's top and sides and is 28px tall. Its text starts 6px inside it, at 18. A glyph, if any, takes that spot and the text follows it.
 7. **Boxes, not ink.** Line up boxes, not drawings: a label sits on the icon box's left edge, wherever the drawing inside starts. A "›" box ends on 12; its ink ends a few px short of a shortcut's text, and that is right.
 
 - The numbers live in one place: the `--blok-menu-*` tokens at the top of `src/styles/popover-animation.css`. Never write 4, 12, 28 or 40 by hand in a menu rule.
 - `test/playwright/tests/ui/menu-geometry-law.spec.ts` opens every menu and checks each number to 0.5px. `test/unit/architecture/menu-geometry-coverage-law.test.ts` fails when a file that builds a menu is not in that spec's registry (`test/playwright/fixtures/menu-geometry-surfaces.ts`, plus one file per area in `test/playwright/fixtures/menu-geometry/`). A new menu is not done until it is there and green. Its `PENDING` list is debt: register a menu and remove its line; never add one.
+
+### Menu gap rules
+The space between a menu's parts follows nine rules (USER, 2026-12-04), measured live from 15 Notion menus. They hold for every menu, card, picker and panel, now and in future. Text gaps run to the text itself, not to its line box.
+
+1. Rows sit 1px apart.
+2. A plain line has 4px above and below. The first row is 4px from the top, the last 4px from the bottom.
+3. A section label at the top of a menu starts 10px down.
+4. A section label sits 9px above its first row.
+5. A labeled group after another group starts with a line: 9px from the last row to the line, 12px from the line to the label.
+6. A search field: 12px to the first row, 18px to a section label.
+7. A name field (property, view or option name): 8px to the first row. A cell editor's top field: 10px to its label.
+8. Footer notes: 13px below the line, 6px under their title, then 4px apart, 13px above the bottom.
+9. The view settings panel and its pages: 11px from a row to a line, then 8px to a row or 16px to a label.
+
+- The numbers live in the `--blok-menu-*` and `--blok-panel-*` gap tokens in `src/styles/popover-animation.css`. Never write them by hand. A label's margin must subtract its half-leading, so the text, not the box, lands on the number.
+- `test/playwright/fixtures/menu-gap-check.ts` reads a menu top to bottom and checks each rule; `menu-geometry-law.spec.ts` runs it on every registered menu. A menu's `gaps` option says `mode: 'panel'` or names a gap Notion itself sets differently (`allow`, with the measurement).
+- Notes and the measuring harness: `~/Packages/.blok-undo/gap-lab/` (`gap-rules.md`, `notion-live/`).
 
 ### Corner rules
 Every rounded thing in Blok, now and in future, takes its corner from these rules (USER, 2026-12-01). Measured from Notion. Desktop and phone alike.

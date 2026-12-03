@@ -34,7 +34,6 @@ export const checkMenu = (card: Element, parts: MenuParts): Rule[] => {
   const LABEL = 40;
   const ROW = 28;
   const GAP = 1;
-  const CLEAR = 4;
   const FIELD = 28;
   const FIELD_TEXT = 18;
   const broken: Rule[] = [];
@@ -115,18 +114,12 @@ export const checkMenu = (card: Element, parts: MenuParts): Rule[] => {
       near(`gap after row ${i}`, next.getBoundingClientRect().top - prev.getBoundingClientRect().bottom, GAP);
     }
   }
-  const plates = rows.map((row) => row.getBoundingClientRect());
-
   all(card, parts.lines).forEach((line, i) => {
     const r = line.getBoundingClientRect();
 
     near(`line ${i + 1}: from left`, r.left - c.left, EDGE);
     near(`line ${i + 1}: from right`, c.right - r.right, EDGE);
-    const above = plates.filter((p) => p.bottom <= r.top + 0.5).sort((a, b) => b.bottom - a.bottom)[0];
-    const below = plates.filter((p) => p.top >= r.bottom - 0.5).sort((a, b) => a.top - b.top)[0];
-
-    if (above !== undefined && r.top - above.bottom < 12) near(`line ${i + 1}: clear of the row above`, r.top - above.bottom, CLEAR);
-    if (below !== undefined && below.top - r.bottom < 12) near(`line ${i + 1}: clear of the row below`, below.top - r.bottom, CLEAR);
+    // The space above and below a line is the gap check's (menu-gap-check.ts, rules 2, 5 and 9).
   });
   all(card, parts.field).slice(0, 1).forEach((field) => {
     const r = field.getBoundingClientRect();
@@ -155,6 +148,7 @@ export const checkMenu = (card: Element, parts: MenuParts): Rule[] => {
 
     if (t !== null) near(`"${(el.textContent ?? '').trim().slice(0, 24)}": text from left`, t.left - c.left, EDGE);
   });
+  const plates = rows.map((row) => row.getBoundingClientRect());
   // The first and last plate keep 4px from the card when nothing else is there.
   const firstTop = plates[0].top - c.top;
   const lastBottom = c.bottom - plates[plates.length - 1].bottom;

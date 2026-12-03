@@ -145,12 +145,14 @@ export const DATABASE_EDITORS: MenuSurface[] = [
   {
     id: 'db-view-settings',
     source: ['src/tools/database/database-panel.ts', 'src/tools/database/database-view-settings-panel.ts'],
+    gaps: { mode: 'panel' },
     open: openSettings,
     parts: PANEL,
   },
   {
     id: 'db-view-settings-properties',
     source: ['src/tools/database/database-view-settings-panel.ts'],
+    gaps: { mode: 'panel' },
     open: (page) => settingsPage(page, 'Property visibility'),
     // A row leads with a drag handle, then the type glyph: Notion puts the name at 62, not 40.
     parts: {
@@ -162,6 +164,7 @@ export const DATABASE_EDITORS: MenuSurface[] = [
   {
     id: 'db-view-settings-manage-sources',
     source: ['src/tools/database/database-view-settings-panel.ts'],
+    gaps: { mode: 'panel' },
     open: (page) => settingsPage(page, 'Manage data sources'),
     // A source row's ⋯ sits over the row's end, outside it, so the view count is not the row's end.
     parts: { ...PANEL, trailing: ':scope > :last-child:is([data-blok-database-panel-chevron], [data-blok-database-panel-check])' },
@@ -169,30 +172,35 @@ export const DATABASE_EDITORS: MenuSurface[] = [
   {
     id: 'db-view-settings-edit-properties',
     source: ['src/tools/database/database-view-settings-panel.ts'],
+    gaps: { mode: 'panel' },
     open: (page) => settingsPage(page, 'Edit properties'),
     parts: PANEL,
   },
   {
     id: 'db-view-settings-group',
     source: ['src/tools/database/database-view-settings-panel.ts'],
+    gaps: { mode: 'panel' },
     open: (page) => settingsPage(page, 'Group'),
     parts: PANEL,
   },
   {
     id: 'db-view-settings-filter',
     source: ['src/tools/database/database-view-settings-panel.ts'],
+    gaps: { mode: 'panel' },
     open: (page) => settingsPage(page, 'Filter'),
     parts: PANEL,
   },
   {
     id: 'db-view-settings-sort',
     source: ['src/tools/database/database-view-settings-panel.ts'],
+    gaps: { mode: 'panel' },
     open: (page) => settingsPage(page, 'Sort'),
     parts: PANEL,
   },
   {
     id: 'db-view-settings-layout',
     source: ['src/tools/database/database-view-settings-panel.ts'],
+    gaps: { mode: 'panel' },
     open: (page) => settingsPage(page, 'Layout'),
     parts: PANEL,
   },
@@ -291,6 +299,8 @@ export const DATABASE_EDITORS: MenuSurface[] = [
   {
     id: 'db-date-editor',
     source: ['src/tools/database/cells/date-editor.ts'],
+    // Its field is a date input, not a search or a name: rules 6 and 7 do not read it.
+    gaps: { skipField: true },
     open: async (page) => {
       await mountDatabase(page);
       await openDate(page);

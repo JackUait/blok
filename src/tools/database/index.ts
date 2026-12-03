@@ -7454,7 +7454,6 @@ export class DatabaseTool implements BlockTool {
   private openTimelineZoomMenu(anchor: HTMLElement, viewConfig: DatabaseViewConfig): void {
     const current = resolveTimelineZoom(viewConfig);
 
-    // findings C22: Notion's zoom menu is 180 wide.
     this.showGroupPopover(anchor, TIMELINE_ZOOMS.map((zoom) => ({
       type: PopoverItemType.Default,
       name: `database-timeline-zoom-${zoom}`,
@@ -7480,7 +7479,7 @@ export class DatabaseTool implements BlockTool {
         });
       },
     })), undefined, {
-      minWidth: '180px',
+      width: dbMenuWidthPx('db-timeline-zoom', this.api.i18n),
       // notion-motion.md Round 115 §1 #4: a keyboard open starts on the current zoom.
       keyboardStart: `database-timeline-zoom-${current}`,
     });
@@ -7824,10 +7823,10 @@ export class DatabaseTool implements BlockTool {
       remove: (id) => this.deleteTemplate(id),
       repeatHost: (id) => this.templateRepeatHost(id, anchor),
       // After the New menu has closed: it is still being activated now.
-      openRepeat: (id) => queueMicrotask(() => this.showGroupPopover(anchor, templateRepeatItems(this.templateRepeatHost(id, anchor)), anchor)),
+      openRepeat: (id) => queueMicrotask(() => this.showTemplateRepeat(anchor, this.templateRepeatHost(id, anchor))),
     }), anchor, {
-      // Notion's panel is 360 wide and ends at the chevron: bounding it by the view bar flips it to end-align.
-      minWidth: '360px',
+      // It ends at the chevron: bounding it by the view bar flips it to end-align.
+      width: dbMenuWidthPx('database-templates-menu', this.api.i18n),
       // notion-motion.md Round 27 §3: its top is the button's bottom + 4.
       offset: 4,
       scopeElement: anchor.closest<HTMLElement>('[data-blok-database-view-bar]') ?? undefined,
@@ -9836,9 +9835,18 @@ export class DatabaseTool implements BlockTool {
       ...(this.readOnly ? {} : {
         repeat: {
           label: templateRepeatSummary(this.api.i18n, repeat),
-          open: (anchor: HTMLElement) => this.showGroupPopover(anchor, templateRepeatItems(this.templateRepeatHost(templateId, anchor)), anchor),
+          open: (anchor: HTMLElement) => this.showTemplateRepeat(anchor, this.templateRepeatHost(templateId, anchor)),
         },
       }),
+    });
+  }
+
+  /** "Duplicate every…": the presets list, or Edit cadence once there is a schedule or a draft. */
+  private showTemplateRepeat(anchor: HTMLElement, host: TemplateRepeatHost, draft?: TemplateRepeat): void {
+    const presets = draft === undefined && host.repeat() === undefined;
+
+    this.showGroupPopover(anchor, templateRepeatItems(host, draft), anchor, {
+      width: dbMenuWidthPx(presets ? 'db-template-repeat-presets' : 'db-template-cadence', this.api.i18n),
     });
   }
 
@@ -9849,7 +9857,7 @@ export class DatabaseTool implements BlockTool {
       repeat: () => this.templateRepeat(this.api.blocks.getChildren(this.dataId).find((child) => child.id === templateId)),
       setRepeat: (next) => this.setTemplateRepeat(templateId, next),
       // After the preset list has closed: it is still being activated now.
-      editCadence: (draft) => queueMicrotask(() => this.showGroupPopover(anchor, templateRepeatItems(host, draft), anchor)),
+      editCadence: (draft) => queueMicrotask(() => this.showTemplateRepeat(anchor, host, draft)),
       close: () => this.groupMenuPopover?.hide(),
     };
 
@@ -10831,7 +10839,10 @@ export class DatabaseTool implements BlockTool {
     }));
   }
 
-  /** `owner` keeps `data-popover-open` while the menu is up, so its hover-only buttons stay shown. */
+  /**
+   * `owner` keeps `data-popover-open` while the menu is up, so its hover-only buttons stay shown.
+   * `width` is a set width from the menu width table, in place of the `minWidth` floor.
+   */
   private showGroupPopover(anchor: HTMLElement, items: ReturnType<typeof groupMenuItems>, owner?: HTMLElement, layout: { minWidth?: string; width?: string; scopeElement?: HTMLElement; class?: string; offset?: number; highlight?: string; keyboardStart?: string; edgeMargin?: number; position?: DOMRect } = {}): void {
     this.groupMenuPopover?.destroy();
 
@@ -10839,8 +10850,7 @@ export class DatabaseTool implements BlockTool {
       class: layout.class ?? DATABASE_MENU_CLASS,
       animateClose: true,
       trigger: anchor,
-      width: layout.width ?? 'auto',
-      ...(layout.width === undefined ? { minWidth: layout.minWidth ?? '220px' } : {}),
+      ...(layout.width !== undefined ? { width: layout.width } : { width: 'auto' as const, minWidth: layout.minWidth ?? '220px' }),
       ...(layout.offset !== undefined ? { offset: layout.offset } : {}),
       autoFocusFirstItem: false,
       items,
@@ -10913,8 +10923,8 @@ export class DatabaseTool implements BlockTool {
       onTrash: () => this.trashGroup(groupId),
       onRecolor: (color) => this.recolorGroup(groupId, color),
     }), table?.header ?? anchor.closest<HTMLElement>('[data-blok-database-column-header]') ?? undefined, {
-      // notion-motion.md, Round 8b "Board group ⋯ menu": 180 wide, flush under the button.
-      minWidth: '180px',
+      // notion-motion.md, Round 8b "Board group ⋯ menu": flush under the button.
+      width: dbMenuWidthPx(table === undefined ? 'database-group-menu' : 'db-table-group-menu', this.api.i18n),
       offset: 0,
       class: DATABASE_GROUP_MENU_CLASS,
       // notion-motion.md Round 35 and Round 39 §4: the board's and the table's open with their first row filled.

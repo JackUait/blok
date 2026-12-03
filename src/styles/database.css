@@ -21007,10 +21007,8 @@ button[data-blok-database-feed-reaction]:hover,
   height: 16px;
 }
 
-/* research/21 shot 61: Edit cadence is 260px wide. */
+/* The card's width comes from the menu width table (db-template-cadence); the panel fills it. */
 [data-blok-database-template-cadence] {
-  width: 260px;
-  max-width: 100%;
   font-size: 14px;
 }
 

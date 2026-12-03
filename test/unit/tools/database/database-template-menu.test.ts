@@ -4,6 +4,7 @@ import type { TemplateMenuHost, TemplateRepeatHost } from '../../../../src/tools
 import { onHover } from '../../../../src/components/utils/tooltip';
 import type { TemplateRepeat } from '../../../../src/tools/database/types';
 import { LightweightI18n } from '../../../../src/components/i18n/lightweight-i18n';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 vi.mock('../../../../src/components/utils/tooltip', () => ({ onHover: vi.fn() }));
 
@@ -103,16 +104,25 @@ describe('template menu', () => {
     expect(h.setDefault).toHaveBeenCalledWith(null);
   });
 
-  // research/35 §1.8, research/36:55: Notion's "…" submenu is 250 wide with 28px rows:
+  // research/35 §1.8, research/36:55: Notion's "…" submenu has 28px rows:
   // Duplicate every… Off | Set as default | Edit | Duplicate | Delete. No New page row: the row itself makes one.
-  it('lists Notion\'s rows in a template\'s submenu, 250 wide with the 28px header-menu rows', () => {
+  it('lists Notion\'s rows in a template\'s submenu, at its table width with the 28px header-menu rows', () => {
     const repeatHost = vi.fn((): TemplateRepeatHost => ({ i18n: english, repeat: () => undefined, setRepeat: vi.fn(), editCadence: vi.fn(), close: vi.fn() }));
     const row = find(templateMenuItems(host({ i18n: english, repeatHost })) as Item[], 'template-t1');
 
     expect(row?.children?.items?.map((item) => item.name))
       .toEqual(['template-t1-repeat', 'template-t1-default', 'template-t1-edit', 'template-t1-duplicate', 'template-t1-delete']);
-    expect(row?.children?.width).toBe('250px');
+    expect(row?.children?.width).toBe(menuWidthPx('db-template-submenu', 'en'));
     expect(row?.children?.class).toBe('blok-database-header-menu');
+  });
+
+  it.each(['en', 'ru'])('sizes a template\'s submenu and its presets from the table in %s', (locale) => {
+    const i18n = { ...english, getLocale: () => locale };
+    const repeatHost = (): TemplateRepeatHost => ({ i18n, repeat: () => undefined, setRepeat: vi.fn(), editCadence: vi.fn(), close: vi.fn() });
+    const row = find(templateMenuItems(host({ i18n, repeatHost })) as Item[], 'template-t1');
+
+    expect(row?.children?.width).toBe(menuWidthPx('db-template-submenu', locale));
+    expect(find(row?.children?.items, 'template-t1-repeat')?.children?.width).toBe(menuWidthPx('db-template-repeat-presets', locale));
   });
 
   // research/35 §13: "Duplicate every… Off" drops Notion's presets; a pick opens Edit cadence.
@@ -124,7 +134,7 @@ describe('template menu', () => {
     expect(repeat?.title).toBe('Duplicate every…');
     expect(repeat?.valueLabel).toBe('Off');
     expect(repeat?.children?.placement).toBe('dropdown');
-    expect(repeat?.children?.width).toBe('180px');
+    expect(repeat?.children?.width).toBe(menuWidthPx('db-template-repeat-presets', 'en'));
     expect(repeat?.children?.items?.map((item) => item.title)).toEqual(['Day', 'Weekday', 'Week', '2 Weeks', 'Month', '3 Months', '6 Months', 'Year']);
     find(repeat?.children?.items, 'template-repeat-month')?.onActivate?.();
     expect(editCadence).toHaveBeenCalledWith(expect.objectContaining({ frequency: 'monthly' }));

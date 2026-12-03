@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { DatabaseData, DatabaseRow, PropertyDefinition } from '../../../../src/tools/database/types';
 import { buildDatabase, makeDoc, rowSeed } from './structure-harness';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 vi.mock('../../../../src/blok', () => ({
   Blok: class MockBlok {
@@ -16,7 +17,7 @@ vi.mock('../../../../src/blok', () => ({
 
 interface MockItem { name?: string; element?: HTMLElement; onActivate?: () => void }
 
-const popovers = vi.hoisted(() => ({ items: [] as MockItem[][], offsets: [] as Array<number | undefined>, made: [] as Array<{ escapeClosesSubmenuFirst: boolean; arrowLeftClosesSubmenu: boolean; nestedOpenDelay: number; getElement: () => HTMLElement }> }));
+const popovers = vi.hoisted(() => ({ items: [] as MockItem[][], offsets: [] as Array<number | undefined>, sizes: [] as Array<{ width?: unknown; minWidth?: unknown }>, made: [] as Array<{ escapeClosesSubmenuFirst: boolean; arrowLeftClosesSubmenu: boolean; nestedOpenDelay: number; getElement: () => HTMLElement }> }));
 
 vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
   const real = await importOriginal<{ PopoverDesktop: abstract new (...args: never[]) => unknown }>();
@@ -29,9 +30,10 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
 
     nestedOpenDelay = 100;
 
-    constructor(params?: { items?: MockItem[]; offset?: number }) {
+    constructor(params?: { items?: MockItem[]; offset?: number; width?: unknown; minWidth?: unknown }) {
       popovers.items.push(params?.items ?? []);
       popovers.offsets.push(params?.offset);
+      popovers.sizes.push({ width: params?.width, minWidth: params?.minWidth });
       popovers.made.push(this);
     }
 
@@ -257,6 +259,18 @@ describe('DatabaseTool — templates', () => {
       expect(repeatButton()?.textContent).toBe('tools.database.templateRepeatSummaryWeekday');
     });
 
+    it('opens the presets, then Edit cadence, at their table widths', async () => {
+      const doc = seed();
+      const { tool } = buildDatabase(doc, 'db', data());
+
+      tool.openTemplate('tpl');
+      repeatButton()?.click();
+      expect(popovers.sizes.at(-1)).toEqual({ width: menuWidthPx('db-template-repeat-presets', 'en'), minWidth: undefined });
+      popovers.items.at(-1)?.find((entry) => entry.name === 'template-repeat-weekday')?.onActivate?.();
+      await Promise.resolve();
+      expect(popovers.sizes.at(-1)).toEqual({ width: menuWidthPx('db-template-cadence', 'en'), minWidth: undefined });
+    });
+
     it('is not on a row page', () => {
       const doc = seed();
       const { tool } = buildDatabase(doc, 'db', data());
@@ -280,6 +294,14 @@ describe('DatabaseTool — templates', () => {
     expect(made).toHaveLength(1);
     expect(doc.row(made[0]).properties.title).toBe('Bug report');
     expect(el.querySelector('[data-blok-testid="database-toolbar-new-menu"]')).not.toBeNull();
+  });
+
+  it('opens the New menu at its table width', () => {
+    const { el } = buildDatabase(seed(), 'db', data(), { people });
+
+    el.querySelector<HTMLButtonElement>('[data-blok-testid="database-toolbar-new-menu"]')?.click();
+
+    expect(popovers.sizes.at(-1)).toEqual({ width: menuWidthPx('database-templates-menu', 'en'), minWidth: undefined });
   });
 
   // research/35 §14: Escape in a template's "…" submenu closes only that submenu; the templates menu stays.

@@ -154,8 +154,8 @@ test.describe('a wide table on the page', () => {
 
     expect(thumbAtRest.left).toBeCloseTo(gridAtRest.left, 0);
     expect(thumbAtRest.height).toBe(4);
-    // 9px under the grid: 4px of air, then the bar 5px into its 14px rail.
-    expect(thumbAtRest.top - gridAtRest.bottom).toBeCloseTo(9, 0);
+    // 31px under the grid: the rail starts 26px down, under the add-row bar, and the bar is 5px into it.
+    expect(thumbAtRest.top - gridAtRest.bottom).toBeCloseTo(31, 0);
 
     await scrollToEnd(page);
 
@@ -254,7 +254,7 @@ test.describe('a wide table on the page', () => {
     await expect(page.locator(SCROLL)).toHaveCSS('scrollbar-width', 'none');
   });
 
-  test('the add-row bar sits under the thumb and never over it', async ({ page }) => {
+  test('the thumb sits under the add-row bar and never over it', async ({ page }) => {
     const grid = await box(page, GRID);
 
     // Near the grid's bottom edge: both the thumb and the add-row bar show.
@@ -265,8 +265,24 @@ test.describe('a wide table on the page', () => {
     const rail = await box(page, RAIL);
     const bar = await box(page, `${ADD_ROW} > *`);
 
-    expect(bar.top).toBeGreaterThanOrEqual(rail.bottom);
-    expect(bar.top - rail.bottom).toBeCloseTo(2, 0);
+    expect(bar.top - grid.bottom).toBeCloseTo(6, 0);
+    expect(rail.top - bar.bottom).toBeCloseTo(4, 0);
+  });
+
+  test('scrolling the table hides both + bars', async ({ page }) => {
+    const grid = await box(page, GRID);
+    const scroller = await box(page, SCROLL);
+
+    // The bottom-right corner of the visible grid: both bars show.
+    await page.mouse.move(scroller.right - 30, grid.bottom - 30);
+    await expect(page.locator(ADD_ROW)).toHaveCSS('opacity', '1');
+    await expect(page.locator('[data-blok-table-add-col]')).toHaveCSS('opacity', '1');
+
+    await page.mouse.wheel(200, 0);
+
+    await expect(page.locator(ADD_ROW)).toHaveCSS('opacity', '0');
+    await expect(page.locator('[data-blok-table-add-col]')).toHaveCSS('opacity', '0');
+    expect(await scrollLeft(page)).toBeGreaterThan(0);
   });
 });
 
@@ -345,8 +361,8 @@ test.describe('on a phone', () => {
       const thumb = await box(page, THUMB);
 
       expect(thumb.left).toBeCloseTo(grid.left, 0);
-      // Centred in the taller rail: 10px under the grid.
-      expect(thumb.top - grid.bottom).toBeCloseTo(10, 0);
+      // The rail starts 26px down, under the add-row bar; the bar is centred 10px into it.
+      expect(thumb.top - grid.bottom).toBeCloseTo(36, 0);
 
       await scrollToEnd(page);
 

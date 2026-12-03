@@ -3955,6 +3955,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   background: var(--blok-table-thumb-active);
 }
 
+[data-blok-table-thumb-rail="under-add-row"] {
+  margin-top: 26px;
+}
+
 [@media (prefers-reduced-motion: reduce)] [data-blok-table-thumb-rail], [data-blok-table-thumb-rail] > [data-blok-scroll-thumb="x"] {
   transition: none;
 }

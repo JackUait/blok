@@ -1757,7 +1757,7 @@ export class TableSubsystems {
     this.scrollThumb.init(this.host.element, this.host.scrollContainer, () => {
       this.addControls?.syncRowButtonWidth();
       this.scrollHaze?.update();
-    });
+    }, { underAddRow: !this.host.readOnly });
     this.scrollHaze = new TableScrollHaze();
     this.scrollHaze.init(this.host.element, this.host.scrollContainer);
   }

@@ -44,6 +44,18 @@ describe('wide table scroll hints', () => {
       expect(colors).toMatch(/--blok-space-1:\s*4px;/);
     });
 
+    it('drops below the add-row bar in an editable table: 6px gap + 16px bar + 4px air', () => {
+      const selector = '[data-blok-table-thumb-rail="under-add-row"]';
+
+      expect(ruleBody(tables, selector)).toMatch(/margin-top:\s*26px;/);
+      // After the touch rule, which sets margin-top: 0 at the same specificity.
+      expect(tables.lastIndexOf(selector)).toBeGreaterThan(tables.indexOf('@media (hover: none)'));
+    });
+
+    it('is not keyed on :has(), which restyles the whole table when it opens full screen', () => {
+      expect(tables).not.toMatch(/:has\(> \[data-blok-table-add-row\]\)/);
+    });
+
     it('is hidden at rest and fades in over 150ms', () => {
       const body = ruleBody(tables, RAIL);
 

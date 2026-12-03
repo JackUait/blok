@@ -71,19 +71,7 @@ describe('the add-row bar and the scroll thumb under a wide table', () => {
     expect(mount({ hidden: true, height: 14 }).addRow.style.top).toBe('184px');
   });
 
-  it('moves below the rail while the thumb is shown, so the two never overlap', () => {
-    // The rail ends 196px under the wrapper's top; the bar starts 2px below it.
-    expect(mount({ hidden: false, height: 14 }).addRow.style.top).toBe('198px');
-  });
-
-  it('comes back up when the rail goes away', () => {
-    const { addRow, controls, railEl } = mount({ hidden: false, height: 14 });
-
-    if (railEl !== null) {
-      railEl.hidden = true;
-    }
-    controls.syncRowButtonWidth();
-
-    expect(addRow.style.top).toBe('184px');
+  it('stays 6px under the grid while the thumb is shown: the rail sits below the bar', () => {
+    expect(mount({ hidden: false, height: 14 }).addRow.style.top).toBe('184px');
   });
 });

@@ -406,6 +406,13 @@
     background: var(--blok-table-thumb-active);
   }
 }
+/*
+ * Below the add-row bar (table-add-controls.ts): its 6px gap and 16px bar, then 4px air.
+ * After the touch rule, which sets margin-top: 0 at the same specificity.
+ */
+[data-blok-table-thumb-rail="under-add-row"] {
+  margin-top: 26px;
+}
 @media (prefers-reduced-motion: reduce) {
   [data-blok-table-thumb-rail],
   [data-blok-table-thumb-rail] > [data-blok-scroll-thumb="x"] {

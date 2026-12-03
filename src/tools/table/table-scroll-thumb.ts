@@ -27,11 +27,13 @@ export class TableScrollThumb {
    * @param wrapper - The table root, the scroller's parent
    * @param scrollContainer - The scroll container with overflow-x: auto
    * @param onToggle - Called when the rail comes or goes: it changes the wrapper's height
+   * @param options.underAddRow - The table has an add-row bar: the rail sits below it (tables.css)
    */
-  public init(wrapper: HTMLElement, scrollContainer: HTMLElement, onToggle?: () => void): void {
+  public init(wrapper: HTMLElement, scrollContainer: HTMLElement, onToggle?: () => void, options?: { underAddRow: boolean }): void {
     const rail = document.createElement('div');
 
-    rail.setAttribute(RAIL_ATTR, '');
+    // A value, not a :has() on the root: that made opening full screen restyle every cell.
+    rail.setAttribute(RAIL_ATTR, options?.underAddRow === true ? 'under-add-row' : '');
     // Chrome, not content: showing or placing it is not an edit.
     rail.setAttribute(DATA_ATTR.mutationFree, 'true');
     rail.setAttribute('aria-hidden', 'true');

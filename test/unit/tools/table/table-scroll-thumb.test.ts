@@ -187,3 +187,30 @@ describe('TableScrollThumb', () => {
     expect(wrapper.querySelector('[data-blok-table-thumb-rail]')).toBeNull();
   });
 });
+
+describe('TableScrollThumb under the add-row bar', () => {
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  const init = (options?: { underAddRow: boolean }): HTMLElement => {
+    const wrapper = document.createElement('div');
+    const scroller = document.createElement('div');
+
+    scroller.append(document.createElement('table'));
+    wrapper.append(scroller);
+    document.body.append(wrapper);
+    new TableScrollThumb().init(wrapper, scroller, undefined, options);
+
+    return railOf(wrapper);
+  };
+
+  it('marks its rail to sit under the add-row bar in an editable table', () => {
+    expect(init({ underAddRow: true }).getAttribute('data-blok-table-thumb-rail')).toBe('under-add-row');
+  });
+
+  it('leaves the rail right under the grid when the table has no add-row bar', () => {
+    expect(init().getAttribute('data-blok-table-thumb-rail')).toBe('');
+  });
+});

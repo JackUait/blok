@@ -355,7 +355,7 @@
 /*
  * The scroll thumb under a wide table (table-scroll-thumb.ts): a slim bar on a
  * rail that is in flow, so the table keeps room for it. The rail fades, not the
- * thumb. It shows while the pointer is over the table or the thumb is dragged.
+ * thumb. It shows while the table scrolls, the pointer is on it, or it is dragged.
  * [hidden] (the table fits) takes the rail and its room away.
  */
 [data-blok-table-thumb-rail] {
@@ -369,7 +369,8 @@
   /* A finger on the rail drags the thumb; it does not scroll the page. */
   touch-action: none;
 }
-[data-blok-table-root]:hover > [data-blok-table-thumb-rail],
+[data-blok-table-thumb-rail]:has(> [data-blok-scrolling]),
+[data-blok-table-thumb-rail]:hover,
 [data-blok-table-thumb-rail]:has(> [data-blok-dragging]) {
   opacity: 1;
 }

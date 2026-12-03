@@ -3,7 +3,7 @@
  *
  * The rail runs from where the table starts to where its end sits once
  * scrolled to the end, so the bar ends on the table's edge. tables.css shows
- * it while the pointer is over the table, and always on touch screens.
+ * it while the table scrolls, and always on touch screens.
  */
 
 import { DATA_ATTR } from '../../components/constants/data-attributes';

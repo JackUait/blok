@@ -1,7 +1,7 @@
 /**
  * A wide table says it scrolls two ways (USER, 2026-12-03): a fade on each cut
  * edge, and a slim thumb on a rail under the table. The thumb shows while the
- * pointer is over the table, and always on a screen with no hover.
+ * table scrolls, and always on a screen with no hover.
  */
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -63,9 +63,14 @@ describe('wide table scroll hints', () => {
       expect(body).toMatch(/transition:\s*opacity 150ms/);
     });
 
-    it('shows while the pointer is over the table, or the thumb is dragged', () => {
-      expect(ruleBody(tables, `[data-blok-table-root]:hover > ${RAIL}`)).toMatch(/opacity:\s*1;/);
+    it('shows while the table scrolls, the pointer is on the rail, or the thumb is dragged (USER, 2026-12-04)', () => {
+      expect(ruleBody(tables, `${RAIL}:has(> [data-blok-scrolling])`)).toMatch(/opacity:\s*1;/);
+      expect(ruleBody(tables, `${RAIL}:hover`)).toMatch(/opacity:\s*1;/);
       expect(ruleBody(tables, `${RAIL}:has(> [data-blok-dragging])`)).toMatch(/opacity:\s*1;/);
+    });
+
+    it('does not show just because the pointer is over the table', () => {
+      expect(tables).not.toMatch(/\[data-blok-table-root\]:hover > \[data-blok-table-thumb-rail\]/);
     });
 
     it('lets a finger drag the thumb without scrolling the page', () => {

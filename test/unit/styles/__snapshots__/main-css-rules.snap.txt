@@ -3919,7 +3919,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   touch-action: none;
 }
 
-[data-blok-table-root]:hover > [data-blok-table-thumb-rail], [data-blok-table-thumb-rail]:has(> [data-blok-dragging]) {
+[data-blok-table-thumb-rail]:has(> [data-blok-scrolling]), [data-blok-table-thumb-rail]:hover, [data-blok-table-thumb-rail]:has(> [data-blok-dragging]) {
   opacity: 1;
 }
 

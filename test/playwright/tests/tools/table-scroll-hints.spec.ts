@@ -1,8 +1,8 @@
 /**
  * A wide table says it scrolls two ways (USER, 2026-12-03, Table Scroll Hint Lab):
  * a 48px fade on each cut edge, and a slim thumb on a rail under the table.
- * The thumb shows while the pointer is over the table, and always on a screen
- * with no hover. Its rail runs from where the table starts to where it ends
+ * The thumb shows while the table scrolls, and always on a screen with no
+ * hover. Its rail runs from where the table starts to where it ends
  * at the end of the scroll, so the thumb stops on the table's edge.
  */
 import type { Page } from '@playwright/test';
@@ -173,13 +173,20 @@ test.describe('a wide table on the page', () => {
     expect(thumb.width).toBeCloseTo(rail.width * share, 0);
   });
 
-  test('the thumb shows only while the pointer is over the table', async ({ page }) => {
+  test('the thumb shows only while the table scrolls, not on hover', async ({ page }) => {
     expect(await railOpacity(page)).toBe('0');
 
-    await page.locator('[data-blok-table-cell]').nth(11).hover();
+    // A cell on screen: hovering an off-screen one would scroll the table to it.
+    await page.locator('[data-blok-table-cell]').nth(1).hover();
+    // Absence: wait past the 150ms fade before reading.
+    await page.evaluate(() => new Promise<void>((resolve) => {
+      setTimeout(resolve, 300);
+    }));
+    expect(await railOpacity(page)).toBe('0');
+
+    await page.mouse.wheel(200, 0);
     await expect(page.locator(RAIL)).toHaveCSS('opacity', '1');
 
-    await page.locator('[data-blok-tool="paragraph"]').first().hover();
     await expect(page.locator(RAIL)).toHaveCSS('opacity', '0');
   });
 
@@ -257,10 +264,9 @@ test.describe('a wide table on the page', () => {
   test('the thumb sits under the add-row bar and never over it', async ({ page }) => {
     const grid = await box(page, GRID);
 
-    // Near the grid's bottom edge: both the thumb and the add-row bar show.
+    // Near the grid's bottom edge the add-row bar shows. The rail has its box even while faded.
     await page.mouse.move(grid.left + 60, grid.bottom - 6);
     await expect(page.locator(ADD_ROW)).toHaveCSS('opacity', '1');
-    await expect(page.locator(RAIL)).toHaveCSS('opacity', '1');
 
     const rail = await box(page, RAIL);
     const bar = await box(page, `${ADD_ROW} > *`);

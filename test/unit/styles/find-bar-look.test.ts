@@ -15,9 +15,37 @@ const rule = (selector: string): string => {
 };
 
 describe('find bar look', () => {
-  it('draws its icons in full ink, idle and hovered alike', () => {
-    expect(rule('[data-blok-find-icon-button]')).toContain('color: var(--blok-text-primary);');
-    expect(rule('[data-blok-find-icon-button]')).not.toContain('--blok-text-secondary');
+  // USER, 2026-12-04: this bar's icons are one solid gray, the same in both themes.
+  it('draws its icons in the bar\'s own gray, idle and hovered alike', () => {
+    const colors = read('colors.css');
+
+    expect(rule('[data-blok-find-icon-button]')).toContain('color: var(--blok-find-icon);');
+    expect(rule('[data-blok-find-icon-button]:hover:not(:disabled)')).not.toContain('color:');
+    expect(colors.match(/--blok-find-icon: [^;]+;/g)).toEqual(['--blok-find-icon: #8d8b86;']);
+  });
+
+  it('makes the row 42px tall: 34px buttons inside 4px of padding', () => {
+    const button = rule('[data-blok-find-icon-button]');
+
+    expect(read('colors.css').match(/--blok-find-control-size: [^;]+;/g)).toEqual(['--blok-find-control-size: 34px;']);
+    expect(button).toContain('height: var(--blok-find-control-size);');
+    expect(button).toContain('width: calc(var(--blok-find-control-size) - var(--blok-space-1));');
+    expect(rule('[data-blok-find-field]')).toContain('height: var(--blok-find-control-size);');
+    expect(rule('[data-blok-find-panel] > [data-blok-find-field]')).toContain('height: calc(var(--blok-find-control-size) + var(--blok-space-2));');
+  });
+
+  it('sets both fields and both Replace buttons in 14px text, and the counter in 13px', () => {
+    expect(rule('[data-blok-find-field] > input')).toContain('font-size: var(--blok-font-size-body);');
+    expect(rule('[data-blok-find-text-button]')).toContain('font-size: var(--blok-font-size-body);');
+    expect(rule('[data-blok-find-counter]')).toContain('font-size: var(--blok-font-size-ui-label);');
+  });
+
+  it('makes the Replace buttons 32px tall with 12px at their sides', () => {
+    const plain = rule('[data-blok-find-text-button]');
+
+    expect(plain).toContain('height: calc(var(--blok-find-control-size) - var(--blok-space-0-5));');
+    expect(plain).toContain('padding-inline: var(--blok-space-3);');
+    expect(rule('[data-blok-find-primary]')).toContain('padding-inline-end: var(--blok-space-2-5);');
   });
 
   // Icons are never faded: a disabled one is solid gray ink, and its plate stays whole.
@@ -62,13 +90,13 @@ describe('find bar look', () => {
   });
 
   // A selected state is never blue: the open Replace button gets the neutral plate.
-  it('marks the open Replace button with the gray plate and the same ink', () => {
+  it('marks the open Replace button with the gray plate and leaves its ink alone', () => {
     const start = css.indexOf("[data-blok-find-replace-toggle][aria-expanded='true']");
     const open = css.slice(start, css.indexOf('}', start));
 
     expect(start).toBeGreaterThan(-1);
     expect(open).toContain('background: var(--blok-popover-icon-active-bg);');
-    expect(open).toContain('color: var(--blok-icon-active-text);');
+    expect(open).not.toContain('color:');
     expect(open).not.toMatch(/accent|focus-ring|primary-bg/);
   });
 
@@ -106,9 +134,12 @@ describe('find bar look', () => {
     expect(css).not.toContain('data-blok-find-replace-menu');
   });
 
-  it('says "No results" in red words only: the field keeps its own look', () => {
+  // USER, 2026-12-04: "No results" is the counter's own gray, not red.
+  it('says "No results" in the counter\'s gray: no red, and the field keeps its own look', () => {
     expect(css).not.toContain('[data-blok-find-field][data-blok-find-empty]');
-    expect(rule('[data-blok-find-empty] [data-blok-find-counter]')).toContain('color: var(--blok-item-destructive-text);');
+    expect(css).not.toContain('[data-blok-find-empty] [data-blok-find-counter]');
+    expect(css).not.toContain('destructive');
+    expect(rule('[data-blok-find-counter]')).toContain('color: var(--blok-text-secondary);');
     expect(read('colors.css')).not.toMatch(/--blok-find-empty-(bg|border)/);
   });
 

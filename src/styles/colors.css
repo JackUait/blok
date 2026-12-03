@@ -621,7 +621,10 @@
   /* Distance from the window edges named by the find.placement config; find.offset overrides per editor. */
   --blok-find-offset-x: 16px;
   --blok-find-offset-y: 12px;
-  --blok-find-control-size: 28px;
+  /* The height of a button in the bar. With 4px of padding it makes a 42px row. */
+  --blok-find-control-size: 34px;
+  /* The bar's icons. A solid gray that reads on both themes' cards, so dark does not set it. */
+  --blok-find-icon: #8d8b86;
   --blok-z-find: 25;
 }
 

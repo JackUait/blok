@@ -4,7 +4,7 @@ import type { Mock } from 'vitest';
 import { FindBar } from '../../../../../src/components/modules/find/find-bar';
 import type { FindBarCallbacks } from '../../../../../src/components/modules/find/find-bar';
 import { DATA_ATTR } from '../../../../../src/components/constants/data-attributes';
-import { IconArrowUpSmall20, IconCrossSmall20, IconLetterCaseSmall20, IconReplaceLoop20, IconReturn16 } from '../../../../../src/components/icons';
+import { IconArrowUpSmall20, IconCrossSmall20, IconLetterCase20, IconReplaceLoop20, IconReturn16 } from '../../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../../src/components/utils/tooltip';
 
 const t = (key: string, vars?: Record<string, string | number>): string =>
@@ -155,7 +155,7 @@ describe('FindBar', () => {
     });
 
     it('marks search options with Aa, not a gear', () => {
-      const drawing = new DOMParser().parseFromString(IconLetterCaseSmall20, 'text/html').querySelector('path')?.getAttribute('d');
+      const drawing = new DOMParser().parseFromString(IconLetterCase20, 'text/html').querySelector('path')?.getAttribute('d');
 
       expect(drawing).toBeTruthy();
       expect(button(bar.element, 'find.options').querySelector('path')?.getAttribute('d')).toBe(drawing);
@@ -905,6 +905,22 @@ describe('FindBar', () => {
         bar.setResults({ current: 0, total: 3, replaceable: 2, currentReplaceable: false });
 
         expect(hoverText('find-replace')).toContain('find.replaceUnavailable');
+      });
+
+      // A plain string line would paint its first word bright ("This match can't be edited").
+      it('paints only the label bright, never a word of the reason', () => {
+        bar.destroy();
+        destroyTooltip();
+        bar = new FindBar({ t: (key) => (key === 'find.replaceUnavailable' ? 'This match stays' : key), callbacks, isMac: true });
+        document.body.appendChild(bar.element);
+        bar.open({ replace: true, readOnly: false });
+        bar.setResults({ current: 0, total: 3, replaceable: 2, currentReplaceable: false });
+
+        expect(hoverText('find-replace')).toContain('This match stays');
+
+        const bright = Array.from(document.querySelectorAll<HTMLElement>('#blok-tooltip span')).map((span) => span.textContent);
+
+        expect(bright).toEqual(['find.replace']);
       });
 
       it('says no match can be edited', () => {

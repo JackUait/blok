@@ -89,11 +89,12 @@ describe('selected-state tokens are neutral', () => {
     expect(rule?.[1]).toContain('background-color: var(--blok-selection-inactive)');
   });
 
-  it('the find options button marks an active option with the gray tokens', () => {
+  // The find bar's icons are one gray (--blok-find-icon); the plate alone marks the state.
+  it('the find options button marks an active option with the gray plate and keeps its ink', () => {
     const rule = css.match(/\[data-blok-find-options\]\[data-blok-find-options-active\][^{]*\{([^}]*)\}/);
 
     expect(rule?.[1]).toContain('background: var(--blok-popover-icon-active-bg)');
-    expect(rule?.[1]).toContain('color: var(--blok-icon-active-text)');
+    expect(rule?.[1]).not.toMatch(/(^|[;\s])color:/);
   });
 
   it('a feed card marks your own reaction with the gray tokens, not Notion\'s blue', () => {

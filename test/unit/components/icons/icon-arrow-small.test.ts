@@ -1,83 +1,42 @@
 /**
- * The small arrow sits next to the small close, so it is as wide as one.
+ * The find bar's arrow: shorter than the full arrow, with a square head.
+ * Its path is `M<x> <bottom>V<top>M<left> <y>L<x> <top>l<dx> <dy>`.
  */
 import { describe, expect, it } from 'vitest';
 
-import { IconArrowUpSmall16, IconArrowUpSmall20, IconChevronDown16, IconChevronDown20, IconCrossSmall16, IconCrossSmall20 } from '../../../../src/components/icons';
+import { IconArrowUp16, IconArrowUp20, IconArrowUpSmall16, IconArrowUpSmall20 } from '../../../../src/components/icons';
 
-/** Absolute points of each stroke in a path of M, L, l, V, v commands. */
-const strokesOf = (markup: string): [number, number][][] => {
-  const d = new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('path')?.getAttribute('d') ?? '';
-  const strokes: [number, number][][] = [];
-  const at: [number, number] = [0, 0];
-
-  for (const [, command = '', args = ''] of d.matchAll(/([MLlVv])([^MLlVv]*)/g)) {
-    const numbers = (args.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
-    const step = command === 'V' || command === 'v' ? 1 : 2;
-
-    for (let index = 0; index < numbers.length; index += step) {
-      const [a = 0, b = 0] = numbers.slice(index, index + step);
-
-      if (command === 'V') {
-        at[1] = a;
-      } else if (command === 'v') {
-        at[1] += a;
-      } else if (command === 'l') {
-        at[0] += a;
-        at[1] += b;
-      } else {
-        at[0] = a;
-        at[1] = b;
-      }
-
-      if (command === 'M' && index === 0) {
-        strokes.push([]);
-      }
-      strokes.at(-1)?.push([at[0], at[1]]);
-    }
-  }
-
-  return strokes;
-};
-
-const spanOf = (points: [number, number][], axis: 0 | 1): [number, number] => {
-  const values = points.map((point) => point[axis]);
-
-  return [Math.min(...values), Math.max(...values)];
-};
+const numbersOf = (markup: string): number[] =>
+  (new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('path')?.getAttribute('d')?.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
 
 describe.each([
-  { size: 20, arrow: IconArrowUpSmall20, cross: IconCrossSmall20, chevron: IconChevronDown20, shaft: 8 },
-  { size: 16, arrow: IconArrowUpSmall16, cross: IconCrossSmall16, chevron: IconChevronDown16, shaft: 7 },
-])('IconArrowUpSmall$size', ({ size, arrow, cross, chevron, shaft }) => {
-  const [stem = [], head = []] = strokesOf(arrow);
+  { size: 20, arrow: IconArrowUpSmall20, full: IconArrowUp20, shaft: 11, wide: 9 },
+  { size: 16, arrow: IconArrowUpSmall16, full: IconArrowUp16, shaft: 9, wide: 7 },
+])('IconArrowUpSmall$size', ({ size, arrow, full, shaft, wide }) => {
+  const [x, bottom, top, left, headY, tipX, tipY, dx, dy] = numbersOf(arrow);
 
-  it('is exactly as wide as the small close it sits beside', () => {
-    expect(spanOf(head, 0)).toEqual(spanOf(strokesOf(cross).flat(), 0));
-  });
+  it(`has a ${shaft}-unit shaft on the centre line, shorter than the full arrow's`, () => {
+    const [, fullBottom, fullOther] = numbersOf(full);
 
-  it('has the chevron\'s head, pointing up', () => {
-    const [chevronPoints = []] = strokesOf(chevron);
-    const [top] = spanOf(head, 1);
-    const [chevronTop, chevronBottom] = spanOf(chevronPoints, 1);
-
-    expect(head.map(([x, y]) => [x, y - top])).toEqual(chevronPoints.map(([x, y]) => [x, chevronBottom - y]));
-    expect(chevronBottom - chevronTop).toBe(spanOf(head, 1)[1] - top);
-  });
-
-  it('has a short shaft that ends on the head\'s tip', () => {
-    const [top, bottom] = spanOf(stem, 1);
-
+    expect(x).toBe(size / 2);
     expect(bottom - top).toBe(shaft);
-    expect(spanOf(stem, 0)).toEqual([size / 2, size / 2]);
-    expect(top).toBe(spanOf(head, 1)[0]);
+    // The 16 full arrow is written with a relative `v`.
+    expect(shaft).toBeLessThan(Math.max(Math.abs(fullOther), fullBottom - fullOther));
+  });
+
+  it('ends the shaft on the tip of the head', () => {
+    expect([tipX, tipY]).toEqual([x, top]);
+  });
+
+  it(`has a square head ${wide} units wide`, () => {
+    expect(tipX - left).toBe(wide / 2);
+    expect(headY - tipY).toBe(wide / 2);
+    expect([dx, dy]).toEqual([wide / 2, wide / 2]);
   });
 
   it('sits on the centre of its canvas', () => {
-    const all = [...stem, ...head];
-
-    expect((spanOf(all, 0)[0] + spanOf(all, 0)[1]) / 2).toBe(size / 2);
-    expect((spanOf(all, 1)[0] + spanOf(all, 1)[1]) / 2).toBe(size / 2);
+    expect((left + tipX + dx) / 2).toBe(size / 2);
+    expect((bottom + top) / 2).toBe(size / 2);
   });
 
   it('draws the same line as every Blok Line icon', () => {

@@ -68,7 +68,7 @@ describe.each([
     expect((spanOf(all, 'y')[0] + spanOf(all, 'y')[1]) / 2).toBe(size / 2);
   });
 
-  // It sits beside the small arrows: a little bigger than one, and well under a full-size icon.
+  // It sits beside the small arrows: a little taller than one, and under a full-size icon.
   it('is small, but not smaller than the arrows beside it', () => {
     const all = [...stepsOf(first), ...stepsOf(second)];
     const tall = spanOf(all, 'y')[1] - spanOf(all, 'y')[0];

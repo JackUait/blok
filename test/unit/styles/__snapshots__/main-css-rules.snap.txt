@@ -2889,7 +2889,8 @@
   --blok-find-bar-width: 362px;
   --blok-find-offset-x: 16px;
   --blok-find-offset-y: 12px;
-  --blok-find-control-size: 28px;
+  --blok-find-control-size: 34px;
+  --blok-find-icon: #8d8b86;
   --blok-z-find: 25;
 }
 
@@ -38809,6 +38810,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   min-width: 0;
   padding: 0;
   outline: none;
+  font-size: var(--blok-font-size-body);
   line-height: 22px;
 }
 
@@ -38839,7 +38841,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   overflow: clip;
   mask-image: linear-gradient(transparent, black var(--blok-space-1-5), black calc(100% - var(--blok-space-1-5)), transparent);
   color: var(--blok-text-secondary);
-  font-size: var(--blok-font-size-ui-compact);
+  font-size: var(--blok-font-size-ui-label);
   line-height: var(--blok-line-height-body);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -38847,10 +38849,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-find-counter]:empty {
   display: none;
-}
-
-[data-blok-find-empty] [data-blok-find-counter] {
-  color: var(--blok-item-destructive-text);
 }
 
 [data-blok-find-counter][data-blok-find-bump] {
@@ -38881,11 +38879,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: var(--blok-find-control-size);
+  width: calc(var(--blok-find-control-size) - var(--blok-space-1));
   height: var(--blok-find-control-size);
   padding: 0;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
-  color: var(--blok-text-primary);
+  color: var(--blok-find-icon);
   cursor: pointer;
   transition: background-color var(--blok-duration-base) var(--blok-ease-standard), transform var(--blok-duration-base) var(--blok-ease-standard);
 }
@@ -38915,7 +38913,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-find-options][data-blok-find-options-active], [data-blok-find-options][data-blok-find-options-active]:hover, [data-blok-find-options][aria-expanded='true'], [data-blok-find-replace-toggle][aria-expanded='true'], [data-blok-find-replace-toggle][aria-expanded='true']:hover {
   background: var(--blok-popover-icon-active-bg);
-  color: var(--blok-icon-active-text);
 }
 
 [data-blok-find-options] {
@@ -39008,10 +39005,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   flex: none;
   align-items: center;
   gap: var(--blok-space-1);
-  height: var(--blok-find-control-size);
-  padding-inline: var(--blok-space-2-5);
+  height: calc(var(--blok-find-control-size) - var(--blok-space-0-5));
+  padding-inline: var(--blok-space-3);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   color: var(--blok-text-secondary);
+  font-size: var(--blok-font-size-body);
   font-weight: var(--blok-font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
@@ -39032,7 +39030,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-find-primary] {
-  padding-inline-end: var(--blok-space-2);
+  padding-inline-end: var(--blok-space-2-5);
   background: var(--blok-find-primary-bg);
   color: var(--blok-find-primary-text);
 }

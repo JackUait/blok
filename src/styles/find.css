@@ -243,6 +243,7 @@
   min-width: 0;
   padding: 0;
   outline: none;
+  font-size: var(--blok-font-size-body);
   line-height: 22px;
 }
 
@@ -277,7 +278,7 @@
   overflow: clip;
   mask-image: linear-gradient(transparent, black var(--blok-space-1-5), black calc(100% - var(--blok-space-1-5)), transparent);
   color: var(--blok-text-secondary);
-  font-size: var(--blok-font-size-ui-compact);
+  font-size: var(--blok-font-size-ui-label);
   /* The input sets a 22px line; with this padding that would grow the field past 28px. */
   line-height: var(--blok-line-height-body);
   font-variant-numeric: tabular-nums;
@@ -286,10 +287,6 @@
 
 [data-blok-find-counter]:empty {
   display: none;
-}
-
-[data-blok-find-empty] [data-blok-find-counter] {
-  color: var(--blok-item-destructive-text);
 }
 
 [data-blok-find-counter][data-blok-find-bump] {
@@ -330,11 +327,13 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: var(--blok-find-control-size);
+  /* A little narrower than tall, so the row's icons sit closer together. */
+  width: calc(var(--blok-find-control-size) - var(--blok-space-1));
   height: var(--blok-find-control-size);
   padding: 0;
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
-  color: var(--blok-text-primary);
+  /* One solid gray for this bar's icons (USER, 2026-12-04): hover and the open plate keep it. */
+  color: var(--blok-find-icon);
   cursor: pointer;
   transition:
     background-color var(--blok-duration-base) var(--blok-ease-standard),
@@ -371,7 +370,6 @@
 [data-blok-find-replace-toggle][aria-expanded='true'],
 [data-blok-find-replace-toggle][aria-expanded='true']:hover {
   background: var(--blok-popover-icon-active-bg);
-  color: var(--blok-icon-active-text);
 }
 
 /* How many options are on. Ink on the page color: it flips in dark mode and is never blue. */
@@ -487,10 +485,11 @@
   flex: none;
   align-items: center;
   gap: var(--blok-space-1);
-  height: var(--blok-find-control-size);
-  padding-inline: var(--blok-space-2-5);
+  height: calc(var(--blok-find-control-size) - var(--blok-space-0-5));
+  padding-inline: var(--blok-space-3);
   border-radius: var(--blok-radius-inner, var(--blok-radius-control));
   color: var(--blok-text-secondary);
+  font-size: var(--blok-font-size-body);
   font-weight: var(--blok-font-weight-medium);
   white-space: nowrap;
   cursor: pointer;
@@ -514,7 +513,7 @@
 
 /* The one action Enter runs. Its icon sits closer to the edge than its text. */
 [data-blok-find-primary] {
-  padding-inline-end: var(--blok-space-2);
+  padding-inline-end: var(--blok-space-2-5);
   background: var(--blok-find-primary-bg);
   color: var(--blok-find-primary-text);
 }

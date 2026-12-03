@@ -134,7 +134,7 @@ for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] a
       if (field === null || counter === null) {
         throw new Error('The field or its counter has no box');
       }
-      expect(field.height).toBe(width < 651 ? 36 : 28);
+      expect(field.height).toBe(width < 651 ? 36 : 34);
       expect(counter.x + counter.width).toBeLessThanOrEqual(field.x + field.width);
       expect(counter.y).toBeGreaterThanOrEqual(field.y);
       expect(counter.y + counter.height).toBeLessThanOrEqual(field.y + field.height);

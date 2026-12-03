@@ -2,7 +2,7 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import type { FindConfig, FindPlacement } from '../../../../types';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
-import { IconArrowUpSmall20, IconCheck20, IconCrossSmall20, IconLetterCaseSmall20, IconReplaceLoop20, IconReturn16 } from '../../icons';
+import { IconArrowUpSmall20, IconCheck20, IconCrossSmall20, IconLetterCase20, IconReplaceLoop20, IconReturn16 } from '../../icons';
 import { hide as hideTooltip, onHover } from '../../utils/tooltip';
 import { PopoverDesktop } from '../../utils/popover';
 import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
@@ -239,7 +239,7 @@ export class FindBar {
 
     this.field.append(this.input, this.counter);
 
-    this.optionsButton = this.makeIconButton('find.options', IconLetterCaseSmall20, 'find-options');
+    this.optionsButton = this.makeIconButton('find.options', IconLetterCase20, 'find-options');
     this.optionsButton.setAttribute(ATTR.options, '');
     this.optionsButton.setAttribute('aria-haspopup', 'menu');
     this.optionsButton.setAttribute('aria-expanded', 'false');
@@ -918,7 +918,8 @@ export class FindBar {
   private bindTooltip(element: HTMLElement, labelKey: string, shortcut?: string, hintKey?: string): void {
     const label = { text: this.t(labelKey), highlight: true };
     const lines = hintKey !== undefined
-      ? [[label], this.t(hintKey)]
+      // A segment, not a string: a string line paints its first word bright.
+      ? [[label], [{ text: this.t(hintKey), highlight: false }]]
       : [shortcut === undefined
         ? [label]
         : [label, { text: '  ', highlight: false }, { text: shortcut, highlight: false, direction: 'ltr' as const }]];

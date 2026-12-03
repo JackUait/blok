@@ -2121,11 +2121,11 @@ test.describe('find in page', () => {
         }, undefined, { polling: 'raf' });
         const start = await opened.jsonValue();
 
-        // The dot is as tall as the one-row bar, never taller.
-        const dot = start?.barHeight ?? 0;
+        // The dot is 40px (DOT in find-motion.ts), a little under the 42px one-row bar.
+        const dot = 40;
 
         expect(start?.dir).toBe(dir);
-        expect(dot).toBe(36);
+        expect(start?.barHeight).toBe(42);
         expect(start?.width).toBe(`${dot}px`);
         expect(start?.left).toBe(dir === 'rtl' ? '0px' : `${(start?.barWidth ?? 0) - dot}px`);
       });

@@ -923,7 +923,8 @@
   --blok-find-bar-width: 362px;
   --blok-find-offset-x: 16px;
   --blok-find-offset-y: 12px;
-  --blok-find-control-size: 28px;
+  --blok-find-control-size: 34px;
+  --blok-find-icon: #8d8b86;
   --blok-z-find: 25;
 }
 @media (prefers-color-scheme: dark) {

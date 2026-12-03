@@ -588,8 +588,10 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // Find in page: find.css (window-fixed top-layer bar with host-set
     // placement, row grid, match map, rolling counter, replace row, in-text
     // replace preview, lens, reduced motion) plus its palette tokens in colors.css
-    // add 17,626 bytes; retain 200 bytes of headroom.
-    const FIND_IN_PAGE_BYTES = 17_826;
+    // add 17,626 bytes; retain 200 bytes of headroom. The replace panel
+    // (line, bare fields, Replace all, blue Replace) and the bar's own sizes
+    // and icon gray used that headroom and 274 bytes more.
+    const FIND_IN_PAGE_BYTES = 18_100;
     // assistant.css: the docked "Ask AI" prompt bar (reply, status, field, send, Keep/Discard) and its import line.
     const ASSISTANT_BAR_BYTES = 4_888;
     // assistant.css: the bar's thinking level button and its menu's checkmark-only selected row.

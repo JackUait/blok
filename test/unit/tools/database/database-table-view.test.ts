@@ -10,6 +10,7 @@ import { TOOLTIP_MUTED_INK } from '../../../../src/components/modules/toolbar/to
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import { hover, shownHint } from './hint-harness';
 import type { CalculationFn, DatabaseRow, DatabaseViewConfig, PropertyDefinition, PropertyType, PropertyValue } from '../../../../src/tools/database/types';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 const schema: PropertyDefinition[] = [
   { id: 'p-title', name: 'Name', type: 'title', position: 'a0' },
@@ -2714,6 +2715,48 @@ describe('DatabaseTableView', () => {
     });
   });
 
+  describe('menu widths', () => {
+    const inLocale = (locale: string): DatabaseTableViewOptions['i18n'] =>
+      ({ t: (key: string) => key, getLocale: () => locale }) as DatabaseTableViewOptions['i18n'];
+    const openWidth = (selector: string): string | undefined =>
+      document.querySelector<HTMLElement>(`[data-blok-popover-custom-class~="${selector}"]`)?.style.getPropertyValue('--width');
+
+    it.each(['en', 'nl'])('opens the row menu at the table width in %s', (locale) => {
+      const { root } = mount({ i18n: inLocale(locale) });
+
+      root.querySelector<HTMLElement>('[data-row-id="r1"] [data-blok-database-table-row-handle]')?.click();
+
+      expect(openWidth('blok-database-row-menu')).toBe(menuWidthPx('database-row-menu', locale));
+    });
+
+    it('opens a locked column\'s menu at the column menu width', () => {
+      const { root, view } = mount({ i18n: inLocale('hy') });
+      const header = root.querySelector<HTMLElement>('[data-blok-database-table-column-header][data-property-id="p-amount"]');
+
+      if (header === null) throw new Error('no header');
+      view.openHeaderMenu('p-amount', header);
+
+      expect(openWidth('blok-database-header-menu')).toBe(menuWidthPx('database-column-menu', 'hy'));
+    });
+
+    it('opens a set value\'s calculation menu at the table width', () => {
+      const { root } = mount({ i18n: inLocale('en'), view: tableView({ calculations: [{ id: 'p-amount', fn: 'sum' }] }) });
+
+      root.querySelector<HTMLElement>('[data-blok-database-table-calc][data-property-id="p-amount"] [data-blok-database-table-calc-box]')?.click();
+
+      expect(openWidth('blok-database-calc-menu')).toBe(menuWidthPx('database-calc-menu', 'en'));
+    });
+
+    it('opens the load limit menu at the table width', () => {
+      const many = Array.from({ length: 12 }, (_, i) => row(`r${String(i).padStart(2, '0')}`, `Row ${i}`));
+      const { root } = mount({ i18n: inLocale('en'), rows: many, view: tableView({ loadLimit: 10 }), handlers: { ...makeHandlers(), setLoadLimit: vi.fn() } });
+
+      root.querySelector<HTMLElement>('[data-blok-database-table-load-limit-menu]')?.click();
+
+      expect(document.querySelector<HTMLElement>('[data-blok-popover]')?.style.getPropertyValue('--width')).toBe(menuWidthPx('db-table-load-limit', 'en'));
+    });
+  });
+
   describe('calculation menu', () => {
     it('closes its open menu when the table is torn down, so a redraw leaves no stray popover', async () => {
       const { root, view } = mount({ view: tableView({ calculations: [{ id: 'p-amount', fn: 'sum' }] }) });
@@ -2727,9 +2770,8 @@ describe('DatabaseTableView', () => {
       expect(document.querySelector('[data-blok-popover-opened]')).toBeNull();
     });
 
-    // notion-motion.md Round 11: a set value's menu is 200 wide. Its place on the box is checked in
-    // database-calc-footer-offsets.spec.ts; the footer button is the trigger, so Escape can focus it.
-    it('opens a set value\'s menu 200 wide, with the footer button as its trigger', () => {
+    // Its place on the box is checked in database-calc-footer-offsets.spec.ts; the footer button is the trigger, so Escape can focus it.
+    it('opens a set value\'s menu at the table width, with the footer button as its trigger', () => {
       const { root } = mount({ view: tableView({ calculations: [{ id: 'p-amount', fn: 'sum' }] }) });
       const calc = root.querySelector<HTMLElement>('[data-blok-database-table-calc][data-property-id="p-amount"]');
       const box = calc?.querySelector<HTMLElement>('[data-blok-database-table-calc-box]');
@@ -2737,7 +2779,7 @@ describe('DatabaseTableView', () => {
       box?.click();
 
       expect(calc?.hasAttribute('data-popover-open')).toBe(true);
-      expect(document.querySelector<HTMLElement>('[data-blok-popover-custom-class~="blok-database-header-menu"]')?.style.getPropertyValue('--width')).toBe('200px');
+      expect(document.querySelector<HTMLElement>('[data-blok-popover-custom-class~="blok-database-header-menu"]')?.style.getPropertyValue('--width')).toBe(menuWidthPx('database-calc-menu', 'en'));
     });
 
     // notion-motion.md Round 12 "Escape in calculation menus": Escape 1 closes the submenu, Escape 2 the menu,

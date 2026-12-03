@@ -280,9 +280,9 @@ const HANDLE_MENU_GAP = 5;
 
 const MENU_MIN_WIDTH: Partial<Record<NonNullable<OpenMenuOptions['kind']>, string>> = { row: `${HANDLE_MENU_WIDTH}px`, card: '265px', handle: `${HANDLE_MENU_WIDTH}px`, calc: CALC_MENU_MIN_WIDTH };
 
-/** Left of the handle, or right when a 265px menu and its gap do not fit before the window's left edge. */
-const handleMenuSide = (anchor: HTMLElement): 'left' | 'right' =>
-  anchor.getBoundingClientRect().left - HANDLE_MENU_GAP - HANDLE_MENU_WIDTH < 0 ? 'right' : 'left';
+/** Left of the handle, or right when the menu and its gap do not fit before the window's left edge. */
+const handleMenuSide = (anchor: HTMLElement, width: number): 'left' | 'right' =>
+  anchor.getBoundingClientRect().left - HANDLE_MENU_GAP - width < 0 ? 'right' : 'left';
 
 /** Opens a menu under `anchor`; `data-popover-open` marks the anchor while it is up. */
 export const openMenu = (
@@ -291,23 +291,26 @@ export const openMenu = (
   options: OpenMenuOptions = {}
 ): PopoverDesktop => {
   const menuClass = options.kind === undefined ? DATABASE_MENU_CLASS : MENU_CLASS[options.kind];
+  // The side is picked before the menu is measured, so it reads the set width.
+  const handleWidth = options.width === undefined ? HANDLE_MENU_WIDTH : parseFloat(options.width);
   const params = {
     class: menuClass,
     // notion-motion.md Round 35: the table's ⋮⋮ menu ends 5px before the handle, as the list's does.
     // Round 36 §4: pushed up to ~12px over the window bottom. The margin is top and bottom only here.
     // Round 38 §3: with no room on the left it flips to the right, 5px past the handle.
-    ...(options.kind === 'row' ? { placeLeftOfAnchor: true, asideSide: handleMenuSide(anchor), offset: HANDLE_MENU_GAP, viewportMargin: 12 } : {}),
+    ...(options.kind === 'row' ? { placeLeftOfAnchor: true, asideSide: handleMenuSide(anchor, handleWidth), offset: HANDLE_MENU_GAP, viewportMargin: 12 } : {}),
     // notion-motion.md Round 10: the right edge 5px before the handle, centred on it; pushed up to ~12px over the window bottom.
     // Round 16 §7: with no room on the left it flips to the right, 5px past the handle.
-    ...(options.kind === 'handle' ? { placeLeftOfAnchor: true, asideSide: handleMenuSide(anchor), offset: HANDLE_MENU_GAP, viewportMargin: 12 } : {}),
+    ...(options.kind === 'handle' ? { placeLeftOfAnchor: true, asideSide: handleMenuSide(anchor, handleWidth), offset: HANDLE_MENU_GAP, viewportMargin: 12 } : {}),
     // notion-motion.md Round 11: the footer value's menu, 200x123, on the button's bottom edge.
     // Round 12 "Board selection": the ⌘/ menu's top is the first picked card's bottom.
     ...(options.kind === 'calc' || options.kind === 'selection' ? { offset: 0 } : {}),
     animateClose: true,
     trigger: anchor,
     items,
-    width: options.width ?? 'auto',
-    ...(options.width === undefined ? { minWidth: options.minWidth ?? (options.kind === undefined ? undefined : MENU_MIN_WIDTH[options.kind]) ?? '220px' } : {}),
+    ...(options.width !== undefined
+      ? { width: options.width }
+      : { width: 'auto' as const, minWidth: options.minWidth ?? (options.kind === undefined ? undefined : MENU_MIN_WIDTH[options.kind]) ?? '220px' }),
     // A card's menu opens over its "•••", shifted to stay in the window (feel findings B15, 09-notion-card-menu.png).
     // Round 35: a tall card menu stops 12px above the window bottom.
     ...(options.kind === 'card' ? { cover: true, viewportMargin: 12 } : {}),

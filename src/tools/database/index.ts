@@ -50,6 +50,7 @@ import { announce } from '../../components/utils/announcer';
 import { isKeyboardModality } from '../../components/utils/input-modality';
 import { bulkCloseClearsSelection, bulkEditableProperties, bulkStartValue, createSelectionBar, watchBulkCloseKey } from './database-selection-bar';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
+import { dbMenuWidthPx } from './database-menu-width';
 import { CALCULATION_LABEL_KEYS, calcHighlight, calcMenuAt, calculationItems, DATABASE_CALC_MENU_CLASS, DATABASE_HEADER_MENU_CLASS, openMenu, rowMenuFooter, rowMenuItems, selectionActionItems, selectionMenuItems } from './database-table-menus';
 import type { OpenMenuOptions, RowFavorite } from './database-table-menus';
 import { EmojiPicker, prefetchEmojiPickerData } from '../callout/emoji-picker';
@@ -7389,7 +7390,7 @@ export class DatabaseTool implements BlockTool {
     }, {
       capCounts: resolveCountCaps(viewConfig).has(propertyId),
       onCapCounts: (cap) => this.updateActiveView({ calculations: withCalculationCap(viewConfig, propertyId, cap) }),
-    }), { kind: 'calc', at: calcMenuAt(anchor), highlight: calcHighlight(shown(property), current) });
+    }), { kind: 'calc', at: calcMenuAt(anchor), highlight: calcHighlight(shown(property), current), width: dbMenuWidthPx('database-calc-menu', this.api.i18n) });
   }
 
   /** "+ New": a row with the new bar's dates, plus what the view's filters and group ask for. */
@@ -10729,6 +10730,7 @@ export class DatabaseTool implements BlockTool {
     }), {
       searchable: true,
       kind: options.kind ?? 'card',
+      width: dbMenuWidthPx('database-board-card-menu', this.api.i18n),
       ...(options.at !== undefined ? { at: options.at } : {}),
       ...(options.viewportMargin !== undefined ? { viewportMargin: options.viewportMargin } : {}),
       ...(options.coverFlipOffset !== undefined ? { coverFlipOffset: options.coverFlipOffset } : {}),
@@ -12574,7 +12576,7 @@ export class DatabaseTool implements BlockTool {
       onEdit: (propertyId, anchor) => this.openBulkEditor(propertyId, anchor),
       onDelete: () => this.trashSelection(),
       onMore: (anchor) => {
-        openMenu(anchor, selectionActionItems({ i18n: this.api.i18n, onDuplicate: () => this.duplicateSelection(), onDelete: () => this.trashSelection() }));
+        openMenu(anchor, selectionActionItems({ i18n: this.api.i18n, onDuplicate: () => this.duplicateSelection(), onDelete: () => this.trashSelection() }), { width: dbMenuWidthPx('db-selection-more', this.api.i18n) });
       },
     });
     slot.prepend(this.rowSelectionBar);
@@ -12798,7 +12800,7 @@ export class DatabaseTool implements BlockTool {
 
             this.openBulkEditor(property.id, button ?? bar);
           },
-        })), { searchable: true });
+        })), { searchable: true, width: dbMenuWidthPx('db-selection-bulk-edit', this.api.i18n) });
       });
     }
   };

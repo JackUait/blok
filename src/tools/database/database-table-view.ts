@@ -48,6 +48,7 @@ import { PopoverItemType } from '../../components/utils/popover/components/popov
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import { editPointAnchor, editsAtPoint, pointerMenuPlacement } from './database-list-view';
 import { menuFrom, pointerFrom, type MovePickerFrom } from './database-move-picker';
+import { dbMenuWidthPx } from './database-menu-width';
 import {
   IconPlayerPlay20,
   IconRowGrip20,
@@ -1147,7 +1148,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       return;
     }
     // notion-motion.md Round 30 §3: 8px below the ⋯, right edges aligned.
-    openMenu(anchor, loadLimitItems(this.options.i18n, resolveLoadLimit(this.options.view), setLoadLimit), { kind: 'calc', offset: 8, alignEnd: true });
+    openMenu(anchor, loadLimitItems(this.options.i18n, resolveLoadLimit(this.options.view), setLoadLimit), { kind: 'calc', offset: 8, alignEnd: true, width: dbMenuWidthPx('db-table-load-limit', this.options.i18n) });
   }
 
   private hasShownCalculation(): boolean {
@@ -1948,7 +1949,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
         this.openBulkEditor(rowIds, property.id, button ?? anchor);
       },
-    })), { searchable: true });
+    })), { searchable: true, width: dbMenuWidthPx('db-selection-bulk-edit', this.options.i18n) });
     this.barMenu = this.menu;
   }
 
@@ -1989,7 +1990,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
           this.grid?.paint();
         },
       },
-    ]);
+    ], { width: dbMenuWidthPx('db-selection-more', this.options.i18n) });
     this.barMenu = this.menu;
   }
 
@@ -2264,7 +2265,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
 
     this.showMenu(cell, calculationItems(this.shown(property), current, this.options.i18n, (fn: CalculationFn | null) => {
       this.handlers?.updateView({ calculations: withCalculation(this.options.view, propertyId, fn) });
-    }, this.countCap(propertyId)), { kind: 'calc', at: calcMenuAt(cell), highlight: calcHighlight(this.shown(property), current) });
+    }, this.countCap(propertyId)), { kind: 'calc', at: calcMenuAt(cell), highlight: calcHighlight(this.shown(property), current), width: dbMenuWidthPx('database-calc-menu', this.options.i18n) });
   }
 
   private countCap(propertyId: string): CountCap {
@@ -2376,6 +2377,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       searchable: true,
       searchPlaceholder: this.t('tools.database.searchActions'),
       ...(placement === undefined ? { kind: 'row' } : { kind: 'card', coverFlipOffset: placement.coverFlipOffset }),
+      width: dbMenuWidthPx('database-row-menu', this.options.i18n),
     });
     if (placement !== undefined) {
       this.menu?.on(PopoverEvent.Closed, () => placement.anchor.remove());
@@ -2436,7 +2438,7 @@ export class DatabaseTableView implements DatabaseViewRenderer {
     const items = this.headerItems(propertyId, anchor);
 
     if (items.length > 0) {
-      this.showMenu(anchor, items, { kind: 'header' });
+      this.showMenu(anchor, items, { kind: 'header', width: dbMenuWidthPx('database-column-menu', this.options.i18n) });
     }
   }
 

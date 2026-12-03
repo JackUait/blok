@@ -20,6 +20,7 @@ import { SORTABLE_TYPES, propertyPicker, sortEditor } from './database-sort-pane
 import { clearSearchMatches, paintSearchMatches } from './database-search-highlight';
 import { offHover, onHover } from '../../components/utils/tooltip';
 import { openMenu } from './database-table-menus';
+import { dbMenuWidthPx } from './database-menu-width';
 import type { PopoverDesktop } from '../../components/utils/popover';
 import type { AutofillPanelSettings, DataSourceSettings, EditPropertiesSettings, PersonalWriteOptions, StarterRow, StructureSettings, ViewGroupEntry, ViewSettingsAction, ViewSettingsContext, ViewSettingsStart } from './database-view-settings-panel';
 import { sortFromHeader } from './view-data';
@@ -556,8 +557,8 @@ export class DatabaseViewControls {
 
       return;
     }
-    // notion-motion.md Round 68 §1: 181.5 wide under the button, no gap; the first row is filled on open.
-    const menu = openMenu(this.lockBadge, items, { kind: 'lock', offset: 0, minWidth: '0px', onClose: () => {
+    // notion-motion.md Round 68 §1: under the button, no gap; the first row is filled on open.
+    const menu = openMenu(this.lockBadge, items, { kind: 'lock', offset: 0, width: dbMenuWidthPx('database-lock-menu', this.host.i18n), onClose: () => {
       this.lockMenu = null;
     } });
 

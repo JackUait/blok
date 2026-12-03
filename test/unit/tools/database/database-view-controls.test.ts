@@ -9,6 +9,7 @@ import { PopoverDesktop } from '../../../../src/components/utils/popover/popover
 import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import { PAGE_LIST_ROLLUP } from '../../../../src/shared/database/value-helpers';
 import { IconLockOpen20, IconPencilLine20, IconSigma20 } from '../../../../src/components/icons';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 const schema: PropertyDefinition[] = [
   { id: 'title', name: 'Name', type: 'title', position: 'a0' },
@@ -1315,6 +1316,13 @@ describe('DatabaseViewControls', () => {
       expect(text(item('database-unlock-for-everyone'))).toBe('tools.database.unlockForEveryone');
       expect(item('database-unlock-for-me')?.getAttribute('data-blok-focused')).toBe('true');
       expect(lock?.hasAttribute('data-popover-open')).toBe(true);
+    });
+
+    it.each(['en', 'ru'])('opens the menu at the table width in %s', (locale) => {
+      setup({ locked: true, levers: { ...lockLevers({ forMe: false }), i18n: { t: (key: string) => key, getLocale: () => locale } } });
+      click('database-toolbar-locked');
+
+      expect(item('database-unlock-for-me')?.closest<HTMLElement>('[data-blok-popover]')?.style.getPropertyValue('--width')).toBe(menuWidthPx('database-lock-menu', locale));
     });
 
     // notion-motion.md Round 69 §1: Notion's "Unlock for me" has a pencil, "Unlock for everyone" the open lock.

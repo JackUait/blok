@@ -14,6 +14,7 @@ import { NO_VALUE_GROUP_KEY, type DatabaseModel } from '../../../../src/tools/da
 import type { CardDragResult, DatabaseCardDrag } from '../../../../src/tools/database/database-card-drag';
 import type { GroupDragResult, DatabaseColumnDrag } from '../../../../src/tools/database/database-column-drag';
 import type { TableRowDropResult } from '../../../../src/tools/database/database-table-row-drag';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 interface NestedEditorConfig {
   holder: HTMLElement;
@@ -1157,6 +1158,12 @@ describe('DatabaseTool', () => {
       const body = openCardMenu({ favorites: { isFavorite: () => { throw new Error('host'); }, onToggle: vi.fn() } });
 
       expect(queryByData(body, 'data-mock-popover-action', /addtofavorites/)).not.toBeNull();
+    });
+
+    it('opens at the table width', () => {
+      const body = openCardMenu({});
+
+      expect(queryByData(body, 'data-mock-popover')?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('database-board-card-menu', 'en'));
     });
   });
 
@@ -6786,6 +6793,21 @@ describe('DatabaseTool', () => {
 
           tool.destroy();
         });
+
+        it('table: the selection bar\'s ⋯ and ⌘/ open at the table widths', () => {
+          const { tool, element } = trashTool({ id: 'view-table', type: 'table' });
+
+          element.querySelector<HTMLElement>('[data-row-id="row-1"] [data-blok-database-table-row-checkbox]')?.click();
+          document.querySelector<HTMLElement>('[data-blok-database-table-selection-more]')?.click();
+          expect(document.querySelector('[data-mock-popover]')?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('db-selection-more', 'en'));
+          document.querySelectorAll('[data-mock-popover]').forEach((menu) => menu.remove());
+
+          element.querySelector<HTMLElement>('[role="grid"]')
+            ?.dispatchEvent(new KeyboardEvent('keydown', { key: '/', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
+          expect(document.querySelector('[data-mock-popover]')?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('db-selection-bulk-edit', 'en'));
+
+          tool.destroy();
+        });
       });
     });
 
@@ -7019,7 +7041,7 @@ describe('DatabaseTool', () => {
         queryByData(document.body, 'data-mock-popover')?.remove();
       });
 
-      // notion-motion.md Round 12 "Timeline calculation menu": the table's 200-wide menu, flush under its button,
+      // notion-motion.md Round 12 "Timeline calculation menu": the table footer's menu, flush under its button,
       // one layer per Escape.
       it('opens the table panel\'s calculation menu as the table footer\'s', () => {
         const { tool, element } = timelineTool({ showTimelineTable: true });
@@ -7028,7 +7050,7 @@ describe('DatabaseTool', () => {
         const menu = queryByData(document.body, 'data-mock-popover');
 
         expect(menu?.getAttribute('data-mock-popover-class')?.split(' ')).toContain('blok-database-calc-menu');
-        expect(menu?.getAttribute('data-mock-popover-min-width')).toBe('200px');
+        expect(menu?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('database-calc-menu', 'en'));
         expect(menu?.getAttribute('data-mock-popover-offset')).toBe('0');
         expect(menu?.hasAttribute('data-mock-popover-escape-submenu-first')).toBe(true);
 

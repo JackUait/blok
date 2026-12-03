@@ -432,8 +432,13 @@ export class FindBar {
 
   public setReadOnly(readOnly: boolean): void {
     this.readOnly = readOnly;
-    this.replaceToggle.hidden = readOnly;
     this.bar.toggleAttribute(ATTR.readOnly, readOnly);
+    this.syncControls();
+
+    const label = this.t(readOnly ? 'find.placeholder' : 'find.findOrReplace');
+
+    this.input.placeholder = label;
+    this.input.setAttribute('aria-label', label);
 
     if (readOnly) {
       this.setReplaceOpen(false);
@@ -799,6 +804,7 @@ export class FindBar {
     this.shown = { current: this.total > 0 ? current : -1, total: this.total };
 
     this.field.toggleAttribute(ATTR.empty, noResults);
+    this.syncControls();
 
     if (noResults) {
       this.input.setAttribute('aria-invalid', 'true');
@@ -832,8 +838,8 @@ export class FindBar {
     const replaceHint = this.currentReplaceable ? null : replaceBlocker;
     const replaceAllHint = this.replaceable > 0 ? null : replaceAllBlocker;
 
-    this.syncReplaceHint(this.replaceButton, 'find.replace', this.shortcuts.replace, none ? 'find.noResults' : replaceHint);
-    this.syncReplaceHint(this.replaceAllButton, 'find.replaceAll', this.shortcuts.replaceAll, none ? 'find.noResults' : replaceAllHint);
+    this.syncReplaceHint(this.replaceButton, 'find.replace', this.shortcuts.replace, none ? 'find.notFound' : replaceHint);
+    this.syncReplaceHint(this.replaceAllButton, 'find.replaceAll', this.shortcuts.replaceAll, none ? 'find.notFound' : replaceAllHint);
   }
 
   /** Rebind only on change: renderResults runs on every search and resize. */
@@ -851,7 +857,33 @@ export class FindBar {
       return this.t('find.count', { current: current + 1, total: this.total });
     }
 
-    return noResults ? this.t('find.noResults') : '';
+    return noResults ? this.t('find.notFound') : '';
+  }
+
+  /** With nothing found only the close is left: the other buttons have nothing to act on. */
+  private syncControls(): void {
+    const nothingFound = this.field.hasAttribute(ATTR.empty);
+    const hide = new Map([
+      [this.optionsButton, nothingFound],
+      [this.previousButton, nothingFound],
+      [this.nextButton, nothingFound],
+      [this.replaceToggle, nothingFound || this.readOnly],
+    ]);
+    const focused = document.activeElement;
+
+    // A hidden button drops focus to <body>, where Escape no longer reaches the bar.
+    if (focused instanceof HTMLButtonElement && hide.get(focused) === true) {
+      this.input.focus({ preventScroll: true });
+    }
+
+    for (const [button, hidden] of hide) {
+      button.hidden = hidden;
+    }
+
+    // The spacers between the groups would leave a wide gap before the close.
+    this.bar.querySelectorAll<HTMLElement>(`[${ATTR.divider}]`).forEach((spacer) => {
+      spacer.toggleAttribute('hidden', nothingFound);
+    });
   }
 
   /**

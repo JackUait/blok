@@ -134,8 +134,8 @@ describe('find bar look', () => {
     expect(css).not.toContain('data-blok-find-replace-menu');
   });
 
-  // USER, 2026-12-04: "No results" is the counter's own gray, not red.
-  it('says "No results" in the counter\'s gray: no red, and the field keeps its own look', () => {
+  // USER, 2026-12-04: "Not found" is the counter's own gray, not red.
+  it('says "Not found" in the counter\'s gray: no red, and the field keeps its own look', () => {
     expect(css).not.toContain('[data-blok-find-field][data-blok-find-empty]');
     expect(css).not.toContain('[data-blok-find-empty] [data-blok-find-counter]');
     expect(css).not.toContain('destructive');

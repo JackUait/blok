@@ -1242,7 +1242,7 @@ describe('Find module', () => {
     expect(searchInput(wrapper).value).toBe('this');
   });
 
-  it('never flashes "No results" while a prefilled query waits for its search', async () => {
+  it('never flashes "Not found" while a prefilled query waits for its search', async () => {
     // A real ResizeObserver reports once after layout, before the query's search timer.
     vi.stubGlobal('ResizeObserver', class {
       private readonly callback: () => void;

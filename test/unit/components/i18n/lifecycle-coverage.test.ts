@@ -305,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2255 + 141 + 643 + 13 closure for all 3052 keys', () => {
+  it('rebuilds a disjoint 2257 + 141 + 643 + 13 closure for all 3054 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -319,7 +319,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3052);
+    expect(lifecycle.size).toBe(3054);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -512,6 +512,7 @@ describe('current English catalog lifecycle coverage', () => {
       // +1: tools.database.rollupProperty, called by literal in the rollup setup menu (moved from registered-namespace-compatible).
       // +2: the unset rollup setup menu's Relation and Property prompts, rollupSelectRelation/rollupSelectProperty, by literal.
       // +4: a table file's "⋯" menu, its label and its View original, Rename and Delete rows, by literal.
+      // +2: the find bar's "Find or replace" placeholder and its "Not found", find.findOrReplace/find.notFound, by literal.
       // +3: the table relation picker's create row: its placeholder, "No results" and "New {page} in {database}", by literal.
       // +5: the Edit formula box's Built-ins label, "Preview with", "No output", "Type: {type}" and "{type} property.", by literal.
       // +1: Edit formula lost its Done button (formulaDone) and gained "Discard all changes" and "Debug mode", by literal.
@@ -605,7 +606,7 @@ describe('current English catalog lifecycle coverage', () => {
       // resetStraighten, resetBrightness, resetContrast, resetSaturation, resetFilter) lost their callers.
       // +1: the markup width row reads "Size" for text, by literal (tools.image.size).
       // +2: the tabs block menu names its two view rows with tools.tabs.layoutTop and layoutSide by literal.
-      'executable-literal': 2255,
+      'executable-literal': 2257,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel

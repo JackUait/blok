@@ -414,7 +414,7 @@ test.describe('find in page', () => {
       await expect(page.getByTestId('find-counter')).toHaveText('2 of 2');
     });
 
-    test('Mod+F on a selection never flashes "No results" before the matches show', async ({ page }) => {
+    test('Mod+F on a selection never flashes "Not found" before the matches show', async ({ page }) => {
       await createEditor(page, paragraphs('foo one', 'foo two'));
       await page.evaluate(() => {
         window.__flashedNoResults = false;
@@ -607,14 +607,24 @@ test.describe('find in page', () => {
       expect((await readHighlights(page)).activeBlockId).toBe('find-p2');
     });
 
-    test('the counter says "No results" when nothing matches', async ({ page }) => {
+    test('the counter says "Not found" when nothing matches', async ({ page }) => {
       await createEditor(page, paragraphs('foo one'));
       await focusParagraph(page, 'foo one');
 
       await openFind(page, 'zzz');
 
-      await expect(page.getByTestId('find-counter')).toHaveText('No results');
-      await expect(page.getByTestId('find-next')).toBeDisabled();
+      await expect(page.getByTestId('find-counter')).toHaveText('Not found');
+      await expect(page.getByTestId('find-close')).toBeVisible();
+
+      for (const id of ['find-options', 'find-previous', 'find-next', 'find-replace-toggle']) {
+        await expect(page.getByTestId(id)).toBeHidden();
+      }
+
+      await page.getByTestId('find-input').fill('foo');
+
+      for (const id of ['find-options', 'find-previous', 'find-next', 'find-replace-toggle']) {
+        await expect(page.getByTestId(id)).toBeVisible();
+      }
     });
 
     test('matches are painted with the Custom Highlight API, the active one apart', async ({ page }) => {
@@ -923,7 +933,7 @@ test.describe('find in page', () => {
       await createEditor(page, paragraphs('alpha', 'beta'));
       await focusParagraph(page, 'beta');
       await openFind(page, 'zzz');
-      await expect(page.getByTestId('find-counter')).toHaveText('No results');
+      await expect(page.getByTestId('find-counter')).toHaveText('Not found');
 
       await page.keyboard.press('Escape');
 
@@ -1149,7 +1159,7 @@ test.describe('find in page', () => {
         host.textContent = 'other words outside';
       });
 
-      await expect(page.getByTestId('find-counter')).toHaveText('No results');
+      await expect(page.getByTestId('find-counter')).toHaveText('Not found');
     });
 
     test('reveals a collapsed match in another editor', async ({ page }) => {
@@ -1641,7 +1651,7 @@ test.describe('find in page', () => {
       await page.getByTestId('find-replace-input').press('ControlOrMeta+Enter');
 
       await expect.poll(() => savedTexts(page)).toEqual(['bar one', 'two bar', 'bar three bar']);
-      await expect(page.getByTestId('find-counter')).toHaveText('No results');
+      await expect(page.getByTestId('find-counter')).toHaveText('Not found');
     });
 
     test('Replace all is one undo step', async ({ page }) => {

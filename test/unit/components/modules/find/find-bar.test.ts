@@ -109,6 +109,21 @@ describe('FindBar', () => {
       expect(findInput().placeholder).toBe('find.placeholder');
     });
 
+    it('invites a replace too in an editor that can be edited', () => {
+      bar.open({ readOnly: false });
+
+      expect(findInput().placeholder).toBe('find.findOrReplace');
+      expect(findInput().getAttribute('aria-label')).toBe('find.findOrReplace');
+    });
+
+    it('offers only to find in a read-only editor', () => {
+      bar.open({ readOnly: false });
+      bar.setReadOnly(true);
+
+      expect(findInput().placeholder).toBe('find.placeholder');
+      expect(findInput().getAttribute('aria-label')).toBe('find.placeholder');
+    });
+
     it('starts the find field with the input, not a search icon', () => {
       expect(byTestId(bar.element, 'find-field').firstElementChild).toBe(findInput());
       expect(byTestId(bar.element, 'find-field').querySelector('svg')).toBeNull();
@@ -616,7 +631,73 @@ describe('FindBar', () => {
       type(findInput(), 'zzz');
       bar.setResults({ current: -1, total: 0 });
 
-      expect(counter()).toBe('find.noResults');
+      expect(counter()).toBe('find.notFound');
+    });
+
+    describe('with nothing found', () => {
+      const hiddenParts = (): Record<string, boolean> => Object.fromEntries(
+        ['find-options', 'find-previous', 'find-next', 'find-replace-toggle', 'find-close']
+          .map((id) => [id, byTestId<HTMLButtonElement>(bar.element, id).hasAttribute('hidden')])
+      );
+      const ALL_SHOWN = { 'find-options': false, 'find-previous': false, 'find-next': false, 'find-replace-toggle': false, 'find-close': false };
+
+      beforeEach(() => {
+        bar.open({ readOnly: false });
+      });
+
+      it('hides the options, the arrows and the Replace button, and keeps the close', () => {
+        type(findInput(), 'zzz');
+        bar.setResults({ current: -1, total: 0 });
+
+        expect(hiddenParts()).toEqual({ 'find-options': true, 'find-previous': true, 'find-next': true, 'find-replace-toggle': true, 'find-close': false });
+      });
+
+      // The spacers between button groups would leave a wide gap before the close.
+      it('drops the spacers between the hidden groups too', () => {
+        const spacers = (): boolean[] => Array.from(bar.element.querySelectorAll<HTMLElement>('[data-blok-find-divider]')).map((spacer) => spacer.hasAttribute('hidden'));
+
+        expect(spacers()).toEqual([false, false]);
+
+        type(findInput(), 'zzz');
+        bar.setResults({ current: -1, total: 0 });
+
+        expect(spacers()).toEqual([true, true]);
+
+        bar.setResults({ current: 0, total: 2 });
+
+        expect(spacers()).toEqual([false, false]);
+      });
+
+      it('shows them all while the field is empty', () => {
+        bar.setResults({ current: -1, total: 0 });
+
+        expect(hiddenParts()).toEqual(ALL_SHOWN);
+      });
+
+      it('brings them back when a match shows up', () => {
+        type(findInput(), 'zzz');
+        bar.setResults({ current: -1, total: 0 });
+        bar.setResults({ current: 0, total: 2 });
+
+        expect(hiddenParts()).toEqual(ALL_SHOWN);
+      });
+
+      it('keeps the Replace button hidden in a read-only editor once matches are back', () => {
+        bar.setReadOnly(true);
+        type(findInput(), 'zzz');
+        bar.setResults({ current: -1, total: 0 });
+        bar.setResults({ current: 0, total: 2 });
+
+        expect(hiddenParts()).toEqual({ ...ALL_SHOWN, 'find-replace-toggle': true });
+      });
+
+      it('moves focus from a button it hides back to the find field', () => {
+        type(findInput(), 'zzz');
+        byTestId<HTMLButtonElement>(bar.element, 'find-options').focus();
+        bar.setResults({ current: -1, total: 0 });
+
+        expect(findInput()).toHaveFocus();
+      });
     });
   });
 
@@ -946,7 +1027,7 @@ describe('FindBar', () => {
       it('says there are no results', () => {
         bar.setResults({ current: -1, total: 0 });
 
-        expect(hoverText('find-replace')).toContain('find.noResults');
+        expect(hoverText('find-replace')).toContain('find.notFound');
       });
 
       it('goes back to the label and shortcut once the button works again', () => {

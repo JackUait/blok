@@ -342,7 +342,7 @@ export class PopoverItemDefault extends PopoverItem {
 
       // plaintext: the title takes its direction from its text, so "C++" keeps
       // its order in an RTL menu. Only safe while the box is as wide as the text.
-      titleEl.className = 'me-auto whitespace-nowrap text-[13px] font-medium leading-5 [unicode-bidi:plaintext]';
+      titleEl.className = 'me-auto min-w-0 overflow-x-clip text-ellipsis whitespace-nowrap text-[13px] font-medium leading-5 [unicode-bidi:plaintext]';
       titleEl.setAttribute(DATA_ATTR.popoverItemTitle, '');
       titleEl.setAttribute('data-blok-testid', 'popover-item-title');
       PopoverItemDefault.setTitleContent(titleEl, titleHost ?? title ?? '');

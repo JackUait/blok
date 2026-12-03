@@ -87,6 +87,18 @@ describe('Popover: children.placement dropdown', () => {
     expect(button?.querySelector('[data-blok-popover-item-value]')?.classList.contains('ps-3')).toBe(false);
   });
 
+  // Menu widths fit the built-in strings; a host's own longer string ends in "…" instead
+  // of running into the value. overflow-x: clip, not hidden, so Myanmar marks below the line stay.
+  it('lets a too-long label end in an ellipsis without clipping marks above or below it', () => {
+    open();
+    const title = itemEl('color')?.querySelector('[data-blok-popover-item-title]');
+
+    expect(title?.classList.contains('min-w-0')).toBe(true);
+    expect(title?.classList.contains('overflow-x-clip')).toBe(true);
+    expect(title?.classList.contains('text-ellipsis')).toBe(true);
+    expect(title?.classList.contains('whitespace-nowrap')).toBe(true);
+  });
+
   it('hovering the row never opens the list', () => {
     vi.useFakeTimers();
     open();

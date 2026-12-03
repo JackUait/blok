@@ -1401,7 +1401,7 @@
   "tools.database.settingsSort": "დალაგება",
   "tools.database.settingsSource": "წყარო",
   "tools.database.settingsDataSourceSettings": "მონაცემთა წყაროს პარამეტრები",
-  "tools.database.settingsManageSources": "მონაცემთა წყაროების მართვა",
+  "tools.database.settingsManageSources": "მონაცემთა წყაროები",
   "tools.database.manageSourcesAdd": "მონაცემთა წყაროს დამატება",
   "tools.database.manageSourcesLinked": "დაკავშირებული",
   "tools.database.manageSourcesLink": "არსებული წყაროს დაკავშირება",

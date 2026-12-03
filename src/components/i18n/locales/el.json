@@ -1404,7 +1404,7 @@
   "tools.database.settingsManageSources": "Διαχείριση πηγών δεδομένων",
   "tools.database.manageSourcesAdd": "Προσθήκη πηγής δεδομένων",
   "tools.database.manageSourcesLinked": "Συνδεδεμένες",
-  "tools.database.manageSourcesLink": "Σύνδεση υπάρχουσας πηγής δεδομένων",
+  "tools.database.manageSourcesLink": "Σύνδεση πηγής δεδομένων",
   "tools.database.manageSourcesActions": "Ενέργειες πηγής δεδομένων",
   "tools.database.manageSourcesCopyId": "Αντιγραφή ID πηγής δεδομένων",
   "tools.database.manageSourcesDeleteLinked": "Διαγραφή συνδεδεμένων προβολών",

@@ -1418,7 +1418,7 @@
   "tools.database.settingsManageSources": "Gestionează sursele de date",
   "tools.database.manageSourcesAdd": "Adaugă sursă de date",
   "tools.database.manageSourcesLinked": "Legate",
-  "tools.database.manageSourcesLink": "Leagă o sursă de date existentă",
+  "tools.database.manageSourcesLink": "Leagă o sursă de date",
   "tools.database.manageSourcesActions": "Acțiuni pentru sursa de date",
   "tools.database.manageSourcesCopyId": "Copiază ID-ul sursei de date",
   "tools.database.manageSourcesDeleteLinked": "Șterge vizualizările conectate",

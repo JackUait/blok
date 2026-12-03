@@ -1404,7 +1404,7 @@
   "tools.database.settingsManageSources": "Hallitse tietolähteitä",
   "tools.database.manageSourcesAdd": "Lisää tietolähde",
   "tools.database.manageSourcesLinked": "Linkitetyt",
-  "tools.database.manageSourcesLink": "Linkitä olemassa oleva tietolähde",
+  "tools.database.manageSourcesLink": "Linkitä tietolähde",
   "tools.database.manageSourcesActions": "Tietolähteen toiminnot",
   "tools.database.manageSourcesCopyId": "Kopioi tietolähteen tunnus",
   "tools.database.manageSourcesDeleteLinked": "Poista linkitetyt näkymät",

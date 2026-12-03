@@ -1432,7 +1432,7 @@
   "tools.database.settingsManageSources": "Керувати джерелами даних",
   "tools.database.manageSourcesAdd": "Додати джерело даних",
   "tools.database.manageSourcesLinked": "Пов’язані",
-  "tools.database.manageSourcesLink": "Зв’язати наявне джерело даних",
+  "tools.database.manageSourcesLink": "Зв’язати джерело даних",
   "tools.database.manageSourcesActions": "Дії з джерелом даних",
   "tools.database.manageSourcesCopyId": "Копіювати ID джерела даних",
   "tools.database.manageSourcesDeleteLinked": "Видалити пов’язані подання",

@@ -1404,7 +1404,7 @@
   "tools.database.settingsManageSources": "දත්ත මූලාශ්‍ර කළමනාකරණය කරන්න",
   "tools.database.manageSourcesAdd": "දත්ත මූලාශ්‍රයක් එක් කරන්න",
   "tools.database.manageSourcesLinked": "සම්බන්ධිත",
-  "tools.database.manageSourcesLink": "පවතින දත්ත මූලාශ්‍රයක් සම්බන්ධ කරන්න",
+  "tools.database.manageSourcesLink": "දත්ත මූලාශ්‍රයක් සම්බන්ධ කරන්න",
   "tools.database.manageSourcesActions": "දත්ත මූලාශ්‍ර ක්‍රියා",
   "tools.database.manageSourcesCopyId": "දත්ත මූලාශ්‍ර ID පිටපත් කරන්න",
   "tools.database.manageSourcesDeleteLinked": "සබැඳි දසුන් මකන්න",

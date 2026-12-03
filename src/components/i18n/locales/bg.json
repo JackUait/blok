@@ -1404,7 +1404,7 @@
   "tools.database.settingsManageSources": "Управлявай източниците на данни",
   "tools.database.manageSourcesAdd": "Добави източник на данни",
   "tools.database.manageSourcesLinked": "Свързани",
-  "tools.database.manageSourcesLink": "Свържи съществуващ източник на данни",
+  "tools.database.manageSourcesLink": "Свържи източник на данни",
   "tools.database.manageSourcesActions": "Действия с източника на данни",
   "tools.database.manageSourcesCopyId": "Копирай ID на източника на данни",
   "tools.database.manageSourcesDeleteLinked": "Изтриване на свързаните изгледи",

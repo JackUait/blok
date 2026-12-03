@@ -1404,7 +1404,7 @@
   "tools.database.settingsManageSources": "Извори на податоци",
   "tools.database.manageSourcesAdd": "Додај извор на податоци",
   "tools.database.manageSourcesLinked": "Поврзани",
-  "tools.database.manageSourcesLink": "Поврзи постоечки извор на податоци",
+  "tools.database.manageSourcesLink": "Поврзи извор на податоци",
   "tools.database.manageSourcesActions": "Дејства за изворот на податоци",
   "tools.database.manageSourcesCopyId": "Копирај ID на изворот на податоци",
   "tools.database.manageSourcesDeleteLinked": "Избриши поврзани прикази",

@@ -1432,7 +1432,7 @@
   "tools.database.settingsManageSources": "Zarządzaj źródłami danych",
   "tools.database.manageSourcesAdd": "Dodaj źródło danych",
   "tools.database.manageSourcesLinked": "Połączone",
-  "tools.database.manageSourcesLink": "Połącz istniejące źródło danych",
+  "tools.database.manageSourcesLink": "Połącz źródło danych",
   "tools.database.manageSourcesActions": "Działania źródła danych",
   "tools.database.manageSourcesCopyId": "Kopiuj ID źródła danych",
   "tools.database.manageSourcesDeleteLinked": "Usuń połączone widoki",

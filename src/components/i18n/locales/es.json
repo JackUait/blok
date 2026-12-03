@@ -1418,7 +1418,7 @@
   "tools.database.settingsManageSources": "Administrar fuentes de datos",
   "tools.database.manageSourcesAdd": "Añadir fuente de datos",
   "tools.database.manageSourcesLinked": "Vinculadas",
-  "tools.database.manageSourcesLink": "Vincular fuente de datos existente",
+  "tools.database.manageSourcesLink": "Vincular fuente de datos",
   "tools.database.manageSourcesActions": "Acciones de la fuente de datos",
   "tools.database.manageSourcesCopyId": "Copiar ID de la fuente de datos",
   "tools.database.manageSourcesDeleteLinked": "Eliminar vistas vinculadas",

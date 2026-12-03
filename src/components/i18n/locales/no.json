@@ -1404,7 +1404,7 @@
   "tools.database.settingsManageSources": "Administrer datakilder",
   "tools.database.manageSourcesAdd": "Legg til datakilde",
   "tools.database.manageSourcesLinked": "Koblet",
-  "tools.database.manageSourcesLink": "Koble til eksisterende datakilde",
+  "tools.database.manageSourcesLink": "Koble til datakilde",
   "tools.database.manageSourcesActions": "Handlinger for datakilde",
   "tools.database.manageSourcesCopyId": "Kopier datakilde-ID",
   "tools.database.manageSourcesDeleteLinked": "Slett koblede visninger",

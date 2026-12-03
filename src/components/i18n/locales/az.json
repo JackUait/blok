@@ -1404,7 +1404,7 @@
   "tools.database.settingsManageSources": "Verilənlər mənbələrini idarə et",
   "tools.database.manageSourcesAdd": "Verilənlər mənbəyi əlavə et",
   "tools.database.manageSourcesLinked": "Əlaqəli",
-  "tools.database.manageSourcesLink": "Mövcud verilənlər mənbəyini bağla",
+  "tools.database.manageSourcesLink": "Verilənlər mənbəyini bağla",
   "tools.database.manageSourcesActions": "Verilənlər mənbəyi əməliyyatları",
   "tools.database.manageSourcesCopyId": "Verilənlər mənbəyinin ID-sini kopyala",
   "tools.database.manageSourcesDeleteLinked": "Əlaqəli görünüşləri sil",

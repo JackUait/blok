@@ -1432,7 +1432,7 @@
   "tools.database.settingsManageSources": "Управлять источниками данных",
   "tools.database.manageSourcesAdd": "Добавить источник данных",
   "tools.database.manageSourcesLinked": "Связанные",
-  "tools.database.manageSourcesLink": "Связать существующий источник данных",
+  "tools.database.manageSourcesLink": "Связать источник данных",
   "tools.database.manageSourcesActions": "Действия с источником данных",
   "tools.database.manageSourcesCopyId": "Копировать ID источника данных",
   "tools.database.manageSourcesDeleteLinked": "Удалить связанные представления",

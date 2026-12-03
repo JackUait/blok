@@ -708,6 +708,27 @@ describe('in-editor assistant bar', () => {
     await waitFor(() => expect(within(bar()).getByText('Done.')).toBeVisible());
   });
 
+  it('Blok thinks under Thinking, writes under the line of a block, and is done with the answer', async () => {
+    const { model, release } = gated(answer('Done.'));
+    const responses = [insertBatch('From AI')];
+    const editor = await createEditor(async (request) => responses.shift() ?? model(request));
+    const blok = (): string | null | undefined => bar().querySelector('[data-blok-assistant-icon] svg')?.getAttribute('data-blok-character');
+
+    editor.agent.openAssistant();
+    submit('Write');
+    await settle(50);
+
+    expect(within(bar()).getByRole('status')).toHaveTextContent('Thinking…');
+    expect(blok()).toBe('think');
+    await waitFor(() => expect(within(bar()).getByRole('status')).toHaveTextContent('Writing a paragraph…'));
+    expect(blok()).toBe('write');
+    await waitFor(() => expect(within(bar()).getByRole('status')).toHaveTextContent('Thinking…'));
+    expect(blok()).toBe('think');
+    release();
+    await waitFor(() => expect(within(bar()).getByText('Done.')).toBeVisible());
+    expect(blok()).toBe('done');
+  });
+
   it('holds the line naming a block for 0.6s before Thinking returns', async () => {
     const { model, release } = gated(answer('Done.'));
     const responses = [insertBatch('From AI')];

@@ -26,9 +26,6 @@ const bodyOf = (selector: string): string => rulesFor(selector.match(/data-blok-
   .map(([, body]) => body)
   .join(';');
 
-/** The head once an answer shows in it. */
-const LANDED = '[data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden]))';
-
 const PAINT = /(?:^|;)\s*(color|background|background-color)\s*:\s*([^;]+)/g;
 
 const declarations = (token: string): string[] =>
@@ -192,67 +189,73 @@ describe('Ask AI bar colours', () => {
       .forEach((selector) => expect(reducedRule(selector), selector).toMatch(/transform:\s*none/));
   });
 
-  it('the mark is drawn at 24px, so the rose reads next to 16px text', () => {
+  it('the mark is drawn at 24px, so Blok reads next to 16px text', () => {
     const mark = bodyOf('[data-blok-assistant-icon] svg');
 
     expect(mark).toMatch(/width:\s*24px/);
     expect(mark).toMatch(/height:\s*24px/);
   });
 
-  it('while working, the mark turns at one steady speed', () => {
-    const mark = bodyOf('[data-blok-assistant-working] [data-blok-assistant-icon] svg');
-    const turn = ASSISTANT_CSS.match(/@keyframes blok-assistant-rose\s*\{([\s\S]*?\})\s*\}/)?.[1] ?? '';
+  it('while he works, Blok\'s ink walks the four Ask AI hues at one steady speed, 4s a lap', () => {
+    const walk = ASSISTANT_CSS.match(/@keyframes blok-character-hue\s*\{([\s\S]*?\})\s*\}/)?.[1] ?? '';
 
-    expect(mark).toMatch(/animation:\s*blok-assistant-rose\s+[\d.]+s\s+linear\s+infinite/);
-    expect(bodyOf('[data-blok-assistant-working] [data-blok-assistant-icon]')).toMatch(/color:\s*var\(--blok-text-secondary\)/);
-    // One step to a full turn: no pause, no easing back, so it has no start or end.
-    expect(turn.match(/\{/g)).toHaveLength(1);
-    expect(turn).toMatch(/^\s*to\s*\{\s*transform:\s*rotate\(1turn\);?\s*\}$/);
+    ['think', 'write'].forEach((state) =>
+      expect(bodyOf(`[data-blok-assistant-icon] [data-blok-character="${state}"]`), state).toMatch(/animation:\s*blok-character-hue\s+4s\s+linear\s+infinite/));
+    expect(walk.replace(/\s+/g, ' ').trim()).toBe('0%, 100% { color: var(--blok-ai-hue-1); } 25% { color: var(--blok-ai-hue-2); } 50% { color: var(--blok-ai-hue-3); } 75% { color: var(--blok-ai-hue-4); }');
   });
 
-  it('while working, the rose dims and a light runs round it at one steady speed', () => {
-    const light = bodyOf('[data-blok-assistant-working] [data-blok-assistant-light]');
-    const run = ASSISTANT_CSS.match(/@keyframes blok-assistant-light\s*\{([\s\S]*?\})\s*\}/)?.[1] ?? '';
+  it('his ink changes only while he works, and never for people who asked for less motion', () => {
+    const rules = rulesFor('data-blok-character');
 
-    expect(bodyOf('[data-blok-assistant-light]')).toMatch(/display:\s*none/);
-    expect(light).toMatch(/display:\s*inline/);
-    expect(light).toMatch(/stroke-dasharray:\s*14\s+36/);
-    expect(light).toMatch(/animation:\s*blok-assistant-light\s+5s\s+linear\s+infinite/);
-    expect(run).toMatch(/^\s*to\s*\{\s*stroke-dashoffset:\s*-100;?\s*\}$/);
-    expect(bodyOf('[data-blok-assistant-working] [data-blok-assistant-icon] path:not([data-blok-assistant-light])')).toMatch(/opacity:\s*0?\.\d+/);
+    expect(rules.map(([selector]) => selector.replace(/\s+/g, ' '))).toEqual(['[data-blok-assistant-icon] [data-blok-character="think"], [data-blok-assistant-icon] [data-blok-character="write"]']);
+    expect(ASSISTANT_CSS).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\[data-blok-assistant-icon\] \[data-blok-character="think"\]/);
   });
 
-  it('the light has no glow', () => {
-    [...rulesFor('data-blok-assistant-icon'), ...rulesFor('data-blok-assistant-light')]
-      .forEach(([selector, body]) => expect(body, selector).not.toMatch(/filter|blur|drop-shadow|box-shadow/));
+  it('a step line ends in three dots of fixed width, in the line\'s resting ink', () => {
+    expect(bodyOf('[data-blok-assistant-dots]')).toMatch(/display:\s*inline-block/);
+    expect(bodyOf('[data-blok-assistant-dots]')).toMatch(/white-space:\s*nowrap/);
+    expect(bodyOf('[data-blok-assistant-dot]')).toMatch(/display:\s*inline-block/);
+    expect(bodyOf('[data-blok-assistant-dot]::before')).toMatch(/content:\s*['"]\.['"]/);
+    expect(bodyOf('[data-blok-assistant-dot]::before')).toMatch(/color:\s*var\(--blok-text-tertiary\)/);
   });
 
-  it('under reduced motion the light is gone and the rose is drawn at full strength', () => {
-    expect(reducedRule('[data-blok-assistant-working] [data-blok-assistant-light]')).toMatch(/display:\s*none/);
-    expect(reducedRule('[data-blok-assistant-working] [data-blok-assistant-icon] path:not([data-blok-assistant-light])')).toMatch(/opacity:\s*1/);
+  it('the dots lift in turn: 1.4s a wave, 0.16s apart, a quarter of a letter high, and land once', () => {
+    const wave = ASSISTANT_CSS.match(/@keyframes blok-assistant-dot-wave\s*\{([\s\S]*?\})\s*\}/)?.[1] ?? '';
+
+    expect(bodyOf('[data-blok-assistant-dot]')).toMatch(/animation:\s*blok-assistant-dot-wave\s+1\.4s\s+ease-in-out\s+infinite/);
+    expect(bodyOf('[data-blok-assistant-dot]:nth-child(3)')).toMatch(/animation-delay:\s*0?\.16s/);
+    expect(bodyOf('[data-blok-assistant-dot]:nth-child(4)')).toMatch(/animation-delay:\s*0?\.32s/);
+    expect(wave.replace(/\s+/g, ' ').trim()).toBe('0%, 36%, 100% { transform: translateY(0); } 18% { transform: translateY(-0.24em); }');
+  });
+
+  it('the dots stand still for people who asked for less motion, in the still line\'s ink', () => {
+    expect(ASSISTANT_CSS).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\[data-blok-assistant-dot\]\s*\{\s*animation/);
+    expect(reducedRule('[data-blok-assistant-dot]::before')).toMatch(/color:\s*var\(--blok-text-secondary\)/);
+  });
+
+  it('the "…" itself stays in the line for screen readers, hidden from the eye', () => {
+    const hidden = bodyOf('[data-blok-assistant-ellipsis]');
+
+    expect(hidden).toMatch(/position:\s*absolute/);
+    expect(hidden).toMatch(/clip-path:\s*inset\(50%\)/);
+    expect(hidden).not.toMatch(/display:\s*none|visibility:\s*hidden/);
+  });
+
+  it('the stylesheet never fades, turns, lights or re-weights Blok: he moves himself', () => {
+    rulesFor('data-blok-assistant-icon')
+      .forEach(([selector, body]) => expect(body, selector).not.toMatch(/opacity|transform|rotate|stroke-width|filter|blur|drop-shadow|box-shadow/));
+    expect(ASSISTANT_CSS).not.toMatch(/data-blok-assistant-light\b|blok-assistant-rose|blok-assistant-bloom|blok-assistant-light\s/);
+    expect(bodyOf('[data-blok-assistant-working] [data-blok-assistant-icon]')).toBe('');
   });
 
   it('under reduced motion the halo, the Stop arc and the rise-in stay still', () => {
-    ['[data-blok-assistant-working] [data-blok-assistant-icon] svg',
-      '[data-blok-assistant-send]::before', '[data-blok-assistant-stop]::before', '[data-blok-assistant-keep]::before', '[data-blok-assistant-keep]:hover svg path', '[data-blok-assistant-action]']
+    ['[data-blok-assistant-send]::before', '[data-blok-assistant-stop]::before', '[data-blok-assistant-keep]::before', '[data-blok-assistant-keep]:hover svg path', '[data-blok-assistant-action]']
       .forEach((selector) => expect(reducedRule(selector), selector).toMatch(/animation:\s*none/));
   });
 
-  it('a long answer keeps the rose and the buttons at the top, not centred on the text', () => {
+  it('a long answer keeps Blok and the buttons at the top, not centred on the text', () => {
     expect(bodyOf('[data-blok-assistant-head]')).toMatch(/align-items:\s*flex-start/);
     expect(bodyOf('[data-blok-assistant-row]')).toMatch(/align-items:\s*center/);
-  });
-
-  it('when the answer lands, the light draws the whole rose once, then sinks back to ink', () => {
-    const bloom = bodyOf(`${LANDED} [data-blok-assistant-light]`);
-    const draw = ASSISTANT_CSS.match(/@keyframes blok-assistant-bloom\s*\{([\s\S]*?\})\s*\}/)?.[1] ?? '';
-
-    expect(bloom).toMatch(/display:\s*inline/);
-    expect(bloom).toMatch(/animation:\s*blok-assistant-bloom\s/);
-    expect(bloom).not.toMatch(/infinite/);
-    expect(draw).toMatch(/stroke-dashoffset:\s*100/);
-    expect(draw).toMatch(/opacity:\s*0/);
-    expect(bodyOf(`${LANDED} [data-blok-assistant-icon] svg`)).toMatch(/animation:\s*blok-assistant-bloom-pop\s[^;]*both/);
   });
 
   it('the answer reveals left to right, from soft to sharp, in one pass', () => {
@@ -267,9 +270,7 @@ describe('Ask AI bar colours', () => {
   });
 
   it('under reduced motion the answer lands still', () => {
-    expect(reducedRule(`${LANDED} [data-blok-assistant-light]`)).toMatch(/display:\s*none/);
-    [`${LANDED} [data-blok-assistant-icon] svg`, '[data-blok-assistant-summary]']
-      .forEach((selector) => expect(reducedRule(selector), selector).toMatch(/animation:\s*none/));
+    expect(reducedRule('[data-blok-assistant-summary]')).toMatch(/animation:\s*none/);
   });
 
   it('the actions row folds to nothing: its padding is inside its height, and it clips only while it moves', () => {

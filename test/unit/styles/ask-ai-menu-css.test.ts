@@ -25,25 +25,12 @@ describe('Ask AI menu CSS', () => {
   });
 
   it('ships in the main stylesheet', () => {
-    expect(readMainCss()).toContain('[data-blok-ask-ai-open]');
+    expect(readMainCss()).toContain('[data-blok-ask-ai-toggle]');
   });
 
-  it('runs the bar\'s light round the rose while Ask AI is hovered or focused, with no glow', () => {
-    for (const state of [':hover', '[data-blok-focused="true"]']) {
-      const body = bodyOf(`[data-blok-ask-ai-open]${state} [data-blok-assistant-light]`);
-
-      expect(body).toMatch(/display:\s*inline/);
-      expect(body).toMatch(/animation:\s*blok-assistant-light\b/);
-    }
-    expect(CSS).not.toMatch(/filter|drop-shadow|text-shadow|box-shadow/);
-  });
-
-  it('eases the rose into its hover look instead of snapping', () => {
-    for (const state of [':hover', '[data-blok-focused="true"]']) {
-      expect(bodyOf(`[data-blok-ask-ai-open]${state} [data-blok-assistant-light]`)).toMatch(/blok-ask-ai-light-in\s+\d+ms/);
-    }
-    expect(CSS).toMatch(/@keyframes blok-ask-ai-light-in\s*\{\s*from\s*\{\s*opacity:\s*0;?\s*\}/);
-    expect(bodyOf('[data-blok-ask-ai-open] [data-blok-ask-ai-glyph] path:not([data-blok-assistant-light])')).toMatch(/transition:\s*opacity\s+\d+ms/);
+  it('leaves Blok alone: no rule fades, lights or recolours the Ask AI mark', () => {
+    expect(CSS).not.toMatch(/data-blok-assistant-light|blok-ask-ai-light-in|blok-assistant-light\s/);
+    expect(CSS.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/\[data-blok-ask-ai-open\][^{]*\{[^}]*(opacity|stop-color)/);
   });
 
   it('leaves the skill icons\' acts to ask-ai-icons.css, which the bar\'s chips share', () => {

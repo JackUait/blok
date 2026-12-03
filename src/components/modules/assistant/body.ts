@@ -117,6 +117,8 @@ export class AssistantBody extends Module {
   /** Runs while the shown line has not had its LINE_MS yet. */
   private lineTimer: ReturnType<typeof setTimeout> | null = null;
   private shownLine: string | null = null;
+  /** The lines of steps that change the page: Blok writes under them and thinks under the rest. */
+  private readonly writingLines = new Set<string>();
   /** Lines waiting their turn. */
   private readonly lines: string[] = [];
   /** A finished answer waits for the queued lines. */
@@ -341,6 +343,7 @@ export class AssistantBody extends Module {
       content.classList.remove(REVEAL_CLASS);
     });
     this.reveals.clear();
+    this.bar?.destroy();
     this.bar?.element.remove();
     this.bar = null;
     this.listeners.removeAll();
@@ -412,7 +415,12 @@ export class AssistantBody extends Module {
       return;
     }
 
-    this.say(this.activityStatus(activity, input));
+    const status = this.activityStatus(activity, input);
+
+    if (activity === EXECUTE_TOOL) {
+      this.writingLines.add(status);
+    }
+    this.say(status);
   }
 
   /**
@@ -454,7 +462,7 @@ export class AssistantBody extends Module {
       return;
     }
     this.shownLine = status;
-    this.bar?.render({ kind: 'working', status });
+    this.bar?.render({ kind: 'working', status, writing: this.writingLines.has(status) });
     this.lineTimer = setTimeout(() => this.nextLine(), LINE_MS);
   }
 
@@ -487,6 +495,7 @@ export class AssistantBody extends Module {
       return;
     }
     this.announced = { id, status };
+    this.writingLines.add(status);
     this.say(status);
   }
 
@@ -503,6 +512,7 @@ export class AssistantBody extends Module {
     this.lineTimer = null;
     this.shownLine = null;
     this.lines.length = 0;
+    this.writingLines.clear();
     this.pendingResult = null;
   }
 

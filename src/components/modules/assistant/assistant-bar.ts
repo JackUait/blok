@@ -1,7 +1,7 @@
 import type { AgentThinkingLevel } from '../../../../types/api';
 import { PopoverEvent } from '../../../../types/utils/popover/popover-event';
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { IconArrowUp16, IconCheck20, IconCheck16, IconPlayerSpeed20, IconRose20, IconUndo16 } from '../../icons';
+import { IconArrowUp16, IconCheck20, IconCheck16, IconPlayerSpeed20, IconUndo16 } from '../../icons';
 import { generateBlockId } from '../../utils/id-generator';
 import { loadSheet } from '../../utils/lazy-styles';
 import { PopoverDesktop } from '../../utils/popover';
@@ -9,6 +9,8 @@ import { onHover } from '../../utils/tooltip';
 import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
 
 import type { AssistantAction } from './actions';
+import { mountCharacter } from './character';
+import type { Character, CharacterState } from './character';
 import { gapSize, releaseGap, reserveGap } from './gap';
 import type { GapSide } from './gap';
 
@@ -32,7 +34,8 @@ export interface AssistantThinkingView {
 
 export type AssistantBarView =
   | { kind: 'prompt' }
-  | { kind: 'working'; status: string }
+  /** `writing`: this step changes the page; otherwise the model thinks or reads. */
+  | { kind: 'working'; status: string; writing?: boolean }
   /** `edited`: this answer changed the document, so only its first line shows. */
   | { kind: 'answered'; reply: string; changed: boolean; edited: boolean }
   /** `resumable`: the run ran out of steps, so Continue picks it up again. */
@@ -42,6 +45,9 @@ const ATTR = {
   dock: 'data-blok-assistant',
   reply: 'data-blok-assistant-reply',
   status: 'data-blok-assistant-status',
+  dots: 'data-blok-assistant-dots',
+  dot: 'data-blok-assistant-dot',
+  ellipsis: 'data-blok-assistant-ellipsis',
   summary: 'data-blok-assistant-summary',
   alert: 'data-blok-assistant-alert',
   head: 'data-blok-assistant-head',
@@ -50,7 +56,6 @@ const ATTR = {
   row: 'data-blok-assistant-row',
   field: 'data-blok-assistant-field',
   icon: 'data-blok-assistant-icon',
-  light: 'data-blok-assistant-light',
   send: 'data-blok-assistant-send',
   thinking: 'data-blok-assistant-thinking',
   thinkingMenu: 'data-blok-assistant-thinking-menu',
@@ -157,37 +162,6 @@ const withoutImages = (html: string): DocumentFragment => {
   return template.content;
 };
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-/** Lays the light that runs round the rose while the model works. Its gradient id is unique per mark. */
-const addLight = (mark: HTMLElement): void => {
-  const svg = mark.querySelector('svg');
-  const rose = svg?.querySelector('path');
-
-  if (!svg || !rose) {
-    return;
-  }
-
-  const id = `blok-assistant-light-${generateBlockId()}`;
-  const gradient = document.createElementNS(SVG_NS, 'linearGradient');
-  const light = document.createElementNS(SVG_NS, 'path');
-
-  gradient.id = id;
-  ['x1', 'y1', 'x2', 'y2'].forEach((key, index) => gradient.setAttribute(key, index < 2 ? '0' : '1'));
-  ['0', '0.5', '1'].forEach((offset) => {
-    const stop = document.createElementNS(SVG_NS, 'stop');
-
-    stop.setAttribute('offset', offset);
-    gradient.append(stop);
-  });
-  light.setAttribute('d', rose.getAttribute('d') ?? '');
-  light.setAttribute('pathLength', '100');
-  light.setAttribute('fill', 'none');
-  light.setAttribute('stroke', `url(#${id})`);
-  light.setAttribute(ATTR.light, '');
-  svg.append(gradient, light);
-};
-
 /**
  * The "Ask AI" prompt bar, in the page under its anchor block.
  *
@@ -243,6 +217,7 @@ export class AssistantBar {
   private thinkingView: AssistantThinkingView | null = null;
   private thinkingMenu: PopoverDesktop | null = null;
   private replyToken = 0;
+  private readonly characters: Character[];
 
   public constructor(
     private readonly t: (key: string, vars?: Record<string, string | number>) => string,
@@ -267,10 +242,14 @@ export class AssistantBar {
     const icon = build('span', { [ATTR.icon]: '', 'aria-hidden': 'true' });
     const field = build('div', { [ATTR.field]: '' });
 
-    headIcon.innerHTML = IconRose20;
-    icon.innerHTML = IconRose20;
-    addLight(headIcon);
-    addLight(icon);
+    this.characters = [headIcon, icon].map((mark) => {
+      const character = mountCharacter(mark, 24);
+
+      character.pressOn(mark);
+      character.lookAt(() => this.typedEnd());
+
+      return character;
+    });
     this.field = build('textarea', {
       'data-blok-field': 'text',
       rows: '1',
@@ -325,12 +304,21 @@ export class AssistantBar {
     this.element.append(this.head, this.reply, row, this.actions, this.slots);
 
     this.field.addEventListener('keydown', (event) => this.onKeydown(event));
-    this.field.addEventListener('input', () => this.sync());
+    this.field.addEventListener('input', () => {
+      this.characters.forEach((character) => character.touch());
+      this.sync();
+    });
     this.send.addEventListener('click', () => this.submit());
     this.thinking.addEventListener('click', () => this.toggleThinkingMenu());
     this.stop.addEventListener('click', () => callbacks.onStop());
-    this.keep.addEventListener('click', () => callbacks.onKeep());
-    this.undo.addEventListener('click', () => callbacks.onDiscard());
+    this.keep.addEventListener('click', () => {
+      this.characters.forEach((character) => character.cheer());
+      callbacks.onKeep();
+    });
+    this.undo.addEventListener('click', () => {
+      this.characters.forEach((character) => character.sadden());
+      callbacks.onDiscard();
+    });
     this.resume.addEventListener('click', () => callbacks.onContinue());
     this.insert.addEventListener('click', () => callbacks.onInsert());
     this.approve.addEventListener('click', () => this.settleApproval(true));
@@ -345,6 +333,11 @@ export class AssistantBar {
 
     this.element.hidden = true;
     this.render({ kind: 'prompt' });
+  }
+
+  /** Stops Blok's frames and listeners. The bar is not used after this. */
+  public destroy(): void {
+    this.characters.forEach((character) => character.destroy());
   }
 
   public get isOpen(): boolean {
@@ -625,7 +618,7 @@ export class AssistantBar {
     this.element.toggleAttribute(ATTR.working, working);
     this.showReply(view.kind === 'answered' ? view.reply : '', view.kind === 'answered' && view.edited);
     this.alert.textContent = view.kind === 'error' ? view.message : '';
-    this.status.textContent = working ? view.status : '';
+    this.showStatus(working ? view.status : '');
     if (working) {
       this.thinkingMenu?.hide();
     }
@@ -802,6 +795,50 @@ export class AssistantBar {
     this.send.hidden = working;
     this.send.disabled = this.field.value.trim() === '';
     this.thinking.hidden = working || this.thinkingView === null;
+    this.characters.forEach((character) => character.setState(this.characterState()));
+  }
+
+  /**
+   * The step line. Its closing "…" is drawn as three dots that lift in turn;
+   * the character itself stays in the text, hidden, for screen readers, find and copy.
+   */
+  private showStatus(text: string): void {
+    if (!text.endsWith('…')) {
+      this.status.textContent = text;
+
+      return;
+    }
+
+    const dots = build('span', { [ATTR.dots]: '' });
+    const ellipsis = build('span', { [ATTR.ellipsis]: '' });
+
+    ellipsis.textContent = '…';
+    dots.append(ellipsis, ...Array.from({ length: 3 }, () => build('span', { [ATTR.dot]: '', 'aria-hidden': 'true' })));
+    this.status.replaceChildren(text.slice(0, -1), dots);
+  }
+
+  /** What Blok is doing: the run's state, or listening as soon as something is typed. */
+  private characterState(): CharacterState {
+    if (this.view.kind === 'working') {
+      return this.view.writing === true ? 'write' : 'think';
+    }
+    if (this.field.value !== '') {
+      return 'listen';
+    }
+    if (this.view.kind === 'answered') {
+      return 'done';
+    }
+
+    return this.view.kind === 'error' ? 'stop' : 'rest';
+  }
+
+  /** The end of the typed text, in viewport px. A guess from the letter count: only its direction matters. */
+  private typedEnd(): readonly [number, number] {
+    const box = this.field.getBoundingClientRect();
+    const size = Number.parseFloat(getComputedStyle(this.field).fontSize) || 14;
+    const line = this.field.value.split('\n').at(-1) ?? '';
+
+    return [box.left + Math.min(line.length * size * 0.5, box.width), box.top + box.height / 2];
   }
 
   private showActions(shown: boolean): void {

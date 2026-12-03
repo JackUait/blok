@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, within } from '@testing-library/dom';
 
 import { AskAiInlineTool } from '../../../../src/components/inline-tools/inline-tool-ask-ai';
-import { IconRose20 } from '../../../../src/components/icons';
+import { LOOPS } from '../../../../src/components/modules/assistant/character/drawing';
 import { PopoverItemType } from '../../../../src/components/utils/popover';
 import type { API } from '../../../../types';
 
@@ -58,18 +58,15 @@ describe('AskAiInlineTool — motion', () => {
     vi.restoreAllMocks();
   });
 
-  it('marks Ask AI with the bar\'s rose and lays a light on it, under a gradient of its own', () => {
-    const first = render();
-    const second = render();
-    const lightOf = (root: HTMLElement): SVGPathElement | null =>
-      root.querySelector('[data-blok-ask-ai-open] [data-blok-assistant-light]');
-    const gradientOf = (root: HTMLElement): string | null => lightOf(root)?.getAttribute('stroke') ?? null;
-    const rose = new DOMParser().parseFromString(IconRose20, 'image/svg+xml').querySelector('path')?.getAttribute('d');
+  it('marks Ask AI with Blok at 20px, with no rose and no light', () => {
+    const glyph = render().querySelector('[data-blok-ask-ai-open] [data-blok-ask-ai-glyph]');
 
-    expect(first.querySelector('[data-blok-ask-ai-open] path')?.getAttribute('d')).toBe(rose);
-    expect(lightOf(first)?.getAttribute('d')).toBe(rose);
-    expect(gradientOf(first)).toMatch(/^url\(#.+\)$/);
-    expect(gradientOf(first)).not.toBe(gradientOf(second));
+    expect(glyph?.querySelectorAll('svg')).toHaveLength(1);
+    expect(glyph?.querySelector('svg')?.getAttribute('data-blok-character')).toBe('rest');
+    expect(glyph?.querySelector('svg')?.getAttribute('width')).toBe('20');
+    expect(glyph?.querySelector('[data-blok-character-part="doodle"]')?.getAttribute('d')).toBe(LOOPS);
+    expect(glyph?.querySelector('[data-blok-assistant-light]')).toBeNull();
+    expect(glyph?.querySelector('linearGradient')).toBeNull();
   });
 
   it('gives each built-in skill its place in the cascade', () => {

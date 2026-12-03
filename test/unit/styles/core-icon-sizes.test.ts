@@ -68,11 +68,11 @@ describe('core icon sizes in css', () => {
     });
   });
 
-  it('the assistant rose keeps a 1.25px line at 24px', () => {
+  it('Blok is 24px in the bar, and the sheet leaves his line to him (character/drawing.ts sets 1.25px)', () => {
     const root = sheet('assistant.css');
 
     expect(values(root, '[data-blok-assistant-icon] svg', 'width')).toEqual(['24px']);
-    expect(values(root, '[data-blok-assistant-icon] svg [stroke-width]', 'stroke-width')).toEqual([LINE_AT_24]);
+    expect(values(root, '[data-blok-assistant-icon] svg [stroke-width]', 'stroke-width')).toEqual([]);
   });
 
   it('the toast check is 24px with a 1.25px line', () => {

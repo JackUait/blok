@@ -150,7 +150,7 @@ const waitInPage = (page: Page, ms: number): Promise<void> => page.evaluate((tim
 }), ms);
 
 // Subtree: typing folds the actions row, and the bar's height (so every gap under it) eases for ~400ms.
-// Endless animations (shine, rose) never finish; a cancelled one rejects.
+// Endless animations (the shine, Blok's ink) never finish; a cancelled one rejects.
 const settledBar = async (page: Page): Promise<void> => {
   await page.getByRole('dialog', { name: 'Ask AI' }).evaluate((element) => Promise.all(element.getAnimations({ subtree: true })
     .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)

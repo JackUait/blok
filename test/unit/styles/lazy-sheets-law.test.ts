@@ -90,7 +90,7 @@ describe('media and Ask AI CSS load lazily', () => {
     ['bookmark.css', '.blok-bookmark__wash'],
     ['file.css', '.blok-file-card'],
     ['assistant.css', '[data-blok-assistant-reply]'],
-    ['ask-ai-menu.css', '[data-blok-ask-ai-open]'],
+    ['ask-ai-menu.css', '[data-blok-ask-ai-toggle]'],
     ['ask-ai-icons.css', '[data-blok-ask-ai-draw]'],
   ])('%s is not in the eager sheet', (_file, selector) => {
     expect(eager).not.toContain(selector);

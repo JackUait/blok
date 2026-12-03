@@ -35,7 +35,7 @@
   /* Discard and Keep, and the plainer Insert and Continue: the head lines up on the taller one. */
   --_blok-assistant-pill: 30px;
   --_blok-assistant-button: 28px;
-  /* The rose's light uses the hues as they are. */
+  /* Blok's ink walks these hues while he works. */
   --blok-ai-hue-1: #e8609e;
   --blok-ai-hue-2: #eba84a;
   --blok-ai-hue-3: #86c46b;
@@ -82,7 +82,7 @@
   min-width: 0;
 }
 
-/* A long answer wraps down; the rose and the buttons stay level with its first line. */
+/* A long answer wraps down; Blok and the buttons stay level with its first line. */
 [data-blok-assistant-head] {
   align-items: flex-start;
 }
@@ -113,63 +113,35 @@
   height: 24px;
 }
 
-/* 1.25px line at 24px: 1.25 * 20 / 24. */
-[data-blok-assistant-icon] svg [stroke-width] {
-  stroke-width: 1.0417px;
-}
-
-/* The rose turns while the model works. Linear, one step: a pause or an ease
-   would mark where each turn starts. The rose repeats every quarter turn. */
-[data-blok-assistant-working] [data-blok-assistant-icon] {
-  color: var(--blok-text-secondary);
-}
-
-[data-blok-assistant-working] [data-blok-assistant-icon] svg {
-  animation: blok-assistant-rose 28s linear infinite;
-}
-
-@keyframes blok-assistant-rose {
-  to {
-    transform: rotate(1turn);
+/* While he works, Blok's ink walks through the Ask AI hues. He moves himself
+   (character/rig.ts); the sheet only colours him. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-blok-assistant-icon] [data-blok-character="think"],
+  [data-blok-assistant-icon] [data-blok-character="write"] {
+    animation: blok-character-hue 4s linear infinite;
   }
 }
 
-/* While working the rose dims and a light runs round it. No blurred copy: no glow. */
-[data-blok-assistant-light] {
-  display: none;
-}
+@keyframes blok-character-hue {
+  0%,
+  100% {
+    color: var(--blok-ai-hue-1);
+  }
 
-[data-blok-assistant-working] [data-blok-assistant-icon] path:not([data-blok-assistant-light]) {
-  opacity: 0.45;
-}
+  25% {
+    color: var(--blok-ai-hue-2);
+  }
 
-/* pathLength is 100, so a 14 + 36 dash repeats twice per lap and -100 is one lap. */
-[data-blok-assistant-working] [data-blok-assistant-light] {
-  display: inline;
-  stroke-width: 1.5;
-  stroke-dasharray: 14 36;
-  animation: blok-assistant-light 5s linear infinite;
-}
+  50% {
+    color: var(--blok-ai-hue-3);
+  }
 
-@keyframes blok-assistant-light {
-  to {
-    stroke-dashoffset: -100;
+  75% {
+    color: var(--blok-ai-hue-4);
   }
 }
 
-/* The three stops walk the same hue loop, a quarter and three quarters apart. */
-[data-blok-assistant-working] [data-blok-assistant-icon] stop {
-  animation: blok-assistant-light-hue 4s linear infinite;
-}
-
-[data-blok-assistant-working] [data-blok-assistant-icon] stop:nth-child(2) {
-  animation-delay: -1s;
-}
-
-[data-blok-assistant-working] [data-blok-assistant-icon] stop:nth-child(3) {
-  animation-delay: -3s;
-}
-
+/* The hue walk of the skill icons (ask-ai-icons.css). */
 @keyframes blok-assistant-light-hue {
   0%,
   100% {
@@ -258,7 +230,59 @@
   }
 }
 
-/* The answer reveals left to right, from soft to sharp, as the rose blooms.
+/* The line's closing "…" as three dots that lift in turn. The dots keep the
+   line's resting ink: the shine is clipped to the line's own text. */
+[data-blok-assistant-dots] {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+[data-blok-assistant-dot] {
+  display: inline-block;
+}
+
+[data-blok-assistant-dot]::before {
+  content: '.';
+  color: var(--blok-text-tertiary);
+}
+
+/* The character stays in the text for screen readers, find and copy. */
+[data-blok-assistant-ellipsis] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-blok-assistant-dot] {
+    animation: blok-assistant-dot-wave 1.4s ease-in-out infinite;
+  }
+
+  [data-blok-assistant-dot]:nth-child(3) {
+    animation-delay: 0.16s;
+  }
+
+  [data-blok-assistant-dot]:nth-child(4) {
+    animation-delay: 0.32s;
+  }
+}
+
+@keyframes blok-assistant-dot-wave {
+  0%,
+  36%,
+  100% {
+    transform: translateY(0);
+  }
+
+  18% {
+    transform: translateY(-0.24em);
+  }
+}
+
+/* The answer reveals left to right, from soft to sharp.
    A mask, not a span per word: the text stays one node for find, copy and screen readers. */
 [data-blok-assistant-summary] {
   mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
@@ -278,58 +302,6 @@
     filter: blur(0);
   }
 }
-
-/* The answer lands: the light finishes as the whole rose drawn in colour, then sinks back to ink. */
-[data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-light] {
-  display: inline;
-  stroke-width: 1.5;
-  stroke-dasharray: 100 100;
-  animation: blok-assistant-bloom 2s cubic-bezier(0.6, 0, 0.2, 1) both;
-}
-
-@keyframes blok-assistant-bloom {
-  from {
-    stroke-dashoffset: 100;
-  }
-
-  45%,
-  55% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-
-  to {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
-}
-
-[data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-icon] path:not([data-blok-assistant-light]) {
-  animation: blok-assistant-bloom-ink 2s ease both;
-}
-
-@keyframes blok-assistant-bloom-ink {
-  from,
-  60% {
-    opacity: 0.25;
-  }
-}
-
-/* The rose swings upright with a small pop as it blooms. */
-[data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-icon] svg {
-  animation: blok-assistant-bloom-pop 1.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-@keyframes blok-assistant-bloom-pop {
-  from {
-    transform: rotate(-90deg) scale(0.86);
-  }
-
-  55% {
-    transform: scale(1.14);
-  }
-}
-
 
 [data-blok-assistant-alert] {
   color: var(--blok-color-danger);
@@ -798,9 +770,6 @@
   [data-blok-assistant],
   [data-blok-assistant][data-blok-top-layer][popover],
   [data-blok-assistant-summary],
-  [data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-icon] svg,
-  [data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-icon] path:not([data-blok-assistant-light]),
-  [data-blok-assistant-working] [data-blok-assistant-icon] svg,
   [data-blok-assistant-send]::before,
   [data-blok-assistant-stop]::before,
   [data-blok-assistant-keep]::before,
@@ -808,15 +777,6 @@
   [data-blok-assistant-action],
   [data-blok-assistant-actions-motion='out'] [data-blok-assistant-action] {
     animation: none;
-  }
-
-  [data-blok-assistant-working] [data-blok-assistant-light],
-  [data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-light] {
-    display: none;
-  }
-
-  [data-blok-assistant-working] [data-blok-assistant-icon] path:not([data-blok-assistant-light]) {
-    opacity: 1;
   }
 
   [data-blok-assistant-send],
@@ -853,6 +813,10 @@
   [data-blok-assistant-status] {
     animation: none;
     background: none;
+    color: var(--blok-text-secondary);
+  }
+
+  [data-blok-assistant-dot]::before {
     color: var(--blok-text-secondary);
   }
 }

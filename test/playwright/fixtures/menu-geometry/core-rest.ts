@@ -222,7 +222,7 @@ export const CORE_REST: MenuSurface[] = [
       await page.keyboard.press(`${MOD}+KeyJ`);
       await page.getByTestId('assistant-thinking').click();
       await page.getByRole('menuitemradio', { name: 'Low' }).waitFor();
-      // The bar's rose and light loop forever, and the law waits for every animation to end.
+      // The bar's endless animations (the shine, Blok's ink) never end, and the law waits for every animation to end.
       await page.evaluate(() => document.getAnimations()
         .filter((animation) => animation.effect?.getTiming().iterations === Infinity)
         .forEach((animation) => animation.cancel()));

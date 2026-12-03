@@ -39404,43 +39404,8 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   height: 24px;
 }
 
-[data-blok-assistant-icon] svg [stroke-width] {
-  stroke-width: 1.0417px;
-}
-
-[data-blok-assistant-working] [data-blok-assistant-icon] {
-  color: var(--blok-text-secondary);
-}
-
-[data-blok-assistant-working] [data-blok-assistant-icon] svg {
-  animation: blok-assistant-rose 28s linear infinite;
-}
-
-[data-blok-assistant-light] {
-  display: none;
-}
-
-[data-blok-assistant-working] [data-blok-assistant-icon] path:not([data-blok-assistant-light]) {
-  opacity: 0.45;
-}
-
-[data-blok-assistant-working] [data-blok-assistant-light] {
-  display: inline;
-  stroke-width: 1.5;
-  stroke-dasharray: 14 36;
-  animation: blok-assistant-light 5s linear infinite;
-}
-
-[data-blok-assistant-working] [data-blok-assistant-icon] stop {
-  animation: blok-assistant-light-hue 4s linear infinite;
-}
-
-[data-blok-assistant-working] [data-blok-assistant-icon] stop:nth-child(2) {
-  animation-delay: -1s;
-}
-
-[data-blok-assistant-working] [data-blok-assistant-icon] stop:nth-child(3) {
-  animation-delay: -3s;
+[@media (prefers-reduced-motion: no-preference)] [data-blok-assistant-icon] [data-blok-character="think"], [data-blok-assistant-icon] [data-blok-character="write"] {
+  animation: blok-character-hue 4s linear infinite;
 }
 
 [data-blok-assistant-field] {
@@ -39495,26 +39460,46 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   animation: blok-assistant-shine 1.6s linear infinite;
 }
 
+[data-blok-assistant-dots] {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+[data-blok-assistant-dot] {
+  display: inline-block;
+}
+
+[data-blok-assistant-dot]::before {
+  content: '.';
+  color: var(--blok-text-tertiary);
+}
+
+[data-blok-assistant-ellipsis] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[@media (prefers-reduced-motion: no-preference)] [data-blok-assistant-dot] {
+  animation: blok-assistant-dot-wave 1.4s ease-in-out infinite;
+}
+
+[@media (prefers-reduced-motion: no-preference)] [data-blok-assistant-dot]:nth-child(3) {
+  animation-delay: 0.16s;
+}
+
+[@media (prefers-reduced-motion: no-preference)] [data-blok-assistant-dot]:nth-child(4) {
+  animation-delay: 0.32s;
+}
+
 [data-blok-assistant-summary] {
   mask-image: linear-gradient(90deg, #000 40%, transparent 60%);
   mask-size: 250% 100%;
   mask-repeat: no-repeat;
   animation: blok-assistant-reveal 0.9s cubic-bezier(0.4, 0, 0.2, 1) 0.2s both;
-}
-
-[data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-light] {
-  display: inline;
-  stroke-width: 1.5;
-  stroke-dasharray: 100 100;
-  animation: blok-assistant-bloom 2s cubic-bezier(0.6, 0, 0.2, 1) both;
-}
-
-[data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-icon] path:not([data-blok-assistant-light]) {
-  animation: blok-assistant-bloom-ink 2s ease both;
-}
-
-[data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-icon] svg {
-  animation: blok-assistant-bloom-pop 1.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 [data-blok-assistant-alert] {
@@ -39894,16 +39879,8 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   display: none;
 }
 
-[@media (prefers-reduced-motion: reduce)] [data-blok-assistant], [data-blok-assistant][data-blok-top-layer][popover], [data-blok-assistant-summary], [data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-icon] svg, [data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-icon] path:not([data-blok-assistant-light]), [data-blok-assistant-working] [data-blok-assistant-icon] svg, [data-blok-assistant-send]::before, [data-blok-assistant-stop]::before, [data-blok-assistant-keep]::before, [data-blok-assistant-keep]:hover svg path, [data-blok-assistant-action], [data-blok-assistant-actions-motion='out'] [data-blok-assistant-action] {
+[@media (prefers-reduced-motion: reduce)] [data-blok-assistant], [data-blok-assistant][data-blok-top-layer][popover], [data-blok-assistant-summary], [data-blok-assistant-send]::before, [data-blok-assistant-stop]::before, [data-blok-assistant-keep]::before, [data-blok-assistant-keep]:hover svg path, [data-blok-assistant-action], [data-blok-assistant-actions-motion='out'] [data-blok-assistant-action] {
   animation: none;
-}
-
-[@media (prefers-reduced-motion: reduce)] [data-blok-assistant-working] [data-blok-assistant-light], [data-blok-assistant-head]:has([data-blok-assistant-summary]:not([hidden])) [data-blok-assistant-light] {
-  display: none;
-}
-
-[@media (prefers-reduced-motion: reduce)] [data-blok-assistant-working] [data-blok-assistant-icon] path:not([data-blok-assistant-light]) {
-  opacity: 1;
 }
 
 [@media (prefers-reduced-motion: reduce)] [data-blok-assistant-send], [data-blok-assistant-send] svg, [data-blok-assistant-send]::before, [data-blok-assistant-stop]::before, [data-blok-assistant-keep]::before, [data-blok-assistant-undo] svg, [data-blok-assistant-thinking], [data-blok-assistant-undo], [data-blok-assistant-keep], [data-blok-assistant-button], [data-blok-assistant-stop], [data-blok-assistant-action], [data-blok-assistant-action-icon] {
@@ -39917,6 +39894,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 [@media (prefers-reduced-motion: reduce)] [data-blok-assistant-status] {
   animation: none;
   background: none;
+  color: var(--blok-text-secondary);
+}
+
+[@media (prefers-reduced-motion: reduce)] [data-blok-assistant-dot]::before {
   color: var(--blok-text-secondary);
 }
 
@@ -40068,37 +40049,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 [data-blok-ask-ai-skill] {
   position: relative;
   --blok-ask-ai-index: 0;
-}
-
-[data-blok-ask-ai-open]:hover stop, [data-blok-ask-ai-open][data-blok-focused="true"] stop {
-  stop-color: var(--blok-ai-hue-1);
-}
-
-[@media (prefers-reduced-motion: no-preference)] [data-blok-ask-ai-open]:hover [data-blok-assistant-light], [data-blok-ask-ai-open][data-blok-focused="true"] [data-blok-assistant-light] {
-  display: inline;
-  stroke-width: 1.5;
-  stroke-dasharray: 14 36;
-  animation: blok-assistant-light 5s linear infinite, blok-ask-ai-light-in 450ms ease-out both;
-}
-
-[@media (prefers-reduced-motion: no-preference)] [data-blok-ask-ai-open] [data-blok-ask-ai-glyph] path:not([data-blok-assistant-light]) {
-  transition: opacity 450ms ease-out;
-}
-
-[@media (prefers-reduced-motion: no-preference)] [data-blok-ask-ai-open]:hover [data-blok-ask-ai-glyph] path:not([data-blok-assistant-light]), [data-blok-ask-ai-open][data-blok-focused="true"] [data-blok-ask-ai-glyph] path:not([data-blok-assistant-light]) {
-  opacity: 0.45;
-}
-
-[@media (prefers-reduced-motion: no-preference)] [data-blok-ask-ai-open]:hover stop, [data-blok-ask-ai-open][data-blok-focused="true"] stop {
-  animation: blok-assistant-light-hue 4s linear infinite;
-}
-
-[@media (prefers-reduced-motion: no-preference)] [data-blok-ask-ai-open]:hover stop:nth-child(2) {
-  animation-delay: -1s;
-}
-
-[@media (prefers-reduced-motion: no-preference)] [data-blok-ask-ai-open]:hover stop:nth-child(3) {
-  animation-delay: -3s;
 }
 
 [@media (prefers-reduced-motion: no-preference)] [data-blok-ask-ai-toggle] svg {

@@ -570,15 +570,15 @@ describe('cell editor CSS', () => {
       expect(declared(`${TABLE} [data-blok-database-select-editor="multiSelect"] [data-blok-database-select-chips]`, 'border-radius')).toEqual(['var(--blok-radius-surface)']);
     });
 
-    it('draw the hint at 12/14.4 weight 500', () => {
+    // A box as tall as its text, so the gap tokens land on the text.
+    it('draw the hint at weight 500 in a box as tall as its text', () => {
       expect(declared(`${TABLE} [data-blok-database-select-editor] [data-blok-database-select-hint]`, 'font-weight')).toEqual(['500']);
-      expect(declared(`${TABLE} [data-blok-database-select-editor] [data-blok-database-select-hint]`, 'line-height')).toEqual(['14.4px']);
+      expect(declared(`${TABLE} [data-blok-database-select-editor] [data-blok-database-select-hint]`, 'line-height')).toEqual(['normal']);
     });
 
-    // sweep9a/pixel-scans.txt vs notion-live/selectcell.png: Notion's hint ink sits 5px lower and 4px further in,
-    // and its first pill 9px lower and 4px further in, than Blok's did.
-    it('pad the hint 11px over, 12px in and 8px under', () => {
-      expect(declared(`${TABLE} [data-blok-database-select-editor] [data-blok-database-select-hint]`, 'padding')).toEqual(['var(--blok-space-2-75) var(--blok-space-3) var(--blok-space-2)']);
+    // Menu gap rules 7 and 4: the hint 10 under the head field, 9 over the first row, 12px in.
+    it('pad the hint 10 under the head, 12px in and 9 over the rows', () => {
+      expect(declared(`${TABLE} [data-blok-database-select-editor] [data-blok-database-select-hint]`, 'padding')).toEqual(['var(--blok-menu-header-label) var(--blok-space-3) var(--blok-menu-label-gap)']);
     });
 
     // Menu geometry: the handle is the row's 20px icon box, so the pill starts on 40.
@@ -620,14 +620,15 @@ describe('cell editor CSS', () => {
       expect(declared('[data-blok-database-select-editor="multiSelect"] [data-blok-database-select-option-handle]', 'opacity')).toEqual(['1']);
     });
 
-    it('spaces the groups 74px apart with 216px dividers 12px in', () => {
-      expect(declared(HEADING, 'padding')).toEqual(['var(--blok-space-2-5) 0 9.5px']);
+    // Menu gap rules 7, 4 and 5: a label 10 under the head, 9 over its row; a later group's line 9 under the row, 12 over its label.
+    it('spaces the groups by the gap rules with 216px dividers 12px in', () => {
+      expect(declared(HEADING, 'padding')).toEqual(['var(--blok-menu-header-label) 0 calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap))']);
       expect(declared(HEADING, 'margin-inline')).toEqual(['var(--blok-space-2)']);
       expect(declared(HEADING, 'font-weight')).toEqual(['500']);
-      expect(declared(HEADING, 'line-height')).toEqual(['14.4px']);
-      expect(declared(`${HEADING}:not(:first-child)`, 'margin-top')).toEqual(['var(--blok-space-2-25)']);
-      expect(declared(`${HEADING}:not(:first-child)`, 'padding-top')).toEqual(['var(--blok-space-3)']);
-      expect(declared(`${HEADING}:not(:first-child)`, 'border-top')).toEqual(['1px solid var(--blok-database-table-border)']);
+      expect(declared(HEADING, 'line-height')).toEqual(['normal']);
+      expect(declared(`${HEADING}:not(:first-child)`, 'margin-top')).toEqual(['calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap))']);
+      expect(declared(`${HEADING}:not(:first-child)`, 'padding-top')).toEqual(['var(--blok-menu-line-label)']);
+      expect(declared(`${HEADING}:not(:first-child)`, 'border-top')).toEqual(['var(--blok-border-width-hairline) solid var(--blok-database-table-border)']);
     });
 
     it('ends with an "Edit property" row like the options: 28px, 4px in, primary ink, its own inset divider', () => {
@@ -653,10 +654,11 @@ describe('cell editor CSS', () => {
       expect(declared(`${PERSON} [data-blok-database-select-chips]`, 'padding')).toEqual(['var(--blok-database-picker-head-padding-block) var(--blok-space-3)']);
     });
 
-    it('puts the hint 12px in, its rows 24px under it', () => {
-      expect(declared(`${PERSON} [data-blok-database-select-hint]`, 'padding')).toEqual(['var(--blok-space-2-5) var(--blok-space-3) 9.5px']);
+    // Menu gap rules 7 and 4, as the select hint.
+    it('puts the hint 12px in, 10 under the head and 9 over the rows', () => {
+      expect(declared(`${PERSON} [data-blok-database-select-hint]`, 'padding')).toEqual(['var(--blok-menu-header-label) var(--blok-space-3) var(--blok-menu-label-gap)']);
       expect(declared(`${PERSON} [data-blok-database-select-hint]`, 'font-weight')).toEqual(['500']);
-      expect(declared(`${PERSON} [data-blok-database-select-hint]`, 'line-height')).toEqual(['14.4px']);
+      expect(declared(`${PERSON} [data-blok-database-select-hint]`, 'line-height')).toEqual(['normal']);
     });
 
     it('lists 232px rows 4px in, 1px apart, avatar then name 8px after', () => {
@@ -731,8 +733,9 @@ describe('cell editor CSS', () => {
     // 5px above Blok's; the option text at box x+40, so the 6px-padded pill starts 2px after the ⋮⋮ slot.
     const SELECT = '[data-blok-database-options-editor="select"]';
 
-    it('lifts the Select "Options" heading 5px and keeps it 30 tall', () => {
-      expect(declared(`${SELECT} [data-blok-database-options-heading]`, 'padding-block')).toEqual(['var(--blok-space-0-25) var(--blok-space-2-25)']);
+    // Menu gap rule 2: its "+" 4 under the line above it, the band still 30 tall.
+    it('puts the Select "Options" "+" 4 under the line and keeps the band 30 tall', () => {
+      expect(declared(`${SELECT} [data-blok-database-options-heading]`, 'padding-block')).toEqual(['0 var(--blok-space-2-5)']);
     });
 
     // Menu geometry: 4 plate + 8 padding + 20 handle box + 8 gap puts the pill on 40 with no extra margin.
@@ -744,7 +747,7 @@ describe('cell editor CSS', () => {
     const MULTI = '[data-blok-database-options-editor="multiSelect"]';
 
     it('places Multi-select\'s "Options", "+" and chips as Select\'s', () => {
-      expect(declared(`${MULTI} [data-blok-database-options-heading]`, 'padding-block')).toEqual(['var(--blok-space-0-25) var(--blok-space-2-25)']);
+      expect(declared(`${MULTI} [data-blok-database-options-heading]`, 'padding-block')).toEqual(['0 var(--blok-space-2-5)']);
       expect(declared(`${MULTI} [data-blok-database-select-option-label]`, 'margin-inline-start')).toEqual([]);
     });
 
@@ -922,19 +925,23 @@ describe('cell editor CSS', () => {
       expect(declared(`${REL} [data-blok-database-relation-search-bar] [data-blok-database-relation-search]`, 'padding')).toEqual(['0']);
     });
 
-    it('puts "Select a page" on the 12 content edge', () => {
-      expect(declared('[data-blok-database-relation-heading]', 'padding')).toEqual(['var(--blok-space-4) var(--blok-menu-edge) 12.6px']);
+    // Menu gap rules 6 and 4: 18 under the search, 9 over the first row.
+    it('puts "Select a page" on the 12 content edge, 18 under the search', () => {
+      expect(declared('[data-blok-database-relation-heading]', 'padding')).toEqual(['var(--blok-menu-search-label) var(--blok-menu-edge) var(--blok-menu-label-gap)']);
       expect(declared('[data-blok-database-relation-heading]', 'padding-inline-start')).toEqual([]);
-      expect(declared('[data-blok-database-relation-heading]', 'line-height')).toEqual(['14.4px']);
+      expect(declared('[data-blok-database-relation-heading]', 'line-height')).toEqual(['normal']);
     });
 
-    // notion-live-3/relation-editor.png (B linked): the first row 40 under the head, "Select more" 34 tall between rows.
+    // Menu gap rule 5: "Select more" starts a later group, so a line sits 9 under the last row and 12 over the label.
     // Menu geometry: the last row sits 4 from the bottom, linked or not.
-    it('packs the linked layout: 40 under the head, a 34px "Select more", 4 at the bottom', () => {
+    it('starts "Select more" with a line, 9 and 12 from it, and keeps 4 at the bottom', () => {
       const LINKED = `${REL}:has([role="listbox"] > [data-blok-database-relation-heading])`;
+      const MORE = `${REL} [role="listbox"] > [data-blok-database-relation-heading]`;
 
-      expect(declared(`${LINKED} [data-blok-database-relation-head] > [data-blok-database-relation-heading]`, 'padding-bottom')).toEqual(['9.6px']);
-      expect(declared(`${REL} [role="listbox"] > [data-blok-database-relation-heading]`, 'padding-block')).toEqual(['10.8px 8.8px']);
+      expect(declared(`${LINKED} [data-blok-database-relation-head] > [data-blok-database-relation-heading]`, 'padding-bottom')).toEqual([]);
+      expect(declared(MORE, 'padding-block')).toEqual(['calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap) + var(--blok-border-width-hairline) + var(--blok-menu-line-label)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap))']);
+      expect(declared(`${MORE}::before`, 'top')).toEqual(['calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap))']);
+      expect(declared(`${MORE}::before`, 'inset-inline')).toEqual(['var(--blok-menu-plate-pad)']);
       expect(declared(`${LINKED} [data-blok-database-relation-head] ~ [role="listbox"]`, 'padding-bottom')).toEqual([]);
     });
 
@@ -1035,11 +1042,12 @@ describe('cell editor CSS', () => {
       expect(declared(`${BOX}:has([data-blok-database-file-row])`, 'padding')).toEqual([]);
     });
 
+    // Menu gap rule 2: a file row paints no plate, so the line keeps 4 from its 24px grip and ⋯, and 4 from the add row.
     it('draws a 1px line between the files and "Add a file or image", 4px from each', () => {
       const line = `${BOX} [data-blok-database-files-list]:not(:empty)::after`;
 
-      expect(declared(line, 'height')).toEqual(['1px']);
-      expect(declared(line, 'margin')).toEqual(['var(--blok-space-1) var(--blok-space-2)']);
+      expect(declared(line, 'height')).toEqual(['var(--blok-border-width-hairline)']);
+      expect(declared(line, 'margin')).toEqual(['calc(var(--blok-menu-line-clear) - (var(--blok-menu-row) - var(--blok-space-6)) / 2) var(--blok-space-2) var(--blok-menu-line-clear)']);
       expect(declared(line, 'background-color')).toEqual(['var(--blok-database-confirm-divider)']);
     });
 
@@ -1277,13 +1285,19 @@ describe('cell editor CSS', () => {
       expect(declared(`${MENU} [data-blok-database-option-panel]`, 'padding')).toEqual(['var(--blok-menu-edge) var(--blok-menu-plate-inset) var(--blok-menu-plate-inset)']);
       expect(declared(`${MENU} [data-blok-database-option-panel]`, 'gap')).toEqual(['var(--blok-menu-row-gap)']);
       expect(declared(`${MENU} [data-blok-database-option-panel] > [role='menu']`, 'gap')).toEqual(['var(--blok-menu-row-gap)']);
-      expect(declared(`${MENU} [data-blok-database-option-name]`, 'margin')).toEqual(['0 var(--blok-menu-plate-pad) var(--blok-space-2-75)']);
+      expect(declared(`${MENU} [data-blok-database-option-name]`, 'margin')).toEqual(['0 var(--blok-menu-plate-pad) calc(var(--blok-menu-name-gap) - var(--blok-menu-row-gap))']);
       expect(declared(`${MENU} [data-blok-database-option-name]`, 'block-size')).toEqual(['var(--blok-menu-field)']);
       expect(declared(`${MENU} [data-blok-database-option-name]`, 'padding-inline')).toEqual(['var(--blok-menu-field-pad)']);
     });
 
-    it('puts the colours 45.9 under Delete: 1 + 43.9 + 1', () => {
-      expect(declared(`${MENU} [data-blok-database-option-colors-heading]`, 'block-size')).toEqual(['43.9px']);
+    // Menu gap rules 7 and 5: Delete 8 under the name; a line 9 under Delete, "Colors" 12 under the line and 9 over its rows.
+    it('puts a line 9 under Delete and "Colors" 12 under it', () => {
+      const HEADING = `${MENU} [data-blok-database-option-colors-heading]`;
+
+      expect(declared(HEADING, 'block-size')).toEqual([]);
+      expect(declared(HEADING, 'padding')).toEqual(['calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap) + var(--blok-border-width-hairline) + var(--blok-menu-line-label)) var(--blok-space-2) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap))']);
+      expect(declared(HEADING, 'line-height')).toEqual(['normal']);
+      expect(declared(`${HEADING}::before`, 'inset')).toEqual(['calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap)) var(--blok-space-2) auto']);
     });
 
     // notion-motion.md Round 57 §3: "Colors" is 12px weight 500.

@@ -9679,10 +9679,10 @@ textarea[data-blok-database-cell-input] {
 }
 
 /* notion-motion.md Round 9 (r9-editprop-flyout.raw), Select, and Round 10, Multi-select: "Options" and its "+"
-   5px higher in the same 30px, and the option text at box x+40. */
+   in a 30px band. The "+" sits 4 under the line above it. */
 [data-blok-database-options-editor="select"] [data-blok-database-options-heading],
 [data-blok-database-options-editor="multiSelect"] [data-blok-database-options-heading] {
-  padding-block: var(--blok-space-0-25) var(--blok-space-2-25);
+  padding-block: 0 var(--blok-space-2-5);
 }
 
 /* notion-motion.md Round 10 (r10-editprop-status.raw): 300x207. Labels at x 16, each "+" at x 264 level with it,
@@ -9742,12 +9742,12 @@ textarea[data-blok-database-cell-input] {
   border-radius: var(--blok-radius-surface);
 }
 
-/* research/08: the select hint is 12/14.4 weight 500. */
-/* notion-live/selectcell.png: the hint ink 52px under the popover's top and 14px in; the first pill 77px down. */
-[data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-select-editor] [data-blok-database-select-hint] {
-  padding: var(--blok-space-2-75) var(--blok-space-3) var(--blok-space-2);
+/* research/08: the select hint is 12px weight 500. line-height: normal makes the box the text's own box. */
+[data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-select-editor] [data-blok-database-select-hint],
+[data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-person-editor] [data-blok-database-select-hint] {
+  padding: var(--blok-menu-header-label) var(--blok-space-3) var(--blok-menu-label-gap);
   font-weight: 500;
-  line-height: 14.4px;
+  line-height: normal;
 }
 
 /* n/18-status-hover.png, notion-spec-2 §19.14: no handle and no "⋯"; options are edited in Edit property. */
@@ -9756,17 +9756,18 @@ textarea[data-blok-database-cell-input] {
   display: none;
 }
 
+/* line-height: normal makes the box the text's own box. The list's row gap counts in the gaps below and above. */
 [data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-select-editor="status"] [data-blok-database-select-list] > [data-blok-database-status-group-heading] {
-  padding: var(--blok-space-2-5) 0 9.5px;
+  padding: var(--blok-menu-header-label) 0 calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
   margin-inline: var(--blok-space-2);
   font-weight: 500;
-  line-height: 14.4px;
+  line-height: normal;
 }
 
 [data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-select-editor="status"] [data-blok-database-select-list] > [data-blok-database-status-group-heading]:not(:first-child) {
-  margin-top: var(--blok-space-2-25);
-  padding-top: var(--blok-space-3);
-  border-top: 1px solid var(--blok-database-table-border);
+  margin-top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap));
+  padding-top: var(--blok-menu-line-label);
+  border-top: var(--blok-border-width-hairline) solid var(--blok-database-table-border);
 }
 
 [data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-select-editor="status"] [data-blok-database-select-edit-property] {
@@ -9796,12 +9797,6 @@ textarea[data-blok-database-cell-input] {
 
 [data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-person-editor] [data-blok-database-select-chips] {
   padding: var(--blok-database-picker-head-padding-block) var(--blok-space-3);
-}
-
-[data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-person-editor] [data-blok-database-select-hint] {
-  padding: var(--blok-space-2-5) var(--blok-space-3) 9.5px;
-  font-weight: 500;
-  line-height: 14.4px;
 }
 
 [data-blok-popover-custom-class~='blok-database-cell-editor']:not([data-blok-popover-custom-class~='blok-database-value-editor']) [data-blok-database-person-editor] [role="listbox"] {
@@ -9953,7 +9948,7 @@ textarea[data-blok-database-cell-input] {
   flex: none;
   box-sizing: border-box;
   block-size: var(--blok-menu-field);
-  margin: 0 var(--blok-menu-plate-pad) var(--blok-space-2-75);
+  margin: 0 var(--blok-menu-plate-pad) calc(var(--blok-menu-name-gap) - var(--blok-menu-row-gap));
   padding-block: 0;
   padding-inline: var(--blok-menu-field-pad);
 }
@@ -10009,22 +10004,20 @@ textarea[data-blok-database-cell-input] {
   gap: var(--blok-menu-row-gap);
 }
 
-/* The rule sits on top of the band, "Colors" in the rest. Where the label sits inside it is unmeasured. */
+/* The line sits on top of the band, "Colors" under it. The panel's row gap counts above and below.
+   line-height: normal makes the box the text's own box. */
 [data-blok-popover-custom-class~='blok-database-option-menu'] [data-blok-database-option-colors-heading] {
   position: relative;
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  block-size: 43.9px;
-  padding: var(--blok-space-3-25) var(--blok-space-2) 0;
+  padding: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap) + var(--blok-border-width-hairline) + var(--blok-menu-line-label)) var(--blok-space-2) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
   font-weight: 500;
+  line-height: normal;
 }
 
 [data-blok-popover-custom-class~='blok-database-option-menu'] [data-blok-database-option-colors-heading]::before {
   content: '';
   position: absolute;
-  inset: var(--blok-space-1-5) var(--blok-space-2) auto;
-  block-size: 1px;
+  inset: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap)) var(--blok-space-2) auto;
+  block-size: var(--blok-border-width-hairline);
   background-color: var(--blok-database-page-divider);
 }
 
@@ -10519,7 +10512,7 @@ textarea[data-blok-database-cell-input] {
 [data-blok-database-date-zone-menu][data-blok-top-layer][popover] {
   width: 342px;
   max-height: min(595px, calc(100vh - var(--blok-space-4)));
-  gap: var(--blok-space-1);
+  gap: 0;
   /* notion-motion.md Round 84b §1: the list runs to the menu's bottom edge. */
   padding-bottom: 0;
 }
@@ -10537,30 +10530,43 @@ textarea[data-blok-database-cell-input] {
 [data-blok-database-date-zone-list] {
   display: flex;
   flex-direction: column;
-  gap: var(--blok-space-0-25);
+  gap: var(--blok-menu-row-gap);
   min-height: 0;
   overflow-y: auto;
-  /* notion-motion.md Round 84b §1 (r84-n-tz-geo.raw): 48 down from the menu's top; Notion's sections pad 4. */
-  margin-top: var(--blok-space-1);
+  margin-top: var(--blok-menu-search-gap);
   padding-bottom: var(--blok-space-1);
+}
+
+[data-blok-database-date-zone-empty] {
+  line-height: 14.4px;
 }
 
 [data-blok-database-date-zone-heading],
 [data-blok-database-date-zone-empty] {
   font-size: 12px;
-  line-height: 14.4px;
   font-weight: 500;
   color: var(--blok-database-ink-secondary);
 }
 
-/* r84-n-tz-geo.raw: section pad 4 + margin 6 above, 8 below a 14.9 box around 14.4 text: text +58.3, first row +81.9. */
+/* line-height: normal makes the box the text's own box. The list's row gap counts below. */
 [data-blok-database-date-zone-heading] {
-  padding: 10.25px var(--blok-space-2) 8.25px;
+  position: relative;
+  padding: calc(var(--blok-menu-search-label) - var(--blok-menu-search-gap)) var(--blok-space-2) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
+  line-height: normal;
 }
 
-/* Notion's section above ends with its own pad 4; the row gap gives 1 of it. Heading text +141.1, row +164.8. */
+/* A later group starts with a line, 12 to 12 across the menu. */
 [data-blok-database-date-setting-option] + [data-blok-database-date-zone-heading] {
-  margin-top: var(--blok-space-0-75);
+  padding-top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap) + var(--blok-border-width-hairline) + var(--blok-menu-line-label));
+}
+
+[data-blok-database-date-setting-option] + [data-blok-database-date-zone-heading]::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap));
+  inset-inline: var(--blok-menu-plate-pad);
+  height: var(--blok-border-width-hairline);
+  background-color: var(--blok-database-page-divider);
 }
 
 [data-blok-database-date-zone-empty] {
@@ -11669,12 +11675,28 @@ a[data-blok-database-comment-mention-chip] {
   }
 }
 
+/* line-height: normal makes the box the text's own box, so the gap tokens land on the text. */
 [data-blok-database-comment-mention-section] {
-  padding: var(--blok-space-2) var(--blok-menu-plate-pad) var(--blok-space-1);
+  position: relative;
+  padding: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) var(--blok-menu-plate-pad) var(--blok-menu-label-gap);
   color: var(--blok-database-peek-label);
   font-size: 12px;
-  line-height: 14.4px;
+  line-height: normal;
   font-weight: 500;
+}
+
+/* A later group starts with a line, 12 to 12 across the card. */
+[data-blok-database-comment-mention-section]:not(:first-child) {
+  padding-top: calc(var(--blok-menu-group-line) + var(--blok-border-width-hairline) + var(--blok-menu-line-label));
+}
+
+[data-blok-database-comment-mention-section]:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  top: var(--blok-menu-group-line);
+  inset-inline: var(--blok-menu-plate-pad);
+  height: var(--blok-border-width-hairline);
+  background-color: var(--blok-database-page-divider);
 }
 
 [data-blok-database-comment-mention-option] {
@@ -18843,24 +18865,30 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   color: var(--blok-database-ink);
 }
 
+/* line-height: normal makes the box the text's own box, so the gap tokens land on the text. */
 [data-blok-database-relation-heading] {
-  padding: var(--blok-space-4) var(--blok-menu-edge) 12.6px;
+  padding: var(--blok-menu-search-label) var(--blok-menu-edge) var(--blok-menu-label-gap);
   font-size: 12px;
   font-weight: 500;
-  line-height: 14.4px;
+  line-height: normal;
   color: var(--blok-database-ink-secondary);
 }
 
 /* notion-spec-2 §19.2: "Select more" over the unlinked pages, its text level with the head's label.
-   notion-live-3/relation-editor.png (B linked, 560x218): it is 34 tall, the first row 40 under the head and
-   the last 12 above the bottom. With none linked (C5-rel-open.png) the first row stays 43 under the head. */
+   A later group starts with a line, 12 to 12 across the card. The list's row gap counts above and below. */
 [data-blok-database-relation-editor] [role="listbox"] > [data-blok-database-relation-heading] {
+  position: relative;
   padding-inline: var(--blok-menu-plate-pad);
-  padding-block: 10.8px 8.8px;
+  padding-block: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap) + var(--blok-border-width-hairline) + var(--blok-menu-line-label)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
 }
 
-[data-blok-database-relation-editor]:has([role="listbox"] > [data-blok-database-relation-heading]) [data-blok-database-relation-head] > [data-blok-database-relation-heading] {
-  padding-bottom: 9.6px;
+[data-blok-database-relation-editor] [role="listbox"] > [data-blok-database-relation-heading]::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap));
+  inset-inline: var(--blok-menu-plate-pad);
+  height: var(--blok-border-width-hairline);
+  background-color: var(--blok-database-confirm-divider);
 }
 
 /* Plates 4 in, 1px apart, the last 4 from the bottom. The title is 14/16.8 weight 500. */
@@ -19005,17 +19033,17 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   max-width: calc(100vw - 2 * var(--blok-space-3));
 }
 
-/* §19.17, §20.13 (files-editor.png): with a file the box is 73 tall: 4 + 28 + a 1px line 4px from each row + 28 + 4.
-   The line is inset 12px from the box. */
+/* §19.17, §20.13 (files-editor.png): a 1px line between the files and the add row, inset 12px from the box. */
 [data-blok-database-files-editor][data-layout="table"] {
   padding: var(--blok-menu-plate-inset);
 }
 
+/* A file row paints no plate, so the line keeps 4 from its 24px grip and ⋯, not from the 28 row. */
 [data-blok-database-files-editor][data-layout="table"] [data-blok-database-files-list]:not(:empty)::after {
   content: '';
   display: block;
-  height: 1px;
-  margin: var(--blok-space-1) var(--blok-space-2);
+  height: var(--blok-border-width-hairline);
+  margin: calc(var(--blok-menu-line-clear) - (var(--blok-menu-row) - var(--blok-space-6)) / 2) var(--blok-space-2) var(--blok-menu-line-clear);
   background-color: var(--blok-database-confirm-divider);
 }
 

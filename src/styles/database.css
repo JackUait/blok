@@ -8883,9 +8883,10 @@ textarea[data-blok-database-property-description][data-blok-field] {
   border-radius: var(--blok-radius-surface);
 }
 
-/* A panel sized to its rows (the advanced filter): the box follows it when a redraw makes it wider.
+/* A panel sized to its rows (the advanced filter), or a page with its own table width (view settings):
+   the box follows the panel when a redraw or a page swap changes its width.
    The popover's min-width is its show()-time --width, so it goes to 0 too. */
-[data-blok-popover-custom-class~='blok-database-panel'] [data-blok-popover-container]:has([data-blok-database-panel][data-fit-content]) {
+[data-blok-popover-custom-class~='blok-database-panel'] [data-blok-popover-container]:has([data-blok-database-panel]:is([data-fit-content], [data-blok-database-panel-menu])) {
   inline-size: max-content;
   min-inline-size: 0;
 }
@@ -14695,10 +14696,11 @@ button[data-blok-database-table-group-count]:hover {
   color: var(--blok-database-panel-muted-text);
 }
 
+/* overflow: hidden would also cut the marks above and below Myanmar and Thai letters. */
 [data-blok-database-panel-label] {
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
+  overflow-x: clip;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -14712,12 +14714,15 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-panel-description] {
+  min-width: 0;
   color: var(--blok-database-ink-secondary);
   font-size: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 [data-blok-database-panel-value] {
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   color: var(--blok-database-panel-value-text);
   white-space: nowrap;
 }
@@ -14819,11 +14824,14 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-panel-note] {
+  min-width: 0;
   padding-block: 0 var(--blok-space-1);
   padding-inline: var(--blok-menu-plate-pad);
   color: var(--blok-database-ink-secondary);
   font-size: 12px;
   line-height: 16px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* An overflowing panel must not squeeze the line to 0px. */

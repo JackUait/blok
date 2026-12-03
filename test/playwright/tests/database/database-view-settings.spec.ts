@@ -118,6 +118,35 @@ test.describe('database view settings', () => {
     await expect(panel).toBeHidden();
   });
 
+  // Each page has its own width per language (menu width table): in ru the card is 292, Layout 324.
+  test('the card takes each page\'s width and stays 12px from the window edge', async ({ page }) => {
+    await page.evaluate(async (input) => {
+      document.getElementById('blok')?.remove();
+      const holder = document.createElement('div');
+
+      holder.id = 'blok';
+      holder.style.cssText = 'max-width:900px;margin:40px auto 0';
+      document.body.appendChild(holder);
+      window.blokInstance = new window.Blok({ holder, i18n: { locale: 'ru' }, data: { blocks: input } });
+      await window.blokInstance.isReady;
+    }, blocks());
+    await expect(page.getByRole('grid')).toBeVisible();
+    await byTestId(page, 'database-toolbar-settings').click();
+    const card = page.locator('[data-blok-popover-container]:has([data-blok-testid="database-view-settings"])');
+    const box = async (): Promise<{ width: number; gap: number }> => card.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+
+      return { width: Math.round(rect.width), gap: Math.round(window.innerWidth - rect.right) };
+    });
+
+    await expect(byTestId(page, 'database-settings-layout')).toBeVisible();
+    await expect.poll(box).toEqual({ width: 292, gap: 12 });
+    await byTestId(page, 'database-settings-layout').click();
+    await expect.poll(box).toEqual({ width: 324, gap: 12 });
+    await byTestId(page, 'database-panel-back').click();
+    await expect.poll(box).toEqual({ width: 292, gap: 12 });
+  });
+
   test('switches the layout and the load limit', async ({ page }) => {
     await mount(page, blocks());
     await byTestId(page, 'database-toolbar-settings').click();
@@ -321,14 +350,15 @@ test.describe('database view settings', () => {
       };
     });
 
-    expect(box?.card).toEqual([258, 100]);
+    // The page is 292 in en (menu width table), not Notion's 290: a card and its fields are 2 wider.
+    expect(box?.card).toEqual([260, 100]);
     expect(box?.heights).toEqual([143, 141, 137]);
     expect(box?.gap).toBe(4);
-    expect(box?.wrapper).toEqual([9, 36, 240, 34]);
-    expect(box?.field).toEqual([13, 38, 232, 30]);
+    expect(box?.wrapper).toEqual([9, 36, 242, 34]);
+    expect(box?.field).toEqual([13, 38, 234, 30]);
     expect(box?.flyout).toEqual([0, 4, 240]);
-    // r21-cc-num-field.raw: a 232x28 box 36 down the card.
-    expect(box?.input).toEqual([13, 36, 232, 28]);
+    // r21-cc-num-field.raw: a 28 tall box 36 down the card.
+    expect(box?.input).toEqual([13, 36, 234, 28]);
   });
 
   // notion-motion.md Round 21 §1 (r21-cc-add3.raw, r21-cc-add3-srch.raw): the property list opens above

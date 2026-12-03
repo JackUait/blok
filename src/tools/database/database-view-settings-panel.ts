@@ -97,6 +97,7 @@ import { nanoid } from 'nanoid';
 import { CARD_LAYOUTS, resolveSubItemsDisplay, resolveSubItemsFilter } from './sub-items';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { automationListPage } from './database-automations-panel';
+import { menuWidth } from '../../components/utils/popover/menu-width';
 import { PROPERTY_FLYOUT_WIDTH, openFlyout, openSortDirectionFlyout, openSortPropertyFlyout, sortChevron } from './database-sort-flyouts';
 import { OPERATOR_FLYOUT_WIDTH, dateRuleControls, filterChip, openFilterChip, openRuleValueFlyout, operatorPick, optionPill } from './database-filter-chip';
 import { VIEW_ICONS } from './database-tab-bar';
@@ -431,6 +432,7 @@ export class ViewSettingsPages {
     return {
       title: this.t('settingsTitle'),
       name: 'root',
+      menu: 'db-view-settings',
       headerAction: (panel) => panelCloseButton(panel, this.t('close')),
       titleIsLabel: true,
       build: (panel) => {
@@ -820,6 +822,7 @@ export class ViewSettingsPages {
     return {
       title: this.t('settingsSource'),
       name: 'source-pick',
+      menu: 'db-settings-source',
       build: (panel) => {
         const search = panelInput({
           value: state.query,
@@ -850,6 +853,7 @@ export class ViewSettingsPages {
     return {
       title: this.t('settingsManageSources'),
       name: 'manage-sources',
+      menu: 'db-view-settings-manage-sources',
       returnFocus: 'database-settings-manage-sources',
       build: (panel) => {
         const act = (run: () => void): void => {
@@ -993,6 +997,7 @@ export class ViewSettingsPages {
 
     return {
       title: this.t('manageSourcesLink'),
+      menu: 'db-settings-link-source',
       returnFocus: 'database-manage-sources-link',
       build: (panel) => {
         const search = panelInput({
@@ -1024,6 +1029,7 @@ export class ViewSettingsPages {
 
     return {
       title: this.t('aiAutofill'),
+      menu: 'db-settings-autofill',
       build: (panel) => {
         const properties = autofill.properties();
         const rows = properties.filter((p) => p.autofill !== undefined).map((property) => panelRow({
@@ -1063,6 +1069,7 @@ export class ViewSettingsPages {
   private turnInto(row: Extract<StarterRow, { kind: 'turnInto' }>): PanelPage {
     return {
       title: row.label,
+      menu: 'db-settings-turn-into',
       returnFocus: 'database-settings-turn-into',
       build: () => row.choices.map((choice) => panelRow({ label: choice.label, testId: choice.testId, disabled: true, onClick: () => undefined })),
     };
@@ -1071,6 +1078,7 @@ export class ViewSettingsPages {
   private moreSettings(): PanelPage {
     return {
       title: this.t('settingsMoreSettings'),
+      menu: 'db-settings-more',
       build: (panel) => {
         const rows: HTMLElement[] = [];
         const structure = this.ctx.structure;
@@ -1120,6 +1128,7 @@ export class ViewSettingsPages {
   private subItems(structure: StructureSettings): PanelPage {
     return {
       title: this.t('settingsSubItems'),
+      menu: 'db-settings-subitems',
       build: (panel) => {
         const view = this.ctx.view();
         const on = structure.subItems();
@@ -1171,6 +1180,7 @@ export class ViewSettingsPages {
   private dependencies(structure: StructureSettings): PanelPage {
     return {
       title: this.t('settingsDependencies'),
+      menu: 'db-settings-dependencies',
       build: (panel) => {
         const settings = structure.dependencies();
         const rows: HTMLElement[] = [
@@ -1218,6 +1228,7 @@ export class ViewSettingsPages {
   layout(): PanelPage {
     return {
       title: this.t('settingsLayout'),
+      menu: 'db-view-settings-layout',
       // database.css: the measured row box (notion-motion.md Round 9).
       name: 'layout',
       build: (panel) => {
@@ -1580,6 +1591,7 @@ export class ViewSettingsPages {
   private layoutChoices(name: string, title: string): PanelPage {
     return {
       title,
+      menu: 'db-settings-layout-choices',
       build: (panel) => (this.currentLayoutItems().find((item) => item.name === name)?.children ?? []).map((child) => panelRow({
         label: child.title,
         testId: `database-${child.name}`,
@@ -1601,6 +1613,7 @@ export class ViewSettingsPages {
 
     return {
       title: this.t('settingsOpenPagesIn'),
+      menu: 'db-settings-open-pages',
       build: (panel) => modes.flatMap((mode) => [
         panelRow({
           label: this.t(`openPages${capital(mode)}`),
@@ -1621,6 +1634,7 @@ export class ViewSettingsPages {
   private mapHeight(): PanelPage {
     return {
       title: this.t('chartHeight'),
+      menu: 'db-settings-map-height',
       build: (panel) => MAP_HEIGHTS.map((height) => panelRow({
         label: this.t(`chartHeight${capital(height)}`),
         testId: `database-map-height-${height}`,
@@ -1637,6 +1651,7 @@ export class ViewSettingsPages {
   private mapBy(): PanelPage {
     return {
       title: this.t('settingsMapBy'),
+      menu: 'db-settings-map-by',
       build: (panel) => this.ctx.schema().filter((p) => p.type === 'place').map((property) => panelRow({
         label: property.name,
         testId: `database-map-by-${property.id}`,
@@ -1653,6 +1668,7 @@ export class ViewSettingsPages {
   private loadLimit(): PanelPage {
     return {
       title: this.t('settingsLoadLimit'),
+      menu: 'db-settings-load-limit',
       build: (panel) => LOAD_LIMITS.map((limit) => panelRow({
         label: this.t('settingsLoadLimitPages', { count: limit }),
         testId: `database-load-limit-${limit}`,
@@ -1707,6 +1723,7 @@ export class ViewSettingsPages {
     return {
       title: this.t('propertiesSection'),
       name: 'edit-properties',
+      menu: 'db-view-settings-edit-properties',
       build: (panel) => {
         const search = panelInput({
           value: state.query,
@@ -1800,6 +1817,7 @@ export class ViewSettingsPages {
     return {
       title: this.t('settingsPropertyVisibility'),
       name: 'properties',
+      menu: 'db-view-settings-properties',
       // notion-motion.md Round 64 §2: Notion's ⌘Z does nothing while this page is open.
       ignoresHistoryKeys: true,
       build: (panel) => {
@@ -2031,6 +2049,7 @@ export class ViewSettingsPages {
 
     // notion-motion.md Round 9 (r9-vs-filter.raw): with no filter yet the page reads "Add filter"; Round 88 (r88-n-settext.raw): then "Filters".
     return {
+      menu: 'db-view-settings-filter',
       get title() {
         return t(empty() ? 'filterAdd' : 'settingsFiltersTitle');
       },
@@ -2383,7 +2402,8 @@ export class ViewSettingsPages {
 
     return {
       ...(titled ? { title: this.t('filterAdvanced') } : {}),
-      // notion-motion.md Round 18 §2 (r18-adv-open.raw): 508.2 wide for one Name rule, the width of its rules.
+      menu: 'db-settings-advanced-filter',
+      // Only on its own, with no table width: notion-motion.md Round 18 §2 (r18-adv-open.raw), 508.2 wide for one Name rule.
       fitContent: true,
       build: (panel) => [
         ...this.groupRows(panel, tree(), 1, tree, write),
@@ -2797,6 +2817,7 @@ export class ViewSettingsPages {
 
     // notion-motion.md Round 9 (r9-vs-sort.raw): with no sort yet the page reads "New sort".
     return {
+      menu: 'db-view-settings-sort',
       get title() {
         return t(empty() ? 'sortNew' : 'settingsSort');
       },
@@ -2918,6 +2939,7 @@ export class ViewSettingsPages {
 
     // notion-motion.md Round 10 "Group by list": ungrouped, the page is the property list titled "Group by".
     return {
+      menu: sub ? 'db-settings-subgroup' : 'db-view-settings-group',
       get title() {
         if (sub) return t(ungrouped() ? 'subGroupBy' : 'settingsSubGroup');
 
@@ -3508,6 +3530,7 @@ export class ViewSettingsPages {
 
     return {
       title: this.t('settingsConditionalColor'),
+      menu: 'db-settings-color',
       build: (panel) => {
         const view = this.ctx.view();
         const schema = this.ctx.schema();
@@ -3845,11 +3868,14 @@ export const openViewSettings = (
     autofill: (): PanelPage => ctx.autofill === undefined ? pages.root() : pages.autofillList(ctx.autofill),
     source: (): PanelPage => ctx.dataSources === undefined ? pages.root() : pages.sourcePicker(ctx.dataSources),
   }[start]();
+  const locale = ctx.i18n.getLocale?.() ?? 'en';
   const panel = new DatabasePanel({
     anchor,
     root,
     testId: 'database-view-settings',
-    width: 290,
+    // Pages with no table id of their own keep the card's.
+    width: menuWidth('db-view-settings', locale),
+    locale,
     backLabel: ctx.i18n.t('tools.database.settingsBack'),
     docked: true,
     // notion-motion.md Round 92 §1 #5: a short page sits 3px under the Settings button; a tall one still clamps to the window.

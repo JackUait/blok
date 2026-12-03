@@ -83,6 +83,14 @@ const shiftRect = (rect: DOMRect, deltaX: number, deltaY: number): DOMRect => ({
   toJSON: () => ({}),
 });
 
+const isFixedToViewport = (element: HTMLElement | undefined): boolean => {
+  if (element === undefined) {
+    return false;
+  }
+
+  return window.getComputedStyle(element).position === 'fixed' || isFixedToViewport(element.parentElement ?? undefined);
+};
+
 const captureAnchorSnapshot = (rect: DOMRect, contextElement?: Element): AnchorSnapshot => {
   const contextRect = contextElement?.getBoundingClientRect();
 
@@ -302,6 +310,12 @@ export class PopoverDesktop extends PopoverAbstract {
    * Element relative to which the popover should be positioned
    */
   private trigger: HTMLElement | undefined;
+
+  /**
+   * True when the trigger is fixed to the viewport. The popover is then fixed
+   * too: placed in page coordinates it would trail the page on every scroll.
+   */
+  private anchorIsFixed = false;
 
   /**
    * Trigger rect captured at construction time. Used as a fallback if the
@@ -685,8 +699,10 @@ export class PopoverDesktop extends PopoverAbstract {
     this.syncDirection();
 
     if (hasAnchor) {
+      this.anchorIsFixed = this.params.position === undefined && isFixedToViewport(this.trigger);
+
       const { top, left, openTop, openLeft } = this.calculatePosition();
-      this.nodes.popover.style.position = 'absolute';
+      this.nodes.popover.style.position = this.anchorIsFixed ? 'fixed' : 'absolute';
       this.nodes.popover.style.top = `${top}px`;
       this.nodes.popover.style.left = `${left}px`;
       this.nodes.popover.style.setProperty(CSSVariables.PopoverTop, '0px');
@@ -937,7 +953,7 @@ export class PopoverDesktop extends PopoverAbstract {
       popoverSize: this.size,
       scopeBounds,
       viewportSize,
-      scrollOffset: { x: window.scrollX, y: window.scrollY },
+      scrollOffset: this.anchorIsFixed ? { x: 0, y: 0 } : { x: window.scrollX, y: window.scrollY },
       offset: this.offset,
       leftAlignRect,
       alignEnd: this.alignEnd,

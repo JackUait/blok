@@ -37,7 +37,13 @@ const database = (views: Blocks, rows: Blocks = ROWS, schema: Blocks = SCHEMA, m
 
 const mount = async (page: Page, blocks: Blocks): Promise<void> => {
   await page.evaluate(async (input) => {
-    const win = window as unknown as Record<string, any>;
+    type Editor = { destroy?: () => unknown; isReady: Promise<void> };
+    const win = window as unknown as {
+      Blok: new (config: Record<string, unknown>) => Editor;
+      blokInstance?: Editor;
+      BlokDatabase: unknown;
+      BlokDatabaseRow: unknown;
+    };
 
     if (win.blokInstance) {
       await win.blokInstance.destroy?.();
@@ -372,7 +378,8 @@ const GROWN: Array<[MenuWidthId, string]> = [
 
 /** Every editor made from now on starts in `locale`. */
 const useLocale = (page: Page, locale: string): Promise<void> => page.evaluate((loc) => {
-  const win = window as unknown as Record<string, any>;
+  type BlokClass = new (config: Record<string, unknown>) => Record<string, unknown>;
+  const win = window as unknown as { Blok: BlokClass; __menuWidthLocale?: string; __menuWidthRealBlok?: BlokClass };
 
   win.__menuWidthLocale = loc;
   if (win.__menuWidthRealBlok !== undefined) return;
@@ -380,8 +387,10 @@ const useLocale = (page: Page, locale: string): Promise<void> => page.evaluate((
 
   win.__menuWidthRealBlok = Real;
   win.Blok = class extends Real {
-    constructor(config: Record<string, any>) {
-      super({ ...config, i18n: { ...(config.i18n ?? {}), locale: win.__menuWidthLocale } });
+    constructor(config: Record<string, unknown>) {
+      const i18n = typeof config.i18n === 'object' && config.i18n !== null ? config.i18n : {};
+
+      super({ ...config, i18n: { ...i18n, locale: win.__menuWidthLocale } });
     }
   };
 }, locale);

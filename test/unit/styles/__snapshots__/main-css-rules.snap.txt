@@ -23555,6 +23555,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-database-template-cadence-row] select {
+  height: 22px;
   border-radius: var(--blok-radius-control);
 }
 

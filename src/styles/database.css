@@ -21164,8 +21164,10 @@ button[data-blok-database-feed-reaction]:hover,
   border-radius: var(--blok-radius-field);
 }
 
-/* A select is a button, not a field: it takes its height role. */
+/* A select is a button, not a field: it takes its height role. Chromium ignores line-height on a select,
+   so it takes the 22px of the input beside it; a font-sized height would flip its corner by OS. */
 [data-blok-database-template-cadence-row] select {
+  height: 22px;
   border-radius: var(--blok-radius-control);
 }
 

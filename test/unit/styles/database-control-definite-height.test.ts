@@ -30,4 +30,12 @@ describe('database controls with a 6 corner have a font-independent height', () 
     expect(declared(selector, 'line-height')).toEqual(['17px']);
     expect(declared(selector, 'border-radius')).toEqual(['var(--blok-radius-control)']);
   });
+
+  // Chromium ignores line-height on a select, so it takes the height of the input beside it (20px line + 1px borders).
+  it('gives the cadence select the 22px of the input in its row', () => {
+    const select = '[data-blok-database-template-cadence-row] select';
+
+    expect(declared(select, 'height')).toEqual(['22px']);
+    expect(declared(select, 'border-radius')).toEqual(['var(--blok-radius-control)']);
+  });
 });

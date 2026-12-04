@@ -160,9 +160,15 @@ export const checkGaps = (card: Element, options: GapOptions = {}): GapBreak[] =
   };
   const st = bands.map((b) => {
     const texts = b.parts.filter((p) => p.kind === 'text');
+    const smallText = texts.length > 0 && texts.every((p) => p.size <= 12.5);
+    // A label with a small action on its line ("Shown in table … Hide all") is a label, measured to its text.
+    const headed = smallText && b.parts.every((p) => p.kind === 'text' || (p.kind === 'button' && p.bottom - p.top < 26));
+    const textTop = Math.min(...texts.map((p) => p.top));
+    const textBottom = Math.max(...texts.map((p) => p.bottom));
 
     return {
-      kind: kindOf(b), top: b.top, bottom: b.bottom, name: (b.parts.find((p) => p.text !== '') ?? { text: '' }).text,
+      kind: headed ? 'text' : kindOf(b), top: headed ? textTop : b.top, bottom: headed ? textBottom : b.bottom,
+      name: (texts[0] ?? b.parts.find((p) => p.text !== '') ?? { text: '' }).text,
       size: Math.max(0, ...texts.map((p) => p.size)), weekday: texts.some((p) => p.short), search: b.parts.some((p) => p.search),
     };
   });

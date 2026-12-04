@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { DatabaseData, PropertyDefinition } from '../../../../src/tools/database/types';
-import { buildDatabase, makeDoc, rowSeed } from './structure-harness';
+import { buildDatabase, destroyBuiltDatabases, makeDoc, rowSeed } from './structure-harness';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 
 vi.mock('../../../../src/blok', () => ({
@@ -14,6 +14,10 @@ vi.mock('../../../../src/blok', () => ({
     destroy(): void {}
   },
 }));
+
+afterEach(() => {
+  destroyBuiltDatabases();
+});
 
 const schema: PropertyDefinition[] = [
   { id: 'title', name: 'Name', type: 'title', position: 'a0' },

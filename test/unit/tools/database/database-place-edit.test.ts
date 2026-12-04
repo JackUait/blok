@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openCellEditor } from '../../../../src/tools/database/cells';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import type { PlaceValue, PropertyValue } from '../../../../src/tools/database/types';
-import { buildTool, fakeRow, makeDoc } from './tier3-harness';
+import { buildTool, destroyBuiltDatabases, fakeRow, makeDoc } from './tier3-harness';
 import type { Doc } from './tier3-harness';
 import { editorRoot, makeAnchor, makeEditorContext, makeProperty, press, pressOutside } from './cells/helpers';
 
@@ -65,6 +65,7 @@ describe('editing a Place keeps what the user did not change', () => {
   });
 
   afterEach(() => {
+    destroyBuiltDatabases();
     vi.restoreAllMocks();
     document.body.innerHTML = '';
   });

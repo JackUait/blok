@@ -100,6 +100,13 @@ export const tableData = (schema: PropertyDefinition[] = SCHEMA, extra: Partial<
   activeViewId: 'v',
 });
 
+const built: DatabaseTool[] = [];
+
+/** Destroys every tool built since the last call. A live tool's drawer and timers outlive the file. */
+export const destroyBuiltDatabases = (): void => {
+  built.splice(0).forEach((tool) => tool.destroy());
+};
+
 export const buildTool = (
   doc: Doc,
   config: DatabaseConfig = {},
@@ -107,6 +114,7 @@ export const buildTool = (
   readOnly = false
 ): { tool: DatabaseTool; el: HTMLElement } => {
   const tool = new DatabaseTool({ data, config, api: doc.api, readOnly, block: { id: 'db', dispatchChange: vi.fn() } as never });
+  built.push(tool);
   const el = tool.render();
 
   document.body.appendChild(el);

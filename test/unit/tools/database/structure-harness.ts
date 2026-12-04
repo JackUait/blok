@@ -176,6 +176,13 @@ export const makeDoc = (seed: Array<{ id: string; name: string; parentId: string
 export const rowSeed = (id: string, parentId: string, data: Partial<DatabaseRowData> & { properties: Record<string, PropertyValue> }): { id: string; name: string; parentId: string; data: Record<string, unknown> } =>
   ({ id, name: 'database-row', parentId, data: { position: 'a0', ...data } });
 
+const built: DatabaseTool[] = [];
+
+/** Destroys every tool built since the last call. A live tool's drawer and timers outlive the file. */
+export const destroyBuiltDatabases = (): void => {
+  built.splice(0).forEach((tool) => tool.destroy());
+};
+
 /** Builds and mounts a database tool for `blockId`. */
 export const buildDatabase = (doc: Doc, blockId: string, data: DatabaseData, config: DatabaseConfig = {}, origin?: BlockOrigin): { tool: DatabaseTool; el: HTMLElement } => {
   const entry = doc.blocks.get(blockId);
@@ -189,6 +196,7 @@ export const buildDatabase = (doc: Doc, blockId: string, data: DatabaseData, con
   });
 
   doc.tools.set(blockId, tool);
+  built.push(tool);
   const el = tool.render();
 
   document.body.appendChild(el);

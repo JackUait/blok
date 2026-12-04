@@ -117,7 +117,6 @@
   color: inherit;
   color: var(--blok-block-menu-hint);
   font-size: 12px;
-  line-height: 17px;
   display: inline;
   margin: 0;
   content: ' ';
@@ -220,7 +219,7 @@
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-menu-plate-inset)));
   margin-inline: var(--blok-menu-plate-pad);
   min-height: var(--blok-menu-field);
-  margin: var(--blok-menu-edge) var(--blok-menu-plate-pad) var(--blok-menu-plate-inset);
+  margin: var(--blok-menu-edge) var(--blok-menu-plate-pad) calc(var(--blok-menu-search-gap) - var(--blok-menu-plate-inset));
   padding-inline: var(--blok-menu-field-pad);
   padding-block: var(--blok-menu-plate-inset) calc(var(--blok-menu-plate-inset) - var(--blok-menu-row-gap));
   min-height: var(--blok-menu-row);
@@ -238,8 +237,17 @@
   padding-block: calc(var(--blok-menu-line-clear) - var(--blok-menu-row-gap)) var(--blok-menu-line-clear);
   margin-inline: 0;
   padding-inline: var(--blok-menu-plate-pad);
-  padding-inline: var(--blok-menu-plate-pad);
+  padding: calc(var(--blok-menu-note-line) - var(--blok-menu-line-clear)) var(--blok-menu-plate-pad) calc(var(--blok-menu-note-bottom) - var(--blok-menu-plate-inset));
+  line-height: normal;
+  padding-top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap));
+  padding-top: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear));
   margin-block-end: var(--blok-menu-row-gap);
+  line-height: normal;
+  padding-block: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
+  padding-top: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear));
+  padding-top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap));
+  margin-bottom: var(--blok-menu-line-label);
+  padding-block: var(--blok-menu-label-top) calc(var(--blok-menu-label-gap) - var(--blok-menu-plate-inset));
 }
 
 .blok-darkroom-veil, .blok-darkroom {
@@ -13422,16 +13430,22 @@ textarea[data-blok-database-cell-input] {
   padding-inline: var(--blok-menu-plate-pad);
 }
 
-[data-blok-database-options-editor="select"] [data-blok-database-options-heading], [data-blok-database-options-editor="multiSelect"] [data-blok-database-options-heading] {
-  padding-block: 0 var(--blok-space-2-5);
-}
-
 [data-blok-database-options-editor="status"] [data-blok-database-options-heading] {
   padding: var(--blok-space-2-5) var(--blok-menu-plate-pad) var(--blok-space-2);
 }
 
-[data-blok-database-options-editor="status"] [data-blok-database-options-heading]:first-child {
-  padding-block-end: var(--blok-space-2-25);
+[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child {
+  padding-block: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
+  line-height: normal;
+}
+
+[data-blok-database-options-editor="status"] > [data-blok-database-options-heading]:first-child {
+  padding-block-start: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset));
+}
+
+[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child > [data-blok-database-options-add] {
+  margin-block: calc((1lh - var(--blok-space-5)) / 2);
+  font: inherit;
 }
 
 [data-blok-database-select-editor="select"] [data-blok-database-select-option-handle], [data-blok-database-select-editor="multiSelect"] [data-blok-database-select-option-handle] {

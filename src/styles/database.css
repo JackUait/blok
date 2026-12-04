@@ -9687,21 +9687,28 @@ textarea[data-blok-database-cell-input] {
   padding-inline: var(--blok-menu-plate-pad);
 }
 
-/* notion-motion.md Round 9 (r9-editprop-flyout.raw), Select, and Round 10, Multi-select: "Options" and its "+"
-   in a 30px band. The "+" sits 4 under the line above it. */
-[data-blok-database-options-editor="select"] [data-blok-database-options-heading],
-[data-blok-database-options-editor="multiSelect"] [data-blok-database-options-heading] {
-  padding-block: 0 var(--blok-space-2-5);
-}
-
 /* notion-motion.md Round 10 (r10-editprop-status.raw): 300x207. Labels at x 16, each "+" at x 264 level with it,
    rows at y 43 / 109 / 175, the handle at x 14, the chip at x 38. Notion's first group sits 1px lower. */
 [data-blok-database-options-editor="status"] [data-blok-database-options-heading] {
   padding: var(--blok-space-2-5) var(--blok-menu-plate-pad) var(--blok-space-2);
 }
 
-[data-blok-database-options-editor="status"] [data-blok-database-options-heading]:first-child {
-  padding-block-end: var(--blok-space-2-25);
+/* The first label opens a labeled group under Edit property's line: 12 under it, 9 over its first row,
+   which the list's 1px gap counts in. line-height: normal makes the box the text's own box. */
+[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child {
+  padding-block: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
+  line-height: normal;
+}
+
+/* Status opens as its own menu, so its first label sits at the menu's top. */
+[data-blok-database-options-editor="status"] > [data-blok-database-options-heading]:first-child {
+  padding-block-start: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset));
+}
+
+/* The "+" centres on the label's line without making the line taller. */
+[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child > [data-blok-database-options-add] {
+  margin-block: calc((1lh - var(--blok-space-5)) / 2);
+  font: inherit;
 }
 
 /* Select and Multi-select show every handle at rest (feel/findings-table T18, notion-spec-2 §19.14). Status shows none. */

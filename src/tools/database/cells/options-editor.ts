@@ -1,5 +1,6 @@
 import { nanoid } from 'nanoid';
 
+import { DATA_ATTR } from '../../../components/constants/data-attributes';
 import { IconPlus20, IconCheck16, IconChevronRight16, IconMenu16, IconPlus16 } from '../../../components/icons';
 import type { I18n } from '../../../../types';
 import { DatabaseModel } from '../database-model';
@@ -81,6 +82,8 @@ class OptionsEditor {
     this.defaultId = opts.property.status?.defaultOptionId;
     this.root.setAttribute('data-blok-database-options-editor', opts.property.type);
     this.root.setAttribute('data-blok-keyboard-owner', '');
+    // "Options" opens a labeled group, so core keeps the line before it 9 under the rows above.
+    this.root.setAttribute(DATA_ATTR.menuGroupStart, '');
     this.drag = new OptionDrag(this.root, () => this.options, (id, others, index) => {
       const dragged = this.options.find((option) => option.id === id);
 

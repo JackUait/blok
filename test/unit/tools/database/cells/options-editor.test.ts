@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DATA_ATTR } from '../../../../../src/components/constants/data-attributes';
 import en from '../../../../../src/components/i18n/locales/en.json';
 
 import { IconChevronRight16 } from '../../../../../src/components/icons';
@@ -87,6 +88,13 @@ describe('options editor (Edit property for select, multi-select and status)', (
 
     expect(rowIds(root)).toEqual(['o1', 'o2', 'o3']);
     expect(root.querySelector('[data-blok-database-select-option-check]')).toBeNull();
+  });
+
+  // Menu gap rule 5: Edit property's line before "Options" sits 9 under the rows above, as before any labeled group.
+  it('marks itself as opening a labeled group', () => {
+    const { root } = mount(selectProp());
+
+    expect(root.hasAttribute(DATA_ATTR.menuGroupStart)).toBe(true);
   });
 
   it('adds an option from "+": a new id, a colour and the last position', () => {

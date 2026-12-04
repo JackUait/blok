@@ -733,9 +733,13 @@ describe('cell editor CSS', () => {
     // 5px above Blok's; the option text at box x+40, so the 6px-padded pill starts 2px after the ⋮⋮ slot.
     const SELECT = '[data-blok-database-options-editor="select"]';
 
-    // Menu gap rule 2: its "+" 4 under the line above it, the band still 30 tall.
-    it('puts the Select "Options" "+" 4 under the line and keeps the band 30 tall', () => {
-      expect(declared(`${SELECT} [data-blok-database-options-heading]`, 'padding-block')).toEqual(['0 var(--blok-space-2-5)']);
+    // Menu gap rules 5 and 4: "Options" opens a labeled group, its text 12 under the line and 9 over its first row.
+    // The "+" centres on the text's line without making it taller.
+    it('puts "Options" 12 under the line and 9 over its rows, the "+" centred on it', () => {
+      expect(declared('[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child', 'padding-block')).toEqual(['calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap))']);
+      expect(declared('[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child', 'line-height')).toEqual(['normal']);
+      expect(declared('[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child > [data-blok-database-options-add]', 'margin-block')).toEqual(['calc((1lh - var(--blok-space-5)) / 2)']);
+      expect(declared(`${SELECT} [data-blok-database-options-heading]`, 'padding-block')).toEqual([]);
     });
 
     // Menu geometry: 4 plate + 8 padding + 20 handle box + 8 gap puts the pill on 40 with no extra margin.
@@ -747,7 +751,7 @@ describe('cell editor CSS', () => {
     const MULTI = '[data-blok-database-options-editor="multiSelect"]';
 
     it('places Multi-select\'s "Options", "+" and chips as Select\'s', () => {
-      expect(declared(`${MULTI} [data-blok-database-options-heading]`, 'padding-block')).toEqual(['0 var(--blok-space-2-5)']);
+      expect(declared(`${MULTI} [data-blok-database-options-heading]`, 'padding-block')).toEqual([]);
       expect(declared(`${MULTI} [data-blok-database-select-option-label]`, 'margin-inline-start')).toEqual([]);
     });
 
@@ -757,7 +761,8 @@ describe('cell editor CSS', () => {
 
     it('places the Status group labels and their "+" as Notion', () => {
       expect(declared(`${STATUS} [data-blok-database-options-heading]`, 'padding')).toEqual(['var(--blok-space-2-5) var(--blok-menu-plate-pad) var(--blok-space-2)']);
-      expect(declared(`${STATUS} [data-blok-database-options-heading]:first-child`, 'padding-block-end')).toEqual(['var(--blok-space-2-25)']);
+      // Menu gap rule 3: the first label 10 from the menu's top.
+      expect(declared(`${STATUS} > [data-blok-database-options-heading]:first-child`, 'padding-block-start')).toEqual(['calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset))']);
     });
 
     // Menu geometry: the Status handle box on 12, the chip on 40, the menu's own 4 under the last row.

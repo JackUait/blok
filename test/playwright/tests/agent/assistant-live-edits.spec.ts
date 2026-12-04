@@ -684,7 +684,7 @@ test.describe('Ask AI live edits', () => {
 
     const real = page.locator(`#${HOLDER_ID} [data-blok-tool="image"]`);
 
-    await expect(real).toContainText('Red planet');
+    await expect(real.getByRole('img', { name: 'Red planet' })).toBeVisible();
     await expect.poll(() => real.evaluate((element) => element.querySelector('img')?.getAttribute('src'))).toBe(url);
     await expect.poll(() => requests.length).toBeGreaterThan(0);
   });
@@ -749,7 +749,7 @@ test.describe('Ask AI live edits', () => {
 
     const real = page.locator(`#${HOLDER_ID} [data-blok-tool="image"]`);
 
-    await expect(real).toContainText('Red planet');
+    await expect(real.getByRole('img', { name: 'Red planet' })).toBeVisible();
     expect(await look(real)).toEqual(before);
   });
 

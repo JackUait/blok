@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { assignShards, parseShard } from '../../../scripts/e2e-shard-list.mjs';
-import { parseSpecSeconds } from '../../../scripts/e2e-shard-seconds.mjs';
+import { jobLogArgs, parseSpecSeconds } from '../../../scripts/e2e-shard-seconds.mjs';
 
 const load = (files: string[], seconds: Record<string, number>): number =>
   files.reduce((sum, file) => sum + (seconds[file] ?? 0), 0);
@@ -71,5 +71,14 @@ describe('parseSpecSeconds', () => {
     const log = '2026-10-07T08:58:40Z   \u001b[32m✓\u001b[39m  \u001b[2m1\u001b[22m \u001b[2m[firefox] › test/playwright/tests/b.spec.ts:3:5 › b\u001b[22m\u001b[2m (4.5s)\u001b[22m';
 
     expect(parseSpecSeconds(log)).toEqual({ firefox: { 'b.spec.ts': 4.5 } });
+  });
+});
+
+describe('jobLogArgs', () => {
+  // gh 2.103+ refuses to print a log that holds colour codes unless told to.
+  it('asks gh to print the coloured job log', () => {
+    expect(jobLogArgs('42')).toEqual([
+      'api', '--allow-escape-sequences', 'repos/{owner}/{repo}/actions/jobs/42/logs',
+    ]);
   });
 });

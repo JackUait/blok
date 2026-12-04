@@ -28,6 +28,9 @@ export const parseSpecSeconds = (log) => {
   return seconds;
 };
 
+/** gh 2.103+ prints nothing for a log with colour codes unless allowed. */
+export const jobLogArgs = (jobId) => ['api', '--allow-escape-sequences', `repos/{owner}/{repo}/actions/jobs/${jobId}/logs`];
+
 const gh = (...args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
 
 const main = () => {
@@ -42,7 +45,7 @@ const main = () => {
   const seconds = {};
 
   for (const jobId of jobIds) {
-    for (const [project, byFile] of Object.entries(parseSpecSeconds(gh('api', `repos/{owner}/{repo}/actions/jobs/${jobId}/logs`)))) {
+    for (const [project, byFile] of Object.entries(parseSpecSeconds(gh(...jobLogArgs(jobId))))) {
       Object.assign((seconds[project] ??= {}), byFile);
     }
   }

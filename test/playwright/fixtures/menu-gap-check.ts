@@ -12,6 +12,8 @@ export interface GapOptions {
   skipField?: boolean;
   /** A gap Notion itself sets differently, measured live. Matched by the reported `what`; `why` names the measurement. */
   allow?: Array<{ what: string; want: number; why: string }>;
+  /** The menu's own row selector (the registry's `parts.rows`): rows that carry no menu role are still rows. */
+  rows?: string;
 }
 
 export interface GapBreak { rule: number; what: string; got: number; want: number }
@@ -32,7 +34,8 @@ export const checkGaps = (card: Element, options: GapOptions = {}): GapBreak[] =
 
     return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) !== 0 && r.bottom > C.top && r.top < C.bottom;
   };
-  const inPlate = (el: Element): boolean => el.closest(PLATE) !== null && el.closest(PLATE) !== el.closest('[data-blok-popover-container]');
+  const inPlate = (el: Element): boolean => (el.closest(PLATE) !== null && el.closest(PLATE) !== el.closest('[data-blok-popover-container]'))
+    || (options.rows !== undefined && el.closest(options.rows) !== null);
 
   interface Box { top: number; bottom: number; left: number; width: number }
   interface Part { kind: 'row' | 'field' | 'line' | 'button' | 'text'; top: number; bottom: number; text: string; size: number; search: boolean; short: boolean }
@@ -52,7 +55,8 @@ export const checkGaps = (card: Element, options: GapOptions = {}): GapBreak[] =
     return { top: Math.min(...rs.map((r) => r.top)), bottom: Math.max(...rs.map((r) => r.bottom)), left, width: Math.max(...rs.map((r) => r.right)) - left };
   };
 
-  const plates = [...card.querySelectorAll(PLATE)].filter((e) => shown(e) && !(e.parentElement?.closest(PLATE)));
+  const own = options.rows === undefined ? [] : [...card.querySelectorAll(options.rows)];
+  const plates = [...new Set([...card.querySelectorAll(PLATE), ...own])].filter((e) => shown(e) && !(e.parentElement?.closest(PLATE)) && !own.some((o) => o !== e && o.contains(e)));
 
   plates.forEach((e) => add('row', e.getBoundingClientRect(), { text: (e.textContent ?? '').trim().slice(0, 24) }));
 

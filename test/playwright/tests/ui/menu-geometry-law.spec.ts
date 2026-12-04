@@ -43,7 +43,7 @@ for (const surface of MENU_SURFACES) {
 
     await expect(card).toBeVisible();
     await settle(page);
-    const broken = await card.evaluate(checkGaps, surface.gaps ?? {});
+    const broken = await card.evaluate(checkGaps, { rows: surface.parts.rows, ...surface.gaps });
 
     expect(broken).toEqual([]);
   });

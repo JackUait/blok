@@ -784,8 +784,8 @@ export class PagePicker {
 
     separator.setAttribute('role', 'presentation');
     separator.setAttribute(DATA_ATTR.testid, 'page-picker-separator');
-    // 9 under the last row, 4 above the label's box.
-    separator.className = 'pt-(--blok-menu-group-line) pb-(--blok-menu-line-clear) px-2';
+    // Desktop: 9 under the last row, 4 above the label's box. A phone keeps py-1.
+    separator.className = 'py-1 px-2 not-mobile:pt-(--blok-menu-group-line) not-mobile:pb-(--blok-menu-line-clear)';
     line.className = 'h-px w-full bg-popover-border/60';
     separator.append(line);
 

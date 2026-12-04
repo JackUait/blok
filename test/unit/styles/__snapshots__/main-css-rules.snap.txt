@@ -242,6 +242,13 @@
   padding-top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap));
   padding-top: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear));
   margin-block-end: var(--blok-menu-row-gap);
+}
+
+[@media (max-width: 650px)] [data-blok-popover-item-separator]:has(+ [data-blok-popover-item-html] > [data-blok-code-language-section]) {
+  display: none;
+}
+
+[@media (min-width: 651px)] [data-blok-popover-container] {
   line-height: normal;
   padding-block: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
   padding-top: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear));
@@ -40587,6 +40594,16 @@ textarea[data-blok-field] {
 
 [@media (prefers-reduced-motion: reduce)] [data-link-options], [data-link-page-icon] {
   transition: none;
+}
+
+[@media (min-width: 651px)] [data-link-group]:not([hidden]) ~ [data-link-group]:has(> [data-blok-menu-label]) {
+  padding-top: var(--blok-menu-group-line);
+  content: '';
+  display: block;
+  height: 1px;
+  margin: 0 var(--blok-menu-plate-pad) var(--blok-menu-line-clear);
+  background-color: color-mix(in srgb, var(--blok-popover-border) 60%, transparent);
+  padding-top: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear));
 }
 
 [data-blok-interface='notifier']:has(> [data-blok-toast='card']) {

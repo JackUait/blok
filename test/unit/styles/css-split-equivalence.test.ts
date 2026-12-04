@@ -2142,6 +2142,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // tabs.css + colors.css: the open top look, the side view, the lifted card and its landing tray.
     // Measured growth 7,178 (tabs.css 11,722 -> 18,681, colors.css +219).
     const TABS_OPEN_TOP_AND_SIDE_BYTES = 7_178;
+    // Menu gap rules (CLAUDE.md): gap tokens, the shared label and line rules, database label gaps. Measured growth.
+    const MENU_GAP_RULES_BYTES = 8_862;
     // file.css: the object on a file card — pages, editor tab, filmstrip, record, folder, punch card (measured file.css growth).
     const FILE_CARD_OBJECT_BYTES = 27_626;
     // emoji-picker.css: the database icon pickers' keyboard highlight (measured emoji-picker.css growth).
@@ -2842,7 +2844,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + WIDE_BLOCK_BLEED_BYTES
       + TABLE_REFERENCE_LOOK_BYTES
       + MENU_INK_ALIGNMENT_BYTES
-      + TABS_OPEN_TOP_AND_SIDE_BYTES;
+      + TABS_OPEN_TOP_AND_SIDE_BYTES
+      + MENU_GAP_RULES_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

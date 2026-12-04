@@ -221,14 +221,36 @@ test.describe('annotation (Hint) inline tool', () => {
       throw new Error('the hint has no box');
     }
 
+    // Both times come from the page's clock: a wait on the runner's clock
+    // races the card on a slow CI machine.
+    await page.evaluate(() => {
+      const times: { entered?: number; opened?: number } = {};
+      const hint = document.querySelector('[data-blok-annotation]');
+
+      hint?.addEventListener('mouseover', () => {
+        times.entered ??= performance.now();
+      });
+      new MutationObserver(() => {
+        if (document.querySelector('[data-blok-testid="annotation-card"][data-state="open"]') !== null) {
+          times.opened ??= performance.now();
+        }
+      }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-state'] });
+      Object.assign(window, { hintTimes: times });
+    });
+
     await page.mouse.move(box.x + 6, box.y + box.height / 2);
     await page.mouse.move(box.x + 14, box.y + box.height / 2);
-    // eslint-disable-next-line playwright/no-wait-for-timeout -- asserts the card is NOT open before the delay ends
-    await page.waitForTimeout(150);
-    // A one-shot read: a retrying assertion would wait for the card and then see it open.
-    expect(await page.locator('[data-blok-testid="annotation-card"][data-state="open"]').count()).toBe(0);
 
     await expect(card).toHaveAttribute('data-state', 'open');
+
+    const waited = await page.evaluate(() => {
+      const { entered, opened } = (window as unknown as { hintTimes: { entered?: number; opened?: number } }).hintTimes;
+
+      return entered === undefined || opened === undefined ? -1 : opened - entered;
+    });
+
+    // MIN_HINT_DELAY is 300. Firefox rounds performance.now, so allow a few ms.
+    expect(waited).toBeGreaterThanOrEqual(295);
     await expect(page.getByTestId('annotation-card-text')).toHaveText('The step that limits the whole chain.');
     await expect(page.getByTestId('annotation-card-subtitle')).toHaveText('Glossary');
   });

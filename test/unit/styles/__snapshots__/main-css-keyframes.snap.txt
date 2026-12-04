@@ -63,10 +63,6 @@
   18% { transform: translateY(-0.24em) }
 }
 
-@keyframes blok-assistant-draw {
-  from { stroke-dashoffset: 19 }
-}
-
 @keyframes blok-assistant-in {
   from { opacity: 0; transform: translateY(-4px) scale(0.99) }
 }

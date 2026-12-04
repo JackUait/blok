@@ -101,7 +101,7 @@ const formOf = async (editor: TestEditor): Promise<unknown> => {
   return views?.[0]?.form;
 };
 
-const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Ask AI' });
+const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Hand it to Blok' });
 
 const submit = (prompt: string): void => {
   const field = within(bar()).getByRole('textbox');

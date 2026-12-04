@@ -27,7 +27,12 @@ const settle = (page: Page): Promise<unknown> => Promise.race([
 ]);
 
 /** Elements the corner rules do not judge. Each says why. */
-const SKIP: { selector: string; reason: string }[] = [];
+const SKIP: { selector: string; reason: string }[] = [
+  {
+    selector: '[data-blok-assistant-keep]',
+    reason: 'USER 2026-12-05: Keep in the Ask AI bar wears Blok\'s own shape (his body\'s corner, 8px at 26px), and shows his eyes on hover. Rule 2 would make it 4.',
+  },
+];
 
 /** What the returned root is: a block state, a dialog, the inline toolbar's own card, or a card. */
 const cardKind = async (surface: RoundSurface, card: Locator): Promise<RoundOptions['card']> => {

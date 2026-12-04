@@ -37,6 +37,17 @@ describe('Ask AI menu CSS', () => {
     expect(CSS).not.toMatch(/data-blok-ask-ai-(act|hue|scribble|spark)\b/);
   });
 
+  it('seats Blok on the label\'s line: his body, not his box, is centred on the text', () => {
+    // His body's middle is 2.3 of 20 units under his box's middle: 2.76px at 24px.
+    expect(bodyOf('[data-blok-ask-ai-blok] svg')).toMatch(/translate:\s*0 -2\.76px/);
+  });
+
+  it('shows the system grab hand over Blok, grabbing while the row is pressed', () => {
+    expect(bodyOf('[data-blok-ask-ai-blok]')).toMatch(/cursor:\s*grab\s*;/);
+    expect(bodyOf('[data-blok-ask-ai-open]:active [data-blok-ask-ai-blok]')).toMatch(/cursor:\s*grabbing/);
+    expect(CSS).not.toMatch(/cursor:\s*url\(/);
+  });
+
   it('cascades the skills in by their place in the list', () => {
     expect(bodyOf('[data-blok-ask-ai-skill]')).toMatch(/animation-delay:\s*calc\(var\(--blok-ask-ai-index\)/);
   });

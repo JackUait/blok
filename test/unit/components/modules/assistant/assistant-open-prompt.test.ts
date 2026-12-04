@@ -39,7 +39,7 @@ const createEditor = async (model: AgentModel): Promise<TestEditor> => {
   return editor;
 };
 
-const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Ask AI' });
+const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Hand it to Blok' });
 
 const lastUserText = (request: AgentModelRequest): string => {
   const content = request.messages.filter((message) => message.role === 'user').at(-1)?.content;

@@ -134,7 +134,7 @@ const openAt = (id: string): void => {
   }));
 };
 
-const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Ask AI' });
+const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Hand it to Blok' });
 
 const submit = (prompt: string): void => {
   const field = within(bar()).getByRole('textbox');

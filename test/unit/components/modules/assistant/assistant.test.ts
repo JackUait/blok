@@ -215,7 +215,7 @@ const pressModJ = (target: HTMLElement): KeyboardEvent => {
   return event;
 };
 
-const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Ask AI' });
+const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Hand it to Blok' });
 
 const submit = (prompt: string): void => {
   const field = within(bar()).getByRole('textbox');
@@ -233,8 +233,20 @@ const scrolls = { spy: vi.fn() };
 const BAR_HEIGHT = 46;
 const PREVIEW_HEIGHT = 40;
 const SLOTS_HEIGHT = 60;
-/** The bar's gap: 6px above it and 10px below, as in the approved mockup. */
-const BAR_GAP = BAR_HEIGHT + 16;
+/** The room the bar keeps over itself (HEADROOM in assistant-bar.ts). */
+const HEADROOM = 28;
+/** Space over the bar in its gap: the headroom and 2px of air. */
+const SPACE_BEFORE = HEADROOM + 2;
+/** Space under the bar in its gap. */
+const SPACE_AFTER = 10;
+/** Least room between the bar and the window's top or bottom. */
+const WINDOW_EDGE = 16;
+const BAR_GAP = SPACE_BEFORE + BAR_HEIGHT + SPACE_AFTER;
+/**
+ * The bar's top under holder n in fakeLayout: a 24px row at 100 + 100n.
+ * @param shift - how far the holder has moved down, in px
+ */
+const topUnder = (n: number, shift = 0): string => `${100 + 100 * n + shift + 24 + SPACE_BEFORE}px`;
 
 /**
  * jsdom lays nothing out. Holder n (document order) is a 24px row at 100 + 100n,
@@ -360,7 +372,7 @@ describe('in-editor assistant bar', () => {
 
     const event = pressModJ(paragraphInput());
 
-    expect(screen.queryByRole('dialog', { name: 'Ask AI' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Hand it to Blok' })).toBeNull();
     expect(event.defaultPrevented).toBe(false);
   });
 
@@ -393,7 +405,7 @@ describe('in-editor assistant bar', () => {
 
     within(bar()).getByRole('button', { name: 'Keep' }).click();
 
-    expect(screen.queryByRole('dialog', { name: 'Ask AI' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Hand it to Blok' })).toBeNull();
     expect(editor.agent.state.status).toBe('idle');
     expect(await texts(editor)).toEqual(['Hello', 'From AI']);
   });
@@ -453,7 +465,7 @@ describe('in-editor assistant bar', () => {
     submit('Add a line');
     await waitFor(() => expect(within(bar()).getByRole('button', { name: 'Discard' })).toBeVisible());
     within(bar()).getByRole('button', { name: 'Discard' }).click();
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ask AI' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hand it to Blok' })).toBeNull());
     expect(await texts(editor)).toEqual(['Hello']);
     expect(editor.agent.state.status).toBe('idle');
   });
@@ -482,7 +494,7 @@ describe('in-editor assistant bar', () => {
     expect(within(bar()).queryByRole('button', { name: 'Insert' })).toBeNull();
     within(bar()).getByRole('button', { name: 'Discard' }).click();
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ask AI' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hand it to Blok' })).toBeNull());
     expect(pages.sub).toEqual({ blocks: [] });
   });
 
@@ -510,7 +522,7 @@ describe('in-editor assistant bar', () => {
     expect(within(bar()).queryByRole('button', { name: 'Insert' })).toBeNull();
     within(bar()).getByRole('button', { name: 'Discard' }).click();
 
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Ask AI' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Hand it to Blok' })).toBeNull());
     expect(titles.sub).toBe('Old');
   });
 
@@ -797,7 +809,7 @@ describe('in-editor assistant bar', () => {
     const summary = within(bar()).getByText('Added a paragraph.');
 
     expect(field).toBeVisible();
-    expect(field).toHaveAttribute('placeholder', 'Ask a question or request a change…');
+    expect(field).toHaveAttribute('placeholder', 'So, what next?');
     expect(field).toHaveFocus();
     expect(within(bar()).getByRole('button', { name: 'Send' })).toBeVisible();
     expect(within(bar()).getByRole('button', { name: 'Discard' })).toBeVisible();
@@ -856,7 +868,7 @@ describe('in-editor assistant bar', () => {
     await waitFor(() => expect(within(bar()).getByText('The page has one paragraph.')).toBeVisible());
 
     expect(within(bar()).getByRole('textbox')).toBeVisible();
-    expect(within(bar()).getByRole('textbox')).toHaveAttribute('placeholder', 'Ask a question or request a change…');
+    expect(within(bar()).getByRole('textbox')).toHaveAttribute('placeholder', 'So, what next?');
     expect(within(bar()).queryByRole('button', { name: 'Discard' })).toBeNull();
     expect(within(bar()).queryByRole('button', { name: 'Keep' })).toBeNull();
   });
@@ -871,7 +883,7 @@ describe('in-editor assistant bar', () => {
     await waitFor(() => expect(within(bar()).getByRole('alert')).toHaveTextContent('No API key'));
 
     expect(within(bar()).getByRole('textbox')).toBeVisible();
-    expect(within(bar()).getByRole('textbox')).toHaveAttribute('placeholder', 'Ask a question or request a change…');
+    expect(within(bar()).getByRole('textbox')).toHaveAttribute('placeholder', 'So, what next?');
   });
 
   it('after the step limit, Continue resumes the same conversation and the field stays', async () => {
@@ -933,7 +945,7 @@ describe('in-editor assistant bar', () => {
 
     field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     await settle();
-    expect(screen.queryByRole('dialog', { name: 'Ask AI' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Hand it to Blok' })).toBeNull();
     expect(editor.agent.state.status).toBe('idle');
   });
 
@@ -943,7 +955,7 @@ describe('in-editor assistant bar', () => {
     await editor.readOnly.toggle(true);
     editor.agent.openAssistant();
 
-    expect(screen.queryByRole('dialog', { name: 'Ask AI' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Hand it to Blok' })).toBeNull();
   });
 
   it('ignores an empty prompt', async () => {
@@ -1278,7 +1290,7 @@ describe('in-editor assistant bar', () => {
       const editor = await createEditor(model);
       const statuses: string[] = [];
       const observer = new MutationObserver(() => {
-        const open = screen.queryByRole('dialog', { name: 'Ask AI' });
+        const open = screen.queryByRole('dialog', { name: 'Hand it to Blok' });
         const text = open === null ? '' : within(open).getByRole('status').textContent ?? '';
 
         if (text !== '' && statuses.at(-1) !== text) {
@@ -1472,7 +1484,7 @@ describe('in-editor assistant bar', () => {
     const pressOn = (target: Element): void => {
       target.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
     };
-    const barShown = (): boolean => screen.queryByRole('dialog', { name: 'Ask AI' }) !== null;
+    const barShown = (): boolean => screen.queryByRole('dialog', { name: 'Hand it to Blok' }) !== null;
     const fieldValue = (): string => within(bar()).getByRole<HTMLTextAreaElement>('textbox').value;
 
     it('closes the bar before a run, and the next open brings back what was typed', async () => {
@@ -1531,8 +1543,8 @@ describe('in-editor assistant bar', () => {
 
       expect(gapped()).toEqual(['p2']);
       expect(gapOf('p2')).toBe(`${BAR_GAP}px`);
-      // 6px under p2 (top 200, 24 tall), across the content column (140, 520 wide) plus 12px a side.
-      expect(barStyle()).toEqual({ top: '230px', left: '128px', width: '544px' });
+      // SPACE_BEFORE under p2 (top 200, 24 tall), across the content column (140, 520 wide) plus 12px a side.
+      expect(barStyle()).toEqual({ top: topUnder(1), left: '128px', width: '544px' });
     });
 
     describe('opened by Space in an empty paragraph', () => {
@@ -1557,9 +1569,10 @@ describe('in-editor assistant bar', () => {
 
         pressSpace(inputOf('p2'));
 
-        // Centred on p2 (200..224) and floating: the page below does not move.
-        expect(barStyle().top).toBe('189px');
-        expect(gapOf('p2')).toBe('0px');
+        // Centred on p2 (200..224) it would start at 189. It starts HEADROOM under p2's top instead,
+        // and the page below moves by that difference.
+        expect(barStyle().top).toBe(`${200 + HEADROOM}px`);
+        expect(gapOf('p2')).toBe(`${200 + HEADROOM - 189}px`);
         expect(holderOf('p2')).toHaveAttribute('data-blok-ai-replaced');
       });
 
@@ -1575,9 +1588,9 @@ describe('in-editor assistant bar', () => {
         await waitFor(() => expect(live.started()).toBe(true));
         live.emit({ type: 'tool_start', index: 0, id: 'c1', name: 'blok_execute' });
 
-        // The bar ends 11px past p2, and its slots hang 10px under it.
-        await waitFor(() => expect(holderOf('p2').style.getPropertyValue('--blok-ai-gap')).toBe(`${11 + 10 + SLOTS_HEIGHT}px`));
-        expect(barStyle().top).toBe('189px');
+        // The bar (228..274) ends 50px past p2 (bottom 224), and its slots hang SPACE_AFTER under it.
+        await waitFor(() => expect(holderOf('p2').style.getPropertyValue('--blok-ai-gap')).toBe(`${50 + SPACE_AFTER + SLOTS_HEIGHT}px`));
+        expect(barStyle().top).toBe(`${200 + HEADROOM}px`);
       });
 
       it('shows the block again when the bar closes', async () => {
@@ -1601,7 +1614,7 @@ describe('in-editor assistant bar', () => {
 
         await editor.blocks.update('p2', { text: 'Now full' });
 
-        await waitFor(() => expect(barStyle().top).toBe('230px'));
+        await waitFor(() => expect(barStyle().top).toBe(topUnder(1)));
         expect(gapOf('p2')).toBe(`${BAR_GAP}px`);
         expect(document.querySelector('[data-blok-ai-replaced]')).toBeNull();
       });
@@ -1637,7 +1650,7 @@ describe('in-editor assistant bar', () => {
 
         pressModJ(inputOf('p2'));
 
-        expect(barStyle().top).toBe('230px');
+        expect(barStyle().top).toBe(topUnder(1));
         expect(holderOf('p2')).not.toHaveAttribute('data-blok-ai-replaced');
       });
     });
@@ -1650,7 +1663,7 @@ describe('in-editor assistant bar', () => {
       editor.agent.openAssistant();
 
       expect(gapped()).toEqual(['p2']);
-      expect(barStyle().top).toBe('230px');
+      expect(barStyle().top).toBe(topUnder(1));
     });
 
     it('a selection that ends at the very start of a block anchors to the block before', async () => {
@@ -1662,7 +1675,7 @@ describe('in-editor assistant bar', () => {
       editor.agent.openAssistant();
 
       expect(gapped()).toEqual(['p1']);
-      expect(barStyle().top).toBe('130px');
+      expect(barStyle().top).toBe(topUnder(0));
     });
 
     it('re-anchors when its block is removed: to the next block, else the one before', async () => {
@@ -1678,12 +1691,12 @@ describe('in-editor assistant bar', () => {
       await waitFor(() => expect(gapped()).toEqual(['p3']));
       expect(gapOf('p3')).toBe(`${BAR_GAP}px`);
       // p3 is now the second holder: top 200.
-      expect(barStyle().top).toBe('230px');
+      expect(barStyle().top).toBe(topUnder(1));
 
       await editor.blocks.delete(1);
 
       await waitFor(() => expect(gapped()).toEqual(['p1']));
-      expect(barStyle().top).toBe('130px');
+      expect(barStyle().top).toBe(topUnder(0));
     });
 
     it('answered state shows the first reply line with Undo and Keep', async () => {
@@ -1696,10 +1709,11 @@ describe('in-editor assistant bar', () => {
       const undo = within(bar()).getByRole('button', { name: 'Discard' });
       const keep = within(bar()).getByRole('button', { name: 'Keep' });
 
-      // Labelled pills: the visible label is the name.
+      // Icon only: the name comes from aria-label, with no visible text.
       ([[undo, 'Discard'], [keep, 'Keep']] as const).forEach(([button, label]) => {
         expect(button).toBeVisible();
-        expect(button.textContent?.trim()).toBe(label);
+        expect(button).toHaveAttribute('aria-label', label);
+        expect(button.textContent?.trim()).toBe('');
         expect(button.querySelector('svg')).not.toBeNull();
       });
       // The field still takes a follow-up.
@@ -1746,14 +1760,14 @@ describe('in-editor assistant bar', () => {
       });
       select('p2', 0, 'p2', 0);
       pressModJ(inputOf('p2'));
-      expect(barStyle().top).toBe('230px');
+      expect(barStyle().top).toBe(topUnder(1));
 
       // A preview box opening under p1 pushes p2, and the bar with it.
       reserveGap(holderOf('p1'), 'insert:test', 40);
 
-      expect(barStyle().top).toBe('270px');
+      expect(barStyle().top).toBe(topUnder(1, 40));
       releaseGap(holderOf('p1'), 'insert:test');
-      expect(barStyle().top).toBe('230px');
+      expect(barStyle().top).toBe(topUnder(1));
     });
 
     it('scrolls a bar that opens below the window into view, once', async () => {
@@ -1765,9 +1779,9 @@ describe('in-editor assistant bar', () => {
       select('p2', 0, 'p2', 0);
       pressModJ(inputOf('p2'));
 
-      // The bar runs from 230 to 276: up by its overflow plus 16px of room.
+      // The bar runs from 254 to 300: up by its overflow plus 16px of room.
       expect(scrollBy).toHaveBeenCalledTimes(1);
-      expect(scrollBy).toHaveBeenCalledWith({ top: 276 - 250 + 16, behavior: 'smooth' });
+      expect(scrollBy).toHaveBeenCalledWith({ top: 300 - 250 + WINDOW_EDGE, behavior: 'smooth' });
 
       // Later scrolls are the user's: the bar does not pull the page back.
       document.dispatchEvent(new Event('scroll'));
@@ -1793,7 +1807,7 @@ describe('in-editor assistant bar', () => {
       vi.spyOn(window, 'scrollBy').mockImplementation(() => undefined);
       select('p1', 0, 'p1', 0);
       pressModJ(inputOf('p1'));
-      expect(barStyle().top).toBe('130px');
+      expect(barStyle().top).toBe(topUnder(0));
 
       // Text written above it pushes its block down.
       pageShift.y = 300;
@@ -1806,7 +1820,7 @@ describe('in-editor assistant bar', () => {
       pageShift.y = 0;
       document.dispatchEvent(new Event('scroll'));
       await settle(50);
-      expect(barStyle().top).toBe('130px');
+      expect(barStyle().top).toBe(topUnder(0));
     });
 
     it('stays at the window\'s top edge when its block is scrolled above the window', async () => {
@@ -1819,7 +1833,8 @@ describe('in-editor assistant bar', () => {
       document.dispatchEvent(new Event('scroll'));
       await settle(50);
 
-      expect(barStyle().top).toBe('16px');
+      // It keeps its headroom under the window's top too.
+      expect(barStyle().top).toBe(`${WINDOW_EDGE + HEADROOM}px`);
     });
 
     const NESTING_TOOLS = { paragraph: Paragraph, column_list: ColumnList, column: Column, toggle: ToggleItem };
@@ -1850,7 +1865,7 @@ describe('in-editor assistant bar', () => {
 
       // Holders in document order: p1, tg, k (top 300), p3. A stacked container opens space under the child.
       expect(gapped()).toEqual(['k']);
-      expect(barStyle().top).toBe('330px');
+      expect(barStyle().top).toBe(topUnder(2));
     });
 
     it('a caret in a column: the bar sits under the column list', async () => {
@@ -1876,7 +1891,7 @@ describe('in-editor assistant bar', () => {
 
       // The list is the second holder (top 200): a gap on a column would leave the other column under the bar.
       expect(gapped()).toEqual(['cl']);
-      expect(barStyle().top).toBe('230px');
+      expect(barStyle().top).toBe(topUnder(1));
     });
 
     it('a caret in a column inside a toggle: the bar sits under the column list, not the toggle', async () => {
@@ -1903,7 +1918,7 @@ describe('in-editor assistant bar', () => {
 
       // Holders: p1, tg, cl (top 300), ...
       expect(gapped()).toEqual(['cl']);
-      expect(barStyle().top).toBe('330px');
+      expect(barStyle().top).toBe(topUnder(2));
     });
 
     it('keeps its block when the block re-renders under the same id', async () => {
@@ -1919,7 +1934,7 @@ describe('in-editor assistant bar', () => {
 
       expect(holderOf('p2')).not.toBe(before);
       await waitFor(() => expect(gapped()).toEqual(['p2']));
-      expect(barStyle().top).toBe('230px');
+      expect(barStyle().top).toBe(topUnder(1));
     });
 
     it('stays inside the page width, not the window width with its scrollbar', async () => {
@@ -1957,7 +1972,7 @@ describe('in-editor assistant bar', () => {
       submit('One');
       await waitFor(() => expect(within(bar()).getByText('First.')).toBeVisible());
       within(bar()).getByRole('textbox').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-      expect(screen.queryByRole('dialog', { name: 'Ask AI' })).toBeNull();
+      expect(screen.queryByRole('dialog', { name: 'Hand it to Blok' })).toBeNull();
 
       pressModJ(paragraphInput());
       submit('Two');
@@ -1973,7 +1988,7 @@ describe('in-editor assistant bar', () => {
       fakeLayout();
       select('p2', 0, 'p2', 0);
       pressModJ(inputOf('p2'));
-      expect(barStyle().top).toBe('230px');
+      expect(barStyle().top).toBe(topUnder(1));
 
       const writes = { count: 0 };
       const observer = new MutationObserver(() => {
@@ -1985,8 +2000,8 @@ describe('in-editor assistant bar', () => {
       Array.from({ length: 5 }).forEach(() => document.dispatchEvent(new Event('scroll')));
 
       // Nothing yet: the frame has not come.
-      expect(barStyle().top).toBe('230px');
-      await waitFor(() => expect(barStyle().top).toBe('180px'));
+      expect(barStyle().top).toBe(topUnder(1));
+      await waitFor(() => expect(barStyle().top).toBe(topUnder(1, -50)));
       await settle(50);
       observer.disconnect();
       expect(writes.count).toBe(1);
@@ -2032,7 +2047,8 @@ describe('in-editor assistant bar', () => {
       select('p2', 0, 'p2', 0);
       pressModJ(inputOf('p2'));
 
-      expect(scrollBy).toHaveBeenCalledWith({ top: 276 - 250 + 16, behavior: 'instant' });
+      // The bar runs from 254 to 300 in a 250px window.
+      expect(scrollBy).toHaveBeenCalledWith({ top: 300 - 250 + WINDOW_EDGE, behavior: 'instant' });
     });
 
     it.each(['close', 'destroy'] as const)('%s cancels a re-place frame still pending', async (end) => {
@@ -2067,7 +2083,7 @@ describe('in-editor assistant bar', () => {
 
       within(bar()).getByRole('textbox').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 
-      expect(screen.queryByRole('dialog', { name: 'Ask AI' })).toBeNull();
+      expect(screen.queryByRole('dialog', { name: 'Hand it to Blok' })).toBeNull();
       expect(gapped()).toEqual([]);
       expect(gapOf('p2')).toBe('');
     });
@@ -2089,23 +2105,23 @@ describe('in-editor assistant bar', () => {
       await waitFor(() => expect(previewText()).toBe('Under the'));
       expect(gapped()).toEqual(['p2']);
       expect(gapOf('p2')).toBe(`${BAR_GAP + PREVIEW_HEIGHT}px`);
-      expect(barStyle().top).toBe('230px');
+      expect(barStyle().top).toBe(topUnder(1));
 
       // A rewrite of p2 holds its extra height nearest the holder, ahead of the bar
       // (live-preview.ts RewriteBox; jsdom finds no block inputs to draw one here).
       reserveGap(holderOf('p2'), 'rewrite:test', 16, 'end', true);
 
-      expect(barStyle().top).toBe('246px');
+      expect(barStyle().top).toBe(topUnder(1, 16));
       expect(gapOf('p2')).toBe(`${16 + BAR_GAP + PREVIEW_HEIGHT}px`);
 
       releaseGap(holderOf('p2'), 'rewrite:test');
 
-      expect(barStyle().top).toBe('230px');
+      expect(barStyle().top).toBe(topUnder(1));
       live.finish(answer('Done.'));
       await waitFor(() => expect(within(bar()).getByText('Done.')).toBeVisible());
       // The answer cleared the preview, so the bar is back under its block.
       expect(gapOf('p2')).toBe(`${BAR_GAP}px`);
-      expect(barStyle().top).toBe('230px');
+      expect(barStyle().top).toBe(topUnder(1));
     });
 
     it('a question answered in text never shows the slots', async () => {

@@ -57,7 +57,7 @@ const pressSpace = (target: HTMLElement, init: KeyboardEventInit = {}): Keyboard
   return event;
 };
 
-const barOpen = (): boolean => screen.queryByRole('dialog', { name: 'Ask AI' }) !== null;
+const barOpen = (): boolean => screen.queryByRole('dialog', { name: 'Hand it to Blok' }) !== null;
 
 describe('assistant: space in an empty paragraph', () => {
   beforeEach(() => {

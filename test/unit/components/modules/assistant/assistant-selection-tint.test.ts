@@ -141,11 +141,11 @@ describe('Ask AI keeps the selection visible', () => {
 
     select('p1', 0, 'p1', 5);
     editor.agent.openAssistant();
-    const field = within(screen.getByRole('dialog', { name: 'Ask AI' })).getByRole('textbox');
+    const field = within(screen.getByRole('dialog', { name: 'Hand it to Blok' })).getByRole('textbox');
 
     field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
 
-    expect(screen.queryByRole('dialog', { name: 'Ask AI' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Hand it to Blok' })).toBeNull();
     expect(registry.has(TINT)).toBe(false);
   });
 });

@@ -2152,6 +2152,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const EMOJI_FILTER_KEYS_HOVER_BYTES = 39;
     // Every stylesheet that sizes icons: icons sit on 16, 20 or 24px, and a 24px icon keeps a 1.25px line (measured growth).
     const ICON_SIZE_TRUE_BYTES = 4_169;
+    // assistant.css + ask-ai-menu.css: Blok on the bar's edge, filled in dark, icon-only Keep and Discard (measured growth).
+    const BLOK_ON_THE_EDGE_BYTES = 818;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2819,6 +2821,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + EMOJI_FILTER_KEYS_HIGHLIGHT_BYTES
       + EMOJI_FILTER_KEYS_HOVER_BYTES
       + ICON_SIZE_TRUE_BYTES
+      + BLOK_ON_THE_EDGE_BYTES
       + BLOCK_MENU_QUIET_BYTES
       + LINK_PICKER_SHELF_BYTES
       + FIELD_FOCUS_RING_BYTES

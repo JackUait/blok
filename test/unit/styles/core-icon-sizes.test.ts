@@ -68,10 +68,10 @@ describe('core icon sizes in css', () => {
     });
   });
 
-  it('Blok is 24px in the bar, and the sheet leaves his line to him (character/drawing.ts sets 1.25px)', () => {
+  it('Blok is 28px on the bar\'s edge, and the sheet leaves his line to him (character/drawing.ts sets 1.25px)', () => {
     const root = sheet('assistant.css');
 
-    expect(values(root, '[data-blok-assistant-icon] svg', 'width')).toEqual(['24px']);
+    expect(values(root, '[data-blok-assistant-icon] svg', 'width')).toEqual(['28px']);
     expect(values(root, '[data-blok-assistant-icon] svg [stroke-width]', 'stroke-width')).toEqual([]);
   });
 

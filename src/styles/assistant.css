@@ -30,9 +30,9 @@
   font-size: var(--blok-font-size-body);
   line-height: var(--blok-line-height-body);
   overflow: visible;
-  /* The sparkle and send are this round size; the panel lines up after the sparkle. */
+  /* Send, Stop, Keep and Discard are this size. */
   --_blok-assistant-dot: 26px;
-  /* Discard and Keep, and the plainer Insert and Continue: the head lines up on the taller one. */
+  /* The height the head's first line is centred in; Insert and Continue are a little lower. */
   --_blok-assistant-pill: 30px;
   --_blok-assistant-button: 28px;
   /* Blok's ink walks these hues while he works. */
@@ -40,7 +40,7 @@
   --blok-ai-hue-2: #eba84a;
   --blok-ai-hue-3: #86c46b;
   --blok-ai-hue-4: #a77be6;
-  /* The send halo and Stop arc. Mixed into the surface: pastel on light, muted on dark. */
+  /* The send halo. Mixed into the surface: pastel on light, muted on dark. */
   --blok-ai-aura-1: color-mix(in srgb, var(--blok-ai-hue-1) 70%, var(--blok-popover-bg));
   --blok-ai-aura-2: color-mix(in srgb, var(--blok-ai-hue-2) 70%, var(--blok-popover-bg));
   --blok-ai-aura-3: color-mix(in srgb, var(--blok-ai-hue-3) 70%, var(--blok-popover-bg));
@@ -55,8 +55,8 @@
   }
 }
 
-/* Sparkle, field, then the buttons: one line, like Notion's "Edit with AI".
-   After an answer the head (sparkle, answer, Undo, Keep) sits on top with the same shape. */
+/* The field, then the buttons: one line, like Notion's "Edit with AI".
+   After an answer the head (answer, Discard, Keep) sits on top with the same shape. */
 [data-blok-assistant-head],
 [data-blok-assistant-row] {
   display: flex;
@@ -67,14 +67,9 @@
   padding-inline: var(--blok-space-3) var(--blok-space-2);
 }
 
-/* The follow-up field, under the answer: no second sparkle, lined up with the answer text. */
+/* The follow-up field, under the answer. */
 [data-blok-assistant-follow-up] [data-blok-assistant-row] {
-  padding-inline-start: calc(var(--blok-space-3) + var(--_blok-assistant-dot) + var(--blok-space-2-5));
   border-top: 1px solid var(--blok-popover-border);
-}
-
-[data-blok-assistant-follow-up] [data-blok-assistant-row] [data-blok-assistant-icon] {
-  display: none;
 }
 
 [data-blok-assistant-answer] {
@@ -82,7 +77,7 @@
   min-width: 0;
 }
 
-/* A long answer wraps down; Blok and the buttons stay level with its first line. */
+/* A long answer wraps down; the buttons stay level with its first line. */
 [data-blok-assistant-head] {
   align-items: flex-start;
 }
@@ -91,7 +86,11 @@
   padding-block: calc((var(--_blok-assistant-pill) - 1lh) / 2);
 }
 
-[data-blok-assistant-head] [data-blok-assistant-icon] {
+[data-blok-assistant-head] [data-blok-assistant-undo] {
+  margin-block-start: calc((var(--_blok-assistant-pill) - var(--_blok-assistant-dot)) / 2);
+}
+
+[data-blok-assistant-head] [data-blok-assistant-keep] {
   margin-block-start: calc((var(--_blok-assistant-pill) - var(--_blok-assistant-dot)) / 2);
 }
 
@@ -99,27 +98,65 @@
   margin-block-start: calc((var(--_blok-assistant-pill) - var(--_blok-assistant-button)) / 2);
 }
 
+/* Blok sits on the card's top edge, outside the rows. The card's edge hides
+   what is under it; nothing is cut above or beside him. */
 [data-blok-assistant-icon] {
+  position: absolute;
+  bottom: 100%;
+  inset-inline-start: 14px;
   display: inline-grid;
-  flex: none;
   place-items: center;
-  width: var(--_blok-assistant-dot);
-  height: var(--_blok-assistant-dot);
+  width: 28px;
+  height: 28px;
   color: var(--blok-text-primary);
+  clip-path: inset(-40px -40px 0 -40px);
+  cursor: grab;
 }
 
+[data-blok-assistant-icon]:active {
+  cursor: grabbing;
+}
+
+/* 1.2px: his body's bottom line lands on the card's edge. */
 [data-blok-assistant-icon] svg {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
+  translate: 0 1.2px;
+  transition: translate 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* While he works, Blok's ink walks through the Ask AI hues. He moves himself
-   (character/rig.ts); the sheet only colours him. */
+/* At rest only his eyes show over the edge. He climbs up once you type. */
+[data-blok-assistant-peeking] [data-blok-assistant-icon] svg {
+  translate: 0 9.4px;
+}
+
+/* While he works, his doodle walks through the Ask AI hues; his body and eyes
+   keep their ink. He moves himself (character/rig.ts); the sheet only colours. */
 @media (prefers-reduced-motion: no-preference) {
-  [data-blok-assistant-icon] [data-blok-character="think"],
-  [data-blok-assistant-icon] [data-blok-character="write"] {
+  [data-blok-assistant-icon] [data-blok-character="think"] [data-blok-character-part="doodle"],
+  [data-blok-assistant-icon] [data-blok-character="write"] [data-blok-character-part="doodle"] {
     animation: blok-character-hue 4s linear infinite;
   }
+}
+
+/* Dark theme: his body is solid and his eyes are holes in it. The mask in
+   character/drawing.ts cuts them, so the face he shows steps aside. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-blok-theme="light"]) [data-blok-character] [data-blok-character-part="body"] rect {
+    fill: currentColor;
+  }
+
+  :root:not([data-blok-theme="light"]) [data-blok-character] [data-blok-character-ink] {
+    visibility: hidden;
+  }
+}
+
+[data-blok-theme="dark"] [data-blok-character] [data-blok-character-part="body"] rect {
+  fill: currentColor;
+}
+
+[data-blok-theme="dark"] [data-blok-character] [data-blok-character-ink] {
+  visibility: hidden;
 }
 
 @keyframes blok-character-hue {
@@ -188,6 +225,8 @@
   resize: none;
   font-size: inherit;
   line-height: inherit;
+  /* The bar is the field's box: field.css draws its focus ring in this colour. */
+  --_blok-field-ring: transparent;
 }
 
 [data-blok-assistant-working] [data-blok-assistant-field] textarea[data-blok-field] {
@@ -323,8 +362,8 @@
 }
 
 /* Send, Stop and Keep are ink, never blue: blue is for links and focus rings only.
-   Each is its own stacking context with the ink on ::after over the halo on ::before,
-   so a press or hover scale never lifts the halo over the ink. */
+   Each is its own stacking context with the ink on ::after. Send's halo sits on
+   ::before under it, so a press or hover scale never lifts the halo over the ink. */
 [data-blok-assistant-send],
 [data-blok-assistant-stop],
 [data-blok-assistant-keep] {
@@ -347,20 +386,14 @@
   transition: background-color var(--blok-duration-base) var(--blok-ease-standard);
 }
 
-[data-blok-assistant-send]::before,
-[data-blok-assistant-stop]::before,
-[data-blok-assistant-keep]::before {
+/* The halo: hidden and still at rest, it shows and turns while the pointer is on the button. */
+[data-blok-assistant-send]::before {
   content: '';
   position: absolute;
   z-index: -2;
   border-radius: inherit;
   pointer-events: none;
   animation: blok-assistant-turn 3s linear infinite;
-}
-
-/* The halo: hidden and still at rest, it shows and turns while the pointer is on the button. */
-[data-blok-assistant-send]::before,
-[data-blok-assistant-keep]::before {
   inset: -3px;
   background-image: conic-gradient(from var(--blok-assistant-aura-angle), var(--blok-ai-aura-1), var(--blok-ai-aura-2), var(--blok-ai-aura-3), var(--blok-ai-aura-4), var(--blok-ai-aura-1));
   filter: blur(5px);
@@ -369,13 +402,7 @@
   animation-play-state: paused;
 }
 
-/* Keep's halo is a 36px box of its own, so it takes its own height's corner, not the button's. */
-[data-blok-assistant-keep]::before {
-  border-radius: var(--blok-radius-control-lg);
-}
-
-[data-blok-assistant-send]:hover:not(:disabled)::before,
-[data-blok-assistant-keep]:hover::before {
+[data-blok-assistant-send]:hover:not(:disabled)::before {
   opacity: 0.3;
   animation-play-state: running;
 }
@@ -422,45 +449,36 @@
   background: var(--blok-border-subtle);
 }
 
+/* The square in Stop, drawn by assistant-bar.ts in the card's own colour. */
 [data-blok-assistant-stop-glyph] {
-  width: 9px;
-  aspect-ratio: 1;
-  border-radius: var(--blok-radius-control-sm);
-  background: var(--blok-popover-bg);
-}
-
-/* Stop: an arc spins around it the whole time the model works. */
-[data-blok-assistant-stop]::before {
-  inset: -4px;
-  background-image: conic-gradient(from var(--blok-assistant-aura-angle), transparent 0 55%, var(--blok-ai-aura-1) 70%, var(--blok-ai-aura-4) 85%, var(--blok-text-primary));
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), currentColor calc(100% - 1.5px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), currentColor calc(100% - 1.5px));
-  animation-duration: 1s;
+  width: 10px;
+  height: 10px;
 }
 
 [data-blok-assistant-stop]:hover {
   transform: scale(1.06);
 }
 
-/* Discard and Keep: labelled buttons. Discard is outlined; Keep is ink and redraws its check on hover. */
-[data-blok-assistant-undo],
-[data-blok-assistant-keep] {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--blok-space-1-5);
-  height: var(--_blok-assistant-pill);
-  padding-inline: var(--blok-space-2-5) var(--blok-space-3);
-  border-radius: var(--blok-radius-inner, var(--blok-radius-control));
-  font-size: var(--blok-font-size-ui-compact);
-  font-weight: var(--blok-font-weight-medium);
-  white-space: nowrap;
-}
-
+/* Discard and Keep: icon buttons the size of Send. Discard is an outlined disc. */
 [data-blok-assistant-undo] {
-  padding-block: 0;
+  display: inline-grid;
+  place-items: center;
+  width: var(--_blok-assistant-dot);
+  height: var(--_blok-assistant-dot);
+  padding: 0;
+  border-radius: 50%;
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--blok-popover-border);
   color: var(--blok-text-primary);
+}
+
+/* Keep has Blok's own shape: his body's corner (3.6 of 12.8) on this size. */
+[data-blok-assistant-keep] {
+  display: inline-grid;
+  place-items: center;
+  width: var(--_blok-assistant-dot);
+  height: var(--_blok-assistant-dot);
+  border-radius: calc(var(--blok-radius-control) + var(--blok-space-0-5));
 }
 
 [data-blok-assistant-undo]:hover {
@@ -475,29 +493,36 @@
   flex: none;
 }
 
-/* The arrow leans back on hover, like a rewind. */
+/* The arrow leans back on hover, like a rewind, and lands once. */
 [data-blok-assistant-undo] svg {
-  transition: transform 0.35s var(--blok-ease-bounce);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-blok-assistant-undo]:hover svg {
-  transform: rotate(-40deg);
+  transform: rotate(-30deg);
 }
 
-[data-blok-assistant-keep]:hover {
-  transform: scale(1.04);
+/* On hover the check shuts and Blok's happy eyes open in its place. */
+[data-blok-assistant-keep] [data-blok-assistant-keep-check] {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 19 covers IconCheck20's path length, so the stroke starts fully hidden. */
-[data-blok-assistant-keep]:hover svg path {
-  stroke-dasharray: 19;
-  animation: blok-assistant-draw 0.45s cubic-bezier(0.6, 0, 0.2, 1) both;
+[data-blok-assistant-keep] [data-blok-assistant-keep-eyes] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scaleY(0);
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes blok-assistant-draw {
-  from {
-    stroke-dashoffset: 19;
-  }
+[data-blok-assistant-keep]:hover [data-blok-assistant-keep-check] {
+  transform: scaleY(0);
+}
+
+[data-blok-assistant-keep]:hover [data-blok-assistant-keep-eyes] {
+  transform: scaleY(1);
+  transition-delay: 0.1s;
 }
 
 /* Muted at rest; primary ink on a gray fill on hover and while its menu is open. Never blue. */
@@ -573,14 +598,14 @@
   outline-offset: 2px;
 }
 
-/* Suggested actions under an empty field, lined up with the field text. Quiet text buttons, never blue. */
+/* Suggested actions under an empty field, on the field text's edge. Quiet text buttons, never blue. */
 [data-blok-assistant-actions] {
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   gap: var(--blok-space-1-5);
   padding-block: 0 var(--blok-space-2-5);
-  padding-inline: calc(var(--blok-space-3) + var(--_blok-assistant-dot) + var(--blok-space-2-5)) var(--blok-space-2);
+  padding-inline: var(--blok-space-3) var(--blok-space-2);
 }
 
 /* Outlined pills that rise in one after another; assistant-bar.ts writes each one's index. */
@@ -658,7 +683,7 @@
   max-height: 40vh;
   margin: 0;
   padding-block: var(--blok-space-1) var(--blok-space-3);
-  padding-inline: calc(var(--blok-space-3) + var(--_blok-assistant-dot) + var(--blok-space-2-5)) var(--blok-space-3);
+  padding-inline: var(--blok-space-3);
   overflow-y: auto;
   overflow-wrap: anywhere;
   font-size: var(--blok-font-size-ui-label);
@@ -771,9 +796,6 @@
   [data-blok-assistant][data-blok-top-layer][popover],
   [data-blok-assistant-summary],
   [data-blok-assistant-send]::before,
-  [data-blok-assistant-stop]::before,
-  [data-blok-assistant-keep]::before,
-  [data-blok-assistant-keep]:hover svg path,
   [data-blok-assistant-action],
   [data-blok-assistant-actions-motion='out'] [data-blok-assistant-action] {
     animation: none;
@@ -782,8 +804,9 @@
   [data-blok-assistant-send],
   [data-blok-assistant-send] svg,
   [data-blok-assistant-send]::before,
-  [data-blok-assistant-stop]::before,
-  [data-blok-assistant-keep]::before,
+  [data-blok-assistant-icon] svg,
+  [data-blok-assistant-keep] [data-blok-assistant-keep-check],
+  [data-blok-assistant-keep] [data-blok-assistant-keep-eyes],
   [data-blok-assistant-undo] svg,
   [data-blok-assistant-thinking],
   [data-blok-assistant-undo],
@@ -801,7 +824,6 @@
   [data-blok-assistant-button]:active,
   [data-blok-assistant-stop]:hover,
   [data-blok-assistant-stop]:active,
-  [data-blok-assistant-keep]:hover,
   [data-blok-assistant-undo]:hover svg,
   [data-blok-assistant-action]:active,
   [data-blok-assistant-send]:hover:not(:disabled) svg,

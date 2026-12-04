@@ -3,8 +3,6 @@ import { resolve } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { IconCheck20 } from '../../../src/components/icons';
-
 import { readMainCss } from './helpers/read-main-css';
 
 /*
@@ -114,17 +112,25 @@ describe('Ask AI bar colours', () => {
     expect(bodyOf('[data-blok-assistant-send]:disabled::after')).toMatch(/background:\s*var\(--blok-border-subtle\)/);
   });
 
-  it.each(['send', 'stop', 'keep'])('the %s ink sits over its halo, so a press or hover scale never lifts the halo over the ink', (name) => {
+  it.each(['send', 'stop', 'keep'])('the %s ink is a layer of its own under the glyph', (name) => {
     const button = `[data-blok-assistant-${name}]`;
 
     expect(bodyOf(button)).toMatch(/isolation:\s*isolate/);
     expect(bodyOf(`${button}::after`)).toMatch(/z-index:\s*-1/);
-    expect(bodyOf(`${button}::before`)).toMatch(/z-index:\s*-2/);
+  });
+
+  it('the send ink sits over its halo, so a press or hover scale never lifts the halo over the ink', () => {
+    expect(bodyOf('[data-blok-assistant-send]::before')).toMatch(/z-index:\s*-2/);
+  });
+
+  it('only Send has a halo: Keep and Stop have nothing behind their ink', () => {
+    expect(bodyOf('[data-blok-assistant-keep]::before')).toBe('');
+    expect(bodyOf('[data-blok-assistant-stop]::before')).toBe('');
+    expect(bodyOf('[data-blok-assistant-keep]:hover::before')).toBe('');
   });
 
   it.each([
     ['send', '[data-blok-assistant-send]:hover:not(:disabled)::before'],
-    ['keep', '[data-blok-assistant-keep]:hover::before'],
   ])('the %s halo shows and turns only on hover', (name, hover) => {
     const rest = bodyOf(`[data-blok-assistant-${name}]::before`);
 
@@ -138,7 +144,6 @@ describe('Ask AI bar colours', () => {
 
   it.each([
     '[data-blok-assistant-send]:hover:not(:disabled)::before',
-    '[data-blok-assistant-keep]:hover::before',
   ])('the hover halo %s stays faint and close to the button', (hover) => {
     const body = bodyOf(hover);
 
@@ -147,32 +152,49 @@ describe('Ask AI bar colours', () => {
     expect(body).not.toMatch(/inset:/);
   });
 
-  it('Keep and Discard are 30px controls; Keep is ink and redraws its check on hover', () => {
-    expect(bodyOf('[data-blok-assistant-keep]')).toMatch(/border-radius:\s*var\(--blok-radius-inner, var\(--blok-radius-control\)\)/);
-    expect(bodyOf('[data-blok-assistant-undo]')).toMatch(/border-radius:\s*var\(--blok-radius-inner, var\(--blok-radius-control\)\)/);
+  it('Keep and Discard are icon buttons the size of Send: Discard a disc, Keep in Blok\'s own shape', () => {
+    ['[data-blok-assistant-undo]', '[data-blok-assistant-keep]'].forEach((button) => {
+      expect(bodyOf(button), button).toMatch(/width:\s*var\(--_blok-assistant-dot\)/);
+      expect(bodyOf(button), button).toMatch(/height:\s*var\(--_blok-assistant-dot\)/);
+      expect(bodyOf(button), button).not.toMatch(/padding-inline/);
+    });
+    expect(bodyOf('[data-blok-assistant]')).toMatch(/--_blok-assistant-dot:\s*26px/);
+    expect(bodyOf('[data-blok-assistant-undo]')).toMatch(/border-radius:\s*50%/);
+    expect(bodyOf('[data-blok-assistant-keep]')).toMatch(/border-radius:\s*calc\(var\(--blok-radius-control\) \+ var\(--blok-space-0-5\)\)/);
     expect(bodyOf('[data-blok-assistant-keep]::after')).toMatch(/background:\s*var\(--blok-text-primary\)/);
-    expect(bodyOf('[data-blok-assistant-keep]:hover svg path')).toMatch(/animation:[^;]*blok-assistant-draw/);
   });
 
-  // The check starts hidden only if the dash covers the whole IconCheck20 stroke.
-  it('Keep hides the whole check before redrawing it', () => {
-    const d = new DOMParser().parseFromString(IconCheck20, 'image/svg+xml').querySelector('path')?.getAttribute('d') ?? '';
-    const points = (d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
-    // IconCheck20 is `M x y l dx dy dx dy`: after the start point, each pair is one leg.
-    const legs = points.slice(2);
-    let length = 0;
+  it('the two stay level with the first line of the answer', () => {
+    ['[data-blok-assistant-head] [data-blok-assistant-undo]', '[data-blok-assistant-head] [data-blok-assistant-keep]'].forEach((button) =>
+      expect(bodyOf(button), button).toMatch(/margin-block-start:\s*calc\(\(var\(--_blok-assistant-pill\) - var\(--_blok-assistant-dot\)\) \/ 2\)/));
+  });
 
-    for (let i = 0; i + 1 < legs.length; i += 2) {
-      length += Math.hypot(legs[i], legs[i + 1]);
-    }
+  it('on hover Keep\'s check shuts and Blok\'s happy eyes open; Keep does not grow', () => {
+    expect(bodyOf('[data-blok-assistant-keep] [data-blok-assistant-keep-eyes]')).toMatch(/transform:\s*scaleY\(0\)/);
+    expect(bodyOf('[data-blok-assistant-keep]:hover [data-blok-assistant-keep-check]')).toMatch(/transform:\s*scaleY\(0\)/);
+    expect(bodyOf('[data-blok-assistant-keep]:hover [data-blok-assistant-keep-eyes]')).toMatch(/transform:\s*scaleY\(1\)/);
+    // The eyes wait for the check to shut.
+    expect(bodyOf('[data-blok-assistant-keep]:hover [data-blok-assistant-keep-eyes]')).toMatch(/transition-delay:\s*0\.1s/);
+    expect(bodyOf('[data-blok-assistant-keep]:hover')).toBe('');
+  });
 
-    const dash = Number(bodyOf('[data-blok-assistant-keep]:hover svg path').match(/stroke-dasharray:\s*([\d.]+)/)?.[1]);
-    const offset = Number(ASSISTANT_CSS.match(/@keyframes blok-assistant-draw\s*\{\s*from\s*\{\s*stroke-dashoffset:\s*([\d.]+)/)?.[1]);
+  it('a glyph that is already drawn is never drawn again on hover', () => {
+    expect(ASSISTANT_CSS).not.toMatch(/blok-assistant-draw/);
+    rulesFor('data-blok-assistant-keep').concat(rulesFor('data-blok-assistant-undo'))
+      .forEach(([selector, body]) => expect(body, selector).not.toMatch(/stroke-dash/));
+  });
 
-    expect(d).toMatch(/^M[\d. ]+l[\d. -]+$/);
-    expect(points.length).toBe(6);
-    expect(dash).toBeGreaterThanOrEqual(length);
-    expect(offset).toBe(dash);
+  it('Discard\'s arrow leans back once on hover, on an ease that never passes its target', () => {
+    const turn = bodyOf('[data-blok-assistant-undo] svg').match(/cubic-bezier\(([^)]+)\)/)?.[1].split(',').map(Number) ?? [];
+
+    expect(bodyOf('[data-blok-assistant-undo]:hover svg')).toMatch(/transform:\s*rotate\(-30deg\)/);
+    expect(turn).toHaveLength(4);
+    // y1 and y2 inside 0..1: the curve cannot overshoot.
+    expect(turn[1]).toBeGreaterThanOrEqual(0);
+    expect(turn[1]).toBeLessThanOrEqual(1);
+    expect(turn[3]).toBeGreaterThanOrEqual(0);
+    expect(turn[3]).toBeLessThanOrEqual(1);
+    expect(bodyOf('[data-blok-assistant-undo] svg')).not.toMatch(/ease-bounce/);
   });
 
   const reducedRule = (selector: string): string => {
@@ -189,26 +211,77 @@ describe('Ask AI bar colours', () => {
       .forEach((selector) => expect(reducedRule(selector), selector).toMatch(/transform:\s*none/));
   });
 
-  it('the mark is drawn at 24px, so Blok reads next to 16px text', () => {
+  it('Blok is drawn at 28px and sits on the card\'s top edge, outside the rows', () => {
+    const seat = bodyOf('[data-blok-assistant-icon]');
     const mark = bodyOf('[data-blok-assistant-icon] svg');
 
-    expect(mark).toMatch(/width:\s*24px/);
-    expect(mark).toMatch(/height:\s*24px/);
+    expect(mark).toMatch(/width:\s*28px/);
+    expect(mark).toMatch(/height:\s*28px/);
+    expect(seat).toMatch(/position:\s*absolute/);
+    expect(seat).toMatch(/bottom:\s*100%/);
+    expect(seat).toMatch(/inset-inline-start:\s*14px/);
+    // The card's edge hides what is under it; nothing is cut above or beside him.
+    expect(seat).toMatch(/clip-path:\s*inset\(-40px -40px 0 -40px\)/);
   });
 
-  it('while he works, Blok\'s ink walks the four Ask AI hues at one steady speed, 4s a lap', () => {
+  it('at rest he is lowered until only his eyes show over the edge, and he climbs up once', () => {
+    const up = bodyOf('[data-blok-assistant-icon] svg');
+    const ease = up.match(/transition:\s*translate\s+0\.36s\s+cubic-bezier\(([^)]+)\)/)?.[1].split(',').map(Number) ?? [];
+
+    expect(up).toMatch(/translate:\s*0 1\.2px/);
+    expect(bodyOf('[data-blok-assistant-peeking] [data-blok-assistant-icon] svg')).toMatch(/translate:\s*0 9\.4px/);
+    expect(ease).toEqual([0.22, 1, 0.36, 1]);
+  });
+
+  it('with Blok out of the rows, the field, the answer, the chips and the reply all start on the 12px edge', () => {
+    expect(bodyOf('[data-blok-assistant-row]')).toMatch(/padding-inline:\s*var\(--blok-space-3\) var\(--blok-space-2\)/);
+    expect(bodyOf('[data-blok-assistant-follow-up] [data-blok-assistant-row]')).not.toMatch(/padding-inline-start/);
+    expect(bodyOf('[data-blok-assistant-actions]')).toMatch(/padding-inline:\s*var\(--blok-space-3\) var\(--blok-space-2\)/);
+    expect(bodyOf('[data-blok-assistant-reply]')).toMatch(/padding-inline:\s*var\(--blok-space-3\)\s*;/);
+  });
+
+  it('the pointer over him is the system grab hand, grabbing while pressed', () => {
+    expect(bodyOf('[data-blok-assistant-icon]')).toMatch(/cursor:\s*grab\s*;/);
+    expect(bodyOf('[data-blok-assistant-icon]:active')).toMatch(/cursor:\s*grabbing/);
+    expect(ASSISTANT_CSS).not.toMatch(/cursor:\s*url\(/);
+  });
+
+  it('while he works, only his doodle walks the four Ask AI hues at one steady speed, 4s a lap', () => {
     const walk = ASSISTANT_CSS.match(/@keyframes blok-character-hue\s*\{([\s\S]*?\})\s*\}/)?.[1] ?? '';
 
-    ['think', 'write'].forEach((state) =>
-      expect(bodyOf(`[data-blok-assistant-icon] [data-blok-character="${state}"]`), state).toMatch(/animation:\s*blok-character-hue\s+4s\s+linear\s+infinite/));
+    ['think', 'write'].forEach((state) => {
+      expect(bodyOf(`[data-blok-assistant-icon] [data-blok-character="${state}"] [data-blok-character-part="doodle"]`), state).toMatch(/animation:\s*blok-character-hue\s+4s\s+linear\s+infinite/);
+      // His body and eyes keep their ink.
+      expect(bodyOf(`[data-blok-assistant-icon] [data-blok-character="${state}"]`), state).toBe('');
+    });
     expect(walk.replace(/\s+/g, ' ').trim()).toBe('0%, 100% { color: var(--blok-ai-hue-1); } 25% { color: var(--blok-ai-hue-2); } 50% { color: var(--blok-ai-hue-3); } 75% { color: var(--blok-ai-hue-4); }');
   });
 
-  it('his ink changes only while he works, and never for people who asked for less motion', () => {
-    const rules = rulesFor('data-blok-character');
+  it('his doodle changes colour only while he works, and never for people who asked for less motion', () => {
+    expect(ASSISTANT_CSS).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\[data-blok-assistant-icon\] \[data-blok-character="think"\] \[data-blok-character-part="doodle"\]/);
+    expect(rulesFor('data-blok-character').filter(([, body]) => /animation:/.test(body)).map(([selector]) => selector.replace(/\s+/g, ' ')))
+      .toEqual(['[data-blok-assistant-icon] [data-blok-character="think"] [data-blok-character-part="doodle"], [data-blok-assistant-icon] [data-blok-character="write"] [data-blok-character-part="doodle"]']);
+  });
 
-    expect(rules.map(([selector]) => selector.replace(/\s+/g, ' '))).toEqual(['[data-blok-assistant-icon] [data-blok-character="think"], [data-blok-assistant-icon] [data-blok-character="write"]']);
-    expect(ASSISTANT_CSS).toMatch(/@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\[data-blok-assistant-icon\] \[data-blok-character="think"\]/);
+  it('in the dark theme his body is filled and the face he shows gives way to the cut-out one', () => {
+    const filled = '[data-blok-character] [data-blok-character-part="body"] rect';
+    const face = '[data-blok-character] [data-blok-character-ink]';
+
+    ['[data-blok-theme="dark"] ', ':root:not([data-blok-theme="light"]) '].forEach((theme) => {
+      expect(bodyOf(theme + filled), theme).toMatch(/fill:\s*currentColor/);
+      expect(bodyOf(theme + face), theme).toMatch(/visibility:\s*hidden/);
+    });
+    expect(ASSISTANT_CSS).toMatch(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-blok-theme="light"\]\) \[data-blok-character\]/);
+    // Light keeps the outline: no fill outside a dark rule.
+    expect(bodyOf(filled)).toBe('');
+  });
+
+  it('the focused field shows no box of its own: the bar is its box', () => {
+    const fieldCss = readFileSync(resolve(__dirname, '../../../src/styles/field.css'), 'utf8');
+
+    // field.css paints the focus ring with this variable; the bar's field makes it see-through.
+    expect(fieldCss).toMatch(/box-shadow:\s*inset 0 0 0 1px var\(--_blok-field-ring, var\(--blok-focus-ring\)\)/);
+    expect(bodyOf('[data-blok-assistant] [data-blok-assistant-field] textarea[data-blok-field]')).toMatch(/--_blok-field-ring:\s*transparent/);
   });
 
   it('a step line ends in three dots of fixed width, in the line\'s resting ink', () => {
@@ -248,8 +321,10 @@ describe('Ask AI bar colours', () => {
     expect(bodyOf('[data-blok-assistant-working] [data-blok-assistant-icon]')).toBe('');
   });
 
-  it('under reduced motion the halo, the Stop arc and the rise-in stay still', () => {
-    ['[data-blok-assistant-send]::before', '[data-blok-assistant-stop]::before', '[data-blok-assistant-keep]::before', '[data-blok-assistant-keep]:hover svg path', '[data-blok-assistant-action]']
+  it('under reduced motion the halo and the rise-in stay still, and Blok does not slide', () => {
+    expect(reducedRule('[data-blok-assistant-icon] svg')).toMatch(/transition:\s*none/);
+    expect(reducedRule('[data-blok-assistant-keep] [data-blok-assistant-keep-eyes]')).toMatch(/transition:\s*none/);
+    ['[data-blok-assistant-send]::before', '[data-blok-assistant-action]']
       .forEach((selector) => expect(reducedRule(selector), selector).toMatch(/animation:\s*none/));
   });
 
@@ -288,14 +363,16 @@ describe('Ask AI bar colours', () => {
     expect(reducedRule(chip)).toMatch(/animation:\s*none/);
   });
 
-  it('Stop is an ink disc with an arc that spins without a hover', () => {
-    const arc = bodyOf('[data-blok-assistant-stop]::before');
+  it('Stop is an ink disc with a square in it, and nothing spins round it', () => {
+    const glyph = bodyOf('[data-blok-assistant-stop-glyph]');
 
     expect(bodyOf('[data-blok-assistant-stop]')).toMatch(/border-radius:\s*50%/);
     expect(bodyOf('[data-blok-assistant-stop]::after')).toMatch(/background:\s*var\(--blok-text-primary\)/);
-    expect(arc).toMatch(/animation:[^;]*infinite/);
-    expect(arc).not.toMatch(/animation-play-state:\s*paused/);
-    expect(arc).not.toMatch(/opacity:\s*0\s*(;|$)/);
+    expect(bodyOf('[data-blok-assistant-stop]::before')).toBe('');
+    // The square is a drawing (assistant-bar.ts), 10px a side; the sheet gives it no corner of its own.
+    expect(glyph).toMatch(/width:\s*10px/);
+    expect(glyph).toMatch(/height:\s*10px/);
+    expect(glyph).not.toMatch(/border-radius/);
   });
 
   it('actions are outlined pills that rise in one after another', () => {

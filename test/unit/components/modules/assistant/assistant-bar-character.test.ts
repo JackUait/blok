@@ -60,12 +60,11 @@ describe('assistant bar: how it drives Blok', () => {
     vi.restoreAllMocks();
   });
 
-  it('mounts one Blok in each mark, at 24px, and he reacts to presses on his own spot', () => {
+  it('mounts one Blok, at 28px, and he reacts to presses on his own spot', () => {
     const marks = [...bar.element.querySelectorAll('[data-blok-assistant-icon]')];
 
-    expect(vi.mocked(mountCharacter).mock.calls).toEqual([[marks[0], 24], [marks[1], 24]]);
+    expect(vi.mocked(mountCharacter).mock.calls).toEqual([[marks[0], 28]]);
     expect(blok(0).pressOn).toHaveBeenCalledWith(marks[0]);
-    expect(blok(1).pressOn).toHaveBeenCalledWith(marks[1]);
   });
 
   it('keeps him awake on every key typed', () => {
@@ -73,11 +72,10 @@ describe('assistant bar: how it drives Blok', () => {
     fireEvent.input(field());
 
     expect(blok(0).touch).toHaveBeenCalledTimes(1);
-    expect(blok(1).touch).toHaveBeenCalledTimes(1);
   });
 
   it('points his eyes at the end of the typed text, inside the field', () => {
-    const gaze = vi.mocked(blok(1).lookAt).mock.calls[0]?.[0];
+    const gaze = vi.mocked(blok(0).lookAt).mock.calls[0]?.[0];
 
     vi.spyOn(field(), 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 40, 300, 28));
     field().value = 'Write a plan';
@@ -94,7 +92,6 @@ describe('assistant bar: how it drives Blok', () => {
 
     fireEvent.click(bar.element.querySelector('[data-blok-assistant-keep]') as Element);
     expect(blok(0).cheer).toHaveBeenCalledTimes(1);
-    expect(blok(1).cheer).toHaveBeenCalledTimes(1);
     expect(callbacks.onKeep).toHaveBeenCalledTimes(1);
 
     fireEvent.click(bar.element.querySelector('[data-blok-assistant-undo]') as Element);
@@ -102,10 +99,9 @@ describe('assistant bar: how it drives Blok', () => {
     expect(callbacks.onDiscard).toHaveBeenCalledTimes(1);
   });
 
-  it('lets both go on destroy', () => {
+  it('lets him go on destroy', () => {
     bar.destroy();
 
     expect(blok(0).destroy).toHaveBeenCalledTimes(1);
-    expect(blok(1).destroy).toHaveBeenCalledTimes(1);
   });
 });

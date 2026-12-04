@@ -16,6 +16,21 @@
   --blok-ask-ai-index: 0;
 }
 
+/* Blok in the row. The system grab hand over him; a press on him still opens the bar. */
+[data-blok-ask-ai-blok] {
+  cursor: grab;
+}
+
+[data-blok-ask-ai-open]:active [data-blok-ask-ai-blok] {
+  cursor: grabbing;
+}
+
+/* His body, not his box, sits on the label's line: its middle is 2.3 of 20
+   units under the box's middle, 2.76px at 24px. */
+[data-blok-ask-ai-blok] svg {
+  translate: 0 -2.76px;
+}
+
 /* Only motion below. Reduced motion keeps everything above, still. */
 @media (prefers-reduced-motion: no-preference) {
   [data-blok-ask-ai-toggle] svg {

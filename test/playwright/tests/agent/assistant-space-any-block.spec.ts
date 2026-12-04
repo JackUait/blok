@@ -47,7 +47,7 @@ const setup = async (page: Page, blocks: Array<Record<string, unknown>>): Promis
   }, { holder: HOLDER_ID, data: blocks });
 };
 
-const bar = (page: Page) => page.getByRole('dialog', { name: 'Ask AI' });
+const bar = (page: Page) => page.getByRole('dialog', { name: 'Hand it to Blok' });
 
 /** Send a prompt from the open bar; the scripted model gets the caret block in its context. */
 const expectAskedIn = async (page: Page, blockId: string): Promise<void> => {

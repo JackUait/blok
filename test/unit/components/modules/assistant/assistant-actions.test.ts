@@ -117,7 +117,7 @@ const selectWord = (input: HTMLElement): void => {
   window.getSelection()?.addRange(range);
 };
 
-const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Ask AI' });
+const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Hand it to Blok' });
 // By attribute: testing-library names no hidden element.
 const group = (): HTMLElement => {
   const found = bar().querySelector<HTMLElement>('[role="group"][aria-label="Suggestions"]');

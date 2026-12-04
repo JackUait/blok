@@ -79,7 +79,7 @@ const setup = async (page: Page, blocks: Array<Record<string, unknown>> = PAGE, 
   }, { holder: HOLDER_ID, lines, blocks });
 };
 
-const bar = (page: Page) => page.getByRole('dialog', { name: 'Ask AI' });
+const bar = (page: Page) => page.getByRole('dialog', { name: 'Hand it to Blok' });
 const line = (page: Page, n: number) => page.locator(`#${HOLDER_ID} [data-blok-element]`).filter({ hasText: new RegExp(`^Line ${n}$`) });
 const top = async (page: Page): Promise<number> => (await bar(page).boundingBox())?.y ?? NaN;
 
@@ -179,7 +179,8 @@ test.describe('Ask AI bar over the part it wrote', () => {
 
     // The first line well above the window, the last one below it.
     await line(page, 15).evaluate((element) => element.scrollIntoView({ block: 'start' }));
-    await expect.poll(() => top(page)).toBe(16);
+    // 16px from the window's edge, and Blok's 28px over the bar.
+    await expect.poll(() => top(page)).toBe(44);
 
     // Past the end: the bar rides just under the last line, off the window's top.
     await line(page, LINES).evaluate((element) => window.scrollBy(0, element.getBoundingClientRect().bottom + 200));
@@ -187,6 +188,7 @@ test.describe('Ask AI bar over the part it wrote', () => {
     const last = await line(page, LINES).boundingBox();
 
     expect((last?.y ?? 0) + (last?.height ?? 0)).toBeCloseTo(-200, 0);
-    await expect.poll(async () => Math.round((await top(page)) - ((last?.y ?? 0) + (last?.height ?? 0)))).toBe(6);
+    // Blok's room and 2px of air between the last line and the bar.
+    await expect.poll(async () => Math.round((await top(page)) - ((last?.y ?? 0) + (last?.height ?? 0)))).toBe(30);
   });
 });

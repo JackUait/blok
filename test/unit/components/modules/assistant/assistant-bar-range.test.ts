@@ -14,8 +14,10 @@ const callbacks = {
 };
 
 const BAR_HEIGHT = 46;
+// Blok sits on the bar's top edge: SPACE_BEFORE is his 28px of room and 2px of air.
+const SPACE_BEFORE = 30;
 // SPACE_BEFORE + the bar + SPACE_AFTER in assistant-bar.ts.
-const GAP = 6 + BAR_HEIGHT + 10;
+const GAP = SPACE_BEFORE + BAR_HEIGHT + 10;
 
 /** The bar over a generated part: above its first block, no lower than just under its last. */
 describe('assistant bar: over the part it generated', () => {
@@ -68,15 +70,16 @@ describe('assistant bar: over the part it generated', () => {
 
     expect(first.getAttribute('data-blok-ai-gap')).toBe('start');
     expect(first.style.getPropertyValue('--blok-ai-gap-start')).toBe(`${GAP}px`);
-    expect(top()).toBe(300 - GAP + 6);
+    expect(top()).toBe(300 - GAP + SPACE_BEFORE);
   });
 
-  it('sticks to the window\'s top while the part runs past it', () => {
+  it('sticks under the window\'s top while the part runs past it, low enough that Blok is not cut off', () => {
     rects.first = -500;
     rects.last = 400;
     place();
 
-    expect(top()).toBe(16);
+    // 16px from the window's edge, and Blok's 28px over the bar.
+    expect(top()).toBe(16 + 28);
   });
 
   it('stops just under the last block, and scrolls away with it', () => {
@@ -85,13 +88,13 @@ describe('assistant bar: over the part it generated', () => {
     place();
 
     // The last block ends at 0; the bar sits SPACE_BEFORE under it.
-    expect(top()).toBe(6);
+    expect(top()).toBe(SPACE_BEFORE);
 
     rects.first = -1200;
     rects.last = -324;
     place();
 
-    expect(top()).toBe(-294);
+    expect(top()).toBe(-300 + SPACE_BEFORE);
   });
 
   it('stays at the window\'s bottom edge while the part is below the window', () => {

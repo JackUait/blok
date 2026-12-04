@@ -86,7 +86,7 @@ const locked = async (editor: TestEditor): Promise<boolean> => {
   return Array.isArray(schema) && schema.some((property: { databaseLocked?: unknown }) => property.databaseLocked === true);
 };
 
-const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Ask AI' });
+const bar = (): HTMLElement => screen.getByRole('dialog', { name: 'Hand it to Blok' });
 
 const submit = (prompt: string): void => {
   const field = within(bar()).getByRole('textbox');

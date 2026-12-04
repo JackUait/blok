@@ -28,6 +28,13 @@ const ACTIONS = [
 const FULL = 38;
 /** The field row, in px. */
 const ROW = 44;
+/** The room the bar keeps over itself, in px (HEADROOM in assistant-bar.ts). */
+const HEADROOM = 28;
+/**
+ * In place, the bar starts HEADROOM under the block's top, not centred on it.
+ * The block here is 0px tall, so centred would be half a row over its top.
+ */
+const LOWERED = HEADROOM + ROW / 2;
 
 interface Motion {
   target: Element;
@@ -178,7 +185,7 @@ describe('assistant bar: the actions row unfolds and folds', () => {
       finish(last());
       bar.close();
       motions = [];
-      // In place: the bar covers the empty block and holds a gap only for the chips.
+      // In place: the bar covers the empty block and holds a gap for the chips and for how far it sits lowered.
       bar.open(anchor, { left: 0, width: 600 }, true);
       finish(last());
     });
@@ -223,7 +230,7 @@ describe('assistant bar: the actions row unfolds and folds', () => {
       // The unfold from the open in beforeEach is already recorded.
       const unfolds = groupMotions().length;
 
-      expect(held).toBe(FULL);
+      expect(held).toBe(FULL + LOWERED);
       bar.close();
 
       const gap = motionOf(anchor);

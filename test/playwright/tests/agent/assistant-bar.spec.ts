@@ -130,7 +130,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
     const field = bar.getByRole('textbox');
 
     await expect(field).toBeFocused();
@@ -166,7 +166,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('The quick brown fox').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await expect(bar.getByRole('textbox')).toBeFocused();
     // The entrance scales the bar a little; measure where it lands.
@@ -199,7 +199,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await expect(bar.getByRole('textbox')).toBeFocused();
     await bar.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
@@ -219,7 +219,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await expect(bar.getByRole('textbox')).toBeFocused();
     await bar.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
@@ -244,9 +244,9 @@ test.describe('in-editor assistant', () => {
     await words.click();
     await page.keyboard.press('Home');
     await page.keyboard.press('Shift+End');
-    await page.getByRole('menuitem', { name: 'Ask AI' }).click();
+    await page.getByRole('menuitem', { name: 'Hand it to Blok' }).click();
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await expect(bar.getByRole('textbox')).toBeFocused();
     await bar.getByRole('textbox').fill('Make this shorter');
@@ -272,7 +272,7 @@ test.describe('in-editor assistant', () => {
     await expect(skills).toHaveAttribute('aria-expanded', 'true');
     await page.getByRole('menuitem', { name: 'Fix spelling and grammar' }).click();
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await expect(bar.getByText('Done.')).toBeVisible();
 
@@ -295,9 +295,9 @@ test.describe('in-editor assistant', () => {
     await page.mouse.down();
     await page.mouse.move(to.x + 20, to.y + to.height / 2, { steps: 10 });
     await page.mouse.up();
-    await page.getByRole('menuitem', { name: 'Ask AI' }).click();
+    await page.getByRole('menuitem', { name: 'Hand it to Blok' }).click();
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await expect(bar.getByRole('textbox')).toBeFocused();
     await bar.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
@@ -328,7 +328,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Right one').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await expect(bar.getByRole('textbox')).toBeFocused();
     await bar.evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
@@ -351,7 +351,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await expect(bar.getByRole('textbox')).toBeFocused();
     await expect.poll(async () => {
@@ -367,7 +367,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await bar.getByRole('textbox').fill('Add a line');
     await page.keyboard.press('Enter');
@@ -410,7 +410,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('The quick brown fox').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await bar.getByRole('textbox').fill('Add two things');
     await page.keyboard.press('Enter');
@@ -460,7 +460,7 @@ test.describe('in-editor assistant', () => {
     await page.locator(`#${HOLDER_ID} [data-blok-id="empty"] [contenteditable="true"]`).click();
     await page.keyboard.press('Space');
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await bar.getByRole('textbox').fill('Add two things');
     await page.keyboard.press('Enter');
@@ -505,7 +505,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
     const field = bar.getByRole('textbox');
     const summary = bar.getByText('Wrote a draft.');
 
@@ -515,7 +515,7 @@ test.describe('in-editor assistant', () => {
 
     await expect(field).toBeVisible();
     await expect(field).toBeFocused();
-    await expect(field).toHaveAttribute('placeholder', 'Ask a question or request a change…');
+    await expect(field).toHaveAttribute('placeholder', 'So, what next?');
     expect(await field.evaluate((element) => getComputedStyle(element).caretColor)).not.toBe('rgba(0, 0, 0, 0)');
 
     const summaryBox = await summary.boundingBox();
@@ -533,7 +533,7 @@ test.describe('in-editor assistant', () => {
     expect(await savedTexts(page)).toEqual(['The quick brown fox', 'Second', 'Draft one']);
   });
 
-  test('a long answer keeps Blok and the buttons level with its first line', async ({ page }) => {
+  test('a long answer keeps the buttons level with its first line, and Blok up on the bar\'s edge', async ({ page }) => {
     const note = 'Готово: собрал статью «История пиццы: от неаполитанской лепёшки до доставки дроном» с четырьмя фотографиями из Wikimedia, встроенным видео с YouTube, инлайн-ссылками в тексте и блоком «Что почитать и посмотреть» в конце.';
 
     await setup(page, [insertCall('Draft one'), reply(note)]);
@@ -541,7 +541,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await bar.getByRole('textbox').fill('Write an article');
     await page.keyboard.press('Enter');
@@ -552,18 +552,19 @@ test.describe('in-editor assistant', () => {
 
     const geometry = await bar.evaluate((element) => {
       const text = element.querySelector('[data-blok-assistant-summary]');
-      const mark = element.querySelector('[data-blok-assistant-head] [data-blok-assistant-icon]');
+      const mark = element.querySelector('[data-blok-assistant-icon]');
       const keep = element.querySelector('[data-blok-assistant-keep]');
       const line = text === null ? 0 : parseFloat(getComputedStyle(text).lineHeight);
       const box = (node: Element | null): DOMRect | undefined => node?.getBoundingClientRect();
 
-      return { line, text: box(text), mark: box(mark), keep: box(keep) };
+      return { line, text: box(text), mark: box(mark), keep: box(keep), edge: element.getBoundingClientRect().top };
     });
     const middle = (rect: DOMRect | undefined): number => (rect?.top ?? 0) + (rect?.height ?? 0) / 2;
     const firstLine = (geometry.text?.top ?? 0) + geometry.line / 2;
 
     expect(geometry.text?.height ?? 0).toBeGreaterThan(geometry.line * 2);
-    expect(Math.abs(middle(geometry.mark) - firstLine)).toBeLessThanOrEqual(2);
+    // His seat ends on the bar's top edge (1px line), however tall the answer under him is.
+    expect((geometry.mark?.bottom ?? 0) - geometry.edge).toBeCloseTo(1, 0);
     expect(Math.abs(middle(geometry.keep) - firstLine)).toBeLessThanOrEqual(2);
 
     // The bloom ends with the whole answer shown, sharp.
@@ -585,7 +586,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await bar.getByRole('textbox').fill('Write two drafts');
     await page.keyboard.press('Enter');
@@ -605,7 +606,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await bar.getByRole('textbox').fill('Add a line');
     await page.keyboard.press('Enter');
@@ -630,7 +631,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
 
     await bar.getByRole('textbox').fill('Write something');
     await page.keyboard.press('Enter');
@@ -651,7 +652,7 @@ test.describe('in-editor assistant', () => {
     await page.getByText('Second').click();
     await page.keyboard.press(`${MOD}+j`);
 
-    const bar = page.getByRole('dialog', { name: 'Ask AI' });
+    const bar = page.getByRole('dialog', { name: 'Hand it to Blok' });
     const field = bar.getByRole('textbox');
 
     await field.fill('Add a line');

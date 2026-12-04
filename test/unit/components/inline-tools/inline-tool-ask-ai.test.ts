@@ -53,6 +53,15 @@ describe('AskAiInlineTool', () => {
     expect(within(row).getByRole('menuitem', { name: 'Ask AI' }).className).not.toContain('font-medium');
   });
 
+  it('marks Blok in the row, and only him: the skills\' icons are not Blok', () => {
+    const { row } = setup();
+    const bloks = [...row.querySelectorAll('[data-blok-ask-ai-blok]')];
+
+    expect(bloks).toHaveLength(1);
+    expect(bloks[0].closest('[data-blok-ask-ai-open]')).not.toBeNull();
+    expect(bloks[0].querySelector('svg[data-blok-character]')).not.toBeNull();
+  });
+
   it('keeps the skills folded until the toggle opens them, and folds them again', () => {
     const { row } = setup();
     const toggle = within(row).getByRole('menuitem', { name: 'Suggestions' });

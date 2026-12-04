@@ -80,15 +80,30 @@ describe('assistant bar: action buttons and Insert', () => {
     expect(buttons.map((button) => button.style.getPropertyValue('--blok-assistant-action-index'))).toEqual(['0', '1']);
   });
 
-  it('shows Keep and Discard as labelled pills, each with its icon', () => {
+  it('shows Keep and Discard as icon buttons: named for screen readers, with no visible text', () => {
     bar.render({ kind: 'answered', reply: 'Shortened the text.', changed: true, edited: true });
 
     ['assistant.discard', 'assistant.keep'].forEach((name) => {
       const button = within(bar.element).getByRole('button', { name });
 
-      expect(button).toHaveTextContent(name);
+      expect(button.textContent?.trim()).toBe('');
       expect(button.querySelector('svg')).not.toBeNull();
     });
+  });
+
+  it('Keep carries its check and Blok\'s happy eyes, both hidden from screen readers', () => {
+    bar.render({ kind: 'answered', reply: 'Shortened the text.', changed: true, edited: true });
+
+    const keep = within(bar.element).getByRole('button', { name: 'assistant.keep' });
+    const drawings = [...keep.querySelectorAll('svg')];
+
+    expect(drawings).toHaveLength(2);
+    expect(drawings[0].hasAttribute('data-blok-assistant-keep-check')).toBe(true);
+    expect(drawings[1].hasAttribute('data-blok-assistant-keep-eyes')).toBe(true);
+    drawings.forEach((drawing) => expect(drawing.getAttribute('aria-hidden')).toBe('true'));
+    // Two arcs, and no mouth.
+    expect(drawings[1].querySelectorAll('path')).toHaveLength(1);
+    expect(drawings[1].querySelector('path')?.getAttribute('d')?.match(/q/g)).toHaveLength(2);
   });
 
   it('shows Stop as a round stop key named Stop, with no visible text', () => {
@@ -98,6 +113,11 @@ describe('assistant bar: action buttons and Insert', () => {
 
     expect(stop.hasAttribute('data-blok-assistant-stop')).toBe(true);
     expect(stop.textContent).toBe('');
+
+    // A square with a 2px corner on a 10px side. A 4px corner made it a dot, and the button read as "record".
+    const square = stop.querySelector('[data-blok-assistant-stop-glyph] rect');
+
+    expect([square?.getAttribute('width'), square?.getAttribute('height'), square?.getAttribute('rx')]).toEqual(['10', '10', '2']);
   });
 
   it('puts the actions under the field, so the field never moves when they hide', () => {
@@ -128,7 +148,7 @@ describe('assistant bar: action buttons and Insert', () => {
     expect(group().hidden).toBe(true);
   });
 
-  it('covers an empty block with its field row, and grows the actions down, not over the block above', () => {
+  it('covers an empty block from a Blok\'s height under its top, so he never stands on the block above', () => {
     const ROW = 44;
     const ACTIONS_HEIGHT = 38;
     const rect = (top: number, height: number): DOMRect => new DOMRect(0, top, 600, height);
@@ -141,8 +161,10 @@ describe('assistant bar: action buttons and Insert', () => {
 
     bar.open(anchor, { left: 0, width: 600 }, true);
 
-    // The field row is centred on the 24px block: 100 + (24 - 44) / 2.
-    expect(bar.element.style.top).toBe('90px');
+    // Centred on the 24px block the row would start at 90; Blok needs 28px over it inside the block's own place.
+    expect(bar.element.style.top).toBe('128px');
+    // The page opens for the actions (38px) and for the 38px the bar moved down.
+    expect(anchor.style.getPropertyValue('--blok-ai-gap')).toBe('76px');
   });
 
   it('offers Insert for an answer that did not edit the page', () => {

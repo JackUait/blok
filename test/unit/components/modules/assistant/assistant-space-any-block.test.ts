@@ -85,7 +85,7 @@ const pressSpace = (target: HTMLElement): KeyboardEvent => {
   return event;
 };
 
-const barOpen = (): boolean => screen.queryByRole('dialog', { name: 'Ask AI' }) !== null;
+const barOpen = (): boolean => screen.queryByRole('dialog', { name: 'Hand it to Blok' }) !== null;
 
 describe('assistant: space in any empty block', () => {
   beforeEach(() => {
@@ -147,7 +147,7 @@ describe('assistant: space in any empty block', () => {
     caretIn(editable('b'));
     pressSpace(editable('b'));
 
-    const field = within(screen.getByRole('dialog', { name: 'Ask AI' })).getByRole('textbox');
+    const field = within(screen.getByRole('dialog', { name: 'Hand it to Blok' })).getByRole('textbox');
 
     if (!(field instanceof HTMLTextAreaElement)) {
       throw new Error('prompt field is not a textarea');

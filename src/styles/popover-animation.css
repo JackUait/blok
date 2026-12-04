@@ -442,7 +442,20 @@
         margin-block-end: var(--blok-menu-row-gap);
       }
     }
+  }
+}
 
+/* A phone keeps its menus as they were: the code language picker's family lines are desktop only. */
+@media (max-width: 650px) {
+  [data-blok-popover-item-separator]:has(+ [data-blok-popover-item-html] > [data-blok-code-language-section]) {
+    display: none;
+  }
+}
+
+/* Section labels, in every popover: the inline toolbar's card too, since Cmd+K opens the link card in it.
+   Desktop only, like the menu geometry. */
+@media (min-width: 651px) {
+  [data-blok-popover-container] {
     /* A section label (rules 3, 4, 5). line-height: normal makes its box the text's box, so the gaps land on the text.
        The top counts the 4px above it: the list's padding, or a search field's gap. The bottom counts the next row's 1px gap. */
     [data-blok-menu-label] {

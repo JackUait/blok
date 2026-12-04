@@ -30,7 +30,7 @@ import type { PageConfig, PageSearchResult } from '../../tools/page/types';
 // The suggestion row and the error that takes its place share this box, so
 // the card keeps its height when an address is refused.
 const TYPED_ROW_BOX = 'flex items-start gap-(--blok-menu-icon-gap) min-h-[46px] px-(--blok-menu-plate-pad) py-[5px] mobile:gap-2 mobile:ps-0.5 mobile:pe-2';
-const SUGGESTION_ROW_BASE = `${TYPED_ROW_BOX} w-full mt-(--blok-menu-search-gap) rounded-(--blok-radius-inner,var(--blok-radius-control)) text-left appearance-none border-0 font-[inherit] outline-hidden`;
+const SUGGESTION_ROW_BASE = `${TYPED_ROW_BOX} w-full mt-2 not-mobile:mt-(--blok-menu-search-gap) rounded-(--blok-radius-inner,var(--blok-radius-control)) text-left appearance-none border-0 font-[inherit] outline-hidden`;
 // Lit from the start: Enter adds this link.
 const SUGGESTION_ROW_VALID = `${SUGGESTION_ROW_BASE} cursor-pointer bg-item-hover-bg active:scale-[0.985]`;
 const SUGGESTION_ROW_INVALID = `${SUGGESTION_ROW_BASE} bg-transparent pointer-events-none`;
@@ -527,7 +527,7 @@ export class LinkInlineTool implements InlineTool {
     error.id = this.errorId;
     // w-0 + min-w-full for the same reason as the suggestion wrapper: a long
     // localized message must not widen the content-driven card.
-    error.className = 'w-0 min-w-full mt-(--blok-menu-search-gap)';
+    error.className = 'w-0 min-w-full mt-2 not-mobile:mt-(--blok-menu-search-gap)';
     error.setAttribute('data-blok-link-tool-error', '');
     error.setAttribute('role', 'alert');
     error.hidden = true;
@@ -726,7 +726,7 @@ export class LinkInlineTool implements InlineTool {
     options.hidden = true;
 
     // Positioned, so a row's offsetTop is measured from the list itself.
-    options.className = 'relative pt-(--blok-menu-search-gap) mobile:pb-0.5';
+    options.className = 'relative pt-2 not-mobile:pt-(--blok-menu-search-gap) mobile:pb-0.5';
     options.setAttribute(DATA_ATTR.popoverScroller, '');
     options.addEventListener('scroll', () => this.markScrollEdges(), { passive: true });
     options.append(...[this.nodes.recent, this.nodes.pages, this.nodes.headings, this.nodes.kinds].filter((node) => node !== null));

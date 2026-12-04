@@ -593,6 +593,9 @@ test.describe('editor chrome accessibility', () => {
       // The trigger must point at the tooltip, otherwise the description is
       // invisible to assistive tech even while it is painted on screen.
       await expect(plusButton).toHaveAttribute('aria-describedby', /.+/);
+      // A stalled WebKit can leave the fade-in at its first frames with no
+      // transition counted as running, so axe would read faint text.
+      await expect(tooltip).toHaveCSS('opacity', '1');
 
       await expectNoA11yViolations(page, {
         include: TOOLTIP_INTERFACE_SELECTOR,

@@ -2,7 +2,185 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## [3.0.0](https://github.com/JackUait/blok/compare/v2.1.0...v3.0.0) (2026-12-04)
+
+### Breaking Changes
+
+- **Go module path** — The Go server and MCP packages now live under `github.com/JackUait/blok/packages/server/go/v3`.
+  - Old: `.../packages/server/go/v2/...`. New: `.../packages/server/go/v3/...`.
+  - Update your import paths, then run `go get github.com/JackUait/blok/packages/server/go/v3@v3.0.0`.
+- **Enter on a focused control** — Enter, Backspace, Delete and "/" on a focused button, link or control inside a block now go to that control.
+  - Old: Blok added or merged blocks and fired `config.onEnter` / `config.onSubmit`. New: the browser activates the control, and neither callback fires.
+  - A custom tool that handles Enter on its own button in keydown now also gets the native click. Call `event.preventDefault()` there, or rely on the click.
+- **macOS undo keys** — On macOS, undo and redo are Cmd+Z, Cmd+Shift+Z and Cmd+Y, as in Notion. Ctrl chords no longer undo or redo.
+  - Old: Ctrl+Z, Ctrl+Shift+Z, Ctrl+Cmd+Z and Ctrl+Y undid or redid, and Cmd+Y reached tools. New: the Ctrl chords do nothing, and Blok takes Cmd+Y for redo.
+  - A tool with a Cmd+Y shortcut no longer fires on macOS. Give it another key, or call `history.undo()` / `history.redo()` from your own handler.
+- **Block menu actions keep blocks selected** — Turn into, Duplicate and tunes that close the block menu leave the result block-selected with no caret.
+  - Old: the caret went back into the block. New: the block stays selected.
+  - `api.toolbar.toggleBlockSettings(false)` called from inside the open menu also keeps the block selected.
+  - A tune that needs the caret afterwards calls `api.caret.setToBlock()`.
+- **Copied HTML** — Blok's copied `text/html` is now built from block data, not from the rendered page.
+  - Lists copy as nested `ul`/`ol`/`li` with `checked` and `start`. Dividers, toggles and callouts copy as `hr`, `details` and `aside`.
+  - Tables keep cell lists, colors and merges. Code keeps `data-blok-code-language` and `data-blok-code-filename`. Media blocks copy as links.
+  - A copy inside one block writes clean inline html. Code that parses Blok's copied html must expect this markup.
+- **Copied plain text** — Blok's copied `text/plain` keeps more of the structure.
+  - A text selection across blocks copies as Markdown and also writes `application/x-blok`. Partly selected blocks keep their type.
+  - A table cell range with merged cells writes one field per grid column. Covered slots are empty.
+  - A page link or mention copies as `[Title](url)` when the host resolved the page. Before, it copied as "Page".
+- **Read-only copy** — In read-only mode, a copy across blocks writes Blok's clipboard formats, and Cmd+A selects blocks.
+  - Old: the clipboard got the browser's own HTML and text, and Cmd+A selected the whole page. New: semantic HTML, Markdown `text/plain` and `application/x-blok`.
+  - Read Blok's HTML or the `application/x-blok` JSON instead of the browser's native HTML.
+- **Pasted page ids** — A pasted page id stays a mention or page link only when the page is in the document or `resolve` returns it.
+  - Old: any pasted page id became a live mention or page link. New: otherwise it pastes as plain text, or as a plain link when it had an href.
+  - Give the page tool a `resolve` that returns the pages the user may see. Mentions copied from other documents then keep working.
+- **Pasted HTML table headings** — A pasted HTML table gets a heading row only from `<thead>` or a first row of `<th>` cells.
+  - Old: any table with two or more rows got a heading row or column. New: Blok's `data-blok-table-headings` mark still wins.
+  - Turn the heading row on after pasting, or put `<thead>` or `<th>` in the source html.
+- **`markdownToBlocks` nested lists** — `markdownToBlocks`, `markdownToBlocksWithReport` and the server's `markdownToBlocks` return nested lists as a tree.
+  - Old: nested items came back flat with only `data.depth`. New: they carry `parent`, and their parent item lists them in `content`.
+  - Set `parent` only on returned blocks that have none. When you filter the result, keep each item with its subtree.
+- **Markdown image alt** — `markdownToBlocks` and Markdown paste turn `![A](url)` into `{ url, alt: 'A' }`, with no caption.
+  - Old: `{ url, caption: 'A', alt: 'A' }`. New: there is no `caption`.
+  - To keep the old look, copy `alt` into `caption` after import.
+- **Callout Markdown export** — A callout exports as a GitHub alert, and its children follow inside the quote.
+  - Old: `> 💡 body`. New: `> [!KIND]`, a blank `>` line, then the children. KIND is `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION` or `CALLOUT`.
+  - Read the marker instead of the emoji. `> [!CALLOUT]` now imports as a callout.
+- **HTML attribute escaping** — `blocksToHtml`, `sanitizeHtmlFragment`, the other `@bloklabs/core/view` outputs and the server runtime now escape `<` and `>` in attribute values.
+  - Old: `title="1 < 2"`. New: `title="1 &lt; 2"`. The parsed result is the same.
+  - Update exact-string snapshots.
+- **`ViewInlineElement` read on demand** — `ViewInlineElement.html` and `.text` are now computed on first read, not when the element is built.
+  - A renderer that keeps the element and reads them later sees changes that later renderers made.
+  - Read `html` and `text` inside the renderer, or copy them there.
+- **Static view code markup** — With `classes: true`, the static view's code block puts its card classes on an inner div.
+  - Old: the block root carried the border, radius, background and overflow. New: the root carries only `flex flex-col my-2`.
+  - With `view.css` nothing changes on screen. Custom CSS aimed at the root's border or background must target its first child.
+- **Table cell menu** — The table cell menu now offers only Color, Merge or Unmerge cells, and Clear contents.
+  - Old: it also had Alignment and Copy. New: saved alignment still renders and agents can still set it. Copy stays on Cmd/Ctrl+C.
+  - Hosts that relied on these rows need their own UI.
+- **Table look** — Tables have a new look: taller rows, warm ink, square corners, new grips, and add bars 8px from the grid.
+  - Old: `--blok-table-border` was `#d1d5db` and `--blok-radius-table` was `2px`. New: `#e6e5e3` and `0`.
+  - The grip and add-bar tokens now apply in every theme. New tokens: `--blok-table-text`, `--blok-table-accent`, `--blok-table-grip-hover-border`.
+  - To keep the old look, set the old token values on `:root`.
+- **Presence faces** — Anonymous presence faces are full-colour ink drawings on a wash of the peer colour.
+  - Old: `--blok-presence-glyph` was a one-colour mask on the full peer colour. New: it is a finished image painted over the whole face.
+  - A host element with `data-blok-presence-glyph` must set `--blok-presence-color` and drop its own inline background.
+  - A custom `--blok-presence-glyph` must be an image, not a mask.
+- **Video `glow` option removed** — A playing video no longer paints a blurred glow behind the player.
+  - Old: `glow: 'more' | 'less' | 'minimal' | 'none'` set the glow, and `'minimal'` was the default. New: there is never a glow, and the `VideoGlow` type is gone.
+  - Delete `glow` from the Video tool config and drop any `VideoGlow` import. A leftover `glow` key is an error in TypeScript and is ignored in JS.
+- **Heading levels outside `levels`** — A pasted or loaded heading whose level is not in `levels` now takes the nearest allowed level.
+  - Old: it took the default level, so with `[2, 3]` level 1 became 3. New: level 1 becomes 2, and a tie goes to the deeper level.
+  - Levels outside 1 to 6 still take the default level. Add every level you need to `levels`.
+- **Heading and list style rows** — The heading and list block menus no longer change the level or style in place. Use Turn into instead.
+  - Old: the items `header-level-1` to `header-level-6` (with `data-blok-header-level`) and `list-style-unordered`, `list-style-ordered` and `list-style-checklist`. New: none of them exist.
+  - The list tool has no `renderSettings`, and it is gone from the `List` type. The list `styles` config now limits what Turn into offers.
+  - `levelOverrides[n].name` no longer shows in the block menu. It still sets the placeholder.
+- **Tabs in code blocks** — Tab, and Enter's auto-indent in a code block, now insert a tab character shown two columns wide.
+  - Old: both inserted two spaces. New: they insert a tab. Shift+Tab removes one tab, or up to two spaces in older code.
+  - Saved documents need no change. Code that processes code text should expect tabs.
+- **File cards read their file** — A file card now draws an object from the file, so it reads the file when the card nears the screen.
+  - Old: the card made no request. New: it reads the start of a text file, a whole Office file up to 20 MiB, and the ranges a PDF or video needs.
+  - The card shows the size only for archives and unknown types. Read `data.size` to show it yourself.
+  - Set `cardPreview: false` in the file tool config to keep the plain card and make no request.
+- **PDF previews** — A PDF opens in Blok's own viewer, drawn by pdf.js, in place of the browser's viewer in an iframe. Older browsers keep the iframe.
+  - Old: `iframe[data-role=file-preview-frame]`. New: `[data-role=file-preview-pdf]` with one `[data-role=file-preview-pdf-page]` per page.
+  - A host with a strict CSP should allow `worker-src blob:`.
+- **Removed media CSS variables** — Several tabs, image, video and audio variables are gone, and the audio player has new size defaults.
+  - Removed: `--blok-tabs-band`, `--blok-tabs-inner-radius`, `--blok-image-frame-ring`, `--blok-image-frame-ring-strong`, `--blok-image-readout-bg`, `--blok-image-readout-fg`, `--blok-video-error-scanline`, `--blok-video-error-roll`, `--blok-video-error-split-red`, `--blok-video-error-split-cyan`, `--blok-audio-halo`, `--blok-audio-speed-pct`, `--blok-audio-flatline`, `--blok-audio-error-ink`, `--blok-audio-cover-glow`, every `--blok-audio-disc-*` and the image markup `--blok-markup-*` size variables.
+  - Audio defaults: `--blok-audio-cover-size` is 44px (was 104px) and `--blok-audio-wave-height` is 120px (was 56px). Move `--blok-audio-bar-head` overrides to `--blok-audio-bar-played`.
+  - Move `--blok-tabs-band` overrides to `--blok-tabs-sheet` or `--blok-tabs-edge`. For a short audio player, set `compact: true` on the block.
+- **Media block look** — The file, image, video, audio, bookmark, tabs and unknown blocks, and the `:` emoji menu, have new markup and styles.
+  - Changed hooks: the uploader has no tabs and carries `[data-mode="upload|link"]`. File uploading, file previews, the image editor, the player settings cards, bookmark cards and the stub block have new classes and data roles.
+  - Still there: `[data-blok-media-empty-state]`, `[data-action="choose-file"]`, `[data-action="submit-url"]` and the bookmark's `data-blok-testid` values. Saved data is unchanged.
+  - Restyle or re-select against the new hooks. To keep the old bookmark text sizes, set `style.fontSize.bookmark.title` to 14px and `description` to 12px.
+- **Icon names end in 20** — Every 20-unit icon exported from `@bloklabs/core/icons` now carries a `20` suffix. The unsuffixed names are gone.
+  - Old: `IconTrash`, `IconH1`, `IconPaintRoller`. New: `IconTrash20`, `IconH120`, `IconPaintRoller20`.
+  - Add `20` to each imported icon name.
+- **Unused icons removed** — Icons that nothing in Blok drew are no longer exported from `@bloklabs/core/icons`.
+  - Removed: `IconInsertAbove`, `IconInsertBelow`, `IconInsertLeft`, `IconInsertRight`, `IconEmojiBall`, `IconEmojiBowl`, `IconEmojiGamepad`, `IconEmojiGlobe`, `IconEmojiHearts`, `IconEmojiSprout`, `IconEmojiUtensils`, `IconEmojiWink`, `IconCheckboxFilled`, `IconCrop`, `IconHeading`, `IconList`, `IconMultiSelect`, `IconPlacement`.
+  - Copy the SVG string from 2.1.0, or use a close icon such as `IconH120`, `IconListBulleted20` or `IconCheckbox20`.
+- **Menu widths** — Core, inline, table and media menus open at one fixed width per language. They no longer grow with their content.
+  - Old: the toolbox was at least 220px and as wide as its widest row, the block menu at least 280px, and the convert menus 232px. New: in English the toolbox is 324px and the block menu 265px.
+  - A long custom toolbox title or tune label ends in "..." instead of widening the menu.
+  - A tool that needs a wider block menu sets `blockMenu.minWidth`. Nothing makes a menu narrower.
+- **Block toolbar colors** — The "+" button and the drag handle read their own variables.
+  - Old: icons took `--blok-text-secondary`, and hover took `--blok-bg-light`. New: `--blok-toolbar-icon` and `--blok-toolbar-hover-bg`.
+  - A theme that recolored these controls through `--blok-text-secondary` must set the two new variables.
+- **Block menu colors** — The block menu's rows no longer read `--blok-popover-item-label-text`.
+  - Old: rows took `--blok-popover-item-label-text`. New: `--blok-block-menu-label`, `--blok-block-menu-hint` and `--blok-block-menu-field-bg`.
+  - Restyle the block menu through the new variables.
+- **Corner tokens** — Two radius defaults change, and the selection tint stops following the tool's frame.
+  - Old: `--blok-radius-field` 8px and `--blok-radius-control-lg` 8px. New: 7px and 10px. Set them back on the editor root to keep the old corners.
+  - The selected-block tint is a flat `--blok-radius-selection` (4px) on every block. It no longer follows a tool's `frameRadius`.
+  - The loading skeleton's heading bar takes `--blok-radius-control` and no longer reads `--blok-skeleton-radius`. Target `[data-blok-skeleton-bar="heading"]` to restyle it.
+- **Light-theme grays** — Menu row hover, the field fill and secondary text use lighter, warmer grays. The dark theme is unchanged.
+  - Old: `--blok-item-hover-bg` and `--blok-item-focus-bg` were `rgba(55, 53, 47, 0.08)`. New: `rgba(55, 53, 47, 0.055)`.
+  - Old: `--blok-gray-text`, `--blok-text-secondary` and `--blok-database-add-text` were `#646a79`. New: `#6b6a65`.
+  - Set the old values in your own stylesheet to keep the old look.
+- **Field focus ring** — A focused text field keeps its fill and shows a 2px ring inside its box, including after a click.
+  - Old: a focused field took `--blok-popover-border` as its border and dropped its fill. New: a 2px ring in `--blok-focus-ring`.
+  - Hosts that restyled field focus through `--blok-popover-border` should set `--blok-focus-ring`.
+- **Escape on a submenu** — Escape on a nested menu puts focus back in the parent menu.
+  - Old: focus landed on `<body>`. New: focus goes to the parent's search field if it has one, else to its item list.
+  - A host that relied on `<body>` should read `document.activeElement`.
+- **Inline toolbar submenus** — A tool's menu opens 4px under its own button and covers the tools below it.
+  - Old: the inline toolbar's default `children.placement` was `'below'`. New: `'over'`, a new placement value.
+  - A custom inline tool that wants the old spot sets `children: { placement: 'below' }`.
+- **Equation and superscript in a ⋯ menu** — The inline toolbar ends with a ⋯ button that holds Equation, Superscript and Subscript.
+  - Old: grid buttons with `data-blok-item-name` `"equation"` and `"sup-sub"`. New: click `"more"`, then the row.
+  - Shortcuts work as before. Tests that clicked those buttons must open ⋯ first.
+- **Ask AI character** — Blok, a rounded square with eyes, replaces the rose in the Ask AI bar and in the toolbar's Ask AI row.
+  - Old: `[data-blok-assistant-icon]` held the rose, a `[data-blok-assistant-light]` path, and the `blok-assistant-rose`, `blok-assistant-light`, `blok-assistant-bloom*` and `blok-ask-ai-light-in` keyframes. New: `svg[data-blok-character]`, whose value is its state.
+  - Drop rules that target the removed attribute or keyframes.
+  - Recolor with `color` on `[data-blok-assistant-icon]`, and the working hues with `--blok-ai-hue-1` to `--blok-ai-hue-4`.
+- **Find bar strings** — An editable editor's find field and counter read new i18n keys. With no match, only the close button shows.
+  - Old: `find.placeholder` ("Find in page") and `find.noResults` ("No results"). New: `find.findOrReplace` ("Find or replace…") and `find.notFound` ("Not found").
+  - A read-only editor keeps `find.placeholder`. If you override the old keys, override the new ones too.
+  - With no match, the options, Previous, Next and Replace buttons are hidden.
+- **Find bar markup** — Replace is a loop button next to the close. Its panel opens down with the replace field, Replace all and Replace.
+  - Old: a split button `data-blok-find-split`, with `data-blok-find-replace-menu` (test id `find-replace-menu`) holding Replace all. New: a Replace all button with test id `find-replace-all`.
+  - Old: `data-blok-find-lens`, `data-blok-find-lens-box`, `data-blok-find-lens-arrive` and `find-lens` test ids. New: matches are drawn in `data-blok-find-marks`.
+  - The find fields no longer carry `data-blok-field`. Point selectors at the new hooks.
+- **Find bar tokens** — The bar is taller with gray icons, and matches are yellow marker strokes.
+  - Old: `--blok-find-control-size` 28px, with icons in `--blok-text-primary`. New: 34px and `--blok-find-icon`. Set both back to keep the old size and ink.
+  - `--blok-find-lens-ring`, `--blok-find-empty-bg` and `--blok-find-empty-border` are removed. Delete them from your theme.
+  - `--blok-find-match-active-bg` is now solid, with text in `--blok-find-match-active-text`. A theme with a see-through active fill should set that text color too.
+- **Link card** — Recent links are plain rows with a link sign, and the typed-address row has no Enter mark.
+  - Old: favicon or letter tiles (`data-link-recent-tile`, `data-link-recent-monogram`, `data-link-recent-row`, `data-link-recent-title`). New: rows with no picture. A stored favicon is ignored.
+  - Old: the row ended with an Enter mark, `data-link-suggestion-enter-hint`. New: no mark and no line above the row.
+  - The error region now holds `[data-link-error-title]` and `[data-link-error-reason]`. Read the title from `[data-link-error-title]`.
+- **Editor chrome look** — Menus, cards, pickers and the block toolbar take Notion's measured look. Hosts with CSS overrides or screenshot tests will notice.
+  - Every menu has 28px rows on 4px plates, a 12px content edge and labels starting at 40px. Restyle spacing through the `--blok-menu-*` tokens.
+  - Corners follow one set of rules: cards 10, the inline toolbar card 14, dialogs 12, fields 7, checkboxes 1.5, the tabs frame 16.
+  - The color picker lists named colors in two columns. Background fills are rounded and reach a little past the text. Icons are redrawn, and labels are no longer in capitals.
+- **CLI Node version** — `@bloklabs/cli` now uses jsdom 31 and needs a newer Node.
+  - Old: Node `^20.19.0 || ^22.13.0 || >=24.0.0`. New: Node `^22.22.2 || ^24.15.0 || >=26.0.0`.
+  - Upgrade Node to 22.22.2+, 24.15+ or 26+ before you install the CLI.
+- **Video tokens in `view.css`** — `@bloklabs/core/view.css` no longer defines the `--blok-video-*` custom properties.
+  - Old: importing `view.css` set them on the theme root. New: it does not. The editor's own CSS still defines them.
+  - If your host reads a `--blok-video-*` value from `view.css` alone, define it in your own stylesheet.
+- **Emoji picker build chunk** — `dist/tool-entries/tool-callout-emoji-picker.mjs` is gone, so a Paragraph-only import no longer ships the emoji picker.
+  - Old: the file could be reached through the `./dist/*` export. New: it does not exist.
+  - Import `preloadEmojiData` from `@bloklabs/core/tools`.
+- **MCP option checks** — `@bloklabs/mcp` and the C# `AddBlokMcp` now refuse bad `schema`, `pageTitles`, `handleIdleMs` and `maxHandlesPerPrincipal` values at startup.
+  - Old: `schema: 'bogus'` threw a raw TypeError, and `handleIdleMs: 0`, negatives and `maxHandlesPerPrincipal: 0` were accepted. New: each throws an error naming the option.
+  - C#: a zero, negative or fractional `HandleIdleTimeout`, a `MaxHandlesPerPrincipal` of 0 or less, or a bad `Schema` makes `AddBlokMcp` throw `InvalidOperationException`.
+  - Pass an allowed value, or a positive whole number, or leave the option out for its default.
+- **MCP nesting limit** — Every MCP build refuses JSON nested deeper than 48 levels of objects and arrays.
+  - Old: `@bloklabs/mcp` took any depth. New: deeper arguments get `INVALID_ARGS`, and so does a batch or undo that would nest the document deeper.
+  - A stored or endpoint document deeper than 48 levels is refused with `SOURCE_UNAVAILABLE`.
+  - Flatten deeply nested block data before `blok-mcp` opens it.
+- **Lone surrogates in MCP** — `@bloklabs/mcp` reads a lone UTF-16 surrogate as U+FFFD, as the C#, Go and Rust builds do.
+  - Old: a document kept `"\ud800"` and a save wrote the escape back. New: it saves U+FFFD as UTF-8, so the file and its version hash change.
+  - A request id holding a lone surrogate is echoed with U+FFFD. Clients must match answers by that form.
+- **`blok-mcp --http` port** — The Node, C# and Go builds refuse an `--http` port that is not plain digits from 0 to 65535, and exit 1.
+  - Old: Node read `0x10` as 16 and `1e3` as 1000. C# and Go took values like `" 0"` or `"000001"`. New: all of these exit 1.
+  - A failed bind prints Node's one-line `Cannot listen on ...` message and exits 1. Scripts matching the old text must update.
+  - Pass a plain port. In Node the bind error keeps its `code`, so a retry on `EADDRINUSE` still works.
+- **Doc endpoint header encoding** — The Go and C# servers send the `--doc-endpoint-auth` value and `Blok-Doc-Version` as Latin-1, and refuse what Node's fetch refuses.
+  - Old: Go sent U+0080 to U+00FF as UTF-8 bytes, and C# refused them. New: both send them as one Latin-1 byte each.
+  - A control character other than tab, or one past U+00FF, now fails with "cannot be sent as a header" and the room cannot load or save.
+  - Use ASCII credentials and versions, or decode the header as Latin-1.
 
 ### Features
 
@@ -44,44 +222,6 @@ All notable changes to this project will be documented in this file.
 - **MCP errors on a host server** — An unexpected error in a tool call or a prompt request on a host's MCP server answers `-32603` "Blok could not run this call." and goes to the log in full.
   - Its text never reaches the client. Blok's own protocol errors pass as they are.
   - In Node, `attach` refuses a host that lists its own tools without `callTool`, or its own prompts without `getPrompt`.
-
-### Bug Fixes
-
-- **MCP page creator webhook** — In Node, `--create-page` reads at most 64 KiB of the answer. A 200 answer that is not JSON is logged with the start of its body.
-- **MCP failed saves** — In the C# and Rust builds, a stored save that fails no longer keeps the unsaved edits or their undo step in memory.
-- **MCP orphaned pages** — The C#, Go and Rust builds list the pages a failed batch made in `error.details.orphaned`, wherever the batch stopped before writing its parent.
-  - A page the parent document still links is left out.
-  - A parent save the source refuses still lists nothing.
-- **MCP stored handle identity** — In the Go and C# builds, a stored handle now acts for the client that opened it, as in Node.
-  - Go: every batch writes as the opener's actor. Before, a later call wrote as its own client.
-  - C#: pages a batch makes or renames are opened as the opener. Before, they were opened as the current caller.
-
-## [2.2.0](https://github.com/JackUait/blok/compare/v2.1.0...v2.2.0) (2026-11-09)
-
-### Breaking Changes
-
-- **MCP option checks** — `@bloklabs/mcp` and the C# `AddBlokMcp` now refuse bad `schema`, `pageTitles`, `handleIdleMs` and `maxHandlesPerPrincipal` values at startup.
-  - Old: `schema: 'bogus'` threw a raw TypeError, and `handleIdleMs: 0`, negatives and `maxHandlesPerPrincipal: 0` were accepted. New: each throws an error naming the option.
-  - C#: a zero, negative or fractional `HandleIdleTimeout`, a `MaxHandlesPerPrincipal` of 0 or less, or a bad `Schema` makes `AddBlokMcp` throw `InvalidOperationException`.
-  - Pass an allowed value, or a positive whole number, or leave the option out for its default.
-- **MCP nesting limit** — Every MCP build refuses JSON nested deeper than 48 levels of objects and arrays.
-  - Old: `@bloklabs/mcp` took any depth. New: deeper arguments get `INVALID_ARGS`, and so does a batch or undo that would nest the document deeper.
-  - A stored or endpoint document deeper than 48 levels is refused with `SOURCE_UNAVAILABLE`.
-  - Flatten deeply nested block data before `blok-mcp` opens it.
-- **Lone surrogates in MCP** — `@bloklabs/mcp` reads a lone UTF-16 surrogate as U+FFFD, as the C#, Go and Rust builds do.
-  - Old: a document kept `"\ud800"` and a save wrote the escape back. New: it saves U+FFFD as UTF-8, so the file and its version hash change.
-  - A request id holding a lone surrogate is echoed with U+FFFD. Clients must match answers by that form.
-- **`blok-mcp --http` port** — The Node, C# and Go builds refuse an `--http` port that is not plain digits from 0 to 65535, and exit 1.
-  - Old: Node read `0x10` as 16 and `1e3` as 1000. C# and Go took values like `" 0"` or `"000001"`. New: all of these exit 1.
-  - A failed bind prints Node's one-line `Cannot listen on ...` message and exits 1. Scripts matching the old text must update.
-  - Pass a plain port. In Node the bind error keeps its `code`, so a retry on `EADDRINUSE` still works.
-- **Doc endpoint header encoding** — The Go and C# servers send the `--doc-endpoint-auth` value and `Blok-Doc-Version` as Latin-1, and refuse what Node's fetch refuses.
-  - Old: Go sent U+0080 to U+00FF as UTF-8 bytes, and C# refused them. New: both send them as one Latin-1 byte each.
-  - A control character other than tab, or one past U+00FF, now fails with "cannot be sent as a header" and the room cannot load or save.
-  - Use ASCII credentials and versions, or decode the header as Latin-1.
-
-### Features
-
 - **Rust MCP server** — Blok's MCP server now ships on crates.io as `blok-mcp`, at the same version as `@bloklabs/mcp`.
   - Install it with `cargo install blok-mcp` (Rust 1.99 or later).
   - Embed it with `cargo add blok-mcp`, then run it in your process with `blok_mcp::Embedded`.
@@ -108,10 +248,176 @@ All notable changes to this project will be documented in this file.
   - New strings `tools.table.pickOnGrid` and `tools.table.typeNumbers` are in every locale.
 - **Full-screen table close** — Closing a full-screen table fades the sheet out, then fades the table in on the page.
 - **Upload panels** — Image, video, audio and file upload panels no longer list accepted formats. The size limit still shows when set.
-- **Row grip icon** — `IconRowGrip` is a new exported icon, the two-column grip that database table and list rows use.
+- **Row grip icon** — `IconRowGrip20` is a new exported icon, the two-column grip that database table and list rows use.
+- **Move to** — The block menu's Move to sends blocks into a database row's page. A database row's Move to sends the row to any page.
+  - Block Move to works on one block or a selection. It is one undo step. New key `blockSettings.moveTo`.
+  - Picking a page for a row sends the row's body to the page tool's `create` as a plain page.
+  - New optional `PageConfig.children(pageId)` lists a Workspace page tree in the picker. `null` asks for the top pages.
+- **Undo steps like Notion** — A typing step now takes every key within about 708 ms of its first key. Undo and redo restore the earlier selection.
+  - Undo and redo bring back the caret, range or block selection that was there when the step was made.
+  - Fast Enter, Shift+Enter and Backspace merges join the typing step. Enter in a code block counts as typing.
+- **Screen reader announcements** — Undo, redo, conversions and block deletes are now announced, as in Notion.
+  - "Undone", "Redone", "Nothing to undo" and "Nothing to redo" are announced for key presses. `blok.history.undo()` stays silent.
+  - Turn into, Markdown shortcuts and list conversions announce "Converted to …". Deletes announce "N blocks deleted".
+  - New keys `a11y.undone`, `a11y.redone`, `a11y.nothingToUndo`, `a11y.nothingToRedo`, `a11y.convertedTo`, `a11y.blocksConvertedTo_*` and `a11y.blocksDeleted_*`.
+- **Em dash shortcut** — A typed `--` becomes an em dash. One undo brings back the `--`.
+  - The divider shortcut also accepts an em dash followed by a hyphen. Inline code, code blocks and paste keep `--`.
+- **Moved to Trash toast** — Deleting a sub-page block shows a one-line "Moved to Trash" toast with Restore. Restore undoes that delete.
+  - A host notifier gets this toast too. The new notifier option `compact` gives the one-line look.
+- **Block menu hooks** — Block tools have new optional hooks for the block menu.
+  - `confirmDelete(blockIds)` asks before Delete from the menu or the keys. `false` keeps the block.
+  - `contentBlockIds()` adds Duplicate with content and Duplicate without content. `isLocked()` removes Duplicate, Move to and Delete, and blocks key deletes and drops.
+  - `blockMenu.trashToast: false` drops the Trash toast. `toggleBlockSettings` takes `at: { x, y }` to open the menu at a point.
+- **Clipboard and selection hooks** — Tools can write their own clipboard HTML and keep their own selection through undo.
+  - `clipboardHtml(data, config)` sets a block's copied HTML. `api.blocks.copy(event, ids)` writes blocks to a copy event.
+  - A tool marks its own selection with `data-blok-tool-selection`. Undo hands it back to the tool's `restoreHistorySelection`.
+  - `dispatchChange({ edit: false })` records a change without stamping last-edited. A keyboard owner can dispatch `blok-keyboard-owner-edge` to hand an arrow back.
+- **Paste** — Paste now recognises tables, media URLs, links to known pages and separator lines in pasted text.
+  - Plain tab-separated text with two or more matching rows becomes a table.
+  - The paste menu for an image, video or audio URL offers that media block.
+  - A link that `pageIdFromHref` maps to a page becomes that page's mention. A lone `---` line in plain text becomes a divider.
+- **"/" Link to page** — After "/" Link to page, you type the search in the block. The list shows every page.
+  - `ToolboxPickContext` has a new optional `search(placeholder, onQuery)`.
+- **`foldUpdates`** — `@bloklabs/core/view` exports `foldUpdates(rows, { gapMs })`, which folds history change rows into feed entries.
+- **Trashed pages** — The page tool keeps `PageData.trashed` on load, save and `setData`. `PageTrashed` is exported.
+- **Wide tables scroll** — A top-level table, board or database table scrolls across the whole editor width. A wide table shows a fade and a scroll thumb.
+  - On desktop the thumb shows while the table scrolls. On a phone it always shows.
+  - New tokens `--blok-table-thumb` and `--blok-table-thumb-active`.
+- **Unmerge cells** — Unmerge cells shows when a selection holds any merged cell. It unmerges them all in one undo step.
+  - `tools.table.splitCell` now reads "Unmerge cells".
+- **Deleted database properties** — A deleted property waits in `deletedProperties` until it is restored or deleted for good.
+  - Agents get `database.restoreProperty` and `database.deletePropertyPermanently`. `database.deleteProperty` now keeps the definition.
+  - A permanent delete strips each row's value in one undo step. `DeletedPropertyDefinition` is exported.
+- **Database comment mentions and files** — A comment can mention a person, a page or a date, and can carry attached files.
+  - Saved as the optional `mentions` and `attachments` fields. `DatabaseCommentMention` and `DatabaseCommentAttachment` are exported.
+  - Attach file shows only when the host's uploader takes files.
+- **Pinned board groups** — Settings › Group can pin a board group. Pinned groups are listed after the columns.
+  - A pinned group's row opens its rows in a modal, which can open the database as a full page.
+  - Saved as the view's optional `pinnedGroups`.
+- **Database view options** — Each view type gets new layout options.
+  - Calendar has Wrap page titles. List has Directly edit page name (`directTitleEdit`).
+  - Feed marks edited posts "(edited)" and can hide the author byline (`showAuthorByline`).
+  - A sub-group band can show its page count and pick a calculation. Saved as `subGroupSettings.showAggregation` and `subGroupCalculation`.
+- **Database form builder** — The form builder has a title, a description, a Form icon and a Form cover. Only Preview submits.
+  - Saved as `form.title`, `form.description`, `FormSettings.icon` and `FormSettings.cover`. The agent schema lists them.
+  - Questions are renamed in the card, reordered by drag, and added with a "+" between cards.
+- **Database settings and menus** — View settings adds Edit properties and Manage data sources. The block menu adds Duplicate without content and Open in new tab.
+  - Manage data sources lists sources and linked databases, and can add or link a source.
+  - Picked board and gallery cards open a Cmd/Ctrl+/ action menu.
+  - Locked shows a button with Unlock for me and Unlock for everyone. A locked database's block menu keeps only its open rows and Copy link.
+- **Side peek push** — How far the page moves aside for a side peek is set by `peekPush` in the database config, in px or `'all'`.
+  - The default is 320. The page keeps its width, slides aside, and pans to show the part under the peek.
+  - A row page cover can be repositioned. Saved as the row's optional `coverPosition`.
+- **New database view defaults** — New views now start with the settings Notion uses.
+  - A new table view stores `wrapCells: true`. Saved views with no value still read as off.
+  - A new Board or Calendar adds the Status or Date property it needs. A new Timeline adds its Date.
+  - Grouping by Select, Status or any re-picked property turns Hide empty groups on.
+- **Database copy and Markdown** — Databases copy and export with their titles and rows.
+  - Markdown export writes the bold title, then a GFM table of rows and property values. A paste gives back a table, not a database.
+  - Copied HTML has the title in bold, one paragraph per row title, then each row's page body.
+  - Grid copy keeps people, files, places and rich text. Cmd+C on picked board cards and list rows copies the rows.
+- **PDF viewer** — PDFs open in a page view with a password prompt, page thumbnails, find with Cmd/Ctrl+F, pinch zoom from 50% to 200%, and safe links.
+  - A remote PDF loads through the new `fetchPreview(url, { signal })` hook, then the url itself, then `previewEndpoint`.
+  - The `server` shorthand fills `previewEndpoint` with a Blok server's `/file-bytes` route.
+  - pdf.js cmaps, fonts and image decoders ship with Blok. `pdfAssetsUrl` is optional and only makes CMYK and ICC colours exact.
+- **File previews** — Word previews get pages and zoom. Excel and CSV open as a spreadsheet grid with Sum, Average and Count. PowerPoint shows a stage with a filmstrip.
+  - Code files get indent guides, a minimap and a status bar with Wrap lines and Copy.
+  - Log files get levels and filters. Rendered Markdown gets an outline rail.
+  - The preview header shows the file's type badge and name, with Download and Open in new tab.
+- **File card objects** — A file card shows an object made from the file: a PDF's first page, a code tab, a spreadsheet's cells, a filmstrip or a record.
+  - The card's second line shows a count of pages, lines, sheets, slides, files or rows, in the reader's plural form.
+- **Note inline tool** — Select text and press Note to attach a short note with an optional caption. Readers see it in a card on hover.
+  - It is opt-in: exported as `Annotation`, registered as `annotation`, and not in the default inline tools.
+  - It saves as the rich-text mark `annotation` with `text` and an optional `subtitle`. The Go, C# and Rust servers keep it.
+  - Markdown export writes each note as a footnote.
+- **Audio player** — The player draws a ridgeline you click to seek, and a Compact setting makes it one row with a wire to seek on.
+  - Compact saves as the new `compact` field. The new optional `motion` field holds motion worked out when the file is decoded.
+  - A track with no artwork shows an ink drop that moves with the audio.
+  - Click the speed number to type any speed from 0.1x to 3x.
+- **Video player** — The player is redrawn on Blok's menu paper. Under 400px wide it swaps the control bar for a capsule.
+  - A video now resizes down to 124px tall, or 180px wide if that comes first.
+  - The settings card holds a speed wire with five presets, plus Loop. A small player opens its settings inside the frame.
+  - In read-only mode, right-click offers Loop, Copy link, Copy link at the current time and Playback statistics.
+- **Media upload states** — The image, video, audio and file blocks share one empty surface, with "Choose…" and "From a link" and no tabs.
+  - While a file uploads, the same surface shows the file name, the percent, a thin bar and a cancel cross.
+  - Audio, file and video error cards have a title and a second line that says what to do. Text from `onUploadError` shows as that line.
+- **Bookmark link field** — An empty bookmark is a link field. Type or paste a link and press Enter. A bare domain counts.
+  - The card is built from its cover, which fades into a blurred copy. A link with no cover takes its favicon's colour.
+- **Embed idle deck** — Before you type a link, the embed window shows a shuffling deck of what a link can become. Provider logos are tiles in the brand's colour.
+- **Tabs on the side** — The tabs block can show its tabs in a column on the side. Pick this in the block menu.
+  - It saves as `data.layout: 'side'`. Tabs on top save nothing. `TabsTool.setLayout({ layout })` sets it from code.
+  - `blocksToHtml` marks it with `data-blok-tabs-layout="side"`, and `htmlToBlocks` reads it back.
+  - Pull a tab away from the strip to lift every tab as one card and drop it on a tray.
+- **Code block folder tab** — The language and filename sit in a tab on the card's top edge. A breadcrumb names the code around the caret.
+  - The language picker groups languages by family under pinned labels. Popover items take `isSticky` to pin to the list top.
+- **Emoji picker** — The icon picker has search, named category chips, a Recent row, a ten-across grid and a stage that names the emoji.
+  - Skin tone is a dial of six tones. A picked callout or page icon lands with a random animation.
+  - While you search, the `:` menu keeps its category bar for long results and shows short results in best-match order.
+- **Unknown block** — A block with no tool shows a dashed, hatched row with its type in words, like "Column list". `--blok-stub-hatch` colours the lines.
+- **Image editor** — The image editor is one side panel with Crop, Light, Markup and Looks, plus a line that compares the original and the edit.
+  - Markup tools stand in a tray, and each tool keeps its own width.
+  - The image toolbar sits in the top corner and shows more buttons as the picture grows.
+- **Pasted image URL uploads** — An uploader can add `shouldUploadUrl(url, ctx)` to choose whether a pasted image url is uploaded or kept as it is.
+  - `ctx` says how the url came in and whether it had Blok's copy mark. Any page can forge that mark.
+  - A pasted `data:` url always goes through the type and size checks.
+- **Icons for each size** — Every icon has a 16-unit drawing, exported as `Icon<Name>16`, next to its 20-unit `Icon<Name>20`.
+  - Use the 16 at 16px, and the 20 at 20px or 24px.
+  - New icons: `IconBlockAdd20`, `IconBlockHandle20`, `IconMoveTo20`, `IconPageLink20`, `IconLockOpen20`, `IconReplaceLoop20`, `IconCrossSmall20`, `IconArrowUpSmall20`, `IconAnnotation20`, `IconForm20`, `IconViewDashboard20`, `IconTabsSide20`, `IconPinSlash20`, `IconClearContents20`, `IconClearContentsFilled20`, `IconArrowRightLine20`, `IconTableCellMenuDots20`, `IconTableGripDots20` and the `IconEmojiNav*20` set, each with its `16` twin.
+- **Block menu class and width** — A tool can add a class or a minimum width to its block menu.
+  - `blockMenu.class` is added to the menu. `blockMenu.minWidth` is a floor over Blok's own width.
+- **Popover item options** — Custom menus get more control over placement, focus and scrolling.
+  - `isSticky` on an html item pins it while the rows scroll under it.
+  - `children.fromButton` opens a dropdown from the item's button. `children.escapeFocusesRow` puts focus on the item after Escape.
+  - Mark an item's own scroll area with `data-blok-popover-scroller` to give it Blok's scrollbar.
+- **Link field searches pages** — When the page tool's config has `search` and `href`, the link field lists the host's pages and links to `href(pageId)`.
+  - The field then reads the new key `tools.link.addLinkOrPage`. Otherwise `tools.link.addLink` reads "Paste link or search headings".
+  - A picked page is an ordinary link. No page id is saved.
+- **Typed link labels** — The row under a typed address names the kind of link and says why an address is refused.
+  - New keys `tools.link.webPage`, `tools.link.phoneNumber`, `tools.link.invalidSpaces`, `tools.link.invalidUnsafe` and `tools.link.invalidKind`.
+  - A site with a port, like `localhost:3000`, gets `http://` like any bare site.
+- **Notion wording** — English menu strings match Notion's. The keys stay the same.
+  - `popover.search` reads "Search actions…" and `popover.convertTo` reads "Turn into".
+  - The drag handle hint reads "Click or ⌘/ to open menu", and `blockSettings.clickToOpenMenu` reads "Click to open menu".
+- **History at a time and changes by range** — The sync server can find the version at a given time and list edits across versions for a time range.
+  - `GET /sync/{doc}/history/at?time=` answers 302 to the point, or the point as JSON with `Accept: application/json`.
+  - `GET /sync/{doc}/history/changes?from=&to=&before=` lists edits newest first. A cut answer names `olderEnd`, so you can page back.
+  - `detail=properties` breaks down database row properties, schema and views. `block=<id>` narrows the answer to one block.
+- **Record notes and stamp authority** — The server can record who made each change, a person or an agent, and stamp edits itself.
+  - Register a notes store: C# `UseCollabRecordNotes<T>`, Go `Options.CollabRecordNotes`. Versions then carry `actorKinds` and change rows carry `actors`.
+  - `GET .../history?by=actor` also starts a new version when the actor changes.
+  - `CollabStampAuthority` is off by default. When it is on, `/edit` inserts and updates get stamps from the server.
+- **Restore guards and preview** — A host can require confirmation before a restore changes sharing, unlocks a locked database or reshapes one.
+  - `CollabEnforceRestoreGuards` is off by default. When it is on, the server answers 409 `confirmation_required` until `X-Blok-Restore-Confirm` names every guard.
+  - `POST .../restore/preview` plans a restore and writes nothing. An older server answers it with 404.
+  - `databases=keep` on a restore or a preview leaves every database block and its rows as they are now.
+- **Restore trashes later pages** — With `CollabRestoreTrashesPages`, a restore marks a sub-page added after the restored point as trashed and keeps it. Off by default.
+- **History hooks** — Three optional hooks let a host decide who reads history, how far back they see, and which lineages are held.
+  - C#: `CanReadHistoryAsync`, `HistoryWindowAsync` and `IsHistoryHeldAsync` on `IBlokAuthorization`. Go: `HistoryReadAuthorizer`, `HistoryWindower` and `HistoryHolder`.
+  - A point outside the window answers 404 `retention`. Deleting a held lineage answers 409 `held`.
+  - The in-process agent asks the same hooks.
+- **Change signals and audit events** — The activity observer can get change signals and audit events for each document, without any content.
+  - C#: `OnChangesAsync` and `OnEventAsync` on `ICollabActivityObserver`. Go: `ChangeObserver` and `AuditObserver`.
+  - Set the window with `CollabChangeSignalWindow`. The default is 60 seconds and the maximum is one day.
+  - Signals can be lost. Catch up with `/history/changes` and `olderEnd`.
+- **Agent restore preview** — The new `history.previewRestore` command shows what a restore would change and writes nothing.
+  - Your `versionHistory` needs `previewRestore`. `blok-mcp` live handles get it from the server's preview route.
+  - A read-only handle answers `COMMAND_UNAVAILABLE`. Open the document with `write: true`.
+- **PDF bytes route** — The Go and C# servers can serve PDF bytes to the file preview through `GET /file-bytes?url=`.
+  - Turn it on with `--file-bytes` (`FileBytesEnabled`). It is off by default. `--file-bytes-max-bytes` sets the size limit, which defaults to 100 MiB.
+  - `--files-cors` (`FilesCors` in C#, `FilesCORS` in Go) sends CORS headers on stored local files.
+- **.NET 11 packages** — The `Blok.Server`, `Blok.Server.AspNetCore`, `Blok.Server.Mcp` and `Blok.Mcp` NuGet packages now target `net10.0` and `net11.0`.
+  - The npm binary and the image still run on .NET 10.
 
 ### Bug Fixes
 
+- **MCP page creator webhook** — In Node, `--create-page` reads at most 64 KiB of the answer. A 200 answer that is not JSON is logged with the start of its body.
+- **MCP failed saves** — In the C# and Rust builds, a stored save that fails no longer keeps the unsaved edits or their undo step in memory.
+- **MCP orphaned pages** — The C#, Go and Rust builds list the pages a failed batch made in `error.details.orphaned`, wherever the batch stopped before writing its parent.
+  - A page the parent document still links is left out.
+  - A parent save the source refuses still lists nothing.
+- **MCP stored handle identity** — In the Go and C# builds, a stored handle now acts for the client that opened it, as in Node.
+  - Go: every batch writes as the opener's actor. Before, a later call wrote as its own client.
+  - C#: pages a batch makes or renames are opened as the opener. Before, they were opened as the current caller.
 - **Refused writes** — A write the collaboration room refused is no longer sent again by the next connection, in the editor or in `blok-mcp`.
   - The editor drops its offline copy at a refusal, so a reload cannot bring the write back.
   - Agent undo and redo after the room's copy is swapped in act on the live document. This holds in the Node, C# and Go builds.
@@ -168,6 +474,79 @@ All notable changes to this project will be documented in this file.
 - **Framework adapters** — React, Vue and Angular blocks no longer dispatch a change after removal, or render into a destroyed editor.
   - Vue and Angular render data that changed before the editor was ready.
   - Angular tears down an editor whose boot failed.
+- **Paste over a selection** — A paste with blocks selected replaces them, as typing over them does.
+  - A paste over selected blocks inside a toggle or cell stays there.
+  - A Blok copy that holds a table replaces the empty paragraph it is pasted into.
+- **Paste structure** — Pasted lists, toggles, tables and code keep their structure.
+  - Nested list items from html or Markdown keep their nesting. A list inside a pasted toggle or callout becomes list items.
+  - A collapsed toggle pastes collapsed. Code pastes into code as code. A Blok table pasted as html keeps its headings and widths.
+  - Text copied inside a block pastes literally. Blocks copied out of a container stay in the container they are pasted into.
+- **Pasted clipboard data is checked** — A block whose tool is missing pastes as a stub instead of stopping the paste. Forged clipboard data is cleaned.
+  - A stub's payload and pasted tune data go through the sanitizer. Only the tunes the tool enables are kept.
+  - A forged image mark keeps only an http(s) or relative `src`. A pasted link's href goes through the safe-URL check.
+- **Table cells** — Enter, paste and `blocks.insertAt` inside a cell now keep the new block in that cell.
+  - Before, read-only, merges and row or column deletes could drop such a block or save it at the root.
+  - A `<br>` inside an attribute value no longer splits cell content. Plain text pasted into a cell keeps `<` and `&` as text.
+  - Delete on a cell range keeps the range selected, and undo and redo bring it back. Header row and Header column switch in place.
+- **Undo** — Undo no longer scrolls to a moved block's temporary spot. Undoing toggle conversions keeps the toggle's depth and children.
+  - Undo and redo keep a text selection that spans two blocks. An undo key press closes the slash menu first.
+  - Undo and redo in the page title bring back the caret. `undoStep()` with an open database cell draft keeps the draft.
+- **Keyboard and selection** — Shift+Arrow, Shift+Home and Shift+End extend a text selection into the next or previous block. A second Cmd+A selects every block.
+  - Tab and Shift+Tab keep the caret. Tab into a closed toggle opens it.
+  - Tab out of a block's last control no longer moves the block.
+- **Copy** — A copy of a database row's whole page body no longer carries the row, and Delete no longer removes the row.
+  - A range across columns copies and cuts the column layout. A read-only copy keeps only the selected text of the first and last blocks.
+- **HTML and view parsing** — The html parser and the view converter now run in linear time on deeply nested or crafted input.
+  - The parser includes the tree-building fixes from parse5 8.1.1. Lone surrogates are kept, as the spec says.
+- **Locales** — `loadLocale` refuses codes that are not locales. Long menu labels are shorter in many languages so they fit their menus.
+- **Database menus** — Database menus, panels and cell editors use the shared menu geometry, and their widths come from a per-language table.
+  - Confirm dialogs close with motion. Delete in the Delete property dialog now deletes the property.
+  - `tools.database.filterRuleCount` is now `tools.database.filterRuleCount_one` and `_other`. `tools.database.templateEmptyPage` is removed.
+- **Database filters and colour rules** — Advanced filter rules are edited inline with flyout pickers. Filter chips name their operator.
+  - The Date filter accepts typed days and says "Invalid date". The Status filter lists its groups.
+  - Conditional colour rules start by property type, paint with the solid swatch fill, and reorder by a handle. The first matching rule wins.
+- **Database timeline** — Each timeline zoom matches Notion's scale. Day zoom moves bars in 15-minute steps and draws timed bars at their time.
+  - The today line follows the clock. The timeline keeps its scroll after a drop, a new row or a change in the peek.
+  - The timeline panel's + New makes an undated row, and clicking a title edits it in place.
+- **Database drag scrolling** — A dragged card or row scrolls the page near an edge at Notion's speeds, and the dropped item is selected.
+  - A Status board column moves only within its status group. A card dropped on a sorted board snaps to its sorted place.
+  - Escape cancels a table column drag, and any drag while a block has focus.
+- **Database keyboard and focus** — Tab walks boards, calendars and row pages in drawn order. Home and End work in Text, Number and Phone cells on macOS.
+  - Cmd+Arrow and Cmd+Shift+Arrow on a table cell run to the table's edge. Escape closes one menu layer at a time.
+  - Enter on a focused header or view button clicks it.
+- **Database undo** — Typed filter text undoes in Notion's steps. A sort change is one undo step, and a view switch is not an undo step.
+  - Moving a row no longer marks it edited. Undo selects the restored row or card.
+- **Database locking and delete** — Backspace and Delete on a selected database ask first. A selected locked database ignores Backspace, Cmd+D and drops.
+  - Cmd+D titles a database copy " (1)".
+- **Database tables** — Frozen columns cast a shadow while the table scrolls. Table columns stay at least 100px wide.
+  - OPEN shows only its icon when the title cell is narrow. Wrapped rows are 57px and 78px tall for two and three lines.
+  - Each group of a grouped table has its own header row. A calculation footer shows only once a calculation is set.
+- **GIF to WebM** — A GIF converted to WebM now plays in Safari and in Chrome on a Mac.
+- **Code blocks** — Line numbers stay beside wrapped lines in Safari, and picking a language keeps the caret in the code.
+  - The header controls stay shown while the language picker is open. Editing the filename no longer changes its box.
+- **Numbered lists past 3999** — A nested numbered list past 3999 shows decimal numbers. A huge start number no longer hangs the editor.
+- **Heading and toggle keys** — Backspace at a heading's start merges it into a text block above at its level, in one undo step. Enter in the middle of a heading or quote leaves the rest as text.
+  - Enter at the end of an open toggle title adds its first child. Backspace at the start of a toggle title turns it into text and keeps its children.
+- **Audio title and author** — Title and author save plain text, so they no longer offer the inline toolbar or format shortcuts.
+  - Any field marked `data-blok-plain-text` gets the same treatment.
+  - The placeholders read "Title" and "Author". Searching "podcast", "voice" or "recording" finds the audio block.
+- **Video caption** — Leaving an empty caption you never set no longer adds an undo step.
+- **Link card on media** — Hovering a file card or an embed's open-original button no longer opens the link card.
+- **Menu size and scrolling** — The block menu and Turn into grow to fit their rows. They no longer scroll at 400px and 520px.
+  - A menu opened from a fixed trigger stays in place while the page scrolls.
+  - Rows end before the scrollbar thumb, and the thumb stays out of the card's rounded corners.
+- **Link field** — In the link field opened with Cmd+K, arrow keys move through the list instead of closing the field.
+  - Applying a link keeps the linked text selected, so undo and redo keep the same range.
+  - A pasted address with spaces at its ends is no longer refused.
+- **Find bar scroll** — Opening the options menu right after Next or Previous no longer cuts the scroll to the match short.
+- **Block colors** — A saved `textColor` or `backgroundColor` that is not a plain word is ignored, so it cannot write CSS.
+- **Repeated no-op writes in history** — When the editor reloads, the empty write it resends no longer adds a new history record each time.
+- **Restoring a damaged version** — `history.restore` now fails with `TOOL_ACTION_FAILED` on a version that `history.read` cannot read, and asks nothing first.
+  - This covers a missing, empty or repeated block id, and a parent cycle. Before, the person could approve one copy of a block while the other copy was written.
+- **`#` in request targets** — The Go server answers 400 to a request target that holds a raw `#`, as the C# server does. An escaped `%23` still routes.
+- **MCP answer order** — The Go `blok-mcp` answers a ping or a list request before it reads the next stdio line, so answers keep their order.
+- **MCP cancel before request** — The C# `blok-mcp` no longer waits 45 seconds at the end of stdin when a cancel arrives before the request it names.
+- **Go toolchain** — The Go server builds with Go 1.27.4, which fixes `net/http` advisory GO-2026-6859.
 
 ## [2.1.0](https://github.com/JackUait/blok/compare/v2.0.0...v2.1.0) (2026-11-07)
 

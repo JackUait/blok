@@ -382,6 +382,54 @@ export const CORE_REST: MenuSurface[] = [
     },
   },
   {
+    id: 'inline-link-card-cmdk',
+    source: ['src/components/inline-tools/inline-tool-link.ts'],
+    open: async (page) => {
+      await mountBlocks(page, [
+        { type: 'header', data: { text: 'Overview', level: 2 } },
+        { type: 'header', data: { text: 'Next steps', level: 2 } },
+        { type: 'paragraph', data: { text: 'Link this word' } },
+      ]);
+      await selectWord(page, 'Link this word', 5, 9);
+      await page.keyboard.press(`${MOD}+k`);
+      await page.locator('[data-link-heading-row]').first().waitFor();
+
+      return openedPopover(page);
+    },
+    parts: {
+      rows: '[data-link-options] [role="option"]',
+      label: ':scope > span:not([aria-hidden]) > :first-child',
+      trailing: ':scope > [data-link-heading-tag]',
+      field: '[data-blok-testid="inline-tool-input"]',
+      texts: '[data-link-options] [data-link-group] > div:first-child:not(:last-child)',
+    },
+  },
+  {
+    id: 'inline-link-card-recents',
+    source: ['src/components/inline-tools/inline-tool-link.ts'],
+    open: async (page) => {
+      await page.evaluate(() => localStorage.setItem('blok-recent-links', JSON.stringify([{ url: 'https://example.com', title: 'Example', checked: true }])));
+      await mountBlocks(page, [
+        { type: 'header', data: { text: 'Overview', level: 2 } },
+        { type: 'paragraph', data: { text: 'Link this word' } },
+      ]);
+      await selectWord(page, 'Link this word', 5, 9);
+      await page.getByTestId('inline-toolbar').locator('[data-blok-item-name="link"]').click();
+      await page.locator('[data-link-heading-row]').first().waitFor();
+      await page.locator('[data-link-recent-row]').first().waitFor();
+
+      return openedPopover(page);
+    },
+    parts: {
+      rows: '[data-link-options] [role="option"]',
+      icon: ':scope > [aria-hidden="true"]:first-child',
+      label: ':scope > span:not([aria-hidden]) > :first-child',
+      field: '[data-blok-testid="inline-tool-input"]',
+      texts: '[data-link-options] [data-link-group] > div:first-child:not(:last-child)',
+      multiline: true,
+    },
+  },
+  {
     id: 'inline-link-card-editing',
     source: ['src/components/inline-tools/inline-tool-link.ts'],
     open: async (page) => {

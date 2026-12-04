@@ -48,6 +48,20 @@ export const CORE: MenuSurface[] = [
     parts: colorPicker('block-color'),
   },
   {
+    id: 'block-menu-color-recents',
+    source: ['src/components/shared/color-picker.ts'],
+    open: async (page) => {
+      await page.evaluate(() => localStorage.setItem('blok-recent-colors', JSON.stringify([{ name: 'orange', field: 'text' }, { name: 'blue', field: 'bg' }])));
+
+      return blockSubmenu(page, 'Color');
+    },
+    parts: {
+      ...colorPicker('block-color'),
+      // The recent swatches are tiles, not rows.
+      rows: '[data-blok-testid="block-color-section-textColor"] > div > button, [data-blok-testid="block-color-section-backgroundColor"] > div > button',
+    },
+  },
+  {
     id: 'inline-color',
     source: ['src/components/shared/color-picker.ts'],
     open: async (page) => {

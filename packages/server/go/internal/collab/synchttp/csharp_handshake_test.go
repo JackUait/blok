@@ -10,11 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/auth"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/room"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/wire"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/workingset"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/auth"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/room"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/wire"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/workingset"
 )
 
 // Twins of C# SyncHandshakeTests and SyncSocketMemberTests cases that had no Go twin.

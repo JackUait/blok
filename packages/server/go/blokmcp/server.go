@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/convert"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
 )
 
 // Version, when set, is the server version clients see. Empty means the

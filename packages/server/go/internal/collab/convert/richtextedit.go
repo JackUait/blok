@@ -5,8 +5,8 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
 // RichTextOp is one write against a live formatted text (C# RichTextEdit.cs,

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsruntime"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsruntime"
 )
 
 // invoker runs one bundle operation; a *jsruntime.Pool is one.

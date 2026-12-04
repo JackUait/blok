@@ -48,7 +48,7 @@ describe('release.mjs Go module tag', () => {
   it('accepts the next major with the go.mod on disk', () => {
     const onDisk = readFileSync(resolve(repositoryRoot, 'packages/server/go/go.mod'), 'utf8');
 
-    expect(releaseGitTags('2.0.0', onDisk).goModuleTag).toBe('packages/server/go/v2.0.0');
+    expect(releaseGitTags('3.0.0', onDisk).goModuleTag).toBe('packages/server/go/v3.0.0');
   });
 
   it('checks the Go tag before publishing and pushes it before the family tag', () => {

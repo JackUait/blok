@@ -14,7 +14,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokagent"
+	"github.com/JackUait/blok/packages/server/go/v3/blokagent"
 )
 
 // hostPages is a host page creator: each answer in turn, then "page-N".

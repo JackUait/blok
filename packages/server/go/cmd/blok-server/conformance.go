@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokserver"
-	"github.com/JackUait/blok/packages/server/go/v2/blokserver/collabstore"
+	"github.com/JackUait/blok/packages/server/go/v3/blokserver"
+	"github.com/JackUait/blok/packages/server/go/v3/blokserver/collabstore"
 )
 
 const conformanceOriginPrefix = "http://127.0.0.1:"

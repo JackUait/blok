@@ -3,7 +3,7 @@ package room
 import (
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/dotnet"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/dotnet"
 )
 
 // HistoryCut is CollabHistoryWindow.Cut: now minus the window in .NET

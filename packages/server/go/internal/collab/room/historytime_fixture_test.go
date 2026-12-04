@@ -4,8 +4,8 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/journal"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/journal"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 )
 
 // The twins of C# CollabHistoryTimeCaptureTests.

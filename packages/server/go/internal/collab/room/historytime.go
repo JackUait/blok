@@ -3,7 +3,7 @@ package room
 import (
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/dotnet"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/dotnet"
 )
 
 // HistoryPoint is CollabHistoryPoint: a record, or a lineage baseline

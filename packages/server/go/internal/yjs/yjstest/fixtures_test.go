@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 )
 
 // Port of YjsEngineHarnessTests.LoaderFindsEveryManifestedFile, plus the

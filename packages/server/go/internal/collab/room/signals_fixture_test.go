@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs/yjstest"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs/yjstest"
 )
 
 // Twin of C# CollabChangeSignalsCaptureTests: windows and their signals, from

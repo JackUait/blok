@@ -10,8 +10,8 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokagent"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/blokagent"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 )
 
 // ErrPageRefused is what Options.CreatePage returns to refuse a page: the

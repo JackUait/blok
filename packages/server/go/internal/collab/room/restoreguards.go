@@ -3,7 +3,7 @@ package room
 import (
 	"unicode"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 )
 
 // RestoreGuard is CollabRestoreGuard: one reason a restore needs a person's

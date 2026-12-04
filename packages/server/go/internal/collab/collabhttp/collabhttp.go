@@ -13,9 +13,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/auth"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/room"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/synchttp"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/auth"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/room"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/synchttp"
 )
 
 // Config is what the routes read from the server.

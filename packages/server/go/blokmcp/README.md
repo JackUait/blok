@@ -7,7 +7,7 @@ It takes the same flags and environment variables as the Node server, `@bloklabs
 ## The command
 
 ```sh
-go install github.com/JackUait/blok/packages/server/go/v2/cmd/blok-mcp@latest
+go install github.com/JackUait/blok/packages/server/go/v3/cmd/blok-mcp@latest
 blok-mcp --source files:./docs
 ```
 

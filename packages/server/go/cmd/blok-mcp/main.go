@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokmcp"
+	"github.com/JackUait/blok/packages/server/go/v3/blokmcp"
 )
 
 // version is stamped at build time: -ldflags "-X main.version=1.2.3".

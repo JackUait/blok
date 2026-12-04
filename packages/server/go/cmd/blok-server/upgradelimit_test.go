@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokserver"
+	"github.com/JackUait/blok/packages/server/go/v3/blokserver"
 )
 
 type pipeHijacker struct{ *httptest.ResponseRecorder }

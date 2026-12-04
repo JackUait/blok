@@ -9,11 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/convert"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/docendpoint"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/room"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/docendpoint"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/room"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
 // Rooms is the collaboration server's live rooms, which ExecuteInRoom

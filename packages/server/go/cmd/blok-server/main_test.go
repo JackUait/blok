@@ -18,7 +18,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokserver"
+	"github.com/JackUait/blok/packages/server/go/v3/blokserver"
 )
 
 // syncBuffer lets the test read stderr while run writes it.

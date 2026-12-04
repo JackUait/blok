@@ -3,7 +3,7 @@ package room
 import (
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 )
 
 // Two ids with different lone surrogates are two blocks to the planner, so

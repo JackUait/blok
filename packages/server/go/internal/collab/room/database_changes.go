@@ -1,6 +1,6 @@
 package room
 
-import "github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
+import "github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 
 // DescribeDatabaseChange is CollabDatabaseChanges.Describe: the extra row
 // fields for one changed block. properties for a database row, schema and

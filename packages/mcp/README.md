@@ -306,7 +306,7 @@ The same server is also written in C#, Go and Rust. They take the same flags and
 | Build | Install | In your app | README |
 |---|---|---|---|
 | C# | `dotnet tool install -g Blok.Mcp`, or `dnx Blok.Mcp` | `builder.Services.AddBlokMcp(...)` and `app.MapBlokMcp("/mcp")`, from the `Blok.Server.Mcp` NuGet package | `packages/server/dotnet/Blok.Mcp`, `packages/server/dotnet/Blok.Server.Mcp` |
-| Go | `go install github.com/JackUait/blok/packages/server/go/v2/cmd/blok-mcp@latest` | `blokmcp.New(blokmcp.Options{...})`, then `Handler()` or `ServeStdio` | `packages/server/go/blokmcp` |
+| Go | `go install github.com/JackUait/blok/packages/server/go/v3/cmd/blok-mcp@latest` | `blokmcp.New(blokmcp.Options{...})`, then `Handler()` or `ServeStdio` | `packages/server/go/blokmcp` |
 | Rust | `cargo install blok-mcp` (Rust 1.99 or later) | `cargo add blok-mcp`, then `blok_mcp::Embedded::new(...)` | `packages/server/rust/crates/mcp` |
 
 Each library's options change faster than this page. Its README lists them.

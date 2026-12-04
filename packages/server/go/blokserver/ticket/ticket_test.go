@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/ticket"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/ticket"
 )
 
 // Captured from TicketVerifier and BlokTicket by TicketFixtureTests.

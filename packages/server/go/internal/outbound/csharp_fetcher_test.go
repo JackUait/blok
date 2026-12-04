@@ -25,7 +25,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/dotnet"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/dotnet"
 )
 
 // Twins of the GuardedOutboundFetcherTests cases that had no Go test. The

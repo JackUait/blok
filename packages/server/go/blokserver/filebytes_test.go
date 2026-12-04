@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/outbound"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/outbound"
 )
 
 // The shared fixture (file-bytes-responses.json) runs the server as a

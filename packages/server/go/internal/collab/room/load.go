@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/journal"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/operation"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/wire"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/workingset"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsruntime"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/journal"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/operation"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/wire"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/workingset"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsruntime"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
 const (

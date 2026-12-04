@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsruntime"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsruntime"
 )
 
 type failingRuntime struct{ kind jsruntime.Kind }

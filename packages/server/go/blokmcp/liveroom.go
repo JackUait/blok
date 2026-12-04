@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokagent"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/agentbridge"
+	"github.com/JackUait/blok/packages/server/go/v3/blokagent"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/agentbridge"
 )
 
 // roomSession is a live handle on a room of the same process: each call

@@ -4,8 +4,8 @@ import (
 	"context"
 	"errors"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/agentbridge"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/convert"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/agentbridge"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
 )
 
 // The MCP's seams, reached through internal/agentbridge only.

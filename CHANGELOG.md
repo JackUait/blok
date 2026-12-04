@@ -182,7 +182,7 @@ All notable changes to this project will be documented in this file.
 
 - **MCP server for C# and Go** — Blok's MCP server now ships as .NET and Go builds, with the same six tools, flags and environment variables as `@bloklabs/mcp`.
   - C#: `dotnet tool install -g Blok.Mcp`, or add `Blok.Server.Mcp` and call `builder.Services.AddBlokMcp(...)` and `app.MapBlokMcp("/mcp")`.
-  - Go: `go install github.com/JackUait/blok/packages/server/go/v2/cmd/blok-mcp@latest`, embed it with `blokmcp.New`, or take a `blok-mcp-go_<os>_<arch>` archive.
+  - Go: `go install github.com/JackUait/blok/packages/server/go/v3/cmd/blok-mcp@latest`, embed it with `blokmcp.New`, or take a `blok-mcp-go_<os>_<arch>` archive.
   - Both join live sync rooms, undo the agent's own steps and take an uploader hook. A shared conformance suite checks them against Node.
 - **Close all notifications** — With three or more notification cards stacked, a "+N Close all" pill above the deck closes every card at once.
   - Set its label with `dismissAllText` on `NotifierOptions`. The `notifier.dismissAll` string is translated in every locale.
@@ -398,7 +398,7 @@ All notable changes to this project will be documented in this file.
   - Images below the fold load lazily; video and audio fetch only near the viewport.
 - **New icons** — `@bloklabs/core/icons` exports many new icons, such as `IconTimeline`, `IconSidebarRight`, `IconChevronDoubleRight`, `IconTicket` and `IconCurrency`.
 - **Go server** — A Go build of the server serves the same routes as the C# one, as a Go module or a static binary.
-  - Import `github.com/JackUait/blok/packages/server/go/v2`: `blokserver` for the routes, `blokdocs` for conversion, `blokagent` for agent batches.
+  - Import `github.com/JackUait/blok/packages/server/go/v3`: `blokserver` for the routes, `blokdocs` for conversion, `blokagent` for agent batches.
   - Release archives `blok-server-go_<os>_<arch>` cover macOS, Linux and Windows on amd64 and arm64, with `checksums-go.txt`.
   - Pass `--collab` for live collaboration; it shares the C# server's collaboration directory.
 - **Go server inside your own app** — Mount `blokserver` behind your own auth, journal and activity log.

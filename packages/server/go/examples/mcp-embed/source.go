@@ -54,7 +54,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokmcp"
+	"github.com/JackUait/blok/packages/server/go/v3/blokmcp"
 )
 
 var refusals = map[int]blokmcp.SourceErrorKind{

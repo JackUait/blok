@@ -7,9 +7,9 @@ import (
 	"slices"
 	"sort"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/docendpoint"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/docendpoint"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
 // historyStepLimit is AGENT_HISTORY_LIMITS.steps.

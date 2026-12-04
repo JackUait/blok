@@ -13,12 +13,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/auth"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/convert"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/journal"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/room"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/workingset"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs/yjstest"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/auth"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/journal"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/room"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/workingset"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs/yjstest"
 )
 
 // Twins of C# HistoryEndpointTests.Hooks: the history hooks found on the

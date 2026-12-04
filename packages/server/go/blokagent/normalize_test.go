@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 )
 
 // A Go twin of the C# AgentParityNormalizer (and so of

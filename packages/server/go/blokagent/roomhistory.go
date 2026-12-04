@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/convert"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/docendpoint"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/docendpoint"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
 // The undo steps of agents in live rooms, as C# RoomAgentHistory. A room

@@ -6,7 +6,7 @@ package agentbridge
 import (
 	"context"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/convert"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
 )
 
 // RoomOps turns an agentExecute answer's edits into room ops.

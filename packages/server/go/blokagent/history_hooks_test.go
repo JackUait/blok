@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/journal"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/room"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/journal"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/room"
 )
 
 // Twins of C# BlokAgentVersionHistoryTests.Hooks: the host's history read and

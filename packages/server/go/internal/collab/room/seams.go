@@ -9,13 +9,13 @@ import (
 	"iter"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/convert"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/docendpoint"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/journal"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/operation"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/workingset"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/docendpoint"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/journal"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/operation"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/workingset"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
 // WorkingSetStore is ICollabWorkingSetStore; workingset.LocalStore and

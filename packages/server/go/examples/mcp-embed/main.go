@@ -53,7 +53,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokmcp"
+	"github.com/JackUait/blok/packages/server/go/v3/blokmcp"
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )

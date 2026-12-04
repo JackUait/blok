@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/blob"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/dotnet"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/mediatype"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/outbound"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/unfurl"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/blob"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/dotnet"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/mediatype"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/outbound"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/unfurl"
 )
 
 const maxEnvelopeBytes = 8 << 10

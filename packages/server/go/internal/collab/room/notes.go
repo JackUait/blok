@@ -4,8 +4,8 @@ import (
 	"context"
 	"sync"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/convert"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 )
 
 // RecordNote is CollabRecordNote: what kind of actor wrote one journal

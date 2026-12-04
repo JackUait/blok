@@ -155,7 +155,7 @@ describe('server docs data', () => {
 
     // Handler() refuses unless Transport.Kind is "http". The module path ends in /v2.
     it('installs the Go command and embeds blokmcp.New with an HTTP transport', () => {
-      expect(code('go')).toContain('go install github.com/JackUait/blok/packages/server/go/v2/cmd/blok-mcp@latest');
+      expect(code('go')).toContain('go install github.com/JackUait/blok/packages/server/go/v3/cmd/blok-mcp@latest');
       expect(code('go')).toContain('blokmcp.New(blokmcp.Options{');
       expect(code('go')).toContain('Transport: blokmcp.Transport{Kind: "http"');
       expect(code('go')).toContain('server.Handler()');

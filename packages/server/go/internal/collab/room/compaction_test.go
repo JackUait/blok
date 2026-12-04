@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/workingset"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/workingset"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
 // Twins of the C# CollabRoomTests compaction-on-load cases (M31).

@@ -9,7 +9,7 @@ import (
 	"sync"
 	"unicode/utf8"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokserver"
+	"github.com/JackUait/blok/packages/server/go/v3/blokserver"
 )
 
 // collabStderr is CollabStandardErrorLoggerProvider: only the room

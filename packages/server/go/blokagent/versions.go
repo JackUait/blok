@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/collabhttp"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/room"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/collabhttp"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/room"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 )
 
 // runVersionRead is a version history call: the journal's answer goes into

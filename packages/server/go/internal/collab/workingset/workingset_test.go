@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/collabtest"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/collabtest"
 )
 
 type frameCase struct {

@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/blob"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/dotnet"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/outbound"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/blob"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/dotnet"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/outbound"
 )
 
 // The PDF check: "%PDF-" within a file's first pdfCheckBytes bytes, on every

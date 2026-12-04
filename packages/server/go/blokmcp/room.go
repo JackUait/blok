@@ -13,9 +13,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/convert"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/wire"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/convert"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/wire"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
 // Timings of the Node provider (provider.ts) and headless room.

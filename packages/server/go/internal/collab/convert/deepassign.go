@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strconv"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/yjs"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/yjs"
 )
 
 // The /edit write path, in place (C# YDocConverter.DeepAssign, LOCKSTEP with

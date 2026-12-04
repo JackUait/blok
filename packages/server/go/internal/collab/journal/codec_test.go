@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/collabtest"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/collab/operation"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/dotnet"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/collabtest"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/collab/operation"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/dotnet"
 )
 
 type codecs struct {

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokserver"
+	"github.com/JackUait/blok/packages/server/go/v3/blokserver"
 )
 
 // The flag number grammar is strconv.ParseInt(s, 0, 64), which the C# host

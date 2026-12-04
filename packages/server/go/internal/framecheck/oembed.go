@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"unicode/utf16"
 
-	"github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
-	"github.com/JackUait/blok/packages/server/go/v2/internal/outbound"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
+	"github.com/JackUait/blok/packages/server/go/v3/internal/outbound"
 )
 
 // In UTF-16 units, like every other cap in the server.

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokserver"
+	"github.com/JackUait/blok/packages/server/go/v3/blokserver"
 )
 
 // withDeadline is the host's RequestTimeoutPolicy: each request gets

@@ -942,7 +942,7 @@ app.Run();`,
       {
         label: 'Install the command and run it',
         language: 'bash',
-        code: 'go install github.com/JackUait/blok/packages/server/go/v2/cmd/blok-mcp@latest\nblok-mcp --source files:./docs',
+        code: 'go install github.com/JackUait/blok/packages/server/go/v3/cmd/blok-mcp@latest\nblok-mcp --source files:./docs',
         install: true,
       },
       {

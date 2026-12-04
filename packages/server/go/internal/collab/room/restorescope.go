@@ -1,6 +1,6 @@
 package room
 
-import "github.com/JackUait/blok/packages/server/go/v2/internal/jsjson"
+import "github.com/JackUait/blok/packages/server/go/v3/internal/jsjson"
 
 // GuardOrphanedDatabase is a kept database whose parent the restore removes.
 // It is never confirmable: the restore is refused.

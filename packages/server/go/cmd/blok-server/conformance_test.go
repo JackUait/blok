@@ -5,7 +5,7 @@ package main
 import (
 	"testing"
 
-	"github.com/JackUait/blok/packages/server/go/v2/blokserver"
+	"github.com/JackUait/blok/packages/server/go/v3/blokserver"
 )
 
 func TestConformanceFlagsOpenFileBytesAndFilesCORS(t *testing.T) {

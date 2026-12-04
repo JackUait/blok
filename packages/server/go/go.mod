@@ -1,4 +1,4 @@
-module github.com/JackUait/blok/packages/server/go/v2
+module github.com/JackUait/blok/packages/server/go/v3
 
 go 1.27.1
 

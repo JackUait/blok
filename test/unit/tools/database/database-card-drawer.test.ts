@@ -336,6 +336,22 @@ describe('DatabaseCardDrawer', () => {
       expect(bar()).toBeNull();
     });
 
+    it('drops the fallback timer once the slide ends by transitionend', () => {
+      vi.useFakeTimers();
+      try {
+        const { drawer, options } = openWithHost({ left: 100, right: 1412 }, 400, 160);
+        const panel = options.wrapper.querySelector('[data-blok-database-drawer]');
+        const armed = vi.getTimerCount();
+
+        panel?.dispatchEvent(Object.assign(new Event('transitionend'), { propertyName: 'transform' }));
+
+        expect(vi.getTimerCount()).toBe(armed - 1);
+        drawer.destroy();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     // A slide timer that outlives destroy fires after the test env is gone: "window is not defined".
     it('does no slide-out work after destroy', () => {
       vi.useFakeTimers();

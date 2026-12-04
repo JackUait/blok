@@ -120,6 +120,7 @@ const afterSlide = (drawer: HTMLElement, done: () => void): (() => void) => {
   const onEnd = (event: TransitionEvent): void => {
     if (event.target === drawer && event.propertyName === 'transform') {
       drawer.removeEventListener('transitionend', onEnd);
+      window.clearTimeout(timer);
       finish();
     }
   };

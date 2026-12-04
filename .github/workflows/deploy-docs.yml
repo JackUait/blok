@@ -97,10 +97,12 @@ jobs:
   # release-server.yml publishes with GITHUB_TOKEN, which starts no `release`
   # run, then dispatches every v* tag (betas too) with release_tag. A dispatch
   # has no prerelease flag, so the tag's `-` is what keeps betas out.
+  # Not gated on docs-tests: a skipped snapshot leaves the release without its
+  # assets, and every later build fails on them. The deploy still needs docs-tests.
   snapshot:
     name: Snapshot Release Docs
     runs-on: ubuntu-latest
-    needs: [docs-tests, verify-release]
+    needs: [verify-release]
     if: >-
       (github.event.release.tag_name || inputs.release_tag) != ''
       && !github.event.release.prerelease

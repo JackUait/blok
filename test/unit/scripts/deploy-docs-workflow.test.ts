@@ -211,7 +211,9 @@ describe('docs deployment workflow', () => {
       + ' && !github.event.release.prerelease'
       + ` && !contains(${RELEASE_TAG}, '-')`,
     );
-    expect(job.needs).toEqual(['docs-tests', 'verify-release']);
+    // Not on docs-tests: a red docs test at the tag skipped the snapshot, and
+    // every later docs build failed on the missing asset (v1.16.1, v2.1.0).
+    expect(job.needs).toEqual(['verify-release']);
     expect(job.permissions).toEqual({ contents: 'write' });
     expect(job['timeout-minutes']).toBe(7);
     expect(checkout?.with).toMatchObject({

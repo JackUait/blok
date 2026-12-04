@@ -171,11 +171,25 @@ test('Number format is 192 wide, its end edge on its row\'s', async ({ page }) =
 
   expect(list.width).toBe(192);
   expect(list.x + list.width).toBe(row.right);
-  // No format name is cut off at that width.
-  const clipped = await page.locator('[data-blok-item-name^="format-"] [data-blok-popover-item-title]').evaluateAll((titles) =>
-    titles.filter((title) => title.scrollWidth > title.clientWidth).map((title) => title.textContent));
+  // Whether the longest names fit at 192 depends on the font: on macOS they do, with
+  // Linux's DejaVu Sans four do not. A name that does not fit ends in an ellipsis
+  // inside its row and never runs past it.
+  const overflowing = await page.locator('[data-blok-item-name^="format-"] [data-blok-popover-item-title]').evaluateAll((titles) =>
+    titles.filter((title) => {
+      const row = title.closest('[data-blok-item-name]');
+      const style = getComputedStyle(title);
 
-  expect(clipped).toEqual([]);
+      if (row === null) {
+        return true;
+      }
+      const rowEnd = row.getBoundingClientRect().right - parseFloat(getComputedStyle(row).paddingRight);
+      const runsPast = title.getBoundingClientRect().right > rowEnd + 0.5;
+      const cutWithoutEllipsis = title.scrollWidth > title.clientWidth && (style.textOverflow !== 'ellipsis' || style.overflowX === 'visible');
+
+      return runsPast || cutWithoutEllipsis;
+    }).map((title) => title.textContent));
+
+  expect(overflowing).toEqual([]);
 });
 
 test('Type swaps the panel for the type list, fitted in the window; Escape lands on the label menu', async ({ page }) => {

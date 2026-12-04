@@ -339,7 +339,8 @@ for (const theme of THEMES) {
       const toggle = page.locator('[data-blok-popover-opened="true"]').getByRole('switch', { name: 'Show number' });
 
       await expect(toggle).toHaveAttribute('aria-checked', 'true');
-      // notion-spec-2 §2: the box is 234 wide, 12 + three 28px rows 8px apart + 12 tall.
+      // notion-spec-2 §2: 12 + three 28px rows 8px apart + 12 tall. Notion's box is 234 wide; the menu's 4px plate
+      // inset (menu geometry rule 1) makes it 242, with Color as wide as the rows under it.
       // The panel opens with a scale; measure after it settles.
       await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'));
       const box = await page.locator('[data-blok-popover-opened="true"]').evaluate((menu) => {
@@ -352,7 +353,7 @@ for (const theme of THEMES) {
         return { width: Math.round(show.width), height: Math.round(show.bottom - (color.top - 12)), row: Math.round(row.height), colorWidth: Math.round(color.width) };
       });
 
-      expect(box).toEqual({ width: 234, height: 124, row: 28, colorWidth: 234 });
+      expect(box).toEqual({ width: 242, height: 124, row: 28, colorWidth: 242 });
 
       await toggle.click();
       await expect(toggle).toHaveAttribute('aria-checked', 'false');

@@ -8447,6 +8447,10 @@ button[data-blok-database-board-lane-count]:hover {
   padding-block: var(--blok-space-2);
 }
 
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-popover-container] [data-blok-popover-items] > [data-blok-popover-item]:is([data-blok-item-name='database-group-calc-cap-counts'], [data-blok-item-name='database-calc-cap-counts']) {
+  padding-block: var(--blok-space-2);
+}
+
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-item-name$='calc-cap-counts'][data-blok-popover-item-active]:not(:hover, [data-blok-focused='true']), [data-blok-popover][data-blok-popover-custom-class~='blok-database-calc-menu'] [data-blok-item-name^='database-load-limit-'][data-blok-popover-item-active]:not(:hover, [data-blok-focused='true']) {
   background-color: transparent;
 }
@@ -13222,6 +13226,16 @@ textarea[data-blok-database-cell-input] {
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item-html][data-blok-item-name="divideBy"] input, [data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested] [data-blok-popover-item-html][data-blok-item-name="divideBy"] input {
   text-align: end;
+}
+
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-container] [data-blok-popover-items] > [data-blok-popover-item][data-blok-item-name="color"] {
+  block-size: 28px;
+  margin: var(--blok-space-4) var(--blok-space-5) 0;
+  padding: 0 var(--blok-space-6) 0 var(--blok-space-4);
+}
+
+[data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-container] [data-blok-popover-items] > [data-blok-popover-item-html]:is([data-blok-item-name="divideBy"], [data-blok-item-name="showNumber"]), [data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested] [data-blok-popover-items] > [data-blok-popover-item-html]:is([data-blok-item-name="divideBy"], [data-blok-item-name="showNumber"]) {
+  margin-block-end: 0;
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-database-row-page-menu'] [data-blok-popover-item-html][data-blok-item-name="divideBy"] [data-blok-field], [data-blok-popover][data-blok-popover-custom-class~='blok-database-header-menu'] [data-blok-popover][data-blok-nested] [data-blok-popover-item-html][data-blok-item-name="divideBy"] [data-blok-field] {

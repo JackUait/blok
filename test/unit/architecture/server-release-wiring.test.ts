@@ -370,6 +370,13 @@ describe('server release wiring', () => {
     expect(ciGate?.indexOf('if [ -n "$CI_WAIVER" ]; then')).toBe(0);
     expect(ciGate).toContain('echo "::warning::CI gate waived for $RELEASE_TAG: $CI_WAIVER"');
 
+    // A red CI run waits for its re-run instead of ending the release: the 3.0.0
+    // tag's CI went green on attempt 3, but its server release had already failed.
+    expect(ciGate).not.toMatch(/completed:\*\)[^;]*exit 1/s);
+    expect(ciGate).toContain('re-run the failed jobs');
+    expect(ciGate).toContain('$(seq 1 1440)');
+    expect(ciGate).toContain('CI did not pass for $RELEASE_SHA after 4 hours');
+
     for (const project of [
       'packages/server/dotnet/Blok.Server/Blok.Server.csproj',
       'packages/server/dotnet/Blok.Server.AspNetCore/Blok.Server.AspNetCore.csproj',

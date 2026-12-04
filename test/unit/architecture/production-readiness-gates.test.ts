@@ -165,16 +165,17 @@ describe('production readiness gates', () => {
     expect(read('scripts/validate-spec-file-coverage.mjs')).toContain("BLOK_VISUAL: '1'");
   });
 
-  it('allows one hour for the blocking release CI result', () => {
+  it('allows one hour for the blocking release CI result, four for the server release', () => {
     const release = read('scripts/release.mjs');
     const mirror = read('.github/workflows/mirror.yml');
     const serverRelease = read('.github/workflows/release-server.yml');
 
     expect(release).toContain('attempts = 360');
-    for (const source of [mirror, serverRelease]) {
-      expect(source).toContain('seq 1 360');
-      expect(source).toContain('after 60 minutes');
-    }
+    expect(mirror).toContain('seq 1 360');
+    expect(mirror).toContain('after 60 minutes');
+    // The server release outlives a red run, so someone has time to re-run it.
+    expect(serverRelease).toContain('seq 1 1440');
+    expect(serverRelease).toContain('after 4 hours');
   });
 
   it('rechecks the current main source before package publication', () => {

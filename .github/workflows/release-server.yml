@@ -104,7 +104,11 @@ jobs:
             echo "::warning::CI gate waived for $RELEASE_TAG: $CI_WAIVER"
             exit 0
           fi
-          for _ in $(seq 1 360); do
+          # A red run is not the end: re-running its failed jobs puts the same
+          # run back in progress, and this loop then sees it go green. Four
+          # hours plus the publish steps stays inside the 6-hour job limit.
+          warned=''
+          for _ in $(seq 1 1440); do
             state="$(gh run list --workflow CI --branch main --event push --commit "$RELEASE_SHA" --limit 1 \
               --json status,conclusion \
               --jq 'if length == 0 then "missing" else "\(.[0].status):\(.[0].conclusion // "")" end')"
@@ -113,13 +117,15 @@ jobs:
                 exit 0
                 ;;
               completed:*)
-                echo "::error::CI did not pass for $RELEASE_SHA ($state)"
-                exit 1
+                if [ "$warned" != "$state" ]; then
+                  echo "::warning::CI failed for $RELEASE_SHA ($state). re-run the failed jobs and this release continues"
+                  warned="$state"
+                fi
                 ;;
             esac
             sleep 10
           done
-          echo "::error::CI did not complete for $RELEASE_SHA after 60 minutes"
+          echo "::error::CI did not pass for $RELEASE_SHA after 4 hours"
           exit 1
 
       - name: Wait for the draft GitHub release

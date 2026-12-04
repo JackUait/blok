@@ -78,6 +78,9 @@ test.describe('playground Menus page', () => {
     test(`opens the block menu, the "/" toolbox and a database menu in ${locale}`, async ({ page }) => {
       const translate = localeVariants(dictionary('en'), dictionary(locale));
 
+      // One card on screen at a time: the page loads cards on screen first, so each card under
+      // test is next in line once it is scrolled in, however many cards sit around it.
+      await page.setViewportSize({ width: 360, height: 260 });
       await open(page, locale === 'en' ? '/menus' : `/menus/${locale}`);
       for (const { id, label } of LABELS) {
         const tile = card(page, id);

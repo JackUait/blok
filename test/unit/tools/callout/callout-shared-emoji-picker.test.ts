@@ -71,9 +71,14 @@ async function flush(): Promise<void> {
   }
 }
 
+// A live callout's landing timer outlives the file and throws once jsdom is gone.
+const rendered: CalloutTool[] = [];
+
 async function renderCallout(api: API, emoji: string): Promise<{ tool: CalloutTool; button: HTMLButtonElement }> {
   const { CalloutTool: Tool } = await import('../../../../src/tools/callout');
   const tool = new Tool(createOptions(api, emoji));
+
+  rendered.push(tool);
   const wrapper = tool.render();
 
   document.body.appendChild(wrapper);
@@ -115,6 +120,7 @@ describe('CalloutTool shares one emoji picker per editor', () => {
 
   afterEach(async () => {
     await flush();
+    rendered.splice(0).forEach((tool) => tool.destroy());
     document.body.innerHTML = '';
     document.documentElement.style.overflow = '';
     vi.restoreAllMocks();

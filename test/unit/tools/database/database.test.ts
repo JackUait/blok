@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { Mock } from 'vitest';
 import { fireEvent, queryAllByAttribute } from '@testing-library/dom';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import type { API, BlockAPI, BlockToolConstructorOptions, OutputData } from '../../../../types';
 import type { DatabaseAdapter, DatabaseData, DatabaseConfig, DatabaseRow, DatabaseRowData, DatabaseViewConfig, PropertyDefinition, PropertyValue } from '../../../../src/tools/database/types';
 import { DatabaseTool } from '../../../../src/tools/database';
@@ -86,6 +87,7 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
 
     private readonly className: unknown;
     private readonly minWidth: unknown;
+    private readonly width: unknown;
     private readonly offset: unknown;
 
     escapeClosesSubmenuFirst = false;
@@ -94,6 +96,7 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
       this.items = params.items ?? [];
       this.className = params.class;
       this.minWidth = params.minWidth;
+      this.width = params.width;
       this.offset = params.offset;
     }
 
@@ -102,6 +105,7 @@ vi.mock('../../../../src/components/utils/popover', async (importOriginal) => {
       this.container.setAttribute('data-mock-popover', '');
       if (typeof this.className === 'string') this.container.setAttribute('data-mock-popover-class', this.className);
       if (typeof this.minWidth === 'string') this.container.setAttribute('data-mock-popover-min-width', this.minWidth);
+      if (typeof this.width === 'string') this.container.setAttribute('data-mock-popover-width', this.width);
       if (typeof this.offset === 'number') this.container.setAttribute('data-mock-popover-offset', String(this.offset));
       if (this.escapeClosesSubmenuFirst) this.container.setAttribute('data-mock-popover-escape-submenu-first', '');
 
@@ -1153,6 +1157,12 @@ describe('DatabaseTool', () => {
       const body = openCardMenu({ favorites: { isFavorite: () => { throw new Error('host'); }, onToggle: vi.fn() } });
 
       expect(queryByData(body, 'data-mock-popover-action', /addtofavorites/)).not.toBeNull();
+    });
+
+    it('opens at the table width', () => {
+      const body = openCardMenu({});
+
+      expect(queryByData(body, 'data-mock-popover')?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('database-board-card-menu', 'en'));
     });
   });
 
@@ -4856,15 +4866,16 @@ describe('DatabaseTool', () => {
       tool.destroy();
     });
 
-    // notion-motion.md Round 11: the count's menu is the footer's, 200 wide, its top on the count's bottom.
-    it('opens the count menu as the 200-wide calculation menu, flush under the count', () => {
+    // notion-motion.md Round 11: the count's menu is the footer's, its top on the count's bottom. Its width is the table's.
+    it('opens the count menu as the calculation menu at its menu width table width, flush under the count', () => {
       const { tool, element } = board();
 
       countOf(element, 'opt-todo')?.click();
       const menu = document.querySelector('[data-mock-popover]');
 
       expect(menu?.getAttribute('data-mock-popover-class')?.split(' ')).toContain('blok-database-calc-menu');
-      expect(menu?.getAttribute('data-mock-popover-min-width')).toBe('200px');
+      expect(menu?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('db-group-calc-menu'));
+      expect(menu?.hasAttribute('data-mock-popover-min-width')).toBe(false);
       expect(menu?.getAttribute('data-mock-popover-offset')).toBe('0');
 
       tool.destroy();
@@ -6781,6 +6792,21 @@ describe('DatabaseTool', () => {
 
           tool.destroy();
         });
+
+        it('table: the selection bar\'s ⋯ and ⌘/ open at the table widths', () => {
+          const { tool, element } = trashTool({ id: 'view-table', type: 'table' });
+
+          element.querySelector<HTMLElement>('[data-row-id="row-1"] [data-blok-database-table-row-checkbox]')?.click();
+          document.querySelector<HTMLElement>('[data-blok-database-table-selection-more]')?.click();
+          expect(document.querySelector('[data-mock-popover]')?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('db-selection-more', 'en'));
+          document.querySelectorAll('[data-mock-popover]').forEach((menu) => menu.remove());
+
+          element.querySelector<HTMLElement>('[role="grid"]')
+            ?.dispatchEvent(new KeyboardEvent('keydown', { key: '/', metaKey: true, ctrlKey: true, bubbles: true, cancelable: true }));
+          expect(document.querySelector('[data-mock-popover]')?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('db-selection-bulk-edit', 'en'));
+
+          tool.destroy();
+        });
       });
     });
 
@@ -7014,7 +7040,7 @@ describe('DatabaseTool', () => {
         queryByData(document.body, 'data-mock-popover')?.remove();
       });
 
-      // notion-motion.md Round 12 "Timeline calculation menu": the table's 200-wide menu, flush under its button,
+      // notion-motion.md Round 12 "Timeline calculation menu": the table footer's menu, flush under its button,
       // one layer per Escape.
       it('opens the table panel\'s calculation menu as the table footer\'s', () => {
         const { tool, element } = timelineTool({ showTimelineTable: true });
@@ -7023,7 +7049,7 @@ describe('DatabaseTool', () => {
         const menu = queryByData(document.body, 'data-mock-popover');
 
         expect(menu?.getAttribute('data-mock-popover-class')?.split(' ')).toContain('blok-database-calc-menu');
-        expect(menu?.getAttribute('data-mock-popover-min-width')).toBe('200px');
+        expect(menu?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('database-calc-menu', 'en'));
         expect(menu?.getAttribute('data-mock-popover-offset')).toBe('0');
         expect(menu?.hasAttribute('data-mock-popover-escape-submenu-first')).toBe(true);
 
@@ -7298,6 +7324,24 @@ describe('DatabaseTool — board sub-group lanes', () => {
   };
   const updates = (block: BlockAPI): unknown[] =>
     vi.mocked(block.call).mock.calls.filter(([method]) => method === 'updateProperties').map(([, params]) => params);
+
+  it.each(['en', 'hy'])('opens a lane\'s ⋯ menu at its menu width table width in %s', (locale) => {
+    const options = createDatabaseOptions({ schema, views: [board], activeViewId: 'view-board' }, {}, { childBlocks: rows() });
+
+    options.api.i18n.getLocale = () => locale;
+    const tool = new DatabaseTool(options);
+    const element = tool.render();
+
+    document.body.appendChild(element);
+    tool.rendered();
+    lane(element, 'team-a')?.querySelector<HTMLElement>('[data-blok-database-board-lane-menu]')?.click();
+    const menu = document.querySelector('[data-mock-popover]');
+
+    expect(menu?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('db-board-lane-menu', locale));
+    expect(menu?.hasAttribute('data-mock-popover-min-width')).toBe(false);
+    tool.destroy();
+    menu?.remove();
+  });
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -7535,7 +7579,7 @@ describe('DatabaseTool — board sub-group lanes', () => {
       const columnCounts = (element: HTMLElement): string[] =>
         queryAllByData(element, 'data-blok-database-column-count').map((el) => el.textContent ?? '');
 
-      it('is a button that opens the 200-wide calculation menu flush under it', () => {
+      it('is a button that opens the calculation menu at its menu width table width, flush under it', () => {
         const { tool, element } = mount({ subGroupSettings: { showAggregation: true } });
         const count = bandCount(element, 'team-a');
 
@@ -7546,7 +7590,7 @@ describe('DatabaseTool — board sub-group lanes', () => {
         const menu = document.querySelector('[data-mock-popover]');
 
         expect(menu?.getAttribute('data-mock-popover-class')?.split(' ')).toContain('blok-database-calc-menu');
-        expect(menu?.getAttribute('data-mock-popover-min-width')).toBe('200px');
+        expect(menu?.getAttribute('data-mock-popover-width')).toBe(menuWidthPx('db-group-calc-menu'));
         expect(menu?.getAttribute('data-mock-popover-offset')).toBe('0');
         expect([...document.body.querySelectorAll('[data-mock-popover-action]')].map((el) => el.getAttribute('data-mock-popover-action')))
           .toEqual(['tools.database.calccount', 'tools.database.calcpercent']);

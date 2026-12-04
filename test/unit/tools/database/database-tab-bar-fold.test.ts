@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DatabaseTabBar } from '../../../../src/tools/database/database-tab-bar';
 import type { DatabaseViewConfig } from '../../../../src/tools/database/types';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 /** notion-spec-2 §26.1: the view bar folds as one row (tabs, icons, New). */
 
@@ -256,6 +257,17 @@ describe('DatabaseTabBar — the view bar folds like Notion (notion-spec-2 §26.
     mounted.el.querySelector<HTMLElement>('[data-blok-database-tab-compact]')?.click();
 
     expect(document.querySelector('[data-blok-database-tab-overflow-dropdown]')).not.toBeNull();
+    mounted.tabBar.destroy();
+  });
+
+  it('opens the views list at its table width', () => {
+    const mounted = mount();
+
+    layOut(mounted, 493);
+    fire();
+    mounted.el.querySelector<HTMLElement>('[data-blok-database-tab-compact]')?.click();
+
+    expect(document.querySelector<HTMLElement>('[data-blok-database-tab-overflow-dropdown]')?.style.width).toBe(menuWidthPx('database-view-overflow', 'en'));
     mounted.tabBar.destroy();
   });
 

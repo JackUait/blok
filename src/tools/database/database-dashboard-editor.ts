@@ -6,6 +6,7 @@ import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { DATABASE_MENU_CLASS } from './database-group-menu';
 import type { WidgetPlacement } from '../../shared/database/dashboard';
 import { MAX_WIDGETS_PER_ROW } from '../../shared/database/dashboard';
+import { dbMenuWidthPx } from './database-menu-width';
 
 /** The kinds "Add widget" offers. Number is a chart view drawn as one value. */
 export type DashboardWidgetKind = 'chart' | 'number' | 'table' | 'list';
@@ -24,6 +25,8 @@ const ROW_EDGE = 16;
 
 export interface DashboardEditorHandlers {
   t: (key: string) => string;
+  /** The editor's locale, for the menu width table. */
+  getLocale?: () => string;
   addWidget: (kind: DashboardWidgetKind) => void;
   editWidget: (widgetId: string, anchor: HTMLElement) => void;
   duplicateWidget: (widgetId: string) => void;
@@ -75,13 +78,13 @@ const rowBoxes = (root: HTMLElement): RowBox[] =>
     };
   });
 
-function showMenu(trigger: HTMLElement, items: PopoverItemParams[], onClosed: (popover: PopoverDesktop) => void): PopoverDesktop {
+/** `width`: a set width; omitted, the menu fits its rows, at least 160. */
+function showMenu(trigger: HTMLElement, items: PopoverItemParams[], onClosed: (popover: PopoverDesktop) => void, width?: string): PopoverDesktop {
   const popover = new PopoverDesktop({
     class: DATABASE_MENU_CLASS,
     animateClose: true,
     trigger,
-    width: 'auto',
-    minWidth: '160px',
+    ...(width === undefined ? { width: 'auto' as const, minWidth: '160px' } : { width }),
     autoFocusFirstItem: false,
     items,
   });
@@ -129,7 +132,7 @@ export function wireDashboardEditor(root: HTMLElement, handlers: DashboardEditor
       title: handlers.t(option.labelKey),
       closeOnActivate: true,
       onActivate: () => handlers.addWidget(option.kind),
-    })), forget);
+    })), forget, dbMenuWidthPx('database-dashboard-add-widget', handlers));
   };
 
   const widgetMenu = (anchor: HTMLElement, widgetId: string): void => {

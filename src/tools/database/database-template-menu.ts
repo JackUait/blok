@@ -5,6 +5,7 @@ import { PopoverItemType } from '../../components/utils/popover/components/popov
 import { hasEscapeLayer } from '../../components/utils/dismissable-layer';
 import { onHover } from '../../components/utils/tooltip';
 import { openDatabaseConfirm } from './database-confirm-dialog';
+import { dbMenuWidthPx } from './database-menu-width';
 import { formatDatePart, pickerWeekdayNames, resolveLocale, resolveWeekStart, timeZones, zoneCity, zoneOffsetText } from './cells/date-format';
 import { wallTime, zonedToEpoch } from './formula/dates';
 import { nextRun, repeatWeekdays, repeatZone } from './templates';
@@ -12,7 +13,8 @@ import type { TemplateRepeat, TemplateRepeatFrequency } from './types';
 
 /** What the "New" dropdown asks of the database tool. */
 export interface TemplateMenuHost {
-  i18n: Pick<I18n, 't'>;
+  /** `getLocale` sizes the submenus from the menu width table. */
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   /** The database's title, for "Templates for <name>". */
   databaseName?: () => string;
   templates: () => Array<{ id: string; title: string }>;
@@ -678,7 +680,7 @@ const defaultTitle = (titleEl: HTMLElement | undefined, title: string, label: st
 export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] => {
   const t = translator(host.i18n);
   const current = host.defaultTemplateId();
-  // research/35 §13: "Duplicate every… Off" drops the presets in a 180 wide list; research/30:420: a weekly one reads "Week".
+  // research/35 §13: "Duplicate every… Off" drops the presets; research/30:420: a weekly one reads "Week".
   const repeatRow = (id: string): PopoverItemParams[] => {
     const repeatHost = host.repeatHost?.(id);
 
@@ -687,7 +689,7 @@ export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] =
     const base = { name: `template-${id}-repeat`, title: t('templateRepeatSummaryNone'), icon: IconPlayerLoop20 };
 
     if (repeat === undefined) {
-      return [{ ...base, valueLabel: t('chartLegendOff'), children: { placement: 'dropdown', width: '180px', items: templateRepeatItems(repeatHost) } }];
+      return [{ ...base, valueLabel: t('chartLegendOff'), children: { placement: 'dropdown', width: dbMenuWidthPx('db-template-repeat-presets', host.i18n), items: templateRepeatItems(repeatHost) } }];
     }
     const preset = PRESETS.find((p) => p.frequency === repeat.frequency && p.interval === (repeat.interval ?? 1)
       && (p.weekdays === undefined || isWorkweek(repeat) === (p.weekdays === WORKWEEK)));
@@ -713,10 +715,10 @@ export const templateMenuItems = (host: TemplateMenuHost): PopoverItemParams[] =
       // research/33 §3.8: a click makes a row; research/30 X1: "…" opens the rest on click.
       closeOnActivate: true,
       onActivate: () => host.newFromTemplate(id),
-      // research/35 §1.8: 250 wide, with the header menu's 28px rows. No New page row: the row makes one.
+      // research/35 §1.8: the header menu's 28px rows. No New page row: the row makes one.
       children: {
         moreButton: { label: t('templateMore') },
-        width: '250px',
+        width: dbMenuWidthPx('db-template-submenu', host.i18n),
         class: 'blok-database-header-menu',
         items: [
           ...repeatRow(id),

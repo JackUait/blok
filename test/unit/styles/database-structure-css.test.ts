@@ -79,8 +79,8 @@ describe('database structure styles', () => {
     expect(ruleBody('[data-blok-database-template-cadence-zone-offset]')).toContain('--blok-database-ink-secondary');
   });
 
-  it('lays out Edit cadence as measured: 260px, 28px round day chips with 12px text, a chevron on the banner button', () => {
-    expect(ruleBody('[data-blok-database-template-cadence]')).toContain('width: 260px');
+  it('lays out Edit cadence as measured: a panel that fills its card, 28px round day chips with 12px text, a chevron on the banner button', () => {
+    expect(ruleBody('[data-blok-database-template-cadence]')).not.toMatch(/(^|[^-])width:/);
     const chip = ruleBody('[data-blok-database-template-cadence-days] button');
 
     expect(chip).toContain('width: 28px');

@@ -14,6 +14,7 @@ import { paintMentionQuery } from './mention-query-highlight';
 import { loadPagePickerKit } from './load-page-picker-kit';
 import type * as PagePickerKit from './page-picker-kit';
 import { logLabeled } from '../../../utils/logger';
+import { menuWidthPx } from '../../../utils/popover/menu-width';
 
 interface ActiveQuery {
   block: Block;
@@ -135,6 +136,7 @@ export class PageReferenceTrigger extends BlockEventComposer {
         void this.commit(pageId);
       }, {
         newPage: this.newPageActions(page),
+        popover: { width: `min(${menuWidthPx('at-menu', this.Blok.I18n.getLocale())}, calc(100vw - 32px))` },
         onClose: () => this.handlePickerClosed(picker),
         onActiveTitle: (title) => {
           this.activeTitle = title;

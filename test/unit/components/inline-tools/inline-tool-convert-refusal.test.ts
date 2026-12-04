@@ -52,7 +52,7 @@ const createPicker = () => {
       restore: vi.fn(),
       setFakeBackground: vi.fn(),
       removeFakeBackground: vi.fn() },
-    i18n: { t,
+    i18n: { t, getLocale: () => 'en',
       getEnglishTranslation: t },
     tools: { getBlockTools: () => tools },
   } as unknown as API;

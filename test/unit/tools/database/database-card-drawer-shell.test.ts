@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { IconChevronDoubleRight20, IconChevronLeft20, IconExpandDiagonal20, IconPeekCenter20, IconPeekFull20, IconPeekSide20 } from '../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../src/components/utils/tooltip';
 import { hover, shownHint } from './hint-harness';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 vi.mock('../../../../src/blok', () => ({
   Blok: vi.fn(function stubBlok() {
@@ -565,6 +566,17 @@ describe('DatabaseCardDrawer shell', () => {
       expect(mode?.getAttribute('aria-expanded')).toBe('false');
     });
 
+    it.each(['en', 'hy'])('opens the mode menu at its table width in %s', (locale) => {
+      const drawer = new DatabaseCardDrawer(createOptions({ i18n: { ...i18n(), getLocale: vi.fn(() => locale) } }));
+
+      drawer.open(ROW, 'side');
+      q('[data-blok-database-peek-mode]')?.click();
+
+      expect(document.querySelector<HTMLElement>('[data-blok-popover-custom-class~="blok-database-peek-mode-menu"]')?.style.getPropertyValue('--width'))
+        .toBe(menuWidthPx('database-peek-mode-menu', locale));
+      drawer.destroy();
+    });
+
     // notion-motion.md Round 56 §2: the mode menu is centred on the rule before the button plus the button, at the button's bottom.
     it('opens the mode menu centred on the mode button and the rule before it, touching its bottom', () => {
       const drawer = new DatabaseCardDrawer(createOptions());
@@ -582,7 +594,7 @@ describe('DatabaseCardDrawer shell', () => {
       mode.click();
       const menu = document.querySelector<HTMLElement>('[data-blok-popover-custom-class~="blok-database-peek-mode-menu"]');
 
-      // jsdom measures the menu as 0 wide, so centred means its left edge is the group's centre: (820 + 861) / 2.
+      // jsdom places the menu as if 0 wide, so centred means its left edge is the group's centre: (820 + 861) / 2.
       expect(menu?.style.left).toBe('840.5px');
       expect(menu?.style.top).toBe('34px');
       drawer.destroy();
@@ -865,8 +877,8 @@ describe('DatabaseCardDrawer shell', () => {
       drawer.destroy();
     });
 
-    // notion-motion.md Round 35 (r35-peekmenu.raw): 256 wide, marked so CSS gives it the row menus' search and lines.
-    it('opens 256 wide as the page actions menu', () => {
+    // notion-motion.md Round 35 (r35-peekmenu.raw): marked so CSS gives it the row menus' search and lines.
+    it('opens at its table width as the page actions menu', () => {
       const drawer = new DatabaseCardDrawer(createOptions({ i18n: i18n(), rowActions: () => ({ onOpenIn: vi.fn(), onCopyLink: vi.fn(), properties: [] }) }));
 
       drawer.open(ROW, 'side');
@@ -874,7 +886,7 @@ describe('DatabaseCardDrawer shell', () => {
       const menu = q('[data-blok-popover-opened]');
 
       expect(menu?.getAttribute('data-blok-popover-custom-class')?.split(' ')).toContain('blok-database-page-actions-menu');
-      expect(menu?.style.getPropertyValue('--width')).toBe('256px');
+      expect(menu?.style.getPropertyValue('--width')).toBe(menuWidthPx('database-peek-page-actions', 'en'));
       drawer.destroy();
     });
 

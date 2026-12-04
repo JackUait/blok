@@ -12,11 +12,13 @@ import { pickOptionColor, shownStatusOption } from './option-colors';
 import { OptionDrag, buildOptionPanel, confirmOptionDelete, placeDroppedOption } from './option-editing';
 import { CellPopover } from './cell-popover';
 import { openDatabaseConfirm } from '../database-confirm-dialog';
+import { dbMenuWidthPx } from '../database-menu-width';
 
 export interface OptionsEditorOptions {
   /** Shown labels: pass the localized property. */
   property: PropertyDefinition;
-  i18n: Pick<I18n, 't'>;
+  /** `getLocale` sizes its menus from the menu width table. */
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   /** The whole new list after each add, rename, recolour, delete or move. */
   onChange: (options: SelectOption[]) => void;
   /** Status only: "Set as default" picked another option (research/30 §10f). */
@@ -30,13 +32,10 @@ export interface OptionsEditorOptions {
   onHostClose?: (close: () => void) => void;
 }
 
-/** notion-motion.md Round 56 §5, Round 57 §2: an option row's menu is 220 wide, like the select editor's. */
+/** notion-motion.md Round 56 §5, Round 57 §2: an option row's menu, like the select editor's. */
 const OPTION_MENU_CLASS = 'blok-database-option-menu';
 const ROW_OPTION_MENU_CLASS = 'blok-database-row-option-menu';
 const GROUP_MENU_CLASS = 'blok-database-option-group-menu';
-const OPTION_MENU_WIDTH = 220;
-/** notion-motion.md Round 57 §4: the Group › menu is 250x94. */
-const GROUP_MENU_WIDTH = 250;
 
 interface Flyout {
   popover: CellPopover;
@@ -349,7 +348,7 @@ class OptionsEditor {
       content: root,
       panel: true,
       surfaceClass: `${OPTION_MENU_CLASS} ${ROW_OPTION_MENU_CLASS}`,
-      minWidth: `${OPTION_MENU_WIDTH}px`,
+      width: dbMenuWidthPx('db-options-flyout', this.opts.i18n),
       gap: 0,
       alignEnd: true,
       // An edit redraws the list and drops this row; the list itself stays.
@@ -491,7 +490,7 @@ class OptionsEditor {
       content: list,
       panel: true,
       surfaceClass: GROUP_MENU_CLASS,
-      minWidth: `${GROUP_MENU_WIDTH}px`,
+      width: dbMenuWidthPx('db-status-group-menu', this.opts.i18n),
       gap: 0,
       alignEnd: true,
       onEscape: () => this.closeGroupMenu(),

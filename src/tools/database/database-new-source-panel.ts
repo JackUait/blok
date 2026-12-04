@@ -1,10 +1,13 @@
 import { IconArrowDownLine20, IconEmojiSparkles20, IconArrowUp16, IconArrowDiagonal16, IconDatabase16, IconDotsHorizontal16, IconPlus16, IconArrowDownLine16 } from '../../components/icons';
+import { menuWidth } from '../../components/utils/popover/menu-width';
 import { DatabasePanel, panelCloseButton, panelInput, panelLabel, panelRow, panelSeparator } from './database-panel';
 import type { LinkedPickerSource } from './database-linked-picker';
 
 export interface NewSourcePanelOptions {
   anchor: HTMLElement;
   t: (key: string, vars?: Record<string, string>) => string;
+  /** The editor's locale: it picks the menu width. */
+  locale?: string;
   /** Databases the new view may show instead of its own empty source. */
   sources: () => LinkedPickerSource[];
   /**
@@ -278,7 +281,7 @@ export const openNewSourcePanel = (options: NewSourcePanelOptions): DatabasePane
       },
     },
     testId: newDatabase ? 'database-new-database-panel' : 'database-new-source-panel',
-    width: 290,
+    width: menuWidth(newDatabase ? 'db-new-database-panel' : 'db-new-source-panel', options.locale),
     // research/26 §2: Notion opens it at the window's right edge (x 1210), where View settings docks.
     docked: true,
     backLabel: t('tools.database.peekBack'),

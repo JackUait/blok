@@ -5,6 +5,8 @@ import type { CsvColumnTarget, CsvImportSettings, CsvMergeTarget } from '../../.
 import type { PropertyDefinition } from '../../../../src/tools/database/types';
 import { IconChevronUpDown20, IconPageEmpty16 } from '../../../../src/components/icons';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
+import { PopoverDesktop } from '../../../../src/components/utils/popover/popover-desktop';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 /** An icon string as the DOM serializes it once it is set as innerHTML. */
 const markup = (svg: string): string => Object.assign(document.createElement('span'), { innerHTML: svg }).innerHTML;
@@ -132,6 +134,17 @@ describe('openCsvImportDialog (research/26 §2, research/27 §2)', () => {
       'tools.database.propertyTypeCheckbox',
       'tools.database.propertyTypeText',
     ]);
+  });
+
+  it.each(['en', 'hy'])('the type picker is its menu width table width in %s, not its rows\' width', async (uiLocale) => {
+    vi.spyOn(PopoverDesktop.prototype, 'size', 'get').mockReturnValue({ width: 400, height: 200 });
+    openCsvImportDialog({ t, hasPeople: false, onImport, onClose, uiLocale });
+    await choose(R27, 'blok-r27.csv');
+    byTestId('database-csv-map')?.click();
+    document.querySelectorAll<HTMLElement>('[data-blok-testid="database-csv-type"]')[6].click();
+    await flush();
+
+    expect(document.querySelector<HTMLElement>('[data-blok-popover-opened]')?.style.getPropertyValue('--width')).toBe(menuWidthPx('db-csv-type-picker', uiLocale));
   });
 
   it('the type picker offers Don\'t import, the title and "Add new property" with the 11 measured types', async () => {

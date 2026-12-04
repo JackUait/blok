@@ -56,6 +56,18 @@ describe('table view menus', () => {
     expect(constructed[0]?.offset).toBe(5);
   });
 
+  it('takes a set width in place of the kind\'s floor, and picks the handle side with it', () => {
+    const handle = document.createElement('button');
+
+    handle.getBoundingClientRect = () => DOMRect.fromRect({ x: 272, y: 0, width: 24, height: 24 });
+    openMenu(handle, [], { kind: 'row', width: '265px' });
+    openMenu(handle, [], { kind: 'row', width: '275px' });
+
+    expect(constructed[0]).toMatchObject({ width: '265px', asideSide: 'left' });
+    expect(constructed[0]).not.toHaveProperty('minWidth');
+    expect(constructed[1]).toMatchObject({ width: '275px', asideSide: 'right' });
+  });
+
   // notion-motion.md Round 36 §4: the table row menu scales in from its centre, as the list's handle menu
   // (the handle class carries transform-origin: center), and stops about 12px above the window bottom.
   it('opens the table row menu from its centre, 12px from the window top and bottom', () => {

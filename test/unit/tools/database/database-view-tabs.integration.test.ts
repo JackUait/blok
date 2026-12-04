@@ -7,6 +7,7 @@ import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import type { API, OutputBlockData, OutputData } from '../../../../types';
 import type { DatabaseData, DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 interface TestEditor {
   isReady: Promise<unknown>;
@@ -443,7 +444,7 @@ describe('view tabs (feel/findings-toolbar)', () => {
       ]);
     });
 
-    it('is the 200px title menu, as with two views', async () => {
+    it('is the title menu at its table width, as with two views', async () => {
       await make(doc([table('v1', 'a0')]));
 
       titleMore()?.click();
@@ -451,8 +452,7 @@ describe('view tabs (feel/findings-toolbar)', () => {
       const popover = document.querySelector<HTMLElement>('[data-blok-popover-opened="true"]');
 
       expect(popover?.getAttribute('data-blok-popover-custom-class')?.split(' ')).toEqual(expect.arrayContaining(['blok-database-header-menu', 'blok-database-title-menu']));
-      // jsdom measures 0, so --width is the 200px floor.
-      expect(popover?.style.getPropertyValue('--width')).toBe('200px');
+      expect(popover?.style.getPropertyValue('--width')).toBe(menuWidthPx('database-title-menu', 'en'));
     });
 
     it('Hide title hides the title and saves it; the "…" stays and offers Show title', async () => {
@@ -582,8 +582,8 @@ describe('view tabs (feel/findings-toolbar)', () => {
       ]);
     });
 
-    // r111-n-titlemore-menu-2views.raw: 200 wide, 28px rows (the header menu look).
-    it('is the 200px menu with 28px rows', async () => {
+    // r111-n-titlemore-menu-2views.raw: 28px rows (the header menu look).
+    it('is the table-width menu with 28px rows', async () => {
       await make(doc());
 
       titleMore()?.click();
@@ -591,8 +591,7 @@ describe('view tabs (feel/findings-toolbar)', () => {
       const popover = document.querySelector<HTMLElement>('[data-blok-popover-opened="true"]');
 
       expect(popover?.getAttribute('data-blok-popover-custom-class')?.split(' ')).toEqual(expect.arrayContaining(['blok-database-header-menu', 'blok-database-title-menu']));
-      // jsdom measures 0, so --width is the 200px floor.
-      expect(popover?.style.getPropertyValue('--width')).toBe('200px');
+      expect(popover?.style.getPropertyValue('--width')).toBe(menuWidthPx('database-title-menu', 'en'));
     });
 
     it('View database opens the database as a full page', async () => {

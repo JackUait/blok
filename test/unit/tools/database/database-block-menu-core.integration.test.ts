@@ -11,6 +11,7 @@ import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
 import type { DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
 import type { OutputBlockData } from '../../../../types';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 let holder: HTMLDivElement | undefined;
 let core: Core | undefined;
@@ -486,6 +487,22 @@ describe('the database block menu in core', () => {
 
     expect(block(instance, 'r1').parentId).toBe('db');
     expect(removed).not.toHaveBeenCalled();
+  });
+
+  it('Move to opens the page picker at its table width', async () => {
+    const instance = await boot([...databaseBlocks('db', ['r1']), ...databaseBlocks('other', ['o1'])]);
+    const rows = await openMenu(instance, 'db');
+
+    rows.find((row) => row.getAttribute('data-blok-item-name') === 'move-to')?.click();
+    const popover = await vi.waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-blok-testid="page-picker-option"]')?.closest<HTMLElement>('[data-blok-popover]');
+
+      if (found === null || found === undefined) throw new Error('no picker');
+
+      return found;
+    });
+
+    expect(popover.style.getPropertyValue('--width')).toBe(`min(${menuWidthPx('move-to', 'en')}, calc(100vw - 32px))`);
   });
 
   // notion-motion.md Round 67 §1: a locked database's menu keeps only the open rows and Copy link.

@@ -4,6 +4,7 @@ import { IconPageLink20 } from '../../../../src/components/icons';
 import { PageLink } from '../../../../src/tools';
 import type { PageConfig, PageSearchResult } from '../../../../src/tools/page/types';
 import type { API, ToolboxConfigEntry } from '../../../../types';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -99,6 +100,16 @@ describe('PageLink.pickInsert', () => {
     expect(searchInput()?.placeholder).toBe('tools.page.search');
     expect(search).toHaveBeenCalledWith('');
     expect(options().map((option) => option.textContent)).toEqual(['Roadmaptools.page.draftWork']);
+  });
+
+  // Same page picker as with the block's search: the same fixed width, not sized by page titles.
+  it('opens at the Link to page width of the table, capped by the window, with its own search field too', async () => {
+    void pick({ search: vi.fn(() => Promise.resolve<PageSearchResult[]>([{ pageId: 'p1', title: 'Roadmap' }])) }).catch(() => undefined);
+    await flush();
+
+    const popover = options()[0]?.closest<HTMLElement>('[data-blok-popover]');
+
+    expect(popover?.style.getPropertyValue('--width')).toBe(`min(${menuWidthPx('link-to-page', 'en')}, calc(100vw - 32px))`);
   });
 
   it('filters by resolve, as "@" does', async () => {
@@ -275,7 +286,16 @@ describe('PageLink.pickInsert with the search typed in the block', () => {
     expect(document.getElementById(anchor.getAttribute('aria-controls') ?? '')?.getAttribute('role')).toBe('listbox');
   });
 
-  it('lists every page right away, with no more-results row', async () => {
+  it('opens at the Link to page width of the table, capped by the window', async () => {
+    void pick({ search: pages }).catch(() => undefined);
+    await flush();
+
+    const popover = options()[0]?.closest<HTMLElement>('[data-blok-popover]');
+
+    expect(popover?.style.getPropertyValue('--width')).toBe(`min(${menuWidthPx('link-to-page', 'en')}, calc(100vw - 32px))`);
+  });
+
+    it('lists every page right away, with no more-results row', async () => {
     const many = Array.from({ length: 30 }, (_, index) => ({ pageId: `p${index}`, title: `Page ${index}` }));
 
     void pick({ search: () => Promise.resolve(many) }).catch(() => undefined);

@@ -1,8 +1,9 @@
 import { IconChevronDown20, IconViewBoard20, IconChart20, IconGallery20, IconListBulleted20, IconTable20, IconPencil20, IconCopy20, IconTrash20, IconPlus20, IconSliders20, IconMap20, IconTabs20, IconPreview20, IconDatabase20, IconViewCalendar20, IconViewFeed20, IconForm20, IconViewTimeline20, IconViewDashboard20, IconLink20, IconDotsHorizontal20, IconPageLayout20, IconEyeSlash20, IconExpandDiagonal20, IconArrowDiagonal20, IconEmojiSmile20, IconChart16, IconForm16, IconGallery16, IconListBulleted16, IconMap16, IconTable16, IconViewBoard16, IconViewCalendar16, IconViewDashboard16, IconViewFeed16, IconViewTimeline16 } from '../../components/icons';
 import { ADD_VIEW_MENU_WIDTH, DatabaseViewPopover } from './database-view-popover';
 import type { ViewPopoverPlacement } from './database-view-popover';
-import { DATABASE_MENU_CLASS, DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
+import { DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
 import { DATABASE_HEADER_MENU_CLASS } from './database-table-menus';
+import { dbMenuWidthPx } from './database-menu-width';
 import { PopoverDesktop } from '../../components/utils/popover';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { OverflowList } from '../../components/utils/overflow-list';
@@ -676,23 +677,22 @@ export class DatabaseTabBar {
       .filter((group) => group.length > 0)
       .flatMap((group, index) => index === 0 ? group : [{ type: PopoverItemType.Separator as const }, ...group]);
 
-    // notion-motion.md Round 27 §3: 220 wide, rows 28 at pitch 29, 20px icon at +8, rules 12 in, 4 under the tab.
-    this.showMenu(trigger, items, { class: `${DATABASE_HEADER_MENU_CLASS} blok-database-column-menu`, minWidth: '220px', offset: 4 });
+    // notion-motion.md Round 27 §3: rows 28 at pitch 29, 20px icon at +8, rules 12 in, 4 under the tab.
+    this.showMenu(trigger, items, { class: `${DATABASE_HEADER_MENU_CLASS} blok-database-column-menu`, width: dbMenuWidthPx('database-view-tab-menu', this.options.api?.i18n), offset: 4 });
   }
 
   private showMenu(
     trigger: HTMLElement,
     items: PopoverItemParams[],
-    look: { class: string; minWidth: string; offset?: number } = { class: DATABASE_MENU_CLASS, minWidth: '160px' }
+    look: { class: string; width: string; offset: number }
   ): void {
     this.closeContextPopover();
     this.contextPopover = new PopoverDesktop({
       class: look.class,
       animateClose: true,
       trigger,
-      width: 'auto',
-      minWidth: look.minWidth,
-      ...(look.offset === undefined ? {} : { offset: look.offset }),
+      width: look.width,
+      offset: look.offset,
       autoFocusFirstItem: false,
       items,
     });
@@ -975,6 +975,7 @@ export class DatabaseTabBar {
     const list = new OverflowList({
       anchor,
       prefix: 'data-blok-database-tab-overflow',
+      width: dbMenuWidthPx('database-view-overflow', this.options.api?.i18n),
       idAttribute: 'data-view-id',
       rows: orderedViews.map((view) => ({
         id: view.id,
@@ -1331,8 +1332,8 @@ export class DatabaseTabBar {
         .filter((group) => group.length > 0)
         .flatMap((group, index) => index === 0 ? group : [{ type: PopoverItemType.Separator as const }, ...group]);
 
-      // r111-n-titlemore-menu-2views.raw, r112-n-titlemore-menu-1view.raw: 200 wide, 28px rows, 4 under the ⋯.
-      this.showMenu(button, items, { class: `${DATABASE_HEADER_MENU_CLASS} blok-database-title-menu`, minWidth: '200px', offset: 4 });
+      // r111-n-titlemore-menu-2views.raw, r112-n-titlemore-menu-1view.raw: 28px rows, 4 under the ⋯.
+      this.showMenu(button, items, { class: `${DATABASE_HEADER_MENU_CLASS} blok-database-title-menu`, width: dbMenuWidthPx('database-title-menu', this.options.api?.i18n), offset: 4 });
     });
 
     return button;

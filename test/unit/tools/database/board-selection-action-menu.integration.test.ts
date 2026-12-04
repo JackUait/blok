@@ -4,6 +4,8 @@ import { Blok } from '../../../../src/blok';
 import { Paragraph } from '../../../../src/tools/paragraph';
 import { DatabaseTool } from '../../../../src/tools/database';
 import { DatabaseRowTool } from '../../../../src/tools/database-row';
+import { PopoverDesktop } from '../../../../src/components/utils/popover/popover-desktop';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import type { OutputBlockData, OutputData } from '../../../../types';
 
 /**
@@ -168,6 +170,15 @@ describe('board and gallery selection: ⌘/ action menu (notion-motion.md Round 
       expect(q(`${rowSelector}[data-popover-open]`)).toBeNull();
     },
   );
+
+  it.each(VIEWS)('%s: the ⌘/ menu is its menu width table width, not its rows\' width', async (_name, view, rowSelector) => {
+    vi.spyOn(PopoverDesktop.prototype, 'size', 'get').mockReturnValue({ width: 400, height: 200 });
+    await make(doc(view));
+    await pick(rowSelector, 'r1', 'r2');
+    await key({ key: '/', metaKey: true });
+
+    expect(openMenu()?.style.getPropertyValue('--width')).toBe(menuWidthPx('db-board-selection-menu'));
+  });
 
   it.each(VIEWS)('%s: Escape in the search closes the menu and keeps the pick; a second Escape clears it', async (_name, view, rowSelector) => {
     await make(doc(view));

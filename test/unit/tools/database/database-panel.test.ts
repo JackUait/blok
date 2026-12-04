@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DatabasePanel, panelReorderList, panelRow, panelSwitch } from '../../../../src/tools/database/database-panel';
 import type { PanelPage } from '../../../../src/tools/database/database-panel';
 import { IconArrowLeftSmall16 } from '../../../../src/components/icons';
+import { menuWidth } from '../../../../src/components/utils/popover/menu-width';
 import { HINT_DELAY, destroy as destroyTooltip, onHover } from '../../../../src/components/utils/tooltip';
 
 const byTestId = (id: string): HTMLElement | null => document.querySelector(`[data-blok-testid="${id}"]`);
@@ -449,15 +450,34 @@ describe('DatabasePanel', () => {
     panel.close();
   });
 
-  // The sort panel sets its own max-content width after it is built.
-  it('keeps a width the opener set while its pages redraw', () => {
+  // A page with a menu id takes that menu's table width in the panel's locale; others keep the panel's width.
+  it('sizes a page by its menu id when the panel has a locale', () => {
+    const panel = new DatabasePanel({ anchor, root: { build: () => [] }, testId: 'panel', width: 300, locale: 'ru', backLabel: 'Back' });
+
+    panel.open();
+    panel.push({ menu: 'db-view-settings-layout', fitContent: true, build: () => [] });
+
+    expect(panel.root.style.width).toBe(`${menuWidth('db-view-settings-layout', 'ru')}px`);
+    expect(panel.root.style.minWidth).toBe('');
+    expect(panel.root.hasAttribute('data-fit-content')).toBe(false);
+    expect(panel.root.getAttribute('data-blok-database-panel-menu')).toBe('db-view-settings-layout');
+
+    panel.back();
+
+    expect(panel.root.style.width).toBe('300px');
+    expect(panel.root.hasAttribute('data-blok-database-panel-menu')).toBe(false);
+    // The card measured its first page at show(); a page of another width must still pull it along.
+    expect(panel.root.hasAttribute('data-page-width')).toBe(true);
+    panel.close();
+  });
+
+  it('ignores a page\'s menu id when the panel has no locale', () => {
     const panel = open({ build: () => [] });
 
-    panel.root.style.width = 'max-content';
-    panel.refresh();
-    panel.push({ build: () => [] });
+    panel.push({ menu: 'db-view-settings-layout', build: () => [] });
 
-    expect(panel.root.style.width).toBe('max-content');
+    expect(panel.root.style.width).toBe('290px');
+    expect(panel.root.hasAttribute('data-blok-database-panel-menu')).toBe(false);
     panel.close();
   });
 });

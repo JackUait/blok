@@ -21,6 +21,7 @@ import { getPlaceholderClasses, isContentEmpty, setupPlaceholder } from '../../c
 import { twMerge } from '../../components/utils/tw';
 import { quoteClasses } from '../../shared/tool-classes/quote';
 import { overrideStatic } from '../../components/utils/override-static';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 export interface QuoteData extends BlockToolData {
   text: string;
@@ -184,6 +185,7 @@ export class Quote implements BlockTool {
         title: this.api.i18n.t('tools.quote.size'),
         name: 'quote-size',
         children: {
+          width: menuWidthPx('quote-size', this.api.i18n.getLocale?.()),
           items: [
             {
               icon: IconQuote20,

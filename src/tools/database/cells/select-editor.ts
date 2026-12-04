@@ -8,12 +8,12 @@ import { createOptionPill, optionsFor } from './display';
 import { pickOptionColor, shownStatusOption } from './option-colors';
 import { OptionDrag, buildOptionPanel, confirmOptionDelete, newSelectOption, placeDroppedOption } from './option-editing';
 import type { CellEditorContext, CellEditorHandle } from './types';
+import { dbMenuWidthPx } from '../database-menu-width';
 
 const listIds = { next: 0 };
 
-/** notion-motion.md Round 55 §4: the option ⋯ menu is its own 220-wide popover (database.css). */
+/** notion-motion.md Round 55 §4: the option ⋯ menu is its own popover. */
 const OPTION_MENU_CLASS = 'blok-database-option-menu';
-const OPTION_MENU_WIDTH = 220;
 
 const selectedIdsOf = (value: PropertyValue | undefined): string[] => personIdsOf(value);
 
@@ -511,7 +511,7 @@ class SelectEditor {
       content: root,
       panel: true,
       surfaceClass: OPTION_MENU_CLASS,
-      minWidth: `${OPTION_MENU_WIDTH}px`,
+      width: dbMenuWidthPx('db-option-menu', this.ctx.i18n),
       gap: 0,
       flip: true,
       onEscape: () => this.closeMenu(),

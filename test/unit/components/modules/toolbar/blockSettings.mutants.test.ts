@@ -17,6 +17,7 @@ import type { BlockTuneRenderContext } from '../../../../../types/block-tunes/bl
 import { BlockSettingsClosed, BlockSettingsOpened } from '../../../../../src/components/events';
 import { SelectionUtils } from '../../../../../src/components/selection';
 import { beautifyShortcut } from '../../../../../src/components/utils/string';
+import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
 import { DATA_ATTR } from '../../../../../src/components/constants/data-attributes';
 import { UserDirectory } from '../../../../../src/components/modules/userDirectory';
 import type { resolveColumnWrapRoots, wrapBlocksInColumns } from '../../../../../src/tools/column-drop';
@@ -34,6 +35,7 @@ type CapturedPopoverParams = {
   searchable?: boolean;
   autoFocusFirstItem?: boolean;
   minWidth?: string;
+  width?: string;
   messages?: Record<string, string>;
   flipper?: unknown;
 };
@@ -589,7 +591,8 @@ describe('BlockSettings — mutation coverage', () => {
 
       expect(params.searchable).toBe(true);
       expect(params.autoFocusFirstItem).toBe(false);
-      expect(params.minWidth).toBe('264px');
+      expect(params.width).toBe('265px');
+      expect(params.minWidth).toBeUndefined();
       expect(params.viewportMargin).toBe(8);
       expect(params.messages).toStrictEqual({
         back: 'a11y.back',
@@ -655,6 +658,36 @@ describe('BlockSettings — mutation coverage', () => {
 
       expect(lastPopover().params.position).toBe(rect);
       expect(lastPopover().params.placeLeftOfAnchor).toBe(false);
+    });
+
+    it('sizes the desktop menu from the width table in the editor locale', async () => {
+      blok.I18n.getLocale.mockReturnValue('ka');
+      blok.BlockManager.currentBlock = asBlock(createBlockStub());
+
+      await settings.open();
+
+      expect(lastPopover().params.width).toBe(menuWidthPx('block-menu', 'ka'));
+      expect(menuWidthPx('block-menu', 'ka')).not.toBe('265px');
+    });
+
+    it('keeps a tool\'s blockMenu.minWidth as a floor under the table width', async () => {
+      const block = createBlockStub();
+
+      (block.tool as unknown as { blockMenu: { minWidth: string } }).blockMenu = { minWidth: '400px' };
+      blok.BlockManager.currentBlock = asBlock(block);
+
+      await settings.open();
+
+      expect(lastPopover().params.width).toBe('max(265px, 400px)');
+    });
+
+    it('gives the phone sheet no width', async () => {
+      isMobileScreenMock.mockReturnValue(true);
+      blok.BlockManager.currentBlock = asBlock(createBlockStub());
+
+      await settings.open();
+
+      expect(lastPopover().params.width).toBeUndefined();
     });
 
     it('gives the desktop popover the shared flipper and the mobile one none', async () => {
@@ -1044,7 +1077,7 @@ describe('BlockSettings — mutation coverage', () => {
       const convertTo = itemNamed(items, 'convert-to');
 
       expect(convertTo.title).toBe('popover.convertTo');
-      expect((convertTo.children as { width?: string }).width).toBe('320px');
+      expect((convertTo.children as { width?: string }).width).toBe('220px');
       expect((convertTo.children as { searchable?: boolean }).searchable).toBeUndefined();
       expect(itemKeys(childrenOf(items, 'convert-to'))).toStrictEqual(['header']);
 
@@ -1084,6 +1117,17 @@ describe('BlockSettings — mutation coverage', () => {
       const [apis] = getConvertibleToolsForBlocksMock.mock.calls[0] as [Array<{ id: string }>];
 
       expect(apis.map((api) => api.id)).toStrictEqual([first.id, second.id]);
+    });
+
+    it('sizes the Turn into and Duplicate submenus from the width table', async () => {
+      blok.I18n.getLocale.mockReturnValue('hy');
+      getConvertibleToolsForBlockMock.mockResolvedValue([asTool(headerTool)]);
+
+      const items = await openWith(tunedBlock({ contentBlockIds: () => ['child'] }));
+
+      expect((itemNamed(items, 'convert-to').children as { width?: string }).width).toBe(menuWidthPx('block-menu-turn-into', 'hy'));
+      expect((itemNamed(items, 'duplicate').children as { width?: string }).width).toBe(menuWidthPx('block-menu-duplicate', 'hy'));
+      expect(menuWidthPx('block-menu-duplicate', 'hy')).not.toBe('275px');
     });
 
     it('describes the duplicate entry with its shortcut and close-on-activate flag', async () => {

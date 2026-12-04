@@ -7,6 +7,8 @@ interface MoreMenuOptions {
   title: string;
   /** Icon of the ⋯ button */
   icon: string;
+  /** Width of the ⋯ menu */
+  width: string;
 }
 
 const isDefaultItem = (item: PopoverItemParams): item is PopoverItemDefaultParams =>
@@ -72,6 +74,7 @@ export const groupIntoMoreMenu = (items: PopoverItemParams[], options: MoreMenuO
     isActive: () => rows.some(isOn),
     children: {
       hideChevron: true,
+      width: options.width,
       placement: 'beside',
       align: 'start',
       items: rows,

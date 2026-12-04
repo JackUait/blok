@@ -1,3 +1,4 @@
+import { menuWidthPx, type MenuWidthId } from '../../../components/utils/popover/menu-width';
 import { ScrollThumb } from '../../../components/utils/scroll-thumb';
 import { IconChevronRight20, IconCheck16 } from '../../../components/icons';
 import { getElementDirection } from '../../../components/utils/direction';
@@ -187,6 +188,13 @@ const REMIND_MENU_PLACE = { gap: -4, bottom: 12, fitGap: MENU_GAP, edge: 12 };
 
 type MenuKind = 'remind' | 'dateFormat' | 'timeFormat' | 'timeZone';
 
+const MENU_WIDTH_IDS: Record<MenuKind, MenuWidthId> = {
+  remind: 'db-date-remind-menu',
+  dateFormat: 'db-date-format-menu',
+  timeFormat: 'db-date-time-format',
+  timeZone: 'db-date-zone-menu',
+};
+
 interface MenuChoice {
   id: string;
   label: string;
@@ -278,14 +286,18 @@ class DateEditor {
 
     this.root.setAttribute('data-blok-database-date-editor', '');
     this.root.setAttribute('aria-label', property.name);
+    const width = menuWidthPx('db-date-editor', this.ctx.i18n.getLocale?.());
+
+    // The month grid keeps its own geometry inside this width.
+    this.root.style.width = width;
     this.popover = new CellPopover({
       anchor,
       cover: this.ctx.coverCell,
       // notion-spec-2 §19.9: in the table the picker opens under the cell, so the cell stays in view.
       below: true,
       content: this.root,
-      // research/22 §4: Notion's picker is 248 wide.
-      minWidth: '248px',
+      // The same as the root: placement reads it before the root is laid out.
+      minWidth: width,
       // notion-motion.md Round 68 §4: at a right-click point, above it when it fits there and not below.
       point: this.ctx.atPoint === true,
       onEscape: () => {
@@ -776,6 +788,7 @@ class DateEditor {
       item.setAttribute('role', 'menuitemradio');
       item.setAttribute('aria-checked', String(choice.checked));
       item.setAttribute(remind ? 'data-blok-database-date-remind-option' : 'data-blok-database-date-setting-option', choice.id);
+      text.setAttribute('data-blok-database-date-option-label', '');
       text.textContent = choice.label;
       item.appendChild(text);
       if (choice.checked) {
@@ -788,6 +801,7 @@ class DateEditor {
       item.addEventListener('click', choice.pick);
       menu.appendChild(item);
     });
+    menu.style.width = menuWidthPx(MENU_WIDTH_IDS[kind], this.ctx.i18n.getLocale?.());
     menu.addEventListener('keydown', this.handleMenuKey);
     this.root.appendChild(menu);
     this.menu = { element: menu, kind };
@@ -901,6 +915,7 @@ class DateEditor {
 
     menu.setAttribute('data-blok-database-date-setting-menu', 'timeZone');
     menu.setAttribute('data-blok-database-date-zone-menu', '');
+    menu.style.width = menuWidthPx(MENU_WIDTH_IDS.timeZone, this.ctx.i18n.getLocale?.());
     search.type = 'text';
     search.setAttribute('data-blok-database-date-zone-search', '');
     search.setAttribute('data-blok-field', 'text');

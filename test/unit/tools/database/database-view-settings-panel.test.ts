@@ -9,6 +9,7 @@ import { IconPin16, IconPinFilled16, IconTable20, IconViewBoard20 } from '../../
 import { PopoverItemType } from '../../../../src/components/utils/popover/components/popover-item';
 import type { PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import { NUMBER_LIST_ROLLUP } from '../../../../src/shared/database/value-helpers';
+import { menuWidth } from '../../../../src/components/utils/popover/menu-width';
 
 const schema: PropertyDefinition[] = [
   { id: 'title', name: 'Name', type: 'title', position: 'a0' },
@@ -3926,5 +3927,102 @@ describe('view settings: Edit properties', () => {
     click('database-edit-properties-new');
     expect(add).toHaveBeenCalledTimes(1);
     expect(again).toBeDefined();
+  });
+});
+
+// Each page of the card takes its own width from the menu width table, per language.
+describe('view settings: page widths', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  const inLocale = (locale: string, view: Partial<DatabaseViewConfig> = {}): Harness => {
+    const h = harness(view);
+
+    h.ctx.i18n = { t: (key: string) => key, getLocale: () => locale };
+
+    return h;
+  };
+  const panelWidth = (): string | undefined => q('database-view-settings')?.style.width;
+
+  it.each(['en', 'ru'])('opens at the table width in %s, swaps to Layout\'s, and back', (locale) => {
+    inLocale(locale).open();
+
+    expect(panelWidth()).toBe(`${menuWidth('db-view-settings', locale)}px`);
+    click('database-settings-layout');
+    expect(panelWidth()).toBe(`${menuWidth('db-view-settings-layout', locale)}px`);
+    click('database-panel-back');
+    expect(panelWidth()).toBe(`${menuWidth('db-view-settings', locale)}px`);
+  });
+
+  it('marks a sized page so the card follows it', () => {
+    inLocale('ru').open();
+    click('database-settings-layout');
+
+    expect(q('database-view-settings')?.getAttribute('data-blok-database-panel-menu')).toBe('db-view-settings-layout');
+  });
+
+  it('gives More settings its own width in hy', () => {
+    const h = inLocale('hy');
+
+    h.ctx.structure = { subItems: () => false, setSubItems: vi.fn(), dependencies: () => undefined, setDependencies: vi.fn(), updateDependency: vi.fn() };
+    h.open();
+    click('database-settings-more');
+
+    expect(panelWidth()).toBe(`${menuWidth('db-settings-more', 'hy')}px`);
+    expect(menuWidth('db-settings-more', 'hy')).not.toBe(menuWidth('db-view-settings', 'hy'));
+  });
+
+  it('gives Conditional color its own width in en', () => {
+    inLocale('en', { type: 'table' }).open();
+    click('database-settings-color');
+
+    expect(panelWidth()).toBe(`${menuWidth('db-settings-color', 'en')}px`);
+  });
+
+  it('keeps the advanced filter at a fixed width in the card', () => {
+    inLocale('en').open();
+    click('database-settings-filter');
+    click('database-filter-advanced');
+
+    expect(panelWidth()).toBe(`${menuWidth('db-settings-advanced-filter', 'en')}px`);
+    expect(q('database-view-settings')?.hasAttribute('data-fit-content')).toBe(false);
+  });
+
+  // With rules it is a rule editor: a fixed 290 cut its value field and ⋯ off (measured 214px over in Chromium).
+  it('lets the advanced filter in the card fit its rules once it has one', () => {
+    inLocale('en').open();
+    click('database-settings-filter');
+    click('database-filter-advanced');
+    document.querySelector<HTMLElement>('[data-blok-database-filter-add-rule]')?.click();
+    click('database-filter-add-rule');
+
+    expect(panelWidth()).toBe('max-content');
+    expect(q('database-view-settings')?.hasAttribute('data-fit-content')).toBe(true);
+    expect(q('database-view-settings')?.hasAttribute('data-blok-database-panel-menu')).toBe(false);
+  });
+
+  it('gives Automations and the automation editor their own widths in hy', () => {
+    const h = inLocale('hy');
+
+    h.ctx.automations = { read: () => undefined, schema: () => [], views: () => [], writable: () => true, write: () => true };
+    h.open();
+    click('database-settings-automations');
+    expect(panelWidth()).toBe(`${menuWidth('db-settings-automations', 'hy')}px`);
+    click('database-automation-new');
+
+    expect(panelWidth()).toBe(`${menuWidth('db-settings-automation-editor', 'hy')}px`);
+    expect(menuWidth('db-settings-automation-editor', 'hy')).not.toBe(menuWidth('db-settings-automations', 'hy'));
+  });
+
+  it('opens a start page at its own width', () => {
+    inLocale('ru').open('layout');
+
+    expect(panelWidth()).toBe(`${menuWidth('db-view-settings-layout', 'ru')}px`);
   });
 });

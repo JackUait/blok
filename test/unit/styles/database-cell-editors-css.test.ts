@@ -1292,8 +1292,11 @@ describe('cell editor CSS', () => {
   describe('option ⋯ menu', () => {
     const MENU = "[data-blok-popover-custom-class~='blok-database-option-menu']";
 
-    it('is 220 wide', () => {
-      expect(declared(`${MENU} [data-blok-popover-container]`, 'inline-size')).toEqual(['220px']);
+    // The width comes from the menu width table in select-editor.ts; select-editor.test.ts
+    // "opens the option menu at its table width, whatever its rows measure" checks it.
+    it('leaves the width to the menu width table', () => {
+      expect(declared(`${MENU} [data-blok-popover-container]`, 'inline-size')).toEqual([]);
+      expect(declared(`${MENU} [data-blok-popover-container]`, 'width')).toEqual([]);
     });
 
     it('pads the rows 4 in and the field 12 in, with 1px between rows', () => {

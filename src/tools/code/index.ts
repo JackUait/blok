@@ -67,6 +67,7 @@ import { renderCodePreview } from './preview';
 import { normalizeFenceLang } from '../../markdown/fence-language';
 import { CODE_FILENAME_ATTR, CODE_LANGUAGE_ATTR } from '../../components/modules/paste/constants';
 import { overrideStatic } from '../../components/utils/override-static';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 const COPIED_FEEDBACK_DURATION = 1500;
 
@@ -757,7 +758,7 @@ export class CodeTool implements BlockTool {
         icon: IconCodeBlock20,
         title: this.api.i18n.t(LANGUAGE_KEY),
         name: 'code-language',
-        children: { items: childItems },
+        children: { items: childItems, width: menuWidthPx('code-block-language', this.api.i18n.getLocale?.()) },
       },
     ];
   }
@@ -874,7 +875,7 @@ export class CodeTool implements BlockTool {
       trigger,
       leftAlignElement,
       searchable: true,
-      width: '240px',
+      width: menuWidthPx('code-lang-picker', this.api.i18n.getLocale?.()),
       messages: {
         search: this.api.i18n.t(SEARCH_LANGUAGE_KEY),
         nothingFound: this.api.i18n.t('popover.nothingFound'),

@@ -4,6 +4,7 @@ import type { Mock } from 'vitest';
 import { FindBar } from '../../../../../src/components/modules/find/find-bar';
 import type { FindBarCallbacks } from '../../../../../src/components/modules/find/find-bar';
 import { DATA_ATTR } from '../../../../../src/components/constants/data-attributes';
+import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
 import { IconArrowUpSmall20, IconCrossSmall20, IconLetterCase20, IconReplaceLoop20, IconReturn16 } from '../../../../../src/components/icons';
 import { HINT_DELAY, destroy as destroyTooltip } from '../../../../../src/components/utils/tooltip';
 
@@ -464,7 +465,23 @@ describe('FindBar', () => {
       expect(menuRows()).toHaveLength(2);
     });
 
-    it('opens a menu with a checkbox row per option', () => {
+    it('opens the options menu at its table width, in the editor locale', () => {
+      for (const code of ['en', 'el']) {
+        bar.destroy();
+        bar = new FindBar({ t, callbacks, isMac: true, locale: () => code });
+        document.body.appendChild(bar.element);
+        bar.open({ readOnly: false });
+        optionsButton().click();
+
+        const menu = document.querySelector<HTMLElement>('[data-blok-find-options-menu]');
+
+        expect(menu?.style.getPropertyValue('--width')).toBe(menuWidthPx('find-options', code));
+        optionsButton().click();
+      }
+      expect(menuWidthPx('find-options', 'el')).not.toBe('240px');
+    });
+
+        it('opens a menu with a checkbox row per option', () => {
       optionsButton().click();
 
       expect(optionsButton().getAttribute('aria-expanded')).toBe('true');

@@ -49,7 +49,7 @@ export interface ControlsOptions {
   /** Called when the player changes the shared Loop preference. */
   onLoopChange?: () => void;
   /** Editor i18n instance used to translate control labels. */
-  i18n?: I18nInstance;
+  i18n?: I18nInstance & { getLocale?(): string };
   readOnly?: boolean;
 }
 

@@ -14,7 +14,8 @@ export interface RelatedPeek {
  * card, a list row or the row drawer.
  */
 export interface CellContext {
-  i18n: Pick<I18n, 't'>;
+  /** `getLocale` sizes the editors' menus from the menu width table. */
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   /** A read-only cell renders, but `openCellEditor` does nothing (checkbox included). */
   readOnly: boolean;
   /**

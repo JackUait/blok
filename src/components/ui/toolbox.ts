@@ -14,6 +14,7 @@ import type { Popover } from '../utils/popover';
 import { PopoverDesktop, PopoverMobile } from '../utils/popover';
 import { Shortcuts } from '../utils/shortcuts';
 import { translateToolTitle, type I18nInstance } from '../utils/tools';
+import { menuWidthPx } from '../utils/popover/menu-width';
 import { ToolboxPreview } from './toolbox-preview';
 import { getBlockColorToolboxEntries, type BlockColorData } from '../shared/block-color';
 
@@ -239,7 +240,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   /**
    * I18n instance for translations
    */
-  private i18n: I18nInstance;
+  private i18n: I18nInstance & { getLocale?(): string };
 
   /**
    * Current module HTML Elements
@@ -365,7 +366,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     api: API;
     tools: ToolsCollection<BlockToolAdapter>;
     i18nLabels: Record<ToolboxTextLabelsKeys, string>;
-    i18n: I18nInstance;
+    i18n: I18nInstance & { getLocale?(): string };
     triggerElement?: HTMLElement;
     leftAlignElement?: HTMLElement;
     listboxId?: string;
@@ -684,7 +685,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       },
       items: this.toolboxItemsToBeDisplayed,
       handleContentEditableNavigation: true,
-      minWidth: '220px',
+      // A phone shows a full-width sheet.
+      ...(PopoverClass === PopoverDesktop ? { width: menuWidthPx('toolbox', this.i18n.getLocale?.()) } : {}),
       // The Toolbox is a searchable combobox surface: render the items as an
       // ARIA listbox (options), not a menu, and give it a stable id so the
       // block's combobox contentEditable can point aria-controls at it.

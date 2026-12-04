@@ -3,6 +3,7 @@ import { IconCheck20, IconUndo20 } from '../../../../src/components/icons';
 
 import { DatabaseCardDrawer } from '../../../../src/tools/database/database-card-drawer';
 import type { CardDrawerOptions } from '../../../../src/tools/database/database-card-drawer';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import { getTabbables } from '../../../../src/components/utils/modal-dialog';
 import { registerLayer } from '../../../../src/components/utils/dismissable-layer';
@@ -126,6 +127,18 @@ describe('PageLayoutBuilder', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     document.body.innerHTML = '';
+  });
+
+  it('opens the Heading, Property group and Add page module menus at their menu width table widths', () => {
+    customize();
+    const menuWidthOf = (testId: string): string | undefined => q(`[data-blok-testid="${testId}"]`)?.style.width;
+
+    headingMenuButton().click();
+    expect(menuWidthOf('database-layout-heading-menu')).toBe(menuWidthPx('db-layout-heading-menu'));
+    moduleCard('group').querySelector<HTMLElement>('[data-blok-database-layout-module-menu]')?.click();
+    expect(menuWidthOf('database-layout-group-menu')).toBe(menuWidthPx('db-layout-group-menu'));
+    builder().querySelector<HTMLElement>('[data-blok-database-layout-add-module]')?.click();
+    expect(menuWidthOf('database-layout-add-module-menu')).toBe(menuWidthPx('db-layout-add-module'));
   });
 
   // research/09 §1: a full-window takeover, not a bar inside the peek.

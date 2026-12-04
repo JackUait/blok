@@ -307,9 +307,6 @@
 [data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] {
   --blok-search-input-placeholder: color-mix(in srgb, var(--blok-table-text) 40%, transparent);
 }
-[data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] [data-blok-popover-container] {
-  width: 265px;
-}
 /* The Header column switch row is not a shared item, so it takes the row geometry here. */
 [data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] [data-blok-table-heading-toggle] {
   min-height: var(--blok-menu-row);

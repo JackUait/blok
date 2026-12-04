@@ -1,5 +1,6 @@
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { nanoid } from 'nanoid';
+import { menuWidth } from '../../components/utils/popover/menu-width';
 import { IconSearch20, IconSliders20, IconLock20, IconLockOpen20, IconPencilLine20, IconPlus20, IconChevronDown20, IconFilter20, IconSort20, IconPreview20, IconBolt20, IconWand20, IconCross20, IconChevronDoubleRight20, IconPageLayout20, IconExpandDiagonal20, IconArrowUp16, IconFilter16, IconPlus16, IconSort16 } from '../../components/icons';
 import { openDatabaseConfirm } from './database-confirm-dialog';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
@@ -19,6 +20,7 @@ import { SORTABLE_TYPES, propertyPicker, sortEditor } from './database-sort-pane
 import { clearSearchMatches, paintSearchMatches } from './database-search-highlight';
 import { offHover, onHover } from '../../components/utils/tooltip';
 import { openMenu } from './database-table-menus';
+import { dbMenuWidth, dbMenuWidthPx } from './database-menu-width';
 import type { PopoverDesktop } from '../../components/utils/popover';
 import type { AutofillPanelSettings, DataSourceSettings, EditPropertiesSettings, PersonalWriteOptions, StarterRow, StructureSettings, ViewGroupEntry, ViewSettingsAction, ViewSettingsContext, ViewSettingsStart } from './database-view-settings-panel';
 import { sortFromHeader } from './view-data';
@@ -555,8 +557,8 @@ export class DatabaseViewControls {
 
       return;
     }
-    // notion-motion.md Round 68 §1: 181.5 wide under the button, no gap; the first row is filled on open.
-    const menu = openMenu(this.lockBadge, items, { kind: 'lock', offset: 0, minWidth: '0px', onClose: () => {
+    // notion-motion.md Round 68 §1: under the button, no gap; the first row is filled on open.
+    const menu = openMenu(this.lockBadge, items, { kind: 'lock', offset: 0, width: dbMenuWidthPx('database-lock-menu', this.host.i18n), onClose: () => {
       this.lockMenu = null;
     } });
 
@@ -1091,6 +1093,7 @@ export class DatabaseViewControls {
     this.openPropertyPicker(anchor, 'database-filter-picker', FILTERABLE_TYPES, (property) => this.filterBy(property.id, anchor), {
       placeholder: this.t('filterByPlaceholder'),
       kind: 'filter',
+      width: menuWidth('db-filter-picker', this.host.i18n.getLocale?.()),
       // notion-motion.md Round 89 §1 #9: it stops 8 from the window bottom.
       verticalMargin: 8,
       // notion-motion.md Round 10 "Add filter picker": a property already filtered is left out.
@@ -1154,6 +1157,7 @@ export class DatabaseViewControls {
       used?: string[];
       kind?: 'filter' | 'sort';
       verticalMargin?: number;
+      width?: number;
     }
   ): DatabasePanel {
     const panel = propertyPicker({
@@ -1197,6 +1201,7 @@ export class DatabaseViewControls {
         kind: 'sort',
         // notion-motion.md Round 108 §1 #4: it stops 8 from the window bottom, as the filter picker does.
         verticalMargin: 8,
+        width: dbMenuWidth('db-sort-picker', this.host.i18n),
       });
 
       return;

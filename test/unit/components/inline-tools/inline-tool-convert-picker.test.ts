@@ -36,7 +36,7 @@ const createPicker = (data: Record<string, unknown> = { text: 'Section' }, name 
     blocks: { getBlockByElement: () => currentBlock, convert },
     caret: { setToBlock: caret },
     selection,
-    i18n: { t, getEnglishTranslation: t },
+    i18n: { t, getLocale: () => 'en', getEnglishTranslation: t },
     tools: { getBlockTools: () => tools },
   } as unknown as API;
   const heading = new BlockToolAdapter({

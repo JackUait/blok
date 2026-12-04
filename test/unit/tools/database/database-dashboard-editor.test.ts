@@ -4,6 +4,7 @@ import type { DatabaseData, DatabaseViewConfig, PropertyDefinition } from '../..
 import { buildTool, fakeRow, makeDoc } from './tier3-harness';
 import { DatabaseDashboardView } from '../../../../src/tools/database/database-dashboard-view';
 import { computeCalculation } from '../../../../src/shared/database/database-calculations';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 vi.mock('../../../../src/blok', () => ({
   Blok: class MockBlok {
@@ -213,6 +214,15 @@ describe('DatabaseTool — dashboard editing', () => {
         .map((item) => item.getAttribute('data-blok-item-name'));
 
       expect(names).toEqual(['database-dashboard-add-chart', 'database-dashboard-add-number', 'database-dashboard-add-table', 'database-dashboard-add-list']);
+    });
+
+    it('opens Add widget at its table width', () => {
+      const { el } = mount(emptyDashboard());
+
+      el.querySelector<HTMLElement>('[data-blok-testid="database-dashboard-add-widget"]')?.click();
+
+      expect(document.querySelector<HTMLElement>('[data-blok-popover][data-blok-popover-opened]')?.style.getPropertyValue('--width'))
+        .toBe(menuWidthPx('database-dashboard-add-widget', 'en'));
     });
 
     it('each pick saves a widget view with no tab and places it, two to a row', () => {

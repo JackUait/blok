@@ -81,6 +81,7 @@ import { figureInsets } from './figure-insets';
 import { overrideStatic } from '../../components/utils/override-static';
 import type { LazySheet } from '../../components/utils/lazy-styles';
 import { createSafeObjectUrl } from '../../shared/safe-object-url';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 type ToolState = 'EMPTY' | 'LOADING' | 'RENDERED' | 'ERROR';
 
@@ -943,6 +944,7 @@ export class ImageTool implements BlockTool {
         title: i18n.t('tools.image.alignment'),
         name: 'image-alignment',
         children: {
+          width: menuWidthPx('image-alignment', i18n.getLocale?.()),
           items: alignments.map((a) => ({
             icon: a.icon,
             title: a.title,

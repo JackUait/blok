@@ -5,6 +5,7 @@ import type { CardDrawerOptions, DrawerBacklink } from '../../../../src/tools/da
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 import type { DatabaseRow, PropertyDefinition } from '../../../../src/tools/database/types';
 import { IconPageEmpty20 } from '../../../../src/components/icons';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 vi.mock('../../../../src/blok', () => ({
   Blok: vi.fn(function stubBlok() {
@@ -151,7 +152,7 @@ describe('row page backlinks', () => {
 
     const list = q('[data-blok-database-backlinks-heading]')?.closest<HTMLElement>('[data-blok-popover]');
 
-    expect(list?.style.getPropertyValue('--width')).toBe('500px');
+    expect(list?.style.getPropertyValue('--width')).toBe(menuWidthPx('db-peek-backlinks', 'en'));
     drawer.destroy();
   });
 

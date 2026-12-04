@@ -2,6 +2,7 @@ import { IconArrowDiagonal16, IconArrowLeftSmall16, IconCheck16, IconChevronLeft
 import { CellPopover } from './cells/cell-popover';
 import { hide as hideTooltip } from '../../components/utils/tooltip';
 import { isHistoryKey } from './database-keyboard';
+import { menuWidth, type MenuWidthId } from '../../components/utils/popover/menu-width';
 
 /**
  * One screen of a paged panel. `build` runs again on every refresh, so it
@@ -19,6 +20,10 @@ export interface PanelPage {
   name?: string;
   /** The panel's width becomes a floor on this page: it grows to its widest row. */
   fitContent?: boolean;
+  /** This page's id in the menu width table. With the panel's `locale` it fixes the width and beats `fitContent`. */
+  menu?: MenuWidthId;
+  /** This page's own width, when it is a different menu from the panel's first page. */
+  width?: number;
   /** The undo and redo keys walk no history while this page shows, as {@link DatabasePanelOptions.ignoresHistoryKeys}. */
   ignoresHistoryKeys?: boolean;
   build: (panel: DatabasePanel) => HTMLElement[];
@@ -31,6 +36,8 @@ export interface DatabasePanelOptions {
   testId: string;
   /** Measured widths: 290 for view settings, 220 for a filter (research/08). */
   width: number;
+  /** The editor's locale. Set, a page with a `menu` id takes that menu's width in it. */
+  locale?: string;
   /** The back button's accessible name. */
   backLabel: string;
   /** Docks at the window's end edge (view settings, research/26 §1a). */
@@ -122,6 +129,8 @@ export class DatabasePanel {
   private readonly owned = new Set<DatabasePanel>();
   private closed = false;
   private ignoresHistoryKeys: boolean;
+  /** The width render() last wrote, so a width the opener set survives redraws. */
+  private sizing: string;
 
   constructor(options: DatabasePanelOptions) {
     this.options = options;
@@ -134,6 +143,7 @@ export class DatabasePanel {
     panels.set(this.element, this);
     this.element.setAttribute('data-blok-testid', options.testId);
     this.element.style.width = `${options.width}px`;
+    this.sizing = this.element.style.width;
     if (options.docked === true) this.element.setAttribute('data-docked', '');
     if (options.halfWindow === true) this.element.style.maxHeight = '50vh';
     const dock = options.docked === true ? dockOf(options.anchor) : undefined;
@@ -279,15 +289,26 @@ export class DatabasePanel {
     } else {
       this.element.setAttribute('data-blok-database-panel-page', page.name);
     }
-    const fit = page.fitContent === true;
+    const locale = this.options.locale;
+    const menu = locale === undefined ? undefined : page.menu;
+    const fit = menu === undefined && page.fitContent === true;
+    const fixed = menu === undefined ? page.width ?? this.options.width : menuWidth(menu, locale);
+    const width = fit ? 'max-content' : `${fixed}px`;
 
-    // Only on a change: an opener may have set its own width (the sort panel's max-content).
-    // database.css lets the popover box follow a fitted width when a refresh grows it.
-    if (fit !== this.element.hasAttribute('data-fit-content')) {
+    // database.css lets the popover box follow the panel when a page swap or a refresh changes its width.
+    if (width !== this.sizing) {
+      this.sizing = width;
       this.element.toggleAttribute('data-fit-content', fit);
-      this.element.style.width = fit ? 'max-content' : `${this.options.width}px`;
+      this.element.style.width = width;
       this.element.style.minWidth = fit ? `${this.options.width}px` : '';
     }
+    if (menu === undefined) {
+      this.element.removeAttribute('data-blok-database-panel-menu');
+    } else {
+      this.element.setAttribute('data-blok-database-panel-menu', menu);
+    }
+    // A panel with a locale swaps pages of different widths, so the card follows every page, not only its first.
+    this.element.toggleAttribute('data-page-width', menu === undefined && !fit && (page.width !== undefined || locale !== undefined));
     this.element.replaceChildren(...children);
   }
 

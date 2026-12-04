@@ -62,10 +62,6 @@
       border-radius: calc(var(--blok-radius-inline-card) - var(--blok-menu-plate-inset));
     }
   }
-
-  [data-blok-nested] [data-blok-popover-items]:not(:has(~ [data-blok-popover-scrollbar]:not([hidden]))) [data-link-field] {
-    width: 324px;
-  }
 }
 
 [data-link-field] > input[data-blok-field] {

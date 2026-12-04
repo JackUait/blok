@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 import { BuiltInCommentsUi } from '../../../../src/tools/database/database-comments';
 import { DatabaseCommentTool } from '../../../../src/tools/database-comment';
@@ -139,6 +140,20 @@ describe('comment composer — Mention (notion-motion.md Round 62 §2)', () => {
     expect(search).toHaveBeenCalledWith('');
     expect(menu()?.querySelector('[aria-selected="true"]')?.textContent).toContain('tools.database.dateToday');
     expect(input.getAttribute('aria-controls')).toBe(menu()?.id);
+  });
+
+  it('opens the "@" menu at its menu width table width', async () => {
+    const { api } = harness();
+
+    Object.assign(api.i18n, { getLocale: () => 'en' });
+    const { section } = mount(api);
+    const input = inputOf(section);
+
+    input.focus();
+    type(input, '@');
+    await flush();
+
+    expect(menu()?.style.width).toBe(menuWidthPx('db-comment-mention-menu', 'en'));
   });
 
   it('typing after "@" filters: People by name, Date drops out', async () => {

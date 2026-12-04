@@ -1,4 +1,5 @@
 import type { I18n } from '../../../types';
+import { menuWidth } from '../../components/utils/popover/menu-width';
 import { DatabasePanel, panelInput, panelText } from './database-panel';
 import { rowPageGlyph } from './page-icon';
 import type { DatabaseRow } from './types';
@@ -14,7 +15,7 @@ export interface NoDateControl {
 
 export interface NoDatePanelOptions {
   anchor: HTMLElement;
-  i18n: Pick<I18n, 't'>;
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   rows: DatabaseRow[];
   titlePropertyId: string;
   hint: string;
@@ -27,7 +28,7 @@ export interface NoDatePanelOptions {
   press?: (rowId: string, event: PointerEvent) => void;
 }
 
-/** Notion's "No date" popover (findings C03/C04): 320 wide, a search, a hint, then each undated page with "Open". */
+/** Notion's "No date" popover (findings C03/C04): a search, a hint, then each undated page with "Open". */
 export const openNoDatePanel = (options: NoDatePanelOptions): DatabasePanel => {
   const t = (key: string): string => options.i18n.t(key);
   const state = { query: '' };
@@ -87,7 +88,7 @@ export const openNoDatePanel = (options: NoDatePanelOptions): DatabasePanel => {
   const panel = new DatabasePanel({
     anchor: options.anchor,
     testId: 'database-no-date',
-    width: 320,
+    width: menuWidth('db-calendar-no-date', options.i18n.getLocale?.()),
     // notion-motion.md Round 46 §B: 4 under the toolbar button.
     gap: 4,
     backLabel: t('tools.database.peekBack'),

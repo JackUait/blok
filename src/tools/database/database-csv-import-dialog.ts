@@ -1,3 +1,4 @@
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { openModalDialog } from '../../components/utils/modal-dialog';
@@ -57,6 +58,8 @@ export interface CsvImportDialogOptions {
   directionSource?: Element | null;
   /** Dates and numbers in the preview. Without it, the browser's locale. */
   locale?: string;
+  /** The editor's own locale: it picks the menu widths. */
+  uiLocale?: string;
   /** "Learn about imports" under Map CSV headers (`config.helpLinks.imports`). Without it no link. */
   helpUrl?: string;
 }
@@ -515,6 +518,7 @@ export const openCsvImportDialog = (options: CsvImportDialogOptions): { close: (
       pick.setAttribute('aria-label', `${column.name}: ${typeLabel(target, index)}`);
       pick.addEventListener('click', () => {
         openMenu(pick, pickerItems(index), {
+          width: menuWidthPx('db-csv-type-picker', options.uiLocale),
           searchable: true,
           searchPlaceholder: t('tools.database.csvSearchTypes'),
           onClose: () => {

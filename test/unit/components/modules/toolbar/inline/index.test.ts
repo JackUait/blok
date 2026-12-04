@@ -190,6 +190,7 @@ describe('InlineToolbar.tryToShow error recovery', () => {
       },
       I18n: {
         t: vi.fn((key: string) => key),
+        getLocale: vi.fn(() => 'en'),
       },
       API: {
         methods: {

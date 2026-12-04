@@ -22,6 +22,8 @@ export interface OverflowListOptions {
   anchor: HTMLElement;
   /** Attribute prefix: `<prefix>-dropdown`, `-item`, `-name`, `-check`, `-handle`, `-menu`, `-separator`, `-new`, `-empty`. */
   prefix: string;
+  /** The card's set width. Omitted: the stylesheet's. */
+  width?: string;
   /** The row attribute that carries its id. */
   idAttribute: string;
   rows: OverflowListRow[];
@@ -124,6 +126,7 @@ export class OverflowList {
     dropdown.setAttribute(`${prefix}-dropdown`, '');
     dropdown.setAttribute(DATA_ATTR.keyboardOwner, '');
     dropdown.style.zIndex = '1000';
+    if (this.options.width !== undefined) dropdown.style.width = this.options.width;
 
     const searchItems = rows.map((row) => ({ title: row.name }));
     const search = new SearchInput({ items: searchItems, placeholder: labels.search, controlsId: this.listId });

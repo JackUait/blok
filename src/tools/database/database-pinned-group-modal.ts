@@ -18,6 +18,7 @@ import { orderedStatusOptions, statusGroupOf } from './property-values';
 import type { DatabaseViewConfig, FilterGroup, FilterNode, FilterRule, PersonalViewPatch, PropertyDefinition } from './types';
 import { openModalDialog } from '../../components/utils/modal-dialog';
 import type { ModalDialogHandle } from '../../components/utils/modal-dialog';
+import { dbMenuWidth } from './database-menu-width';
 
 export interface PinnedGroupModalOptions {
   /** The group's pill, as the strip draws it. */
@@ -159,12 +160,11 @@ const withGroupRule = (tree: FilterGroup | undefined, rule: FilterRule): FilterG
 /** notion-motion.md Round 38 §1 (r38-pm-chips.raw): a chip's editor opens 4 under the chip. */
 const EDITOR_GAP = 4;
 
-/** notion-motion.md Round 26 §1 (r26-pm-more-menu.raw): the ⋯ menu is 201.1 wide, centred under its button, top on its bottom. */
-const MORE_MENU_WIDTH = 201.1;
-
-const openMoreMenu = (anchor: HTMLElement, i18n: Pick<I18n, 't'>, target: { name: string; open: () => void }): void => {
+/** notion-motion.md Round 26 §1 (r26-pm-more-menu.raw): the ⋯ menu is centred under its button, top on its bottom. */
+const openMoreMenu = (anchor: HTMLElement, i18n: PinnedGroupModalOptions['i18n'], target: { name: string; open: () => void }): void => {
+  const width = dbMenuWidth('database-pinned-group-more', i18n);
   const at = anchor.getBoundingClientRect();
-  const left = at.left + at.width / 2 - MORE_MENU_WIDTH / 2;
+  const left = at.left + at.width / 2 - width / 2;
   // "Open", the database icon, then its name (r26-pm-more-menu.raw).
   const title = document.createElement('span');
   const icon = document.createElement('span');
@@ -178,12 +178,10 @@ const openMoreMenu = (anchor: HTMLElement, i18n: Pick<I18n, 't'>, target: { name
     class: `${DATABASE_HEADER_MENU_CLASS} blok-database-column-menu`,
     animateClose: true,
     trigger: anchor,
-    width: 'auto',
-    // The container adds 4px of padding on each side.
-    minWidth: `${MORE_MENU_WIDTH - 8}px`,
+    width: `${width}px`,
     offset: 0,
     autoFocusFirstItem: false,
-    position: new DOMRect(left, at.top, MORE_MENU_WIDTH, at.height),
+    position: new DOMRect(left, at.top, width, at.height),
     positionContext: anchor,
     items: [{
       type: PopoverItemType.Default,

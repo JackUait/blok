@@ -3,12 +3,10 @@ import { PagePicker } from '../page/page-picker';
 import { searchVisiblePages, visibleChildPages } from '../page/search-pages';
 import type { PageConfig } from '../page/types';
 import { DATABASE_MENU_CLASS } from './database-group-menu';
+import { dbMenuWidthPx } from './database-menu-width';
 
 /** Marks a database row in the picker's page list; a host page id that starts with it is dropped. */
 const DATABASE_KEY = 'database\u0000';
-
-/** notion-motion.md Round 62 §1: 330 wide. */
-const PICKER_WIDTH = '330px';
 
 /** Without a pointer, its top sits 6px below the row menu's top (Round 62 §1). */
 const MENU_DROP = 6;
@@ -114,7 +112,7 @@ export const openMovePicker = (options: MovePickerOptions): PagePicker => {
     searchField: { placeholder: t('tools.database.moveToPlaceholder'), onQuery: (query) => void show(query) },
     popover: {
       class: `${DATABASE_MENU_CLASS} blok-database-move-menu`,
-      width: PICKER_WIDTH,
+      width: dbMenuWidthPx(host?.children === undefined ? 'database-move-to' : 'database-move-to-pages', options.i18n),
       at: { position: cornerOf(options.from), positionContext: options.context, flipBy: 1, margin: WINDOW_MARGIN },
     },
     sections: { idle: t('tools.database.linkedSuggested'), query: t('tools.database.moveToPages') },

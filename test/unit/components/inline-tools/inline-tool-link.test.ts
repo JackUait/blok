@@ -3,6 +3,7 @@ import type { Mock } from 'vitest';
 import { IconGlobe16, IconLink20, IconPage16, IconPhone16, IconTable16, IconTableOfContents16 } from '../../../../src/components/icons';
 
 import defaultDictionary from '../../../../src/components/i18n/locales/en.json';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import { LinkInlineTool } from '../../../../src/components/inline-tools/inline-tool-link';
 import { clean } from '../../../../src/components/utils/sanitizer';
 import type { SelectionUtils } from '../../../../src/components/selection';
@@ -175,6 +176,7 @@ const createTool = (
   const i18n = {
     t: vi.fn((phrase: string) => translations[phrase] ?? phrase),
     has: vi.fn((phrase: string) => phrase in translations),
+    getLocale: vi.fn(() => 'en'),
   };
 
   const api = {
@@ -272,11 +274,11 @@ describe('LinkInlineTool', () => {
     expect(renderResult).toHaveProperty('children');
   });
 
-  it('does not hardcode children width so the link popover fits any language text', () => {
+  it('gives the link card its width from the menu width table, in the editor locale', () => {
     const { tool } = createTool();
     const config = tool.render() as unknown as { children: { width?: string } };
 
-    expect(config.children.width).toBeUndefined();
+    expect(config.children.width).toBe(menuWidthPx('inline-link-card', 'en'));
   });
 
   it('leaves the link field placement to the inline toolbar, which drops it over the card', () => {
@@ -307,8 +309,8 @@ describe('LinkInlineTool', () => {
     input.value = 'https://a-very-long-link.example.com/with/a/deep/path?and=query';
     input.dispatchEvent(new Event('input'));
 
-    expect(wrapper.className).toMatch(/(^|\s)w-80(\s|$)/);
-    expect(wrapper.className).toMatch(/(^|\s)mobile:w-auto(\s|$)/);
+    // The card has a fixed width; the field fills it.
+    expect(wrapper.className).not.toMatch(/(^|\s)w-\d/);
     expect(input.style.width).toBe('');
   });
 

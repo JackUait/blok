@@ -5,6 +5,7 @@ import { Paragraph } from '../../../../src/tools/paragraph';
 import { TabsTool } from '../../../../src/tools/tabs';
 import { TabTool } from '../../../../src/tools/tab';
 import type { API, OutputBlockData, OutputData } from '../../../../types';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 interface TestEditor {
   isReady: Promise<unknown>;
@@ -34,10 +35,11 @@ const settle = async (): Promise<void> => {
 let editor: TestEditor | undefined;
 let holder: HTMLDivElement | undefined;
 
-const boot = async (blocks: OutputBlockData[], readOnly = false): Promise<TestEditor> => {
+const boot = async (blocks: OutputBlockData[], readOnly = false, locale?: string): Promise<TestEditor> => {
   const instance = new Blok({
     holder,
     readOnly,
+    ...(locale === undefined ? {} : { i18n: { locale } }),
     tools: {
       paragraph: Paragraph,
       tabs: TabsTool,
@@ -593,6 +595,18 @@ describe('tabs block', () => {
 
     expect(input?.value).toBe('');
     expect(input?.placeholder).toBe('New tab');
+  });
+
+  it('opens the tab menu at its table width, in the editor locale', async () => {
+    await boot(doc(), false, 'el');
+
+    pills()[0].dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await settle();
+
+    const popover = document.querySelector('[data-blok-popover-dense]');
+
+    expect(popover instanceof HTMLElement ? popover.style.getPropertyValue('--width') : null).toBe(menuWidthPx('tabs-tab-menu', 'el'));
+    expect(menuWidthPx('tabs-tab-menu', 'el')).not.toBe(menuWidthPx('tabs-tab-menu', 'en'));
   });
 
   it('packs the tab menu rows as tightly as the block settings menu', async () => {

@@ -22,6 +22,7 @@ import { isPromotedToTopLayer, promoteToTopLayer, removeFromTopLayer, TOP_LAYER_
 import { InlineKeyboardHandler } from './keyboard-handler';
 import { InlineLifecycleManager } from './lifecycle-manager';
 import { groupIntoMoreMenu } from './more-menu';
+import { menuWidthPx } from '../../../utils/popover/menu-width';
 import { InlinePopoverBuilder } from './popover-builder';
 import { InlinePositioner } from './positioner';
 import { InlineSelectionValidator } from './selection-validator';
@@ -153,6 +154,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
   private directMenuChildren: {
     onOpen?: () => void;
     onClose?: () => void;
+    width?: string;
   } | null = null;
 
   /**
@@ -719,7 +721,11 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       };
     });
 
-    return groupIntoMoreMenu(swapped, { title: this.Blok.I18n.t('a11y.moreOptions'), icon: IconDotsHorizontal20 });
+    return groupIntoMoreMenu(swapped, {
+      title: this.Blok.I18n.t('a11y.moreOptions'),
+      icon: IconDotsHorizontal20,
+      width: menuWidthPx('inline-more', this.Blok.I18n.getLocale()),
+    });
   }
 
   /**
@@ -980,6 +986,7 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     this.directMenuChildren = {
       onOpen: children.onOpen,
       onClose: children.onClose,
+      width: children.width,
     };
 
     return children.items ?? [];
@@ -1017,6 +1024,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       // MathML stays hidden.
       container.style.height = '';
       container.className = twMerge(container.className, 'h-fit w-max flex-col p-1.5 max-h-none');
+      // A menu with a width of its own keeps it here, as it does when nested.
+      container.style.width = this.directMenuChildren?.width ?? '';
 
       const { from, originX } = this.directMenuEntrance;
 

@@ -32,7 +32,7 @@ const ATTR = {
 } as const;
 
 export interface CommentsPanelOptions {
-  i18n: Pick<I18n, 't'>;
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   locale: string;
   /** False: read the threads, write nothing. */
   canComment: boolean;

@@ -13,6 +13,7 @@ import { UserDirectory } from '../../../../../src/components/modules/userDirecto
 import type { EventsDispatcher } from '../../../../../src/components/utils/events';
 import type { BlokEventMap } from '../../../../../src/components/events';
 import type { BlokConfig } from '../../../../../types';
+import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
 
 type PopoverMock = {
   on: Mock<(event: string, handler: () => void) => void>;
@@ -670,7 +671,7 @@ describe('BlockSettings', () => {
     getTunesItemsSpy.mockRestore();
   });
 
-  it('sizes the convert-to submenu to 320px, with no search field', async () => {
+  it('sizes the convert-to submenu from the menu width table, with no search field', async () => {
     blockSettings.make();
 
     const block = createBlock();
@@ -695,7 +696,7 @@ describe('BlockSettings', () => {
     const children = (convertToItem as { children?: { width?: string; searchable?: boolean } } | undefined)?.children;
 
     expect(children?.searchable).toBeUndefined();
-    expect(children?.width).toBe('320px');
+    expect(children?.width).toBe(menuWidthPx('block-menu-turn-into', 'en'));
   });
 
   it('converts a block that has children without a blocking confirm() prompt', async () => {
@@ -927,7 +928,7 @@ describe('BlockSettings', () => {
   });
 
 
-  it('gives the popover a 264px floor instead of a fixed width', async () => {
+  it('gives the popover the block menu width from the table, with no floor', async () => {
     blockSettings.make();
 
     const block = createBlock();
@@ -951,17 +952,17 @@ describe('BlockSettings', () => {
     const popover = getLastPopover();
     const params = popover?.params as { minWidth?: string; width?: string } | undefined;
 
-    expect(params?.minWidth).toBe('264px');
-    expect(params?.width).toBeUndefined();
+    expect(params?.width).toBe(menuWidthPx('block-menu', 'en'));
+    expect(params?.minWidth).toBeUndefined();
 
     getTunesItemsSpy.mockRestore();
   });
 
-  it('gives the popover the class and width floor the block tool declares for its menu', async () => {
+  it('gives the popover the class the block tool declares, and keeps its width floor under the table width', async () => {
     blockSettings.make();
 
     const block = Object.assign(createBlock(), {
-      tool: { blockMenu: { titled: false, trash: false, lead: [], class: 'blok-x-menu', minWidth: '265px' } },
+      tool: { blockMenu: { titled: false, trash: false, lead: [], class: 'blok-x-menu', minWidth: '300px' } },
     });
 
     blokMock.BlockManager.currentBlock = block;
@@ -976,9 +977,10 @@ describe('BlockSettings', () => {
 
     await blockSettings.open(block);
 
-    const params = getLastPopover()?.params as { minWidth?: string; class?: string } | undefined;
+    const params = getLastPopover()?.params as { minWidth?: string; width?: string; class?: string } | undefined;
 
-    expect(params?.minWidth).toBe('265px');
+    expect(params?.width).toBe(`max(${menuWidthPx('block-menu', 'en')}, 300px)`);
+    expect(params?.minWidth).toBeUndefined();
     expect(params?.class).toBe('blok-x-menu');
 
     getTunesItemsSpy.mockRestore();

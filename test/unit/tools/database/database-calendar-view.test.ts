@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { DatabaseCalendarView } from '../../../../src/tools/database/database-calendar-view';
 import type { CalendarHandlers, DatabaseCalendarViewOptions } from '../../../../src/tools/database/database-calendar-view';
 import type { DatabaseRow, DatabaseViewConfig, PropertyDefinition } from '../../../../src/tools/database/types';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import { PopoverRegistry } from '../../../../src/components/utils/popover/popover-registry';
 
 const schema: PropertyDefinition[] = [
@@ -1135,13 +1136,13 @@ describe('DatabaseCalendarView', () => {
       expect(mount({ readOnly: true }).view.noDateControl()).toBeUndefined();
     });
 
-    it('opens a 320px popover with a focused search, the hint and each undated page with "Open"', () => {
+    it('opens a popover at the menu width table\'s width with a focused search, the hint and each undated page with "Open"', () => {
       const { view, handlers } = mount();
 
       openPanel(view);
       const search = panel()?.querySelector<HTMLInputElement>('input');
 
-      expect(panel()?.style.width).toBe('320px');
+      expect(panel()?.style.width).toBe(menuWidthPx('db-calendar-no-date'));
       expect(search).toHaveFocus();
       expect(search?.placeholder).toBe('tools.database.noDateSearch');
       expect(panel()?.textContent).toContain('tools.database.calendarNoDateHint');

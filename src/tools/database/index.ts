@@ -49,7 +49,9 @@ import { safeHref } from '../../components/utils/sanitize-url';
 import { announce } from '../../components/utils/announcer';
 import { isKeyboardModality } from '../../components/utils/input-modality';
 import { bulkCloseClearsSelection, bulkEditableProperties, bulkStartValue, createSelectionBar, watchBulkCloseKey } from './database-selection-bar';
-import { CALC_MENU_MIN_WIDTH, CALCULATION_LABEL_KEYS, calcHighlight, calcMenuAt, calculationItems, DATABASE_CALC_MENU_CLASS, DATABASE_HEADER_MENU_CLASS, openMenu, rowMenuFooter, rowMenuItems, selectionActionItems, selectionMenuItems } from './database-table-menus';
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
+import { dbMenuWidthPx } from './database-menu-width';
+import { CALCULATION_LABEL_KEYS, calcHighlight, calcMenuAt, calculationItems, DATABASE_CALC_MENU_CLASS, DATABASE_HEADER_MENU_CLASS, openMenu, rowMenuFooter, rowMenuItems, selectionActionItems, selectionMenuItems } from './database-table-menus';
 import type { OpenMenuOptions, RowFavorite } from './database-table-menus';
 import { EmojiPicker, prefetchEmojiPickerData } from '../callout/emoji-picker';
 import { refreshCommentBadges } from './database-comment-badge';
@@ -1416,6 +1418,7 @@ export class DatabaseTool implements BlockTool {
     this.sourcePicker = openLinkedPicker({
       anchor,
       t: (key, vars) => this.api.i18n.t(key, vars),
+      locale: this.api.i18n.getLocale?.(),
       sources: () => this.pickerSources(),
       ...(this.config.linkedSources?.search !== undefined ? { remoteSources: (query: string) => this.remotePickerSources(query) } : {}),
       views: (source) => (source.documentId === undefined ? this.sourceViews(source.id) : this.remoteSnapshot?.views ?? [])
@@ -1465,6 +1468,7 @@ export class DatabaseTool implements BlockTool {
     const panel = openNewSourcePanel({
       anchor,
       t: (key, vars) => this.api.i18n.t(key, vars),
+      locale: this.api.i18n.getLocale?.(),
       sources: () => this.pickerSources(),
       linkExisting: (id) => this.linkTo(id),
       newDatabase: true,
@@ -5293,6 +5297,7 @@ export class DatabaseTool implements BlockTool {
     const panel = openNewSourcePanel({
       anchor,
       t: (key, vars) => this.api.i18n.t(key, vars),
+      locale: this.api.i18n.getLocale?.(),
       sources: () => this.linkableSources(),
       suggested: () => this.dataSourceChoices().filter((choice) => choice.id !== made.sourceId && choice.fits),
       importCsv: () => this.openCsvImport((file, targets, settings) => this.importCsvIntoSource(made.sourceId, file.text, targets, settings)),
@@ -5458,6 +5463,7 @@ export class DatabaseTool implements BlockTool {
     const panel = openLinkedAddView({
       anchor,
       t: (key, vars) => this.api.i18n.t(key, vars),
+      locale: this.api.i18n.getLocale?.(),
       source: {
         id: source.databaseId,
         title: this.lastSourceTitle,
@@ -7017,6 +7023,7 @@ export class DatabaseTool implements BlockTool {
     openCsvImportDialog({
       t: (key, vars) => this.api.i18n.t(key, vars),
       locale: editorLocale(this.api.i18n),
+      uiLocale: this.api.i18n.getLocale?.(),
       hasPeople: this.hasPeople,
       directionSource: this.element,
       onImport: then,
@@ -7031,6 +7038,7 @@ export class DatabaseTool implements BlockTool {
     openCsvImportDialog({
       t: (key, vars) => this.api.i18n.t(key, vars),
       locale: editorLocale(this.api.i18n),
+      uiLocale: this.api.i18n.getLocale?.(),
       hasPeople: this.hasPeople,
       directionSource: this.element,
       merge: {
@@ -7382,7 +7390,7 @@ export class DatabaseTool implements BlockTool {
     }, {
       capCounts: resolveCountCaps(viewConfig).has(propertyId),
       onCapCounts: (cap) => this.updateActiveView({ calculations: withCalculationCap(viewConfig, propertyId, cap) }),
-    }), { kind: 'calc', at: calcMenuAt(anchor), highlight: calcHighlight(shown(property), current) });
+    }), { kind: 'calc', at: calcMenuAt(anchor), highlight: calcHighlight(shown(property), current), width: dbMenuWidthPx('database-calc-menu', this.api.i18n) });
   }
 
   /** "+ New": a row with the new bar's dates, plus what the view's filters and group ask for. */
@@ -7446,7 +7454,6 @@ export class DatabaseTool implements BlockTool {
   private openTimelineZoomMenu(anchor: HTMLElement, viewConfig: DatabaseViewConfig): void {
     const current = resolveTimelineZoom(viewConfig);
 
-    // findings C22: Notion's zoom menu is 180 wide.
     this.showGroupPopover(anchor, TIMELINE_ZOOMS.map((zoom) => ({
       type: PopoverItemType.Default,
       name: `database-timeline-zoom-${zoom}`,
@@ -7472,7 +7479,7 @@ export class DatabaseTool implements BlockTool {
         });
       },
     })), undefined, {
-      minWidth: '180px',
+      width: dbMenuWidthPx('db-timeline-zoom', this.api.i18n),
       // notion-motion.md Round 115 §1 #4: a keyboard open starts on the current zoom.
       keyboardStart: `database-timeline-zoom-${current}`,
     });
@@ -7816,10 +7823,10 @@ export class DatabaseTool implements BlockTool {
       remove: (id) => this.deleteTemplate(id),
       repeatHost: (id) => this.templateRepeatHost(id, anchor),
       // After the New menu has closed: it is still being activated now.
-      openRepeat: (id) => queueMicrotask(() => this.showGroupPopover(anchor, templateRepeatItems(this.templateRepeatHost(id, anchor)), anchor)),
+      openRepeat: (id) => queueMicrotask(() => this.showTemplateRepeat(anchor, this.templateRepeatHost(id, anchor))),
     }), anchor, {
-      // Notion's panel is 360 wide and ends at the chevron: bounding it by the view bar flips it to end-align.
-      minWidth: '360px',
+      // It ends at the chevron: bounding it by the view bar flips it to end-align.
+      width: dbMenuWidthPx('database-templates-menu', this.api.i18n),
       // notion-motion.md Round 27 §3: its top is the button's bottom + 4.
       offset: 4,
       scopeElement: anchor.closest<HTMLElement>('[data-blok-database-view-bar]') ?? undefined,
@@ -8343,6 +8350,7 @@ export class DatabaseTool implements BlockTool {
         edit: { addWidget: t('tools.database.dashboardAddWidget'), menu: t('tools.database.tableMoreActions'), drag: t('blockSettings.dragToMove') },
         wire: (root: HTMLElement) => wireDashboardEditor(root, {
           t,
+          getLocale: () => this.api.i18n.getLocale?.() ?? 'en',
           addWidget: (kind) => this.addDashboardWidget(dashboardId, kind),
           editWidget: (widgetId, anchor) => this.editDashboardWidget(widgetId, anchor),
           duplicateWidget: (widgetId) => this.duplicateDashboardWidget(dashboardId, widgetId),
@@ -9828,9 +9836,18 @@ export class DatabaseTool implements BlockTool {
       ...(this.readOnly ? {} : {
         repeat: {
           label: templateRepeatSummary(this.api.i18n, repeat),
-          open: (anchor: HTMLElement) => this.showGroupPopover(anchor, templateRepeatItems(this.templateRepeatHost(templateId, anchor)), anchor),
+          open: (anchor: HTMLElement) => this.showTemplateRepeat(anchor, this.templateRepeatHost(templateId, anchor)),
         },
       }),
+    });
+  }
+
+  /** "Duplicate every…": the presets list, or Edit cadence once there is a schedule or a draft. */
+  private showTemplateRepeat(anchor: HTMLElement, host: TemplateRepeatHost, draft?: TemplateRepeat): void {
+    const presets = draft === undefined && host.repeat() === undefined;
+
+    this.showGroupPopover(anchor, templateRepeatItems(host, draft), anchor, {
+      width: dbMenuWidthPx(presets ? 'db-template-repeat-presets' : 'db-template-cadence', this.api.i18n),
     });
   }
 
@@ -9841,7 +9858,7 @@ export class DatabaseTool implements BlockTool {
       repeat: () => this.templateRepeat(this.api.blocks.getChildren(this.dataId).find((child) => child.id === templateId)),
       setRepeat: (next) => this.setTemplateRepeat(templateId, next),
       // After the preset list has closed: it is still being activated now.
-      editCadence: (draft) => queueMicrotask(() => this.showGroupPopover(anchor, templateRepeatItems(host, draft), anchor)),
+      editCadence: (draft) => queueMicrotask(() => this.showTemplateRepeat(anchor, host, draft)),
       close: () => this.groupMenuPopover?.hide(),
     };
 
@@ -10722,6 +10739,8 @@ export class DatabaseTool implements BlockTool {
     }), {
       searchable: true,
       kind: options.kind ?? 'card',
+      // A list or timeline row's ⋮⋮ menu (kind 'handle') is a row menu, not a card menu.
+      width: dbMenuWidthPx(options.kind === 'handle' ? 'database-row-menu' : 'database-board-card-menu', this.api.i18n),
       ...(options.at !== undefined ? { at: options.at } : {}),
       ...(options.viewportMargin !== undefined ? { viewportMargin: options.viewportMargin } : {}),
       ...(options.coverFlipOffset !== undefined ? { coverFlipOffset: options.coverFlipOffset } : {}),
@@ -10822,16 +10841,18 @@ export class DatabaseTool implements BlockTool {
     }));
   }
 
-  /** `owner` keeps `data-popover-open` while the menu is up, so its hover-only buttons stay shown. */
-  private showGroupPopover(anchor: HTMLElement, items: ReturnType<typeof groupMenuItems>, owner?: HTMLElement, layout: { minWidth?: string; scopeElement?: HTMLElement; class?: string; offset?: number; highlight?: string; keyboardStart?: string; edgeMargin?: number; position?: DOMRect } = {}): void {
+  /**
+   * `owner` keeps `data-popover-open` while the menu is up, so its hover-only buttons stay shown.
+   * `width` is a set width from the menu width table, in place of the `minWidth` floor.
+   */
+  private showGroupPopover(anchor: HTMLElement, items: ReturnType<typeof groupMenuItems>, owner?: HTMLElement, layout: { minWidth?: string; width?: string; scopeElement?: HTMLElement; class?: string; offset?: number; highlight?: string; keyboardStart?: string; edgeMargin?: number; position?: DOMRect } = {}): void {
     this.groupMenuPopover?.destroy();
 
     const params: PopoverDesktopParams = {
       class: layout.class ?? DATABASE_MENU_CLASS,
       animateClose: true,
       trigger: anchor,
-      width: 'auto',
-      minWidth: layout.minWidth ?? '220px',
+      ...(layout.width !== undefined ? { width: layout.width } : { width: 'auto' as const, minWidth: layout.minWidth ?? '220px' }),
       ...(layout.offset !== undefined ? { offset: layout.offset } : {}),
       autoFocusFirstItem: false,
       items,
@@ -10904,8 +10925,8 @@ export class DatabaseTool implements BlockTool {
       onTrash: () => this.trashGroup(groupId),
       onRecolor: (color) => this.recolorGroup(groupId, color),
     }), table?.header ?? anchor.closest<HTMLElement>('[data-blok-database-column-header]') ?? undefined, {
-      // notion-motion.md, Round 8b "Board group ⋯ menu": 180 wide, flush under the button.
-      minWidth: '180px',
+      // notion-motion.md, Round 8b "Board group ⋯ menu": flush under the button.
+      width: dbMenuWidthPx(table === undefined ? 'database-group-menu' : 'db-table-group-menu', this.api.i18n),
       offset: 0,
       class: DATABASE_GROUP_MENU_CLASS,
       // notion-motion.md Round 35 and Round 39 §4: the board's and the table's open with their first row filled.
@@ -10946,7 +10967,7 @@ export class DatabaseTool implements BlockTool {
       onTrash: () => this.trashGroup(key, (shown) => this.laneRows(shown, key)),
       onRecolor: (color) => this.recolorGroup(key, color, subGroupBy),
     }), header, {
-      minWidth: '180px',
+      width: menuWidthPx('db-board-lane-menu', this.api.i18n.getLocale?.()),
       offset: 0,
       class: DATABASE_GROUP_MENU_CLASS,
       // notion-motion.md Round 39 §4 (r39-subgroup-menu.raw): opens with its first row filled, like a column's.
@@ -11013,9 +11034,9 @@ export class DatabaseTool implements BlockTool {
         save(groupCalculationCapped(current, cap, titleId));
       },
     }), tableHeader ?? anchor.closest<HTMLElement>(sub ? '[data-blok-database-board-lane-header]' : '[data-blok-database-column-header]') ?? undefined, {
-      // notion-motion.md Round 11: the footer's menu, 200x123, its top on the count's bottom.
+      // notion-motion.md Round 11: the footer's menu, its top on the count's bottom.
       class: `${DATABASE_HEADER_MENU_CLASS} ${DATABASE_CALC_MENU_CLASS}`,
-      minWidth: CALC_MENU_MIN_WIDTH,
+      width: menuWidthPx('db-group-calc-menu', this.api.i18n.getLocale?.()),
       offset: 0,
     });
   }
@@ -12567,7 +12588,7 @@ export class DatabaseTool implements BlockTool {
       onEdit: (propertyId, anchor) => this.openBulkEditor(propertyId, anchor),
       onDelete: () => this.trashSelection(),
       onMore: (anchor) => {
-        openMenu(anchor, selectionActionItems({ i18n: this.api.i18n, onDuplicate: () => this.duplicateSelection(), onDelete: () => this.trashSelection() }));
+        openMenu(anchor, selectionActionItems({ i18n: this.api.i18n, onDuplicate: () => this.duplicateSelection(), onDelete: () => this.trashSelection() }), { width: dbMenuWidthPx('db-selection-more', this.api.i18n) });
       },
     });
     slot.prepend(this.rowSelectionBar);
@@ -12673,6 +12694,7 @@ export class DatabaseTool implements BlockTool {
     }), {
       searchable: true,
       kind: 'selection',
+      width: menuWidthPx('db-board-selection-menu', this.api.i18n.getLocale?.()),
       searchPlaceholder: this.api.i18n.t('tools.database.searchActions'),
       onClose: () => {
         point.remove();
@@ -12790,7 +12812,7 @@ export class DatabaseTool implements BlockTool {
 
             this.openBulkEditor(property.id, button ?? bar);
           },
-        })), { searchable: true });
+        })), { searchable: true, width: dbMenuWidthPx('db-selection-bulk-edit', this.api.i18n) });
       });
     }
   };
@@ -14191,8 +14213,7 @@ export class DatabaseTool implements BlockTool {
         onActivate: (): void => this.updatePropertySettings(propertyId, { relation: { targetDatabaseId: database.id } }),
       })),
       trigger: anchor,
-      width: 'auto',
-      minWidth: '240px',
+      width: dbMenuWidthPx('db-relation-related-to', this.api.i18n),
       flippable: true,
       autoFocusFirstItem: false,
     });

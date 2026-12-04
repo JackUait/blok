@@ -45,9 +45,10 @@ describe('status filter rows', () => {
 });
 
 describe('advanced filter popover', () => {
-  // Without it the box keeps its open-time width and clips a rule that a new operator widened.
-  it('lets the popover box follow a panel sized to its rows', () => {
-    const box = "[data-blok-popover-custom-class~='blok-database-panel'] [data-blok-popover-container]:has([data-blok-database-panel][data-fit-content])";
+  // Without it the box keeps its open-time width: it clips a rule that a new operator widened,
+  // a page with a menu width table width, and a view settings page with its own width.
+  it('lets the popover box follow a panel sized to its rows, its menu table width or its page', () => {
+    const box = "[data-blok-popover-custom-class~='blok-database-panel'] [data-blok-popover-container]:has([data-blok-database-panel]:is([data-fit-content], [data-blok-database-panel-menu], [data-page-width]))";
 
     expect(declared(box, 'inline-size')).toEqual(['max-content']);
     expect(declared(box, 'min-inline-size')).toEqual(['0']);

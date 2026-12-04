@@ -172,6 +172,7 @@ describe('InlineToolbar inline tool instance destroy lifecycle', () => {
       },
       I18n: {
         t: vi.fn((key: string) => key),
+        getLocale: vi.fn(() => 'en'),
       },
       BlockManager: {
         currentBlock: null,

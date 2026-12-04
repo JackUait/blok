@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
 
 import { openCellEditor } from '../../../../../src/tools/database/cells';
 import type { CellEditorContext } from '../../../../../src/tools/database/cells/types';
@@ -125,6 +126,13 @@ describe('files editor in a table cell', () => {
       input.value = text;
       press(input, 'Enter');
     };
+
+    it('opens at its menu width table width', () => {
+      open([PDF]);
+      menuButton('f1').click();
+
+      expect(menu()?.style.width).toBe(menuWidthPx('db-file-actions'));
+    });
 
     it('lists View original, Rename and Delete', () => {
       open([PDF]);

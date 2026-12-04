@@ -5,23 +5,27 @@ import { KeyboardController } from '../../../../../../src/components/modules/uiC
 import type { PageConfig, PageSearchResult } from '../../../../../../src/tools/page/types';
 import type { BlokModules } from '../../../../../../src/types-internal/blok-modules';
 import { createBlock, createBlokModules, setCaret } from './emojiTrigger.fixture';
+import { menuWidthPx } from '../../../../../../src/components/utils/popover/menu-width';
 
 const { MockPopover, popovers } = vi.hoisted(() => {
-  const instances: Array<{ nothingFound: boolean; messages?: { nothingFound?: string }; closeFromOutside: () => void }> = [];
+  const instances: Array<{ nothingFound: boolean; width?: string; messages?: { nothingFound?: string }; closeFromOutside: () => void }> = [];
 
   class PopoverDouble {
     private root: HTMLElement | null = null;
     private readonly items: Array<{ element?: HTMLElement }>;
     public readonly messages?: { nothingFound?: string };
+    public readonly width?: string;
     public nothingFound = false;
 
     constructor(params: {
       items: Array<{ element?: HTMLElement }>;
       listbox?: boolean;
       listboxId?: string;
+      width?: string;
       messages?: { nothingFound?: string };
     }) {
       this.items = params.items;
+      this.width = params.width;
       this.messages = params.messages;
       instances.push(this);
     }
@@ -142,6 +146,19 @@ describe('PageReferenceTrigger', () => {
       expect(block.currentInput?.innerHTML).toBe('See <a data-blok-page-id="p1">Page</a>');
     });
     expect(block.dispatchChange).toHaveBeenCalledOnce();
+  });
+
+  it('opens the picker at the "@" menu width of the editor locale', async () => {
+    const { block, search, trigger, modules } = setup('See @road');
+
+    current = trigger;
+    vi.spyOn(modules.I18n, 'getLocale').mockReturnValue('ms');
+    search.mockResolvedValue([{ pageId: 'p1', title: 'Roadmap' }]);
+
+    await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+    expect(popovers.at(-1)?.width).toBe(`min(${menuWidthPx('at-menu', 'ms')}, calc(100vw - 32px))`);
+    expect(menuWidthPx('at-menu', 'ms')).not.toBe('240px');
   });
 
   it('keeps normal email text literal', async () => {

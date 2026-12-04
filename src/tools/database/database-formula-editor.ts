@@ -1,3 +1,4 @@
+import { menuWidthPx } from '../../components/utils/popover/menu-width';
 import type { I18n } from '../../../types';
 import { IconUTurnLeft20, IconCheck16, IconChevronDown16, IconCopy16, IconCross16, IconPageEmpty16, IconCheckbox16, IconHash16 } from '../../components/icons';
 import { propertyTypeMeta } from './database-property-types';
@@ -10,7 +11,7 @@ import type { CompileResult, FormulaType } from './formula';
 import type { PropertyDefinition } from './types';
 
 export interface FormulaEditorOptions {
-  i18n: Pick<I18n, 't'>;
+  i18n: Pick<I18n, 't'> & Partial<Pick<I18n, 'getLocale'>>;
   /** The formula property being edited. */
   property: PropertyDefinition;
   /** This database's schema, for names. */
@@ -283,6 +284,7 @@ class FormulaEditor implements FormulaEditorHandle {
     };
 
     picker.setAttribute('data-blok-database-formula-preview-picker', '');
+    picker.style.width = menuWidthPx('db-formula-preview-picker', this.options.i18n.getLocale?.());
     search.type = 'text';
     search.placeholder = label;
     search.setAttribute('aria-label', label);
@@ -311,6 +313,7 @@ class FormulaEditor implements FormulaEditorHandle {
     option.setAttribute('data-blok-database-formula-preview-option', '');
     option.setAttribute('role', 'option');
     option.setAttribute('aria-selected', String(selected));
+    title.setAttribute('data-blok-database-formula-preview-title', '');
     title.textContent = row.title;
     option.append(glyph('data-blok-database-formula-preview-icon', IconPageEmpty16), title);
     if (selected) option.append(glyph('data-blok-database-formula-preview-check', IconCheck16));

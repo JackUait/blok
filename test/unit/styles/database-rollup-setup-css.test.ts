@@ -18,8 +18,10 @@ const ruleBody = (selector: string): string =>
 const MENU = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-rollup-setup'] > [data-blok-popover-container]";
 
 describe('rollup setup menu look', () => {
-  it('is at least 180 wide', () => {
-    expect(ruleBody(MENU)).toMatch(/min-width:\s*180px/);
+  // The width comes from the menu width table in database-rollup-setup.ts; database-rollup-setup.test.ts
+  // "opens at its table width, whatever its rows measure" checks it.
+  it('leaves its width to the menu width table', () => {
+    expect(ruleBody(MENU)).not.toMatch(/(?:^|[;\s])(?:min-)?width\s*:/);
   });
 
   it('labels each section 12px, weight 500, in secondary ink, 12px in', () => {

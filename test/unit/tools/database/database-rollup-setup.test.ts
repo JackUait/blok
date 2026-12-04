@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { IconChevronDown20 } from '../../../../src/components/icons';
 import { PopoverItemType } from '../../../../src/components/utils/popover/components/popover-item';
-import { rollupSetupItems } from '../../../../src/tools/database/database-rollup-setup';
+import { openRollupSetup, rollupSetupItems } from '../../../../src/tools/database/database-rollup-setup';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 import type { RollupSetupHost } from '../../../../src/tools/database/database-rollup-setup';
 import type { PopoverItemDefaultParams, PopoverItemHtmlParams, PopoverItemParams } from '../../../../types/utils/popover/popover-item';
 import type { DatabaseData, PropertyDefinition } from '../../../../src/tools/database/types';
@@ -49,6 +50,18 @@ describe('rollup setup menu (notion-spec-2 §20.11, §18.3)', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('opens at its table width, whatever its rows measure', () => {
+    const cell = document.createElement('div');
+
+    document.body.appendChild(cell);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 600, height: 20 }));
+    const popover = openRollupSetup(cell, rollup, makeHost());
+
+    expect(popover.getElement().style.getPropertyValue('--width')).toBe(menuWidthPx('database-rollup-setup', 'en'));
+    popover.destroy();
+    cell.remove();
   });
 
   it('shows Relation, Property and Calculate as labelled dropdowns, in that order', () => {

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { attachControls } from '../../../../src/tools/video/controls';
 import { IconCheck20 } from '../../../../src/components/icons';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 interface Harness {
   figure: HTMLElement;
@@ -13,7 +14,7 @@ const setProp = (el: HTMLElement | Navigator, key: string, value: unknown): void
   Object.defineProperty(el, key, { value, configurable: true, writable: true });
 };
 
-const mount = (): Harness => {
+const mount = (locale?: string): Harness => {
   const figure = document.createElement('figure');
   const media = document.createElement('div');
   const video = document.createElement('video');
@@ -28,7 +29,8 @@ const mount = (): Harness => {
   media.appendChild(video);
   figure.appendChild(media);
   document.body.appendChild(figure);
-  const { element, destroy } = attachControls({ video, figure, readOnly: true, storage: null });
+  const i18n = locale === undefined ? undefined : { t: (key: string): string => key, has: (): boolean => false, getLocale: (): string => locale };
+  const { element, destroy } = attachControls({ video, figure, readOnly: true, storage: null, i18n });
 
   media.appendChild(element);
 
@@ -93,7 +95,20 @@ describe('video context menu (read-only)', () => {
     expect(label(item(h, 'stats'))).toBe('Playback statistics');
   });
 
-  it('mounts on the figure, outside the clipped media box', () => {
+  it('opens at its table width, in the editor locale', () => {
+    for (const code of ['en', 'el']) {
+      const h = mount(code);
+
+      rightClick(h);
+
+      expect(card(h).style.width).toBe(menuWidthPx('video-context-menu', code));
+      h.destroy();
+      h.figure.remove();
+    }
+    expect(menuWidthPx('video-context-menu', 'el')).not.toBe('220px');
+  });
+
+    it('mounts on the figure, outside the clipped media box', () => {
     rightClick(h);
 
     expect(card(h).parentElement).toBe(h.figure);

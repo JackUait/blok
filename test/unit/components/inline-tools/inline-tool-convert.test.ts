@@ -7,11 +7,13 @@ import * as BlocksUtils from '../../../../src/components/utils/blocks';
 import * as ToolsUtils from '../../../../src/components/utils/tools';
 import type { API } from '../../../../types';
 import type { BlockToolAdapter } from '../../../../src/components/tools/block';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 type MenuConfigWithChildren = {
   icon?: string;
   name?: string;
   children?: {
+    width?: string;
     items?: Array<{
       title?: string;
       onActivate?: () => Promise<void> | void;
@@ -64,6 +66,7 @@ const createTool = (): {
     caret: caretAPI,
     i18n: {
       t: vi.fn((key: string) => key),
+      getLocale: vi.fn(() => 'el'),
     },
   } as unknown as API;
 
@@ -195,6 +198,8 @@ describe('ConvertInlineTool', () => {
 
     const children = menuConfig.children;
 
+    expect(children?.width).toBe(menuWidthPx('inline-turn-into', 'el'));
+    expect(menuWidthPx('inline-turn-into', 'el')).not.toBe('240px');
     expect(children?.items).toHaveLength(1);
 
     const items = children?.items ?? [];

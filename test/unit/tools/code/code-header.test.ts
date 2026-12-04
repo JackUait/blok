@@ -37,7 +37,7 @@ const createOptions = (
   data: { code: data.code ?? '', language: data.language ?? 'plain text', ...data },
   config: {},
   api: {
-    i18n: { t: (k: string) => TRANSLATIONS[k] ?? k },
+    i18n: { t: (k: string) => TRANSLATIONS[k] ?? k, getLocale: () => 'en' },
     blocks: { getCurrentBlockIndex: vi.fn().mockReturnValue(0), insert: vi.fn() },
   } as unknown as API,
   readOnly,

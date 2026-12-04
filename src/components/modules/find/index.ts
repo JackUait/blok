@@ -796,6 +796,7 @@ export class Find extends Module {
 
     this.bar = new loaded.FindBar({
       t: (key, vars) => I18n.t(key, vars),
+      locale: () => I18n.getLocale(),
       isMac: getUserOS().mac,
       placement: hostConfig.placement,
       offset: hostConfig.offset,

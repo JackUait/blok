@@ -10,6 +10,7 @@ import { ToggleItem } from '../../../../../src/tools/toggle';
 import { ColumnList } from '../../../../../src/tools/column-list';
 import { PageTool } from '../../../../../src/tools/page';
 import { Table } from '../../../../../src/tools/table';
+import { menuWidthPx } from '../../../../../src/components/utils/popover/menu-width';
 import type { BlokConfig, OutputData } from '../../../../../types';
 import type {
   Agent,
@@ -2391,6 +2392,18 @@ describe('in-editor assistant bar', () => {
       submit('Two');
       await waitFor(() => expect(within(bar()).getByText('Second answer')).toBeVisible());
       expect(model.requests.map((request) => request.thinking)).toEqual(['low', 'high']);
+    });
+
+    it('opens the level menu at its table width', async () => {
+      const editor = await createEditor(scripted(), { levels: ['low', 'high'], default: 'low' });
+
+      editor.agent.openAssistant();
+      within(bar()).getByRole('button', { name: 'Thinking: Low' }).click();
+      await settle();
+
+      const popover = screen.getByRole('menuitemradio', { name: 'High' }).closest<HTMLElement>('[data-blok-popover]');
+
+      expect(popover?.style.getPropertyValue('--width')).toBe(menuWidthPx('ai-thinking-menu', 'en'));
     });
 
     it('reports the level menu as collapsed before it is ever opened', async () => {

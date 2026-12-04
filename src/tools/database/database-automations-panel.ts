@@ -128,6 +128,7 @@ export const automationListPage = (ctx: AutomationSettings, i18n: Pick<I18n, 't'
 
     return {
       title: t(existing === undefined ? 'automationNew' : 'automationTitle'),
+      menu: 'db-settings-automation-editor',
       build: (panel) => {
         const root = document.createElement('div');
 
@@ -326,6 +327,7 @@ export const automationListPage = (ctx: AutomationSettings, i18n: Pick<I18n, 't'
 
   return {
     title: t('automationTitle'),
+    menu: 'db-settings-automations',
     build: (panel) => {
       const before = ctx.read();
       const root = document.createElement('div');

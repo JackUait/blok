@@ -23,6 +23,9 @@ const Z = 'm0-1.7h1.2l-1.2 1.7h1.2m.5 0';
 /** Three z, centred over his head, while he sleeps. */
 export const ZZZ = `M7.75 3.9${Z}${Z}${Z}`;
 
+/** His doodle is drawn finer than his body: its tight loops clog at the body's line. */
+export const DOODLE_PEN = 0.65;
+
 /** Words are written with a finer pen than his loops, or the letters fill in. */
 export const WORD_PEN = 0.62;
 
@@ -69,7 +72,7 @@ export const buildCharacter = (size: number): SVGSVGElement => {
   }).forEach(([key, value]) => svg.setAttribute(key, value));
   svg.append(svgNode('g', { [PART]: 'all' }, [
     // pathLength 1: the pen's place on the line is a 0..1 dash offset.
-    svgNode('path', { [PART]: 'doodle', d: LOOPS, pathLength: '1', ...ink }),
+    svgNode('path', { [PART]: 'doodle', d: LOOPS, pathLength: '1', ...ink, 'stroke-width': String(Number((Number(line) * DOODLE_PEN).toFixed(4))) }),
     svgNode('g', { [PART]: 'body' }, [svgNode('rect', { x: '3.6', y: '5.9', width: '12.8', height: '12.8', rx: '3.6', ...ink })]),
     svgNode('g', { [PART]: 'face' }, eyes),
   ]));

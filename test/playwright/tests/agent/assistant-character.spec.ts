@@ -20,7 +20,10 @@ interface ScriptedResponse {
 interface Seen {
   state: string | null;
   size: number;
+  /** His body's line. */
   line: string;
+  /** His doodle's line. */
+  doodleLine: string;
   doodle: string;
   /** The pen's place on the doodle line, or null when the line is fully drawn. */
   pen: number | null;
@@ -104,7 +107,8 @@ const see = (scope: Locator): Promise<Seen | null> => scope.evaluate((root) => {
   return {
     state: svg.getAttribute('data-blok-character'),
     size: svg.getBoundingClientRect().width,
-    line: getComputedStyle(doodle).strokeWidth,
+    line: getComputedStyle(svg.querySelector('[data-blok-character-part="body"] rect') ?? doodle).strokeWidth,
+    doodleLine: getComputedStyle(doodle).strokeWidth,
     doodle: (doodle.getAttribute('d') ?? '').slice(0, 8),
     pen: doodle.getAttribute('stroke-dasharray') === 'none' ? null : Number(doodle.getAttribute('stroke-dashoffset')),
     eye: Number(part('eye')?.getAttribute('height')),
@@ -145,6 +149,7 @@ test.describe('Blok, the Ask AI character', () => {
     // The bar scales in, so his size settles a moment after he shows.
     await expect.poll(async () => await see(bar(page))).toMatchObject({ state: 'rest', size: 24, doodle: LOOPS, pen: null, happy: false, flat: false, overflow: 'visible' });
     expect(Number.parseFloat((await see(bar(page)))?.line ?? '0') * 24 / 20).toBeCloseTo(1.25, 2);
+    expect(Number.parseFloat((await see(bar(page)))?.doodleLine ?? '0') * 24 / 20).toBeCloseTo(1.25 * 0.65, 2);
   });
 
   test('listens once you type: eyes wide, and a line over his head that writes itself and runs off', async ({ page }) => {

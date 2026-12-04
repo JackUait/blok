@@ -1,4 +1,4 @@
-import { buildCharacter, EYE_HEIGHT, EYE_WIDTH, EYE_Y, LINE, LOOPS, TANGLE, WORD_PEN, ZZZ } from './drawing';
+import { buildCharacter, DOODLE_PEN, EYE_HEIGHT, EYE_WIDTH, EYE_Y, LINE, LOOPS, TANGLE, WORD_PEN, ZZZ } from './drawing';
 
 export type CharacterState = 'rest' | 'listen' | 'think' | 'write' | 'done' | 'stop';
 
@@ -453,7 +453,7 @@ export class CharacterRig {
   private setMark(mark: Mark): void {
     this.mark = mark;
     this.doodle.setAttribute('d', mark === '' ? LOOPS : MARK_PATH[mark]);
-    this.doodle.setAttribute('stroke-width', String(Number((this.line * (mark === 'zzz' ? WORD_PEN : 1)).toFixed(4))));
+    this.doodle.setAttribute('stroke-width', String(Number((this.line * (mark === 'zzz' ? WORD_PEN : DOODLE_PEN)).toFixed(4))));
   }
 
   /**

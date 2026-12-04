@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LINE, LOOPS, TANGLE, ZZZ } from '../../../../../src/components/modules/assistant/character/drawing';
+import { DOODLE_PEN, LINE, LOOPS, TANGLE, ZZZ } from '../../../../../src/components/modules/assistant/character/drawing';
 import { CharacterRig, SLEEPY_AFTER, ASLEEP_AFTER } from '../../../../../src/components/modules/assistant/character/rig';
 import type { CharacterWorld } from '../../../../../src/components/modules/assistant/character/rig';
 
@@ -95,14 +95,27 @@ describe('Blok character: the rig', () => {
       expect(host.querySelectorAll('rect, path')).toHaveLength(8);
     });
 
-    it('keeps the 1.25px line at 20 and at 24 px', () => {
+    it('keeps the 1.25px line on his body at 20 and at 24 px', () => {
       const big = document.createElement('span');
 
       new CharacterRig(big, 24, () => 0.5);
 
-      expect(part(host, 'doodle').getAttribute('stroke-width')).toBe('1.25');
+      expect(host.querySelector('[data-blok-character-part="body"] rect')?.getAttribute('stroke-width')).toBe('1.25');
       expect(big.querySelector('svg')?.getAttribute('width')).toBe('24');
-      expect(Number(part(big, 'doodle').getAttribute('stroke-width'))).toBeCloseTo(1.25 * 20 / 24, 4);
+      expect(Number(big.querySelector('[data-blok-character-part="body"] rect')?.getAttribute('stroke-width'))).toBeCloseTo(1.25 * 20 / 24, 4);
+    });
+
+    it('draws his doodle with a finer pen than his body', () => {
+      const big = document.createElement('span');
+      const bigRig = new CharacterRig(big, 24, () => 0.5);
+
+      expect(num(part(host, 'doodle'), 'stroke-width')).toBeCloseTo(1.25 * DOODLE_PEN, 3);
+      expect(num(part(big, 'doodle'), 'stroke-width')).toBeCloseTo(1.25 * 20 / 24 * DOODLE_PEN, 3);
+
+      bigRig.setState('listen', world);
+
+      expect(num(part(big, 'doodle'), 'stroke-width')).toBeCloseTo(1.25 * 20 / 24 * DOODLE_PEN, 3);
+      expect(DOODLE_PEN).toBeLessThan(0.75);
     });
 
     it('is hidden from assistive tech and cannot take focus', () => {

@@ -411,25 +411,43 @@ test.describe('date picker submenus', () => {
     expect(innerHeight - ((menuBox?.y ?? 0) + (menuBox?.height ?? 0))).toBe(12);
   });
 
-  // notion-motion.md Round 84b §1 (r84-n-tz-geo.raw), offsets from the menu's top: list +48 to the bottom,
-  // heading text +58.3 and +141.1, rows +81.9 and +164.8.
-  test('Time zone: the list and its headings sit where Notion\'s do', async ({ page }) => {
+  // Gap rules 2, 4, 5 and 6, measured to the headings' text. The list runs to the menu's bottom edge.
+  test('Time zone: the list and its headings follow the menu gap rules', async ({ page }) => {
     await openZones(page);
     const geo = await zoneMenu(page).evaluate((menu) => {
       const top = menu.getBoundingClientRect().top;
       const list = menu.querySelector('[data-blok-database-date-zone-list]');
-      const text = [...menu.querySelectorAll('[data-blok-database-date-zone-heading]')].map((h) => h.getBoundingClientRect().top + parseFloat(getComputedStyle(h).paddingTop) - top);
-      const rows = [...menu.querySelectorAll('[data-blok-database-date-setting-option]')].slice(0, 2).map((r) => r.getBoundingClientRect().top - top);
+      const field = menu.querySelector('[data-blok-database-date-zone-search]')?.getBoundingClientRect().bottom ?? 0;
+      const headings = [...menu.querySelectorAll('[data-blok-database-date-zone-heading]')].slice(0, 2);
+      const text = headings.map((h) => {
+        const range = document.createRange();
 
-      return { list: (list?.getBoundingClientRect().top ?? 0) - top, listEnd: menu.getBoundingClientRect().bottom - (list?.getBoundingClientRect().bottom ?? 0), text, rows };
+        range.selectNodeContents(h);
+
+        return range.getBoundingClientRect();
+      });
+      const after = headings.map((h) => h.nextElementSibling?.getBoundingClientRect().top ?? 0);
+      const before = headings[1]?.previousElementSibling?.getBoundingClientRect().bottom ?? 0;
+      const second = headings[1];
+      const line = second === undefined ? 0 : second.getBoundingClientRect().top + parseFloat(getComputedStyle(second, '::before').top);
+
+      return {
+        list: (list?.getBoundingClientRect().top ?? 0) - top,
+        listEnd: menu.getBoundingClientRect().bottom - (list?.getBoundingClientRect().bottom ?? 0),
+        fieldToLabel: text[0].top - field,
+        labelToRow: after.map((y, i) => y - text[i].bottom),
+        rowToLine: line - before,
+        lineToLabel: text[1].top - (line + 1),
+      };
     });
 
-    expect(geo.list).toBe(48);
+    expect(geo.list).toBe(52);
     expect(geo.listEnd).toBe(0);
-    expect(Math.abs(geo.text[0] - 58.3)).toBeLessThanOrEqual(0.1);
-    expect(Math.abs(geo.text[1] - 141.1)).toBeLessThanOrEqual(0.1);
-    expect(Math.abs(geo.rows[0] - 81.9)).toBeLessThanOrEqual(0.1);
-    expect(Math.abs(geo.rows[1] - 164.8)).toBeLessThanOrEqual(0.1);
+    expect(geo.fieldToLabel).toBeCloseTo(18, 0);
+    expect(geo.labelToRow[0]).toBeCloseTo(9, 0);
+    expect(geo.rowToLine).toBeCloseTo(9, 0);
+    expect(geo.lineToLabel).toBeCloseTo(12, 0);
+    expect(geo.labelToRow[1]).toBeCloseTo(9, 0);
   });
 
   for (const [scheme, ink] of [['light', { city: 'rgb(44, 44, 43)', muted: 'rgb(114, 111, 106)' }], ['dark', { city: 'rgb(240, 239, 237)', muted: 'rgb(173, 169, 163)' }]] as const) {

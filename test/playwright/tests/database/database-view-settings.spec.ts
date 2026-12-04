@@ -592,7 +592,8 @@ test.describe('database view settings', () => {
   });
 
   // notion-live/settings.png and vs-propvis.png, panel box top y 130 (motion-vspage.json): field box 49–79.
-  // Menu geometry: rows are plates 4 in (282 wide), 28 tall on a 29px step on both pages; the line 4 clear of the rows.
+  // Menu geometry: rows are plates 4 in (282 wide), 28 tall on a 29px step on both pages.
+  // Gap rules 4 and 9: a line 11 under a row, a label's text 16 under the line, its row 9 under the text.
   test('lays out the root and Property visibility pages on the menu geometry', async ({ page }) => {
     await mount(page, blocks());
     await byTestId(page, 'database-toolbar-settings').click();
@@ -621,6 +622,16 @@ test.describe('database view settings', () => {
 
       return row === null || row === undefined ? 0 : row.getBoundingClientRect().bottom - root.getBoundingClientRect().top;
     });
+    const labelText = async (selector: string): Promise<{ top: number; bottom: number }> => panel.evaluate((root, sel) => {
+      const range = document.createRange();
+
+      range.selectNodeContents(root.querySelector(sel) ?? root);
+      const r = range.getBoundingClientRect();
+      const top = root.getBoundingClientRect().top;
+
+      return { top: r.top - top, bottom: r.bottom - top };
+    }, selector);
+    const sourceLabel = await labelText('[data-blok-database-panel-separator] + [data-blok-database-panel-section]');
 
     expect(field.top + field.height / 2).toBeCloseTo(64, 0);
     expect(layout.top).toBeCloseTo(86, 0);
@@ -628,8 +639,9 @@ test.describe('database view settings', () => {
     expect(layout.width).toBe(282);
     expect(layout.left).toBe(4);
     expect(separator.height).toBe(1);
-    expect(separator.top - beforeSeparator).toBeCloseTo(4, 0);
-    expect(source.top - beforeSeparator).toBeCloseTo(45, 0);
+    expect(separator.top - beforeSeparator).toBeCloseTo(11, 0);
+    expect(sourceLabel.top - separator.bottom).toBeCloseTo(16, 0);
+    expect(source.top - sourceLabel.bottom).toBeCloseTo(9, 0);
 
     await byTestId(page, 'database-settings-properties').click();
     const [search, label, first, second] = await boxes([
@@ -641,7 +653,7 @@ test.describe('database view settings', () => {
 
     expect(search.top + search.height / 2).toBeCloseTo(64, 0);
     expect(label.top + label.height / 2).toBeCloseTo(110, 0);
-    expect(first.top).toBeCloseTo(124, 0);
+    expect(first.top - (await labelText('[data-blok-database-property-visibility-header] > [data-blok-database-panel-section]')).bottom).toBeCloseTo(9, 0);
     expect(second.top - first.top).toBe(29);
     expect(first.width).toBe(282);
   });

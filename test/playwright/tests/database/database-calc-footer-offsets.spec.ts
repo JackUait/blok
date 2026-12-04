@@ -221,7 +221,7 @@ test('the header menu opens 6px left of its cell, on its bottom edge (notion-liv
   expect(menuBox.y).toBeCloseTo(headerBox.y + headerBox.height, 0);
 });
 
-test('the select editor puts its hint 12px in and its first pill 76px down (notion-live/selectcell.png)', async ({ page }) => {
+test('the select editor puts its hint 12px in and its first row 9px under the hint (notion-live/selectcell.png)', async ({ page }) => {
   await mount(page);
   await page.locator('[data-blok-database-table-row][data-row-id="r1"] [role="gridcell"][data-property-id="p-stage"]').click();
   const editor = page.locator('[data-blok-database-select-editor="select"]');
@@ -237,12 +237,13 @@ test('the select editor puts its hint 12px in and its first pill 76px down (noti
 
     range.selectNodeContents(el);
 
-    return range.getBoundingClientRect().x;
+    return range.getBoundingClientRect();
   });
+  const row = await box(editor.locator('[data-blok-database-select-option]').first());
   const pill = await box(editor.locator('[data-blok-database-select-option] [data-blok-database-option-pill]').first());
 
-  expect(hintText - popover.x).toBeCloseTo(12, 0);
-  expect(pill.y - popover.y).toBeCloseTo(76, 0);
+  expect(hintText.x - popover.x).toBeCloseTo(12, 0);
+  expect(row.y - hintText.bottom).toBeCloseTo(9, 0);
   expect(pill.x - popover.x).toBeCloseTo(40, 0);
 });
 

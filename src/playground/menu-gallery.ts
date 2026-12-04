@@ -35,8 +35,10 @@ interface MenuGalleryOptions {
   subpath: string;
   surfaces?: ReadonlyArray<{ id: string }>;
   locales?: readonly string[];
-  /** Calls back once when the element comes near the screen. */
-  observe?: (element: Element, onVisible: () => void) => void;
+  /** Calls back each time the element comes near the screen or leaves it. Returns a stop. */
+  observe?: (element: Element, onChange: (near: boolean) => void) => (() => void) | void;
+  /** The element is on screen now, not just near it. */
+  inView?: (element: Element) => boolean;
 }
 
 export interface MenuGalleryHandle {
@@ -61,15 +63,24 @@ const languageName = (code: string): string => {
   }
 };
 
-const observeNearScreen = (element: Element, onVisible: () => void): void => {
+const observeNearScreen = (element: Element, onChange: (near: boolean) => void): () => void => {
   const observer = new IntersectionObserver((entries) => {
-    if (entries.some((entry) => entry.isIntersecting)) {
-      observer.disconnect();
-      onVisible();
+    const last = entries.at(-1);
+
+    if (last !== undefined) {
+      onChange(last.isIntersecting);
     }
   }, { rootMargin: '400px 0px' });
 
   observer.observe(element);
+
+  return () => observer.disconnect();
+};
+
+const onScreen = (element: Element): boolean => {
+  const rect = element.getBoundingClientRect();
+
+  return rect.bottom > 0 && rect.right > 0 && rect.top < window.innerHeight && rect.left < window.innerWidth;
 };
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text = ''): HTMLElementTagNameMap[K] => {
@@ -88,18 +99,48 @@ export const renderMenuGallery = (options: MenuGalleryOptions): MenuGalleryHandl
   const surfaces = options.surfaces ?? MENU_SURFACES;
   const locales = options.locales ?? ALL_LOCALE_CODES;
   const observe = options.observe ?? observeNearScreen;
+  const inView = options.inView ?? onScreen;
   const ids = surfaces.map((surface) => surface.id);
 
   /** The view on screen, and the language and menu each view last showed. */
   const state = { route: parseMenusRoute(options.subpath, locales, ids), lastLocale: 'en', lastMenu: ids[0] };
-  /** Cards waiting for a loading slot, and the frames loading now. */
-  const waiting: Array<() => void> = [];
+  /**
+   * Cards near the screen waiting for a loading slot, in page order, and the frames loading now.
+   * A card leaves `waiting` when it scrolls away, so a long scroll never queues the cards it passed.
+   */
+  const waiting: Array<{ figure: HTMLElement; mount: () => void }> = [];
   const loading = new Set<HTMLIFrameElement>();
+  const pumping = { scheduled: false };
 
+  /** Fills free slots, cards on screen first. */
   const pump = (): void => {
     while (loading.size < MAX_LOADING && waiting.length > 0) {
-      waiting.shift()?.();
+      const shown = waiting.findIndex((entry) => inView(entry.figure));
+
+      waiting.splice(Math.max(0, shown), 1)[0]?.mount();
     }
+  };
+
+  /**
+   * Pumps once the observers have reported every card of this scroll. Each card has its own
+   * observer and each callback runs on its own, so pumping inside one hands the slots out
+   * in callback order, before the cards on screen are even queued.
+   */
+  const schedulePump = (): void => {
+    if (pumping.scheduled) {
+      return;
+    }
+    pumping.scheduled = true;
+    setTimeout(() => {
+      pumping.scheduled = false;
+      pump();
+    });
+  };
+
+  const enqueue = (entry: { figure: HTMLElement; mount: () => void }): void => {
+    const after = waiting.findIndex((other) => (entry.figure.compareDocumentPosition(other.figure) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
+
+    waiting.splice(after < 0 ? waiting.length : after, 0, entry);
   };
 
   const go = (subpath: string): void => {
@@ -124,6 +165,7 @@ export const renderMenuGallery = (options: MenuGalleryOptions): MenuGalleryHandl
     figure.append(viewport, caption);
 
     const mount = (): void => {
+      stop?.();
       if (!figure.isConnected) {
         pump();
 
@@ -170,9 +212,16 @@ export const renderMenuGallery = (options: MenuGalleryOptions): MenuGalleryHandl
       });
     };
 
-    observe(figure, () => {
-      waiting.push(mount);
-      pump();
+    const entry = { figure, mount };
+    const stop = observe(figure, (near) => {
+      const at = waiting.indexOf(entry);
+
+      if (near && at < 0) {
+        enqueue(entry);
+        schedulePump();
+      } else if (!near && at >= 0) {
+        waiting.splice(at, 1);
+      }
     });
 
     return figure;

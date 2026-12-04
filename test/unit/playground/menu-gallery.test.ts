@@ -5,14 +5,29 @@ import { MENU_FRAME_EVENT, parseMenusRoute, renderMenuGallery } from '../../../s
 const SURFACES = [{ id: 'block-menu' }, { id: 'toolbox' }, { id: 'database-row-menu' }, { id: 'at-menu' }];
 const LOCALES = ['en', 'ru', 'hy'];
 
-/** Lets a test decide when a card scrolls into view. */
-const manualObserver = (): { observe: (element: Element, onVisible: () => void) => void; show: (element: Element) => void } => {
-  const waiting = new Map<Element, () => void>();
+/**
+ * Lets a test decide when cards come near the screen and when they leave.
+ * `show` reports its cards in one observer task, then lets the task end.
+ */
+const manualObserver = (): { observe: (element: Element, onChange: (near: boolean) => void) => void; show: (...elements: Element[]) => void; hide: (element: Element) => void } => {
+  const watched = new Map<Element, (near: boolean) => void>();
 
   return {
-    observe: (element, onVisible) => waiting.set(element, onVisible),
-    show: (element) => waiting.get(element)?.(),
+    observe: (element, onChange) => {
+      watched.set(element, onChange);
+    },
+    show: (...elements) => {
+      elements.forEach((element) => watched.get(element)?.(true));
+      vi.advanceTimersByTime(0);
+    },
+    hide: (element) => watched.get(element)?.(false),
   };
+};
+
+const SIX = [...SURFACES, { id: 'toolbox-2' }, { id: 'toolbox-3' }];
+
+const answer = (card: HTMLElement): void => {
+  frameOf(card)?.dispatchEvent(new CustomEvent(MENU_FRAME_EVENT, { detail: { state: 'open', box: { x: 0, y: 0, width: 10, height: 10 } } }));
 };
 
 const cards = (container: HTMLElement): HTMLElement[] => [...container.querySelectorAll<HTMLElement>('[data-menu-card]')];
@@ -24,12 +39,14 @@ describe('menu gallery', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useFakeTimers();
     container = document.createElement('div');
     document.body.appendChild(container);
   });
 
   afterEach(() => {
     container.remove();
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -165,5 +182,59 @@ describe('menu gallery', () => {
     expect(list.map((card) => frameOf(card) !== null)).toEqual([true, true, true, false]);
     frameOf(list[0])?.dispatchEvent(new CustomEvent(MENU_FRAME_EVENT, { detail: { id: 'block-menu', locale: 'en', state: 'open', box: { x: 0, y: 0, width: 10, height: 10 } } }));
     expect(frameOf(list[3])).not.toBeNull();
+  });
+
+  it('gives a free slot to a card still near the screen, not to one scrolled past', () => {
+    const observer = manualObserver();
+
+    renderMenuGallery({ container, surfaces: SIX, locales: LOCALES, subpath: '', navigate: vi.fn(), observe: observer.observe });
+    const list = cards(container);
+
+    list.slice(0, 5).forEach((card) => observer.show(card));
+    observer.hide(list[3]);
+    answer(list[0]);
+    expect(frameOf(list[3])).toBeNull();
+    expect(frameOf(list[4])).not.toBeNull();
+  });
+
+  it('loads a card in view before cards that are only near the screen', () => {
+    const observer = manualObserver();
+
+    renderMenuGallery({ container, surfaces: SIX, locales: LOCALES, subpath: '', navigate: vi.fn(), observe: observer.observe, inView: (element) => element.getAttribute('data-menu-id') === 'toolbox-3' });
+    const list = cards(container);
+
+    list.forEach((card) => observer.show(card));
+    answer(list[0]);
+    expect(frameOf(list[5])).not.toBeNull();
+    expect(frameOf(list[3])).toBeNull();
+  });
+
+  it('loads cards that come near the screen together in page order, whatever order they are reported in', () => {
+    const observer = manualObserver();
+
+    renderMenuGallery({ container, surfaces: SIX, locales: LOCALES, subpath: '', navigate: vi.fn(), observe: observer.observe });
+    const list = cards(container);
+
+    observer.show(...[...list].reverse());
+    expect(list.map((card) => frameOf(card) !== null)).toEqual([true, true, true, false, false, false]);
+  });
+
+  it('still loads a card that scrolled away and came back, once', () => {
+    const observer = manualObserver();
+
+    renderMenuGallery({ container, surfaces: SIX, locales: LOCALES, subpath: '', navigate: vi.fn(), observe: observer.observe });
+    const list = cards(container);
+
+    list.slice(0, 3).forEach((card) => observer.show(card));
+    observer.show(list[3]);
+    observer.hide(list[3]);
+    observer.show(list[3]);
+    observer.show(list[3]);
+    observer.show(list[4]);
+    answer(list[0]);
+    expect(frameOf(list[3])).not.toBeNull();
+    answer(list[1]);
+    expect(list[3].querySelectorAll('iframe')).toHaveLength(1);
+    expect(frameOf(list[4])).not.toBeNull();
   });
 });

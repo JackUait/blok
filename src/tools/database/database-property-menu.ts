@@ -569,7 +569,7 @@ export class DatabasePropertyMenu {
     const settings: PopoverItemParams[] = [];
 
     if (EDITABLE_SETTINGS.has(property.type)) {
-      settings.push(...(property.type === 'formula' && !this.isNumberFormula(property) ? [this.editFormulaItem(property.id, 'editFormula')] : this.editItems(property, update)));
+      settings.push(...(property.type === 'formula' && !this.isNumberFormula(property) ? [this.editFormulaItem(property.id, 'editFormula')] : ruleAfterSort(this.editItems(property, update))));
     }
     // notion-spec-2 §17.3: Display as comes right after the status groups.
     if (has('displayAs')) settings.splice(settings.findIndex((item) => 'name' in item && item.name === 'options') + 1, 0, this.entry('displayAs', property));

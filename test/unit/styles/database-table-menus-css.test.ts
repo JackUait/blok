@@ -175,10 +175,10 @@ describe('add property menu (T12)', () => {
     expect(declared("[data-blok-database-property-type-layout='grid']", 'max-height')).toEqual(['50dvh']);
   });
 
-  // notion-spec-2 §25.6 (editprop-select.txt): the line under Sort is 4px below it, at box x + 12, 276 wide; the first option 42 below it.
-  it('insets the Edit property line under Sort as Notion does', () => {
-    expect(declared('[data-blok-item-name="optionSort"] + [data-blok-popover-item-separator]', 'padding'))
-      .toEqual(['var(--blok-space-1) var(--blok-space-2) var(--blok-space-2-5)']);
+  // notion-spec-2 §25.6 (editprop-select.txt): the line under Sort is at box x + 12, 276 wide: core's separator
+  // already runs 12 to 12, so no rule adds an inset of its own.
+  it('leaves the Edit property line under Sort to the core separator', () => {
+    expect(declared('[data-blok-item-name="optionSort"] + [data-blok-popover-item-separator]', 'padding')).toEqual([]);
   });
 
   // Menu geometry: plates sit 1px apart.

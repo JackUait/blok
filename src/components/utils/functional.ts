@@ -27,12 +27,12 @@ export const debounce = (
   func: (...args: unknown[]) => void,
   wait?: number,
   immediate?: boolean
-): ((...args: unknown[]) => void) => {
+): ((...args: unknown[]) => void) & { cancel: () => void } => {
   const state = {
     timeoutId: null as ReturnType<typeof setTimeout> | null,
   };
 
-  return function (this: unknown, ...args: unknown[]): void {
+  const debounced = function (this: unknown, ...args: unknown[]): void {
     const later = (): void => {
       state.timeoutId = null;
       if (immediate !== true) {
@@ -50,6 +50,15 @@ export const debounce = (
       func.apply(this, args);
     }
   };
+
+  return Object.assign(debounced, {
+    cancel: (): void => {
+      if (state.timeoutId !== null) {
+        clearTimeout(state.timeoutId);
+        state.timeoutId = null;
+      }
+    },
+  });
 };
 
 /**
@@ -65,7 +74,7 @@ export const throttle = (
   func: (...args: unknown[]) => unknown,
   wait: number,
   options?: {leading?: boolean; trailing?: boolean}
-): ((...args: unknown[]) => unknown) => {
+): ((...args: unknown[]) => unknown) & { cancel: () => void } => {
   const leading = options?.leading !== false;
   const trailing = options?.trailing !== false;
 
@@ -157,5 +166,14 @@ export const throttle = (
     return leading ? invokeFunc(time) : undefined;
   };
 
-  return throttled;
+  return Object.assign(throttled, {
+    cancel: (): void => {
+      clearTimeout(state.timerId);
+      state.timerId = undefined;
+      state.lastArgs = undefined;
+      state.lastThis = undefined;
+      state.lastCallTime = undefined;
+      state.lastInvokeTime = 0;
+    },
+  });
 };

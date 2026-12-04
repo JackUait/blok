@@ -815,24 +815,27 @@ describe('BlockHoverController mutants', () => {
       expect(emittedBlockIds(unmounted.emit)).toStrictEqual(['b1']);
     });
 
-    it('still answers a trailing event after it left the registry', () => {
-      // A throttled mousemove can fire after disable(): the DOM listener is
-      // gone but the pending trailing call still reaches the same handler.
-      const first = createEditor({ wrapperRect: { top: 0, bottom: 100, left: 1000, right: 1100 } });
+    it('drops a queued trailing event once disabled', () => {
+      // A trailing call that outlives disable() runs on a destroyed editor.
+      const editor = createEditor();
 
-      createEditor({ wrapperRect: { top: 0, bottom: 100, left: 0, right: 100 } });
-
-      first.addBlock({
+      const { holder: first } = editor.addBlock({
         id: 'b1',
-        holderRect: { top: 0, bottom: 100, left: 0, right: 100 },
-        contentRect: { top: 0, bottom: 100, left: 0, right: 100 },
+        holderRect: { top: 0, bottom: 50, left: 0, right: 100 },
+        contentRect: { top: 0, bottom: 50, left: 0, right: 100 },
+      });
+      const { holder: second } = editor.addBlock({
+        id: 'b2',
+        holderRect: { top: 50, bottom: 100, left: 0, right: 100 },
+        contentRect: { top: 50, bottom: 100, left: 0, right: 100 },
       });
 
-      first.controller.disable();
+      fire(editor, mousemoveAt({ x: 50, y: 25 }, first));
+      editor.listener(mousemoveAt({ x: 50, y: 75 }, second));
+      editor.controller.disable();
+      vi.advanceTimersByTime(THROTTLE_MS * 5);
 
-      fire(first, mousemoveAt({ x: 50, y: 50 }));
-
-      expect(emittedBlockIds(first.emit)).toStrictEqual(['b1']);
+      expect(emittedBlockIds(editor.emit)).toStrictEqual(['b1']);
     });
 
     it('yields gutter hover to the editor nearer the pointer', () => {

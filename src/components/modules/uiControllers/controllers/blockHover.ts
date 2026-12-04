@@ -40,6 +40,8 @@ export class BlockHoverController extends Controller {
    */
   private hoverDisabledUntil: number = 0;
 
+  private throttledHandleBlockHovered: ReturnType<typeof throttle> | null = null;
+
   /**
    * Duration in milliseconds to suppress hover events after being disabled.
    * This accounts for throttled mousemove events that may still be in the queue.
@@ -238,7 +240,7 @@ export class BlockHoverController extends Controller {
       });
     };
 
-    const throttledHandleBlockHovered = throttle(
+    this.throttledHandleBlockHovered = throttle(
       handleBlockHovered as (...args: unknown[]) => unknown,
       20
     );
@@ -248,7 +250,7 @@ export class BlockHoverController extends Controller {
      * When cursor is not directly on a block, finds the nearest block by Y distance.
      */
     this.readOnlyMutableListeners.on(document, 'mousemove', (event: Event) => {
-      throttledHandleBlockHovered(event);
+      this.throttledHandleBlockHovered?.(event);
     }, {
       passive: true,
     });
@@ -513,6 +515,8 @@ export class BlockHoverController extends Controller {
    */
   public override disable(): void {
     super.disable();
+    this.throttledHandleBlockHovered?.cancel();
+    this.throttledHandleBlockHovered = null;
     this.isEnabled = false;
     enabledHoverControllers.delete(this);
   }

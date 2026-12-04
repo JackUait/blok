@@ -216,7 +216,7 @@ export class UI extends Module<UINodes> {
    * Handle window resize only when it finished
    * @type {() => void}
    */
-  private resizeDebouncer: () => void = debounce(() => {
+  private resizeDebouncer = debounce(() => {
     this.windowResize();
 
   }, 200);
@@ -1238,6 +1238,7 @@ export class UI extends Module<UINodes> {
    */
   private unbindReadOnlyInsensitiveListeners(): void {
     this.listeners.off(window, 'resize', this.resizeDebouncer);
+    this.resizeDebouncer.cancel();
     this.listeners.off(this.nodes.redactor, 'mousedown', this.documentTouchedListener);
     this.listeners.off(this.nodes.redactor, 'touchstart', this.documentTouchedListener);
     this.listeners.off(this.nodes.redactor, 'contextmenu', this.redactorContextMenu);

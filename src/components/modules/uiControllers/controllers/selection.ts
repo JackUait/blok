@@ -133,6 +133,7 @@ export class SelectionController extends Controller {
    */
   public override disable(): void {
     this.isEnabled = false;
+    this.selectionChangeDebounced.cancel();
     this.isPointerDown = false;
     this.pointerSelection = null;
     if (this.pointerUpFrame !== null) {

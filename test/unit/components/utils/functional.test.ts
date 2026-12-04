@@ -145,6 +145,18 @@ describe('functional', () => {
 
       expect(receivedResult).toBe(42);
     });
+
+    it('cancel drops the pending call and leaves no timer', () => {
+      const fn = vi.fn();
+      const debouncedFn = debounce(fn, 100);
+
+      debouncedFn();
+      debouncedFn.cancel();
+
+      expect(vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(100);
+      expect(fn).not.toHaveBeenCalled();
+    });
   });
 
   describe('throttle', () => {
@@ -370,6 +382,22 @@ describe('functional', () => {
       // 200ms of calls at a 10ms window: one per window plus the trailing flush
       expect(callCount).toBeLessThanOrEqual(22);
       expect(callCount).toBeGreaterThan(1);
+    });
+
+    it('cancel drops the trailing call and leaves no timer', () => {
+      const fn = vi.fn();
+      const throttledFn = throttle(fn, 100);
+
+      throttledFn('a');
+      throttledFn('b');
+      throttledFn.cancel();
+
+      expect(vi.getTimerCount()).toBe(0);
+      vi.advanceTimersByTime(100);
+      expect(fn).toHaveBeenCalledTimes(1);
+
+      throttledFn('c');
+      expect(fn).toHaveBeenLastCalledWith('c');
     });
   });
 });

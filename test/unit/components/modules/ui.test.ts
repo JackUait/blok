@@ -1089,6 +1089,27 @@ describe("UI module", () => {
       expect(holder.innerHTML).toBe("");
       expect(unbindSpy).toHaveBeenCalledTimes(1);
     });
+
+    it("drops a queued resize on destroy", async () => {
+      vi.useFakeTimers();
+      try {
+        const { ui } = createUI();
+
+        await ui.prepare();
+        const resizeSpy = vi.spyOn(
+          ui as unknown as { windowResize: () => void },
+          "windowResize",
+        );
+
+        window.dispatchEvent(new Event("resize"));
+        ui.destroy();
+        vi.advanceTimersByTime(1000);
+
+        expect(resizeSpy).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
   });
 
   describe("loading skeleton", () => {

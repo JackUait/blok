@@ -4,7 +4,7 @@
  * so this function may not use imports, closures or helpers defined outside it.
  */
 
-export type RoundRole = 'card' | 'inline-card' | 'dialog' | 'tabs' | 'selection' | 'row' | 'field' | 'checkbox' | 'other';
+export type RoundRole = 'card' | 'inline-card' | 'dialog' | 'tabs' | 'selection' | 'row' | 'field' | 'checkbox' | 'mark' | 'other';
 
 export interface RoundBox {
   /** Border-box size in CSS px. */
@@ -77,6 +77,10 @@ export const expectedRadius = (box: RoundBox, parent: RoundParent | null): Round
   } else if (box.role === 'field') {
     own = 7;
     why = 'field';
+  } else if (box.role === 'mark') {
+    // A marked word is filled 1px past its letters with a 4 corner (468bea55). Its height is the font's own box.
+    own = 4;
+    why = 'marked text';
   } else if (h <= 20) {
     own = 4;
     why = `${h}px tall`;

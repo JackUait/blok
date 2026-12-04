@@ -121,6 +121,10 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
     if (el.matches('[data-blok-navigation-focused="true"], [data-blok-selected="true"] > [data-blok-element-content]')) {
       return 'selection';
     }
+    // Same scope as preflight's mark rule.
+    if (el.matches(':where([data-blok-interface], [data-blok-popover]) mark')) {
+      return 'mark';
+    }
     // A toolbox preview draws its checkboxes as plain spans.
     if (el.matches('input[type=checkbox], [role=checkbox], [data-blok-database-checkbox], [data-blok-preview] [data-checkbox]')) {
       return 'checkbox';

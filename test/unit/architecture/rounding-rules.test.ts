@@ -71,6 +71,15 @@ describe('expectedRadius', () => {
     expect(expectedRadius(box(80, 10, { role: 'selection' }), null).expected).toBe(4);
   });
 
+  // A mark's height is its font's content box, so it lands on 20 or 21 by OS font.
+  it.each([19, 20, 21, 24])('gives a %ipx marked word a flat 4', (height) => {
+    expect(expectedRadius(box(height, 4, { width: 40, role: 'mark' }), null).expected).toBe(4);
+  });
+
+  it('leaves a mark that touches the next one alone', () => {
+    expect(expectedRadius({ ...box(21, 0, { role: 'mark' }), radii: [4, 0, 0, 4] }, null).expected).toBeNull();
+  });
+
   it('gives cards 10, the inline toolbar 14, dialogs 12 and the tabs frame 16', () => {
     expect(expectedRadius(box(300, 12, { role: 'card' }), null).expected).toBe(10);
     expect(expectedRadius(box(100, 10, { role: 'inline-card' }), null).expected).toBe(14);

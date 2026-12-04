@@ -53,7 +53,7 @@ func withDeadline(next http.Handler, timeout time.Duration) http.Handler {
 				}
 			}
 		}
-		limited, body := withBodyLimit(r, blokserver.WithRequestTimeoutLift(ctx, lift), tracked)
+		limited, body := withBodyLimit(r, blokserver.WithRequestTimeoutLift(ctx, lift), tracked, cancel)
 		next.ServeHTTP(tracked, limited)
 		// A read after the handler is net/http's drain, never the route's.
 		if body != nil && body.continueTo != nil {
@@ -75,13 +75,13 @@ func withDeadline(next http.Handler, timeout time.Duration) http.Handler {
 
 // withBodyLimit puts Kestrel's body cap on r's body, and the setter a route
 // raises it with in its context.
-func withBodyLimit(r *http.Request, ctx context.Context, tracked *trackingWriter) (*http.Request, *limitedBody) {
+func withBodyLimit(r *http.Request, ctx context.Context, tracked *trackingWriter, abort func()) (*http.Request, *limitedBody) {
 	if r.Body == nil || r.Body == http.NoBody {
 		return r.WithContext(ctx), nil
 	}
 	body := &limitedBody{
 		ReadCloser: r.Body, writer: tracked, limit: maxRequestBodyBytes, length: r.ContentLength,
-		setDeadline: http.NewResponseController(tracked).SetReadDeadline,
+		setDeadline: http.NewResponseController(tracked).SetReadDeadline, abort: abort,
 	}
 	// Kestrel answers before it reads what the route left of a body. Off
 	// full duplex, net/http reads up to 256 KiB of it before the answer and

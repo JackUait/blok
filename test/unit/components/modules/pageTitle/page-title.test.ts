@@ -8,8 +8,23 @@ import { Paragraph } from '../../../../../src/tools/paragraph';
 import { StrikethroughInlineTool } from '../../../../../src/components/inline-tools/inline-tool-strikethrough';
 import type { BlokConfig } from '../../../../../types';
 
+const hasMarkDestroyed = (value: unknown): value is { markDestroyed(): void } =>
+  typeof value === 'object' && value !== null && 'markDestroyed' in value && typeof value.markDestroyed === 'function';
+const hasDestroy = (value: unknown): value is { destroy(): void | Promise<void> } =>
+  typeof value === 'object' && value !== null && 'destroy' in value && typeof value.destroy === 'function';
+
+/** Core has no destroy of its own: every module is marked first, then torn down. */
+const destroyCore = async (instance: Core): Promise<void> => {
+  const modules: unknown[] = Object.values(instance.moduleInstances);
+
+  modules.filter(hasMarkDestroyed).forEach((module) => module.markDestroyed());
+  await Promise.all(modules.filter(hasDestroy).map((module) => module.destroy()));
+};
+
 describe('PageTitle module', () => {
   let holder: HTMLDivElement;
+  // A live editor's queued selectionchange outlives the file and throws once jsdom is gone.
+  const booted: Core[] = [];
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -17,7 +32,8 @@ describe('PageTitle module', () => {
     document.body.appendChild(holder);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await Promise.all(booted.splice(0).map(destroyCore));
     holder.remove();
     vi.restoreAllMocks();
   });
@@ -25,6 +41,7 @@ describe('PageTitle module', () => {
   const boot = async (config: Partial<BlokConfig>): Promise<Core> => {
     const core = new Core({ holder, tools: { paragraph: { class: Paragraph } }, data: { blocks: [{ id: 'p1', type: 'paragraph', data: { text: 'hi' } }] }, ...config });
 
+    booted.push(core);
     await core.isReady;
 
     return core;

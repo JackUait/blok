@@ -175,10 +175,10 @@ describe('add property menu (T12)', () => {
     expect(declared("[data-blok-database-property-type-layout='grid']", 'max-height')).toEqual(['50dvh']);
   });
 
-  // notion-spec-2 §25.6 (editprop-select.txt): the line under Sort is 4px below it, at box x + 12, 276 wide; the first option 42 below it.
-  it('insets the Edit property line under Sort as Notion does', () => {
-    expect(declared('[data-blok-item-name="optionSort"] + [data-blok-popover-item-separator]', 'padding'))
-      .toEqual(['var(--blok-space-1) var(--blok-space-2) var(--blok-space-2-5)']);
+  // notion-spec-2 §25.6 (editprop-select.txt): the line under Sort is at box x + 12, 276 wide: core's separator
+  // already runs 12 to 12, so no rule adds an inset of its own.
+  it('leaves the Edit property line under Sort to the core separator', () => {
+    expect(declared('[data-blok-item-name="optionSort"] + [data-blok-popover-item-separator]', 'padding')).toEqual([]);
   });
 
   // Menu geometry: plates sit 1px apart.
@@ -655,9 +655,14 @@ describe('header "+" type picker (Round 44)', () => {
     expect(declared('[data-blok-database-property-type-heading]', 'padding')).toEqual(['var(--blok-space-1-5) var(--blok-menu-plate-pad) var(--blok-space-1)']);
   });
 
-  // The 20px search button ends at 130.9 and the first cell starts at 138.9.
-  it('leaves 8 under the "Select type" line before the first type', () => {
-    expect(declared(`${GRID} [data-blok-database-property-type-list-heading]`, 'padding-bottom')).toEqual(['var(--blok-space-2)']);
+  // Menu gap rules 3 and 4: the "Select type" text 10 from the top and 9 over the first type; the 20px magnifier
+  // overhangs the line so it does not push the text down.
+  it('puts "Select type" 10 from the top and 9 over the first type', () => {
+    const heading = `${GRID} [data-blok-database-property-type-list-heading]`;
+
+    expect(declared(heading, 'padding-block')).toEqual(['calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) var(--blok-menu-label-gap)']);
+    expect(declared(heading, 'line-height')).toEqual(['normal']);
+    expect(declared(`${heading} > [data-blok-database-property-type-search]`, 'margin-block')).toEqual(['calc((1lh - 20px) / 2)']);
   });
 
   // magnifyingGlassSmall fill rgb(142, 139, 134), not the label's ink.

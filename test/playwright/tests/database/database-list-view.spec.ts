@@ -52,7 +52,8 @@ const blocks = (view: Record<string, unknown>, before: OutputBlockData[] = []): 
   ...ROWS.map((row, i) => ({
     id: row.id,
     type: 'database-row',
-    data: { position: `a${i}`, properties: row.properties },
+    // A copy: a test that edits its rows must not change ROWS for the next test in this worker.
+    data: { position: `a${i}`, properties: { ...row.properties } },
   })),
 ];
 

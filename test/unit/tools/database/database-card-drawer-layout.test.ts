@@ -115,7 +115,8 @@ const addSectionFromMenu = (): void => {
 
 describe('DatabaseCardDrawer — page layout', () => {
   // Opening one drawer closes the last; its slide-out timer must not outlive the file.
-  const opened = (): DatabaseCardDrawer[] => vi.mocked(DatabaseCardDrawer.prototype.open).mock.contexts;
+  const opened = (): DatabaseCardDrawer[] => vi.mocked(DatabaseCardDrawer.prototype.open).mock.contexts
+    .filter((ctx): ctx is DatabaseCardDrawer => ctx instanceof DatabaseCardDrawer);
 
   beforeEach(() => {
     vi.clearAllMocks();

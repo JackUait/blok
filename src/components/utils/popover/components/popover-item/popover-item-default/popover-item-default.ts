@@ -447,7 +447,8 @@ export class PopoverItemDefault extends PopoverItem {
       const moreEl = document.createElement('div');
 
       // Hidden: a button inside a menuitem would nest controls. ArrowRight opens the submenu.
-      moreEl.className = twMerge('flex items-center justify-center ms-auto shrink-0 w-6 h-6 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-text-secondary can-hover:hover:bg-item-hover-bg [&_svg]:w-4 [&_svg]:h-4');
+      // -my-0.5: the 24px button overhangs the 20px icon box, so the row stays 28 with the "…" 2px from its top.
+      moreEl.className = twMerge('flex items-center justify-center ms-auto shrink-0 w-6 h-6 -my-0.5 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-text-secondary can-hover:hover:bg-item-hover-bg [&_svg]:w-4 [&_svg]:h-4');
       moreEl.setAttribute(DATA_ATTR.popoverItemMore, '');
       moreEl.setAttribute('data-blok-testid', 'popover-item-more');
       moreEl.setAttribute('aria-hidden', 'true');

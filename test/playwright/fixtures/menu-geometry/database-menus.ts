@@ -326,9 +326,15 @@ export const DATABASE_MENUS: MenuSurface[] = [
   },
   {
     id: 'database-templates-menu',
-    source: ['src/tools/database/index.ts'],
+    source: ['src/tools/database/index.ts', 'src/tools/database/database-template-menu.ts'],
     open: async (page) => {
-      await mountDatabase(page);
+      // One template, so the list has a row with a "…" to measure.
+      const blocks = databaseBlocks();
+
+      blocks[0].content = [...(blocks[0].content ?? []), 'tpl'];
+      blocks.push({ id: 'tpl', type: 'database-row', parent: 'db-1', ...META, data: { position: 'a2', properties: { 'p-title': 'Standup' }, template: true } });
+      await mountWith(page, blocks, 'none');
+      await page.locator('[data-blok-database-wrapper]').first().waitFor();
       await page.getByTestId('database-toolbar-new-menu').first().click();
       await page.locator('[data-blok-item-name="template-add"]').waitFor();
 

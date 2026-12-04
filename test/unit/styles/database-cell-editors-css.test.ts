@@ -738,7 +738,7 @@ describe('cell editor CSS', () => {
     it('puts "Options" 12 under the line and 9 over its rows, the "+" centred on it', () => {
       expect(declared('[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child', 'padding-block')).toEqual(['calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap))']);
       expect(declared('[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child', 'line-height')).toEqual(['normal']);
-      expect(declared('[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child > [data-blok-database-options-add]', 'margin-block')).toEqual(['calc((1lh - var(--blok-space-5)) / 2)']);
+      expect(declared('[data-blok-database-options-editor] > [data-blok-database-options-heading] > [data-blok-database-options-add]', 'margin-block')).toEqual(['calc((1lh - var(--blok-space-5)) / 2)']);
       expect(declared(`${SELECT} [data-blok-database-options-heading]`, 'padding-block')).toEqual([]);
     });
 
@@ -759,10 +759,16 @@ describe('cell editor CSS', () => {
     // each "+" at x 264 level with its label; rows at y 43 / 109 / 175; handle at x 14, chip at x 38.
     const STATUS = '[data-blok-database-options-editor="status"]';
 
-    it('places the Status group labels and their "+" as Notion', () => {
-      expect(declared(`${STATUS} [data-blok-database-options-heading]`, 'padding')).toEqual(['var(--blok-space-2-5) var(--blok-menu-plate-pad) var(--blok-space-2)']);
-      // Menu gap rule 3: the first label 10 from the menu's top.
-      expect(declared(`${STATUS} > [data-blok-database-options-heading]:first-child`, 'padding-block-start')).toEqual(['calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset))']);
+    it('places the Status group labels on the gap rules', () => {
+      const LATER = `${STATUS} > [data-blok-database-options-heading]:not(:first-child)`;
+
+      // Menu gap rule 3: where the list opens its own menu, the first label sits 10 from the top.
+      expect(declared(`[data-blok-popover-items] > [data-blok-popover-item-html]:first-child > ${STATUS} > [data-blok-database-options-heading]:first-child`, 'padding-block-start'))
+        .toEqual(['calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset))']);
+      // Menu gap rule 5: every later group starts with a line 9 under the last row, its label 12 under the line, 9 over its row.
+      expect(declared(LATER, 'margin')).toEqual(['calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap)) var(--blok-menu-plate-pad) 0']);
+      expect(declared(LATER, 'padding')).toEqual(['var(--blok-menu-line-label) 0 calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap))']);
+      expect(declared(LATER, 'border-top')).toEqual(['var(--blok-border-width-hairline) solid var(--blok-database-table-border)']);
     });
 
     // Menu geometry: the Status handle box on 12, the chip on 40, the menu's own 4 under the last row.

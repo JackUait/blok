@@ -6907,9 +6907,15 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   --blok-radius-inner: var(--blok-radius-control);
 }
 
-/* notion-motion.md Round 44 §3: 8 from the search button to the first type. */
+/* The body's 4 on top, then the text 10 down and 9 over the first type. */
 [data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-list-heading] {
-  padding-bottom: var(--blok-space-2);
+  padding-block: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) var(--blok-menu-label-gap);
+  line-height: normal;
+}
+
+/* The 20px magnifier overhangs the line, so the heading's box stays the text's own box. */
+[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-list-heading] > [data-blok-database-property-type-search] {
+  margin-block: calc((1lh - 20px) / 2);
 }
 
 /* notion-motion.md Round 44 §3: the field sits 2 under where the first type was. Its text starts 6 inside it. */
@@ -8611,11 +8617,6 @@ td[data-blok-database-csv-preview-cell] > [data-blok-database-csv-icon] {
   padding: var(--blok-space-1) var(--blok-space-2);
 }
 
-/* notion-spec-2 §25.6: the line under Sort. */
-[data-blok-item-name="optionSort"] + [data-blok-popover-item-separator] {
-  padding: var(--blok-space-1) var(--blok-space-2) var(--blok-space-2-5);
-}
-
 /* A label, then the database switch at the row's end (notion-spec-2 §10). */
 [data-blok-database-property-menu-switch] {
   display: flex;
@@ -9687,10 +9688,13 @@ textarea[data-blok-database-cell-input] {
   padding-inline: var(--blok-menu-plate-pad);
 }
 
-/* notion-motion.md Round 10 (r10-editprop-status.raw): 300x207. Labels at x 16, each "+" at x 264 level with it,
-   rows at y 43 / 109 / 175, the handle at x 14, the chip at x 38. Notion's first group sits 1px lower. */
-[data-blok-database-options-editor="status"] [data-blok-database-options-heading] {
-  padding: var(--blok-space-2-5) var(--blok-menu-plate-pad) var(--blok-space-2);
+/* Status's later groups each start with a line: 9 under the last row, the label 12 under it and 9 over its first row.
+   The border runs 12 to 12; the list's 1px gap counts in. line-height: normal makes the box the text's own box. */
+[data-blok-database-options-editor="status"] > [data-blok-database-options-heading]:not(:first-child) {
+  margin: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap)) var(--blok-menu-plate-pad) 0;
+  padding: var(--blok-menu-line-label) 0 calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap));
+  border-top: var(--blok-border-width-hairline) solid var(--blok-database-table-border);
+  line-height: normal;
 }
 
 /* The first label opens a labeled group under Edit property's line: 12 under it, 9 over its first row,
@@ -9700,13 +9704,13 @@ textarea[data-blok-database-cell-input] {
   line-height: normal;
 }
 
-/* Status opens as its own menu, so its first label sits at the menu's top. */
-[data-blok-database-options-editor="status"] > [data-blok-database-options-heading]:first-child {
+/* Where Status's list opens its own menu, its first label sits at the menu's top. */
+[data-blok-popover-items] > [data-blok-popover-item-html]:first-child > [data-blok-database-options-editor="status"] > [data-blok-database-options-heading]:first-child {
   padding-block-start: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset));
 }
 
 /* The "+" centres on the label's line without making the line taller. */
-[data-blok-database-options-editor] > [data-blok-database-options-heading]:first-child > [data-blok-database-options-add] {
+[data-blok-database-options-editor] > [data-blok-database-options-heading] > [data-blok-database-options-add] {
   margin-block: calc((1lh - var(--blok-space-5)) / 2);
   font: inherit;
 }
@@ -15106,13 +15110,18 @@ button[data-blok-database-table-group-count]:hover {
   margin-block: var(--blok-database-settings-gap) 0;
 }
 
+/* The label's text is centred in the 28 row; the bottom margin puts it 9 over the first row.
+   12px and line-height: normal make 1lh the text's own height. */
 [data-blok-database-panel-page="properties"] [data-blok-database-property-visibility-header] {
   min-block-size: var(--blok-menu-row);
-  margin-block: 18px 0;
+  margin-block: 18px calc(var(--blok-menu-label-gap) - (var(--blok-menu-row) - 1lh) / 2);
+  font-size: 12px;
+  line-height: normal;
 }
 
 [data-blok-database-panel-page="properties"] [data-blok-database-property-visibility-header] > [data-blok-database-panel-section] {
   padding-block: 0;
+  line-height: normal;
 }
 
 /* notion-motion.md Round 35 (r35-propvis.raw): "Hidden in <layout>" text 12.3 under the last shown row. */

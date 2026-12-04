@@ -148,8 +148,9 @@ const openRowMenu = async (page: Page, lever: 'none' | 'pages' = 'none'): Promis
   return dbMenu(page, 'blok-database-card-menu');
 };
 
-const openPeek = async (page: Page): Promise<void> => {
-  await mountDatabase(page);
+const openPeek = async (page: Page, blocks: OutputBlockData[] = databaseBlocks()): Promise<void> => {
+  await mountWith(page, blocks);
+  await page.locator('[data-blok-database-wrapper]').first().waitFor();
   await (await hoverRow(page)).locator('[data-blok-database-table-open]').click();
   await page.waitForFunction(() => {
     const drawer = document.querySelector<HTMLElement>('[data-blok-database-drawer]');
@@ -158,9 +159,39 @@ const openPeek = async (page: Page): Promise<void> => {
   });
 };
 
-const openPeekPropertyMenu = async (page: Page, property: string): Promise<void> => {
-  await openPeek(page);
+const openPeekPropertyMenu = async (page: Page, property: string, blocks?: OutputBlockData[]): Promise<void> => {
+  await openPeek(page, blocks);
   await page.locator('[data-blok-database-drawer-prop-label]').filter({ hasText: property }).first().click();
+};
+
+/** The default blocks with a Status property added, for its row page Edit property. */
+const withStatus = (): OutputBlockData[] => databaseBlocks().map((block) => block.id !== 'db-1' ? block : {
+  ...block,
+  data: {
+    ...block.data,
+    schema: [...SCHEMA, {
+      id: 'p-status', name: 'Status', type: 'status', position: 'a4',
+      config: { options: [{ id: 's-todo', label: 'Not started', color: 'default', position: 'a0', groupId: 'toDo' }] },
+    }],
+  },
+});
+
+/** The row page's Edit property panel: the shared rows, plus the options list's own rows and labels. */
+const EDIT_OPTIONS: MenuParts = {
+  ...DB_POPOVER,
+  rows: `${DB_POPOVER.rows}, [data-blok-database-options-editor] [data-blok-database-select-option]`,
+  icon: `${DB_POPOVER.icon}, :scope > [data-blok-database-select-option-handle]`,
+  label: `${DB_POPOVER.label}, :scope > [data-blok-database-select-option-label]`,
+  trailing: `${DB_POPOVER.trailing}, :scope > [data-blok-database-select-option-menu]`,
+  texts: `${DB_POPOVER.texts}, [data-blok-database-options-heading] > span`,
+};
+
+/** The row page's Edit property panel for a property. */
+const openPeekEditProperty = async (page: Page, property: string, blocks?: OutputBlockData[]): Promise<Locator> => {
+  await openPeekPropertyMenu(page, property, blocks);
+  await page.getByRole('menuitem', { name: 'Edit property' }).last().click();
+
+  return dbMenu(page, 'blok-database-property-panel');
 };
 
 const showBoard = async (page: Page): Promise<void> => {
@@ -265,13 +296,22 @@ export const DATABASE_MENUS: MenuSurface[] = [
   {
     id: 'database-peek-edit-property',
     source: ['src/tools/database/database-card-drawer.ts', 'src/tools/database/database-property-menu.ts'],
-    open: async (page) => {
-      await openPeekPropertyMenu(page, 'Amount');
-      await page.getByRole('menuitem', { name: 'Edit property' }).last().click();
-
-      return dbMenu(page, 'blok-database-property-panel');
-    },
+    open: (page) => openPeekEditProperty(page, 'Amount'),
     parts: DB_POPOVER,
+  },
+  {
+    // Select's options list: a line under Sort, then the "Options" group.
+    id: 'database-peek-edit-select',
+    source: ['src/tools/database/database-property-menu.ts'],
+    open: (page) => openPeekEditProperty(page, 'Stage'),
+    parts: EDIT_OPTIONS,
+  },
+  {
+    // Status's options list: its groups start "To-do" under a line.
+    id: 'database-peek-edit-status',
+    source: ['src/tools/database/database-property-menu.ts'],
+    open: (page) => openPeekEditProperty(page, 'Status', withStatus()),
+    parts: EDIT_OPTIONS,
   },
   {
     id: 'database-add-view-menu',

@@ -793,6 +793,24 @@ const roomApi = (wsUrl: string, server: RunningServer, proxy: FrameProxy, cleanu
   const IN_SKIPPED = new Set(['awareness', 'identities', 'queryAwareness']);
   const SYNC_ROUND = new Set(['syncStep1', 'syncStep2']);
 
+  /**
+   * The agent's awareness leaves on a 100 ms wall-clock throttle; its SyncStep1 for the
+   * residual leaves when the host's acknowledgement lands. Which goes first is a race
+   * under load, so an awareness right before a SyncStep1 is listed after it.
+   */
+  const awarenessAfterResync = (sent: unknown[]): unknown[] => {
+    const typeOf = (frame: unknown): string => (isRecord(frame) ? String(frame.type) : '');
+    const ordered = [...sent];
+
+    for (let i = ordered.length - 2; i >= 0; i--) {
+      for (let j = i; j + 1 < ordered.length && typeOf(ordered[j]) === 'awareness' && typeOf(ordered[j + 1]) === 'syncStep1'; j++) {
+        [ordered[j], ordered[j + 1]] = [ordered[j + 1], ordered[j]];
+      }
+    }
+
+    return ordered;
+  };
+
   const frames = (withPeers: boolean): unknown => {
     const entries = proxy.log.slice(mark);
 
@@ -821,7 +839,7 @@ const roomApi = (wsUrl: string, server: RunningServer, proxy: FrameProxy, cleanu
       out[key][entry.dir].push(described);
     }
 
-    return out;
+    return Object.fromEntries(Object.entries(out).map(([key, connection]) => [key, { ...connection, out: awarenessAfterResync(connection.out) }]));
   };
 
   const peerFor = (name: string | undefined): Peer => {

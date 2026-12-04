@@ -184,7 +184,12 @@ const matchesView = (selector, root) => {
       return false;
     }
 
-    const probe = part.replace(PSEUDO_ELEMENT, '').trim();
+    /**
+     * `:is(::a, ::b)` strips to `:is( , )`. Fill each emptied slot with `*`
+     * (the pseudo-element's owner), or jsdom 31 reads it as matching nothing
+     * and prunes the rule.
+     */
+    const probe = part.replace(PSEUDO_ELEMENT, '').replace(/(?<=[(,])\s*(?=[,)])/g, '*').trim();
 
     if (probe === '') {
       return false;

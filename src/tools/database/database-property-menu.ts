@@ -1803,6 +1803,7 @@ export class DatabasePropertyMenu {
       group.appendChild(tile);
     }
     root.append(heading, group);
+    root.setAttribute(DATA_ATTR.menuGroupStart, '');
 
     return { type: PopoverItemType.Html, element: root, name: 'showAs' };
   }

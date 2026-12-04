@@ -9,6 +9,7 @@ import { DATABASE_HEADER_MENU_CLASS } from './database-table-menus';
 import { DATABASE_SUBMENU_CLOSE_DELAY_MS, DATABASE_SUBMENU_OPEN_DELAY_MS } from './database-group-menu';
 import { ROLLUP_FUNCTIONS, rollupFunctionPatch, rollupFunctionsFor, rollupSettingsOf, rollupTargetPatch } from './rollup';
 import type { PropertyDefinition, PropertySettingsV2, RollupFunction } from './types';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 
 /** What the rollup setup menu reads and writes. */
 export interface RollupSetupHost {
@@ -41,6 +42,7 @@ const label = (text: string): PopoverItemParams => {
   // Presentation: the menu's list may only own items.
   element.setAttribute('role', 'presentation');
   element.setAttribute('data-blok-database-rollup-setup-label', '');
+  element.setAttribute(DATA_ATTR.menuGroupStart, '');
   element.textContent = text;
 
   return { type: PopoverItemType.Html, element };

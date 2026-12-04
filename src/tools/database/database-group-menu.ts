@@ -3,6 +3,7 @@ import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
 import { IconEyeSlash20, IconGroup20, IconPreview20, IconTrash20, IconCheck16 } from '../../components/icons';
 import { OPTION_COLORS, optionColorLabelKey, optionSwatch, type OptionColor } from './cells/option-colors';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 
 /**
  * PopoverDesktop `class` for the database's menus. database.css keys their
@@ -90,6 +91,7 @@ export const groupMenuItems = (params: GroupMenuParams): PopoverItemParams[] => 
   const heading = document.createElement('div');
 
   heading.setAttribute('data-blok-database-group-menu-heading', '');
+  heading.setAttribute(DATA_ATTR.menuGroupStart, '');
   heading.textContent = t('tools.database.optionColors');
 
   return [

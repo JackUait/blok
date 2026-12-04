@@ -29,24 +29,6 @@ const IMAGE_FILE = join(ROOT, 'test/playwright/fixtures/image/shot.png');
 const AUDIO_FILE = join(ROOT, 'test/playwright/fixtures/audio/sample.mp3');
 const VIDEO_FILE = join(ROOT, 'public/samples/big-buck-bunny.mp4');
 
-/**
- * Pause the faked clock one tick ahead. The clock keeps running during the
- * round trip, so "now + 1" can be past when it lands; a later target would
- * play a running spring out.
- * @param page - page with an installed clock
- * @param triesLeft - fresh readings to try
- */
-const pauseOneTickAhead = async (page: Page, triesLeft = 20): Promise<void> => {
-  try {
-    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1));
-  } catch (error) {
-    if (triesLeft === 0 || !String(error).includes('Cannot fast-forward to the past')) {
-      throw error;
-    }
-
-    await pauseOneTickAhead(page, triesLeft - 1);
-  }
-};
 const TEXT_FILE = join(ROOT, 'public/samples/release-notes.txt');
 const MEDIA_HOST = 'https://media.test/**';
 const FILES_HOST = 'https://files.blok.test/**';
@@ -506,13 +488,15 @@ export const surfaces: { id: string; title: string; group: string; source: strin
     open: async (page) => {
       const dialog = await openDarkroom(page, { crop: { x: 10, y: 10, w: 60, h: 60 } });
 
-      // The flight lives until its spring settles; a paused clock holds it mid-air.
+      // The flight is removed when its spring settles, so pause before Done: pausing after it
+      // races the spring. The flight starts in a rAF, which one fake frame then runs.
       await page.clock.install();
+      await page.clock.pauseAt(new Date(Date.now() + 60000));
       await dialog.getByRole('button', { name: 'Done' }).click();
+      await page.clock.runFor(32);
       const flight = page.locator('[data-role="darkroom-flight"]');
 
       await flight.waitFor();
-      await pauseOneTickAhead(page);
       await still(page);
 
       return flight;

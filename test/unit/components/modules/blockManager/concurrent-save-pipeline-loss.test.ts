@@ -206,6 +206,7 @@ describe('concurrent save pipeline — what a peer edit makes the local pipeline
         getBlockByChildNode: (node: Node): Block | undefined => repository.getBlockByChildNode(node),
         currentBlock: undefined,
         reparentFromHistoryReplay: (): void => undefined,
+        flushMoveReplaySync: (): void => undefined,
       },
     } as unknown as BlokModules;
 
@@ -398,5 +399,122 @@ describe('concurrent save pipeline — what a peer edit makes the local pipeline
     // clientID and differs per run, so only presence can be asserted.
     expect(readText('A')).toContain('peer');
     expect(readText('A')).toContain('12');
+  });
+
+  describe('a key held in a peer window, then another peer update of the same block', () => {
+    // Both peers insert after the same character, so Yjs orders the two by
+    // a random clientID. Only which characters survive can be asserted.
+    const charsOf = (text: unknown): string => [...String(text)].sort().join('');
+
+    const readPeerText = (id: string): string => {
+      const data = peer.blocksMap.get(id)?.get('data');
+
+      return data instanceof Y.Map ? String(new YBlockSerializer().yValueToPlain(data.get('text'))) : '';
+    };
+
+    const syncPeer = (): void => {
+      peer.applyRemoteUpdate(manager.encodeStateAsUpdate(peer.getStateVector()));
+    };
+
+    beforeEach(() => {
+      const save = blockA.save as ReturnType<typeof vi.fn>;
+
+      // A rewrite replaces the DOM, so the next save reads what it was given.
+      (blockA.setData as ReturnType<typeof vi.fn>).mockImplementation((data: { text: string }) => {
+        save.mockResolvedValue({ data });
+
+        return Promise.resolve(true);
+      });
+    });
+
+    // B types every 30ms, so B's next update can reach A while the window of
+    // the last one is still open. A key A pressed in that window is held.
+    it('keeps the key when the next peer update lands inside the window', async () => {
+      peer.updateBlockData('A', 'text', 'aB');
+      pushPeerUpdate();
+      await drainMicrotasks();
+
+      typeInto(blockA, 'aBA');
+      await drainMicrotasks();
+
+      peer.updateBlockData('A', 'text', 'aBB');
+      pushPeerUpdate();
+      await settle();
+
+      expect(charsOf(readText('A'))).toBe('ABBa');
+    });
+
+    it('keeps the key when the next peer update lands after the window closed', async () => {
+      peer.updateBlockData('A', 'text', 'aB');
+      pushPeerUpdate();
+      await drainMicrotasks();
+
+      typeInto(blockA, 'aBA');
+      await settle();
+
+      peer.updateBlockData('A', 'text', 'aBB');
+      pushPeerUpdate();
+      await settle();
+
+      expect(charsOf(readText('A'))).toBe('ABBa');
+    });
+
+    it('keeps every key when both people keep typing into the open windows', async () => {
+      for (let round = 0; round < 5; round++) {
+        peer.updateBlockData('A', 'text', `${readPeerText('A')}B`);
+        pushPeerUpdate();
+        await drainMicrotasks();
+
+        // A types at the end of what the window just applied.
+        typeInto(blockA, `${String(readText('A'))}A`);
+        await drainMicrotasks();
+        syncPeer();
+      }
+      await settle();
+      syncPeer();
+
+      expect(charsOf(readText('A'))).toBe('AAAAABBBBBa');
+      expect(readPeerText('A')).toBe(readText('A'));
+    });
+
+    it('keeps the key when it joins a write still coalescing from earlier typing', async () => {
+      // An earlier key opens the 400ms coalescing window for this block.
+      typeInto(blockA, 'a1');
+      await drainMicrotasks();
+      syncPeer();
+
+      peer.updateBlockData('A', 'text', 'a1B');
+      pushPeerUpdate();
+      await drainMicrotasks();
+
+      typeInto(blockA, 'a1BA');
+      await drainMicrotasks();
+
+      peer.updateBlockData('A', 'text', 'a1BB');
+      pushPeerUpdate();
+      await settle();
+      manager.flushPendingBlockWrites();
+
+      expect(charsOf(readText('A'))).toBe('1ABBa');
+    });
+
+    it('undoes the held key as one step that leaves the peer text alone', async () => {
+      peer.updateBlockData('A', 'text', 'aB');
+      pushPeerUpdate();
+      await drainMicrotasks();
+
+      typeInto(blockA, 'aBA');
+      await drainMicrotasks();
+
+      peer.updateBlockData('A', 'text', 'aBB');
+      pushPeerUpdate();
+      await settle();
+
+      expect(manager.undo()).toBe(true);
+      await settle();
+
+      expect(readText('A')).toBe('aBB');
+      expect(manager.canUndo()).toBe(false);
+    });
   });
 });

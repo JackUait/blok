@@ -465,6 +465,15 @@ export class BlockYjsSync {
     if (this.userTypedWhileReconciling.has(block.id)) {
       this.suppressedMutations.add(block.id);
 
+      // Written now, not on close: the next peer update of this block rewrites
+      // its DOM from the document, and the held key is only in the DOM. The
+      // write must reach the buffer before that update, whose
+      // `applyRemoteUpdate` flushes it first so Yjs merges the two. Inside a
+      // body the DOM is still being rewritten, so that key waits for the drain.
+      if (this.activeOperationDepth === 0 && !this.destroyed) {
+        this.handlers.resyncBlockData(block, { heldUserEdit: true });
+      }
+
       return;
     }
 

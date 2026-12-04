@@ -214,7 +214,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
   wrapper.setAttribute('data-blok-testid', `${testIdPrefix}-picker`);
   wrapper.setAttribute(DATA_ATTR.keyboardOwner, '');
   // The card's own 4px holds the plates (menu geometry mantra); the columns sit 8px apart.
-  wrapper.className = 'grid w-76 grid-cols-2 gap-x-2 gap-y-2.5 p-0 mobile:w-full';
+  // Desktop: under the recents' line, the row gap plus the label's own top padding make 12.
+  wrapper.className = 'grid w-76 grid-cols-2 gap-x-2 gap-y-2.5 not-mobile:gap-y-[calc(var(--blok-menu-line-label)-var(--blok-menu-label-top)+var(--blok-menu-plate-inset))] p-0 mobile:w-full';
   const pickerId = generateId('blok-color-picker-');
   const sectionGrids: HTMLDivElement[] = [];
 
@@ -286,7 +287,8 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
 
   const recentSectionHost = document.createElement('div');
 
-  recentSectionHost.className = 'col-span-2';
+  // Desktop: a line 9 under the recents opens the labeled columns (menu gap rule 5).
+  recentSectionHost.className = "col-span-2 not-mobile:after:block not-mobile:after:h-px not-mobile:after:mx-2 not-mobile:after:mt-(--blok-menu-group-line) not-mobile:after:bg-popover-border/60 not-mobile:after:content-['']";
 
   /**
    * Render (or clear) the "Recently used" section from localStorage. Entries

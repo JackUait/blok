@@ -258,7 +258,7 @@ describe('color-picker mutant kills', () => {
       const { element } = createColorPicker(createOptions());
 
       expect(element.getAttribute('data-blok-testid')).toBe('test-picker');
-      expect(element.className).toBe('grid w-76 grid-cols-2 gap-x-2 gap-y-2.5 p-0 mobile:w-full');
+      expect(element.className).toBe('grid w-76 grid-cols-2 gap-x-2 gap-y-2.5 not-mobile:gap-y-[calc(var(--blok-menu-line-label)-var(--blok-menu-label-top)+var(--blok-menu-plate-inset))] p-0 mobile:w-full');
     });
 
     it('titles each section with a picker-unique id under the blok-color-picker- prefix', () => {
@@ -531,7 +531,7 @@ describe('color-picker mutant kills', () => {
       expect(section.className).toBe('flex min-w-0 flex-col gap-(--blok-menu-row-gap) mobile:gap-1');
       // Recents lead the panel and span both columns.
       expect(element.firstElementChild?.contains(section)).toBe(true);
-      expect(element.firstElementChild?.className).toBe('col-span-2');
+      expect(element.firstElementChild?.className).toBe("col-span-2 not-mobile:after:block not-mobile:after:h-px not-mobile:after:mx-2 not-mobile:after:mt-(--blok-menu-group-line) not-mobile:after:bg-popover-border/60 not-mobile:after:content-['']");
       expect(section.children[0].textContent).toBe('Recently used');
       expect(section.children[0].className).toBe('text-xs font-medium text-text-secondary px-2');
       expect(byTestId(element, 'test-swatch-recent-text-red').parentElement?.className).toBe('flex gap-[calc((100%-14rem)/7)] px-2');

@@ -1073,6 +1073,9 @@ export class DatabaseCardDrawer {
 
   close(): void {
     this.dropShell();
+    // A reopen arms a new frame; the old one, left armed, would slide a destroyed drawer.
+    if (this.openFrame !== null) cancelAnimationFrame(this.openFrame);
+    this.openFrame = null;
     const wasOpen = this.drawer !== null;
     // The side peek slides out with its body still in it; the body goes back
     // to the pool once the slide ends.

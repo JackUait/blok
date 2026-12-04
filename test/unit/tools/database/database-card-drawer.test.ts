@@ -376,6 +376,29 @@ describe('DatabaseCardDrawer', () => {
 
       expect(armed).not.toHaveBeenCalled();
     });
+
+    it('starts no slide once destroyed, when closed and reopened before the first frame', () => {
+      const frames = new Map<number, FrameRequestCallback>();
+      const drawer = new DatabaseCardDrawer(createOptions());
+
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        frames.set(frames.size + 1, cb);
+
+        return frames.size;
+      });
+      vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+        frames.delete(id);
+      });
+      drawer.open(makeRow());
+      drawer.close();
+      drawer.open(makeRow());
+      drawer.destroy();
+      const armed = vi.spyOn(window, 'setTimeout');
+
+      frames.forEach((frame) => frame(0));
+
+      expect(armed).not.toHaveBeenCalled();
+    });
   });
 
   // research/22 §10: 756px by default, resizable between 564 and 1008px from its inner edge.

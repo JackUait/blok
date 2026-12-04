@@ -114,12 +114,17 @@ const addSectionFromMenu = (): void => {
 };
 
 describe('DatabaseCardDrawer — page layout', () => {
+  // Opening one drawer closes the last; its slide-out timer must not outlive the file.
+  const opened = (): DatabaseCardDrawer[] => vi.mocked(DatabaseCardDrawer.prototype.open).mock.contexts;
+
   beforeEach(() => {
     vi.clearAllMocks();
     PopoverRegistry.resetForTests();
+    vi.spyOn(DatabaseCardDrawer.prototype, 'open');
   });
 
   afterEach(() => {
+    new Set(opened()).forEach((drawer) => drawer.destroy());
     vi.restoreAllMocks();
     document.body.innerHTML = '';
   });

@@ -335,6 +335,47 @@ describe('DatabaseCardDrawer', () => {
       expect(moved(host)).toBe('');
       expect(bar()).toBeNull();
     });
+
+    // A slide timer that outlives destroy fires after the test env is gone: "window is not defined".
+    it('does no slide-out work after destroy', () => {
+      vi.useFakeTimers();
+      try {
+        const { host, drawer, options } = openWithHost({ left: 100, right: 1412 }, 400, 160);
+
+        drawer.close();
+        drawer.destroy();
+        const touched = vi.spyOn(window, 'removeEventListener');
+
+        vi.advanceTimersByTime(1000);
+
+        expect(touched).not.toHaveBeenCalled();
+        expect(host.hasAttribute('data-blok-database-peek')).toBe(false);
+        expect(options.wrapper.querySelector('[data-blok-database-drawer]')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('starts no slide once destroyed before its first frame', () => {
+      const frames = new Map<number, FrameRequestCallback>();
+      const drawer = new DatabaseCardDrawer(createOptions());
+
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
+        frames.set(frames.size + 1, cb);
+
+        return frames.size;
+      });
+      vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+        frames.delete(id);
+      });
+      drawer.open(makeRow());
+      drawer.destroy();
+      const armed = vi.spyOn(window, 'setTimeout');
+
+      frames.forEach((frame) => frame(0));
+
+      expect(armed).not.toHaveBeenCalled();
+    });
   });
 
   // research/22 §10: 756px by default, resizable between 564 and 1008px from its inner edge.

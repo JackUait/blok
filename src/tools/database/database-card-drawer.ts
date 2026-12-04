@@ -104,8 +104,9 @@ const PEEK_PAN_ROOM = 96;
 /**
  * Runs `done` once, when the drawer's slide ends. Reduced motion turns that
  * transition off, and then no transitionend ever comes.
+ * Returns a cancel that drops the wait without running `done`.
  */
-const afterSlide = (drawer: HTMLElement, done: () => void): void => {
+const afterSlide = (drawer: HTMLElement, done: () => void): (() => void) => {
   const state = { finished: false };
   const finish = (): void => {
     if (state.finished) {
@@ -124,10 +125,16 @@ const afterSlide = (drawer: HTMLElement, done: () => void): void => {
   };
 
   drawer.addEventListener('transitionend', onEnd);
-  window.setTimeout(() => {
+  const timer = window.setTimeout(() => {
     drawer.removeEventListener('transitionend', onEnd);
     finish();
   }, DRAWER_TRANSITION_FALLBACK_MS);
+
+  return () => {
+    state.finished = true;
+    drawer.removeEventListener('transitionend', onEnd);
+    window.clearTimeout(timer);
+  };
 };
 
 const PILL_FADE_FALLBACK_MS = 250;
@@ -556,6 +563,9 @@ export class DatabaseCardDrawer {
   private placeholder: DatabaseRow | null = null;
   /** The empty panel sliding out over a full page opened from a side peek. */
   private shell: HTMLElement | null = null;
+  /** Cancels for slides still running. destroy() drops them: a late one would touch a torn-down page. */
+  private readonly slides = new Set<() => void>();
+  private openFrame: number | null = null;
   private readonly onEditViewDefault: CardDrawerOptions['onEditViewDefault'];
   private readonly rowLink: CardDrawerOptions['rowLink'];
   private readonly onExpand: CardDrawerOptions['onExpand'];
@@ -895,12 +905,13 @@ export class DatabaseCardDrawer {
     this.renderRegions(row);
     this.applyMode(mode);
 
-    requestAnimationFrame(() => {
+    this.openFrame = requestAnimationFrame(() => {
+      this.openFrame = null;
       drawer.setAttribute('data-open', '');
       if (this.drawer === drawer && this.mode === 'side') {
         this.narrowPeekHost();
       }
-      afterSlide(drawer, () => {
+      this.afterSlide(drawer, () => {
         this.autoResizeTitle(titleInput);
 
         if (!title) {
@@ -1106,7 +1117,7 @@ export class DatabaseCardDrawer {
       this.drawer = null;
       drawer.removeAttribute('data-open');
       this.pagePan.release();
-      afterSlide(drawer, () => {
+      this.afterSlide(drawer, () => {
         this.releaseLeavingBody();
         drawer.remove();
 
@@ -1129,6 +1140,11 @@ export class DatabaseCardDrawer {
   }
 
   destroy(): void {
+    // destroy() below does every slide's cleanup itself.
+    this.slides.forEach((cancel) => cancel());
+    this.slides.clear();
+    if (this.openFrame !== null) cancelAnimationFrame(this.openFrame);
+    this.openFrame = null;
     this.dropShell();
     this.events?.off('i18n:changed', this.followOuterDirection);
     this.pageScroll.unlock();
@@ -1162,11 +1178,9 @@ export class DatabaseCardDrawer {
       this.drawer = null;
     }
 
-    // Remove any drawer still animating out
-    const exiting = this.wrapper.querySelector('[data-blok-database-drawer]');
-
+    // Drawers still sliding out: a quick close, open, close leaves more than one.
     this.releaseLeavingBody();
-    exiting?.remove();
+    this.wrapper.querySelectorAll('[data-blok-database-drawer]').forEach((exiting) => exiting.remove());
 
     this.currentRowId = null;
     this.currentRow = null;
@@ -1343,6 +1357,15 @@ export class DatabaseCardDrawer {
     peekHostOwners.set(host, this);
     host.setAttribute('data-blok-database-peek', '');
     this.pagePan.fit(host, this.wrapper, width, rtl, shift, covered > shift ? covered - shift + PEEK_PAN_ROOM : 0);
+  }
+
+  private afterSlide(el: HTMLElement, done: () => void): void {
+    const cancel = afterSlide(el, () => {
+      this.slides.delete(cancel);
+      done();
+    });
+
+    this.slides.add(cancel);
   }
 
   private releasePeekHost(): void {
@@ -2070,7 +2093,7 @@ export class DatabaseCardDrawer {
     void shell.getBoundingClientRect();
     shell.removeAttribute('data-open');
     this.shell = shell;
-    afterSlide(shell, () => {
+    this.afterSlide(shell, () => {
       if (this.shell === shell) this.dropShell();
     });
   }

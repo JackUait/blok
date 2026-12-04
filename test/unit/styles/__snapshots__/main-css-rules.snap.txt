@@ -17312,6 +17312,7 @@ button[data-blok-database-table-group-count]:hover {
   align-items: center;
   padding: var(--blok-space-0-5) var(--blok-space-1-5);
   border-radius: var(--blok-radius-control);
+  line-height: 17px;
 }
 
 [data-blok-database-starter-preview-tabs] [aria-current="true"] {

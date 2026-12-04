@@ -14200,11 +14200,13 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 /* findings-creation N07: tabs carry their view glyph; the previewed one sits on a gray pill in primary ink, never blue. */
+/* A 17px line pins the tab at 21px on every OS font, so its corner is 6 (corner rule 3). */
 [data-blok-database-starter-preview-tabs] > span {
   display: inline-flex;
   align-items: center;
   padding: var(--blok-space-0-5) var(--blok-space-1-5);
   border-radius: var(--blok-radius-control);
+  line-height: 17px;
 }
 
 [data-blok-database-starter-preview-tabs] [aria-current="true"] {

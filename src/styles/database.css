@@ -19053,12 +19053,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   padding: var(--blok-menu-plate-inset);
 }
 
-/* A file row paints no plate, so the line keeps 4 from its 24px grip and ⋯, not from the 28 row. */
 [data-blok-database-files-editor][data-layout="table"] [data-blok-database-files-list]:not(:empty)::after {
   content: '';
   display: block;
   height: var(--blok-border-width-hairline);
-  margin: calc(var(--blok-menu-line-clear) - (var(--blok-menu-row) - var(--blok-space-6)) / 2) var(--blok-space-2) var(--blok-menu-line-clear);
+  margin: var(--blok-menu-line-clear) var(--blok-space-2);
   background-color: var(--blok-database-confirm-divider);
 }
 

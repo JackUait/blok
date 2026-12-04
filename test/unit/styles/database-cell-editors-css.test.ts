@@ -1047,12 +1047,12 @@ describe('cell editor CSS', () => {
       expect(declared(`${BOX}:has([data-blok-database-file-row])`, 'padding')).toEqual([]);
     });
 
-    // Menu gap rule 2: a file row paints no plate, so the line keeps 4 from its 24px grip and ⋯, and 4 from the add row.
+    // Menu gap rule 2: the line keeps 4 from the 28px file row and 4 from the add row.
     it('draws a 1px line between the files and "Add a file or image", 4px from each', () => {
       const line = `${BOX} [data-blok-database-files-list]:not(:empty)::after`;
 
       expect(declared(line, 'height')).toEqual(['var(--blok-border-width-hairline)']);
-      expect(declared(line, 'margin')).toEqual(['calc(var(--blok-menu-line-clear) - (var(--blok-menu-row) - var(--blok-space-6)) / 2) var(--blok-space-2) var(--blok-menu-line-clear)']);
+      expect(declared(line, 'margin')).toEqual(['var(--blok-menu-line-clear) var(--blok-space-2)']);
       expect(declared(line, 'background-color')).toEqual(['var(--blok-database-confirm-divider)']);
     });
 

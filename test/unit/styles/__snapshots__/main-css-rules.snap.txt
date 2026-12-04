@@ -21664,7 +21664,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   content: '';
   display: block;
   height: var(--blok-border-width-hairline);
-  margin: calc(var(--blok-menu-line-clear) - (var(--blok-menu-row) - var(--blok-space-6)) / 2) var(--blok-space-2) var(--blok-menu-line-clear);
+  margin: var(--blok-menu-line-clear) var(--blok-space-2);
   background-color: var(--blok-database-confirm-divider);
 }
 

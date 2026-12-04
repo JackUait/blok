@@ -115,8 +115,9 @@ test.describe('link field: pages', () => {
 
       return glyph ? getComputedStyle(glyph).width : null;
     });
-    const [withIcon, plain] = await rows.locator('[data-link-page-title]').evaluateAll((titles) =>
-      titles.map((title) => (title instanceof HTMLElement ? title.offsetLeft : null)));
+    // One evaluate per row: evaluateAll on a getByRole locator crashes Firefox under Playwright 1.65.
+    const [withIcon, plain] = await Promise.all([0, 1].map((index) =>
+      rows.nth(index).locator('[data-link-page-title]').evaluate((title) => (title instanceof HTMLElement ? title.offsetLeft : null))));
 
     expect(glyphWidth).toBe('16px');
     expect(withIcon).not.toBeNull();
@@ -159,12 +160,14 @@ test.describe('link field: pages', () => {
     await openLinkField(page, 'the plan');
 
     const rows = page.locator(PAGE_ROW_SELECTOR);
+
+    // Wait out the card's scale-in before measuring.
+    await expect.poll(async () => (await rows.nth(0).boundingBox())?.height).toBe(44);
     const [title, meta] = await Promise.all([
       rows.nth(0).locator('[data-link-page-title]').boundingBox(),
       rows.nth(0).locator('[data-link-page-meta]').boundingBox(),
     ]);
 
-    await expect.poll(async () => (await rows.nth(0).boundingBox())?.height).toBe(44);
     expect(Math.abs((meta?.x ?? 0) - (title?.x ?? -1))).toBeLessThan(0.75);
     expect(Math.abs((meta?.y ?? 0) - ((title?.y ?? 0) + (title?.height ?? 0)))).toBeLessThan(0.75);
     await expect(rows.nth(0).locator('[data-link-page-meta]')).toHaveCSS('font-size', '12px');

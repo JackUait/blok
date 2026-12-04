@@ -448,7 +448,8 @@ test.describe('blockToolAdapter', () => {
        * Block tool without sanitize settings for verifying fallback behaviour.
        */
       class WithoutSanitize extends (baseOptions.constructable) {
-        public static override sanitize?: SanitizerConfig;
+        // Needs the initializer: a bare declaration emits nothing and inherits the base's sanitize.
+        public static override sanitize?: SanitizerConfig = undefined;
       }
 
       const options = createBlockToolOptions({

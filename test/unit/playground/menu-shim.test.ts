@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createShimPage } from '../../../src/playground/menu-shim';
+import { createShimPage, keepHostStill } from '../../../src/playground/menu-shim';
 
 const TIMEOUT = 200;
 
@@ -404,5 +404,60 @@ describe('createShimPage', () => {
       await expect(page.waitForFunction(() => ready)).resolves.toBeDefined();
       await expect(page.waitForFunction(() => false)).rejects.toThrow(/Timed out/);
     });
+  });
+});
+
+describe('keepHostStill', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.restoreAllMocks();
+  });
+
+  it('focuses without scrolling, so a card that opens does not pull the Menus page to itself', () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+
+    keepHostStill(window);
+    const field = document.createElement('input');
+
+    document.body.append(field);
+    field.focus({ focusVisible: true });
+
+    expect(focus).toHaveBeenCalledWith({ focusVisible: true, preventScroll: true });
+    expect(field).toHaveFocus();
+  });
+
+  it('scrolls an element into view inside the frame only, leaving the page and the card where they were', () => {
+    const card = document.createElement('div');
+    const frame = document.createElement('iframe');
+
+    card.append(frame);
+    document.body.append(card);
+    const inner = frame.contentWindow as (Window & typeof globalThis) | null;
+    const scroll = { card: 40, page: 1200 };
+
+    Object.defineProperty(card, 'scrollTop', { configurable: true, get: () => scroll.card, set: (value: number) => { scroll.card = value; } });
+    Object.defineProperty(document.documentElement, 'scrollTop', { configurable: true, get: () => scroll.page, set: (value: number) => { scroll.page = value; } });
+    if (inner === null) {
+      throw new Error('no frame window');
+    }
+    const native = vi.fn(() => {
+      scroll.card = 0;
+      scroll.page = 3000;
+    });
+
+    inner.Element.prototype.scrollIntoView = native;
+    keepHostStill(inner);
+    const target = inner.document.createElement('div');
+
+    inner.document.body.append(target);
+    target.scrollIntoView({ block: 'center' });
+
+    expect(native).toHaveBeenCalledWith({ block: 'center' });
+    expect(scroll).toEqual({ card: 40, page: 1200 });
+    Reflect.deleteProperty(document.documentElement, 'scrollTop');
   });
 });

@@ -15,7 +15,7 @@ import { MENU_SURFACES } from '../../test/playwright/fixtures/menu-geometry-surf
 
 import { MENU_FRAME_EVENT } from './menu-gallery';
 import { localeVariants } from './menu-locale';
-import { createShimPage } from './menu-shim';
+import { createShimPage, keepHostStill } from './menu-shim';
 
 /** How long an opener step waits, and how long the card may keep animating. */
 const STEP_TIMEOUT = 5000;
@@ -131,4 +131,5 @@ const run = async (): Promise<void> => {
   }
 };
 
+keepHostStill(window);
 void run();

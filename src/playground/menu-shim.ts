@@ -711,3 +711,32 @@ export class ShimPage {
 }
 
 export const createShimPage = (options: ShimOptions = {}): ShimPage => new ShimPage(options);
+
+/** An element and every element above it. */
+const withAncestors = (element: Element | null): Element[] => (element === null ? [] : [element, ...withAncestors(element.parentElement)]);
+
+/**
+ * Inside a same-origin frame, focus() and scrollIntoView() also scroll the page that holds the
+ * frame and the card that crops it. Openers do both, so without this every card that opens pulls
+ * the Menus page back to itself and moves its own crop. A Playwright page is a top-level window,
+ * where neither can happen.
+ * @param win - the frame's window
+ */
+export const keepHostStill = (win: Window & typeof globalThis): void => {
+  const htmlProto = win.HTMLElement.prototype;
+  const elementProto = win.Element.prototype;
+  const focus = htmlProto.focus;
+  const scrollIntoView = elementProto.scrollIntoView;
+
+  htmlProto.focus = function (this: HTMLElement, options?: FocusOptions): void {
+    focus.call(this, { ...options, preventScroll: true });
+  };
+  elementProto.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions): void {
+    const held = withAncestors(win.frameElement?.parentElement ?? null).map((element) => ({ element, top: element.scrollTop, left: element.scrollLeft }));
+
+    scrollIntoView.call(this, options);
+    held.forEach(({ element, top, left }) => {
+      Object.assign(element, { scrollTop: top, scrollLeft: left });
+    });
+  };
+};

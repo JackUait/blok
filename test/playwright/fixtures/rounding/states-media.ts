@@ -338,7 +338,9 @@ export const surfaces: { id: string; title: string; group: string; source: strin
       const served = { ok: false };
 
       await page.route(MEDIA_HOST, (route) => (served.ok ? route.fulfill({ status: 200, path: IMAGE_FILE }) : route.fulfill({ status: 404, body: '' })));
-      await mount(page, [{ type: 'image', data: { url: 'https://media.test/a.png' } }], { toolConfig: { image: { reloadAttempts: 0 } } });
+      // Not a.png: image-reloading runs first on the same page and leaves a.png's reload hanging,
+      // and an <img> with that URL joins the hanging load instead of fetching, so it never errors.
+      await mount(page, [{ type: 'image', data: { url: 'https://media.test/developing.png' } }], { toolConfig: { image: { reloadAttempts: 0 } } });
       const image = block(page, 'image');
 
       await image.locator('[data-role="error-state"]').waitFor();

@@ -124,8 +124,9 @@ span[data-blok-slash-search] {
   right: auto;
   inset-inline-start: 0;
 }
-/* The thumb is placed against its host. A top-layer popover is fixed already. */
-:where(:has(> [data-blok-scroll-thumb]):not([popover])) {
+/* The thumb is placed against its host. A top-layer popover is fixed already.
+   Not :has(> thumb): a :has() with no subject feature restyles the page on every insert. */
+:where([data-blok-thumb-host]:not([popover])) {
   position: relative;
 }
 [data-blok-popover-container]:hover [data-blok-popover-scrollbar],

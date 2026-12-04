@@ -6,6 +6,7 @@ import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { AUTO_SCROLL_VIEWPORT_BAND } from '../../../../src/tools/table/table-scroll-port';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { savedAsHtml } from '../helpers/saved-as-html';
+import { countStyled } from '../helpers/style-trace';
 
 const HOLDER_ID = 'blok';
 const TABLE_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-tool="table"]`;
@@ -210,6 +211,23 @@ test.describe('table tool', () => {
       const headingRow = page.locator('[data-blok-table-heading]');
 
       await expect(headingRow).toBeVisible();
+    });
+
+    test('mounting a 40x8 table styles each element a few times, not once per cell', async ({ page }) => {
+      const data = {
+        blocks: [{
+          type: 'table',
+          data: { withHeadings: true, content: Array.from({ length: 40 }, (_, r) => Array.from({ length: 8 }, (__, c) => `R${r}C${c}`)) },
+        }],
+      };
+      // Each cell's block is placed while the table is on the page, and each
+      // placement reads the selection, which forces a style recalc. A selector
+      // that dirties the whole page on every insert makes that a full restyle per
+      // cell: 770k styles for these 2k elements, three seconds of mount.
+      const styled = await countStyled(page, () => createBlok(page, { tools: defaultTools, data }));
+      const elements = await page.locator(TABLE_SELECTOR).evaluate((table) => table.querySelectorAll('*').length);
+
+      expect(styled).toBeLessThan(elements * 10);
     });
   });
 

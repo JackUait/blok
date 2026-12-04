@@ -63,6 +63,8 @@ describe('ScrollThumb', () => {
     expect(scroller.contains(thumb.element)).toBe(false);
     expect(thumb.element).toHaveAttribute('data-blok-scroll-thumb');
     expect(scroller).toHaveAttribute('data-blok-thumb-scroller');
+    // slash-search.css positions the host by this mark.
+    expect(host).toHaveAttribute('data-blok-thumb-host');
   });
 
   it('adopts a thumb the caller already made', () => {
@@ -245,6 +247,7 @@ describe('ScrollThumb', () => {
 
     expect(host.querySelector('[data-blok-scroll-thumb]')).toBeNull();
     expect(scroller).not.toHaveAttribute('data-blok-thumb-scroller');
+    expect(host).not.toHaveAttribute('data-blok-thumb-host');
     expect(vi.getTimerCount()).toBe(0);
   });
 

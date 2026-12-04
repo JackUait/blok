@@ -4428,7 +4428,7 @@ span[data-blok-slash-search] {
   inset-inline-start: 0;
 }
 
-:where(:has(> [data-blok-scroll-thumb]):not([popover])) {
+:where([data-blok-thumb-host]:not([popover])) {
   position: relative;
 }
 
@@ -8564,11 +8564,11 @@ button[data-blok-database-board-lane-count]:hover {
   height: 16px;
 }
 
-[data-blok-database-row-menu-footer] > * + * {
+[data-blok-database-row-menu-footer] > * + :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts]) {
   margin-block-start: var(--blok-menu-note-gap);
 }
 
-[data-blok-database-row-menu-footer] > [data-blok-database-row-menu-footer-label] + * {
+[data-blok-database-row-menu-footer] > [data-blok-database-row-menu-footer-label] + :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts]) {
   margin-block-start: var(--blok-menu-note-title);
 }
 

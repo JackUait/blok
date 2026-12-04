@@ -42,7 +42,7 @@ const SCROLL_ACTIVITY_MS = 600;
  * sideways thumb on a rail of its own, as under a wide table.
  *
  * Make it when the scroll area is built, before a block starts watching its
- * DOM: it writes an attribute on `scroller`. Styles are in slash-search.css.
+ * DOM: it writes an attribute on `scroller` and on `host`. Styles are in slash-search.css.
  */
 export class ScrollThumb {
   public readonly element: HTMLElement;
@@ -56,6 +56,8 @@ export class ScrollThumb {
   private readonly sideways: boolean;
   /** False when the scroller came marked: a write on it can count as an edit of its block. */
   private readonly ownsMark: boolean;
+  /** False when the host came marked. */
+  private readonly ownsHostMark: boolean;
   private drag: { start: number; startScroll: number; pointerId: number } | null = null;
   private activityTimeout: ReturnType<typeof setTimeout> | null = null;
   private glideFrame: number | null = null;
@@ -75,6 +77,11 @@ export class ScrollThumb {
     this.ownsMark = !scroller.hasAttribute(DATA_ATTR.thumbScroller);
     if (this.ownsMark) {
       scroller.setAttribute(DATA_ATTR.thumbScroller, '');
+    }
+    // Positions the host (slash-search.css), in place of a :has(> thumb) rule.
+    this.ownsHostMark = !host.hasAttribute(DATA_ATTR.thumbHost);
+    if (this.ownsHostMark) {
+      host.setAttribute(DATA_ATTR.thumbHost, '');
     }
 
     // Captured: scroll does not bubble, and `find` may name a part inside.
@@ -137,6 +144,9 @@ export class ScrollThumb {
     this.host.removeEventListener('pointerdown', this.pressRail);
     if (this.ownsMark) {
       this.scroller.removeAttribute(DATA_ATTR.thumbScroller);
+    }
+    if (this.ownsHostMark) {
+      this.host.removeAttribute(DATA_ATTR.thumbHost);
     }
     this.element.removeEventListener('pointerdown', this.startDrag);
     this.endDrag();

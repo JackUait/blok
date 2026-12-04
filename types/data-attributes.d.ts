@@ -235,6 +235,8 @@ export const DATA_ATTR: {
   readonly scrollThumb: 'data-blok-scroll-thumb';
   /** A scroll area whose native scrollbar is hidden because a scroll thumb stands in for it */
   readonly thumbScroller: 'data-blok-thumb-scroller';
+  /** The card a scroll thumb is drawn in: positioned for the thumb unless it is a top-layer popover */
+  readonly thumbHost: 'data-blok-thumb-host';
   /** Stamped on a scroll container while it is actively scrolling (reveals the auto-hidden scrollbar thumb) */
   readonly scrolling: 'data-blok-scrolling';
   /** Popover overlay element */

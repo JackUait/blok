@@ -4197,12 +4197,13 @@ button[data-blok-database-board-lane-count]:hover {
   height: 16px;
 }
 
-/* "Last edited", then 6 to the next note; the rest sit 4 apart. */
-[data-blok-database-row-menu-footer] > * + * {
+/* "Last edited", then 6 to the next note; the rest sit 4 apart. The subject names the notes: a bare "* + *"
+   is checked on every element on the page and restyles it on every insert. */
+[data-blok-database-row-menu-footer] > * + :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts]) {
   margin-block-start: var(--blok-menu-note-gap);
 }
 
-[data-blok-database-row-menu-footer] > [data-blok-database-row-menu-footer-label] + * {
+[data-blok-database-row-menu-footer] > [data-blok-database-row-menu-footer-label] + :is([data-blok-database-row-menu-footer-person], [data-blok-database-row-menu-footer-time], [data-blok-database-row-menu-footer-counts]) {
   margin-block-start: var(--blok-menu-note-title);
 }
 

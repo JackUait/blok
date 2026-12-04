@@ -123,7 +123,9 @@ describe('Popover custom scrollbar (identical on all platforms)', () => {
     });
 
     it('positions a host that has no position of its own, and never a top-layer popover', () => {
-      expect(ruleBody(':where(:has(> [data-blok-scroll-thumb]):not([popover]))')).toMatch(/position\s*:\s*relative/);
+      expect(ruleBody(':where([data-blok-thumb-host]:not([popover]))')).toMatch(/position\s*:\s*relative/);
+      // A :has() whose subject has no feature restyles the whole page on every insert.
+      expect(css).not.toContain(':has(> [data-blok-scroll-thumb])');
     });
 
     it('is transparent at rest (auto-hides like a native scrollbar)', () => {

@@ -1352,8 +1352,8 @@ describe('Find module', () => {
       await openWith([{ id: 'a', text: 'an apple' }, { id: 'b', text: 'apple pie' }], 'apple');
 
       expect(caps().map((cap) => cap.style.transform)).toEqual([
-        'translate(128px, 0px)',
-        'translate(182px, 0px) translateX(-100%)',
+        'translate(128px)',
+        'translate(182px) translateX(-100%)',
         'translate(98px, 30px)',
         'translate(152px, 30px) translateX(-100%)',
       ]);
@@ -1370,7 +1370,7 @@ describe('Find module', () => {
     it('draws a line, and no round ends, where matches touch', async () => {
       await openWith([{ id: 'a', text: 'asdasd' }], 'asd');
 
-      expect(seams().map((seam) => seam.style.transform)).toEqual(['translate(129px, 0px)']);
+      expect(seams().map((seam) => seam.style.transform)).toEqual(['translate(129px)']);
       expect(caps()).toHaveLength(2);
     });
 

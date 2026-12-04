@@ -222,9 +222,9 @@ describe('FindMarks', () => {
     expect(sweeping).toHaveLength(2);
     expect(sweeping.every((cap) => cap.hasAttribute('data-blok-find-cap-solid'))).toBe(true);
     // Left end: 1.5px of it shows, the part next to the fill.
-    expect(sweeping[0].style.clipPath).toBe('inset(0 calc(100% - 2px) 0 0.5px)');
+    expect(sweeping[0].style.clipPath).toBe('inset(0px calc(100% - 2px) 0px 0.5px)');
     // Right end: its outer 1.5px shows.
-    expect(sweeping[1].style.clipPath).toBe('inset(0 0px 0 calc(100% - 1.5px))');
+    expect(sweeping[1].style.clipPath).toBe('inset(0px 0px 0px calc(100% - 1.5px))');
 
     marks.drawSweep([]);
 

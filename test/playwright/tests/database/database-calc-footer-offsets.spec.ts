@@ -6,6 +6,7 @@
 import type { Locator, Page } from '@playwright/test';
 
 import type { Blok, OutputBlockData } from '@/types';
+import { menuWidth } from '../../../../src/components/utils/popover/menu-width';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
@@ -108,8 +109,8 @@ test.describe('table calculation row (research/21 §1d, research/08 shot 66)', (
   });
 
   // notion-motion.md Round 11 (r11-gap-withcalc.raw, r11-calc-footmenu.png): a 36px row with the button 8px down,
-  // the block's end 12px under it, and the value's menu 200 wide on the button's bottom-left corner.
-  test('sits the value 8px under the row top, ends the block 12px under the row, opens a 200px menu on the button', async ({ page }) => {
+  // the block's end 12px under it, and the value's menu on the button's bottom-left corner, at its table width.
+  test('sits the value 8px under the row top, ends the block 12px under the row, opens its menu on the button', async ({ page }) => {
     await mount(page);
     const footer = page.locator('[data-blok-database-table-footer]').first();
     const patch = page.locator('[data-blok-database-table-calc][data-property-id="p-amount"] [data-blok-database-table-calc-box]');
@@ -132,7 +133,7 @@ test.describe('table calculation row (research/21 §1d, research/08 shot 66)', (
     await settled(container);
     const menuBox = await box(container);
 
-    expect(menuBox.width).toBe(200);
+    expect(menuBox.width).toBe(menuWidth('database-calc-menu'));
     expect(menuBox.x).toBeCloseTo(patchBox.x, 0);
     expect(menuBox.y).toBeCloseTo(patchBox.y + patchBox.height, 0);
   });
@@ -149,7 +150,7 @@ test.describe('table calculation row (research/21 §1d, research/08 shot 66)', (
     expect(cellBox.x + cellBox.width - (valueBox.x + valueBox.width)).toBeCloseTo(10, 0);
   });
 
-  // notion-motion.md Round 12 "Unset Calculate menu placement": 200x94, on the button's left edge and bottom.
+  // notion-motion.md Round 12 "Unset Calculate menu placement": 94 tall, on the button's left edge and bottom.
   test('opens an unset column\'s menu on its Calculate button, not the cell', async ({ page }) => {
     await mount(page);
     const calc = page.locator('[data-blok-database-table-calc][data-property-id="p-stage"]');
@@ -166,7 +167,7 @@ test.describe('table calculation row (research/21 §1d, research/08 shot 66)', (
     await settled(container);
     const menuBox = await box(container);
 
-    expect(menuBox.width).toBe(200);
+    expect(menuBox.width).toBe(menuWidth('database-calc-menu'));
     expect(menuBox.height).toBe(94);
     expect(menuBox.x).toBeCloseTo(patchBox.x, 0);
     expect(menuBox.y).toBeCloseTo(patchBox.y + patchBox.height, 0);

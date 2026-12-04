@@ -91,13 +91,18 @@ const installPopover = (): { shown: Element[]; restore: () => void } => {
 
 describe('DatabaseCardDrawer shell', () => {
   let popover: ReturnType<typeof installPopover>;
+  // A drawer left closing keeps a slide-out timer that would outlive the file.
+  const opened = (): DatabaseCardDrawer[] => vi.mocked(DatabaseCardDrawer.prototype.open).mock.contexts
+    .filter((ctx): ctx is DatabaseCardDrawer => ctx instanceof DatabaseCardDrawer);
 
   beforeEach(() => {
     vi.clearAllMocks();
     popover = installPopover();
+    vi.spyOn(DatabaseCardDrawer.prototype, 'open');
   });
 
   afterEach(() => {
+    new Set(opened()).forEach((drawer) => drawer.destroy());
     popover.restore();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();

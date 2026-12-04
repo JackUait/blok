@@ -13003,7 +13003,6 @@ textarea[data-blok-database-cell-input] {
   align-items: center;
   gap: var(--blok-space-2);
   min-height: 28px;
-  margin-inline: var(--blok-space-1);
   padding: 0 var(--blok-space-2);
   border: none;
   border-radius: var(--blok-radius-control);

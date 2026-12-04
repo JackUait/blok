@@ -371,14 +371,14 @@ describe('cell editor CSS', () => {
     });
   });
 
-  // notion-motion.md Round 58 §7: "+ Add an option" in an emptied status group, 284x28 at +8,
-  // a 20 plus at +8, the text at +36, 14/16.8 400 primary ink, hover fill 0.02s ease-in, radius 6.
+  // "+ Add an option" in an emptied status group: a 28 menu row, a 20 plus 8 in, the text 8 after it,
+  // 14/16.8 400 primary ink, hover fill 0.02s ease-in, radius 6.
   describe('"Add an option" row', () => {
     const ROW = '[data-blok-database-options-add-row]';
 
-    // The list is already 4 in from the 300 menu's edge.
-    it('sits 8 in, 28 tall, with a 20 plus 8 in and the text 8 after it', () => {
-      expect(declared(ROW, 'margin-inline')).toEqual(['var(--blok-space-1)']);
+    // The list fills the menu, which is already 4 in, so the plate sits 4 in and its text on 40, like the option rows.
+    it('sits 4 in, 28 tall, with a 20 plus 8 in and the text 8 after it', () => {
+      expect(declared(ROW, 'margin-inline')).toEqual([]);
       expect(declared(ROW, 'min-height')).toEqual(['28px']);
       expect(declared(ROW, 'padding')).toEqual(['0 var(--blok-space-2)']);
       expect(declared(ROW, 'gap')).toEqual(['var(--blok-space-2)']);

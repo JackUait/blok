@@ -572,9 +572,14 @@ test.describe('table in RTL', () => {
     });
 
     const grid = await box(page, GRID);
+    let nudge = 0;
 
-    await page.mouse.move(grid.x - 16, grid.y + grid.height / 2);
-    await expect(page.locator('[data-blok-table-add-col]')).toHaveCSS('opacity', '1');
+    // Scrolling hides the + bars; only a pointer move 150ms after the scroll stops shows them again.
+    await expect(async () => {
+      nudge = 1 - nudge;
+      await page.mouse.move(grid.x - 16 - nudge, grid.y + grid.height / 2);
+      await expect(page.locator('[data-blok-table-add-col]')).toHaveCSS('opacity', '1', { timeout: 500 });
+    }).toPass();
     await page.locator('[data-blok-table-add-col]').click();
 
     await expect.poll(async () => (await firstRowTexts(page)).length).toBe(9);

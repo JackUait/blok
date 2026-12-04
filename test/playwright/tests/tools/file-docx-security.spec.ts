@@ -219,6 +219,10 @@ test('CSS payloads in fonts, colours, VML and lengths stay inside the preview', 
     .filter((sheet) => sheet.ownerNode !== null && root.contains(sheet.ownerNode)).length);
   expect(previewSheets).toBe(0);
   const close = dialog.getByRole('button', { name: /close/i });
+  // The dialog scales in. A box read mid-motion has moved by the time of the hit test.
+  await dialog.evaluate((el) => Promise.all(el.getAnimations({ subtree: true })
+    .filter((animation) => Number.isFinite(Number(animation.effect?.getComputedTiming().endTime)))
+    .map((animation) => animation.finished.catch(() => undefined))));
   const box = await close.boundingBox();
   expect(box).not.toBeNull();
   const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.getAttribute('data-action') ?? null, {

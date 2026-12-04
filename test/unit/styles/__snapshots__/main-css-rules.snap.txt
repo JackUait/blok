@@ -10929,7 +10929,12 @@ button[data-blok-database-layout-group-name], button[data-blok-database-layout-p
 }
 
 [data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-list-heading] {
-  padding-bottom: var(--blok-space-2);
+  padding-block: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) var(--blok-menu-label-gap);
+  line-height: normal;
+}
+
+[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-list-heading] > [data-blok-database-property-type-search] {
+  margin-block: calc((1lh - 20px) / 2);
 }
 
 [data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-body] > [data-blok-database-property-type-search-input] {
@@ -18137,11 +18142,14 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-panel-page="properties"] [data-blok-database-property-visibility-header] {
   min-block-size: var(--blok-menu-row);
-  margin-block: 18px 0;
+  margin-block: 18px calc(var(--blok-menu-label-gap) - (var(--blok-menu-row) - 1lh) / 2);
+  font-size: 12px;
+  line-height: normal;
 }
 
 [data-blok-database-panel-page="properties"] [data-blok-database-property-visibility-header] > [data-blok-database-panel-section] {
   padding-block: 0;
+  line-height: normal;
 }
 
 [data-blok-database-panel-page="properties"] [data-blok-database-panel-list] + [data-blok-database-property-visibility-header] {

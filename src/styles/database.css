@@ -6907,9 +6907,15 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   --blok-radius-inner: var(--blok-radius-control);
 }
 
-/* notion-motion.md Round 44 §3: 8 from the search button to the first type. */
+/* The body's 4 on top, then the text 10 down and 9 over the first type. */
 [data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-list-heading] {
-  padding-bottom: var(--blok-space-2);
+  padding-block: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) var(--blok-menu-label-gap);
+  line-height: normal;
+}
+
+/* The 20px magnifier overhangs the line, so the heading's box stays the text's own box. */
+[data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-list-heading] > [data-blok-database-property-type-search] {
+  margin-block: calc((1lh - 20px) / 2);
 }
 
 /* notion-motion.md Round 44 §3: the field sits 2 under where the first type was. Its text starts 6 inside it. */
@@ -15106,13 +15112,18 @@ button[data-blok-database-table-group-count]:hover {
   margin-block: var(--blok-database-settings-gap) 0;
 }
 
+/* The label's text is centred in the 28 row; the bottom margin puts it 9 over the first row.
+   12px and line-height: normal make 1lh the text's own height. */
 [data-blok-database-panel-page="properties"] [data-blok-database-property-visibility-header] {
   min-block-size: var(--blok-menu-row);
-  margin-block: 18px 0;
+  margin-block: 18px calc(var(--blok-menu-label-gap) - (var(--blok-menu-row) - 1lh) / 2);
+  font-size: 12px;
+  line-height: normal;
 }
 
 [data-blok-database-panel-page="properties"] [data-blok-database-property-visibility-header] > [data-blok-database-panel-section] {
   padding-block: 0;
+  line-height: normal;
 }
 
 /* notion-motion.md Round 35 (r35-propvis.raw): "Hidden in <layout>" text 12.3 under the last shown row. */

@@ -152,7 +152,11 @@ export const DATABASE_EDITORS: MenuSurface[] = [
   {
     id: 'db-view-settings-properties',
     source: ['src/tools/database/database-view-settings-panel.ts'],
-    gaps: { mode: 'panel' },
+    gaps: {
+      mode: 'panel',
+      // Notion's Property visibility page: field centre 64, "Shown in" centre 110 (database.css, from notion-live/vs-propvis.png).
+      allow: [{ what: '"field" to "Shown in table"', want: 24, why: 'Notion property visibility page, search to "Shown in" label' }],
+    },
     open: (page) => settingsPage(page, 'Property visibility'),
     // A row leads with a drag handle, then the type glyph: Notion puts the name at 62, not 40.
     parts: {

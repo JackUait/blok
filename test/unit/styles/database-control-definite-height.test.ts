@@ -24,6 +24,8 @@ describe('database controls with a 6 corner have a font-independent height', () 
   // 2px padding above and below a 17px line: 21px, the macOS height, so the corner stays 6.
   it.each([
     '[data-blok-database-starter-preview-tabs] > span',
+    '[data-blok-database-drawer-props-toggle]',
+    '[data-blok-database-drawer-hidden-props]',
   ])('%s pins its line at 17px', (selector) => {
     expect(declared(selector, 'line-height')).toEqual(['17px']);
     expect(declared(selector, 'border-radius')).toEqual(['var(--blok-radius-control)']);

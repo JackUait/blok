@@ -7527,6 +7527,7 @@ span[data-blok-slash-search] {
   background: none;
   color: var(--blok-database-add-text);
   font-size: 14px;
+  line-height: 17px;
   cursor: pointer;
 }
 

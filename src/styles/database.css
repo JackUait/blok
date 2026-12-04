@@ -2920,6 +2920,7 @@
   cursor: default;
 }
 
+/* A 17px line pins the button at 21px on every OS font, so its corner is 6 (corner rule 3). */
 [data-blok-database-drawer-props-toggle],
 [data-blok-database-drawer-hidden-props] {
   display: inline-flex;
@@ -2931,6 +2932,7 @@
   background: none;
   color: var(--blok-database-add-text);
   font-size: 14px;
+  line-height: 17px;
   cursor: pointer;
 }
 

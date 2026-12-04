@@ -429,7 +429,7 @@
       }
 
       /* A popover line before a labeled group sits 9 under the last row (rule 5). */
-      > [data-blok-popover-item-separator]:has(+ [data-blok-popover-item-html] > [data-blok-menu-label]) {
+      > [data-blok-popover-item-separator]:has(+ [data-blok-popover-item-html] > :is([data-blok-menu-label], [data-blok-menu-group-start])) {
         padding-top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap));
       }
 

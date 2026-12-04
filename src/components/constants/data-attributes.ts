@@ -285,6 +285,8 @@ export const DATA_ATTR = {
   menuLabel: 'data-blok-menu-label',
   /** A group's line drawn inside the section label it opens. */
   menuLine: 'data-blok-menu-line',
+  /** On an Html item's element: it opens a labeled group, so the popover line before it sits 9 under the last row. */
+  menuGroupStart: 'data-blok-menu-group-start',
 
   // ============================================
   // Popover Header

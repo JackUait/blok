@@ -35,6 +35,9 @@ const SCHEMA = [
 
 const FILE_URL = 'https://example.com/a.pdf';
 
+// The date editor opens on this month, so its calendar (and the allow below) does not follow today's date.
+const DUE = '2026-12-04';
+
 const DATABASE: OutputBlockData[] = [
   {
     id: 'db-1',
@@ -55,7 +58,7 @@ const DATABASE: OutputBlockData[] = [
     type: 'database-row',
     parent: 'db-1',
     ...META,
-    data: { position: 'a0', title: 'Alpha', properties: { 'p-title': 'Alpha', 'p-amount': 3, 'p-file': [{ id: 'f1', name: FILE_URL, url: FILE_URL }] } },
+    data: { position: 'a0', title: 'Alpha', properties: { 'p-title': 'Alpha', 'p-amount': 3, 'p-due': DUE, 'p-file': [{ id: 'f1', name: FILE_URL, url: FILE_URL }] } },
   },
   { id: 'r2', type: 'database-row', parent: 'db-1', ...META, data: { position: 'a1', title: 'Beta', properties: { 'p-title': 'Beta' } } },
 ] as OutputBlockData[];

@@ -434,7 +434,13 @@ export const surfaces: { id: string; title: string; group: string; source: strin
     group: 'Floating cards and toolbars',
     source: ['src/tools/link/embed/overlay.ts'],
     open: async (page) => {
+      // Never load the real site. In CI codepen.io can answer with a bot check that
+      // sends `Origin-Agent-Cluster: ?1`. With that page in the frame, Chromium sends
+      // the parent page no pointer events over it, so the toolbar never shows.
+      await page.route('https://codepen.io/**', (route) => route.fulfill({ contentType: 'text/html', body: '<body style="margin:0"><p>Stub pen</p></body>' }));
       await mountBlocks(page, [{ type: 'embed', data: { service: 'codepen', source: 'https://codepen.io/team/pen/abc123', embed: 'https://codepen.io/abc123?default-tab=result' } }] as never);
+      // The frame's first document is about:blank. Hover once the stub is in.
+      await page.frameLocator('[data-blok-tool="embed"] iframe').getByText('Stub pen').waitFor();
       await page.locator('[data-blok-tool="embed"] [data-role="embed-figure"]').hover();
       const bar = page.locator('[data-blok-tool="embed"] [data-role="embed-overlay"]');
 

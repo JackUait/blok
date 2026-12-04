@@ -12,7 +12,7 @@ import type { Locator } from '@playwright/test';
  * @param kind - 'search' adds the glyph, 'text' has none
  * @param options.multiline - a textarea field grows with its rows, so it is at least one line tall
  * @param options.height - a field drawn in a larger size on purpose (the media link field, 40px)
- * @param options.radius - a field at a rounded card's corner takes the card's inner radius instead of the field role
+ * @param options.radius - a field near a rounded card's corner takes the card's inner radius instead of --blok-radius-field
  */
 export const expectBlokField = async (
   field: Locator,
@@ -27,8 +27,10 @@ export const expectBlokField = async (
     const probe = document.createElement('span');
 
     probe.style.backgroundColor = 'var(--blok-item-hover-bg)';
+    probe.style.borderRadius = 'var(--blok-radius-field)';
     element.parentElement?.append(probe);
     const fill = getComputedStyle(probe).backgroundColor;
+    const fieldRadius = getComputedStyle(probe).borderTopLeftRadius;
 
     probe.remove();
     const style = getComputedStyle(element);
@@ -36,6 +38,7 @@ export const expectBlokField = async (
 
     return {
       fill,
+      fieldRadius,
       background: style.backgroundColor,
       radius: style.borderTopLeftRadius,
       borders: [style.borderTopWidth, style.borderRightWidth, style.borderBottomWidth, style.borderLeftWidth],
@@ -46,7 +49,7 @@ export const expectBlokField = async (
   });
 
   expect(rest.background, 'filled at rest').toBe(rest.fill);
-  expect(rest.radius).toBe(options.radius ?? '8px');
+  expect(rest.radius).toBe(options.radius ?? rest.fieldRadius);
   expect(rest.borders).toEqual(['1px', '1px', '1px', '1px']);
   const lineHeight = options.height ?? (rest.phone ? 36 : 28);
 

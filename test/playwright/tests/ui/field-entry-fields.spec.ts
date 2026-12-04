@@ -55,15 +55,15 @@ test.beforeAll(ensureBlokBundleBuilt);
 for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] as const) {
   test.describe(`${theme}, ${width}px`, () => {
     test.use({ viewport: { width, height: 900 } });
-    // The link picker's field is drawn larger, like its rows (link-picker.css).
-    const LINK_FIELD_SIZE = { height: width < 651 ? 36 : 32, radius: '6px' };
+    // Corner rule 2: a field this close to a 10px card or block corner shares its centre, floored at 4.
+    const NEAR_CORNER_RADIUS = '4px';
 
     test('link URL field is the shared text field', async ({ page }) => {
       await mount(page, [{ type: 'paragraph', data: { text: TEXT } }], theme);
       const input = await openLinkField(page);
 
       await expect(input).toBeVisible();
-      await expectBlokField(input, input, 'text', LINK_FIELD_SIZE);
+      await expectBlokField(input, input, 'text');
     });
 
     test('an invalid link URL paints the danger border', async ({ page }) => {
@@ -85,7 +85,7 @@ for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] a
       const title = page.getByTestId('inline-tool-title-input');
 
       await expect(title).toBeVisible();
-      await expectBlokField(title, title, 'text', LINK_FIELD_SIZE);
+      await expectBlokField(title, title, 'text');
     });
 
     // The embed field is the address bar from its design, not the filled shared look.
@@ -123,7 +123,7 @@ for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] a
       expect(look.fill).toBe(look.expected.fill);
       expect(look.hairline).toBe(look.expected.hairline);
       expect(look.border).toBe('1px');
-      expect(look.radius).toBe('8px');
+      expect(look.radius).toBe(NEAR_CORNER_RADIUS);
       expect(look.height).toBe(look.phone ? 36 : 34);
       expect(look.buttonHeight).toBe(26);
       // The button fades its fill, and the theme is switched after mount.
@@ -176,7 +176,7 @@ for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] a
       const textarea = page.locator('[data-role="image-alt-popover"]').getByRole('textbox');
 
       await expect(textarea).toBeVisible();
-      await expectBlokField(textarea, textarea, 'text', { multiline: true });
+      await expectBlokField(textarea, textarea, 'text', { multiline: true, radius: NEAR_CORNER_RADIUS });
       await expect(textarea).toHaveAttribute('rows', '2');
     });
 

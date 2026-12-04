@@ -41,7 +41,8 @@ for (const [theme, width] of [['light', 1280], ['dark', 1280], ['light', 390]] a
       const input = picker.getByRole('searchbox', { name: 'Search emojis…' });
       const field = picker.locator('[data-emoji-picker-search]');
 
-      await expectBlokField(field, input, 'search');
+      // Corner rule 2: the field sits 8px from the 10px card corner, so it takes the 4px floor.
+      await expectBlokField(field, input, 'search', { radius: '4px' });
       // The glyph comes from the field, so no icon element of its own.
       expect(await field.evaluate(element => [...element.querySelectorAll('svg')].filter(svg => svg.checkVisibility()).length)).toBe(0);
     });

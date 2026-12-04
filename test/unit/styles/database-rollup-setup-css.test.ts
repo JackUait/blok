@@ -22,13 +22,13 @@ describe('rollup setup menu look', () => {
     expect(ruleBody(MENU)).toMatch(/min-width:\s*180px/);
   });
 
-  it('labels each section 12/14.4, weight 500, in secondary ink, 12px in', () => {
+  it('labels each section 12px, weight 500, in secondary ink, 12px in', () => {
     const body = ruleBody(`${MENU} [data-blok-database-rollup-setup-label]`);
 
     expect(body).toMatch(/font-size:\s*12px/);
-    expect(body).toMatch(/line-height:\s*14\.4px/);
     expect(body).toMatch(/font-weight:\s*500/);
     expect(body).toMatch(/color:\s*var\(--blok-database-ink-secondary\)/);
-    expect(body).toMatch(/padding:\s*var\(--blok-space-1-5\) var\(--blok-menu-plate-pad\) 10px/);
+    expect(body).toMatch(/padding-inline:\s*var\(--blok-menu-plate-pad\)/);
+    expect(body).not.toMatch(/padding-block|padding:/);
   });
 });

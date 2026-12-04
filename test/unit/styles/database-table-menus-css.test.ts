@@ -41,9 +41,12 @@ describe('column header menu (T11)', () => {
 describe('column header menu dividers and name row', () => {
   const LIST = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-column-menu'] > [data-blok-popover-container] > [data-blok-popover-items]";
 
-  // Notion: the first row's cap top sits at box top + 55; with no divider Blok's sat at + 50.
-  it('keeps 4px under the name field before the first row', () => {
-    expect(declared(`${LIST} > [data-blok-item-name='name']`, 'margin-block-end')).toEqual(['var(--blok-space-1)']);
+  // Menu gap rule 7: the name field sits 8 over the first row, in every property menu.
+  it('keeps 8px under the name field before the first row', () => {
+    const NAME_ITEM = '[data-blok-popover] > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item-html]:not([data-blok-hidden]):has(> [data-blok-database-property-menu-name])';
+
+    expect(declared(NAME_ITEM, 'margin-block-end')).toEqual(['calc(var(--blok-menu-name-gap) - var(--blok-space-1))']);
+    expect(declared(`${LIST} > [data-blok-item-name='name']`, 'margin-block-end')).toEqual([]);
   });
 });
 
@@ -240,24 +243,28 @@ describe('row menu (T15)', () => {
 
 // notion-motion.md Round 35 (r35-rowmenu.raw, r35-cardmenu.raw): the card menu's "Page" label and the row menu's footer.
 describe('row, card and peek ⋯ menus (Round 35)', () => {
-  // Notion: "Page" (12px/14.4) starts 18.2 under the field, and the first row 41.9 under it.
-  it('sets the "Page" label 18px under the field and its first row 41px under it', () => {
-    const heading = "[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-database-row-menu-heading]";
+  // Menu gap rules 3, 4, 5 and 6: a section label's text sits 10 from the top, 12 under a line, 18 under a search
+  // field, and 9 over its first row. One rule serves every database label in a core menu.
+  it('puts every database section label on the gap rules, its box the text box', () => {
+    const LABELS = ":is([data-blok-database-view-popover-heading], [data-blok-database-row-menu-heading], [data-blok-database-group-menu-heading], [data-blok-database-rollup-setup-label])";
 
-    expect(declared(heading, 'padding-block')).toEqual(['var(--blok-space-1-5) var(--blok-space-2-25)']);
-    expect(declared(heading, 'line-height')).toEqual(['14.4px']);
+    expect(declared(LABELS, 'padding-block')).toEqual(['calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear)) calc(var(--blok-menu-label-gap) - var(--blok-menu-row-gap))']);
+    expect(declared(LABELS, 'line-height')).toEqual(['normal']);
+    expect(declared(`[data-blok-popover-items] > :first-child > ${LABELS}`, 'padding-block-start')).toEqual(['calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset))']);
+    expect(declared(`[data-blok-popover-container]:has(> [data-blok-field='search']) > [data-blok-popover-items] > :first-child > ${LABELS}`, 'padding-block-start')).toEqual(['calc(var(--blok-menu-search-label) - var(--blok-menu-search-gap))']);
+    expect(declared("[data-blok-popover][data-blok-popover-custom-class~='blok-database-card-menu'] [data-blok-database-row-menu-heading]", 'padding-block')).toEqual([]);
   });
 
-  // Notion: "Last edited" in 500, then the 16px avatar and name 4 under it, then the time and the count 2 apart.
-  // The text starts on the menu's content edge.
-  it('lays out the footer as Notion: "Last edited", the person, the time, the count', () => {
-    expect(declared('[data-blok-database-row-menu-footer]', 'padding')).toEqual(['var(--blok-space-2) var(--blok-menu-plate-pad)']);
+  // Menu gap rule 8: "Last edited" in 500 13 under the line, the next note 6 under it, the rest 4 apart, the last
+  // 13 over the card's end. The text starts on the menu's content edge.
+  it('lays out the footer notes on the gap rules: "Last edited", the person, the time, the count', () => {
+    expect(declared('[data-blok-database-row-menu-footer]', 'padding')).toEqual(['calc(var(--blok-menu-note-line) - var(--blok-menu-line-clear)) var(--blok-menu-plate-pad) calc(var(--blok-menu-note-bottom) - var(--blok-menu-plate-inset))']);
+    expect(declared('[data-blok-database-row-menu-footer]', 'line-height')).toEqual(['normal']);
     expect(declared('[data-blok-database-row-menu-footer-label]', 'font-weight')).toEqual(['500']);
-    expect(declared('[data-blok-database-row-menu-footer-person]', 'margin-block-start')).toEqual(['var(--blok-space-1)']);
+    expect(declared('[data-blok-database-row-menu-footer] > [data-blok-database-row-menu-footer-label] + *', 'margin-block-start')).toEqual(['var(--blok-menu-note-title)']);
+    expect(declared('[data-blok-database-row-menu-footer] > * + *', 'margin-block-start')).toEqual(['var(--blok-menu-note-gap)']);
     expect(declared('[data-blok-database-row-menu-footer-person]', 'gap')).toEqual(['var(--blok-space-1)']);
     expect(declared('[data-blok-database-row-menu-footer-person] > :is([data-blok-database-person-avatar], [data-blok-database-person-initial])', 'width')).toEqual(['16px']);
-    expect(declared('[data-blok-database-row-menu-footer-time]', 'margin-block-start')).toEqual(['var(--blok-space-0-5)']);
-    expect(declared('[data-blok-database-row-menu-footer-counts]', 'margin-block-start')).toEqual(['var(--blok-space-0-5)']);
   });
 });
 

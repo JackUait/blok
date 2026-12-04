@@ -2143,7 +2143,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // Measured growth 7,178 (tabs.css 11,722 -> 18,681, colors.css +219).
     const TABS_OPEN_TOP_AND_SIDE_BYTES = 7_178;
     // Menu gap rules (CLAUDE.md): gap tokens, the shared label and line rules, database label gaps. Measured growth.
-    const MENU_GAP_RULES_BYTES = 8_862;
+    const MENU_GAP_RULES_BYTES = 8_883;
     // file.css: the object on a file card — pages, editor tab, filmstrip, record, folder, punch card (measured file.css growth).
     const FILE_CARD_OBJECT_BYTES = 27_626;
     // emoji-picker.css: the database icon pickers' keyboard highlight (measured emoji-picker.css growth).

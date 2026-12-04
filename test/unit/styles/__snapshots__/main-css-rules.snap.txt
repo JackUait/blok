@@ -10941,7 +10941,7 @@ button[data-blok-database-layout-group-name], button[data-blok-database-layout-p
 }
 
 [data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-list-heading] > [data-blok-database-property-type-search] {
-  margin-block: calc((1lh - 20px) / 2);
+  margin-block: calc((1lh - var(--blok-menu-icon-box)) / 2);
 }
 
 [data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-body] > [data-blok-database-property-type-search-input] {

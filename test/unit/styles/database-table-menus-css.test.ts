@@ -662,7 +662,7 @@ describe('header "+" type picker (Round 44)', () => {
 
     expect(declared(heading, 'padding-block')).toEqual(['calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) var(--blok-menu-label-gap)']);
     expect(declared(heading, 'line-height')).toEqual(['normal']);
-    expect(declared(`${heading} > [data-blok-database-property-type-search]`, 'margin-block')).toEqual(['calc((1lh - 20px) / 2)']);
+    expect(declared(`${heading} > [data-blok-database-property-type-search]`, 'margin-block')).toEqual(['calc((1lh - var(--blok-menu-icon-box)) / 2)']);
   });
 
   // magnifyingGlassSmall fill rgb(142, 139, 134), not the label's ink.

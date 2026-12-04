@@ -6915,7 +6915,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
 
 /* The 20px magnifier overhangs the line, so the heading's box stays the text's own box. */
 [data-blok-database-property-type-layout='grid'] [data-blok-database-property-type-list-heading] > [data-blok-database-property-type-search] {
-  margin-block: calc((1lh - 20px) / 2);
+  margin-block: calc((1lh - var(--blok-menu-icon-box)) / 2);
 }
 
 /* notion-motion.md Round 44 §3: the field sits 2 under where the first type was. Its text starts 6 inside it. */

@@ -443,15 +443,14 @@ describe('PopoverItemDefault', () => {
     expect(element.className).toContain('outline-hidden');
   });
 
-  it('does not truncate title text when secondary label is present', () => {
+  it('ends a title too long for its row in an ellipsis, clipping on x only', () => {
     const { element } = createItem({ secondaryLabel: '#####' });
     const title = element.querySelector<HTMLElement>('[data-blok-testid="popover-item-title"]');
+    const classes = title?.className.split(' ') ?? [];
 
-    expect(title).not.toBeNull();
-    expect(title?.className).not.toContain('overflow-hidden');
-    expect(title?.className).not.toContain('text-ellipsis');
-    expect(title?.className).not.toContain('min-w-0');
-    expect(title?.className).toContain('whitespace-nowrap');
+    expect(classes).toEqual(expect.arrayContaining(['min-w-0', 'overflow-x-clip', 'text-ellipsis', 'whitespace-nowrap']));
+    // overflow: hidden would cut marks above and below the line (Myanmar).
+    expect(classes).not.toContain('overflow-hidden');
   });
 
   it('registers tooltip on hover for secondary label showing only the readable shortcut', () => {

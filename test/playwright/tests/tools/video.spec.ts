@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt, TEST_PAGE_URL } from '../helpers/ensure-build';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
+import { menuWidth } from '../../../../src/components/utils/popover/menu-width';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 const HOLDER_ID = 'blok';
@@ -891,7 +892,7 @@ test.describe('read-only right-click menu', () => {
   // offsetWidth/offsetHeight ignore the open animation's scale.
   const size = (card: Locator): Promise<{ width: number; height: number }> => card.evaluate((el: HTMLElement) => ({ width: el.offsetWidth, height: el.offsetHeight }));
 
-  test('opens where the pointer is, 265px wide, and spills past a short picture instead of clipping', async ({ page }) => {
+  test('opens where the pointer is, at its menu width table width, and spills past a short picture instead of clipping', async ({ page }) => {
     await openReadOnly(page);
     const video = page.getByTestId('video-player');
 
@@ -908,7 +909,7 @@ test.describe('read-only right-click menu', () => {
     // The card grows from its corner under the pointer, so that corner holds still while it opens.
     expect(Math.abs(c.x - v.x - 40)).toBeLessThanOrEqual(1);
     expect(Math.abs(c.y - v.y - 30)).toBeLessThanOrEqual(1);
-    expect((await size(card)).width).toBe(265);
+    expect((await size(card)).width).toBe(menuWidth('video-context-menu'));
   });
 
   test('flips to the pointer\'s left and above it near the picture\'s far corner', async ({ page }) => {

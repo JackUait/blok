@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { DatabaseData } from '../../../../src/tools/database/types';
 import { NO_VALUE_GROUP_KEY } from '../../../../src/tools/database/group-keys';
 import { buildDatabase, makeDoc, rowSeed } from './structure-harness';
+import { menuWidthPx } from '../../../../src/components/utils/popover/menu-width';
 
 vi.mock('../../../../src/blok', () => ({
   Blok: class MockBlok {
@@ -147,7 +148,7 @@ describe('table group header aggregation', () => {
     expect(el.querySelector('[data-blok-database-table-group-count]')).toBeNull();
   });
 
-  it('clicking a count opens the group calculation menu, with no None row, 200 wide', () => {
+  it('clicking a count opens the group calculation menu, with no None row, at its menu width table width', () => {
     const { el } = buildDatabase(seed(), 'db', { ...data(), views: [{ ...data().views[0], hideGroupAggregation: false }] });
     const count = countOf(el, 'red');
 
@@ -158,7 +159,7 @@ describe('table group header aggregation', () => {
 
     expect(popover?.textContent).toContain('tools.database.calcCount');
     expect(popover?.textContent).toContain('tools.database.calcPercent');
-    expect(popover?.closest<HTMLElement>('[style*="--width"]')?.style.getPropertyValue('--width')).toBe('200px');
+    expect(popover?.closest<HTMLElement>('[style*="--width"]')?.style.getPropertyValue('--width')).toBe(menuWidthPx('db-group-calc-menu'));
     expect(popover?.textContent).not.toContain('tools.database.calcNone');
     expect(el.querySelector('[data-group-key="red"] [data-blok-database-table-group-header]')?.hasAttribute('data-popover-open')).toBe(true);
   });

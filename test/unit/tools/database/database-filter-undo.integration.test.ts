@@ -178,22 +178,26 @@ describe('view filter undo', () => {
     const input = q('database-filter-value');
 
     if (!(input instanceof HTMLInputElement)) throw new Error('no value input');
-    const wait = (ms: number): Promise<void> => new Promise(resolve => {
-      setTimeout(resolve, ms);
-    });
     const key = (text: string): void => {
       input.value = text;
       input.dispatchEvent(new Event('input', { bubbles: true }));
     };
 
-    key('n');
-    await wait(160);
-    key('no');
-    await wait(160 + pause);
-    key('not');
-    await wait(160);
-    key('note');
-    await wait(1500);
+    // Undo merges saves under 709ms apart by Date.now(); the 300ms case is ~90ms inside
+    // that, so a late real timer split it. A fake clock keeps the gaps exact.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: Date.now() });
+    try {
+      key('n');
+      await vi.advanceTimersByTimeAsync(160);
+      key('no');
+      await vi.advanceTimersByTimeAsync(160 + pause);
+      key('not');
+      await vi.advanceTimersByTimeAsync(160);
+      key('note');
+      await vi.advanceTimersByTimeAsync(1500);
+    } finally {
+      vi.useRealTimers();
+    }
     await escape();
 
     return input;

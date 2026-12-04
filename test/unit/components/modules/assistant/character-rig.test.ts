@@ -32,6 +32,9 @@ const part = (host: HTMLElement, name: string): SVGElement => {
 
 const parts = (host: HTMLElement, name: string): SVGElement[] => [...host.querySelectorAll<SVGElement>(`[data-blok-character-part="${name}"]`)];
 
+/** The copies of his face parts inside the mask that cuts them out of a filled body. */
+const cuts = (host: HTMLElement, name: string): SVGElement[] => [...host.querySelectorAll<SVGElement>(`[data-blok-character-cut="${name}"]`)];
+
 const num = (element: Element, attribute: string): number => Number(element.getAttribute(attribute));
 
 const eyeHeight = (host: HTMLElement): number => num(parts(host, 'eye')[0], 'height');
@@ -92,7 +95,8 @@ describe('Blok character: the rig', () => {
       const names = [...host.querySelectorAll('[data-blok-character-part]')].map((element) => element.getAttribute('data-blok-character-part'));
 
       expect(names.sort()).toEqual(['all', 'body', 'doodle', 'eye', 'eye', 'face', 'flat', 'flat', 'joy', 'joy']);
-      expect(host.querySelectorAll('rect, path')).toHaveLength(8);
+      // The mask on his body holds a second, cut copy of his eyes.
+      expect([...host.querySelectorAll('rect, path')].filter((shape) => shape.closest('mask') === null)).toHaveLength(8);
     });
 
     it('keeps the 1.25px line on his body at 20 and at 24 px', () => {
@@ -116,6 +120,42 @@ describe('Blok character: the rig', () => {
 
       expect(num(part(big, 'doodle'), 'stroke-width')).toBeCloseTo(1.25 * 20 / 24 * DOODLE_PEN, 3);
       expect(DOODLE_PEN).toBeLessThan(0.75);
+    });
+
+    it('carries a cut copy of his face in a mask on his body, so a filled body shows his eyes as holes', () => {
+      const other = document.createElement('span');
+
+      new CharacterRig(other, 20, () => 0.5);
+
+      const mask = host.querySelector('mask');
+      const body = part(host, 'body').querySelector('rect');
+
+      expect(mask?.id ?? '').not.toBe('');
+      expect(body?.getAttribute('mask')).toBe(`url(#${mask?.id})`);
+      expect(other.querySelector('mask')?.id).not.toBe(mask?.id);
+      expect([cuts(host, 'face'), cuts(host, 'eye'), cuts(host, 'joy'), cuts(host, 'flat')].map((list) => list.length)).toEqual([1, 2, 2, 2]);
+      expect(cuts(host, 'eye').every((eye) => mask?.contains(eye))).toBe(true);
+      // The face he shows is marked, so a stylesheet can hide it when the cut one does the work.
+      expect(part(host, 'face').hasAttribute('data-blok-character-ink')).toBe(true);
+    });
+
+    it('moves the cut face with the face he shows: blinks, glances and happy eyes', () => {
+      world.pointer = [400, 300];
+      world.activeAt = 0;
+      rig.press();
+      run(rig, world, 0.4);
+
+      expect(cuts(host, 'eye').map((eye) => [eye.getAttribute('y'), eye.getAttribute('height'), eye.getAttribute('rx')])).toEqual(parts(host, 'eye').map((eye) => [eye.getAttribute('y'), eye.getAttribute('height'), eye.getAttribute('rx')]));
+      expect(num(cuts(host, 'eye')[0], 'height')).toBeLessThan(0.7);
+      expect(cuts(host, 'face')[0].getAttribute('transform')).toBe(part(host, 'face').getAttribute('transform'));
+      expect(cuts(host, 'face')[0].getAttribute('transform')).not.toBe('translate(0.000 0.000)');
+
+      rig.release(world);
+      rig.setState('done', world);
+      run(rig, world, 0.3);
+
+      expect(cuts(host, 'joy').map(shown)).toEqual([true, true]);
+      expect(cuts(host, 'eye').map(shown)).toEqual([false, false]);
     });
 
     it('is hidden from assistive tech and cannot take focus', () => {
@@ -425,6 +465,35 @@ describe('Blok character: the rig', () => {
 
       run(rig, world, 0.8);
       expect(shown(parts(host, 'joy')[0])).toBe(false);
+    });
+
+    it('is pleased while he is stroked, and a brush past him does nothing', () => {
+      // A brush: a few px, once.
+      rig.stroke(8, world);
+      run(rig, world, 0.2);
+      expect(shown(parts(host, 'joy')[0])).toBe(false);
+
+      // Stroked back and forth: 8px every 50ms.
+      Array.from({ length: 12 }).forEach(() => {
+        rig.stroke(8, world);
+        run(rig, world, 0.05);
+      });
+      expect(shown(parts(host, 'joy')[0])).toBe(true);
+
+      // Left alone, it wears off.
+      run(rig, world, 1.5);
+      expect(shown(parts(host, 'joy')[0])).toBe(false);
+    });
+
+    it('stays awake while he is stroked', () => {
+      run(rig, world, SLEEPY_AFTER - 1);
+      Array.from({ length: 12 }).forEach(() => {
+        rig.stroke(8, world);
+        run(rig, world, 0.05);
+      });
+      run(rig, world, 3);
+
+      expect(eyeHeight(host)).toBeGreaterThan(3);
     });
 
     it('looks down with his loops low for 1.1s after sadden()', () => {

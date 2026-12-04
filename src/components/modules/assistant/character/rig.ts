@@ -31,6 +31,10 @@ const MARK_PATH: Record<Exclude<Mark, ''>, string> = { line: LINE, tangle: TANGL
 /** How far the pointer is, in px, when his eyes are turned all the way. */
 const GAZE_RANGE = 90;
 
+/** Px of stroking that pleases him, and how many px wear off each second: a pointer that only crosses him never gets there. */
+const STROKE_PLEASES = 36;
+const STROKE_FADES = 45;
+
 const spring = (k: number, x = 0): Spring => ({ x, v: 0, t: x, k });
 
 /** Critically damped: lands once and never passes its target. */
@@ -44,7 +48,8 @@ const step = (s: Spring, dt: number): void => {
 /** The pen: slow, fast, slow. */
 const ease = (q: number): number => (q < 0.5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2);
 
-const part = <T extends SVGElement>(svg: SVGSVGElement, name: string): T[] => [...svg.querySelectorAll<T>(`[data-blok-character-part="${name}"]`)];
+/** A part he shows, and its copy in the mask that cuts it out of a filled body. */
+const part = <T extends SVGElement>(svg: SVGSVGElement, name: string): T[] => [...svg.querySelectorAll<T>(`[data-blok-character-part="${name}"], [data-blok-character-cut="${name}"]`)];
 
 /** The pose one frame asks for, before the springs move toward it. */
 interface Pose {
@@ -67,7 +72,7 @@ export class CharacterRig {
   public gaze: (() => Point | null) | null = null;
 
   private readonly all: SVGElement;
-  private readonly face: SVGElement;
+  private readonly faces: SVGElement[];
   private readonly doodle: SVGElement;
   private readonly eyes: SVGElement[];
   private readonly joy: SVGElement[];
@@ -93,6 +98,8 @@ export class CharacterRig {
   private born = 0;
   private activeAt = 0;
   private pressed = false;
+  /** Px of side-to-side pointer travel over him that has not worn off yet. */
+  private stroked = 0;
   private joyUntil = 0;
   private sadUntil = 0;
   private pulseUntil = 0;
@@ -126,7 +133,7 @@ export class CharacterRig {
     this.svg = buildCharacter(size);
     this.line = 1.25 * 20 / size;
     [this.all] = part(this.svg, 'all');
-    [this.face] = part(this.svg, 'face');
+    this.faces = part(this.svg, 'face');
     [this.doodle] = part(this.svg, 'doodle');
     this.eyes = part(this.svg, 'eye');
     this.joy = part(this.svg, 'joy');
@@ -161,6 +168,19 @@ export class CharacterRig {
     }
   }
 
+  /**
+   * The pointer moved `distance` px across him. Enough of it in a short while pleases him.
+   * @param distance - px moved since the last call
+   * @param world - the clock and the pointer
+   */
+  public stroke(distance: number, world: CharacterWorld): void {
+    this.stroked += Math.abs(distance);
+    if (this.stroked > STROKE_PLEASES) {
+      this.joyUntil = Math.max(this.joyUntil, world.now + 0.45);
+      this.activeAt = world.now;
+    }
+  }
+
   /** Pleased for a moment, as after Keep. */
   public cheer(world: CharacterWorld): void {
     this.joyUntil = world.now + 1.1;
@@ -184,6 +204,9 @@ export class CharacterRig {
    */
   public frame(dt: number, world: CharacterWorld, still = false): void {
     const now = world.now;
+
+    this.stroked = Math.max(0, this.stroked - STROKE_FADES * dt);
+
     const mood = this.mood(world);
     const box = this.svg.getBoundingClientRect();
     const centre: Point = [box.left + box.width / 2, box.top + box.height / 2];
@@ -430,7 +453,7 @@ export class CharacterRig {
       this.flat.forEach((eye) => eye.setAttribute('display', facing === 'flat' ? 'inline' : 'none'));
     }
     this.all.setAttribute('transform', `translate(${(s.fx.x * 0.5).toFixed(3)} ${s.by.x.toFixed(3)}) rotate(${s.lean.x.toFixed(2)} 10 16.4) translate(10 16.4) scale(${s.sx.x.toFixed(4)} ${(s.sy.x + breath).toFixed(4)}) translate(-10 -16.4)`);
-    this.face.setAttribute('transform', `translate(${(s.fx.x + s.gx.x * 0.9).toFixed(3)} ${(s.fy.x + s.gy.x * 0.7 + sad).toFixed(3)})`);
+    this.faces.forEach((face) => face.setAttribute('transform', `translate(${(s.fx.x + s.gx.x * 0.9).toFixed(3)} ${(s.fy.x + s.gy.x * 0.7 + sad).toFixed(3)})`));
     this.eyes.forEach((eye) => {
       eye.setAttribute('y', (EYE_Y - height / 2).toFixed(3));
       eye.setAttribute('height', height.toFixed(3));

@@ -64,7 +64,7 @@ describe('Blok character: on the page', () => {
     });
   };
 
-  const mount = (size: 20 | 24 = 20): Character => {
+  const mount = (size: 20 | 24 | 28 = 20): Character => {
     const character = mountCharacter(host, size);
 
     made.push(character);
@@ -137,6 +137,36 @@ describe('Blok character: on the page', () => {
     play(0.3);
 
     expect(joy(host)?.getAttribute('display')).toBe('inline');
+  });
+
+  it('is pleased when the pointer strokes him from side to side', () => {
+    mount(28);
+    show(true);
+    play(0.2);
+
+    const move = (clientX: number): void => {
+      host.dispatchEvent(new MouseEvent('pointermove', { clientX, clientY: 10, bubbles: true }));
+      play(0.05);
+    };
+
+    [0, 9, 0, 9, 0, 9, 0, 9, 0, 9, 0, 9].forEach(move);
+
+    expect(joy(host)?.getAttribute('display')).toBe('inline');
+    expect(host.querySelector('svg')?.getAttribute('width')).toBe('28');
+    // The stage keeps one pointer for every test in this file.
+    document.documentElement.dispatchEvent(new Event('pointerleave'));
+  });
+
+  it('is not moved by a pointer that only crosses him', () => {
+    mount();
+    show(true);
+    play(0.2);
+    host.dispatchEvent(new MouseEvent('pointermove', { clientX: 0, clientY: 10, bubbles: true }));
+    host.dispatchEvent(new MouseEvent('pointermove', { clientX: 20, clientY: 10, bubbles: true }));
+    play(0.2);
+
+    expect(joy(host)?.getAttribute('display')).not.toBe('inline');
+    document.documentElement.dispatchEvent(new Event('pointerleave'));
   });
 
   it('squashes when his spot is pressed and is pleased when the press ends anywhere', () => {

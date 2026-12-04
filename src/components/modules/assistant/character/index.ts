@@ -88,7 +88,7 @@ const prefersStill = (): boolean => typeof matchMedia === 'function' && matchMed
  * @param host - the element that holds him; its content is replaced
  * @param size - the px he is shown at
  */
-export const mountCharacter = (host: HTMLElement, size: 20 | 24): Character => {
+export const mountCharacter = (host: HTMLElement, size: 20 | 24 | 28): Character => {
   const rig = new CharacterRig(host, size);
   const spots: Array<[HTMLElement, string, EventListener]> = [];
   // Without the observer nothing would ever stop his frames, so he stands still.
@@ -97,6 +97,23 @@ export const mountCharacter = (host: HTMLElement, size: 20 | 24): Character => {
     : new IntersectionObserver((entries) => entries.forEach((entry) => (entry.isIntersecting ? join(rig) : leave(rig))));
 
   observer?.observe(host);
+
+  const stroking = { last: null as number | null };
+  const onStroke = (event: Event): void => {
+    if (!(event instanceof MouseEvent)) {
+      return;
+    }
+    if (stroking.last !== null) {
+      rig.stroke(event.clientX - stroking.last, stage.world);
+    }
+    stroking.last = event.clientX;
+  };
+  const onStrokeEnd = (): void => {
+    stroking.last = null;
+  };
+
+  host.addEventListener('pointermove', onStroke, { passive: true });
+  host.addEventListener('pointerleave', onStrokeEnd);
 
   /** Off screen or still, a change shows at once as a pose. */
   const pose = (): void => {
@@ -136,6 +153,8 @@ export const mountCharacter = (host: HTMLElement, size: 20 | 24): Character => {
     destroy: (): void => {
       observer?.disconnect();
       leave(rig);
+      host.removeEventListener('pointermove', onStroke);
+      host.removeEventListener('pointerleave', onStrokeEnd);
       spots.splice(0).forEach(([target, type, listener]) => target.removeEventListener(type, listener));
     },
   };

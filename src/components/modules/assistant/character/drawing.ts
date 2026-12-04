@@ -33,6 +33,11 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const PART = 'data-blok-character-part';
 
+/** The copy of a face part inside the body's mask. */
+const CUT = 'data-blok-character-cut';
+
+const masks = { made: 0 };
+
 const svgNode = (tag: string, attributes: Record<string, string>, children: SVGElement[] = []): SVGElement => {
   const node = document.createElementNS(SVG_NS, tag);
 
@@ -54,11 +59,16 @@ export const buildCharacter = (size: number): SVGSVGElement => {
   const eyeLine = String(Math.max(Number(line), 0.85));
   const ink = { fill: 'none', stroke: 'currentColor', 'stroke-width': line, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
   const eyeInk = { fill: 'none', stroke: 'currentColor', 'stroke-width': eyeLine, 'stroke-linecap': 'round', display: 'none' };
-  const eyes = EYE_X.flatMap((x) => [
-    svgNode('rect', { [PART]: 'eye', x: String(x - EYE_WIDTH / 2), width: String(EYE_WIDTH), fill: 'currentColor' }),
-    svgNode('path', { [PART]: 'joy', d: `M${x - 1.25} ${EYE_Y + 0.55}q1.25 -1.9 2.5 0`, ...eyeInk }),
-    svgNode('path', { [PART]: 'flat', d: `M${x - 1.2} ${EYE_Y}h2.4`, ...eyeInk }),
+  const eyesMarked = (mark: string): SVGElement[] => EYE_X.flatMap((x) => [
+    svgNode('rect', { [mark]: 'eye', x: String(x - EYE_WIDTH / 2), width: String(EYE_WIDTH), fill: 'currentColor' }),
+    svgNode('path', { [mark]: 'joy', d: `M${x - 1.25} ${EYE_Y + 0.55}q1.25 -1.9 2.5 0`, ...eyeInk }),
+    svgNode('path', { [mark]: 'flat', d: `M${x - 1.2} ${EYE_Y}h2.4`, ...eyeInk }),
   ]);
+
+  masks.made += 1;
+
+  // Several of him share a page, and a mask is found by id.
+  const maskId = `blok-character-cut-${masks.made}`;
   const svg = document.createElementNS(SVG_NS, 'svg');
 
   Object.entries({
@@ -73,8 +83,14 @@ export const buildCharacter = (size: number): SVGSVGElement => {
   svg.append(svgNode('g', { [PART]: 'all' }, [
     // pathLength 1: the pen's place on the line is a 0..1 dash offset.
     svgNode('path', { [PART]: 'doodle', d: LOOPS, pathLength: '1', ...ink, 'stroke-width': String(Number((Number(line) * DOODLE_PEN).toFixed(4))) }),
-    svgNode('g', { [PART]: 'body' }, [svgNode('rect', { x: '3.6', y: '5.9', width: '12.8', height: '12.8', rx: '3.6', ...ink })]),
-    svgNode('g', { [PART]: 'face' }, eyes),
+    // Black in a mask is a hole: a filled body (dark theme) shows his eyes cut out of it.
+    // An outlined body has nothing there to cut, so the mask changes nothing.
+    svgNode('mask', { id: maskId, maskUnits: 'userSpaceOnUse', x: '-10', y: '-10', width: '40', height: '40' }, [
+      svgNode('rect', { x: '-10', y: '-10', width: '40', height: '40', fill: '#fff' }),
+      svgNode('g', { [CUT]: 'face', color: '#000' }, eyesMarked(CUT)),
+    ]),
+    svgNode('g', { [PART]: 'body' }, [svgNode('rect', { x: '3.6', y: '5.9', width: '12.8', height: '12.8', rx: '3.6', mask: `url(#${maskId})`, ...ink })]),
+    svgNode('g', { [PART]: 'face', 'data-blok-character-ink': '' }, eyesMarked(PART)),
   ]));
 
   return svg;

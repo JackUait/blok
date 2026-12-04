@@ -1513,14 +1513,20 @@ internal sealed partial class CollabRoomManager : ICollabRoomManager, ICollabDoc
   /// </summary>
   internal async Task SettleAsync()
   {
-    foreach (var room in LiveRooms())
-    {
-      await room.SettleAsync();
-    }
+    await SettleRoomsAsync();
 
     if (signalHub is not null)
     {
       await signalHub.SettleAsync();
+    }
+  }
+
+  /// <summary>Test hook: every room's queued work, without waiting on the signal pump.</summary>
+  internal async Task SettleRoomsAsync()
+  {
+    foreach (var room in LiveRooms())
+    {
+      await room.SettleAsync();
     }
   }
 

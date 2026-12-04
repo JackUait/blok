@@ -2268,6 +2268,11 @@ async fn a_hung_observer_call_times_out_and_later_signals_still_flow() {
     tokio::time::timeout(Duration::from_secs(30), observer.entered.notified())
         .await
         .expect("the first signal reached the observer");
+    // The minute also evicted the room, which may still be releasing its
+    // session: 30 s more before that ends would abandon the release.
+    for room in b.manager.live_rooms() {
+        room.settle().await;
+    }
     *b.clock.lock().unwrap() += Duration::from_secs(30);
     b.timers.advance(Duration::from_secs(30));
     tokio::time::timeout(Duration::from_secs(60), b.manager.settle())

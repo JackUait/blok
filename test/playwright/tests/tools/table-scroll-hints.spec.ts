@@ -240,9 +240,11 @@ test.describe('a wide table on the page', () => {
       window.tableHintChanges = 0;
     });
 
+    // Hovering an off-screen cell scrolls the table, and the thumb with it: read the thumb after.
+    // A press beside the thumb starts a glide that would undo the scroll to the end below.
+    await page.locator('[data-blok-table-cell]').nth(11).hover();
     const thumb = await box(page, THUMB);
 
-    await page.locator('[data-blok-table-cell]').nth(11).hover();
     await page.mouse.move(thumb.left + 40, thumb.top + 2);
     await page.mouse.down();
     await page.mouse.move(thumb.left + 200, thumb.top + 2, { steps: 5 });
@@ -254,6 +256,8 @@ test.describe('a wide table on the page', () => {
       setTimeout(resolve, 600);
     }));
 
+    // Still at the end: no glide from a missed press pulled it back.
+    expect(await scrollLeft(page)).toBe(await maxScroll(page));
     expect(await page.evaluate(() => window.tableHintChanges)).toBe(0);
   });
 

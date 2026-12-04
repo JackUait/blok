@@ -153,13 +153,20 @@ async fn expect_sends_continue_only_when_the_read_must_wait() {
     let head = "POST /read HTTP/1.1\r\nHost: x\r\nExpect: 100-continue\r\nContent-Length: 2\r\nConnection: close\r\n\r\n";
     let mut conn = connect(server.address).await;
     write(&mut conn, format!("{head}o").as_bytes()).await;
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    // The rest goes only once the 100 Continue came, as a client sends it:
+    // a fixed pause let a slow server read both bytes at once.
+    let continued = b"HTTP/1.1 100 Continue\r\n\r\n";
+    let mut first = vec![0u8; continued.len()];
+    tokio::time::timeout(Duration::from_secs(5), conn.read_exact(&mut first))
+        .await
+        .expect("a 100 Continue")
+        .unwrap();
+    assert_eq!(first, continued);
     write(&mut conn, b"k").await;
     let got =
         String::from_utf8_lossy(&read_all(&mut conn, Duration::from_secs(2)).await).into_owned();
     assert!(
-        got.starts_with("HTTP/1.1 100 Continue\r\n\r\nHTTP/1.1 200 OK\r\n")
-            && got.contains("read ok"),
+        got.starts_with("HTTP/1.1 200 OK\r\n") && got.contains("read ok"),
         "{got:?}"
     );
 }

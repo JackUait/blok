@@ -44,7 +44,12 @@ func trickleAfter(t *testing.T, address, head, body string, size int, gap, pause
 	}()
 	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	answer, _ := io.ReadAll(conn)
-	lines := strings.Split(string(answer), "\r\n")
+	return withoutDate(string(answer))
+}
+
+// withoutDate drops the lines that differ per run or per host.
+func withoutDate(answer string) string {
+	lines := strings.Split(answer, "\r\n")
 	kept := lines[:0]
 	for _, line := range lines {
 		if !strings.HasPrefix(line, "Date: ") && line != "Server: Kestrel" {

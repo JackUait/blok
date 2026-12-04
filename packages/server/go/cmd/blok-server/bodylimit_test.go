@@ -213,8 +213,24 @@ func TestExpectSendsContinueOnlyWhenTheReadMustWait(t *testing.T) {
 	if got := trickle(t, address, head+"ab", "", 1, 0); got != answer {
 		t.Errorf("the body with the head: got %q", got)
 	}
-	if got := trickleAfter(t, address, head+"a", "b", 1, 0, 200*time.Millisecond); got != "HTTP/1.1 100 Continue\r\n\r\n"+answer {
-		t.Errorf("part of the body with the head: got %q", got)
+	// The rest goes only once the 100 Continue came, as a client sends it:
+	// a fixed pause let a slow server read both bytes at once.
+	conn, err := net.Dial("tcp", address)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	_, _ = io.WriteString(conn, head+"a")
+	continued := "HTTP/1.1 100 Continue\r\n\r\n"
+	first := make([]byte, len(continued))
+	if _, err := io.ReadFull(conn, first); err != nil || string(first) != continued {
+		t.Fatalf("part of the body with the head: got %q, %v", first, err)
+	}
+	_, _ = io.WriteString(conn, "b")
+	rest, _ := io.ReadAll(conn)
+	if got := withoutDate(string(rest)); got != answer {
+		t.Errorf("part of the body with the head: then %q", got)
 	}
 }
 

@@ -845,3 +845,26 @@ func TestBareLineFeedsAreRefusedAsTheCSharpHostRefusesThem(t *testing.T) {
 		t.Errorf("a seven-byte version: %d, want 400", status)
 	}
 }
+
+// A 100 Continue armed for a body is for a read that waits on that body.
+// Once the body is all handed on, the next socket read is for the next
+// request (net/http reads ahead after a body ends), and Kestrel sends
+// nothing then.
+func TestAContinueArmedForABodyIsNotSentByTheNextRequestsRead(t *testing.T) {
+	in := "POST /p HTTP/1.1\r\nHost: x\r\nExpect: 100-continue\r\nContent-Length: 2\r\n\r\nab"
+	stream := &targetStream{src: strings.NewReader(in)}
+	buf := make([]byte, 4096)
+	for read := 0; read < len(in); {
+		n, err := stream.Read(buf)
+		if err != nil {
+			t.Fatal(err)
+		}
+		read += n
+	}
+	sent := false
+	stream.armContinue(func() { sent = true })
+	_, _ = stream.Read(buf)
+	if sent {
+		t.Fatal("a read after the body sent its 100 Continue")
+	}
+}

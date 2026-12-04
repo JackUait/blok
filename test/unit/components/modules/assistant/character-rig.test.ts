@@ -526,6 +526,22 @@ describe('Blok character: the rig', () => {
       expect(Math.max(...heights)).toBeLessThanOrEqual(target + 1e-6);
     });
 
+    it('lands once at 30 frames a second too, the longest frame the stage hands him', () => {
+      const frame = 0.033;
+      const heights: number[] = [];
+
+      rig.setState('listen', world);
+      Array.from({ length: 45 }).forEach(() => {
+        Object.assign(world, { now: world.now + frame });
+        rig.frame(frame, world);
+        heights.push(eyeHeight(host));
+      });
+
+      expect(heights.at(-1)).toBeCloseTo(3.4 * 1.22, 1);
+      heights.slice(1).forEach((value, index) => expect(value).toBeGreaterThanOrEqual(heights[index] - 1e-9));
+      expect(scaleOf(part(host, 'all'))[1]).toBeCloseTo(1.055, 1);
+    });
+
     it('settle() puts him in a still pose for the state, with the mark fully drawn', () => {
       rig.setState('listen', world);
       rig.settle(world);

@@ -35,6 +35,9 @@ const GAZE_RANGE = 90;
 const STROKE_PLEASES = 36;
 const STROKE_FADES = 45;
 
+/** Longest spring step, in seconds. Past ~20ms the stiffest spring (k 1600) swings wider each step. */
+const SPRING_STEP = 1 / 120;
+
 const spring = (k: number, x = 0): Spring => ({ x, v: 0, t: x, k });
 
 /** Critically damped: lands once and never passes its target. */
@@ -230,7 +233,9 @@ export class CharacterRig {
     if (still) {
       Object.values(this.s).forEach((s) => Object.assign(s, { x: s.t, v: 0 }));
     } else {
-      Object.values(this.s).forEach((s) => step(s, dt));
+      const steps = Math.ceil(dt / SPRING_STEP);
+
+      Object.values(this.s).forEach((s) => Array.from({ length: steps }).forEach(() => step(s, dt / steps)));
     }
 
     this.draw(now, mood, glad, still);

@@ -280,19 +280,28 @@ internal sealed class CollabChangeSignalHub
   }
 
   /// <summary>Runs one call, giving up after <see cref="CallTimeout"/>. A call that ignores its token keeps running, unawaited.</summary>
+  // One deadline, armed before the call starts. A timer armed after the call returns its task
+  // misses a host clock that moved in between, and then the pump waits forever.
   private async Task<T> BoundedAsync<T>(Func<CancellationToken, Task<T>> call)
   {
     using var deadline = new CancellationTokenSource(CallTimeout, time);
 
-    return await call(deadline.Token).WaitAsync(CallTimeout, time);
+    try
+    {
+      return await call(deadline.Token).WaitAsync(deadline.Token);
+    }
+    catch (OperationCanceledException) when (deadline.IsCancellationRequested)
+    {
+      throw new TimeoutException();
+    }
   }
 
-  private async Task BoundedAsync(Func<CancellationToken, Task> call)
-  {
-    using var deadline = new CancellationTokenSource(CallTimeout, time);
-
-    await call(deadline.Token).WaitAsync(CallTimeout, time);
-  }
+  private async Task BoundedAsync(Func<CancellationToken, Task> call) =>
+      await BoundedAsync(async token =>
+      {
+        await call(token);
+        return true;
+      });
 
   private async Task SignalAsync(string documentId, Window window)
   {

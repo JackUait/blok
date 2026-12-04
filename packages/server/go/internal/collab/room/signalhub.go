@@ -230,6 +230,11 @@ func (h *signalHub) event(event AuditEvent) {
 func (h *signalHub) bounded(call func(ctx context.Context) error) error {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	// Armed before the call starts: a call that moves the host's clock
+	// first would leave a later timer short of it, and the pump waits forever.
+	expired := make(chan struct{})
+	stop := h.timers.AfterFunc(SignalCallTimeout, func() { close(expired) })
+	defer stop()
 	done := make(chan error, 1)
 	go func() {
 		defer func() {
@@ -239,9 +244,6 @@ func (h *signalHub) bounded(call func(ctx context.Context) error) error {
 		}()
 		done <- call(ctx)
 	}()
-	expired := make(chan struct{})
-	stop := h.timers.AfterFunc(SignalCallTimeout, func() { close(expired) })
-	defer stop()
 	select {
 	case err := <-done:
 		return err

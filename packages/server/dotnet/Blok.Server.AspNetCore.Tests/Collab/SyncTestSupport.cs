@@ -833,10 +833,18 @@ internal sealed class SyncClient(WebSocket socket) : IAsyncDisposable
 
       if (answer && socket.State == WebSocketState.CloseReceived)
       {
-        await socket.CloseOutputAsync(
-            WebSocketCloseStatus.NormalClosure,
-            "",
-            Deadline.Token());
+        // The answer is best effort, as in the Go and Rust twins: a rejected
+        // handshake waits only 250 ms for it, and a slow runner answers late.
+        try
+        {
+          await socket.CloseOutputAsync(
+              WebSocketCloseStatus.NormalClosure,
+              "",
+              Deadline.Token());
+        }
+        catch (Exception error) when (error is IOException or ObjectDisposedException or WebSocketException)
+        {
+        }
       }
 
       return ((int)(socket.CloseStatus ?? WebSocketCloseStatus.Empty), socket.CloseStatusDescription ?? "");

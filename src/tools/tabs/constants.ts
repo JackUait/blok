@@ -14,6 +14,7 @@ export const TABS_ATTR = {
   /** On the strip and the panels while the tabs stand in a column. */
   side: 'data-blok-tabs-side',
   tray: 'data-blok-tabs-tray',
+  liftable: 'data-blok-tabs-liftable',
   panels: 'data-blok-tabs-panels',
   renameInput: 'data-blok-tabs-rename-input',
   tab: 'data-blok-tab',

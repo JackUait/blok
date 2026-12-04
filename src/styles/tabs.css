@@ -55,7 +55,7 @@
   align-items: flex-start;
   width: var(--blok-tabs-side-width);
   padding-inline: 0;
-  padding-block: var(--blok-radius-tabs) var(--blok-space-2);
+  padding-block: var(--blok-radius-tabs);
   margin-block-end: 0;
   margin-inline-end: calc(-1 * var(--blok-border-width-hairline));
 }
@@ -342,6 +342,7 @@
   cursor: pointer;
   transition:
     background-color var(--blok-duration-base) var(--blok-ease-standard),
+    color var(--blok-duration-base) var(--blok-ease-standard),
     opacity var(--blok-duration-standard) var(--blok-ease-standard);
 }
 
@@ -361,9 +362,10 @@
   justify-content: flex-start;
   gap: var(--blok-space-1-5);
   width: auto;
-  margin-block: var(--blok-space-0-5);
+  margin-block: var(--blok-space-0-5) var(--blok-tabs-neck-radius);
   margin-inline-end: var(--blok-space-1-5);
   padding-inline: var(--blok-space-3);
+  color: var(--blok-text-secondary);
 }
 
 [data-blok-tabs-side] > [data-blok-tabs-add] > [data-blok-tabs-add-label] {
@@ -374,8 +376,6 @@
   line-height: var(--blok-line-height-option);
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--blok-text-secondary);
-  transition: color var(--blok-duration-base) var(--blok-ease-standard);
 }
 
 @media (hover: hover) {
@@ -383,9 +383,14 @@
     background-color: var(--blok-item-hover-bg);
   }
 
-  [data-blok-tabs-add]:hover > [data-blok-tabs-add-label] {
+  [data-blok-tabs-side] > [data-blok-tabs-add]:hover {
     color: var(--blok-text-primary);
   }
+}
+
+/* The empty part of the strip lifts every tab. Tabs keep their own pointer. */
+[data-blok-tabs-strip][data-blok-tabs-liftable] {
+  cursor: grab;
 }
 
 [data-blok-tabs-panels] {

@@ -330,16 +330,23 @@ test.describe('link field: recent links as a list', () => {
     await expect(label).toHaveCSS('font-size', '12px');
     await expect(label).toHaveCSS('font-weight', '500');
     await expect(label).toHaveCSS('color', 'rgba(55, 53, 47, 0.7)');
-    await expect(label).toHaveCSS('padding', '8px 8px 6px');
+    // line-height: normal, so the box is the text's box and the paddings land on the text.
+    await expect(label).toHaveCSS('line-height', 'normal');
+    await expect(label).toHaveCSS('padding', '6px 8px 8px');
 
-    const [field, labelBox, headings] = [await box(input), await box(label), await box(page.locator('[data-link-headings-label]'))];
-    const lastRecent = await box(page.locator(RECENT_ROW_SELECTOR).last());
+    const headingsLabel = page.locator('[data-link-headings-label]');
+    const [field, labelBox, headings] = [await box(input), await box(label), await box(headingsLabel)];
+    const [firstRecent, lastRecent] = [await box(page.locator(RECENT_ROW_SELECTOR).first()), await box(page.locator(RECENT_ROW_SELECTOR).last())];
+    const labelText = labelBox.y + 6;
+    const headingsText = headings.y + parseFloat(await css(headingsLabel, 'padding-top'));
 
     // The label's text starts on the field's box: both on the 12px content edge.
     expect(near(labelBox.x + 8, field.x)).toBe(true);
-    // 8px under the field, and 8px between a section and the next label.
-    expect(near(labelBox.y - (field.y + field.height), 8)).toBe(true);
-    expect(near(headings.y - (lastRecent.y + lastRecent.height), 8)).toBe(true);
+    // Menu gap rules 6 and 4: 18px from the field to the label's text, 9px from the text to its first row.
+    expect(near(labelText - (field.y + field.height), 18)).toBe(true);
+    expect(near(firstRecent.y - (labelBox.y + labelBox.height - 8), 9)).toBe(true);
+    // Rule 5: the next labeled group opens with a line, 9px under the last row, then 12px to the label's text.
+    expect(near(headingsText - (lastRecent.y + lastRecent.height), 9 + 1 + 12)).toBe(true);
     await expect(page.locator('[data-link-headings-label]')).toHaveCSS('text-transform', 'none');
     expect(await page.locator('[data-link-options]').evaluate((options) => Array.from(options.children).every((child) => child.hasAttribute('data-link-group')))).toBe(true);
   });

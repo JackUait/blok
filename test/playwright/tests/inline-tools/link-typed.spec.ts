@@ -97,7 +97,7 @@ test.describe('link field: the row under a typed address', () => {
     await createBlok(page, [{ type: 'paragraph', data: { text: 'target words' } }]);
   });
 
-  test('sits 8px under the field on the menu plate, 46px tall, lit, with no line and no Enter mark', async ({ page }) => {
+  test('sits 12px under the field on the menu plate, 46px tall, lit, with no line and no Enter mark', async ({ page }) => {
     const input = await openLinkField(page, 'target');
 
     await input.fill('https://www.twitch.tv/ohnepixel');
@@ -117,7 +117,8 @@ test.describe('link field: the row under a typed address', () => {
       card: '[data-blok-popover-container]:has([data-link-field])',
     });
 
-    expect(near(b.row.y - (b.field.y + b.field.height), 8)).toBe(true);
+    // Menu gap rule 6: a search field keeps 12px to the first row.
+    expect(near(b.row.y - (b.field.y + b.field.height), 12)).toBe(true);
     // A plate 4px in from each side of the card.
     expect(near(b.row.x - b.card.x, 4)).toBe(true);
     expect(near(b.card.x + b.card.width - (b.row.x + b.row.width), 4)).toBe(true);
@@ -137,7 +138,7 @@ test.describe('link field: the row under a typed address', () => {
     expect(near(b.card.y + b.card.height - (b.row.y + b.row.height), 4)).toBe(true);
     expect(near(b.field.y - b.card.y, 12)).toBe(true);
     expect(near(b.field.x - b.card.x, 12)).toBe(true);
-    expect(near(b.card.width, 332)).toBe(true);
+    expect(near(b.card.width, 330)).toBe(true);
 
     await expect(page.locator('[data-link-suggestion-url]')).toHaveCSS('font-size', '14px');
     await expect(page.locator('[data-link-suggestion-url]')).toHaveCSS('font-weight', '400');
@@ -180,7 +181,7 @@ test.describe('link field: the row under a typed address', () => {
     await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     await expect(page.locator('[data-link-suggestion-type]')).toHaveText('Keep typing to add link');
     expect(near(b.row.height, 46)).toBe(true);
-    expect(near(b.row.y - (b.field.y + b.field.height), 8)).toBe(true);
+    expect(near(b.row.y - (b.field.y + b.field.height), 12)).toBe(true);
   });
 
   test('a refused address keeps the row and the card height: red sign and title, the reason under it', async ({ page }) => {
@@ -211,7 +212,7 @@ test.describe('link field: the row under a typed address', () => {
       card: '[data-blok-popover-container]:has([data-link-field])',
     });
 
-    expect(near(b.error.y - (b.field.y + b.field.height), 8)).toBe(true);
+    expect(near(b.error.y - (b.field.y + b.field.height), 12)).toBe(true);
     expect(near(b.error.x - b.card.x, 4)).toBe(true);
     expect(near(b.card.x + b.card.width - (b.error.x + b.error.width), 4)).toBe(true);
     expect(near(b.error.height, 46)).toBe(true);

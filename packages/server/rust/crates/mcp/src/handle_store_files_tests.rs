@@ -232,33 +232,49 @@ async fn a_held_lease_makes_others_wait_and_release_lets_them_in() {
     let _ = std::fs::remove_dir_all(&base);
 }
 
+// Dated, not slept: a runner stalled past the idle time would age the
+// "fresh" handle too.
+fn write_last_used(dir: &Path, handle: &str, ago: Duration) {
+    let at = std::time::SystemTime::now() - ago;
+    let ms = at
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis();
+    std::fs::write(
+        dir.join(format!("{handle}.meta.json")),
+        format!(r#"{{"v":1,"principal":"a","lastUsedMs":{ms}}}"#),
+    )
+    .unwrap();
+}
+
 #[tokio::test]
 async fn an_idle_handle_expires_and_sweep_deletes_idle_records_only() {
     let base = root("sweep");
     let dir = base.join("hs");
     let store = FilesHandleStore::open(&dir.to_string_lossy()).unwrap();
-    let idle = Duration::from_millis(300);
     for handle in ["idle", "held", "other"] {
         store
-            .try_add(handle.into(), record("a"), 8, idle)
+            .try_add(handle.into(), record("a"), 8, IDLE)
             .await
             .unwrap();
     }
     let held = lease(&store, "held").await;
-    tokio::time::sleep(Duration::from_millis(400)).await;
+    for handle in ["idle", "held", "other"] {
+        write_last_used(&dir, handle, Duration::from_secs(3600));
+    }
     store
-        .try_add("fresh".into(), record("b"), 8, idle)
+        .try_add("fresh".into(), record("b"), 8, IDLE)
         .await
         .unwrap();
     // An expired handle is unknown to acquire, which deletes it.
     assert!(matches!(
         store
-            .acquire("other".into(), idle, Duration::ZERO)
+            .acquire("other".into(), IDLE, Duration::ZERO)
             .await
             .unwrap(),
         Acquired::Unknown
     ));
-    store.sweep(idle).await.unwrap();
+    store.sweep(IDLE).await.unwrap();
     assert_eq!(
         names(&dir),
         vec![
@@ -271,7 +287,7 @@ async fn an_idle_handle_expires_and_sweep_deletes_idle_records_only() {
     );
     // Release restarts the idle time: the held handle lives on.
     held.release().await.unwrap();
-    store.sweep(idle).await.unwrap();
+    store.sweep(IDLE).await.unwrap();
     assert!(names(&dir).contains(&"held.meta.json".to_owned()));
     let _ = std::fs::remove_dir_all(&base);
 }
@@ -279,27 +295,26 @@ async fn an_idle_handle_expires_and_sweep_deletes_idle_records_only() {
 #[tokio::test]
 async fn a_lease_kept_by_renew_is_never_taken_over() {
     let base = root("renewed");
-    let dir = base.join("hs").to_string_lossy().into_owned();
-    let stale = Duration::from_millis(200);
-    let a = FilesHandleStore::open(&dir)
-        .unwrap()
-        .with_lease_stale(stale);
-    let b = FilesHandleStore::open(&dir)
-        .unwrap()
-        .with_lease_stale(stale);
+    let dir = base.join("hs");
+    let a = FilesHandleStore::open(&dir.to_string_lossy()).unwrap();
+    let b = FilesHandleStore::open(&dir.to_string_lossy()).unwrap();
     a.try_add("h".into(), record("a"), 8, IDLE).await.unwrap();
     let held = lease(&a, "h").await;
-    let renewing = async {
-        for _ in 0..12 {
-            tokio::time::sleep(Duration::from_millis(50)).await;
-            held.renew().await.unwrap();
-        }
-    };
-    let (taken, ()) = tokio::join!(
-        b.acquire("h".into(), IDLE, Duration::from_millis(600)),
-        renewing
-    );
-    assert!(matches!(taken.unwrap(), Acquired::Busy));
+    // Dated, not slept: a renew the runner delays past the stale time looks
+    // like a dead holder.
+    std::fs::File::options()
+        .write(true)
+        .open(dir.join("h.lease"))
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() - Duration::from_secs(3600))
+        .unwrap();
+    held.renew().await.unwrap();
+    assert!(matches!(
+        b.acquire("h".into(), IDLE, Duration::from_millis(100))
+            .await
+            .unwrap(),
+        Acquired::Busy
+    ));
     held.save(record("a")).await.unwrap();
     held.release().await.unwrap();
     let _ = std::fs::remove_dir_all(&base);

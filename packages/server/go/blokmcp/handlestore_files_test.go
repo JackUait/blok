@@ -162,7 +162,8 @@ func TestALostLeaseCannotWrite(t *testing.T) {
 // never renews, so an unrenewed one is taken over.
 func TestARenewedLeaseIsNotTakenOver(t *testing.T) {
 	ctx := context.Background()
-	store, err := newFilesHandleStore(filepath.Join(t.TempDir(), "handles"), 300*time.Millisecond)
+	dir := filepath.Join(t.TempDir(), "handles")
+	store, err := newFilesHandleStore(dir, minute)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,31 +172,26 @@ func TestARenewedLeaseIsNotTakenOver(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	stop := make(chan struct{})
-	renewed := make(chan struct{})
-	go func() {
-		defer close(renewed)
-		for {
-			select {
-			case <-stop:
-				return
-			case <-time.After(50 * time.Millisecond):
-				if err := held.Renew(ctx); err != nil {
-					t.Error(err)
-				}
-			}
-		}
-	}()
-	_, err = store.Acquire(ctx, "h1", minute, 700*time.Millisecond)
-	close(stop)
-	<-renewed
-	if !errors.Is(err, ErrHandleBusy) {
+	// Dated, not slept: a renew the runner delays past the stale time
+	// looks like a dead holder.
+	lease := filepath.Join(dir, "h1.lease")
+	old := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(lease, old, old); err != nil {
+		t.Fatal(err)
+	}
+	if err := held.Renew(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := store.Acquire(ctx, "h1", minute, 100*time.Millisecond); !errors.Is(err, ErrHandleBusy) {
 		t.Fatalf("taken over: %v", err)
 	}
 	if err := held.Save(ctx, record("alice", `{"blocks":[]}`)); err != nil {
 		t.Fatal(err)
 	}
 	// Unrenewed now: the next acquire takes it over.
+	if err := os.Chtimes(lease, old, old); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := store.Acquire(ctx, "h1", minute, 2*time.Second); err != nil {
 		t.Fatalf("not taken over: %v", err)
 	}

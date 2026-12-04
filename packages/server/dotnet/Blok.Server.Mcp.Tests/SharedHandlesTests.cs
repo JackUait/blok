@@ -289,7 +289,8 @@ public sealed class SharedHandlesTests : IClassFixture<BundleFixture>, IDisposab
 
     await store.TryAddAsync("handle-1", record, 8, TimeSpan.FromMinutes(10), CancellationToken.None);
     store.FailRenews = true;
-    await shared.PeekAsync("handle-1", "alice", _ => Task.Delay(300));
+    // Held until the third renew, not for a fixed time: a starved runner fires a 40 ms timer late.
+    await shared.PeekAsync("handle-1", "alice", _ => store.ThirdRenew.Task.WaitAsync(TimeSpan.FromSeconds(10)));
     var renewsAtRelease = store.RenewsAtRelease;
 
     await Task.Delay(200);
@@ -455,6 +456,8 @@ public sealed class SharedHandlesTests : IClassFixture<BundleFixture>, IDisposab
 
     internal TaskCompletionSource RenewStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+    internal TaskCompletionSource ThirdRenew { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
     internal int RenewingAtRelease { get; private set; } = -1;
 
     internal int MostRenewsAtOnce { get; private set; }
@@ -555,6 +558,10 @@ public sealed class SharedHandlesTests : IClassFixture<BundleFixture>, IDisposab
           store.MostRenewsAtOnce = Math.Max(store.MostRenewsAtOnce, now);
         }
         store.RenewStarted.TrySetResult();
+        if (store.Renews >= 3)
+        {
+          store.ThirdRenew.TrySetResult();
+        }
         try
         {
           await Task.Delay(store.RenewTakes, CancellationToken.None);

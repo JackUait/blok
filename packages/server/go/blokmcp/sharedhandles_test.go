@@ -339,8 +339,12 @@ func TestBlokRenewsALeaseWhileACallRuns(t *testing.T) {
 		return renewing
 	})
 	handle := openOn(t, pair.a, "alice")
+	// Held until a renewal, not for a fixed time: a starved runner fires a
+	// 20 ms ticker late.
 	pair.b.options.Authorize = func(context.Context, string, string, bool) (bool, error) {
-		time.Sleep(200 * time.Millisecond)
+		for deadline := time.Now().Add(10 * time.Second); renewing.renewals.Load() == 0 && time.Now().Before(deadline); {
+			time.Sleep(5 * time.Millisecond)
+		}
 		return true, nil
 	}
 	if read := call(t, pair.b, "alice", "Desktop", "blok_read", `{"handle":"`+handle+`"}`); read["ok"] == false {

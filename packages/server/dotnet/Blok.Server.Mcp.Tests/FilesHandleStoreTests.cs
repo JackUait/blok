@@ -195,16 +195,14 @@ public sealed class FilesHandleStoreTests : IDisposable
   [Fact]
   public async Task ARenewedLeaseIsNotTakenOverPastTheStaleTime()
   {
-    var store = FilesHandleStore.Open(Dir, leaseStale: TimeSpan.FromMilliseconds(400));
+    var store = FilesHandleStore.Open(Dir);
 
     await store.TryAddAsync("h1", Record(), 8, Idle, CancellationToken.None);
     var first = await LeaseAsync(store, "h1");
+    // Dated, not slept: a sleep the runner stretches past the stale time looks like a dead holder.
+    File.SetLastWriteTimeUtc(Path.Combine(Dir, "h1.lease"), DateTime.UtcNow - TimeSpan.FromHours(1));
 
-    for (var step = 0; step < 8; step++)
-    {
-      await Task.Delay(100);
-      await first.RenewAsync(CancellationToken.None);
-    }
+    await first.RenewAsync(CancellationToken.None);
 
     Assert.True((await store.AcquireAsync("h1", Idle, TimeSpan.FromMilliseconds(100), CancellationToken.None)).IsBusy);
     await first.SaveAsync(Record(documentId: "saved"), CancellationToken.None);
@@ -233,17 +231,23 @@ public sealed class FilesHandleStoreTests : IDisposable
 
     await store.TryAddAsync("idle", Record(), 8, Idle, CancellationToken.None);
     await store.TryAddAsync("leased", Record(), 8, Idle, CancellationToken.None);
-    await Task.Delay(300);
     await store.TryAddAsync("fresh", Record(), 8, Idle, CancellationToken.None);
     var held = await LeaseAsync(store, "leased");
+    // Dated, not slept, so a slow runner cannot age "fresh" past the idle time too.
+    WriteLastUsed("idle", DateTimeOffset.UtcNow - TimeSpan.FromHours(1));
+    WriteLastUsed("leased", DateTimeOffset.UtcNow - TimeSpan.FromHours(1));
 
-    await store.SweepAsync(TimeSpan.FromMilliseconds(200), CancellationToken.None);
+    await store.SweepAsync(Idle, CancellationToken.None);
 
     Assert.Same(BlokMcpHandleAcquisition.Unknown, await store.AcquireAsync("idle", Idle, TimeSpan.Zero, CancellationToken.None));
     Assert.True(File.Exists(Path.Combine(Dir, "leased.record.json")));
     Assert.NotNull((await store.AcquireAsync("fresh", Idle, TimeSpan.Zero, CancellationToken.None)).Lease);
     await held.ReleaseAsync(CancellationToken.None);
   }
+
+  private void WriteLastUsed(string handle, DateTimeOffset at) => File.WriteAllText(
+      Path.Combine(Dir, $"{handle}.meta.json"),
+      new JsonObject { ["v"] = 1, ["principal"] = "alice", ["lastUsedMs"] = at.ToUnixTimeMilliseconds() }.ToJsonString());
 
   [Fact]
   public async Task AnExpiredHandleIsUnknownAndNoLongerCounts()

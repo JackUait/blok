@@ -466,10 +466,10 @@ const calloutAt = (raw: string[], index: number, lineDone: LineDone): Parsed | n
   };
 };
 
-/** A paragraph that is one image, read the way the importer reads it: the alt text becomes the caption. */
+/** A paragraph that is one image, read the way the importer reads it: the alt text is never a caption. */
 const WHOLE_IMAGE = /^ {0,3}!\[([^\]]*)\]\(\s*(\S+?)(?:\s+"[^"]*")?\s*\)\s*$/;
 
-/** While it streams: the alt text so far, and the rest once the `]` arrives. */
+/** While it streams: done once the `]` ends the alt text. */
 const OPEN_IMAGE = /^ {0,3}!\[([^\]]*)(\]\(([^)]*))?$/;
 
 const imageAt = (raw: string[], index: number, lineDone: LineDone): Parsed | null => {
@@ -488,11 +488,11 @@ const imageAt = (raw: string[], index: number, lineDone: LineDone): Parsed | nul
     // An unsafe URL leaves the importer an empty paragraph.
     return url === undefined
       ? { spec: { ...BASE, kind: 'paragraph', text: '', complete: true }, next }
-      : { spec: { ...BASE, kind: 'image', text: inlineMarkdown(whole[1], true), complete, url }, next };
+      : { spec: { ...BASE, kind: 'image', text: '', complete, url }, next };
   }
   const altDone = partial?.[2] !== undefined;
 
-  return { spec: { ...BASE, kind: 'image', text: inlineMarkdown(partial?.[1] ?? '', altDone), complete: altDone }, next };
+  return { spec: { ...BASE, kind: 'image', text: '', complete: altDone }, next };
 };
 
 const quoteAt = (raw: string[], index: number, lineDone: LineDone): Parsed | null => {
@@ -914,6 +914,8 @@ const makeImage = (): View => {
   row.className = 'blok-image-caption-row';
   captionText.className = 'blok-image-caption';
   Object.assign(captionText.style, { outline: 'none', textAlign: 'start' });
+  // The real block's empty caption shows its one-line placeholder; the <br> keeps that line so the hand-off does not jump.
+  captionText.append(document.createElement('br'));
   row.append(captionText);
   figure.append(placeholder, row);
   root.append(figure);

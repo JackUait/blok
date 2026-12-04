@@ -674,8 +674,9 @@ test.describe('Ask AI live edits', () => {
 
     const previewImage = page.getByTestId('ai-preview').locator('[data-blok-tool="image"]');
 
-    await expect(previewImage).toContainText('Red planet');
     await expect(previewImage.locator('[data-blok-media-preview="image"]')).toBeVisible();
+    // The alt text is alt only, never a caption (as the importer reads it).
+    await expect(previewImage).not.toContainText('Red planet');
     expect(await previewImage.evaluate((element) => element.querySelector('img'))).toBeNull();
     expect(requests).toEqual([]);
 
@@ -716,7 +717,7 @@ test.describe('Ask AI live edits', () => {
     const previewImage = preview.locator('[data-blok-tool="image"]');
 
     await expect(previewImage).toBeVisible();
-    await expect(previewImage).toContainText('Red planet');
+    await expect(previewImage).not.toContainText('Red planet');
     expect(await preview.textContent()).not.toMatch(/!\[|data:/);
 
     await emit(page, 0, { type: 'tool_input', index: 0, json });
@@ -736,6 +737,7 @@ test.describe('Ask AI live edits', () => {
 
       return {
         root: box(element), img: box(img), caption: box(caption),
+        captionText: caption?.textContent ?? 'none',
         captionSize: caption === null ? 'none' : getComputedStyle(caption).fontSize, radius: img === null ? 'none' : getComputedStyle(img).borderTopLeftRadius,
       };
     });

@@ -1246,14 +1246,15 @@ describe('createLivePreview', () => {
       return seen;
     };
 
-    it('draws a lone Markdown image as the image block, its alt text as the caption', () => {
+    // The importer keeps alt as alt only (51f67efb), so the real block has no caption to hand off to.
+    it('draws a lone Markdown image as the image block, with no caption from its alt text', () => {
       const preview = make();
 
       preview.update('c1', markdown('![Red planet](https://example.com/mars.png)'));
       vi.advanceTimersByTime(35 * 10);
 
       expect(state.layer.querySelector(PLACEHOLDER)).not.toBeNull();
-      expect(caption()).toBe('Red planet');
+      expect(caption()).toBe('');
       expect(layerText()).not.toContain('![');
     });
 
@@ -1266,7 +1267,7 @@ describe('createLivePreview', () => {
       vi.advanceTimersByTime(35 * 10);
 
       expect(state.layer.querySelector(IMAGE)).not.toBeNull();
-      expect(caption()).toBe('Red planet');
+      expect(caption()).toBe('');
       expect(layerText()).not.toContain('example.com');
 
       preview.update('c1', json);

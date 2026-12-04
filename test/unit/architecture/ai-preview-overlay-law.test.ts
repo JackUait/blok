@@ -40,6 +40,7 @@ const ALLOWED_RECEIVERS: Record<string, string> = {
   root: 'A preview image block\'s root, created by makeImage.',
   figure: 'A preview image\'s figure, created by makeImage.',
   row: 'A row makeTable added to its own <tbody>, or a preview image\'s caption row makeImage created.',
+  captionText: 'A preview image\'s caption, created by makeImage; it holds the <br> that keeps its empty line.',
   landedWord: 'A word span this module created; it only gets its text reset.',
 };
 

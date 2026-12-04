@@ -5,6 +5,7 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { selectAllInEditable } from '../helpers/selection';
 import { gotoTestPage } from '../helpers/shared-page';
 import { blocksAsHtml } from '../helpers/saved-as-html';
+import { menuWidth } from '../../../../src/components/utils/popover/menu-width';
 
 declare global {
   interface Window {
@@ -24,6 +25,14 @@ const openConversion = async (page: Page, surface: 'settings' | 'inline', curren
     await page.getByTestId('settings-toggler').click();
     await page.getByRole('menuitem', { name: 'Turn into', exact: true }).click();
   }
+};
+
+// Turn into has no search field (c2965ab9); the block menu's own search finds conversions.
+const openBlockMenu = async (page: Page): Promise<Locator> => {
+  await page.getByText('A clearer convert menu', { exact: true }).click();
+  await page.getByTestId('settings-toggler').click();
+
+  return page.getByTestId('block-tunes-popover');
 };
 
 const saveBlocks = async (page: Page): Promise<OutputData['blocks']> => blocksAsHtml(await page.evaluate(async () => {
@@ -131,16 +140,11 @@ for (const surface of ['settings', 'inline'] as const) {
           expect.soft(row.y).toBeGreaterThanOrEqual(previous.y + previous.height - 1);
         });
 
-        // A compact search line on desktop. Phone menus keep their own touch sizing.
-        const searchHeight = width < 651 ? 0 : await menu.getByTestId('popover-search-field')
-          .evaluate(element => element instanceof HTMLElement ? element.offsetHeight : Infinity);
-
-        // The block menu's own search line is 30px; the inline toolbar's is the shared 28.
-        expect.soft(searchHeight).toBeLessThanOrEqual(surface === 'settings' ? 30 : 28);
+        await expect(menu.getByRole('combobox')).toHaveCount(0);
 
         const box = await menu.boundingBox();
 
-        expect.soft(box?.width).toBeLessThanOrEqual(232);
+        expect.soft(box?.width).toBeLessThanOrEqual(menuWidth(surface === 'settings' ? 'block-menu-turn-into' : 'inline-turn-into'));
         expect.soft(box?.x).toBeGreaterThanOrEqual(0);
         expect.soft((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
         expect.soft(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
@@ -158,9 +162,8 @@ for (const surface of ['settings', 'inline'] as const) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await openConversion(page, surface);
     const menu = conversionMenu(page);
-    const search = page.getByRole('combobox', { name: 'Search actions…', exact: true }).last();
 
-    await expect(search).toBeFocused();
+    await expect(menu.getByRole('combobox')).toHaveCount(0);
     await page.keyboard.press('ArrowDown');
     await expect(menu.getByRole('menuitemcheckbox', { name: 'Text', exact: true })).toHaveAttribute('data-blok-focused', 'true');
     await page.keyboard.press('ArrowDown');
@@ -214,24 +217,21 @@ for (const surface of ['settings', 'inline'] as const) {
       await expect(menu.locator('[data-blok-convert-item][data-blok-popover-item-active="true"]')).toHaveCount(1);
       await expect(menu.getByTestId('popover-item-trailing-icon')).toHaveCount(1);
 
-      const search = page.getByRole('combobox', { name: 'Search actions…', exact: true }).last();
-
-      // Keydown keeps this pointer-opened submenu alive when the pointer leaves.
-      await search.pressSequentially('te');
-      await page.mouse.move(5, 850);
-      const textOption = menu.getByRole('menuitem', { name: 'Text', exact: true });
-
-      await expect(textOption).toBeVisible();
-      await expect(textOption).not.toHaveAttribute('data-blok-focused', 'true');
-      await page.keyboard.press('Enter');
-      expect(withoutLastEditedAt(await saveBlocks(page))).toEqual(before);
-      await page.keyboard.press('ArrowDown');
-      await expect(textOption).toHaveAttribute('data-blok-focused', 'true');
-
-      await search.fill('');
-      await expect(current).toBeVisible();
-      await expect(current).toHaveAttribute('data-blok-popover-item-active', 'true');
       await current.click();
+      expect(withoutLastEditedAt(await saveBlocks(page))).toEqual(before);
+
+      // Enter on the current row is a no-op too.
+      await page.keyboard.press('Escape');
+      await openConversion(page, surface, title);
+      const reopened = conversionMenu(page).locator('[data-blok-convert-item][data-blok-popover-item-active="true"]');
+
+      await expect(reopened).toBeVisible();
+      await expect.poll(async () => {
+        await page.keyboard.press('ArrowDown');
+
+        return reopened.getAttribute('data-blok-focused');
+      }, { intervals: [0], timeout: 10_000 }).toBe('true');
+      await page.keyboard.press('Enter');
       expect(withoutLastEditedAt(await saveBlocks(page))).toEqual(before);
       expect(await page.evaluate(original => window.blokInstance?.blocks.getBlockByIndex(0)?.holder === original, holder))
         .toBe(true);
@@ -240,39 +240,28 @@ for (const surface of ['settings', 'inline'] as const) {
   }
 }
 
-for (const surface of ['settings', 'inline'] as const) {
-  test(`${surface}: searching the block's own type finds it, and a miss is a quiet line`, async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    const before = await saveBlocks(page);
+test('block menu search finds the block\'s own type, and says Nothing found on a miss', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const before = await saveBlocks(page);
+  const menu = await openBlockMenu(page);
 
-    await openConversion(page, surface);
-    const menu = conversionMenu(page);
-    const search = page.getByRole('combobox', { name: 'Search actions…', exact: true }).last();
+  await menu.getByRole('combobox').fill('text');
+  const text = menu.getByRole('menuitemcheckbox', { name: 'Text', exact: true });
 
-    await search.fill('text');
-    const text = menu.getByRole('menuitemcheckbox', { name: 'Text', exact: true });
+  await expect(text).toBeVisible();
+  await expect(text.getByTestId('popover-item-trailing-icon')).toBeVisible();
+  await expect(menu.getByTestId('popover-nothing-found')).toBeHidden();
+  await text.click();
+  expect(await saveBlocks(page)).toEqual(before);
 
-    await expect(text).toBeVisible();
-    await expect(text.getByTestId('popover-item-trailing-icon')).toBeVisible();
-    await expect(menu.getByTestId('popover-nothing-found')).toBeHidden();
-    await text.click();
-    expect(await saveBlocks(page)).toEqual(before);
+  await page.keyboard.press('Escape');
+  await (await openBlockMenu(page)).getByRole('combobox').fill('no-matching-shape-xyz');
+  const nothingFound = menu.getByTestId('popover-nothing-found');
 
-    await openConversion(page, surface);
-    await page.getByRole('combobox', { name: 'Search actions…', exact: true }).last().fill('no-matching-shape-xyz');
-    const nothingFound = conversionMenu(page).getByTestId('popover-nothing-found');
-
-    await expect(nothingFound).toBeVisible();
-    await expect(nothingFound).toHaveText('Nothing found');
-    // No illustration: a small menu says it in one line.
-    expect(await nothingFound.evaluate(element => {
-      const art = element.querySelector('svg')?.getBoundingClientRect();
-
-      return art === undefined ? 0 : art.width * art.height;
-    })).toBe(0);
-    expect((await nothingFound.boundingBox())?.height).toBeLessThanOrEqual(40);
-  });
-}
+  await expect(nothingFound).toBeVisible();
+  // The block menu keeps its drawing; only the convert list's own miss is a quiet line.
+  await expect(nothingFound).toHaveText('Nothing found');
+});
 
 test('custom heading without level data keeps its original icon', async ({ page }) => {
   await page.evaluate(() => {
@@ -347,14 +336,11 @@ test('partial heading group keeps Columns on its own row', async ({ page }) => {
   expect(columnsBounds.y).toBeGreaterThanOrEqual(headingBounds.y + headingBounds.height);
 });
 
-test('search keeps full conversion labels and keyboard activation', async ({ page }) => {
-  await page.getByText('A clearer convert menu', { exact: true }).click();
-  await page.getByTestId('settings-toggler').click();
-  await page.getByRole('menuitem', { name: 'Turn into', exact: true }).click();
-  const search = page.getByRole('combobox', { name: 'Search actions…', exact: true }).last();
+test('block menu search keeps full conversion labels and keyboard activation', async ({ page }) => {
+  const menu = await openBlockMenu(page);
 
-  await search.fill('Toggle heading 6');
-  const result = page.getByRole('menuitem', { name: 'Toggle heading 6', exact: true });
+  await menu.getByRole('combobox').fill('Toggle heading 6');
+  const result = menu.getByRole('menuitem', { name: 'Toggle heading 6', exact: true });
 
   await expect(result).toBeVisible();
   await expect.poll(() => result.evaluate(element => {
@@ -368,8 +354,7 @@ test('search keeps full conversion labels and keyboard activation', async ({ pag
   const titleBounds = await title.boundingBox();
 
   expect(titleBounds?.width).toBeGreaterThan(1);
-  await expect(result).not.toHaveAttribute('data-blok-focused', 'true');
-  await page.keyboard.press('ArrowDown');
+  // The block menu focuses its first result as you type.
   await expect(result).toHaveAttribute('data-blok-focused', 'true');
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'A clearer convert menu', level: 6 })).toBeVisible();

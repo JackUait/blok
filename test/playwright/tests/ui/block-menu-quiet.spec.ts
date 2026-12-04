@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { gotoTestPage } from '../helpers/shared-page';
+import { menuWidth } from '../../../../src/components/utils/popover/menu-width';
 
 test.beforeAll(ensureBlokBundleBuilt);
 
@@ -54,10 +55,10 @@ test.beforeEach(async ({ page }) => {
   await mount(page, 1280);
 });
 
-test('the block menu is a 264px card with 10px corners', async ({ page }) => {
+test('the block menu takes its width from the table, with 10px corners', async ({ page }) => {
   const container = await openMenu(page);
 
-  expect((await box(container)).width).toBe(264);
+  expect((await box(container)).width).toBe(menuWidth('block-menu'));
   expect(await style(container, 'border-radius')).toBe('10px');
 });
 
@@ -223,18 +224,19 @@ test('a submenu keeps the same 4px plate inset', async ({ page }) => {
   const sub = page.getByTestId('block-tunes-popover').locator('[data-blok-nested="true"]').getByTestId('popover-container');
 
   await expect(sub.getByRole('menuitem', { name: 'Heading 1', exact: true })).toBeVisible();
-  // Layout offsets: the submenu may still be scaling in, which skews boxes but not offsets.
-  const air = await sub.evaluate((el) => {
+  const air = await sub.evaluate(async (el) => {
     if (!(el instanceof HTMLElement)) throw new Error('not an element');
-    const first = el.firstElementChild;
     const items = el.querySelector('[data-blok-popover-items]');
+    const row = items?.querySelector('[data-blok-popover-item]');
 
-    if (!(first instanceof HTMLElement) || !(items instanceof HTMLElement)) throw new Error('empty submenu');
-    const style = getComputedStyle(first);
+    if (!(items instanceof HTMLElement) || !(row instanceof HTMLElement)) throw new Error('empty submenu');
+    // The entrance scale skews boxes; measure once it ends.
+    await Promise.allSettled((el.closest('[data-blok-popover]') ?? el).getAnimations({ subtree: true }).map(animation => animation.finished));
+    const top = row.getBoundingClientRect().top - el.getBoundingClientRect().top;
 
     return {
       side: getComputedStyle(el).paddingLeft,
-      top: first === items ? style.paddingTop : style.marginTop,
+      top: `${top}px`,
       bottom: getComputedStyle(items).paddingBottom,
     };
   });

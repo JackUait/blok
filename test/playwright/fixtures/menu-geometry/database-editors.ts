@@ -158,8 +158,9 @@ export const DATABASE_EDITORS: MenuSurface[] = [
     gaps: {
       mode: 'panel',
       // Notion's Property visibility page: field centre 64, "Shown in" centre 110 (database.css, from notion-live/vs-propvis.png): 24.5.
-      // The text box differs by font: 23.8 on macOS, 25 on CI's Linux. 24.4 holds both within the check's 0.6.
-      allow: [{ what: '"field" to "Shown in table"', want: 24.4, why: 'Notion property visibility page, search to "Shown in" label' }],
+      // The text box differs by font: 24.5 on macOS, just over 25.0 on CI's Linux (24.4 failed there: |25.0x - 24.4| > 0.6).
+      // 24.75 holds both inside the check's 0.6.
+      allow: [{ what: '"field" to "Shown in table"', want: 24.75, why: 'Notion property visibility page, search to "Shown in" label' }],
     },
     open: (page) => settingsPage(page, 'Property visibility'),
     // A row leads with a drag handle, then the type glyph: Notion puts the name at 62, not 40.

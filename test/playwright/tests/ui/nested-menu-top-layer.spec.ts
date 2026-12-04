@@ -53,12 +53,13 @@ test('inline toolbar submenu paints above a fixed host header', async ({ page })
   await selectAllInEditable(page.getByText(TEXT, { exact: true }));
   await page.getByTestId('inline-toolbar').getByRole('menuitem', { name: 'Text', exact: true }).click();
   const menu = conversionMenu(page);
-  const search = menu.getByTestId('popover-search-field');
+  // Turn into has no search field (c2965ab9), so its first row is the top of the list.
+  const firstRow = menu.locator('[data-blok-convert-item]').first();
 
-  await expect(search).toBeVisible();
+  await expect(firstRow).toBeVisible();
   // The tall list is clamped to the viewport top, under the header's 150px.
-  expect((await search.boundingBox())?.y).toBeLessThan(150);
-  await expect.poll(() => isTopmost(search)).toBe(true);
+  expect((await firstRow.boundingBox())?.y).toBeLessThan(150);
+  await expect.poll(() => isTopmost(firstRow)).toBe(true);
   await expect.poll(() => isTopmost(menu.getByRole('menuitem', { name: 'Heading 1', exact: true }))).toBe(true);
 
   // Still a working menu: a click on a row under the header converts the block.
@@ -114,8 +115,8 @@ test('block settings submenu paints above a fixed host header', async ({ page })
   await page.getByText(TEXT, { exact: true }).click();
   await page.getByTestId('settings-toggler').click();
   await page.getByRole('menuitem', { name: 'Turn into', exact: true }).click();
-  const search = conversionMenu(page).getByTestId('popover-search-field');
+  const firstRow = conversionMenu(page).locator('[data-blok-convert-item]').first();
 
-  await expect(search).toBeVisible();
-  await expect.poll(() => isTopmost(search)).toBe(true);
+  await expect(firstRow).toBeVisible();
+  await expect.poll(() => isTopmost(firstRow)).toBe(true);
 });

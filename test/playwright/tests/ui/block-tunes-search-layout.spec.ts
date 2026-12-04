@@ -4,6 +4,7 @@ import type { Blok } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { selectAllInEditable } from '../helpers/selection';
 import { gotoTestPage } from '../helpers/shared-page';
+import { menuWidth } from '../../../../src/components/utils/popover/menu-width';
 
 declare global {
   interface Window {
@@ -87,7 +88,7 @@ test('block menu search focuses the first result when Turn into entries match', 
 });
 
 for (const surface of ['settings', 'inline'] as const) {
-  test(`${surface}: the real convert menu keeps its narrow list layout`, async ({ page }) => {
+  test(`${surface}: the real convert menu takes its table width`, async ({ page }) => {
     const content = page.getByText(TEXT, { exact: true });
 
     if (surface === 'inline') {
@@ -103,6 +104,6 @@ for (const surface of ['settings', 'inline'] as const) {
     await expect(heading).toBeVisible();
     await expect.poll(() => heading.evaluate(element =>
       Math.round(element.closest('[data-blok-popover-container]')?.getBoundingClientRect().width ?? 0)
-    )).toBe(232);
+    )).toBe(menuWidth(surface === 'settings' ? 'block-menu-turn-into' : 'inline-turn-into'));
   });
 }

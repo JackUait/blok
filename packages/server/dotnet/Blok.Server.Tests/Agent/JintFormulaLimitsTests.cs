@@ -11,7 +11,20 @@ public sealed class JintFormulaLimitsTests
 {
   private static readonly BlokAgentActor Actor = new("agent-cs", "Server agent");
 
-  private static async Task<JsonObject> ComputedOf(params string[] expressions)
+  // Built and warmed before any clock starts, as the Go and Rust twins do:
+  // loading the bundle and the first read's JIT took seconds on a loaded CI
+  // runner, and the "at once" bounds are about the formulas.
+  private static readonly Lazy<Task<IBlokAgentExecutor>> Executor = new(async () =>
+  {
+    IBlokAgentExecutor executor = BlokDocuments.CreateAgentExecutor(poolSize: 1);
+    await ReadAsync(executor, "1 + 1");
+    return executor;
+  });
+
+  private static async Task<JsonObject> ComputedOf(params string[] expressions) =>
+      await ReadAsync(await Executor.Value, expressions);
+
+  private static async Task<JsonObject> ReadAsync(IBlokAgentExecutor executor, params string[] expressions)
   {
     var schema = new JsonArray { JsonNode.Parse("""{"id":"t","name":"Name","type":"title","position":"a0"}""") };
     for (var i = 0; i < expressions.Length; i++)
@@ -45,8 +58,6 @@ public sealed class JintFormulaLimitsTests
         JsonNode.Parse("""{"id":"r1","type":"database-row","parent":"db","data":{"position":"a0","properties":{"t":"One"}}}"""),
       },
     };
-    IBlokAgentExecutor executor = BlokDocuments.CreateAgentExecutor(poolSize: 1);
-
     var execution = await executor.ExecuteAsync(
         document.ToJsonString(), """{"commands":[{"name":"doc.read","args":{"ids":["r1"]}}]}""", Actor);
 
@@ -79,6 +90,7 @@ public sealed class JintFormulaLimitsTests
   [Fact]
   public async Task AnEvilPatternAndAHugeRepeatReadAsUnavailableAtOnce()
   {
+    await Executor.Value;
     var clock = Stopwatch.StartNew();
     var computed = await ComputedOf(
         $"test(\"{new string('a', 30)}b\", \"(a+)+$\")",
@@ -99,6 +111,7 @@ public sealed class JintFormulaLimitsTests
   [Fact]
   public async Task ZeroWidthAndMultiCharacterEscapesReadAsUnavailableAtOnce()
   {
+    await Executor.Value;
     var clock = Stopwatch.StartNew();
     var computed = await ComputedOf(
         $"""test("{new string('a', 30)}!", "(\\B\\Ba|\\B\\Ba)+$")""",
@@ -111,7 +124,6 @@ public sealed class JintFormulaLimitsTests
     Assert.Contains("passed a limit", computed["f1"]?["unavailable"]?.GetValue<string>(), StringComparison.Ordinal);
     Assert.Contains("could run too long", computed["f2"]?["unavailable"]?.GetValue<string>(), StringComparison.Ordinal);
     Assert.True(computed["f3"]?.GetValue<bool>(), computed.ToJsonString());
-    // The clock includes starting the executor.
     Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), clock.Elapsed.ToString());
   }
 }

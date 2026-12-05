@@ -156,21 +156,9 @@ describe('README package cards', () => {
     }
   });
 
-  it('opens with a thin line that parts the logo from the cards', () => {
-    const block = readmeBlock(VERSION);
-    const files = packageFiles(VERSION);
-    const rule = block.indexOf('src="./static/packages/rule-light.svg"');
-
-    expect(rule).toBeGreaterThan(-1);
-    expect(rule).toBeLessThan(block.indexOf('core-light.svg'));
-    expect(block).toContain('srcset="./static/packages/rule-dark.svg"');
-    // Decoration: no link, empty alt.
-    expect(block).toMatch(/<img width="100%" alt="" src="\.\/static\/packages\/rule-light\.svg">/);
-    // The line, then 9 clear. The image hangs from its bottom edge, so each clear unit
-    // moves the line up: GitHub's 39 above and 22 below become 30 and 31.
-    expect(files['rule-light.svg']).toContain('viewBox="0 0 832 10"');
-    expect(files['rule-light.svg']).toContain('<rect width="832" height="1"');
-    expect(files['rule-light.svg']).not.toBe(files['rule-dark.svg']);
+  it('draws no line above the cards: they sit under their own heading now', () => {
+    expect(readmeBlock(VERSION)).not.toContain('rule-');
+    expect(Object.keys(packageFiles(VERSION)).filter((name) => name.startsWith('rule-'))).toEqual([]);
   });
 
   it('links every card and gives its image a text alternative', () => {

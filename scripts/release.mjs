@@ -23,8 +23,8 @@ const RELEASE_REPO = 'JackUait/blok';
 
 const RUST_WORKSPACE_DIRECTORY = 'packages/server/rust';
 const RUST_RELEASE_FILES = `${RUST_WORKSPACE_DIRECTORY}/Cargo.toml ${RUST_WORKSPACE_DIRECTORY}/Cargo.lock`;
-// The README's core card prints the version.
-const README_PACKAGE_FILES = 'README.md static/packages';
+// The README's footer strip prints the version.
+const README_PACKAGE_FILES = 'README.md static/packages static/readme';
 
 /**
  * The family tag and the Go module's tag. A module in a subdirectory is
@@ -374,6 +374,7 @@ if (isDirectRun) {
   // The ops fixture records the runtime's VERSION answer.
   run('node scripts/generate-documents-ops-fixture.mjs');
   run('node scripts/generate-readme-packages.mjs');
+  run('node scripts/generate-readme-art.mjs');
 
   // --- Build the whole family + CLI as one parallel task graph ---
 

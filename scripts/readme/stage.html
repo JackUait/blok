@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<!-- The README stage: each block of a sample page beside the JSON it saves. scripts/generate-readme-shots.mjs fills the pictures in and shoots it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  html, body { margin: 0; background: transparent; }
+  body { width: 838px; font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  [data-theme="light"] { --fill: #f7f6f4; --ink: #1f2328; --muted: #6b6a65; --pink: #d83a61; }
+  [data-theme="dark"] { --fill: #161b22; --ink: #f0f6fc; --muted: #9198a1; --pink: #f2698a; }
+  /* The clear band on top is the gap between the buttons and the stage: a README cannot space them. */
+  #shot { padding-top: 24px; }
+  #stage { background: var(--fill); color: var(--ink); border-radius: 12px; padding: 36px 34px 38px; }
+  h1 { font-size: 26px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 6px; }
+  p { margin: 0 0 32px; color: var(--muted); font-size: 15px; }
+  .rows { display: grid; grid-template-columns: 360px 1fr; column-gap: 34px; row-gap: 14px; align-items: start; }
+  /* Each picture carries 14px of clear space on every side. */
+  img { display: block; margin: -14px; }
+  .json { font: 12px/18px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); white-space: pre; }
+  .json b { color: var(--ink); font-weight: 500; }
+  .json i { color: var(--pink); font-style: normal; }
+</style>
+</head>
+<body>
+<div id="shot">
+  <div id="stage">
+    <h1>Everything is a block</h1>
+    <p>Headings, text, callouts, lists, code, tables and more. Drag any block, nest it, or turn it into another.</p>
+    <div class="rows" id="rows"></div>
+  </div>
+</div>
+<script>
+  // name, the top and height of its first line of text in the 360px shot, extra space above, saved type and fields.
+  const ROWS = [
+    ['heading', 9, 35, 0, 'header', "{ level: 1, text: [...] }"],
+    ['text', 10, 18, 0, 'paragraph', "{ text: [{ text, marks }] }"],
+    ['callout', 11, 28, 6, 'callout', "{ emoji: '🚀', backgroundColor: 'green' }"],
+    ['todo', 10, 18, 4, 'list', "{ style: 'checklist', checked: true }"],
+    ['code', 9, 15, 8, 'code', "{ language: 'javascript', code }"],
+    ['table', 9, 17, 12, 'table', "{ withHeadings: true, content }"],
+  ];
+
+  // `pictures[name]` is { url, width }: the shot and its width in CSS pixels.
+  window.fill = (theme, pictures) => {
+    document.documentElement.dataset.theme = theme;
+    document.getElementById('rows').innerHTML = ROWS.map(([name, top, height, extra, type, data]) => {
+      // The JSON's first line sits level with the block's first line.
+      const pad = Math.max(0, top + height / 2 - 9);
+
+      return `<div style="margin-top:${extra}px"><img src="${pictures[name].url}" width="${pictures[name].width}" alt=""></div>`
+        + `<div class="json" style="margin-top:${extra}px;padding-top:${pad}px"><b>type:</b> <i>'${type}'</i>\ndata: ${data}</div>`;
+    }).join('');
+
+    return Promise.all([...document.images].map((image) => image.decode()));
+  };
+</script>
+</body>
+</html>

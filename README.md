@@ -7,11 +7,69 @@
   </a>
 </p>
 
-<!-- packages:start (drawn by scripts/generate-readme-packages.mjs) -->
-<p>
-<picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/rule-dark.svg"><img width="100%" alt="" src="./static/packages/rule-light.svg"></picture>
+<p align="center"><b>The editor people know from Notion, inside your own app.</b></p>
+
+<!-- art:buttons:start (drawn by scripts/generate-readme-art.mjs) -->
+<p align="center">
+<a href="https://blokeditor.com/demo"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/btn-demo-dark.svg"><img width="132" height="36" alt="Live demo" src="./static/readme/btn-demo-light.svg"></picture></a><a href="https://blokeditor.com"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/btn-docs-dark.svg"><img width="96" height="36" alt="Docs" src="./static/readme/btn-docs-light.svg"></picture></a><a href="https://blokeditor.com/docs"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/btn-api-dark.svg"><img width="156" height="36" alt="API reference" src="./static/readme/btn-api-light.svg"></picture></a><a href="https://blokeditor.com/migration"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/btn-migrate-dark.svg"><img width="206" height="36" alt="Coming from Editor.js" src="./static/readme/btn-migrate-light.svg"></picture></a>
+</p>
+<!-- art:buttons:end -->
+
+<p align="center">
+<a href="https://blokeditor.com/demo"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/stage-dark.png"><img width="100%" alt="Everything is a block. A sample page in the editor: a heading, a line of text, a callout, a to-do list, a code block and a table, each beside the JSON it is saved as." src="./static/readme/stage-light.png"></picture></a>
 </p>
 
+<!-- art:try:start (drawn by scripts/generate-readme-art.mjs) -->
+<p align="center">
+<a href="https://blokeditor.com/demo"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/try-dark.svg"><img width="208" height="46" alt="Try it yourself" src="./static/readme/try-light.svg"></picture></a>
+</p>
+<!-- art:try:end -->
+
+## Start
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/step-1-dark.svg"><img width="100" height="24" alt="1. Install" src="./static/readme/step-1-light.svg"></picture></p>
+
+```bash
+npm install @bloklabs/core
+```
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/step-2-dark.svg"><img width="190" height="24" alt="2. Create the editor" src="./static/readme/step-2-light.svg"></picture></p>
+
+<table>
+<tr>
+<td width="62%">
+
+```js
+import { Blok, allTools } from '@bloklabs/core/full';
+
+const editor = new Blok({
+  holder: 'editor',   // the id of a <div> on your page
+  tools: allTools,
+});
+```
+
+That is a working editor. Write in it, type <code>/</code> for more blocks.
+
+</td>
+<td align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/start-page-dark.png"><img width="300" alt="The editor with a heading, a line of text and two to-dos" src="./static/readme/start-page-light.png"></picture></td>
+</tr>
+</table>
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/step-3-dark.svg"><img width="230" height="24" alt="3. Save what was written" src="./static/readme/step-3-light.svg"></picture></p>
+
+```js
+const data = await editor.save();
+```
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/step-4-dark.svg"><img width="150" height="24" alt="4. Load it back" src="./static/readme/step-4-light.svg"></picture></p>
+
+```js
+await editor.render(data);
+```
+
+## Packages
+
+<!-- packages:start (drawn by scripts/generate-readme-packages.mjs) -->
 <p>
 <a href="https://www.npmjs.com/package/@bloklabs/core"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/core-dark.svg"><img width="100%" alt="@bloklabs/core: The editor. Works with any framework, or without one." src="./static/packages/core-light.svg"></picture></a>
 </p>
@@ -40,238 +98,92 @@
 </p>
 <!-- packages:end -->
 
-A block-based rich text editor for the web, like the one in Notion. Every paragraph, heading, image or list is its own block. You can drag it, nest it, or convert it into something else.
+## More
 
-A plain `contenteditable` field hands you one HTML blob and leaves you to parse it. Blok saves typed JSON blocks instead. The same content can then go into a database column, be diffed between revisions, or be rendered on a server that never touches the DOM.
+<details>
+<summary><b>Use Blok without a bundler</b></summary>
 
-Blok is also headless. It ships the engine and the tools, not a theme, so the chrome is yours.
-
-- **JSON in, JSON out.** `save()` returns `{ id, type, data }` blocks — no HTML parsing on your side.
-- **Renders without a browser.** `@bloklabs/core/view` turns saved documents into sanitized HTML synchronously, in Node, workers, or React Server Components.
-- **React, Vue and Angular adapters.** Separate packages that peer on the core, so the engine is never bundled twice. In React, `<BlokEditor data={…} onSave={…} />` is a real controlled component.
-- **69 languages, RTL included.** Locales lazy-load by browser language; right-to-left scripts lay out correctly.
-- **CRDT-backed undo.** History runs on Yjs: undo restores the caret, groups small edits, and batches atomically via `blocks.transact()`.
-- **Extensible by design.** Block tools, inline tools and block tunes, each reaching the editor through 21 API namespaces (`blocks`, `caret`, `selection`, `marks`, …).
-- **Migration path from Editor.js.** Blok is a fork of Editor.js. A codemod (`npx migrate-from-editorjs`) and a data migration guide ship with it.
-
-```js
-import { Blok, defaultTools } from '@bloklabs/core/full';
-import { blocksToHtml } from '@bloklabs/core/view';
-
-const editor = new Blok({ holder: 'editor', tools: defaultTools });
-
-const data = await editor.save();
-//=> { blocks: [{ id: 'a1', type: 'header', data: { text: [{ text: 'Hello' }], level: 2 } },
-//               { id: 'a2', type: 'paragraph', data: { text: [
-//                 { text: 'A ' }, { text: 'block', marks: { bold: true } }, { text: '-based editor.' },
-//               ] } }] }
-
-blocksToHtml(data);
-//=> '<h2>Hello</h2><p>A <strong>block</strong>-based editor.</p>'
-```
-
-<p align="center">
-  <a href="https://blokeditor.com/demo" target="_blank" rel="noopener noreferrer">
-    <img width="90%" alt="The Blok editor: a heading, a bulleted list, a toggle and a to-do list, with the add and drag handles shown beside the hovered block" src="./static/editor-screenshot.png">
-  </a>
-</p>
-
-<p align="center"><a href="https://blokeditor.com/demo">Try the live demo →</a></p>
-
----
-
-## Contents
-
-- [Getting started](#getting-started)
-- [Framework adapters](#framework-adapters)
-- [What's in the box](#whats-in-the-box)
-- [Rendering saved content](#rendering-saved-content)
-- [Styling and theming](#styling-and-theming)
-- [Other entry points](#other-entry-points)
-- [Documentation](#documentation)
-- [Community](#community)
-- [Contributing](#contributing)
-- [License and attribution](#license-and-attribution)
-
----
-
-## Getting started
-
-**1. Install the package** (Node 20.19 or newer):
-
-```bash
-npm install @bloklabs/core
-# or: yarn add @bloklabs/core / pnpm add @bloklabs/core
-```
-
-**2. Add a container to your page:**
+Save this as `index.html` and open it. No install, no build.
 
 ```html
+<!doctype html>
+<title>My editor</title>
+
 <div id="editor"></div>
-```
 
-**3. Create the editor.** The core package ships the engine but no tools, so you pick what to load. The quickest start is the batteries-included bundle:
-
-```js
-import { Blok, defaultTools, defaultInlineTools } from '@bloklabs/core/full';
-
-const editor = new Blok({
-  holder: 'editor',
-  tools: defaultTools,
-  inlineTools: defaultInlineTools,
-});
-```
-
-To ship less, import tools one by one from `@bloklabs/core/tools` and pass only those.
-
-**4. Save the content** whenever you need it — on a button click, on a timer, on form submit:
-
-```js
-const data = await editor.save();
-// Store `data` as JSON. Pass it back later as `new Blok({ holder, tools, data })`.
-```
-
-That's the whole loop: create, edit, `save()`, re-render.
-
-### CommonJS
-
-```js
-const { Blok } = require('@bloklabs/core');
-```
-
-### CDN, no bundler
-
-```html
 <script src="https://unpkg.com/@bloklabs/core/dist/blok.iife.js"></script>
-<!-- or jsDelivr: https://cdn.jsdelivr.net/npm/@bloklabs/core/dist/blok.iife.js -->
-
-<div id="editor"></div>
 <script>
-  const editor = new BlokEditor.Blok({ holder: 'editor' });
+  const editor = new BlokEditor.Blok({
+    holder: 'editor',
+    tools: BlokEditor.allTools,
+  });
 </script>
 ```
 
-The IIFE build puts everything under the `BlokEditor` global.
+The script puts everything under the `BlokEditor` global.
 
----
+</details>
 
-## Framework adapters
+<details>
+<summary><b>Show saved content without the editor</b></summary>
 
-Adapters are separate packages that peer on `@bloklabs/core`, so versions stay in lockstep and the editor engine is never bundled twice:
-
-```bash
-npm install @bloklabs/core @bloklabs/react    # or @bloklabs/vue / @bloklabs/angular
-```
-
-### React
-
-`<BlokEditor>` is an all-in-one component that forwards a ref to the live `Blok` instance:
-
-```tsx
-const [data, setData] = useState(initialData);
-
-<BlokEditor tools={tools} data={data} onSave={setData} theme={theme} />;
-```
-
-`data` + `onSave` make it a **true controlled component**. `data` is reactive, and `onSave` fires (debounced) with the full serialized `OutputData` on every content change. No polling `ref.current.save()` by hand.
-
-Wiring `onSave={setData}` is caret-stable. The adapter records its own emitted output as the baseline. Echoing it back deduplicates to a no-op, while genuine external changes still render.
-
-Three things to know:
-
-- **Reactive props sync without remounting** — `readOnly`, `theme`, `width`, `autofocus`.
-- **Structural config needs `deps`** — pass a `deps` array to recreate the editor when values like `tools` change. Keep each value referentially stable (primitives or `useMemo`). Otherwise you recreate the editor on every render.
-- **Don't wrap it in `styled()`** — styled-components claims the `theme` prop for its own `ThemeProvider`. The prop never reaches the editor, so theme sync breaks silently. Render `<BlokEditor>` directly and style it via `className`.
-
-For advanced control (e.g. rendering outside a single container) use `useBlok` + `BlokContent` directly.
-
-### Vue and Angular
-
-- **`@bloklabs/vue`** — Vue 3: `<BlokEditor>`, the `useBlok`/`useBlocks` composables, and `createVueBlock` for authoring block tools as Vue components.
-- **`@bloklabs/angular`** — Angular (APF partial-Ivy bundle): `BlokEditorComponent`, `injectBlocks`, and `createAngularBlock` for component-based block tools.
-
----
-
-## What's in the box
-
-| Feature | What you get |
-| --- | --- |
-| **Block tools** | Paragraph, heading, list, quote, callout, code, image, divider, table, toggle, and a column layout. Plus a Notion-style database block (rows are child blocks) and embed/bookmark blocks for pasted links. |
-| **Inline formatting** | Bold, italic, underline, strikethrough, inline code, link, and a highlight marker. |
-| **Slash menu and markdown** | Type `/` in an empty block to search and insert, or type markdown (`#`, `-`, `1.`, `[]`, `>`) and it converts on space. |
-| **Drag and drop** | Pointer-based reordering (not the flaky HTML5 drag API). Grab multiple blocks, hold Alt to duplicate while dragging, and it auto-scrolls near edges. Keyboard works too. |
-| **Undo/redo on Yjs** | History is CRDT-backed: undo restores the caret, groups small edits, and batches atomically via `blocks.transact()`. |
-| **69 locales, RTL** | Reads the browser language, lazy-loads the matching locale, and lays out right-to-left scripts correctly. |
-| **Plugin system** | Three extension points — block tools, inline tools, block tunes — with lifecycle hooks, paste handling, and conversion rules, over 21 API namespaces. |
-| **Smart paste** | Copy an answer out of ChatGPT, Claude or Gemini, or a page out of Notion or Google Docs. It arrives as real blocks — headings, lists, tables, quotes and code — not one flat paragraph. A handler chain keeps block structure intact on internal paste. Tools can also claim specific file types or patterns. |
-| **Block conversion** | Turn one block type into another from the inline toolbar or in code, one block or a whole selection at a time. |
-| **Read-only mode** | Call `readOnly.set(true)` and the editor re-renders without editing affordances. |
-| **Accessibility** | ARIA live announcements for drag and block ops, Notion-style vertical caret movement, semantic data attributes for tests. |
-
----
-
-## Rendering saved content
-
-`@bloklabs/core/view` renders a saved document to HTML **synchronously, without a DOM**. It runs in Node, in a worker, or inside a React Server Component. Every inline field is sanitized against the allowlist before interpolation:
+Turn a saved document into HTML. It needs no browser, so it runs on your server.
 
 ```js
-import { blocksToHtml, blocksToPlainText } from '@bloklabs/core/view';
+import { blocksToHtml } from '@bloklabs/core/view';
 
-blocksToHtml(data);      //=> '<h2>Hello</h2><p>A <b>block</b>-based editor.</p>'
-blocksToPlainText(data); //=> 'Hello\n\nA block-based editor.'
+const html = blocksToHtml(data);
 ```
 
-Ship `@bloklabs/core/view.css` alongside it to match the editor's own look, or style the output yourself.
+You get:
+
+```html
+<h2>Hello</h2><p>A <strong>block</strong>-based editor.</p>
+```
+
+`blocksToPlainText(data)` gives the text alone. Add `@bloklabs/core/view.css` to match the editor's look.
+
+</details>
+
+<details>
+<summary><b>Change how Blok looks</b></summary>
+
+Blok's colors and spacing are `--blok-*` CSS variables. Set them when you create the editor:
+
+```js
+new Blok({
+  holder: 'editor',
+  tools: allTools,
+  style: {
+    tokens: {
+      '--blok-text-primary': '#1f2937',
+      '--blok-focus-ring': '#7c3aed',
+    },
+  },
+});
+```
+
+Change them later with `editor.tokens.set()`, for example on a switch to a dark theme.\
+Every variable is in the [API reference](https://blokeditor.com/docs).
+
+</details>
+
+<details>
+<summary><b>Other entry points</b></summary>
+
+- `@bloklabs/core/markdown`: `markdownToBlocks(md)` turns Markdown into Blok data.
+- `@bloklabs/core/migrate`: upgrades saved data, and converts saved Editor.js documents.
+- `@bloklabs/core/locales`: the language files, if you want to load them yourself.
+- `@bloklabs/core/icons`: the editor's icons as SVG strings.
+
+</details>
 
 ---
 
-## Styling and theming
+<!-- art:foot:start (drawn by scripts/generate-readme-art.mjs) -->
+<p>
+<a href="https://blokeditor.com"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/foot-blok-dark.svg"><img width="39.18%" alt="Blok 3.0.0" src="./static/readme/foot-blok-light.svg"></picture></a><a href="https://blokeditor.com"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/foot-docs-dark.svg"><img width="9.25%" alt="Docs" src="./static/readme/foot-docs-light.svg"></picture></a><a href="https://t.me/that_ai_guy"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/foot-telegram-dark.svg"><img width="19.71%" alt="Telegram channel" src="./static/readme/foot-telegram-light.svg"></picture></a><a href="./CONTRIBUTING.md"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/foot-contributing-dark.svg"><img width="15.38%" alt="Contributing" src="./static/readme/foot-contributing-light.svg"></picture></a><a href="./LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/readme/foot-license-dark.svg"><img width="16.46%" alt="Apache-2.0" src="./static/readme/foot-license-light.svg"></picture></a>
+</p>
+<!-- art:foot:end -->
 
-You can customize Blok's chrome with public `--blok-*` CSS custom properties. Pass them as `style.tokens` in the constructor config, or swap them at runtime with `editor.tokens.set()`. They recolor popovers, surfaces, selection, headings, lists, and block rhythm. The full token list is in the [API reference](https://blokeditor.com).
-
-Layout hooks are CSS-only. The most commonly overridden one is the **editor gutter**. Blok reserves `--blok-editor-gutter-start: 56px` in edit mode for the floating +/⠿ block controls, and collapses it automatically in read-only mode. Don't hand-roll wrapper padding for those controls. To change or remove the gutter, declare the token on the wrapper element itself:
-
-```css
-[data-blok-interface] {
-  --blok-editor-gutter-start: 0px; /* or any width; --blok-editor-gutter-end also exists */
-}
-```
-
-Blok declares its defaults at zero specificity via `:where()`, so any host declaration wins. The gutter tokens are state-dependent, so `style.tokens` / `tokens.set()` rejects them. Set them in CSS as above.
-
----
-
-## Other entry points
-
-- **`@bloklabs/core/markdown`** — `markdownToBlocks(md)` imports Markdown (GFM, optional math) as Blok data.
-- **`@bloklabs/core/migrate`** — data migrations: upgrade your own block shapes between versions, and convert saved Editor.js documents to Blok's format.
-- **`@bloklabs/core/locales`** — locale data, if you'd rather load it yourself.
-- **`@bloklabs/core/icons`** — the editor's icon set as SVG strings.
-- **`npx migrate-from-editorjs`** — a codemod that rewrites Editor.js imports and config in your source.
-
----
-
-## Documentation
-
-Full docs live at [blokeditor.com](https://blokeditor.com): API reference, an interactive demo, usage guides, and a migration guide if you're coming from Editor.js.
-
-## Community
-
-There's a Telegram channel at [t.me/that_ai_guy](https://t.me/that_ai_guy) for updates and questions about Blok and related projects.
-
-## Contributing
-
-Contributions are welcome — issues, discussions and pull requests alike. Read [CONTRIBUTING.md](./CONTRIBUTING.md) first. It covers how to propose a change before you build it, the code style, and what tests and docs a PR needs.
-
-```bash
-yarn install
-yarn serve   # dev playground (add --no-server to skip the collaboration backend)
-yarn test    # unit tests
-yarn lint    # ESLint + TypeScript
-```
-
-## License and attribution
-
-Blok is licensed under the [Apache License 2.0](./LICENSE). See [NOTICE](./NOTICE) for attribution.
-
-Blok was forked from [Editor.js](https://github.com/codex-team/editor.js) by [CodeX](https://codex.so/) in November 2025 and reworked heavily since. The original Editor.js code remains © CodeX under Apache-2.0. Blok-specific changes are © JackUait, also under Apache-2.0.
+<sub>Blok was forked from <a href="https://github.com/codex-team/editor.js">Editor.js</a> by <a href="https://codex.so/">CodeX</a> in November 2025 and reworked heavily since. See <a href="./NOTICE">NOTICE</a> for attribution.</sub>

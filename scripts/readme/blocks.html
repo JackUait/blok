@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<!-- One block from the README's sample document, alone on a clear page. Shot by scripts/generate-readme-shots.mjs. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="color-scheme" content="light dark" />
+<style>
+  html, body { margin: 0; background: transparent; }
+  body { color: #1d1b16; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  @media (prefers-color-scheme: dark) { body { color: #f0efed; } }
+  #editor { margin: 40px auto 0; }
+</style>
+</head>
+<body>
+<div id="editor"></div>
+<script type="module">
+  import { Blok, allTools } from '/dist/full.mjs';
+  import { Table } from '/dist/tools.mjs';
+
+  const query = new URLSearchParams(location.search);
+  // The editor keeps a 56px gutter for its block controls.
+  document.getElementById('editor').style.width = `${Number(query.get('w') ?? 360) + 56}px`;
+
+  const cells = [];
+  const cell = (text, color) => {
+    const id = `cell-${cells.length + 1}`;
+
+    cells.push({ id, type: 'paragraph', parent: 'table', data: { text } });
+
+    return { blocks: [id], ...(color ? { color: `var(--blok-color-${color}-bg)` } : {}) };
+  };
+  const grid = [
+    [cell('<b>Team</b>'), cell('<b>Week 1</b>'), cell('<b>Week 2</b>'), cell('<b>Week 3</b>')],
+    [cell('Design'), cell('Flows', 'pink'), cell('Shots', 'pink'), cell('Polish', 'yellow')],
+    [cell('Mobile'), cell('Offline', 'blue'), cell('Sync', 'blue'), cell('Beta', 'green')],
+    [cell('Web'), cell('Pricing', 'purple'), cell('Landing', 'orange'), cell('Live 🚀', 'green')],
+  ];
+  const text = 'The plan for <b>Atlas 2.0</b>: <mark style="background-color: var(--blok-color-blue-bg)">new onboarding</mark> first, then <mark style="color: var(--blok-color-red-text); background-color: transparent">offline mode</mark>.';
+
+  const DOCUMENTS = {
+    heading: [{ id: 'h', type: 'header', data: { text: 'Spring launch', level: 1 } }],
+    text: [{ id: 'p', type: 'paragraph', data: { text } }],
+    callout: [
+      { id: 'c', type: 'callout', data: { emoji: '🚀', textColor: null, backgroundColor: 'green' }, content: ['c1'] },
+      { id: 'c1', type: 'paragraph', parent: 'c', data: { text: '<b>Launch day is March 30.</b>' } },
+    ],
+    todo: [
+      { id: 'l1', type: 'list', data: { style: 'checklist', text: 'Book the launch call', checked: true } },
+      { id: 'l2', type: 'list', data: { style: 'checklist', text: 'Send the thank-you notes', checked: true } },
+      { id: 'l3', type: 'list', data: { style: 'checklist', text: 'Record the demo video', checked: false } },
+    ],
+    code: [{ id: 'x', type: 'code', data: { language: 'javascript', code: "const editor = new Blok({\n  holder: 'editor',\n  tools: defaultTools,\n});\n\nconst data = await editor.save();" } }],
+    table: [{ id: 'table', type: 'table', data: { withHeadings: true, content: grid }, content: cells.map((block) => block.id) }, ...cells],
+    // The small page beside "Create the editor" in Start.
+    start: [
+      { id: 'a1', type: 'header', data: { text: 'Hello', level: 2 } },
+      { id: 'a2', type: 'paragraph', data: { text: 'A <b>block</b>-based editor.' } },
+      { id: 'a3', type: 'list', data: { style: 'checklist', text: 'Type / to add a block', checked: true } },
+      { id: 'a4', type: 'list', data: { style: 'checklist', text: 'Save it as JSON', checked: false } },
+    ],
+  };
+
+  const editor = new Blok({
+    holder: 'editor',
+    tools: { ...allTools, table: { class: Table } },
+    data: { blocks: DOCUMENTS[query.get('block')] },
+  });
+
+  editor.isReady.then(() => { window.__ready = true; });
+</script>
+</body>
+</html>

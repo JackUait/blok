@@ -1,0 +1,257 @@
+// Draws the README's buttons, step numbers and footer strip, and writes the README blocks that show them.
+// Usage: node scripts/generate-readme-art.mjs
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DIRECTORY = 'static/readme';
+
+const THEMES = {
+  light: { page: '#ffffff', fill: '#f7f6f4', ink: '#1f2328', muted: '#6b6a65' },
+  dark: { page: '#0d1117', fill: '#161b22', ink: '#f0f6fc', muted: '#9198a1' },
+};
+
+// An image cannot load a web font, so the text uses the reader's own.
+const SANS = '-apple-system, BlinkMacSystemFont, \'Segoe UI\', \'Noto Sans\', Helvetica, Arial, sans-serif';
+const LINE = 'fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"';
+
+/** The inside of a 20px icon from the editor's own set. */
+function editorIcon(name) {
+  const source = readFileSync(join(ROOT, 'src/components/icons/index.ts'), 'utf-8');
+  const match = source.match(new RegExp(`export const ${name} = \`\\s*<svg[^>]*>([\\s\\S]*?)</svg>`));
+
+  if (match === null) {
+    throw new Error(`no icon ${name}`);
+  }
+
+  return match[1].replace(/\s+/g, ' ').trim();
+}
+
+const ICONS = {
+  play: () => editorIcon('IconPlayerPlay20'),
+  page: () => editorIcon('IconPage20'),
+  code: () => editorIcon('IconCode20'),
+  arrow: () => editorIcon('IconArrowRightSmall20'),
+  fork: () => `<g ${LINE}><circle cx="6" cy="4.9" r="1.75"/><circle cx="14" cy="4.9" r="1.75"/><circle cx="10" cy="15.1" r="1.75"/><path d="M6 6.65V8a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6.65M10 10v3.35"/></g>`,
+  plane: () => `<path ${LINE} d="M17 3 8.75 11.25M17 3l-4.75 14-3.5-5.75L3 7.75 17 3Z"/>`,
+  heart: () => `<path ${LINE} d="M10 16.5S3.5 12.8 3.5 8.3A3.3 3.3 0 0 1 10 6.9a3.3 3.3 0 0 1 6.5 1.4c0 4.5-6.5 8.2-6.5 8.2Z"/>`,
+  scales: () => `<path ${LINE} d="M10 3.5v13M6.5 16.5h7M4.75 6h10.5M4.75 6 2.9 11a2 2 0 0 0 3.7 0L4.75 6ZM15.25 6 13.4 11a2 2 0 0 0 3.7 0L15.25 6Z"/>`,
+};
+
+// `text` is the label's width in the widest common system font, plus slack: the reader's font decides the real one.
+export const BUTTONS = [
+  { id: 'demo', label: 'Live demo', icon: 'play', url: 'https://blokeditor.com/demo', text: 74, primary: true },
+  { id: 'docs', label: 'Docs', icon: 'page', url: 'https://blokeditor.com', text: 38 },
+  { id: 'api', label: 'API reference', icon: 'code', url: 'https://blokeditor.com/docs', text: 98 },
+  { id: 'migrate', label: 'Coming from Editor.js', icon: 'fork', url: 'https://blokeditor.com/migration', text: 156 },
+];
+
+export const FOOT_LINKS = [
+  { id: 'docs', label: 'Docs', icon: 'page', url: 'https://blokeditor.com', text: 37 },
+  { id: 'telegram', label: 'Telegram channel', icon: 'plane', url: 'https://t.me/that_ai_guy', text: 124 },
+  { id: 'contributing', label: 'Contributing', icon: 'heart', url: './CONTRIBUTING.md', text: 88 },
+  { id: 'license', label: 'Apache-2.0', icon: 'scales', url: './LICENSE', text: 83 },
+];
+
+// `width` leaves room for the words in the reader's own font.
+export const STEPS = [
+  { label: 'Install', width: 100 },
+  { label: 'Create the editor', width: 190 },
+  { label: 'Save', quiet: 'what was written', width: 230 },
+  { label: 'Load it back', width: 150 },
+];
+
+export const README_BLOCKS = ['buttons', 'try', 'foot'];
+
+const TRY = { label: 'Try it yourself', url: 'https://blokeditor.com/demo', text: 112 };
+const GAP = 8;
+// The footer is as wide as a row of package cards.
+const ROW = 832;
+const FOOT_HEIGHT = 60;
+
+const esc = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+const round = (value) => Math.round(value * 1000) / 1000;
+const BLINK = '<style>.eye{transform-box:fill-box;transform-origin:center;animation:blink 5.2s infinite}'
+  + '@keyframes blink{0%,93%,100%{transform:scaleY(1)}96.5%{transform:scaleY(.08)}}'
+  + '@media (prefers-reduced-motion: reduce){.eye{animation:none}}</style>';
+
+function frame(width, height, label, body) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${esc(label)}" font-family="${SANS}">`
+    + `<title>${esc(label)}</title>${body}</svg>\n`;
+}
+
+/** Blok, drawn in `body` with eyes cut in `hole`, fitted to `size` at x, y. */
+function blok(x, y, size, body, hole) {
+  return `<g transform="translate(${x} ${y}) scale(${round(size / 20)})" color="${body}">`
+    + '<path d="M5.9 3.3c2 .5 2.9-2.8 1.4-2.6s-1 3.1 1.2 2.8c1.6-.2 2.2-2.2 1-2.2s-.7 2.5 1.3 2.3c1.6-.2 2.2-2.8 1-2.7s-.6 2.6 1 2.8c.6.1 1-.1 1.3-.5" fill="none" stroke="currentColor" stroke-width=".8" stroke-linecap="round" stroke-linejoin="round"/>'
+    + '<rect x="3.6" y="5.9" width="12.8" height="12.8" rx="3.6" fill="currentColor" stroke="currentColor" stroke-width="2.11" stroke-linejoin="round"/>'
+    + `<rect class="eye" x="7" y="9.9" width="1.8" height="3.4" rx=".9" fill="${hole}"/>`
+    + `<rect class="eye" x="11.2" y="9.9" width="1.8" height="3.4" rx=".9" fill="${hole}"/></g>`;
+}
+
+const icon = (name, x, y, color) => `<g transform="translate(${x} ${y})" color="${color}">${ICONS[name]()}</g>`;
+
+function buttonSvg(button, theme, last) {
+  const colors = THEMES[theme];
+  const width = 10 + 20 + 6 + button.text + 14;
+  const ink = button.primary ? colors.page : colors.ink;
+  const body = `<rect width="${width}" height="36" rx="8" fill="${button.primary ? colors.ink : colors.fill}"/>`
+    + icon(button.icon, 10, 8, ink)
+    + `<text x="36" y="23" font-size="14" font-weight="600" fill="${ink}">${esc(button.label)}</text>`;
+
+  return frame(width + (last ? 0 : GAP), 36, button.label, body);
+}
+
+function trySvg(theme) {
+  const colors = THEMES[theme];
+  const width = 16 + 26 + 8 + TRY.text + 8 + 20 + 18;
+  const body = `${BLINK}<rect width="${width}" height="46" rx="10" fill="${colors.ink}"/>`
+    + blok(16, 10, 26, colors.page, colors.ink)
+    + `<text x="50" y="29" font-size="16" font-weight="600" fill="${colors.page}">${esc(TRY.label)}</text>`
+    + icon('arrow', width - 18 - 20, 13, colors.page);
+
+  return frame(width, 46, TRY.label, body);
+}
+
+/** A numbered step: the number on a plate, its name, and quiet words after it. */
+function stepSvg(n, theme) {
+  const colors = THEMES[theme];
+  const step = STEPS[n - 1];
+  const quiet = step.quiet === undefined ? '' : `<tspan dx="5" font-weight="400" fill="${colors.muted}">${esc(step.quiet)}</tspan>`;
+  const body = `<rect width="24" height="24" rx="6" fill="${colors.ink}"/>`
+    + `<text x="12" y="16.6" font-size="13" font-weight="600" text-anchor="middle" fill="${colors.page}">${n}</text>`
+    + `<text x="34" y="17.6" font-size="16" font-weight="600" fill="${colors.ink}">${esc(step.label)}${quiet}</text>`;
+
+  return frame(step.width, 24, `${n}. ${[step.label, step.quiet].filter(Boolean).join(' ')}`, body);
+}
+
+const footLinkWidth = (link, last) => 14 + 20 + 6 + link.text + (last ? 14 : 0);
+const footBlokWidth = () => ROW - FOOT_LINKS.reduce((sum, link, at) => sum + footLinkWidth(link, at === FOOT_LINKS.length - 1), 0);
+
+/** A piece of the strip. Only the strip's two outer ends are round. */
+function footPlate(width, end, fill) {
+  const r = 12;
+  const h = FOOT_HEIGHT;
+
+  if (end === 'left') {
+    return `<path data-end="left" fill="${fill}" d="M${r} 0H${width}V${h}H${r}A${r} ${r} 0 0 1 0 ${h - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z"/>`;
+  }
+
+  if (end === 'right') {
+    return `<path data-end="right" fill="${fill}" d="M0 0H${width - r}A${r} ${r} 0 0 1 ${width} ${r}V${h - r}A${r} ${r} 0 0 1 ${width - r} ${h}H0Z"/>`;
+  }
+
+  return `<rect width="${width}" height="${h}" fill="${fill}"/>`;
+}
+
+function footBlokSvg(theme, version) {
+  const colors = THEMES[theme];
+  const width = footBlokWidth();
+  const body = `${BLINK}${footPlate(width, 'left', colors.fill)}`
+    + `<rect x="14" y="12" width="36" height="36" rx="9" fill="${colors.ink}" fill-opacity=".14"/>`
+    + blok(18, 16, 28, colors.ink, colors.fill)
+    + `<text x="60" y="28" font-size="14" font-weight="600" fill="${colors.ink}">Blok</text>`
+    + `<text x="60" y="45" font-size="12" fill="${colors.muted}">v${esc(version)}</text>`;
+
+  return frame(width, FOOT_HEIGHT, `Blok ${version}`, body);
+}
+
+function footLinkSvg(link, theme, last) {
+  const colors = THEMES[theme];
+  const width = footLinkWidth(link, last);
+  const body = footPlate(width, last ? 'right' : null, colors.fill)
+    + icon(link.icon, 14, 20, colors.ink)
+    + `<text x="40" y="35" font-size="14" font-weight="500" fill="${colors.ink}">${esc(link.label)}</text>`;
+
+  return frame(width, FOOT_HEIGHT, link.label, body);
+}
+
+/** Every drawing, by file name. */
+export function artFiles(version) {
+  const files = {};
+
+  for (const theme of Object.keys(THEMES)) {
+    BUTTONS.forEach((button, at) => {
+      files[`btn-${button.id}-${theme}.svg`] = buttonSvg(button, theme, at === BUTTONS.length - 1);
+    });
+    files[`try-${theme}.svg`] = trySvg(theme);
+
+    STEPS.forEach((step, at) => {
+      files[`step-${at + 1}-${theme}.svg`] = stepSvg(at + 1, theme);
+    });
+
+    files[`foot-blok-${theme}.svg`] = footBlokSvg(theme, version);
+    FOOT_LINKS.forEach((link, at) => {
+      files[`foot-${link.id}-${theme}.svg`] = footLinkSvg(link, theme, at === FOOT_LINKS.length - 1);
+    });
+  }
+
+  return files;
+}
+
+function picture(name, size, alt) {
+  return `<picture><source media="(prefers-color-scheme: dark)" srcset="./${DIRECTORY}/${name}-dark.svg">`
+    + `<img ${size} alt="${esc(alt)}" src="./${DIRECTORY}/${name}-light.svg"></picture>`;
+}
+
+/** The README's generated blocks, by name. Pictures in a row touch: a space between them would show. */
+export function readmeBlocks(version) {
+  const files = artFiles(version);
+  const widthOf = (name) => Number(/ width="([\d.]+)"/.exec(files[`${name}-light.svg`])[1]);
+  const share = (name) => `width="${Math.floor(widthOf(name) / ROW * 10000) / 100}%"`;
+
+  const buttons = BUTTONS
+    .map((button) => `<a href="${button.url}">${picture(`btn-${button.id}`, `width="${widthOf(`btn-${button.id}`)}" height="36"`, button.label)}</a>`)
+    .join('');
+  const foot = `<a href="https://blokeditor.com">${picture('foot-blok', share('foot-blok'), `Blok ${version}`)}</a>`
+    + FOOT_LINKS.map((link) => `<a href="${link.url}">${picture(`foot-${link.id}`, share(`foot-${link.id}`), link.label)}</a>`).join('');
+
+  return {
+    buttons: `<p align="center">\n${buttons}\n</p>`,
+    try: `<p align="center">\n<a href="${TRY.url}">${picture('try', `width="${widthOf('try')}" height="46"`, TRY.label)}</a>\n</p>`,
+    foot: `<p>\n${foot}\n</p>`,
+  };
+}
+
+const startOf = (name) => `<!-- art:${name}:start (drawn by scripts/generate-readme-art.mjs) -->`;
+const endOf = (name) => `<!-- art:${name}:end -->`;
+
+function main() {
+  const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8'));
+  const directory = join(ROOT, DIRECTORY);
+  const files = artFiles(version);
+
+  mkdirSync(directory, { recursive: true });
+
+  // Only the drawings are ours: the folder also holds screenshots.
+  for (const name of readdirSync(directory)) {
+    if (name.endsWith('.svg') && !(name in files)) {
+      rmSync(join(directory, name));
+    }
+  }
+
+  for (const [name, content] of Object.entries(files)) {
+    writeFileSync(join(directory, name), content);
+  }
+
+  const readmePath = join(ROOT, 'README.md');
+  const blocks = readmeBlocks(version);
+  const readme = README_BLOCKS.reduce((text, name) => {
+    const start = text.indexOf(startOf(name));
+    const end = text.indexOf(endOf(name));
+
+    if (start === -1 || end < start) {
+      throw new Error(`README.md has no ${name} block to fill`);
+    }
+
+    return `${text.slice(0, start)}${startOf(name)}\n${blocks[name]}\n${text.slice(end)}`;
+  }, readFileSync(readmePath, 'utf-8'));
+
+  writeFileSync(readmePath, readme);
+  console.log(`wrote ${Object.keys(files).length} drawings for ${version}`);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  main();
+}

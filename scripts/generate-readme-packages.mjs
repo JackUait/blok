@@ -53,11 +53,11 @@ const GAP = 8;
 
 const THEMES = {
   light: {
-    fill: '#f7f6f4', rule: '#e6e4e0', ink: '#1f2328', muted: '#6b6a65', pink: '#d83a61', pinkPlate: '#fdeef2',
+    fill: '#f7f6f4', ink: '#1f2328', muted: '#6b6a65', pink: '#d83a61', pinkPlate: '#fdeef2',
     brand: { react: '#149eca', vue: '#41b883', docker: '#2496ed', go: '#00add8', dotnet: '#512bd4', nuget: '#004880' },
   },
   dark: {
-    fill: '#161b22', rule: '#30363d', ink: '#f0f6fc', muted: '#9198a1', pink: '#f2698a', pinkPlate: '#2b1d22',
+    fill: '#161b22', ink: '#f0f6fc', muted: '#9198a1', pink: '#f2698a', pinkPlate: '#2b1d22',
     brand: { react: '#61dafb', vue: '#41b883', docker: '#2496ed', go: '#00add8', dotnet: '#9c86f0', nuget: '#5aa9e6' },
   },
 };
@@ -204,12 +204,6 @@ export function packageFiles(version) {
     }
   }
 
-  // 9 clear under the line. The image hangs from its bottom edge, so each clear unit
-  // moves the line up: GitHub's 39 above and 22 below become 30 and 31.
-  for (const [theme, colors] of Object.entries(THEMES)) {
-    files[`rule-${theme}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ROW} 10" width="${ROW}" height="10" aria-hidden="true"><rect width="${ROW}" height="1" fill="${colors.rule}"/></svg>\n`;
-  }
-
   return files;
 }
 
@@ -231,11 +225,7 @@ export function readmeBlock(version) {
     return group.label === null ? `<p>\n${rows}\n</p>` : `<p>\n<b>${group.label}</b><br>\n${rows}\n</p>`;
   });
 
-  // The line under the logo. A markdown `---` is 4px thick on GitHub.
-  const rule = '<p>\n<picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/rule-dark.svg">'
-    + '<img width="100%" alt="" src="./static/packages/rule-light.svg"></picture>\n</p>';
-
-  return `${README_START}\n${[rule, ...groups].join('\n\n')}\n${README_END}`;
+  return `${README_START}\n${groups.join('\n\n')}\n${README_END}`;
 }
 
 function main() {

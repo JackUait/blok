@@ -17,6 +17,7 @@ const SETTLE_MS = 150;
 interface Mounted {
   wrapper: HTMLElement;
   scroller: HTMLElement;
+  rail: HTMLElement;
   addRow: HTMLElement;
   addCol: HTMLElement;
   controls: TableAddControls;
@@ -30,9 +31,11 @@ const mount = (): Mounted => {
   const wrapper = document.createElement('div');
   const scroller = document.createElement('div');
   const grid = document.createElement('div');
+  const rail = document.createElement('div');
 
+  rail.setAttribute('data-blok-table-thumb-rail', '');
   scroller.append(grid);
-  wrapper.append(scroller);
+  wrapper.append(scroller, rail);
   document.body.append(wrapper);
 
   let top = 100;
@@ -69,6 +72,7 @@ const mount = (): Mounted => {
   return {
     wrapper,
     scroller,
+    rail,
     addRow,
     addCol,
     controls,
@@ -86,6 +90,11 @@ const pointAt = (target: HTMLElement, clientX: number, clientY: number): void =>
 
 const scrollTable = (scroller: HTMLElement): void => {
   scroller.dispatchEvent(new Event('scroll'));
+};
+
+/** A pointer event with no mouse event after it, as while a press that called preventDefault is held. */
+const press = (target: HTMLElement, type: 'pointerdown' | 'pointermove' | 'pointerup', clientX: number, clientY: number): void => {
+  target.dispatchEvent(new PointerEvent(type, { button: 0, clientX, clientY, pointerId: 1, bubbles: true }));
 };
 
 /** A window scroll fires at the document. */
@@ -272,6 +281,45 @@ describe('the add bars after a scroll, with the pointer still', () => {
       vi.advanceTimersByTime(SETTLE_MS * 4);
 
       expect(addRow.style.opacity).toBe('0');
+    });
+  });
+
+  describe('after a held press that sent no mouse events', () => {
+    it('checks the spot where a + drag that scrolled the page let go, not where it started', () => {
+      const { wrapper, addRow, shiftTable } = mount();
+
+      addRow.setPointerCapture = vi.fn();
+      addRow.releasePointerCapture = vi.fn();
+      pointAt(wrapper, 300, 290);
+      press(addRow, 'pointerdown', 300, 290);
+      press(addRow, 'pointermove', 300, 440);
+      // The grid grew and the page scrolled: its bottom edge is now under the pointer.
+      shiftTable(150);
+      scrollPage();
+      press(addRow, 'pointerup', 300, 440);
+      vi.advanceTimersByTime(SETTLE_MS * 2);
+
+      expect(addRow.style.opacity).toBe('1');
+    });
+
+    it('brings the bars back once a held scroll thumb is let go, with the pointer in their zone', () => {
+      const { wrapper, scroller, rail, addRow } = mount();
+      const thumb = document.createElement('div');
+
+      thumb.setAttribute('data-blok-dragging', '');
+      thumb.addEventListener('pointerup', () => thumb.removeAttribute('data-blok-dragging'));
+      rail.append(thumb);
+      pointAt(wrapper, 300, 290);
+      press(thumb, 'pointerdown', 300, 300);
+      scrollTable(scroller);
+      press(thumb, 'pointermove', 400, 300);
+      vi.advanceTimersByTime(1000);
+      expect(addRow.style.opacity).toBe('0');
+
+      press(thumb, 'pointerup', 400, 300);
+      vi.advanceTimersByTime(SETTLE_MS);
+
+      expect(addRow.style.opacity).toBe('1');
     });
   });
 });

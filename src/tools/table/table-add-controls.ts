@@ -156,6 +156,8 @@ export class TableAddControls {
   private pageScrollTimeout: ReturnType<typeof setTimeout> | null = null;
   private boundPageScroll: (e: Event) => void;
   private boundPointerOut: (e: MouseEvent) => void;
+  private boundTrackPointer: (e: PointerEvent) => void;
+  private boundTrackPointerUp: (e: PointerEvent) => void;
 
   constructor(options: TableAddControlsOptions) {
     this.wrapper = options.wrapper;
@@ -182,6 +184,18 @@ export class TableAddControls {
     this.boundDocumentMouseMove = this.handleDocumentMouseMove.bind(this);
     this.boundMouseLeave = this.handleMouseLeave.bind(this);
     this.boundPageScroll = this.handlePageScroll.bind(this);
+    // A press that calls preventDefault (a + drag, the scroll thumb) sends no mouse events while held.
+    this.boundTrackPointer = (e: PointerEvent): void => {
+      this.lastPointer = { clientX: e.clientX, clientY: e.clientY };
+    };
+    this.boundTrackPointerUp = (e: PointerEvent): void => {
+      this.lastPointer = { clientX: e.clientX, clientY: e.clientY };
+
+      // Capture phase: the thumb still says it is held. Its release ends a scroll.
+      if (this.wrapper.querySelector(HELD_THUMB_SELECTOR) !== null) {
+        this.restartScrollQuiet();
+      }
+    };
     this.boundPointerOut = (e: MouseEvent): void => {
       if (e.relatedTarget === null) {
         this.lastPointer = null;
@@ -205,6 +219,8 @@ export class TableAddControls {
     document.addEventListener('mousemove', this.boundDocumentMouseMove);
     document.addEventListener('mouseout', this.boundPointerOut);
     document.addEventListener('scroll', this.boundPageScroll, { capture: true, passive: true });
+    document.addEventListener('pointermove', this.boundTrackPointer, { capture: true, passive: true });
+    document.addEventListener('pointerup', this.boundTrackPointerUp, { capture: true, passive: true });
 
     this.addRowBtn.addEventListener('pointerdown', this.boundRowPointerDown);
     this.addColBtn.addEventListener('pointerdown', this.boundColPointerDown);
@@ -418,6 +434,8 @@ export class TableAddControls {
     document.removeEventListener('mousemove', this.boundDocumentMouseMove);
     document.removeEventListener('mouseout', this.boundPointerOut);
     document.removeEventListener('scroll', this.boundPageScroll, { capture: true });
+    document.removeEventListener('pointermove', this.boundTrackPointer, { capture: true });
+    document.removeEventListener('pointerup', this.boundTrackPointerUp, { capture: true });
     this.addRowBtn.removeEventListener('pointerdown', this.boundRowPointerDown);
     this.addColBtn.removeEventListener('pointerdown', this.boundColPointerDown);
 
@@ -945,12 +963,7 @@ export class TableAddControls {
       return;
     }
 
-    this.clearScrollQuiet();
-    this.scrollQuietTimeout = setTimeout(() => {
-      this.scrollQuietTimeout = null;
-      this.recheckZones();
-    }, SCROLL_QUIET_MS);
-
+    this.restartScrollQuiet();
     this.clearRowTimeout();
     this.clearColTimeout();
     this.addRowBtn.style.opacity = '0';
@@ -959,6 +972,14 @@ export class TableAddControls {
     this.addColBtn.style.pointerEvents = 'none';
     this.rowVisible = false;
     this.colVisible = false;
+  }
+
+  private restartScrollQuiet(): void {
+    this.clearScrollQuiet();
+    this.scrollQuietTimeout = setTimeout(() => {
+      this.scrollQuietTimeout = null;
+      this.recheckZones();
+    }, SCROLL_QUIET_MS);
   }
 
   /** Only restarts a timer: no layout reads while the page scrolls. The table's own scroll has its handler. */

@@ -177,6 +177,7 @@ export class AgentAPI extends Module {
     return {
       tools: this.tools.bind(this),
       guidance: () => this.load().then((core) => core.guidance()),
+      mcpConfig: () => this.load().then((core) => core.mcpConfig()),
       begin: (options: AgentTurnOptions) => this.begin(options),
       get state(): AgentState {
         return readState();

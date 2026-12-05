@@ -3515,6 +3515,15 @@ app.post('/api/ai', async (req, res) => {
         example: `const system = await editor.agent.guidance();`,
       },
       {
+        name: "agent.mcpConfig()",
+        returnType: "Promise<AgentMcpConfig>",
+        description:
+          "Files that make `blok-mcp` serve the same tools as this editor. Without them it serves every built-in block.\n\n- `manifest`: your own block and inline tools. Save it as the `--manifest` file.\n- `overrides`: your `agent.overrides`, plus `hidden` for each built-in tool this editor does not have. Save it as the `--manifest-overrides` file.\n- `warnings`: what `blok-mcp` cannot serve the way the editor does. For example, a built-in block under another name loses its built-in actions, and an inline tool with function sanitize rules has its marks erased.\n\nCall it again after you add or remove a tool.",
+        example: `const { manifest, overrides, warnings } = await editor.agent.mcpConfig();
+// Save both as JSON, then:
+// npx @bloklabs/mcp --source files:./docs --manifest manifest.json --manifest-overrides overrides.json`,
+      },
+      {
         name: "agent.begin(options)",
         returnType: "AgentTurn",
         description:

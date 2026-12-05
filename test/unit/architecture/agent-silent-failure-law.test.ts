@@ -29,6 +29,7 @@ const EXEMPT: Record<string, { count: number; reason: string }> = {
   'shared/agent/approval.ts': { count: 3, reason: 'shareSteps: [] means a block that is not a database changes no sharing; restoreTouchesLocked and restoreShares: [] means a databases=keep restore leaves every database as it is, so nothing asks' },
   'shared/agent/media-gate.ts': { count: 3, reason: 'nestedUrls and mediaProblems: [] means no media URL to check (no hook, or an edit that writes no data); a refused URL throws DATA_REJECTED' },
   'components/modules/agent/editor-ports.ts': { count: 1, reason: 'the media port\'s URL resolve: null means a blank or unparsable URL, which loads nothing, so the hook is not asked' },
+  'components/modules/agent/mcp-config.ts': { count: 3, reason: 'a built-in inline tool needs no manifest entry ([]); a skipped host inline tool (null, then []) always pushes a warning that names it' },
   'components/modules/agent/page-documents.ts': { count: 1, reason: 'createPageDocuments: null means no page tool has loadDocument and saveDocument; the tools then offer no `page` and openPage refuses it' },
 };
 

@@ -264,6 +264,22 @@ An agent unlocks a database a person locked only after a person says yes.
 - `--rich-text-fields` (or `BLOK_RICH_TEXT_FIELDS`) names rich text fields as JSON, like `{"callout":["title"]}`. It is used only for block types missing from the manifest.
 - Custom tool action handlers do not run here. Custom tools get structural commands and field writes.
 
+### Export both files from your editor
+
+Without these files, the server serves every built-in block, even ones your editor does not have. `editor.agent.mcpConfig()` writes both files from the editor's own tools:
+
+```js
+const { manifest, overrides, warnings } = await editor.agent.mcpConfig();
+// Save manifest as manifest.json and overrides as overrides.json.
+```
+
+- `manifest` lists your own block and inline tools.
+- `overrides` keeps your `agent.overrides` and hides each built-in tool the editor does not have.
+- `warnings` names what the server cannot serve the way the editor does:
+  - A built-in block registered under another name becomes a custom block. Its built-in actions do not run.
+  - An inline tool whose `sanitize` rules are functions is left out. The server erases its marks.
+- Run it again after you add or remove a tool.
+
 ## All flags
 
 A flag wins over its environment variable.

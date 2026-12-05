@@ -285,6 +285,7 @@ export {
   AgentToolsOptions,
   AgentAnthropicTool,
   AgentHostTool,
+  AgentMcpConfig,
   AgentAssistantAction,
   AgentModelTool,
   AgentOpenAITool,

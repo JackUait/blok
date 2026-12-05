@@ -1,4 +1,5 @@
 import type { AgentActor, AgentSession } from '../agent';
+import type { BlokCustomToolsFile, ManifestOverrides } from '../tool-manifest';
 
 /** The three core tools, shared by the in-app and MCP surfaces. */
 export type AgentToolName = 'blok_read' | 'blok_describe' | 'blok_execute';
@@ -79,12 +80,26 @@ export type AgentState =
   | { status: 'idle' }
   | { status: 'working'; turn: { id: string; agent: AgentIdentity } };
 
+export interface AgentMcpConfig {
+  /** This editor's own block and inline tools. */
+  manifest: BlokCustomToolsFile;
+  /** `agent.overrides`, plus `hidden` for each built-in tool this editor does not have. */
+  overrides: ManifestOverrides;
+  /** What blok-mcp cannot serve the way the editor does, one sentence each. */
+  warnings: string[];
+}
+
 export interface Agent {
   /** Tool definitions load lazily. */
   tools(options: AgentToolsOptions & { format: 'anthropic' }): Promise<AgentAnthropicTool[]>;
   tools(options: AgentToolsOptions & { format: 'openai' }): Promise<AgentOpenAITool[]>;
   /** System-prompt guidance loads lazily. */
   guidance(): Promise<string>;
+  /**
+   * Files that make blok-mcp serve the tools this editor has. Save `manifest` as the `--manifest` file
+   * and `overrides` as the `--manifest-overrides` file. Loads lazily.
+   */
+  mcpConfig(): Promise<AgentMcpConfig>;
   /**
    * Throws AgentTurnOpenError when a turn is already open.
    * The agent code loads on first use, or before `isReady` when the config sets `agent`.

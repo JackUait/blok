@@ -205,9 +205,10 @@ export function packageFiles(version) {
     }
   }
 
-  // 17 clear under the line: GitHub leaves 39 above it and only 22 below.
+  // 9 clear under the line. The image hangs from its bottom edge, so each clear unit
+  // moves the line up: GitHub's 39 above and 22 below become 30 and 31.
   for (const [theme, colors] of Object.entries(THEMES)) {
-    files[`rule-${theme}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ROW} 18" width="${ROW}" height="18" aria-hidden="true"><rect width="${ROW}" height="1" fill="${colors.rule}"/></svg>\n`;
+    files[`rule-${theme}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${ROW} 10" width="${ROW}" height="10" aria-hidden="true"><rect width="${ROW}" height="1" fill="${colors.rule}"/></svg>\n`;
   }
 
   return files;

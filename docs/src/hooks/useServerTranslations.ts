@@ -17,9 +17,7 @@ import type {
 } from '../components/server/server-data';
 
 /**
- * The /server page's prose lives in a data module, so until this overlay existed
- * the Russian page rendered ~90 chunks of English body copy — enough for Google
- * to classify /ru/server as an English page. Same shape as
+ * Overlays the /server page's data-module prose with the locale catalogue. Same shape as
  * `useToolsTranslations`: keys derived from the data's own ids, English literal
  * as the fallback so a missing key degrades instead of printing the key.
  */

@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { API_SECTIONS } from "./api-data";
 import en from "../../i18n/en.json";
-import ru from "../../i18n/ru.json";
 
 /**
  * Documentation coverage for the reactive config contract:
@@ -38,7 +37,6 @@ describe("configuration section: mount options vs live state", () => {
 
   it("the section description is mirrored into the EN i18n overlay (which wins at render time)", () => {
     expect(en.api.configuration.description).toBe(config!.description);
-    expect(ru.api.configuration.description).toContain("BlokState");
   });
 
   it("documents the hideToolbar option with its runtime setter", () => {
@@ -50,9 +48,7 @@ describe("configuration section: mount options vs live state", () => {
     expect(row!.description.toLowerCase()).toContain("gutter");
     // The EN overlay must carry the same claim or it would mask this row's text.
     const enRow = (en.api.configuration.table as Record<string, { description: string }>)["hideToolbar"];
-    const ruRow = (ru.api.configuration.table as Record<string, { description: string }>)["hideToolbar"];
     expect(enRow.description).toBe(row!.description);
-    expect(ruRow.description).toContain("toolbar.setHidden");
   });
 
   it("documents the toolbarPosition option with its runtime setter", () => {
@@ -63,9 +59,7 @@ describe("configuration section: mount options vs live state", () => {
     expect(row!.description).toContain("toolbar.setPosition");
     expect(row!.description.toLowerCase()).toContain("gutter");
     const enRow = (en.api.configuration.table as Record<string, { description: string }>)["toolbarPosition"];
-    const ruRow = (ru.api.configuration.table as Record<string, { description: string }>)["toolbarPosition"];
     expect(enRow.description).toBe(row!.description);
-    expect(ruRow.description).toContain("toolbar.setPosition");
   });
 
   it("readOnly option documents the object form and the live setter", () => {
@@ -75,18 +69,14 @@ describe("configuration section: mount options vs live state", () => {
     expect(row!.description).toContain("readOnly.set");
     expect(row!.description).toContain("hideControls");
     const enRow = (en.api.configuration.table as Record<string, { description: string }>)["readOnly"];
-    const ruRow = (ru.api.configuration.table as Record<string, { description: string }>)["readOnly"];
     expect(enRow.description).toBe(row!.description);
-    expect(ruRow.description).toContain("readOnly.set");
   });
 
   it("inlineToolbar option names its live setter", () => {
     const row = config!.table!.find((r) => r.option === "inlineToolbar");
     expect(row!.description).toContain("tools.setInlineToolbar");
     const enRow = (en.api.configuration.table as Record<string, { description: string }>)["inlineToolbar"];
-    const ruRow = (ru.api.configuration.table as Record<string, { description: string }>)["inlineToolbar"];
     expect(enRow.description).toBe(row!.description);
-    expect(ruRow.description).toContain("tools.setInlineToolbar");
   });
 });
 
@@ -124,24 +114,20 @@ describe("handlers.set: the live callback config", () => {
     expect(description).toContain("onSubmit");
   });
 
-  it("every live callback option names handlers.set (source + EN overlay + RU)", () => {
+  it("every live callback option names handlers.set (source + EN overlay)", () => {
     for (const option of LIVE_CALLBACKS) {
       const row = config!.table!.find((r) => r.option === option);
       expect(row, `config table has no row for ${option}`).toBeDefined();
       expect(row!.description).toContain("handlers.set");
 
       const enRow = (en.api.configuration.table as Record<string, { description: string }>)[option];
-      const ruRow = (ru.api.configuration.table as Record<string, { description: string }>)[option];
       expect(enRow.description).toBe(row!.description);
-      expect(ruRow.description).toContain("handlers.set");
     }
   });
 
-  it("handlers.set has EN + RU i18n copy", () => {
+  it("handlers.set has i18n copy", () => {
     expect(en.api.blokClass.methods.handlers.set.description.length).toBeGreaterThan(0);
     expect(en.api.blokClass.methods.handlers.set.note.length).toBeGreaterThan(0);
-    expect(ru.api.blokClass.methods.handlers.set.description.length).toBeGreaterThan(0);
-    expect(ru.api.blokClass.methods.handlers.set.note.length).toBeGreaterThan(0);
   });
 });
 
@@ -158,10 +144,9 @@ describe("readonly-api: in-place toggling", () => {
     // setReadOnly() (src/components/modules/readonly.ts) — the guarantee is not
     // unconditional, and the section has to say so.
     expect(description).toContain("setReadOnly");
-    // The description is overlaid from i18n at render time — the locale bundles
-    // are synced separately, so only the stable landmark is asserted here.
+    // The description is overlaid from i18n at render time, so only the stable
+    // landmark is asserted here.
     expect(en.api.readOnlyApi.description).toContain("readOnly.set(!isEditing)");
-    expect(ru.api.readOnlyApi.description).toContain("readOnly.set(!isEditing)");
   });
 
   it("readOnly.set documents the options form and preservation guarantees", () => {
@@ -223,11 +208,9 @@ describe("toolbar-api: setPosition", () => {
     expect(method!.params!.map((p) => p.name)).toEqual(["position"]);
   });
 
-  it("has EN + RU i18n copy", () => {
+  it("has i18n copy", () => {
     expect(en.api.toolbarApi.methods.toolbar.setPosition.description.length).toBeGreaterThan(0);
     expect(en.api.toolbarApi.methods.toolbar.setPosition.note.length).toBeGreaterThan(0);
-    expect(ru.api.toolbarApi.methods.toolbar.setPosition.description.length).toBeGreaterThan(0);
-    expect(ru.api.toolbarApi.methods.toolbar.setPosition.note.length).toBeGreaterThan(0);
   });
 });
 
@@ -257,28 +240,17 @@ describe("tools-api: setInlineToolbar and isInstalled", () => {
   });
 });
 
-describe("reactive-config i18n notes (EN + RU)", () => {
-  it("toolbar.setHidden has notes in both locales", () => {
+describe("reactive-config i18n notes", () => {
+  it("toolbar.setHidden has notes", () => {
     expect(en.api.toolbarApi.methods.toolbar.setHidden.note.length).toBeGreaterThan(0);
-    expect(ru.api.toolbarApi.methods.toolbar.setHidden.note.length).toBeGreaterThan(0);
   });
 
-  it("tools.setInlineToolbar and tools.isInstalled have notes in both locales", () => {
+  it("tools.setInlineToolbar and tools.isInstalled have notes", () => {
     expect(en.api.toolsApi.methods.tools.setInlineToolbar.note.length).toBeGreaterThan(0);
-    expect(ru.api.toolsApi.methods.tools.setInlineToolbar.note.length).toBeGreaterThan(0);
     expect(en.api.toolsApi.methods.tools.isInstalled.note.length).toBeGreaterThan(0);
-    expect(ru.api.toolsApi.methods.tools.isInstalled.note.length).toBeGreaterThan(0);
   });
 
-  it("readOnly.set note mentions in-place semantics in both locales", () => {
+  it("readOnly.set note mentions in-place semantics", () => {
     expect(en.api.readOnlyApi.methods.readOnly.set.note).toContain("in place");
-    expect(ru.api.readOnlyApi.methods.readOnly.set.note.length).toBeGreaterThan(0);
-  });
-
-  it("RU carries translated descriptions for the new methods and the togglesInPlace property", () => {
-    expect(ru.api.toolbarApi.methods.toolbar.setHidden.description.length).toBeGreaterThan(0);
-    expect(ru.api.toolsApi.methods.tools.setInlineToolbar.description.length).toBeGreaterThan(0);
-    expect(ru.api.toolsApi.methods.tools.isInstalled.description.length).toBeGreaterThan(0);
-    expect(ru.api.readOnlyApi.properties.togglesInPlace.description.length).toBeGreaterThan(0);
   });
 });

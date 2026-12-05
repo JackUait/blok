@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PRERENDER_PATHS } from '../prerender-paths';
 import {
   DEFAULT_LOCALE,
+  HTML_LANG,
   LOCALES,
   LOCALE_PREFIX,
   OG_LOCALE,
@@ -18,17 +19,15 @@ import {
 import { SITE_URL } from './route-metadata';
 
 describe('locale constants', () => {
-  it('serves the default locale from the site root and every other locale from a prefix', () => {
-    expect(LOCALE_PREFIX[DEFAULT_LOCALE]).toBe('');
-    const prefixed = LOCALES.filter((locale) => locale !== DEFAULT_LOCALE);
-    expect(prefixed.length).toBeGreaterThan(0);
-    for (const locale of prefixed) {
-      expect(LOCALE_PREFIX[locale]).toBe(`/${locale}`);
-    }
+  it('publishes English only, served from the site root', () => {
+    expect(LOCALES).toEqual(['en']);
+    expect(DEFAULT_LOCALE).toBe('en');
+    expect(LOCALE_PREFIX.en).toBe('');
   });
 
-  it('gives every locale an og:locale value', () => {
-    expect(LOCALES.map((locale) => OG_LOCALE[locale])).toEqual(['en_US', 'ru_RU']);
+  it('gives English its og:locale and html lang values', () => {
+    expect(OG_LOCALE.en).toBe('en_US');
+    expect(HTML_LANG.en).toBe('en');
   });
 });
 
@@ -37,18 +36,6 @@ describe('splitLocalePath', () => {
     expect(splitLocalePath('/docs/table')).toEqual({ locale: 'en', path: '/docs/table' });
   });
 
-  it('reads the locale from the first segment and strips it', () => {
-    expect(splitLocalePath('/ru/docs/table')).toEqual({ locale: 'ru', path: '/docs/table' });
-  });
-
-  it('maps a bare locale prefix onto the site root', () => {
-    expect(splitLocalePath('/ru')).toEqual({ locale: 'ru', path: '/' });
-    expect(splitLocalePath('/ru/')).toEqual({ locale: 'ru', path: '/' });
-  });
-
-  it('only matches a whole segment, so a path that merely starts with the letters is untouched', () => {
-    expect(splitLocalePath('/rules')).toEqual({ locale: 'en', path: '/rules' });
-  });
 
   it('normalises a trailing slash', () => {
     expect(splitLocalePath('/docs/table/')).toEqual({ locale: 'en', path: '/docs/table' });
@@ -69,29 +56,13 @@ describe('localizedPath', () => {
     expect(localizedPath('/docs/table', 'en')).toBe('/docs/table');
     expect(localizedPath('/', 'en')).toBe('/');
   });
-
-  it('never produces a trailing slash on the bare locale root', () => {
-    expect(localizedPath('/', 'ru')).toBe('/ru');
-  });
 });
 
 describe('localizedPrerenderPaths', () => {
   const paths = localizedPrerenderPaths(PRERENDER_PATHS);
 
-  it('keeps every English path', () => {
-    const missing = PRERENDER_PATHS.filter((path) => !paths.includes(path));
-    expect(missing).toEqual([]);
-  });
-
-  it('adds a Russian twin for every English path except the error page', () => {
-    const missing = PRERENDER_PATHS.filter(
-      (path) => path !== '/404' && !paths.includes(localizedPath(path, 'ru')),
-    );
-    expect(missing).toEqual([]);
-  });
-
-  it('leaves the error page out of the Russian tree, since Pages serves one 404.html', () => {
-    expect(paths).not.toContain('/ru/404');
+  it('prerenders exactly the English paths', () => {
+    expect(paths).toEqual([...PRERENDER_PATHS]);
   });
 
   it('emits no duplicates', () => {
@@ -107,8 +78,6 @@ describe('localizedPrerenderPaths', () => {
 describe('absoluteUrl', () => {
   it('addresses a directory index with the trailing slash Pages serves', () => {
     expect(absoluteUrl('/docs/table')).toBe(`${SITE_URL}/docs/table/`);
-    expect(absoluteUrl('/ru/docs/table')).toBe(`${SITE_URL}/ru/docs/table/`);
-    expect(absoluteUrl('/ru')).toBe(`${SITE_URL}/ru/`);
   });
 
   it('leaves the site root as a bare slash rather than doubling it', () => {
@@ -121,22 +90,16 @@ describe('absoluteUrl', () => {
 });
 
 describe('alternateUrls', () => {
-  it('emits one absolute URL per locale plus x-default, pointing at the default locale', () => {
+  it('emits the absolute English URL plus x-default pointing at it', () => {
     expect(alternateUrls('/docs/table')).toEqual([
       { hreflang: 'en', href: `${SITE_URL}/docs/table/` },
-      { hreflang: 'ru', href: `${SITE_URL}/ru/docs/table/` },
       { hreflang: 'x-default', href: `${SITE_URL}/docs/table/` },
     ]);
   });
 
-  it('is reciprocal: the same set is emitted whichever locale asked for it', () => {
-    expect(alternateUrls(splitLocalePath('/ru/demo').path)).toEqual(alternateUrls('/demo'));
-  });
-
-  it('names the served address of each locale root', () => {
+  it('names the served address of the site root', () => {
     expect(alternateUrls('/')).toEqual([
       { hreflang: 'en', href: `${SITE_URL}/` },
-      { hreflang: 'ru', href: `${SITE_URL}/ru/` },
       { hreflang: 'x-default', href: `${SITE_URL}/` },
     ]);
   });
@@ -152,12 +115,7 @@ describe('markdownMirrorPath', () => {
 
   it('resolves the served trailing-slash form to the same file', () => {
     expect(markdownMirrorPath('/docs/table/')).toBe(markdownMirrorPath('/docs/table'));
-    expect(markdownMirrorPath('/ru/')).toBe(markdownMirrorPath('/ru'));
-  });
-
-  it('keeps the locale tree separate', () => {
-    expect(markdownMirrorPath('/ru')).toBe('/ru.md');
-    expect(markdownMirrorPath('/ru/docs/table')).toBe('/ru/docs/table.md');
+    expect(markdownMirrorPath('/demo/')).toBe(markdownMirrorPath('/demo'));
   });
 
   it('never produces the same file for two different prerendered routes', () => {

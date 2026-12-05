@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router';
 import { I18nProvider } from '../contexts/I18nContext';
 import { FrameworkProvider } from '../contexts/FrameworkContext';
@@ -17,20 +17,6 @@ const renderAt = (entry: string) =>
         <FrameworkProvider>
           <Routes>
             <Route path="/docs/*" element={<ApiPage />} />
-          </Routes>
-        </FrameworkProvider>
-      </I18nProvider>
-    </MemoryRouter>,
-  );
-
-/** The Russian tree, mounted the way `routes.ts` mounts it (a second absolute route). */
-const renderRussianAt = (entry: string) =>
-  render(
-    <MemoryRouter initialEntries={[entry]}>
-      <I18nProvider locale="ru">
-        <FrameworkProvider>
-          <Routes>
-            <Route path="/ru/docs/*" element={<ApiPage />} />
           </Routes>
         </FrameworkProvider>
       </I18nProvider>
@@ -106,44 +92,7 @@ describe('ApiPage structure', () => {
   });
 });
 
-// `/ru/docs/caret-api` puts the module id at segment 3, not 2. Reading segment 2
-// off the raw pathname yielded "docs", so no sidebar group matched, the whole
-// accordion stayed collapsed, nothing was aria-current, and the TOC vanished on
-// all 57 Russian reference pages.
-describe('ApiPage in the Russian tree', () => {
-  it('resolves the active module from the locale-stripped path', () => {
-    renderRussianAt('/ru/docs/caret-api');
-
-    expect(screen.getByTestId('api-sidebar-link-caret-api')).toHaveClass('active');
-    expect(screen.getByTestId('api-sidebar-link-caret-api')).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByTestId('on-this-page')).toBeInTheDocument();
-  });
-
-  it('keeps every navigation target inside the Russian tree', () => {
-    renderRussianAt('/ru/docs/caret-api');
-
-    expect(screen.getByTestId('api-sidebar-link-selection-api')).toHaveAttribute(
-      'href',
-      '/ru/docs/selection-api/',
-    );
-    // Below `lg` this dropdown is the only docs navigation on screen.
-    fireEvent.click(screen.getByTestId('mobile-section-nav-trigger'));
-    expect(screen.getByTestId('mobile-section-nav-item-selection-api')).toHaveAttribute(
-      'href',
-      '/ru/docs/selection-api/',
-    );
-
-    expect(screen.getByTestId('api-pagination-next')).toHaveAttribute(
-      'href',
-      '/ru/docs/selection-api/',
-    );
-
-    const breadcrumbs = screen.getByTestId('api-breadcrumbs');
-    for (const link of within(breadcrumbs).getAllByRole('link')) {
-      expect(link).toHaveAttribute('href', expect.stringMatching(/^\/ru\//));
-    }
-  });
-
+describe('ApiPage navigation targets', () => {
   it('leaves the English tree unprefixed', () => {
     renderAt('/docs/caret-api');
 

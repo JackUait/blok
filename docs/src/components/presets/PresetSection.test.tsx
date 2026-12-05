@@ -19,29 +19,18 @@ const mockSection: PresetSectionType = {
   usageExample: `new Blok({ uploader: fetchStorage({ baseUrl: 'https://x' }) });`,
 };
 
-const renderSection = (locale: 'en' | 'ru') =>
+const renderSection = () =>
   render(
     <MemoryRouter>
-      <I18nProvider locale={locale}>
+      <I18nProvider>
         <PresetSection section={mockSection} />
       </I18nProvider>
     </MemoryRouter>
   );
 
 describe('PresetSection', () => {
-  it('reuses the existing tools.* config-table labels rather than hardcoding English', () => {
-    renderSection('ru');
-    // Values from docs/src/i18n/ru.json's `tools` namespace — these keys are
-    // shared with ToolSection, not new presets-only translations.
-    expect(screen.getByText('Конфигурация')).toBeInTheDocument();
-    expect(screen.getByText('Опция')).toBeInTheDocument();
-    expect(screen.getByText('Тип')).toBeInTheDocument();
-    expect(screen.getByText('По умолчанию')).toBeInTheDocument();
-    expect(screen.getByText('Описание')).toBeInTheDocument();
-  });
-
-  it('shows the translated config-table labels in English by default', () => {
-    renderSection('en');
+  it('shows the shared tools.* config-table labels', () => {
+    renderSection();
     expect(screen.getByText('Configuration')).toBeInTheDocument();
     expect(screen.getByText('Option')).toBeInTheDocument();
     expect(screen.getByText('Type')).toBeInTheDocument();
@@ -49,23 +38,14 @@ describe('PresetSection', () => {
     expect(screen.getByText('Description')).toBeInTheDocument();
   });
 
-  it('localizes the section labels in Russian', () => {
-    renderSection('ru');
-    // Values from docs/src/i18n/ru.json's `presets` namespace, plus the
-    // shared `tools.usageExample` key ToolSection already uses for "Usage".
-    expect(screen.getByText('Повторное размещение файла по URL')).toBeInTheDocument();
-    expect(screen.getByText('Настройка хранилища')).toBeInTheDocument();
-    expect(screen.getByText('Пример использования')).toBeInTheDocument();
-  });
-
-  it('shows the section labels in English by default', () => {
-    renderSection('en');
+  it('shows the section labels', () => {
+    renderSection();
     expect(screen.getByText('Re-hosting a remote URL')).toBeInTheDocument();
     expect(screen.getByText('Storage-side setup')).toBeInTheDocument();
     expect(screen.getByText('Usage Example')).toBeInTheDocument();
   });
 
-  it('localizes the "not for production" callout label', () => {
+  it('labels the "not for production" callout', () => {
     const notProductionSection: PresetSectionType = {
       ...mockSection,
       productionReady: false,
@@ -74,12 +54,12 @@ describe('PresetSection', () => {
 
     render(
       <MemoryRouter>
-        <I18nProvider locale="ru">
+        <I18nProvider>
           <PresetSection section={notProductionSection} />
         </I18nProvider>
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Не для продакшена')).toBeInTheDocument();
+    expect(screen.getByText('Not for production')).toBeInTheDocument();
   });
 });

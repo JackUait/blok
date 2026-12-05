@@ -33,7 +33,7 @@ const renderRoute = (entry: Entry) => {
   const Page = modules[`../../${entry.file.replace(/^\.\//, '')}`].default;
   return render(
     <MemoryRouter initialEntries={[url]}>
-      <I18nProvider locale={url === '/ru' || url.startsWith('/ru/') ? 'ru' : 'en'}>
+      <I18nProvider>
         <FrameworkProvider>
           <Routes>
             <Route path={entry.index ? '/' : `/${entry.path}`} element={<Page />} />
@@ -69,7 +69,7 @@ describe('skip link target', () => {
   );
 
   it('covers the real route table, not an empty glob', () => {
-    expect(entries.length).toBeGreaterThan(10);
+    expect(entries.length).toBeGreaterThanOrEqual(10);
     for (const entry of entries) {
       expect(modules[`../../${entry.file.replace(/^\.\//, '')}`], entry.file).toBeDefined();
     }

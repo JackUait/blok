@@ -21,10 +21,9 @@ Nothing else renders. `**bold**`, `# heading`, `1. ` and `> ` reach the reader a
 - Keep a sentence under 34 words and a list item under four sentences. Past that, split the sentence or push the tail into sub-items.
 - Never open a value with a list. A list with no lead-in has nothing to attach to.
 - Never join two clauses with an em or en dash. Start a new sentence.
-- Give the value the SAME block shape in `en.json` and `ru.json`. Restructuring one locale and not the other is the most common way this drifts.
 - Render it with `<Prose>`, not `<Typo>`. `Typo` flattens a whole value into one paragraph and prints backticks literally.
 
-**Where the English lives is not obvious.** A key can exist in `en.json` AND as a literal in a data module (`api-data.ts`, `tools-data.ts`, `presets-data.ts`, `server-data.ts`). `en.json` wins at the reader, so editing only the literal changes nothing on screen. Where both exist they must stay identical, pinned by `docs/src/components/api/api-data.ru-coverage.test.ts`. Edit both in the same change.
+**Where the English lives is not obvious.** A key can exist in `en.json` AND as a literal in a data module (`api-data.ts`, `tools-data.ts`, `presets-data.ts`, `server-data.ts`). `en.json` wins at the reader, so editing only the literal changes nothing on screen. Where both exist they must stay identical, pinned by `docs/src/components/api/api-data.en-literals.test.ts`. Edit both in the same change.
 
 **Do not relax a threshold to make the guard pass.** Raising a number hides the debt across every value at once. Either fix the prose, or add a `LONG_SENTENCE_EXEMPT` entry whose value states what makes that one value an exception — an entry with no reason is a suppressed failure.
 

@@ -9,7 +9,7 @@ import { buildDocsSidebarSections } from '../hooks/useDocsSidebarSections';
 import { translateToolSection } from '../hooks/useToolsTranslations';
 import { resolveTranslation, translations, type Locale } from '../i18n';
 import { BLOK_VERSION } from '../utils/constants';
-import { DEFAULT_LOCALE, splitLocalePath } from './locales';
+import { splitLocalePath } from './locales';
 import { getRouteMetadata } from './route-metadata';
 
 /**
@@ -124,19 +124,8 @@ const stableStringify = (value: unknown): string => {
 const subtree = (catalog: unknown, dotted: string): unknown =>
   dotted.split('.').reduce<unknown>((node, key) => (isRecord(node) ? node[key] : undefined), catalog);
 
-// What a locale actually renders: its own strings, English where a key is missing
-// (the fallback in i18n/index.ts).
-const withFallback = (own: unknown, fallback: unknown): unknown => {
-  if (!isRecord(own) || !isRecord(fallback)) return own ?? fallback;
-  const keys = new Set([...Object.keys(fallback), ...Object.keys(own)]);
-  return Object.fromEntries([...keys].map((key) => [key, withFallback(own[key], fallback[key])]));
-};
-
 const catalogInput = (sources: FingerprintSources, locale: Locale, namespaces: string[]): unknown[] =>
-  namespaces.map((namespace) => {
-    const own = subtree(sources.catalogs[locale], namespace);
-    return locale === DEFAULT_LOCALE ? own : withFallback(own, subtree(sources.catalogs[DEFAULT_LOCALE], namespace));
-  });
+  namespaces.map((namespace) => subtree(sources.catalogs[locale], namespace));
 
 // The `t` the site renders with (I18nContext), over the given catalogues.
 const translator = (sources: FingerprintSources, locale: Locale) => (key: string): string =>
@@ -171,7 +160,7 @@ const pageInput = (route: string, sources: FingerprintSources): unknown => {
   const id = unprefixed.replace(/^\/docs\//, '');
   // A module id shadows a tool id, as in route-metadata.ts.
   if (MODULE_ORDER.includes(id)) {
-    // Resolved for the locale, so an English edit Russian translates leaves the Russian page alone.
+    // Resolved through the catalogue, as the page renders it.
     const sections = sources.apiSections
       .filter((section) => section.id === id)
       .map((section) => translateApiSection(section, translator(sources, locale)));

@@ -1,5 +1,4 @@
 import { createElement, type ReactNode } from 'react';
-import { useI18n } from '../../contexts/I18nContext';
 import { applyTypography } from '../../utils/typography';
 
 interface TypoProps {
@@ -22,14 +21,13 @@ const toText = (children: ReactNode): string => {
 };
 
 /**
- * Renders prose with locale-aware non-breaking spaces so short words, numbers and
+ * Renders prose with non-breaking spaces so short words, numbers and
  * dashes never get stranded at the end of a line. Wrap any user-facing text with it:
  * `<Typo>{t('home.hero.description')}</Typo>`. By default it renders the text without
  * a wrapper element; pass `as` to wrap it in an element (and forward `className`).
  */
 export const Typo = ({ children, as, className }: TypoProps) => {
-  const { locale } = useI18n();
-  const text = applyTypography(toText(children), locale);
+  const text = applyTypography(toText(children));
 
   if (as) {
     return createElement(as, { className }, text);

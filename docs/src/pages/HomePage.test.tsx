@@ -175,8 +175,8 @@ describe('HomePage', () => {
     expect(screen.queryByTestId('home-panel-loading')).not.toBeInTheDocument();
   });
 
-  // The prerender is the whole point of this page: `/` and `/ru` are the two
-  // highest-value URLs, and a Suspense boundary around the landing content
+  // The prerender is the whole point of this page: `/` is the highest-value
+  // URL, and a Suspense boundary around the landing content
   // pushed all of it into a `<div hidden>` that only JavaScript un-hides —
   // React defers any boundary larger than progressiveChunkSize (12.8 KB) into a
   // late segment, whether or not it ever suspends. `renderToString` cannot see

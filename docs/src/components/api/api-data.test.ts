@@ -1177,7 +1177,6 @@ describe("rich text segments are the only saved shape", () => {
     const files = [
       "docs/src/components/api/api-data.ts",
       "docs/src/i18n/en.json",
-      "docs/src/i18n/ru.json",
       "MIGRATION.md",
       "README.md",
       "packages/server/README.md",

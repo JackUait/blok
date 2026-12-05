@@ -96,18 +96,6 @@ describe("usePageTracking", () => {
     expect(pageViews()[0]).toMatchObject({ page_path: "/docs/paragraph/" });
   });
 
-  it("splits a localized path into locale, section and content path", () => {
-    renderTracked("/ru/docs/quick-start/");
-
-    expect(pageViews()).toHaveLength(1);
-    expect(pageViews()[0]).toMatchObject({
-      locale: "ru",
-      page_section: "docs",
-      content_path: "/docs/quick-start/",
-      page_path: "/ru/docs/quick-start/",
-    });
-  });
-
   it("reports the default locale and the canonical trailing slash", () => {
     renderTracked("/docs/quick-start");
 
@@ -118,14 +106,14 @@ describe("usePageTracking", () => {
     });
   });
 
-  it("maps the localized root to the home section", () => {
-    renderTracked("/ru");
+  it("maps the site root to the home section", () => {
+    renderTracked("/");
 
     expect(pageViews()[0]).toMatchObject({
-      locale: "ru",
+      locale: "en",
       page_section: "home",
       content_path: "/",
-      page_path: "/ru/",
+      page_path: "/",
     });
   });
 
@@ -176,15 +164,6 @@ describe("usePageTracking", () => {
     navigate("/docs/blocks#insert");
 
     expect(pageViews()).toHaveLength(1);
-  });
-
-  it("sends a page view when the locale changes on the same page", () => {
-    const { navigate } = renderTracked("/docs/blocks/");
-
-    navigate("/ru/docs/blocks/");
-
-    expect(pageViews()).toHaveLength(2);
-    expect(pageViews()[1]).toMatchObject({ locale: "ru", content_path: "/docs/blocks/" });
   });
 
   it("still counts a home view switch as a page view", () => {
@@ -271,20 +250,6 @@ describe("usePageTracking", () => {
       });
     });
 
-    it("keeps the prefix on a Russian page under /next/", () => {
-      build("/next/", "next");
-      renderTracked("/next/ru/docs/blocks", "/next");
-
-      expect(pageViews()[0]).toMatchObject({
-        page_location: `${window.location.origin}/next/ru/docs/blocks/`,
-        page_path: "/next/ru/docs/blocks/",
-        content_path: "/docs/blocks/",
-        page_section: "docs",
-        locale: "ru",
-        docs_channel: "next",
-      });
-    });
-
     it("keeps the archive prefix and strips only the framework param", () => {
       build("/v/1.14/", "1.14");
       renderTracked("/v/1.14/docs/quick-start/?utm_source=x&framework=vue", "/v/1.14");
@@ -304,11 +269,11 @@ describe("usePageTracking", () => {
       build("/v/1.14/", "1.14");
       const { navigate } = renderTracked("/v/1.14/", "/v/1.14");
 
-      navigate("/ru/docs/table");
+      navigate("/docs/table");
 
       expect(pageViews().map((view) => view.page_location)).toEqual([
         `${window.location.origin}/v/1.14/`,
-        `${window.location.origin}/v/1.14/ru/docs/table/`,
+        `${window.location.origin}/v/1.14/docs/table/`,
       ]);
     });
   });
@@ -328,15 +293,11 @@ describe("getPageSection", () => {
     ["/migration", "migration"],
     ["/migration/reference", "migration"],
     ["/changelog", "changelog"],
-    ["/ru", "home"],
-    ["/ru/docs/quick-start/", "docs"],
-    ["/ru/migration/reference", "migration"],
   ])("maps %s to the %s section", (pathname, section) => {
     expect(getPageSection(pathname)).toBe(section);
   });
 
   it("falls back to the first content segment for unknown routes", () => {
     expect(getPageSection("/something-new/deep")).toBe("something-new");
-    expect(getPageSection("/ru/something-new/deep")).toBe("something-new");
   });
 });

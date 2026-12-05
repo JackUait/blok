@@ -26,9 +26,6 @@ export const DocsHub: React.FC = () => {
 
   // Same as ApiSection: route-metadata owns the H1 for every locale, so the
   // heading a reader sees is the one the metadata, sitemap and JSON-LD declare.
-  // Reading it for English only is what published the Russian hub with an
-  // English heading — and Google decides a page's language from its visible
-  // content, ignoring `lang`, so that made /ru/docs/ an English page.
   const heading =
     getRouteMetadata(localizedPath('/docs', locale))?.h1 ??
     copy('api.hub.title', 'Blok documentation');

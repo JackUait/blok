@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { FeatureModal, type FeatureDetail } from './FeatureModal';
@@ -24,21 +24,16 @@ const renderModal = (
   feature: FeatureDetail | null = mockFeature,
   onClose = vi.fn(),
   visual: React.ReactNode = visualNode,
-  initialPath = '/',
 ) =>
   render(
     <I18nProvider>
-      <MemoryRouter initialEntries={[initialPath]}>
+      <MemoryRouter>
         <FeatureModal feature={feature} visual={visual} onClose={onClose} />
       </MemoryRouter>
     </I18nProvider>
   );
 
 describe('FeatureModal', () => {
-  afterEach(() => {
-    localStorage.removeItem('blok-docs-locale');
-  });
-
   it('should render nothing when feature is null', () => {
     const { container } = renderModal(null);
     expect(container).toBeEmptyDOMElement();
@@ -149,13 +144,6 @@ describe('FeatureModal', () => {
     expect(link).toHaveAttribute('href', '/docs/#core-save');
   });
 
-  it('should keep the reader in the Russian tree when linking into the docs', () => {
-    renderModal(mockFeature, vi.fn(), visualNode, '/ru');
-
-    const link = screen.getByRole('link', { name: 'View documentation' });
-    expect(link).toHaveAttribute('href', '/ru/docs/#core-save');
-  });
-
   it('should render the close button with accessible aria-label', () => {
     renderModal();
     expect(screen.getByRole('button', { name: 'Close modal' })).toBeInTheDocument();
@@ -202,16 +190,5 @@ describe('FeatureModal', () => {
     expect(grabber).toBeInTheDocument();
     // Purely decorative affordance — must not be announced to screen readers.
     expect(grabber).toHaveAttribute('aria-hidden', 'true');
-  });
-
-  it('should render Russian strings when locale is ru', () => {
-    render(
-      <I18nProvider locale="ru">
-        <MemoryRouter initialEntries={['/ru']}>
-          <FeatureModal feature={mockFeature} visual={visualNode} onClose={vi.fn()} />
-        </MemoryRouter>
-      </I18nProvider>
-    );
-    expect(screen.getByRole('button', { name: 'Закрыть' })).toBeInTheDocument();
   });
 });

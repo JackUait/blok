@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { DocsCtaCard } from './DocsCtaCard';
@@ -7,10 +7,6 @@ import { I18nProvider } from '../../contexts/I18nContext';
 describe('DocsCtaCard', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-  });
-
-  afterEach(() => {
-    localStorage.removeItem('blok-docs-locale');
   });
 
   it('should render the docs CTA section', () => {
@@ -77,17 +73,5 @@ describe('DocsCtaCard', () => {
 
     expect(screen.getByTestId('docs-cta-description')).toBeInTheDocument();
     expect(screen.getByText('Browse every module, method, and option — each with copy-paste examples and a guided sidebar.')).toBeInTheDocument();
-  });
-
-  it('should render Russian strings when locale is ru', () => {
-    render(
-      <I18nProvider locale="ru">
-        <MemoryRouter>
-          <DocsCtaCard />
-        </MemoryRouter>
-      </I18nProvider>
-    );
-
-    expect(screen.getByText('Изучите справочник API')).toBeInTheDocument();
   });
 });

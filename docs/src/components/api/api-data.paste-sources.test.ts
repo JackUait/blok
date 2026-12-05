@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { API_SECTIONS } from "./api-data";
 import en from "../../i18n/en.json";
-import ru from "../../i18n/ru.json";
 
 /**
  * Coverage for "content copied out of another app arrives as blocks".
@@ -53,14 +52,5 @@ describe("paste-source documentation", () => {
       .onBeforePaste;
 
     expect(enRow.description).toBe(pasteRow().description);
-  });
-
-  it("carries the same source list in the RU overlay", () => {
-    const ruRow = (ru.api.configuration.table as Record<string, { description: string }>)
-      .onBeforePaste;
-
-    for (const source of ["ChatGPT", "Claude", "Gemini", "Notion", "Google Docs"]) {
-      expect(ruRow.description, `"${source}" is missing from the RU paste copy`).toContain(source);
-    }
   });
 });

@@ -1,22 +1,18 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { Prose } from './Prose';
 import { I18nProvider } from '../../contexts/I18nContext';
 
 const NBSP = '\u00A0';
 
-const renderProse = (text: string, locale: 'en' | 'ru' = 'en') =>
+const renderProse = (text: string) =>
   render(
-    <I18nProvider locale={locale}>
+    <I18nProvider>
       <Prose text={text} />
     </I18nProvider>,
   );
 
 describe('Prose', () => {
-  afterEach(() => {
-    localStorage.removeItem('blok-docs-locale');
-  });
-
   it('renders a single line as one paragraph', () => {
     const { container } = renderProse('One short line.');
     const paragraphs = container.querySelectorAll('p');
@@ -72,7 +68,7 @@ describe('Prose', () => {
     expect(container.textContent).not.toContain('`');
   });
 
-  it('applies locale typography to prose but never inside code', () => {
+  it('applies typography to prose but never inside code', () => {
     const { container } = renderProse('a tool named `a tool`');
     const code = container.querySelector('code');
 
@@ -80,12 +76,6 @@ describe('Prose', () => {
     // silent corruption; the surrounding prose still gets one.
     expect(code?.textContent).toBe('a tool');
     expect(container.querySelector('p')?.textContent).toBe(`a${NBSP}tool named a tool`);
-  });
-
-  it('applies Russian typography when the active locale is Russian', () => {
-    const { container } = renderProse('в блоке текста', 'ru');
-
-    expect(container.querySelector('p')?.textContent).toBe(`в${NBSP}блоке текста`);
   });
 
   // Author error, not reader error: a stray blank line must not produce an empty

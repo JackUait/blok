@@ -6,7 +6,6 @@ import {
   COMPATIBILITY_GROUPS,
 } from "./migration-data";
 import en from "../../i18n/en.json";
-import ru from "../../i18n/ru.json";
 
 /** Resolve a dotted "migration.foo" key against a locale JSON object. */
 const resolve = (locale: Record<string, unknown>, key: string): unknown =>
@@ -54,15 +53,14 @@ describe("migration-data", () => {
     }
   });
 
-  it("every compatibility group title/hint key exists in both en and ru", () => {
+  it("every compatibility group title/hint key exists in en", () => {
     const keys = COMPATIBILITY_GROUPS.flatMap((g) => [g.titleKey, g.hintKey]);
     for (const key of keys) {
       expect(resolve(en, key), `en missing ${key}`).toBeTypeOf("string");
-      expect(resolve(ru, key), `ru missing ${key}`).toBeTypeOf("string");
     }
   });
 
-  it("every wall/objection/move key exists in both en and ru", () => {
+  it("every wall/objection/move key exists in en", () => {
     const keys = [
       ...MIGRATION_WALLS.flatMap((w) => [w.oldTitleKey, w.oldDescKey, w.newTitleKey, w.newDescKey]),
       ...MIGRATION_OBJECTIONS,
@@ -70,7 +68,6 @@ describe("migration-data", () => {
     ];
     for (const key of keys) {
       expect(resolve(en, key), `en missing ${key}`).toBeTypeOf("string");
-      expect(resolve(ru, key), `ru missing ${key}`).toBeTypeOf("string");
     }
   });
 });

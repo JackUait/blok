@@ -178,22 +178,10 @@ describe('docs crawlable navigation law', () => {
 });
 
 /**
- * Second half of the same law: a crawlable link is only useful if it lands in
- * the tree the reader is already in.
- *
- * The incident: `/ru/**` shipped as a second absolute route table (no router
- * `basename`), while every link in the app stayed written as its English
- * address — `to="/docs/table"`, `NAV_LINKS`, `buildHref={(id) => `/docs/${id}`}`.
- * The built `dist/client/ru/docs/table/index.html` carried 68 internal hrefs of
- * which exactly ONE (the language switcher's self-link) stayed in the Russian
- * tree. A reader was dumped back into English by any sidebar, nav, breadcrumb,
- * pagination or footer click, and the 63 prerendered Russian URLs had no
- * internal inbound links at all — reachable only via hreflang and the sitemap.
- *
- * The root-cause fix is one wrapper: `docs/src/components/common/Link.tsx` maps
- * a site-absolute address into the current locale tree, and everything under
- * components/, pages/ and routes/ imports `Link` from there instead of from
- * react-router-dom. This law keeps it that way.
+ * Second half of the same law: every internal link goes through one wrapper,
+ * `docs/src/components/common/Link.tsx`, which maps a site-absolute address onto
+ * the form it is served at. Everything under components/, pages/ and routes/ imports
+ * `Link` from there instead of from react-router-dom. This law keeps it that way.
  */
 const ROUTER_LINK_IMPORT = /^import\s*(?:type\s+)?\{([^}]*)\}\s*from\s*['"]react-router-dom['"]/gm;
 
@@ -216,13 +204,7 @@ const importsRouterLink = (source: string): boolean =>
  */
 const EXEMPT_ROUTER_LINK_IMPORTS: Record<string, string> = {
   'docs/src/components/common/Link.tsx':
-    'The wrapper itself — it is the thing that maps the address into the current locale tree.',
-  'docs/src/components/common/LanguageSelector.tsx':
-    'The language switch crosses trees on purpose and already builds a fully-qualified address ' +
-    '(useLocalePath); mapping it again would emit /ru/ru/docs/table.',
-  'docs/src/components/layout/Footer.tsx':
-    'Same: the footer language switch is a deliberate cross-locale link (imported as ' +
-    'CrossLocaleLink). Its column links use the wrapper.',
+    'The wrapper itself — it is the thing that maps the address.',
 };
 
 /** Any import of the locale-aware wrapper, whatever the relative depth. */
@@ -237,8 +219,8 @@ describe('docs locale-aware navigation law', () => {
 
     expect(
       offenders,
-      "react-router's Link renders the English address verbatim, so on /ru/** it navigates out " +
-        'of the Russian tree. Import { Link } from the components/common/Link wrapper, or add an ' +
+      "react-router's Link renders the address verbatim, skipping the served-path mapping. " +
+        'Import { Link } from the components/common/Link wrapper, or add an ' +
         `entry to EXEMPT_ROUTER_LINK_IMPORTS with the reason:\n${offenders.join('\n')}`,
     ).toEqual([]);
   });

@@ -1,9 +1,7 @@
 import { Navigate, useLocation } from 'react-router';
 import { useLocalizedHref } from '../contexts/I18nContext';
 
-// Tools moved into the general docs page; keep old /tools links working. The
-// destination is mapped into the reader's locale tree, so /ru/tools cannot dump
-// a Russian reader onto the English page (its canonical points at /ru too).
+// Tools moved into the general docs page; keep old /tools links working.
 const ToolsRedirect = () => {
   const { hash } = useLocation();
   const localizedHref = useLocalizedHref();

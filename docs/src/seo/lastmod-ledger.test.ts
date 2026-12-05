@@ -13,10 +13,10 @@ const ROUTES = localizedPrerenderPaths(PRERENDER_PATHS);
 
 const UPDATE_HINT = 'run `node docs/scripts/update-lastmod-ledger.mjs` and commit the ledger';
 
-const articleDate = (route: string, path: string, locale: 'en' | 'ru'): unknown => {
+const articleDate = (route: string): unknown => {
   const meta = getRouteMetadata(route);
   if (!meta) throw new Error(`no metadata for ${route}`);
-  const graph = buildJsonLd(path, meta, locale)['@graph'] as Record<string, unknown>[];
+  const graph = buildJsonLd(route, meta, 'en')['@graph'] as Record<string, unknown>[];
   const article = graph.find((node) => Array.isArray(node['@type']) && node['@type'].includes('TechArticle'));
   if (!article) throw new Error(`no TechArticle on ${route}`);
   return article.dateModified;
@@ -49,19 +49,13 @@ describe('TechArticle dateModified', () => {
 
   it('is the ledger date, the same record the sitemap reads', () => {
     for (const route of dated) {
-      const ru = route.startsWith('/ru/');
-      const path = ru ? route.slice(3) : route;
-
-      expect(articleDate(route, path, ru ? 'ru' : 'en'), route).toBe(lastModified(route));
+      expect(articleDate(route), route).toBe(lastModified(route));
     }
   });
 
   it('is omitted where the ledger has no date for the page', () => {
     for (const route of undated) {
-      const ru = route.startsWith('/ru/');
-      const path = ru ? route.slice(3) : route;
-
-      expect(articleDate(route, path, ru ? 'ru' : 'en'), route).toBeUndefined();
+      expect(articleDate(route), route).toBeUndefined();
     }
   });
 });
@@ -78,8 +72,8 @@ describe('changelog date', () => {
     expect(latestReleaseDate('# Changelog\n\n## Unreleased\n\n- a\n')).toBeUndefined();
   });
 
-  // Both trees render the same CHANGELOG.md; only the chrome is translated.
-  it.each(['/changelog', '/ru/changelog'])('dates %s by its newest release, or its chrome if newer', (route) => {
+  it('dates /changelog by its newest release, or its chrome if newer', () => {
+    const route = '/changelog';
     const release = latestReleaseDate(CHANGELOG);
     expect(release).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 

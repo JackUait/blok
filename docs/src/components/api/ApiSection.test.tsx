@@ -6,10 +6,8 @@ import { ApiSection } from './ApiSection';
 import type { ApiSection as ApiSectionType } from './api-data';
 import { I18nProvider } from '../../contexts/I18nContext';
 import { FrameworkProvider } from '../../contexts/FrameworkContext';
-import { ROUTE_METADATA, getRouteMetadata } from '../../seo/route-metadata';
-import { applyTypography } from '../../utils/typography';
+import { ROUTE_METADATA } from '../../seo/route-metadata';
 import { lastModified } from '../../seo/lastmod';
-import { localizedPath } from '../../seo/locales';
 import { API_SECTIONS } from './api-data';
 
 /**
@@ -83,31 +81,6 @@ const mockQuickStartSection: ApiSectionType = {
 };
 
 describe('ApiSection', () => {
-  it('heads a ru page with the localized H1, not the bare section title', () => {
-    // Same gate, same reason as ToolSection: an unprefixed path always resolves
-    // to English, so every non-en locale fell back to the plain module name
-    // while its JSON-LD headline advertised the descriptive Russian copy.
-    const metadata = getRouteMetadata('/ru/docs/caret-api');
-
-    if (metadata === undefined) {
-      throw new Error('ru copy for /docs/caret-api is missing — this test would prove nothing');
-    }
-
-    render(
-      <MemoryRouter initialEntries={['/ru/docs/caret-api']}>
-        <I18nProvider locale="ru">
-          <FrameworkProvider>
-            <ApiSection section={{ ...mockSection, id: 'caret-api', title: 'Caret API' }} />
-          </FrameworkProvider>
-        </I18nProvider>
-      </MemoryRouter>
-    );
-
-    // <Typo> inserts locale-aware non-breaking spaces, so compare against the
-    // form the component legitimately renders.
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(applyTypography(metadata.h1, 'ru'));
-  });
-
   it('should render the title', () => {
     render(<Providers><ApiSection section={mockSection} /></Providers>);
 
@@ -532,10 +505,10 @@ describe('ApiSection', () => {
       return section;
     };
 
-    const renderIn = (locale: 'en' | 'ru', section: ApiSectionType) =>
+    const renderAt = (section: ApiSectionType) =>
       render(
-        <MemoryRouter initialEntries={[localizedPath(`/docs/${section.id}`, locale)]}>
-          <I18nProvider locale={locale}>
+        <MemoryRouter initialEntries={[`/docs/${section.id}`]}>
+          <I18nProvider>
             <FrameworkProvider>
               <ApiSection section={section} />
             </FrameworkProvider>
@@ -543,14 +516,12 @@ describe('ApiSection', () => {
         </MemoryRouter>,
       );
 
-    const DATE_TAG = { en: 'en-US', ru: 'ru-RU' } as const;
-
-    it.each(['en', 'ru'] as const)('shows the ledger date on a dated page (%s)', (locale) => {
-      const date = lastModified(localizedPath('/docs/caret-api', locale));
+    it('shows the ledger date on a dated page', () => {
+      const date = lastModified('/docs/caret-api');
       if (!date) throw new Error('caret-api has no ledger date — this test would prove nothing');
-      renderIn(locale, realSection('caret-api'));
+      renderAt(realSection('caret-api'));
 
-      const expected = new Date(date).toLocaleDateString(DATE_TAG[locale], {
+      const expected = new Date(date).toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
@@ -559,9 +530,9 @@ describe('ApiSection', () => {
       expect(screen.getByTestId('api-last-updated').textContent).toContain(expected);
     });
 
-    it.each(['en', 'ru'] as const)('shows no date where the ledger has none (%s)', (locale) => {
-      expect(lastModified(localizedPath('/docs/ui-api', locale))).toBeUndefined();
-      renderIn(locale, realSection('ui-api'));
+    it('shows no date where the ledger has none', () => {
+      expect(lastModified('/docs/ui-api')).toBeUndefined();
+      renderAt(realSection('ui-api'));
 
       expect(screen.queryByTestId('api-last-updated')).not.toBeInTheDocument();
     });

@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { Hero, SLOT_KINDS } from './Hero';
@@ -6,9 +6,6 @@ import { LAYOUTS, CARD_KEYS } from './heroFormations';
 import { I18nProvider } from '../../contexts/I18nContext';
 
 describe('Hero', () => {
-  afterEach(() => {
-    localStorage.removeItem('blok-docs-locale');
-  });
   it('should not render an eyebrow kicker', () => {
     render(
       <I18nProvider>
@@ -144,20 +141,6 @@ describe('Hero', () => {
       .getAllByTestId('hero-card')
       .filter((card) => card.style.opacity !== '0');
     expect(visible).toHaveLength(4);
-  });
-
-  it('should render Russian strings when locale is ru', () => {
-    render(
-      <I18nProvider locale="ru">
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
-    expect(screen.queryByText('Редактор с открытым кодом')).not.toBeInTheDocument();
-    expect(
-      screen.getByText((content) => content.includes('Создавайте красивые'))
-    ).toBeInTheDocument();
   });
 
   // The card stack is a decorative animation whose textContent ("H1", "1234",

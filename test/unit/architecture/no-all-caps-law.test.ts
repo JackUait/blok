@@ -105,7 +105,7 @@ describe('no all-caps law', () => {
     };
     const offenders: string[] = [];
 
-    expect(files.length).toBeGreaterThan(70);
+    expect(files.length).toBeGreaterThanOrEqual(70);
 
     for (const file of files) {
       for (const [key, value] of flat(JSON.parse(readFileSync(resolve(REPO_ROOT, file), 'utf8')), '')) {

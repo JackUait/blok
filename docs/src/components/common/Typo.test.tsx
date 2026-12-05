@@ -1,26 +1,16 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render } from '@testing-library/react';
 import { Typo } from './Typo';
 import { I18nProvider } from '../../contexts/I18nContext';
 
 const NBSP = ' ';
 
-const renderTypo = (ui: React.ReactNode, locale: 'en' | 'ru' = 'en') =>
-  render(<I18nProvider locale={locale}>{ui}</I18nProvider>);
+const renderTypo = (ui: React.ReactNode) => render(<I18nProvider>{ui}</I18nProvider>);
 
 describe('Typo', () => {
-  afterEach(() => {
-    localStorage.removeItem('blok-docs-locale');
-  });
-
-  it('applies English typography to its text by default', () => {
+  it('applies English typography to its text', () => {
     const { container } = renderTypo(<Typo>the editor is a tool</Typo>);
     expect(container.textContent).toBe(`the${NBSP}editor is${NBSP}a${NBSP}tool`);
-  });
-
-  it('applies Russian typography when the active locale is Russian', () => {
-    const { container } = renderTypo(<Typo>в блоке текста</Typo>, 'ru');
-    expect(container.textContent).toBe(`в${NBSP}блоке текста`);
   });
 
   it('does not wrap the text in an element by default', () => {

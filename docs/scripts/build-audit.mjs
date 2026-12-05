@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
 
-const REQUIRED_HREFLANG = ['en', 'ru', 'x-default'];
+const REQUIRED_HREFLANG = ['en', 'x-default'];
 // The body sentence src/seo/MarkdownPointer.tsx renders.
 const MARKDOWN_POINTER = /A Markdown version of this page is available at (\S+?\.md)/;
 

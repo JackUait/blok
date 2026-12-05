@@ -87,20 +87,10 @@ describe('buildMetaDescriptors', () => {
     });
   });
 
-  it('points a localized page at its own locale mirror, not the English one', () => {
-    expect(buildMetaDescriptors('/ru/docs/table')).toContainEqual({
-      tagName: 'link',
-      rel: 'alternate',
-      type: 'text/markdown',
-      href: `${SITE_URL}/ru/docs/table.md`,
-    });
-  });
-
   // The build writes a mirror only for routes it puts in the sitemap, so a
   // noindex route has no file to point at.
-  it('advertises no mirror on a noindex route, in either locale tree', () => {
+  it('advertises no mirror on a noindex route', () => {
     expect(find(buildMetaDescriptors('/tools'), 'type', 'text/markdown')).toBeUndefined();
-    expect(find(buildMetaDescriptors('/ru/tools'), 'type', 'text/markdown')).toBeUndefined();
   });
 
   it('falls back to the site defaults on an unknown path', () => {
@@ -171,6 +161,64 @@ describe('JSON-LD', () => {
   });
 });
 
+// `rel="alternate"` also advertises the markdown mirror, so the hreflang set is
+// the subset that carries an hreflang.
+const alternates = (descriptors: Descriptor[]): { hreflang: unknown; href: unknown }[] =>
+  descriptors
+    .filter((d) => d.tagName === 'link' && d.rel === 'alternate' && d.hreflang !== undefined)
+    .map((d) => ({ hreflang: d.hreflang, href: d.href }));
+
+const graphNode = (descriptors: Descriptor[], type: string): Record<string, unknown> | undefined =>
+  jsonLd(descriptors)
+    .flatMap((block) => block['@graph'] as Record<string, unknown>[])
+    .find((node) => {
+      const nodeType = node['@type'];
+      return Array.isArray(nodeType) ? nodeType.includes(type) : nodeType === type;
+    });
+
+describe('hreflang', () => {
+  it('emits English plus x-default at the served address', () => {
+    expect(alternates(buildMetaDescriptors('/docs/table'))).toEqual([
+      { hreflang: 'en', href: `${SITE_URL}/docs/table/` },
+      { hreflang: 'x-default', href: `${SITE_URL}/docs/table/` },
+    ]);
+  });
+
+  it('annotates the site root at the address Pages serves it from', () => {
+    expect(alternates(buildMetaDescriptors('/'))).toEqual([
+      { hreflang: 'en', href: `${SITE_URL}/` },
+      { hreflang: 'x-default', href: `${SITE_URL}/` },
+    ]);
+  });
+
+  it('leaves noindex routes out of the alternate set, since Google ignores them there', () => {
+    expect(alternates(buildMetaDescriptors('/tools'))).toEqual([]);
+  });
+});
+
+describe('page language', () => {
+  it('declares en_US to Open Graph with no alternate locale', () => {
+    const descriptors = buildMetaDescriptors('/demo');
+    expect(find(descriptors, 'property', 'og:locale')?.content).toBe('en_US');
+    expect(find(descriptors, 'property', 'og:locale:alternate')).toBeUndefined();
+  });
+
+  it('marks the article and the site as English in JSON-LD', () => {
+    const descriptors = buildMetaDescriptors('/docs/table');
+    const article = graphNode(descriptors, 'TechArticle');
+    expect(article?.inLanguage).toBe('en');
+    expect(article?.url).toBe(`${SITE_URL}/docs/table/`);
+    expect(article?.headline).toBe(ROUTE_METADATA['/docs/table'].h1);
+    expect(graphNode(descriptors, 'WebSite')?.inLanguage).toBe('en');
+  });
+
+  it('describes the site, not the current page, on the WebSite node', () => {
+    expect(graphNode(buildMetaDescriptors('/docs/table'), 'WebSite')?.description).toBe(
+      ROUTE_METADATA['/'].description,
+    );
+  });
+});
+
 // A `/next/` or `/v/<minor>/` build. Its pages are noindex copies; every URL in
 // these tags is a ROOT URL, which only exists if the stable root has the route.
 describe('buildMetaDescriptors in a snapshot build', () => {
@@ -189,9 +237,9 @@ describe('buildMetaDescriptors in a snapshot build', () => {
   });
 
   it('canonicalises to the root twin when the stable root has it', () => {
-    const descriptors = buildMetaDescriptors('/ru/docs/table', snapshot(['/ru/docs/table']));
-    expect(find(descriptors, 'rel', 'canonical')?.href).toBe(`${SITE_URL}/ru/docs/table/`);
-    expect(find(descriptors, 'property', 'og:url')?.content).toBe(`${SITE_URL}/ru/docs/table/`);
+    const descriptors = buildMetaDescriptors('/docs/table', snapshot(['/docs/table']));
+    expect(find(descriptors, 'rel', 'canonical')?.href).toBe(`${SITE_URL}/docs/table/`);
+    expect(find(descriptors, 'property', 'og:url')?.content).toBe(`${SITE_URL}/docs/table/`);
   });
 
   // `/tools` canonicalises to `/docs/paragraph`, so the target decides, not the pathname.
@@ -205,7 +253,7 @@ describe('buildMetaDescriptors in a snapshot build', () => {
   // Snapshots get noindex only after the build, so the noindex rule above never
   // removed their hreflang; a one-way set from a noindex copy is ignored anyway.
   it('emits no hreflang alternates', () => {
-    const descriptors = buildMetaDescriptors('/docs/table', snapshot(['/docs/table', '/ru/docs/table']));
+    const descriptors = buildMetaDescriptors('/docs/table', snapshot(['/docs/table']));
     expect(descriptors.filter((d) => 'hreflang' in d)).toEqual([]);
   });
 

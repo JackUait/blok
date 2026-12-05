@@ -164,8 +164,8 @@ describe('tools documentation coverage', () => {
 });
 
 describe('page reference documentation', () => {
-  const pageDescriptionIn = (locale: string): string => {
-    const catalogue = JSON.parse(readSource(`docs/src/i18n/${locale}.json`)) as {
+  const pageDescriptionEn = (): string => {
+    const catalogue = JSON.parse(readSource('docs/src/i18n/en.json')) as {
       tools?: { docs?: { page?: { description?: string } } };
     };
 
@@ -203,8 +203,8 @@ describe('page reference documentation', () => {
     expect(page?.description).not.toContain('saved cache');
   });
 
-  it.each(['en', 'ru'])('explains authorized metadata in %s', (locale) => {
-    const description = pageDescriptionIn(locale);
+  it('explains authorized metadata in en.json', () => {
+    const description = pageDescriptionEn();
 
     expect(description).toContain('pageId');
     expect(description).toContain('resolve');
@@ -217,8 +217,8 @@ describe('page reference documentation', () => {
     expect(description).not.toContain('`cache`');
   });
 
-  it.each(['en', 'ru'])('documents the non-owning page link in %s', (locale) => {
-    const catalogue = JSON.parse(readSource(`docs/src/i18n/${locale}.json`)) as {
+  it('documents the non-owning page link in en.json', () => {
+    const catalogue = JSON.parse(readSource('docs/src/i18n/en.json')) as {
       tools?: {
         docs?: { 'page-link'?: { description?: string } };
         links?: { 'page-link'?: string };
@@ -226,7 +226,7 @@ describe('page reference documentation', () => {
     };
 
     expect(catalogue.tools?.docs?.['page-link']?.description ?? '').toContain('pageId');
-    expect(catalogue.tools?.links?.['page-link']).toBe(locale === 'ru' ? 'Ссылка на страницу' : 'Page link');
+    expect(catalogue.tools?.links?.['page-link']).toBe('Page link');
   });
 });
 
@@ -246,8 +246,8 @@ describe('callout keyboard exit', () => {
 });
 
 describe('callout emoji data preload', () => {
-  const calloutDescriptionIn = (locale: string): string => {
-    const catalogue = JSON.parse(readSource(`docs/src/i18n/${locale}.json`)) as {
+  const calloutDescriptionEn = (): string => {
+    const catalogue = JSON.parse(readSource('docs/src/i18n/en.json')) as {
       tools?: { docs?: { callout?: { description?: string } } };
     };
 
@@ -256,8 +256,7 @@ describe('callout emoji data preload', () => {
 
   it.each([
     ['tools-data.ts', TOOL_SECTIONS.find((s) => s.id === 'callout')?.description ?? ''],
-    ['en.json', calloutDescriptionIn('en')],
-    ['ru.json', calloutDescriptionIn('ru')],
+    ['en.json', calloutDescriptionEn()],
   ])('documents preloadEmojiData in %s', (_file, text) => {
     expect(text).toContain('preloadEmojiData');
   });
@@ -282,8 +281,8 @@ describe('pasted code language', () => {
 
 describe('toggle open state', () => {
   /** The open state lives in each browser, not in saved data. */
-  const toggleDescriptionIn = (locale: string): string => {
-    const catalogue = JSON.parse(readSource(`docs/src/i18n/${locale}.json`)) as {
+  const toggleDescriptionEn = (): string => {
+    const catalogue = JSON.parse(readSource('docs/src/i18n/en.json')) as {
       tools?: { docs?: { toggle?: { description?: string } } };
     };
 
@@ -292,8 +291,7 @@ describe('toggle open state', () => {
 
   it.each([
     ['tools-data.ts', TOOL_SECTIONS.find((s) => s.id === 'toggle')?.description ?? ''],
-    ['en.json', toggleDescriptionIn('en')],
-    ['ru.json', toggleDescriptionIn('ru')],
+    ['en.json', toggleDescriptionEn()],
   ])('does not document a saved isOpen in %s', (_file, text) => {
     expect(text.length).toBeGreaterThan(0);
     expect(text).not.toContain('isOpen');
@@ -317,8 +315,8 @@ describe('inline tool saved data', () => {
 });
 
 describe('Link to page docs', () => {
-  const docsIn = (locale: 'en' | 'ru'): { link: string; search: string; linkSearch: string } => {
-    const catalogue = JSON.parse(readSource(`docs/src/i18n/${locale}.json`)) as {
+  const docsEn = (): { link: string; search: string; linkSearch: string } => {
+    const catalogue = JSON.parse(readSource('docs/src/i18n/en.json')) as {
       tools?: { docs?: Record<string, { description?: string; options?: Record<string, { description?: string }> }> };
     };
     const docs = catalogue.tools?.docs ?? {};
@@ -348,8 +346,8 @@ describe('Link to page docs', () => {
     expect(description).toContain('Nothing found');
   });
 
-  it.each(['en', 'ru'] as const)('carries the same facts in %s.json', (locale) => {
-    const { link, search, linkSearch } = docsIn(locale);
+  it('carries the same facts in en.json', () => {
+    const { link, search, linkSearch } = docsEn();
 
     expect(link).toContain('"/"');
     expect(linkSearch).toContain('"/"');

@@ -1,7 +1,6 @@
 // docs/src/i18n/reference-prose.test.ts
 import { describe, expect, it } from 'vitest';
 import en from './en.json';
-import ru from './ru.json';
 import { parseProse } from '../components/common/Prose';
 
 /**
@@ -109,10 +108,7 @@ const isProse = (value: string): boolean => words(value) >= PROSE_WORDS || sente
 const proseEntries = (bundle: Bundle): [string, string][] =>
   [...guardedValues(bundle)].filter(([, value]) => isProse(value));
 
-const BUNDLES: [string, Bundle][] = [
-  ['en', en as Bundle],
-  ['ru', ru as Bundle],
-];
+const ENTRIES = proseEntries(en as Bundle);
 
 /** Every stretch of text the reader meets as one run: a paragraph, an item, a sub-item. */
 const runsOf = (text: string): string[] =>
@@ -122,73 +118,49 @@ const runsOf = (text: string): string[] =>
       : block.items.flatMap((item) => [item.text, ...item.children]),
   );
 
-/**
- * The shape a value renders as, ignoring the words: P for a paragraph, then one
- * L per list carrying its items' sub-item counts. Two locales that describe the
- * same thing must give the reader the same skeleton.
- */
-const shapeOf = (text: string): string =>
-  parseProse(text)
-    .map((block) =>
-      block.kind === 'paragraph'
-        ? 'P'
-        : `L(${block.items.map((item) => item.children.length).join(',')})`,
-    )
-    .join('|');
-
 describe('reference prose', () => {
   it('guards a surface large enough for the rules below to mean something', () => {
     // Guards the guard: a collector that silently walks nothing would make every
     // assertion in this file pass.
-    const thin = BUNDLES.map(([locale, bundle]) => [locale, proseEntries(bundle).length] as const)
-      .filter(([, count]) => count <= 300)
-      .map(([locale, count]) => `${locale}: only ${count} prose values collected`);
-
-    expect(thin).toEqual([]);
+    expect(ENTRIES.length).toBeGreaterThan(300);
   });
 
   it('breaks every long value into paragraphs or a list', () => {
-    const walls = BUNDLES.flatMap(([locale, bundle]) =>
-      proseEntries(bundle)
-        .filter(([, value]) => sentences(value).length >= WALL_SENTENCES || words(value) >= WALL_WORDS)
-        .filter(([, value]) => !value.includes('\n'))
-        .map(([key, value]) => `${locale} ${key} (${words(value)} words, ${sentences(value).length} sentences)`),
-    );
+    const walls = ENTRIES
+      .filter(([, value]) => sentences(value).length >= WALL_SENTENCES || words(value) >= WALL_WORDS)
+      .filter(([, value]) => !value.includes('\n'))
+      .map(([key, value]) => `${key} (${words(value)} words, ${sentences(value).length} sentences)`);
 
     expect(walls).toEqual([]);
   });
 
   it('keeps every paragraph inside a value short', () => {
-    const long = BUNDLES.flatMap(([locale, bundle]) =>
-      proseEntries(bundle).flatMap(([key, value]) =>
-        parseProse(value)
-          .filter((block) => block.kind === 'paragraph')
-          .filter(
-            (block) =>
-              block.kind === 'paragraph' &&
-              (sentences(block.text).length > PARAGRAPH_SENTENCES || words(block.text) > PARAGRAPH_WORDS),
-          )
-          .map((block) =>
-            block.kind === 'paragraph'
-              ? `${locale} ${key} (${words(block.text)} words, ${sentences(block.text).length} sentences)`
-              : '',
-          ),
-      ),
+    const long = ENTRIES.flatMap(([key, value]) =>
+      parseProse(value)
+        .filter((block) => block.kind === 'paragraph')
+        .filter(
+          (block) =>
+            block.kind === 'paragraph' &&
+            (sentences(block.text).length > PARAGRAPH_SENTENCES || words(block.text) > PARAGRAPH_WORDS),
+        )
+        .map((block) =>
+          block.kind === 'paragraph'
+            ? `${key} (${words(block.text)} words, ${sentences(block.text).length} sentences)`
+            : '',
+        ),
     );
 
     expect(long).toEqual([]);
   });
 
   it('keeps every list item to a point rather than a paragraph', () => {
-    const long = BUNDLES.flatMap(([locale, bundle]) =>
-      proseEntries(bundle).flatMap(([key, value]) =>
-        parseProse(value).flatMap((block) =>
-          block.kind === 'list'
-            ? [...block.items, ...block.items.flatMap((item) => item.children.map((text) => ({ text })))]
-                .filter((item) => sentences(item.text).length > ITEM_SENTENCES)
-                .map((item) => `${locale} ${key} (${sentences(item.text).length} sentences in one item)`)
-            : [],
-        ),
+    const long = ENTRIES.flatMap(([key, value]) =>
+      parseProse(value).flatMap((block) =>
+        block.kind === 'list'
+          ? [...block.items, ...block.items.flatMap((item) => item.children.map((text) => ({ text })))]
+              .filter((item) => sentences(item.text).length > ITEM_SENTENCES)
+              .map((item) => `${key} (${sentences(item.text).length} sentences in one item)`)
+          : [],
       ),
     );
 
@@ -198,67 +170,39 @@ describe('reference prose', () => {
   it('keeps every sentence readable', () => {
     // Measured per block. Flattening a value first would run the last sentence
     // of a lead-in into the first list item and report a wall that is not there.
-    const long = BUNDLES.flatMap(([locale, bundle]) =>
-      proseEntries(bundle)
-        .filter(([key]) => LONG_SENTENCE_EXEMPT[key] === undefined)
-        .flatMap(([key, value]) =>
-          runsOf(value)
-            .flatMap((run) => sentences(run))
-            .filter((sentence) => words(sentence) > SENTENCE_WORDS)
-            .map((sentence) => `${locale} ${key} (${words(sentence)} words)`),
-        ),
-    );
+    const long = ENTRIES
+      .filter(([key]) => LONG_SENTENCE_EXEMPT[key] === undefined)
+      .flatMap(([key, value]) =>
+        runsOf(value)
+          .flatMap((run) => sentences(run))
+          .filter((sentence) => words(sentence) > SENTENCE_WORDS)
+          .map((sentence) => `${key} (${words(sentence)} words)`),
+      );
 
     expect(long).toEqual([]);
   });
 
   it('never joins clauses with a dash instead of a full stop', () => {
     // A dash between clauses is how a wall hides from the sentence rules. Short
-    // labels are exempt by the prose floor, which is what keeps the Russian
-    // copula ("Всё — это блок") legal.
-    const dashed = BUNDLES.flatMap(([locale, bundle]) =>
-      proseEntries(bundle)
-        .filter(([, value]) => /[—–]/u.test(value))
-        .map(([key]) => `${locale} ${key}`),
-    );
+    // labels are exempt by the prose floor.
+    const dashed = ENTRIES.filter(([, value]) => /[—–]/u.test(value)).map(([key]) => key);
 
     expect(dashed).toEqual([]);
   });
 
   it('uses only the four tokens Prose renders', () => {
     // Everything else reaches the reader as literal punctuation.
-    const unsupported = BUNDLES.flatMap(([locale, bundle]) =>
-      proseEntries(bundle)
-        .filter(([, value]) =>
-          value.split('\n').some((line) => /\*\*|^\s*#|^\s*\d+\.\s|^\s*>/u.test(line)),
-        )
-        .map(([key]) => `${locale} ${key}`),
-    );
+    const unsupported = ENTRIES
+      .filter(([, value]) => value.split('\n').some((line) => /\*\*|^\s*#|^\s*\d+\.\s|^\s*>/u.test(line)))
+      .map(([key]) => key);
 
     expect(unsupported).toEqual([]);
   });
 
   it('never opens a value with a list', () => {
     // A list with no lead-in reads as an answer to a question nobody asked.
-    const headless = BUNDLES.flatMap(([locale, bundle]) =>
-      proseEntries(bundle)
-        .filter(([, value]) => /^\s*-\s/u.test(value))
-        .map(([key]) => `${locale} ${key}`),
-    );
+    const headless = ENTRIES.filter(([, value]) => /^\s*-\s/u.test(value)).map(([key]) => key);
 
     expect(headless).toEqual([]);
-  });
-
-  it('gives a key the same shape in both locales', () => {
-    // A Russian reader who scans for the third bullet must find a third bullet.
-    const english = guardedValues(en as Bundle);
-    const russian = guardedValues(ru as Bundle);
-
-    const drifted = [...english]
-      .filter(([key, value]) => russian.has(key) && isProse(value))
-      .filter(([key, value]) => shapeOf(value) !== shapeOf(russian.get(key) ?? ''))
-      .map(([key, value]) => `${key}: en ${shapeOf(value)} vs ru ${shapeOf(russian.get(key) ?? '')}`);
-
-    expect(drifted).toEqual([]);
   });
 });

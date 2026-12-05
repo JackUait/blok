@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { WhyBlok } from './WhyBlok';
 import { I18nProvider } from '../../contexts/I18nContext';
@@ -12,10 +12,6 @@ const renderTable = () =>
   );
 
 describe('WhyBlok', () => {
-  afterEach(() => {
-    localStorage.removeItem('blok-docs-locale');
-  });
-
   it('renders the section', () => {
     renderTable();
     expect(screen.getByTestId('why-blok-section')).toBeInTheDocument();
@@ -24,26 +20,6 @@ describe('WhyBlok', () => {
   it('renders a heading', () => {
     renderTable();
     expect(screen.getByRole('heading', { name: /why blok/i })).toBeInTheDocument();
-  });
-
-  // Every cell VALUE used to be an English literal, so the Russian home page's
-  // densest block of body text stayed English under a translated heading.
-  it('localizes every comparison cell on a ru page, leaving the brand row alone', () => {
-    render(
-      <I18nProvider locale="ru">
-        <WhyBlok />
-      </I18nProvider>
-    );
-    const table = screen.getByRole('table');
-
-    for (const english of ['Typed JSON', 'Paragraph only', 'Built-in', 'Manual', 'First-class']) {
-      expect(within(table).queryByText(english), english).toBeNull();
-    }
-    expect(within(table).getByText('Типизированный JSON')).toBeInTheDocument();
-    expect(within(table).getByText('69 локалей')).toBeInTheDocument();
-
-    // Competitor names are the one thing that must NOT change.
-    expect(within(table).getByText('Editor.js')).toBeInTheDocument();
   });
 
   it('renders a comparison table', () => {
@@ -93,24 +69,5 @@ describe('WhyBlok', () => {
     // need a host and are not in that list.
     const count = Object.keys(defaultBlockTools).length;
     expect(within(blocksRow as HTMLElement).getByText(`${count} built-in`)).toBeInTheDocument();
-  });
-
-  it('shows the same built-in block count in Russian', () => {
-    render(
-      <I18nProvider locale="ru">
-        <WhyBlok />
-      </I18nProvider>
-    );
-    const count = Object.keys(defaultBlockTools).length;
-    const adjective = new Intl.PluralRules('ru').select(count) === 'one' ? 'встроенный' : 'встроенных';
-    expect(screen.getByText(`${count} ${adjective}`)).toBeInTheDocument();
-  });
-
-  it('renders Russian copy when locale is ru', () => {
-    localStorage.setItem('blok-docs-locale', 'ru');
-    renderTable();
-    expect(screen.getByTestId('why-blok-section')).toBeInTheDocument();
-    // Competitor names stay literal across locales.
-    expect(screen.getByText('Editor.js')).toBeInTheDocument();
   });
 });

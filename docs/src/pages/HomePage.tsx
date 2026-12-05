@@ -37,7 +37,7 @@ const isPanelView = (value: string | null): value is Exclude<HomeView, 'getStart
  * Only the lazy panels get a boundary, and never the landing view. React defers
  * any Suspense boundary larger than `progressiveChunkSize` (12.8 KB) into a
  * segment appended at the end of the document — whether or not it ever
- * suspends. Wrapping the whole switch therefore emitted `/` and `/ru` as a hero,
+ * suspends. Wrapping the whole switch therefore emitted `/` as a hero,
  * this fallback, and a footer, with the entire landing body parked in a
  * `<div hidden>` that only JavaScript un-hides. `?view=` panels are not
  * prerendered, so a boundary around those costs nothing.

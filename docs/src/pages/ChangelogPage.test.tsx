@@ -4,11 +4,9 @@ import { MemoryRouter } from 'react-router';
 import ChangelogPage from './ChangelogPage';
 import { I18nProvider } from '../contexts/I18nContext';
 import enJson from '../i18n/en.json';
-import ruJson from '../i18n/ru.json';
 import type { Release } from '@/types/changelog';
 
 const en = enJson.changelog;
-const ru = ruJson.changelog;
 
 type GtagWindow = Window & { gtag?: (...args: unknown[]) => void };
 
@@ -53,10 +51,10 @@ vi.mock('../utils/changelog-parser', async (importOriginal) => {
   };
 });
 
-const renderChangelogPage = (locale: 'en' | 'ru' = 'en') =>
+const renderChangelogPage = () =>
   render(
     <MemoryRouter>
-      <I18nProvider locale={locale}>
+      <I18nProvider>
         <ChangelogPage />
       </I18nProvider>
     </MemoryRouter>
@@ -122,24 +120,6 @@ describe('ChangelogPage', () => {
       renderChangelogPage();
 
       expect(screen.getByText(en.description)).toBeInTheDocument();
-    });
-
-    it('renders the hero title in Russian when locale is ru', () => {
-      renderChangelogPage('ru');
-
-      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(ru.title);
-    });
-
-    it('renders the Russian badge when locale is ru', () => {
-      renderChangelogPage('ru');
-
-      expect(screen.getByText(ru.badge)).toBeInTheDocument();
-    });
-
-    it('renders the Russian description when locale is ru', () => {
-      renderChangelogPage('ru');
-
-      expect(screen.getByText(ru.description)).toBeInTheDocument();
     });
 
     it('labels a bare-⚠ BREAKING CHANGES entry as breaking', () => {

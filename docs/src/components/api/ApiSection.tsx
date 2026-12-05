@@ -65,7 +65,6 @@ const getEditPath = (section: ApiSectionType): string =>
 // formatting convention so "Last updated" dates read the same way site-wide.
 const DATE_LOCALE_MAP: Record<string, string> = {
   en: "en-US",
-  ru: "ru-RU",
 };
 
 const formatLastUpdated = (dateString: string, locale: string): string => {

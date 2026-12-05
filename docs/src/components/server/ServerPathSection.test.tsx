@@ -33,10 +33,10 @@ const withoutService: ServerPath = {
   failureModes: [{ symptom: 'No preview.', cause: 'No server.', fix: 'Run one.' }],
 };
 
-const renderSection = (section: ServerPath, locale: 'en' | 'ru' = 'en', path = '/server') =>
+const renderSection = (section: ServerPath) =>
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <I18nProvider locale={locale}>
+    <MemoryRouter initialEntries={['/server']}>
+      <I18nProvider>
         <ServerPathSection section={section} />
       </I18nProvider>
     </MemoryRouter>,
@@ -72,25 +72,13 @@ describe('ServerPathSection', () => {
     expect(link).toHaveAttribute('href', '/presets/');
   });
 
-  it('keeps the presets link inside the Russian tree on a /ru page', () => {
-    // A hardcoded /presets href would drop a Russian reader back into the
-    // English tree, which is the one link on this page that leaves it.
-    renderSection(withoutService, 'ru', '/ru/server');
-    const link = within(screen.getByTestId('server-section-own-storage')).getByRole('link', {
-      name: /пресет|хранилищ/i,
-    });
-
-    expect(link).toHaveAttribute('href', '/ru/presets/');
-  });
-
-  it('localizes its own headings in Russian', () => {
-    renderSection(withService, 'ru', '/ru/server');
+  it('names its own headings from the server namespace', () => {
+    renderSection(withService);
     const section = screen.getByTestId('server-section-own-server');
 
-    // Values from docs/src/i18n/ru.json's `server` namespace.
-    expect(within(section).getByText('Что запустить')).toBeInTheDocument();
-    expect(within(section).getByText('Один маршрут в вашем приложении')).toBeInTheDocument();
-    expect(within(section).getByText('Когда что-то ломается')).toBeInTheDocument();
+    expect(within(section).getByText('What to run')).toBeInTheDocument();
+    expect(within(section).getByText('The one route in your app')).toBeInTheDocument();
+    expect(within(section).getByText('When it goes wrong')).toBeInTheDocument();
   });
 });
 

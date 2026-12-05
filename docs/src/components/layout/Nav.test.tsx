@@ -21,10 +21,9 @@ const mockLinksWithI18nKeys: NavLink[] = [
 const TestWrapper: React.FC<{
   children: React.ReactNode;
   initialPath?: string;
-  locale?: 'en' | 'ru';
-}> = ({ children, initialPath = '/', locale = 'en' }) => (
+}> = ({ children, initialPath = '/' }) => (
   <MemoryRouter initialEntries={[initialPath]}>
-    <I18nProvider locale={locale}>{children}</I18nProvider>
+    <I18nProvider>{children}</I18nProvider>
   </MemoryRouter>
 );
 
@@ -187,21 +186,9 @@ describe('Nav', () => {
     expect(screen.getByText('Demo')).toBeInTheDocument();
   });
 
-  it('should render translated labels when locale is Russian and i18nKey is provided', () => {
-render(
-      <TestWrapper locale="ru">
-        <Nav links={mockLinksWithI18nKeys} />
-      </TestWrapper>
-    );
-
-    expect(screen.getByText('Документация')).toBeInTheDocument();
-    expect(screen.getByText('Демо')).toBeInTheDocument();
-    expect(screen.getByText('Миграция')).toBeInTheDocument();
-  });
-
-  it('should render English labels when locale is English and i18nKey is provided', () => {
-render(
-      <TestWrapper locale="en">
+  it('should render translated labels when i18nKey is provided', () => {
+    render(
+      <TestWrapper>
         <Nav links={mockLinksWithI18nKeys} />
       </TestWrapper>
     );
@@ -218,24 +205,6 @@ render(
       </TestWrapper>
     );
     expect(screen.getByLabelText('Search (⌘K)')).toBeInTheDocument();
-  });
-
-  it('should render translated toggle menu label when locale is Russian', () => {
-render(
-      <TestWrapper locale="ru">
-        <Nav links={mockLinks} />
-      </TestWrapper>
-    );
-    expect(screen.getByLabelText('Открыть меню навигации')).toBeInTheDocument();
-  });
-
-  it('should render translated search aria-label when locale is Russian', () => {
-render(
-      <TestWrapper locale="ru">
-        <Nav links={mockLinks} />
-      </TestWrapper>
-    );
-    expect(screen.getByLabelText('Поиск (⌘K)')).toBeInTheDocument();
   });
 
   describe('analytics', () => {
@@ -296,19 +265,19 @@ render(
     });
 
     it('uses the stable link label, not the translated one, as the analytics label', () => {
-  render(
-        <TestWrapper locale="ru">
-          <Nav links={mockLinksWithI18nKeys} />
+      render(
+        <TestWrapper>
+          <Nav links={[{ href: '/docs', label: 'Stable docs label', i18nKey: 'nav.docs' }]} />
         </TestWrapper>
       );
 
-      fireEvent.click(screen.getByLabelText('Открыть меню навигации'));
-      fireEvent.click(screen.getByRole('link', { name: 'Документация' }));
+      fireEvent.click(screen.getByLabelText('Toggle menu'));
+      fireEvent.click(screen.getByRole('link', { name: 'Docs' }));
 
       expect(gtagCalls()).toContainEqual([
         'event',
         'nav_link_click',
-        { label: 'Docs', to: '/docs' },
+        { label: 'Stable docs label', to: '/docs' },
       ]);
     });
   });

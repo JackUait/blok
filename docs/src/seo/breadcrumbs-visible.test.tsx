@@ -5,10 +5,9 @@ import { ApiModuleBody } from '../components/api/ApiModuleBody';
 import { ToolsContent } from '../pages/ToolsPage';
 import { I18nProvider } from '../contexts/I18nContext';
 import { FrameworkProvider } from '../contexts/FrameworkContext';
-import type { Locale } from '../i18n';
-import { LOCALE_PREFIX, SITE_URL, localizedPath } from './locales';
+import { SITE_URL } from './locales';
 import { buildJsonLd } from './jsonld';
-import { ROUTE_METADATA, RU_ROUTE_METADATA, type RouteMetadata } from './route-metadata';
+import { ROUTE_METADATA, type RouteMetadata } from './route-metadata';
 
 // Shiki compiles a real grammar on mount; the trail under test needs none of it.
 vi.mock('../components/common/CodeBlock', () => ({
@@ -17,33 +16,23 @@ vi.mock('../components/common/CodeBlock', () => ({
 }));
 
 interface DocsRoute {
-  locale: Locale;
-  /** Unprefixed route key, e.g. `/docs/table`. */
+  /** Route key, e.g. `/docs/table`. */
   path: string;
   meta: RouteMetadata;
 }
 
-const METADATA: Record<Locale, Record<string, RouteMetadata>> = {
-  en: ROUTE_METADATA,
-  ru: RU_ROUTE_METADATA,
-};
+/** Every `/docs/<id>` page — the pages ApiModuleBody renders. */
+const DOCS_ROUTES: DocsRoute[] = Object.entries(ROUTE_METADATA)
+  .filter(([path]) => path.startsWith('/docs/'))
+  .map(([path, meta]) => ({ path, meta }));
 
-/** Every `/docs/<id>` page of both locale trees — the pages ApiModuleBody renders. */
-const DOCS_ROUTES: DocsRoute[] = (['en', 'ru'] as Locale[]).flatMap((locale) =>
-  Object.entries(METADATA[locale])
-    .filter(([path]) => path.startsWith('/docs/'))
-    .map(([path, meta]) => ({ locale, path, meta })),
-);
-
-const renderRoute = ({ locale, path }: DocsRoute) => {
+const renderRoute = ({ path }: DocsRoute) => {
   render(
-    <MemoryRouter initialEntries={[localizedPath(path, locale)]}>
-      {/* The provider is uncontrolled by default and would serve English copy
-          against Russian metadata, so the locale is passed explicitly. */}
-      <I18nProvider locale={locale}>
+    <MemoryRouter initialEntries={[path]}>
+      <I18nProvider locale="en">
         <FrameworkProvider>
           <Routes>
-            <Route path={`${LOCALE_PREFIX[locale]}/docs/:moduleId`} element={<ApiModuleBody />} />
+            <Route path="/docs/:moduleId" element={<ApiModuleBody />} />
           </Routes>
         </FrameworkProvider>
       </I18nProvider>
@@ -57,8 +46,8 @@ interface ListItem {
 }
 
 /** The BreadcrumbList entries the page's own JSON-LD advertises. */
-const declaredCrumbs = ({ locale, path, meta }: DocsRoute): ListItem[] => {
-  const graph = buildJsonLd(path, meta, locale)['@graph'] as Record<string, unknown>[];
+const declaredCrumbs = ({ path, meta }: DocsRoute): ListItem[] => {
+  const graph = buildJsonLd(path, meta, 'en')['@graph'] as Record<string, unknown>[];
   const list = graph.find((node) => node['@type'] === 'BreadcrumbList');
   return (list?.itemListElement as ListItem[] | undefined) ?? [];
 };
@@ -70,7 +59,7 @@ const visibleText = (element: Element): string =>
 
 describe('BreadcrumbList markup describes a visible trail', () => {
   it.each(DOCS_ROUTES)(
-    '$locale $path renders a breadcrumb nav exactly when its metadata declares one',
+    '$path renders a breadcrumb nav exactly when its metadata declares one',
     (route) => {
       renderRoute(route);
 
@@ -81,7 +70,7 @@ describe('BreadcrumbList markup describes a visible trail', () => {
   );
 
   it.each(DOCS_ROUTES.filter((route) => route.meta.breadcrumbs))(
-    '$locale $path renders exactly the links its BreadcrumbList declares',
+    '$path renders exactly the links its BreadcrumbList declares',
     (route) => {
       renderRoute(route);
 
@@ -96,7 +85,7 @@ describe('BreadcrumbList markup describes a visible trail', () => {
   );
 
   it.each(DOCS_ROUTES.filter((route) => route.meta.breadcrumbs))(
-    '$locale $path ends the visible trail on the current page, which the markup omits',
+    '$path ends the visible trail on the current page, which the markup omits',
     (route) => {
       renderRoute(route);
 

@@ -8,10 +8,10 @@ import { serverLimits, serverMcpBuilds, serverPaths } from '../components/server
 import { getRouteMetadata } from '../seo/route-metadata';
 import { applyTypography } from '../utils/typography';
 
-const renderPage = (locale: 'en' | 'ru' = 'en', path = '/server') =>
+const renderPage = () =>
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <I18nProvider locale={locale}>
+    <MemoryRouter initialEntries={['/server']}>
+      <I18nProvider>
         <ServerPage />
       </I18nProvider>
     </MemoryRouter>,
@@ -83,7 +83,7 @@ describe('ServerPage', () => {
     }
   });
 
-  it("shows a limit's code samples under its body, with localized labels", () => {
+  it("shows a limit's code samples under its body, with their labels", () => {
     const withSamples = serverLimits.filter((limit) => (limit.samples ?? []).length > 0);
     expect(withSamples.map((limit) => limit.id)).toContain('collab-version-history');
 
@@ -97,59 +97,26 @@ describe('ServerPage', () => {
     }
   });
 
-  it('labels the version-history webhook sample in Russian on a ru page', () => {
-    renderPage('ru', '/ru/server');
-    const card = screen.getByTestId('server-limit-collab-version-history');
-    expect(card.textContent?.replace(/\s+/g, ' ')).toContain('Отправка каждого сигнала изменений на подписанный вебхук (Go, пример)');
-  });
-
-  it('heads a ru page with the localized H1, not the hardcoded English one', () => {
-    const metadata = getRouteMetadata('/ru/server');
+  it('heads the page with the route-metadata H1', () => {
+    const metadata = getRouteMetadata('/server');
 
     if (metadata === undefined) {
-      throw new Error('ru copy for /server is missing — this test would prove nothing');
+      throw new Error('metadata for /server is missing — this test would prove nothing');
     }
 
-    renderPage('ru', '/ru/server');
+    renderPage();
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
-      applyTypography(metadata.h1, 'ru'),
-    );
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(applyTypography(metadata.h1));
   });
 
-  it('localizes the lede and the summary-table headers on a ru page', () => {
-    renderPage('ru', '/ru/server');
+  it('renders the lede and the summary-table headers from the server namespace', () => {
+    renderPage();
 
-    // Values from docs/src/i18n/ru.json's `server` namespace.
-    expect(screen.getByText(/Blok нужно куда-то класть загруженные файлы/)).toBeInTheDocument();
+    expect(screen.getByText(/Blok needs somewhere to put uploaded files/)).toBeInTheDocument();
 
     const table = screen.getByTestId('server-table');
-    expect(within(table).getByText('Ваш случай')).toBeInTheDocument();
-    expect(within(table).getByText('Запускает сервис?')).toBeInTheDocument();
-  });
-
-  // The chrome assertions above all passed while every paragraph on the page was
-  // still English. Body prose is what Google reads to classify the page, so it
-  // is what has to be asserted.
-  it('localizes the body prose — coverage note, path copy and failure modes', () => {
-    renderPage('ru', '/ru/server');
-
-    expect(screen.getByTestId('server-coverage-note')).toHaveTextContent(/[\u0400-\u04FF]{4}/);
-
-    for (const path of serverPaths) {
-      const section = screen.getByTestId(`server-section-${path.id}`);
-      expect(within(section).queryByText(path.description)).toBeNull();
-      expect(within(section).queryByText(path.situation)).toBeNull();
-      for (const mode of path.failureModes) {
-        expect(within(section).queryByText(mode.symptom)).toBeNull();
-      }
-    }
-
-    for (const limit of serverLimits) {
-      const card = screen.getByTestId(`server-limit-${limit.id}`);
-      expect(within(card).queryByText(limit.body)).toBeNull();
-      expect(card).toHaveTextContent(/[\u0400-\u04FF]{4}/);
-    }
+    expect(within(table).getByText('Your situation')).toBeInTheDocument();
+    expect(within(table).getByText('Runs the service?')).toBeInTheDocument();
   });
 
   it('shows the four MCP builds, each with its install and its samples', () => {
@@ -174,30 +141,15 @@ describe('ServerPage', () => {
     expect(differences).toHaveTextContent('60 second limit');
   });
 
-  it('localizes the MCP section on a ru page', () => {
-    renderPage('ru', '/ru/server');
-
-    const mcp = screen.getByTestId('server-mcp');
-    expect(mcp).toHaveTextContent(/[\u0400-\u04FF]{4}/);
-    expect(screen.getByTestId('server-mcp-differences')).toHaveTextContent(/намеренно отличаются/);
-    for (const build of serverMcpBuilds) {
-      const card = within(mcp).getByTestId(`server-mcp-${build.id}`);
-      expect(within(card).queryByText(build.description)).toBeNull();
-    }
-  });
-
-  it("localizes the summary table's yes/no answers on a ru page", () => {
-    renderPage('ru', '/ru/server');
+  it("answers the summary table's runs-the-service column from the bundle", () => {
+    renderPage();
     const table = screen.getByTestId('server-table');
 
     for (const path of serverPaths) {
       const row = within(table).getByTestId(`server-summary-${path.id}`);
       const answer = within(row).getAllByRole('cell').at(-1)?.textContent;
 
-      expect(answer).toBe(path.runsService ? 'Да' : 'Нет');
+      expect(answer).toBe(path.runsService ? 'Yes' : 'No');
     }
-
-    expect(within(table).queryAllByText('Yes')).toHaveLength(0);
-    expect(within(table).queryAllByText('No')).toHaveLength(0);
   });
 });

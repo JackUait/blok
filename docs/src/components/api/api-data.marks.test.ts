@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { API_SECTIONS } from "./api-data";
 import { SIDEBAR_GROUPS, MODULE_LABELS_EN, MODULE_ORDER } from "./api-nav";
 import en from "../../i18n/en.json";
-import ru from "../../i18n/ru.json";
 
 /**
  * Documentation coverage for the Marks API (`api.marks` /
@@ -155,25 +154,21 @@ describe("marks registration", () => {
 
   // Route metadata coverage for "marks-api" is enforced by the seo module's own
   // coverage tests (docs/src/seo), which fail for any MODULE_ORDER entry
-  // lacking EN+RU metadata — no duplicate assertion here.
+  // lacking metadata — no duplicate assertion here.
 
-  it("has i18n entries in both locales", () => {
+  it("has i18n entries", () => {
     expect(en.api.marksApi.title).toBe("Marks API");
     expect(en.api.links.marks).toBe("Marks");
-    expect(ru.api.marksApi.title.length).toBeGreaterThan(0);
-    expect(ru.api.links.marks.length).toBeGreaterThan(0);
   });
 
   it("the section description is mirrored into the EN i18n overlay (which wins at render time)", () => {
     const section = API_SECTIONS.find((s) => s.id === "marks-api");
     expect(en.api.marksApi.description).toBe(section!.description);
-    expect(ru.api.marksApi.description).toContain("MarkSpec");
   });
 
-  it("every method carries a note in both locales", () => {
+  it("every method carries a note", () => {
     for (const key of ["has", "find", "read", "apply", "remove", "toggle"] as const) {
       expect(en.api.marksApi.methods.marks[key].note.length).toBeGreaterThan(0);
-      expect(ru.api.marksApi.methods.marks[key].note.length).toBeGreaterThan(0);
     }
   });
 });

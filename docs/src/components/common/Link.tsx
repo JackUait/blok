@@ -8,13 +8,11 @@ export interface LinkProps extends Omit<RouterLinkProps, 'to'> {
 }
 
 /**
- * The app's internal link: react-router's `<Link>` with the address mapped into
- * the locale tree the reader is currently in.
+ * The app's internal link: react-router's `<Link>` with the address mapped onto
+ * the form it is served at.
  *
  * Import this instead of react-router's `Link` anywhere under `components/`,
- * `pages/` or `routes/`. The only exceptions are the two language switches
- * (`Footer`, `LanguageSelector`), whose job is to cross trees — they build a
- * fully-qualified address themselves and must not be re-prefixed.
+ * `pages/` or `routes/`.
  */
 export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link({ to, ...props }, ref) {
   const localizedHref = useLocalizedHref();

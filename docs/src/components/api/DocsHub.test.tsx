@@ -10,10 +10,10 @@ import { DOCS_HUB_SUMMARIES } from './docs-hub-summaries';
 import { useApiTranslations } from '../../hooks/useApiTranslations';
 import { useToolsTranslations } from '../../hooks/useToolsTranslations';
 
-const renderHub = (locale: 'en' | 'ru' = 'en', at = '/docs') =>
+const renderHub = () =>
   render(
-    <MemoryRouter initialEntries={[at]}>
-      <I18nProvider locale={locale}>
+    <MemoryRouter initialEntries={['/docs']}>
+      <I18nProvider>
         <DocsHub />
       </I18nProvider>
     </MemoryRouter>,
@@ -67,38 +67,11 @@ describe('DocsHub', () => {
     expect(quickStart).toHaveTextContent(/get up and running/i);
   });
 
-  // The hub took its H1 from route metadata for English only, and fell back to
-  // a hardcoded English literal for every other locale — so /ru/docs/ shipped
-  // `lang="ru"`, a Russian <title>, and "Blok documentation" as its heading.
-  // Google reads the visible content to decide a page's language and ignores
-  // `lang`, so the Russian hub was published as an English page.
-  it('takes its heading from route metadata in every locale', () => {
-    renderHub('ru', '/ru/docs');
-
-    const headings = screen.getAllByRole('heading', { level: 1 });
-
-    expect(headings).toHaveLength(1);
-    expect(headings[0]).toHaveTextContent('Документация Blok');
-  });
-
-  it('introduces the hub in the reader\'s language, not English', () => {
-    const { container } = renderHub('ru', '/ru/docs');
-    const intro = container.querySelector('h1 + p, p');
-
-    expect(intro?.textContent ?? '').not.toMatch(/Guides, the full API reference/);
-    expect(intro?.textContent ?? '').toMatch(/[А-Яа-я]/);
-  });
-
   describe('card text', () => {
-    const LOCALES = [
-      ['en', '/docs'],
-      ['ru', '/ru/docs'],
-    ] as const;
-
-    const prerender = (locale: 'en' | 'ru', at: string): Document => {
+    const prerender = (): Document => {
       const html = renderToString(
-        <MemoryRouter initialEntries={[at]}>
-          <I18nProvider locale={locale}>
+        <MemoryRouter initialEntries={['/docs']}>
+          <I18nProvider>
             <DocsHub />
           </I18nProvider>
         </MemoryRouter>,
@@ -106,12 +79,12 @@ describe('DocsHub', () => {
       return new DOMParser().parseFromString(html, 'text/html');
     };
 
-    // Typo inserts NBSPs after short Russian words.
+    // Typo inserts NBSPs after short words.
     const plain = (text: string | null | undefined): string =>
       (text ?? '').replace(/\u00A0/g, ' ').trim();
 
     /** The full descriptions the destination pages render, by card id. */
-    const fullDescriptions = (locale: 'en' | 'ru'): Map<string, string> => {
+    const fullDescriptions = (): Map<string, string> => {
       const out = new Map<string, string>();
       const Probe = () => {
         const { apiSections } = useApiTranslations();
@@ -126,7 +99,7 @@ describe('DocsHub', () => {
       };
       renderToString(
         <MemoryRouter>
-          <I18nProvider locale={locale}>
+          <I18nProvider>
             <Probe />
           </I18nProvider>
         </MemoryRouter>,
@@ -134,11 +107,11 @@ describe('DocsHub', () => {
       return out;
     };
 
-    it.each(LOCALES)('every %s card shows its authored summary, not the full description', (locale, at) => {
-      const doc = prerender(locale, at);
+    it('every card shows its authored summary, not the full description', () => {
+      const doc = prerender();
       const cards = Array.from(doc.querySelectorAll('li[data-blok-testid^="docs-hub-entry-"]'));
-      const full = fullDescriptions(locale);
-      const summaries = DOCS_HUB_SUMMARIES[locale];
+      const full = fullDescriptions();
+      const summaries = DOCS_HUB_SUMMARIES.en;
 
       expect(cards.length).toBeGreaterThan(60);
 
@@ -148,37 +121,30 @@ describe('DocsHub', () => {
         const label = link?.firstElementChild;
         const description = full.get(id) ?? '';
 
-        expect(summaries[id], `${locale} summary for "${id}"`).toBeDefined();
-        expect(plain(label?.nextElementSibling?.textContent), `${locale} card "${id}"`).toBe(summaries[id]);
+        expect(summaries[id], `summary for "${id}"`).toBeDefined();
+        expect(plain(label?.nextElementSibling?.textContent), `card "${id}"`).toBe(summaries[id]);
         if (description.trim() !== summaries[id]) {
           expect(plain(card.textContent)).not.toContain(plain(description));
         }
       }
     });
 
-    it.each(LOCALES)('has no %s summary for a card the hub does not render', (locale, at) => {
-      const doc = prerender(locale, at);
+    it('has no summary for a card the hub does not render', () => {
+      const doc = prerender();
       const rendered = Array.from(doc.querySelectorAll('li[data-blok-testid^="docs-hub-entry-"]'))
         .map((card) => card.getAttribute('data-blok-testid')?.replace('docs-hub-entry-', ''))
         .sort();
 
-      expect(Object.keys(DOCS_HUB_SUMMARIES[locale]).sort()).toEqual(rendered);
+      expect(Object.keys(DOCS_HUB_SUMMARIES.en).sort()).toEqual(rendered);
     });
 
-    it.each(LOCALES)('keeps every %s summary to one short plain sentence', (locale) => {
-      for (const [id, summary] of Object.entries(DOCS_HUB_SUMMARIES[locale])) {
-        const where = `${locale} summary for "${id}"`;
+    it('keeps every summary to one short plain sentence', () => {
+      for (const [id, summary] of Object.entries(DOCS_HUB_SUMMARIES.en)) {
+        const where = `summary for "${id}"`;
         expect(summary.length, where).toBeLessThanOrEqual(140);
         expect(summary, where).toMatch(/\.$/);
-        expect(summary, where).not.toMatch(/[.!?]\s+[A-ZА-ЯЁ]/);
+        expect(summary, where).not.toMatch(/[.!?]\s+[A-Z]/);
         expect(summary, where).not.toMatch(/[`\n—–<>]/);
-      }
-    });
-
-    it('writes every Russian summary in Russian', () => {
-      for (const [id, summary] of Object.entries(DOCS_HUB_SUMMARIES.ru)) {
-        expect(summary, id).toMatch(/[А-Яа-яЁё]/);
-        expect(summary, id).not.toBe(DOCS_HUB_SUMMARIES.en[id]);
       }
     });
   });

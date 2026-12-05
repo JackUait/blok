@@ -1,18 +1,16 @@
 // docs/src/seo/route-metadata.ts
 import { GROUP_TITLES_EN, MODULE_ORDER, SIDEBAR_GROUPS } from '../components/api/api-nav';
 import { DOCUMENTED_TOOL_ROUTE_PATHS, TOOL_SECTIONS } from '../components/tools/tools-data';
-import { getTranslation, type Locale } from '../i18n';
+import type { Locale } from '../i18n';
 import { STATIC_PATHS } from '../prerender-paths';
 import { BLOK_VERSION } from '../utils/constants';
 import {
-  DEFAULT_LOCALE,
   LOCALES,
   SITE_URL,
   absoluteUrl,
   localizedPath,
   splitLocalePath,
 } from './locales';
-import { RU_COPY } from './route-metadata.ru';
 
 // Declared in ./locales, which react-router.config.ts loads without the rest of
 // this module; re-exported here because it is part of this module's API.
@@ -599,17 +597,15 @@ const TOOL_GROUP_TITLES: Record<'block' | 'inline', string> = {
 };
 
 /**
- * Copy for one locale, keyed by the unprefixed route path. The English tables
- * above are keyed by id for readability; this flattens them onto the same key
- * space the Russian table uses. Modules win over tools on a shared id, matching
- * the loop order the map was built with before.
+ * Copy for one locale, keyed by the unprefixed route path. The tables above are
+ * keyed by id for readability; this flattens them onto route paths. Modules win
+ * over tools on a shared id, matching the loop order the map was built with before.
  */
 const byPath = (copy: Record<string, Copy>): Record<string, Copy> =>
   Object.fromEntries(Object.entries(copy).map(([id, value]) => [`/docs/${id}`, value]));
 
 const COPY_BY_LOCALE: Record<Locale, Record<string, Copy>> = {
   en: { ...STATIC_COPY, ...byPath(TOOL_COPY), ...byPath(MODULE_COPY) },
-  ru: RU_COPY,
 };
 
 const canonicalFor = (path: string, locale: Locale): string =>
@@ -618,16 +614,7 @@ const canonicalFor = (path: string, locale: Locale): string =>
 /** The two fixed crumbs; every other crumb name comes from the copy tables. */
 const BREADCRUMB_ROOTS: Record<Locale, { home: string; docs: string }> = {
   en: { home: 'Home', docs: 'Docs' },
-  ru: { home: 'Главная', docs: 'Документация' },
 };
-
-const groupTitle = (locale: Locale, key: string): string =>
-  locale === DEFAULT_LOCALE ? GROUP_TITLES_EN[key] : getTranslation(locale, `api.sections.${key}`);
-
-const toolGroupTitle = (locale: Locale, type: 'block' | 'inline'): string =>
-  locale === DEFAULT_LOCALE
-    ? TOOL_GROUP_TITLES[type]
-    : getTranslation(locale, `tools.sections.${type === 'block' ? 'blockTools' : 'inlineTools'}`);
 
 /**
  * The linked ancestors of a docs page: Home / Docs / <group>. Breadcrumbs.tsx
@@ -688,7 +675,7 @@ const buildRouteMetadata = (locale: Locale): Record<string, RouteMetadata> => {
       canonical: canonicalFor(path, locale),
       ogImage: OG_IMAGE,
       ...(group && {
-        breadcrumbs: docsBreadcrumbs(locale, groupTitle(locale, group.key), `/docs/${group.firstId}`),
+        breadcrumbs: docsBreadcrumbs(locale, GROUP_TITLES_EN[group.key], `/docs/${group.firstId}`),
       }),
     };
   }
@@ -711,7 +698,7 @@ const buildRouteMetadata = (locale: Locale): Record<string, RouteMetadata> => {
       ogImage: OG_IMAGE,
       breadcrumbs: docsBreadcrumbs(
         locale,
-        toolGroupTitle(locale, tool.type),
+        TOOL_GROUP_TITLES[tool.type],
         `/docs/${firstToolOfType[tool.type]}`,
       ),
     };
@@ -732,12 +719,9 @@ const METADATA_BY_LOCALE = Object.fromEntries(
 /** The English tree, keyed by its site-absolute path. */
 export const ROUTE_METADATA: Record<string, RouteMetadata> = METADATA_BY_LOCALE.en;
 
-/** The Russian tree, keyed by the same unprefixed paths as the English one. */
-export const RU_ROUTE_METADATA: Record<string, RouteMetadata> = METADATA_BY_LOCALE.ru;
-
 /**
  * Look up a route's metadata from a real request path, tolerating a trailing
- * slash and a locale prefix (`/ru/docs/table` resolves to the Russian entry).
+ * slash and a locale prefix.
  */
 export const getRouteMetadata = (pathname: string): RouteMetadata | undefined => {
   const { locale, path } = splitLocalePath(pathname);

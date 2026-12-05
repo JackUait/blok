@@ -1814,11 +1814,8 @@ const LanguagesViz: React.FC = () => {
     setScale(w > avail && w > 0 ? Math.max(0.5, avail / w) : 1);
   }, [active.text]);
 
-  // data-lang-exempt: the tile's whole job is to speak all 69 locales, so on /ru
-  // it deliberately shows a non-Russian word. Without it the purity law reads
-  // "Xin chào" and "Përshëndetje" as English prose (ru-language-purity.test).
   return (
-    <div ref={rootRef} aria-hidden="true" data-lang-exempt className="flex size-full items-center">
+    <div ref={rootRef} aria-hidden="true" className="flex size-full items-center">
       <div ref={fieldRef} className="relative h-16 w-full overflow-hidden rounded-2xl border border-border/60 bg-secondary px-5 shadow-[inset_0_1px_3px_rgba(0,0,0,0.05)]">
         <span
           ref={edgeRef}
@@ -2073,8 +2070,7 @@ const PillarTile: React.FC<TileProps> = ({ feature, onOpen }) => {
 
 // Renders a tile title, tinting any literal "/" with the brand gradient so the
 // slash reads as the command character, not stray punctuation. Surrounding
-// spacing is preserved verbatim, so it works for both "Type / to add anything"
-// and the Russian "Введите /, чтобы…". Titles without a slash pass straight through.
+// spacing is preserved verbatim. Titles without a slash pass straight through.
 const renderTitleWithSlashKey = (title: string): React.ReactNode => {
   if (!title.includes("/")) return title;
   return title.split("/").map((segment, i) => (

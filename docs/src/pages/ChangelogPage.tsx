@@ -138,7 +138,6 @@ const IconFor = ({ name }: { name: keyof typeof Icons }) => {
 
 const LOCALE_MAP: Record<string, string> = {
   en: "en-US",
-  ru: "ru-RU",
 };
 
 const formatDate = (dateString: string, locale: string): string => {

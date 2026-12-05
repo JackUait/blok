@@ -161,24 +161,10 @@ const groupResultsByModule = (
   return orderedResults;
 };
 
-type ResultsPluralForm = "one" | "few" | "many";
+type ResultsPluralForm = "one" | "many";
 
-/**
- * Russian needs three grammatical plural forms for counts (one/few/many) —
- * "1 результат", "2 результата", "5 результатов" — unlike English's binary
- * singular/plural split. Mirrors the i18next `_one`/`_few`/`_many` suffix
- * convention so the right `search.result_<form>` key gets picked.
- */
-const getResultsPluralForm = (count: number, locale: string): ResultsPluralForm => {
-  if (locale === "ru") {
-    const mod10 = count % 10;
-    const mod100 = count % 100;
-    if (mod10 === 1 && mod100 !== 11) return "one";
-    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return "few";
-    return "many";
-  }
-  return count === 1 ? "one" : "many";
-};
+/** Picks the `search.result_<form>` / `search.entry_<form>` key for a count. */
+const getResultsPluralForm = (count: number): ResultsPluralForm => (count === 1 ? "one" : "many");
 
 const MORPH_MS = 420;
 const CLOSE_ANIMATION_MS = MORPH_MS;
@@ -195,7 +181,7 @@ export const Search: React.FC<SearchProps> = ({
 }) => {
   const navigate = useNavigate();
   const localizedHref = useLocalizedHref();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const moduleTitle = useModuleTitle();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -513,8 +499,7 @@ export const Search: React.FC<SearchProps> = ({
   );
 
   // Enter has no anchor to follow, so it navigates itself — through the same
-  // locale mapping the rendered <Link> uses, or Enter would leave the Russian
-  // tree while a click on the same row stayed in it.
+  // address mapping the rendered <Link> uses.
   const handleResultEnter = useCallback(
     (result: SearchResult, index: number) => {
       trackResultSelect(result, index);
@@ -732,7 +717,7 @@ export const Search: React.FC<SearchProps> = ({
   })();
 
   const countLabel = (count: number) =>
-    t(`search.entry_${getResultsPluralForm(count, locale)}`);
+    t(`search.entry_${getResultsPluralForm(count)}`);
 
   if (!open) return null;
 
@@ -1021,7 +1006,7 @@ export const Search: React.FC<SearchProps> = ({
               {results.length > 0 && (
                 <span className="tabular-nums" data-blok-testid="search-results-count">
                   {results.length}{" "}
-                  {t(`search.result_${getResultsPluralForm(results.length, locale)}`)}
+                  {t(`search.result_${getResultsPluralForm(results.length)}`)}
                 </span>
               )}
               <span className="flex-1" />

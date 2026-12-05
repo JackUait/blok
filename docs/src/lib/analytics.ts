@@ -102,7 +102,6 @@ export const ANALYTICS_EVENTS = {
   copyCode: "copy_code",
   selectFramework: "select_framework",
   selectPackageManager: "select_package_manager",
-  selectLanguage: "select_language",
   toggleTheme: "toggle_theme",
 
   // In-page navigation. Jumping to a heading only changes the hash, which

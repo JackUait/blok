@@ -8,8 +8,7 @@ import { cn } from "@/lib/utils";
  * competitor cells are short, neutral, verifiable tokens ("Built-in",
  * "Plugins", "—") describing each library's out-of-the-box default. A `true`
  * value renders a check, otherwise the cell value is looked up in the
- * catalogue: these cells are the page's densest body prose, and leaving them as
- * English literals is what made the Russian home page read as an English one.
+ * catalogue.
  */
 interface ComparisonRow {
   /** i18n key suffix under home.whyBlok (e.g. "rowSlash"). */
@@ -164,7 +163,6 @@ export const WhyBlok: React.FC = () => {
                     <th
                       key={name}
                       scope="col"
-                      data-lang-exempt
                       className="px-5 py-4 text-center font-semibold text-muted-foreground"
                     >
                       {name}

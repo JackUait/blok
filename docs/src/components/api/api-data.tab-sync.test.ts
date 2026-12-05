@@ -2,14 +2,13 @@ import { describe, it, expect } from "vitest";
 import { API_SECTIONS } from "./api-data";
 import { MODULE_ORDER } from "./api-nav";
 import en from "../../i18n/en.json";
-import ru from "../../i18n/ru.json";
 
 /**
  * Documentation coverage for tab sync: the guide page, the `documentId` and
  * `tabSync` options, `OutputData.id`, the `onChange` origin and `api.viewState`.
  *
- * The guide body lives only in the bundles (`api.tabSync.<part>.body`), so
- * ru-coverage cannot see it. This file pins it.
+ * The guide body lives only in the bundles (`api.tabSync.<part>.body`). This
+ * file pins it.
  */
 const findSection = (id: string) => API_SECTIONS.find((s) => s.id === id);
 
@@ -24,8 +23,6 @@ const at = (bundle: Bundle, key: string): string | undefined => {
   return typeof found === "string" ? found : undefined;
 };
 
-const CYRILLIC = /[Ѐ-ӿ]/;
-
 const GUIDE_PARTS = ["whatItDoes", "documentId", "whatSyncs", "saving", "toggles", "limits"] as const;
 
 describe("tab sync guide", () => {
@@ -36,12 +33,11 @@ describe("tab sync guide", () => {
     expect(MODULE_ORDER).toContain("tab-sync");
   });
 
-  it.each(GUIDE_PARTS)("carries the %s part in both locales", (part) => {
+  it.each(GUIDE_PARTS)("carries the %s part", (part) => {
     for (const field of ["title", "body"]) {
       const key = `api.tabSync.${part}.${field}`;
 
-      expect(at(en as Bundle, key), `en ${key}`).toBeDefined();
-      expect(at(ru as Bundle, key) ?? "", `ru ${key}`).toMatch(CYRILLIC);
+      expect(at(en as Bundle, key), key).toBeDefined();
     }
   });
 
@@ -81,20 +77,16 @@ describe("tab sync guide", () => {
     expect(at(en as Bundle, "api.tabSync.saving.title")).toBe("The tab you work in saves");
     // A running save delays the hand-over; "half a second" alone overclaims.
     expect(text).toContain("If a save is still running");
-    expect(at(ru as Bundle, "api.tabSync.saving.body")).toContain("Если сохранение ещё идёт");
   });
 
   it("names the frozen-tab takeover by the switch, not by leaving", () => {
     expect(body("limits")).toContain("when you switch to another tab");
-    expect(at(ru as Bundle, "api.tabSync.limits.body")).toContain("когда вы переходите в другую вкладку");
   });
 
   it("no longer speaks of a fixed main tab", () => {
     for (const part of GUIDE_PARTS) {
       expect(body(part), part).not.toContain("main tab");
     }
-    expect(at(ru as Bundle, "api.tabSync.saving.body")).not.toContain("главн");
-    expect(at(ru as Bundle, "api.tabSync.limits.body")).not.toContain("главн");
   });
 
   it("says toggles start collapsed and isOpen is gone", () => {
@@ -122,14 +114,12 @@ describe("tab sync guide", () => {
 describe("configuration rows for tab sync", () => {
   const table = findSection("config")?.table ?? [];
   const enTable = en.api.configuration.table as Record<string, { description: string }>;
-  const ruTable = ru.api.configuration.table as Record<string, { description: string }>;
 
-  it.each(["documentId", "tabSync"])("documents %s in api-data, en.json and ru.json", (option) => {
+  it.each(["documentId", "tabSync"])("documents %s in api-data and en.json", (option) => {
     const row = table.find((r) => r.option === option);
 
     expect(row).toBeDefined();
     expect(enTable[option]?.description).toBe(row?.description);
-    expect(ruTable[option]?.description ?? "").toMatch(CYRILLIC);
   });
 
   it("says tabSync is on by default and off with collaboration", () => {
@@ -155,7 +145,6 @@ describe("configuration rows for tab sync", () => {
     expect(row?.description).toContain("the tab you are working in");
     expect(row?.description).not.toContain("main tab");
     expect(enTable.onSave?.description).toBe(row?.description);
-    expect(ruTable.onSave?.description).not.toContain("главн");
   });
 });
 
@@ -166,7 +155,7 @@ describe("OutputData id", () => {
 
     expect(row).toBeDefined();
     expect(section?.example).toContain("id?: string");
-    expect(ru.api.outputData.table).toHaveProperty("id");
+    expect(en.api.outputData.table).toHaveProperty("id");
   });
 });
 

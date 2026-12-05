@@ -19,20 +19,17 @@ const readSource = (rel: string): string => readFileSync(join(BLOK_ROOT, rel), '
 const inOrder = (...parts: string[]): RegExp => new RegExp(parts.join('[\\s\\S]*'), 'i');
 
 /**
- * Walks a dot path in one bundle. NOT `getTranslation`: that falls back to
- * English on a Russian miss, so it answers a string for a key ru.json does not
- * have.
- * @param locale - the bundle to look in
+ * Whether a dot path in en.json ends on a string.
  * @param key - the dot-notation key
  */
-const holdsKey = (locale: 'en' | 'ru', key: string): boolean => {
+const holdsKey = (key: string): boolean => {
   const found = key.split('.').reduce<unknown>(
     (node, part) => (
       node !== null && typeof node === 'object'
         ? (node as Record<string, unknown>)[part]
         : undefined
     ),
-    translations[locale],
+    translations.en,
   );
 
   return typeof found === 'string';
@@ -82,56 +79,41 @@ const overlayKeys = (): string[] => [
 
 describe('server docs data', () => {
   describe('MCP facts read from the ports', () => {
-    const value = (locale: 'en' | 'ru', key: string): string => {
+    const value = (key: string): string => {
       const found = key.split('.').reduce<unknown>(
         (node, part) => (typeof node === 'object' && node !== null ? (node as Record<string, unknown>)[part] : undefined),
-        translations[locale],
+        translations.en,
       );
 
       return typeof found === 'string' ? found : '';
     };
 
     // BlokMcpOptions.Authorize: with neither hook, MapBlokMcp refuses to start (BlokMcpServiceCollectionExtensions.cs ConfigOf).
-    it.each([
-      ['en', serverMcpBuilds.find(build => build.id === 'csharp')?.description ?? ''],
-      ['ru', ''],
-    ] as const)('says the C# library refuses to start without a per-document check (%s)', (locale, source) => {
-      const csharp = value(locale, 'server.mcp.csharp.description');
+    it('says the C# library refuses to start without a per-document check', () => {
+      const csharp = value('server.mcp.csharp.description');
 
-      if (locale === 'en') {
-        expect(csharp).toBe(source);
-      }
+      expect(csharp).toBe(serverMcpBuilds.find(build => build.id === 'csharp')?.description ?? '');
       expect(csharp).toMatch(/MapBlokMcp[\s\S]*AllowEveryCallerEveryDocument/);
-      expect(csharp).not.toMatch(/every caller reaches every document|любой вызывающий получает любой документ/);
+      expect(csharp).not.toMatch(/every caller reaches every document/);
     });
 
-    it.each([
-      ['en', serverMcpDifferences],
-      ['ru', ''],
-    ] as const)('lists the Host check, Rust hosts and in-process rooms of every port (%s)', (locale, source) => {
-      const differences = value(locale, 'server.mcpDifferences');
+    it('lists the Host check, Rust hosts and in-process rooms of every port', () => {
+      const differences = value('server.mcpDifferences');
 
-      if (locale === 'en') {
-        expect(differences).toBe(source);
-      }
+      expect(differences).toBe(serverMcpDifferences);
       // BlokMcpOptions.AllowedHosts; rust http.rs `opted_in`; Go Options.Rooms, Rust Embedded::new `rooms`, C# LiveRooms + SyncUrl.
       for (const fact of ['AllowedHosts', '`hosts`', 'LiveRooms', 'Options.Rooms', '`rooms`', 'SyncUrl']) {
         expect(differences, fact).toContain(fact);
       }
-      expect(differences).not.toMatch(/C# library opens live handles only|C# открывает живые хэндлы только/);
+      expect(differences).not.toMatch(/C# library opens live handles only/);
     });
 
-    it.each([
-      ['en', serverMcpIntro],
-      ['ru', ''],
-    ] as const)('documents the 48-level nesting limit every build shares (%s)', (locale, source) => {
-      const intro = value(locale, 'server.mcpIntro');
+    it('documents the 48-level nesting limit every build shares', () => {
+      const intro = value('server.mcpIntro');
 
-      if (locale === 'en') {
-        expect(intro).toBe(source);
-      }
+      expect(intro).toBe(serverMcpIntro);
       expect(intro).toContain('48');
-      expect(intro).not.toMatch(/No release has shipped|не выходили ни в одном релизе/);
+      expect(intro).not.toMatch(/No release has shipped/);
     });
   });
 
@@ -177,20 +159,13 @@ describe('server docs data', () => {
     });
   });
 
-  // The gap that let three separate corrections ship to nobody. `translateOr`
-  // falls back to the TypeScript literal, so a key missing from BOTH bundles
-  // renders English on /ru with no error; and `yarn i18n:check:docs` only diffs
-  // en against ru, so a key in neither is invisible to it too. That pair is how
-  // `collab-reset` drifted for eight commits and how one appRoute label turned
-  // /ru/server into English prose. Nothing else ties this data module's prose to
-  // its keys.
+  // `translateOr` falls back to the TypeScript literal, so a key missing from
+  // en.json renders the literal with no error. Nothing else ties this data
+  // module's prose to its keys.
   it('holds a bundle key for every string the /server overlay asks for', () => {
-    const asked = overlayKeys();
-    const missingEn = asked.filter((key) => !holdsKey('en', key));
-    const missingRu = asked.filter((key) => !holdsKey('ru', key));
+    const missingEn = overlayKeys().filter((key) => !holdsKey(key));
 
     expect(missingEn, `asked for, missing from en.json:\n${missingEn.join('\n')}`).toEqual([]);
-    expect(missingRu, `asked for, missing from ru.json:\n${missingRu.join('\n')}`).toEqual([]);
   });
 
   it('flags package installs, and only those, as install copies', () => {
@@ -697,18 +672,13 @@ describe('server docs data', () => {
     expect(body).toMatch(/drain/i);
   });
 
-  // The bundle outranks the literal, and the cadence claim is in all three
-  // places. Qualifying it in `server-data.ts` alone leaves both rendered pages
-  // promising a write-back every few seconds on a profile that has none.
-  it('renders the qualified write-back cadence in both shipped locales', () => {
+  // The bundle outranks the literal. Qualifying the cadence claim in
+  // `server-data.ts` alone leaves the rendered page promising a write-back
+  // every few seconds on a profile that has none.
+  it('renders the qualified write-back cadence', () => {
     const key = 'server.limits.no-documents.body';
 
     expect(getTranslation('en', key)).toMatch(/checkpoint/i);
-    expect(getTranslation('ru', key)).toMatch(/checkpoint|контрольн/i);
-    // `getTranslation` falls back to English on a miss, so only Cyrillic from
-    // the changed span can go red when the Russian body is reverted.
-    expect(getTranslation('ru', key)).toMatch(/журнал операций/i);
-    expect(getTranslation('ru', key)).toMatch(/не по таймеру/);
   });
 
   // The same sentence in the operator's own README, which had the unqualified
@@ -754,21 +724,16 @@ describe('server docs data', () => {
   // there; only a content assertion proves the bundle carries the new sentence,
   // and without one the drift these entries are being repaired for can happen
   // again silently.
-  it('renders the persistence-is-compatibility and save-state hand-off in both shipped locales', () => {
+  it('renders the persistence-is-compatibility and save-state hand-off', () => {
     const persistence = 'server.limits.collab-replaces-persistence.body';
     const states = 'server.limits.collab-connection-states.body';
 
     expect(getTranslation('en', persistence)).toMatch(/compatibility/i);
     expect(getTranslation('en', states)).toMatch(/none of those four/i);
     // Offline work drains one acknowledged operation at a time under v2, so
-    // the merged-difference claim had to go from both bundles, not just the
+    // the merged-difference claim had to go from the bundle, not just the
     // TypeScript literal.
     expect(getTranslation('en', states)).not.toMatch(/as one difference/i);
-    // Cyrillic anchors: `getTranslation` falls back to English on a miss, so
-    // reverting either Russian body is what turns these red.
-    expect(getTranslation('ru', persistence)).toMatch(/путь совместимости/);
-    expect(getTranslation('ru', states)).toMatch(/следующая запись/);
-    expect(getTranslation('ru', states)).not.toMatch(/одной разницей/);
   });
 
   it('keeps the working copy out of public reach', () => {
@@ -835,40 +800,25 @@ describe('server docs data', () => {
     expect(body).toContain('BLOK_RICH_TEXT_FIELDS');
     expect(body).toContain('options.RichTextFields');
     expect(body).toMatch(/together/);
-    expect(getTranslation('ru', 'server.limits.collab-rich-text-segments.body')).toContain('--rich-text-fields');
-    expect(getTranslation('ru', 'server.limits.collab-rich-text-segments.body')).toMatch(/сегмент/);
   });
 
   // What the page ACTUALLY renders. An entry added to `server-data.ts` alone is
-  // dead code on every rendered locale, and a Russian reader would get the
-  // English body until the key exists.
-  it('renders the operation-journal entry in both shipped locales', () => {
+  // dead code until the key exists.
+  it('renders the operation-journal entry', () => {
     const key = 'server.limits.collab-operation-journal.body';
 
     expect(getTranslation('en', key)).toContain('UseCollabOperationStore');
-    expect(getTranslation('ru', key)).toContain('UseCollabOperationStore');
-    // `getTranslation` falls back to English on a miss, so only Cyrillic text
-    // proves the Russian key is really there.
-    expect(getTranslation('ru', key)).toMatch(/журнал/i);
-    expect(getTranslation('ru', key)).toContain('--collab-journal');
-    expect(getTranslation('ru', key)).toContain('BLOK_COLLAB_JOURNAL');
-    expect(getTranslation('ru', key)).toMatch(/локальном диске/);
-    expect(getTranslation('ru', key)).toMatch(/первое открытие/i);
-    expect(getTranslation('ru', key)).not.toMatch(/Никакой флаг/);
-    expect(getTranslation('ru', 'server.limits.collab-operation-journal.title')).not.toMatch(/пишете вы/);
   });
 
   // Purge refuses a custom journal that cannot purge. Hosts must learn that
   // here, not from a NotSupportedException in production.
-  it('says a custom journal needs ICollabOperationPurgeStore for purge, in both locales', () => {
+  it('says a custom journal needs ICollabOperationPurgeStore for purge', () => {
     const key = 'server.limits.collab-operation-journal.body';
     const body = serverLimits.find((l) => l.id === 'collab-operation-journal')?.body ?? '';
 
     expect(body).toContain('ICollabOperationPurgeStore');
     expect(body).toContain('NotSupportedException');
     expect(getTranslation('en', key)).toBe(body);
-    expect(getTranslation('ru', key)).toContain('ICollabOperationPurgeStore');
-    expect(getTranslation('ru', key)).toContain('NotSupportedException');
   });
 
   // The claim this entry exists to refuse: that a build without the store can
@@ -920,25 +870,16 @@ describe('server docs data', () => {
     expect(body).toMatch(inOrder('first open', 'adopts', 'deletes'));
     expect(body).toMatch(/not been opened since/i);
     expect(getTranslation('en', 'server.limits.collab-rollback-boundary.body')).toBe(body);
-    expect(getTranslation('ru', 'server.limits.collab-rollback-boundary.body')).toMatch(/первое открытие/i);
   });
 
   // What the page renders. The entry is worthless in `server-data.ts` alone.
-  it('renders the rollback boundary in both shipped locales', () => {
+  it('renders the rollback boundary', () => {
     const key = 'server.limits.collab-rollback-boundary.body';
 
     expect(getTranslation('en', key)).toContain('Blok-Doc-Sequence');
     expect(getTranslation('en', key)).toMatch(/does not keep a second/i);
     expect(getTranslation('en', key)).toMatch(/held off/i);
     expect(getTranslation('en', key)).toMatch(/open it once/i);
-    expect(getTranslation('ru', key)).toContain('Blok-Doc-Sequence');
-    // `getTranslation` falls back to English on a miss, so only Cyrillic text
-    // proves the Russian key is really there. The two rules that make the
-    // drill safe get their own anchors: revert the Russian body and they are
-    // what goes red.
-    expect(getTranslation('ru', key)).toMatch(/откат/i);
-    expect(getTranslation('ru', key)).toMatch(/не впуская клиентов/);
-    expect(getTranslation('ru', key)).toMatch(/откройте его один раз/);
   });
 
   // The operator half of the same boundary. The page states the rule; the
@@ -975,18 +916,11 @@ describe('server docs data', () => {
   // The bundle outranks the literal, and it kept the pre-journal answer long
   // after `server-data.ts` gained the idempotency rules: the page told
   // operators a failed write still answers 204, which is now a 503.
-  it('renders the idempotency rules for outside edits in both shipped locales', () => {
+  it('renders the idempotency rules for outside edits', () => {
     const key = 'server.limits.collab-reset.body';
 
     expect(getTranslation('en', key)).toContain('Blok-Idempotency-Key');
     expect(getTranslation('en', key)).not.toMatch(/it still answers 204/);
-    expect(getTranslation('ru', key)).toContain('Blok-Idempotency-Key');
-    expect(getTranslation('ru', key)).not.toMatch(/всё равно отвечает 204/);
-    // Both lines above survive a reverted Russian body: the header name is
-    // Latin, and the negative passes vacuously against the English fallback.
-    // Only Cyrillic from the repaired span can fail when the repair is undone.
-    expect(getTranslation('ru', key)).toMatch(/после надёжной фиксации/);
-    expect(getTranslation('ru', key)).toMatch(/возвращает 503 и не передаёт изменение/);
   });
 
   // Two ways in, and the entry has to make the choice between them obvious:
@@ -1030,17 +964,11 @@ describe('server docs data', () => {
     expect(body).toMatch(inOrder('GET /sync/{doc}/state', 'ETag', 'If-Match'));
   });
 
-  it('renders the If-Match and state notes in both shipped locales', () => {
+  it('renders the If-Match and state notes', () => {
     const key = 'server.limits.collab-reset.body';
     const body = serverLimits.find((l) => l.id === 'collab-reset')?.body ?? '';
 
     expect(getTranslation('en', key)).toBe(body);
-    expect(getTranslation('ru', key)).toMatch(inOrder('If-Match', '412', '428', '400'));
-    expect(getTranslation('ru', key)).toContain('GET /sync/{doc}/state');
-    // Latin tokens survive the English fallback; only Cyrillic proves the
-    // Russian body carries the new notes.
-    expect(getTranslation('ru', key)).toMatch(/пропуска на чтение/);
-    expect(getTranslation('ru', key)).toMatch(/свежим тегом/);
   });
 
   it('shows the host access lifecycle without suggesting reset or host UI', () => {
@@ -1070,17 +998,12 @@ describe('server docs data', () => {
     const beforeJournalCaveat = body.split('Without a journal')[0];
 
     expect(beforeJournalCaveat).toMatch(/host authorization and consumer GET\/PUT.*deny/i);
-    const russian = getTranslation('ru', 'server.limits.collab-access-lifecycle.body');
-
-    expect(russian).toMatch(/авторизация приложения.*GET\/PUT.*отклонять/i);
-    expect(russian).toMatch(/даже при наличии журнала/i);
   });
 
-  it('shows complete offline logout in both locales', () => {
+  it('shows complete offline logout', () => {
     const key = 'server.limits.collab-access-lifecycle.body';
     const body = serverLimits.find((limit) => limit.id === 'collab-access-lifecycle')?.body ?? '';
     const english = getTranslation('en', key);
-    const russian = getTranslation('ru', key);
 
     expect(body).toMatch(inOrder(
       'inspectOfflineScope',
@@ -1093,8 +1016,6 @@ describe('server docs data', () => {
     expect(body).toContain('@bloklabs/core');
     expect(body).toMatch(/offline device.*cannot.*remotely|cannot.*remotely.*offline device/i);
     expect(english).toBe(body);
-    expect(russian).toContain('PurgeDocumentAsync');
-    expect(russian).toMatch(/доступ|удален|удалён/i);
   });
 
   // The page tool never shipped a saved `cache`, so no host holds one to strip.
@@ -1102,9 +1023,9 @@ describe('server docs data', () => {
     const key = 'server.limits.collab-access-lifecycle.body';
     const body = serverLimits.find((limit) => limit.id === 'collab-access-lifecycle')?.body ?? '';
 
-    for (const text of [body, getTranslation('en', key), getTranslation('ru', key)]) {
+    for (const text of [body, getTranslation('en', key)]) {
       expect(text).not.toMatch(/data\.cache/);
-      expect(text).not.toMatch(/old clients|старым клиентам/i);
+      expect(text).not.toMatch(/old clients/i);
     }
   });
 
@@ -1372,18 +1293,12 @@ describe('server docs data', () => {
   });
 
   // What the page ACTUALLY renders. An entry added to `server-data.ts` alone is
-  // dead code on every rendered locale.
-  it('renders the save-state entry in both shipped locales', () => {
+  // dead code.
+  it('renders the save-state entry', () => {
     const key = 'server.limits.collab-save-state.body';
 
     expect(getTranslation('en', key)).toContain('serverSequence');
     expect(getTranslation('en', key)).toMatch(/before anybody else/i);
-    expect(getTranslation('ru', key)).toContain('serverSequence');
-    // `getTranslation` falls back to English on a miss, so the Latin lines
-    // above pass vacuously against the English body. Only Cyrillic from this
-    // entry can go red when the Russian key is deleted.
-    expect(getTranslation('ru', key)).toMatch(/в вашем журнале операций/);
-    expect(getTranslation('ru', key)).toMatch(/поднятый сокет ещё не означает сохранение/);
   });
 
   // Staying editable offline is only kind if the price of a reload is written
@@ -1429,18 +1344,14 @@ describe('server docs data', () => {
 
   // What the page ACTUALLY renders. `useServerTranslations` prefers the i18n
   // bundle over the literal above and falls back only on a missing key, so an
-  // edit to `server-data.ts` alone is dead code on every rendered locale — which
-  // is how a shared-computer warning outlived the leak it described.
-  it('renders the offlineScope guidance in both shipped locales', () => {
+  // edit to `server-data.ts` alone is dead code — which is how a
+  // shared-computer warning outlived the leak it described.
+  it('renders the offlineScope guidance', () => {
     const key = 'server.limits.collab-offline-reload.body';
 
     expect(getTranslation('en', key)).toMatch(/offlineScope/);
     expect(getTranslation('en', key)).not.toMatch(/shared computer/i);
-    expect(getTranslation('ru', key)).toMatch(/offlineScope/);
-    expect(getTranslation('ru', key)).not.toMatch(/общем компьютере/i);
     expect(getTranslation('en', key)).toMatch(/not a backup/i);
-    // Cyrillic, so reverting the Russian body is what turns this red.
-    expect(getTranslation('ru', key)).toMatch(/не резервная копия/i);
   });
 
   // The page states the rule; the published type is where a host meets it while

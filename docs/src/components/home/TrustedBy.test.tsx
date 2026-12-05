@@ -1,12 +1,12 @@
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import { render, screen, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { TrustedBy } from './TrustedBy';
 import { I18nProvider } from '../../contexts/I18nContext';
 
-const renderTrustedBy = (locale: 'en' | 'ru' = 'en') =>
+const renderTrustedBy = () =>
   render(
-    <I18nProvider locale={locale}>
+    <I18nProvider>
       <MemoryRouter>
         <TrustedBy />
       </MemoryRouter>
@@ -14,10 +14,6 @@ const renderTrustedBy = (locale: 'en' | 'ru' = 'en') =>
   );
 
 describe('TrustedBy', () => {
-  afterEach(() => {
-    localStorage.removeItem('blok-docs-locale');
-  });
-
   it('should render a labelled section', () => {
     renderTrustedBy();
     expect(screen.getByTestId('trusted-section')).toBeInTheDocument();
@@ -89,13 +85,6 @@ describe('TrustedBy', () => {
     renderTrustedBy();
     const contactTile = screen.getByTestId('trusted-contact');
     expect(within(contactTile).getByText(/help you set (it|blok) up/i)).toBeInTheDocument();
-  });
-
-  it('should render Russian strings when locale is ru', () => {
-    renderTrustedBy('ru');
-    expect(
-      screen.getByRole('heading', { name: /Компании, которые нам доверяют/i })
-    ).toBeInTheDocument();
   });
 
   // These cards are deliberately static: no hover lift (movement or shadow) and

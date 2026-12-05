@@ -39,11 +39,8 @@ export const ApiMethodCard: FC<ApiMethodCardProps> = ({ method, sectionId }) => 
       data-blok-testid="api-method-card"
     >
       <div className="flex flex-wrap items-center gap-2">
-        {/* A signature and a return type are the identifiers a reader types, so
-            they stay English in every locale. They render outside <code>, which
-            is what the Russian-purity law strips, hence the explicit marker. */}
-        <h3 data-lang-exempt className="font-mono text-sm font-semibold tracking-tight text-foreground">{method.name}</h3>
-        <span data-lang-exempt className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs text-muted-foreground">{method.returnType}</span>
+        <h3 className="font-mono text-sm font-semibold tracking-tight text-foreground">{method.name}</h3>
+        <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs text-muted-foreground">{method.returnType}</span>
         {(method.deprecated || method.deprecatedSince) && (
           <Badge variant="muted" data-blok-testid="api-method-deprecated-badge">
             <Typo>{t("api.deprecated")}</Typo>
@@ -131,13 +128,10 @@ export const ApiMethodCard: FC<ApiMethodCardProps> = ({ method, sectionId }) => 
             {method.errors.map((error, index) => (
               <li key={index} className="rounded-xl border border-border px-4 py-3">
                 <p className="text-sm font-semibold text-foreground">{renderInline(error.condition)}</p>
-                {/* The literal thrown text — language-agnostic by contract
-                    (api-data.ts:28-31), so never translated. Omitted where the
-                    failure throws nothing, rather than filled with prose: this
-                    slot has no translation route, so prose here reaches a
-                    Russian reader in English. */}
+                {/* The literal thrown text, verbatim. Omitted where the failure
+                    throws nothing. */}
                 {error.message !== undefined && (
-                  <p data-lang-exempt className="mt-1 break-all font-mono text-xs text-muted-foreground">{error.message}</p>
+                  <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{error.message}</p>
                 )}
                 <div className="mt-1">
                   <Prose text={error.resolution} className="text-sm leading-relaxed text-muted-foreground" />

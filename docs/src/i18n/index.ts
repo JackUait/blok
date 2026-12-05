@@ -1,7 +1,6 @@
 import en from './en.json';
-import ru from './ru.json';
 
-export type Locale = 'en' | 'ru';
+export type Locale = 'en';
 
 export interface Translations {
   [key: string]: string | Translations;
@@ -9,12 +8,6 @@ export interface Translations {
 
 export const translations: Record<Locale, Translations> = {
   en,
-  ru,
-};
-
-export const localeNames: Record<Locale, string> = {
-  en: 'English',
-  ru: 'Русский',
 };
 
 export const defaultLocale: Locale = 'en';
@@ -39,16 +32,7 @@ export const resolveTranslation = (
     catalogs[locale],
   );
 
-  if (typeof result === 'string') {
-    return result;
-  }
-
-  // Fallback to English if key not found
-  if (locale !== 'en') {
-    return resolveTranslation(catalogs, 'en', key);
-  }
-
-  return key;
+  return typeof result === 'string' ? result : key;
 };
 
 const getTranslation = (locale: Locale, key: string): string => resolveTranslation(translations, locale, key);

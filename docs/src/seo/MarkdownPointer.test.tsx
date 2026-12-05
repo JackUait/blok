@@ -21,12 +21,6 @@ describe('MarkdownPointer', () => {
     expect(pointer?.className).toContain('sr-only');
   });
 
-  it('follows the locale tree', () => {
-    const { container } = render(<MarkdownPointer pathname="/ru/demo" />);
-
-    expect(container.textContent).toContain(`${SITE_URL}/ru/demo.md`);
-  });
-
   // `sr-only` and `aria-hidden` hide the sentence from people; neither hides it
   // from a search engine, and this div is the FIRST text node in the body — so
   // it headed every snippet. `data-nosnippet` is the only attribute Google
@@ -41,7 +35,6 @@ describe('MarkdownPointer', () => {
   // that is not a route, so naming one here would advertise a 404.
   it('renders nothing where no mirror is written', () => {
     expect(render(<MarkdownPointer pathname="/tools" />).container.firstChild).toBeNull();
-    expect(render(<MarkdownPointer pathname="/ru/tools" />).container.firstChild).toBeNull();
     expect(render(<MarkdownPointer pathname="/not-a-real-page" />).container.firstChild).toBeNull();
   });
 });

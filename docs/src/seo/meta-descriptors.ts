@@ -45,8 +45,7 @@ export const buildMetaDescriptors = (
     ];
   }
 
-  // The locale lives in the path, so every lookup below works on the unprefixed
-  // path: `/ru/docs/table` and `/docs/table` are the same page in two languages.
+  // The locale lives in the path, so every lookup below works on the unprefixed path.
   const { locale, path } = splitLocalePath(pathname);
 
   // A snapshot names a root URL only where the stable root ships that route.

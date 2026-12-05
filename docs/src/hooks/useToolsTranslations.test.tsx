@@ -7,8 +7,10 @@ import { useToolsTranslations } from './useToolsTranslations';
 import { TOOL_SECTIONS, TOOLS_SIDEBAR_SECTIONS } from '../components/tools/tools-data';
 
 // getTranslation returns the key itself when a key is missing, so the fallback
-// only shows up with a `t` that resolves nothing.
+// only shows up with a `t` that resolves nothing. English copy matches the
+// authored literals, so the overlay only shows up with a `t` that tags its key.
 const unresolvedTranslations = vi.hoisted(() => ({ value: false }));
+const taggedTranslations = vi.hoisted(() => ({ value: false }));
 
 vi.mock('../contexts/I18nContext', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../contexts/I18nContext')>();
@@ -16,7 +18,9 @@ vi.mock('../contexts/I18nContext', async (importOriginal) => {
     ...actual,
     useI18n: () => {
       const real = actual.useI18n();
-      return unresolvedTranslations.value ? { ...real, t: (key: string) => key } : real;
+      if (unresolvedTranslations.value) return { ...real, t: (key: string) => key };
+      if (taggedTranslations.value) return { ...real, t: (key: string) => `<${key}>` };
+      return real;
     },
   };
 });
@@ -30,6 +34,7 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
 describe('useToolsTranslations', () => {
   afterEach(() => {
     unresolvedTranslations.value = false;
+    taggedTranslations.value = false;
   });
 
   it('returns toolSections with correct count', () => {
@@ -37,25 +42,16 @@ describe('useToolsTranslations', () => {
     expect(result.current.toolSections).toHaveLength(TOOL_SECTIONS.length);
   });
 
-  // Only `title` was overlaid for a long time, so /ru/docs/<tool> rendered a
-  // Russian heading over an English description and English option table.
   it('overlays the tool description and every config-option description', () => {
-    const ruWrapper = ({ children }: { children: React.ReactNode }) => (
-      <MemoryRouter initialEntries={['/ru/docs']}>
-        <I18nProvider locale="ru">{children}</I18nProvider>
-      </MemoryRouter>
-    );
-    const { result } = renderHook(() => useToolsTranslations(), { wrapper: ruWrapper });
+    taggedTranslations.value = true;
+    const { result } = renderHook(() => useToolsTranslations(), { wrapper });
 
     for (const section of result.current.toolSections) {
-      const english = TOOL_SECTIONS.find((tool) => tool.id === section.id);
-      expect(english, section.id).toBeDefined();
-      expect(section.description, section.id).not.toBe(english?.description);
-      expect(section.description, section.id).toMatch(/[\u0400-\u04FF]/);
-      for (const [i, option] of section.configOptions.entries()) {
-        expect(option.description, `${section.id}.${option.option}`).toMatch(/[\u0400-\u04FF]/);
-        expect(option.description, `${section.id}.${option.option}`).not.toBe(
-          english?.configOptions[i]?.description,
+      expect(section.description, section.id).toBe(`<tools.docs.${section.id}.description>`);
+      for (const option of section.configOptions) {
+        const key = option.option.replace(/\./g, '_');
+        expect(option.description, `${section.id}.${option.option}`).toBe(
+          `<tools.docs.${section.id}.options.${key}.description>`,
         );
       }
     }

@@ -42,15 +42,9 @@ describe('Sidebar', () => {
     vi.clearAllMocks();
   });
 
-  // Screen readers speak the nav's label, so an English one is untranslated UI
-  // on all 67 Russian pages that render a sidebar.
-  it('localizes the navigation landmark label', () => {
-    render(
-      <I18nProvider locale="ru">
-        <Sidebar sections={MOCK_SECTIONS} activeSection="quick-start" variant="api" />
-      </I18nProvider>,
-    );
-    expect(screen.getByRole('navigation', { name: 'Разделы документации' })).toBeInTheDocument();
+  it('labels the navigation landmark', () => {
+    renderWithI18n(<Sidebar sections={MOCK_SECTIONS} activeSection="quick-start" variant="api" />);
+    expect(screen.getByRole('navigation', { name: 'Documentation sections' })).toBeInTheDocument();
   });
 
   describe('with api variant', () => {

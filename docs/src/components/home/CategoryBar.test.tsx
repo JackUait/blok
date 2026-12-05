@@ -4,14 +4,10 @@ import { MemoryRouter } from 'react-router';
 import { I18nProvider } from '../../contexts/I18nContext';
 import { CategoryBar, type HomeView } from './CategoryBar';
 
-const renderBar = (
-  activeView: HomeView = 'getStarted',
-  onSelect = vi.fn(),
-  locale: 'en' | 'ru' = 'en',
-) => {
+const renderBar = (activeView: HomeView = 'getStarted', onSelect = vi.fn()) => {
   render(
     <MemoryRouter>
-      <I18nProvider locale={locale}>
+      <I18nProvider>
         <CategoryBar activeView={activeView} onSelect={onSelect} />
       </I18nProvider>
     </MemoryRouter>
@@ -121,11 +117,5 @@ describe('CategoryBar', () => {
     // The newly-active pill is brought into the visible scroll window so the
     // current view is never hidden off-screen on a narrow viewport.
     expect(scrollIntoView).toHaveBeenCalled();
-  });
-
-  it('renders translated labels in Russian', () => {
-    renderBar('getStarted', vi.fn(), 'ru');
-    expect(screen.getByRole('link', { name: /начало работы/i })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /^документация$/i })).toBeInTheDocument();
   });
 });

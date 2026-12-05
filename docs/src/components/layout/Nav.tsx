@@ -5,7 +5,6 @@ import { BlokLogo } from "../../brand/BlokLogo";
 import { Search } from "../common/Search";
 import { ThemeToggle } from "../common/ThemeToggle";
 import { GitHubLink } from "../common/GitHubLink";
-import { LanguageSelector } from "../common/LanguageSelector";
 import { VersionPicker } from "../../versioning/VersionPicker";
 import { VersionBanner } from "../../versioning/VersionBanner";
 import { Typo } from "../common/Typo";
@@ -44,9 +43,7 @@ export const Nav: React.FC<NavProps> = ({ links, keepExpanded = false, staticPos
   const menuRef = useRef<HTMLDivElement>(null);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
 
-  // Determine active link based on current location. NAV_LINKS carry English
-  // addresses, so the comparison runs against the locale-stripped path —
-  // otherwise nothing in the header is ever current inside `/ru/**`.
+  // NAV_LINKS carry unprefixed addresses, so compare against the locale-stripped path.
   const linksWithActive = useMemo(() => {
     const path = splitLocalePath(location.pathname).path;
 
@@ -281,10 +278,9 @@ export const Nav: React.FC<NavProps> = ({ links, keepExpanded = false, staticPos
             />
           </div>
 
-          {/* Right cluster: language, theme, account/menu pill */}
+          {/* Right cluster: version, theme, account/menu pill */}
           <div className="flex shrink-0 items-center gap-0.5">
             <VersionPicker />
-            <LanguageSelector />
             <GitHubLink />
             <ThemeToggle />
 

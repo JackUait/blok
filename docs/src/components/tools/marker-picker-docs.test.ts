@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import editorEnglish from '../../../../src/components/i18n/locales/en.json';
-import editorRussian from '../../../../src/components/i18n/locales/ru.json';
 import english from '../../i18n/en.json';
-import russian from '../../i18n/ru.json';
 import { TOOL_SECTIONS } from './tools-data';
 
 const cases = [
@@ -13,7 +11,6 @@ const cases = [
     tab: /\btabs?\b/i,
   },
   { name: 'English', description: english.tools.docs.marker.description, messages: editorEnglish, tab: /\btabs?\b/i },
-  { name: 'Russian', description: russian.tools.docs.marker.description, messages: editorRussian, tab: /вкладк/ },
 ];
 
 describe('Marker picker instructions', () => {

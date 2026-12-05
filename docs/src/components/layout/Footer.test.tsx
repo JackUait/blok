@@ -1,25 +1,19 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import type { Locale } from '../../i18n';
 import { I18nProvider } from '../../contexts/I18nContext';
 import { Footer } from './Footer';
 
-/** The locale is part of the address now, so a test picks a tree by its path. */
-const renderFooter = (locale: Locale = 'en', path = '/') =>
+const renderFooter = (path = '/') =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <I18nProvider locale={locale}>
+      <I18nProvider>
         <Footer />
       </I18nProvider>
     </MemoryRouter>
   );
 
 describe('Footer', () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
   it('should render a footer element', () => {
     renderFooter();
     const footer = screen.getByRole('contentinfo');
@@ -119,83 +113,21 @@ describe('Footer', () => {
     expect(screen.getByTestId('footer-bottom')).toBeInTheDocument();
   });
 
-  it('should render translated strings when locale is Russian', () => {
-    renderFooter('ru', '/ru');
-    expect(screen.getByText('Документация')).toBeInTheDocument();
-    expect(screen.getByText('Быстрый старт')).toBeInTheDocument();
-    expect(screen.getByText('Справочник API')).toBeInTheDocument();
-    expect(screen.getByText('Руководство по миграции')).toBeInTheDocument();
-  });
+  it('links the documentation column to served addresses', () => {
+    renderFooter('/docs/table');
 
-  // The column links are written as English addresses. Rendered verbatim they
-  // dropped a Russian reader back into the English tree on every click.
-  it('keeps the documentation column inside the reader’s locale tree', () => {
-    renderFooter('ru', '/ru/docs/table');
-
-    expect(screen.getByRole('link', { name: 'Справочник API' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'API Reference' })).toHaveAttribute('href', '/docs/');
+    expect(screen.getByRole('link', { name: 'Migration Guide' })).toHaveAttribute(
       'href',
-      '/ru/docs/',
-    );
-    expect(screen.getByRole('link', { name: 'Руководство по миграции' })).toHaveAttribute(
-      'href',
-      '/ru/migration/',
+      '/migration/',
     );
   });
 
-  describe('language switch', () => {
-    it('is a link to the same page in the other locale, not a button', () => {
-      renderFooter('en', '/docs/table');
-
-      const link = screen.getByRole('link', { name: /Русский/i });
-      expect(link).toHaveAttribute('href', '/ru/docs/table/');
-      expect(link).toHaveAttribute('hreflang', 'ru');
-    });
-
-    it('links back out of the Russian tree from a Russian page', () => {
-      renderFooter('ru', '/ru/docs/table');
-
-      const link = screen.getByRole('link', { name: /English/i });
-      expect(link).toHaveAttribute('href', '/docs/table/');
-      expect(link).toHaveAttribute('hreflang', 'en');
-    });
-
-    it('records the choice so the site root can honour it later', () => {
-      renderFooter('en', '/');
-
-      fireEvent.click(screen.getByRole('link', { name: /Русский/i }));
-
-      expect(localStorage.getItem('blok-docs-locale')).toBe('ru');
-    });
-
-    describe('analytics', () => {
-      const gtagWindow = window as Window & { gtag?: (...args: unknown[]) => void };
-      const gtagMock = vi.fn();
-
-      beforeEach(() => {
-        vi.clearAllMocks();
-        gtagWindow.gtag = gtagMock;
-      });
-
-      afterEach(() => {
-        delete gtagWindow.gtag;
-        vi.restoreAllMocks();
-      });
-
-      it('sends the same select_language event as the header picker', () => {
-        renderFooter('en', '/');
-
-        fireEvent.click(screen.getByRole('link', { name: /Русский/i }));
-
-        expect(gtagMock).toHaveBeenCalledWith('event', 'select_language', { locale: 'ru' });
-      });
-    });
-  });
-
-  it.each([
-    ['en', '/', 'Quick Start', '/docs/quick-start/'],
-    ['ru', '/ru', 'Быстрый старт', '/ru/docs/quick-start/'],
-  ] as const)('links %s Quick Start to the real route, not a hub hash', (locale, path, name, href) => {
-    renderFooter(locale, path);
-    expect(screen.getByRole('link', { name })).toHaveAttribute('href', href);
+  it('links Quick Start to the real route, not a hub hash', () => {
+    renderFooter();
+    expect(screen.getByRole('link', { name: 'Quick Start' })).toHaveAttribute(
+      'href',
+      '/docs/quick-start/',
+    );
   });
 });

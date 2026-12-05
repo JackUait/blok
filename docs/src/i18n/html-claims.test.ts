@@ -2,14 +2,10 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import en from './en.json';
-import ru from './ru.json';
 
 // Saved text fields hold inline HTML (paragraph save() returns innerHTML), so
 // copy may say the document is typed JSON, never that it holds no HTML at all.
-const ABSOLUTE_NO_HTML = {
-  en: /never HTML|no HTML|nothing here is HTML/i,
-  ru: /не HTML|нет HTML|ни HTML|никакого HTML|без разбора HTML/i,
-};
+const ABSOLUTE_NO_HTML = /never HTML|no HTML|nothing here is HTML/i;
 
 const strings = (node: unknown, path = ''): [string, string][] => {
   if (typeof node === 'string') {
@@ -23,15 +19,13 @@ const strings = (node: unknown, path = ''): [string, string][] => {
 };
 
 describe('no absolute "no HTML" claims in the catalog', () => {
-  for (const [locale, catalog] of [['en', en], ['ru', ru]] as const) {
-    it(`${locale}.json never says the content holds no HTML`, () => {
-      const hits = strings(catalog)
-        .filter(([, value]) => ABSOLUTE_NO_HTML[locale].test(value))
-        .map(([path, value]) => `${path}: ${value}`);
+  it('en.json never says the content holds no HTML', () => {
+    const hits = strings(en)
+      .filter(([, value]) => ABSOLUTE_NO_HTML.test(value))
+      .map(([path, value]) => `${path}: ${value}`);
 
-      expect(hits).toEqual([]);
-    });
-  }
+    expect(hits).toEqual([]);
+  });
 });
 
 describe('web app manifest description', () => {
@@ -40,6 +34,6 @@ describe('web app manifest description', () => {
       readFileSync(resolve(process.cwd(), 'public/site.webmanifest'), 'utf8')
     );
 
-    expect(manifest.description).not.toMatch(ABSOLUTE_NO_HTML.en);
+    expect(manifest.description).not.toMatch(ABSOLUTE_NO_HTML);
   });
 });

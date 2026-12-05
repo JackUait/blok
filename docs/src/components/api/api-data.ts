@@ -37,8 +37,7 @@ export interface ApiMethod {
     /**
      * The literal thrown error text, verbatim. Optional because some failures
      * throw nothing at all — omit it rather than describing the absence here:
-     * this field is never overlaid per-locale, so prose in it reaches a Russian
-     * reader in English with no way to translate it.
+     * this field is never overlaid from the locale catalogue.
      */
     message?: string;
     resolution: string;

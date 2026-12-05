@@ -47,11 +47,9 @@ describe('route metadata quality', () => {
    * These bounds catch a broken generator, not a long sentence.
    *
    * Google documents no length limit for either field, and truncation is by
-   * pixel width per device — which no character count expresses, least of all
-   * one shared between Latin and Cyrillic. Length is also absent from Google's
-   * list of reasons it rewrites a title. The old 60/155 bars were an SEO-tool
-   * convention, and enforcing them cost real quality here: Russian titles were
-   * compressed to fit a budget that does not exist, and a compressed title is
+   * pixel width per device, which no character count expresses. Length is also
+   * absent from Google's list of reasons it rewrites a title. The old 60/155 bars were an SEO-tool
+   * convention, and a title compressed to fit a budget that does not exist is
    * likelier to trip the rewrite condition Google DOES document (an inaccurate
    * title) than a long one is. Uniqueness and presence stay hard failures —
    * those are documented.

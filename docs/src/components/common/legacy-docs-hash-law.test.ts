@@ -18,7 +18,7 @@ const EXEMPT: Record<string, string> = {
   'routes/tools.tsx': 'ToolsRedirect handles the legacy /tools# hashes for inbound links',
 };
 
-const LEGACY_HASH = /(?:\/ru)?\/(?:docs|tools)\/?#[\w-]+/g;
+const LEGACY_HASH = /\/(?:docs|tools)\/?#[\w-]+/g;
 
 const sourceFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((entry) => {
@@ -43,6 +43,6 @@ describe('legacy docs hash law', () => {
   it('scans the components and the locale files', () => {
     const files = sourceFiles(SRC).map((file) => relative(SRC, file));
     expect(files).toContain('components/layout/Footer.tsx');
-    expect(files).toContain('i18n/ru.json');
+    expect(files).toContain('i18n/en.json');
   });
 });

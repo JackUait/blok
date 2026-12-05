@@ -2038,10 +2038,6 @@
     "author": "JackUait",
     "licensedUnder": "Licensed under"
   },
-  "languageSelector": {
-    "label": "Language",
-    "selectLanguage": "Select language"
-  },
   "search": {
     "placeholder": "Search docs...",
     "clearSearch": "Clear search",
@@ -2057,13 +2053,11 @@
     "close": "close",
     "clearScope": "Clear section filter",
     "entry_one": "entry",
-    "entry_few": "entries",
     "entry_many": "entries",
     "noResultsFor": "No matches for",
     "navigate": "navigate",
     "select": "select",
     "result_one": "result",
-    "result_few": "results",
     "result_many": "results",
     "kind": {
       "method": "Method",

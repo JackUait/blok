@@ -63,7 +63,7 @@ describe('assembled site audit', () => {
     write(
       'v/1.14/docs/table/index.html',
       page(
-        `<link rel="alternate" hreflang="ru" href="${SITE}/ru/docs/table/"/>` +
+        `<link rel="alternate" hreflang="en" href="${SITE}/docs/missing/"/>` +
           `<meta property="og:url" content="${SITE}/docs/gone/"/>` +
           `<link rel="alternate" type="text/markdown" href="${SITE}/docs/table.md"/>`,
         `<div>A Markdown version of this page is available at ${SITE}/v/1.14/docs/table.md.</div>`,
@@ -71,7 +71,7 @@ describe('assembled site audit', () => {
     );
 
     expect(await failing()).toEqual([
-      `/v/1.14/docs/table/ hreflang ${SITE}/ru/docs/table/`,
+      `/v/1.14/docs/table/ hreflang ${SITE}/docs/missing/`,
       `/v/1.14/docs/table/ markdown ${SITE}/docs/table.md`,
       `/v/1.14/docs/table/ og-url ${SITE}/docs/gone/`,
       `/v/1.14/docs/table/ markdown ${SITE}/v/1.14/docs/table.md`,
@@ -150,7 +150,7 @@ describe('assembled site audit — enforcement scope', () => {
     writeFileSync(
       file,
       page(
-        `<link rel="canonical" href="${SITE}/docs/gone/"/><link rel="alternate" hreflang="ru" href="${SITE}/ru/docs/gone/"/>` +
+        `<link rel="canonical" href="${SITE}/docs/gone/"/><link rel="alternate" hreflang="en" href="${SITE}/docs/gone/"/>` +
           `<meta property="og:url" content="${SITE}/docs/gone/"/>`,
       ),
     );

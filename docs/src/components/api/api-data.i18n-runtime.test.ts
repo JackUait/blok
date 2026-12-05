@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { API_SECTIONS } from "./api-data";
 import en from "../../i18n/en.json";
-import ru from "../../i18n/ru.json";
 
 /**
  * Documentation coverage for the runtime i18n API.
@@ -9,8 +8,8 @@ import ru from "../../i18n/ru.json";
  * `config.i18n` used to be read once during boot, so a host with a language
  * switcher had no documented way to relabel a mounted editor — the docs only
  * described the read side (`t`/`has`/`getLocale`). `i18n.update()` closes that
- * gap, and it needs to be discoverable next to the read methods, in both
- * locale overlays (the overlay wins at render time, so a missing entry hides
+ * gap, and it needs to be discoverable next to the read methods, in the
+ * locale overlay (the overlay wins at render time, so a missing entry hides
  * the API even though api-data declares it).
  */
 const i18nSection = API_SECTIONS.find((s) => s.id === "i18n-api");
@@ -43,12 +42,9 @@ describe("i18n API section documents the runtime mutator", () => {
     expect(update!.description).toMatch(/block/i);
   });
 
-  it.each([
-    ["en", en],
-    ["ru", ru],
-  ])("%s overlay carries notes for the new methods", (_locale, bundle) => {
+  it("en overlay carries notes for the new methods", () => {
     const notes = (
-      bundle as unknown as {
+      en as unknown as {
         api: { i18nApi: { methods: { i18n: Record<string, { note: string }> } } };
       }
     ).api.i18nApi.methods.i18n;
@@ -75,11 +71,7 @@ describe("i18n API section documents the runtime mutator", () => {
     const enRow = (
       en.api.configuration.table as Record<string, { description: string }>
     )["i18n"];
-    const ruRow = (
-      ru.api.configuration.table as Record<string, { description: string }>
-    )["i18n"];
 
     expect(enRow.description).toContain("i18n.update");
-    expect(ruRow.description).toContain("i18n.update");
   });
 });

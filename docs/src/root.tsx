@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Links, Meta, Outlet, Scripts, useLocation } from 'react-router';
 import App from './App';
-import { I18nProvider, StoredLocaleRedirect, useRouteLocale } from './contexts/I18nContext';
+import { I18nProvider, useRouteLocale } from './contexts/I18nContext';
 import { FrameworkProvider } from './contexts/FrameworkContext';
 import { buildMetaDescriptors } from './seo/meta-descriptors';
 import { MarkdownPointer } from './seo/MarkdownPointer';
@@ -92,8 +92,7 @@ export const meta = ({ location }: { location: { pathname: string } }) => [
 
 export const Layout = ({ children }: { children: ReactNode }) => {
   // Written here, not by an effect: prerendering renders this file to HTML and
-  // never runs effects, so a runtime mutation would leave every Russian file
-  // claiming lang="en".
+  // never runs effects.
   const { pathname } = useLocation();
   const { locale } = splitLocalePath(pathname);
 
@@ -128,7 +127,6 @@ export const Layout = ({ children }: { children: ReactNode }) => {
 const Root = () => (
   <I18nProvider locale={useRouteLocale()}>
     <FrameworkProvider>
-      <StoredLocaleRedirect />
       <App>
         <Outlet />
       </App>

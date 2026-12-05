@@ -21,9 +21,7 @@ export const ApiContent: React.FC = () => {
 
   // Active module id from the path: /docs/<id> -> <id>. Bare /docs is the hub,
   // which is no module — nothing in the nav is current and there is no TOC.
-  // Split the LOCALE-STRIPPED path: on `/ru/docs/caret-api` segment 2 is "docs",
-  // which matched no module and left every Russian reference page with a fully
-  // collapsed sidebar, no aria-current and no "On this page".
+  // Split the locale-stripped path, so a prefixed tree still finds its module.
   const activeModule = splitLocalePath(location.pathname).path.split('/')[2] ?? '';
   const activeSection = apiSections.find((s) => s.id === activeModule);
 

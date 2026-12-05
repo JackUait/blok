@@ -5,7 +5,7 @@ import type { Locale } from '../i18n';
 export const SITE_URL = 'https://blokeditor.com';
 
 /** Every locale the site is published in, in the order hreflang lists them. */
-export const LOCALES: readonly Locale[] = ['en', 'ru'];
+export const LOCALES: readonly Locale[] = ['en'];
 
 /** The locale served from the site root, with no path prefix. */
 export const DEFAULT_LOCALE: Locale = 'en';
@@ -16,12 +16,12 @@ export const DEFAULT_LOCALE: Locale = 'en';
  * split authority, and query parameters are Google's least-preferred i18n
  * signal. That leaves a path prefix.
  */
-export const LOCALE_PREFIX: Record<Locale, string> = { en: '', ru: '/ru' };
+export const LOCALE_PREFIX: Record<Locale, string> = { en: '' };
 
-export const OG_LOCALE: Record<Locale, string> = { en: 'en_US', ru: 'ru_RU' };
+export const OG_LOCALE: Record<Locale, string> = { en: 'en_US' };
 
 /** The `<html lang>` value written into each prerendered file. */
-export const HTML_LANG: Record<Locale, string> = { en: 'en', ru: 'ru' };
+export const HTML_LANG: Record<Locale, string> = { en: 'en' };
 
 export interface LocalePath {
   locale: Locale;
@@ -43,7 +43,7 @@ const stripTrailingSlash = (pathname: string): string => {
   return pathname.slice(0, pathname.length - run) || '/';
 };
 
-/** Split `/ru/docs/table` into its locale and the unprefixed `/docs/table`. */
+/** Split a pathname into its locale and the unprefixed path. */
 export const splitLocalePath = (pathname: string): LocalePath => {
   const normalized = stripTrailingSlash(pathname);
 
@@ -51,7 +51,7 @@ export const splitLocalePath = (pathname: string): LocalePath => {
     const prefix = LOCALE_PREFIX[locale];
     if (!prefix) continue;
     if (normalized === prefix) return { locale, path: '/' };
-    // A whole segment only: `/rules` is not the Russian tree.
+    // A whole segment only: a prefix must not match the start of a longer segment.
     if (normalized.startsWith(`${prefix}/`)) {
       return { locale, path: normalized.slice(prefix.length) };
     }
@@ -106,9 +106,9 @@ export const servedPath = (to: string): string => {
 };
 
 /**
- * Both trees, so the build emits a real HTML file for every locale. `/404` is
- * excluded from the prefixed trees: GitHub Pages serves a single `404.html`
- * from the site root, so a `/ru/404` file could never be reached.
+ * Every locale tree, so the build emits a real HTML file for every locale. `/404`
+ * is excluded from prefixed trees: GitHub Pages serves a single `404.html` from
+ * the site root, so a prefixed 404 file could never be reached.
  */
 export const localizedPrerenderPaths = (paths: readonly string[]): string[] => [
   ...paths,
@@ -142,8 +142,8 @@ export const markdownMirrorUrl = (pathname: string): string =>
  * `<link rel="alternate">` and the in-body pointer — ask the same question, so
  * the site can never name a file the build did not emit.
  *
- * A noindex route is out: `/tools` and `/ru/tools` render only a redirect, so
- * their mirrors were 200-OK files with empty bodies, and `/404` is an error
+ * A noindex route is out: `/tools` renders only a redirect, so
+ * its mirror was a 200-OK file with an empty body, and `/404` is an error
  * page, not content. An unknown path is out too — there is no route to mirror.
  *
  * Structurally typed rather than taking `RouteMetadata`: that interface lives in

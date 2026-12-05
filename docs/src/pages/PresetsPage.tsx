@@ -16,9 +16,7 @@ const ENGLISH_H1 = 'Storage presets';
 export const PresetsContent: React.FC = () => {
   const { locale, t } = useI18n();
   const presets = usePresetsTranslations();
-  // See ToolSection: the descriptive H1 lives in route-metadata.ts, keyed off
-  // the locale in the path, so a /ru/presets reader gets the Russian heading
-  // route-metadata.ru.ts already authors instead of a hardcoded English one.
+  // See ToolSection: the descriptive H1 lives in route-metadata.ts.
   const heading = getRouteMetadata(localizedPath('/presets', locale))?.h1 ?? ENGLISH_H1;
 
   return (

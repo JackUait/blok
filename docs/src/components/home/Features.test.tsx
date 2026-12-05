@@ -4,20 +4,16 @@ import { MemoryRouter } from 'react-router';
 import { Features, EMBED_ROWS, LANGUAGE_COUNT, pickLocaleIndex } from './Features';
 import { I18nProvider } from '../../contexts/I18nContext';
 
-const renderFeatures = (locale: 'en' | 'ru' = 'en') =>
+const renderFeatures = () =>
   render(
-    <I18nProvider locale={locale}>
-      <MemoryRouter initialEntries={[locale === 'ru' ? '/ru' : '/']}>
+    <I18nProvider>
+      <MemoryRouter>
         <Features />
       </MemoryRouter>
     </I18nProvider>
   );
 
 describe('Features', () => {
-  afterEach(() => {
-    localStorage.removeItem('blok-docs-locale');
-  });
-
   // Regression guard for the embeds carousel: a viewer must never see the same
   // logo twice at once. Far more rows than can ever be co-visible (7) are checked
   // for any consecutive window — each holds a disjoint set of services, so no
@@ -504,12 +500,6 @@ describe('Features', () => {
     }, 15000);
   });
 
-  it('should render Russian strings when locale is ru', () => {
-    renderFeatures('ru');
-    expect(screen.queryByText('Почему Blok')).not.toBeInTheDocument();
-    expect(screen.getByText('Типизированный JSON, а не сплошной HTML')).toBeInTheDocument();
-  });
-
   // Opening a feature drawer never changes the route, so the global page-view
   // tracking cannot see it — it needs its own event.
   describe('analytics', () => {
@@ -547,14 +537,13 @@ describe('Features', () => {
       ]);
     });
 
-    // The dimension must stay comparable across locales, so it carries the
-    // feature's stable key rather than its translated title.
-    it('keeps the feature dimension stable when the locale changes', () => {
-      renderFeatures('ru');
+    // The dimension carries the feature's stable key, not its title, so a
+    // copy edit does not split the report.
+    it('reports the feature key, not its title', () => {
+      renderFeatures();
 
-      // Russian UI — same feature, so the same identifier must be reported.
       fireEvent.click(
-        screen.getByRole('button', { name: 'Подробнее о чистом JSON' })
+        screen.getByRole('button', { name: 'Learn more about Clean JSON output' })
       );
 
       expect(gtagCalls()).toContainEqual([

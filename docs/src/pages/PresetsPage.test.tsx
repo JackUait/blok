@@ -57,80 +57,31 @@ describe('PresetsPage', () => {
     expect(within(section).getByText(/not for production/i)).toBeInTheDocument();
   });
 
-  it('localizes the lede paragraph and summary-table headers on a ru page, not just the H1', () => {
-    render(
-      <MemoryRouter initialEntries={['/ru/presets']}>
-        <I18nProvider locale="ru">
-          <PresetsPage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
+  it('renders the lede paragraph and summary-table headers from the presets namespace', () => {
+    renderPage();
 
-    // Values from docs/src/i18n/ru.json's `presets` namespace.
-    expect(screen.getByText(/Готовые загрузчики из @bloklabs\/presets/)).toBeInTheDocument();
+    expect(screen.getByText(/Ready-made uploaders from @bloklabs\/presets/)).toBeInTheDocument();
 
     const table = screen.getByTestId('presets-table');
-    expect(within(table).getByText('Пресет')).toBeInTheDocument();
-    expect(within(table).getByText('Повторно размещает файл по URL?')).toBeInTheDocument();
-    expect(within(table).getByText('Готов к продакшену?')).toBeInTheDocument();
+    expect(within(table).getByText('Preset')).toBeInTheDocument();
+    expect(within(table).getByText('Re-hosts a remote URL?')).toBeInTheDocument();
+    expect(within(table).getByText('Production-ready?')).toBeInTheDocument();
   });
 
-  // Same gap as on /server: the header assertions above passed while every
-  // preset description, note and setup step was still English.
-  it('localizes each preset\'s description, notes and setup steps on a ru page', () => {
-    render(
-      <MemoryRouter initialEntries={['/ru/presets']}>
-        <I18nProvider locale="ru">
-          <PresetsPage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
-
-    for (const preset of presets) {
-      const section = screen.getByTestId(`presets-section-${preset.id}`);
-      expect(section).toHaveTextContent(/[\u0400-\u04FF]{4}/);
-      expect(within(section).queryByText(preset.description)).toBeNull();
-      expect(within(section).queryByText(preset.uploadByUrlNote)).toBeNull();
-      for (const step of preset.storageSetup) {
-        expect(within(section).queryByText(step)).toBeNull();
-      }
-      for (const option of preset.configOptions) {
-        expect(within(section).queryByText(option.description)).toBeNull();
-      }
-    }
-  });
-
-  it('heads a ru page with the localized H1, not the hardcoded English one', () => {
-    // Regression: the page used to hardcode "Storage presets" as its <h1>
-    // regardless of locale, so /ru/presets served a Russian title/description
-    // (from route-metadata.ru.ts) under an all-English visible heading.
-    const metadata = getRouteMetadata('/ru/presets');
+  it('heads the page with the route-metadata H1', () => {
+    const metadata = getRouteMetadata('/presets');
 
     if (metadata === undefined) {
-      throw new Error('ru copy for /presets is missing — this test would prove nothing');
+      throw new Error('metadata for /presets is missing — this test would prove nothing');
     }
 
-    render(
-      <MemoryRouter initialEntries={['/ru/presets']}>
-        <I18nProvider locale="ru">
-          <PresetsPage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
+    renderPage();
 
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(applyTypography(metadata.h1, 'ru'));
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(applyTypography(metadata.h1));
   });
 
-  it('localizes the summary table\'s yes/no answers on a ru page', () => {
-    // Regression: both answer columns rendered hardcoded 'Yes'/'No' literals, so
-    // /ru/presets served an otherwise-Russian table with English answers in it.
-    render(
-      <MemoryRouter initialEntries={['/ru/presets']}>
-        <I18nProvider locale="ru">
-          <PresetsPage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
+  it('answers both summary-table columns from the bundle', () => {
+    renderPage();
 
     const table = screen.getByTestId('presets-table');
 
@@ -142,12 +93,9 @@ describe('PresetsPage', () => {
         .map((cell) => cell.textContent);
 
       expect(answers).toEqual([
-        preset.supportsUploadByUrl ? 'Да' : 'Нет',
-        preset.productionReady ? 'Да' : 'Нет',
+        preset.supportsUploadByUrl ? 'Yes' : 'No',
+        preset.productionReady ? 'Yes' : 'No',
       ]);
     }
-
-    expect(within(table).queryAllByText('Yes')).toHaveLength(0);
-    expect(within(table).queryAllByText('No')).toHaveLength(0);
   });
 });

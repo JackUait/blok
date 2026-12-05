@@ -11,7 +11,5 @@ export default {
   // `/v/1.14/` for an archived minor, `/next/` for main. Assets and links follow it.
   basename: process.env.DOCS_BASE || '/',
   buildDirectory: 'dist',
-  // Both locale trees: `/docs/table` and `/ru/docs/table` are separate URLs and
-  // therefore separate files.
   prerender: () => localizedPrerenderPaths(PRERENDER_PATHS),
 } satisfies Config;

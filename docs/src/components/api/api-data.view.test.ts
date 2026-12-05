@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { API_SECTIONS } from "./api-data";
 import { SIDEBAR_GROUPS, MODULE_LABELS_EN, MODULE_ORDER } from "./api-nav";
 import en from "../../i18n/en.json";
-import ru from "../../i18n/ru.json";
 
 /**
  * Documentation coverage for the `@bloklabs/core/view` renderer
@@ -210,12 +209,10 @@ describe("view renderer registration", () => {
 
   // Route metadata coverage for "view-api" is enforced by the seo module's own
   // coverage tests (docs/src/seo), which fail for any MODULE_ORDER entry
-  // lacking EN+RU metadata — no duplicate assertion here.
+  // lacking metadata — no duplicate assertion here.
 
-  it("has i18n entries in both locales", () => {
+  it("has i18n entries", () => {
     expect(en.api.viewApi.title).toBe("View renderer");
     expect(en.api.links.viewApi).toBe("View renderer");
-    expect(ru.api.viewApi.title.length).toBeGreaterThan(0);
-    expect(ru.api.links.viewApi.length).toBeGreaterThan(0);
   });
 });

@@ -10,11 +10,7 @@ const ORGANIZATION_ID = `${SITE_URL}/#organization`;
 /** The locale tree's own root URL, used as the WebSite's `url`. */
 const localeHome = (locale: Locale): string => absoluteUrl(localizedPath('/', locale));
 
-/**
- * One WebSite node per locale tree. A single shared id would make every Russian
- * page restate the same `@id` with a different `inLanguage`, which is a
- * contradiction rather than a translation.
- */
+/** One WebSite node per locale tree, so each `@id` has one `inLanguage`. */
 const websiteId = (locale: Locale): string => `${localeHome(locale)}#website`;
 
 const REPO_URL = 'https://github.com/JackUait/blok';

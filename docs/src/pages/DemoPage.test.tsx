@@ -42,25 +42,20 @@ vi.mock('../components/demo/EditorWrapper', async (importOriginal) => {
   return { ...actual, EditorWrapper };
 });
 
-type TestLocale = 'en' | 'ru';
-
-const demoPath = (locale: TestLocale): string => (locale === 'ru' ? '/ru/demo' : '/demo');
-
-const demoTree = (locale: TestLocale) => (
-  <MemoryRouter initialEntries={[demoPath(locale)]}>
-    <I18nProvider locale={locale}>
+const demoTree = () => (
+  <MemoryRouter initialEntries={['/demo']}>
+    <I18nProvider>
       <DemoPage />
     </I18nProvider>
   </MemoryRouter>
 );
 
-function renderDemoPage(locale: TestLocale = 'en') {
-  return render(demoTree(locale));
+function renderDemoPage() {
+  return render(demoTree());
 }
 
-/** The markup the prerender build writes into each locale's index.html. */
-const prerenderDemoPage = (locale: TestLocale = 'en'): string =>
-  renderToStaticMarkup(demoTree(locale));
+/** The markup the prerender build writes into index.html. */
+const prerenderDemoPage = (): string => renderToStaticMarkup(demoTree());
 
 /** `Typo` glues short words with U+00A0 — compare against plain spaces. */
 const plain = (text: string): string => text.replace(/\u00A0/g, ' ');
@@ -221,35 +216,6 @@ describe('DemoPage', () => {
       expect(noscript).toContain('JavaScript is off');
       expect(noscript).toContain('so the playground cannot run without it');
       expect(noscript).toContain('href="/docs/"');
-    });
-
-    it('renders the Russian tree in Russian, with Russian-tree links', () => {
-      renderDemoPage('ru');
-
-      expect(plain(screen.getAllByRole('heading', { level: 1 })[0].textContent ?? '')).toContain(
-        'Попробуйте'
-      );
-      expect(screen.getByText('Интерактивное демо')).toBeInTheDocument();
-      const trySection = within(screen.getByRole('region', { name: named('Что можно попробовать') }));
-      expect(trySection.getByText('Слэш-команды')).toBeInTheDocument();
-      expect(trySection.getByText('Таблицы и колонки')).toBeInTheDocument();
-
-      const nextSection = within(screen.getByRole('region', { name: named('Куда идти дальше') }));
-      expect(nextSection.getByRole('link', { name: /Быстрый старт/ })).toHaveAttribute(
-        'href',
-        '/ru/docs/quick-start/'
-      );
-
-      expect(screen.queryByText('What you can try here')).not.toBeInTheDocument();
-      expect(screen.queryByText('Interactive Demo')).not.toBeInTheDocument();
-    });
-
-    it('puts the Russian <noscript> copy in Russian too', () => {
-      const markup = plain(prerenderDemoPage('ru'));
-      const noscript = markup.match(/<noscript>([\s\S]*?)<\/noscript>/)?.[1] ?? '';
-
-      expect(noscript).toContain('JavaScript отключён');
-      expect(noscript).toContain('href="/ru/docs/"');
     });
   });
 
@@ -462,16 +428,6 @@ describe('DemoPage', () => {
       renderDemoContent();
 
       expect(gtagCalls().filter((call) => call[1] === 'demo_action')).toHaveLength(0);
-    });
-  });
-
-  describe('locale switching', () => {
-    it('renders without crashing when locale is set to RU', () => {
-      localStorage.setItem('blok-docs-locale', 'ru');
-      renderDemoPage();
-
-      expect(screen.getByRole('main')).toBeInTheDocument();
-      expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
     });
   });
 });

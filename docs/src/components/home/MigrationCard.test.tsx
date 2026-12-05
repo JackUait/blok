@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { MigrationCard } from './MigrationCard';
@@ -24,10 +24,6 @@ vi.mock('shiki/engine/oniguruma', () => ({
 vi.mock('shiki/wasm', () => ({ default: {} }));
 
 describe('MigrationCard', () => {
-  afterEach(() => {
-    localStorage.removeItem('blok-docs-locale');
-  });
-
   it('should render a section element', () => {
     render(
       <I18nProvider>
@@ -151,16 +147,5 @@ describe('MigrationCard', () => {
     );
 
     expect(screen.getByTestId('migration-description')).toBeInTheDocument();
-  });
-
-  it('should render Russian strings when locale is ru', () => {
-    render(
-      <I18nProvider locale="ru">
-        <MemoryRouter>
-          <MigrationCard />
-        </MemoryRouter>
-      </I18nProvider>
-    );
-    expect(screen.getByText('Миграция с EditorJS')).toBeInTheDocument();
   });
 });

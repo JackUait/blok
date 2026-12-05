@@ -11,19 +11,14 @@ const SITE = 'https://blokeditor.com';
 type PageSpec = { route: string; canonical: string; noindex?: boolean };
 
 const url = (route: string): string => `${SITE}${route === '/' ? '/' : `${route}/`}`;
-const ruRoute = (route: string): string => (route === '/' ? '/ru' : `/ru${route}`);
-const enRoute = (route: string): string => route.replace(/^\/ru(?=\/|$)/, '') || '/';
 const mirror = (route: string): string => (route === '/' ? '/index.md' : `${route}.md`);
 const fileFor = (route: string): string => (route === '/' ? 'index.html' : `${route.slice(1)}/index.html`);
 
-const hreflang = (route: string): string => {
-  const en = enRoute(route);
-  return [
-    `<link rel="alternate" hreflang="en" href="${url(en)}"/>`,
-    `<link rel="alternate" hreflang="ru" href="${url(ruRoute(en))}"/>`,
-    `<link rel="alternate" hreflang="x-default" href="${url(en)}"/>`,
+const hreflang = (route: string): string =>
+  [
+    `<link rel="alternate" hreflang="en" href="${url(route)}"/>`,
+    `<link rel="alternate" hreflang="x-default" href="${url(route)}"/>`,
   ].join('');
-};
 
 const PROSE = 'Blok stores rich text as typed JSON blocks rather than HTML. '.repeat(6);
 
@@ -56,7 +51,7 @@ const html = (route: string, options: {
   ].join('');
 };
 
-const ROUTES = ['/', '/docs/table', '/ru', '/ru/docs/table'];
+const ROUTES = ['/', '/docs/table', '/demo', '/docs/blocks'];
 
 describe('build output audit', () => {
   let out: string;
@@ -113,12 +108,12 @@ describe('build output audit', () => {
 
   it('requires exactly one canonical, pointing at the page itself', () => {
     write(fileFor('/docs/table'), html('/docs/table', { canonicals: [url('/docs/table'), url('/')] }));
-    write(fileFor('/ru'), html('/ru', { canonicals: [url('/')] }));
+    write(fileFor('/demo'), html('/demo', { canonicals: [url('/')] }));
     write(fileFor('/'), html('/', { canonicals: [] }));
 
     expect(failing(audit())).toEqual(expect.arrayContaining([
       '/docs/table canonical',
-      '/ru canonical',
+      '/demo canonical',
       '/ canonical',
     ]));
   });
@@ -131,9 +126,9 @@ describe('build output audit', () => {
 
   it('requires exactly one h1', () => {
     write(fileFor('/docs/table'), html('/docs/table', { h1s: 0 }));
-    write(fileFor('/ru'), html('/ru', { h1s: 2 }));
+    write(fileFor('/demo'), html('/demo', { h1s: 2 }));
 
-    expect(failing(audit())).toEqual(expect.arrayContaining(['/docs/table h1', '/ru h1']));
+    expect(failing(audit())).toEqual(expect.arrayContaining(['/docs/table h1', '/demo h1']));
   });
 
   it('flags a page with no prose, the signature of a prerender shell', () => {
@@ -173,10 +168,10 @@ describe('build output audit', () => {
   it('requires the sitemap to list exactly the indexable canonicals', () => {
     pages.push({ route: '/tools', canonical: `${SITE}/docs/`, noindex: true });
     write('tools/index.html', html('/tools', { head: '<meta name="robots" content="noindex"/>' }));
-    sitemap(['/', '/docs/table', '/ru', '/tools']);
+    sitemap(['/', '/docs/table', '/demo', '/tools']);
 
     expect(audit().failures.filter(({ check }) => check.startsWith('sitemap'))).toEqual([
-      { route: '/ru/docs/table', check: 'sitemap-missing', detail: `${url('/ru/docs/table')} is not in sitemap.xml` },
+      { route: '/docs/blocks', check: 'sitemap-missing', detail: `${url('/docs/blocks')} is not in sitemap.xml` },
       { route: '/tools', check: 'sitemap-extra', detail: `${url('/tools')} is in sitemap.xml but the page is noindex` },
     ]);
   });
@@ -191,7 +186,7 @@ describe('build output audit', () => {
     });
   });
 
-  it('requires en, ru and x-default hreflang', () => {
+  it('requires en and x-default hreflang', () => {
     write(fileFor('/docs/table'), html('/docs/table', {
       alternates: `<link rel="alternate" hreflang="en" href="${url('/docs/table')}"/>`,
     }));
@@ -199,28 +194,18 @@ describe('build output audit', () => {
     expect(audit().failures).toContainEqual({
       route: '/docs/table',
       check: 'hreflang',
-      detail: 'missing hreflang ru, x-default',
+      detail: 'missing hreflang x-default',
     });
   });
 
-  it('requires every hreflang target to exist and to list the same set back', () => {
-    write(fileFor('/ru/docs/table'), html('/ru/docs/table', {
-      alternates: [
-        `<link rel="alternate" hreflang="en" href="${url('/docs/table')}"/>`,
-        `<link rel="alternate" hreflang="ru" href="${url('/ru/docs/table')}"/>`,
-        `<link rel="alternate" hreflang="x-default" href="${url('/')}"/>`,
-      ].join(''),
-    }));
-    write(fileFor('/'), html('/', {
-      alternates: hreflang('/').replace(url('/ru'), `${SITE}/ru/missing/`),
-    }));
+  it('requires the page in its own hreflang set', () => {
+    write(fileFor('/docs/table'), html('/docs/table', { alternates: hreflang('/') }));
 
-    const details = audit().failures.filter(({ check }) => check === 'hreflang').map(({ route, detail }) => `${route}: ${detail}`);
-
-    expect(details).toEqual(expect.arrayContaining([
-      `/: hreflang ru -> ${SITE}/ru/missing/ is not a built page`,
-      `/docs/table: hreflang is not reciprocal with ${url('/ru/docs/table')}`,
-    ]));
+    expect(audit().failures).toContainEqual({
+      route: '/docs/table',
+      check: 'hreflang',
+      detail: `${url('/docs/table')} is not in its own hreflang set`,
+    });
   });
 
   it('flags JSON-LD that does not parse', () => {
@@ -231,13 +216,13 @@ describe('build output audit', () => {
 
   it('requires an advertised markdown mirror to exist with a body', () => {
     write('docs/table.md', '---\ntitle: x\n---\n\n');
-    rmSync(join(out, 'ru.md'));
+    rmSync(join(out, 'demo.md'));
 
     const details = audit().failures.filter(({ check }) => check === 'markdown-mirror').map(({ route, detail }) => `${route}: ${detail}`);
 
     expect(details).toEqual([
       `/docs/table: ${SITE}/docs/table.md has no body`,
-      `/ru: ${SITE}/ru.md is not in the build`,
+      `/demo: ${SITE}/demo.md is not in the build`,
     ]);
   });
 
@@ -252,6 +237,77 @@ describe('build output audit', () => {
 
     expect(JSON.parse(JSON.stringify(result))).toEqual(result);
     expect(result.pages.map(({ route, ok }) => [route, ok])).toEqual(ROUTES.map((route) => [route, true]));
+  });
+});
+
+// This script is copied verbatim into old tags, whose builds still ship /ru
+// pages and an extra hreflang="ru". It must keep auditing those builds.
+describe('build output audit — an old tag that still ships /ru pages', () => {
+  const OLD_ROUTES = ['/', '/docs/table', '/ru', '/ru/docs/table'];
+  let out: string;
+  let pages: PageSpec[];
+
+  const enOf = (route: string): string => route.replace(/^\/ru(?=\/|$)/, '') || '/';
+  const ruOf = (route: string): string => (route === '/' ? '/ru' : `/ru${route}`);
+  const oldHreflang = (route: string): string => {
+    const en = enOf(route);
+    return [
+      `<link rel="alternate" hreflang="en" href="${url(en)}"/>`,
+      `<link rel="alternate" hreflang="ru" href="${url(ruOf(en))}"/>`,
+      `<link rel="alternate" hreflang="x-default" href="${url(en)}"/>`,
+    ].join('');
+  };
+
+  const write = (path: string, content: string): void => {
+    const file = join(out, path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, content);
+  };
+
+  const audit = () => auditBuild({ outDir: out, siteUrl: SITE, pages });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    out = mkdtempSync(join(tmpdir(), 'build-audit-old-'));
+    pages = OLD_ROUTES.map((route) => ({ route, canonical: url(route) }));
+    for (const route of OLD_ROUTES) {
+      write(fileFor(route), html(route, { alternates: oldHreflang(route) }));
+      write(mirror(route).slice(1), `---\ntitle: x\n---\n\n# Title\n\n${PROSE}\n`);
+    }
+    write('assets/index.css', 'body{}');
+    write('sitemap.xml', `<urlset>${OLD_ROUTES.map((route) => `<url><loc>${url(route)}</loc></url>`).join('')}</urlset>`);
+  });
+
+  afterEach(() => {
+    rmSync(out, { recursive: true, force: true });
+    vi.restoreAllMocks();
+  });
+
+  it('passes pages that carry an extra ru hreflang', () => {
+    const result = audit();
+
+    expect(result.failures).toEqual([]);
+    expect(result.summary).toEqual({ pages: 4, indexable: 4, failures: 0 });
+  });
+
+  it('requires every hreflang target to exist and to list the same set back', () => {
+    write(fileFor('/ru/docs/table'), html('/ru/docs/table', {
+      alternates: [
+        `<link rel="alternate" hreflang="en" href="${url('/docs/table')}"/>`,
+        `<link rel="alternate" hreflang="ru" href="${url('/ru/docs/table')}"/>`,
+        `<link rel="alternate" hreflang="x-default" href="${url('/')}"/>`,
+      ].join(''),
+    }));
+    write(fileFor('/'), html('/', {
+      alternates: oldHreflang('/').replace(url('/ru'), `${SITE}/ru/missing/`),
+    }));
+
+    const details = audit().failures.filter(({ check }) => check === 'hreflang').map(({ route, detail }) => `${route}: ${detail}`);
+
+    expect(details).toEqual(expect.arrayContaining([
+      `/: hreflang ru -> ${SITE}/ru/missing/ is not a built page`,
+      `/docs/table: hreflang is not reciprocal with ${url('/ru/docs/table')}`,
+    ]));
   });
 });
 
@@ -312,9 +368,9 @@ describe('build output audit — a noindex snapshot under /next/', () => {
 
   it('flags a snapshot page that could be indexed', () => {
     write(snapshotFile('/docs/table'), snapshotPage('/docs/table', { head: '' }));
-    write(snapshotFile('/ru'), snapshotPage('/ru', { head: '<meta name="description" content="noindex">' }));
+    write(snapshotFile('/demo'), snapshotPage('/demo', { head: '<meta name="description" content="noindex">' }));
 
-    expect(failing(audit())).toEqual(['/docs/table indexable', '/ru indexable']);
+    expect(failing(audit())).toEqual(['/docs/table indexable', '/demo indexable']);
   });
 
   it('flags a canonical that names the snapshot page instead of the root one', () => {
@@ -336,42 +392,42 @@ describe('build output audit — a noindex snapshot under /next/', () => {
 
   it('accepts a snapshot page with no canonical, and never one naming another root page', () => {
     write(snapshotFile('/docs/table'), snapshotPage('/docs/table', { canonicals: [] }));
-    write(snapshotFile('/ru'), snapshotPage('/ru', { canonicals: [url('/')] }));
+    write(snapshotFile('/demo'), snapshotPage('/demo', { canonicals: [url('/')] }));
 
-    expect(failing(audit())).toEqual(['/ru canonical']);
+    expect(failing(audit())).toEqual(['/demo canonical']);
   });
 
   it('flags a page the snapshot did not emit, a shell page and a second h1', () => {
     rmSync(join(out, snapshotFile('/docs/table')));
-    write(snapshotFile('/ru'), snapshotPage('/ru', { prose: 'x' }));
+    write(snapshotFile('/demo'), snapshotPage('/demo', { prose: 'x' }));
     write(snapshotFile('/'), snapshotPage('/', { h1s: 2 }));
 
-    expect(failing(audit())).toEqual(expect.arrayContaining(['/docs/table missing-file', '/ru prose', '/ h1']));
+    expect(failing(audit())).toEqual(expect.arrayContaining(['/docs/table missing-file', '/demo prose', '/ h1']));
   });
 
   it('checks links inside the snapshot and leaves the root\'s links to the root audit', () => {
-    write(snapshotFile('/ru'), snapshotPage('/ru', { links: ['/next/docs/gone/', '/docs/not-in-this-build/'] }));
+    write(snapshotFile('/demo'), snapshotPage('/demo', { links: ['/next/docs/gone/', '/docs/not-in-this-build/'] }));
 
     expect(audit().failures).toEqual([
-      { route: '/ru', check: 'internal-link', detail: `${SITE}/next/docs/gone/ is not in the build` },
+      { route: '/demo', check: 'internal-link', detail: `${SITE}/next/docs/gone/ is not in the build` },
     ]);
   });
 
   it('flags any hreflang in a snapshot', () => {
-    write(snapshotFile('/ru'), snapshotPage('/ru', { alternates: hreflang('/ru') }));
+    write(snapshotFile('/demo'), snapshotPage('/demo', { alternates: hreflang('/demo') }));
 
-    expect(failing(audit())).toEqual(['/ru hreflang']);
+    expect(failing(audit())).toEqual(['/demo hreflang']);
   });
 
   // The root's .md is another version's page; the snapshot ships none of its own.
   it('flags a markdown mirror advertised in the head or the body', () => {
     write(snapshotFile('/docs/table'), snapshotPage('/docs/table', { mirrorHref: `${SITE}/docs/table.md` }));
     write(
-      snapshotFile('/ru'),
-      snapshotPage('/ru', { links: [], prose: `${PROSE} A Markdown version of this page is available at ${SITE}/ru.md.` }),
+      snapshotFile('/demo'),
+      snapshotPage('/demo', { links: [], prose: `${PROSE} A Markdown version of this page is available at ${SITE}/demo.md.` }),
     );
 
-    expect(failing(audit())).toEqual(['/docs/table markdown-mirror', '/ru markdown-mirror']);
+    expect(failing(audit())).toEqual(['/docs/table markdown-mirror', '/demo markdown-mirror']);
   });
 
   it('flags a sitemap shipped inside the snapshot', () => {

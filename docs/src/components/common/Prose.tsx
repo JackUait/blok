@@ -1,7 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { useI18n } from '../../contexts/I18nContext';
 import { applyTypography } from '../../utils/typography';
-import type { Locale } from '../../i18n';
 
 interface ProseProps {
   /** One documentation value. Blank lines split paragraphs, "- " starts a list. */
@@ -101,12 +99,12 @@ export const parseProse = (text: string): Block[] => {
  * Typography is applied per text run and never to a code span: an identifier a
  * reader copies must not pick up a non-breaking space.
  */
-const renderRuns = (text: string, locale: Locale): ReactNode =>
+const renderRuns = (text: string): ReactNode =>
   text.split(/(`[^`]+`)/g).map((part, index) => (
     part.startsWith('`') && part.endsWith('`') && part.length > 2 ? (
       <code key={index} className={codeClass}>{part.slice(1, -1)}</code>
     ) : (
-      <Fragment key={index}>{applyTypography(part, locale)}</Fragment>
+      <Fragment key={index}>{applyTypography(part)}</Fragment>
     )
   ));
 
@@ -116,24 +114,22 @@ const renderRuns = (text: string, locale: Locale): ReactNode =>
  * flattens a whole value into one paragraph and prints backticks literally.
  */
 export const Prose = ({ text, className }: ProseProps) => {
-  const { locale } = useI18n();
-
   return (
     <>
       {parseProse(text).map((block, index) => (
         block.kind === 'paragraph' ? (
           <p key={index} className={[blockClass, className].filter(Boolean).join(' ')}>
-            {renderRuns(block.text, locale)}
+            {renderRuns(block.text)}
           </p>
         ) : (
           <ul key={index} className={[listClass, className].filter(Boolean).join(' ')}>
             {block.items.map((item, itemIndex) => (
               <li key={itemIndex}>
-                {renderRuns(item.text, locale)}
+                {renderRuns(item.text)}
                 {item.children.length > 0 && (
                   <ul className={subListClass}>
                     {item.children.map((child, childIndex) => (
-                      <li key={childIndex}>{renderRuns(child, locale)}</li>
+                      <li key={childIndex}>{renderRuns(child)}</li>
                     ))}
                   </ul>
                 )}

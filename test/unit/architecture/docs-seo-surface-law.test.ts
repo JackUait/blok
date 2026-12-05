@@ -43,7 +43,6 @@ import {
 import { PRERENDER_PATHS } from '../../../docs/src/prerender-paths';
 import {
   ROUTE_METADATA,
-  RU_ROUTE_METADATA,
   SITE_URL,
   type RouteMetadata,
 } from '../../../docs/src/seo/route-metadata';
@@ -66,28 +65,23 @@ const SITEMAP_EXEMPT_ROUTES: Record<string, string> = {
     'advertise a URL whose only job is to answer for URLs that do not exist.',
 };
 
-/** Both locale trees are real addressable URL sets, so both are held to the copy rules. */
+/** Every locale tree is a real addressable URL set, so each is held to the copy rules. */
 const TREES: [locale: string, metadata: Record<string, RouteMetadata>][] = [
   ['en', ROUTE_METADATA],
-  ['ru', RU_ROUTE_METADATA],
 ];
 
 /**
  * The addressable paths declared in `docs/src/routes.ts`, normalised onto the
- * keys the metadata table uses. The Russian tree is the same route modules
- * behind a locale prefix, so it resolves to the same unprefixed keys.
+ * keys the metadata table uses.
  */
 const declaredRoutePaths = (): string[] => {
   const declared = [...ROUTES_SOURCE.matchAll(/\broute\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
   const paths = new Set<string>(['/']); // index()
 
   for (const raw of declared) {
-    const unprefixed = raw === 'ru' ? '' : raw.replace(/^ru\//, '');
-
-    if (unprefixed === '') continue; // the localized home page, already covered by index()
     // `docs/*` is a splat whose own landing page is `/docs`; `*` is the 404.
-    if (unprefixed === '*') paths.add('/404');
-    else paths.add(`/${unprefixed.replace(/\/\*$/, '')}`);
+    if (raw === '*') paths.add('/404');
+    else paths.add(`/${raw.replace(/\/\*$/, '')}`);
   }
 
   return [...paths];
@@ -209,9 +203,8 @@ describe.each(TREES)('docs SEO surface law — %s copy', (_locale, metadata) => 
    * description can be" — and truncation is by pixel width per device, which no
    * character count expresses. Length is also absent from Google's list of
    * reasons it rewrites a title. The old 60/155 bars were an SEO-tool
-   * convention, and enforcing them cost real quality: `route-metadata.ru.ts`
-   * still carries a comment about compressing Russian titles to fit a "budget"
-   * that does not exist, and a compressed title is likelier to trip the
+   * convention, and enforcing them cost real quality: it pushed titles to be
+   * compressed to fit a "budget" that does not exist, and a compressed title is likelier to trip the
    * rewrite condition Google DOES document (an inaccurate title) than a long
    * one is. Uniqueness and presence stay hard failures below; they are
    * documented.
@@ -286,9 +279,8 @@ describe('docs SEO surface law — robots.txt', () => {
 describe('docs SEO surface law — non-vacuity floor', () => {
   // Without these, deleting the metadata module's contents (or a broken import
   // returning an empty object) would make every assertion above trivially pass.
-  it('describes at least 60 routes in both locale trees', () => {
+  it('describes at least 60 routes', () => {
     expect(Object.keys(ROUTE_METADATA).length).toBeGreaterThanOrEqual(60);
-    expect(Object.keys(RU_ROUTE_METADATA).length).toBeGreaterThanOrEqual(60);
   });
 
   it('still derives the route set from at least 55 modules and tools', () => {

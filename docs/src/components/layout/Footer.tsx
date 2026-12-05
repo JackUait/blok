@@ -1,10 +1,4 @@
-// Two kinds of link on this page: the column links stay inside the reader's
-// locale tree (../common/Link), while the language switch deliberately crosses
-// into the other one and already carries a fully-qualified address, so it uses
-// react-router's Link directly — mapping it again would produce `/ru/ru/…`.
-import { Link as CrossLocaleLink } from "react-router";
-import { Globe } from "lucide-react";
-import { useI18n, useLocalePath, useSelectLocale } from "../../contexts/I18nContext";
+import { useI18n } from "../../contexts/I18nContext";
 import { Link } from "../common/Link";
 import { Typo } from "../common/Typo";
 import { BlokLogo } from "../../brand/BlokLogo";
@@ -22,9 +16,7 @@ const TelegramIcon = () => (
 );
 
 export const Footer: React.FC = () => {
-  const { t, locale, localeNames } = useI18n();
-  const selectLocale = useSelectLocale();
-  const localePath = useLocalePath();
+  const { t } = useI18n();
 
   // Airbnb-style column link: dark text, simple underline grown from the left
   // on hover (width can't be transitioned on text-decoration, so it's a
@@ -35,8 +27,6 @@ export const Footer: React.FC = () => {
   // Inline links in the bottom bar, separated by middle dots (Airbnb's pattern).
   const inlineLinkClass =
     "underline-offset-4 transition-colors hover:text-foreground hover:underline";
-
-  const otherLocale = locale === "en" ? "ru" : "en";
 
   return (
     <footer className="border-t border-border bg-secondary/40">
@@ -157,22 +147,6 @@ export const Footer: React.FC = () => {
           </p>
 
           <div className="flex items-center gap-6">
-            {/* A real link, so the other locale tree is reachable by a crawler
-                and by anyone middle-clicking it. The click only records the
-                preference; the navigation does the switching. */}
-            <CrossLocaleLink
-              to={localePath(otherLocale)}
-              hrefLang={otherLocale}
-              onClick={() => selectLocale(otherLocale)}
-              className={`flex items-center gap-2 font-medium text-foreground ${inlineLinkClass}`}
-              aria-label={`${t("languageSelector.label")}: ${localeNames[otherLocale]}`}
-            >
-              <Globe className="size-[18px]" strokeWidth={1.75} aria-hidden="true" />
-              {localeNames[otherLocale]}
-            </CrossLocaleLink>
-
-            <span className="h-4 w-px bg-border" aria-hidden="true" />
-
             <div className="flex items-center gap-4">
               <a
                 href="https://github.com/JackUait/blok"

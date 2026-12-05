@@ -381,32 +381,6 @@ describe('Search', () => {
         expect(text).toMatch(/results$/);
       });
     });
-
-    describe('Russian plural forms', () => {
-      it.each([
-        [1, 'результат'],
-        [2, 'результата'],
-        [5, 'результатов'],
-      ])('shows "%i %s" for the matching count', async (count, expectedWord) => {
-        vi.mocked(searchUtils.search).mockReturnValue(buildResults(count));
-
-        render(
-          <I18nProvider locale="ru">
-            <MemoryRouter>
-              <Search open={true} onClose={vi.fn()} />
-            </MemoryRouter>
-          </I18nProvider>
-        );
-
-        const input = screen.getByPlaceholderText('Поиск по документации...');
-        fireEvent.change(input, { target: { value: 'результат' } });
-
-        await waitFor(() => {
-          const countEl = screen.getByTestId('search-results-count');
-          expect(countEl.textContent).toBe(`${count} ${expectedWord}`);
-        });
-      });
-    });
   });
 
   describe('module grouping', () => {
@@ -490,20 +464,6 @@ describe('Search', () => {
 
       // Verify that the first module header has visible text content
       expect(moduleHeaders[0]).toHaveTextContent(/.+/);
-    });
-  });
-
-  describe('locale switching', () => {
-    it('shows Russian placeholder when locale is ru', () => {
-      render(
-        <I18nProvider locale="ru">
-          <MemoryRouter>
-            <Search open={true} onClose={vi.fn()} />
-          </MemoryRouter>
-        </I18nProvider>
-      );
-
-      expect(screen.getByPlaceholderText('Поиск по документации...')).toBeInTheDocument();
     });
   });
 
@@ -738,20 +698,14 @@ describe('Search', () => {
       expect(new Set(icons).size).toBe(icons.length);
     });
 
-    it('names section tiles and the scope chip in the reader\'s language', () => {
-      render(
-        <I18nProvider locale="ru">
-          <MemoryRouter>
-            <Search open onClose={vi.fn()} />
-          </MemoryRouter>
-        </I18nProvider>
-      );
+    it('names section tiles and the scope chip', () => {
+      renderSearch();
       const tile = screen.getAllByTestId('search-module-tile').find(t => t.dataset.module === 'Editing');
       if (!tile) throw new Error('Editing tile missing');
 
-      expect(tile).toHaveTextContent('Редактирование');
+      expect(tile).toHaveTextContent('Editing');
       fireEvent.click(tile);
-      expect(screen.getByTestId('search-scope')).toHaveTextContent('Редактирование');
+      expect(screen.getByTestId('search-scope')).toHaveTextContent('Editing');
     });
 
     it('browses a module when its tile is clicked, and Backspace leaves it', async () => {

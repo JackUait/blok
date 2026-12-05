@@ -33,10 +33,6 @@ const renderCards = () =>
   );
 
 describe('FrameworkCards', () => {
-  afterEach(() => {
-    localStorage.removeItem('blok-docs-locale');
-  });
-
   it('renders the section', () => {
     renderCards();
     expect(screen.getByTestId('frameworks-section')).toBeInTheDocument();
@@ -150,15 +146,6 @@ describe('FrameworkCards', () => {
     expect(shell?.className).toMatch(/bg-card/);
     expect(shell?.className).toMatch(/shadow-card/);
     expect(shell?.className).toMatch(/rounded-3xl/);
-  });
-
-  it('renders Russian copy when locale is ru', () => {
-    localStorage.setItem('blok-docs-locale', 'ru');
-    renderCards();
-    // The framework proper-noun names are not translated, but the section
-    // description is, so assert the section still mounts under ru.
-    expect(screen.getByTestId('frameworks-section')).toBeInTheDocument();
-    expect(screen.getByText('React')).toBeInTheDocument();
   });
 
   // Expanding a row never changes the route, so the global page-view tracking

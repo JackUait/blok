@@ -7,12 +7,12 @@ import { LANGUAGE_COUNT } from './Features';
  * Every "N locales" claim on the site must be the editor's real count.
  *
  * The number is stated in prose in several places — the language tile, the
- * comparison table, the codemod copy — in two languages, and none of them is
- * derived from the editor. Deriving it at build time would mean the docs app
+ * comparison table, the codemod copy — and none of them is derived from the
+ * editor. Deriving it at build time would mean the docs app
  * reaching into the editor's source tree, which buys nothing this test does
  * not: the count changes a couple of times a year, and the fix is to edit a few
  * strings. What matters is that shipping a locale cannot leave a stale number
- * behind, in either catalogue.
+ * behind.
  *
  * Checked against the corpus rather than a constant, so the test has no number
  * of its own to go stale.
@@ -21,15 +21,14 @@ const DOCS = process.cwd();
 const LOCALE_DIR = resolve(DOCS, '..', 'src', 'components', 'i18n', 'locales');
 const shippedLocales = readdirSync(LOCALE_DIR).filter((file) => file.endsWith('.json')).length;
 
-/** "69 locales", "69 локалей", "(69 locales)" — any count applied to a locale noun. */
-const CLAIM = /(\d+)\s*(locales|локал[а-яё]*)/gi;
+/** "69 locales", "(69 locales)" — any count applied to the locale noun. */
+const CLAIM = /(\d+)\s*locales/gi;
 
 /**
  * "the other 68 locales" counts the corpus minus the bundled English one, so it
  * is one less than the total and still has to move when a locale is added.
  */
-// No `\b`: JS word boundaries are ASCII-only, so `\bостальны` never matches.
-const EXCLUDES_BUNDLED = /(\bother|остальны)/i;
+const EXCLUDES_BUNDLED = /\bother/i;
 
 const sourceFiles = (dir: string): string[] =>
   readdirSync(dir).flatMap((entry) => {

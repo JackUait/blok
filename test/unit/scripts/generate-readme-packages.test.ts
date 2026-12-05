@@ -72,6 +72,26 @@ describe('README package cards', () => {
     expect(dark).not.toContain('var(');
   });
 
+  it('bakes the gaps into the images, because a README cannot space them', () => {
+    const box = (id: string): string => {
+      const card = cards.find((candidate) => candidate.id === id);
+
+      if (card === undefined) {
+        throw new Error(`no ${id} card`);
+      }
+
+      return cardSvg(card, 'light', VERSION).match(/viewBox="([^"]+)"/)?.[1] ?? '';
+    };
+
+    // 8 clear on the right of every card but a row's last.
+    // On top: 5 under a row label, 2 under another row (GitHub's own line gap adds the rest).
+    expect(box('react')).toBe('0 0 280 73');
+    expect(box('angular')).toBe('0 0 272 73');
+    expect(box('aspnetcore')).toBe('0 0 420 70');
+    expect(box('dotnet-server')).toBe('0 0 412 70');
+    expect(box('core')).toBe('0 0 832 92');
+  });
+
   it('writes the version into the core card only', () => {
     const [core, ...rest] = cards;
 

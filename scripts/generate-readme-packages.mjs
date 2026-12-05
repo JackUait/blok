@@ -158,7 +158,11 @@ function coreSvg(card, theme, version) {
   return frame(ROW, height, `${card.name} ${version}: ${card.line}`, body, theme, style);
 }
 
-/** A card's own width, and the clear gap baked in on its right (none on a row's last card). */
+/**
+ * A card's own width and the clear space baked into its image: `gap` on the right
+ * (none on a row's last card) and `top` above. GitHub's line gap gives 3 under a row
+ * label and 6 between rows, so 5 and 2 make both 8.
+ */
 function cardBox(card) {
   for (const group of GROUPS) {
     for (const row of group.rows) {
@@ -167,7 +171,7 @@ function cardBox(card) {
       if (at !== -1) {
         const width = (ROW - GAP * (row.length - 1)) / row.length;
 
-        return { width, gap: at === row.length - 1 ? 0 : GAP };
+        return { width, gap: at === row.length - 1 ? 0 : GAP, top: group.rows.indexOf(row) === 0 ? 5 : 2 };
       }
     }
   }
@@ -181,14 +185,14 @@ export function cardSvg(card, theme, version) {
   }
 
   const colors = THEMES[theme];
-  const { width, gap } = cardBox(card);
+  const { width, gap, top } = cardBox(card);
   const height = 68;
-  const body = `<rect width="${width}" height="${height}" rx="10" fill="${colors.fill}"/>`
+  const body = `<g transform="translate(0 ${top})"><rect width="${width}" height="${height}" rx="10" fill="${colors.fill}"/>`
     + plate(card.icon, 12, 14, 40, 22, 9, theme)
     + nameText(card.name, 64, 31, 14, theme)
-    + `<text x="64" y="49" font-size="12" fill="${colors.muted}">${esc(card.line)}</text>`;
+    + `<text x="64" y="49" font-size="12" fill="${colors.muted}">${esc(card.line)}</text></g>`;
 
-  return frame(width + gap, height, `${card.name}: ${card.line}`, body, theme);
+  return frame(width + gap, height + top, `${card.name}: ${card.line}`, body, theme);
 }
 
 /** Every file under static/packages, by name. */

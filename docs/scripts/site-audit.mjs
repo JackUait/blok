@@ -20,6 +20,9 @@ const MARKDOWN_POINTER = /A Markdown version of this page is available at (\S+?\
 // Root URLs a frozen snapshot names: they break when a LATER root drops a route,
 // so they fail everywhere. Frozen tarballs keep their own old link defects.
 const ALWAYS_ENFORCED = new Set(['canonical', 'hreflang', 'og-url']);
+// Root trees dropped on purpose: the Russian docs left the root in 3.0.
+// Archives that still name them are warned about, not failed.
+const DROPPED_ROOT_TREES = ['/ru/'];
 
 const isFile = (file) => {
   try {
@@ -134,8 +137,12 @@ export const auditSite = async ({ siteDir, siteUrl, enforce }) => {
     }
   }
 
-  const enforced = ({ page, check }) =>
-    !enforce || ALWAYS_ENFORCED.has(check) || enforce.some((prefix) => page.startsWith(prefix));
+  const namesDroppedTree = ({ page, target }) =>
+    page.startsWith('/v/') && DROPPED_ROOT_TREES.some((tree) => `${target.replace(origin, '')}/`.startsWith(tree));
+  const enforced = (problem) =>
+    !enforce ||
+    (ALWAYS_ENFORCED.has(problem.check) && !namesDroppedTree(problem)) ||
+    enforce.some((prefix) => problem.page.startsWith(prefix));
   const warnings = failures.filter((problem) => !enforced(problem));
   const errors = failures.filter(enforced);
   return {

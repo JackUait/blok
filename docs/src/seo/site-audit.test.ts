@@ -163,4 +163,36 @@ describe('assembled site audit — enforcement scope', () => {
       'og-url',
     ]);
   });
+
+  // The root dropped its Russian tree on purpose in 3.0. Archives that still name it stay as they are.
+  it('reports an archive pointing into the removed /ru/ tree as a warning, not a failure', async () => {
+    const file = join(site, 'v/1.14/ru/docs/table/index.html');
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(
+      file,
+      page(
+        `<link rel="canonical" href="${SITE}/ru/docs/table/"/><link rel="alternate" hreflang="ru" href="${SITE}/ru/docs/table/"/>` +
+          `<meta property="og:url" content="${SITE}/ru/docs/table/"/>`,
+      ),
+    );
+
+    const result = await auditSite({ siteDir: site, siteUrl: SITE, enforce: ['/next/'] });
+
+    expect(result.failures.filter(({ page: from }) => from === '/v/1.14/ru/docs/table/')).toEqual([]);
+    expect(result.warnings.filter(({ page: from }) => from === '/v/1.14/ru/docs/table/').map(({ check }) => check)).toEqual([
+      'canonical',
+      'hreflang',
+      'og-url',
+    ]);
+  });
+
+  it('still fails /next/ pointing into the removed /ru/ tree', async () => {
+    const file = join(site, 'next/docs/table/index.html');
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, page(`<link rel="alternate" hreflang="ru" href="${SITE}/ru/docs/table/"/>`));
+
+    const result = await auditSite({ siteDir: site, siteUrl: SITE, enforce: ['/next/'] });
+
+    expect(result.failures.filter(({ page: from }) => from === '/next/docs/table/').map(({ check }) => check)).toEqual(['hreflang']);
+  });
 });

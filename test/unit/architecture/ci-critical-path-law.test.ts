@@ -185,6 +185,7 @@ describe('CI critical-path law', () => {
       'codeql',
       'server-security',
       'server',
+      'server-coverage',
       'server-delivery',
       'mcp-conformance',
       'unit-tests',
@@ -317,22 +318,25 @@ describe('CI critical-path law', () => {
     ]);
   });
 
-  it('tests, measures and formats the .NET server', () => {
+  it('tests and formats the .NET server in parts, then merges their coverage', () => {
     const server = getJob(ci, 'server');
+    const coverage = getJob(ci, 'server-coverage');
+    const setupDotnet: Step = {
+      name: 'Setup .NET',
+      uses: 'actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73',
+      with: {
+        'dotnet-version': '10.0.x\n11.0.x\n',
+      },
+    };
 
-    expect(server.name).toBe('Server');
+    expect(server.name).toBe('Server (${{ matrix.part }})');
     expect(server.needs).toBeUndefined();
     expect(server['runs-on']).toBe('ubuntu-latest');
+    expect(server['timeout-minutes']).toBeLessThanOrEqual(10);
     expectOrderedSteps('ci.server', server, [
       checkout,
       setupNodeDependencies,
-      {
-        name: 'Setup .NET',
-        uses: 'actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73',
-        with: {
-          'dotnet-version': '10.0.x\n11.0.x\n',
-        },
-      },
+      setupDotnet,
       // Build inside `dotnet test`: a separate build plus --no-build runs all
       // three test assemblies at once, and HostCollabTests' 10s socket
       // deadlines then time out on a 4-vCPU runner.
@@ -342,9 +346,42 @@ describe('CI critical-path law', () => {
           'rm -rf .server-test-results .server-coverage',
           'dotnet test packages/server/dotnet/Blok.Server.slnx \\',
           '  --configuration Release \\',
+          '  --filter "${{ matrix.filter }}" \\',
           '  --collect:"Code Coverage;Format=Cobertura" \\',
           '  --results-directory .server-test-results',
         ].join('\n'),
+      },
+      {
+        name: 'Upload .NET coverage part',
+        uses: 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9',
+        with: {
+          name: 'server-coverage-${{ strategy.job-index }}',
+          path: '.server-test-results/**/*.cobertura.xml',
+          'if-no-files-found': 'error',
+          'include-hidden-files': true,
+          'retention-days': 1,
+        },
+      },
+      {
+        name: 'Check .NET formatting',
+        if: "matrix.format == 'true'",
+        run: 'dotnet format packages/server/dotnet/Blok.Server.slnx --verify-no-changes',
+      },
+    ]);
+
+    expect(coverage.name).toBe('Server Coverage');
+    expect(coverage.needs).toEqual(['server']);
+    expectOrderedSteps('ci.server-coverage', coverage, [
+      checkout,
+      setupNodeDependencies,
+      setupDotnet,
+      {
+        name: 'Download .NET coverage parts',
+        uses: 'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333',
+        with: {
+          pattern: 'server-coverage-*',
+          path: '.server-test-results',
+        },
       },
       {
         name: 'Enforce .NET server coverage',
@@ -358,10 +395,6 @@ describe('CI critical-path law', () => {
           'node scripts/check-server-coverage.mjs .server-coverage/Cobertura.xml',
           'cat .server-coverage/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"',
         ].join('\n'),
-      },
-      {
-        name: 'Check .NET formatting',
-        run: 'dotnet format packages/server/dotnet/Blok.Server.slnx --verify-no-changes',
       },
     ]);
   });

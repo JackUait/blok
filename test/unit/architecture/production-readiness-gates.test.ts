@@ -82,6 +82,7 @@ describe('production readiness gates', () => {
       'codeql',
       'server-security',
       'server',
+      'server-coverage',
       'server-delivery',
       'mcp-conformance',
       'unit-tests',

@@ -60,8 +60,9 @@ describe('server quality gates', () => {
 
   it('keeps unit, integration, end-to-end, and coverage gates in CI', () => {
     const solution = read('packages/server/dotnet/Blok.Server.slnx');
-    const server = workflow('.github/workflows/ci.yml').jobs.server;
-    const runs = (server?.steps ?? [])
+    const ci = workflow('.github/workflows/ci.yml');
+    const runs = [ci.jobs.server, ci.jobs['server-coverage']]
+      .flatMap(job => job?.steps ?? [])
       .flatMap(step => step.run === undefined ? [] : [step.run])
       .join('\n');
     const tools = JSON.parse(read('.config/dotnet-tools.json')) as {

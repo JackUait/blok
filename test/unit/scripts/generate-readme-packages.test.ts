@@ -144,7 +144,9 @@ describe('README package cards', () => {
     expect(block).toContain('srcset="./static/packages/rule-dark.svg"');
     // Decoration: no link, empty alt.
     expect(block).toMatch(/<img width="100%" alt="" src="\.\/static\/packages\/rule-light\.svg">/);
-    expect(files['rule-light.svg']).toContain('viewBox="0 0 832 1"');
+    // 1 of line, then 17 clear: GitHub leaves 39 above the line and only 22 below it.
+    expect(files['rule-light.svg']).toContain('viewBox="0 0 832 18"');
+    expect(files['rule-light.svg']).toContain('<rect width="832" height="1"');
     expect(files['rule-light.svg']).not.toBe(files['rule-dark.svg']);
   });
 

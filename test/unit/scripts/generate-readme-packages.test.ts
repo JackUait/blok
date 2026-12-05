@@ -27,12 +27,21 @@ describe('README package cards', () => {
     expect(cards.map((card) => card.name)).toEqual([
       '@bloklabs/core',
       '@bloklabs/react', '@bloklabs/vue', '@bloklabs/angular',
-      '@bloklabs/server', 'blok-server', 'blokserver',
+      '@bloklabs/server', 'blok-server',
+      'blokserver', 'blok-server',
       'Blok.Server.AspNetCore', 'Blok.Server',
       '@bloklabs/mcp', 'blok-mcp', 'blokmcp',
       'Blok.Mcp', 'Blok.Server.Mcp',
       '@bloklabs/presets', '@bloklabs/cli',
     ]);
+  });
+
+  it('lists the Rust server beside the Go one, linked to its crate', () => {
+    const server = GROUPS.find((group) => group.label === 'Server');
+    const row = server?.rows.find((cardsInRow) => cardsInRow.some((card) => card.id === 'rust-server'));
+
+    expect(row?.map((card) => card.id)).toEqual(['go-server', 'rust-server']);
+    expect(row?.[1]).toMatchObject({ name: 'blok-server', icon: 'rust', url: 'https://crates.io/crates/blok-server' });
   });
 
   it('labels the rows the way the README shows them', () => {

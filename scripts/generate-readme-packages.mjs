@@ -24,7 +24,9 @@ export const GROUPS = [
   { label: 'Server', rows: [[
     { id: 'server', name: '@bloklabs/server', icon: 'server', url: `${NPM}@bloklabs/server`, line: 'For any backend. Run with npx' },
     { id: 'docker', name: 'blok-server', icon: 'docker', url: 'https://github.com/JackUait/blok/pkgs/container/blok-server', line: 'For any backend, in Docker' },
+  ], [
     { id: 'go-server', name: 'blokserver', icon: 'go', url: `${GO}/blokserver`, line: 'For Go: a module or a binary' },
+    { id: 'rust-server', name: 'blok-server', icon: 'rust', url: 'https://crates.io/crates/blok-server', line: 'For Rust: a crate or a binary' },
   ], [
     { id: 'aspnetcore', name: 'Blok.Server.AspNetCore', icon: 'dotnet', url: `${NUGET}Blok.Server.AspNetCore`, line: 'The server\'s routes, mounted in your ASP.NET Core app' },
     { id: 'dotnet-server', name: 'Blok.Server', icon: 'nuget', url: `${NUGET}Blok.Server`, line: 'Converts documents in any .NET app. No web server' },

@@ -16,7 +16,14 @@ const sourceDocsDir = join(repoRoot, 'docs');
 const fixturesDir = join(sourceDocsDir, 'src', 'versioning', '__fixtures__');
 
 const LOGO_FILES = [...FILES, 'src/components/layout/Footer.tsx'];
-const BRAND_FILES = [...LOGO_FILES, 'src/root.tsx', 'src/components/home/Features.tsx', 'src/seo/route-metadata.ts'];
+const RUSSIAN_FILES = ['src/routes.ts', 'src/seo/locales.ts', 'src/components/common/LanguageSelector.tsx', 'src/contexts/I18nContext.tsx'];
+const BRAND_FILES = [
+  ...LOGO_FILES,
+  'src/root.tsx',
+  'src/components/home/Features.tsx',
+  'src/seo/route-metadata.ts',
+  ...RUSSIAN_FILES,
+];
 
 const checkoutTag = (tag: string, into: string, files: string[] = FILES): void => {
   for (const file of files) {
@@ -200,6 +207,37 @@ describe('applyOverlay', () => {
       applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '2.1.0' });
 
       expect(read(dir, 'public/favicon.ico')).toBe('the old mascot');
+    });
+
+    // The Russian docs stay only in versions before 3.0.0.
+    it('takes the Russian docs out of 3.0.0', () => {
+      checkoutTag('v3.0.0', dir, BRAND_FILES);
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.0' });
+
+      expect(read(dir, 'src/seo/locales.ts')).toContain("export const LOCALES: readonly Locale[] = ['en'];");
+      expect(read(dir, 'src/routes.ts')).not.toMatch(/route\('ru/);
+      expect(read(dir, 'src/routes.ts')).toContain("route('*', './routes/not-found.tsx'),");
+      expect(read(dir, 'src/components/common/LanguageSelector.tsx')).toContain('export const LanguageSelector = () => null;');
+      const footer = read(dir, 'src/components/layout/Footer.tsx');
+      for (const gone of ['CrossLocaleLink', 'otherLocale', 'Globe', 'useSelectLocale', 'useLocalePath', 'localeNames']) {
+        expect(footer).not.toContain(gone);
+      }
+      expect(footer).toContain('const { t } = useI18n();');
+      // A reader who once picked Russian must not be sent to a /ru page that is gone.
+      expect(read(dir, 'src/contexts/I18nContext.tsx')).toContain("return stored === 'en' ? stored : null;");
+
+      const before = BRAND_FILES.map((file) => read(dir, file));
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.0' });
+      expect(BRAND_FILES.map((file) => read(dir, file))).toEqual(before);
+    });
+
+    it('leaves the Russian docs in versions before 3.0.0', () => {
+      checkoutTag('v3.0.0', dir, BRAND_FILES);
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '2.1.0' });
+
+      expect(read(dir, 'src/seo/locales.ts')).toContain("export const LOCALES: readonly Locale[] = ['en', 'ru'];");
+      expect(read(dir, 'src/routes.ts')).toContain("route('ru/docs/*'");
+      expect(read(dir, 'src/components/layout/Footer.tsx')).toContain('CrossLocaleLink');
     });
 
     it('throws with the file name when the old logo is not where it was', () => {

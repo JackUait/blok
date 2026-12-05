@@ -1,6 +1,7 @@
 // Grafts the version picker onto a checkout of an old release tag, so its docs
 // can be built as an archived snapshot.
-// From 3.0.0 on it also grafts the Blok logo; older docs keep the logo they shipped with.
+// From 3.0.0 on it also grafts the Blok logo and takes the Russian docs out;
+// older docs keep the logo and the Russian docs they shipped with.
 // Usage: node apply-versioning-overlay.mjs --tag-docs <dir> --source-docs <dir>
 import { cpSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -157,6 +158,108 @@ const BRAND_PATCHES = [
   },
 ];
 
+// The Russian docs stay only in versions before 3.0.0. Same releases as the logo.
+// Must stay in step with the v3.0.0 files (overlay.test.ts checks).
+const RUSSIAN_PATCHES = [
+  {
+    file: 'src/seo/locales.ts',
+    anchor: "export const LOCALES: readonly Locale[] = ['en', 'ru'];",
+    replace: ["export const LOCALES: readonly Locale[] = ['en'];"],
+  },
+  {
+    file: 'src/routes.ts',
+    anchor: [
+      "  // The Russian tree. Locale belongs in the address, not in localStorage: while",
+      "  // it lived in storage the finished translation had no URL, so it could never",
+      "  // be crawled, linked, or annotated with hreflang. Same route modules and same",
+      "  // components — the copy follows the locale the path resolves to. The explicit",
+      "  // ids are required because React Router derives a route id from its file, and",
+      "  // each module now backs two routes. Nested <Routes> inside these modules",
+      "  // resolve relative to the match, so `/ru/docs/table` still yields \"table\".",
+      "  route('ru', './routes/home.tsx', { id: 'ru-home' }),",
+      "  route('ru/demo', './routes/demo.tsx', { id: 'ru-demo' }),",
+      "  route('ru/docs/*', './routes/api.tsx', { id: 'ru-api' }),",
+      "  route('ru/tools', './routes/tools.tsx', { id: 'ru-tools' }),",
+      "  route('ru/presets', './routes/presets.tsx', { id: 'ru-presets' }),",
+      "  route('ru/server', './routes/server.tsx', { id: 'ru-server' }),",
+      "  route('ru/migration', './routes/migration.tsx', { id: 'ru-migration' }),",
+      "  route('ru/migration/reference', './routes/migration-reference.tsx', {",
+      "    id: 'ru-migration-reference',",
+      "  }),",
+      "  route('ru/changelog', './routes/changelog.tsx', { id: 'ru-changelog' }),",
+      "",
+      "  route('*', './routes/not-found.tsx'),",
+    ].join('\n'),
+    replace: ["  route('*', './routes/not-found.tsx'),"],
+  },
+  // Nav keeps <LanguageSelector />: the version picker graft anchors on it.
+  {
+    file: 'src/components/common/LanguageSelector.tsx',
+    anchor: 'export const LanguageSelector = () => {',
+    replace: ['export const LanguageSelector = () => null;', '', 'export const LegacyLanguageSelector = () => {'],
+  },
+  {
+    file: 'src/components/layout/Footer.tsx',
+    anchor: [
+      "// Two kinds of link on this page: the column links stay inside the reader's",
+      "// locale tree (../common/Link), while the language switch deliberately crosses",
+      "// into the other one and already carries a fully-qualified address, so it uses",
+      "// react-router's Link directly — mapping it again would produce `/ru/ru/…`.",
+      "import { Link as CrossLocaleLink } from \"react-router\";",
+      "import { Globe } from \"lucide-react\";",
+      "import { useI18n, useLocalePath, useSelectLocale } from \"../../contexts/I18nContext\";",
+    ].join('\n'),
+    replace: ['import { useI18n } from "../../contexts/I18nContext";'],
+  },
+  {
+    file: 'src/components/layout/Footer.tsx',
+    anchor: [
+      "  const { t, locale, localeNames } = useI18n();",
+      "  const selectLocale = useSelectLocale();",
+      "  const localePath = useLocalePath();",
+    ].join('\n'),
+    replace: ['  const { t } = useI18n();'],
+  },
+  {
+    file: 'src/components/layout/Footer.tsx',
+    anchor: [
+      "    \"underline-offset-4 transition-colors hover:text-foreground hover:underline\";",
+      "",
+      "  const otherLocale = locale === \"en\" ? \"ru\" : \"en\";",
+    ].join('\n'),
+    replace: ["    \"underline-offset-4 transition-colors hover:text-foreground hover:underline\";"],
+  },
+  {
+    file: 'src/components/layout/Footer.tsx',
+    anchor: [
+      "          <div className=\"flex items-center gap-6\">",
+      "            {/* A real link, so the other locale tree is reachable by a crawler",
+      "                and by anyone middle-clicking it. The click only records the",
+      "                preference; the navigation does the switching. */}",
+      "            <CrossLocaleLink",
+      "              to={localePath(otherLocale)}",
+      "              hrefLang={otherLocale}",
+      "              onClick={() => selectLocale(otherLocale)}",
+      "              className={`flex items-center gap-2 font-medium text-foreground ${inlineLinkClass}`}",
+      "              aria-label={`${t(\"languageSelector.label\")}: ${localeNames[otherLocale]}`}",
+      "            >",
+      "              <Globe className=\"size-[18px]\" strokeWidth={1.75} aria-hidden=\"true\" />",
+      "              {localeNames[otherLocale]}",
+      "            </CrossLocaleLink>",
+      "",
+      "            <span className=\"h-4 w-px bg-border\" aria-hidden=\"true\" />",
+      "",
+    ].join('\n'),
+    replace: ["          <div className=\"flex items-center gap-6\">"],
+  },
+  // A reader who once picked Russian would be sent from / to a /ru page that is gone.
+  {
+    file: 'src/contexts/I18nContext.tsx',
+    anchor: "  return stored === 'en' || stored === 'ru' ? stored : null;",
+    replace: ["  return stored === 'en' ? stored : null;"],
+  },
+];
+
 const SCRIPTS = ['docs-versions.mjs', 'build-snapshot.mjs', 'audit-build-output.mjs', 'build-audit.mjs'];
 
 const applyPatch = (tagDocsDir, { file, anchor, before = [], after = [], replace }) => {
@@ -205,6 +308,9 @@ export const applyOverlay = ({ tagDocsDir, sourceDocsDir, tagVersion }) => {
   }
   cpSync(join(sourceDocsDir, 'public', 'brand'), join(tagDocsDir, 'public', 'brand'), { recursive: true });
   for (const patch of BRAND_PATCHES) {
+    applyPatch(tagDocsDir, patch);
+  }
+  for (const patch of RUSSIAN_PATCHES) {
     applyPatch(tagDocsDir, patch);
   }
 };

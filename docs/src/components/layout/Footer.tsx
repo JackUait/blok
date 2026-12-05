@@ -7,6 +7,7 @@ import { Globe } from "lucide-react";
 import { useI18n, useLocalePath, useSelectLocale } from "../../contexts/I18nContext";
 import { Link } from "../common/Link";
 import { Typo } from "../common/Typo";
+import { BlokLogo } from "../../brand/BlokLogo";
 
 const GitHubIcon = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -42,21 +43,7 @@ export const Footer: React.FC = () => {
       <div className="mx-auto w-full max-w-6xl px-6 py-16">
         <div className="grid grid-cols-1 gap-12 md:grid-cols-[1.4fr_2fr]">
           <div data-blok-testid="footer-brand">
-            <div className="flex items-center gap-2.5">
-              {/* loading="lazy" is what keeps this out of the head: React's server
-                  renderer preloads every eager <img> it renders, and this one is a
-                  36px badge below the fold on all 151 pages. */}
-              <img
-                src="/mascot.png"
-                alt={t("footer.mascotAlt")}
-                width={108}
-                height={103}
-                loading="lazy"
-                decoding="async"
-                className="size-9 object-contain"
-              />
-              <span className="font-display text-xl font-extrabold tracking-tight">Blok</span>
-            </div>
+            <BlokLogo />
             <p className="mt-4 max-w-xs text-[15px] leading-relaxed text-muted-foreground">
               <Typo>{t("footer.tagline")}</Typo>
             </p>

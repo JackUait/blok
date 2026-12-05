@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation } from "react-router";
 import { Link } from "../common/Link";
-import { Logo } from "../common/Logo";
+import { BlokLogo } from "../../brand/BlokLogo";
 import { Search } from "../common/Search";
 import { ThemeToggle } from "../common/ThemeToggle";
 import { GitHubLink } from "../common/GitHubLink";
@@ -232,19 +232,9 @@ export const Nav: React.FC<NavProps> = ({ links, keepExpanded = false, staticPos
         >
           <Link
             to="/"
-            className="nav-brand flex shrink-0 items-center gap-1.5 font-display text-xl font-extrabold tracking-tight"
+            className="nav-brand flex shrink-0 items-center"
           >
-            <Logo size={42} className="nav-brand-mascot" />
-            {/* `h-7 w-auto` alone leaves the width unknown until the PNG header
-                arrives; the intrinsic size lets the browser reserve it up front. */}
-            <img
-              src="/logo-wordmark.png"
-              alt=""
-              width={154}
-              height={72}
-              className="nav-brand-wordmark h-7 w-auto"
-              data-blok-testid="nav-wordmark"
-            />
+            <BlokLogo />
           </Link>
 
           {/* Center search — Airbnb-style pill: dark prompt on the left, a coral

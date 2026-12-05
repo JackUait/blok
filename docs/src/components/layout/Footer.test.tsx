@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { Locale } from '../../i18n';
 import { I18nProvider } from '../../contexts/I18nContext';
@@ -26,22 +26,14 @@ describe('Footer', () => {
     expect(footer).toBeInTheDocument();
   });
 
-  it('should render the Blok mascot', () => {
-    renderFooter();
-    expect(screen.getByAltText('Blok mascot')).toBeInTheDocument();
-  });
-
-  // The mascot sits below the fold. Without loading="lazy" React's server
-  // renderer hoists a <link rel="preload" as="image"> for it into every page's
-  // head, so a decorative 36px badge competed with the real content for
-  // bandwidth. The intrinsic size stops it reflowing the brand row.
-  it('defers the mascot and reserves its box', () => {
+  it('shows the Blok logo as its brand, with no picture to load', () => {
     renderFooter();
 
-    const mascot = screen.getByAltText('Blok mascot');
-    expect(mascot).toHaveAttribute('loading', 'lazy');
-    expect(mascot).toHaveAttribute('width');
-    expect(mascot).toHaveAttribute('height');
+    const brand = screen.getByTestId('footer-brand');
+    const logo = within(brand).getByRole('img', { name: 'Blok' });
+    expect(logo.querySelector('[data-blok-character]')).not.toBeNull();
+    // An <img> here would be preloaded in every page's head by React's server renderer.
+    expect(brand.querySelector('img')).toBeNull();
   });
 
   it('should render the tagline', () => {

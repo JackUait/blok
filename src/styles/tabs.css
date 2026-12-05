@@ -338,7 +338,7 @@
   /* Centred on the tabs beside it. */
   margin-block-end: var(--blok-space-0-5);
   border-radius: var(--blok-radius-control);
-  color: var(--blok-text-primary);
+  color: var(--blok-text-secondary);
   cursor: pointer;
   transition:
     background-color var(--blok-duration-base) var(--blok-ease-standard),
@@ -381,6 +381,7 @@
 @media (hover: hover) {
   [data-blok-tabs-add]:hover {
     background-color: var(--blok-item-hover-bg);
+    color: var(--blok-text-primary);
   }
 
   [data-blok-tabs-side] > [data-blok-tabs-add]:hover {

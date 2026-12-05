@@ -35226,7 +35226,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   height: calc(var(--blok-tabs-pill-height) - var(--blok-space-1));
   margin-block-end: var(--blok-space-0-5);
   border-radius: var(--blok-radius-control);
-  color: var(--blok-text-primary);
+  color: var(--blok-text-secondary);
   cursor: pointer;
   transition: background-color var(--blok-duration-base) var(--blok-ease-standard), color var(--blok-duration-base) var(--blok-ease-standard), opacity var(--blok-duration-standard) var(--blok-ease-standard);
 }
@@ -35264,6 +35264,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [@media (hover: hover)] [data-blok-tabs-add]:hover {
   background-color: var(--blok-item-hover-bg);
+  color: var(--blok-text-primary);
 }
 
 [@media (hover: hover)] [data-blok-tabs-side] > [data-blok-tabs-add]:hover {

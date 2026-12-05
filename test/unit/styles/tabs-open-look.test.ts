@@ -73,11 +73,12 @@ describe('tabs open look', () => {
     expect(declaration(ruleBody('[data-blok-tabs-scroller]'), 'padding-inline')).toBe('var(--blok-tabs-neck-radius)');
   });
 
-  it('shows the add button at rest, in full ink', () => {
+  it('shows the add button at rest in solid gray, black on hover', () => {
     const add = ruleBody('[data-blok-tabs-add]');
 
     expect(declaration(add, 'opacity')).toBeUndefined();
-    expect(declaration(add, 'color')).toBe('var(--blok-text-primary)');
+    expect(declaration(add, 'color')).toBe('var(--blok-text-secondary)');
+    expect(css).toMatch(/\[data-blok-tabs-add\]:hover \{[^}]*color: var\(--blok-text-primary\);/);
   });
 
   it('leaves the same gap above and below the side column', () => {

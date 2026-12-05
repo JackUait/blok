@@ -62,7 +62,11 @@ export class AskAiInlineTool implements InlineTool {
       // A press on a plain element drops the selection, and the toolbar closes with it.
       mark.addEventListener('mousedown', (event) => event.preventDefault());
       // He stops by himself when the toolbar closes and he leaves the screen.
-      mountCharacter(mark, 24).pressOn(open);
+      const blok = mountCharacter(mark, 24);
+
+      // He is outside the button, so a press on him needs its own listener.
+      blok.pressOn(mark);
+      blok.pressOn(open);
     }
 
     toggle.type = 'button';

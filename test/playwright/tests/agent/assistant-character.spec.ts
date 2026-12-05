@@ -340,6 +340,32 @@ test.describe('Blok, the Ask AI character', () => {
     await expect(row).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   });
 
+  test('reacts to a press on him in the toolbar row: eyes shut while held, pleased once let go', async ({ page }) => {
+    await setup(page, []);
+    await page.getByText('The quick brown fox').click();
+    await page.keyboard.press(`${MOD}+a`);
+
+    const row = page.getByRole('menuitem', { name: 'Hand it to Blok', exact: true });
+    const seat = row.locator('xpath=..');
+    const blok = seat.locator('[data-blok-ask-ai-blok]');
+
+    await expect.poll(async () => (await see(seat))?.size).toBe(24);
+
+    const box = await blok.boundingBox();
+
+    if (box === null) {
+      throw new Error('no Blok in the row');
+    }
+
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await expect.poll(async () => (await see(seat))?.eye).toBeLessThan(1);
+
+    await page.mouse.up();
+    await expect.poll(async () => (await see(seat))?.happy).toBe(true);
+    await expect(bar(page)).toHaveCount(0);
+  });
+
   test('shows the system grab hand over him, in the bar and in the toolbar row, and grabbing while pressed', async ({ page }) => {
     await setup(page, []);
     await page.getByText('The quick brown fox').click();

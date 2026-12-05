@@ -240,6 +240,7 @@ const CAPTURE_SCROLL_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/database-filter-chip.ts': 'Capture-phase scroll listener dismisses the once-placed "Invalid date" message.',
   'tools/database/database-comment-mention-menu.ts': 'Capture-phase scroll listener closes the "@" menu unless the scroll is its own list.',
   'tools/table/table-row-col-controls.ts': 'Capture-phase listener catches the full-screen table modal\'s own scroll (scroll does not bubble) and re-places the grips in its overlay, including a column grip held fixed at the header line.',
+  'tools/table/table-add-controls.ts': 'Capture-phase listener catches any scroll that moves the table under a still pointer (page, full-screen modal) and, once it stops, shows or hides the + bars; it places no floating surface.',
 };
 
 type SurfaceContract = 'shared' | 'popover-core' | 'tracked-manual' | 'dismiss-on-scroll';

@@ -21,7 +21,7 @@ const ADD_BAR_HIT = 32;
 const ADD_BAR_OFFSET = `-${ADD_BAR_HIT + ADD_BAR_GAP}px`;
 /** The thumb under a wide table (table-scroll-thumb.ts). While it is held, the bars stay hidden. */
 const HELD_THUMB_SELECTOR = ':scope > [data-blok-table-thumb-rail] > [data-blok-dragging]';
-/** How long the table must stop scrolling before a pointer move can show the bars again. */
+/** How long a scroll must stop before the bars follow the pointer again. */
 const SCROLL_QUIET_MS = 150;
 const DRAG_THRESHOLD = 5;
 
@@ -150,6 +150,12 @@ export class TableAddControls {
   /** A scroll our own click or drag starts (to the new column) keeps the bars. */
   private ownScrollFrame: number | null = null;
   private scrollContainerResizeObserver: ResizeObserver | null = null;
+  /** A scroll fires no mouse event, so the bars are checked against the last spot seen. Null once the pointer leaves the window. */
+  private lastPointer: { clientX: number; clientY: number } | null = null;
+  /** Runs SCROLL_QUIET_MS after the page (or any box around the table) last scrolled. */
+  private pageScrollTimeout: ReturnType<typeof setTimeout> | null = null;
+  private boundPageScroll: (e: Event) => void;
+  private boundPointerOut: (e: MouseEvent) => void;
 
   constructor(options: TableAddControlsOptions) {
     this.wrapper = options.wrapper;
@@ -175,6 +181,12 @@ export class TableAddControls {
     this.boundMouseMove = this.handleMouseMove.bind(this);
     this.boundDocumentMouseMove = this.handleDocumentMouseMove.bind(this);
     this.boundMouseLeave = this.handleMouseLeave.bind(this);
+    this.boundPageScroll = this.handlePageScroll.bind(this);
+    this.boundPointerOut = (e: MouseEvent): void => {
+      if (e.relatedTarget === null) {
+        this.lastPointer = null;
+      }
+    };
     this.boundPointerMove = this.handlePointerMove.bind(this);
     this.boundPointerUp = this.handlePointerUp.bind(this);
     this.boundPointerCancel = this.handlePointerCancel.bind(this);
@@ -191,6 +203,8 @@ export class TableAddControls {
     this.wrapper.addEventListener('mousemove', this.boundMouseMove);
     this.wrapper.addEventListener('mouseleave', this.boundMouseLeave);
     document.addEventListener('mousemove', this.boundDocumentMouseMove);
+    document.addEventListener('mouseout', this.boundPointerOut);
+    document.addEventListener('scroll', this.boundPageScroll, { capture: true, passive: true });
 
     this.addRowBtn.addEventListener('pointerdown', this.boundRowPointerDown);
     this.addColBtn.addEventListener('pointerdown', this.boundColPointerDown);
@@ -381,6 +395,10 @@ export class TableAddControls {
   public destroy(): void {
     this.stopAutoScroll();
     this.clearScrollQuiet();
+    if (this.pageScrollTimeout !== null) {
+      clearTimeout(this.pageScrollTimeout);
+      this.pageScrollTimeout = null;
+    }
     if (this.ownScrollFrame !== null) {
       cancelAnimationFrame(this.ownScrollFrame);
       this.ownScrollFrame = null;
@@ -398,6 +416,8 @@ export class TableAddControls {
     this.wrapper.removeEventListener('mousemove', this.boundMouseMove);
     this.wrapper.removeEventListener('mouseleave', this.boundMouseLeave);
     document.removeEventListener('mousemove', this.boundDocumentMouseMove);
+    document.removeEventListener('mouseout', this.boundPointerOut);
+    document.removeEventListener('scroll', this.boundPageScroll, { capture: true });
     this.addRowBtn.removeEventListener('pointerdown', this.boundRowPointerDown);
     this.addColBtn.removeEventListener('pointerdown', this.boundColPointerDown);
 
@@ -796,7 +816,7 @@ export class TableAddControls {
     }
   }
 
-  private handleMouseMove(e: MouseEvent): void {
+  private handleMouseMove(e: Pick<MouseEvent, 'clientX' | 'clientY'>): void {
     if (this.scrollQuietTimeout !== null || this.wrapper.querySelector(HELD_THUMB_SELECTOR) !== null) {
       return;
     }
@@ -838,10 +858,16 @@ export class TableAddControls {
    * zone around the grid; schedules hiding when the cursor is far away.
    */
   private handleDocumentMouseMove(e: MouseEvent): void {
+    this.lastPointer = { clientX: e.clientX, clientY: e.clientY };
+
     if (this.wrapper.contains(e.target as Node)) {
       return;
     }
 
+    this.handleOutsideMove(e);
+  }
+
+  private handleOutsideMove(e: Pick<MouseEvent, 'clientX' | 'clientY'>): void {
     const gridRect = this.grid.getBoundingClientRect();
     const margin = PROXIMITY_PX;
     const nearGrid =
@@ -922,6 +948,7 @@ export class TableAddControls {
     this.clearScrollQuiet();
     this.scrollQuietTimeout = setTimeout(() => {
       this.scrollQuietTimeout = null;
+      this.recheckZones();
     }, SCROLL_QUIET_MS);
 
     this.clearRowTimeout();
@@ -932,6 +959,39 @@ export class TableAddControls {
     this.addColBtn.style.pointerEvents = 'none';
     this.rowVisible = false;
     this.colVisible = false;
+  }
+
+  /** Only restarts a timer: no layout reads while the page scrolls. The table's own scroll has its handler. */
+  private handlePageScroll(e: Event): void {
+    if (e.target === this.scrollContainer || this.lastPointer === null) {
+      return;
+    }
+
+    if (this.pageScrollTimeout !== null) {
+      clearTimeout(this.pageScrollTimeout);
+    }
+    this.pageScrollTimeout = setTimeout(() => {
+      this.pageScrollTimeout = null;
+      this.recheckZones();
+    }, SCROLL_QUIET_MS);
+  }
+
+  /** After a scroll, show or hide the bars for where the still pointer now is, as a move there would. */
+  private recheckZones(): void {
+    const point = this.lastPointer;
+
+    if (point === null || this.dragState !== null) {
+      return;
+    }
+
+    const r = this.wrapper.getBoundingClientRect();
+    const inWrapper = point.clientX >= r.left && point.clientX <= r.right && point.clientY >= r.top && point.clientY <= r.bottom;
+
+    if (inWrapper) {
+      this.handleMouseMove(point);
+    } else {
+      this.handleOutsideMove(point);
+    }
   }
 
   private clearScrollQuiet(): void {

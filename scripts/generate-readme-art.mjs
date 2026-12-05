@@ -90,7 +90,8 @@ function blok(x, y, size, body, hole) {
     + `<rect class="eye" x="11.2" y="9.9" width="1.8" height="3.4" rx=".9" fill="${hole}"/></g>`;
 }
 
-const icon = (name, x, y, color) => `<g transform="translate(${x} ${y})" color="${color}">${ICONS[name]()}</g>`;
+// The editor's icons keep fill="none" on their <svg>, which editorIcon() drops. Without it here they paint solid.
+const icon = (name, x, y, color) => `<g transform="translate(${x} ${y})" color="${color}" fill="none">${ICONS[name]()}</g>`;
 
 function buttonSvg(button, theme, last) {
   const colors = THEMES[theme];

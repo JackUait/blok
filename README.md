@@ -1,6 +1,9 @@
 <p align="center">
   <a href="https://blokeditor.com" target="_blank" rel="noopener noreferrer">
-    <img width="40%" alt="Blok logotype" src="./static/blok.png">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./static/blok-logo-dark.svg">
+      <img width="220" alt="Blok" src="./static/blok-logo-light.svg">
+    </picture>
   </a>
 </p>
 

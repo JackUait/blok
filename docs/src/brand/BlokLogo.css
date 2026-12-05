@@ -1,0 +1,50 @@
+/* Sized in em: 1em is the letters' font size. The numbers come from logo-geometry.ts. */
+.blok-logo {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+}
+
+.blok-logo-letters {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+}
+
+.blok-logo-character {
+  position: absolute;
+  display: block;
+}
+
+.blok-logo-character svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* His rig draws an outlined body with ink eyes. The logo fills the body, so the
+   eyes are the holes his mask cuts and the ink face steps aside. */
+.blok-logo-character [data-blok-character-part="body"] rect {
+  fill: currentColor;
+}
+
+.blok-logo-character [data-blok-character-ink] {
+  visibility: hidden;
+}
+
+/* The rig strokes these with his body line, which is far heavier here than in the
+   editor: his loops would fill in, and his happy eyes would merge into one blob. */
+.blok-logo-character [data-blok-character-part="doodle"] {
+  stroke-width: 0.8;
+}
+
+.blok-logo-character path[data-blok-character-part="joy"],
+.blok-logo-character path[data-blok-character-cut="joy"],
+.blok-logo-character path[data-blok-character-part="flat"],
+.blok-logo-character path[data-blok-character-cut="flat"] {
+  stroke-width: 0.95;
+}

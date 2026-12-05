@@ -1075,9 +1075,7 @@
   background: var(--blok-bg-primary);
   box-shadow: var(--blok-image-shadow-resting);
   transform-origin: center bottom;
-  /* Springy ease (gentle overshoot) so the dialog "settles" in rather than
-     stopping flat — reads more alive than a plain decel curve. */
-  animation: blok-file-preview-dialog-in 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: blok-file-preview-dialog-in 360ms var(--blok-ease-popover);
 }
 .blok-file-preview-backdrop[data-blok-closing] .blok-file-preview {
   animation: blok-file-preview-dialog-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;

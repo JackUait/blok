@@ -16,13 +16,21 @@
   --blok-ask-ai-index: 0;
 }
 
-/* Blok in the row. The system grab hand over him; a press on him still opens the bar. */
+/* Blok in the row stands beside the button, not in it, with the system grab hand over him.
+   3.7px: his body starts 4.3px into his 24px box, so it lands 8px in, under the icon boxes above.
+   -1.7px with the row's 4px gap starts the plate 30px in, 6px clear of his body. */
 [data-blok-ask-ai-blok] {
+  margin-inline: 3.7px -1.7px;
   cursor: grab;
 }
 
-[data-blok-ask-ai-open]:active [data-blok-ask-ai-blok] {
+[data-blok-ask-ai-blok]:active {
   cursor: grabbing;
+}
+
+/* 10px keeps the label on 40, where it sat when Blok was inside the button. */
+[data-blok-ask-ai-open] {
+  padding-inline-start: var(--blok-space-2-5);
 }
 
 /* His body, not his box, sits on the label's line: its middle is 2.3 of 20

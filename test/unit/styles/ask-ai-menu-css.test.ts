@@ -44,8 +44,15 @@ describe('Ask AI menu CSS', () => {
 
   it('shows the system grab hand over Blok, grabbing while the row is pressed', () => {
     expect(bodyOf('[data-blok-ask-ai-blok]')).toMatch(/cursor:\s*grab\s*;/);
-    expect(bodyOf('[data-blok-ask-ai-open]:active [data-blok-ask-ai-blok]')).toMatch(/cursor:\s*grabbing/);
+    expect(bodyOf('[data-blok-ask-ai-blok]:active')).toMatch(/cursor:\s*grabbing/);
     expect(CSS).not.toMatch(/cursor:\s*url\(/);
+  });
+
+  it('stands Blok beside the row\'s plate: his body on the icons\' edge above, the plate 6px clear, the label where it was', () => {
+    // 3.7: his body starts 4.3px into his 24px box, so it lands 8px in, on the icon boxes above.
+    // -1.7 plus the row's 4px gap starts the plate 30px in; 10px of padding keeps the label on 40.
+    expect(bodyOf('[data-blok-ask-ai-blok]')).toMatch(/margin-inline:\s*3\.7px -1\.7px/);
+    expect(bodyOf('[data-blok-ask-ai-open]')).toMatch(/padding-inline-start:\s*var\(--blok-space-2-5\)/);
   });
 
   it('cascades the skills in by their place in the list', () => {

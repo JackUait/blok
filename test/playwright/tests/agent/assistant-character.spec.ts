@@ -270,18 +270,20 @@ test.describe('Blok, the Ask AI character', () => {
     await page.keyboard.press(`${MOD}+a`);
 
     const row = page.getByRole('menuitem', { name: 'Hand it to Blok', exact: true });
+    // He stands beside the button, in the line that holds it.
+    const seat = row.locator('xpath=..');
 
     await expect(row).toBeVisible();
     await page.mouse.move(5, 5);
-    await expect.poll(async () => (await see(row))?.eye).toBeCloseTo(3.4, 1);
+    await expect.poll(async () => (await see(seat))?.eye).toBeCloseTo(3.4, 1);
     // The toolbar scales in, so his size settles a moment after he shows.
-    await expect.poll(async () => await see(row)).toMatchObject({ state: 'rest', size: 24, doodle: LOOPS });
-    expect(Number.parseFloat((await see(row))?.line ?? '0') * 24 / 20).toBeCloseTo(1.25, 2);
+    await expect.poll(async () => await see(seat)).toMatchObject({ state: 'rest', size: 24, doodle: LOOPS });
+    expect(Number.parseFloat((await see(seat))?.line ?? '0') * 24 / 20).toBeCloseTo(1.25, 2);
 
     /** How far his body's middle is under the label's middle, in px. */
-    const drop = (): Promise<number> => row.evaluate((button) => {
-      const body = button.querySelector('[data-blok-character-part="body"] rect')?.getBoundingClientRect();
-      const label = button.querySelector('[data-blok-ask-ai-label]')?.getBoundingClientRect();
+    const drop = (): Promise<number> => seat.evaluate((line) => {
+      const body = line.querySelector('[data-blok-character-part="body"] rect')?.getBoundingClientRect();
+      const label = line.querySelector('[data-blok-ask-ai-label]')?.getBoundingClientRect();
 
       if (body === undefined || label === undefined) {
         throw new Error('no Blok or no label in the row');
@@ -293,7 +295,49 @@ test.describe('Blok, the Ask AI character', () => {
     await expect.poll(async () => Math.abs(await drop())).toBeLessThan(0.8);
 
     await row.hover();
-    await expect.poll(async () => (await see(row))?.eye).toBeCloseTo(3.4 * 1.16, 1);
+    await expect.poll(async () => (await see(seat))?.eye).toBeCloseTo(3.4 * 1.16, 1);
+  });
+
+  test('stands beside the row\'s plate: a press on him opens nothing, hovering him lights nothing, and his loops stay off the plate', async ({ page }) => {
+    await setup(page, []);
+    await page.getByText('The quick brown fox').click();
+    await page.keyboard.press(`${MOD}+a`);
+
+    const row = page.getByRole('menuitem', { name: 'Hand it to Blok', exact: true });
+    const blok = row.locator('xpath=..').locator('[data-blok-ask-ai-blok]');
+
+    await expect(blok).toBeVisible();
+    await expect(row.locator('[data-blok-ask-ai-blok]')).toHaveCount(0);
+
+    // The toolbar scales in; measure once it has settled.
+    await expect.poll(async () => (await see(row.locator('xpath=..')))?.size).toBe(24);
+
+    const geometry = await row.evaluate((button) => {
+      const body = button.parentElement?.querySelector('[data-blok-character-part="body"] rect')?.getBoundingClientRect();
+      const label = button.querySelector('[data-blok-ask-ai-label]')?.getBoundingClientRect();
+      const plate = button.getBoundingClientRect();
+
+      if (body === undefined || label === undefined) {
+        throw new Error('no Blok or no label in the row');
+      }
+
+      return { clear: plate.left - body.right, labelIn: label.left - plate.left };
+    });
+
+    // 6px between his body and the plate (his 1.25px line rounds it), and 10px of plate before the label.
+    expect(geometry.clear).toBeGreaterThan(5.5);
+    expect(geometry.clear).toBeLessThan(7.5);
+    expect(geometry.labelIn).toBeCloseTo(10, 1);
+
+    await blok.hover();
+    await expect(row).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+
+    await blok.click();
+    await expect(bar(page)).toHaveCount(0);
+    await expect(row).toBeVisible();
+
+    await row.hover();
+    await expect(row).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   });
 
   test('shows the system grab hand over him, in the bar and in the toolbar row, and grabbing while pressed', async ({ page }) => {
@@ -301,10 +345,14 @@ test.describe('Blok, the Ask AI character', () => {
     await page.getByText('The quick brown fox').click();
     await page.keyboard.press(`${MOD}+a`);
 
-    const inRow = page.getByRole('menuitem', { name: 'Hand it to Blok', exact: true }).locator('[data-blok-ask-ai-blok]');
+    const inRow = page.getByRole('menuitem', { name: 'Hand it to Blok', exact: true }).locator('xpath=..').locator('[data-blok-ask-ai-blok]');
 
     await expect(inRow).toBeVisible();
     await expect(inRow).toHaveCSS('cursor', 'grab');
+    await inRow.hover();
+    await page.mouse.down();
+    await expect(inRow).toHaveCSS('cursor', 'grabbing');
+    await page.mouse.up();
     // The label next to him keeps the row's own pointer.
     await expect(page.getByRole('menuitem', { name: 'Hand it to Blok', exact: true }).locator('[data-blok-ask-ai-label]')).not.toHaveCSS('cursor', 'grab');
 

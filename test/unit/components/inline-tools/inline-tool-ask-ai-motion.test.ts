@@ -59,7 +59,7 @@ describe('AskAiInlineTool — motion', () => {
   });
 
   it('marks Ask AI with Blok at 24px, filling the row\'s icon box, with no rose and no light', () => {
-    const glyph = render().querySelector('[data-blok-ask-ai-open] [data-blok-ask-ai-glyph]');
+    const glyph = render().querySelector('[data-blok-ask-ai-blok]');
 
     expect(glyph?.querySelectorAll('svg')).toHaveLength(1);
     expect(glyph?.querySelector('svg')?.getAttribute('data-blok-character')).toBe('rest');

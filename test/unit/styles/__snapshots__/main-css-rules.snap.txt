@@ -40180,11 +40180,16 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-ask-ai-blok] {
+  margin-inline: 3.7px -1.7px;
   cursor: grab;
 }
 
-[data-blok-ask-ai-open]:active [data-blok-ask-ai-blok] {
+[data-blok-ask-ai-blok]:active {
   cursor: grabbing;
+}
+
+[data-blok-ask-ai-open] {
+  padding-inline-start: var(--blok-space-2-5);
 }
 
 [data-blok-ask-ai-blok] svg {

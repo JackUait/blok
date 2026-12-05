@@ -13,7 +13,8 @@ import { twMerge } from '../utils/tw';
 const BUTTON = 'flex items-center gap-2 h-7 px-2 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-popover-item-label bg-transparent border-none outline-hidden select-none can-hover:hover:cursor-pointer can-hover:hover:bg-item-hover-bg data-[blok-focused="true"]:bg-item-focus-bg mobile:h-10';
 
 /**
- * "Hand it to Blok" in the inline toolbar: the card's last row. The button opens the
+ * "Hand it to Blok" in the inline toolbar: the card's last row. Blok stands beside
+ * the button, outside it. The button opens the
  * assistant prompt bar about the selected text; the toggle folds out the
  * built-in skills, each of which opens the bar and sends its prompt at once.
  * Registered only when `agent.assistant` is configured.
@@ -54,8 +55,12 @@ export class AskAiInlineTool implements InlineTool {
     if (mark) {
       // He fills the 24px icon box; the shared icon class would shrink his svg to 20px.
       mark.className = 'grid place-items-center w-6 h-6 shrink-0';
-      // ask-ai-menu.css seats him on the label's line and shows the grab hand over him.
+      // ask-ai-menu.css seats him on the label's line, beside the plate, with the grab hand over him.
       mark.setAttribute('data-blok-ask-ai-blok', '');
+      // He stands outside the button, so a press on him opens nothing and his loops never cross the plate.
+      row.append(mark);
+      // A press on a plain element drops the selection, and the toolbar closes with it.
+      mark.addEventListener('mousedown', (event) => event.preventDefault());
       // He stops by himself when the toolbar closes and he leaves the screen.
       mountCharacter(mark, 24).pressOn(open);
     }

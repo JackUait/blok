@@ -7,22 +7,33 @@
   </a>
 </p>
 
-# Blok
-
-<p align="center">
-  <a href="https://www.npmjs.com/package/@bloklabs/core"><img alt="@bloklabs/core on npm" src="https://img.shields.io/npm/v/%40bloklabs%2Fcore?style=flat-square&logo=npm&logoColor=white&label=%40bloklabs%2Fcore&color=CB3837"></a>
-  <a href="https://www.npmjs.com/package/@bloklabs/react"><img alt="@bloklabs/react on npm" src="https://img.shields.io/npm/v/%40bloklabs%2Freact?style=flat-square&logo=npm&logoColor=white&label=%40bloklabs%2Freact&color=CB3837"></a>
-  <a href="https://www.npmjs.com/package/@bloklabs/vue"><img alt="@bloklabs/vue on npm" src="https://img.shields.io/npm/v/%40bloklabs%2Fvue?style=flat-square&logo=npm&logoColor=white&label=%40bloklabs%2Fvue&color=CB3837"></a>
-  <a href="https://www.npmjs.com/package/@bloklabs/angular"><img alt="@bloklabs/angular on npm" src="https://img.shields.io/npm/v/%40bloklabs%2Fangular?style=flat-square&logo=npm&logoColor=white&label=%40bloklabs%2Fangular&color=CB3837"></a>
-  <a href="https://www.npmjs.com/package/@bloklabs/presets"><img alt="@bloklabs/presets on npm" src="https://img.shields.io/npm/v/%40bloklabs%2Fpresets?style=flat-square&logo=npm&logoColor=white&label=%40bloklabs%2Fpresets&color=CB3837"></a>
-  <a href="https://www.npmjs.com/package/@bloklabs/cli"><img alt="@bloklabs/cli on npm" src="https://img.shields.io/npm/v/%40bloklabs%2Fcli?style=flat-square&logo=npm&logoColor=white&label=%40bloklabs%2Fcli&color=CB3837"></a>
-  <a href="https://www.npmjs.com/package/@bloklabs/server"><img alt="@bloklabs/server on npm" src="https://img.shields.io/npm/v/%40bloklabs%2Fserver?style=flat-square&logo=npm&logoColor=white&label=%40bloklabs%2Fserver&color=CB3837"></a>
+<!-- packages:start (drawn by scripts/generate-readme-packages.mjs) -->
+<p>
+<a href="https://www.npmjs.com/package/@bloklabs/core"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/core-dark.svg"><img width="100%" alt="@bloklabs/core 3.0.0: The editor. Works with any framework, or without one." src="./static/packages/core-light.svg"></picture></a>
 </p>
 
-<p align="center">
-  <a href="https://www.nuget.org/packages/Blok.Server"><img alt="Blok.Server on NuGet" src="https://img.shields.io/nuget/v/Blok.Server?style=flat-square&logo=nuget&logoColor=white&label=Blok.Server&color=004880"></a>
-  <a href="https://www.nuget.org/packages/Blok.Server.AspNetCore"><img alt="Blok.Server.AspNetCore on NuGet" src="https://img.shields.io/nuget/v/Blok.Server.AspNetCore?style=flat-square&logo=nuget&logoColor=white&label=Blok.Server.AspNetCore&color=004880"></a>
+<p>
+<b>Frontend framework</b><br>
+<a href="https://www.npmjs.com/package/@bloklabs/react"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/react-dark.svg"><img width="33.65%" alt="@bloklabs/react: React components and hooks" src="./static/packages/react-light.svg"></picture></a><a href="https://www.npmjs.com/package/@bloklabs/vue"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/vue-dark.svg"><img width="33.65%" alt="@bloklabs/vue: Vue 3 components, composables" src="./static/packages/vue-light.svg"></picture></a><a href="https://www.npmjs.com/package/@bloklabs/angular"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/angular-dark.svg"><img width="32.69%" alt="@bloklabs/angular: Standalone Angular components" src="./static/packages/angular-light.svg"></picture></a>
 </p>
+
+<p>
+<b>Server</b><br>
+<a href="https://www.npmjs.com/package/@bloklabs/server"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/server-dark.svg"><img width="33.65%" alt="@bloklabs/server: For any backend. Run with npx" src="./static/packages/server-light.svg"></picture></a><a href="https://github.com/JackUait/blok/pkgs/container/blok-server"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/docker-dark.svg"><img width="33.65%" alt="blok-server: For any backend, in Docker" src="./static/packages/docker-light.svg"></picture></a><a href="https://pkg.go.dev/github.com/JackUait/blok/packages/server/go/v3/blokserver"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/go-server-dark.svg"><img width="32.69%" alt="blokserver: For Go: a module or a binary" src="./static/packages/go-server-light.svg"></picture></a><br>
+<a href="https://www.nuget.org/packages/Blok.Server.AspNetCore"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/aspnetcore-dark.svg"><img width="50.48%" alt="Blok.Server.AspNetCore: The server's routes, mounted in your ASP.NET Core app" src="./static/packages/aspnetcore-light.svg"></picture></a><a href="https://www.nuget.org/packages/Blok.Server"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/dotnet-server-dark.svg"><img width="49.51%" alt="Blok.Server: Converts documents in any .NET app. No web server" src="./static/packages/dotnet-server-light.svg"></picture></a>
+</p>
+
+<p>
+<b>MCP server</b><br>
+<a href="https://www.npmjs.com/package/@bloklabs/mcp"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/mcp-dark.svg"><img width="33.65%" alt="@bloklabs/mcp: For Node. Run it with npx" src="./static/packages/mcp-light.svg"></picture></a><a href="https://crates.io/crates/blok-mcp"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/rust-mcp-dark.svg"><img width="33.65%" alt="blok-mcp: Rust crate: install or embed" src="./static/packages/rust-mcp-light.svg"></picture></a><a href="https://pkg.go.dev/github.com/JackUait/blok/packages/server/go/v3/blokmcp"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/go-mcp-dark.svg"><img width="32.69%" alt="blokmcp: Go: install or embed" src="./static/packages/go-mcp-light.svg"></picture></a><br>
+<a href="https://www.nuget.org/packages/Blok.Mcp"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/dotnet-mcp-dark.svg"><img width="50.48%" alt="Blok.Mcp: A ready program. Install it as a .NET tool and run it" src="./static/packages/dotnet-mcp-light.svg"></picture></a><a href="https://www.nuget.org/packages/Blok.Server.Mcp"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/aspnetcore-mcp-dark.svg"><img width="49.51%" alt="Blok.Server.Mcp: An MCP endpoint, mounted in your ASP.NET Core app" src="./static/packages/aspnetcore-mcp-light.svg"></picture></a>
+</p>
+
+<p>
+<b>Helpers</b><br>
+<a href="https://www.npmjs.com/package/@bloklabs/presets"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/presets-dark.svg"><img width="50.48%" alt="@bloklabs/presets: File uploads to S3, Supabase, Cloudinary or IndexedDB" src="./static/packages/presets-light.svg"></picture></a><a href="https://www.npmjs.com/package/@bloklabs/cli"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/cli-dark.svg"><img width="49.51%" alt="@bloklabs/cli: Turns old HTML and Google Docs into Blok blocks" src="./static/packages/cli-light.svg"></picture></a>
+</p>
+<!-- packages:end -->
 
 A block-based rich text editor for the web, like the one in Notion. Every paragraph, heading, image or list is its own block. You can drag it, nest it, or convert it into something else.
 

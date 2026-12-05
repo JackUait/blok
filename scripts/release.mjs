@@ -23,6 +23,8 @@ const RELEASE_REPO = 'JackUait/blok';
 
 const RUST_WORKSPACE_DIRECTORY = 'packages/server/rust';
 const RUST_RELEASE_FILES = `${RUST_WORKSPACE_DIRECTORY}/Cargo.toml ${RUST_WORKSPACE_DIRECTORY}/Cargo.lock`;
+// The README's core card prints the version.
+const README_PACKAGE_FILES = 'README.md static/packages';
 
 /**
  * The family tag and the Go module's tag. A module in a subdirectory is
@@ -371,6 +373,7 @@ if (isDirectRun) {
   run('node scripts/build-server-runtime.mjs');
   // The ops fixture records the runtime's VERSION answer.
   run('node scripts/generate-documents-ops-fixture.mjs');
+  run('node scripts/generate-readme-packages.mjs');
 
   // --- Build the whole family + CLI as one parallel task graph ---
 
@@ -382,7 +385,7 @@ if (isDirectRun) {
   }
 
   if (!isDryRun) {
-    run(`git add package.json yarn.lock packages/server/go/internal/jsruntime/blok-server-runtime.js test/unit/server-conformance/fixtures/documents/ops.json ${RUST_RELEASE_FILES} ${WORKSPACE_MANIFESTS.join(' ')}`);
+    run(`git add package.json yarn.lock packages/server/go/internal/jsruntime/blok-server-runtime.js test/unit/server-conformance/fixtures/documents/ops.json ${RUST_RELEASE_FILES} ${README_PACKAGE_FILES} ${WORKSPACE_MANIFESTS.join(' ')}`);
     run(`git commit -m "chore(release): ${version}"`);
 
     if (runCapture('git status --porcelain') !== '') {
@@ -475,7 +478,7 @@ if (isDirectRun) {
   cleanupNpmrc = false; // the family loop always removes .npmrc in restoreName
 
   if (isDryRun) {
-    run('git checkout -- package.json yarn.lock packages/server/go/internal/jsruntime/blok-server-runtime.js test/unit/server-conformance/fixtures/documents/ops.json ' + RUST_RELEASE_FILES + ' ' + WORKSPACE_MANIFESTS.join(' '));
+    run('git checkout -- package.json yarn.lock packages/server/go/internal/jsruntime/blok-server-runtime.js test/unit/server-conformance/fixtures/documents/ops.json ' + RUST_RELEASE_FILES + ' ' + README_PACKAGE_FILES + ' ' + WORKSPACE_MANIFESTS.join(' '));
     console.log(`\nDry run complete for ${version} — nothing was published.`);
     process.exit(0);
   }

@@ -19,6 +19,12 @@ describe('versionHref', () => {
     expect(versionHref(v114, '/docs/audio', ['/', '/ru', '/docs/table'])).toBe('/v/1.14/');
   });
 
+  // Docs from 3.0.0 on have no Russian tree.
+  it('falls back to the English home when the target has no Russian tree', () => {
+    expect(versionHref(root, '/ru/docs/table', ['/', '/docs/table'])).toBe('/');
+    expect(versionHref(root, '/ru', ['/', '/docs/table'])).toBe('/');
+  });
+
   it('keeps the page and the locale when the target has it', () => {
     expect(versionHref(v114, '/ru/docs/table', ['/', '/ru', '/ru/docs/table'])).toBe('/v/1.14/ru/docs/table/');
     expect(versionHref(root, '/docs/table', ['/', '/docs/table'])).toBe('/docs/table/');

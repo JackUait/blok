@@ -40,7 +40,11 @@ export const parseVersionsManifest = (json: unknown): VersionsManifest | null =>
 
 const trimSlash = (path: string): string => (path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path);
 
-const localeHome = (routerPath: string): string => (routerPath === '/ru' || routerPath.startsWith('/ru/') ? '/ru' : '/');
+const localeHome = (routerPath: string, targetPages: readonly string[] | null): string => {
+  const russian = routerPath === '/ru' || routerPath.startsWith('/ru/');
+  // Docs from 3.0.0 on have no Russian tree.
+  return russian && (targetPages === null || targetPages.includes('/ru')) ? '/ru' : '/';
+};
 
 export const versionHref = (
   target: DocsVersion,
@@ -50,6 +54,6 @@ export const versionHref = (
   const path = trimSlash(routerPath) || '/';
   // `/404` is never a page of its own: the root ships only `404.html`.
   const exists = path !== '/404' && (targetPages === null || targetPages.includes(path));
-  const page = exists ? path : localeHome(path);
+  const page = exists ? path : localeHome(path, targetPages);
   return page === '/' ? target.path : `${target.path}${page.slice(1)}/`;
 };

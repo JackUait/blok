@@ -28,11 +28,12 @@ describe('VersionBanner', () => {
     expect(screen.getByRole('link')).toHaveAttribute('href', '/');
   });
 
-  it('speaks Russian inside the /ru tree and links to the Russian latest', () => {
+  // The latest docs have no Russian tree since 3.0.0.
+  it('speaks Russian inside the /ru tree and links to the English latest', () => {
     vi.stubEnv('VITE_DOCS_VERSION', '1.12');
     vi.stubEnv('BASE_URL', '/v/1.12/');
     renderAt('/ru/docs/table');
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/ru/');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/');
     expect(screen.getByRole('status').textContent).toMatch(/[а-я]/);
   });
 

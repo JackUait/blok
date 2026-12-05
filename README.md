@@ -9,6 +9,10 @@
 
 <!-- packages:start (drawn by scripts/generate-readme-packages.mjs) -->
 <p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/rule-dark.svg"><img width="100%" alt="" src="./static/packages/rule-light.svg"></picture>
+</p>
+
+<p>
 <a href="https://www.npmjs.com/package/@bloklabs/core"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/core-dark.svg"><img width="100%" alt="@bloklabs/core 3.0.0: The editor. Works with any framework, or without one." src="./static/packages/core-light.svg"></picture></a>
 </p>
 

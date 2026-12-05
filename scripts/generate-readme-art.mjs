@@ -4,6 +4,8 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { BRAND_MARKS } from './readme-package-marks.mjs';
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIRECTORY = 'static/readme';
 
@@ -34,7 +36,6 @@ const ICONS = {
   code: () => editorIcon('IconCode20'),
   arrow: () => editorIcon('IconArrowRightSmall20'),
   fork: () => `<g ${LINE}><circle cx="6" cy="4.9" r="1.75"/><circle cx="14" cy="4.9" r="1.75"/><circle cx="10" cy="15.1" r="1.75"/><path d="M6 6.65V8a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6.65M10 10v3.35"/></g>`,
-  plane: () => `<path ${LINE} d="M17 3 8.75 11.25M17 3l-4.75 14-3.5-5.75L3 7.75 17 3Z"/>`,
   heart: () => `<path ${LINE} d="M10 16.5S3.5 12.8 3.5 8.3A3.3 3.3 0 0 1 10 6.9a3.3 3.3 0 0 1 6.5 1.4c0 4.5-6.5 8.2-6.5 8.2Z"/>`,
   scales: () => `<path ${LINE} d="M10 3.5v13M6.5 16.5h7M4.75 6h10.5M4.75 6 2.9 11a2 2 0 0 0 3.7 0L4.75 6ZM15.25 6 13.4 11a2 2 0 0 0 3.7 0L15.25 6Z"/>`,
 };
@@ -49,7 +50,7 @@ export const BUTTONS = [
 
 export const FOOT_LINKS = [
   { id: 'docs', label: 'Docs', icon: 'page', url: 'https://blokeditor.com', text: 37 },
-  { id: 'telegram', label: 'Telegram channel', icon: 'plane', url: 'https://t.me/that_ai_guy', text: 124 },
+  { id: 'telegram', label: 'Telegram channel', mark: 'telegram', url: 'https://t.me/that_ai_guy', text: 124 },
   { id: 'contributing', label: 'Contributing', icon: 'heart', url: './CONTRIBUTING.md', text: 88 },
   { id: 'license', label: 'Apache-2.0', icon: 'scales', url: './LICENSE', text: 83 },
 ];
@@ -91,6 +92,9 @@ function blok(x, y, size, body, hole) {
 }
 
 // The editor's icons keep fill="none" on their <svg>, which editorIcon() drops. Without it here they paint solid.
+/** A brand mark from its 24 unit canvas, 16 across: the line icons' ink is about that wide in their 20 box. */
+const mark = (name, x, y, color) => `<g transform="translate(${x + 2} ${y + 2}) scale(${round(16 / 24)})"><path fill="${color}" d="${BRAND_MARKS[name].d}"/></g>`;
+
 const icon = (name, x, y, color) => `<g transform="translate(${x} ${y})" color="${color}" fill="none">${ICONS[name]()}</g>`;
 
 function buttonSvg(button, theme, last) {
@@ -162,7 +166,7 @@ function footLinkSvg(link, theme, last) {
   const colors = THEMES[theme];
   const width = footLinkWidth(link, last);
   const body = footPlate(width, last ? 'right' : null, colors.fill)
-    + icon(link.icon, 14, 20, colors.ink)
+    + (link.mark === undefined ? icon(link.icon, 14, 20, colors.ink) : mark(link.mark, 14, 20, colors.ink))
     + `<text x="40" y="35" font-size="14" font-weight="500" fill="${colors.ink}">${esc(link.label)}</text>`;
 
   return frame(width, FOOT_HEIGHT, link.label, body);

@@ -55,10 +55,20 @@ describe('README icons', () => {
   it('draws line icons as lines, not as filled shapes', () => {
     const files = artFiles(VERSION);
 
-    for (const name of ['btn-docs-light.svg', 'btn-api-light.svg', 'btn-migrate-dark.svg', 'try-light.svg', 'foot-docs-dark.svg', 'foot-telegram-light.svg']) {
+    for (const name of ['btn-docs-light.svg', 'btn-api-light.svg', 'btn-migrate-dark.svg', 'try-light.svg', 'foot-docs-dark.svg', 'foot-contributing-light.svg']) {
       expect(files[name], name).toContain('stroke="currentColor"');
       expect(files[name], name).toMatch(/<g transform="translate\([\d. ]+\)" color="#[0-9a-f]{6}" fill="none">/);
     }
+  });
+
+  it('marks the Telegram link with Telegram\'s own mark, in the strip\'s ink', () => {
+    const files = artFiles(VERSION);
+
+    // The mark's first move, from Simple Icons.
+    expect(files['foot-telegram-light.svg']).toContain('d="M11.944 0A12 12 0 0 0 0 12');
+    expect(files['foot-telegram-light.svg']).toMatch(/<path fill="#1f2328" d="M11\.944/);
+    expect(files['foot-telegram-dark.svg']).toMatch(/<path fill="#f0f6fc" d="M11\.944/);
+    expect(files['foot-telegram-light.svg']).not.toContain('M17 3 8.75 11.25');
   });
 
   it('keeps the play triangle solid', () => {

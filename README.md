@@ -13,7 +13,7 @@
 </p>
 
 <p>
-<a href="https://www.npmjs.com/package/@bloklabs/core"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/core-dark.svg"><img width="100%" alt="@bloklabs/core 3.0.0: The editor. Works with any framework, or without one." src="./static/packages/core-light.svg"></picture></a>
+<a href="https://www.npmjs.com/package/@bloklabs/core"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/core-dark.svg"><img width="100%" alt="@bloklabs/core: The editor. Works with any framework, or without one." src="./static/packages/core-light.svg"></picture></a>
 </p>
 
 <p>

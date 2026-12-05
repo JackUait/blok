@@ -1,6 +1,5 @@
 // Draws the README's package cards and writes the README block that shows them.
 // Usage: node scripts/generate-readme-packages.mjs
-// The core card carries the version, so `yarn release` runs this after the bump.
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -150,14 +149,12 @@ function coreSvg(card, theme, version) {
   const body = `<rect width="${ROW}" height="${height}" rx="12" fill="${colors.fill}"/>`
     + plate('blok', 18, 18, 56, 40, 12, theme)
     + nameText(card.name, 90, 41, 18, theme)
-    + `<rect x="240" y="26" width="52" height="20" rx="10" fill="${colors.pinkPlate}"/>`
-    + `<text x="266" y="40" font-size="11.5" font-weight="600" text-anchor="middle" fill="${colors.pink}">v${esc(version)}</text>`
     + `<text x="90" y="63" font-size="13.5" fill="${colors.muted}">${esc(card.line)}</text>`
     + `<rect x="${commandX}" y="29" width="${commandWidth}" height="34" rx="8" fill="${mix(colors.ink, colors.fill, 0.14)}"/>`
     + `<text x="${commandX + 14}" y="51" font-size="12.5" font-weight="600" font-family="${MONO}" fill="${colors.muted}">$</text>`
     + `<text x="${commandX + 30}" y="51" font-size="12.5" font-weight="600" font-family="${MONO}">npm install ${esc(card.name)}</text>`;
 
-  return frame(ROW, height, `${card.name} ${version}: ${card.line}`, body, theme, style);
+  return frame(ROW, height, `${card.name}: ${card.line}`, body, theme, style);
 }
 
 /**
@@ -220,7 +217,7 @@ function picture(card, version) {
   const { width, gap } = cardBox(card);
   // Rounded down, so a row's shares never add up past 100% and wrap.
   const share = Math.floor((width + gap) / ROW * 10000) / 100;
-  const alt = card.id === 'core' ? `${card.name} ${version}: ${card.line}` : `${card.name}: ${card.line}`;
+  const alt = `${card.name}: ${card.line}`;
 
   return `<a href="${card.url}"><picture><source media="(prefers-color-scheme: dark)" srcset="./static/packages/${card.id}-dark.svg">`
     + `<img width="${share}%" alt="${esc(alt)}" src="./static/packages/${card.id}-light.svg"></picture></a>`;

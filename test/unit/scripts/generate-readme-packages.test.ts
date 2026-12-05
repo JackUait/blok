@@ -116,14 +116,12 @@ describe('README package cards', () => {
     expect(box('core')).toBe('0 0 832 92');
   });
 
-  it('writes the version into the core card only', () => {
-    const [core, ...rest] = cards;
-
-    expect(cardSvg(core, 'light', '9.8.7')).toContain('>v9.8.7<');
-
-    for (const card of rest) {
-      expect(cardSvg(card, 'light', '9.8.7')).not.toContain('9.8.7');
+  it('shows no version on any card or in the README block', () => {
+    for (const card of cards) {
+      expect(cardSvg(card, 'light', '9.8.7'), card.name).not.toContain('9.8.7');
     }
+
+    expect(readmeBlock('9.8.7')).not.toContain('9.8.7');
   });
 
   it('gives Blok his doodle and blinking eyes in the core card', () => {
@@ -180,9 +178,7 @@ describe('README package cards', () => {
 
     for (const card of cards) {
       expect(block).toContain(`<a href="${card.url}">`);
-      expect(block).toContain(card.id === 'core'
-        ? `alt="${card.name} ${VERSION}: ${card.line}"`
-        : `alt="${card.name}: ${card.line}"`);
+      expect(block).toContain(`alt="${card.name}: ${card.line}"`);
       expect(block).toContain(`srcset="./static/packages/${card.id}-dark.svg"`);
     }
   });

@@ -70,19 +70,38 @@ Scope note: lint and test only the files you changed while iterating. The full-p
 
 ## Breaking Changes
 
-Blok is a published library. A change that alters a public surface lands on real consumers, and the user decides the version bump and the release notes.
+Blok is a published library. The user decides the version bump and the release notes.
 
-**Tell the user, in the reply, at the moment you make the change.** Say what breaks, who it breaks for, and what the migration is. Do not bury it in a list.
+**The one test:** after upgrading, must a consumer change their code, config, or stored data to keep things working? Yes → breaking. No → not breaking, however big the change looks. If you cannot name the line of consumer code that stops working, it is not breaking.
 
-**Label the commit.** Put `BREAKING` in the subject and a `BREAKING CHANGE:` line in the body giving the old behaviour, the new behaviour, and the migration step.
+**Breaking:**
+- Removing or renaming an exported symbol, an icon export, a public type in `types/`, or a config key.
+- Changing a type so code that compiled before no longer compiles.
+- Changing a tool's saved JSON shape, or how existing saved data loads.
+- Changing what a public API method accepts or returns (e.g. `markdownToBlocks` returning a different shape).
+- Removing or renaming a `DATA_ATTR` key or a `--blok-*` CSS variable. Changing a variable's value is not breaking.
+- Changing a config default so the same config turns a feature on or off, or changes saved data.
+- Raising the minimum Node version, a peer dependency range, or the Go module path.
 
-**Counts as breaking:** removing or renaming an exported symbol, a public type in `types/`, a config key, a data attribute, a CSS variable, or a field in a block's saved data; changing a default; changing a tool's saved JSON shape; anything a consumer's `tsc` or runtime would notice.
+**Not breaking** (ordinary `feat`/`fix`, no label, no notice):
+- Any change to the look: a redesign, layout, spacing, colours, corners, shadows, icon drawings, motion, menu geometry.
+- UI wording.
+- Adding, moving, or removing controls in Blok's own menus, toolbars, and cards (e.g. moving an item into a ⋯ menu), unless a config key or API controlled them.
+- Keyboard or focus behaviour inside Blok's own UI.
+- A fix that makes output correct: clipboard HTML/text, export output, paste results.
+- DOM structure and class names. They are not a public API; only `DATA_ATTR` keys and `--blok-*` variables are.
+- Bundle splitting, lazy loading, and performance, as long as every export still resolves.
+- Internals under `src/` with no published surface, tests, docs wording.
 
-**Does not count:** internals under `src/` with no published surface, tests, docs wording.
+A big visible change still belongs in the release notes. Say so in the commit body. Do not label it `BREAKING` for that.
+
+When unsure, ask the user before labelling. Do not label to be safe: a false `BREAKING` forces a major version bump.
+
+**When a change IS breaking:**
+- **Tell the user, in the reply, at the moment you make the change.** Say what breaks, who it breaks for, and what the migration is. Do not bury it in a list. If a compatible route exists, offer it first.
+- **Label the commit.** Put `BREAKING` in the subject and a `BREAKING CHANGE:` line in the body giving the old behaviour, the new behaviour, and the migration step.
 
 **Also does not count: a surface that never shipped.** If the thing you are changing was itself added after the last published release, no consumer can be on it, so changing or removing it is ordinary work — no `BREAKING` label, no notification. Check before labelling: `git tag --sort=-v:refname | head -1` for the last release, then `git log <tag>..HEAD -- <file>` to see whether the surface predates it.
-
-If the break is avoidable, say so and offer the compatible route before committing to it.
 
 ## Project Overview
 

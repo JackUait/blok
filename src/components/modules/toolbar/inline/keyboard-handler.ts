@@ -26,12 +26,19 @@ export class InlineKeyboardHandler {
    */
   private closeToolbar: () => void;
 
+  /**
+   * Whether the selection is text that spans blocks
+   */
+  private isCrossBlockTextSelection: () => boolean;
+
   constructor(
     getPopover: () => PopoverInline | null,
-    closeToolbar: () => void
+    closeToolbar: () => void,
+    isCrossBlockTextSelection: () => boolean = () => false
   ) {
     this.getPopover = getPopover;
     this.closeToolbar = closeToolbar;
+    this.isCrossBlockTextSelection = isCrossBlockTextSelection;
   }
 
   /**
@@ -99,6 +106,18 @@ export class InlineKeyboardHandler {
       event.preventDefault();
       event.stopImmediatePropagation();
       this.closeNestedPopover();
+
+      return;
+    }
+
+    /**
+     * Tab over text that spans blocks indents those blocks (Notion). The toolbar's
+     * Flipper listens in capture and would take the key, so the toolbar closes
+     * first; closing deactivates the Flipper before its listener runs.
+     */
+    if (event.key === 'Tab' && opened && !event.defaultPrevented && !mainFlipperHasFocus && !hasNestedPopover &&
+      this.isCrossBlockTextSelection()) {
+      this.closeToolbar();
 
       return;
     }

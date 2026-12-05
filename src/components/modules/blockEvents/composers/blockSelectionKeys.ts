@@ -1,5 +1,5 @@
 import type { Block } from '../../../block';
-import { blocksBetween } from '../../../selection/cross-block-range';
+import { applyDirectedSpanningSelection, blocksBetween } from '../../../selection/cross-block-range';
 import type { CrossBlockTextSelection } from '../../../selection/cross-block-range';
 import { SelectionUtils } from '../../../selection/index';
 import { areBlocksMergeable } from '../../../utils/blocks';
@@ -12,6 +12,8 @@ import { isPrintableKeyEvent } from '../utils/keyboard';
 import { BlockEventComposer } from './__base';
 import { canOutdent, getAdoptedSiblings, getIndentTarget } from './structural-siblings';
 import { isChildToolAllowed } from '../../../utils/child-tools';
+import { resolveCaretRange } from '../../collaboration/caret-position';
+import { hiddenAncestors } from '../../blockManager/new-block-placement';
 import { carriesReadOnly } from '../../../utils/read-only-blocks';
 import { deleteWithTrashToast } from '../../../utils/trash-toast';
 import { askBeforeDelete, deleteAsker, holdsLockedRoot, isAskingBeforeDelete, selectionHoldsAsker } from '../../../utils/delete-confirm';
@@ -110,8 +112,9 @@ export class BlockSelectionKeys extends BlockEventComposer {
    * Update depth of the given list items.
    * @param listItems - the list blocks to re-depth
    * @param delta - depth change (+1 for indent, -1 for outdent)
+   * @param select - mark the re-rendered blocks selected; off for a text selection
    */
-  private async updateListItemsDepth(listItems: Block[], delta: number): Promise<void> {
+  private async updateListItemsDepth(listItems: Block[], delta: number, select = true): Promise<void> {
     const { BlockSelection, BlockManager } = this.Blok;
 
     const blockIndices = listItems
@@ -132,7 +135,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
         depth: Math.max(0, this.getListBlockDepth(block) + delta),
       });
 
-      newBlock.selected = true;
+      newBlock.selected = select;
     }
 
     BlockSelection.clearCache();
@@ -147,7 +150,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
     const { BlockSelection } = this.Blok;
 
     if (!BlockSelection.anyBlockSelected) {
-      return false;
+      return this.indentTextSelection(event);
     }
 
     const selectedBlocks = BlockSelection.selectedBlocks;
@@ -178,7 +181,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
        */
       if (event.shiftKey) {
         this.outdentListItemsStructurally(listItems);
-        this.outdentFlatListItems(listItems);
+        void this.outdentFlatListItems(listItems);
       } else {
         this.indentSelectedBlocksStructurally(listItems);
       }
@@ -208,6 +211,114 @@ export class BlockSelectionKeys extends BlockEventComposer {
     }
 
     return true;
+  }
+
+  /**
+   * Tab/Shift+Tab over a text selection that spans blocks: the blocks it touches
+   * move like a block selection, and the same characters stay selected (Notion).
+   * Every kind of block nests by the tree here, lists included.
+   * @param event - the Tab keydown
+   * @returns true when there was such a selection
+   */
+  private indentTextSelection(event: KeyboardEvent): boolean {
+    const { BlockManager, CrossBlockSelection, ReadOnly, YjsManager } = this.Blok;
+    const selection = ReadOnly.isEnabled ? null : CrossBlockSelection.textSelection;
+
+    // In a table cell, Tab moves between cells (the table's own handler).
+    if (selection === null || selection.startBlock.holder.closest('[data-blok-table-cell-blocks]') !== null) {
+      return false;
+    }
+
+    event.preventDefault();
+
+    const first = BlockManager.getBlockIndex(selection.startBlock);
+    const last = BlockManager.getBlockIndex(selection.endBlock);
+    // Every block from the first to the last, so one with no text in between moves too.
+    const blocks = BlockManager.blocks.slice(Math.min(first, last), Math.max(first, last) + 1);
+    const allListItems = blocks.every((block) => block.name === LIST_TOOL_NAME);
+    const restore = this.snapshotTextSelection(selection.range);
+
+    const move = (): void => {
+      if (!event.shiftKey) {
+        this.indentSelectedBlocksStructurally(blocks);
+      } else if (allListItems) {
+        this.outdentListItemsStructurally(blocks);
+      } else {
+        this.outdentSelectedBlocksStructurally(blocks);
+      }
+      blocks
+        .flatMap((block) => hiddenAncestors(block, (id) => BlockManager.getBlockById(id)).reverse())
+        .forEach((parent) => parent.call('expand'));
+      // Inside the move group: its caret-after is read when the group ends.
+      restore();
+    };
+
+    if (typeof YjsManager?.transactMoves === 'function') {
+      YjsManager.transactMoves(move);
+    } else {
+      move();
+    }
+
+    if (event.shiftKey && allListItems) {
+      void this.outdentFlatListItems(blocks, false)?.then(restore);
+    }
+
+    return true;
+  }
+
+  /**
+   * Record a range as block id, input and character offset, so it can be put
+   * back after the blocks under it re-render or move.
+   * @param range - the spanning range
+   * @returns a function that re-applies it, keeping its direction
+   */
+  private snapshotTextSelection(range: Range): () => void {
+    const { BlockManager } = this.Blok;
+    const live = SelectionUtils.get();
+    const backward = live !== null && live.anchorNode === range.endContainer && live.anchorOffset === range.endOffset;
+
+    const record = (node: Node, offset: number): { blockId: string; input: number; offset: number } | null => {
+      const block = BlockManager.getBlockByChildNode(node);
+      const input = block?.inputs.findIndex((candidate) => candidate.contains(node)) ?? -1;
+      const host = block?.inputs[input];
+
+      if (block === undefined || host === undefined) {
+        return null;
+      }
+      const before = document.createRange();
+
+      before.selectNodeContents(host);
+      before.setEnd(node, offset);
+
+      return { blockId: block.id, input, offset: before.toString().length };
+    };
+
+    const start = record(range.startContainer, range.startOffset);
+    const end = record(range.endContainer, range.endOffset);
+
+    const resolve = (point: typeof start): { node: Node; offset: number } | null => {
+      const host = point === null ? undefined : BlockManager.getBlockById(point.blockId)?.inputs[point.input];
+      const caret = point === null || host === undefined ? null : resolveCaretRange(host, point.offset);
+
+      return caret === null ? null : { node: caret.startContainer, offset: caret.startOffset };
+    };
+
+    return () => {
+      const from = resolve(start);
+      const to = resolve(end);
+
+      if (from === null || to === null) {
+        return;
+      }
+      // The moved holders are not laid out yet; Chrome then sometimes collapses
+      // a range added across them. Forcing layout first keeps it.
+      void document.body.offsetHeight;
+      if (backward) {
+        applyDirectedSpanningSelection(to, from);
+      } else {
+        applyDirectedSpanningSelection(from, to);
+      }
+    };
   }
 
   /**
@@ -307,13 +418,17 @@ export class BlockSelectionKeys extends BlockEventComposer {
    * matching the legacy flat multi-select semantics. Structurally nested items are
    * handled separately by {@link outdentListItemsStructurally}.
    * @param listItems - the selected list blocks, in document order
+   * @param select - mark the re-rendered blocks selected
+   * @returns the pending update, or undefined when nothing moves
    */
-  private outdentFlatListItems(listItems: Block[]): void {
+  private outdentFlatListItems(listItems: Block[], select = true): Promise<void> | undefined {
     const flatItems = listItems.filter((block) => block.parentId === null);
 
     if (flatItems.length > 0 && flatItems.every((block) => this.getListBlockDepth(block) > 0)) {
-      void this.updateListItemsDepth(flatItems, -1);
+      return this.updateListItemsDepth(flatItems, -1, select);
     }
+
+    return undefined;
   }
 
   /**

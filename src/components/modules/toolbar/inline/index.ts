@@ -214,7 +214,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     this.popoverBuilder = new InlinePopoverBuilder(getBlok, () => this.Blok.I18n);
     this.keyboardHandler = new InlineKeyboardHandler(
       () => this.popover as PopoverInline | null,
-      () => this.close()
+      () => this.close(),
+      () => this.Blok.CrossBlockSelection.textSelection !== null
     );
     this.lifecycleManager = new InlineLifecycleManager(getBlok, () => this.initialize());
 

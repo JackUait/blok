@@ -81,9 +81,12 @@ test.describe('list multi-select keyboard nesting (Notion parity)', () => {
   test('M-9: multi-select Tab nests every selected item structurally (survives reload)', async ({ page }) => {
     await boot(page, [li('a'), li('b'), li('c')]);
 
-    // Select 'b' + 'c' as a block-level range, then indent both.
+    // Select 'b' + 'c' as a block-level range, then indent both. End first: a
+    // click can land mid-text, and Shift+ArrowDown from there selects text instead.
     await page.getByText('b', { exact: true }).click();
+    await page.keyboard.press('End');
     await page.keyboard.press('Shift+ArrowDown');
+    await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(2);
     await page.keyboard.press('Tab');
 
     // Both nest under 'a' as true children (parent set), not a flat depth bump.
@@ -102,7 +105,7 @@ test.describe('list multi-select keyboard nesting (Notion parity)', () => {
     await expect.poll(() => layout(page)).toEqual(['a/root', 'b@1/nested', 'c@1/nested']);
   });
 
-  test('M-8: Shift+Tab outdents nested items and leaves root items in place', async ({ page }) => {
+  test('M-8: from the end of a root item, Shift+ArrowUp then Shift+Tab outdents the nested item above', async ({ page }) => {
     // Seed 'a' at root with 'b' nested under it, and 'c' at root.
     await boot(page, [
       { id: 'a', type: 'list', data: { style: 'unordered', text: 'a' } },
@@ -112,12 +115,16 @@ test.describe('list multi-select keyboard nesting (Notion parity)', () => {
 
     await expect.poll(() => layout(page)).toEqual(['a/root', 'b@1/nested', 'c/root']);
 
-    // Select the root 'c' and nested 'b' upward across their parent boundary.
+    // Caret at the END of 'c'. A click can land before or after the one letter,
+    // and the two give different gestures: from the start, Shift+ArrowUp selects
+    // blocks, and the range lifts to ['a', 'c']; from the end it cannot draw a text
+    // range into 'b' (another container), so the caret moves into 'b'.
     await page.getByText('c', { exact: true }).click();
+    await page.keyboard.press('End');
     await page.keyboard.press('Shift+ArrowUp');
     await page.keyboard.press('Shift+Tab');
 
-    // 'b' outdents to the root; 'c' (already leftmost) stays put — no all-or-nothing.
+    // 'b' outdents to the root; 'c' (already leftmost) stays put.
     await expect.poll(() => layout(page)).toEqual(['a/root', 'b/root', 'c/root']);
   });
 });

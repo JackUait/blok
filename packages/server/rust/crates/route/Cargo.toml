@@ -1,14 +1,16 @@
 [package]
 name = "blok-route"
-version = "0.0.0"
+version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
+description = "Internal part of blok-server (routing). Not a stable API."
+publish = true
 
 [dependencies]
-blok-dotnet = { path = "../dotnet" }
-blok-http = { path = "../http" }
+blok-dotnet.workspace = true
+blok-http.workspace = true
 
 [dev-dependencies]
 blok-jsjson = { path = "../jsjson" }

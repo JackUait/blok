@@ -1,20 +1,22 @@
 [package]
 name = "blok-collab-synchttp"
-version = "0.0.0"
+version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
+description = "Internal part of blok-server (collaboration sync socket). Not a stable API."
+publish = true
 
 [dependencies]
-blok-auth = { path = "../auth" }
-blok-collab = { path = "../collab" }
-blok-collab-wire = { path = "../collab-wire" }
-blok-dotnet = { path = "../dotnet" }
-blok-http = { path = "../http" }
-blok-route = { path = "../route" }
-blok-ticket = { path = "../ticket" }
-blok-ws = { path = "../ws" }
+blok-auth.workspace = true
+blok-collab.workspace = true
+blok-collab-wire.workspace = true
+blok-dotnet.workspace = true
+blok-http.workspace = true
+blok-route.workspace = true
+blok-ticket.workspace = true
+blok-ws.workspace = true
 tokio = { version = "1", features = ["io-util", "macros", "rt", "sync", "time"] }
 
 [dev-dependencies]

@@ -1,4 +1,4 @@
-// Release helpers for the Rust crates that `cargo install blok-mcp` needs.
+// Release helpers for the Rust crates that `cargo install blok-mcp` and `cargo install blok-server` need.
 
 /**
  * Moves the Rust workspace to the release version: `[workspace.package]`

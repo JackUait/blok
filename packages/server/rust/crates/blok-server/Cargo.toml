@@ -1,10 +1,12 @@
 [package]
 name = "blok-server"
-version = "0.0.0"
+version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
+description = "Blok's document server, built in Rust: storage, uploads and live collaboration."
+publish = true
 
 [lib]
 name = "blok_server"
@@ -19,10 +21,10 @@ path = "src/main.rs"
 conformance = ["blok-blokserver/conformance"]
 
 [dependencies]
-blok-blokserver = { path = "../blokserver" }
-blok-dotnet = { path = "../dotnet" }
-blok-http = { path = "../http" }
-blok-jsjson = { path = "../jsjson" }
+blok-blokserver.workspace = true
+blok-dotnet.workspace = true
+blok-http.workspace = true
+blok-jsjson.workspace = true
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "signal", "sync", "time", "net"] }
 
 [dev-dependencies]

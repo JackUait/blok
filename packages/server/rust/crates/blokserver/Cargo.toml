@@ -1,38 +1,40 @@
 [package]
 name = "blok-blokserver"
-version = "0.0.0"
+version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
+description = "Internal part of blok-server (routes and wiring). Not a stable API."
+publish = true
 
 [features]
 # The conformance build: blokserver's conformance.go.
 conformance = []
 
 [dependencies]
-blok-auth = { path = "../auth" }
-blok-blob = { path = "../blob" }
-blok-blokagent = { path = "../blokagent" }
-blok-blokdocs = { path = "../blokdocs" }
-blok-collab = { path = "../collab" }
-blok-collab-collabhttp = { path = "../collab-collabhttp" }
-blok-collab-convert = { path = "../collab-convert" }
-blok-collab-docendpoint = { path = "../collab-docendpoint" }
-blok-collab-journal = { path = "../collab-journal" }
-blok-collab-room = { path = "../collab-room" }
-blok-collab-synchttp = { path = "../collab-synchttp" }
-blok-collab-workingset = { path = "../collab-workingset" }
-blok-dotnet = { path = "../dotnet" }
-blok-framecheck = { path = "../framecheck" }
-blok-http = { path = "../http" }
-blok-jsjson = { path = "../jsjson" }
-blok-jsruntime = { path = "../jsruntime" }
-blok-mediatype = { path = "../mediatype" }
-blok-outbound = { path = "../outbound" }
-blok-route = { path = "../route" }
-blok-ticket = { path = "../ticket" }
-blok-unfurl = { path = "../unfurl" }
+blok-auth.workspace = true
+blok-blob.workspace = true
+blok-blokagent.workspace = true
+blok-blokdocs.workspace = true
+blok-collab.workspace = true
+blok-collab-collabhttp.workspace = true
+blok-collab-convert.workspace = true
+blok-collab-docendpoint.workspace = true
+blok-collab-journal.workspace = true
+blok-collab-room.workspace = true
+blok-collab-synchttp.workspace = true
+blok-collab-workingset.workspace = true
+blok-dotnet.workspace = true
+blok-framecheck.workspace = true
+blok-http.workspace = true
+blok-jsjson.workspace = true
+blok-jsruntime.workspace = true
+blok-mediatype.workspace = true
+blok-outbound.workspace = true
+blok-route.workspace = true
+blok-ticket.workspace = true
+blok-unfurl.workspace = true
 getrandom = "0.4"
 tokio = { version = "1", features = ["fs", "io-util", "rt", "sync", "time"] }
 

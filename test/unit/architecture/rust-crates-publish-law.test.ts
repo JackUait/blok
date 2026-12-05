@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { publishedCrates } from '../../../scripts/release-cargo.mjs';
 
 /**
- * `cargo install blok-mcp` builds from crates.io, so blok-mcp and every crate
- * it needs at run time must be published, carry the release version, and
+ * `cargo install blok-mcp` and `cargo install blok-server` build from
+ * crates.io, so both and every crate they need at run time must be published, carry the release version, and
  * build from their own folder alone.
  */
 const ROOT = path.resolve(__dirname, '../../..');
@@ -60,6 +60,7 @@ const closure = (): string[] => {
   };
 
   walk('blok-mcp');
+  walk('blok-server');
 
   return [...seen].sort();
 };
@@ -68,7 +69,7 @@ const releaseVersion = (JSON.parse(read(path.join(ROOT, 'package.json'))) as { v
 const workspace = read(path.join(RUST, 'Cargo.toml'));
 
 describe('Rust crates published to crates.io', () => {
-  it('publishes exactly blok-mcp and its run-time crates', () => {
+  it('publishes exactly blok-mcp, blok-server and their run-time crates', () => {
     expect([...publishedCrates(workspace)].sort()).toEqual(closure());
   });
 

@@ -1,13 +1,15 @@
 [package]
 name = "blok-ws"
-version = "0.0.0"
+version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-publish.workspace = true
+repository.workspace = true
+description = "Internal part of blok-server (WebSocket). Not a stable API."
+publish = true
 
 [dependencies]
-blok-http = { path = "../http" }
+blok-http.workspace = true
 tokio = { version = "1", features = ["net", "io-util", "time", "rt", "sync", "macros"] }
 sha1 = "0.10"
 base64 = "0.22"

@@ -1,4 +1,4 @@
-// Publishes blok-mcp and the crates it needs to crates.io, in dependency order.
+// Publishes blok-mcp, blok-server and the crates they need to crates.io, in dependency order.
 // Usage: node scripts/publish-rust-crates.mjs <version> [--dry-run]
 
 import { spawnSync } from 'node:child_process';

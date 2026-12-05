@@ -93,14 +93,14 @@ dependencies = [
 
 [[package]]
 name = "blok-auth"
-version = "0.0.0"
+version = "3.0.0"
 dependencies = [
  "blok-http",
 ]
 
 [[package]]
 name = "blok-blob"
-version = "0.0.0"
+version = "3.0.0"
 dependencies = [
  "blok-collab-workingset",
  "blok-dotnet",
@@ -145,7 +145,7 @@ dependencies = [
 
 [[package]]
 name = "blok-blokserver"
-version = "0.0.0"
+version = "3.0.0"
 dependencies = [
  "blok-auth",
  "blok-blob",
@@ -201,7 +201,7 @@ version = "3.0.0"
 
 [[package]]
 name = "blok-collab-collabhttp"
-version = "0.0.0"
+version = "3.0.0"
 dependencies = [
  "blok-auth",
  "blok-collab",
@@ -299,7 +299,7 @@ dependencies = [
 
 [[package]]
 name = "blok-collab-synchttp"
-version = "0.0.0"
+version = "3.0.0"
 dependencies = [
  "base64 0.22.1",
  "blok-auth",
@@ -344,7 +344,7 @@ dependencies = [
 
 [[package]]
 name = "blok-framecheck"
-version = "0.0.0"
+version = "3.0.0"
 dependencies = [
  "base64 0.22.1",
  "blok-dotnet",
@@ -447,7 +447,7 @@ dependencies = [
 
 [[package]]
 name = "blok-route"
-version = "0.0.0"
+version = "3.0.0"
 dependencies = [
  "blok-dotnet",
  "blok-http",
@@ -457,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "blok-server"
-version = "0.0.0"
+version = "3.0.0"
 dependencies = [
  "blok-blokserver",
  "blok-collab-workingset",
@@ -480,7 +480,7 @@ dependencies = [
 
 [[package]]
 name = "blok-unfurl"
-version = "0.0.0"
+version = "3.0.0"
 dependencies = [
  "base64 0.22.1",
  "blok-dotnet",
@@ -491,7 +491,7 @@ dependencies = [
 
 [[package]]
 name = "blok-ws"
-version = "0.0.0"
+version = "3.0.0"
 dependencies = [
  "base64 0.22.1",
  "blok-http",

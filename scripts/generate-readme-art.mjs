@@ -1,4 +1,4 @@
-// Draws the buttons, cards, step headings and footer strip of README.md and CONTRIBUTING.md, and fills the blocks that show them.
+// Draws the buttons, cards, step headings and footer strip of README.md, CONTRIBUTING.md and SECURITY.md, and fills the blocks that show them.
 // Usage: node scripts/generate-readme-art.mjs
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -40,6 +40,8 @@ const ICONS = {
   bug: () => `<g ${LINE}><rect x="6.5" y="6.5" width="7" height="9.5" rx="3.5"/><path d="M7.75 6.5a2.25 2.25 0 0 1 4.5 0M3.5 9h3M13.5 9h3M3.5 13.5h3M13.5 13.5h3M10 9.5v6.5"/></g>`,
   idea: () => `<path ${LINE} d="M7.5 13.5a4.75 4.75 0 1 1 5 0V15h-5v-1.5ZM8 17.25h4"/>`,
   lock: () => `<g ${LINE}><rect x="4.5" y="9" width="11" height="7.5" rx="2"/><path d="M7 9V6.75a3 3 0 0 1 6 0V9"/></g>`,
+  clock: () => `<g ${LINE}><circle cx="10" cy="10" r="6.75"/><path d="M10 6.25V10l2.5 1.75"/></g>`,
+  shield: () => `<path ${LINE} d="M10 3 4.5 5.25v4.5c0 3.4 2.3 6 5.5 7.25 3.2-1.25 5.5-3.85 5.5-7.25v-4.5L10 3ZM7.75 10l1.6 1.6 3-3.2"/>`,
   scales: () => `<path ${LINE} d="M10 3.5v13M6.5 16.5h7M4.75 6h10.5M4.75 6 2.9 11a2 2 0 0 0 3.7 0L4.75 6ZM15.25 6 13.4 11a2 2 0 0 0 3.7 0L15.25 6Z"/>`,
 };
 
@@ -82,9 +84,18 @@ export const CONTRIBUTING_STEPS = [
   { label: 'Open a pull request', width: 200 },
 ];
 
+// SECURITY.md's one action. `text` leaves room for the words in the reader's own font.
+export const REPORT = { label: 'Report a vulnerability privately', url: 'https://github.com/JackUait/blok/security/advisories/new', text: 262 };
+
+// The policy's two promises. The same words stand in SECURITY.md's text: a picture alone is not a promise.
+export const SECURITY_FACTS = [
+  { id: 'ack', label: 'Within 5 business days', line: 'You get an acknowledgment', icon: 'clock' },
+  { id: 'fix', label: 'Within 90 days of that', line: 'A fix is released, or a public advisory is published', icon: 'shield' },
+];
+
 export const README_BLOCKS = ['buttons', 'try', 'foot'];
 /** Which generated blocks each file holds. */
-export const FILE_BLOCKS = { 'README.md': README_BLOCKS, 'CONTRIBUTING.md': ['doors', 'foot'] };
+export const FILE_BLOCKS = { 'README.md': README_BLOCKS, 'CONTRIBUTING.md': ['doors', 'foot'], 'SECURITY.md': ['report', 'facts', 'foot'] };
 
 const TRY = { label: 'Try it yourself', url: 'https://blokeditor.com/demo', text: 112 };
 const GAP = 8;
@@ -151,16 +162,27 @@ function stepSvg(step, n, theme) {
   return frame(step.width, 24, `${n}. ${[step.label, step.quiet].filter(Boolean).join(' ')}`, body);
 }
 
-/** A card in the look of the README's package cards: 272 wide, three to a row. */
-function doorSvg(door, theme, last) {
+/** A card in the look of the README's package cards: three to a row are 272 wide, two are 412. */
+function doorSvg(door, theme, last, width = 272) {
   const colors = THEMES[theme];
-  const body = `<rect width="272" height="68" rx="10" fill="${colors.fill}"/>`
+  const body = `<rect width="${width}" height="68" rx="10" fill="${colors.fill}"/>`
     + `<rect x="12" y="14" width="40" height="40" rx="9" fill="${colors.ink}" fill-opacity=".14"/>`
     + icon(door.icon, 22, 24, colors.ink)
     + `<text x="64" y="31" font-size="14" font-weight="600" fill="${colors.ink}">${esc(door.label)}</text>`
     + `<text x="64" y="49" font-size="12" fill="${colors.muted}">${esc(door.line)}</text>`;
 
-  return frame(272 + (last ? 0 : GAP), 68, `${door.label}: ${door.line}`, body);
+  return frame(width + (last ? 0 : GAP), 68, `${door.label}: ${door.line}`, body);
+}
+
+function reportSvg(theme) {
+  const colors = THEMES[theme];
+  const width = 16 + 20 + 8 + REPORT.text + 8 + 20 + 18;
+  const body = `<rect width="${width}" height="46" rx="10" fill="${colors.ink}"/>`
+    + icon('lock', 16, 13, colors.page)
+    + `<text x="44" y="29" font-size="16" font-weight="600" fill="${colors.page}">${esc(REPORT.label)}</text>`
+    + icon('arrow', width - 18 - 20, 13, colors.page);
+
+  return frame(width, 46, REPORT.label, body);
 }
 
 const footLinkWidth = (link, last) => 14 + 20 + 6 + link.text + (last ? 14 : 0);
@@ -227,6 +249,10 @@ export function artFiles() {
     DOORS.forEach((door, at) => {
       files[`door-${door.id}-${theme}.svg`] = doorSvg(door, theme, at === DOORS.length - 1);
     });
+    files[`report-${theme}.svg`] = reportSvg(theme);
+    SECURITY_FACTS.forEach((fact, at) => {
+      files[`fact-${fact.id}-${theme}.svg`] = doorSvg(fact, theme, at === SECURITY_FACTS.length - 1, 412);
+    });
 
     files[`foot-blok-${theme}.svg`] = footBlokSvg(theme);
     FOOT_LINKS.forEach((link, at) => {
@@ -256,7 +282,11 @@ export function readmeBlocks() {
 
   const doors = DOORS.map((door) => `<a href="${door.url}">${picture(`door-${door.id}`, share(`door-${door.id}`), `${door.label}: ${door.line}`)}</a>`).join('');
 
+  const facts = SECURITY_FACTS.map((fact) => picture(`fact-${fact.id}`, share(`fact-${fact.id}`), `${fact.label}: ${fact.line}`)).join('');
+
   return {
+    report: `<p align="center">\n<a href="${REPORT.url}">${picture('report', `width="${widthOf('report')}" height="46"`, REPORT.label)}</a>\n</p>`,
+    facts: `<p>\n${facts}\n</p>`,
     doors: `<p>\n${doors}\n</p>`,
     buttons: `<p align="center">\n${buttons}\n</p>`,
     try: `<p align="center">\n<a href="${TRY.url}">${picture('try', `width="${widthOf('try')}" height="46"`, TRY.label)}</a>\n</p>`,

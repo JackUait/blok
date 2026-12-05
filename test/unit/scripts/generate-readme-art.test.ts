@@ -10,6 +10,8 @@ import {
   FILE_BLOCKS,
   FOOT_LINKS,
   README_BLOCKS,
+  REPORT,
+  SECURITY_FACTS,
   STEPS,
   artFiles,
   readmeBlocks,
@@ -18,6 +20,7 @@ import {
 const ROOT = join(__dirname, '../../..');
 const README = readFileSync(join(ROOT, 'README.md'), 'utf-8');
 const CONTRIBUTING = readFileSync(join(ROOT, 'CONTRIBUTING.md'), 'utf-8');
+const SECURITY = readFileSync(join(ROOT, 'SECURITY.md'), 'utf-8');
 
 const widthOf = (svg: string): number => Number(/ width="([\d.]+)"/.exec(svg)?.[1]);
 
@@ -303,6 +306,86 @@ describe('CONTRIBUTING.md', () => {
     expect(commitlint).toContain(`'${sample?.[1]}'`);
     expect(commitlint).toContain("'header-max-length': [2, 'always', 100]");
     expect(CONTRIBUTING).toContain('100 characters');
+  });
+});
+
+describe('SECURITY report button', () => {
+  it('is one ink button that opens a private report', () => {
+    const files = artFiles();
+    const block = readmeBlocks().report;
+
+    expect(REPORT.url).toBe('https://github.com/JackUait/blok/security/advisories/new');
+    expect(block).toContain(`<a href="${REPORT.url}">`);
+    expect(block).toContain(`alt="${REPORT.label}"`);
+    expect(files['report-light.svg']).toContain(`>${REPORT.label}<`);
+    expect(/<rect[^>]*fill="(#[0-9a-f]{6})"/.exec(files['report-light.svg'])?.[1]).toBe('#1f2328');
+    expect(/<rect[^>]*fill="(#[0-9a-f]{6})"/.exec(files['report-dark.svg'])?.[1]).toBe('#f0f6fc');
+  });
+});
+
+describe('SECURITY fact cards', () => {
+  it('state the two promises: 5 business days, then 90 days', () => {
+    const files = artFiles();
+
+    expect(SECURITY_FACTS.map((fact) => fact.label)).toEqual(['Within 5 business days', 'Within 90 days of that']);
+    expect(SECURITY_FACTS.map((fact) => fact.line)).toEqual(['You get an acknowledgment', 'A fix is released, or a public advisory is published']);
+
+    for (const fact of SECURITY_FACTS) {
+      expect(files[`fact-${fact.id}-dark.svg`], fact.id).toContain(`>${fact.label}<`);
+      expect(files[`fact-${fact.id}-dark.svg`], fact.id).toContain(`>${fact.line}<`);
+      expect(readmeBlocks().facts).toContain(`alt="${fact.label}: ${fact.line}"`);
+    }
+  });
+
+  it('fill the line as two cards, 8 apart', () => {
+    const widths = [...readmeBlocks().facts.matchAll(/width="([\d.]+)%"/g)].map((match) => Number(match[1]));
+
+    expect(widths).toHaveLength(2);
+    expect(widths[0] + widths[1]).toBeLessThanOrEqual(100);
+    expect(widths[0] + widths[1]).toBeGreaterThan(99.5);
+    expect(widthOf(artFiles()['fact-ack-light.svg'])).toBe(420);
+    expect(widthOf(artFiles()['fact-fix-light.svg'])).toBe(412);
+  });
+});
+
+describe('SECURITY.md', () => {
+  it('holds its generated blocks', () => {
+    const blocks = readmeBlocks();
+
+    expect(FILE_BLOCKS['SECURITY.md']).toEqual(['report', 'facts', 'foot']);
+
+    for (const name of FILE_BLOCKS['SECURITY.md']) {
+      const start = `<!-- art:${name}:start (drawn by scripts/generate-readme-art.mjs) -->`;
+      const end = `<!-- art:${name}:end -->`;
+      const from = SECURITY.indexOf(start);
+      const to = SECURITY.indexOf(end);
+
+      expect(from, name).toBeGreaterThan(-1);
+      expect(to, name).toBeGreaterThan(from);
+      expect(SECURITY.slice(from + start.length, to).trim(), name).toBe(blocks[name].trim());
+    }
+  });
+
+  // A picture is not enough for a promise: each one is also in the page's own words.
+  it('keeps every promise and instruction of the policy in real text', () => {
+    const text = SECURITY.replace(/<!-- art:[\s\S]*?:end -->/g, '').replace(/\s+/g, ' ');
+
+    for (const phrase of [
+      'https://github.com/JackUait/blok/security/advisories/new',
+      'Security → Advisories → Report a vulnerability',
+      'do **not** open a public issue, a discussion, or a pull request',
+      'within **5 business days**',
+      'within **90 days**',
+      'the advisory is published anyway',
+      'credit you in the advisory',
+      'do not test against anyone else\'s live deployment',
+      '**Only the current version receives fixes.**',
+      'blok-server --no-unfurl',
+      '`@bloklabs/core` and the framework adapters',
+      'Out of scope:',
+    ]) {
+      expect(text, phrase).toContain(phrase);
+    }
   });
 });
 

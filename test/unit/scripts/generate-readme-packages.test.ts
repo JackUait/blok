@@ -30,8 +30,8 @@ describe('README package cards', () => {
       '@bloklabs/server', 'blok-server',
       'blokserver', 'blok-server',
       'Blok.Server.AspNetCore', 'Blok.Server',
-      '@bloklabs/mcp', 'blok-mcp', 'blokmcp',
-      'Blok.Mcp', 'Blok.Server.Mcp',
+      '@bloklabs/mcp', 'blokmcp', 'blok-mcp',
+      'Blok.Server.Mcp', 'Blok.Mcp',
       '@bloklabs/presets', '@bloklabs/cli',
     ]);
   });
@@ -42,6 +42,21 @@ describe('README package cards', () => {
 
     expect(row?.map((card) => card.id)).toEqual(['go-server', 'rust-server']);
     expect(row?.[1]).toMatchObject({ name: 'blok-server', icon: 'rust', url: 'https://crates.io/crates/blok-server' });
+  });
+
+  it('orders the MCP server row like the Server row: Node, Go, Rust, ASP.NET, plain .NET', () => {
+    const idsOf = (label: string): string[] => (GROUPS.find((group) => group.label === label)?.rows.flat() ?? []).map((card) => card.id);
+
+    expect(idsOf('Server')).toEqual(['server', 'docker', 'go-server', 'rust-server', 'aspnetcore', 'dotnet-server']);
+    expect(idsOf('MCP server')).toEqual(['mcp', 'go-mcp', 'rust-mcp', 'aspnetcore-mcp', 'dotnet-mcp']);
+  });
+
+  it('gives the two ASP.NET cards one mark and the two plain .NET cards another', () => {
+    const iconOf = (id: string): string | undefined => cards.find((card) => card.id === id)?.icon;
+
+    expect(iconOf('aspnetcore-mcp')).toBe(iconOf('aspnetcore'));
+    expect(iconOf('dotnet-mcp')).toBe(iconOf('dotnet-server'));
+    expect(iconOf('aspnetcore')).not.toBe(iconOf('dotnet-server'));
   });
 
   it('labels the rows the way the README shows them', () => {

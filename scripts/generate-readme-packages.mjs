@@ -33,11 +33,11 @@ export const GROUPS = [
   ]] },
   { label: 'MCP server', rows: [[
     { id: 'mcp', name: '@bloklabs/mcp', icon: 'mcp', url: `${NPM}@bloklabs/mcp`, line: 'For Node. Run it with npx' },
-    { id: 'rust-mcp', name: 'blok-mcp', icon: 'rust', url: 'https://crates.io/crates/blok-mcp', line: 'Rust crate: install or embed' },
     { id: 'go-mcp', name: 'blokmcp', icon: 'go', url: `${GO}/blokmcp`, line: 'Go: install or embed' },
+    { id: 'rust-mcp', name: 'blok-mcp', icon: 'rust', url: 'https://crates.io/crates/blok-mcp', line: 'Rust crate: install or embed' },
   ], [
-    { id: 'dotnet-mcp', name: 'Blok.Mcp', icon: 'dotnet', url: `${NUGET}Blok.Mcp`, line: 'A ready program. Install it as a .NET tool and run it' },
-    { id: 'aspnetcore-mcp', name: 'Blok.Server.Mcp', icon: 'nuget', url: `${NUGET}Blok.Server.Mcp`, line: 'An MCP endpoint, mounted in your ASP.NET Core app' },
+    { id: 'aspnetcore-mcp', name: 'Blok.Server.Mcp', icon: 'dotnet', url: `${NUGET}Blok.Server.Mcp`, line: 'An MCP endpoint, mounted in your ASP.NET Core app' },
+    { id: 'dotnet-mcp', name: 'Blok.Mcp', icon: 'nuget', url: `${NUGET}Blok.Mcp`, line: 'A ready program. Install it as a .NET tool and run it' },
   ]] },
   { label: 'Helpers', rows: [[
     { id: 'presets', name: '@bloklabs/presets', icon: 'upload', url: `${NPM}@bloklabs/presets`, line: 'File uploads to S3, Supabase, Cloudinary or IndexedDB' },

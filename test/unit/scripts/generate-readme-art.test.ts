@@ -13,14 +13,13 @@ import {
 } from '../../../scripts/generate-readme-art.mjs';
 
 const ROOT = join(__dirname, '../../..');
-const VERSION = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8')) as { version: string }).version;
 const README = readFileSync(join(ROOT, 'README.md'), 'utf-8');
 
 const widthOf = (svg: string): number => Number(/ width="([\d.]+)"/.exec(svg)?.[1]);
 
 describe('README buttons', () => {
   it('draws the four links in order, each in both themes', () => {
-    const files = artFiles(VERSION);
+    const files = artFiles();
 
     expect(BUTTONS.map((button) => button.label)).toEqual(['Live demo', 'Docs', 'API reference', 'Coming from Editor.js']);
 
@@ -31,7 +30,7 @@ describe('README buttons', () => {
   });
 
   it('fills only the demo button with ink', () => {
-    const files = artFiles(VERSION);
+    const files = artFiles();
     const fillOf = (id: string): string | undefined => /<rect[^>]*fill="(#[0-9a-f]{6})"/.exec(files[`btn-${id}-light.svg`])?.[1];
 
     expect(fillOf('demo')).toBe('#1f2328');
@@ -41,7 +40,7 @@ describe('README buttons', () => {
   });
 
   it('bakes an 8px gap after every button but the last, because a README cannot space them', () => {
-    const files = artFiles(VERSION);
+    const files = artFiles();
     const plateOf = (id: string): number => Number(/<rect width="([\d.]+)"/.exec(files[`btn-${id}-light.svg`])?.[1]);
 
     expect(widthOf(files['btn-demo-light.svg']) - plateOf('demo')).toBe(8);
@@ -53,7 +52,7 @@ describe('README buttons', () => {
 describe('README icons', () => {
   // The editor's icons set fill="none" on their <svg>, which is left behind when only the inside is taken.
   it('draws line icons as lines, not as filled shapes', () => {
-    const files = artFiles(VERSION);
+    const files = artFiles();
 
     for (const name of ['btn-docs-light.svg', 'btn-api-light.svg', 'btn-migrate-dark.svg', 'try-light.svg', 'foot-docs-dark.svg', 'foot-contributing-light.svg']) {
       expect(files[name], name).toContain('stroke="currentColor"');
@@ -62,7 +61,7 @@ describe('README icons', () => {
   });
 
   it('marks the Telegram link with Telegram\'s own mark, in the strip\'s ink', () => {
-    const files = artFiles(VERSION);
+    const files = artFiles();
 
     // The mark's first move, from Simple Icons.
     expect(files['foot-telegram-light.svg']).toContain('d="M11.944 0A12 12 0 0 0 0 12');
@@ -72,13 +71,13 @@ describe('README icons', () => {
   });
 
   it('keeps the play triangle solid', () => {
-    expect(artFiles(VERSION)['btn-demo-light.svg']).toMatch(/<path d="M7 5\.75[^"]*" fill="currentColor"/);
+    expect(artFiles()['btn-demo-light.svg']).toMatch(/<path d="M7 5\.75[^"]*" fill="currentColor"/);
   });
 });
 
 describe('README "Try it yourself" button', () => {
   it('shows Blok with blinking eyes and the words', () => {
-    const svg = artFiles(VERSION)['try-dark.svg'];
+    const svg = artFiles()['try-dark.svg'];
 
     expect(svg).toContain('>Try it yourself<');
     expect(svg).toContain('@keyframes blink');
@@ -89,7 +88,7 @@ describe('README "Try it yourself" button', () => {
 
 describe('README step headings', () => {
   it('draws the number, the name, and the quiet words of each step', () => {
-    const files = artFiles(VERSION);
+    const files = artFiles();
 
     expect(STEPS.map((step) => step.label)).toEqual(['Install', 'Create the editor', 'Save', 'Load it back']);
 
@@ -107,31 +106,52 @@ describe('README step headings', () => {
 });
 
 describe('README footer strip', () => {
-  it('names Blok with the version, then the four links in order', () => {
-    const files = artFiles('9.8.7');
+  it('opens with the Blok logo, the same drawing as the top of the README', () => {
+    const files = artFiles();
 
-    expect(files['foot-blok-light.svg']).toContain('>Blok<');
-    expect(files['foot-blok-light.svg']).toContain('>v9.8.7<');
+    for (const theme of ['light', 'dark']) {
+      const logo = readFileSync(join(ROOT, `static/blok-logo-${theme}.svg`), 'utf-8');
+      const letter = /<path data-letter="[^"]*"[^>]*>/.exec(logo)?.[0] ?? 'no letter in the logo';
+      const piece = files[`foot-blok-${theme}.svg`];
+
+      expect(piece, theme).toContain(letter);
+      expect(piece, theme).toContain('viewBox="80 -850 2130 919"');
+      expect(piece, theme).toContain('@keyframes blink');
+    }
+  });
+
+  it('shows no plate, no name in text and no version', () => {
+    const piece = artFiles()['foot-blok-light.svg'];
+    const version = (JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8')) as { version: string }).version;
+
+    expect(piece).not.toContain(version);
+    expect(piece).not.toContain('>Blok</text>');
+    expect(piece).not.toContain('fill-opacity');
+    expect(readmeBlocks().foot).not.toContain(version);
+  });
+
+  it('lists the four links in order', () => {
+    const files = artFiles();
+
     expect(FOOT_LINKS.map((link) => link.label)).toEqual(['Docs', 'Telegram channel', 'Contributing', 'Apache-2.0']);
 
     for (const link of FOOT_LINKS) {
       expect(files[`foot-${link.id}-dark.svg`], link.id).toContain(`>${link.label}<`);
-      expect(files[`foot-${link.id}-dark.svg`], link.id).not.toContain('9.8.7');
     }
   });
 
   it('fills the line as one strip: the pieces touch and add up to the row', () => {
-    const widths = [...readmeBlocks(VERSION).foot.matchAll(/width="([\d.]+)%"/g)].map((match) => Number(match[1]));
+    const widths = [...readmeBlocks().foot.matchAll(/width="([\d.]+)%"/g)].map((match) => Number(match[1]));
     const total = widths.reduce((sum, width) => sum + width, 0);
 
     expect(widths).toHaveLength(5);
     expect(total).toBeLessThanOrEqual(100);
     expect(total).toBeGreaterThan(99.5);
-    expect(readmeBlocks(VERSION).foot).not.toMatch(/<\/a>\s+<a/);
+    expect(readmeBlocks().foot).not.toMatch(/<\/a>\s+<a/);
   });
 
   it('rounds only the two outer ends', () => {
-    const files = artFiles(VERSION);
+    const files = artFiles();
 
     expect(files['foot-blok-light.svg']).toContain('data-end="left"');
     expect(files['foot-license-light.svg']).toContain('data-end="right"');
@@ -141,7 +161,7 @@ describe('README footer strip', () => {
 
 describe('README blocks', () => {
   it('links every picture and gives it a text alternative and a dark source', () => {
-    const blocks = readmeBlocks(VERSION);
+    const blocks = readmeBlocks();
 
     for (const button of BUTTONS) {
       expect(blocks.buttons).toContain(`<a href="${button.url}">`);
@@ -159,7 +179,7 @@ describe('README blocks', () => {
   });
 
   it('the README holds each generated block', () => {
-    const blocks = readmeBlocks(VERSION);
+    const blocks = readmeBlocks();
 
     for (const name of README_BLOCKS) {
       const start = `<!-- art:${name}:start (drawn by scripts/generate-readme-art.mjs) -->`;
@@ -174,7 +194,7 @@ describe('README blocks', () => {
   });
 
   it('static/readme holds exactly the drawings the generator writes', () => {
-    const files = artFiles(VERSION);
+    const files = artFiles();
     const onDisk = readdirSync(join(ROOT, 'static/readme')).filter((name) => name.endsWith('.svg')).sort();
 
     expect(onDisk).toEqual(Object.keys(files).sort());
@@ -188,15 +208,8 @@ describe('README blocks', () => {
 describe('release.mjs and the README drawings', () => {
   const source = readFileSync(join(ROOT, 'scripts/release.mjs'), 'utf-8');
 
-  it('redraws them after the version bump, because the footer prints the version', () => {
-    const bump = source.indexOf('bumpCargoWorkspaceVersion(');
-    const draw = source.indexOf("run('node scripts/generate-readme-art.mjs')");
+  it('does not redraw them: no drawing prints the version any more', () => {
+    expect(source).not.toContain('generate-readme-art');
 
-    expect(draw).toBeGreaterThan(bump);
-    expect(draw).toBeLessThan(source.indexOf("run('yarn release:preflight')"));
-  });
-
-  it('commits and restores them with the rest', () => {
-    expect(source).toMatch(/const README_PACKAGE_FILES = '[^']*static\/readme[^']*'/);
   });
 });

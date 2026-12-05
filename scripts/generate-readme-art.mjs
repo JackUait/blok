@@ -150,16 +150,20 @@ function footPlate(width, end, fill) {
   return `<rect width="${width}" height="${h}" fill="${fill}"/>`;
 }
 
-function footBlokSvg(theme, version) {
-  const colors = THEMES[theme];
-  const width = footBlokWidth();
-  const body = `${BLINK}${footPlate(width, 'left', colors.fill)}`
-    + `<rect x="14" y="12" width="36" height="36" rx="9" fill="${colors.ink}" fill-opacity=".14"/>`
-    + blok(18, 16, 28, colors.ink, colors.fill)
-    + `<text x="60" y="28" font-size="14" font-weight="600" fill="${colors.ink}">Blok</text>`
-    + `<text x="60" y="45" font-size="12" fill="${colors.muted}">v${esc(version)}</text>`;
+/** The README's own logo, fitted to `height`. Its drawing and motion come from the file, so the two never differ. */
+function logo(theme, x, y, height) {
+  const source = readFileSync(join(ROOT, `static/blok-logo-${theme}.svg`), 'utf-8');
+  const open = /^<svg[^>]*>/.exec(source)[0];
+  const [, , boxWidth, boxHeight] = /viewBox="([^"]+)"/.exec(open)[1].split(' ').map(Number);
+  const inside = source.slice(open.length, source.lastIndexOf('</svg>')).replace(/<title>[^<]*<\/title>/, '');
 
-  return frame(width, FOOT_HEIGHT, `Blok ${version}`, body);
+  return `<svg x="${x}" y="${y}" width="${round(height * boxWidth / boxHeight)}" height="${height}" viewBox="${/viewBox="([^"]+)"/.exec(open)[1]}" color="${THEMES[theme].ink}" fill="currentColor">${inside}</svg>`;
+}
+
+function footBlokSvg(theme) {
+  const width = footBlokWidth();
+
+  return frame(width, FOOT_HEIGHT, 'Blok', footPlate(width, 'left', THEMES[theme].fill) + logo(theme, 18, 15, 30));
 }
 
 function footLinkSvg(link, theme, last) {
@@ -173,7 +177,7 @@ function footLinkSvg(link, theme, last) {
 }
 
 /** Every drawing, by file name. */
-export function artFiles(version) {
+export function artFiles() {
   const files = {};
 
   for (const theme of Object.keys(THEMES)) {
@@ -186,7 +190,7 @@ export function artFiles(version) {
       files[`step-${at + 1}-${theme}.svg`] = stepSvg(at + 1, theme);
     });
 
-    files[`foot-blok-${theme}.svg`] = footBlokSvg(theme, version);
+    files[`foot-blok-${theme}.svg`] = footBlokSvg(theme);
     FOOT_LINKS.forEach((link, at) => {
       files[`foot-${link.id}-${theme}.svg`] = footLinkSvg(link, theme, at === FOOT_LINKS.length - 1);
     });
@@ -201,15 +205,15 @@ function picture(name, size, alt) {
 }
 
 /** The README's generated blocks, by name. Pictures in a row touch: a space between them would show. */
-export function readmeBlocks(version) {
-  const files = artFiles(version);
+export function readmeBlocks() {
+  const files = artFiles();
   const widthOf = (name) => Number(/ width="([\d.]+)"/.exec(files[`${name}-light.svg`])[1]);
   const share = (name) => `width="${Math.floor(widthOf(name) / ROW * 10000) / 100}%"`;
 
   const buttons = BUTTONS
     .map((button) => `<a href="${button.url}">${picture(`btn-${button.id}`, `width="${widthOf(`btn-${button.id}`)}" height="36"`, button.label)}</a>`)
     .join('');
-  const foot = `<a href="https://blokeditor.com">${picture('foot-blok', share('foot-blok'), `Blok ${version}`)}</a>`
+  const foot = `<a href="https://blokeditor.com">${picture('foot-blok', share('foot-blok'), 'Blok')}</a>`
     + FOOT_LINKS.map((link) => `<a href="${link.url}">${picture(`foot-${link.id}`, share(`foot-${link.id}`), link.label)}</a>`).join('');
 
   return {
@@ -223,9 +227,8 @@ const startOf = (name) => `<!-- art:${name}:start (drawn by scripts/generate-rea
 const endOf = (name) => `<!-- art:${name}:end -->`;
 
 function main() {
-  const { version } = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf-8'));
   const directory = join(ROOT, DIRECTORY);
-  const files = artFiles(version);
+  const files = artFiles();
 
   mkdirSync(directory, { recursive: true });
 
@@ -241,7 +244,7 @@ function main() {
   }
 
   const readmePath = join(ROOT, 'README.md');
-  const blocks = readmeBlocks(version);
+  const blocks = readmeBlocks();
   const readme = README_BLOCKS.reduce((text, name) => {
     const start = text.indexOf(startOf(name));
     const end = text.indexOf(endOf(name));
@@ -254,7 +257,7 @@ function main() {
   }, readFileSync(readmePath, 'utf-8'));
 
   writeFileSync(readmePath, readme);
-  console.log(`wrote ${Object.keys(files).length} drawings for ${version}`);
+  console.log(`wrote ${Object.keys(files).length} drawings`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

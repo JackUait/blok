@@ -61,6 +61,7 @@ const createMockAPI = (): API => ({
   agent: {
     tools: () => Promise.resolve([]),
     guidance: () => Promise.resolve(''),
+    mcpConfig: () => Promise.resolve({ manifest: { formatVersion: 1, blocks: [] }, overrides: {}, warnings: [] }),
     begin: () => {
       throw new Error('Agent turns are not used by this fixture.');
     },

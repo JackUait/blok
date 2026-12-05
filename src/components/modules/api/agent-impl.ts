@@ -19,7 +19,6 @@ import { Module } from '../../__module';
 import { announce } from '../../utils/announcer';
 import { prefersReducedMotion } from '../../utils/reduced-motion';
 import { createEditorAgentSession, liveContractSource, type ContractSource } from '../agent/editor-session';
-import { mcpConfigFrom } from '../agent/mcp-config';
 import { snapshotFromTools } from '../../tools/registry-snapshot';
 import { getBlokVersion } from '../../utils/version';
 import { inputIndexForField } from '../collaboration/agent-placement';
@@ -286,7 +285,8 @@ export class AgentCore extends Module {
       : tools.filter((tool): tool is AgentOpenAITool => 'parameters' in tool);
   }
 
-  public mcpConfig(): AgentMcpConfig {
+  public async mcpConfig(): Promise<AgentMcpConfig> {
+    const { mcpConfigFrom } = await import('../agent/mcp-config');
     const snapshot = snapshotFromTools(this.Blok.Tools, {
       blokVersion: getBlokVersion(),
       readOnly: false,

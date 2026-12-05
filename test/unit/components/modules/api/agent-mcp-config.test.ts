@@ -176,6 +176,17 @@ describe('editor.agent.mcpConfig()', { timeout: 30_000 }, () => {
     expect(blockNames(manifest)).toEqual(['bold', 'paragraph']);
   });
 
+  it('leaves out the editor\'s own internal inline tools', async () => {
+    const editor = await createEditor({
+      tools: { paragraph: Paragraph },
+      agent: { assistant: { model: () => Promise.resolve({ content: [] }) } },
+    });
+    const exported = await editor.agent.mcpConfig();
+
+    expect(exported.manifest.inlineTools).toBeUndefined();
+    expect(exported.warnings).toEqual([]);
+  });
+
   it('keeps the agent.overrides from the editor config', async () => {
     const editor = await createEditor({
       tools: { paragraph: Paragraph, header: Header },

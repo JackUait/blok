@@ -113,10 +113,12 @@ export const mcpConfigFrom = (tools: ToolsLike, snapshot: ToolRegistrySnapshot, 
   }
 
   const inlineTools = snapshot.inlineTools.flatMap((tool) => {
-    if (BUILT_IN_INLINE.has(tool.name)) {
+    const adapter = tools.inlineTools.get(tool.name);
+
+    if (BUILT_IN_INLINE.has(tool.name) || adapter?.isInternal === true) {
       return [];
     }
-    const entry = customInline(tool.name, tool.title, tools.inlineTools.get(tool.name)?.sanitizeConfig ?? {}, warnings);
+    const entry = customInline(tool.name, tool.title, adapter?.sanitizeConfig ?? {}, warnings);
 
     return entry === null ? [] : [entry];
   });

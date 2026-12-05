@@ -9,6 +9,8 @@ import { faviconSvg, markSvg, readmeLogoSvg } from '../src/brand/logo-geometry.t
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const docsPublic = join(repoRoot, 'docs', 'public');
+// Not docs/public itself: archived docs load the old pictures from the root under the old names.
+const docsBrand = join(docsPublic, 'brand');
 const playgroundPublic = join(repoRoot, 'public');
 const INK = '#1f2328';
 const FAVICON_SIZES = [16, 32, 48, 64, 128, 256];
@@ -100,15 +102,15 @@ const write = (dir, name, bytes) => {
 const marks = new Map();
 for (const size of [...FAVICON_SIZES, 192, 512]) marks.set(size, await mark(size));
 
-for (const dir of [docsPublic, playgroundPublic]) {
+for (const dir of [docsBrand, playgroundPublic]) {
   for (const size of FAVICON_SIZES) write(dir, `favicon-${size}x${size}.png`, marks.get(size));
   write(dir, 'favicon.ico', ico(ICO_SIZES.map((size) => ({ size, png: marks.get(size) }))));
   write(dir, 'favicon.svg', faviconSvg());
 }
-write(docsPublic, 'android-chrome-192x192.png', marks.get(192));
-write(docsPublic, 'android-chrome-512x512.png', marks.get(512));
-write(docsPublic, 'logo-no-sign.png', marks.get(128));
-write(docsPublic, 'og-default.png', await card());
+write(docsBrand, 'android-chrome-192x192.png', marks.get(192));
+write(docsBrand, 'android-chrome-512x512.png', marks.get(512));
+write(docsBrand, 'blok.png', marks.get(128));
+write(docsBrand, 'og.png', await card());
 write(playgroundPublic, 'blok-logo.png', await word(700, 668, 0.86));
 for (const theme of ['light', 'dark']) write(playgroundPublic, `blok-logo-${theme}.svg`, readmeLogoSvg(theme));
 write(join(repoRoot, 'static'), 'blok.png', await word(512, 512, 0.86));

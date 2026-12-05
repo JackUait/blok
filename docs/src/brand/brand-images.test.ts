@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,12 +35,12 @@ const inkPixels = (image: PNG): number => {
 
 const ICONS: Array<[string, number, number]> = [
   ...[16, 32, 48, 64, 128, 256].flatMap((size): Array<[string, number, number]> => [
-    [`docs/public/favicon-${size}x${size}.png`, size, size],
+    [`docs/public/brand/favicon-${size}x${size}.png`, size, size],
     [`public/favicon-${size}x${size}.png`, size, size],
   ]),
-  ['docs/public/android-chrome-192x192.png', 192, 192],
-  ['docs/public/android-chrome-512x512.png', 512, 512],
-  ['docs/public/logo-no-sign.png', 128, 128],
+  ['docs/public/brand/android-chrome-192x192.png', 192, 192],
+  ['docs/public/brand/android-chrome-512x512.png', 512, 512],
+  ['docs/public/brand/blok.png', 128, 128],
   ['public/blok-logo.png', 700, 668],
   ['static/blok.png', 512, 512],
 ];
@@ -57,7 +58,7 @@ describe('the brand pictures', () => {
     expect(inkPixels(image)).toBeGreaterThan(0);
   });
 
-  it.each(['docs/public/favicon.svg', 'public/favicon.svg'])('%s is the generated drawing', (file) => {
+  it.each(['docs/public/brand/favicon.svg', 'public/favicon.svg'])('%s is the generated drawing', (file) => {
     const svg = readFileSync(join(repoRoot, file), 'utf8');
     expect(svg).not.toContain('base64');
     expect(svg).toBe(faviconSvg());
@@ -67,7 +68,7 @@ describe('the brand pictures', () => {
     expect(faviconSvg()).toContain('prefers-color-scheme: dark');
   });
 
-  it.each(['docs/public/favicon.ico', 'public/favicon.ico'])('%s holds the new Blok at 16, 32 and 48', (file) => {
+  it.each(['docs/public/brand/favicon.ico', 'public/favicon.ico'])('%s holds the new Blok at 16, 32 and 48', (file) => {
     const ico = readFileSync(join(repoRoot, file));
     expect([ico.readUInt16LE(0), ico.readUInt16LE(2)]).toEqual([0, 1]);
     const count = ico.readUInt16LE(4);
@@ -82,11 +83,56 @@ describe('the brand pictures', () => {
   });
 
   it('shows the new logo on the link preview card', () => {
-    const card = readPng('docs/public/og-default.png');
+    const card = readPng('docs/public/brand/og.png');
     expect([card.width, card.height]).toEqual([1200, 630]);
     // Where the logo sits at the top left, and Blok on the right, past the headline.
     expect(mostColour(card, { x: 80, y: 80, width: 200, height: 90 })).toBeLessThan(40);
     expect(mostColour(card, { x: 760, y: 0, width: 440, height: 600 })).toBeLessThan(40);
+  });
+});
+
+// Archived docs load these from the site root, not from their own folder.
+// A new picture under one of these names would show up in every old version.
+const LEGACY_ROOT_FILES: Array<[string, string]> = [
+  ['favicon.ico', '45179d6175a1a4b6583d9f9382b7faafdd3b601f'],
+  ['favicon.svg', '4db2292de8669509976b33a34cb1394482dd2863'],
+  ['favicon-16x16.png', '0ef868e6866d045259dc3dc187bd6e59880c3a83'],
+  ['favicon-32x32.png', 'adc9efe607ede9b945904c6c05b408e53053b32d'],
+  ['favicon-48x48.png', 'a26a6919c54441c91bf0f9f3f3da1bf1d21d839c'],
+  ['favicon-64x64.png', 'aa9ffa886a346f7f81af1dea0161c107d0a28448'],
+  ['favicon-128x128.png', '09e1a22e293de2c1a145ba011ed52bc57b95d4b1'],
+  ['favicon-256x256.png', 'c732016b532716f62ed5ae2caad8404cd3b0e705'],
+  ['android-chrome-192x192.png', 'c2821b49775b6c1559b0da1fd55be38965e8fba0'],
+  ['android-chrome-512x512.png', '5ec1b4cdf167d35b500d3fe75cc1e413f3f96069'],
+  ['logo-no-sign.png', '669771e0165066ec36e171051cee9ea4cccc8ed3'],
+  ['og-default.png', 'daf944d4e98d92028366199e0c91f6e76b303b09'],
+  ['site.webmanifest', 'b6ad01928b8f985fc495fb5536b742018ccf6338'],
+  ['mascot.png', '8b0947c9271f866005b8246da8dad3a3ee7c6464'],
+  ['logo-wordmark.png', '71d688a859c982b2a7209893ffc08ebb672e96a3'],
+];
+
+/** The id git gives a file's bytes. */
+const blobId = (bytes: Buffer): string =>
+  createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
+
+describe('the pictures older docs load from the site root', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it.each(LEGACY_ROOT_FILES)('docs/public/%s keeps the old picture', (file, id) => {
+    expect(blobId(readFileSync(join(repoRoot, 'docs', 'public', file)))).toBe(id);
+  });
+
+  it('points the current docs at the new pictures', () => {
+    const root = readFileSync(join(repoRoot, 'docs', 'src', 'root.tsx'), 'utf8');
+    const hrefs = [...root.matchAll(/href: '(\/[^']+\.(?:png|ico|svg|webmanifest))'/g)].map((match) => match[1]);
+    expect(hrefs.length).toBeGreaterThan(5);
+    for (const href of hrefs) expect(href).toMatch(/^\/brand\//);
+    expect(readFileSync(join(repoRoot, 'docs', 'src', 'components', 'home', 'Features.tsx'), 'utf8')).toContain('src="/brand/blok.png"');
+    expect(readFileSync(join(repoRoot, 'docs', 'src', 'seo', 'route-metadata.ts'), 'utf8')).toContain('/brand/og.png');
+    const manifest = JSON.parse(readFileSync(join(repoRoot, 'docs', 'public', 'brand', 'site.webmanifest'), 'utf8')) as { icons: Array<{ src: string }> };
+    for (const icon of manifest.icons) expect(icon.src).toMatch(/^\/brand\//);
   });
 });
 

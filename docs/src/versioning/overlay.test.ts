@@ -1,10 +1,10 @@
 // The module lives in docs/scripts/ (a build step), but vitest only collects src/**.
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyOverlay, BRAND_PUBLIC_FILES } from '../../scripts/apply-versioning-overlay.mjs';
+import { applyOverlay } from '../../scripts/apply-versioning-overlay.mjs';
 
 const FILES = ['react-router.config.ts', 'vite.config.ts', 'src/components/layout/Nav.tsx', 'src/vite-env.d.ts'];
 // jsdom swaps the global URL class, which node's fileURLToPath rejects.
@@ -16,6 +16,7 @@ const sourceDocsDir = join(repoRoot, 'docs');
 const fixturesDir = join(sourceDocsDir, 'src', 'versioning', '__fixtures__');
 
 const LOGO_FILES = [...FILES, 'src/components/layout/Footer.tsx'];
+const BRAND_FILES = [...LOGO_FILES, 'src/root.tsx', 'src/components/home/Features.tsx', 'src/seo/route-metadata.ts'];
 
 const checkoutTag = (tag: string, into: string, files: string[] = FILES): void => {
   for (const file of files) {
@@ -109,7 +110,7 @@ describe('applyOverlay', () => {
 
   describe('the Blok logo, from 3.0.0 on', () => {
     it('gives 3.0.0 the logo in the header and the footer, once', () => {
-      checkoutTag('v3.0.0', dir, LOGO_FILES);
+      checkoutTag('v3.0.0', dir, BRAND_FILES);
       applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.0' });
 
       const nav = read(dir, 'src/components/layout/Nav.tsx');
@@ -138,7 +139,7 @@ describe('applyOverlay', () => {
     // Nothing but the logo changed in these two files since 3.0.0, so the graft
     // must land on exactly today's files. When they move on, compare logo lines only.
     it('writes the header and footer the current docs have', () => {
-      checkoutTag('v3.0.0', dir, LOGO_FILES);
+      checkoutTag('v3.0.0', dir, BRAND_FILES);
       applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.0' });
 
       for (const file of ['src/components/layout/Nav.tsx', 'src/components/layout/Footer.tsx']) {
@@ -162,21 +163,34 @@ describe('applyOverlay', () => {
     });
 
     it.each(['3.0.0', '3.0.1', '3.1.0', '4.0.0'])('counts %s as having the logo', (tagVersion) => {
-      checkoutTag('v3.0.0', dir, LOGO_FILES);
+      checkoutTag('v3.0.0', dir, BRAND_FILES);
       applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion });
 
       expect(read(dir, 'src/components/layout/Nav.tsx')).toContain('<BlokLogo />');
     });
 
-    it('gives 3.0.0 the new favicons, app icons, card picture and sample image', () => {
-      checkoutTag('v3.0.0', dir, LOGO_FILES);
+    // Old versions load their icons from the root, so 3.0.0 must not overwrite them there.
+    it('gives 3.0.0 the new pictures under /brand/ and leaves the root ones alone', () => {
+      checkoutTag('v3.0.0', dir, BRAND_FILES);
       mkdirSync(join(dir, 'public'), { recursive: true });
       writeFileSync(join(dir, 'public/favicon.ico'), 'the old mascot');
       applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.0' });
 
-      for (const file of BRAND_PUBLIC_FILES) {
-        expect(readFileSync(join(dir, 'public', file))).toEqual(readFileSync(join(sourceDocsDir, 'public', file)));
+      expect(read(dir, 'public/favicon.ico')).toBe('the old mascot');
+      for (const file of readdirSync(join(sourceDocsDir, 'public', 'brand'))) {
+        expect(readFileSync(join(dir, 'public/brand', file))).toEqual(readFileSync(join(sourceDocsDir, 'public/brand', file)));
       }
+      for (const file of ['src/root.tsx', 'src/components/home/Features.tsx', 'src/seo/route-metadata.ts']) {
+        const current = read(sourceDocsDir, file).split('\n');
+        const grafted = read(dir, file).split('\n').filter((line) => line.includes('/brand/'));
+        expect(grafted.length).toBeGreaterThan(0);
+        for (const line of grafted) expect(current).toContain(line);
+      }
+      expect(read(dir, 'src/root.tsx')).not.toMatch(/href: '\/(favicon|android-chrome|site\.webmanifest)/);
+
+      const before = BRAND_FILES.map((file) => read(dir, file));
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.0' });
+      expect(BRAND_FILES.map((file) => read(dir, file))).toEqual(before);
     });
 
     it('leaves older tags with the icons they shipped with', () => {
@@ -189,7 +203,7 @@ describe('applyOverlay', () => {
     });
 
     it('throws with the file name when the old logo is not where it was', () => {
-      checkoutTag('v3.0.0', dir, LOGO_FILES);
+      checkoutTag('v3.0.0', dir, BRAND_FILES);
       writeFileSync(join(dir, 'src/components/layout/Footer.tsx'), 'export const Footer = null;\n');
       expect(() => applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.0' })).toThrow(/Overlay anchor not found in .*Footer\.tsx/);
     });

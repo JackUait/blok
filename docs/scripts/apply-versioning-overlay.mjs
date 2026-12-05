@@ -110,15 +110,51 @@ const LOGO_PATCHES = [
   },
 ];
 
-// Pictures in docs/public that show the logo. generate-brand-images.mjs draws them.
-export const BRAND_PUBLIC_FILES = [
-  'favicon.ico',
-  'favicon.svg',
-  ...[16, 32, 48, 64, 128, 256].map((size) => `favicon-${size}x${size}.png`),
-  'android-chrome-192x192.png',
-  'android-chrome-512x512.png',
-  'logo-no-sign.png',
-  'og-default.png',
+// The new pictures live in public/brand/. Old versions load the root's pictures under
+// the old names, so a 3.0.0 build must point at /brand/ and never overwrite the root ones.
+// Must stay in step with the current root.tsx, Features.tsx and route-metadata.ts (overlay.test.ts checks).
+const ROOT_ICONS = [
+  "favicon.ico",
+  "favicon-16x16.png",
+  "favicon-32x32.png",
+  "favicon-48x48.png",
+  "favicon-64x64.png",
+  "favicon-128x128.png",
+  "favicon-256x256.png",
+  "favicon.svg",
+  "android-chrome-192x192.png",
+  "site.webmanifest",
+];
+
+const BRAND_PATCHES = [
+  {
+    file: 'src/root.tsx',
+    anchor: "import siteManifest from '../public/site.webmanifest?raw';",
+    replace: ["import siteManifest from '../public/brand/site.webmanifest?raw';"],
+  },
+  {
+    file: 'src/root.tsx',
+    anchor: "  { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },",
+    replace: [
+      "  // Under /brand/: archived docs load the root's old icons under the old names.",
+      "  { rel: 'icon', type: 'image/x-icon', href: '/brand/favicon.ico' },",
+    ],
+  },
+  ...ROOT_ICONS.slice(1).map((name) => ({
+    file: 'src/root.tsx',
+    anchor: `href: '/${name}' }`,
+    replace: [`href: '/brand/${name}' }`],
+  })),
+  {
+    file: 'src/components/home/Features.tsx',
+    anchor: 'src="/logo-no-sign.png"',
+    replace: ['src="/brand/blok.png"'],
+  },
+  {
+    file: 'src/seo/route-metadata.ts',
+    anchor: 'export const OG_IMAGE = `${SITE_URL}/og-default.png`;',
+    replace: ['export const OG_IMAGE = `${SITE_URL}/brand/og.png`;'],
+  },
 ];
 
 const SCRIPTS = ['docs-versions.mjs', 'build-snapshot.mjs', 'audit-build-output.mjs', 'build-audit.mjs'];
@@ -167,8 +203,9 @@ export const applyOverlay = ({ tagDocsDir, sourceDocsDir, tagVersion }) => {
   for (const patch of LOGO_PATCHES) {
     applyPatch(tagDocsDir, patch);
   }
-  for (const file of BRAND_PUBLIC_FILES) {
-    cpSync(join(sourceDocsDir, 'public', file), join(tagDocsDir, 'public', file));
+  cpSync(join(sourceDocsDir, 'public', 'brand'), join(tagDocsDir, 'public', 'brand'), { recursive: true });
+  for (const patch of BRAND_PATCHES) {
+    applyPatch(tagDocsDir, patch);
   }
 };
 

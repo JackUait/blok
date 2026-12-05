@@ -360,7 +360,7 @@ const CleanJsonViz: React.FC = () => {
           {/* image block */}
           <div className="relative">
             <img
-              src="/logo-no-sign.png"
+              src="/brand/blok.png"
               alt=""
               width={92}
               height={92}

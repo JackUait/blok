@@ -19,7 +19,7 @@ import { RU_COPY } from './route-metadata.ru';
 export { SITE_URL };
 
 /** 1200x630 share card served from docs/public. */
-export const OG_IMAGE = `${SITE_URL}/og-default.png`;
+export const OG_IMAGE = `${SITE_URL}/brand/og.png`;
 
 export interface BreadcrumbCrumb {
   name: string;

@@ -494,8 +494,9 @@ const mergeCells: ToolActionImpl<{ range: CellRange }> = {
       ctx.fail('PRECONDITION_FAILED', 'These cells cannot merge: pick at least two cells, inside the table, that do not cut through another merged cell.');
     }
     model.mergeCells(rectOf(args.range));
-    keepCellBlocksTogether(ctx, block.id, model, rectOf(args.range));
+    // Commit first: a move checks cells against the saved content, which must already show the merge.
     commitTable(ctx, block.id, model, texts);
+    keepCellBlocksTogether(ctx, block.id, model, rectOf(args.range));
 
     return undefined;
   },

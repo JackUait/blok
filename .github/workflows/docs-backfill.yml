@@ -80,6 +80,14 @@ jobs:
       - name: Build library and docs deps
         working-directory: tag
         run: yarn build && (cd docs && yarn install --frozen-lockfile)
+      # The logo graft changes some pages, and the tag's build refuses a stale page-date ledger.
+      # Older tags have no ledger.
+      - name: Refresh the tag's page dates
+        working-directory: tag
+        run: |
+          if [ -f docs/scripts/update-lastmod-ledger.mjs ]; then
+            node docs/scripts/update-lastmod-ledger.mjs
+          fi
       # No token here: the tag's build scripts would see the write token.
       - name: Build snapshots
         id: snapshots

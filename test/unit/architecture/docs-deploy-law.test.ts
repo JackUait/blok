@@ -440,6 +440,21 @@ describe('docs deploy law — every deploying build is audited', () => {
       stepIndex(steps, (step) => step === buildStep),
     );
   });
+
+  // The logo graft edits the home page. The tag's build refuses a page-date ledger that no longer matches.
+  it('refreshes the tag page dates after the graft and before the snapshots', () => {
+    const backfill = parse(
+      readFileSync(resolve(REPO_ROOT, '.github/workflows/docs-backfill.yml'), 'utf8'),
+    ) as Workflow;
+    const steps = backfill.jobs.snapshot?.steps ?? [];
+    const refresh = stepIndex(steps, (step) => step.run?.includes('node docs/scripts/update-lastmod-ledger.mjs') ?? false);
+
+    expect(refresh, 'the backfill does not refresh the tag ledger').toBeGreaterThan(-1);
+    expect(steps[refresh]?.['working-directory']).toBe('tag');
+    expect(refresh).toBeGreaterThan(stepIndex(steps, (step) => step.run?.includes('apply-versioning-overlay.mjs') ?? false));
+    expect(refresh).toBeGreaterThan(stepIndex(steps, (step) => step.run?.includes('yarn install --frozen-lockfile') ?? false));
+    expect(refresh).toBeLessThan(stepIndex(steps, (step) => step.id === 'snapshots'));
+  });
 });
 
 describe('docs deploy law — non-vacuity floor', () => {

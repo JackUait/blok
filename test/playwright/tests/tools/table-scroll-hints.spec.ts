@@ -288,10 +288,18 @@ test.describe('a wide table on the page', () => {
     await expect(page.locator(ADD_ROW)).toHaveCSS('opacity', '1');
     await expect(page.locator('[data-blok-table-add-col]')).toHaveCSS('opacity', '1');
 
+    // The pointer stays in the corner, so the bars come back once the scroll stops: read them on the first scroll event.
+    await page.locator(SCROLL).first().evaluate((el) => {
+      el.addEventListener('scroll', () => {
+        el.setAttribute('data-bars-on-scroll', ['[data-blok-table-add-row]', '[data-blok-table-add-col]']
+          .map((bar) => document.querySelector<HTMLElement>(bar)?.style.opacity ?? '')
+          .join(','));
+      }, { once: true });
+    });
+
     await page.mouse.wheel(200, 0);
 
-    await expect(page.locator(ADD_ROW)).toHaveCSS('opacity', '0');
-    await expect(page.locator('[data-blok-table-add-col]')).toHaveCSS('opacity', '0');
+    await expect(page.locator(SCROLL).first()).toHaveAttribute('data-bars-on-scroll', '0,0');
     expect(await scrollLeft(page)).toBeGreaterThan(0);
   });
 });

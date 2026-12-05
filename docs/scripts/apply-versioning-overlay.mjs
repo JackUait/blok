@@ -110,6 +110,17 @@ const LOGO_PATCHES = [
   },
 ];
 
+// Pictures in docs/public that show the logo. generate-brand-images.mjs draws them.
+export const BRAND_PUBLIC_FILES = [
+  'favicon.ico',
+  'favicon.svg',
+  ...[16, 32, 48, 64, 128, 256].map((size) => `favicon-${size}x${size}.png`),
+  'android-chrome-192x192.png',
+  'android-chrome-512x512.png',
+  'logo-no-sign.png',
+  'og-default.png',
+];
+
 const SCRIPTS = ['docs-versions.mjs', 'build-snapshot.mjs', 'audit-build-output.mjs', 'build-audit.mjs'];
 
 const applyPatch = (tagDocsDir, { file, anchor, before = [], after = [], replace }) => {
@@ -155,6 +166,9 @@ export const applyOverlay = ({ tagDocsDir, sourceDocsDir, tagVersion }) => {
   cpSync(join(sourceDocsDir, 'src', 'brand'), join(tagDocsDir, 'src', 'brand'), { recursive: true, filter: sourceOnly });
   for (const patch of LOGO_PATCHES) {
     applyPatch(tagDocsDir, patch);
+  }
+  for (const file of BRAND_PUBLIC_FILES) {
+    cpSync(join(sourceDocsDir, 'public', file), join(tagDocsDir, 'public', file));
   }
 };
 

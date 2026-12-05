@@ -76,6 +76,28 @@ const README_STYLE =
   '@keyframes look{0%,16%{transform:translate(0,0)}20%,38%{transform:translate(1.5px,-.3px)}42%,58%{transform:translate(-1.5px,.2px)}62%,78%{transform:translate(.4px,-1px)}84%,100%{transform:translate(0,0)}}' +
   '@media (prefers-reduced-motion: reduce){.eye,.face{animation:none}}';
 
+// His body with its line and a hair of air: at 16px his doodle is a grey smear, so the tiniest icon shows his body only.
+const BODY_ONLY_BOX = (() => {
+  const edge = BODY.x - LOGO.lineUnits / 2 - 0.1;
+  const top = BODY.y - LOGO.lineUnits / 2 - 0.1;
+  return `${round(edge)} ${round(top)} ${round(20 - 2 * edge)} ${round(20 - 2 * edge)}`;
+})();
+
+/**
+ * Blok alone, for square spots: favicons and app icons. `ink` is a fixed colour; without it he follows the browser's theme.
+ * `doodle: false` crops to his body for the smallest icons.
+ */
+export const markSvg = (ink?: string, { doodle = true } = {}): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${doodle ? '0 0 20 20' : BODY_ONLY_BOX}" role="img" aria-label="Blok" fill="currentColor"${ink === undefined ? '' : ` color="${ink}"`}>` +
+  (ink === undefined
+    ? `<style>svg{color:${README_INK.light}}@media (prefers-color-scheme: dark){svg{color:${README_INK.dark}}}</style>`
+    : '') +
+  characterInner('cut') +
+  '</svg>\n';
+
+/** The browser tab icon. */
+export const faviconSvg = (): string => markSvg();
+
 /** The whole logo as one file, for the README. `theme` picks the ink for GitHub's light or dark page. */
 export const readmeLogoSvg = (theme: keyof typeof README_INK): string => {
   const { x, y, width, height } = LOGO.box;

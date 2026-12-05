@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { applyOverlay } from '../../scripts/apply-versioning-overlay.mjs';
+import { applyOverlay, BRAND_PUBLIC_FILES } from '../../scripts/apply-versioning-overlay.mjs';
 
 const FILES = ['react-router.config.ts', 'vite.config.ts', 'src/components/layout/Nav.tsx', 'src/vite-env.d.ts'];
 // jsdom swaps the global URL class, which node's fileURLToPath rejects.
@@ -166,6 +166,26 @@ describe('applyOverlay', () => {
       applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion });
 
       expect(read(dir, 'src/components/layout/Nav.tsx')).toContain('<BlokLogo />');
+    });
+
+    it('gives 3.0.0 the new favicons, app icons, card picture and sample image', () => {
+      checkoutTag('v3.0.0', dir, LOGO_FILES);
+      mkdirSync(join(dir, 'public'), { recursive: true });
+      writeFileSync(join(dir, 'public/favicon.ico'), 'the old mascot');
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.0' });
+
+      for (const file of BRAND_PUBLIC_FILES) {
+        expect(readFileSync(join(dir, 'public', file))).toEqual(readFileSync(join(sourceDocsDir, 'public', file)));
+      }
+    });
+
+    it('leaves older tags with the icons they shipped with', () => {
+      checkoutTag('v1.7.0', dir);
+      mkdirSync(join(dir, 'public'), { recursive: true });
+      writeFileSync(join(dir, 'public/favicon.ico'), 'the old mascot');
+      applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '2.1.0' });
+
+      expect(read(dir, 'public/favicon.ico')).toBe('the old mascot');
     });
 
     it('throws with the file name when the old logo is not where it was', () => {

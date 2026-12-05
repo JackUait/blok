@@ -155,7 +155,7 @@
       user-select: none;
     }
 
-    /* Header lockup: mascot, name, and the build it runs. The whole thing leads home. */
+    /* Header lockup: the logo and the build it runs. The whole thing leads home. */
     .playground-wordmark {
       display: inline-flex;
       align-items: center;
@@ -172,24 +172,20 @@
     html[data-pg-modality="keyboard"] .playground-wordmark:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 2px; }
     /* Blink can keep :focus-visible after a click, and its default ring would show. */
     html[data-pg-modality="pointer"] :focus-visible { outline: none; }
-    .playground-wordmark__mark {
-      width: 34px;
-      height: 34px;
+    .playground-wordmark__logo {
+      height: 26px;
+      width: auto;
       display: block;
       flex-shrink: 0;
-      transform-origin: 50% 85%;
-      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.12));
     }
+    .playground-wordmark__logo--dark { display: none; }
+    .dark-mode .playground-wordmark__logo--light { display: none; }
+    .dark-mode .playground-wordmark__logo--dark { display: block; }
     .playground-wordmark__text {
       display: flex;
       flex-direction: column;
       gap: 3px;
       line-height: 1;
-    }
-    .playground-wordmark__name {
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.03em;
     }
     .playground-wordmark__meta {
       display: inline-flex;
@@ -202,19 +198,6 @@
       white-space: nowrap;
     }
     #pg-header-version:not(:empty)::before { content: '·'; margin-right: 5px; }
-    @media (prefers-reduced-motion: no-preference) {
-      .playground-wordmark:hover .playground-wordmark__mark { animation: pg-mark-jiggle 0.7s cubic-bezier(0.34, 1.56, 0.64, 1); }
-      .playground-wordmark:active .playground-wordmark__mark { transform: scale(0.9, 0.84); transition: transform 0.1s ease; }
-    }
-    /* A noodle squash and stretch, settling from the base. */
-    @keyframes pg-mark-jiggle {
-      0% { transform: none; }
-      20% { transform: scale(1.12, 0.86) rotate(-4deg); }
-      42% { transform: scale(0.9, 1.12) rotate(5deg) translateY(-3px); }
-      64% { transform: scale(1.05, 0.95) rotate(-2deg); }
-      82% { transform: scale(0.98, 1.02) rotate(1deg); }
-      100% { transform: none; }
-    }
     .dark-mode .playground-wordmark { color: #ffffff; }
     .dark-mode .playground-wordmark:hover { background: rgba(255,255,255,0.06); }
     .dark-mode .playground-wordmark__meta { color: #a8a8a8; }
@@ -1623,9 +1606,9 @@
     <!-- Header -->
     <div class="playground-header relative flex items-center px-[30px] max-md:px-5 border-b border-[#ebebeb] dark-mode:border-[#2f2f2f] transition-colors duration-150">
       <a class="playground-wordmark mr-7 select-none" href="/editor" aria-label="Blok playground, home">
-        <img class="playground-wordmark__mark" src="/blok-mark.png" alt="" aria-hidden="true" width="34" height="34">
+        <img class="playground-wordmark__logo playground-wordmark__logo--light" src="/blok-logo-light.svg" alt="" aria-hidden="true" width="61" height="26">
+        <img class="playground-wordmark__logo playground-wordmark__logo--dark" src="/blok-logo-dark.svg" alt="" aria-hidden="true" width="61" height="26">
         <span class="playground-wordmark__text" aria-hidden="true">
-          <span class="playground-wordmark__name">Blok</span>
           <span class="playground-wordmark__meta">Playground<span id="pg-header-version"></span></span>
         </span>
       </a>

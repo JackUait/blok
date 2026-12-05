@@ -17,13 +17,18 @@ const lockup = (): Element => {
 };
 
 describe('playground header lockup', () => {
-  // The favicon carries "Blok" lettering, which turns to mush at header size
-  // and repeats the wordmark beside it.
-  it('draws the mascot without its lettering', () => {
-    const src = lockup().querySelector('img')?.getAttribute('src') ?? '';
+  it('shows the Blok logo, one picture per theme', () => {
+    const sources = [...lockup().querySelectorAll('img')].map((img) => img.getAttribute('src') ?? '');
 
-    expect(src).toBe('/blok-mark.png');
-    expect(existsSync(resolve(root, 'public', src.slice(1)))).toBe(true);
+    expect(sources).toEqual(['/blok-logo-light.svg', '/blok-logo-dark.svg']);
+    for (const src of sources) {
+      expect(existsSync(resolve(root, 'public', src.slice(1)))).toBe(true);
+    }
+  });
+
+  // The logo already says "Blok".
+  it('does not spell the name again beside the logo', () => {
+    expect(lockup().querySelector('.playground-wordmark__name')).toBeNull();
   });
 
   it('leads home to the editor', () => {

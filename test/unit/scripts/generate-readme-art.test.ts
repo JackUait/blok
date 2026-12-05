@@ -5,6 +5,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BUTTONS,
+  CONTRIBUTING_STEPS,
+  DOORS,
+  FILE_BLOCKS,
   FOOT_LINKS,
   README_BLOCKS,
   STEPS,
@@ -14,6 +17,7 @@ import {
 
 const ROOT = join(__dirname, '../../..');
 const README = readFileSync(join(ROOT, 'README.md'), 'utf-8');
+const CONTRIBUTING = readFileSync(join(ROOT, 'CONTRIBUTING.md'), 'utf-8');
 
 const widthOf = (svg: string): number => Number(/ width="([\d.]+)"/.exec(svg)?.[1]);
 
@@ -181,6 +185,8 @@ describe('README blocks', () => {
   it('the README holds each generated block', () => {
     const blocks = readmeBlocks();
 
+    expect(FILE_BLOCKS['README.md']).toEqual(README_BLOCKS);
+
     for (const name of README_BLOCKS) {
       const start = `<!-- art:${name}:start (drawn by scripts/generate-readme-art.mjs) -->`;
       const end = `<!-- art:${name}:end -->`;
@@ -202,6 +208,101 @@ describe('README blocks', () => {
     for (const [name, content] of Object.entries(files)) {
       expect(readFileSync(join(ROOT, 'static/readme', name), 'utf-8'), name).toBe(content);
     }
+  });
+});
+
+describe('CONTRIBUTING doors', () => {
+  it('draws three cards: a bug, a question, a security problem', () => {
+    const files = artFiles();
+
+    expect(DOORS.map((door) => door.label)).toEqual(['Report a bug', 'Ask or suggest', 'Report a security problem']);
+    expect(DOORS.map((door) => door.url)).toEqual([
+      'https://github.com/JackUait/blok/issues',
+      'https://github.com/JackUait/blok/discussions',
+      './SECURITY.md',
+    ]);
+
+    for (const door of DOORS) {
+      for (const theme of ['light', 'dark']) {
+        const svg = files[`door-${door.id}-${theme}.svg`];
+
+        expect(svg, door.id).toContain(`>${door.label}<`);
+        expect(svg, door.id).toContain(`>${door.line}<`);
+        expect(svg, door.id).toMatch(/color="#[0-9a-f]{6}" fill="none">/);
+      }
+    }
+  });
+
+  it('fills the line with the three cards, 8 apart', () => {
+    const block = readmeBlocks().doors;
+    const widths = [...block.matchAll(/width="([\d.]+)%"/g)].map((match) => Number(match[1]));
+    const total = widths.reduce((sum, width) => sum + width, 0);
+
+    expect(widths).toHaveLength(3);
+    expect(total).toBeLessThanOrEqual(100);
+    expect(total).toBeGreaterThan(99.5);
+    expect(widthOf(artFiles()['door-bug-light.svg'])).toBe(280);
+    expect(widthOf(artFiles()['door-security-light.svg'])).toBe(272);
+  });
+});
+
+describe('CONTRIBUTING step headings', () => {
+  it('draws six, with their quiet words', () => {
+    const files = artFiles();
+
+    expect(CONTRIBUTING_STEPS.map((step) => step.label)).toEqual(['Ask first', 'Set up', 'Make the change', 'Add tests', 'Commit', 'Open a pull request']);
+
+    CONTRIBUTING_STEPS.forEach((step, at) => {
+      expect(files[`cstep-${at + 1}-dark.svg`], step.label).toContain(`>${at + 1}<`);
+      expect(files[`cstep-${at + 1}-dark.svg`], step.label).toContain(`>${step.label}<`);
+    });
+
+    expect(files['cstep-1-light.svg']).toContain('>for anything big<');
+    expect(files['cstep-4-light.svg']).toContain('>and run them<');
+  });
+});
+
+describe('CONTRIBUTING.md', () => {
+  it('holds its generated blocks', () => {
+    const blocks = readmeBlocks();
+
+    expect(FILE_BLOCKS['CONTRIBUTING.md']).toEqual(['doors', 'foot']);
+
+    for (const name of FILE_BLOCKS['CONTRIBUTING.md']) {
+      const start = `<!-- art:${name}:start (drawn by scripts/generate-readme-art.mjs) -->`;
+      const end = `<!-- art:${name}:end -->`;
+      const from = CONTRIBUTING.indexOf(start);
+      const to = CONTRIBUTING.indexOf(end);
+
+      expect(from, name).toBeGreaterThan(-1);
+      expect(to, name).toBeGreaterThan(from);
+      expect(CONTRIBUTING.slice(from + start.length, to).trim(), name).toBe(blocks[name].trim());
+    }
+  });
+
+  it('shows every step heading, in order, with words for a screen reader', () => {
+    const order = CONTRIBUTING_STEPS.map((step, at) => CONTRIBUTING.indexOf(`./static/readme/cstep-${at + 1}-light.svg`));
+
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+
+    CONTRIBUTING_STEPS.forEach((step, at) => {
+      expect(CONTRIBUTING).toContain(`alt="${at + 1}. ${[step.label, step.quiet].filter(Boolean).join(' ')}"`);
+    });
+  });
+
+  it('gives the commands a contributor runs, and the commit format the hook checks', () => {
+    for (const command of ['yarn install', 'yarn serve', 'yarn test', 'yarn lint']) {
+      expect(CONTRIBUTING, command).toContain(command);
+    }
+
+    const commitlint = readFileSync(join(ROOT, 'commitlint.config.js'), 'utf-8');
+    const sample = /^(\w+)\(\w+\): .+$/m.exec(CONTRIBUTING.slice(CONTRIBUTING.indexOf('cstep-5')));
+
+    expect(sample).not.toBeNull();
+    expect(commitlint).toContain(`'${sample?.[1]}'`);
+    expect(commitlint).toContain("'header-max-length': [2, 'always', 100]");
+    expect(CONTRIBUTING).toContain('100 characters');
   });
 });
 

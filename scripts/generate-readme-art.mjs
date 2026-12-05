@@ -1,4 +1,4 @@
-// Draws the README's buttons, step numbers and footer strip, and writes the README blocks that show them.
+// Draws the buttons, cards, step headings and footer strip of README.md and CONTRIBUTING.md, and fills the blocks that show them.
 // Usage: node scripts/generate-readme-art.mjs
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -37,6 +37,9 @@ const ICONS = {
   arrow: () => editorIcon('IconArrowRightSmall20'),
   fork: () => `<g ${LINE}><circle cx="6" cy="4.9" r="1.75"/><circle cx="14" cy="4.9" r="1.75"/><circle cx="10" cy="15.1" r="1.75"/><path d="M6 6.65V8a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V6.65M10 10v3.35"/></g>`,
   heart: () => `<path ${LINE} d="M10 16.5S3.5 12.8 3.5 8.3A3.3 3.3 0 0 1 10 6.9a3.3 3.3 0 0 1 6.5 1.4c0 4.5-6.5 8.2-6.5 8.2Z"/>`,
+  bug: () => `<g ${LINE}><rect x="6.5" y="6.5" width="7" height="9.5" rx="3.5"/><path d="M7.75 6.5a2.25 2.25 0 0 1 4.5 0M3.5 9h3M13.5 9h3M3.5 13.5h3M13.5 13.5h3M10 9.5v6.5"/></g>`,
+  idea: () => `<path ${LINE} d="M7.5 13.5a4.75 4.75 0 1 1 5 0V15h-5v-1.5ZM8 17.25h4"/>`,
+  lock: () => `<g ${LINE}><rect x="4.5" y="9" width="11" height="7.5" rx="2"/><path d="M7 9V6.75a3 3 0 0 1 6 0V9"/></g>`,
   scales: () => `<path ${LINE} d="M10 3.5v13M6.5 16.5h7M4.75 6h10.5M4.75 6 2.9 11a2 2 0 0 0 3.7 0L4.75 6ZM15.25 6 13.4 11a2 2 0 0 0 3.7 0L15.25 6Z"/>`,
 };
 
@@ -63,7 +66,25 @@ export const STEPS = [
   { label: 'Load it back', width: 150 },
 ];
 
+// The three reasons people open CONTRIBUTING.md.
+export const DOORS = [
+  { id: 'bug', label: 'Report a bug', line: 'Open an issue', icon: 'bug', url: 'https://github.com/JackUait/blok/issues' },
+  { id: 'ask', label: 'Ask or suggest', line: 'Start a discussion', icon: 'idea', url: 'https://github.com/JackUait/blok/discussions' },
+  { id: 'security', label: 'Report a security problem', line: 'See SECURITY.md', icon: 'lock', url: './SECURITY.md' },
+];
+
+export const CONTRIBUTING_STEPS = [
+  { label: 'Ask first', quiet: 'for anything big', width: 240 },
+  { label: 'Set up', width: 100 },
+  { label: 'Make the change', width: 180 },
+  { label: 'Add tests', quiet: 'and run them', width: 230 },
+  { label: 'Commit', width: 110 },
+  { label: 'Open a pull request', width: 200 },
+];
+
 export const README_BLOCKS = ['buttons', 'try', 'foot'];
+/** Which generated blocks each file holds. */
+export const FILE_BLOCKS = { 'README.md': README_BLOCKS, 'CONTRIBUTING.md': ['doors', 'foot'] };
 
 const TRY = { label: 'Try it yourself', url: 'https://blokeditor.com/demo', text: 112 };
 const GAP = 8;
@@ -120,15 +141,26 @@ function trySvg(theme) {
 }
 
 /** A numbered step: the number on a plate, its name, and quiet words after it. */
-function stepSvg(n, theme) {
+function stepSvg(step, n, theme) {
   const colors = THEMES[theme];
-  const step = STEPS[n - 1];
   const quiet = step.quiet === undefined ? '' : `<tspan dx="5" font-weight="400" fill="${colors.muted}">${esc(step.quiet)}</tspan>`;
   const body = `<rect width="24" height="24" rx="6" fill="${colors.ink}"/>`
     + `<text x="12" y="16.6" font-size="13" font-weight="600" text-anchor="middle" fill="${colors.page}">${n}</text>`
     + `<text x="34" y="17.6" font-size="16" font-weight="600" fill="${colors.ink}">${esc(step.label)}${quiet}</text>`;
 
   return frame(step.width, 24, `${n}. ${[step.label, step.quiet].filter(Boolean).join(' ')}`, body);
+}
+
+/** A card in the look of the README's package cards: 272 wide, three to a row. */
+function doorSvg(door, theme, last) {
+  const colors = THEMES[theme];
+  const body = `<rect width="272" height="68" rx="10" fill="${colors.fill}"/>`
+    + `<rect x="12" y="14" width="40" height="40" rx="9" fill="${colors.ink}" fill-opacity=".14"/>`
+    + icon(door.icon, 22, 24, colors.ink)
+    + `<text x="64" y="31" font-size="14" font-weight="600" fill="${colors.ink}">${esc(door.label)}</text>`
+    + `<text x="64" y="49" font-size="12" fill="${colors.muted}">${esc(door.line)}</text>`;
+
+  return frame(272 + (last ? 0 : GAP), 68, `${door.label}: ${door.line}`, body);
 }
 
 const footLinkWidth = (link, last) => 14 + 20 + 6 + link.text + (last ? 14 : 0);
@@ -187,7 +219,13 @@ export function artFiles() {
     files[`try-${theme}.svg`] = trySvg(theme);
 
     STEPS.forEach((step, at) => {
-      files[`step-${at + 1}-${theme}.svg`] = stepSvg(at + 1, theme);
+      files[`step-${at + 1}-${theme}.svg`] = stepSvg(step, at + 1, theme);
+    });
+    CONTRIBUTING_STEPS.forEach((step, at) => {
+      files[`cstep-${at + 1}-${theme}.svg`] = stepSvg(step, at + 1, theme);
+    });
+    DOORS.forEach((door, at) => {
+      files[`door-${door.id}-${theme}.svg`] = doorSvg(door, theme, at === DOORS.length - 1);
     });
 
     files[`foot-blok-${theme}.svg`] = footBlokSvg(theme);
@@ -216,7 +254,10 @@ export function readmeBlocks() {
   const foot = `<a href="https://blokeditor.com">${picture('foot-blok', share('foot-blok'), 'Blok')}</a>`
     + FOOT_LINKS.map((link) => `<a href="${link.url}">${picture(`foot-${link.id}`, share(`foot-${link.id}`), link.label)}</a>`).join('');
 
+  const doors = DOORS.map((door) => `<a href="${door.url}">${picture(`door-${door.id}`, share(`door-${door.id}`), `${door.label}: ${door.line}`)}</a>`).join('');
+
   return {
+    doors: `<p>\n${doors}\n</p>`,
     buttons: `<p align="center">\n${buttons}\n</p>`,
     try: `<p align="center">\n<a href="${TRY.url}">${picture('try', `width="${widthOf('try')}" height="46"`, TRY.label)}</a>\n</p>`,
     foot: `<p>\n${foot}\n</p>`,
@@ -243,20 +284,24 @@ function main() {
     writeFileSync(join(directory, name), content);
   }
 
-  const readmePath = join(ROOT, 'README.md');
   const blocks = readmeBlocks();
-  const readme = README_BLOCKS.reduce((text, name) => {
-    const start = text.indexOf(startOf(name));
-    const end = text.indexOf(endOf(name));
 
-    if (start === -1 || end < start) {
-      throw new Error(`README.md has no ${name} block to fill`);
-    }
+  for (const [file, names] of Object.entries(FILE_BLOCKS)) {
+    const path = join(ROOT, file);
+    const filled = names.reduce((text, name) => {
+      const start = text.indexOf(startOf(name));
+      const end = text.indexOf(endOf(name));
 
-    return `${text.slice(0, start)}${startOf(name)}\n${blocks[name]}\n${text.slice(end)}`;
-  }, readFileSync(readmePath, 'utf-8'));
+      if (start === -1 || end < start) {
+        throw new Error(`${file} has no ${name} block to fill`);
+      }
 
-  writeFileSync(readmePath, readme);
+      return `${text.slice(0, start)}${startOf(name)}\n${blocks[name]}\n${text.slice(end)}`;
+    }, readFileSync(path, 'utf-8'));
+
+    writeFileSync(path, filled);
+  }
+
   console.log(`wrote ${Object.keys(files).length} drawings`);
 }
 

@@ -1097,7 +1097,7 @@ describe('lazy stylesheets stay out of the startup closure', () => {
     'block-preview': '[data-blok-interface=block-preview]{',
     presence: '[data-blok-presence-caret]{',
     media: '.blok-darkroom{--blok-darkroom-bg-center:',
-    askai: '[data-blok-assistant-icon]{display:none',
+    askai: '[data-blok-assistant],[data-blok-assistant][data-blok-top-layer][popover]{',
   }
   // The media sheet's later parts each replace their own marker (see lazy-styles.ts).
   const SHEET_PARTS = ['media-2', 'media-3', 'media-4', 'media-5']

@@ -312,7 +312,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
       }
       // The moved holders are not laid out yet; Chrome then sometimes collapses
       // a range added across them. Forcing layout first keeps it.
-      void document.body.offsetHeight;
+      document.body.offsetHeight;
       if (backward) {
         applyDirectedSpanningSelection(to, from);
       } else {

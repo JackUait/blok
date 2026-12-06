@@ -11,6 +11,7 @@ import { promoteToTopLayer, removeFromTopLayer } from '../../utils/top-layer';
 import type { AssistantAction } from './actions';
 import { mountCharacter } from './character';
 import type { Character, CharacterState } from './character';
+import { keepEyes, stopGlyph } from './bar-glyphs';
 import { gapSize, releaseGap, reserveGap } from './gap';
 import type { GapSide } from './gap';
 import { menuWidthPx } from '../../utils/popover/menu-width';
@@ -102,12 +103,6 @@ const UNFOLD = { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' };
 const FOLD = { duration: 340, delay: 60, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' };
 /** One short beat: the bar fades while the page closes its gap, so nobody waits on it. */
 const EXIT = { duration: 140, easing: 'ease-out' };
-
-/** A square with a small corner. A rounder one is a dot, and a dot in a disc reads as "record". */
-const STOP_GLYPH = `<svg ${ATTR.stopGlyph} width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" focusable="false"><rect width="10" height="10" rx="2" fill="currentColor"/></svg>`;
-
-/** Blok's happy eyes, on Keep's own box. They open when the pointer is on Keep (assistant.css). */
-const KEEP_EYES = `<svg ${ATTR.keepEyes} viewBox="0 0 30 30" fill="none" aria-hidden="true" focusable="false"><path d="M8.6 16.4q2.4-3.7 4.8 0M16.6 16.4q2.4-3.7 4.8 0" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 
 const canMove = (element: HTMLElement): boolean => typeof element.animate === 'function'
   && !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -283,7 +278,7 @@ export class AssistantBar {
 
     this.send = build('button', { type: 'button', [ATTR.send]: '', 'aria-label': t('assistant.send') });
     this.send.innerHTML = IconArrowUp16;
-    this.stop = this.iconButton(ATTR.stop, STOP_GLYPH, t('assistant.stop'));
+    this.stop = this.iconButton(ATTR.stop, stopGlyph(ATTR.stopGlyph), t('assistant.stop'));
     this.thinking = build('button', {
       type: 'button',
       [ATTR.thinking]: '',
@@ -294,7 +289,7 @@ export class AssistantBar {
     this.thinking.innerHTML = IconPlayerSpeed20;
     this.thinking.hidden = true;
     this.undo = this.iconButton(ATTR.undo, IconUndo16, t('assistant.discard'));
-    this.keep = this.iconButton(ATTR.keep, IconCheck16 + KEEP_EYES, t('assistant.keep'));
+    this.keep = this.iconButton(ATTR.keep, IconCheck16 + keepEyes(ATTR.keepEyes), t('assistant.keep'));
     this.keep.querySelector('svg')?.setAttribute(ATTR.keepCheck, '');
     this.resume = build('button', { type: 'button', [ATTR.button]: '', [ATTR.continue]: '' });
     this.resume.textContent = t('assistant.continue');

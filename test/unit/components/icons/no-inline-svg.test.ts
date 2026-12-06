@@ -40,6 +40,10 @@ import { join, relative, sep } from 'node:path';
  * - src/tools/image/darkroom/shape-glyph.ts → the crop shape tiles: the Free
  *                                              tile is redrawn from the live
  *                                              crop, so none is a fixed export
+ * - src/components/modules/assistant/bar-glyphs.ts → Stop's filled 10px
+ *                                              square and Keep's eyes, part
+ *                                              of Blok's face on a 30-unit box;
+ *                                              neither is a Blok Line icon
  * - src/stories/** (Storybook story files)   → fixtures demonstrating the
  *                                              external custom-icon API
  * - JSDoc comments mentioning `<svg>...</svg>` as documentation
@@ -56,6 +60,7 @@ const ALLOWED_FILES = new Set([
   'playground/presence-glyph-icons.ts',
   'tools/image/darkroom/markup-tray-art.ts',
   'tools/image/darkroom/shape-glyph.ts',
+  'components/modules/assistant/bar-glyphs.ts',
 ]);
 
 const ALLOWED_DIR_PREFIXES = [

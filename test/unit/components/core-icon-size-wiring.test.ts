@@ -121,8 +121,8 @@ describe('core icon size wiring', () => {
     const text = source('modules/assistant/assistant-bar.ts');
 
     expect(text).toContain('this.send.innerHTML = IconArrowUp16;');
-    expect(text).toContain('this.labelledButton(ATTR.undo, IconUndo16,');
-    expect(text).toContain('this.labelledButton(ATTR.keep, IconCheck16,');
+    expect(text).toContain('this.iconButton(ATTR.undo, IconUndo16,');
+    expect(text).toContain('this.iconButton(ATTR.keep, IconCheck16 + ');
   });
 
   it('the find bar draws the Enter sign in its Replace button with the 16 drawing', () => {

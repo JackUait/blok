@@ -230,8 +230,12 @@ function footLinkSvg(link, theme, last) {
   return frame(width, FOOT_HEIGHT, link.label, body);
 }
 
-/** Every drawing, by file name. */
+/**
+ * Every drawing, by file name.
+ * @returns {Record<string, string>}
+ */
 export function artFiles() {
+  /** @type {Record<string, string>} */
   const files = {};
 
   for (const theme of Object.keys(THEMES)) {
@@ -268,7 +272,10 @@ function picture(name, size, alt) {
     + `<img ${size} alt="${esc(alt)}" src="./${DIRECTORY}/${name}-light.svg"></picture>`;
 }
 
-/** The README's generated blocks, by name. Pictures in a row touch: a space between them would show. */
+/**
+ * The README's generated blocks, by name. Pictures in a row touch: a space between them would show.
+ * @returns {Record<string, string>}
+ */
 export function readmeBlocks() {
   const files = artFiles();
   const widthOf = (name) => Number(/ width="([\d.]+)"/.exec(files[`${name}-light.svg`])[1]);

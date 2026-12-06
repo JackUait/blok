@@ -66,14 +66,12 @@ describe('README package cards', () => {
   });
 
   it('keeps each line short enough for its card', () => {
-    for (const group of GROUPS) {
-      for (const row of group.rows) {
-        // A card's text box is its width minus the plate and the padding.
-        const budget = row.length === 3 ? 30 : 56;
+    for (const row of GROUPS.flatMap((group) => group.rows)) {
+      // A card's text box is its width minus the plate and the padding.
+      const budget = row.length === 3 ? 30 : 56;
 
-        for (const card of row) {
-          expect(card.line.length, card.name).toBeLessThanOrEqual(budget);
-        }
+      for (const card of row) {
+        expect(card.line.length, card.name).toBeLessThanOrEqual(budget);
       }
     }
   });

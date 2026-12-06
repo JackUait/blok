@@ -179,7 +179,7 @@ describe('editor.agent.mcpConfig()', { timeout: 30_000 }, () => {
   it('leaves out the editor\'s own internal inline tools', async () => {
     const editor = await createEditor({
       tools: { paragraph: Paragraph },
-      agent: { assistant: { model: () => Promise.resolve({ content: [] }) } },
+      agent: { assistant: { model: () => Promise.resolve({ content: [], stop_reason: 'end_turn' }) } },
     });
     const exported = await editor.agent.mcpConfig();
 

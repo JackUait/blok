@@ -1755,6 +1755,33 @@ export class TableCellBlocks {
    * Given a new block's index, find which cell it should belong to
    * by checking if the previous or next block in the flat list is mounted in a cell.
    */
+  /**
+   * Enter at the start of a cell's first line inserts above it, so the new
+   * holder lands after the flat block before it: the last line of the
+   * previous cell. When the next flat block is the current block in one of
+   * our cells, the new block belongs right above it, in its cell.
+   */
+  private keepAboveCurrentCellBlock(holder: HTMLElement, blockIndex: number | undefined): void {
+    if (blockIndex === undefined || !this.gridElement.contains(holder)) {
+      return;
+    }
+
+    const cellOf = (element: HTMLElement): Element | null => element.closest(`[${CELL_BLOCKS_ATTR}]`);
+    const next = this.api.blocks.getBlockByIndex(blockIndex + 1);
+    const target = next === undefined ? null : cellOf(next.holder);
+
+    if (next === undefined || target === null || target === cellOf(holder) || !this.gridElement.contains(target)) {
+      return;
+    }
+
+    const currentIndex = this.api.blocks.getCurrentBlockIndex();
+    const current = currentIndex >= 0 ? this.api.blocks.getBlockByIndex(currentIndex) : undefined;
+
+    if (current?.id === next.id && this.getOwnedCellForBlock(current.id) !== null) {
+      current.holder.before(holder);
+    }
+  }
+
   public findCellForNewBlock(blockIndex: number): HTMLElement | null {
     // Check the previous block — if it's in a cell, the new block belongs there too
     const prevCell = this.findCellForAdjacentBlock(blockIndex - 1);
@@ -2104,6 +2131,9 @@ export class TableCellBlocks {
     // For non-replace inserts: if the holder is already in a cell (placed
     // by insertToDOM next to an adjacent cell block), just strip placeholders.
     const holder = detail.target.holder;
+
+    this.keepAboveCurrentCellBlock(holder, detail.index);
+
     const existingContainer = holder.closest<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
 
     if (existingContainer) {

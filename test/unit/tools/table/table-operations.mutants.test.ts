@@ -186,6 +186,7 @@ const makeBlocksApi = (blocks: StubBlock[]): API => ({
       return index === -1 ? undefined : index;
     },
     getBlockByIndex: (index: number): StubBlock | undefined => blocks[index],
+    getChildren: (): [] => [],
   },
 }) as unknown as API;
 

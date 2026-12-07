@@ -369,6 +369,22 @@ export const populateNewCells = (gridEl: HTMLElement, cellBlocks: TableCellBlock
 
 // ─── Readonly block mounting ────────────────────────────────────────
 
+/**
+ * A cell lists only the table's direct children. A child without a slot of
+ * its own (a list item) keeps its children flat after it in the same cell,
+ * so they come along, depth first, in tree order.
+ */
+const appendSlotlessDescendants = (container: HTMLElement, parentId: string, parentHolder: HTMLElement, api: API): void => {
+  for (const child of api.blocks.getChildren(parentId)) {
+    if (parentHolder.contains(child.holder)) {
+      continue;
+    }
+
+    container.appendChild(child.holder);
+    appendSlotlessDescendants(container, child.id, child.holder, api);
+  }
+};
+
 export const mountCellBlocksReadOnly = (
   gridEl: HTMLElement,
   content: LegacyCellContent[][],
@@ -467,6 +483,7 @@ export const mountCellBlocksReadOnly = (
         }
 
         container.appendChild(block.holder);
+        appendSlotlessDescendants(container, block.id, block.holder, api);
       }
 
       // No id resolved: show the saved text, as the editor and the view do.

@@ -1024,6 +1024,9 @@ export class BlockManager extends Module {
         hideUnderCollapsedParent(block, (id) => this.getBlockById(id));
       });
     }
+
+    // The parent's data (a table's cell claim) reaches the doc only through this sync.
+    new Set(runs.map(({ placement }) => placement.parentId)).forEach((parentId) => this.hierarchy.announceChildPlaced(parentId));
   }
 
   /**

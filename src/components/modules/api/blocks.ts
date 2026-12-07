@@ -899,6 +899,9 @@ export class BlocksAPI extends Module {
     toolName?: string,
     options?: InsertInsideParentWithCurrentOptions
   ): BlockAPIInterface => {
+    // Opens the call's gesture task, so a parent's nested API write during the
+    // insert (a table's cell claim calls setBlockParent) joins this step.
+    this.Blok.YjsManager.beginApiCall();
     // Force new undo group so this insertion is separate from previous typing,
     // UNLESS an enclosing atomic operation (e.g. tool conversion) has asked the
     // block manager to suppress stopCapturing so everything merges into a

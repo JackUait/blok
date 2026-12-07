@@ -293,6 +293,32 @@ export class BlockHierarchy {
   }
 
   /**
+   * The cell for a direct child of a table/database whose holder is still in
+   * another block's slot inside that table (Shift+Tab out of a toggle in a
+   * cell, convert of a callout in a cell): the cell of the sibling next to it.
+   * Left there, the holder is dropped with the old container, or shown twice
+   * by the read-only mount. Undefined for a holder outside the table: a block
+   * from outside goes to the first cell (mountOutsidersInFirstSlot).
+   * @param block - a block whose parent is a table/database
+   */
+  private cellOfLeftContainer(block: Block): Element | undefined {
+    const parent = block.parentId === null ? undefined : this.repository.getBlockById(block.parentId);
+
+    if (parent === undefined || !SELF_PLACING_PARENTS.has(parent.name) || !parent.holder.contains(block.holder)) {
+      return undefined;
+    }
+
+    const index = parent.contentIds.indexOf(block.id);
+    const cellOf = (id: string | undefined): Element | undefined => {
+      const sibling = id === undefined ? undefined : this.repository.getBlockById(id);
+
+      return sibling === undefined ? undefined : this.ownSelfPlacingSlot(sibling);
+    };
+
+    return cellOf(parent.contentIds[index - 1]) ?? cellOf(parent.contentIds[index + 1]);
+  }
+
+  /**
    * Where {@link setBlockParent} puts `block` under `parentId`:
    * - joining a parent from outside its subtree: last, after the parent's
    *   whole subtree;
@@ -885,7 +911,7 @@ export class BlockHierarchy {
       }
 
       const cell = home.kind === 'self-placing'
-        ? this.cellOfSlotlessAncestor(member) ?? this.ownSelfPlacingSlot(member)
+        ? this.cellOfSlotlessAncestor(member) ?? this.ownSelfPlacingSlot(member) ?? this.cellOfLeftContainer(member)
         : undefined;
 
       if (cell !== undefined) {

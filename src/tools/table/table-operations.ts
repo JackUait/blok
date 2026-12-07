@@ -631,21 +631,32 @@ export const mapPastedTableCells = <T>(
           return;
         }
 
-        // Malformed HTML can declare overlapping spans; keep the first
-        // cell that claimed a slot (matches browser behaviour).
-        grid[r + dr][c + dc] ??= factories.covered([r, c]);
+        grid[r + dr][c + dc] = factories.covered([r, c]);
       });
     });
   };
+
+  const isRectFree = (r: number, c: number, rowspan: number, colspan: number): boolean =>
+    Array.from({ length: rowspan }).every((_, dr) =>
+      Array.from({ length: colspan }).every((__, dc) => grid[r + dr][c + dc] === undefined));
+
+  // Malformed HTML can declare overlapping spans. The first cell keeps a
+  // claimed slot, so a later span shrinks to the free rectangle; otherwise
+  // its span covers a slot owned by another origin.
+  const freeColspan = (r: number, c: number, declared: number): number =>
+    isRectFree(r, c, 1, declared) ? declared : freeColspan(r, c, declared - 1);
+
+  const freeRowspan = (r: number, c: number, colspan: number, declared: number): number =>
+    isRectFree(r, c, declared, colspan) ? declared : freeRowspan(r, c, colspan, declared - 1);
 
   rows.forEach((rowEl, r) => {
     ownPastedCells(rowEl).reduce((cursor, cellEl) => {
       // Skip slots already covered by spans from earlier rows/cells
       const c = nextFreeSlot(grid[r], cursor);
 
-      const colspan = parseSpan(cellEl, 'colspan', MAX_COLSPAN);
+      const colspan = freeColspan(r, c, parseSpan(cellEl, 'colspan', MAX_COLSPAN));
       // A rowspan can never extend past the last pasted row
-      const rowspan = Math.min(parseSpan(cellEl, 'rowspan', MAX_ROWSPAN), rows.length - r);
+      const rowspan = freeRowspan(r, c, colspan, Math.min(parseSpan(cellEl, 'rowspan', MAX_ROWSPAN), rows.length - r));
 
       grid[r][c] = factories.cell(cellEl, { colspan, rowspan });
 

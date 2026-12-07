@@ -1,7 +1,7 @@
 import type { I18n } from '../../../types/api';
 import { isGridBusy } from './table-grid-busy';
 import { Dom } from '../../components/dom';
-import { IconAlignLeft20, IconClearContents20, IconTableCellMenuDots20, IconPaintRoller20, IconMergeCells20, IconSplitCell20 } from '../../components/icons';
+import { IconAlignCenter20, IconAlignLeft20, IconAlignRight20, IconCheck20, IconClearContents20, IconTableCellMenuDots20, IconPaintRoller20, IconMergeCells20, IconSplitCell20 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
 import { twMerge } from '../../components/utils/tw';
@@ -14,8 +14,6 @@ import { CELL_ATTR, CELL_COL_ATTR, CELL_ROW_ATTR, ROW_ATTR } from './table-core'
 import { CELL_BLOCKS_ATTR } from './table-cell-blocks';
 import { createCellColorPicker } from './table-cell-color-picker';
 import type { CellColorMode } from './table-cell-color-picker';
-import { createCellPlacementPad } from './table-cell-placement-pad';
-import type { CellPlacementPad } from './table-cell-placement-pad';
 import { inlineAxis } from './table-direction';
 import type { InlineAxis } from './table-direction';
 import type { CellPlacement } from './types';
@@ -51,32 +49,30 @@ const createCellMenuDotsSvg = (): SVGElement => {
   return svg;
 };
 
+/** The left, center or right part of a cell placement. */
+export type CellSide = 'left' | 'center' | 'right';
+
+const PLACEMENT_ROWS: Array<{ side: CellSide; key: string; icon: string }> = [
+  { side: 'left', key: 'tools.image.alignmentLeft', icon: IconAlignLeft20 },
+  { side: 'center', key: 'tools.image.alignmentCenter', icon: IconAlignCenter20 },
+  { side: 'right', key: 'tools.image.alignmentRight', icon: IconAlignRight20 },
+];
+
 /** Saved left/right mean the grid's start/end, so an RTL table shows them on the other side. */
-const mirrorPlacement = (placement: CellPlacement): CellPlacement => {
-  if (placement.endsWith('-left')) {
-    return placement.replace('-left', '-right') as CellPlacement;
+const mirrorSide = (side: CellSide): CellSide => {
+  if (side === 'center') {
+    return side;
   }
 
-  if (placement.endsWith('-right')) {
-    return placement.replace('-right', '-left') as CellPlacement;
-  }
-
-  return placement;
+  return side === 'left' ? 'right' : 'left';
 };
 
-/** Whether the cell's blocks leave room above or below them. Under a pixel is rounding. */
-const hasSpareHeight = (cell: HTMLElement): boolean => {
-  const container = cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
-  const first = container?.firstElementChild;
-  const last = container?.lastElementChild;
-
-  if (!container || !first || !last) {
-    return false;
+const sideOf = (placement: CellPlacement): CellSide => {
+  if (placement.endsWith('-center')) {
+    return 'center';
   }
 
-  const content = last.getBoundingClientRect().bottom - first.getBoundingClientRect().top;
-
-  return container.getBoundingClientRect().height - content > 1;
+  return placement.endsWith('-right') ? 'right' : 'left';
 };
 
 const PILL_CLASSES = [
@@ -226,9 +222,7 @@ interface CellSelectionOptions {
   onCopy?: (cells: HTMLElement[], clipboardData: DataTransfer) => void;
   onCut?: (cells: HTMLElement[], clipboardData: DataTransfer) => void;
   onColorChange?: (cells: HTMLElement[], color: string | null, mode: CellColorMode) => void;
-  onPlacementChange?: (cells: HTMLElement[], placement: CellPlacement) => void;
-  /** Shows a placement on the cells without saving it; null puts the saved one back. */
-  onPlacementPreview?: (cells: HTMLElement[], placement: CellPlacement | null) => void;
+  onPlacementChange?: (cells: HTMLElement[], side: CellSide) => void;
   getCellPlacement?: (row: number, col: number) => CellPlacement | undefined;
   /** Current background color of the cell at (row, col), or undefined if none. */
   getCellColor?: (row: number, col: number) => string | undefined;
@@ -276,9 +270,7 @@ export class TableCellSelection {
   private onCopy: ((cells: HTMLElement[], clipboardData: DataTransfer) => void) | undefined;
   private onCut: ((cells: HTMLElement[], clipboardData: DataTransfer) => void) | undefined;
   private onColorChange: ((cells: HTMLElement[], color: string | null, mode: CellColorMode) => void) | undefined;
-  private onPlacementChange: ((cells: HTMLElement[], placement: CellPlacement) => void) | undefined;
-  private onPlacementPreview: ((cells: HTMLElement[], placement: CellPlacement | null) => void) | undefined;
-  private placementPad: CellPlacementPad | null = null;
+  private onPlacementChange: ((cells: HTMLElement[], side: CellSide) => void) | undefined;
   private getCellPlacement: ((row: number, col: number) => CellPlacement | undefined) | undefined;
   private getCellColor: ((row: number, col: number) => string | undefined) | undefined;
   private getCellTextColor: ((row: number, col: number) => string | undefined) | undefined;
@@ -327,7 +319,6 @@ export class TableCellSelection {
     this.onCut = options.onCut;
     this.onColorChange = options.onColorChange;
     this.onPlacementChange = options.onPlacementChange;
-    this.onPlacementPreview = options.onPlacementPreview;
     this.getCellPlacement = options.getCellPlacement;
     this.getCellColor = options.getCellColor;
     this.getCellTextColor = options.getCellTextColor;
@@ -1547,38 +1538,31 @@ export class TableCellSelection {
 
     if (this.onPlacementChange !== undefined) {
       const origin = this.lastPaintedRange;
-      const current = (origin ? this.getCellPlacement?.(origin.minRow, origin.minCol) : undefined) ?? 'top-left';
+      const current = sideOf((origin ? this.getCellPlacement?.(origin.minRow, origin.minCol) : undefined) ?? 'top-left');
       const isRtl = getElementDirection(this.grid) === 'rtl';
 
-      // Saved left/right mean the grid's start/end; the pad works in the sides the user sees.
-      const toSaved = (shown: CellPlacement): CellPlacement => (isRtl ? mirrorPlacement(shown) : shown);
-      const pad = createCellPlacementPad({
-        i18n: this.i18n,
-        placement: toSaved(current),
-        vertical: this.selectedCells.some(hasSpareHeight),
-        onPreview: (shown): void => {
-          this.onPlacementPreview?.([...this.selectedCells], shown === null ? null : toSaved(shown));
-        },
-        onCommit: (shown): void => {
-          this.onPlacementChange?.([...this.selectedCells], toSaved(shown));
-        },
-      });
-
-      this.placementPad = pad;
       placementItems.push({
         icon: IconAlignLeft20,
         title: this.i18n.t('tools.table.placement'),
         name: 'cellPlacement',
         children: {
-          items: [{
-            type: PopoverItemType.Html,
-            element: pad.element,
-          }],
-          // The pad owns the arrow keys.
-          isFlippable: false,
-          onOpen: () => {
-            queueMicrotask(pad.focus);
-          },
+          items: PLACEMENT_ROWS.map(({ side: shown, key, icon }): PopoverItemParams => {
+            const side = isRtl ? mirrorSide(shown) : shown;
+
+            return {
+              icon,
+              title: this.i18n.t(key),
+              name: `cellPlacement-${shown}`,
+              trailingIcon: side === current ? IconCheck20 : undefined,
+              // One toggle group makes the rows a radio group for assistive tech.
+              toggle: 'cellPlacement',
+              isActive: side === current,
+              closeOnActivate: true,
+              onActivate: (): void => {
+                this.onPlacementChange?.([...this.selectedCells], side);
+              },
+            };
+          }),
         },
       });
     }
@@ -1733,10 +1717,6 @@ export class TableCellSelection {
   }
 
   private destroyPillPopover(): void {
-    // Ends a drag in progress, so no previewed placement is left on the cells.
-    this.placementPad?.destroy();
-    this.placementPad = null;
-
     if (this.pillPopover !== null) {
       const popover = this.pillPopover;
 

@@ -23,7 +23,7 @@ import type { CellColorMode } from './table-cell-color-picker';
 import { TableEmojiLines } from './table-emoji-lines';
 import { TableRowSnap } from './table-row-snap';
 import { TableCellSelection } from './table-cell-selection';
-import type { CellMark, FillDirection, SelectionRange } from './table-cell-selection';
+import type { CellMark, CellSide, FillDirection, SelectionRange } from './table-cell-selection';
 import type { TableGrid } from './table-core';
 import { ROW_ATTR, CELL_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR } from './table-core';
 import { TableCornerDrag } from './table-corner-drag';
@@ -49,7 +49,6 @@ import type { RowColAction } from './table-row-col-controls';
 import { TableScrollHaze } from './table-scroll-haze';
 import { TableScrollThumb } from './table-scroll-thumb';
 import { scrollToInlineEnd } from './table-direction';
-import { moveCellContent } from './table-cell-placement-motion';
 import type { CellPlacement, ClipboardBlockData, TableCellsClipboard } from './types';
 import { BLOK_MIME_TYPE } from '../../components/modules/paste/constants';
 import { preprocessPastedHtml } from '../../components/modules/paste/preprocess-pasted-html';
@@ -1531,56 +1530,32 @@ export class TableSubsystems {
     });
   }
 
-  private handleCellPlacementChange(cells: HTMLElement[], placement: CellPlacement): void {
+  /** Sets left, center or right; each cell keeps its saved top, middle or bottom. */
+  private handleCellPlacementChange(cells: HTMLElement[], side: CellSide): void {
     const gridEl = this.host.gridElement;
 
     if (!gridEl) {
       return;
     }
 
-    moveCellContent(this.cellBlockContainers(cells), () => {
-      this.host.runTransactedStructuralOp(() => {
-        for (const cell of cells) {
-          const coord = getCellPosition(gridEl, cell);
+    this.host.runTransactedStructuralOp(() => {
+      for (const cell of cells) {
+        const coord = getCellPosition(gridEl, cell);
 
-          if (!coord) {
-            continue;
-          }
-
-          this.applyCellPlacement(cell, coord.row, coord.col, placement === 'top-left' ? undefined : placement);
+        if (!coord) {
+          continue;
         }
-      });
+
+        const saved = this.host.model.getCellPlacement(coord.row, coord.col) ?? 'top-left';
+        const placement = `${saved.slice(0, saved.indexOf('-'))}-${side}` as CellPlacement;
+
+        this.applyCellPlacement(cell, coord.row, coord.col, placement === 'top-left' ? undefined : placement);
+      }
     });
 
     // The placement attribute sits on a mutation-free container, so no DOM
     // record reports this change; dispatchChange is exempt from that scoring.
     this.dispatchTableChange();
-  }
-
-  /**
-   * Shows a placement on the cells without saving it. `null` puts each cell's
-   * saved placement back. The attribute sits on a mutation-free container, so
-   * nothing is recorded.
-   */
-  private handleCellPlacementPreview(cells: HTMLElement[], placement: CellPlacement | null): void {
-    const gridEl = this.host.gridElement;
-
-    if (!gridEl) {
-      return;
-    }
-
-    moveCellContent(this.cellBlockContainers(cells), () => {
-      for (const cell of cells) {
-        const coord = getCellPosition(gridEl, cell);
-        const shown = placement ?? (coord ? this.host.model.getCellPlacement(coord.row, coord.col) : undefined);
-
-        this.paintCellPlacement(cell, shown === 'top-left' ? undefined : shown);
-      }
-    });
-  }
-
-  private cellBlockContainers(cells: HTMLElement[]): HTMLElement[] {
-    return cells.flatMap(cell => cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`) ?? []);
   }
 
   private dispatchTableChange(): void {
@@ -1602,10 +1577,7 @@ export class TableSubsystems {
     placement: CellPlacement | undefined,
   ): void {
     this.host.model.setCellPlacement(row, col, placement);
-    this.paintCellPlacement(cell, placement);
-  }
 
-  private paintCellPlacement(cell: HTMLElement, placement: CellPlacement | undefined): void {
     const blocksContainer = cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
 
     if (!blocksContainer) {
@@ -1752,11 +1724,8 @@ export class TableSubsystems {
       onColorChange: (cells, color, mode) => {
         this.handleCellColorChange(cells, color, mode);
       },
-      onPlacementChange: (cells, placement) => {
-        this.handleCellPlacementChange(cells, placement);
-      },
-      onPlacementPreview: (cells, placement) => {
-        this.handleCellPlacementPreview(cells, placement);
+      onPlacementChange: (cells, side) => {
+        this.handleCellPlacementChange(cells, side);
       },
       getCellPlacement: (row, col) => {
         return this.host.model.getCellPlacement(row, col);

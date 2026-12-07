@@ -67,27 +67,8 @@ vi.mock('../../../../src/tools/table/table-cell-color-picker', () => ({
   createCellColorPicker: () => ({ element: mockColorPickerElement }),
 }));
 
-interface MockPadOptions {
-  placement: string;
-  vertical: boolean;
-  onPreview: (placement: string | null) => void;
-  onCommit: (placement: string) => void;
-}
-
-const mockPadElement = document.createElement('div');
-const mockPadDestroy = vi.fn();
-let lastPadOptions: MockPadOptions | null = null;
-
-vi.mock('../../../../src/tools/table/table-cell-placement-pad', () => ({
-  createCellPlacementPad: (options: MockPadOptions) => {
-    lastPadOptions = options;
-
-    return { element: mockPadElement, focus: vi.fn(), destroy: mockPadDestroy };
-  },
-}));
-
 import { TableCellSelection } from '../../../../src/tools/table/table-cell-selection';
-import { IconPaintRoller20 } from '../../../../src/components/icons';
+import { IconAlignCenter20, IconAlignLeft20, IconAlignRight20, IconCheck20, IconPaintRoller20 } from '../../../../src/components/icons';
 
 /**
  * Creates a simple grid element with rows and columns for testing.
@@ -1951,8 +1932,13 @@ describe('TableCellSelection', () => {
 
   describe('alignment row', () => {
     interface AlignmentChild {
-      type?: string;
-      element?: HTMLElement;
+      title?: string;
+      icon?: string;
+      name?: string;
+      isActive?: boolean;
+      trailingIcon?: string;
+      toggle?: string;
+      onActivate?: () => void;
     }
 
     const openCellMenu = (): void => {
@@ -1969,31 +1955,13 @@ describe('TableCellSelection', () => {
       grid.querySelector<HTMLElement>(`[${PILL_ATTR}]`)?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     };
 
-    const alignmentItem = (): { name?: string; title?: string; children?: { items?: AlignmentChild[]; isFlippable?: boolean } } | undefined => {
-      const items = lastPopoverArgs?.items as Array<{ name?: string; title?: string; children?: { items?: AlignmentChild[] } }>;
+    const alignmentRows = (): AlignmentChild[] => {
+      const items = lastPopoverArgs?.items as Array<{ name?: string; children?: { items?: AlignmentChild[] } }>;
 
-      return items?.find(item => item.name === 'cellPlacement');
+      return items?.find(item => item.name === 'cellPlacement')?.children?.items ?? [];
     };
 
-    /** Gives the first cell a blocks container `height` tall holding `content` px of blocks. */
-    const giveCellContent = (height: number, content: number): void => {
-      const cell = grid.querySelector(`[${CELL_ATTR}]`) as HTMLElement;
-      const blocks = document.createElement('div');
-      const block = document.createElement('div');
-
-      blocks.setAttribute('data-blok-table-cell-blocks', '');
-      blocks.appendChild(block);
-      cell.appendChild(blocks);
-      vi.spyOn(blocks, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, height));
-      vi.spyOn(block, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 100, content));
-    };
-
-    beforeEach(() => {
-      lastPadOptions = null;
-      mockPadDestroy.mockClear();
-    });
-
-    it('sits after Color and opens the placement pad on the current spot', () => {
+    it('lists Left, Center and Right as rows after Color, with a check on the current one', () => {
       selection.destroy();
       selection = new TableCellSelection({
         grid,
@@ -2008,14 +1976,22 @@ describe('TableCellSelection', () => {
       const names = (lastPopoverArgs?.items as Array<{ name?: string }>).map(item => item.name);
 
       expect(names.indexOf('cellPlacement')).toBe(names.indexOf('cellColor') + 1);
-      expect(alignmentItem()?.title).toBe('tools.table.placement');
-      expect(alignmentItem()?.children?.items).toEqual([{ type: 'html', element: mockPadElement }]);
-      // The pad owns the arrow keys.
-      expect(alignmentItem()?.children?.isFlippable).toBe(false);
-      expect(lastPadOptions?.placement).toBe('middle-center');
+      expect(alignmentRows().map(row => row.title)).toEqual([
+        'tools.image.alignmentLeft',
+        'tools.image.alignmentCenter',
+        'tools.image.alignmentRight',
+      ]);
+      expect(alignmentRows().map(row => row.icon)).toEqual([IconAlignLeft20, IconAlignCenter20, IconAlignRight20]);
+
+      const active = alignmentRows().filter(row => row.isActive === true);
+
+      expect(active.map(row => row.title)).toEqual(['tools.image.alignmentCenter']);
+      expect(active[0]?.trailingIcon).toBe(IconCheck20);
+      expect(alignmentRows().filter(row => row.trailingIcon !== undefined)).toHaveLength(1);
+      expect(new Set(alignmentRows().map(row => row.toggle)).size).toBe(1);
     });
 
-    it('opens on Top left when the cell has no saved alignment', () => {
+    it('marks Left when the cell has no saved alignment', () => {
       selection.destroy();
       selection = new TableCellSelection({
         grid,
@@ -2026,46 +2002,25 @@ describe('TableCellSelection', () => {
 
       openCellMenu();
 
-      expect(lastPadOptions?.placement).toBe('top-left');
+      expect(alignmentRows().filter(row => row.isActive === true).map(row => row.title)).toEqual(['tools.image.alignmentLeft']);
     });
 
-    it('saves the picked spot on the selected cells', () => {
+    it('applies the picked side to the selected cells', () => {
       const onPlacementChange = vi.fn();
 
       selection.destroy();
       selection = new TableCellSelection({ grid, i18n: mockI18n, onPlacementChange });
 
       openCellMenu();
-      lastPadOptions?.onCommit('bottom-right');
+      alignmentRows().find(row => row.title === 'tools.image.alignmentRight')?.onActivate?.();
 
       expect(onPlacementChange).toHaveBeenCalledTimes(1);
       expect(onPlacementChange.mock.calls[0][0]).toHaveLength(1);
-      expect(onPlacementChange.mock.calls[0][1]).toBe('bottom-right');
+      expect(onPlacementChange.mock.calls[0][1]).toBe('right');
     });
 
-    it('shows a spot on the selected cells without saving, and ends the preview', () => {
+    it('names each side as it shows in an RTL table', () => {
       const onPlacementChange = vi.fn();
-      const onPlacementPreview = vi.fn();
-
-      selection.destroy();
-      selection = new TableCellSelection({ grid, i18n: mockI18n, onPlacementChange, onPlacementPreview });
-
-      openCellMenu();
-      lastPadOptions?.onPreview('bottom-right');
-
-      expect(onPlacementPreview).toHaveBeenCalledTimes(1);
-      expect(onPlacementPreview.mock.calls[0][0]).toHaveLength(1);
-      expect(onPlacementPreview.mock.calls[0][1]).toBe('bottom-right');
-
-      lastPadOptions?.onPreview(null);
-
-      expect(onPlacementPreview.mock.calls[1][1]).toBeNull();
-      expect(onPlacementChange).not.toHaveBeenCalled();
-    });
-
-    it('names each spot by the side it shows on in an RTL table', () => {
-      const onPlacementChange = vi.fn();
-      const onPlacementPreview = vi.fn();
 
       grid.setAttribute('dir', 'rtl');
       selection.destroy();
@@ -2073,52 +2028,16 @@ describe('TableCellSelection', () => {
         grid,
         i18n: mockI18n,
         onPlacementChange,
-        onPlacementPreview,
-        getCellPlacement: () => 'top-right',
+        getCellPlacement: () => 'bottom-right',
       });
 
       openCellMenu();
 
-      expect(lastPadOptions?.placement).toBe('top-left');
+      expect(alignmentRows().filter(row => row.isActive === true).map(row => row.title)).toEqual(['tools.image.alignmentLeft']);
 
-      lastPadOptions?.onPreview('middle-left');
-      lastPadOptions?.onCommit('top-left');
+      alignmentRows().find(row => row.title === 'tools.image.alignmentLeft')?.onActivate?.();
 
-      expect(onPlacementPreview.mock.calls[0][1]).toBe('middle-right');
-      expect(onPlacementChange.mock.calls[0][1]).toBe('top-right');
-    });
-
-    it('offers up and down only when a selected cell has spare height', () => {
-      selection.destroy();
-      selection = new TableCellSelection({ grid, i18n: mockI18n, onPlacementChange: vi.fn() });
-      giveCellContent(80, 21);
-
-      openCellMenu();
-
-      expect(lastPadOptions?.vertical).toBe(true);
-    });
-
-    it('offers only left, center and right when the content fills the cell', () => {
-      selection.destroy();
-      selection = new TableCellSelection({ grid, i18n: mockI18n, onPlacementChange: vi.fn() });
-      // Half a pixel of rounding is not room to move.
-      giveCellContent(21.5, 21);
-
-      openCellMenu();
-
-      expect(lastPadOptions?.vertical).toBe(false);
-    });
-
-    it('lets go of the pad when the menu goes away', () => {
-      selection.destroy();
-      selection = new TableCellSelection({ grid, i18n: mockI18n, onPlacementChange: vi.fn() });
-
-      openCellMenu();
-      expect(mockPadDestroy).not.toHaveBeenCalled();
-
-      selection.destroy();
-
-      expect(mockPadDestroy).toHaveBeenCalledTimes(1);
+      expect(onPlacementChange.mock.calls[0][1]).toBe('right');
     });
 
     it('has no Alignment row when the table does not handle alignment', () => {

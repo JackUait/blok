@@ -120,7 +120,7 @@ export const CORE: MenuSurface[] = [
   },
   {
     id: 'table-cell-alignment-menu',
-    source: ['src/tools/table/table-cell-selection.ts', 'src/tools/table/table-cell-placement-pad.ts'],
+    source: ['src/tools/table/table-cell-selection.ts'],
     open: async (page) => {
       await mountBlocks(page, TABLE);
       const box = await tableCell(page, 1, 1).boundingBox();
@@ -134,11 +134,10 @@ export const CORE: MenuSurface[] = [
       await page.mouse.move(pillBox.x + pillBox.width / 2, pillBox.y + pillBox.height / 2);
       await pill.click();
       await page.locator('[data-blok-item-name="cellPlacement"]').hover();
-      await page.locator('[data-blok-table-placement-pad]').waitFor();
+      await page.locator('[data-blok-item-name="cellPlacement-right"]').waitFor();
 
-      return page.locator('[data-blok-popover-container]:has([data-blok-table-placement-pad])').last();
+      return openedPopover(page);
     },
-    // The pad's name line is the card's one row; it has no icon.
-    parts: { rows: '[data-blok-table-placement-name]', label: ':scope > span' },
+    parts: POPOVER,
   },
 ];

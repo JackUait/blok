@@ -210,253 +210,56 @@ test.describe('Cell Placement', () => {
     });
   }
 
-  test.describe('the cell menu Alignment pad', () => {
-    const PAD = '[data-blok-table-placement-pad]';
-    const SHEET = '[data-blok-table-placement-sheet]';
-    const BAR = '[data-blok-table-placement-bar]';
-    const NAME = '[data-blok-table-placement-name]';
+  test('the cell menu Alignment rows are Left, Center and Right, and keep a saved top, middle or bottom', async ({ page }) => {
+    await createPlacedTable(page, 'bottom-left');
 
-    /** Opens the cell menu on a cell and its Alignment submenu. */
-    const openAlignment = async (page: Page, row: number, col: number): Promise<void> => {
-      const cellBox = await getCell(page, row, col).boundingBox();
+    const cell = getCell(page, 1, 0);
+    const cellBox = await cell.boundingBox();
 
-      if (cellBox === null) {
-        throw new Error('no cell');
+    expect(cellBox).not.toBeNull();
+    await page.mouse.click((cellBox?.x ?? 0) + (cellBox?.width ?? 0) / 2, (cellBox?.y ?? 0) + 4);
+
+    const pill = page.locator('[data-blok-table-selection-pill]');
+
+    await expect(pill).toBeVisible();
+    await pill.click();
+
+    const alignment = page.locator('[data-blok-testid="popover-item"][data-blok-item-name="cellPlacement"]');
+
+    await expect(alignment).toHaveText('Alignment');
+    await alignment.hover();
+
+    const rows = page.locator('[data-blok-testid="popover-item"][data-blok-item-name^="cellPlacement-"]');
+
+    await expect(rows).toHaveText(['Left', 'Center', 'Right']);
+    await rows.nth(2).click();
+
+    await expect(cell.locator('[data-blok-table-cell-blocks]')).toHaveAttribute('data-blok-cell-placement', 'top-right');
+
+    // A cell an older client saved as bottom-left keeps its bottom.
+    const placed = getCell(page, 1, 1);
+    const placedBox = await placed.boundingBox();
+
+    await page.mouse.click((placedBox?.x ?? 0) + (placedBox?.width ?? 0) / 2, (placedBox?.y ?? 0) + 4);
+    await expect(pill).toBeVisible();
+    await pill.click();
+    await alignment.hover();
+    await expect(rows).toHaveCount(3);
+    await rows.nth(1).click();
+
+    await expect(placed.locator('[data-blok-table-cell-blocks]')).toHaveAttribute('data-blok-cell-placement', 'bottom-center');
+
+    const saved = await page.evaluate(async () => {
+      if (!window.blokInstance) {
+        throw new Error('blokInstance is not initialized');
       }
 
-      await page.mouse.click(cellBox.x + cellBox.width / 2, cellBox.y + 4);
-
-      const pill = page.locator('[data-blok-table-selection-pill]');
-
-      await expect(pill).toBeVisible();
-      await pill.click();
-
-      const alignment = page.locator('[data-blok-testid="popover-item"][data-blok-item-name="cellPlacement"]');
-
-      await expect(alignment).toHaveText('Alignment');
-      await alignment.hover();
-      await expect(page.locator(PAD)).toBeVisible();
-      // The submenu's open animation must finish before anything is measured.
-      await expect.poll(async () => page.locator(PAD).evaluate(pad => pad.getAnimations({ subtree: false }).length
-        + (pad.closest('[data-blok-popover-container]')?.getAnimations().length ?? 0))).toBe(0);
-    };
-
-    const box = async (page: Page, selector: string): Promise<{ x: number; y: number; width: number; height: number }> => {
-      const rect = await page.locator(selector).first().boundingBox();
-
-      if (rect === null) {
-        throw new Error(`no box for ${selector}`);
-      }
-
-      return rect;
-    };
-
-    /** Presses the sheet's centre and moves the pointer to a point given as a share of the pad. */
-    const dragSheetTo = async (page: Page, shareX: number, shareY: number): Promise<void> => {
-      const sheet = await box(page, SHEET);
-      const pad = await box(page, PAD);
-
-      await page.mouse.move(sheet.x + sheet.width / 2, sheet.y + sheet.height / 2);
-      await page.mouse.down();
-      await page.mouse.move(pad.x + pad.width * shareX, pad.y + pad.height * shareY, { steps: 6 });
-    };
-
-    const placementOf = (page: Page, row: number, col: number): Promise<string | null> =>
-      getCell(page, row, col).locator('[data-blok-table-cell-blocks]').getAttribute('data-blok-cell-placement');
-
-    const savedPlacement = async (page: Page, row: number, col: number): Promise<string | undefined> => {
-      const saved = await page.evaluate(async () => {
-        if (!window.blokInstance) {
-          throw new Error('blokInstance is not initialized');
-        }
-
-        return window.blokInstance.save();
-      });
-      const content = (saved.blocks[0].data as { content: Array<Array<string | { placement?: string }>> }).content;
-      const cell = content[row][col];
-
-      return typeof cell === 'string' ? undefined : cell.placement;
-    };
-
-    test('a cell with spare height gets the nine-spot pad, built to the picked design', async ({ page }) => {
-      await createPlacedTable(page, 'top-left');
-      await openAlignment(page, 1, 0);
-
-      const pad = await box(page, PAD);
-      const sheet = await box(page, SHEET);
-      const name = await box(page, NAME);
-      const card = await box(page, '[data-blok-popover-container]:has([data-blok-table-placement-pad])');
-
-      await expect(page.locator(PAD)).toHaveAttribute('data-blok-table-placement-axes', 'both');
-      expect(card.width).toBeCloseTo(232, 0);
-      expect([pad.width, pad.height]).toEqual([216, 132]);
-      expect(pad.x - card.x).toBeCloseTo(8, 0);
-      expect(card.x + card.width - pad.x - pad.width).toBeCloseTo(8, 0);
-      expect(pad.y - card.y).toBeCloseTo(12, 0);
-      // Top left: the sheet rests 6px inside the pad's 1px line.
-      expect([sheet.width, sheet.height]).toEqual([76, 43]);
-      expect(sheet.x - pad.x).toBeCloseTo(7, 0);
-      expect(sheet.y - pad.y).toBeCloseTo(7, 0);
-      expect(name.y - pad.y - pad.height).toBeCloseTo(4, 0);
-      expect(name.height).toBeCloseTo(28, 0);
-      expect(card.y + card.height - name.y - name.height).toBeCloseTo(4, 0);
-      await expect(page.locator(NAME)).toHaveText('Top left');
-
-      const bars = await page.locator(BAR).evaluateAll(nodes => nodes.map((node) => {
-        const rect = node.getBoundingClientRect();
-
-        return [rect.width, rect.height];
-      }));
-
-      expect(bars).toEqual([[40, 3], [26, 3], [34, 3]]);
-
-      const textStart = await page.locator(NAME).evaluate((node) => {
-        const range = document.createRange();
-
-        range.selectNodeContents(node);
-
-        return range.getBoundingClientRect().left;
-      });
-
-      expect(textStart - card.x).toBeCloseTo(12, 0);
+      return window.blokInstance.save();
     });
+    const content = (saved.blocks[0].data as { content: Array<Array<{ placement?: string }>> }).content;
 
-    test('dragging the sheet shows the spot in the cell, and letting go saves it in one undo step', async ({ page }) => {
-      await createPlacedTable(page, 'top-left');
-      await openAlignment(page, 1, 0);
-
-      const restLook = await page.locator(SHEET).evaluate(node => [getComputedStyle(node).backgroundColor, getComputedStyle(node).boxShadow]);
-
-      await expect(page.locator(SHEET)).toHaveCSS('cursor', 'grab');
-      await dragSheetTo(page, 0.95, 0.95);
-
-      // Held: shown in the cell, not saved yet.
-      await expect(page.locator(NAME)).toHaveText('Bottom right');
-      expect(await placementOf(page, 1, 0)).toBe('bottom-right');
-      expect(await savedPlacement(page, 1, 0)).toBeUndefined();
-      await expect(page.locator(PAD)).toHaveCSS('cursor', 'grabbing');
-      await expect(page.locator(SHEET)).toHaveCSS('cursor', 'grabbing');
-
-      // The held sheet turns gray; its shadow stays as it was.
-      await expect.poll(async () => page.locator(SHEET).evaluate(node => getComputedStyle(node).backgroundColor)).not.toBe(restLook[0]);
-      await expect(page.locator(SHEET)).toHaveCSS('box-shadow', restLook[1]);
-
-      await page.mouse.up();
-
-      expect(await placementOf(page, 1, 0)).toBe('bottom-right');
-      expect(await savedPlacement(page, 1, 0)).toBe('bottom-right');
-      await expect(page.locator(PAD)).toHaveCSS('cursor', 'pointer');
-      await expect.poll(async () => page.locator(SHEET).evaluate(node => getComputedStyle(node).backgroundColor)).toBe(restLook[0]);
-
-      // The sheet lands on the bottom-right spot, and the menu stays open.
-      await expect.poll(async () => {
-        const pad = await box(page, PAD);
-        const sheet = await box(page, SHEET);
-
-        return [Math.round(pad.x + pad.width - sheet.x - sheet.width), Math.round(pad.y + pad.height - sheet.y - sheet.height)];
-      }).toEqual([7, 7]);
-
-      // The bars end up on the sheet's right side.
-      await expect.poll(async () => page.locator(BAR).evaluateAll((nodes) => {
-        const sheetRight = nodes[0].parentElement?.getBoundingClientRect().right ?? 0;
-
-        return nodes.map(node => Math.round(sheetRight - node.getBoundingClientRect().right));
-      })).toEqual([10, 10, 10]);
-
-      await page.keyboard.press('Escape');
-      await page.keyboard.press('Escape');
-      await page.evaluate(() => window.blokInstance?.history.undo());
-
-      await expect.poll(async () => savedPlacement(page, 1, 0)).toBeUndefined();
-    });
-
-    test('the lines of the cell move together', async ({ page }) => {
-      await createPlacedTable(page, 'top-left');
-      // The middle column's first row: one line, shorter than its row.
-      await openAlignment(page, 1, 0);
-      await dragSheetTo(page, 0.95, 0.95);
-
-      const flights = await getCell(page, 1, 0).locator('[data-blok-table-cell-blocks]').evaluate(container =>
-        Array.from(container.children).map((block) => {
-          const [flight] = block.getAnimations();
-          const timing = flight?.effect?.getComputedTiming();
-
-          return { count: block.getAnimations().length, duration: timing?.duration, delay: timing?.delay, easing: timing?.easing };
-        }));
-
-      await page.mouse.up();
-
-      expect(flights.length).toBeGreaterThan(0);
-      for (const flight of flights) {
-        expect(flight).toEqual({ count: 1, duration: 240, delay: 0, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
-      }
-    });
-
-    test('the tallest cell of a row gets one row: left, center and right only', async ({ page }) => {
-      await createPlacedTable(page, 'bottom-left');
-      await openAlignment(page, 1, 1);
-
-      const pad = await box(page, PAD);
-
-      await expect(page.locator(PAD)).toHaveAttribute('data-blok-table-placement-axes', 'horizontal');
-      expect([pad.width, pad.height]).toEqual([216, 57]);
-      await expect(page.locator(NAME)).toHaveText('Left');
-
-      // Far below the pad: the sheet only slides sideways.
-      await dragSheetTo(page, 0.95, 4);
-      await expect(page.locator(NAME)).toHaveText('Right');
-
-      const sheet = await box(page, SHEET);
-
-      expect(sheet.y - pad.y).toBeCloseTo(7, 0);
-      await page.mouse.up();
-
-      // The saved row is kept.
-      expect(await savedPlacement(page, 1, 1)).toBe('bottom-right');
-    });
-
-    test('closing the menu mid-drag puts the saved alignment back', async ({ page }) => {
-      await createPlacedTable(page, 'top-left');
-      await openAlignment(page, 1, 0);
-      await dragSheetTo(page, 0.5, 0.95);
-
-      expect(await placementOf(page, 1, 0)).toBe('bottom-center');
-
-      await page.keyboard.press('Escape');
-      await page.keyboard.press('Escape');
-      await expect(page.locator(PAD)).toHaveCount(0);
-      await page.mouse.up();
-
-      expect(await placementOf(page, 1, 0)).toBeNull();
-      expect(await savedPlacement(page, 1, 0)).toBeUndefined();
-    });
-
-    test('a press on the empty pad sends the sheet there', async ({ page }) => {
-      await createPlacedTable(page, 'top-left');
-      await openAlignment(page, 1, 0);
-
-      const pad = await box(page, PAD);
-
-      await page.mouse.click(pad.x + pad.width / 2, pad.y + pad.height - 6);
-
-      await expect(page.locator(NAME)).toHaveText('Bottom center');
-      expect(await savedPlacement(page, 1, 0)).toBe('bottom-center');
-    });
-
-    test('arrow keys move the sheet one spot and save it', async ({ page }) => {
-      await createPlacedTable(page, 'top-left');
-      await openAlignment(page, 1, 0);
-
-      await page.locator(PAD).focus();
-      await page.keyboard.press('ArrowRight');
-      await expect(page.locator(NAME)).toHaveText('Top center');
-      await page.keyboard.press('ArrowDown');
-      await expect(page.locator(NAME)).toHaveText('Center');
-
-      expect(await savedPlacement(page, 1, 0)).toBe('middle-center');
-      // The menu is still open on the pad.
-      await expect(page.locator(PAD)).toBeFocused();
-    });
+    expect(content[1][0].placement).toBe('top-right');
+    expect(content[1][1].placement).toBe('bottom-center');
   });
 
   test('placement persists through save', async ({ page }) => {

@@ -169,12 +169,16 @@ const preText = (pre: HTMLElement): string => {
   return copy.textContent ?? '';
 };
 
-const CELL_TEXT_BLOCKS = [
-  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote',
-  'div', 'section', 'address', 'dl', 'dt', 'dd', 'details', 'summary', 'hr',
-]
+const CELL_HEADINGS_AND_QUOTES = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'];
+const CELL_BOXES = ['div', 'section', 'address', 'dl', 'dt', 'dd', 'details', 'summary', 'hr'];
+const CELL_TEXT_BLOCKS = [...CELL_HEADINGS_AND_QUOTES, ...CELL_BOXES]
   .flatMap(tag => [`td ${tag}`, `th ${tag}`])
   .join(', ');
+const CELL_BOX_TAGS = new Set(CELL_BOXES.map(tag => tag.toUpperCase()));
+
+/** A box inside a list item or code: its `<br>`s would land in that one item's text. */
+const isBoxInLineOwner = (el: Element): boolean =>
+  CELL_BOX_TAGS.has(el.tagName) && ['LI', 'PRE'].includes(el.parentElement?.closest('li, pre, td, th')?.tagName ?? '');
 
 /**
  * A cell holds no header, quote or other block-level box, and sanitizers unwrap
@@ -186,6 +190,10 @@ const CELL_TEXT_BLOCKS = [
  */
 export const unwrapCellHeadingsAndQuotes = (root: Element): void => {
   for (const el of Array.from(root.querySelectorAll(CELL_TEXT_BLOCKS))) {
+    if (isBoxInLineOwner(el)) {
+      continue;
+    }
+
     const doc = el.ownerDocument;
 
     el.replaceWith(doc.createElement('br'), ...Array.from(el.childNodes), doc.createElement('br'));

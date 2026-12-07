@@ -680,7 +680,11 @@ function unwrapCellParagraph(p: Element): void {
     return;
   }
 
-  const fragment = p.ownerDocument.createRange().createContextualFragment(p.innerHTML + '<br>');
+  const before = p.previousSibling;
+  // Inline text right before the paragraph would glue to its first line.
+  const hasTextBefore = before !== null && !(before instanceof Element && before.tagName === 'BR')
+    && (before instanceof Element || (before.textContent ?? '').trim() !== '');
+  const fragment = p.ownerDocument.createRange().createContextualFragment(`${hasTextBefore ? '<br>' : ''}${p.innerHTML}<br>`);
 
   p.replaceWith(fragment);
 }

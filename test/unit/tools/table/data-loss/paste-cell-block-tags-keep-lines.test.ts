@@ -85,7 +85,7 @@ const roundTripSaves = async (booted: Booted): Promise<OutputData[]> => {
 };
 
 const p = (id: string, text: string, parent?: string): OutputBlockData =>
-  ({ id, type: 'paragraph', data: { text }, ...(parent === undefined ? {} : { parent }) }) as OutputBlockData;
+  ({ id, type: 'paragraph', data: { text }, ...(parent === undefined ? {} : { parent }) });
 
 /** An empty paragraph to paste into, and a block after it. */
 const emptyDoc = (): OutputData => ({ blocks: [p('p', ''), p('after', 'After')] });
@@ -98,7 +98,7 @@ const tableDoc = (): OutputData => ({
       type: 'table',
       data: { withHeadings: false, content: [[{ blocks: ['a'] }, { blocks: ['b'] }], [{ blocks: ['c'] }, { blocks: ['d'] }]] },
       content: ['a', 'b', 'c', 'd'],
-    } as OutputBlockData,
+    },
     p('a', 'A', 't'),
     p('b', 'B', 't'),
     p('c', 'C', 't'),
@@ -178,6 +178,22 @@ describe('pasted table cells keep lines split by block tags', { timeout: 120_000
       const texts = await pasteFirstCell(target, cell);
 
       expect({ target: target.target, texts }).toEqual({ target: target.target, texts: ['paragraph:one', 'paragraph:two'] });
+    }
+  });
+
+  it('text before a <p> in a pasted cell stays its own block', async () => {
+    for (const target of TARGETS) {
+      const texts = await pasteFirstCell(target, 'one<p>two</p>');
+
+      expect({ target: target.target, texts }).toEqual({ target: target.target, texts: ['paragraph:one', 'paragraph:two'] });
+    }
+  });
+
+  it('a block tag inside a list item adds no line break to the item text', async () => {
+    for (const target of TARGETS) {
+      const texts = await pasteFirstCell(target, '<ul><li><dd>one</dd></li><li>two</li></ul>');
+
+      expect({ target: target.target, texts }).toEqual({ target: target.target, texts: ['list:one', 'list:two'] });
     }
   });
 

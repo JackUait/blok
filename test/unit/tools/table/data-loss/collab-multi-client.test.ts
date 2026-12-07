@@ -977,4 +977,42 @@ describe('table — collaborative data loss', { timeout: 60000 }, () => {
       .toEqual({ refs: 1, C: 1, D: 1 });
     server.destroy();
   });
+
+  it.each([
+    ['one editor', ['A']],
+    ['two editors', ['A', 'B']],
+  ])('a peer that clears the table leaves every cell one block, with %s open', async (_label, names) => {
+    const server = roomWith(blockFormatTable());
+    const clients: LiveClient[] = [];
+
+    for (const name of names) {
+      clients.push(await bootLive(server, name));
+    }
+    await pump(server, clients);
+
+    const peer = rawPeer(server, 7);
+    const before = peer.getStateVector();
+
+    peer.transact(() => {
+      ['c00', 'c01', 'c10', 'c11'].forEach((id) => peer.removeBlock(id));
+      peer.updateBlockData('table-1', 'content', []);
+    }, 'local');
+    const update = peer.encodeStateAsUpdate(before);
+
+    server.applyRemoteUpdate(update);
+    clients.forEach((client) => client.receive(update));
+    await settle();
+    await pump(server, clients);
+
+    const refsPerCell = cellRefs(server, 'table-1').flat().map((ids) => ids.length);
+
+    expect({
+      emptyOnScreen: clients.flatMap((client) => holderCounts(client).flat()).filter((n) => n !== 1).length,
+      emptyInSharedDoc: refsPerCell.filter((n) => n !== 1).length,
+      ...integrity(server),
+    }).toEqual({ emptyOnScreen: 0, emptyInSharedDoc: 0, missingRefs: [], unreferencedChildren: [] });
+    expect(refsPerCell.length).toBeGreaterThan(0);
+    peer.destroy();
+    server.destroy();
+  });
 });

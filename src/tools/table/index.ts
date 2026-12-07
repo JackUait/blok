@@ -1573,6 +1573,14 @@ export class Table implements BlockTool {
           ...this.model.snapshot(),
           content: emptyGridContent,
         });
+
+        // A peer cleared the table: no block will come for these cells, so
+        // the fill after the sync window must give each one a stand-in.
+        if (this.api.blocks.isApplyingRemoteChange) {
+          this.model.snapshot().content.flat().filter(isCellWithBlocks).forEach(cell => {
+            paddedCells.add(cellKey(cell.rowId ?? '', cell.id ?? ''));
+          });
+        }
       } else {
         this.model.replaceAll({
           ...this.model.snapshot(),

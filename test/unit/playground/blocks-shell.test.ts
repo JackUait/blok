@@ -106,8 +106,18 @@ describe('playground Blocks shell — tile row', () => {
     expect(nav).not.toMatch(/position:\s*absolute/);
     expect(nav).toMatch(/border-radius:\s*20px/);
     expect(nav).toMatch(/background:\s*var\(--pg-sheet\)/);
-    expect(rule(html, '.playground-tab')).toMatch(/border-radius:\s*14px/);
-    expect(rule(html, '.playground-nav__pill')).toMatch(/border-radius:\s*14px/);
+  });
+
+  // Two ink shapes side by side: the selected tab's pill is as tall and as round as the lockup tile.
+  it('makes the selected tab the same size and shape as the lockup tile', () => {
+    const pill = rule(html, '.playground-nav__pill');
+
+    expect(rule(html, '.playground-nav')).toMatch(/padding:\s*0;/);
+    expect(rule(html, '.playground-tab')).toMatch(/height:\s*64px/);
+    expect(rule(html, '.playground-tab')).toMatch(/border-radius:\s*20px/);
+    expect(pill).toMatch(/top:\s*0;/);
+    expect(pill).toMatch(/bottom:\s*0;/);
+    expect(pill).toMatch(/border-radius:\s*20px/);
   });
 
   it('draws tab icons in full ink', () => {

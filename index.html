@@ -249,17 +249,18 @@
       height: 64px;
       min-width: 0;
       max-width: 100%;
-      padding: 6px;
+      /* No inset: the selected tab's pill is as tall and as round as the lockup tile beside it. */
+      padding: 0;
       background: var(--pg-sheet);
       border-radius: 20px;
       overflow: clip;
     }
     .playground-nav__pill {
       position: absolute;
-      top: 6px;
-      bottom: 6px;
+      top: 0;
+      bottom: 0;
       z-index: 0;
-      border-radius: 14px;
+      border-radius: 20px;
       pointer-events: none;
     }
     /* Left and right glide on separate delays; the script sets them per move. */
@@ -291,13 +292,13 @@
       align-items: center;
       gap: 8px;
       box-sizing: border-box;
-      height: 52px;
-      padding: 0 14px;
+      height: 64px;
+      padding: 0 18px;
       font-size: 15px;
       font-weight: 600;
       line-height: 1.2;
       color: var(--pg-tab-ink);
-      border-radius: 14px;
+      border-radius: 20px;
       cursor: pointer;
       transition: color 0.2s ease;
       background: none;

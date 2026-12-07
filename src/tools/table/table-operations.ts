@@ -1,6 +1,7 @@
 import type { API } from '../../../types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { parseUntrustedHtml } from '../../components/utils/inert-html';
+import { findOwn } from '../../components/utils/own-element';
 import { insertedColumnWidth } from '../../shared/table/column-widths';
 
 import type { TableCellBlocks } from './table-cell-blocks';
@@ -381,6 +382,12 @@ export const populateNewCells = (gridEl: HTMLElement, cellBlocks: TableCellBlock
  * so they come along, depth first, in tree order.
  */
 const appendSlotlessDescendants = (container: HTMLElement, parentId: string, parentHolder: HTMLElement, api: API): void => {
+  // A parent with a slot (a nested table, a toggle) mounts its own children,
+  // maybe later than us; carrying them here would draw them in our cell.
+  if (findOwn(parentHolder, `[${DATA_ATTR.nestedBlocks}]`) !== null) {
+    return;
+  }
+
   for (const child of api.blocks.getChildren(parentId)) {
     // A parent cycle in the data can list a block that holds the container.
     if (parentHolder.contains(child.holder) || child.holder.contains(container)) {

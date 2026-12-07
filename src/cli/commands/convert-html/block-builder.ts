@@ -107,11 +107,19 @@ function convertNode(
   }
 
   if (tag === 'BLOCKQUOTE') {
-    blocks.push({
-      id: nextId('quote'),
-      type: 'quote',
-      data: { text: el.innerHTML, size: 'default' },
-    });
+    const clone = el.cloneNode(true) as HTMLElement;
+    const tables = liftTables(clone);
+    const text = clone.innerHTML.trim();
+
+    if (text !== '' || tables.length === 0) {
+      blocks.push({
+        id: nextId('quote'),
+        type: 'quote',
+        data: { text, size: 'default' },
+      });
+    }
+
+    tables.forEach((table) => convertTable(table, blocks, nextId));
 
     return;
   }
@@ -202,6 +210,8 @@ function flattenList(
   for (const [index, child] of listItems.entries()) {
     // Clone the li so we can remove nested lists without mutating DOM
     const clone = child.cloneNode(true) as HTMLElement;
+    // Before the list scan: a list inside a cell belongs to that cell.
+    const tables = liftTables(clone);
     const nestedLists: HTMLElement[] = [];
 
     for (const nested of Array.from(clone.querySelectorAll('ul, ol'))) {
@@ -229,6 +239,8 @@ function flattenList(
       },
     });
 
+    tables.forEach((table) => convertTable(table, blocks, nextId));
+
     // Recursively process nested lists
     for (const nested of nestedLists) {
       const nestedStyle = nested.tagName === 'OL' ? 'ordered' : 'unordered';
@@ -236,6 +248,22 @@ function flattenList(
       flattenList(nested, nestedStyle, depth + 1, blocks, nextId);
     }
   }
+}
+
+/**
+ * Removes the outermost tables inside an element and returns them.
+ * Inline text cannot hold a table: left in, its cells glue into one run.
+ */
+function liftTables(el: HTMLElement): HTMLElement[] {
+  const tables = Array.from(el.querySelectorAll('table')).filter((table) => {
+    const outer = table.parentElement?.closest('table');
+
+    return outer === null || outer === undefined || !el.contains(outer);
+  });
+
+  tables.forEach((table) => table.remove());
+
+  return tables;
 }
 
 // ---------------------------------------------------------------------------

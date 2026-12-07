@@ -8,7 +8,7 @@ import { hiddenAncestors } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 
-import { dropPeerPaddingOfRemovedColumn, isPaddingCell, namesOnlyPaddingCells } from './grid-padding';
+import { dropPeerPaddingOfRemovedColumn, gridWrapperItemOf, isPaddingCell, namesOnlyPaddingCells } from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
 import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, SingleMoveEntry, UndoScopeType } from './types';
 
@@ -527,6 +527,12 @@ export class UndoHistory {
   private mayUndoDelete(item: Y.Item): boolean {
     if (this.blocksScope === null) {
       return true;
+    }
+
+    const wrapper = gridWrapperItemOf(item);
+
+    if (wrapper !== null) {
+      return this.mayUndoDelete(wrapper);
     }
 
     if (this.isOrderArray(item.parent)) {

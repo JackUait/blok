@@ -34,7 +34,9 @@ const wrapperOf = (type: { _item: Y.Item | null }, key: string): Y.Map<unknown> 
 };
 
 /**
- * Whether this order-array item only names padding cells of its row.
+ * Whether this order-array item only names padding cells of its row, or
+ * cells this editor holds. A key is only a pointer: a cell this editor holds
+ * is judged on its own when its row's cell map is walked.
  * @param item - an item of a `__rowKeys` array
  */
 export const namesOnlyPaddingCells = (item: Y.Item): boolean => {
@@ -44,9 +46,28 @@ export const namesOnlyPaddingCells = (item: Y.Item): boolean => {
 
   const wrapper = wrapperOf(item.parent, GRID_ORDER_KEY);
   const cells = wrapper?.get(GRID_ROWS_KEY);
+  const local = item.parent.doc?.clientID;
 
   return cells instanceof Y.Map && item.content.getContent()
-    .every((key) => typeof key === 'string' && isPaddingCell(cells.get(key)));
+    .every((key) => typeof key === 'string'
+      && (isPaddingCell(cells.get(key)) || cells._map.get(key)?.id.client === local));
+};
+
+/**
+ * The item of the keyed wrapper this `__rows` / `__rowKeys` entry belongs to.
+ * Undo must keep or drop a wrapper whole: one missing a part is read back as
+ * a plain object, not a row.
+ * @param item - an item undo is about to delete
+ */
+export const gridWrapperItemOf = (item: Y.Item): Y.Item | null => {
+  const parent = item.parent;
+
+  if ((item.parentSub !== GRID_ROWS_KEY && item.parentSub !== GRID_ORDER_KEY) || !(parent instanceof Y.Map)) {
+    return null;
+  }
+
+  // `_map`, not `get`: the other part may already be deleted by this undo.
+  return parent._map.has(GRID_ROWS_KEY) && parent._map.has(GRID_ORDER_KEY) ? parent._item : null;
 };
 
 /**

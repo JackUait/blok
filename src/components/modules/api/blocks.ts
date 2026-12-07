@@ -26,7 +26,7 @@ import { LEGACY_BODY_TYPES, LEGACY_ITEM_TYPES } from '../../../shared/rich-text/
 import { htmlToSegmentsDom } from '../../utils/rich-text-dom';
 import { resolveHashTarget } from '../../utils/hash-target';
 import { highlightBlockArrival } from '../../utils/highlight-block-arrival';
-import { BlockPlacementError, findBlock, resolveMoveTo, resolvePlacement, type BlockTree } from './block-placement';
+import { BlockPlacementError, findBlock, lastChildBefore, resolveMoveTo, resolvePlacement, type BlockTree } from './block-placement';
 
 import { logLabeled } from './../../utils';
 
@@ -843,6 +843,13 @@ export class BlocksAPI extends Module {
     // children render as detached top-level blocks. The loose wire shape
     // (null data/ids) is normalized first.
     const normalizedBlocks = normalizeTableChildParents(normalizeOutputBlocks(blocks));
+    // A root block spliced inside a container's flat subtree (between table
+    // cell blocks) breaks the flat order, and the document puts it after that
+    // container anyway. So a batch with a root block starts after that subtree.
+    const rootBefore = normalizedBlocks.some(({ parent }) => parent === undefined || parent === null)
+      ? lastChildBefore(this.tree, null, index)
+      : null;
+    const at = rootBefore === null ? index : resolvePlacement(this.tree, null, { after: rootBefore }).index;
 
     const blocksToInsert = normalizedBlocks.map(({ id, type, data, tunes, parent, content, lastEditedAt, lastEditedBy, lastEditedWith }) => {
       const tool = type || (this.config.defaultBlock as string);
@@ -869,7 +876,7 @@ export class BlocksAPI extends Module {
     // reloads the doc from this batch alone, which silently deleted every other
     // block from Yjs (peers and the next reload) while the in-memory store —
     // and so `save()` — still looked right.
-    this.Blok.BlockManager.insertMany(blocksToInsert, index, { notify: true, yjsSync: 'add' });
+    this.Blok.BlockManager.insertMany(blocksToInsert, at, { notify: true, yjsSync: 'add' });
 
     return blocksToInsert.map((block) => new BlockAPI(block, this.Blok.API));
   };

@@ -532,6 +532,24 @@ export class Table implements BlockTool {
     blockHolders: Map<string, HTMLElement>
   ): void {
     const mounted = new Set<string>();
+    const topLevel = new Set(content.flat().flatMap(cell => (isCellWithBlocks(cell) ? cell.blocks : [])));
+    // A nested list item is mounted as a flat sibling right after its parent,
+    // and only top-level ids are in the model. Read these trailers before any
+    // move, or they stay in the old tbody and leave the screen.
+    const trailers = new Map<string, HTMLElement[]>();
+
+    topLevel.forEach(id => {
+      const holder = blockHolders.get(id);
+      const siblings = Array.from(holder?.parentElement?.children ?? []);
+      const after = holder === undefined ? [] : siblings.slice(siblings.indexOf(holder) + 1);
+      const end = after.findIndex(el => {
+        const nextId = el.getAttribute('data-blok-id');
+
+        return nextId === null || topLevel.has(nextId);
+      });
+
+      trailers.set(id, (end === -1 ? after : after.slice(0, end)).filter((el): el is HTMLElement => el instanceof HTMLElement));
+    });
 
     content.forEach((rowData, r) => {
       rowData.forEach((cellContent, c) => {
@@ -562,6 +580,7 @@ export class Table implements BlockTool {
 
           if (holder && !mounted.has(blockId)) {
             container.appendChild(holder);
+            trailers.get(blockId)?.forEach(trailer => container.appendChild(trailer));
             mounted.add(blockId);
           }
         });

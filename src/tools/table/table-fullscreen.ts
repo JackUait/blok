@@ -202,6 +202,8 @@ export class TableFullscreen {
   private hitFloor = false;
   /** The size fields' floor while they are open. */
   private minSize: TableSize | null = null;
+  /** The fields' cap: MAX_SIZE, or the size at open when bigger, so an oversize table is never cut down. */
+  private maxSize: TableSize = { cols: MAX_SIZE, rows: MAX_SIZE };
 
   private host: HTMLElement | null = null;
   /** The tool root the button sits in, watched for the pointer coming near. */
@@ -354,8 +356,11 @@ export class TableFullscreen {
         // Cells run from the inline start, so in RTL the left arrow adds a column.
         const flip = gridStep.axis === 'cols' && getComputedStyle(this.grid).direction === 'rtl' ? -1 : 1;
 
+        const input = gridStep.axis === 'cols' ? this.colsInput : this.rowsInput;
+
         event.preventDefault();
-        this.stepSize(gridStep.axis === 'cols' ? this.colsInput : this.rowsInput, gridStep.by * flip, GRID_SIZE);
+        // A value already past the grid only steps down; the grid cap must not cut it.
+        this.stepSize(input, gridStep.by * flip, Math.max(GRID_SIZE, Number.parseInt(input.value, 10) || 0));
         this.previewGrid(null);
       }
       if ((event.key === 'ArrowUp' || event.key === 'ArrowDown') && event.target instanceof HTMLInputElement) {
@@ -692,6 +697,7 @@ export class TableFullscreen {
     const { rows, cols } = this.options.getSize();
 
     this.minSize = this.options.getMinSize();
+    this.maxSize = { cols: Math.max(MAX_SIZE, cols), rows: Math.max(MAX_SIZE, rows) };
     this.hitFloor = false;
     this.colsInput.value = String(cols);
     this.rowsInput.value = String(rows);
@@ -734,7 +740,7 @@ export class TableFullscreen {
     const read = (input: HTMLInputElement, floor: number): number => {
       const value = Number.parseInt(input.value, 10);
 
-      return Math.min(MAX_SIZE, Math.max(floor, Number.isFinite(value) ? value : floor));
+      return Math.min(this.capOf(input), Math.max(floor, Number.isFinite(value) ? value : floor));
     };
 
     return { cols: read(this.colsInput, min.cols), rows: read(this.rowsInput, min.rows) };
@@ -778,7 +784,7 @@ export class TableFullscreen {
   }
 
   /** Moves a field by `by`, clamped to the filled cells and `cap`. */
-  private stepSize(input: HTMLInputElement, by: number, cap = MAX_SIZE): void {
+  private stepSize(input: HTMLInputElement, by: number, cap = this.capOf(input)): void {
     const min = this.minSize;
 
     if (min === null) {
@@ -836,11 +842,11 @@ export class TableFullscreen {
       const value = Number.parseInt(input.value, 10);
 
       input.setAttribute('aria-valuemin', String(floor));
-      input.setAttribute('aria-valuemax', String(MAX_SIZE));
+      input.setAttribute('aria-valuemax', String(this.capOf(input)));
       input.setAttribute('aria-valuenow', Number.isFinite(value) ? String(value) : '');
       this.steppers.forEach((step) => {
         if (step.dataset.axis === axis) {
-          Object.assign(step, { disabled: step.getAttribute(STEP_ATTR) === '-1' ? !(value > floor) : !(value < MAX_SIZE) });
+          Object.assign(step, { disabled: step.getAttribute(STEP_ATTR) === '-1' ? !(value > floor) : !(value < this.capOf(input)) });
         }
       });
 
@@ -848,6 +854,10 @@ export class TableFullscreen {
     });
 
     this.sizeNote.hidden = !(this.hitFloor && atFloor.some(Boolean));
+  }
+
+  private capOf(input: HTMLInputElement): number {
+    return input === this.colsInput ? this.maxSize.cols : this.maxSize.rows;
   }
 
   private commitSizeEdit(): void {
@@ -860,7 +870,7 @@ export class TableFullscreen {
     const read = (input: HTMLInputElement, fallback: number, floor: number): number => {
       const value = Number.parseInt(input.value, 10);
 
-      return Math.min(MAX_SIZE, Math.max(floor, Number.isFinite(value) ? value : fallback));
+      return Math.min(this.capOf(input), Math.max(floor, Number.isFinite(value) ? value : fallback));
     };
     const next = { cols: read(this.colsInput, current.cols, min.cols), rows: read(this.rowsInput, current.rows, min.rows) };
 

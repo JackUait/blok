@@ -23,6 +23,7 @@ import { PAGE_REFERENCE_ATTR, mayHoldPageReference, preservePageReferenceAnchor 
 import { resolvePresetColorVars, resolvePresetColors } from '../../components/shared/resolve-preset-colors';
 import { parseUntrustedDocument, parseUntrustedHtml } from '../../components/utils/inert-html';
 import { trimTrailingBreaks } from '../../components/utils/trailing-breaks';
+import { splitTsv } from '../../components/utils/tsv';
 import type { TextDirection } from '../../components/utils/direction';
 import { isCellWithBlocks, type TableData } from '../../shared/table/types';
 
@@ -763,7 +764,7 @@ export function parsePlainTextGrid(text: string): TableCellsClipboard | null {
     return null;
   }
 
-  const rows = text.replace(/\r?\n$/, '').split(/\r?\n/).map(line => line.split('\t'));
+  const rows = splitTsv(text);
   const cols = Math.max(...rows.map(row => row.length));
 
   return {
@@ -771,7 +772,8 @@ export function parsePlainTextGrid(text: string): TableCellsClipboard | null {
     cols,
     cells: rows.map(row => Array.from({ length: cols }, (_, col) => ({
       // Plain text is not markup: escape it before the shared cell parser reads it.
-      blocks: parseCellContentToBlocks(escapeHtml(row[col] ?? '')),
+      // A quoted field's line breaks become the cell's lines.
+      blocks: parseCellContentToBlocks(escapeHtml(row[col] ?? '').replace(/\r\n|\r|\n/g, '<br>')),
     }))),
   };
 }

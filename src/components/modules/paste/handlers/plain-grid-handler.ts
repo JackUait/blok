@@ -2,6 +2,7 @@ import { nanoid } from 'nanoid';
 
 import { parsePlainTextGrid } from '../../../../tools/table/table-cell-clipboard';
 import { isChildToolAllowed } from '../../../utils/child-tools';
+import { splitTsv } from '../../../utils/tsv';
 import { offerCsvDatabase } from '../csv-database-offer';
 import type { HandlerContext } from '../types';
 
@@ -17,15 +18,15 @@ const MAX_GRID_CELLS = 10_000;
 
 /** The grid's size, or null when the text is not a clean grid. */
 const gridSize = (text: string): { rows: number; cols: number } | null => {
-  const lines = text.replace(/\r?\n$/, '').split(/\r?\n/);
-  const cols = lines[0].split('\t').length;
+  const rows = splitTsv(text);
+  const cols = rows[0].length;
 
-  if (lines.length < 2 || cols < 2 || lines.some(line => line.split('\t').length !== cols)) {
+  if (rows.length < 2 || cols < 2 || rows.some(row => row.length !== cols)) {
     return null;
   }
 
   // Every line opening with a tab is indented code, not a grid with an empty first column.
-  return lines.every(line => line.startsWith('\t')) ? null : { rows: lines.length, cols };
+  return rows.every(row => row[0] === '') ? null : { rows: rows.length, cols };
 };
 
 /**

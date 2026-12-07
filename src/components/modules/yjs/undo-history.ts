@@ -8,7 +8,17 @@ import { hiddenAncestors } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 
-import { dropPeerPaddingOfRemovedColumn, gridWrapperItemOf, isCellBlockList, isGridEntry, isPaddingCell, namesOnlyPaddingCells } from './grid-padding';
+import {
+  blocksListedBy,
+  dropPaddingOfRemovedColumn,
+  gridWrapperItemOf,
+  isCellBlockList,
+  isEmptyParagraph,
+  isGridCell,
+  isGridEntry,
+  isPaddingCell,
+  namesOnlyPaddingCells,
+} from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
 import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, SingleMoveEntry, UndoScopeType } from './types';
 
@@ -445,7 +455,10 @@ export class UndoHistory {
         const mayDelete = this.mayUndoDelete(item);
 
         if (mayDelete) {
-          dropPeerPaddingOfRemovedColumn(item, this.poppedInsertions);
+          this.deleteStandIns([
+            ...blocksListedBy((item.content as { type?: unknown }).type),
+            ...dropPaddingOfRemovedColumn(item, this.poppedInsertions, this.isFiller),
+          ]);
         }
 
         return mayDelete;
@@ -607,6 +620,56 @@ export class UndoHistory {
     const ids = item.content.getContent();
 
     return ids.length > 0 && ids.every((id) => this.undoDeletesBlock(id));
+  }
+
+  /**
+   * A block a grid cell may list and still count as padding (see `grid-padding.ts`).
+   * @param id - a block id a cell lists
+   */
+  private readonly isFiller = (id: string): boolean =>
+    this.undoDeletesBlock(id) || isEmptyParagraph(this.blocksScope?.get(id));
+
+  /**
+   * A grid cell's `id` or `rowId`. A peer rewrites them when it pads or
+   * re-keys a row; that names the cell, it is not content in it.
+   * @param item - a live item of a shared type
+   */
+  private isCellIdentity(item: Y.Item): boolean {
+    return (item.parentSub === 'id' || item.parentSub === 'rowId')
+      && item.parent instanceof Y.Map && isGridCell(item.parent);
+  }
+
+  /**
+   * Delete the empty paragraphs the cells this undo removes listed. Left
+   * behind, they stay children of the table that no cell names.
+   * Runs inside the undo's transaction, so the redo brings them back.
+   * @param ids - block ids the removed cells listed
+   */
+  private deleteStandIns(ids: string[]): void {
+    const blocks = this.blocksScope;
+
+    if (blocks === null) {
+      return;
+    }
+
+    new Set(ids).forEach((id) => {
+      const block = blocks.get(id);
+
+      // The undo deletes its own blocks itself.
+      if (this.undoDeletesBlock(id) || !isEmptyParagraph(block)) {
+        return;
+      }
+
+      const parentId = block?.get('parentId');
+      const parent = typeof parentId === 'string' ? blocks.get(parentId) : undefined;
+      const siblings = parent?.get('contentIds');
+
+      if (siblings instanceof Y.Array) {
+        siblings.toArray().flatMap((sibling, index) => (sibling === id ? [index] : [])).reverse()
+          .forEach((index) => siblings.delete(index, 1));
+      }
+      blocks.delete(id);
+    });
   }
 
   /**
@@ -1227,7 +1290,9 @@ export class UndoHistory {
       }
 
       if (node.id.client !== local) {
-        return !isPaddingCell((node.content as { type?: unknown }).type) && !namesOnlyPaddingCells(node);
+        return !isPaddingCell((node.content as { type?: unknown }).type, this.isFiller)
+          && !namesOnlyPaddingCells(node, this.isFiller)
+          && !this.isCellIdentity(node);
       }
 
       const value = (node.content as { type?: unknown }).type;

@@ -169,14 +169,18 @@ const preText = (pre: HTMLElement): string => {
   return copy.textContent ?? '';
 };
 
-const CELL_TEXT_BLOCKS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote']
+const CELL_TEXT_BLOCKS = [
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote',
+  'div', 'section', 'address', 'dl', 'dt', 'dd', 'details', 'summary', 'hr',
+]
   .flatMap(tag => [`td ${tag}`, `th ${tag}`])
   .join(', ');
 
 /**
- * A cell holds no header or quote block, and sanitizers unwrap them with no
- * boundary, gluing them to the next text. Swap each for its content between
- * `<br>`s so it parses as its own paragraph; the parser drops the empty runs.
+ * A cell holds no header, quote or other block-level box, and sanitizers unwrap
+ * them with no boundary, gluing them to the next text. Swap each for its
+ * content between `<br>`s so it parses as its own paragraph; the parser drops
+ * the empty runs.
  *
  * @param root - holds the table(s), or is a cell itself
  */

@@ -1783,6 +1783,20 @@ export class TableCellBlocks {
     }
   }
 
+  /**
+   * Puts a block into the cell of its flat neighbour and records it in the model.
+   * @param blockId - the block
+   * @param blockIndex - its flat index
+   */
+  public claimIntoNeighbourCell(blockId: string, blockIndex: number): void {
+    const cell = this.findCellForNewBlock(blockIndex);
+
+    if (cell !== null) {
+      this.claimBlockForCell(cell, blockId);
+      this.syncBlockToModel(cell, blockId);
+    }
+  }
+
   public findCellForNewBlock(blockIndex: number): HTMLElement | null {
     // Check the previous block — if it's in a cell, the new block belongs there too
     const prevCell = this.findCellForAdjacentBlock(blockIndex - 1);

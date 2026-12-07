@@ -171,6 +171,13 @@ export class Table implements BlockTool {
    */
   private structuralOpDepth = 0;
 
+  /**
+   * Local blocks added while read-only. No cellBlocks is alive then to claim
+   * an API insert or split under this table, so leaving read-only claims them.
+   * Without it they read as ghosts and move to the root.
+   */
+  private readonly addedWhileReadOnly = new Set<string>();
+
   constructor({ data, config, api, readOnly, block }: BlockToolConstructorOptions<TableData, TableConfig>) {
     this.api = api;
     this.readOnly = readOnly;
@@ -206,7 +213,33 @@ export class Table implements BlockTool {
     if (this.config.restrictedTools !== undefined) {
       this.unregisterRestrictedTools = registerAdditionalRestrictedTools(this.config.restrictedTools);
     }
+
+    if (readOnly) {
+      this.api.events.on('block changed', this.recordReadOnlyAdd);
+    }
   }
+
+  private readonly recordReadOnlyAdd = (data: unknown): void => {
+    const event = typeof data === 'object' && data !== null && 'event' in data ? data.event : null;
+
+    // A peer's or replayed add gets its cell from the table data that comes with it.
+    if (!this.readOnly || !(event instanceof CustomEvent) || event.type !== 'block-added' || this.api.blocks.isApplyingRemoteChange) {
+      return;
+    }
+
+    const detail: unknown = event.detail;
+    const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
+    if (!isObject(detail) || detail.replaySource !== undefined || !isObject(detail.target)) {
+      return;
+    }
+
+    const { id } = detail.target;
+
+    if (typeof id === 'string') {
+      this.addedWhileReadOnly.add(id);
+    }
+  };
 
   /**
    * Build the {@link TableHost} adapter handed to {@link TableSubsystems}.
@@ -1026,6 +1059,9 @@ export class Table implements BlockTool {
     this.readOnly = state;
 
     if (state) {
+      // The dispatcher keeps duplicates, so a second on() would leak a listener.
+      this.api.events.off('block changed', this.recordReadOnlyAdd);
+      this.api.events.on('block changed', this.recordReadOnlyAdd);
       // Entering readonly: tear down interactive subsystems
       this.teardownSubsystems();
       this.cellBlocks?.destroy();
@@ -1098,6 +1134,8 @@ export class Table implements BlockTool {
           });
         }
 
+        this.claimBlocksAddedWhileReadOnly();
+
         gridEl.querySelectorAll<HTMLElement>(ownCells()).forEach(cell => {
           this.cellBlocks?.ensureCellHasBlock(cell);
         });
@@ -1111,6 +1149,31 @@ export class Table implements BlockTool {
       this.keyboardNavCleanup = setupKeyboardNavigation(gridEl, this.cellBlocks);
       this.subsystems.initAll(gridEl);
     }
+  }
+
+  /**
+   * Puts each block added under this table while read-only into the cell of
+   * its flat neighbour, as the edit-mode claim does. Flat order, so a block
+   * next to an earlier one finds that one already in its cell.
+   */
+  private claimBlocksAddedWhileReadOnly(): void {
+    this.api.events.off('block changed', this.recordReadOnlyAdd);
+
+    const tableId = this.blockId;
+    const ids = [...this.addedWhileReadOnly];
+
+    this.addedWhileReadOnly.clear();
+
+    if (tableId === undefined) {
+      return;
+    }
+
+    ids
+      .filter(id => this.api.blocks.getById(id)?.parentId === tableId && this.model.findCellForBlock(id) === null)
+      .map(id => ({ id, index: this.api.blocks.getBlockIndex(id) }))
+      .filter((entry): entry is { id: string; index: number } => entry.index !== undefined)
+      .sort((a, b) => a.index - b.index)
+      .forEach(({ id, index }) => this.cellBlocks?.claimIntoNeighbourCell(id, index));
   }
 
   /**
@@ -1660,6 +1723,7 @@ export class Table implements BlockTool {
   }
 
   public destroy(): void {
+    this.api.events.off('block changed', this.recordReadOnlyAdd);
     this.fullscreen.destroy();
     this.bleedCleanup?.();
     this.bleedCleanup = null;

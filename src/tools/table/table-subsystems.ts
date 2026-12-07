@@ -49,6 +49,7 @@ import type { RowColAction } from './table-row-col-controls';
 import { TableScrollHaze } from './table-scroll-haze';
 import { TableScrollThumb } from './table-scroll-thumb';
 import { scrollToInlineEnd } from './table-direction';
+import { moveCellContent } from './table-cell-placement-motion';
 import type { CellPlacement, ClipboardBlockData, TableCellsClipboard } from './types';
 import { BLOK_MIME_TYPE } from '../../components/modules/paste/constants';
 import { preprocessPastedHtml } from '../../components/modules/paste/preprocess-pasted-html';
@@ -1537,21 +1538,49 @@ export class TableSubsystems {
       return;
     }
 
-    this.host.runTransactedStructuralOp(() => {
-      for (const cell of cells) {
-        const coord = getCellPosition(gridEl, cell);
+    moveCellContent(this.cellBlockContainers(cells), () => {
+      this.host.runTransactedStructuralOp(() => {
+        for (const cell of cells) {
+          const coord = getCellPosition(gridEl, cell);
 
-        if (!coord) {
-          continue;
+          if (!coord) {
+            continue;
+          }
+
+          this.applyCellPlacement(cell, coord.row, coord.col, placement === 'top-left' ? undefined : placement);
         }
-
-        this.applyCellPlacement(cell, coord.row, coord.col, placement === 'top-left' ? undefined : placement);
-      }
+      });
     });
 
     // The placement attribute sits on a mutation-free container, so no DOM
     // record reports this change; dispatchChange is exempt from that scoring.
     this.dispatchTableChange();
+  }
+
+  /**
+   * Shows a placement on the cells without saving it. `null` puts each cell's
+   * saved placement back. The attribute sits on a mutation-free container, so
+   * nothing is recorded.
+   */
+  private handleCellPlacementPreview(cells: HTMLElement[], placement: CellPlacement | null): void {
+    const gridEl = this.host.gridElement;
+
+    if (!gridEl) {
+      return;
+    }
+
+    moveCellContent(this.cellBlockContainers(cells), () => {
+      for (const cell of cells) {
+        const coord = getCellPosition(gridEl, cell);
+        const shown = placement ?? (coord ? this.host.model.getCellPlacement(coord.row, coord.col) : undefined);
+
+        this.paintCellPlacement(cell, shown === 'top-left' ? undefined : shown);
+      }
+    });
+  }
+
+  private cellBlockContainers(cells: HTMLElement[]): HTMLElement[] {
+    return cells.flatMap(cell => cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`) ?? []);
   }
 
   private dispatchTableChange(): void {
@@ -1573,7 +1602,10 @@ export class TableSubsystems {
     placement: CellPlacement | undefined,
   ): void {
     this.host.model.setCellPlacement(row, col, placement);
+    this.paintCellPlacement(cell, placement);
+  }
 
+  private paintCellPlacement(cell: HTMLElement, placement: CellPlacement | undefined): void {
     const blocksContainer = cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
 
     if (!blocksContainer) {
@@ -1722,6 +1754,9 @@ export class TableSubsystems {
       },
       onPlacementChange: (cells, placement) => {
         this.handleCellPlacementChange(cells, placement);
+      },
+      onPlacementPreview: (cells, placement) => {
+        this.handleCellPlacementPreview(cells, placement);
       },
       getCellPlacement: (row, col) => {
         return this.host.model.getCellPlacement(row, col);

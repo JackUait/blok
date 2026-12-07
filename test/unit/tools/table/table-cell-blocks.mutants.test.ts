@@ -3925,8 +3925,8 @@ describe('TableCellBlocks — a routed block cancels the repair its cell was owe
 
     const anchorHolder = fixture.store.byId('anchor').holder;
 
+    // Empties the cell with no event: a block-moved out would queue a repair of its own.
     document.body.appendChild(anchorHolder);
-    handler(blockMovedEvent('anchor', anchorHolder));
 
     await flushMicrotasks();
 
@@ -3955,8 +3955,8 @@ describe('TableCellBlocks — a routed block cancels the repair its cell was owe
 
     const anchorHolder = fixture.store.byId('anchor').holder;
 
+    // Empties the cell with no event: a block-moved out would queue a repair of its own.
     document.body.appendChild(anchorHolder);
-    handler(blockMovedEvent('anchor', anchorHolder));
 
     await flushMicrotasks();
 
@@ -4031,8 +4031,8 @@ describe('TableCellBlocks — a drained pending check is done with its cell', ()
 
     const bHolder = fixture.store.byId('b').holder;
 
+    // Empties the cell with no event: a block-moved out would queue a repair of its own.
     document.body.appendChild(bHolder);
-    handler(blockMovedEvent('b', bHolder));
 
     const ghostHolder = document.createElement('div');
 

@@ -2311,9 +2311,17 @@ export class TableCellBlocks {
       return;
     }
 
-    this.model.removeBlockFromCell(cellPos.row, cellPos.col, blockId);
+    this.dropBlockFromCell(cellPos.row, cellPos.col, blockId);
+  }
+
+  /**
+   * Take a block out of its cell's model and queue the cell for a stand-in
+   * line, so a cell never ends up with nothing to type in.
+   */
+  private dropBlockFromCell(row: number, col: number, blockId: string): void {
+    this.model.removeBlockFromCell(row, col, blockId);
     this.signalCellReferenceDropped();
-    const affectedCell = this.getCell(cellPos.row, cellPos.col);
+    const affectedCell = this.getCell(row, col);
 
     if (affectedCell) {
       this.adoptPromotedChildren(affectedCell, detail.target.contentIds ?? []);
@@ -2395,16 +2403,14 @@ export class TableCellBlocks {
         if (settledCell !== null && this.getCellPosition(settledCell) !== null) {
           this.syncBlockToModel(settledCell, blockId);
         } else {
-          this.model.removeBlockFromCell(currentPos.row, currentPos.col, blockId);
-          this.signalCellReferenceDropped();
+          this.dropBlockFromCell(currentPos.row, currentPos.col, blockId);
         }
       });
 
       return;
     }
 
-    this.model.removeBlockFromCell(cellPos.row, cellPos.col, blockId);
-    this.signalCellReferenceDropped();
+    this.dropBlockFromCell(cellPos.row, cellPos.col, blockId);
   }
 
   /**

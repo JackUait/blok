@@ -16,7 +16,8 @@ import { createCellColorPicker } from './table-cell-color-picker';
 import type { CellColorMode } from './table-cell-color-picker';
 import { inlineAxis } from './table-direction';
 import type { InlineAxis } from './table-direction';
-import type { CellPlacement } from './types';
+import type { CellPlacement, LegacyCellContent } from './types';
+import { isCellWithBlocks } from './types';
 
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
@@ -96,6 +97,80 @@ export interface SelectionRange {
   minCol: number;
   maxCol: number;
 }
+
+const rangeCellIds = (content: LegacyCellContent[][], range: SelectionRange): string[][][] | null => {
+  const rows = content.slice(range.minRow, range.maxRow + 1);
+
+  if (range.minRow < 0 || range.minCol < 0 || rows.length !== range.maxRow - range.minRow + 1) {
+    return null;
+  }
+
+  const ids = rows.map(row => row.slice(range.minCol, range.maxCol + 1).map(cell => (isCellWithBlocks(cell) ? cell.blocks : [])));
+
+  return ids.every(row => row.length === range.maxCol - range.minCol + 1) ? ids : null;
+};
+
+const findBlock = (grid: string[][][], blockId: string): [number, number] | null => {
+  for (const [r, row] of grid.entries()) {
+    const c = row.findIndex(ids => ids.includes(blockId));
+
+    if (c >= 0) {
+      return [r, c];
+    }
+  }
+
+  return null;
+};
+
+const anchorShift = (
+  anchorId: string,
+  boxed: string[][][],
+  range: SelectionRange,
+  after: LegacyCellContent[][]
+): [number, number] | null => {
+  const from = findBlock(boxed, anchorId);
+  const to = findBlock(after.map(row => row.map(cell => (isCellWithBlocks(cell) ? cell.blocks : []))), anchorId);
+
+  if (from === null || to === null) {
+    return null;
+  }
+
+  return [to[0] - range.minRow - from[0], to[1] - range.minCol - from[1]];
+};
+
+/**
+ * Find where a box sits after the table data was replaced: shift it to
+ * follow its cells' blocks. Null when those cells are not all there, in the
+ * same layout, any more; then a Delete would clear cells the user never boxed.
+ */
+export const remapSelectionRange = (
+  range: SelectionRange,
+  before: LegacyCellContent[][],
+  after: LegacyCellContent[][]
+): SelectionRange | null => {
+  const boxed = rangeCellIds(before, range);
+
+  if (boxed === null) {
+    return null;
+  }
+
+  const anchorId = boxed.flat(2)[0];
+  const shift = anchorId === undefined ? [0, 0] : anchorShift(anchorId, boxed, range, after);
+
+  if (shift === null) {
+    return null;
+  }
+
+  const [rowShift, colShift] = shift;
+  const moved = {
+    minRow: range.minRow + rowShift,
+    maxRow: range.maxRow + rowShift,
+    minCol: range.minCol + colShift,
+    maxCol: range.maxCol + colShift,
+  };
+
+  return JSON.stringify(rangeCellIds(after, moved)) === JSON.stringify(boxed) ? moved : null;
+};
 
 interface CellCoord {
   row: number;

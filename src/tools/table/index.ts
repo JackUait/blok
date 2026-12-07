@@ -58,6 +58,7 @@ import {
 } from './table-operations';
 import { generateTableId, mergePaddedCells } from './table-ids';
 import { TableModel } from './table-model';
+import { remapSelectionRange } from './table-cell-selection';
 import { renderTablePreview } from './preview';
 import { ownPastedCells, ownPastedRows } from './table-cell-paste';
 import { registerAdditionalRestrictedTools } from './table-restrictions';
@@ -1339,17 +1340,16 @@ export class Table implements BlockTool {
     // removed, e.g. the colWidths of a first resize.
     const normalized = normalizeTableData(newData as TableData, this.config);
     const restoredIds = new Set<string>();
+    const contentBefore = this.model.snapshot().content;
 
     if (this.api.blocks.isSyncingFromYjs && !this.api.blocks.isApplyingRemoteChange) {
       // Capture local-undo additions before replacing the old cell snapshot.
-      const previous = this.model.snapshot().content;
-
       normalized.content.forEach((row, rowIndex) => {
         row.forEach((cell, colIndex) => {
           if (!isCellWithBlocks(cell)) {
             return;
           }
-          const previousCell = previous[rowIndex]?.[colIndex];
+          const previousCell = contentBefore[rowIndex]?.[colIndex];
           const previousIds = previousCell !== undefined && isCellWithBlocks(previousCell) ? previousCell.blocks : [];
 
           cell.blocks.forEach(id => {
@@ -1483,8 +1483,12 @@ export class Table implements BlockTool {
 
     const cellSelection = this.subsystems.cellSelectionSubsystem;
 
-    if (savedSelectionRange !== null && cellSelection !== null) {
-      cellSelection.selectRange(savedSelectionRange);
+    const restoredRange = savedSelectionRange === null
+      ? null
+      : remapSelectionRange(savedSelectionRange, contentBefore, this.model.snapshot().content);
+
+    if (restoredRange !== null && cellSelection !== null) {
+      cellSelection.selectRange(restoredRange);
     }
 
     const rowColControls = this.subsystems.rowColControlsSubsystem;

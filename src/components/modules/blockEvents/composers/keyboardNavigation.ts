@@ -80,6 +80,18 @@ export class KeyboardNavigation extends BlockEventComposer {
   }
 
   /**
+   * True only for a cell's own line: its holder sits directly in the cell.
+   * A child of a callout or toggle inside a cell is false here, so it keeps
+   * the container rules it has at the root.
+   */
+  private get isCurrentBlockACellLine(): boolean {
+    const currentBlock = this.Blok.BlockManager.currentBlock;
+    const cell = this.getTableCellContainer(currentBlock);
+
+    return cell !== null && currentBlock?.holder.parentElement === cell;
+  }
+
+  /**
    * Inside a table cell, a Shift+Arrow that starts from a plain caret belongs to
    * the table's rectangular CELL selection (TableCellSelection), not to the core's
    * cross-block selection — a CBS there would select the cell's child blocks and
@@ -551,7 +563,7 @@ export class KeyboardNavigation extends BlockEventComposer {
   }
 
   private shouldOutdentNestedBlock(block: Block): boolean {
-    if (block.parentId == null || block.name === LIST_TOOL_NAME || this.isCurrentBlockInsideTableCell) {
+    if (block.parentId == null || block.name === LIST_TOOL_NAME || this.isCurrentBlockACellLine) {
       return false;
     }
 
@@ -587,7 +599,7 @@ export class KeyboardNavigation extends BlockEventComposer {
    * @param currentBlock - the block where Enter was pressed
    */
   private promoteLastEmptyToggleChild(currentBlock: Block): Block | null {
-    if (!currentBlock.isEmpty || currentBlock.parentId == null || this.isCurrentBlockInsideTableCell) {
+    if (!currentBlock.isEmpty || currentBlock.parentId == null || this.isCurrentBlockACellLine) {
       return null;
     }
 
@@ -909,7 +921,7 @@ export class KeyboardNavigation extends BlockEventComposer {
     const hasNoPreviousSiblingInParent = previousBlock === null ||
       previousBlock.parentId !== currentBlock.parentId;
 
-    if (currentBlock.parentId != null && !this.isCurrentBlockInsideTableCell && hasNoPreviousSiblingInParent) {
+    if (currentBlock.parentId != null && !this.isCurrentBlockACellLine && hasNoPreviousSiblingInParent) {
       /**
        * Notion parity — "remove the indent with Backspace". When the block is
        * nested under a PLAIN structural parent (a paragraph/header indented under

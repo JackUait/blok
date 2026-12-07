@@ -272,6 +272,33 @@ export class BlockHierarchy {
   }
 
   /**
+   * The table cell around `block`'s holder when the holder sits deeper, in
+   * the slot of a container inside that cell: a line leaving a callout in a
+   * cell for the table itself. Left there, its holder stays in the callout
+   * while the table lists it in the cell.
+   * @param block - a block whose parent is a table/database
+   */
+  private enclosingSelfPlacingSlot(block: Block): Element | undefined {
+    const owner = block.parentId === null ? undefined : this.repository.getBlockById(block.parentId);
+
+    if (owner === undefined || !SELF_PLACING_PARENTS.has(owner.name)) {
+      return undefined;
+    }
+
+    const walk = (from: Element | null | undefined): Element | undefined => {
+      const slot = from?.closest(CHILD_SLOT_SELECTOR);
+
+      if (slot === null || slot === undefined || !owner.holder.contains(slot)) {
+        return undefined;
+      }
+
+      return slot.closest(`[${DATA_ATTR.element}]`) === owner.holder ? slot : walk(slot.parentElement);
+    };
+
+    return walk(block.holder.parentElement);
+  }
+
+  /**
    * The table cell holding the nearest slotless ancestor of `block` below its
    * table/database. A slotless block's children sit flat after it, so a list
    * item's child goes in the item's cell. Undefined when `block`'s parent is
@@ -807,7 +834,8 @@ export class BlockHierarchy {
    * Left to the caller:
    * - childTools / ownsChildren: not checked here.
    * - Under a table/database a holder already in one of its cells is only
-   *   reordered inside that cell; any other holder stays where it is, and the
+   *   reordered inside that cell, and a holder in a container inside a cell
+   *   moves into that cell; any other holder stays where it is, and the
    *   tool picks the cell or view (setBlockParent mounts a holder from outside
    *   the table into its first cell, except a peer's, which waits unmounted
    *   for the table).
@@ -911,7 +939,8 @@ export class BlockHierarchy {
       }
 
       const cell = home.kind === 'self-placing'
-        ? this.cellOfSlotlessAncestor(member) ?? this.ownSelfPlacingSlot(member) ?? this.cellOfLeftContainer(member)
+        ? this.cellOfSlotlessAncestor(member) ?? this.ownSelfPlacingSlot(member)
+          ?? this.enclosingSelfPlacingSlot(member) ?? this.cellOfLeftContainer(member)
         : undefined;
 
       if (cell !== undefined) {

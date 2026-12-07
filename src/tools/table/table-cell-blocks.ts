@@ -2163,8 +2163,12 @@ export class TableCellBlocks {
       const currentBlockInOurTable = currentBlock !== null
         && currentBlock !== undefined
         && this.getOwnedCellForBlock(currentBlock.id) !== null;
+      // The caller names this table as the block's parent (Enter, a split or a
+      // paste after the table's last flat child, whose holder lands after the
+      // whole table). It goes into the cell of its flat neighbour, caret or not.
+      const isNamedChildOfThisTable = detail.parentId === this.tableBlockId;
 
-      if (!currentBlockInOurTable) {
+      if (!currentBlockInOurTable && !isNamedChildOfThisTable) {
         return;
       }
 
@@ -2191,11 +2195,7 @@ export class TableCellBlocks {
       const nextBlock = holderOutsideWrapper
         ? this.api.blocks.getBlockByIndex(blockIndex + 1)
         : undefined;
-      const isInsertAboveCurrentCellBlock = nextBlock != null && nextBlock.id === currentBlock.id;
-      // The caller names this table as the block's parent (Enter or a split
-      // after the table's last flat child, whose holder lands after the
-      // whole table). It goes into the cell of its flat neighbour.
-      const isNamedChildOfThisTable = detail.parentId === this.tableBlockId;
+      const isInsertAboveCurrentCellBlock = nextBlock != null && nextBlock.id === currentBlock?.id;
 
       if (holderOutsideWrapper && !isInsertAboveCurrentCellBlock && !isNamedChildOfThisTable) {
         return;

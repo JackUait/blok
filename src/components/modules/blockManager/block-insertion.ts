@@ -1431,6 +1431,14 @@ export class BlockInsertion {
         ),
       }
       : undefined;
+    // Under a table the block keeps the index path. Naming the table lets it
+    // claim the block into the caret's cell: after the table's last flat
+    // child the holder lands outside the grid, and setBlockParent would then
+    // mount it in the first cell.
+    const eventParentId = placement === undefined && !replace && predecessorParent !== undefined
+      && isSelfPlacedParent(predecessorParent, this.getBlock)
+      ? predecessorParent.id
+      : undefined;
 
     // Insert block without syncing to Yjs yet.
     // Wrap in atomic operation so that child blocks created during rendered()
@@ -1454,6 +1462,7 @@ export class BlockInsertion {
         tool: toolName,
         data,
         ...(placement === undefined ? { replace } : { placement }),
+        ...(eventParentId !== undefined && { eventParentId }),
         needToFocus: false,
         skipYjsSync: true,
         // Pasted content brings its own children (they are parented right after

@@ -618,27 +618,15 @@ export const mapPastedTableCells = <T>(
   factories: PastedCellFactories<T>,
 ): T[][] => {
   const rows = Array.from(rowElements);
-  const grid: (T | undefined)[][] = rows.map(() => []);
-  const state = { hasMerges: false };
+  const occupied: boolean[][] = rows.map(() => []);
+  const placements: { r: number; c: number; cellEl: Element; colspan: number; rowspan: number }[] = [];
 
-  const nextFreeSlot = (row: (T | undefined)[], start: number): number =>
-    row[start] === undefined ? start : nextFreeSlot(row, start + 1);
-
-  const markCoveredSlots = (r: number, c: number, rowspan: number, colspan: number): void => {
-    Array.from({ length: rowspan }).forEach((_, dr) => {
-      Array.from({ length: colspan }).forEach((__, dc) => {
-        if (dr === 0 && dc === 0) {
-          return;
-        }
-
-        grid[r + dr][c + dc] = factories.covered([r, c]);
-      });
-    });
-  };
+  const nextFreeSlot = (row: boolean[], start: number): number =>
+    row[start] ? nextFreeSlot(row, start + 1) : start;
 
   const isRectFree = (r: number, c: number, rowspan: number, colspan: number): boolean =>
     Array.from({ length: rowspan }).every((_, dr) =>
-      Array.from({ length: colspan }).every((__, dc) => grid[r + dr][c + dc] === undefined));
+      Array.from({ length: colspan }).every((__, dc) => occupied[r + dr][c + dc] !== true));
 
   // Malformed HTML can declare overlapping spans. The first cell keeps a
   // claimed slot, so a later span shrinks to the free rectangle; otherwise
@@ -652,21 +640,48 @@ export const mapPastedTableCells = <T>(
   rows.forEach((rowEl, r) => {
     ownPastedCells(rowEl).reduce((cursor, cellEl) => {
       // Skip slots already covered by spans from earlier rows/cells
-      const c = nextFreeSlot(grid[r], cursor);
+      const c = nextFreeSlot(occupied[r], cursor);
 
       const colspan = freeColspan(r, c, parseSpan(cellEl, 'colspan', MAX_COLSPAN));
       // A rowspan can never extend past the last pasted row
       const rowspan = freeRowspan(r, c, colspan, Math.min(parseSpan(cellEl, 'rowspan', MAX_ROWSPAN), rows.length - r));
 
-      grid[r][c] = factories.cell(cellEl, { colspan, rowspan });
-
-      if (colspan > 1 || rowspan > 1) {
-        state.hasMerges = true;
-        markCoveredSlots(r, c, rowspan, colspan);
-      }
+      placements.push({ r, c, cellEl, colspan, rowspan });
+      Array.from({ length: rowspan }).forEach((_, dr) => {
+        Array.from({ length: colspan }).forEach((__, dc) => {
+          occupied[r + dr][c + dc] = true;
+        });
+      });
 
       return c + colspan;
     }, 0);
+  });
+
+  // Columns no cell starts in hold no cell of their own. Cut spans there,
+  // or a colspan="100" title row makes 98 empty columns.
+  // No cell starts after a cut slot, so placements above stay valid.
+  const spanWidth = placements.reduce((max, { c }) => Math.max(max, c + 1), 0);
+  const grid: (T | undefined)[][] = rows.map(() => []);
+  const state = { hasMerges: false };
+
+  placements.forEach(({ r, c, cellEl, colspan: rawColspan, rowspan }) => {
+    const colspan = Math.min(rawColspan, spanWidth - c);
+
+    grid[r][c] = factories.cell(cellEl, { colspan, rowspan });
+
+    if (colspan === 1 && rowspan === 1) {
+      return;
+    }
+    state.hasMerges = true;
+    Array.from({ length: rowspan }).forEach((_, dr) => {
+      Array.from({ length: colspan }).forEach((__, dc) => {
+        if (dr === 0 && dc === 0) {
+          return;
+        }
+
+        grid[r + dr][c + dc] = factories.covered([r, c]);
+      });
+    });
   });
 
   // A `<tr>` with no cells and no coverage contributes nothing. Only safe to

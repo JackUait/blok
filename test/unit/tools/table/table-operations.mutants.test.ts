@@ -932,11 +932,21 @@ describe('table-operations — surviving-mutant coverage', () => {
       expect(cellAt(result, 1, 1).text).toBe('C');
     });
 
-    it('clamps a colspan above the HTML maximum to 1000 columns', () => {
+    it('cuts a lone row colspan to the columns cells start in', () => {
       const result = parsePastedTable(rowsFromHtml('<table><tr><td colspan="2000">A</td></tr></table>'));
 
-      expect(cellAt(result, 0, 0).colspan).toBe(1000);
-      expect(result[0]).toHaveLength(1000);
+      expect(cellAt(result, 0, 0).colspan).toBeUndefined();
+      expect(result[0]).toHaveLength(1);
+    });
+
+    it('cuts a colspan to the widest row, not to the span itself', () => {
+      const result = parsePastedTable(rowsFromHtml(
+        '<table><tr><td colspan="5">A</td></tr><tr><td>B</td><td>C</td><td>D</td></tr></table>'
+      ));
+
+      expect(cellAt(result, 0, 0).colspan).toBe(3);
+      expect(result.map(row => row.length)).toEqual([3, 3]);
+      expect(cellAt(result, 1, 2).text).toBe('D');
     });
 
     it('clamps a rowspan to the rows that were actually pasted', () => {
@@ -961,10 +971,10 @@ describe('table-operations — surviving-mutant coverage', () => {
 
     it('keeps a cell-less <tr> when the table has merges, so coordinates stay put', () => {
       const result = parsePastedTable(rowsFromHtml(
-        '<table><tr><td colspan="2">A</td></tr><tr></tr></table>'
+        '<table><tr><td colspan="2">A</td></tr><tr></tr><tr><td>B</td><td>C</td></tr></table>'
       ));
 
-      expect(result).toHaveLength(2);
+      expect(result).toHaveLength(3);
     });
 
     it('builds plain cells with no span keys at all', () => {
@@ -983,7 +993,7 @@ describe('table-operations — surviving-mutant coverage', () => {
 
     it('gives covered slots an empty block list', () => {
       const result = parsePastedTable(rowsFromHtml(
-        '<table><tr><td colspan="2">A</td></tr></table>'
+        '<table><tr><td colspan="2">A</td></tr><tr><td>B</td><td>C</td></tr></table>'
       ));
 
       expect(cellAt(result, 0, 1).blocks).toEqual([]);

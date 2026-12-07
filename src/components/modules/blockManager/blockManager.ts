@@ -1142,12 +1142,45 @@ export class BlockManager extends Module {
       return boundary === -1 ? rest : rest.slice(0, boundary);
     };
 
+    // DOM depth is 0 for every block in a table cell, so a toggle there has no
+    // depth followers. Its children are taken by parentId instead. A container
+    // that deletes or places its own children (table, database, columns)
+    // handles them itself, so the walk stops at it.
+    const managesOwnChildren = (block: Block): boolean =>
+      block.tool.deletesChildren || SELF_PLACING_PARENTS.has(block.name);
+    const childrenOf = new Map<string, Block[]>();
+
+    for (const block of all) {
+      const siblings = block.parentId === null ? undefined : childrenOf.get(block.parentId);
+
+      if (siblings !== undefined) {
+        siblings.push(block);
+      } else if (block.parentId !== null) {
+        childrenOf.set(block.parentId, [block]);
+      }
+    }
+
+    const walked = new Set<Block>();
+    const addPromotedDescendants = (block: Block): void => {
+      if (walked.has(block) || managesOwnChildren(block)) {
+        return;
+      }
+      walked.add(block);
+
+      for (const child of childrenOf.get(block.id) ?? []) {
+        included.add(child);
+        addPromotedDescendants(child);
+      }
+    };
+
     for (const block of blocks) {
       included.add(block);
 
       for (const follower of followersOf(block)) {
         included.add(follower);
       }
+
+      addPromotedDescendants(block);
     }
 
     return all.filter((block) => included.has(block));

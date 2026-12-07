@@ -62,6 +62,17 @@
       border-radius: 28px;
       overflow: clip;
     }
+    /* The page scrolls under this frame: it paints the page color over everything
+       outside a rounded hole, so the sheet shows round corners at any scroll
+       position. Under the header (20) and the history drawer (19). */
+    .pg-sheet-frame {
+      position: fixed;
+      inset: calc(var(--pg-header-height, 80px) + 12px) 16px 16px;
+      z-index: 18;
+      border-radius: 28px;
+      box-shadow: 0 0 0 100vmax var(--pg-page);
+      pointer-events: none;
+    }
 
     /* Theme switch: the whole viewport cross-fades as one snapshot via the
        View Transitions API, so every region flips simultaneously. Underlying
@@ -148,11 +159,6 @@
       position: sticky;
       top: 0;
       z-index: 20;
-      transition: transform 240ms cubic-bezier(0.4, 0.0, 0.2, 1);
-      will-change: transform;
-    }
-    .playground-header.is-hidden {
-      transform: translateY(-100%);
     }
     .playground-header__gap { flex: 1; }
     #pg-pages-slot { display: contents; }
@@ -1631,6 +1637,8 @@
 
   </div>
 
+  <div class="pg-sheet-frame" aria-hidden="true"></div>
+
   <!-- Settings block -->
   <div id="settings-panel" class="is-closed" aria-label="Settings panel">
     <div class="settings-head">
@@ -2590,35 +2598,14 @@
     navigateTo(initialRoute.page, initialRoute.subpath);
 
     /**
-     * Hide playground header on scroll down, show on scroll up.
+     * The sheet frame starts under the tile row, and the row wraps on narrow windows.
      */
     (() => {
       const header = document.querySelector('.playground-header');
       if (!header) return;
-      const HIDE_THRESHOLD = 80;
-      let lastY = window.scrollY;
-      let ticking = false;
-      const setHidden = (hidden) => {
-        header.classList.toggle('is-hidden', hidden);
-      };
-      const update = () => {
-        const y = window.scrollY;
-        if (y <= HIDE_THRESHOLD) {
-          setHidden(false);
-        } else if (y > lastY) {
-          setHidden(true);
-        } else if (y < lastY) {
-          setHidden(false);
-        }
-        lastY = y;
-        ticking = false;
-      };
-      window.addEventListener('scroll', () => {
-        if (!ticking) {
-          ticking = true;
-          window.requestAnimationFrame(update);
-        }
-      }, { passive: true });
+      new ResizeObserver(() => {
+        document.documentElement.style.setProperty('--pg-header-height', `${header.offsetHeight}px`);
+      }).observe(header);
     })();
 
     /**

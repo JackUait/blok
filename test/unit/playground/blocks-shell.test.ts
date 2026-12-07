@@ -45,6 +45,27 @@ describe('playground Blocks shell — page and sheets', () => {
     expect(rule(html, '#main-content > [role="tabpanel"]')).toMatch(/min-height:\s*calc\(100dvh - 108px\)/);
   });
 
+  // The page scrolls under a frame fixed to the window, so the sheet's corners show at any scroll position.
+  it('frames the sheet in the window, round at the bottom too', () => {
+    const frame = rule(html, '.pg-sheet-frame');
+
+    expect(doc.querySelector('.pg-sheet-frame')?.getAttribute('aria-hidden')).toBe('true');
+    expect(frame).toMatch(/position:\s*fixed/);
+    expect(frame).toMatch(/inset:\s*calc\(var\(--pg-header-height, 80px\) \+ 12px\) 16px 16px/);
+    expect(frame).toMatch(/border-radius:\s*28px/);
+    expect(frame).toMatch(/box-shadow:\s*0 0 0 100vmax var\(--pg-page\)/);
+    expect(frame).toMatch(/pointer-events:\s*none/);
+  });
+
+  // A header that slides away would leave the frame hanging under an empty band.
+  it('keeps the tile row in place while the page scrolls', () => {
+    expect(html).not.toContain('is-hidden');
+  });
+
+  it('tells the frame how tall the tile row is, since the row wraps on narrow windows', () => {
+    expect(html).toMatch(/new ResizeObserver\([\s\S]{0,200}--pg-header-height/);
+  });
+
   it('has no footer', () => {
     expect(doc.querySelector('footer')).toBeNull();
     expect(html).not.toContain('playground-footer');

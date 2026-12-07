@@ -513,8 +513,9 @@ export function readCopiedTableLayout(table: Element, cols: number): CopiedTable
  */
 export function buildClipboardHtml(payload: TableCellsClipboard, direction: TextDirection = 'ltr'): string {
   // Use single-quoted attribute so JSON double quotes don't break the HTML.
-  // Escape any literal single quotes inside the JSON with &#39;.
-  const json = JSON.stringify(payload).replace(/'/g, '&#39;');
+  // Escape '&' first: any reader decodes the value once, and cell text is
+  // already HTML-escaped ('&lt;'), so an unescaped '&' turns it into markup.
+  const json = JSON.stringify(payload).replace(/&/g, '&amp;').replace(/'/g, '&#39;');
 
   const rowsHtml = payload.cells
     .map((row) => {

@@ -1169,7 +1169,9 @@ export class TableCellBlocks {
             parseCellContentToBlocks(text).forEach(insert => {
               const block = this.insertCellContentBlock(insert);
 
-              if (typeof cellContent === 'string' && !this.api.blocks.isApplyingRemoteChange) {
+              // A remote write of string cells is converted by every open
+              // editor; recording it lets the losers drop their set.
+              if (typeof cellContent === 'string') {
                 this.convertedBlocks.set(block.id, {
                   row: rowIndex,
                   col: colIndex,

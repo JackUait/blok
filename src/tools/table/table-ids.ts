@@ -37,8 +37,15 @@ export const cellKey = (rowId: string, columnId: string): string => `${rowId}:${
  */
 export const mergePaddedCells = (stored: unknown, grid: LegacyCellContent[][]): Set<string> => {
   const storedRows = new Map<string, Set<string>>();
+  const storedGrid: unknown[] = Array.isArray(stored) ? stored : [];
 
-  (Array.isArray(stored) ? stored : []).forEach((row: unknown) => {
+  // Every stored row empty: no peer's write holds the column normalize put back.
+  if (storedGrid.length > 0 && storedGrid.every(row => Array.isArray(row) && row.length === 0)) {
+    return new Set(grid.flat().filter(isCellWithBlocks).flatMap(cell =>
+      isId(cell.rowId) && isId(cell.id) && cell.blocks.length === 0 ? [cellKey(cell.rowId, cell.id)] : []));
+  }
+
+  storedGrid.forEach((row: unknown) => {
     const cells: unknown[] = Array.isArray(row) ? row : [];
     const ids = cells.map(cell => (typeof cell === 'object' && cell !== null ? cell as CellContent : null));
     const rowId = ids[0]?.rowId;

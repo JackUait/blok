@@ -699,6 +699,17 @@ const alignIdCarryingRows = (content: LegacyCellContent[][]): LegacyCellContent[
   return content.map(row => (isCellRow(row) ? aligned.next().value ?? row : row));
 };
 
+/**
+ * Rows with no cells left get one empty cell back: two peers can each delete
+ * a different last column, and a table with no columns is drawn wrong and
+ * dropped on save. The ids are fixed, not minted, so every peer writes the
+ * same column and the merge keeps one.
+ */
+const keepOneColumn = (content: LegacyCellContent[][]): LegacyCellContent[][] =>
+  content.length > 0 && content.every(row => row.length === 0)
+    ? content.map((_, index) => [{ blocks: [], id: 'kept-col', rowId: `kept-row-${index}` }])
+    : content;
+
 export const normalizeTableData = (
   data: TableData | Record<string, never>,
   config: { withHeadings?: boolean; withHeadingColumn?: boolean; stretched?: boolean },
@@ -715,7 +726,7 @@ export const normalizeTableData = (
   }
 
   const tableData = data as TableData;
-  const content = rectangularizeContent(alignIdCarryingRows(tableData.content ?? []));
+  const content = keepOneColumn(rectangularizeContent(alignIdCarryingRows(tableData.content ?? [])));
   const cols = content[0]?.length;
   const colWidths = tableData.colWidths;
   const validWidths = colWidths

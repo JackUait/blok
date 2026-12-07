@@ -22,6 +22,40 @@ export const pickTableIds = (cell: CellContent): Pick<CellContent, 'id' | 'rowId
   ...(isId(cell.rowId) ? { rowId: cell.rowId } : {}),
 });
 
+/**
+ * Whether some cell has no row or column id, or repeats one, so the model has
+ * to make ids up: a legacy cell, a cell without `id`/`rowId`, a column id used
+ * twice in a row, a row id split inside a row or used by two rows.
+ */
+export const lacksTableIds = (grid: LegacyCellContent[][]): boolean => {
+  const rowIds = new Set<string>();
+
+  return grid.some(row => {
+    const first = row[0];
+    const rowId = first !== undefined && isCellWithBlocks(first) ? first.rowId : undefined;
+    const columnIds = new Set<string>();
+    const intact = row.every(cell => {
+      if (!isCellWithBlocks(cell) || !isId(cell.id) || cell.rowId !== rowId || columnIds.has(cell.id)) {
+        return false;
+      }
+
+      columnIds.add(cell.id);
+
+      return true;
+    });
+
+    if (row.length > 0 && (!intact || !isId(rowId) || rowIds.has(rowId))) {
+      return true;
+    }
+
+    if (isId(rowId)) {
+      rowIds.add(rowId);
+    }
+
+    return false;
+  });
+};
+
 export { alignRowsToColumns };
 
 export const ensureTableIds = (grid: CellContent[][]): CellContent[][] => ensureTableIdsWith(grid, generateTableId);

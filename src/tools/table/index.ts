@@ -56,7 +56,7 @@ import {
   updateHeadingStyles,
   updateTextSizeStyles,
 } from './table-operations';
-import { generateTableId, mergePaddedCells } from './table-ids';
+import { generateTableId, lacksTableIds, mergePaddedCells } from './table-ids';
 import { TableModel } from './table-model';
 import { remapSelectionRange } from './table-cell-selection';
 import { renderTablePreview } from './preview';
@@ -151,6 +151,13 @@ export class Table implements BlockTool {
   /** See `TableCellBlocksOptions.repairIds`. */
   private readonly repairIds = new Set<string>();
 
+  /**
+   * A peer's table arrived without some row or column ids, and the model made
+   * them up. They go back to the shared doc once, or a peer's write is paired
+   * with the wrong row.
+   */
+  private idsToPersist = false;
+
   /** See `TableCellBlocksOptions.paddedFillIds`. */
   private readonly paddedFillIds = new Set<string>();
 
@@ -172,7 +179,8 @@ export class Table implements BlockTool {
 
     this.initialContent = normalized.content;
     this.grid = new TableGrid({ readOnly });
-    this.model = new TableModel(normalized, { mintId: generateTableId });
+    this.model = new TableModel(normalized, { mintId: generateTableId, seededRepair: true });
+    this.idsToPersist = api.blocks.isApplyingRemoteChange && lacksTableIds(normalized.content);
     this.blockId = block?.id;
     this.block = block;
     this.fullscreen = new TableFullscreen({
@@ -976,6 +984,7 @@ export class Table implements BlockTool {
     }, true);
 
     this.promoteGhostChildren(ghostIds);
+    this.persistRepairedIds(SYNC_SETTLE_MAX_FRAMES);
 
     // A document render runs inside the sync window too, so a dangling
     // reference is kept like a replay's and must be filled the same way.
@@ -1097,6 +1106,7 @@ export class Table implements BlockTool {
       }, true);
 
       this.promoteGhostChildren(ghostIds);
+      this.persistRepairedIds(SYNC_SETTLE_MAX_FRAMES);
 
       this.keyboardNavCleanup = setupKeyboardNavigation(gridEl, this.cellBlocks);
       this.subsystems.initAll(gridEl);
@@ -1363,6 +1373,7 @@ export class Table implements BlockTool {
 
     this.initialContent = normalized.content;
     this.model.replaceAll(normalized);
+    this.idsToPersist = this.api.blocks.isApplyingRemoteChange && lacksTableIds(normalized.content);
 
     const paddedCells = this.api.blocks.isSyncingFromYjs
       ? mergePaddedCells(newData.content, this.model.snapshot().content)
@@ -1500,6 +1511,7 @@ export class Table implements BlockTool {
     const snapSet = this.model.snapshot();
     applyCellColors(gridEl, snapSet.content);
     applyCellPlacements(gridEl, snapSet.content);
+    this.persistRepairedIds(SYNC_SETTLE_MAX_FRAMES);
 
     if (isSyncReplay) {
       // Catch blocks already restored by sibling Yjs ops in this same replay
@@ -1518,6 +1530,34 @@ export class Table implements BlockTool {
         this.fillUnresolvedCellsAfterSync(currentGeneration, SYNC_SETTLE_MAX_FRAMES, restoredIds, paddedCells);
       });
     }
+  }
+
+  /**
+   * Write made-up ids to the shared doc once the sync window closes. Untracked:
+   * the user did nothing. Every peer makes up the same ids, so peers writing
+   * them at once agree.
+   */
+  private persistRepairedIds(framesLeft: number): void {
+    if (!this.idsToPersist || this.readOnly) {
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      if (!this.idsToPersist || this.readOnly) {
+        return;
+      }
+
+      if (this.api.blocks.isSyncingFromYjs) {
+        if (framesLeft > 1) {
+          this.persistRepairedIds(framesLeft - 1);
+        }
+
+        return;
+      }
+
+      this.idsToPersist = false;
+      this.block?.dispatchChange({ derived: true });
+    });
   }
 
   /**

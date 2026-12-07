@@ -25,6 +25,47 @@ const columnIdsOf = (row: CellContent[]): string[] | null => {
   return ids.every(isId) && new Set(ids).size === ids.length ? ids : null;
 };
 
+const ID_ALPHABET = 'useandom-26T198340PX75pxJACKVERYMINDBUSHWOLF_GQZbfghjklqvwyzrict';
+const REPAIR_ID_LENGTH = 10;
+
+/** 32-bit FNV-1a of `text`, started from `seed`. */
+const fnv1a = (text: string, seed: number): number =>
+  Array.from({ length: text.length }, (_, i) => text.charCodeAt(i))
+    .reduce((hash, code) => Math.imul(hash ^ code, 0x01000193) >>> 0, seed);
+
+/**
+ * A minter for the ids a stored grid lacks, seeded by the grid itself. Every
+ * peer reads the same grid from the shared doc, so they all make up the same
+ * ids and write the same values; random ones disagree and each peer's save
+ * adds its own column. Only block ids and saved ids feed the seed: the key
+ * order of a cell read from Yjs can differ between peers.
+ */
+export const repairMintFor = (grid: CellContent[][]): (() => string) => {
+  // Hashed once, on the first mint: most grids lack no ids at all.
+  const state = { count: 0, seed: '' };
+
+  return () => {
+    if (state.count === 0) {
+      const text = grid
+        .map(row => row.map(cell => `${cell.id ?? ''}/${cell.rowId ?? ''}/${cell.blocks.join(',')}`).join('|'))
+        .join('\n');
+
+      state.seed = `${fnv1a(text, 0x811c9dc5)}.${fnv1a(text, 0x9747b28c)}`;
+    }
+
+    state.count++;
+
+    const high = fnv1a(`${state.seed}#${state.count}`, 0x811c9dc5);
+    const low = fnv1a(`${state.count}#${state.seed}`, 0x9747b28c);
+
+    return Array.from({ length: REPAIR_ID_LENGTH }, (_, i) => {
+      const bits = i < 5 ? high >>> (i * 6) : low >>> ((i - 5) * 6);
+
+      return ID_ALPHABET[bits & 63];
+    }).join('');
+  };
+};
+
 /**
  * The grid with every row laid out in the column order of its widest row.
  * A row that missed a concurrent column insert arrives one cell short; padding

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { alignRowsToColumns, ensureTableIds } from '../../../../src/tools/table/table-ids';
+import { alignRowsToColumns, ensureTableIds, lacksTableIds } from '../../../../src/tools/table/table-ids';
 import type { CellContent } from '../../../../src/tools/table/types';
 
 const columnIds = (grid: CellContent[][]): (string | undefined)[][] =>
@@ -115,5 +115,27 @@ describe('alignRowsToColumns', () => {
     const input = [[{ blocks: ['a'] }], [{ blocks: ['b'] }, { blocks: ['c'] }]];
 
     expect(alignRowsToColumns(input)).toEqual(input);
+  });
+});
+
+describe('lacksTableIds', () => {
+  const intact = [
+    [{ blocks: [], id: 'c0', rowId: 'r0' }, { blocks: [], id: 'c1', rowId: 'r0' }],
+    [{ blocks: [], id: 'c0', rowId: 'r1' }, { blocks: [], id: 'c1', rowId: 'r1' }],
+  ];
+
+  it('is false when every row and column has its own id', () => {
+    expect(lacksTableIds(intact)).toBe(false);
+    expect(lacksTableIds([[], ...intact])).toBe(false);
+  });
+
+  it.each([
+    { name: 'a legacy string cell', grid: [['text']] },
+    { name: 'a cell without ids', grid: [[{ blocks: [] }]] },
+    { name: 'a column id twice in a row', grid: [[{ blocks: [], id: 'c0', rowId: 'r0' }, { blocks: [], id: 'c0', rowId: 'r0' }]] },
+    { name: 'a row id split inside a row', grid: [[{ blocks: [], id: 'c0', rowId: 'r0' }, { blocks: [], id: 'c1', rowId: 'r1' }]] },
+    { name: 'a row id used by two rows', grid: [intact[0], intact[0]] },
+  ])('is true for $name', ({ grid }) => {
+    expect(lacksTableIds(grid)).toBe(true);
   });
 });

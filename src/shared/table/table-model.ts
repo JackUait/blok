@@ -1,6 +1,6 @@
 import type { CellContent, CellPlacement, LegacyCellContent, TableData, TableTextSize } from './types';
 import { isCellWithBlocks } from './types';
-import { alignRowsToColumns, ensureTableIdsWith } from './table-ids';
+import { alignRowsToColumns, ensureTableIdsWith, repairMintFor } from './table-ids';
 import { isSafeCssColor } from '../css-color';
 import { mintId } from '../mint-id';
 import { repairMergeGrid } from '../table-merge-repair';
@@ -34,12 +34,20 @@ export class TableModel {
   private initialColWidthValue: number | undefined;
   private textSizeValue: TableTextSize;
   private readonly mint: () => string;
+  private readonly seededRepair: boolean;
 
   /** O(1) reverse lookup: blockId -> { row, col } */
   private blockCellMap: Map<string, { row: number; col: number }>;
 
-  constructor(data?: Partial<TableData>, options: { mintId?: () => string } = {}) {
+  /**
+   * @param data - the table data
+   * @param options - `mintId` mints new row and column ids; `seededRepair`
+   *   makes up the ids `data` lacks from the grid itself (see `repairMintFor`)
+   *   instead of with `mintId`, so editors sharing a doc agree on them
+   */
+  constructor(data?: Partial<TableData>, options: { mintId?: () => string; seededRepair?: boolean } = {}) {
     this.mint = options.mintId ?? (() => mintId());
+    this.seededRepair = options.seededRepair === true;
     this.withHeadingsValue = data?.withHeadings ?? false;
     this.withHeadingColumnValue = data?.withHeadingColumn ?? false;
     this.stretchedValue = data?.stretched ?? false;
@@ -1708,7 +1716,7 @@ export class TableModel {
       }
     }));
 
-    return ensureTableIdsWith(repaired, this.mint);
+    return ensureTableIdsWith(repaired, this.seededRepair ? repairMintFor(repaired) : this.mint);
   }
 
   /**

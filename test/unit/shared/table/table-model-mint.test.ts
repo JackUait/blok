@@ -87,6 +87,23 @@ describe('shared TableModel', () => {
   it('is the class exported by the old path', () => {
     expect(OldPathModel).toBe(TableModel);
   });
+
+  it('with seededRepair, makes up the same missing ids for the same grid every time', () => {
+    const legacy = (): CellContent[][] => [
+      [{ blocks: ['a'] }, { blocks: ['b'], id: 'dup' }],
+      [{ blocks: ['c'] }, { blocks: ['d'], id: 'dup' }, { blocks: [] }],
+    ];
+    let next = 0;
+    const mintId = (): string => `mint-${++next}`;
+    const first = snapshotCells(new TableModel({ content: legacy() }, { mintId, seededRepair: true }));
+    const second = snapshotCells(new TableModel({ content: legacy() }, { mintId, seededRepair: true }));
+    const madeUp = [first[0][0].id, first[0][2].id, first[0][0].rowId, first[1][0].rowId];
+
+    expect(second).toEqual(first);
+    expect(next).toBe(0);
+    expect(new Set([...madeUp, 'dup']).size).toBe(5);
+    expect(madeUp.every(id => typeof id === 'string' && id.length === 10)).toBe(true);
+  });
 });
 
 describe('insertedColumnWidth', () => {

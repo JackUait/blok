@@ -1591,7 +1591,8 @@ export class TableCellBlocks {
 
       const block = this.api.blocks.getBlockByIndex(index);
 
-      if (!block) {
+      // The table itself or a block around it can never go in its own cell.
+      if (!block || block.holder.contains(container)) {
         continue;
       }
 

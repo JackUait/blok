@@ -1078,6 +1078,28 @@ export const normalizeTableChildParents = (blocks: OutputBlockData[]): OutputBlo
     return blocks;
   }
 
+  const parentOf = new Map<BlockId, BlockId>();
+
+  blocks.forEach(block => {
+    if (block.id !== undefined && block.id !== null && block.parent !== undefined && block.parent !== null) {
+      parentOf.set(block.id, block.parent);
+    }
+  });
+
+  // A cell may list its own table or one of its ancestors (corrupt data).
+  // Adopting that block would make a parent cycle, which breaks every mount.
+  const isSelfOrAncestor = (blockId: BlockId, id: BlockId | undefined, visited = new Set<BlockId>()): boolean => {
+    if (id === undefined || visited.has(id)) {
+      return false;
+    }
+    if (id === blockId) {
+      return true;
+    }
+    visited.add(id);
+
+    return isSelfOrAncestor(blockId, parentOf.get(id), visited);
+  };
+
   return blocks.map(block => {
     if (block.id === undefined || block.id === null) {
       return block;
@@ -1090,6 +1112,11 @@ export const normalizeTableChildParents = (blocks: OutputBlockData[]): OutputBlo
     if (block.parent !== undefined && block.parent !== null) {
       return block;
     }
+    if (isSelfOrAncestor(block.id, tableId)) {
+      return block;
+    }
+    parentOf.set(block.id, tableId);
+
     return { ...block, parent: tableId };
   });
 };

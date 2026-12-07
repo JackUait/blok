@@ -376,7 +376,8 @@ export const populateNewCells = (gridEl: HTMLElement, cellBlocks: TableCellBlock
  */
 const appendSlotlessDescendants = (container: HTMLElement, parentId: string, parentHolder: HTMLElement, api: API): void => {
   for (const child of api.blocks.getChildren(parentId)) {
-    if (parentHolder.contains(child.holder)) {
+    // A parent cycle in the data can list a block that holds the container.
+    if (parentHolder.contains(child.holder) || child.holder.contains(container)) {
       continue;
     }
 
@@ -469,6 +470,12 @@ export const mountCellBlocksReadOnly = (
         // place that backfills parentId. This guard is defense-in-depth for
         // load paths that bypass the Renderer (Yjs sync, direct insertion).
         if (block.parentId !== null && block.parentId !== undefined && block.parentId !== _tableBlockId) {
+          continue;
+        }
+
+        // The table itself or a block around it: appending it here would put
+        // a node inside its own child.
+        if (block.holder.contains(container)) {
           continue;
         }
 

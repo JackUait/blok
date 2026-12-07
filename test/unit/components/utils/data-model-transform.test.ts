@@ -2099,6 +2099,35 @@ describe('data-model-transform', () => {
       expect(child.parent).toBeUndefined();
     });
 
+    it('never makes a table its own parent when a cell lists the table', () => {
+      const blocks: OutputBlockData[] = [
+        { id: 'tbl-1', type: 'table', data: { content: [[{ blocks: ['tbl-1'] }]] } },
+      ];
+
+      expect(normalizeTableChildParents(blocks).find(b => b.id === 'tbl-1')?.parent).toBeUndefined();
+    });
+
+    it('never makes a block around the table a child of the table', () => {
+      const blocks: OutputBlockData[] = [
+        { id: 'toggle-1', type: 'toggle', data: { text: 'T' } },
+        { id: 'tbl-1', type: 'table', parent: 'toggle-1', data: { content: [[{ blocks: ['toggle-1'] }]] } },
+      ];
+
+      expect(normalizeTableChildParents(blocks).find(b => b.id === 'toggle-1')?.parent).toBeUndefined();
+    });
+
+    it('never links two parentless tables that list each other into a cycle', () => {
+      const blocks: OutputBlockData[] = [
+        { id: 'tbl-1', type: 'table', data: { content: [[{ blocks: ['tbl-2'] }]] } },
+        { id: 'tbl-2', type: 'table', data: { content: [[{ blocks: ['tbl-1'] }]] } },
+      ];
+
+      const result = normalizeTableChildParents(blocks);
+      const parents = result.map(b => b.parent).filter(parent => parent !== undefined);
+
+      expect(parents).toHaveLength(1);
+    });
+
     it('assigns child to the first table in document order when two tables reference the same child (cross-table duplicate)', () => {
       // Regression coverage for the dodopizza article bug: block rGvmRJP10H was
       // listed in both table EcpQotB04_ and table oGx-emyH_h. First-writer-wins

@@ -50,7 +50,7 @@ type BlockManagerStub = {
   getBlock: ReturnType<typeof vi.fn>;
   getBlockById: ReturnType<typeof vi.fn>;
   getBlockDepth: ReturnType<typeof vi.fn>;
-  deleteSelectedBlocksAndInsertReplacement: ReturnType<typeof vi.fn>;
+  replaceSelectedBlocks: ReturnType<typeof vi.fn>;
 };
 
 type Setup = {
@@ -136,7 +136,7 @@ const createSetup = (options: { blocks?: Block[]; currentBlock?: Block | null } 
     getBlock: vi.fn((element: HTMLElement) => blocks.find((block) => block.holder === element) ?? null),
     getBlockById: vi.fn((id: string) => blocks.find((block) => block.id === id) ?? undefined),
     getBlockDepth: vi.fn(() => 0),
-    deleteSelectedBlocksAndInsertReplacement: vi.fn(() => undefined),
+    replaceSelectedBlocks: vi.fn(() => undefined),
   };
 
   const modules = {
@@ -428,7 +428,7 @@ describe('BlockSelection — surviving mutants', () => {
 
       blockSelection.clearSelection(new KeyboardEvent('keydown', { key: 'Enter' }));
 
-      expect(blockManager.deleteSelectedBlocksAndInsertReplacement).not.toHaveBeenCalled();
+      expect(blockManager.replaceSelectedBlocks).not.toHaveBeenCalled();
     });
 
     it('does not replace anything for a non-keyboard event that happens to carry a key', () => {
@@ -438,7 +438,7 @@ describe('BlockSelection — surviving mutants', () => {
 
       blockSelection.clearSelection(Object.assign(new Event('input'), { key: 'x' }));
 
-      expect(blockManager.deleteSelectedBlocksAndInsertReplacement).not.toHaveBeenCalled();
+      expect(blockManager.replaceSelectedBlocks).not.toHaveBeenCalled();
     });
 
     it('does not replace anything when no Block is selected', () => {
@@ -446,7 +446,7 @@ describe('BlockSelection — surviving mutants', () => {
 
       blockSelection.clearSelection(new KeyboardEvent('keydown', { key: 'x' }));
 
-      expect(blockManager.deleteSelectedBlocksAndInsertReplacement).not.toHaveBeenCalled();
+      expect(blockManager.replaceSelectedBlocks).not.toHaveBeenCalled();
     });
 
     it('replaces the selected Blocks with a printable key', () => {
@@ -456,7 +456,7 @@ describe('BlockSelection — surviving mutants', () => {
 
       blockSelection.clearSelection(new KeyboardEvent('keydown', { key: 'x' }));
 
-      expect(blockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledWith(true);
+      expect(blockManager.replaceSelectedBlocks).toHaveBeenCalledTimes(1);
     });
 
     it('leaves the caret alone when the replacement Block could not be created', () => {

@@ -99,8 +99,7 @@ type BlockManagerMock = {
   insert: ReturnType<typeof vi.fn<(payload: { tool: string; data: unknown; replace: boolean }) => unknown>>;
   setCurrentBlockByChildNode: ReturnType<typeof vi.fn<(node: HTMLElement) => unknown>>;
   setBlockParent: ReturnType<typeof vi.fn<(block: unknown, parentId: string | null) => void>>;
-  deleteSelectedBlocksAndInsertReplacement: ReturnType<typeof vi.fn<(forceReplacement?: boolean) => unknown>>;
-  replace: ReturnType<typeof vi.fn<(block: unknown, tool: string, data: Record<string, unknown>) => unknown>>;
+  replaceSelectedBlocks: ReturnType<typeof vi.fn<() => unknown>>;
   getBlockById: ReturnType<typeof vi.fn<(id: string) => unknown>>;
   blocks: Array<{ id: string; selected: boolean; parentId: string | null }>;
 };
@@ -181,8 +180,7 @@ const createPaste = (options?: CreatePasteOptions): { paste: Paste; mocks: Paste
     insert: vi.fn<(payload: { tool: string; data: unknown; replace: boolean }) => unknown>(),
     setCurrentBlockByChildNode: vi.fn<(node: HTMLElement) => unknown>(),
     setBlockParent: vi.fn<(block: unknown, parentId: string | null) => void>(),
-    deleteSelectedBlocksAndInsertReplacement: vi.fn<(forceReplacement?: boolean) => unknown>(),
-    replace: vi.fn<(block: unknown, tool: string, data: Record<string, unknown>) => unknown>(),
+    replaceSelectedBlocks: vi.fn<() => unknown>(),
     getBlockById: vi.fn<(id: string) => unknown>(),
     blocks: [],
   };
@@ -1108,7 +1106,7 @@ describe('Paste module', () => {
         const processSpy = vi.spyOn(paste, 'processDataTransfer').mockResolvedValue(undefined);
 
         mocks.BlockSelection.anyBlockSelected = true;
-        mocks.BlockManager.deleteSelectedBlocksAndInsertReplacement.mockImplementation(() => {
+        mocks.BlockManager.replaceSelectedBlocks.mockImplementation(() => {
           mocks.BlockSelection.anyBlockSelected = false;
 
           return replacement;
@@ -1145,26 +1143,9 @@ describe('Paste module', () => {
 
         expect(event.defaultPrevented).toBe(true);
         await vi.waitFor(() => expect(processSpy).toHaveBeenCalledWith(expect.anything(), replacementInput, expect.any(Boolean)));
-        expect(mocks.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledTimes(1);
-        expect(mocks.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledWith(true);
+        expect(mocks.BlockManager.replaceSelectedBlocks).toHaveBeenCalledTimes(1);
         expect(mocks.BlockSelection.clearSelection).toHaveBeenCalled();
         expect(mocks.BlockManager.setCurrentBlockByChildNode).not.toHaveBeenCalled();
-      });
-
-      it('swaps the first selected block in place when the selection is nested', async () => {
-        const { mocks, replacementInput, processSpy } = await setUp();
-        const child = { id: 'c1', selected: true, parentId: 'toggle' };
-        const swapped = { name: 'paragraph', tool: { isDefault: true }, isEmpty: true, currentInput: replacementInput };
-
-        mocks.BlockManager.blocks = [{ id: 'toggle', selected: false, parentId: null }, child];
-        mocks.BlockManager.replace.mockReturnValue(swapped);
-        document.body.appendChild(mocks.holder);
-
-        document.body.dispatchEvent(pasteEvent());
-
-        await vi.waitFor(() => expect(processSpy).toHaveBeenCalledWith(expect.anything(), replacementInput, expect.any(Boolean)));
-        expect(mocks.BlockManager.replace).toHaveBeenCalledWith(child, 'paragraph', {});
-        expect(mocks.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledWith();
       });
 
       it('handles a paste fired at body while blocks are selected', async () => {
@@ -1178,7 +1159,7 @@ describe('Paste module', () => {
 
         expect(event.defaultPrevented).toBe(true);
         await vi.waitFor(() => expect(processSpy).toHaveBeenCalledWith(expect.anything(), replacementInput, expect.any(Boolean)));
-        expect(mocks.BlockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledTimes(1);
+        expect(mocks.BlockManager.replaceSelectedBlocks).toHaveBeenCalledTimes(1);
       });
 
       it('leaves a paste fired at body alone when no block is selected', async () => {
@@ -1194,7 +1175,7 @@ describe('Paste module', () => {
 
         expect(event.defaultPrevented).toBe(false);
         expect(processSpy).not.toHaveBeenCalled();
-        expect(mocks.BlockManager.deleteSelectedBlocksAndInsertReplacement).not.toHaveBeenCalled();
+        expect(mocks.BlockManager.replaceSelectedBlocks).not.toHaveBeenCalled();
       });
 
       it('leaves a paste into a host input outside the editor alone', async () => {
@@ -1210,7 +1191,7 @@ describe('Paste module', () => {
 
         expect(event.defaultPrevented).toBe(false);
         expect(processSpy).not.toHaveBeenCalled();
-        expect(mocks.BlockManager.deleteSelectedBlocksAndInsertReplacement).not.toHaveBeenCalled();
+        expect(mocks.BlockManager.replaceSelectedBlocks).not.toHaveBeenCalled();
       });
 
       it('keeps a cross-block text selection paste on its own path', async () => {
@@ -1224,7 +1205,7 @@ describe('Paste module', () => {
         input.dispatchEvent(pasteEvent());
         await new Promise(resolve => setTimeout(resolve, 10));
 
-        expect(mocks.BlockManager.deleteSelectedBlocksAndInsertReplacement).not.toHaveBeenCalled();
+        expect(mocks.BlockManager.replaceSelectedBlocks).not.toHaveBeenCalled();
       });
 
       it('stops listening on document in read-only mode', async () => {

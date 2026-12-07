@@ -40,14 +40,8 @@ const HELPER_PATH = join(SRC_ROOT, 'components/utils/nested-container-caret.ts')
  */
 const EXEMPTIONS: Record<string, string> = {
   'components/modules/blockManager/blockManager.ts':
-    'Defines the method itself; callers own caret handling.',
-  'components/modules/blockSelection.ts':
-    'Type-over path passes forceReplacement=true, so a replacement block is ' +
-    'ALWAYS returned and the caret is set to it (the table claims it back ' +
-    'into the cell via the removed-block cell record).',
-  'components/modules/paste/index.ts':
-    'Paste over a block selection passes forceReplacement=true, so a replacement ' +
-    'block is ALWAYS returned and the caret is set to it before the paste lands.',
+    'Defines the method itself; callers own caret handling. Its replaceSelectedBlocks ' +
+    '(typing or pasting over a selection) always returns a block, and the callers set the caret to it.',
 };
 
 const collectSourceFiles = (dir: string, out: string[] = []): string[] => {
@@ -81,15 +75,14 @@ describe('cell-delete caret law', () => {
   it('finds the known call sites (guards against the scan going stale after a rename)', () => {
     const files = findCallSiteFiles().map((file) => relative(SRC_ROOT, file));
 
-    // The method definition plus at least the four known consumer files.
+    // The method definition plus at least the three known consumer files.
     // If deleteSelectedBlocksAndInsertReplacement was renamed, update
     // DELETE_CALL above so the law keeps scanning the real call sites.
-    expect(files.length).toBeGreaterThanOrEqual(5);
+    expect(files.length).toBeGreaterThanOrEqual(4);
     expect(files).toContain('components/modules/blockManager/blockManager.ts');
     expect(files).toContain('components/modules/uiControllers/controllers/keyboard.ts');
     expect(files).toContain('components/modules/blockEvents/composers/blockSelectionKeys.ts');
     expect(files).toContain('components/modules/toolbar/blockSettings.ts');
-    expect(files).toContain('components/modules/blockSelection.ts');
   });
 
   it('every call site restores the caret into the nested container (or is exempt with a reason)', () => {

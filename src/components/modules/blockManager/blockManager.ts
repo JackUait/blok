@@ -1270,6 +1270,37 @@ export class BlockManager extends Module {
   }
 
   /**
+   * Replace the selected blocks with one empty default block, for typing or
+   * pasting over them. A nested selection swaps its first block in place, so
+   * the new block keeps that block's parent and slot (a toggle, a table cell).
+   * The shared replacement would go to the root, or sit in a cell with no parent.
+   * @returns the empty block, or undefined when nothing was replaced
+   */
+  public replaceSelectedBlocks(): Block | undefined {
+    const first = this.blocks.find((block) => block.selected);
+    const parent = first === undefined || first.parentId === null ? undefined : this.getBlockById(first.parentId);
+    const defaultTool = this.config.defaultBlock;
+    const inPlace = first !== undefined && parent !== undefined && defaultTool !== undefined &&
+      isChildToolAllowed(parent, defaultTool) && !carriesReadOnly(first, (id) => this.getBlockById(id));
+
+    if (!inPlace) {
+      return this.deleteSelectedBlocksAndInsertReplacement(true);
+    }
+
+    // replace() hands the old block's children to the new one; they go with
+    // the selection, as Backspace takes them.
+    const children = first.contentIds.map((id) => this.getBlockById(id)).filter((block) => block !== undefined);
+    const replacement = this.replace(first, defaultTool, {});
+
+    for (const child of children) {
+      child.selected = true;
+    }
+    this.deleteSelectedBlocksAndInsertReplacement();
+
+    return replacement;
+  }
+
+  /**
    * Whether removing all of `container`'s children leaves the caret nowhere to
    * go inside it: the children sat in its own nested-blocks slot and it has no
    * text of its own (a callout, not a toggle or a parent paragraph). Layout

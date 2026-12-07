@@ -111,7 +111,7 @@ const createBlockSelection = (overrides: ModuleOverrides = {}): BlockSelectionSe
       getBlockDepth: vi.fn(() => 0),
     removeSelectedBlocks: vi.fn(() => 0),
     insertDefaultBlockAtIndex: vi.fn(),
-    deleteSelectedBlocksAndInsertReplacement: vi.fn(),
+    replaceSelectedBlocks: vi.fn(),
   };
 
   const defaults: ModuleOverrides = {
@@ -926,7 +926,7 @@ describe('BlockSelection', () => {
       getBlockDepth: vi.fn(() => 0),
           removeSelectedBlocks: vi.fn(),
           insertDefaultBlockAtIndex: vi.fn(),
-          deleteSelectedBlocksAndInsertReplacement: vi.fn(),
+          replaceSelectedBlocks: vi.fn(),
         } as unknown as BlokModules['BlockManager'],
       });
 
@@ -1015,7 +1015,7 @@ describe('BlockSelection', () => {
       getBlockDepth: vi.fn(() => 0),
           removeSelectedBlocks: vi.fn(),
           insertDefaultBlockAtIndex: vi.fn(),
-          deleteSelectedBlocksAndInsertReplacement: vi.fn(),
+          replaceSelectedBlocks: vi.fn(),
         } as unknown as BlokModules['BlockManager'],
       });
 
@@ -1423,7 +1423,7 @@ describe('BlockSelection', () => {
           getBlockDepth: vi.fn(() => 0),
           removeSelectedBlocks: vi.fn(),
           insertDefaultBlockAtIndex: vi.fn(),
-          deleteSelectedBlocksAndInsertReplacement: vi.fn(),
+          replaceSelectedBlocks: vi.fn(),
         } as unknown as BlokModules['BlockManager'],
       });
 
@@ -1481,7 +1481,7 @@ describe('BlockSelection', () => {
           getBlockDepth: vi.fn(() => 0),
           removeSelectedBlocks: vi.fn(),
           insertDefaultBlockAtIndex: vi.fn(),
-          deleteSelectedBlocksAndInsertReplacement: vi.fn(),
+          replaceSelectedBlocks: vi.fn(),
         } as unknown as BlokModules['BlockManager'],
       });
 
@@ -1538,7 +1538,7 @@ describe('BlockSelection', () => {
           getBlockDepth: vi.fn(() => 0),
           removeSelectedBlocks: vi.fn(),
           insertDefaultBlockAtIndex: vi.fn(),
-          deleteSelectedBlocksAndInsertReplacement: vi.fn(),
+          replaceSelectedBlocks: vi.fn(),
         } as unknown as BlokModules['BlockManager'],
       });
 
@@ -1594,7 +1594,7 @@ describe('BlockSelection', () => {
     it('inserts new block and types printable character', () => {
       const { blockSelection, modules } = createBlockSelection();
       const blockManager = modules.BlockManager as unknown as {
-        deleteSelectedBlocksAndInsertReplacement: ReturnType<typeof vi.fn>;
+        replaceSelectedBlocks: ReturnType<typeof vi.fn>;
       };
       const caret = modules.Caret as unknown as {
         setToBlock: ReturnType<typeof vi.fn>;
@@ -1602,7 +1602,7 @@ describe('BlockSelection', () => {
       };
       const insertedBlock = createBlockStub();
 
-      blockManager.deleteSelectedBlocksAndInsertReplacement = vi.fn().mockReturnValue(insertedBlock);
+      blockManager.replaceSelectedBlocks = vi.fn().mockReturnValue(insertedBlock);
 
       const host = blockSelection as unknown as {
         replaceSelectedBlocksWithPrintableKey: (event: KeyboardEvent) => void;
@@ -1615,7 +1615,7 @@ describe('BlockSelection', () => {
       // Native char insertion is prevented so the char is not typed twice.
       expect(preventDefault).toHaveBeenCalledTimes(1);
       // A replacement block is forced so the char always lands in a clean block.
-      expect(blockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledWith(true);
+      expect(blockManager.replaceSelectedBlocks).toHaveBeenCalledTimes(1);
       expect(caret.setToBlock).toHaveBeenCalledWith(insertedBlock);
       // At once: a key typed fast after it would land first ("yzx" for "xyz").
       expect(caret.insertContentAtCaretPosition).toHaveBeenCalledWith('x');
@@ -1624,7 +1624,7 @@ describe('BlockSelection', () => {
     it('inserts empty string for non-printable keys', () => {
       const { blockSelection, modules } = createBlockSelection();
       const blockManager = modules.BlockManager as unknown as {
-        deleteSelectedBlocksAndInsertReplacement: ReturnType<typeof vi.fn>;
+        replaceSelectedBlocks: ReturnType<typeof vi.fn>;
       };
       const caret = modules.Caret as unknown as {
         setToBlock: ReturnType<typeof vi.fn>;
@@ -1636,7 +1636,7 @@ describe('BlockSelection', () => {
         return () => fn();
       });
 
-      blockManager.deleteSelectedBlocksAndInsertReplacement = vi.fn().mockReturnValue(insertedBlock);
+      blockManager.replaceSelectedBlocks = vi.fn().mockReturnValue(insertedBlock);
 
       const host = blockSelection as unknown as {
         replaceSelectedBlocksWithPrintableKey: (event: KeyboardEvent) => void;
@@ -1644,7 +1644,7 @@ describe('BlockSelection', () => {
 
       host.replaceSelectedBlocksWithPrintableKey({ key: 'Enter', preventDefault: vi.fn() } as unknown as KeyboardEvent);
 
-      expect(blockManager.deleteSelectedBlocksAndInsertReplacement).toHaveBeenCalledWith(true);
+      expect(blockManager.replaceSelectedBlocks).toHaveBeenCalledTimes(1);
       expect(caret.setToBlock).toHaveBeenCalledWith(insertedBlock);
       expect(caret.insertContentAtCaretPosition).toHaveBeenCalledWith('');
     });
@@ -2386,7 +2386,7 @@ describe('BlockSelection', () => {
           getBlockDepth: vi.fn(() => 0),
           removeSelectedBlocks: vi.fn(),
           insertDefaultBlockAtIndex: vi.fn(),
-          deleteSelectedBlocksAndInsertReplacement: vi.fn(),
+          replaceSelectedBlocks: vi.fn(),
         } as unknown as BlokModules['BlockManager'],
       });
 

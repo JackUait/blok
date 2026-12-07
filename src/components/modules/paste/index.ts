@@ -1,7 +1,6 @@
 import { Module } from '../../__module';
 import { Dom as dom$ } from '../../dom';
 import { findOwn } from '../../utils/own-element';
-import { carriesReadOnly } from '../../utils/read-only-blocks';
 import { isAskingBeforeDelete, selectionHoldsAsker } from '../../utils/delete-confirm';
 import { selectionRoots } from '../../utils/selection-roots';
 import { recordPasteHandling } from '../../utils/paste-continuation';
@@ -717,17 +716,7 @@ export class Paste extends Module {
 
       return;
     }
-    const first = BlockManager.blocks.find(block => block.selected);
-    const defaultTool = this.config.defaultBlock;
-    // The shared replacement goes to the root, so a nested selection swaps its
-    // first block in place instead: the paste then stays in the toggle or cell.
-    const nested = first !== undefined && first.parentId !== null && defaultTool !== undefined &&
-      !carriesReadOnly(first, id => BlockManager.getBlockById(id));
-    const replacement = nested ? BlockManager.replace(first, defaultTool, {}) : BlockManager.deleteSelectedBlocksAndInsertReplacement(true);
-
-    if (nested) {
-      BlockManager.deleteSelectedBlocksAndInsertReplacement();
-    }
+    const replacement = BlockManager.replaceSelectedBlocks();
 
     BlockSelection.clearSelection();
 

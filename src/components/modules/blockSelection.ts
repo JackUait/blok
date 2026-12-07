@@ -2271,7 +2271,7 @@ export class BlockSelection extends Module {
      * at the seam of the deleted span — even for a partial (subset) selection
      * where the whole document was not selected.
      */
-    const insertedBlock = BlockManager.deleteSelectedBlocksAndInsertReplacement(true);
+    const insertedBlock = BlockManager.replaceSelectedBlocks();
 
     if (insertedBlock) {
       Caret.setToBlock(insertedBlock);

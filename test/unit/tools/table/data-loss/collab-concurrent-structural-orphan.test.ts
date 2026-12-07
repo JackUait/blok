@@ -16,7 +16,8 @@ import { Paragraph } from '../../../../../src/tools/paragraph';
 import { Table } from '../../../../../src/tools/table';
 import type { OutputBlockData } from '../../../../../types';
 import type { BlockToolConstructable } from '../../../../../types/tools';
-import { reflectContentEditable } from './roundtrip-harness';
+import { boot, reflectContentEditable, viewTable } from './roundtrip-harness';
+import type { TableView } from './roundtrip-harness';
 
 const LINEAGE = '0123456789abcdef0123456789abcdef';
 
@@ -331,6 +332,52 @@ const rootTexts = (server: DocumentStore): string[] => server.toJSON()
   .filter((block) => block.id !== 'table-1' && (block.parent === undefined || block.parent === null))
   .map((block) => (block.data as { text?: string }).text ?? '');
 
+const shownCells = (client: LiveClient): string[][] =>
+  Array.from(tableHolder(client).querySelectorAll('[data-blok-table-row]')).map((row) =>
+    Array.from(row.querySelectorAll(':scope > [data-blok-table-cell]')).map((cell) =>
+      Array.from(cell.querySelectorAll('[data-blok-nested-blocks] > [data-blok-id]')).map((block) => block.textContent ?? '').join('|')));
+
+/**
+ * The table as saved: now, after a read-only round trip, and after a fresh
+ * load of that save into an attached and a detached holder.
+ */
+const roundTripViews = async (client: LiveClient): Promise<Array<TableView | null>> => {
+  const { ReadOnly, Saver } = client.core.moduleInstances;
+  const first = await Saver.save();
+
+  await ReadOnly.set(true);
+  await settle();
+  await ReadOnly.set(false);
+  await settle();
+
+  const second = await Saver.save();
+  const views = [viewTable(first), viewTable(second)];
+
+  for (const detached of [false, true]) {
+    if (second !== undefined) {
+      const fresh = await boot(second, { dataModel: 'hierarchical', detached });
+
+      views.push(viewTable(await fresh.editor.save()));
+      expect(fresh.onError).not.toHaveBeenCalled();
+      fresh.editor.destroy();
+      fresh.holder.remove();
+    }
+  }
+
+  return views;
+};
+
+const expectStableRoundTrip = async (client: LiveClient): Promise<void> => {
+  const views = await roundTripViews(client);
+
+  // initialColWidth is a measured width, and jsdom measures 0.
+  const contentOf = (view: TableView | null): unknown => ({ grid: view?.grid, rootTexts: view?.rootTexts });
+
+  expect(views).toHaveLength(4);
+  expect(views[0]?.rootTexts).toEqual([]);
+  views.forEach((view) => expect(contentOf(view)).toEqual(contentOf(views[0])));
+};
+
 /** Boots a fresh tab on the converged doc and reads what it moved to the root. */
 const rootTextsAfterReload = async (server: DocumentStore, live: LiveClient[]): Promise<string[]> => {
   const reloaded = await bootLive(server, 'C');
@@ -378,6 +425,10 @@ describe('table collab: a cell line a concurrent structural edit leaves behind',
     // Undo takes back my action, never the peer's writing: the row stays.
     expect(cellTexts(server)[2]?.[0]).toBe('typed by B');
     expect(unreferencedChildren(server)).toEqual([]);
+    expect(cellRefs(server, 'table-1').map((row) => row.map((ids) => ids.length))).toEqual([[1, 1], [1, 1], [1, 1]]);
+    expect(shownCells(a)).toEqual(shownCells(b));
+    await expect(b.core.moduleInstances.Saver.save()).resolves.toBeDefined();
+    await expectStableRoundTrip(a);
     expect(await rootTextsAfterReload(server, [a, b])).toEqual([]);
     server.destroy();
   });
@@ -399,7 +450,32 @@ describe('table collab: a cell line a concurrent structural edit leaves behind',
     await pump(server, [a, b]);
 
     expect(unreferencedChildren(server)).toEqual([]);
+    expect(shownCells(a)).toEqual(shownCells(b));
+    await expectStableRoundTrip(a);
     expect(await rootTextsAfterReload(server, [a, b])).toEqual([]);
+    server.destroy();
+  });
+
+  it('undoing a row delete that a peer\'s new line raced brings the row back whole', async () => {
+    const server = roomWith(blockFormatTable());
+    const a = await bootLive(server, 'A');
+    const b = await bootLive(server, 'B');
+
+    await pump(server, [a, b]);
+    pressEnterAtEnd(a, 'c00');
+    await settle();
+    typeInto(a, a.core.moduleInstances.BlockManager.currentBlock?.id ?? '', 'new line');
+    deleteRowFromGrip(b, 0);
+    await settle();
+    await pump(server, [a, b]);
+    b.core.moduleInstances.YjsManager.stopCapturing();
+    b.core.moduleInstances.YjsManager.undo();
+    await settle();
+    await pump(server, [a, b]);
+
+    expect(cellTexts(server)).toEqual([['A', 'B'], ['C', 'D']]);
+    expect(unreferencedChildren(server)).toEqual([]);
+    expect(shownCells(a)).toEqual(shownCells(b));
     server.destroy();
   });
 
@@ -415,8 +491,9 @@ describe('table collab: a cell line a concurrent structural edit leaves behind',
     await pump(server, [a, b]);
 
     expect(unreferencedChildren(server)).toEqual([]);
-    await expect(a.core.moduleInstances.Saver.save()).resolves.toBeDefined();
     await expect(b.core.moduleInstances.Saver.save()).resolves.toBeDefined();
+    expect(shownCells(a)).toEqual(shownCells(b));
+    await expectStableRoundTrip(a);
     server.destroy();
   });
 });

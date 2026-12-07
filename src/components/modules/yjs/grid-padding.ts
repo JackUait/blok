@@ -33,23 +33,38 @@ const wrapperOf = (type: { _item: Y.Item | null }, key: string): Y.Map<unknown> 
   return item !== null && item.parentSub === key && item.parent instanceof Y.Map ? item.parent : null;
 };
 
+/** The keyed wrapper whose `__rows` map holds this map, if any. */
+const containerOf = (map: Y.Map<unknown>): Y.Map<unknown> | null => {
+  const rows = map._item?.parent;
+
+  return rows instanceof Y.Map ? wrapperOf(rows, GRID_ROWS_KEY) : null;
+};
+
 /**
- * Whether this map is a row of a keyed grid, or a cell of such a row.
+ * Whether this map is a row of a grid (an array of arrays, like a table's
+ * cells). A list of id-bearing objects has the same wrapper but its entries
+ * are not wrappers themselves.
+ */
+const isGridRow = (map: Y.Map<unknown> | null): boolean =>
+  map !== null && map.get(GRID_ROWS_KEY) instanceof Y.Map && containerOf(map) !== null;
+
+/**
+ * Whether this map is a row of a grid, or a cell of such a row.
  * @param type - any shared type
  */
-export const isKeyedEntry = (type: unknown): type is Y.Map<unknown> => {
-  const container = type instanceof Y.Map ? type._item?.parent : null;
-
-  return container instanceof Y.Map && wrapperOf(container, GRID_ROWS_KEY) !== null;
-};
+export const isGridEntry = (type: unknown): type is Y.Map<unknown> =>
+  type instanceof Y.Map && (isGridRow(type) || isGridRow(containerOf(type)));
 
 /**
  * Whether this type is a table cell's `blocks` list: the ids of the child
  * blocks the cell shows. Like `contentIds`, it is the only link to them.
  * @param type - any shared type
  */
-export const isCellBlockList = (type: unknown): type is Y.Array<unknown> =>
-  type instanceof Y.Array && type._item?.parentSub === 'blocks' && isKeyedEntry(type._item.parent);
+export const isCellBlockList = (type: unknown): type is Y.Array<unknown> => {
+  const cell = type instanceof Y.Array && type._item?.parentSub === 'blocks' ? type._item.parent : null;
+
+  return cell instanceof Y.Map && isGridRow(containerOf(cell));
+};
 
 /**
  * Whether this order-array item only names padding cells of its row, or

@@ -8,7 +8,7 @@ import { hiddenAncestors } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 
-import { dropPeerPaddingOfRemovedColumn, gridWrapperItemOf, isCellBlockList, isKeyedEntry, isPaddingCell, namesOnlyPaddingCells } from './grid-padding';
+import { dropPeerPaddingOfRemovedColumn, gridWrapperItemOf, isCellBlockList, isGridEntry, isPaddingCell, namesOnlyPaddingCells } from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
 import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, SingleMoveEntry, UndoScopeType } from './types';
 
@@ -562,7 +562,7 @@ export class UndoHistory {
 
     // A kept grid row or cell keeps its own keys (`id`, its column order…):
     // without them it reads back as a husk, not a row.
-    if (isKeyedEntry(item.parent) && this.holdsPeerItem(item.parent, new Set())) {
+    if (isGridEntry(item.parent) && this.holdsPeerItem(item.parent, new Set())) {
       return false;
     }
 

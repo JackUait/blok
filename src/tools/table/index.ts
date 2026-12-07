@@ -1553,6 +1553,10 @@ export class Table implements BlockTool {
       return;
     }
 
+    // blocks.update can reorder a cell's lines in data only. A replay mounts
+    // and re-sorts holders by flat order, so the flat order must follow.
+    this.reorderChildrenToGrid(this.model.snapshot().content);
+
     this.subsystems.initAll(gridEl);
 
     const cellSelection = this.subsystems.cellSelectionSubsystem;

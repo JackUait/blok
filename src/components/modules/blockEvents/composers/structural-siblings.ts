@@ -2,6 +2,7 @@ import type { BlokModules } from '../../../../types-internal/blok-modules';
 import type { Block } from '../../../block';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { carriesReadOnly, isBlockReadOnly } from '../../../utils/read-only-blocks';
+import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 
 type BlockManager = BlokModules['BlockManager'];
 
@@ -34,6 +35,12 @@ export const getPrecedingSibling = (BlockManager: BlockManager, block: Block): B
   return null;
 };
 
+const isUnderSelfPlacingParent = (BlockManager: BlockManager, block: Block): boolean => {
+  const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+
+  return parent !== undefined && SELF_PLACING_PARENTS.has(parent.name);
+};
+
 /**
  * Returns the block a Tab-indent may nest `block` under: its preceding sibling,
  * unless that sibling's tool owns its children.
@@ -56,6 +63,13 @@ export const getIndentTarget = (BlockManager: BlockManager, block: Block): Block
   const getById = (id: string): Block | undefined => BlockManager.getBlockById(id);
 
   if (precedingSibling === null || precedingSibling.tool.ownsChildren || !isChildToolAllowed(precedingSibling, block.name)) {
+    return null;
+  }
+
+  // A table's children share one parent across all cells. The flat sibling
+  // before a cell's first line sits in the previous cell (the header for row 1).
+  if (isUnderSelfPlacingParent(BlockManager, block)
+    && precedingSibling.holder.closest(CHILD_SLOT_SELECTOR) !== block.holder.closest(CHILD_SLOT_SELECTOR)) {
     return null;
   }
 
@@ -87,7 +101,8 @@ export const canOutdent = (BlockManager: BlockManager, block: Block): boolean =>
 
   const parent = BlockManager.getBlockById(block.parentId);
 
-  if (parent === undefined || parent.tool.isLayout) {
+  // A cell line's parent is the table: lifting it would take it out of the table.
+  if (parent === undefined || parent.tool.isLayout || SELF_PLACING_PARENTS.has(parent.name)) {
     return false;
   }
 

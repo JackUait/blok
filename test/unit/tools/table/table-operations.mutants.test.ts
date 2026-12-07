@@ -529,6 +529,30 @@ describe('table-operations — surviving-mutant coverage', () => {
 
       expect(isCellEmpty(cell)).toBe(false);
     });
+
+    const cellHolding = (...tools: string[]): HTMLElement => {
+      const cell = document.createElement('td');
+      const container = document.createElement('div');
+
+      container.setAttribute(CELL_BLOCKS_ATTR, '');
+      tools.forEach(tool => {
+        const holder = document.createElement('div');
+
+        holder.setAttribute(DATA_ATTR.component, tool);
+        container.appendChild(holder);
+      });
+      cell.appendChild(container);
+
+      return cell;
+    };
+
+    it('is false when the cell holds a block with no text, like a divider', () => {
+      expect(isCellEmpty(cellHolding('paragraph', 'divider'))).toBe(false);
+    });
+
+    it('is true when the cell holds only blank paragraphs', () => {
+      expect(isCellEmpty(cellHolding('paragraph', 'paragraph'))).toBe(true);
+    });
   });
 
   describe('isRowEmpty', () => {

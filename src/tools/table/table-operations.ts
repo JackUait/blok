@@ -147,7 +147,13 @@ export const isCellEmpty = (cell: HTMLElement): boolean => {
     return true;
   }
 
-  return (container.textContent ?? '').trim().length === 0;
+  if ((container.textContent ?? '').trim().length > 0) {
+    return false;
+  }
+
+  // A block with no text (a divider, an image) is still content. Cells are
+  // seeded with 'paragraph' by name, so only a blank paragraph is filler.
+  return container.querySelector(`[${DATA_ATTR.component}]:not([${DATA_ATTR.component}="paragraph"])`) === null;
 };
 
 export const isRowEmpty = (gridEl: HTMLElement, rowIndex: number): boolean => {

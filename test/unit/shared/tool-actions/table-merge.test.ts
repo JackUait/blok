@@ -81,7 +81,7 @@ describe('table.mergeCells / splitCell', () => {
     expect(ctx.read(row[1].blocks[0])).toMatchObject({ type: 'paragraph', parentId: id, data: { text: [] } });
   });
 
-  it('keeps legacy text across a merge and split instead of hiding it under a new paragraph', () => {
+  it('turns legacy text into paragraphs that a merge carries into the origin', () => {
     const doc = docOf([{
       id: 't', type: 'table',
       data: {
@@ -92,12 +92,21 @@ describe('table.mergeCells / splitCell', () => {
     const ctx = createFakeCtx(doc, 't');
 
     handler('mergeCells').run(ctx, { range: { fromRow: 0, fromCol: 0, toRow: 0, toCol: 1 } }, undefined);
+
+    const [origin, covered] = cells(ctx, 't')[0];
+
+    expect(covered).toEqual({ blocks: [], id: 'c1', rowId: 'r0', mergedInto: [0, 0] });
+    expect(origin).not.toHaveProperty('text');
+    expect(origin.blocks.map(id => ctx.read(id)?.data)).toEqual([{ text: 'Left' }, { text: 'Right' }]);
+    expect(ctx.read('t')?.children).toEqual(origin.blocks);
+
     handler('splitCell').run(createFakeCtx(doc, 't'), { row: 0, col: 0 }, undefined);
 
-    expect(cells(ctx, 't')[0]).toEqual([
-      { blocks: [], id: 'c0', rowId: 'r0', text: 'Left' },
-      { blocks: [], id: 'c1', rowId: 'r0', text: 'Right' },
-    ]);
+    const [splitOrigin, freed] = cells(ctx, 't')[0];
+
+    expect(splitOrigin.blocks).toEqual(origin.blocks);
+    expect(freed.blocks).toHaveLength(1);
+    expect(ctx.read(freed.blocks[0])?.data).toEqual({ text: [] });
   });
 
   it('refuses to split a cell that is not merged', () => {

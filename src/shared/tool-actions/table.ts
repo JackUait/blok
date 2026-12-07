@@ -493,6 +493,17 @@ const mergeCells: ToolActionImpl<{ range: CellRange }> = {
     if (!model.canMergeCells(rectOf(args.range))) {
       ctx.fail('PRECONDITION_FAILED', 'These cells cannot merge: pick at least two cells, inside the table, that do not cut through another merged cell.');
     }
+    // Legacy text stays on its own cell id; the editor drops text on a covered cell, and
+    // ignores an origin's text once it has blocks. Turn it into blocks the merge carries.
+    for (const [row, col] of cellsIn(rectOf(args.range)).filter(([r, c]) => !model.isSpannedCell(r, c))) {
+      const key = cellKey(model, row, col);
+      const text = texts.get(key);
+
+      if (text !== undefined && text !== '' && model.getCellBlocks(row, col).length === 0) {
+        seedCell(ctx, block.id, model, row, col, text);
+        texts.delete(key);
+      }
+    }
     model.mergeCells(rectOf(args.range));
     // Commit first: a move checks cells against the saved content, which must already show the merge.
     commitTable(ctx, block.id, model, texts);

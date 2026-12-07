@@ -390,6 +390,8 @@ export class TableCellSelection {
     document.removeEventListener('pointermove', this.boundPointerMove);
     document.removeEventListener('pointerup', this.boundPointerUp);
     document.removeEventListener('pointercancel', this.boundPointerCancel);
+    window.removeEventListener('contextmenu', this.boundPointerCancel, true);
+    window.removeEventListener('blur', this.boundPointerCancel);
     document.removeEventListener('pointerdown', this.boundClearSelection);
     document.removeEventListener('mousemove', this.boundCancelRectangle, true);
     document.removeEventListener('keydown', this.boundKeyDownCapture, true);
@@ -534,6 +536,10 @@ export class TableCellSelection {
     document.addEventListener('pointerup', this.boundPointerUp);
     // pointercancel fires when the browser interrupts the pointer sequence (e.g. touch scroll).
     document.addEventListener('pointercancel', this.boundPointerCancel);
+    // No pointerup comes after these, and the drag flag above would block every Yjs write.
+    // Ctrl+click on macOS is a main-button press that opens a context menu.
+    window.addEventListener('contextmenu', this.boundPointerCancel, true);
+    window.addEventListener('blur', this.boundPointerCancel);
   }
 
   private handlePointerMove(e: PointerEvent): void {
@@ -607,6 +613,8 @@ export class TableCellSelection {
     document.removeEventListener('pointermove', this.boundPointerMove);
     document.removeEventListener('pointerup', this.boundPointerUp);
     document.removeEventListener('pointercancel', this.boundPointerCancel);
+    window.removeEventListener('contextmenu', this.boundPointerCancel, true);
+    window.removeEventListener('blur', this.boundPointerCancel);
 
     // Re-enable Yjs sync suppression that was set in handlePointerDown.
     this.onPointerDragActiveChange?.(false);

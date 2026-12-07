@@ -56,7 +56,7 @@ import {
   updateHeadingStyles,
   updateTextSizeStyles,
 } from './table-operations';
-import { cellKey, generateTableId, isKeyedGrid, lacksTableIds, mergePaddedCells } from './table-ids';
+import { cellKey, dropRacedDeletedColumns, generateTableId, isKeyedGrid, lacksTableIds, mergePaddedCells } from './table-ids';
 import { TableModel } from './table-model';
 import { remapSelectionRange } from './table-cell-selection';
 import { renderTablePreview } from './preview';
@@ -160,6 +160,13 @@ export class Table implements BlockTool {
 
   /** See `TableCellBlocksOptions.paddedFillIds`. */
   private readonly paddedFillIds = new Set<string>();
+
+  /**
+   * Blocks of cells `dropRacedDeletedColumns` dropped. Kept across setData
+   * calls: a later replay in the same sync supersedes the first one's
+   * after-sync pass, and its grid no longer shows what was dropped.
+   */
+  private readonly droppedCellBlocks = new Set<string>();
 
   /** See `TableCellBlocksOptions.convertedBlocks`. */
   private readonly convertedBlocks = new Map<string, ConvertedBlock>();
@@ -1444,7 +1451,14 @@ export class Table implements BlockTool {
     // The new data is the whole record (an undo replay hands over the full
     // doc record). Merging the old snapshot in would keep a key the replay
     // removed, e.g. the colWidths of a first resize.
-    const normalized = normalizeTableData(newData as TableData, this.config);
+    const raced = this.api.blocks.isApplyingRemoteChange && newData.content !== undefined
+      ? dropRacedDeletedColumns(this.model.snapshot().content, newData.content, id => this.api.blocks.getById?.(id)?.isEmpty === true)
+      : null;
+    const incoming = raced === null ? newData : { ...newData, content: raced.content };
+
+    raced?.droppedBlocks.forEach(id => this.droppedCellBlocks.add(id));
+
+    const normalized = normalizeTableData(incoming as TableData, this.config);
     const restoredIds = new Set<string>();
     const contentBefore = this.model.snapshot().content;
 
@@ -1477,7 +1491,7 @@ export class Table implements BlockTool {
     this.idsToPersist = this.api.blocks.isApplyingRemoteChange && lacksTableIds(normalized.content);
 
     const paddedCells = this.api.blocks.isSyncingFromYjs
-      ? mergePaddedCells(newData.content, this.model.snapshot().content)
+      ? mergePaddedCells(incoming.content, this.model.snapshot().content)
       : new Set<string>();
 
     // Only delete cell blocks during normal updates, not Yjs undo/redo.
@@ -1700,6 +1714,8 @@ export class Table implements BlockTool {
       this.cellBlocks?.yieldRepairsToPeers(restoredIds);
       this.cellBlocks?.yieldLostConversion();
       this.dropBlocksOfRemovedCells();
+      this.cellBlocks?.deleteDroppedCellBlocks(this.droppedCellBlocks);
+      this.droppedCellBlocks.clear();
     });
   }
 

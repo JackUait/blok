@@ -1368,6 +1368,22 @@ export class TableCellBlocks {
     this.yieldNamedRepairs(restoredIds);
   }
 
+  /**
+   * After a sync settles, delete the blocks of cells a merge dropped as part
+   * of a deleted column (see `dropRacedDeletedColumns`). Left alone, a child
+   * no cell names is moved out of the table. Every peer runs this; a second
+   * delete of the same block is a no-op.
+   * @param ids - blocks of the dropped cells
+   */
+  public deleteDroppedCellBlocks(ids: ReadonlySet<string>): void {
+    const named = new Set(this.model.snapshot().content.flat().flatMap(cell => (isCellWithBlocks(cell) ? cell.blocks : [])));
+    const gone = [...ids].filter(id => !named.has(id) && this.api.blocks.getById?.(id)?.parentId === this.tableBlockId);
+
+    if (gone.length > 0) {
+      this.api.blocks.transactWithoutCapture?.(() => this.deleteBlocks(gone, false));
+    }
+  }
+
   private yieldNamedRepairs(restoredIds: ReadonlySet<string>): void {
     if (this.repairIds.size === 0) {
       return;

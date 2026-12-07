@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { alignRowsToColumns, ensureTableIds, lacksTableIds } from '../../../../src/tools/table/table-ids';
+import { alignRowsToColumns, dropRacedDeletedColumns, ensureTableIds, lacksTableIds } from '../../../../src/tools/table/table-ids';
 import type { CellContent } from '../../../../src/tools/table/types';
 
 const columnIds = (grid: CellContent[][]): (string | undefined)[][] =>
@@ -137,5 +137,56 @@ describe('lacksTableIds', () => {
     { name: 'a row id used by two rows', grid: [intact[0], intact[0]] },
   ])('is true for $name', ({ grid }) => {
     expect(lacksTableIds(grid)).toBe(true);
+  });
+});
+
+describe('dropRacedDeletedColumns', () => {
+  const row = (rowId: string, ...cols: string[]): CellContent[] =>
+    cols.map(col => ({ blocks: [`${rowId}-${col}`], id: col, rowId }));
+  const allEmpty = (): boolean => true;
+
+  it('drops a deleted column from a row added at the same time, seen by the peer that deleted it', () => {
+    const result = dropRacedDeletedColumns(
+      [row('r1', 'B')],
+      [row('r1', 'B'), row('new', 'A', 'B')],
+      allEmpty
+    );
+
+    expect(result.droppedBlocks).toEqual(['new-A']);
+    expect(result.content).toEqual([row('r1', 'B'), row('new', 'B')]);
+  });
+
+  it('drops a deleted column from a row added at the same time, seen by the peer that added the row', () => {
+    const result = dropRacedDeletedColumns(
+      [row('r1', 'A', 'B'), row('new', 'A', 'B')],
+      [row('r1', 'B'), row('new', 'A', 'B')],
+      allEmpty
+    );
+
+    expect(result.droppedBlocks).toEqual(['new-A']);
+    expect(result.content).toEqual([row('r1', 'B'), row('new', 'B')]);
+  });
+
+  it('keeps a column added at the same time as a row, seen by either peer', () => {
+    const merged = [row('r1', 'A', 'C', 'B'), row('new', 'A', 'B')];
+
+    expect(dropRacedDeletedColumns([row('r1', 'A', 'C', 'B')], merged, allEmpty)).toEqual({ content: merged, droppedBlocks: [] });
+    expect(dropRacedDeletedColumns([row('r1', 'A', 'B'), row('new', 'A', 'B')], merged, allEmpty)).toEqual({ content: merged, droppedBlocks: [] });
+  });
+
+  it('keeps a column one row lost while other rows still hold text in it', () => {
+    const merged = [row('r1', 'A', 'B'), row('r2', 'A', 'B'), row('new', 'A')];
+
+    expect(dropRacedDeletedColumns(
+      [row('r1', 'A', 'B'), row('r2', 'A', 'B'), row('new', 'A', 'B')],
+      merged,
+      id => id.startsWith('new-')
+    )).toEqual({ content: merged, droppedBlocks: [] });
+  });
+
+  it('leaves a grid with no row seen before alone', () => {
+    const merged = [row('r1', 'B'), row('new', 'A', 'B')];
+
+    expect(dropRacedDeletedColumns([], merged, allEmpty)).toEqual({ content: merged, droppedBlocks: [] });
   });
 });

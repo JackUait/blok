@@ -100,7 +100,8 @@ export class PasteEngine {
       currentBlock: currentBlock ?? undefined,
     };
 
-    await handler.handle(data, context);
+    // The same pre-pass as the clipboard: without it a cell's <p> lines run together.
+    await handler.handle(isHTML ? preprocessPastedHtml(data) : data, context);
   }
 
   /**

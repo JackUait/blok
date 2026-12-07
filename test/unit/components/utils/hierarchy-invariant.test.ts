@@ -196,6 +196,46 @@ describe('hierarchy-invariant', () => {
     it('reports nothing for an empty block list', () => {
       expect(validateHolderAttachment([])).toHaveLength(0);
     });
+
+    const inDeadSlot = (holder: HTMLElement): void => {
+      const deadSlot = document.createElement('div');
+
+      deadSlot.setAttribute('data-blok-nested-blocks', '');
+      deadSlot.appendChild(holder);
+    };
+
+    it('does not flag the children of a container that unmounted its slot (collapsed)', () => {
+      const holders = [makeHolder(true), makeHolder(false)];
+
+      inDeadSlot(holders[1]);
+
+      try {
+        expect(validateHolderAttachment([
+          { id: 'fold', holder: holders[0], parentId: null },
+          { id: 'child', holder: holders[1], parentId: 'fold' },
+        ])).toHaveLength(0);
+      } finally {
+        cleanup(holders);
+      }
+    });
+
+    it('still flags a child left in a dead slot while its parent shows a live slot', () => {
+      const holders = [makeHolder(true), makeHolder(false)];
+      const liveSlot = document.createElement('div');
+
+      liveSlot.setAttribute('data-blok-nested-blocks', '');
+      holders[0].appendChild(liveSlot);
+      inDeadSlot(holders[1]);
+
+      try {
+        expect(validateHolderAttachment([
+          { id: 'toggle', holder: holders[0], parentId: null },
+          { id: 'child', holder: holders[1], parentId: 'toggle' },
+        ]).map(v => v.blockId)).toStrictEqual(['child']);
+      } finally {
+        cleanup(holders);
+      }
+    });
   });
 
   describe('validateHomeSlots', () => {

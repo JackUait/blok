@@ -326,4 +326,36 @@ describe('mountChildBlocks', () => {
 
     expect(container.children).toHaveLength(2);
   });
+
+  it('claims holders left in the previous slot of the same block', async () => {
+    const { mountChildBlocks } = await import('../../../src/tools/nested-blocks');
+
+    const oldSlot = createContainer();
+    const newSlot = createContainer();
+    const holder = createHolder('block-a');
+
+    oldSlot.appendChild(holder);
+    document.body.appendChild(newSlot);
+
+    mountChildBlocks(newSlot, [{ holder }], oldSlot);
+
+    expect(holder.parentElement).toBe(newSlot);
+    newSlot.remove();
+  });
+
+  it('leaves holders in a dead slot that is not the previous slot of this block', async () => {
+    const { mountChildBlocks } = await import('../../../src/tools/nested-blocks');
+
+    const deadSlot = createContainer();
+    const container = createContainer();
+    const holder = createHolder('block-a');
+
+    deadSlot.appendChild(holder);
+    document.body.appendChild(container);
+
+    mountChildBlocks(container, [{ holder }], createContainer());
+
+    expect(holder.parentElement).toBe(deadSlot);
+    container.remove();
+  });
 });

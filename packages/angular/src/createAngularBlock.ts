@@ -290,6 +290,8 @@ export function createAngularBlock<Data = BlockToolData>(
     private hostEl: HTMLElement | null = null;
     /** Last host passed to ctx.mountChildren, re-mounted on each data change. */
     private childHost: HTMLElement | null = null;
+    /** The host before {@link childHost}; holders left inside it are claimed back. */
+    private previousChildHost: HTMLElement | null = null;
     /** Element the component handed to ctx.setToolbarAnchor, if any. */
     private anchorEl: HTMLElement | null = null;
     /**
@@ -515,6 +517,11 @@ export function createAngularBlock<Data = BlockToolData>(
       childAttributes?: ChildAttributesFn,
       childContentAttributes?: ChildAttributesFn
     ): void => {
+      // A host destroyed with the holders inside (an *ngIf collapse) is the
+      // new host's to claim back.
+      if (this.childHost !== host) {
+        this.previousChildHost = this.childHost;
+      }
       this.childHost = host;
       this.childAttributes = childAttributes;
       this.childContentAttributes = childContentAttributes;
@@ -531,7 +538,7 @@ export function createAngularBlock<Data = BlockToolData>(
 
       // A slotless child's own children live in this slot too. Decoration and
       // the mounted event stay per DIRECT child.
-      mountChildBlocks(this.childHost, withSlotlessDescendants(children, id => this.api.blocks.getChildren(id)));
+      mountChildBlocks(this.childHost, withSlotlessDescendants(children, id => this.api.blocks.getChildren(id)), this.previousChildHost);
       applyChildDecoration(this.childLedger, children, {
         childAttributes: this.childAttributes,
         childContentAttributes: this.childContentAttributes,

@@ -203,7 +203,18 @@ export const validateHolderAttachment = (blocks: HolderAttachmentInput[]): Holde
 
       const parent = byId.get(b.parentId);
 
-      return parent?.holder !== undefined && parent.holder.isConnected;
+      if (parent?.holder === undefined || !parent.holder.isConnected) {
+        return false;
+      }
+
+      // A framework container that unmounted its slot (collapsed) takes the
+      // holders with it; the next slot claims them back. A parent that still
+      // shows a slot means the holders were left behind: a real strand.
+      const collapsed =
+        b.holder.closest(CHILD_SLOT_SELECTOR) !== null &&
+        parent.holder.querySelector(CHILD_SLOT_SELECTOR) === null;
+
+      return !collapsed;
     })
     .map(b => ({
       kind: 'holder-stranded' as const,

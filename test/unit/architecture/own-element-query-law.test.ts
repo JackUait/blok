@@ -67,6 +67,11 @@ const EXEMPT_SITES: ExemptSite[] = [
     reason: 'presence of any slot: nested holders only live inside the block\'s own slot, so a slotless block has none',
   },
   {
+    file: 'src/components/utils/hierarchy-invariant.ts',
+    snippet: 'parent.holder.querySelector(CHILD_SLOT_SELECTOR)',
+    reason: 'presence of any slot, same as isSlotless: a block with no slot of its own holds no nested slot either',
+  },
+  {
     file: 'src/components/utils/home-slot.ts',
     snippet: 'holder.querySelector(CHILD_SLOT_SELECTOR)',
     reason: 'same rule as hierarchy.findHomeSlot: the own slot contains every nested slot and comes first',

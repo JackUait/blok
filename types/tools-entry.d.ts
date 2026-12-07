@@ -24,6 +24,9 @@ export { defineTool, ExtractToolConfig } from './tools/define-tool';
  *   newly inserted first child as the container block's DOM *sibling*, so
  *   without this the child renders one level out — permanently, when the
  *   container's slot had not been created yet at insert time;
+ * - inside `previousSlot` — reclaimed the same way. Pass the slot your block
+ *   mounted into last time when it has been replaced (a slot removed on
+ *   collapse takes the holders with it);
  * - inside any other nested container (a sibling container, or deeper inside
  *   this one) — left alone, so containers never steal each other's holders;
  * - anywhere else (detached, or at the document root) — mounted at its model
@@ -39,10 +42,13 @@ export { defineTool, ExtractToolConfig } from './tools/define-tool';
  *   container.
  * @param children - the container block's children in model order, e.g. from
  *   `api.blocks.getChildren(blockId)`.
+ * @param previousSlot - the slot this block mounted into before `container`,
+ *   if it has been replaced.
  */
 export function mountChildBlocks(
   container: HTMLElement,
   children: { holder: HTMLElement }[],
+  previousSlot?: Element | null,
 ): void;
 
 /**

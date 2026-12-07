@@ -707,6 +707,22 @@ describe('createAngularBlock — editor api and per-child decoration', () => {
     expect(grandchild.holder.hasAttribute('data-step-index')).toBe(false);
   });
 
+  it('claims the holders back from a host that was destroyed with them inside', () => {
+    const children = [makeChild('a'), makeChild('b')];
+    const { ctx, slot } = renderWithChildren(children);
+
+    ctx.mountChildren(slot);
+    // An *ngIf collapse removes the host with the holders still inside it.
+    slot.remove();
+
+    const next = document.createElement('div');
+
+    document.body.appendChild(next);
+    ctx.mountChildren(next);
+
+    expect(Array.from(next.children).map(el => el.getAttribute('data-blok-id'))).toStrictEqual(['a', 'b']);
+  });
+
   it('stamps per-child attributes on the content wrapper too', () => {
     // Core's child-holder decoration law blesses BOTH the holder and the child's
     // [data-blok-element-content] wrapper, but only the holder half was reachable

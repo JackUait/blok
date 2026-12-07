@@ -169,10 +169,14 @@ export const withSlotlessDescendants = <T extends { holder: HTMLElement; id?: st
  *   element carrying `data-blok-nested-blocks`.
  * @param children - the container block's MODEL children, in model order (e.g.
  *   `api.blocks.getChildren(blockId)`).
+ * @param previousSlot - the slot this same block mounted into last time, when
+ *   it has since been replaced (an adapter slot unmounted on collapse). Holders
+ *   still inside it are claimed.
  */
 export const mountChildBlocks = (
   container: HTMLElement,
   children: { holder: HTMLElement }[],
+  previousSlot: Element | null = null,
 ): void => {
   /**
    * Places a holder at its MODEL position: before the first later child that is
@@ -218,7 +222,10 @@ export const mountChildBlocks = (
     // whatever nested container encloses it — permanent when the destination
     // slot had not committed yet (a framework adapter's portal commits a render
     // later than core inserts), because nothing else ever re-runs the mount.
-    if (nested !== null && nested !== container && nested.contains(container)) {
+    // A holder left in this block's own old slot is also ours. Any other
+    // detached slot is NOT: a collapsed inner container reads as slotless, so
+    // its children reach this list too and must stay hidden.
+    if (nested !== null && nested !== container && (nested.contains(container) || nested === previousSlot)) {
       mountAtModelPosition(child.holder, index);
       continue;
     }

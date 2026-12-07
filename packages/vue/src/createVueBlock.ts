@@ -486,6 +486,9 @@ export function createVueBlock<Data = BlockToolData>(
 
       const blockApi = this.blockApi;
       const api = this.api;
+      // Outlives one BlockChildren mount: a host that unmounts the slot (collapse)
+      // takes the child holders with it, and the next slot must claim them back.
+      const lastSlot: { current: HTMLElement | null } = { current: null };
 
       // Per-instance child slot: a childless ref'd div Blok owns; mountChildBlocks
       // appends the real child holders imperatively (Vue never reconciles them).
@@ -514,7 +517,8 @@ export function createVueBlock<Data = BlockToolData>(
 
             // A slotless child's own children live in this slot too. Decoration
             // and the mounted event stay per DIRECT child.
-            mountChildBlocks(slot.value, withSlotlessDescendants(children, id => api.blocks.getChildren(id)));
+            mountChildBlocks(slot.value, withSlotlessDescendants(children, id => api.blocks.getChildren(id)), lastSlot.current);
+            lastSlot.current = slot.value;
             applyChildDecoration(ledger, children, {
               childAttributes: props.childAttributes,
               childContentAttributes: props.childContentAttributes,

@@ -1867,11 +1867,17 @@ export class TableSubsystems {
       return;
     }
 
-    const targetCell = activeElement.closest<HTMLElement>(`[${CELL_ATTR}]`);
+    const focusedCell = activeElement.closest<HTMLElement>(`[${CELL_ATTR}]`);
 
-    if (!targetCell || !gridEl.contains(targetCell)) {
+    if (!focusedCell || !gridEl.contains(focusedCell)) {
       return;
     }
+
+    // Focus stays on the cell a box was started from, which is not its
+    // top-left when the box grew up or left. The paste fills the box.
+    const box = this.cellSelection?.getSelectedRange() ?? null;
+    const isBox = box !== null && (box.minRow !== box.maxRow || box.minCol !== box.maxCol);
+    const targetCell = (isBox ? this.host.grid.getCell(gridEl, box.minRow, box.minCol) : null) ?? focusedCell;
 
     if (!targetCell.closest(`[${ROW_ATTR}]`)) {
       return;

@@ -3,6 +3,7 @@ import type { SanitizerConfig } from '../../../types/configs/sanitizer-config';
 import type { CellPlacement, ClipboardBlockData, TableCellsClipboard, TableClipboardCell } from './types';
 import { mapPastedTableCells } from './table-operations';
 import {
+  hoistTableCaptions,
   ownPastedRows,
   parseCellContentToBlocks,
   serializeCellBlocksToHtml,
@@ -788,6 +789,9 @@ const PASTED_TEXTLESS_CONTENT = 'img, picture, video, audio, iframe, embed, obje
  */
 export function pastedContentOutsideTable(html: string): { html: string; text: string } | null {
   const doc = parseUntrustedDocument(html);
+
+  // The grid paste reads only rows, so the caption is kept as outside content.
+  hoistTableCaptions(doc);
   const table = doc.querySelector('table');
 
   if (table === null) {

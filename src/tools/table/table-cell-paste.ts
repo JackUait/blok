@@ -16,7 +16,7 @@ import {
 import type { ListItemStyle } from '../list/types';
 import { trimTrailingBreaks } from '../../components/utils/trailing-breaks';
 import { CELL_CODE_TAG } from '../../components/modules/paste/constants';
-import { parseUntrustedHtml } from '../../components/utils/inert-html';
+import { parseUntrustedDocument, parseUntrustedHtml } from '../../components/utils/inert-html';
 import { splitAroundImages } from '../../components/modules/normalizeInlineImages';
 
 export type CellBlockInsert =
@@ -198,6 +198,38 @@ export const unwrapCellHeadingsAndQuotes = (root: Element): void => {
 
     el.replaceWith(doc.createElement('br'), ...Array.from(el.childNodes), doc.createElement('br'));
   }
+};
+
+/**
+ * Move each table's `<caption>` out to a `<p>` just before its table. A
+ * table block reads only rows, so a caption left inside is lost. A bare
+ * `<caption>` outside a table is dropped by the HTML parser, hence the `<p>`.
+ */
+export const hoistTableCaptions = (doc: Document): void => {
+  for (const caption of Array.from(doc.querySelectorAll('caption'))) {
+    const table = caption.closest('table');
+
+    if (table !== null && (caption.textContent ?? '').trim() !== '') {
+      const paragraph = doc.createElement('p');
+
+      paragraph.append(...Array.from(caption.childNodes));
+      table.before(paragraph);
+    }
+    caption.remove();
+  }
+};
+
+/** {@link hoistTableCaptions} on raw clipboard HTML; the input as is when it has no caption. */
+export const hoistPastedTableCaptions = (html: string): string => {
+  if (!/<caption[\s>]/i.test(html)) {
+    return html;
+  }
+
+  const doc = parseUntrustedDocument(html);
+
+  hoistTableCaptions(doc);
+
+  return doc.documentElement.outerHTML;
 };
 
 /**

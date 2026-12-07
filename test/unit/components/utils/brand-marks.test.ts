@@ -153,6 +153,32 @@ describe('brand marks drawn from other sources', () => {
     expect(slugFor('https://view.genial.ly/')).toBe('genially');
   });
 
+  it('names the providers whose only mark is on their own site', () => {
+    const services = ['streamable', 'whimsical', 'flourish', 'wakelet', 'pollev', 'infogram', 'datawrapper', 'desmos'];
+
+    expect(services.filter((service) => {
+      const slug = brandMarkSlug(service);
+      return slug === null || brandMarkSvg(slug) === null;
+    })).toEqual([]);
+    expect(slugFor('https://streamable.com/')).toBe('streamable');
+    expect(slugFor('https://whimsical.com/')).toBe('whimsical');
+    expect(slugFor('https://public.flourish.studio/')).toBe('flourish');
+    expect(slugFor('https://wakelet.com/')).toBe('wakelet');
+    expect(slugFor('https://pollev.com/')).toBe('polleverywhere');
+    expect(slugFor('https://infogram.com/')).toBe('infogram');
+    expect(slugFor('https://datawrapper.dwcdn.net/')).toBe('datawrapper');
+    expect(slugFor('https://www.datawrapper.de/')).toBe('datawrapper');
+    expect(slugFor('https://www.desmos.com/')).toBe('desmos');
+  });
+
+  it('shows a one-colour site mark as a white mark on its brand tile, and a black one as ink', () => {
+    expect(brandMarkTile('streamable')).toEqual({ tone: 'dark', color: '#0F90FA' });
+    expect(brandMarkTile('polleverywhere')).toEqual({ tone: 'dark', color: '#007ACC' });
+    expect(brandMarkTile('flourish')).toEqual({ tone: 'ink' });
+    expect(brandMarkTile('datawrapper')).toEqual({ tone: 'ink' });
+    expect(brandMarkTile('desmos')).toBeNull();
+  });
+
   it('holds only inert shapes, so a bundled drawing can never run code or load anything', () => {
     const allowedTags = new Set(['path', 'g', 'circle', 'ellipse', 'rect', 'polygon', 'polyline', 'defs', 'linearGradient', 'radialGradient', 'stop', 'clipPath']);
     const allowedAttrs = new Set(['d', 'fill', 'fill-rule', 'clip-rule', 'transform', 'opacity', 'fill-opacity', 'cx', 'cy', 'r', 'rx', 'ry', 'x', 'y', 'width', 'height', 'points', 'x1', 'y1', 'x2', 'y2', 'offset', 'stop-color', 'stop-opacity', 'gradientUnits', 'gradientTransform', 'id', 'clip-path', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin']);

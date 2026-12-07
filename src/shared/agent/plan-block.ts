@@ -1,5 +1,6 @@
 import { isRichText } from '../rich-text/guards';
 import { cleanupEmptiedColumnList } from '../tool-actions/columns';
+import { forgetCellBlock } from '../tool-actions/table';
 import { carriedBlockColors } from '../turn-into';
 import { convertMissing, convertShape, emitAfterSwap, emitBeforeSwap } from './plan-convert';
 import { checkChildType, checkMove, satisfiesChildTools } from './placement-rules';
@@ -857,7 +858,16 @@ export const planDelete = (state: PlanState, args: Record<string, unknown>): unk
 
     return child;
   }, block.id);
+  const parent = block.parent === null ? undefined : state.draft.get(block.parent);
+  // Read before the remove: the draft forgets the block's parent once it is gone.
+  const table = parent !== undefined && state.draft.cellOf(block.id)?.tableId === parent.id ? parent : undefined;
+
   state.emit({ op: 'remove', id: block.id, withChildren });
+
+  // A table's data names its cell blocks; without this the cell keeps a dangling id.
+  if (table !== undefined) {
+    forgetCellBlock(createActionContext(state, state.draft.get(table.id) ?? table, table.type), block.id, result.liftedIds);
+  }
 
   return result;
 };

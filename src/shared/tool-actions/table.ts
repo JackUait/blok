@@ -263,6 +263,29 @@ const openTable = (ctx: ToolActionContext): { block: TargetBlock; model: TableMo
   return { block, model, texts: new Map(storedCellTexts(block, model)) };
 };
 
+/**
+ * Takes a deleted cell block out of its cell, putting the children it handed up in its place.
+ * Run it after the block is removed. A cell left empty gets a fresh paragraph, as core does,
+ * so no cell names a missing block and an open editor still shows a block there.
+ */
+export const forgetCellBlock = (ctx: ToolActionContext, blockId: string, lifted: readonly string[]): void => {
+  const { block, model, texts } = openTable(ctx);
+  const cell = model.findCellForBlock(blockId);
+
+  if (cell === null) {
+    return;
+  }
+
+  const { row, col } = cell;
+
+  model.setCellBlocks(row, col, model.getCellBlocks(row, col).flatMap(id => id === blockId ? [...lifted] : [id]));
+  if (model.getCellBlocks(row, col).length === 0) {
+    texts.delete(cellKey(model, row, col));
+    seedCell(ctx, block.id, model, row, col);
+  }
+  commitTable(ctx, block.id, model, texts);
+};
+
 interface LineArgs {
   at: number;
   count?: number;

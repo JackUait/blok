@@ -2287,10 +2287,20 @@ export class TableCellBlocks {
     const cell = detail.target.holder.closest<HTMLElement>(`[${CELL_ATTR}]`);
 
     if (!cellPos) {
-      if (cell !== null && this.getCellPosition(cell) !== null
-        && this.api.blocks.getById?.(blockId)?.parentId === this.tableBlockId) {
-        this.syncBlockToModel(cell, blockId);
-      }
+      const adoptIfOurs = (): void => {
+        const settledCell = detail.target.holder.closest<HTMLElement>(`[${CELL_ATTR}]`);
+
+        if (settledCell !== null && this.getCellPosition(settledCell) !== null
+          && this.model.findCellForBlock(blockId) === null
+          && this.api.blocks.getById?.(blockId)?.parentId === this.tableBlockId) {
+          this.syncBlockToModel(settledCell, blockId);
+        }
+      };
+
+      adoptIfOurs();
+      // A drag sets the new parent after block-moved fires (a nested bullet
+      // dragged out to a top-level line of its cell).
+      queueMicrotask(adoptIfOurs);
 
       return;
     }

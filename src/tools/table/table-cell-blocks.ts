@@ -1082,9 +1082,14 @@ export class TableCellBlocks {
         const referencedBlockIds = isCellWithBlocks(cellContent) && cellContent.blocks.length > 0
           ? [...cellContent.blocks]
           : null;
-        const { mountedIds, replacements } = referencedBlockIds
+        const mounted = referencedBlockIds
           ? this.mountBlocksInCell(container, referencedBlockIds)
-          : { mountedIds: [] as string[], replacements: new Map<string, string>() };
+          : null;
+        const mountedIds = mounted?.mountedIds ?? [];
+        const replacements = mounted?.replacements ?? new Map<string, string>();
+        const kept = referencedBlockIds?.filter(id => mounted?.dropped.has(id) !== true) ?? [];
+        // A cell whose every id was dropped is an empty cell, not one awaiting blocks.
+        const listedIds = kept.length > 0 ? kept : null;
 
         const cellColorProps: Pick<CellContent, 'color' | 'textColor'> = {};
         // Span + placement metadata the model round-trips but initializeCells
@@ -1112,7 +1117,7 @@ export class TableCellBlocks {
         }
 
         if (mountedIds.length > 0) {
-          const baseIds = referencedBlockIds ?? mountedIds;
+          const baseIds = listedIds ?? mountedIds;
           const blockIds = replacements.size > 0
             ? baseIds.map(id => replacements.get(id) ?? id)
             : baseIds;
@@ -1122,21 +1127,21 @@ export class TableCellBlocks {
             : [];
 
           normalizedRow.push({ blocks: [...leading, ...blockIds], ...cellColorProps, ...cellMetaProps });
-        } else if (referencedBlockIds !== null && this.api.blocks.isSyncingFromYjs) {
+        } else if (listedIds !== null && this.api.blocks.isSyncingFromYjs) {
           // The referenced blocks have not arrived yet (a peer's adds, or an
           // undo that restores them later in the same replay). They are
           // placed by id when they land; a fabricated stand-in would outlive them.
           // A peer's text is left to that peer: every receiver writing it
           // would put one copy per peer into the shared cell.
           const fallbackText = isCellWithBlocks(cellContent) && cellContent.text !== '' ? cellContent.text : undefined;
-          const key = JSON.stringify(referencedBlockIds);
+          const key = JSON.stringify(listedIds);
 
           if (fallbackText !== undefined && this.api.blocks.isApplyingRemoteChange) {
             this.peerFallbackCells.add(key);
           } else if (fallbackText !== undefined) {
             this.fallbackTexts.set(key, fallbackText);
           }
-          normalizedRow.push({ blocks: referencedBlockIds, ...cellColorProps, ...cellMetaProps });
+          normalizedRow.push({ blocks: listedIds, ...cellColorProps, ...cellMetaProps });
         } else if (this.api.blocks.isApplyingRemoteChange && isCellWithBlocks(cellContent)) {
           // A peer's empty cell: that peer fills it and sends the block. A
           // stand-in minted here reaches the shared doc too, so the cell
@@ -1184,9 +1189,9 @@ export class TableCellBlocks {
           }
 
           normalizedRow.push({
-            blocks: referencedBlockIds === null
+            blocks: listedIds === null
               ? ids
-              : [...referencedBlockIds, ...ids],
+              : [...listedIds, ...ids],
             ...cellColorProps,
             ...cellMetaProps,
           });
@@ -1580,9 +1585,10 @@ export class TableCellBlocks {
   private mountBlocksInCell(
     container: HTMLElement,
     blockIds: string[]
-  ): { mountedIds: string[]; replacements: Map<string, string> } {
+  ): { mountedIds: string[]; replacements: Map<string, string>; dropped: Set<string> } {
     const mountedIds: string[] = [];
     const replacements = new Map<string, string>();
+    const dropped = new Set<string>();
 
     for (const blockId of blockIds) {
       const index = this.api.blocks.getBlockIndex(blockId);
@@ -1595,6 +1601,13 @@ export class TableCellBlocks {
 
       // The table itself or a block around it can never go in its own cell.
       if (!block || block.holder.contains(container)) {
+        continue;
+      }
+
+      // Already drawn by an ancestor that sits in one of our cells. Read-only
+      // skips it too; a copy would show and save it twice.
+      if (this.hasAncestorInTable(block.parentId)) {
+        dropped.add(blockId);
         continue;
       }
 
@@ -1685,7 +1698,21 @@ export class TableCellBlocks {
       this.mountedThisPass.add(blockId);
       mountedIds.push(blockId);
     }
-    return { mountedIds, replacements };
+    return { mountedIds, replacements, dropped };
+  }
+
+  /**
+   * Whether this parent id, or one of its ancestors, is a direct child of the table.
+   */
+  private hasAncestorInTable(parentId: string | null | undefined, seen = new Set<string>()): boolean {
+    if (parentId == null || parentId === '' || parentId === this.tableBlockId || seen.has(parentId)) {
+      return false;
+    }
+    seen.add(parentId);
+
+    const parent = this.api.blocks.getById?.(parentId);
+
+    return parent?.parentId === this.tableBlockId || this.hasAncestorInTable(parent?.parentId, seen);
   }
 
   /**

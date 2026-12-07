@@ -15,7 +15,7 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=PT+Mono&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@700&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=PT+Mono&display=swap" rel="stylesheet">
   <style>
     /* Prevent FOUC: body hidden until module script adds .ready */
     body:not(.ready) { visibility: hidden !important; }
@@ -28,10 +28,40 @@
       --pg-line-strong: #dddddd;
       --pg-hover: #f7f7f7;
       --pg-font: 'Plus Jakarta Sans', 'Inter', sans-serif;
+      --pg-display: 'Comfortaa', 'Plus Jakarta Sans', sans-serif;
+      /* The Blocks shell: a gray page, white sheets, block tiles in fixed colors. */
+      --pg-page: #ecebe8;
+      --pg-sheet: #ffffff;
+      --pg-brand: #1f2328;
+      --pg-block-ink: #1f2328;
+      --pg-tile-ring: #1f2328;
+      --pg-tab-ink: #1f2328;
+      --pg-tab-on: #1f2328;
+      --pg-tab-on-ink: #ffffff;
+      --pg-tab-hover: #f1f0ed;
     }
 
-    body { background-color: #ffffff; }
-    body.dark-mode { background-color: #191919; }
+    body { background-color: var(--pg-page); }
+    body.dark-mode {
+      --pg-page: #0e0f10;
+      --pg-sheet: #191919;
+      --pg-brand: #26292e;
+      --pg-tile-ring: #f1f2f4;
+      --pg-tab-ink: #f1f2f4;
+      --pg-tab-on: #f1f2f4;
+      --pg-tab-on-ink: #1f2328;
+      --pg-tab-hover: #2a2a2a;
+    }
+
+    /* Every tab sits on a sheet. It fills the window while the editor loads,
+       so nothing under it shows and then jumps. */
+    #main-content > [role="tabpanel"] {
+      margin: 12px 16px 16px;
+      min-height: calc(100dvh - 108px);
+      background: var(--pg-sheet);
+      border-radius: 28px;
+      overflow: clip;
+    }
 
     /* Theme switch: the whole viewport cross-fades as one snapshot via the
        View Transitions API, so every region flips simultaneously. Underlying
@@ -104,10 +134,16 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Playground header */
+    /* Playground header: one row of block tiles on the page color. */
     .playground-header {
-      height: 80px;
-      background: #ffffff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      box-sizing: border-box;
+      min-height: 80px;
+      padding: 16px 16px 0;
+      background: var(--pg-page);
       font-family: var(--pg-font);
       position: sticky;
       top: 0;
@@ -115,29 +151,19 @@
       transition: transform 240ms cubic-bezier(0.4, 0.0, 0.2, 1);
       will-change: transform;
     }
-    .playground-header::after {
-      content: '';
-      position: absolute;
-      inset: auto 0 -12px;
-      height: 12px;
-      pointer-events: none;
-      background: linear-gradient(rgba(0,0,0,0.06), rgba(0,0,0,0));
-      opacity: 0;
-      transition: opacity 0.3s ease;
-    }
-    .playground-header.is-scrolled::after { opacity: 1; }
-    .dark-mode .playground-header::after { background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0)); }
     .playground-header.is-hidden {
       transform: translateY(-100%);
     }
-    .dark-mode .playground-header { background: #191919; }
+    .playground-header__gap { flex: 1; }
+    #pg-pages-slot { display: contents; }
 
     /* Presence: who else is on this collab doc right now, drawn from `collaboration:status`. */
     .playground-presence-stack {
       display: flex;
       align-items: center;
-      margin-left: 12px;
+      padding-left: 6px;
     }
+    .playground-presence-stack:empty { display: none; }
     .playground-presence-face {
       display: inline-flex;
       align-items: center;
@@ -145,7 +171,7 @@
       width: 24px;
       height: 24px;
       margin-left: -6px;
-      border: 2px solid #ffffff;
+      border: 2px solid var(--pg-page);
       border-radius: 50%;
       color: #ffffff;
       font-size: 10px;
@@ -155,102 +181,93 @@
       user-select: none;
     }
 
-    /* Header lockup: the logo and the build it runs. The whole thing leads home. */
+    /* Header lockup: Blok and the build it runs, on an ink tile. The whole thing leads home. */
     .playground-wordmark {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      color: var(--pg-ink);
+      box-sizing: border-box;
+      height: 64px;
+      padding: 0 22px 0 12px;
+      border-radius: 20px;
+      background: var(--pg-brand);
+      color: #ffffff;
       text-decoration: none;
-      border-radius: 14px;
-      padding: 4px 10px 4px 4px;
-      margin-left: -4px;
-      transition: background 0.2s ease;
       -webkit-tap-highlight-color: transparent;
     }
-    .playground-wordmark:hover { background: var(--pg-hover); }
-    html[data-pg-modality="keyboard"] .playground-wordmark:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 2px; }
+    html[data-pg-modality="keyboard"] .playground-wordmark:focus-visible { outline: 2px solid var(--pg-tile-ring); outline-offset: 2px; }
     /* Blink can keep :focus-visible after a click, and its default ring would show. */
     html[data-pg-modality="pointer"] :focus-visible { outline: none; }
-    .playground-wordmark__logo {
-      height: 26px;
-      width: auto;
+    .playground-wordmark__blok {
       display: block;
-      flex-shrink: 0;
+      flex: none;
+      width: 44px;
+      height: 44px;
     }
-    .playground-wordmark__logo--dark { display: none; }
-    .dark-mode .playground-wordmark__logo--light { display: none; }
-    .dark-mode .playground-wordmark__logo--dark { display: block; }
-    .playground-wordmark__text {
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
+    /* The eyes are cut out: they show the tile behind him. */
+    .playground-wordmark__eye {
+      fill: var(--pg-brand);
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pg-blink 5.2s infinite;
+    }
+    @keyframes pg-blink {
+      0%, 93%, 100% { transform: scaleY(1); }
+      96.5% { transform: scaleY(0.08); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .playground-wordmark__eye { animation: none; }
+    }
+    .playground-wordmark__title {
+      font-family: var(--pg-display);
+      font-size: 20px;
+      font-weight: 700;
       line-height: 1;
     }
     .playground-wordmark__meta {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
+      font-size: 13px;
       font-weight: 500;
-      color: var(--pg-muted);
+      color: #c3c7cc;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
     }
-    #pg-header-version:not(:empty)::before { content: '·'; margin-right: 5px; }
-    .dark-mode .playground-wordmark { color: #ffffff; }
-    .dark-mode .playground-wordmark:hover { background: rgba(255,255,255,0.06); }
-    .dark-mode .playground-wordmark__meta { color: #a8a8a8; }
-    html[data-pg-modality="keyboard"] .dark-mode .playground-wordmark:focus-visible { outline-color: #ffffff; }
 
-    /* Playground nav: centered floating pill. Two pills slide under the tabs
-       (src/playground/nav-indicator.ts): black for the page, gray for hover. */
+    /* Playground nav: the tabs on a tile of their own. Two pills slide under them
+       (src/playground/nav-indicator.ts): ink for the page, gray for hover. */
     .playground-nav {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
+      position: relative;
       display: flex;
       align-items: center;
       gap: 2px;
+      box-sizing: border-box;
+      height: 64px;
+      min-width: 0;
+      max-width: 100%;
       padding: 6px;
-      background: #ffffff;
-      border: 1px solid var(--pg-line);
-      border-radius: 999px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.06), 0 6px 20px -4px rgba(0,0,0,0.08);
-      transition: box-shadow 0.3s ease;
-      /* The pills overshoot on the end tabs; keep the bounce inside the pill. */
+      background: var(--pg-sheet);
+      border-radius: 20px;
       overflow: clip;
-    }
-    .playground-nav:hover {
-      box-shadow: 0 2px 4px rgba(0,0,0,0.06), 0 12px 28px -6px rgba(0,0,0,0.14);
     }
     .playground-nav__pill {
       position: absolute;
       top: 6px;
       bottom: 6px;
       z-index: 0;
-      border-radius: 999px;
+      border-radius: 14px;
       pointer-events: none;
     }
     /* Left and right glide on separate delays; the script sets them per move. */
     .playground-nav__pill--active {
-      background: var(--pg-ink);
-      box-shadow: 0 1px 1px rgba(0,0,0,0.12), 0 6px 14px -4px rgba(0,0,0,0.4);
-      transform-origin: center;
+      background: var(--pg-tab-on);
     }
-    /* Order is left, right, then the rest: the script's delay list follows it. */
-    .playground-nav__pill--active { transition: transform 140ms ease; }
+    /* Order is left, right: the script's delay list follows it. */
     .playground-nav__pill--active[data-animate="true"] {
-      transition-property: left, right, transform;
-      transition-duration: 460ms, 460ms, 140ms;
-      transition-timing-function: cubic-bezier(0.34, 1.18, 0.5, 1), cubic-bezier(0.34, 1.18, 0.5, 1), ease;
-    }
-    .playground-nav:has(.playground-tab[aria-selected="true"]:active) .playground-nav__pill--active {
-      transform: scale(0.96);
+      transition-property: left, right;
+      transition-duration: 360ms, 360ms;
+      transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.22, 1, 0.36, 1);
     }
     .playground-nav__pill--hover {
-      background: var(--pg-hover);
+      background: var(--pg-tab-hover);
       opacity: 0;
       transition: opacity 0.2s ease;
     }
@@ -264,16 +281,19 @@
       position: relative;
       z-index: 1;
       display: inline-flex;
+      flex: none;
       align-items: center;
-      gap: 7px;
-      padding: 9px 16px 9px 13px;
-      font-size: 14px;
-      font-weight: 500;
+      gap: 8px;
+      box-sizing: border-box;
+      height: 52px;
+      padding: 0 14px;
+      font-size: 15px;
+      font-weight: 600;
       line-height: 1.2;
-      color: var(--pg-muted);
-      border-radius: 999px;
+      color: var(--pg-tab-ink);
+      border-radius: 14px;
       cursor: pointer;
-      transition: color 0.25s ease, background 0.18s ease;
+      transition: color 0.2s ease;
       background: none;
       border: none;
       text-decoration: none;
@@ -285,67 +305,32 @@
       width: 16px;
       height: 16px;
       flex-shrink: 0;
-      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.25s ease;
-      opacity: 0.75;
     }
     .playground-tab__icon svg { width: 16px; height: 16px; display: block; }
-    .playground-tab:hover { color: var(--pg-ink); }
-    .playground-tab:hover .playground-tab__icon { opacity: 1; transform: translateY(-1px) rotate(-8deg) scale(1.08); }
-    .playground-tab[aria-selected="true"],
-    .playground-tab[aria-selected="true"]:hover { color: #ffffff; }
-    .playground-tab[aria-selected="true"] .playground-tab__icon { opacity: 1; transform: none; }
+    .playground-tab[aria-selected="true"] { color: var(--pg-tab-on-ink); }
     /* Before the script mounts the pills, the tab paints its own fill. */
-    .playground-nav:not([data-pg-nav-ready]) .playground-tab:hover { background: var(--pg-hover); }
-    .playground-nav:not([data-pg-nav-ready]) .playground-tab[aria-selected="true"] { background: var(--pg-ink); }
-    html[data-pg-modality="keyboard"] .playground-tab:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 2px; }
+    .playground-nav:not([data-pg-nav-ready]) .playground-tab:hover { background: var(--pg-tab-hover); }
+    .playground-nav:not([data-pg-nav-ready]) .playground-tab[aria-selected="true"] { background: var(--pg-tab-on); }
+    html[data-pg-modality="keyboard"] .playground-tab:focus-visible { outline: 2px solid var(--pg-tile-ring); outline-offset: -2px; }
     @media (prefers-reduced-motion: reduce) {
       .playground-nav__pill,
-      .playground-nav__pill[data-animate="true"],
-      .playground-tab__icon { transition: none !important; }
-      .playground-tab:hover .playground-tab__icon { transform: none; }
+      .playground-nav__pill[data-animate="true"] { transition: none !important; }
     }
 
     @media (max-width: 860px) {
-      .playground-nav {
-        position: relative;
-        left: auto;
-        top: auto;
-        transform: none;
-        margin-left: auto;
-        margin-right: 8px;
-      }
-      .playground-tab { padding: 8px 10px; font-size: 13px; }
+      /* The row wraps here; without the spacer the tiles pack to the left. */
+      .playground-header__gap { display: none; }
       .playground-tab__icon { display: none; }
       .playground-wordmark__meta { display: none; }
-      .playground-header .playground-wordmark { margin-right: 12px; }
     }
-    /* Five tabs outgrow a phone header; the pill scrolls instead of the page. */
+    /* Six tabs outgrow a phone; the tile scrolls instead of the page. */
     @media (max-width: 560px) {
-      .playground-nav { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+      .playground-nav { overflow-x: auto; scrollbar-width: none; }
       .playground-nav::-webkit-scrollbar { display: none; }
     }
 
-    /* Dark mode nav overrides */
-    .dark-mode .playground-nav {
-      background: #232323;
-      border-color: #3a3a3a;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 6px 20px -4px rgba(0,0,0,0.5);
-    }
-    .dark-mode .playground-tab { color: #a8a8a8; }
-    .dark-mode .playground-tab:hover { color: #ffffff; }
-    .dark-mode .playground-nav__pill--hover { background: rgba(255,255,255,0.07); }
-    .dark-mode .playground-nav__pill--active {
-      background: #ffffff;
-      box-shadow: 0 1px 1px rgba(0,0,0,0.3), 0 6px 14px -4px rgba(0,0,0,0.6);
-    }
-    .dark-mode .playground-nav:not([data-pg-nav-ready]) .playground-tab:hover { background: rgba(255,255,255,0.07); }
-    .dark-mode .playground-nav:not([data-pg-nav-ready]) .playground-tab[aria-selected="true"] { background: #ffffff; }
-    .dark-mode .playground-tab[aria-selected="true"],
-    .dark-mode .playground-tab[aria-selected="true"]:hover { color: #191919; }
-    html[data-pg-modality="keyboard"] .dark-mode .playground-tab:focus-visible { outline-color: #ffffff; }
-
     /* Dark mode page styles */
-    .dark-mode { background: #191919; color: #ffffff; }
+    .dark-mode { color: #ffffff; }
 
     /* Block states gallery (src/playground/block-states-gallery.ts) */
     #block-states-gallery {
@@ -896,230 +881,186 @@
       to { opacity: 0; transform: translateY(4px) scale(0.96); }
     }
 
-    /* The editor is a short skeleton while it loads; without this the footer shows under it, then jumps away. */
-    #tab-editor { min-height: 100dvh; }
-
-    /* Footer */
-    .playground-footer {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      margin-top: 24px;
-      padding: 28px 30px;
-      border-top: 1px solid var(--pg-line);
-      background: var(--pg-hover);
-      font-family: var(--pg-font);
-      font-size: 14px;
-      color: var(--pg-ink);
-    }
-    .playground-footer__sep { color: var(--pg-ink); }
-    .playground-footer a {
-      color: var(--pg-ink);
-      text-decoration: none;
-      transition: color 0.15s;
-    }
-    .playground-footer a:hover { text-decoration: underline; }
-    .dark-mode .playground-footer { color: #e0e0e0; border-top-color: #2f2f2f; background: #1f1f1f; }
-    .dark-mode .playground-footer__sep { color: #e0e0e0; }
-    .dark-mode .playground-footer a { color: #e0e0e0; }
-    .dark-mode .playground-footer a:hover { color: #ffffff; }
-
-    /* Settings panel polish */
+    /* Settings: a blue block under the tile row, in the same place as the
+       Pages block. It keeps its color in dark, so everything inside is drawn
+       in fixed ink, not the theme's. */
     #settings-panel {
-      /* Wide enough for "Paragraph" beside an icon and a check in a two-up chip. */
-      width: 328px;
+      position: fixed;
+      top: 92px;
+      right: 16px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      width: 340px;
+      max-width: calc(100vw - 32px);
+      max-height: calc(100dvh - 108px);
+      border-radius: 28px;
+      background: #6db3ff;
+      color: var(--pg-block-ink);
       font-family: var(--pg-font);
-      box-shadow: 0 12px 32px -8px rgba(0,0,0,0.10), 0 2px 8px -2px rgba(0,0,0,0.04);
+      transition: opacity 160ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .dark-mode #settings-panel {
-      box-shadow: 0 12px 32px -8px rgba(0,0,0,0.5), 0 2px 8px -2px rgba(0,0,0,0.3);
+    /* Closed, it sits a little higher and cannot be seen or reached. */
+    #settings-panel.is-closed {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-8px);
+      transition: opacity 160ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s 200ms;
     }
-    /* Clear the viewport edge when closed, so the inset panel hides fully */
-    #settings-panel.translate-x-full {
-      transform: translateX(calc(100% + 12px));
+    @media (prefers-reduced-motion: reduce) {
+      #settings-panel,
+      #settings-panel.is-closed { transition: none; }
     }
 
     .settings-head {
-      position: sticky;
-      top: 0;
-      z-index: 2;
       display: flex;
       align-items: center;
       gap: 8px;
-      padding: 18px 20px 14px;
-      background: inherit;
-      border-bottom: 1px solid transparent;
-      transition: border-color 0.2s ease;
+      padding: 20px 14px 10px 22px;
     }
-    #settings-panel.is-scrolled .settings-head { border-bottom-color: var(--pg-line); }
-    .dark-mode #settings-panel.is-scrolled .settings-head { border-bottom-color: #2f2f2f; }
     .settings-title {
       flex: 1;
+      font-family: var(--pg-display);
       font-size: 20px;
       font-weight: 700;
-      letter-spacing: -0.025em;
-      color: var(--pg-ink);
+      color: var(--pg-block-ink);
     }
-    .dark-mode .settings-title { color: #ffffff; }
-    .settings-section { padding: 10px 20px 18px; }
-    .settings-section--last { padding-bottom: 20px; }
+    /* Ends 28px above the block's bottom, so its scrollbar stays off the corner curve. */
+    .settings-scroll {
+      flex: 1;
+      min-height: 0;
+      margin-bottom: 28px;
+      overflow-y: auto;
+    }
+    .settings-section { padding: 8px 20px 12px; }
+    .settings-section--last { padding-bottom: 0; }
     .settings-section-label {
       font-size: 13px;
-      font-weight: 600;
-      color: var(--pg-ink);
-      margin-bottom: 10px;
+      font-weight: 700;
+      color: var(--pg-block-ink);
+      margin-bottom: 8px;
     }
-    .dark-mode .settings-section-label { color: #ffffff; }
 
     .settings-kbd {
       font-family: 'PT Mono', monospace;
-      font-size: 10px;
+      font-size: 11px;
       line-height: 1;
-      padding: 3px 5px;
-      border: 1px solid var(--pg-line);
-      border-radius: 4px;
-      background: var(--pg-hover);
-      color: var(--pg-muted);
-      letter-spacing: 0.02em;
+      color: var(--pg-block-ink);
       white-space: nowrap;
-    }
-    .dark-mode .settings-kbd {
-      border-color: #3d3d3d;
-      background: #232323;
-      color: #a8a8a8;
     }
     .settings-inline { display: flex; align-items: center; gap: 10px; }
 
-    /* Appearance: Light | Dark, with a thumb that slides under the chosen side. */
+    /* Appearance: Light | Dark on an ink track, with a white thumb under the chosen side. */
     .theme-switch {
       position: relative;
       flex: 1;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      padding: 3px;
-      border-radius: 999px;
-      background: var(--pg-hover);
-      box-shadow: inset 0 0 0 1px var(--pg-line);
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--pg-block-ink);
     }
     .theme-switch__thumb {
       position: absolute;
-      top: 3px;
-      bottom: 3px;
-      left: 3px;
-      width: calc(50% - 3px);
-      border-radius: 999px;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      border-radius: 10px;
       background: #ffffff;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.1), 0 2px 8px -2px rgba(0,0,0,0.12);
-      transition: transform 0.4s cubic-bezier(0.34, 1.3, 0.5, 1);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .theme-switch:has(#toggle-dark:checked) .theme-switch__thumb { transform: translateX(100%); }
     .theme-switch__option {
       position: relative;
       z-index: 1;
-      padding: 7px 0;
+      height: 44px;
+      padding: 0;
       border: 0;
-      border-radius: 999px;
+      border-radius: 10px;
       background: none;
       font: inherit;
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 600;
-      color: var(--pg-muted);
+      color: #ffffff;
       cursor: pointer;
       transition: color 0.2s ease;
     }
-    .theme-switch__option[aria-pressed="true"] { color: var(--pg-ink); }
-    .theme-switch__option:hover { color: var(--pg-ink); }
-    html[data-pg-modality="keyboard"] .theme-switch__option:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 1px; }
-    .dark-mode .theme-switch { background: #232323; box-shadow: inset 0 0 0 1px #2f2f2f; }
-    .dark-mode .theme-switch__thumb { background: #3a3a3a; box-shadow: 0 1px 2px rgba(0,0,0,0.4); }
-    .dark-mode .theme-switch__option { color: #a8a8a8; }
-    .dark-mode .theme-switch__option[aria-pressed="true"],
-    .dark-mode .theme-switch__option:hover { color: #ffffff; }
-    html[data-pg-modality="keyboard"] .dark-mode .theme-switch__option:focus-visible { outline-color: #ffffff; }
+    .theme-switch__option[aria-pressed="true"] { color: var(--pg-block-ink); }
+    /* Outside the ink track, where an ink ring shows on the blue. */
+    html[data-pg-modality="keyboard"] .theme-switch__option:focus-visible { outline: 2px solid var(--pg-block-ink); outline-offset: 6px; }
 
-    /* Modes and tools: Airbnb-style selectable cards. On = ink ring, never a fill color. */
-    .mode-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
-    .mode-tile,
-    .tool-chip {
-      position: relative;
-      cursor: pointer;
-      border-radius: 12px;
-      background: #ffffff;
-      box-shadow: inset 0 0 0 1px var(--pg-line-strong);
-      transition: box-shadow 0.18s ease, background 0.18s ease, transform 0.12s ease;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-    }
-    .mode-tile {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 12px;
-    }
-    .mode-tile:hover,
-    .tool-chip:hover { box-shadow: inset 0 0 0 1px var(--pg-ink); }
-    .mode-tile:active,
-    .tool-chip:active { transform: scale(0.97); }
-    .mode-tile:has(input:checked) {
-      box-shadow: inset 0 0 0 2px var(--pg-ink);
-      background: var(--pg-hover);
-    }
-    html[data-pg-modality="keyboard"] .mode-tile:has(input:focus-visible),
-    html[data-pg-modality="keyboard"] .tool-chip:has(input:focus-visible) {
-      outline: 2px solid var(--pg-ink);
-      outline-offset: 2px;
-    }
-    .mode-tile__icon,
-    .tool-chip__icon {
-      display: inline-flex;
-      width: 20px;
-      height: 20px;
-      color: var(--pg-muted);
-      transition: color 0.18s ease, transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .mode-tile__icon svg,
-    .tool-chip__icon svg { width: 20px; height: 20px; display: block; }
-    .mode-tile:has(input:checked) .mode-tile__icon,
-    .tool-chip:has(input:checked) .tool-chip__icon { color: var(--pg-ink); }
-    .mode-tile__label {
-      font-size: 13px;
-      font-weight: 500;
-      line-height: 1.2;
-      color: var(--pg-ink);
-    }
-    .mode-tile:has(input:checked) .mode-tile__label { font-weight: 600; }
-    .mode-tile .settings-kbd { position: absolute; top: 12px; right: 12px; }
-
+    /* Modes and tools: white cards. A mode that is on fills with ink. */
+    .mode-grid,
     .tool-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
     }
+    .mode-tile,
     .tool-chip {
+      position: relative;
       display: flex;
       align-items: center;
+      box-sizing: border-box;
+      cursor: pointer;
+      background: #ffffff;
+      color: var(--pg-block-ink);
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .mode-tile {
+      gap: 6px;
+      height: 48px;
+      padding: 0 10px;
+      border-radius: 14px;
+    }
+    .mode-tile:hover,
+    .tool-chip:hover { box-shadow: inset 0 0 0 2px var(--pg-block-ink); }
+    .mode-tile:has(input:checked) {
+      background: var(--pg-block-ink);
+      color: #ffffff;
+    }
+    html[data-pg-modality="keyboard"] .mode-tile:has(input:focus-visible),
+    html[data-pg-modality="keyboard"] .tool-chip:has(input:focus-visible) {
+      outline: 2px solid var(--pg-block-ink);
+      outline-offset: 2px;
+    }
+    .mode-tile__icon,
+    .tool-chip__icon {
+      display: inline-flex;
+      flex: none;
+      width: 20px;
+      height: 20px;
+      color: inherit;
+    }
+    .mode-tile__icon svg,
+    .tool-chip__icon svg { width: 20px; height: 20px; display: block; }
+    .mode-tile__label {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .mode-tile .settings-kbd { color: inherit; }
+
+    .tool-chip {
       gap: 8px;
-      padding: 9px 10px;
-      border-radius: 10px;
+      height: 40px;
+      padding: 0 10px;
+      border-radius: 12px;
     }
     .tool-chip__label {
       flex: 1;
       font-size: 13px;
-      font-weight: 500;
-      color: var(--pg-muted);
-      transition: color 0.18s ease;
+      font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .tool-chip:has(input:checked) .tool-chip__label { color: var(--pg-ink); }
-    /* An off tool reads as switched off: muted, no fill. */
-    .tool-chip:not(:has(input:checked)) .tool-chip__icon { opacity: 0.55; }
     /* The shortcut sits over the check and swaps in on hover, so labels keep their width. */
     .tool-chip__key {
       position: absolute;
@@ -1127,47 +1068,22 @@
       top: 50%;
       transform: translateY(-50%);
       font-family: 'PT Mono', monospace;
-      font-size: 10px;
-      color: var(--pg-muted);
-      opacity: 0;
-      transition: opacity 0.15s ease;
+      font-size: 11px;
+      color: var(--pg-block-ink);
+      visibility: hidden;
     }
     .tool-chip__key::before { content: '⌥'; }
-    .tool-chip:hover .tool-chip__key { opacity: 1; }
+    .tool-chip:hover .tool-chip__key { visibility: visible; }
     .tool-chip:hover:has(.tool-chip__key) .tool-chip__check { visibility: hidden; }
-    .tool-chip__check { display: inline-flex; width: 16px; height: 16px; color: var(--pg-ink); }
+    .tool-chip__check { display: inline-flex; width: 16px; height: 16px; color: var(--pg-block-ink); }
     .tool-chip__check svg { width: 16px; height: 16px; display: block; }
-    .tool-chip__check svg,
-    .tool-chip:not(:has(input:checked)) .tool-chip__check { opacity: 0; }
-    .tool-chip:has(input:checked) .tool-chip__check svg { opacity: 1; animation: pg-check-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .tool-chip:not(:has(input:checked)) .tool-chip__check { visibility: hidden; }
     /* An off tool steps back: dashed edge, no surface. */
-    .tool-chip:not(:has(input:checked)) { background: transparent; box-shadow: none; outline: 1px dashed var(--pg-line-strong); outline-offset: -1px; }
-    .tool-chip:not(:has(input:checked)):hover { outline-color: var(--pg-ink); }
-    @keyframes pg-check-pop {
-      from { transform: scale(0.4); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
-    }
+    .tool-chip:not(:has(input:checked)) { background: transparent; outline: 1px dashed var(--pg-block-ink); outline-offset: -1px; }
+    .tool-chip:not(:has(input:checked)):hover { box-shadow: none; outline-style: solid; }
 
-    .dark-mode .mode-tile,
-    .dark-mode .tool-chip { background: transparent; box-shadow: inset 0 0 0 1px #3d3d3d; }
-    .dark-mode .mode-tile:hover,
-    .dark-mode .tool-chip:hover { box-shadow: inset 0 0 0 1px #ffffff; }
-    .dark-mode .mode-tile:has(input:checked) { box-shadow: inset 0 0 0 2px #ffffff; background: #232323; }
-    .dark-mode .tool-chip__check { color: #ffffff; }
-    .dark-mode .tool-chip:not(:has(input:checked)) { outline-color: #3d3d3d; }
-    .dark-mode .tool-chip:not(:has(input:checked)):hover { outline-color: #ffffff; }
-    .dark-mode .mode-tile__label,
-    .dark-mode .tool-chip:has(input:checked) .tool-chip__label,
-    .dark-mode .mode-tile:has(input:checked) .mode-tile__icon,
-    .dark-mode .tool-chip:has(input:checked) .tool-chip__icon { color: #ffffff; }
-    .dark-mode .tool-chip__label,
-    .dark-mode .mode-tile__icon,
-    .dark-mode .tool-chip__icon { color: #a8a8a8; }
-    html[data-pg-modality="keyboard"] .dark-mode .mode-tile:has(input:focus-visible),
-    html[data-pg-modality="keyboard"] .dark-mode .tool-chip:has(input:focus-visible) { outline-color: #ffffff; }
-
-    /* Editor fields: label row above a full-width control. */
-    .settings-field + .settings-field { margin-top: 16px; }
+    /* Editor fields: label row above a full-width white control. */
+    .settings-field + .settings-field { margin-top: 14px; }
     .settings-field__head {
       display: flex;
       align-items: center;
@@ -1177,24 +1093,28 @@
     .settings-field__label {
       flex: 1;
       font-size: 13px;
-      font-weight: 500;
-      color: var(--pg-ink);
-    }
-    .dark-mode .settings-field__label { color: #ffffff; }
-    .settings-field .lang-trigger { width: 100%; max-width: none; font-size: 13px; padding-top: 7px; padding-bottom: 7px; }
-    .settings-value {
-      font-size: 12px;
       font-weight: 600;
-      color: var(--pg-ink);
+      color: var(--pg-block-ink);
+    }
+    .settings-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--pg-block-ink);
       font-variant-numeric: tabular-nums;
     }
-    .dark-mode .settings-value { color: #ffffff; }
 
-    .size-slider { display: flex; align-items: center; gap: 10px; }
-    .size-slider__glyph { font-weight: 600; color: var(--pg-muted); line-height: 1; }
+    .size-slider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 44px;
+      padding: 0 14px;
+      border-radius: 14px;
+      background: #ffffff;
+    }
+    .size-slider__glyph { font-weight: 700; color: var(--pg-block-ink); line-height: 1; }
     .size-slider__glyph--small { font-size: 11px; }
     .size-slider__glyph--large { font-size: 18px; }
-    .dark-mode .size-slider__glyph { color: #a8a8a8; }
     .settings-range {
       --fill: 0%;
       flex: 1;
@@ -1205,15 +1125,16 @@
       -webkit-appearance: none;
       appearance: none;
     }
+    /* A hard stop, not a fade: ink up to the value, gray after it. */
     .settings-range::-webkit-slider-runnable-track {
       height: 4px;
       border-radius: 999px;
-      background: linear-gradient(to right, var(--pg-ink) var(--fill), var(--pg-line-strong) var(--fill));
+      background: linear-gradient(to right, var(--pg-block-ink) var(--fill), #d5dae0 var(--fill));
     }
     .settings-range::-moz-range-track {
       height: 4px;
       border-radius: 999px;
-      background: linear-gradient(to right, var(--pg-ink) var(--fill), var(--pg-line-strong) var(--fill));
+      background: linear-gradient(to right, var(--pg-block-ink) var(--fill), #d5dae0 var(--fill));
     }
     .settings-range::-webkit-slider-thumb {
       -webkit-appearance: none;
@@ -1221,24 +1142,19 @@
       height: 18px;
       margin-top: -7px;
       border-radius: 50%;
-      background: #ffffff;
-      box-shadow: inset 0 0 0 1px var(--pg-line-strong), 0 1px 2px rgba(0,0,0,0.12), 0 3px 8px -2px rgba(0,0,0,0.18);
-      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+      background: var(--pg-block-ink);
+      box-shadow: 0 0 0 3px #ffffff;
     }
     .settings-range::-moz-range-thumb {
       width: 18px;
       height: 18px;
       border: 0;
       border-radius: 50%;
-      background: #ffffff;
-      box-shadow: inset 0 0 0 1px var(--pg-line-strong), 0 1px 2px rgba(0,0,0,0.12), 0 3px 8px -2px rgba(0,0,0,0.18);
+      background: var(--pg-block-ink);
+      box-shadow: 0 0 0 3px #ffffff;
     }
-    .settings-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
-    .settings-range:active::-webkit-slider-thumb { transform: scale(0.95); }
     .settings-range:focus-visible { outline: none; }
-    html[data-pg-modality="keyboard"] .settings-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--pg-ink); }
-    .dark-mode .settings-range::-webkit-slider-runnable-track { background: linear-gradient(to right, #ffffff var(--fill), #3d3d3d var(--fill)); }
-    .dark-mode .settings-range::-moz-range-track { background: linear-gradient(to right, #ffffff var(--fill), #3d3d3d var(--fill)); }
+    html[data-pg-modality="keyboard"] .settings-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px var(--pg-block-ink); }
 
     /* Notification position: a tiny page with one spot per toast position. */
     .position-picker {
@@ -1249,9 +1165,8 @@
       gap: 0 6px;
       height: 96px;
       padding: 8px;
-      border-radius: 12px;
-      background: var(--pg-hover);
-      box-shadow: inset 0 0 0 1px var(--pg-line);
+      border-radius: 14px;
+      background: #ffffff;
     }
     /* Page text lines, so the box reads as a screen. */
     .position-picker::before {
@@ -1263,9 +1178,9 @@
       height: 22px;
       transform: translateY(-50%);
       background:
-        linear-gradient(var(--pg-line-strong), var(--pg-line-strong)) 0 0 / 100% 4px no-repeat,
-        linear-gradient(var(--pg-line-strong), var(--pg-line-strong)) 0 9px / 82% 4px no-repeat,
-        linear-gradient(var(--pg-line-strong), var(--pg-line-strong)) 0 18px / 60% 4px no-repeat;
+        linear-gradient(#d5dae0, #d5dae0) 0 0 / 100% 4px no-repeat,
+        linear-gradient(#d5dae0, #d5dae0) 0 9px / 82% 4px no-repeat,
+        linear-gradient(#d5dae0, #d5dae0) 0 18px / 60% 4px no-repeat;
       border-radius: 2px;
       pointer-events: none;
     }
@@ -1286,70 +1201,45 @@
     .position-picker__spot[data-position$="left"] { grid-column: 1; justify-content: flex-start; }
     .position-picker__spot[data-position$="center"] { grid-column: 2; }
     .position-picker__spot[data-position$="right"] { grid-column: 3; justify-content: flex-end; }
-    /* The toast: a dashed outline until chosen, then a solid ink pill that pops in. */
+    /* The toast: an outline until chosen, then a solid ink pill. */
     .position-picker__spot::after {
       content: '';
       width: 48px;
       height: 14px;
       border-radius: 999px;
-      box-shadow: inset 0 0 0 1px var(--pg-line-strong);
+      box-shadow: inset 0 0 0 1px var(--pg-block-ink);
       background: transparent;
-      transition: background 0.2s ease, box-shadow 0.2s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transition: background 0.2s ease;
     }
-    .position-picker__spot:hover::after { box-shadow: inset 0 0 0 1px var(--pg-ink); }
-    .position-picker__spot[aria-checked="true"]::after {
-      background: var(--pg-ink);
-      box-shadow: 0 2px 6px -1px rgba(0,0,0,0.35);
-      transform: scale(1.08);
-    }
-    html[data-pg-modality="keyboard"] .position-picker__spot:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 0; }
+    .position-picker__spot:hover::after { box-shadow: inset 0 0 0 2px var(--pg-block-ink); }
+    .position-picker__spot[aria-checked="true"]::after { background: var(--pg-block-ink); }
+    html[data-pg-modality="keyboard"] .position-picker__spot:focus-visible { outline: 2px solid var(--pg-block-ink); outline-offset: 0; }
     .position-picker__spot:focus-visible { outline: none; }
-    .dark-mode .position-picker { background: #1f1f1f; box-shadow: inset 0 0 0 1px #2f2f2f; }
-    .dark-mode .position-picker::before {
-      background:
-        linear-gradient(#3d3d3d, #3d3d3d) 0 0 / 100% 4px no-repeat,
-        linear-gradient(#3d3d3d, #3d3d3d) 0 9px / 82% 4px no-repeat,
-        linear-gradient(#3d3d3d, #3d3d3d) 0 18px / 60% 4px no-repeat;
-    }
-    .dark-mode .position-picker__spot::after { box-shadow: inset 0 0 0 1px #3d3d3d; }
-    .dark-mode .position-picker__spot:hover::after { box-shadow: inset 0 0 0 1px #ffffff; }
-    .dark-mode .position-picker__spot[aria-checked="true"]::after { background: #ffffff; }
-    html[data-pg-modality="keyboard"] .dark-mode .position-picker__spot:focus-visible { outline-color: #ffffff; }
 
     @media (prefers-reduced-motion: reduce) {
       .theme-switch__thumb,
-      .mode-tile,
-      .tool-chip,
-      .mode-tile__icon,
       .position-picker__spot::after { transition: none; }
     }
 
     #settings-close {
-      width: 28px;
-      height: 28px;
+      width: 36px;
+      height: 36px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       padding: 0;
-      margin: -4px -6px -4px 0; /* negative margin: visual edge aligns w/ content inset */
       border: 0;
-      border-radius: 50%;
+      border-radius: 10px;
       background: transparent;
-      color: var(--pg-muted);
+      color: var(--pg-block-ink);
       cursor: pointer;
       outline: none;
       -webkit-appearance: none;
       appearance: none;
-      transition: background-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
     }
-    #settings-close svg { display: block; width: 16px; height: 16px; transition: transform 0.18s cubic-bezier(0.4,0,0.2,1); }
-    #settings-close:hover { background: rgba(0,0,0,0.05); color: #1a1a1a; }
-    #settings-close:hover svg { transform: rotate(90deg); }
-    #settings-close:active { transform: scale(0.92); background: rgba(0,0,0,0.08); }
-    html[data-pg-modality="keyboard"] #settings-close:focus-visible { box-shadow: 0 0 0 2px rgba(34,34,34,0.4); }
-    .dark-mode #settings-close { color: #a8a8a8; }
-    .dark-mode #settings-close:hover { background: rgba(255,255,255,0.07); color: #ffffff; }
-    .dark-mode #settings-close:active { background: rgba(255,255,255,0.11); }
+    #settings-close svg { display: block; width: 16px; height: 16px; }
+    #settings-close:hover { background: #93c7ff; }
+    html[data-pg-modality="keyboard"] #settings-close:focus-visible { outline: 2px solid var(--pg-block-ink); outline-offset: 1px; }
 
     .settings-select {
       font-size: 12px;
@@ -1510,63 +1400,125 @@
     }
     .dark-mode .settings-select:hover { border-color: #ffffff; }
 
+    /* The language trigger inside the blue block: white, in fixed ink in both themes. */
+    #settings-panel .lang-trigger {
+      width: 100%;
+      max-width: none;
+      height: 44px;
+      padding: 0 34px 0 14px;
+      border: 0;
+      border-radius: 14px;
+      background: #ffffff var(--pg-select-caret-ink) no-repeat right 12px center;
+      background-size: 16px 16px;
+      color: var(--pg-block-ink);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    #settings-panel .lang-trigger:hover,
+    #settings-panel .lang-trigger[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--pg-block-ink); }
+    html[data-pg-modality="keyboard"] #settings-panel .lang-trigger:focus-visible {
+      box-shadow: none;
+      outline: 2px solid var(--pg-block-ink);
+      outline-offset: 2px;
+    }
+
     #reset-content {
       width: 100%;
-      font-size: 13px;
+      height: 44px;
+      font-size: 14px;
       font-weight: 600;
-      padding: 9px 16px;
-      border: 1px solid #222222;
-      border-radius: 8px;
-      color: var(--pg-ink);
-      background: transparent;
+      padding: 0 16px;
+      border: 0;
+      border-radius: 10px;
+      color: #ffffff;
+      background: var(--pg-block-ink);
       cursor: pointer;
-      transition: all 0.12s ease;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      letter-spacing: -0.005em;
     }
     #reset-content svg { display: block; width: 16px; height: 16px; }
-    #reset-content:hover { background: var(--pg-hover); }
-    #reset-content:active { transform: scale(0.985); }
-    .dark-mode #reset-content { border-color: #e0e0e0; color: #ffffff; }
-    .dark-mode #reset-content:hover { background: rgba(255,255,255,0.08); }
+    #reset-content .settings-kbd { color: #ffffff; }
+    #reset-content:hover { background: #3a4049; }
+    html[data-pg-modality="keyboard"] #reset-content:focus-visible { outline: 2px solid var(--pg-block-ink); outline-offset: 2px; }
+    .settings-about {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--pg-block-ink);
+    }
+    .settings-about a { color: inherit; }
+    html[data-pg-modality="keyboard"] .settings-about a:focus-visible { outline: 2px solid var(--pg-block-ink); outline-offset: 2px; }
 
-    /* Settings side-tab handle */
+    /* The Settings tile in the header row. */
     #settings-tab {
-      font-family: var(--pg-font);
-      transition:
-        transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
-        background 0.15s ease,
-        border-color 0.15s ease;
-      box-shadow: -2px 0 12px -4px rgba(0,0,0,0.05);
-      will-change: transform, opacity;
+      box-sizing: border-box;
+      height: 64px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 20px;
+      background: #6db3ff;
+      color: var(--pg-block-ink);
+      font-family: var(--pg-display);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
     }
-    /* Hide-on-scroll: slide out right + fade */
-    #settings-tab.is-hidden,
-    #settings-tab.is-hidden:hover {
-      transform: translate(calc(100% + 8px), -50%);
-      opacity: 0;
-      pointer-events: none;
-      box-shadow: none;
-      transition:
-        transform 260ms cubic-bezier(0.4, 0, 1, 1),
-        opacity 180ms cubic-bezier(0.4, 0, 1, 1);
-    }
+    #settings-tab[aria-expanded="true"] { box-shadow: inset 0 0 0 3px var(--pg-tile-ring); }
+    html[data-pg-modality="keyboard"] #settings-tab:focus-visible { outline: 2px solid var(--pg-tile-ring); outline-offset: 2px; }
 
-    /* Dark mode overrides */
-    .dark-mode .playground-header { border-color: #2f2f2f; }
-    .dark-mode #main-content > div.playground-header a:not(.playground-tab):not(.playground-wordmark) { color: #a8a8a8; }
-    .dark-mode #main-content > div.playground-header a:not(.playground-tab):not(.playground-wordmark):hover { color: #ffffff; }
-    .dark-mode #settings-tab { background: #191919; border-color: #2f2f2f; }
-    .dark-mode #settings-tab:hover { background: #1f1f1f; }
-    .dark-mode #settings-tab svg,
-    .dark-mode #settings-tab span { color: #a8a8a8; }
-    .dark-mode #settings-tab:hover svg,
-    .dark-mode #settings-tab:hover span { color: #ffffff; }
-    .dark-mode #settings-panel { background: #191919; border-color: #2f2f2f; }
+    /* The History tile: the button on top, the "Edited …" link under it. */
+    .pg-history-tile {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 2px;
+      box-sizing: border-box;
+      height: 64px;
+      padding: 0 22px;
+      border-radius: 20px;
+      background: #ff86b0;
+      color: var(--pg-block-ink);
+    }
+    .pg-history-tile:has(> .pg-history-button[hidden]) { display: none; }
+    /* Narrower tiles, so Pages, Settings and History share one row on a phone. */
+    @media (max-width: 560px) {
+      #settings-tab,
+      .pg-history-tile { padding: 0 16px; }
+    }
+    /* The drawer script puts the link before the button; the tile shows it after. */
+    .pg-history-tile .pg-history-button {
+      order: -1;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 4px;
+      background: none;
+      color: inherit;
+      font-family: var(--pg-display);
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .pg-history-tile .pg-history-button:hover,
+    .pg-history-tile .pg-history-button[aria-expanded="true"] { background: none; text-decoration: underline; }
+    .pg-history-tile .pg-hp-edited {
+      margin: 0;
+      padding: 0;
+      border-radius: 4px;
+      color: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .pg-history-tile .pg-hp-edited:hover { color: inherit; }
+    html[data-pg-modality="keyboard"] .pg-history-tile .pg-history-button:focus-visible,
+    html[data-pg-modality="keyboard"] .pg-history-tile .pg-hp-edited:focus-visible { outline: 2px solid var(--pg-block-ink); outline-offset: 2px; }
    </style>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <script data-pg-no-leave-prompt>
@@ -1604,13 +1556,16 @@
 <body class="m-0 text-black transition-colors duration-150" style="font-family: ui-sans-serif, -apple-system, 'system-ui', 'Segoe UI Variable Display', 'Segoe UI', Helvetica, 'Apple Color Emoji', 'Noto Sans Arabic', 'Noto Sans Hebrew', Arial, sans-serif, 'Segoe UI Emoji', 'Segoe UI Symbol'; font-size: 14px; line-height: 1.6;">
   <div class="text-base" id="main-content">
     <!-- Header -->
-    <div class="playground-header relative flex items-center px-[30px] max-md:px-5 border-b border-[#ebebeb] dark-mode:border-[#2f2f2f] transition-colors duration-150">
-      <a class="playground-wordmark mr-7 select-none" href="/editor" aria-label="Blok playground, home">
-        <img class="playground-wordmark__logo playground-wordmark__logo--light" src="/blok-logo-light.svg" alt="" aria-hidden="true" width="61" height="26">
-        <img class="playground-wordmark__logo playground-wordmark__logo--dark" src="/blok-logo-dark.svg" alt="" aria-hidden="true" width="61" height="26">
-        <span class="playground-wordmark__text" aria-hidden="true">
-          <span class="playground-wordmark__meta">Playground<span id="pg-header-version"></span></span>
-        </span>
+    <div class="playground-header">
+      <a class="playground-wordmark select-none" href="/editor" aria-label="Blok playground, home">
+        <svg class="playground-wordmark__blok" viewBox="0 0 20 20" width="44" height="44" aria-hidden="true" focusable="false">
+          <path data-blok-character-part="doodle" d="M5.9 3.3c2 .5 2.9-2.8 1.4-2.6s-1 3.1 1.2 2.8c1.6-.2 2.2-2.2 1-2.2s-.7 2.5 1.3 2.3c1.6-.2 2.2-2.8 1-2.7s-.6 2.6 1 2.8c.6.1 1-.1 1.3-.5" fill="none" stroke="#ffcf33" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect data-blok-character-part="body" x="2.55" y="4.85" width="14.9" height="14.9" rx="4.65" fill="#ffcf33"/>
+          <rect class="playground-wordmark__eye" x="7" y="9.9" width="1.8" height="3.4" rx="0.9"/>
+          <rect class="playground-wordmark__eye" x="11.2" y="9.9" width="1.8" height="3.4" rx="0.9"/>
+        </svg>
+        <span class="playground-wordmark__title">Playground</span>
+        <span class="playground-wordmark__meta" id="pg-header-version"></span>
       </a>
       <nav role="tablist" class="playground-nav">
         <a class="playground-tab" role="tab" aria-selected="true" href="/editor" data-tab="editor" aria-controls="tab-editor"><span class="playground-tab__icon" data-icon="IconPencil16" aria-hidden="true"></span>Editor</a>
@@ -1620,13 +1575,14 @@
         <a class="playground-tab" role="tab" aria-selected="false" href="/previews" data-tab="previews" aria-controls="tab-previews"><span class="playground-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/menus" data-tab="menus" aria-controls="tab-menus"><span class="playground-tab__icon" data-icon="IconMenu16" aria-hidden="true"></span>Menus</a>
       </nav>
-      <div class="ml-auto">
-        <a href="https://github.com/JackUait/blok" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-9 h-9 rounded-full text-[#717171] hover:text-[#222222] hover:bg-[#f7f7f7] dark-mode:text-[#a8a8a8] dark-mode:hover:text-[#ffffff] dark-mode:hover:bg-white/5 transition-colors" aria-label="View on GitHub">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
-        </a>
-      </div>
+      <div class="playground-header__gap"></div>
       <div id="presence-stack" class="playground-presence-stack"></div>
-      <button id="pg-history-button" class="pg-history-button" type="button" hidden><span id="pg-history-icon" aria-hidden="true"></span>History</button>
+      <!-- The Pages tile: page-tree.ts mounts it here. -->
+      <div id="pg-pages-slot"></div>
+      <button id="settings-tab" type="button" aria-controls="settings-panel" aria-expanded="false" title="Settings (⌘\ / Ctrl+\)">Settings</button>
+      <div id="pg-history-tile" class="pg-history-tile">
+        <button id="pg-history-button" class="pg-history-button" type="button" hidden>History</button>
+      </div>
     </div>
 
     <!-- Editor tab -->
@@ -1673,30 +1629,17 @@
       <div class="pg-sheet menu-gallery max-md:px-5" id="menu-gallery"></div>
     </div>
 
-    <!-- Footer -->
-    <footer class="playground-footer">
-      <span>© 2026 Blok <span id="pg-version"></span></span>
-      <span class="playground-footer__sep" aria-hidden="true">·</span>
-      <span>Apache-2.0</span>
-      <span class="playground-footer__sep" aria-hidden="true">·</span>
-      <a href="https://github.com/JackUait/blok" target="_blank" rel="noopener noreferrer">GitHub</a>
-    </footer>
   </div>
 
-  <!-- Settings side panel: vertical tab -->
-  <button id="settings-tab" class="fixed right-0 top-1/2 -translate-y-1/2 z-10 bg-white hover:bg-[#f7f7f7] dark-mode:bg-[#191919] dark-mode:hover:bg-[#1f1f1f] border border-r-0 border-[#dddddd] dark-mode:border-[#3d3d3d] rounded-l-lg px-[7px] py-4 cursor-pointer transition-all duration-150 select-none group" aria-label="Open settings panel (Cmd/Ctrl + \)" title="Settings (⌘\ / Ctrl+\)">
-    <span class="flex flex-col items-center">
-      <span class="text-[11px] font-medium text-[#717171] group-hover:text-[#222222] dark-mode:text-[#a8a8a8] dark-mode:group-hover:text-[#ffffff] transition-colors" style="writing-mode: vertical-lr; transform: rotate(180deg);">Settings<span class="mx-1 opacity-50">·</span><span class="opacity-70">⌘\</span></span>
-    </span>
-  </button>
-
-  <!-- Settings side panel: drawer -->
-  <div id="settings-panel" class="fixed right-3 top-[92px] bottom-3 w-[300px] bg-white dark-mode:bg-[#191919] border border-[#ebebeb] dark-mode:border-[#2f2f2f] rounded-2xl translate-x-full transition-transform duration-[240ms] ease-[cubic-bezier(0.4,0.0,0.2,1)] z-10 overflow-y-auto" style="transform: translateX(calc(100% + 12px))" aria-label="Settings panel">
+  <!-- Settings block -->
+  <div id="settings-panel" class="is-closed" aria-label="Settings panel">
     <div class="settings-head">
       <span class="settings-title">Settings</span>
       <kbd class="settings-kbd">⌘\</kbd>
       <button id="settings-close" type="button" aria-label="Close settings panel" title="Close (Esc)"></button>
     </div>
+
+    <div class="settings-scroll">
 
     <section class="settings-section" aria-labelledby="settings-appearance">
       <div class="settings-section-label" id="settings-appearance">Appearance</div>
@@ -1804,7 +1747,12 @@
         Reset content
         <kbd class="settings-kbd">⌥X</kbd>
       </button>
+      <div class="settings-about">
+        <a href="https://github.com/JackUait/blok" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <span>Apache-2.0</span>
+      </div>
     </section>
+    </div>
   </div>
 
   <script type="module">
@@ -1852,10 +1800,10 @@
     // modules to a lone default export, so named JSON imports throw on load.
     import pkg from './package.json';
 
-    document.getElementById('pg-version').textContent = `v${pkg.version}`;
     document.getElementById('pg-header-version').textContent = `v${pkg.version}`;
     document.getElementById('settings-close').innerHTML = Icons.IconCross16;
     document.documentElement.style.setProperty('--pg-select-caret', `url("data:image/svg+xml,${encodeURIComponent(Icons.IconChevronDown16.replaceAll('currentColor', '#717171'))}")`);
+    document.documentElement.style.setProperty('--pg-select-caret-ink', `url("data:image/svg+xml,${encodeURIComponent(Icons.IconChevronDown16.replaceAll('currentColor', '#1f2328'))}")`);
     document.documentElement.style.setProperty('--pg-select-caret-dark', `url("data:image/svg+xml,${encodeURIComponent(Icons.IconChevronDown16.replaceAll('currentColor', '#a8a8a8'))}")`);
 
     /**
@@ -2470,7 +2418,6 @@
         },
       })
       : null;
-    document.getElementById('pg-history-icon').innerHTML = Icons.IconRotateLeft16;
     document.getElementById('pg-history-button').hidden = historyDrawer === null;
     void historyDrawer?.refresh();
     blok.isReady.then(() => {
@@ -2500,6 +2447,9 @@
       currentPageId: () => currentPageId,
       href: (id) => pagePath(id, window.location.search),
       navigate: (id, link) => goToPage(id, { from: link }),
+      tabHost: document.getElementById('pg-pages-slot'),
+      // One block at a time: both open in the same place.
+      onOpen: () => closeSettingsPanel(),
     });
 
     /**
@@ -2640,23 +2590,19 @@
     navigateTo(initialRoute.page, initialRoute.subpath);
 
     /**
-     * Hide playground header + settings side-tab on scroll down, show on scroll up.
+     * Hide playground header on scroll down, show on scroll up.
      */
     (() => {
       const header = document.querySelector('.playground-header');
-      const sideTab = document.getElementById('settings-tab');
       if (!header) return;
       const HIDE_THRESHOLD = 80;
       let lastY = window.scrollY;
       let ticking = false;
       const setHidden = (hidden) => {
         header.classList.toggle('is-hidden', hidden);
-        if (sideTab) sideTab.classList.toggle('is-hidden', hidden);
-        document.body.classList.toggle('header-hidden', hidden);
       };
       const update = () => {
         const y = window.scrollY;
-        header.classList.toggle('is-scrolled', y > 0);
         if (y <= HIDE_THRESHOLD) {
           setHidden(false);
         } else if (y > lastY) {
@@ -2687,29 +2633,26 @@
     mountPositionPicker(document.getElementById('select-notifier-position'), document.getElementById('notifier-position-picker'));
 
     function openSettingsPanel() {
-      settingsPanel.style.transform = '';
-      settingsPanel.classList.remove('translate-x-full');
-      settingsTab.classList.add('hidden');
+      // One block at a time: both open in the same place.
+      pageTree?.close();
+      settingsPanel.classList.remove('is-closed');
+      settingsTab.setAttribute('aria-expanded', 'true');
     }
 
     function closeSettingsPanel() {
-      settingsPanel.classList.add('translate-x-full');
-      settingsTab.classList.remove('hidden');
-      settingsTab.classList.remove('is-hidden');
+      settingsPanel.classList.add('is-closed');
+      settingsTab.setAttribute('aria-expanded', 'false');
     }
 
     function toggleSettingsPanel() {
-      if (settingsPanel.classList.contains('translate-x-full')) {
+      if (settingsPanel.classList.contains('is-closed')) {
         openSettingsPanel();
       } else {
         closeSettingsPanel();
       }
     }
 
-    settingsTab.addEventListener('click', openSettingsPanel);
-    settingsPanel.addEventListener('scroll', () => {
-      settingsPanel.classList.toggle('is-scrolled', settingsPanel.scrollTop > 0);
-    }, { passive: true });
+    settingsTab.addEventListener('click', toggleSettingsPanel);
     settingsClose.addEventListener('click', closeSettingsPanel);
 
     document.addEventListener('keydown', (e) => {
@@ -2718,7 +2661,7 @@
         toggleSettingsPanel();
         return;
       }
-      if (e.key === 'Escape' && !settingsPanel.classList.contains('translate-x-full')) {
+      if (e.key === 'Escape' && !settingsPanel.classList.contains('is-closed')) {
         e.preventDefault();
         closeSettingsPanel();
         return;

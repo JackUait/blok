@@ -40,7 +40,7 @@ describe('playground canonical icons', () => {
   });
 
   it('renders the canonical 16-unit close at 16 pixels', () => {
-    runInNewContext(section("document.getElementById('pg-version')", 'const state ='), {
+    runInNewContext(section("document.getElementById('pg-header-version')", 'const state ='), {
       document: page, Icons, pkg: { version: 'test' },
     });
 
@@ -54,9 +54,10 @@ describe('playground canonical icons', () => {
 
   it.each([
     ['light', '--pg-select-caret', '#717171'],
+    ['settings block', '--pg-select-caret-ink', '#1f2328'],
     ['dark', '--pg-select-caret-dark', '#a8a8a8'],
   ])('uses the 16-unit down chevron at 16 pixels for the %s select caret', (_theme, variable, color) => {
-    runInNewContext(section("document.getElementById('pg-version')", 'const state ='), {
+    runInNewContext(section("document.getElementById('pg-header-version')", 'const state ='), {
       document: page, Icons, pkg: { version: 'test' },
     });
 

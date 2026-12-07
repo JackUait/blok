@@ -30,7 +30,6 @@ describe('playground chrome — icon sizes', () => {
 
   it('draws the 16-unit drawing in every 16 px slot', () => {
     expect(html).toContain("document.getElementById('settings-close').innerHTML = Icons.IconCross16;");
-    expect(html).toContain("document.getElementById('pg-history-icon').innerHTML = Icons.IconRotateLeft16;");
     expect(html).toContain('<span class="tool-chip__check" aria-hidden="true">${Icons.IconCheck16}</span>');
     expect(html).toMatch(/<span class="lang-option__check" aria-hidden="true">\s*\$\{Icons\.IconCheck16\}/);
     // Nav tabs are 16 px; the settings tiles and chips are 20 px.

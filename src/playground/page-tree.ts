@@ -4,8 +4,8 @@ import type { PageRecord, RootRecord } from './page-host';
 import './page-tree.css';
 
 /**
- * The playground's page sidebar: every page as a tree under the root
- * document, in a drawer on the left that stays closed until asked for.
+ * The playground's pages panel: every page as a tree under the root
+ * document, in a block that drops under its tile and stays closed until asked for.
  */
 
 export interface PageTreeNode {
@@ -141,6 +141,10 @@ export interface PageTreeOptions {
   href: (pageId: string | null) => string;
   /** `link` is the clicked row: the page opens from it. */
   navigate: (pageId: string | null, link: HTMLElement) => void;
+  /** Where the Pages tile goes; the body when left out. */
+  tabHost?: HTMLElement;
+  /** Runs each time the panel opens. */
+  onOpen?: () => void;
 }
 
 export interface PageTree {
@@ -184,16 +188,11 @@ export const mountPageTree = (options: PageTreeOptions): PageTree => {
   tab.id = 'pg-pages-tab';
   tab.type = 'button';
   tab.title = 'Pages (⌥P / Alt+P)';
-  tab.setAttribute('aria-label', 'Open pages panel (Alt + P)');
+  tab.setAttribute('aria-label', 'Pages (Alt + P)');
   tab.setAttribute('aria-controls', 'pg-pages-panel');
   tab.setAttribute('aria-expanded', 'false');
 
-  const tabLabel = element('span', 'pg-pages-tab__label');
-  const tabKey = element('span', 'pg-pages-tab__key');
-
-  tabKey.textContent = '⌥P';
-  tabLabel.append('Pages', tabKey);
-  tab.append(tabLabel);
+  tab.textContent = 'Pages';
 
   const panel = element('aside', 'pg-pages-panel');
 
@@ -219,7 +218,8 @@ export const mountPageTree = (options: PageTreeOptions): PageTree => {
   nav.setAttribute('aria-label', 'Page tree');
   nav.append(list);
   panel.append(head, nav);
-  document.body.append(tab, panel);
+  (options.tabHost ?? document.body).append(tab);
+  document.body.append(panel);
 
   const persistExpanded = (): void => {
     try {
@@ -238,7 +238,6 @@ export const mountPageTree = (options: PageTreeOptions): PageTree => {
     } else {
       panel.setAttribute('aria-hidden', 'true');
     }
-    tab.classList.toggle('is-covered', next);
     tab.setAttribute('aria-expanded', String(next));
   };
 
@@ -359,9 +358,10 @@ export const mountPageTree = (options: PageTreeOptions): PageTree => {
     }
     refresh();
     setOpen(true);
+    options.onOpen?.();
   };
 
-  tab.addEventListener('click', open);
+  tab.addEventListener('click', () => (state.opened ? setOpen(false) : open()));
   close.addEventListener('click', () => setOpen(false));
   // On window, so it runs after every document listener: the settings drawer
   // and the editor each take their Escape first.

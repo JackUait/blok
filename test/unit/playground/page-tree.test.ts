@@ -206,6 +206,59 @@ describe('mountPageTree', () => {
     expect(tree.isOpen()).toBe(false);
   });
 
+  it('closes again from its tab', () => {
+    const tab = document.getElementById('pg-pages-tab');
+
+    tab?.click();
+    expect(tab?.getAttribute('aria-expanded')).toBe('true');
+
+    tab?.click();
+    expect(tree.isOpen()).toBe(false);
+    expect(tab?.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('names its tab Pages and nothing more', () => {
+    expect(document.getElementById('pg-pages-tab')?.textContent).toBe('Pages');
+  });
+
+  it('mounts its tab in the host it is given', () => {
+    tree.destroy();
+    const host = document.createElement('div');
+
+    document.body.append(host);
+    tree = mountPageTree({
+      pages,
+      blocksOf: blocksOf(pages),
+      currentPageId: () => current,
+      href: () => '/editor',
+      navigate,
+      tabHost: host,
+    });
+
+    expect(host.querySelector('#pg-pages-tab')).not.toBeNull();
+  });
+
+  it('tells its owner when it opens, so another panel can close', () => {
+    tree.destroy();
+    const onOpen = vi.fn<() => void>();
+
+    tree = mountPageTree({
+      pages,
+      blocksOf: blocksOf(pages),
+      currentPageId: () => current,
+      href: () => '/editor',
+      navigate,
+      onOpen,
+    });
+    expect(onOpen).not.toHaveBeenCalled();
+
+    tree.open();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+
+    tree.close();
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
   it('expands the ancestors of an open page this browser has no record of', () => {
     tree.destroy();
     localStorage.clear();
@@ -363,11 +416,11 @@ describe('page tree styles', () => {
     return match[1];
   };
 
-  it('marks the current page with a neutral fill and the same ink as other rows, never blue', () => {
+  it('marks the current page with an ink fill and white text, never blue', () => {
     const currentRule = block('.pg-tree-link[aria-current="page"]');
 
-    expect(currentRule).toMatch(/background:\s*var\(--pg-tree-current\)/);
-    expect(currentRule).not.toMatch(/(?:^|[^-])color:/);
+    expect(currentRule).toMatch(/background:\s*var\(--pg-tree-ink\)/);
+    expect(currentRule).toMatch(/(?:^|[^-])color:\s*var\(--pg-tree-on-ink\)/);
     expect(css).not.toMatch(/#(?:2383e2|0b6e99|2eaadc|3b82f6)/i);
   });
 

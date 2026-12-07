@@ -181,6 +181,7 @@ export const TABLE_ACTIONS: ToolActionDeclaration[] = [
         placement: { anyOf: [{ enum: PLACEMENTS }, { type: 'null' }], description: 'Where content sits in the cell.' },
       },
     },
+    mirrors: ['menu:table/cellPlacement-*'],
   },
   {
     name: 'fillCells',

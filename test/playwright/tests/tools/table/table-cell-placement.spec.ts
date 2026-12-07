@@ -210,6 +210,44 @@ test.describe('Cell Placement', () => {
     });
   }
 
+  test('the cell menu Alignment row moves a cell and saves it', async ({ page }) => {
+    await createPlacedTable(page, 'top-left');
+
+    const cell = getCell(page, 1, 1);
+    const cellBox = await cell.boundingBox();
+
+    expect(cellBox).not.toBeNull();
+    await page.mouse.click((cellBox?.x ?? 0) + (cellBox?.width ?? 0) / 2, (cellBox?.y ?? 0) + 4);
+
+    const pill = page.locator('[data-blok-table-selection-pill]');
+
+    await expect(pill).toBeVisible();
+    await pill.click();
+
+    const alignment = page.locator('[data-blok-testid="popover-item"][data-blok-item-name="cellPlacement"]');
+
+    await expect(alignment).toHaveText('Alignment');
+    await alignment.hover();
+
+    const bottomRight = page.locator('[data-blok-testid="popover-item"][data-blok-item-name="cellPlacement-bottom-right"]');
+
+    await expect(bottomRight).toBeVisible();
+    await bottomRight.click();
+
+    await expect(cell.locator('[data-blok-table-cell-blocks]')).toHaveAttribute('data-blok-cell-placement', 'bottom-right');
+
+    const saved = await page.evaluate(async () => {
+      if (!window.blokInstance) {
+        throw new Error('blokInstance is not initialized');
+      }
+
+      return window.blokInstance.save();
+    });
+    const content = (saved.blocks[0].data as { content: Array<Array<{ placement?: string }>> }).content;
+
+    expect(content[1][1].placement).toBe('bottom-right');
+  });
+
   test('placement persists through save', async ({ page }) => {
     await createPlacedTable(page, 'middle-center');
 

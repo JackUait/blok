@@ -1530,6 +1530,30 @@ export class TableSubsystems {
     });
   }
 
+  private handleCellPlacementChange(cells: HTMLElement[], placement: CellPlacement): void {
+    const gridEl = this.host.gridElement;
+
+    if (!gridEl) {
+      return;
+    }
+
+    this.host.runTransactedStructuralOp(() => {
+      for (const cell of cells) {
+        const coord = getCellPosition(gridEl, cell);
+
+        if (!coord) {
+          continue;
+        }
+
+        this.applyCellPlacement(cell, coord.row, coord.col, placement === 'top-left' ? undefined : placement);
+      }
+    });
+
+    // The placement attribute sits on a mutation-free container, so no DOM
+    // record reports this change; dispatchChange is exempt from that scoring.
+    this.dispatchTableChange();
+  }
+
   private dispatchTableChange(): void {
     const blockId = this.host.blockId;
 
@@ -1695,6 +1719,12 @@ export class TableSubsystems {
       },
       onColorChange: (cells, color, mode) => {
         this.handleCellColorChange(cells, color, mode);
+      },
+      onPlacementChange: (cells, placement) => {
+        this.handleCellPlacementChange(cells, placement);
+      },
+      getCellPlacement: (row, col) => {
+        return this.host.model.getCellPlacement(row, col);
       },
       getCellColor: (row, col) => {
         return this.host.model.getCellColor(row, col);

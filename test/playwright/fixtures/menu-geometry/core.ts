@@ -118,4 +118,26 @@ export const CORE: MenuSurface[] = [
     },
     parts: POPOVER,
   },
+  {
+    id: 'table-cell-alignment-menu',
+    source: ['src/tools/table/table-cell-selection.ts'],
+    open: async (page) => {
+      await mountBlocks(page, TABLE);
+      const box = await tableCell(page, 1, 1).boundingBox();
+
+      if (box === null) throw new Error('no cell');
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      const pill = page.locator('[data-blok-table-selection-pill]');
+      const pillBox = await pill.boundingBox();
+
+      if (pillBox === null) throw new Error('no pill');
+      await page.mouse.move(pillBox.x + pillBox.width / 2, pillBox.y + pillBox.height / 2);
+      await pill.click();
+      await page.locator('[data-blok-item-name="cellPlacement"]').hover();
+      await page.locator('[data-blok-item-name="cellPlacement-bottom-right"]').waitFor();
+
+      return openedPopover(page);
+    },
+    parts: POPOVER,
+  },
 ];

@@ -1,7 +1,7 @@
 import type { I18n } from '../../../types/api';
 import { isGridBusy } from './table-grid-busy';
 import { Dom } from '../../components/dom';
-import { IconClearContents20, IconTableCellMenuDots20, IconPaintRoller20, IconMergeCells20, IconSplitCell20 } from '../../components/icons';
+import { IconAlignLeft20, IconCheck20, IconClearContents20, IconTableCellMenuDots20, IconPaintRoller20, IconMergeCells20, IconSplitCell20 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
 import { twMerge } from '../../components/utils/tw';
@@ -16,6 +16,7 @@ import { createCellColorPicker } from './table-cell-color-picker';
 import type { CellColorMode } from './table-cell-color-picker';
 import { inlineAxis } from './table-direction';
 import type { InlineAxis } from './table-direction';
+import type { CellPlacement } from './types';
 
 import { PopoverEvent } from '@/types/utils/popover/popover-event';
 import type { PopoverItemParams } from '@/types/utils/popover/popover-item';
@@ -46,6 +47,32 @@ const createCellMenuDotsSvg = (): SVGElement => {
   }
 
   return svg;
+};
+
+/** Menu order: row by row, as the positions sit in a cell. */
+const PLACEMENT_ROWS: Array<{ placement: CellPlacement; key: string }> = [
+  { placement: 'top-left', key: 'tools.table.placementTopLeft' },
+  { placement: 'top-center', key: 'tools.table.placementTopCenter' },
+  { placement: 'top-right', key: 'tools.table.placementTopRight' },
+  { placement: 'middle-left', key: 'tools.table.placementMiddleLeft' },
+  { placement: 'middle-center', key: 'tools.table.placementMiddleCenter' },
+  { placement: 'middle-right', key: 'tools.table.placementMiddleRight' },
+  { placement: 'bottom-left', key: 'tools.table.placementBottomLeft' },
+  { placement: 'bottom-center', key: 'tools.table.placementBottomCenter' },
+  { placement: 'bottom-right', key: 'tools.table.placementBottomRight' },
+];
+
+/** Saved left/right mean the grid's start/end, so an RTL table shows them on the other side. */
+const mirrorPlacement = (placement: CellPlacement): CellPlacement => {
+  if (placement.endsWith('-left')) {
+    return placement.replace('-left', '-right') as CellPlacement;
+  }
+
+  if (placement.endsWith('-right')) {
+    return placement.replace('-right', '-left') as CellPlacement;
+  }
+
+  return placement;
 };
 
 const PILL_CLASSES = [
@@ -195,6 +222,8 @@ interface CellSelectionOptions {
   onCopy?: (cells: HTMLElement[], clipboardData: DataTransfer) => void;
   onCut?: (cells: HTMLElement[], clipboardData: DataTransfer) => void;
   onColorChange?: (cells: HTMLElement[], color: string | null, mode: CellColorMode) => void;
+  onPlacementChange?: (cells: HTMLElement[], placement: CellPlacement) => void;
+  getCellPlacement?: (row: number, col: number) => CellPlacement | undefined;
   /** Current background color of the cell at (row, col), or undefined if none. */
   getCellColor?: (row: number, col: number) => string | undefined;
   /** Current text color of the cell at (row, col), or undefined if none. */
@@ -241,6 +270,8 @@ export class TableCellSelection {
   private onCopy: ((cells: HTMLElement[], clipboardData: DataTransfer) => void) | undefined;
   private onCut: ((cells: HTMLElement[], clipboardData: DataTransfer) => void) | undefined;
   private onColorChange: ((cells: HTMLElement[], color: string | null, mode: CellColorMode) => void) | undefined;
+  private onPlacementChange: ((cells: HTMLElement[], placement: CellPlacement) => void) | undefined;
+  private getCellPlacement: ((row: number, col: number) => CellPlacement | undefined) | undefined;
   private getCellColor: ((row: number, col: number) => string | undefined) | undefined;
   private getCellTextColor: ((row: number, col: number) => string | undefined) | undefined;
   private onSelectionRangeChange: ((range: SelectionRange) => void) | undefined;
@@ -287,6 +318,8 @@ export class TableCellSelection {
     this.onCopy = options.onCopy;
     this.onCut = options.onCut;
     this.onColorChange = options.onColorChange;
+    this.onPlacementChange = options.onPlacementChange;
+    this.getCellPlacement = options.getCellPlacement;
     this.getCellColor = options.getCellColor;
     this.getCellTextColor = options.getCellTextColor;
     this.onSelectionRangeChange = options.onSelectionRangeChange;
@@ -1501,6 +1534,38 @@ export class TableCellSelection {
       });
     }
 
+    const placementItems: PopoverItemParams[] = [];
+
+    if (this.onPlacementChange !== undefined) {
+      const origin = this.lastPaintedRange;
+      const current = (origin ? this.getCellPlacement?.(origin.minRow, origin.minCol) : undefined) ?? 'top-left';
+      const isRtl = getElementDirection(this.grid) === 'rtl';
+
+      placementItems.push({
+        icon: IconAlignLeft20,
+        title: this.i18n.t('tools.table.placement'),
+        name: 'cellPlacement',
+        children: {
+          items: PLACEMENT_ROWS.map(({ placement: shown, key }): PopoverItemParams => {
+            const placement = isRtl ? mirrorPlacement(shown) : shown;
+
+            return {
+              title: this.i18n.t(key),
+              name: `cellPlacement-${shown}`,
+              trailingIcon: placement === current ? IconCheck20 : undefined,
+              // One toggle group makes the rows a radio group for assistive tech.
+              toggle: 'cellPlacement',
+              isActive: placement === current,
+              closeOnActivate: true,
+              onActivate: (): void => {
+                this.onPlacementChange?.([...this.selectedCells], placement);
+              },
+            };
+          }),
+        },
+      });
+    }
+
     const mergeItems: PopoverItemParams[] = [];
 
     if (this.lastPaintedRange && this.onMergeCells) {
@@ -1541,6 +1606,7 @@ export class TableCellSelection {
 
     const items: PopoverItemParams[] = [
       ...colorPickerItems,
+      ...placementItems,
       ...mergeItems,
       {
         icon: IconClearContents20,

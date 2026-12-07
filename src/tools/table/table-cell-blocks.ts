@@ -2256,7 +2256,7 @@ export class TableCellBlocks {
   /**
    * Handle a block-removed event: update the model and schedule an empty-cell check.
    */
-  private handleBlockRemoved(detail: { target: { id: string; holder: HTMLElement }; index?: number }): void {
+  private handleBlockRemoved(detail: { target: { id: string; holder: HTMLElement; contentIds?: readonly string[] }; index?: number }): void {
     this.blocksAwaitingCell.delete(detail.target.id);
     this.recordRemovedBlockCell(detail);
     const blockId = detail.target.id;
@@ -2273,10 +2273,34 @@ export class TableCellBlocks {
     const affectedCell = this.getCell(cellPos.row, cellPos.col);
 
     if (affectedCell) {
+      this.adoptPromotedChildren(affectedCell, detail.target.contentIds ?? []);
       this.cellsPendingCheck.add(affectedCell);
     }
 
     this.schedulePendingCellCheck();
+  }
+
+  /**
+   * Core lifts a removed toggle's or callout's children onto the table with
+   * no event, leaving their holders where the container sat. Unclaimed, a
+   * read-only mount from the model drops them and they end up below the table.
+   * @param cell - the cell the removed block sat in
+   * @param childIds - the removed block's children
+   */
+  private adoptPromotedChildren(cell: HTMLElement, childIds: readonly string[]): void {
+    const container = cell.querySelector<HTMLElement>(`[${CELL_BLOCKS_ATTR}]`);
+
+    if (container === null) {
+      return;
+    }
+
+    for (const id of childIds) {
+      if (this.model.findCellForBlock(id) === null
+        && this.api.blocks.getById?.(id)?.parentId === this.tableBlockId
+        && this.findHolderInContainer(container, id) !== null) {
+        this.syncBlockToModel(cell, id);
+      }
+    }
   }
 
   /**
@@ -2602,7 +2626,7 @@ export class TableCellBlocks {
     event: {
       type: string;
       detail: {
-        target: { id: string; holder: HTMLElement };
+        target: { id: string; holder: HTMLElement; contentIds?: readonly string[] };
         index?: number;
         parentId?: string | null;
         replaySource?: 'history' | 'remote';

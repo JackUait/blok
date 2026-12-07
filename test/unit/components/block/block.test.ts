@@ -401,6 +401,37 @@ describe('Block', () => {
       expect(renderElement.innerHTML).toBe('new text');
     });
 
+    it('keeps the live root after the tool swaps its root twice in one observer batch', async () => {
+      const eventBus = new EventsDispatcher<BlokEventMap>();
+      const { block, toolInstance } = createBlock({ eventBus });
+      const swaps: MutationRecord[] = [];
+      const setData = (): void => {
+        const content = block.holder.querySelector('[data-blok-element-content]');
+        const old = content?.firstElementChild;
+        const next = document.createElement('div');
+
+        if (content === null || old === null || old === undefined) {
+          throw new Error('no tool root');
+        }
+        content.replaceChild(next, old);
+        swaps.push({
+          type: 'childList',
+          target: content,
+          addedNodes: [next] as unknown as NodeList,
+          removedNodes: [old] as unknown as NodeList,
+        } as unknown as MutationRecord);
+      };
+
+      Object.assign(toolInstance, { setData });
+      document.body.appendChild(block.holder);
+
+      await block.setData({ text: 'one' });
+      await block.setData({ text: 'two' });
+      eventBus.emit(RedactorDomChanged, { mutations: swaps });
+
+      expect(block.pluginsContent.isConnected).toBe(true);
+    });
+
     it('returns false for non-paragraph blocks with empty data', async () => {
       const renderElement = document.createElement('div');
 

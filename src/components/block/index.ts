@@ -840,6 +840,15 @@ export class Block extends EventsDispatcher<BlockEvents> {
       // markup. Same reason the constructor hydrates — this is the in-place
       // update path (undo/redo, a controlled host, api.blocks.update), which
       // deliberately does NOT recompose the Block.
+      // The Tool may also have swapped its root (the table does). Two swaps in
+      // one observer batch leave the mutation path holding a detached root,
+      // and then no later edit of the block reaches didMutated.
+      const root = this.toolRenderer.toolRenderedElement;
+
+      if (root !== null && !this.holder.contains(root)) {
+        this.toolRenderer.refreshToolRootElement(this.holder);
+        this.inputManager.dropCache();
+      }
       this.hydrateInlineTools();
       this.syncContentDirection();
     }

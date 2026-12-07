@@ -2040,6 +2040,31 @@ describe('TableCellSelection', () => {
       expect(onPlacementChange.mock.calls[0][1]).toBe('right');
     });
 
+    it('shows the current side as the Alignment row icon', () => {
+      const iconFor = (placement: 'bottom-right' | 'middle-center' | undefined, dir?: string): string | undefined => {
+        if (dir !== undefined) {
+          grid.setAttribute('dir', dir);
+        }
+
+        selection.destroy();
+        selection = new TableCellSelection({
+          grid,
+          i18n: mockI18n,
+          onPlacementChange: vi.fn(),
+          getCellPlacement: () => placement,
+        });
+        openCellMenu();
+
+        return (lastPopoverArgs?.items as Array<{ name?: string; icon?: string }>).find(item => item.name === 'cellPlacement')?.icon;
+      };
+
+      expect(iconFor('middle-center')).toBe(IconAlignCenter20);
+      expect(iconFor('bottom-right')).toBe(IconAlignRight20);
+      expect(iconFor(undefined)).toBe(IconAlignLeft20);
+      // Saved right is the grid's end, which an RTL table shows on the left.
+      expect(iconFor('bottom-right', 'rtl')).toBe(IconAlignLeft20);
+    });
+
     it('has no Alignment row when the table does not handle alignment', () => {
       openCellMenu();
 

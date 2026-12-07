@@ -1541,8 +1541,10 @@ export class TableCellSelection {
       const current = sideOf((origin ? this.getCellPlacement?.(origin.minRow, origin.minCol) : undefined) ?? 'top-left');
       const isRtl = getElementDirection(this.grid) === 'rtl';
 
+      const shownCurrent = isRtl ? mirrorSide(current) : current;
+
       placementItems.push({
-        icon: IconAlignLeft20,
+        icon: PLACEMENT_ROWS.find(row => row.side === shownCurrent)?.icon,
         title: this.i18n.t('tools.table.placement'),
         name: 'cellPlacement',
         children: {

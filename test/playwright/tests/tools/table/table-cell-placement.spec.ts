@@ -236,6 +236,19 @@ test.describe('Cell Placement', () => {
 
     await expect(cell.locator('[data-blok-table-cell-blocks]')).toHaveAttribute('data-blok-cell-placement', 'top-right');
 
+    // The Alignment row's own icon is the picked side's icon.
+    await expect(pill).toBeVisible();
+    await pill.click();
+    await alignment.hover();
+    await expect(rows).toHaveCount(3);
+    const iconOf = (item: Element): string | undefined => item.querySelector('svg')?.outerHTML;
+    const rowIcon = await alignment.evaluate(iconOf);
+
+    expect(rowIcon).toBeDefined();
+    expect(rowIcon).toBe(await rows.nth(2).evaluate(iconOf));
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+
     // A cell an older client saved as bottom-left keeps its bottom.
     const placed = getCell(page, 1, 1);
     const placedBox = await placed.boundingBox();

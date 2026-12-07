@@ -8,7 +8,7 @@ import { hiddenAncestors } from '../blockManager/new-block-placement';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 
-import { dropPeerPaddingOfRemovedColumn, gridWrapperItemOf, isPaddingCell, namesOnlyPaddingCells } from './grid-padding';
+import { dropPeerPaddingOfRemovedColumn, gridWrapperItemOf, isCellBlockList, isKeyedEntry, isPaddingCell, namesOnlyPaddingCells } from './grid-padding';
 import { CAPTURE_TIMEOUT_MS, TYPING_WINDOW_MS } from './serializer';
 import type { BlockPlacement, CaretSnapshot, CaretHistoryEntry, MoveHistoryEntry, MoveReplayCallback, SingleMoveEntry, UndoScopeType } from './types';
 
@@ -551,6 +551,19 @@ export class UndoHistory {
       if (this.namesOnlyBlocksThisUndoDeletes(item)) {
         return true;
       }
+    }
+
+    // A table cell's id of a kept block: dropped, the block is under the table
+    // with no cell, and nothing shows it.
+    if (isCellBlockList(item.parent) && item.content.getContent()
+      .some((value) => typeof value === 'string' && this.blockHoldsPeerContent(value))) {
+      return false;
+    }
+
+    // A kept grid row or cell keeps its own keys (`id`, its column order…):
+    // without them it reads back as a husk, not a row.
+    if (isKeyedEntry(item.parent) && this.holdsPeerItem(item.parent, new Set())) {
+      return false;
     }
 
     const owner = this.blockOwningKey(item);
@@ -1204,7 +1217,7 @@ export class UndoHistory {
 
     // Child blocks live in the blocks map, not below this type: the ids in a
     // `contentIds` array are the only link, so they are followed.
-    const namesChildBlocks = type instanceof Y.Array && type._item?.parentSub === 'contentIds';
+    const namesChildBlocks = type instanceof Y.Array && (type._item?.parentSub === 'contentIds' || isCellBlockList(type));
 
     return this.itemsOf(type).some((node) => {
       // A deleted item's children are deleted with it, so nothing below it is

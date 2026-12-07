@@ -56,7 +56,7 @@ import {
   updateHeadingStyles,
   updateTextSizeStyles,
 } from './table-operations';
-import { generateTableId, lacksTableIds, mergePaddedCells } from './table-ids';
+import { cellKey, generateTableId, isKeyedGrid, lacksTableIds, mergePaddedCells } from './table-ids';
 import { TableModel } from './table-model';
 import { remapSelectionRange } from './table-cell-selection';
 import { renderTablePreview } from './preview';
@@ -165,6 +165,15 @@ export class Table implements BlockTool {
   private readonly convertedBlocks = new Map<string, ConvertedBlock>();
 
   /**
+   * Blocks this editor's cells named before a peer's grid write, by
+   * `rowId:columnId`. Read by {@link dropBlocksOfRemovedCells}.
+   */
+  private readonly namedBeforePeerWrite = new Map<string, string>();
+
+  /** Whether the last stored data carried every cell's ids; see `isKeyedGrid`. */
+  private storedGridKeyed: boolean;
+
+  /**
    * Depth counter for structural operations (add/delete/move row/col).
    * When > 0, TableCellBlocks defers handleBlockMutation events to prevent
    * event cascade corruption during multi-step structural changes.
@@ -185,6 +194,7 @@ export class Table implements BlockTool {
     const normalized = normalizeTableData(data, this.config);
 
     this.initialContent = normalized.content;
+    this.storedGridKeyed = isKeyedGrid(data?.content);
     this.grid = new TableGrid({ readOnly });
     this.model = new TableModel(normalized, { mintId: generateTableId, seededRepair: true });
     this.idsToPersist = api.blocks.isApplyingRemoteChange && lacksTableIds(normalized.content);
@@ -1415,6 +1425,11 @@ export class Table implements BlockTool {
     const restoredIds = new Set<string>();
     const contentBefore = this.model.snapshot().content;
 
+    if (this.api.blocks.isApplyingRemoteChange && this.storedGridKeyed) {
+      this.rememberNamedCells();
+    }
+    this.storedGridKeyed = isKeyedGrid(newData.content);
+
     if (this.api.blocks.isSyncingFromYjs && !this.api.blocks.isApplyingRemoteChange) {
       // Capture local-undo additions before replacing the old cell snapshot.
       normalized.content.forEach((row, rowIndex) => {
@@ -1653,7 +1668,49 @@ export class Table implements BlockTool {
       this.cellBlocks?.fillCellsWithUnresolvedBlocks(paddedCells);
       this.cellBlocks?.yieldRepairsToPeers(restoredIds);
       this.cellBlocks?.yieldLostConversion();
+      this.dropBlocksOfRemovedCells();
     });
+  }
+
+  private rememberNamedCells(): void {
+    this.model.snapshot().content.flat().filter(isCellWithBlocks).forEach(cell => {
+      const key = cellKey(cell.rowId ?? '', cell.id ?? '');
+
+      cell.blocks.filter(id => !this.namedBeforePeerWrite.has(id)).forEach(id => this.namedBeforePeerWrite.set(id, key));
+    });
+  }
+
+  /**
+   * A peer's row or column delete merged with this editor's block in that row
+   * or column (a split, a new column's cell) leaves the block under the table
+   * with no cell. Nothing shows it, and save or a reload moves it out of the
+   * table. Delete it as the row or column delete would have.
+   *
+   * Only an editor whose cell named the block does this, so a peer block whose
+   * cell reference has not arrived yet is left alone. A block whose cell still
+   * exists is not touched. Cells are told apart by their stored ids only.
+   */
+  private dropBlocksOfRemovedCells(): void {
+    const tableId = this.blockId;
+
+    if (!this.storedGridKeyed) {
+      this.namedBeforePeerWrite.clear();
+
+      return;
+    }
+
+    const snapshot = this.model.snapshot().content.flat().filter(isCellWithBlocks);
+    const named = new Set(snapshot.flatMap(cell => cell.blocks));
+    const cells = new Set(snapshot.map(cell => cellKey(cell.rowId ?? '', cell.id ?? '')));
+    const orphans = [...this.namedBeforePeerWrite]
+      .filter(([id, key]) => !named.has(id) && !cells.has(key) && this.api.blocks.getById(id)?.parentId === tableId)
+      .map(([id]) => id);
+
+    this.namedBeforePeerWrite.clear();
+
+    if (orphans.length > 0 && tableId !== undefined) {
+      this.api.blocks.transactWithoutCapture?.(() => this.cellBlocks?.deleteBlocks(orphans, false));
+    }
   }
 
   public onPaste(event: HTMLPasteEvent): void {

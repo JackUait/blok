@@ -506,3 +506,45 @@ describe('concurrent undo — a table the peer restructured', () => {
     expect(rawContent(storeA)).toEqual(rawContent(storeB));
   });
 });
+
+describe('concurrent undo — a row whose cell block the peer typed in', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('keeps the row, its cell and the cell\'s reference to the block', () => {
+    const storeA = createStore(1);
+    const storeB = createStore(2);
+
+    storeA.fromJSON([
+      { id: 'T', type: 'table', data: grid(2, 2) },
+      ...['r0c0', 'r0c1', 'r1c0', 'r1c1'].map((id) => ({ ...paragraph(id, id), parent: 'T' })),
+    ]);
+    storeB.applyRemoteUpdate(storeA.encodeStateAsUpdate());
+
+    const historyA = new UndoHistory(storeA.undoScope, createMockBlok());
+
+    storeA.addBlockAt(paragraph('a-new0', ''), { parentId: 'T', afterId: 'r1c1' });
+    storeA.addBlockAt(paragraph('a-new1', ''), { parentId: 'T', afterId: 'a-new0' });
+    edit(storeA, (model) => {
+      model.addRow(2);
+      model.addBlockToCell(2, 0, 'a-new0');
+      model.addBlockToCell(2, 1, 'a-new1');
+    });
+    historyA.stopCapturing();
+    sync(storeA, storeB);
+    storeB.updateBlockData('a-new0', 'text', 'typed by B');
+    sync(storeA, storeB);
+
+    historyA.undo();
+    sync(storeA, storeB);
+
+    expect(blocksGrid(storeA)[2]?.[0]).toBe('a-new0');
+    expect(textOf(storeA, 'a-new0')).toBe('typed by B');
+    expect(rawContent(storeA)).toEqual(rawContent(storeB));
+  });
+});

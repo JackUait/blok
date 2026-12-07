@@ -34,6 +34,24 @@ const wrapperOf = (type: { _item: Y.Item | null }, key: string): Y.Map<unknown> 
 };
 
 /**
+ * Whether this map is a row of a keyed grid, or a cell of such a row.
+ * @param type - any shared type
+ */
+export const isKeyedEntry = (type: unknown): type is Y.Map<unknown> => {
+  const container = type instanceof Y.Map ? type._item?.parent : null;
+
+  return container instanceof Y.Map && wrapperOf(container, GRID_ROWS_KEY) !== null;
+};
+
+/**
+ * Whether this type is a table cell's `blocks` list: the ids of the child
+ * blocks the cell shows. Like `contentIds`, it is the only link to them.
+ * @param type - any shared type
+ */
+export const isCellBlockList = (type: unknown): type is Y.Array<unknown> =>
+  type instanceof Y.Array && type._item?.parentSub === 'blocks' && isKeyedEntry(type._item.parent);
+
+/**
  * Whether this order-array item only names padding cells of its row, or
  * cells this editor holds. A key is only a pointer: a cell this editor holds
  * is judged on its own when its row's cell map is walked.

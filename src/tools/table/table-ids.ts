@@ -60,6 +60,14 @@ export { alignRowsToColumns };
 
 export const ensureTableIds = (grid: CellContent[][]): CellContent[][] => ensureTableIdsWith(grid, generateTableId);
 
+/**
+ * Whether every stored cell carries its row and column ids. A grid that does
+ * not gets ids minted on load, and those differ per editor.
+ */
+export const isKeyedGrid = (stored: unknown): boolean =>
+  Array.isArray(stored) && stored.every((row: unknown) => Array.isArray(row) && row.every((cell: unknown) =>
+    typeof cell === 'object' && cell !== null && isId((cell as CellContent).id) && isId((cell as CellContent).rowId)));
+
 /** Key of a cell by its row and column ids, as `mergePaddedCells` returns them. */
 export const cellKey = (rowId: string, columnId: string): string => `${rowId}:${columnId}`;
 

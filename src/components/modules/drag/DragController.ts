@@ -8,6 +8,7 @@ import { highlightBlockArrival } from '../../utils/highlight-block-arrival';
 import { hide as hideTooltip } from '../../utils/tooltip';
 
 import { addColumnToList, wrapInNewColumnList } from '../../../tools/column-drop';
+import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { INDENT_PER_LEVEL } from '../../../tools/list/constants';
 import { LIST_TEST_IDS } from '../../../tools/list/dom-builder';
 import { DragA11y } from './a11y/DragA11y';
@@ -1137,6 +1138,9 @@ export class DragController extends Module {
     }
 
     const movedBlockIds = new Set(result.movedBlocks.map(b => b.id));
+    // A table or database orders its children by its own model, not the flat
+    // array, so re-placing a holder that rode along in its grid would reorder it.
+    const movedSelfPlacing = result.movedBlocks.filter(b => SELF_PLACING_PARENTS.has(b.name));
     const reparentedBlocks: Block[] = [];
     const affectedParentIds = new Set<string>();
     // List blocks whose structural parent this drop actually CHANGED. Only these
@@ -1149,6 +1153,9 @@ export class DragController extends Module {
       // Skip blocks whose parent is also being moved — their internal hierarchy is preserved
       const parentIsBeingMoved = movedBlock.parentId !== null && movedBlockIds.has(movedBlock.parentId);
 
+      if (parentIsBeingMoved && movedSelfPlacing.some(owner => owner.holder.contains(movedBlock.holder))) {
+        continue;
+      }
       if (parentIsBeingMoved) {
         // The physical move() displaced this block's DOM holder from its parent's
         // [data-blok-toggle-children] container. Re-establish DOM placement without

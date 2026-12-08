@@ -1,4 +1,4 @@
-import { expect, onTestFinished } from 'vitest';
+import { afterEach, expect, onTestFinished } from 'vitest';
 import * as matchers from '@testing-library/jest-dom/matchers';
 import { vi } from 'vitest';
 
@@ -76,4 +76,14 @@ if (hasDom && typeof window.Range.prototype.getClientRects !== 'function') {
 // which must not strip the baseline back out.
 if (hasDom && typeof window.Element.prototype.scrollIntoView !== 'function') {
   window.Element.prototype.scrollIntoView = vi.fn();
+}
+
+// A destroyed popover with a visible box stays in the page up to 400ms for its
+// exit motion. The next test in the file would find its rows by a document-wide
+// query and click a dead menu. Hooks run in stack order, so a file's own
+// afterEach (editor.destroy) runs before this one. show() re-mounts a removed card.
+if (hasDom) {
+  afterEach(() => {
+    document.querySelectorAll('[data-blok-popover][data-state="closed"]').forEach((popover) => popover.remove());
+  });
 }

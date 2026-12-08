@@ -82,8 +82,12 @@ if (hasDom && typeof window.Element.prototype.scrollIntoView !== 'function') {
 // exit motion. The next test in the file would find its rows by a document-wide
 // query and click a dead menu. Hooks run in stack order, so a file's own
 // afterEach (editor.destroy) runs before this one. show() re-mounts a removed card.
+// Uses the document from load time: some files vi.stubGlobal('document') with
+// a plain object that has no querySelectorAll.
 if (hasDom) {
+  const realDocument = document;
+
   afterEach(() => {
-    document.querySelectorAll('[data-blok-popover][data-state="closed"]').forEach((popover) => popover.remove());
+    realDocument.querySelectorAll('[data-blok-popover][data-state="closed"]').forEach((popover) => popover.remove());
   });
 }

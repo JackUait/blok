@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/html-vite';
 import { userEvent, waitFor, expect } from 'storybook/test';
 
-import { createEditorContainer, simulateClick, waitForToolbar, TOOLBAR_TESTID, triggerSelectAll } from './helpers';
+import { createEditorContainer, simulateClick, waitForEditorReady, waitForToolbar, TOOLBAR_TESTID, triggerSelectAll } from './helpers';
 import type { EditorFactoryOptions } from './helpers';
 
 import type { OutputData } from '@/types';
@@ -377,6 +377,8 @@ export const NewBlockAnimation: Story = {
       );
       // Wait for toolbar to be created (happens in requestIdleCallback)
       await waitForToolbar(canvasElement);
+      // The toolbar can draw before the editor is ready; Enter is dropped until then.
+      await waitForEditorReady(canvasElement);
     });
 
     await step('Focus last block and press Enter to create new block', async () => {
@@ -385,21 +387,25 @@ export const NewBlockAnimation: Story = {
       const lastBlock = blocks[blocks.length - 1];
       const contentEditable = lastBlock?.querySelector(CONTENTEDITABLE_SELECTOR);
 
-      if (contentEditable) {
-        simulateClick(contentEditable);
-        // Wait a bit for focus to be established
-        await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(contentEditable).toBeInTheDocument();
 
-        const selection = window.getSelection();
-        const range = document.createRange();
-
-        range.selectNodeContents(contentEditable);
-        range.collapse(false);
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-
-        await userEvent.keyboard('{Enter}');
+      if (!contentEditable) {
+        return;
       }
+
+      simulateClick(contentEditable);
+      // Wait a bit for focus to be established
+      await new Promise((resolve) => setTimeout(resolve, 100));
+
+      const selection = window.getSelection();
+      const range = document.createRange();
+
+      range.selectNodeContents(contentEditable);
+      range.collapse(false);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+
+      await userEvent.keyboard('{Enter}');
 
       await waitFor(
         () => {

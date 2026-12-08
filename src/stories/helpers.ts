@@ -241,6 +241,40 @@ export const waitForToolbar = (container: Element, timeout = 3000): Promise<Elem
 };
 
 /**
+ * Waits until the story's editor has resolved `isReady`.
+ * Blocks and the toolbar can be in the DOM before that, and keys pressed
+ * then are dropped.
+ * @param container - The canvas element that holds the story container
+ * @param timeout - Maximum time to wait in ms (default: 5000)
+ */
+export const waitForEditorReady = (container: Element, timeout = 5000): Promise<Blok> => {
+  return new Promise((resolve, reject) => {
+    const startTime = Date.now();
+
+    const check = (): void => {
+      const storyContainer: EditorContainer | null = container.querySelector('[data-story-container]');
+      const editor = storyContainer?.__blokEditor;
+
+      if (editor) {
+        resolve(editor);
+
+        return;
+      }
+
+      if (Date.now() - startTime >= timeout) {
+        reject(new Error(`Editor not ready within ${timeout}ms`));
+
+        return;
+      }
+
+      setTimeout(check, 50);
+    };
+
+    check();
+  });
+};
+
+/**
  * Key codes used for keyboard event simulation
  */
 const KEY_CODES: Record<string, number> = {

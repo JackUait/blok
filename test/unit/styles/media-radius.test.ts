@@ -149,7 +149,6 @@ const RADII: Array<[string, string, string]> = [
   ['styles/audio.css', '[data-blok-tool="audio"] .blok-audio-error-state', role('block')],
   ['styles/audio.css', '[data-blok-tool="audio"] .blok-audio-retry', role('control')],
   ['styles/embed.css', '[data-blok-tool="embed"] [data-role="embed-aspect"]', role('block')],
-  ['styles/embed.css', '[data-blok-tool="embed"] [data-role="embed-aspect"][data-corners="square"]', '0'],
   ['styles/embed.css', '[data-blok-tool="embed"] .blok-embed-toolbar', role('surface')],
   ['styles/embed.css', '[data-blok-tool="embed"] .blok-embed-toolbar button', nested('control')],
   ['styles/embed.css', '[data-blok-tool="embed"] .blok-embed-toolbar__align-popover', role('surface')],

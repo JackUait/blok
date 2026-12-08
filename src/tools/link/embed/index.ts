@@ -1014,9 +1014,6 @@ export class Embed implements BlockTool {
     const aspect = document.createElement('div');
 
     aspect.setAttribute('data-role', 'embed-aspect');
-    if (registryEntry(this.data.service)?.squareFrame === true) {
-      aspect.setAttribute('data-corners', 'square');
-    }
     aspect.style.position = 'relative';
     aspect.style.width = '100%';
 

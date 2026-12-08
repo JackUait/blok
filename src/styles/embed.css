@@ -20,10 +20,6 @@
   border-radius: var(--blok-radius-block);
 }
 
-[data-blok-tool="embed"] [data-role="embed-aspect"][data-corners="square"] {
-  border-radius: 0;
-}
-
 [data-blok-tool="embed"] [data-role="embed-aspect"] iframe {
   display: block;
 }

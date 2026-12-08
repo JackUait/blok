@@ -264,7 +264,7 @@ Every rounded thing in Blok, now and in future, takes its corner from these rule
 3. **Otherwise the short side decides.** Up to 20px → 4. 21–34px → 6. 35px and up → 10. Menu rows stay 6 at any height.
 4. **Fields are 7** at any height (a 6 fill inside a 1px line).
 5. **Pills stay pills**: chips, status labels, switches, avatars, colour dots. A button is never a pill; it takes rule 3.
-6. **Blocks are 10** (code, bookmark, callout, board cards, media). The tabs block frame is 16. One exception (USER, 2026-12-08): a Google Drive embed frame is square, because Drive's "Open in new tab" does nothing inside a rounded clip. A registry entry asks for it with `squareFrame`.
+6. **Blocks are 10** (code, bookmark, callout, board cards, media). The tabs block frame is 16.
 7. **The selected-block tint is a flat 4**, whatever the block's own frame.
 8. **Checkboxes are 1.5.**
 9. **Like parts share one corner.** Repeated parts of the same kind and size in one card (tiles, tabs, a row's buttons) all take the smallest corner any of them gets, so a grid never rounds its edge tiles differently.

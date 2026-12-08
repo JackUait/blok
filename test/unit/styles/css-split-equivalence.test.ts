@@ -2144,8 +2144,6 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const TABS_OPEN_TOP_AND_SIDE_BYTES = 7_178;
     // Menu gap rules (CLAUDE.md): gap tokens, the shared label and line rules, database label gaps. Measured growth.
     const MENU_GAP_RULES_BYTES = 8_883;
-    // Square Google Drive embed frames (its "Open in new tab" fails in a rounded clip). Measured growth.
-    const EMBED_SQUARE_FRAME_BYTES = 72;
     // file.css: the object on a file card — pages, editor tab, filmstrip, record, folder, punch card (measured file.css growth).
     const FILE_CARD_OBJECT_BYTES = 27_626;
     // emoji-picker.css: the database icon pickers' keyboard highlight (measured emoji-picker.css growth).
@@ -2850,8 +2848,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + TABLE_REFERENCE_LOOK_BYTES
       + MENU_INK_ALIGNMENT_BYTES
       + TABS_OPEN_TOP_AND_SIDE_BYTES
-      + MENU_GAP_RULES_BYTES
-      + EMBED_SQUARE_FRAME_BYTES;
+      + MENU_GAP_RULES_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

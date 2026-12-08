@@ -82,11 +82,6 @@ export interface EmbedService {
    * the provider could then do. The iframe-sandbox law pins this.
    */
   popupsEscapeSandbox?: boolean;
-  /**
-   * Frame keeps square corners. Google Drive's "Open in new tab" button does
-   * nothing when its frame sits inside a rounded clip.
-   */
-  squareFrame?: boolean;
 }
 
 export interface EmbedMatch {
@@ -293,7 +288,6 @@ export const EMBED_SERVICES: Record<string, EmbedService> = {
     minWidth: 320,
     height: 480,
     resizableHeight: true,
-    squareFrame: true,
   },
   googledrivefolder: {
     title: 'Google Drive',

@@ -141,10 +141,10 @@ describe('the playground header', () => {
     vi.clearAllMocks();
   });
 
-  it('shows the logo in both themes', () => {
+  it('shows Blok on the home tile', () => {
     const html = readFileSync(join(repoRoot, 'index.html'), 'utf8');
-    expect(html).toContain('src="/blok-logo-light.svg"');
-    expect(html).toContain('src="/blok-logo-dark.svg"');
+    const tile = html.match(/<a class="playground-wordmark[^"]*"[\s\S]*?<\/a>/)?.[0] ?? '';
+    expect(tile).toContain('data-blok-character-part="body"');
     expect(html).not.toContain('/blok-mark.png');
   });
 

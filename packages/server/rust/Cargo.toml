@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "3.0.0"
+version = "3.0.1"
 repository = "https://github.com/JackUait/blok"
 edition = "2024"
 rust-version = "1.99"
@@ -12,37 +12,37 @@ publish = false
 
 # blok-mcp, blok-server and the crates they need. The release moves every pin to its version.
 [workspace.dependencies]
-blok-auth = { path = "crates/auth", version = "=3.0.0" }
-blok-blob = { path = "crates/blob", version = "=3.0.0" }
-blok-blokagent = { path = "crates/blokagent", version = "=3.0.0" }
-blok-blokdocs = { path = "crates/blokdocs", version = "=3.0.0" }
-blok-blokserver = { path = "crates/blokserver", version = "=3.0.0" }
-blok-blokserver-ticket = { path = "crates/blokserver-ticket", version = "=3.0.0" }
-blok-collab = { path = "crates/collab", version = "=3.0.0" }
-blok-collab-collabhttp = { path = "crates/collab-collabhttp", version = "=3.0.0" }
-blok-collab-convert = { path = "crates/collab-convert", version = "=3.0.0" }
-blok-collab-docendpoint = { path = "crates/collab-docendpoint", version = "=3.0.0" }
-blok-collab-journal = { path = "crates/collab-journal", version = "=3.0.0" }
-blok-collab-operation = { path = "crates/collab-operation", version = "=3.0.0" }
-blok-collab-room = { path = "crates/collab-room", version = "=3.0.0" }
-blok-collab-synchttp = { path = "crates/collab-synchttp", version = "=3.0.0" }
-blok-collab-wire = { path = "crates/collab-wire", version = "=3.0.0" }
-blok-collab-workingset = { path = "crates/collab-workingset", version = "=3.0.0" }
-blok-dotnet = { path = "crates/dotnet", version = "=3.0.0" }
-blok-framecheck = { path = "crates/framecheck", version = "=3.0.0" }
-blok-http = { path = "crates/http", version = "=3.0.0" }
-blok-jsjson = { path = "crates/jsjson", version = "=3.0.0" }
-blok-jsruntime = { path = "crates/jsruntime", version = "=3.0.0" }
-blok-lib0 = { path = "crates/lib0", version = "=3.0.0" }
-blok-mcp = { path = "crates/mcp", version = "=3.0.0" }
-blok-mediatype = { path = "crates/mediatype", version = "=3.0.0" }
-blok-outbound = { path = "crates/outbound", version = "=3.0.0" }
-blok-route = { path = "crates/route", version = "=3.0.0" }
-blok-server = { path = "crates/blok-server", version = "=3.0.0" }
-blok-ticket = { path = "crates/ticket", version = "=3.0.0" }
-blok-unfurl = { path = "crates/unfurl", version = "=3.0.0" }
-blok-ws = { path = "crates/ws", version = "=3.0.0" }
-blok-yjs = { path = "crates/yjs", version = "=3.0.0" }
+blok-auth = { path = "crates/auth", version = "=3.0.1" }
+blok-blob = { path = "crates/blob", version = "=3.0.1" }
+blok-blokagent = { path = "crates/blokagent", version = "=3.0.1" }
+blok-blokdocs = { path = "crates/blokdocs", version = "=3.0.1" }
+blok-blokserver = { path = "crates/blokserver", version = "=3.0.1" }
+blok-blokserver-ticket = { path = "crates/blokserver-ticket", version = "=3.0.1" }
+blok-collab = { path = "crates/collab", version = "=3.0.1" }
+blok-collab-collabhttp = { path = "crates/collab-collabhttp", version = "=3.0.1" }
+blok-collab-convert = { path = "crates/collab-convert", version = "=3.0.1" }
+blok-collab-docendpoint = { path = "crates/collab-docendpoint", version = "=3.0.1" }
+blok-collab-journal = { path = "crates/collab-journal", version = "=3.0.1" }
+blok-collab-operation = { path = "crates/collab-operation", version = "=3.0.1" }
+blok-collab-room = { path = "crates/collab-room", version = "=3.0.1" }
+blok-collab-synchttp = { path = "crates/collab-synchttp", version = "=3.0.1" }
+blok-collab-wire = { path = "crates/collab-wire", version = "=3.0.1" }
+blok-collab-workingset = { path = "crates/collab-workingset", version = "=3.0.1" }
+blok-dotnet = { path = "crates/dotnet", version = "=3.0.1" }
+blok-framecheck = { path = "crates/framecheck", version = "=3.0.1" }
+blok-http = { path = "crates/http", version = "=3.0.1" }
+blok-jsjson = { path = "crates/jsjson", version = "=3.0.1" }
+blok-jsruntime = { path = "crates/jsruntime", version = "=3.0.1" }
+blok-lib0 = { path = "crates/lib0", version = "=3.0.1" }
+blok-mcp = { path = "crates/mcp", version = "=3.0.1" }
+blok-mediatype = { path = "crates/mediatype", version = "=3.0.1" }
+blok-outbound = { path = "crates/outbound", version = "=3.0.1" }
+blok-route = { path = "crates/route", version = "=3.0.1" }
+blok-server = { path = "crates/blok-server", version = "=3.0.1" }
+blok-ticket = { path = "crates/ticket", version = "=3.0.1" }
+blok-unfurl = { path = "crates/unfurl", version = "=3.0.1" }
+blok-ws = { path = "crates/ws", version = "=3.0.1" }
+blok-yjs = { path = "crates/yjs", version = "=3.0.1" }
 
 [workspace.lints.rust]
 unsafe_code = "deny"

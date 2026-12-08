@@ -107,7 +107,8 @@ describe('brand mark for a site address', () => {
     const unknown = BRAND_MARK_SERVICES.flatMap((service) =>
       [...EMBED_SERVICES[service].regex.source.matchAll(/[a-z0-9-]+(?:\\\.[a-z0-9-]+)+/g)]
         .map((match) => match[0].replace(/\\\./g, '.'))
-        .filter((host) => !host.endsWith('.php') && host !== 'docs.google.com')
+        // music.yandex ends in an alternation of country domains (tested below).
+        .filter((host) => !host.endsWith('.php') && host !== 'docs.google.com' && host !== 'music.yandex')
         .filter((host) => slugFor(`https://${host}/`) !== brandMarkSlug(service))
         .map((host) => `${service}: ${host}`)
     );
@@ -177,6 +178,49 @@ describe('brand marks drawn from other sources', () => {
     expect(brandMarkTile('flourish')).toEqual({ tone: 'ink' });
     expect(brandMarkTile('datawrapper')).toEqual({ tone: 'ink' });
     expect(brandMarkTile('desmos')).toBeNull();
+  });
+
+  it('names the providers whose marks come from their own files, logo files, or a drawing of their icon', () => {
+    const services = ['vidyard', 'coub', 'yandexmusic', 'felt', 'mentimeter', 'anghami', 'boomplay', 'kakaotv', 'vidio', 'tencentvideo', 'smotrim', 'acast', 'bitchute', 'podbean', 'kinescope', 'youku', 'plunker'];
+
+    expect(services.filter((service) => brandMarkSlug(service) !== service || brandMarkSvg(service) === null)).toEqual([]);
+    expect(slugFor('https://share.vidyard.com/')).toBe('vidyard');
+    expect(slugFor('https://coub.com/')).toBe('coub');
+    expect(slugFor('https://www.felt.com/')).toBe('felt');
+    expect(slugFor('https://www.mentimeter.com/')).toBe('mentimeter');
+    expect(slugFor('https://play.anghami.com/')).toBe('anghami');
+    expect(slugFor('https://www.boomplay.com/')).toBe('boomplay');
+    expect(slugFor('https://tv.kakao.com/')).toBe('kakaotv');
+    expect(slugFor('https://www.vidio.com/')).toBe('vidio');
+    expect(slugFor('https://m.v.qq.com/')).toBe('tencentvideo');
+    expect(slugFor('https://smotrim.ru/')).toBe('smotrim');
+    expect(slugFor('https://shows.acast.com/')).toBe('acast');
+    expect(slugFor('https://www.bitchute.com/')).toBe('bitchute');
+    expect(slugFor('https://www.podbean.com/')).toBe('podbean');
+    expect(slugFor('https://kinescope.io/')).toBe('kinescope');
+    expect(slugFor('https://v.youku.com/')).toBe('youku');
+    expect(slugFor('https://embed.plnkr.co/')).toBe('plunker');
+  });
+
+  it('knows Yandex Music on each country domain, and never gives all of Yandex or Kakao or QQ its mark', () => {
+    expect(['ru', 'com', 'kz', 'by', 'uz'].map((tld) => slugFor(`https://music.yandex.${tld}/`))).toEqual(Array(5).fill('yandexmusic'));
+    expect(slugFor('https://yandex.ru/')).toBeNull();
+    expect(slugFor('https://kakao.com/')).toBeNull();
+    expect(slugFor('https://qq.com/')).toBeNull();
+  });
+
+  it('shows the new one-colour marks on their brand tiles', () => {
+    expect(brandMarkTile('vidio')).toEqual({ tone: 'dark', color: '#FC0F3A' });
+    expect(brandMarkTile('coub')).toEqual({ tone: 'dark', color: '#0332FF' });
+    expect(brandMarkTile('kakaotv')).toEqual({ tone: 'light', color: '#FAE100' });
+    expect(brandMarkTile('acast')).toEqual({ tone: 'ink' });
+    expect(brandMarkTile('youku')).toBeNull();
+  });
+
+  it('keeps the holes of a mark whose shapes are cut out by the even-odd rule', () => {
+    expect(brandMarkSvg('coub')).toContain('fill-rule="evenodd"');
+    expect(brandMarkSvg('acast')).toContain('fill-rule="evenodd"');
+    expect(brandMarkSvg('vidio')).not.toContain('fill-rule');
   });
 
   it('holds only inert shapes, so a bundled drawing can never run code or load anything', () => {

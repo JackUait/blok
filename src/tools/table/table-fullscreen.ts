@@ -413,7 +413,7 @@ export class TableFullscreen {
     this.header.replaceChildren(...this.headerParts);
     this.syncTitle(title);
     this.syncSize();
-    this.sizeButton.disabled = this.options.isReadOnly();
+    this.syncReadOnly();
     this.sizeWatch.observe(source, { childList: true, subtree: true });
 
     const backdrop = document.createElement('div');
@@ -510,6 +510,16 @@ export class TableFullscreen {
 
       return Promise.all(closing.animations.map(a => a.finished));
     }).then(() => this.finishClose(), () => undefined);
+  }
+
+  /** The table calls this when read-only flips, since the modal may stay open across it. */
+  public syncReadOnly(): void {
+    const readOnly = this.options.isReadOnly();
+
+    if (readOnly) {
+      this.endSizeEdit();
+    }
+    this.sizeButton.disabled = readOnly;
   }
 
   /**

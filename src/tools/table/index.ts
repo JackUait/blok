@@ -1178,6 +1178,10 @@ export class Table implements BlockTool {
       this.keyboardNavCleanup = setupKeyboardNavigation(gridEl, this.cellBlocks);
       this.subsystems.initAll(gridEl);
     }
+
+    if (this.fullscreen.isOpen) {
+      this.fullscreen.syncReadOnly();
+    }
   }
 
   /**

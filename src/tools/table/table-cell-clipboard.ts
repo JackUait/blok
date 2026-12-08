@@ -573,9 +573,17 @@ export function buildClipboardPlainText(payload: TableCellsClipboard): string {
       row
         .map((cell) => cell.covered === true
           ? ''
-          : flattenClipboardBlocks(cell.blocks).map(extractBlockPlainText).join(' ')).join('\t')
+          : quoteTsvField(flattenClipboardBlocks(cell.blocks).map(extractBlockPlainText).join(' '))).join('\t')
     )
     .join('\n');
+}
+
+/**
+ * Spreadsheet-style quoting: a tab or line break inside a cell would
+ * otherwise read as a column or row separator. {@link splitTsv} reads it back.
+ */
+function quoteTsvField(text: string): string {
+  return /[\t\r\n"]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
 export { ALLOWED_MARK_STYLE_PROPS } from '../../shared/table/cell-sanitize';

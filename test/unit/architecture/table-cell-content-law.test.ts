@@ -81,10 +81,10 @@ const EXEMPT_SITES: ExemptSite[] = [
   },
   {
     file: 'src/tools/table/table-cell-clipboard.ts',
-    snippet: ".join(' ')).join('\\t')",
+    snippet: ".join(' '))).join('\\t')",
     reason:
-      'buildClipboardPlainText feeds the text/plain TSV channel — cells cannot ' +
-      'contain newlines and plain text carries no list structure by definition',
+      'buildClipboardPlainText feeds the text/plain TSV channel — a cell is one ' +
+      'quoted field and plain text carries no list structure by definition',
   },
   {
     file: 'src/tools/table/table-core.ts',

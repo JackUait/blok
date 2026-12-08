@@ -91,7 +91,7 @@ describe('text/plain of copied cells keeps one field per cell', () => {
 
     expect(grid?.rows).toBe(1);
     expect(grid?.cols).toBe(2);
-    expect(grid?.cells[0][0].blocks.map(block => block.data.text)).toEqual(['a\nb']);
+    expect(grid?.cells[0][0].blocks.map(block => block.data.text)).toEqual(['a', 'b']);
     expect(grid?.cells[0][1].blocks.map(block => block.data.text)).toEqual(['B']);
   });
 });

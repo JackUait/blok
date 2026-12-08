@@ -306,7 +306,12 @@ function extractBlockHtml(block: ClipboardBlockData): string {
  * Strip HTML tags from a string, returning only the visible text content.
  */
 function stripHtmlTags(html: string): string {
-  return parseUntrustedHtml(html).textContent ?? '';
+  const root = parseUntrustedHtml(html);
+
+  // textContent drops <br> with no gap. A space, not "\n": the TSV has no quoting, so "\n" would split the row.
+  root.querySelectorAll('br').forEach(br => br.replaceWith(' '));
+
+  return root.textContent ?? '';
 }
 
 /**

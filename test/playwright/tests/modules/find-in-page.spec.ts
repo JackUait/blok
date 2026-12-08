@@ -228,13 +228,62 @@ test.describe('find in page', () => {
       const frame = page.frameLocator('iframe[title="Embedded frame"]');
 
       await frame.getByRole('button', { name: 'Play' }).click();
-      // The page takes focus back one task after the click. A key sent before that lands in the frame.
+      // The page takes focus back once the pointer leaves the frame. A key sent before that lands in the frame.
+      await page.mouse.move(0, 0);
       await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe('IFRAME');
       await page.keyboard.press(FIND_KEY);
 
       await expect(page.getByTestId('find-input')).toBeFocused();
       // Handing focus back must not cost the click that the frame got.
       await expect(frame.getByRole('button', { name: 'Playing' })).toBeVisible();
+    });
+
+    // Google Drive's "Open in new tab" drops a click whose frame lost focus mid-press.
+    test('a click held down inside an embedded frame keeps the frame focused until it lands', async ({ page }) => {
+      await page.evaluate(async () => {
+        document.getElementById('blok')?.remove();
+        const holder = document.createElement('div');
+
+        holder.id = 'blok';
+        document.body.appendChild(holder);
+
+        class FrameTool {
+          public render(): HTMLElement {
+            const frame = document.createElement('iframe');
+
+            frame.title = 'Embedded frame';
+            frame.srcdoc = [
+              '<button>Open</button><script>',
+              'const b = document.querySelector("button"); let armed = false;',
+              'b.addEventListener("mousedown", () => { armed = true; });',
+              'window.addEventListener("blur", () => { armed = false; });',
+              'b.addEventListener("click", () => { if (armed) b.textContent = "Opened"; });',
+              '</script>',
+            ].join('');
+
+            return frame;
+          }
+
+          public save(): Record<string, never> {
+            return {};
+          }
+        }
+
+        const blok = new window.Blok({
+          holder: 'blok',
+          tools: { frame: FrameTool },
+          data: { blocks: [{ id: 'f', type: 'frame', data: {} }] },
+        });
+
+        window.blokInstance = blok;
+        await blok.isReady;
+      });
+
+      const frame = page.frameLocator('iframe[title="Embedded frame"]');
+
+      await frame.getByRole('button', { name: 'Open' }).click({ delay: 150 });
+
+      await expect(frame.getByRole('button', { name: 'Opened' })).toBeVisible();
     });
 
     test('Mod+F inside the editor opens the find bar and prevents the browser find', async ({ page }) => {

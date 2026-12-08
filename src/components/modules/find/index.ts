@@ -602,17 +602,22 @@ export class Find extends Module {
    * The frame's own keyboard controls are the cost.
    */
   private readonly onWindowBlur = (): void => {
-    // Chromium ignores blur() on the frame inside this event and its microtasks; a new task works.
-    setTimeout(() => {
-      const active = document.activeElement;
+    // Wait for the pointer to come back to the page. A blur while a button in the
+    // frame is still pressed cancels its click (Google Drive's "Open in new tab").
+    this.listeners.on(document, 'pointermove', this.onPointerBackOnPage, true);
+  };
 
-      if (this.isDestroyed || !(active instanceof HTMLIFrameElement) || !this.Blok.UI.nodes.wrapper.contains(active)) {
-        return;
-      }
+  private readonly onPointerBackOnPage = (): void => {
+    this.listeners.off(document, 'pointermove', this.onPointerBackOnPage, true);
 
-      Find.lastActive = this;
-      active.blur();
-    }, 0);
+    const active = document.activeElement;
+
+    if (this.isDestroyed || !(active instanceof HTMLIFrameElement) || !this.Blok.UI.nodes.wrapper.contains(active)) {
+      return;
+    }
+
+    Find.lastActive = this;
+    active.blur();
   };
 
   private readonly onDocumentKeydown = (event: Event): void => {

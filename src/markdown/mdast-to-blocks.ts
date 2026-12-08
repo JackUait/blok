@@ -635,7 +635,7 @@ function handleTable(table: Table, ctx: ConvertContext): OutputBlockData[] {
     id: tableId,
     type: 'table',
     data: {
-      withHeadings: !headless && rows.length > 1,
+      withHeadings: !headless,
       withHeadingColumn: false,
       content,
     },

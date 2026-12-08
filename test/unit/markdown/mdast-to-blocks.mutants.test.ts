@@ -679,7 +679,7 @@ describe('mdastToBlocks — list items', () => {
 });
 
 describe('mdastToBlocks — tables', () => {
-  it('marks a single-row table as having no headings', () => {
+  it('reads a single-row table as its heading row, the way the exporter writes one', () => {
     const tree: Root = {
       type: 'root',
       children: [{
@@ -698,7 +698,7 @@ describe('mdastToBlocks — tables', () => {
     const blocks = mdastToBlocks(tree);
 
     expect(blocks[0].type).toBe('table');
-    expect(blocks[0].data.withHeadings).toBe(false);
+    expect(blocks[0].data.withHeadings).toBe(true);
     expect(blocks[0].data.withHeadingColumn).toBe(false);
   });
 

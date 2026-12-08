@@ -338,13 +338,18 @@ describe('convert-html block builder mutants', () => {
       ]);
     });
 
-    it('converts a table with no rows at all', () => {
-      expect(run('<table></table>')).toStrictEqual([
-        {
-          id: 'table-1',
-          type: 'table',
-          data: { withHeadings: false, withHeadingColumn: false, content: [] },
-        },
+    it.each([
+      ['no rows', '<table></table>'],
+      ['only empty rows', '<table><tr></tr></table>'],
+    ])('drops a table with %s, so the editor does not open it as a default grid', (_name, html) => {
+      expect(run(`${html}<p>after</p>`)).toStrictEqual([
+        { id: 'paragraph-1', type: 'paragraph', data: { text: 'after' } },
+      ]);
+    });
+
+    it('keeps the caption of a table with no cells', () => {
+      expect(run('<table><caption>Title</caption></table>')).toStrictEqual([
+        { id: 'paragraph-1', type: 'paragraph', data: { text: 'Title' } },
       ]);
     });
 
@@ -365,12 +370,16 @@ describe('convert-html block builder mutants', () => {
     });
 
     it('appends a childless table after earlier blocks', () => {
-      expect(run('<p>before</p><table></table>')).toStrictEqual([
+      expect(run('<p>before</p><table><tr><td></td></tr></table>')).toStrictEqual([
         { id: 'paragraph-1', type: 'paragraph', data: { text: 'before' } },
         {
           id: 'table-1',
           type: 'table',
-          data: { withHeadings: false, withHeadingColumn: false, content: [] },
+          data: {
+            withHeadings: false,
+            withHeadingColumn: false,
+            content: [[{ blocks: [], color: null, textColor: null }]],
+          },
         },
       ]);
     });

@@ -291,13 +291,19 @@ function convertTable(
 
   unwrapCellHeadingsAndQuotes(tableEl);
 
-  const tableId = nextId('table');
   const rows = ownPastedRows(tableEl);
   const grid = mapPastedTableCells<GridSlot>(rows, {
     cell: (el, span) => ({ kind: 'cell', el: el as HTMLElement, ...span }),
     covered: (origin) => ({ kind: 'covered', origin }),
     filler: () => ({ kind: 'filler' }),
   });
+
+  // The table tool opens a cell-less table as a new default grid.
+  if (grid.every((row) => row.length === 0)) {
+    return;
+  }
+
+  const tableId = nextId('table');
   const direction = pastedGridDirection(tableEl);
   const content = grid.map((row) => row.map((slot) => {
     if (slot.kind === 'covered') {

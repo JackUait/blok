@@ -58,7 +58,7 @@ const wrapperOf = (type: { _item: Y.Item | null }, key: string): Y.Map<unknown> 
 };
 
 /** The keyed wrapper whose `__rows` map holds this type, if any. */
-const containerOf = (type: Y.AbstractType<unknown>): Y.Map<unknown> | null => {
+const containerOf = (type: { _item: Y.Item | null }): Y.Map<unknown> | null => {
   const rows = type._item?.parent;
 
   return rows instanceof Y.Map ? wrapperOf(rows, GRID_ROWS_KEY) : null;
@@ -191,7 +191,7 @@ export const blocksListedBy = (value: unknown): string[] => {
  * array row. Null when the item is not a whole cell of a grid row, or when the
  * row still holds a cell for that column (an undo that swaps a cell back).
  */
-const removedColumn = (item: Y.Item): { key: string; row: Y.AbstractType<unknown> } | null => {
+const removedColumn = (item: Y.Item): { key: string; row: Y.Map<unknown> | Y.Array<unknown> } | null => {
   const parent = item.parent;
 
   if (parent instanceof Y.Map) {

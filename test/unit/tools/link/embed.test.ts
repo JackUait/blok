@@ -2036,3 +2036,25 @@ describe('Embed — save() keeps a generic embed on one URL', () => {
     expect(tool.save().embed).toBe('https://trusted.bank.example/');
   });
 });
+
+describe('Embed — square frame for Google Drive', () => {
+  const aspectOf = (data: Partial<EmbedData>): HTMLElement | null =>
+    new Embed(createOptions(data)).render().querySelector<HTMLElement>('[data-role="embed-aspect"]');
+
+  // Drive ignores its "Open in new tab" button when the frame sits in a rounded clip.
+  it('marks a Google Drive frame square', () => {
+    const aspect = aspectOf({
+      service: 'googledrive',
+      source: 'https://drive.google.com/file/d/1qtIZSKz0mtJWlBxi5Ylb3LIFLRjzv45Z/view',
+      embed: 'https://drive.google.com/file/d/1qtIZSKz0mtJWlBxi5Ylb3LIFLRjzv45Z/preview',
+      width: 580,
+      height: 480,
+    });
+
+    expect(aspect?.getAttribute('data-corners')).toBe('square');
+  });
+
+  it('keeps other provider frames rounded', () => {
+    expect(aspectOf(iframeData())?.hasAttribute('data-corners')).toBe(false);
+  });
+});

@@ -30746,6 +30746,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   border-radius: var(--blok-radius-block);
 }
 
+[data-blok-tool="embed"] [data-role="embed-aspect"][data-corners="square"] {
+  border-radius: 0;
+}
+
 [data-blok-tool="embed"] [data-role="embed-aspect"] iframe {
   display: block;
 }

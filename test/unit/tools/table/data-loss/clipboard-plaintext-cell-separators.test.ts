@@ -91,6 +91,28 @@ describe('text/plain of copied cells keeps one field per cell', () => {
 
     expect(grid?.rows).toBe(1);
     expect(grid?.cols).toBe(2);
+    expect(grid?.cells[0][0].blocks.map(block => block.data.text)).toEqual(['a\nb']);
     expect(grid?.cells[0][1].blocks.map(block => block.data.text)).toEqual(['B']);
+  });
+});
+
+describe('parsePlainTextGrid reads quoted fields', () => {
+  const texts = (text: string): string[][] | undefined =>
+    parsePlainTextGrid(text)?.cells.map(row => row.map(cell => cell.blocks.map(block => String(block.data.text)).join('|')));
+
+  it('a doubled quote inside a quoted field is one quote', () => {
+    expect(texts('"a""b"\tc')).toEqual([['a"b', 'c']]);
+  });
+
+  it('a quoted line break stays inside its row', () => {
+    expect(parsePlainTextGrid('"x\ny"\tB\n1\t2')?.rows).toBe(2);
+  });
+
+  it('an unclosed quote falls back to a plain split', () => {
+    expect(texts('"oops\tb')).toEqual([['"oops', 'b']]);
+  });
+
+  it('a quote inside an unquoted field is plain text', () => {
+    expect(texts('5" screen\tb')).toEqual([['5" screen', 'b']]);
   });
 });

@@ -4,8 +4,28 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
-import { gprPublishCommand, waitForSuccessfulCi } from './release.mjs';
+import { gprPublishCommand, parseReleaseArgs, waitForSuccessfulCi } from './release.mjs';
 import { collectGprRewriteFiles } from './release-manifest.mjs';
+
+describe('parseReleaseArgs', () => {
+  it('waits for CI unless --skip-ci is given', () => {
+    assert.equal(parseReleaseArgs(['3.0.1']).skipCi, false);
+    assert.equal(parseReleaseArgs(['3.0.1', '--skip-ci']).skipCi, true);
+  });
+
+  it('reads the version and the other flags', () => {
+    assert.deepEqual(parseReleaseArgs(['--dry-run', '3.0.1', '--skip-preflight']), {
+      version: '3.0.1',
+      isDryRun: true,
+      skipPreflight: true,
+      skipCi: false,
+    });
+  });
+
+  it('refuses an unknown flag, so a typo never releases with defaults', () => {
+    assert.throws(() => parseReleaseArgs(['3.0.1', '--skip-cl']), /Unknown flag --skip-cl/);
+  });
+});
 
 describe('waitForSuccessfulCi', () => {
   it('waits until CI completes successfully for the source commit', async () => {

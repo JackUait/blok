@@ -173,6 +173,28 @@ export async function waitForSuccessfulCi({ sha, getRuns, sleep, attempts = 360 
   throw new Error(`CI did not complete for ${sha} after ${attempts} checks`);
 }
 
+const RELEASE_FLAGS = new Map([
+  ['--dry-run', 'isDryRun'],
+  ['--skip-preflight', 'skipPreflight'],
+  ['--skip-ci', 'skipCi'],
+]);
+
+export function parseReleaseArgs(args) {
+  const options = { version: undefined, isDryRun: false, skipPreflight: false, skipCi: false };
+
+  for (const arg of args) {
+    if (!arg.startsWith('--')) {
+      options.version ??= arg;
+    } else if (RELEASE_FLAGS.has(arg)) {
+      options[RELEASE_FLAGS.get(arg)] = true;
+    } else {
+      throw new Error(`Unknown flag ${arg}`);
+    }
+  }
+
+  return options;
+}
+
 export function buildReleaseNotes(version, mainChangelog, cliChangelog) {
   const mainSection = extractChangelogSection(version, mainChangelog);
   const cliSection = extractChangelogSection(version, cliChangelog);
@@ -214,13 +236,20 @@ if (isDirectRun) {
     }
   });
 
-  const args = process.argv.slice(2);
-  const isDryRun = args.includes('--dry-run');
-  const skipPreflight = args.includes('--skip-preflight');
-  const version = args.find((a) => !a.startsWith('--'));
+  const usage = 'Usage: yarn release <version> [--dry-run] [--skip-preflight] [--skip-ci]';
+  let options;
+
+  try {
+    options = parseReleaseArgs(process.argv.slice(2));
+  } catch (error) {
+    console.error(`${error.message}\n${usage}`);
+    process.exit(1);
+  }
+
+  const { version, isDryRun, skipPreflight, skipCi } = options;
 
   if (!version) {
-    console.error('Usage: yarn release <version> [--dry-run] [--skip-preflight]');
+    console.error(usage);
     console.error('Examples:');
     console.error('  yarn release 1.0.0            # stable');
     console.error('  yarn release 1.0.0-beta.1     # beta (auto-detected)');
@@ -314,13 +343,17 @@ if (isDirectRun) {
       throw new Error('Local main is not the current origin/main; refusing to publish');
     }
 
-    await waitForSuccessfulCi({
-      sha: sourceSha,
-      getRuns: (sha) => JSON.parse(runCapture(
-        `gh run list -R ${RELEASE_REPO} --workflow CI --branch main --event push --commit ${sha} --limit 1 --json status,conclusion`,
-      )),
-      sleep: () => new Promise((resolve) => setTimeout(resolve, 10_000)),
-    });
+    if (skipCi) {
+      console.warn(`\nSkipping the CI wait for ${sourceSha} (--skip-ci).`);
+    } else {
+      await waitForSuccessfulCi({
+        sha: sourceSha,
+        getRuns: (sha) => JSON.parse(runCapture(
+          `gh run list -R ${RELEASE_REPO} --workflow CI --branch main --event push --commit ${sha} --limit 1 --json status,conclusion`,
+        )),
+        sleep: () => new Promise((resolve) => setTimeout(resolve, 10_000)),
+      });
+    }
 
     if (
       runCapture('git rev-parse HEAD') !== sourceSha ||

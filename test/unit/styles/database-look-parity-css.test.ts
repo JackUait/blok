@@ -812,3 +812,10 @@ describe('options add field (Round 59 §5)', () => {
     expect(ruleBody('[data-blok-database-options-add-input]::placeholder')).toContain('color: var(--blok-database-ink-tertiary)');
   });
 });
+
+describe('the "N more…" views menu', () => {
+  // Blok's top-layer popover reset clears the background at two attributes; a one-attribute rule loses to it.
+  it('paints its card from the top-layer rule, which outranks the popover reset', () => {
+    expect(ruleBody('[data-blok-database-tab-overflow-dropdown][data-blok-top-layer][popover]')).toContain('background: var(--blok-database-popover-bg)');
+  });
+});

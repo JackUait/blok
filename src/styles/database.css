@@ -4399,8 +4399,9 @@ button[data-blok-database-board-lane-count]:hover {
   pointer-events: none;
 }
 
-/* The list opens in the top layer; its reset would drop this width and padding. */
+/* The list opens in the top layer; its reset would drop this width, padding and background. */
 [data-blok-database-tab-overflow-dropdown][data-blok-top-layer][popover] {
+  background: var(--blok-database-popover-bg);
   width: 290px;
   padding: var(--blok-menu-plate-inset) var(--blok-menu-plate-inset) calc(var(--blok-menu-plate-inset) - var(--blok-menu-row-gap));
   /* notion-motion.md Round 38 §5: capped at 50vh; the list scrolls under the search. */

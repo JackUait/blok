@@ -8737,6 +8737,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-tab-overflow-dropdown][data-blok-top-layer][popover] {
+  background: var(--blok-database-popover-bg);
   width: 290px;
   padding: var(--blok-menu-plate-inset) var(--blok-menu-plate-inset) calc(var(--blok-menu-plate-inset) - var(--blok-menu-row-gap));
   max-height: 50vh;

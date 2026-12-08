@@ -11,6 +11,7 @@ import { blockTextAsHtml, type HtmlReadOptions } from '../../../helpers/saved-as
 export interface TestEditor {
   isReady: Promise<unknown>;
   save: () => Promise<OutputData | undefined>;
+  render: (data: OutputData) => Promise<void>;
   destroy: () => void;
   blocks: API['blocks'];
   readOnly: { set: (state: boolean) => Promise<unknown>; toggle: (state?: boolean) => Promise<boolean> };
@@ -93,6 +94,16 @@ export const boot = async (data: OutputData, options: BootOptions = {}): Promise
   }
 
   return { editor, holder, onError };
+};
+
+export const saveOrThrow = async (editor: TestEditor): Promise<OutputData> => {
+  const saved = await editor.save();
+
+  if (saved === undefined) {
+    throw new Error('save returned nothing');
+  }
+
+  return saved;
 };
 
 /** One cell, described without ids. */

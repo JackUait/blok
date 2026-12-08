@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutputBlockData, OutputData } from '../../../../../types';
-import { boot, type Booted } from './roundtrip-harness';
+import { boot, saveOrThrow, type Booted } from './roundtrip-harness';
 
 const booted: Booted[] = [];
 
@@ -79,10 +79,10 @@ describe('a table cell that lists its own table', () => {
 
     await b.editor.readOnly.toggle(true);
     await b.editor.readOnly.toggle(false);
-    const saved = await b.editor.save();
+    const saved = await saveOrThrow(b.editor);
 
     await b.editor.render(saved);
-    const again = await b.editor.save();
+    const again = await saveOrThrow(b.editor);
     const table = again.blocks.find(x => x.id === 't');
 
     expect(table?.parent).toBeUndefined();

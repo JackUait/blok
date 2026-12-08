@@ -24,7 +24,7 @@ const firstCellDom = (booted: Booted): string[] => [...(booted.holder.querySelec
   .map(el => el.getAttribute('data-blok-id') ?? '');
 
 const firstCellSaved = (saved: OutputData | undefined): unknown =>
-  saved?.blocks.find(block => block.id === 't')?.data.content[0][0].blocks;
+  (saved?.blocks.find(block => block.id === 't')?.data as { content?: Array<Array<{ blocks?: string[] }>> } | undefined)?.content?.[0][0].blocks;
 
 describe('a line that leaves a container inside a table cell', () => {
   reflectContentEditable();

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { convertHtml } from '../../../../../src/cli/commands/convert-html/index';
 import { convertGdocs } from '../../../../../src/cli/commands/convert-gdocs/index';
 import type { OutputData } from '../../../../../types';
-import { allTexts, boot, type Booted } from './roundtrip-harness';
+import { allTexts, boot, saveOrThrow, type Booted } from './roundtrip-harness';
 
 let booted: Booted | null = null;
 
@@ -35,7 +35,7 @@ describe.each(CONVERTERS)('CLI %s', (_name, convert) => {
   it('keeps the caption of a table with no cells', async () => {
     booted = await boot(convert('<table><caption>Title</caption></table>'));
 
-    const saved = await booted.editor.save();
+    const saved = await saveOrThrow(booted.editor);
 
     expect(allTexts(saved)).toEqual(['paragraph:Title']);
     expect(saved.blocks.some((block) => block.type === 'table')).toBe(false);

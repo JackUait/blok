@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { convertHtml } from '../../../../../src/cli/commands/convert-html/index';
 import { convertGdocs } from '../../../../../src/cli/commands/convert-gdocs/index';
 import type { OutputData } from '../../../../../types';
-import { boot, viewTable, type Booted } from './roundtrip-harness';
+import { boot, viewTable, saveOrThrow, type Booted } from './roundtrip-harness';
 
 let booted: Booted | null = null;
 
@@ -34,7 +34,7 @@ describe.each(CONVERTERS)('CLI %s: block tags inside a table cell', (_name, conv
   it('a details element in a cell becomes a toggle over its body line', async () => {
     booted = await boot(convert('<table><tr><td><details><summary>Sum</summary><p>Body</p></details></td></tr></table>'));
 
-    const saved = await booted.editor.save();
+    const saved = await saveOrThrow(booted.editor);
     const toggle = saved.blocks.find(block => block.type === 'toggle');
 
     expect(viewTable(saved)?.grid[0][0].texts).toEqual(['toggle:Sum']);

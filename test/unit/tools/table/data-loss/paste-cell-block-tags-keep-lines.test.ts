@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutputBlockData, OutputData } from '../../../../../types';
-import { boot, reflectContentEditable, settle, viewTable, type Booted } from './roundtrip-harness';
+import { boot, reflectContentEditable, settle, viewTable, saveOrThrow, type Booted } from './roundtrip-harness';
 import { loadPasteEngine } from '../../../helpers/paste-engine';
 import { Image } from '../../../../../src/tools';
 
@@ -190,7 +190,7 @@ describe('pasted table cells keep lines split by block tags', { timeout: 120_000
           html: '<table><tr><td><details><summary>one</summary>two</details></td><td>x</td></tr><tr><td>y</td><td>z</td></tr></table>',
         });
 
-        const saved = await booted.editor.save();
+        const saved = await saveOrThrow(booted.editor);
         const toggle = saved.blocks.find(block => block.type === 'toggle');
         const body = saved.blocks.filter(block => block.parent === toggle?.id).map(block => block.data.text);
 

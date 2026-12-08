@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DividerTool } from '../../../../../src/tools/divider';
 import type { OutputBlockData, OutputData } from '../../../../../types';
-import { boot, reflectContentEditable, settle, type Booted } from './roundtrip-harness';
+import { boot, reflectContentEditable, settle, saveOrThrow, type Booted } from './roundtrip-harness';
 
 interface SizeField {
   setSize: (size: { rows: number; cols: number }) => void;
@@ -68,7 +68,7 @@ describe('the table size field keeps a row or column that holds a block with no 
     sizeField.setSize(shrinkTo);
     await settle();
 
-    const saved = await booted.editor.save();
+    const saved = await saveOrThrow(booted.editor);
     const cellIds = (data: OutputData): string[][] =>
       (data.blocks.find(block => block.id === 'tbl')?.data as { content: Array<Array<{ blocks: string[] }>> }).content.flat().map(cell => cell.blocks);
     const expected = where === 'row' ? [['a'], ['b'], ['dv'], ['e']] : [['a'], ['dv'], ['b'], ['e']];
@@ -83,7 +83,7 @@ describe('the table size field keeps a row or column that holds a block with no 
     await booted.editor.readOnly.toggle(false);
     await settle();
 
-    expect(cellIds(await booted.editor.save())).toEqual(expected);
+    expect(cellIds(await saveOrThrow(booted.editor))).toEqual(expected);
     expect(booted.onError).not.toHaveBeenCalled();
   }, 30_000);
 });

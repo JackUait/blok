@@ -193,7 +193,7 @@ const visibleTexts = (server: DocumentStore): string[][] =>
 const strayBlocks = (server: DocumentStore): string[] => {
   const refs = new Set(cellRefs(server).flat(2));
 
-  return server.toJSON().filter((block) => block.id !== 'table-1' && !refs.has(block.id)).map((block) => block.id);
+  return server.toJSON().flatMap((block) => block.id !== undefined && block.id !== 'table-1' && !refs.has(block.id) ? [block.id] : []);
 };
 
 const shownCells = (client: LiveClient): string[][] => {

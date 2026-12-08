@@ -19,6 +19,11 @@ const doc = (cellIds: string[], rest: B[]): OutputData => ({
   ],
 });
 
+type Cell = { blocks?: string[] };
+
+const rowsOf = (saved: OutputData | undefined): Cell[][] | undefined =>
+  (saved?.blocks.find(block => block.id === 't')?.data as { content?: Cell[][] } | undefined)?.content;
+
 interface Internal { caret: { setToBlock: (id: string, position: string) => boolean } }
 
 const isInternal = (value: unknown): value is Internal =>
@@ -79,9 +84,7 @@ describe('a callout inside a table cell follows the same keys as at the root', (
     expect(holder?.closest('[data-blok-table-cell-blocks]')).not.toBeNull();
 
     const saved = await booted.editor.save();
-    const table = saved?.blocks.find(block => block.id === 't');
-
-    expect(table?.data.content[0][0].blocks).toEqual(['co', 'z']);
+    expect(rowsOf(saved)?.[0][0].blocks).toEqual(['co', 'z']);
   });
 
   it('Enter on the callout\'s empty last line leaves the callout into the same cell', async () => {
@@ -93,7 +96,7 @@ describe('a callout inside a table cell follows the same keys as at the root', (
 
     expect(saved?.blocks.find(block => block.id === 'co')?.content).toEqual(['k1']);
     expect(saved?.blocks.find(block => block.id === 'k2')?.parent).toBe('t');
-    expect(saved?.blocks.find(block => block.id === 't')?.data.content[0][0].blocks).toEqual(['co', 'k2', 'z']);
+    expect(rowsOf(saved)?.[0][0].blocks).toEqual(['co', 'k2', 'z']);
 
     const k2 = booted.holder.querySelector('[data-blok-id="k2"]');
     const cell = booted.holder.querySelector('[data-blok-id="co"]')?.parentElement;
@@ -107,7 +110,7 @@ describe('a callout inside a table cell follows the same keys as at the root', (
     await settle();
     const again = await booted.editor.save();
 
-    expect(again?.blocks.find(block => block.id === 't')?.data.content[0][0].blocks).toEqual(['co', 'k2', 'z']);
+    expect(rowsOf(again)?.[0][0].blocks).toEqual(['co', 'k2', 'z']);
     expect(again?.blocks.find(block => block.id === 'co')?.content).toEqual(['k1']);
   });
 
@@ -125,7 +128,7 @@ describe('a callout inside a table cell follows the same keys as at the root', (
 
     expect(saved?.blocks.find(block => block.id === 'k1')?.parent).toBe('t');
     expect(JSON.stringify(saved?.blocks.find(block => block.id === 'k1')?.data)).toContain('K1');
-    expect(saved?.blocks.find(block => block.id === 't')?.data.content[0][0].blocks).toEqual(['tg', 'k1', 'z']);
+    expect(rowsOf(saved)?.[0][0].blocks).toEqual(['tg', 'k1', 'z']);
     expect(booted.holder.querySelector('[data-blok-id="k1"]')?.parentElement)
       .toBe(booted.holder.querySelector('[data-blok-id="tg"]')?.parentElement);
   });
@@ -145,7 +148,7 @@ describe('a callout inside a table cell follows the same keys as at the root', (
     await press(booted, 'k2', 'Enter');
 
     const saved = await booted.editor.save();
-    const cells = saved?.blocks.find(block => block.id === 't')?.data.content[0];
+    const cells = rowsOf(saved)?.[0];
 
     expect(cells?.[0].blocks).toEqual(['a']);
     expect(cells?.[1].blocks).toEqual(['co', 'k2']);

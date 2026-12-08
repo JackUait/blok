@@ -184,7 +184,7 @@ const isTableTool = (value: unknown): value is TableToolHandle =>
   typeof value === 'object' && value !== null && 'deleteColumnWithCleanup' in value;
 
 const tableTool = (client: LiveClient): TableToolHandle => {
-  const tool = client.core.moduleInstances.BlockManager.getBlockById('table-1')?.toolInstance;
+  const tool = (client.core.moduleInstances.BlockManager.getBlockById('table-1') as unknown as { toolInstance?: unknown } | undefined)?.toolInstance;
 
   if (!isTableTool(tool)) {
     throw new Error('no table tool');

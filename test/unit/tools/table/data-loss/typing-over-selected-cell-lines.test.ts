@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { API, OutputBlockData, OutputData } from '../../../../../types';
-import { boot, reflectContentEditable, settle, viewTable, type Booted } from './roundtrip-harness';
+import { boot, reflectContentEditable, settle, viewTable, saveOrThrow, type Booted } from './roundtrip-harness';
 
 const doc = (): OutputData => ({
   blocks: [
@@ -161,7 +161,7 @@ describe('typing over selected lines in a table cell', () => {
     await booted.editor.readOnly.toggle(true);
     await booted.editor.readOnly.toggle(false);
     await settle();
-    const afterToggle = await booted.editor.save();
+    const afterToggle = await saveOrThrow(booted.editor);
 
     await booted.editor.render(afterToggle);
     await settle();

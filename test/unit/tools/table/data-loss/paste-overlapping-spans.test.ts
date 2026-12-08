@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutputBlockData, OutputData } from '../../../../../types';
-import { boot, reflectContentEditable, settle, viewTable, type Booted } from './roundtrip-harness';
+import { boot, reflectContentEditable, settle, viewTable, saveOrThrow, type Booted } from './roundtrip-harness';
 import { loadPasteEngine } from '../../../helpers/paste-engine';
 import { convertHtml } from '../../../../../src/cli/commands/convert-html/index';
 import { convertGdocs } from '../../../../../src/cli/commands/convert-gdocs/index';
@@ -96,7 +96,7 @@ describe('pasted html table with overlapping spans', { timeout: 120_000 }, () =>
     await settle();
     await booted.editor.readOnly.toggle(false);
     await settle();
-    const afterReadOnly = await booted.editor.save();
+    const afterReadOnly = await saveOrThrow(booted.editor);
 
     await booted.editor.render(afterReadOnly);
     await settle();

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Agent, OutputData } from '../../../../../types';
+import type { Agent, AgentCommand, OutputData } from '../../../../../types';
 import { openJsonSession, openStoreSession } from '../../../agent/harness';
-import { allTexts, boot, type Booted } from './roundtrip-harness';
+import { allTexts, boot, saveOrThrow, type Booted } from './roundtrip-harness';
 
 let booted: Booted | null = null;
 
@@ -21,7 +21,7 @@ const legacy = (): OutputData => ({
   blocks: [{ id: 't', type: 'table', data: { withHeadings: false, content: [['a', 'b'], ['c', 'd']] } }],
 });
 
-const merge = (toRow: number, toCol: number): { name: string; args: Record<string, unknown> } => ({
+const merge = (toRow: number, toCol: number): AgentCommand => ({
   name: 'table.mergeCells',
   args: { id: 't', range: { fromRow: 0, fromCol: 0, toRow, toCol } },
 });
@@ -36,7 +36,7 @@ describe('headless table.mergeCells on a table whose cells are plain strings', (
     expect(result.ok).toBe(true);
     booted = await boot(session.output());
 
-    const saved = await booted.editor.save();
+    const saved = await saveOrThrow(booted.editor);
 
     expect(allTexts(saved)).toEqual(['paragraph:a', 'paragraph:b', 'paragraph:c', 'paragraph:d']);
 

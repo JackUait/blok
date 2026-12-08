@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutputBlockData, OutputData } from '../../../../../types';
-import { boot, reflectContentEditable, settle, viewTable, type Booted } from './roundtrip-harness';
+import { boot, reflectContentEditable, settle, viewTable, saveOrThrow, type Booted } from './roundtrip-harness';
 
 const doc = (): OutputData => ({
   blocks: [
@@ -81,7 +81,7 @@ describe('redo of blocks.update that reorders lines inside a cell', () => {
     await booted.editor.blocks.update('t', { content: REORDERED });
     await settle();
 
-    const saved = await booted.editor.save();
+    const saved = await saveOrThrow(booted.editor);
     const children = saved.blocks.find(block => block.id === 't')?.content ?? [];
 
     expect(children.indexOf('d2')).toBeLessThan(children.indexOf('d'));
@@ -126,7 +126,7 @@ describe('redo of blocks.update that reorders lines inside a cell', () => {
     await booted.editor.readOnly.toggle(false);
     await settle();
 
-    const saved = await booted.editor.save();
+    const saved = await saveOrThrow(booted.editor);
 
     await booted.editor.render(saved);
     await settle();

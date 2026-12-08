@@ -486,7 +486,8 @@ export class ImageTool implements BlockTool {
     writeDerived(this.api, this.block.id, from, () => {
       this.api.blocks.insert(
         'video',
-        { url, autoplay: true, loop: true, mimeType: 'video/webm', fileName },
+        // Plays like the GIF it replaced: on its own, on loop, with no player chrome.
+        { url, autoplay: true, loop: true, hideControls: true, mimeType: 'video/webm', fileName },
         {}, index, false, true,
       );
     });

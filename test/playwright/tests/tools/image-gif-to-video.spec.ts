@@ -22,7 +22,7 @@ declare global {
 
 interface SavedBlock {
   type: string;
-  data: { url?: string; fileName?: string; mimeType?: string; autoplay?: boolean; loop?: boolean };
+  data: { url?: string; fileName?: string; mimeType?: string; autoplay?: boolean; loop?: boolean; hideControls?: boolean };
 }
 
 test.beforeAll(() => {
@@ -74,7 +74,17 @@ test('an animated GIF put into an image block becomes a looping WebM video block
     mimeType: 'video/webm',
     autoplay: true,
     loop: true,
+    hideControls: true,
   });
+
+  // It must look like the GIF it was: playing, silent, looping, no player chrome.
+  const player = page.locator(VIDEO_BLOCK_SELECTOR).getByTestId('video-player');
+
+  await expect.poll(() => player.evaluate((video: HTMLVideoElement) => !video.paused && video.currentTime > 0)).toBe(true);
+  expect(await player.evaluate((video: HTMLVideoElement) => ({ muted: video.muted, loop: video.loop }))).toEqual({ muted: true, loop: true });
+  await expect(player).not.toHaveAttribute('tabindex');
+  await player.hover();
+  await expect(page.locator(VIDEO_BLOCK_SELECTOR).locator('[data-role="video-controls"]')).toHaveCount(0);
 
   const header = await page.evaluate(async (url) => {
     const bytes = new Uint8Array(await (await fetch(url)).arrayBuffer());

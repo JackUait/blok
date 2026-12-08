@@ -2189,7 +2189,7 @@ describe('ImageTool — GIF auto-conversion', () => {
     tool.onPaste(event);
   };
 
-  it('swaps to a video block with autoplay+loop when conversion succeeds', async () => {
+  it('swaps to a control-free, autoplaying, looping video block when conversion succeeds', async () => {
     mockConvert.mockResolvedValue(new Blob([new Uint8Array([1])], { type: 'video/webm' }));
     const insert = vi.fn();
     const api = createMockApi();
@@ -2202,7 +2202,7 @@ describe('ImageTool — GIF auto-conversion', () => {
     expect(mockConvert).toHaveBeenCalledOnce();
     expect(insert).toHaveBeenCalledWith(
       'video',
-      expect.objectContaining({ autoplay: true, loop: true, mimeType: 'video/webm' }),
+      expect.objectContaining({ autoplay: true, loop: true, hideControls: true, mimeType: 'video/webm' }),
       {}, 2, false, true,
     );
   });
@@ -2368,7 +2368,7 @@ describe('ImageTool — GIF auto-conversion', () => {
     Object.defineProperty(event, 'type', { value: 'pattern' });
     tool.onPaste(event);
     await new Promise((r) => setTimeout(r, 0));
-    expect(insert).toHaveBeenCalledWith('video', expect.objectContaining({ autoplay: true, loop: true }), {}, 1, false, true);
+    expect(insert).toHaveBeenCalledWith('video', expect.objectContaining({ autoplay: true, loop: true, hideControls: true }), {}, 1, false, true);
   });
 
   it('keeps the GIF as an image when remote fetch is blocked (CORS)', async () => {

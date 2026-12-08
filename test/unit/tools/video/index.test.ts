@@ -760,6 +760,23 @@ describe('VideoTool — editor actions (block settings)', () => {
     expect(v?.loop).toBe(true);
   });
 
+  it('a control-free autoplay video plays muted while editing, like a GIF', () => {
+    const tool = new VideoTool(createOptions({ url: 'u', autoplay: true, loop: true, hideControls: true }));
+    const v = tool.render().querySelector('video');
+    expect(v?.hasAttribute('autoplay')).toBe(true);
+    expect(v?.muted).toBe(true);
+    expect(v?.loop).toBe(true);
+  });
+
+  it('a control-free video is not a focusable player', () => {
+    const tool = new VideoTool(createOptions({ url: 'u', hideControls: true }));
+    const v = tool.render().querySelector('video');
+    expect(v?.hasAttribute('tabindex')).toBe(false);
+    expect(v?.hasAttribute('aria-keyshortcuts')).toBe(false);
+    expect(v?.hasAttribute('disablepictureinpicture')).toBe(true);
+    expect(v?.hasAttribute('disableremoteplayback')).toBe(true);
+  });
+
   it('block-settings replace item returns the tool to EMPTY state', () => {
     const tool = new VideoTool(createOptions({ url: 'https://x/y.mp4' }));
     const root = tool.render();

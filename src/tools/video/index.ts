@@ -846,9 +846,10 @@ export class VideoTool implements BlockTool {
 
       // Loop is content — honour it in both modes. Autoplay is a read-only viewer
       // affordance: muted + autoplay + loop turns the block into a gif. Browsers
-      // only honour autoplay when muted, so we mute here; editing never autoplays.
+      // only honour autoplay when muted, so we mute here. Editing autoplays only
+      // with controls hidden, since nothing else could start that video.
       video.loop = this.data.loop === true;
-      const autoplay = this.readOnly && this.data.autoplay === true;
+      const autoplay = this.data.autoplay === true && (this.readOnly || this.data.hideControls === true);
 
       if (autoplay) {
         video.muted = true;

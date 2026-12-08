@@ -26,7 +26,7 @@ export interface VideoData extends BlockToolData {
   width?: number;
   /** Horizontal alignment */
   alignment?: VideoAlignment;
-  /** Autoplay (muted) for read-only viewers — pairs with `loop` for a gif feel. */
+  /** Autoplay (muted) for read-only viewers, and while editing too when `hideControls` is set. Pairs with `loop` for a gif feel. */
   autoplay?: boolean;
   /** Loop playback. Applies in both edit and read-only modes. */
   loop?: boolean;

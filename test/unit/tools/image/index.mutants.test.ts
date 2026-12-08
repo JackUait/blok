@@ -715,7 +715,7 @@ describe('ImageTool — GIF conversion hand-off', () => {
     expect(uploaded.size).toBeGreaterThan(0);
     expect(insert).toHaveBeenCalledWith(
       'video',
-      { url: 'https://cdn/clip.webm', autoplay: true, loop: true, mimeType: 'video/webm', fileName: 'clip.gif.webm' },
+      { url: 'https://cdn/clip.webm', autoplay: true, loop: true, hideControls: true, mimeType: 'video/webm', fileName: 'clip.gif.webm' },
       {}, 0, false, true
     );
   });
@@ -908,7 +908,7 @@ describe('ImageTool — GIF URL conversion falls back to the image', () => {
     expect(uploaded.size).toBeGreaterThan(0);
     expect(parts.insert).toHaveBeenCalledWith(
       'video',
-      { url: 'https://cdn/a.webm', autoplay: true, loop: true, mimeType: 'video/webm', fileName: 'animation.webm' },
+      { url: 'https://cdn/a.webm', autoplay: true, loop: true, hideControls: true, mimeType: 'video/webm', fileName: 'animation.webm' },
       {}, 3, false, true
     );
   });

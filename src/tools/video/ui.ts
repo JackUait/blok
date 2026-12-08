@@ -42,13 +42,19 @@ export function renderVideo(data: Partial<VideoData> & { url: string }): HTMLEle
   video.setAttribute('playsinline', '');
   // The block raises it to `metadata` once the player nears the viewport.
   video.setAttribute('preload', 'none');
-  // Focusable so the player can field keyboard control (seek, volume, speed,
-  // play/pause, mute, fullscreen) à la a native player.
-  video.setAttribute('tabindex', '0');
-  video.setAttribute(
-    'aria-keyshortcuts',
-    'Space k j l ArrowLeft ArrowRight ArrowUp ArrowDown m f Home End',
-  );
+  if (data.hideControls === true) {
+    // No player is attached, so no keys work; stop the browser adding its own buttons.
+    video.setAttribute('disablepictureinpicture', '');
+    video.setAttribute('disableremoteplayback', '');
+  } else {
+    // Focusable so the player can field keyboard control (seek, volume, speed,
+    // play/pause, mute, fullscreen) à la a native player.
+    video.setAttribute('tabindex', '0');
+    video.setAttribute(
+      'aria-keyshortcuts',
+      'Space k j l ArrowLeft ArrowRight ArrowUp ArrowDown m f Home End',
+    );
+  }
   const variants = readVariants(data.variants, data.url) ?? [];
 
   if (variants.length === 0) {

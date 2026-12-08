@@ -2,6 +2,46 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.1](https://github.com/JackUait/blok/compare/v3.0.0...v3.0.1) (2026-12-08)
+
+### Features
+
+- **Blok in the Ask AI bar** — Blok, the character, now sits on the bar's top edge, and the bar has new default words.
+  - The defaults for `assistant.label`, `assistant.placeholder` and `assistant.followUp` are now "Hand it to Blok", "What's the plan?" and "So, what next?" in all locales. Override them in `i18n.messages` to keep the old words.
+  - Keep and Discard are icon buttons. Their words are their accessible names and hover hints.
+  - In the inline toolbar, Blok stands beside the "Hand it to Blok" row, and a press on him no longer opens the bar.
+- **`editor.agent.mcpConfig()`** — Exports the manifest and overrides files that make `blok-mcp` serve the tools this editor has.
+- **Table cell alignment** — The cell menu has an Alignment row again, with Left, Center and Right, and shows the current side's icon.
+- **Embed brand marks** — Eight more embed providers show their own brand mark.
+- **GIF videos** — A GIF turned into a video plays like the GIF it was, also while editing.
+- **Spacer controls** — A spacer shows its controls while its block menu is open.
+- **`mountChildBlocks` previous slot** — A new optional `previousSlot` argument reclaims child holders after a container replaces its slot.
+- **Rust server on crates.io** — The Rust server ships as `blok-server`.
+- **Blok logo** — The Blok logo replaces the old mascot in the README and docs.
+
+### Bug Fixes
+
+- **Table cells keep their content** — Paste, Tab, Enter, drag, typing over selected lines and API inserts no longer move cell text into the heading or under the table.
+- **Table paste** — Pasted tables keep their caption, merged spans, nested and numbered lists, toggles, quoted tab-separated fields and separate lines.
+- **Table copy** — Copied cells with a tab or line break are quoted in plain text, and toggles survive the HTML clipboard.
+- **Table collaboration** — Concurrent row and column adds, deletes and undos between peers keep the grid and cell lines consistent.
+- **Table undo** — Undo and redo of rows, inserted lines, `blocks.update` and Delete keep cell boxes and line order.
+- **Table read-only** — Nested bullets, tables inside cells and blocks added while read-only show once and in the right cell.
+- **Table controls** — The + bars follow the pointer after scrolls and drags, the selection box has square corners, merging down a column works, and full screen follows read-only.
+- **Table converters** — The CLI keeps a table inside a list item or quote, converts Google Docs tables under plain Node, and keeps the heading row of a one-row Markdown table.
+- **Tab across blocks** — Tab indents every block a text selection spans.
+- **Database drawers** — A closed or destroyed drawer leaves no timer behind, and the views overflow menu paints its card again.
+- **Collaboration keys** — A key held in a peer window is written before the next peer update.
+- **Servers** — The observer-call deadline starts before the call, and the Go server no longer sends 100 Continue after reading ahead.
+- **File preview** — The preview dialog opens without overshoot.
+- **Tabs block** — The + button is gray at rest and black on hover.
+
+### Maintenance
+
+- **Release tooling** — Preflight reruns test files that failed under load, and the server release waits for a CI re-run when the tag's CI goes red.
+- **Docs** — The Russian docs are removed from 3.0.0 on. Older versions keep them.
+- **CI** — .NET tests run in three parts, E2E shard timings are refreshed, and fixtures are updated.
+
 ## [3.0.0](https://github.com/JackUait/blok/compare/v2.1.0...v3.0.0) (2026-12-04)
 
 ### Breaking Changes

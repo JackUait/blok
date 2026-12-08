@@ -173,6 +173,31 @@ export async function waitForSuccessfulCi({ sha, getRuns, sleep, attempts = 360 
   throw new Error(`CI did not complete for ${sha} after ${attempts} checks`);
 }
 
+// Homebrew's rustup is keg-only, so its cargo is often not on PATH.
+const CARGO_FALLBACK_DIRS = ['/opt/homebrew/opt/rustup/bin', '/usr/local/opt/rustup/bin'];
+
+/**
+ * PATH with cargo on it, or undefined when cargo is nowhere.
+ *
+ * @param {object} opts
+ * @param {Record<string, string | undefined>} opts.env - process.env
+ * @param {(path: string) => boolean} opts.exists - existsSync
+ * @returns {string | undefined}
+ */
+export function cargoPath({ env, exists }) {
+  const path = env.PATH ?? '';
+  const onPath = path.split(':').filter(Boolean);
+
+  if (onPath.some((dir) => exists(join(dir, 'cargo')))) {
+    return path;
+  }
+
+  const cargoHome = env.CARGO_HOME ?? join(env.HOME ?? '', '.cargo');
+  const found = [join(cargoHome, 'bin'), ...CARGO_FALLBACK_DIRS].find((dir) => exists(join(dir, 'cargo')));
+
+  return found === undefined ? undefined : [found, ...onPath].join(':');
+}
+
 const RELEASE_FLAGS = new Map([
   ['--dry-run', 'isDryRun'],
   ['--skip-preflight', 'skipPreflight'],
@@ -320,6 +345,17 @@ if (isDirectRun) {
     );
     process.exit(1);
   }
+
+  // Checked before the version bump: cargo update runs right after it, and a
+  // missing cargo would leave every manifest bumped.
+  const releasePath = cargoPath({ env: process.env, exists: existsSync });
+
+  if (releasePath === undefined) {
+    console.error('cargo not found on PATH, in CARGO_HOME/bin or in Homebrew rustup. Install rustup first.');
+    process.exit(1);
+  }
+
+  process.env.PATH = releasePath;
 
   // The crates go up last, after npm and the tags. Missing credentials there
   // would leave a release that ships every build but Rust.

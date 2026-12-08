@@ -4,8 +4,38 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
-import { gprPublishCommand, parseReleaseArgs, waitForSuccessfulCi } from './release.mjs';
+import { cargoPath, gprPublishCommand, parseReleaseArgs, waitForSuccessfulCi } from './release.mjs';
 import { collectGprRewriteFiles } from './release-manifest.mjs';
+
+describe('cargoPath', () => {
+  const env = { PATH: '/usr/bin:/bin', HOME: '/Users/me' };
+
+  it('keeps PATH when cargo is already on it', () => {
+    assert.equal(cargoPath({ env, exists: (path) => path === '/bin/cargo' }), '/usr/bin:/bin');
+  });
+
+  it('adds the Homebrew rustup folder, which rustup does not put on PATH', () => {
+    assert.equal(
+      cargoPath({ env, exists: (path) => path === '/opt/homebrew/opt/rustup/bin/cargo' }),
+      '/opt/homebrew/opt/rustup/bin:/usr/bin:/bin',
+    );
+  });
+
+  it('adds CARGO_HOME/bin, or ~/.cargo/bin without it', () => {
+    assert.equal(
+      cargoPath({ env: { ...env, CARGO_HOME: '/c' }, exists: (path) => path === '/c/bin/cargo' }),
+      '/c/bin:/usr/bin:/bin',
+    );
+    assert.equal(
+      cargoPath({ env, exists: (path) => path === '/Users/me/.cargo/bin/cargo' }),
+      '/Users/me/.cargo/bin:/usr/bin:/bin',
+    );
+  });
+
+  it('returns undefined when cargo is nowhere', () => {
+    assert.equal(cargoPath({ env, exists: () => false }), undefined);
+  });
+});
 
 describe('parseReleaseArgs', () => {
   it('waits for CI unless --skip-ci is given', () => {

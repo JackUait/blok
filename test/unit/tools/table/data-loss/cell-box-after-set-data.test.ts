@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutputBlockData, OutputData } from '../../../../../types';
 import { boot, settle, viewTable, type Booted } from './roundtrip-harness';
+import { remapSelectionRange } from '../../../../../src/tools/table/table-cell-selection';
 
 const TBL = 'tbl';
 const IDS = ['r0', 's0', 'r1', 's1', 'r2', 's2'];
@@ -140,4 +141,30 @@ describe('a cell box stays on the cells the user boxed when the table data is re
 
     expect(selectedTexts()).toEqual(['R1', 'S1', 'R2', 'S2']);
   }, 60_000);
+});
+
+describe('remapSelectionRange: the box follows its cells by their row and column ids', () => {
+  const cell = (rowId: string, id: string, ...blocks: string[]): { blocks: string[]; id: string; rowId: string } => ({ blocks, id, rowId });
+  const box = { minRow: 0, maxRow: 0, minCol: 0, maxCol: 1 };
+
+  it('keeps the box when undo or redo gives its cells other blocks', () => {
+    const before = [[cell('ra', 'ca', 'e1'), cell('ra', 'cb', 'e2')], [cell('rb', 'ca', 'x'), cell('rb', 'cb', 'y')]];
+    const after = [[cell('ra', 'ca', 'a1'), cell('ra', 'cb', 'b1')], [cell('rb', 'ca', 'x'), cell('rb', 'cb', 'y')]];
+
+    expect(remapSelectionRange(box, before, after)).toEqual(box);
+  });
+
+  it('moves the box down when a row is added above it', () => {
+    const before = [[cell('ra', 'ca', 'a'), cell('ra', 'cb', 'b')]];
+    const after = [[cell('new', 'ca', 'n1'), cell('new', 'cb', 'n2')], [cell('ra', 'ca', 'a'), cell('ra', 'cb', 'b')]];
+
+    expect(remapSelectionRange(box, before, after)).toEqual({ minRow: 1, maxRow: 1, minCol: 0, maxCol: 1 });
+  });
+
+  it('drops the box when one of its rows is gone', () => {
+    const before = [[cell('ra', 'ca', 'a'), cell('ra', 'cb', 'b')]];
+    const after = [[cell('rb', 'ca', 'a'), cell('rb', 'cb', 'b')]];
+
+    expect(remapSelectionRange(box, before, after)).toBeNull();
+  });
 });

@@ -138,6 +138,55 @@ const anchorShift = (
   return [to[0] - range.minRow - from[0], to[1] - range.minCol - from[1]];
 };
 
+/** The row and column id of every cell in the box, or null when one lacks them. */
+const rangeCellKeys = (content: LegacyCellContent[][], range: SelectionRange): string[][] | null => {
+  const rows = content.slice(range.minRow, range.maxRow + 1);
+  const width = range.maxCol - range.minCol + 1;
+
+  if (range.minRow < 0 || range.minCol < 0 || rows.length !== range.maxRow - range.minRow + 1) {
+    return null;
+  }
+
+  const keys = rows.map(row => row.slice(range.minCol, range.maxCol + 1).map(cell =>
+    (isCellWithBlocks(cell) && cell.rowId !== undefined && cell.id !== undefined ? `${cell.rowId}:${cell.id}` : null)));
+
+  return keys.every(row => row.length === width && row.every(key => key !== null)) ? keys as string[][] : null;
+};
+
+/**
+ * Follow the box by its cells' row and column ids. Undo and redo give cells
+ * other blocks, so block ids alone would lose the box. Undefined when the
+ * cells carry no ids; then the caller follows blocks instead.
+ */
+const remapByCellIds = (
+  range: SelectionRange,
+  before: LegacyCellContent[][],
+  after: LegacyCellContent[][]
+): SelectionRange | null | undefined => {
+  const keys = rangeCellKeys(before, range);
+
+  if (keys === null) {
+    return undefined;
+  }
+
+  const anchor = keys[0][0];
+  const minRow = after.findIndex(row => row.some(cell => isCellWithBlocks(cell) && `${cell.rowId}:${cell.id}` === anchor));
+  const minCol = minRow < 0 ? -1 : after[minRow].findIndex(cell => isCellWithBlocks(cell) && `${cell.rowId}:${cell.id}` === anchor);
+
+  if (minRow < 0 || minCol < 0) {
+    return null;
+  }
+
+  const moved = {
+    minRow,
+    maxRow: minRow + range.maxRow - range.minRow,
+    minCol,
+    maxCol: minCol + range.maxCol - range.minCol,
+  };
+
+  return JSON.stringify(rangeCellKeys(after, moved)) === JSON.stringify(keys) ? moved : null;
+};
+
 /**
  * Find where a box sits after the table data was replaced: shift it to
  * follow its cells' blocks. Null when those cells are not all there, in the
@@ -148,6 +197,12 @@ export const remapSelectionRange = (
   before: LegacyCellContent[][],
   after: LegacyCellContent[][]
 ): SelectionRange | null => {
+  const byIds = remapByCellIds(range, before, after);
+
+  if (byIds !== undefined) {
+    return byIds;
+  }
+
   const boxed = rangeCellIds(before, range);
 
   if (boxed === null) {

@@ -1153,6 +1153,8 @@ test.describe('Table full screen', () => {
   test('holding plus keeps adding', async ({ page }) => {
     await createBlok(page);
     await openWithButton(page);
+    // The sheet slides in. A + measured mid-motion moves out from under the held pointer, and the hold stops.
+    await expect.poll(() => page.getByRole('dialog', { name: 'Table' }).evaluate(el => el.getAnimations({ subtree: true }).length)).toBe(0);
 
     await page.getByRole('button', { name: 'Change table size' }).click();
     const card = page.getByRole('group', { name: 'Change table size' });

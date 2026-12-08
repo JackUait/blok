@@ -414,7 +414,8 @@ export class TableFullscreen {
     this.syncTitle(title);
     this.syncSize();
     this.syncReadOnly();
-    this.sizeWatch.observe(source, { childList: true, subtree: true });
+    // The host, not the scroller: a rebuild (undo, blocks.update) swaps the scroller out.
+    this.sizeWatch.observe(host, { childList: true, subtree: true });
 
     const backdrop = document.createElement('div');
 

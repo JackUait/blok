@@ -243,6 +243,7 @@ describe('mountCellBlocksReadOnly with a nested table already in place', () => {
         },
         getBlockByIndex: (index: number) => ({ holder: holders.get(ids[index]), parentId: 'outer' }),
         getChildren: (): [] => [],
+        getById: (): undefined => undefined,
       },
     } as unknown as API;
 

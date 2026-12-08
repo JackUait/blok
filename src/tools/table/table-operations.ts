@@ -377,6 +377,25 @@ export const populateNewCells = (gridEl: HTMLElement, cellBlocks: TableCellBlock
 // ─── Readonly block mounting ────────────────────────────────────────
 
 /**
+ * Whether this parent id, or one of its ancestors, is a direct child of the table.
+ */
+const hasAncestorUnder = (parentId: string | null | undefined, tableId: string, api: API, seen = new Set<string>()): boolean => {
+  if (parentId === null || parentId === undefined || parentId === '' || parentId === tableId || seen.has(parentId)) {
+    return false;
+  }
+
+  const parent = api.blocks.getById(parentId);
+
+  if (parent === null || parent === undefined) {
+    return false;
+  }
+
+  seen.add(parentId);
+
+  return parent.parentId === tableId || hasAncestorUnder(parent.parentId, tableId, api, seen);
+};
+
+/**
  * A cell lists only the table's direct children. A child without a slot of
  * its own (a list item) keeps its children flat after it in the same cell,
  * so they come along, depth first, in tree order.
@@ -481,8 +500,9 @@ export const mountCellBlocksReadOnly = (
         const ownedElsewhere = block.parentId !== null && block.parentId !== undefined && block.parentId !== _tableBlockId;
 
         // The table itself or a block around it: appending it here would put
-        // a node inside its own child.
-        if (block.holder.contains(container)) {
+        // a node inside its own child. A block nested under another block of
+        // this table is drawn by that ancestor; edit mode drops it the same way.
+        if (block.holder.contains(container) || hasAncestorUnder(block.parentId, _tableBlockId, api)) {
           continue;
         }
 

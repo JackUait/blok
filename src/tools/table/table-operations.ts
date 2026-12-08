@@ -474,17 +474,11 @@ export const mountCellBlocksReadOnly = (
           continue;
         }
 
-        // Skip blocks whose parentId explicitly points to a DIFFERENT table
-        // (corrupted cross-table references). Blocks with null/undefined
-        // parentId are accepted: legitimate flat-array data shapes (e.g. the
-        // dodopizza article format) reference children by id from
-        // `cell.blocks` without setting `parent` on each child, and the
-        // Renderer's normalizeTableChildParents pre-step is the primary
-        // place that backfills parentId. This guard is defense-in-depth for
-        // load paths that bypass the Renderer (Yjs sync, direct insertion).
-        if (block.parentId !== null && block.parentId !== undefined && block.parentId !== _tableBlockId) {
-          continue;
-        }
+        // A block another container owns (corrupted or merged data) is drawn
+        // as a copy, never moved: moving would steal it from its owner. Edit
+        // mode shows a copy too (mountBlocksInCell), so both modes match.
+        // A null parentId is ours: flat data may list children without `parent`.
+        const ownedElsewhere = block.parentId !== null && block.parentId !== undefined && block.parentId !== _tableBlockId;
 
         // The table itself or a block around it: appending it here would put
         // a node inside its own child.
@@ -492,12 +486,8 @@ export const mountCellBlocksReadOnly = (
           continue;
         }
 
-        // Guard: if the block holder is already inside another table cell's
-        // blocks container, clone its visual content instead of moving (stealing)
-        // the DOM node. This can happen when corrupted data references the same
-        // block in multiple tables. In read-only mode a deep clone is safe
-        // because the content is non-interactive.
-        if (block.holder.closest(`[${DATA_ATTR.nestedBlocks}]`)) {
+        // Read-only content is inert, so a deep clone is safe.
+        if (ownedElsewhere || block.holder.closest(`[${DATA_ATTR.nestedBlocks}]`)) {
           container.appendChild(block.holder.cloneNode(true));
           continue;
         }

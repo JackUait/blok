@@ -480,14 +480,12 @@ describe('table-operations', () => {
       // Mount grid1 first — block belongs to table-1 so it should land in container1
       mountCellBlocksReadOnly(grid1, content, api, 'table-1');
 
-      // Mount grid2 second — block belongs to table-1, not table-2, so it must be skipped
+      // Mount grid2 second — block belongs to table-1, so grid2 gets a copy
       mountCellBlocksReadOnly(grid2, content, api, 'table-2');
 
-      // Grid1's cell must still contain the block holder
       expect(container1.contains(sharedBlockHolder)).toBe(true);
-      // Grid2's cell must NOT have the block (parent mismatch → skipped)
       expect(container2.contains(sharedBlockHolder)).toBe(false);
-      expect(container2.children).toHaveLength(0);
+      expect(container2.children).toHaveLength(1);
     });
 
     it('should wrap legacy string content in a div with leading-[1.5] to match paragraph line-height', async () => {
@@ -589,7 +587,7 @@ describe('table-operations', () => {
       expect(container.textContent).toBe('Cell content');
     });
 
-    it('should skip blocks whose parent does not match the table block ID', async () => {
+    it('should draw a copy of a block whose parent is another table', async () => {
       const { mountCellBlocksReadOnly } = await import('../../../../src/tools/table/table-operations');
       const { ROW_ATTR, CELL_ATTR, CELL_COL_ATTR } = await import('../../../../src/tools/table/table-core');
       const { CELL_BLOCKS_ATTR } = await import('../../../../src/tools/table/table-cell-blocks');
@@ -648,10 +646,11 @@ describe('table-operations', () => {
 
       mountCellBlocksReadOnly(gridElement, content, api, 'table-1');
 
-      // Only the own block should be mounted; foreign block must be skipped
+      // The foreign block shows as a copy; its holder stays with its owner
       const holders = container.querySelectorAll('[data-blok-id]');
-      expect(holders).toHaveLength(1);
-      expect(container.textContent).toBe('Own content');
+      expect(holders).toHaveLength(2);
+      expect(container.textContent).toBe('Own contentForeign content');
+      expect(container.contains(foreignBlockHolder)).toBe(false);
     });
 
     /**
@@ -732,7 +731,7 @@ describe('table-operations', () => {
       expect(container.textContent).toContain('Ирина Макеева');
     });
 
-    it('should skip cross-table blocks instead of cloning them', async () => {
+    it('should clone cross-table blocks instead of stealing them', async () => {
       const { mountCellBlocksReadOnly } = await import('../../../../src/tools/table/table-operations');
       const { ROW_ATTR, CELL_ATTR, CELL_COL_ATTR } = await import('../../../../src/tools/table/table-core');
       const { CELL_BLOCKS_ATTR } = await import('../../../../src/tools/table/table-cell-blocks');
@@ -803,8 +802,10 @@ describe('table-operations', () => {
       // Grid1 has the original holder (block belongs to table-1)
       expect(container1.contains(sharedBlockHolder)).toBe(true);
 
-      // Grid2 must be empty — block belongs to table-1, not table-2
-      expect(container2.children).toHaveLength(0);
+      // Grid2 shows a copy — block belongs to table-1, not table-2
+      expect(container2.children).toHaveLength(1);
+      expect(container2.firstElementChild).not.toBe(sharedBlockHolder);
+      expect(container2.textContent).toBe('Paragraph text');
     });
   });
 

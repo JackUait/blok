@@ -773,13 +773,16 @@ describe('table-operations — surviving-mutant coverage', () => {
       expect(blocksContainerOf(gridEl, 0, 1).firstElementChild).toBe(blockB.holder);
     });
 
-    it('skips a block whose parentId points at a different table', () => {
+    it('draws a copy of a block whose parentId points at a different table', () => {
       const gridEl = buildDomGrid(1, 1);
       const foreign = makeStubBlock('a', 'other-table', 'A');
 
       mountCellBlocksReadOnly(gridEl, [[{ blocks: ['a'] }]], makeBlocksApi([foreign]), tableId);
 
-      expect(blocksContainerOf(gridEl, 0, 0).childElementCount).toBe(0);
+      const copy = blocksContainerOf(gridEl, 0, 0).firstElementChild;
+
+      expect(copy).not.toBe(foreign.holder);
+      expect(copy?.textContent).toBe('A');
     });
 
     it('clones a holder that is already mounted inside another cell', () => {

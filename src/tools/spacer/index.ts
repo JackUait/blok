@@ -3,6 +3,7 @@ import { spacerSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
 import { SPACER_LOAD_DEFAULTS } from '../../shared/tool-actions/load-defaults';
 import type {
   API,
+  BlockAPI,
   BlockTool,
   BlockToolConstructorOptions,
   SanitizerConfig,
@@ -10,6 +11,8 @@ import type {
 } from '../../../types';
 import type { SpacerData } from './types';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { BlockSettingsClosed } from '../../components/events/BlockSettingsClosed';
+import { BlockSettingsOpened } from '../../components/events/BlockSettingsOpened';
 import { IconSpacer20 } from '../../components/icons';
 import { twMerge } from '../../components/utils/tw';
 import { SPACER_WRAPPER_CLASSES } from '../../shared/tool-classes/spacer';
@@ -116,11 +119,19 @@ export class SpacerTool implements BlockTool {
    */
   private api: API;
 
+  private block: BlockAPI;
+
+  /**
+   * True while this spacer's own block menu holds the chrome open
+   */
+  private menuReveal = false;
+
   /**
    * @param options - block tool constructor options
    */
   constructor(options: BlockToolConstructorOptions<SpacerData>) {
     this.api = options.api;
+    this.block = options.block;
     this.readOnly = options.readOnly;
     this.isFresh = typeof options.data.height !== 'number';
     this.height = clampHeight(typeof options.data.height === 'number' ? options.data.height : DEFAULT_HEIGHT);
@@ -139,6 +150,10 @@ export class SpacerTool implements BlockTool {
     wrapper.className = twMerge(SPACER_WRAPPER_CLASSES, 'group/spacer');
     wrapper.style.height = `${this.height}px`;
     this.element = wrapper;
+
+    // In either mode: setReadOnly can make the spacer editable later.
+    this.api.events.on(BlockSettingsOpened, this.onBlockMenuOpened);
+    this.api.events.on(BlockSettingsClosed, this.onBlockMenuClosed);
 
     if (!this.readOnly) {
       // The gap is invisible content — the hover outline + px readout are what
@@ -163,7 +178,38 @@ export class SpacerTool implements BlockTool {
   public destroy(): void {
     this.dismissFreshReveal?.();
     this.guide.hide();
+    this.api.events.off(BlockSettingsOpened, this.onBlockMenuOpened);
+    this.api.events.off(BlockSettingsClosed, this.onBlockMenuClosed);
   }
+
+  /**
+   * The menu takes the pointer off the gap, and an invisible block with an open
+   * menu reads as a menu for nothing. The event names no block; the menu selects
+   * its block before it fires.
+   */
+  private onBlockMenuOpened = (): void => {
+    if (this.readOnly || !this.block.selected) {
+      return;
+    }
+
+    this.menuReveal = true;
+    this.showChrome();
+  };
+
+  private onBlockMenuClosed = (): void => {
+    if (!this.menuReveal) {
+      return;
+    }
+
+    this.menuReveal = false;
+
+    const stillPinned = this.element?.hasAttribute('data-blok-spacer-fresh') === true
+      || this.element?.hasAttribute('data-blok-spacer-dragging') === true;
+
+    if (!stillPinned) {
+      this.hideChrome();
+    }
+  };
 
   /**
    * Persist the current height

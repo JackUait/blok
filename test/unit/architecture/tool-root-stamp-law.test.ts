@@ -48,6 +48,10 @@ const createMockAPI = (): API =>
       on: (): void => undefined,
       off: (): void => undefined,
     },
+    events: {
+      on: (): void => undefined,
+      off: (): void => undefined,
+    },
     tooltip: {
       onHover: (): void => undefined,
       hide: (): void => undefined,

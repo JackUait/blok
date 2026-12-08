@@ -15,6 +15,7 @@ const createMockAPI = (): API =>
       selected: '',
     },
     i18n: { t: (k: string) => k },
+    events: { on: vi.fn(), off: vi.fn() },
   }) as unknown as API;
 
 const createOptions = (

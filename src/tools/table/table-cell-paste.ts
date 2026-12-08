@@ -174,7 +174,8 @@ const preText = (pre: HTMLElement): string => {
 };
 
 const CELL_HEADINGS_AND_QUOTES = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote'];
-const CELL_BOXES = ['div', 'section', 'address', 'dl', 'dt', 'dd', 'details', 'summary', 'hr'];
+// No details or summary: nodesToInserts reads <details> as a toggle.
+const CELL_BOXES = ['div', 'section', 'address', 'dl', 'dt', 'dd', 'hr'];
 const CELL_TEXT_BLOCKS = [...CELL_HEADINGS_AND_QUOTES, ...CELL_BOXES]
   .flatMap(tag => [`td ${tag}`, `th ${tag}`])
   .join(', ');

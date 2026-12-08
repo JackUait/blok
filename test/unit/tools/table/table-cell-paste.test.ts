@@ -29,10 +29,9 @@ describe('parseCellContentToBlocks', () => {
     ]);
   });
 
-  it('opens a details element into its summary and body lines, even with a <br> inside', () => {
+  it('reads a details element as a toggle with its body lines, even with a <br> inside', () => {
     expect(parseCellContentToBlocks('<details><summary>Sum</summary>Body<br></details>')).toEqual([
-      { tool: 'paragraph', data: { text: 'Sum' } },
-      { tool: 'paragraph', data: { text: 'Body' } },
+      { tool: 'toggle', data: { text: 'Sum' }, children: [{ tool: 'paragraph', data: { text: 'Body' } }] },
     ]);
   });
 

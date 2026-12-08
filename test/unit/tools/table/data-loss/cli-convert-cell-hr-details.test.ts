@@ -31,11 +31,13 @@ describe.each(CONVERTERS)('CLI %s: block tags inside a table cell', (_name, conv
     expect(texts).toEqual(['paragraph:left', 'paragraph:right']);
   });
 
-  it('a details element in a cell keeps summary and body as separate lines', async () => {
+  it('a details element in a cell becomes a toggle over its body line', async () => {
     booted = await boot(convert('<table><tr><td><details><summary>Sum</summary><p>Body</p></details></td></tr></table>'));
 
-    const texts = viewTable(await booted.editor.save())?.grid[0][0].texts;
+    const saved = await booted.editor.save();
+    const toggle = saved.blocks.find(block => block.type === 'toggle');
 
-    expect(texts).toEqual(['paragraph:Sum', 'paragraph:Body']);
+    expect(viewTable(saved)?.grid[0][0].texts).toEqual(['toggle:Sum']);
+    expect(saved.blocks.filter(block => block.parent === toggle?.id).map(block => block.data.text)).toEqual([[{ text: 'Body' }]]);
   });
 });

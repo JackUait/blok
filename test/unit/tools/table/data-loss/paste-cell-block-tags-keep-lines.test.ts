@@ -172,12 +172,34 @@ describe('pasted table cells keep lines split by block tags', { timeout: 120_000
     { tag: 'section', cell: '<section>one</section><section>two</section>' },
     { tag: 'address', cell: 'one<address>two</address>' },
     { tag: 'dl', cell: '<dl><dt>one</dt><dd>two</dd></dl>' },
-    { tag: 'details', cell: '<details><summary>one</summary>two</details>' },
   ])('<$tag> in a pasted cell keeps its two texts as two blocks', async ({ cell }) => {
     for (const target of TARGETS) {
       const texts = await pasteFirstCell(target, cell);
 
       expect({ target: target.target, texts }).toEqual({ target: target.target, texts: ['paragraph:one', 'paragraph:two'] });
+    }
+  });
+
+  it('<details> in a pasted cell becomes a toggle over its body line', async () => {
+    for (const target of TARGETS) {
+      const booted = await boot(target.doc(), { dataModel: 'hierarchical', tools: TOOLS });
+
+      try {
+        await pasteInto(booted, target.id, {
+          plain: 'one two\tx',
+          html: '<table><tr><td><details><summary>one</summary>two</details></td><td>x</td></tr><tr><td>y</td><td>z</td></tr></table>',
+        });
+
+        const saved = await booted.editor.save();
+        const toggle = saved.blocks.find(block => block.type === 'toggle');
+        const body = saved.blocks.filter(block => block.parent === toggle?.id).map(block => block.data.text);
+
+        expect({ target: target.target, cell: viewTable(saved)?.grid[0][0].texts, body })
+          .toEqual({ target: target.target, cell: ['toggle:one'], body: [[{ text: 'two' }]] });
+      } finally {
+        booted.editor.destroy();
+        booted.holder.remove();
+      }
     }
   });
 

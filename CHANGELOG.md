@@ -12,7 +12,7 @@ All notable changes to this project will be documented in this file.
   - In the inline toolbar, Blok stands beside the "Hand it to Blok" row, and a press on him no longer opens the bar.
 - **`editor.agent.mcpConfig()`** — Exports the manifest and overrides files that make `blok-mcp` serve the tools this editor has.
 - **Table cell alignment** — The cell menu has an Alignment row again, with Left, Center and Right, and shows the current side's icon.
-- **Embed brand marks** — Eight more embed providers show their own brand mark.
+- **Embed brand marks** — Twenty-five more embed providers show their own brand mark.
 - **GIF videos** — A GIF turned into a video plays like the GIF it was, also while editing.
 - **Spacer controls** — A spacer shows its controls while its block menu is open.
 - **`mountChildBlocks` previous slot** — A new optional `previousSlot` argument reclaims child holders after a container replaces its slot.

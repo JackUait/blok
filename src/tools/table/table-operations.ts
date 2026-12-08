@@ -749,7 +749,12 @@ export const normalizeTableData = (
   }
 
   const tableData = data as TableData;
-  const content = keepOneColumn(rectangularizeContent(alignIdCarryingRows(tableData.content ?? [])));
+  // A non-array row would be read as cells by its length (a string) or crash
+  // the model; it carries no cells, so it loads as an empty row.
+  const rows = Array.isArray(tableData.content)
+    ? tableData.content.map(row => (Array.isArray(row) ? row : []))
+    : [];
+  const content = keepOneColumn(rectangularizeContent(alignIdCarryingRows(rows)));
   const cols = content[0]?.length;
   const colWidths = tableData.colWidths;
   const validWidths = colWidths

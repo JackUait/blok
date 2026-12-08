@@ -1673,7 +1673,7 @@ export class TableModel {
     const seen = new Set<string>();
 
     const cells = content.map(row =>
-      (row ?? []).map(c => {
+      (Array.isArray(row) ? row : []).map(c => {
         const normalized = this.normalizeCell(c);
 
         normalized.blocks = normalized.blocks.filter(blockId => {

@@ -636,7 +636,7 @@ export const mapPastedTableCells = <T>(
 
   const isRectFree = (r: number, c: number, rowspan: number, colspan: number): boolean =>
     Array.from({ length: rowspan }).every((_, dr) =>
-      Array.from({ length: colspan }).every((__, dc) => occupied[r + dr][c + dc] !== true));
+      Array.from({ length: colspan }).every((__, dc) => !occupied[r + dr][c + dc]));
 
   // Malformed HTML can declare overlapping spans. The first cell keeps a
   // claimed slot, so a later span shrinks to the free rectangle; otherwise

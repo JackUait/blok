@@ -2313,20 +2313,21 @@ export class TableCellBlocks {
       return;
     }
 
-    this.dropBlockFromCell(cellPos.row, cellPos.col, blockId);
+    this.dropBlockFromCell(cellPos.row, cellPos.col, blockId, detail.target.contentIds ?? []);
   }
 
   /**
    * Take a block out of its cell's model and queue the cell for a stand-in
    * line, so a cell never ends up with nothing to type in.
+   * @param promoted - children core lifted out of a removed container
    */
-  private dropBlockFromCell(row: number, col: number, blockId: string): void {
+  private dropBlockFromCell(row: number, col: number, blockId: string, promoted: readonly string[] = []): void {
     this.model.removeBlockFromCell(row, col, blockId);
     this.signalCellReferenceDropped();
     const affectedCell = this.getCell(row, col);
 
     if (affectedCell) {
-      this.adoptPromotedChildren(affectedCell, detail.target.contentIds ?? []);
+      this.adoptPromotedChildren(affectedCell, promoted);
       this.cellsPendingCheck.add(affectedCell);
     }
 

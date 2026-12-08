@@ -1006,6 +1006,7 @@ export class TableCellBlocks {
       if (before !== null && beforeId !== undefined) {
         this.api.blocks.moveTo(block.id, { parentId: this.tableBlockId, position: { before: beforeId } });
       }
+      this.insertClipboardChildren(block.id, 'children' in insert ? insert.children : undefined);
 
       return block.id;
     });
@@ -1185,6 +1186,7 @@ export class TableCellBlocks {
                 });
               }
               mount(block);
+              this.insertClipboardChildren(block.id, 'children' in insert ? insert.children : undefined);
             });
           }
 

@@ -9,6 +9,7 @@ import {
   parseCellContentToBlocks,
   unwrapCellHeadingsAndQuotes,
 } from '../../../tools/table/table-cell-paste';
+import type { CellBlockInsert } from '../../../tools/table/table-cell-paste';
 import { pastedGridDirection, readPastedCell } from '../../../tools/table/table-cell-clipboard';
 import type { TextDirection } from '../../../components/utils/direction';
 import type { OutputBlockData } from './types';
@@ -400,6 +401,26 @@ function convertCallout(
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Push parsed cell blocks under `parentId`, a toggle's children under the toggle. Returns their ids. */
+function pushCellInserts(
+  inserts: CellBlockInsert[],
+  parentId: string,
+  blocks: OutputBlockData[],
+  nextId: (prefix: string) => string
+): string[] {
+  return inserts.map((insert) => {
+    const id = nextId(insert.tool);
+    const block: OutputBlockData = { id, type: insert.tool, parent: parentId, data: insert.data };
+
+    blocks.push(block);
+    if ('children' in insert && insert.children.length > 0) {
+      block.content = pushCellInserts(insert.children, id, blocks, nextId);
+    }
+
+    return id;
+  });
+}
+
 function convertTableCell(
   slot: { el: HTMLElement; colspan: number; rowspan: number },
   direction: TextDirection,
@@ -411,13 +432,7 @@ function convertTableCell(
   const { color, textColor, placement } = readPastedCell(cellEl, direction);
   const cellHtml = cellEl.innerHTML.trim();
   // A blank cell stays empty: the parser would give it one empty paragraph.
-  const childIds = cellHtml ? parseCellContentToBlocks(cellHtml).map((insert) => {
-    const childId = nextId(insert.tool);
-
-    blocks.push({ id: childId, type: insert.tool, parent: tableId, data: insert.data });
-
-    return childId;
-  }) : [];
+  const childIds = cellHtml ? pushCellInserts(parseCellContentToBlocks(cellHtml), tableId, blocks, nextId) : [];
 
   return {
     blocks: childIds,

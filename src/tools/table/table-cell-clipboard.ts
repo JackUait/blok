@@ -339,7 +339,10 @@ function flattenClipboardBlocks(blocks: ClipboardBlockData[]): ClipboardBlockDat
  * collapsing to nothing.
  */
 function renderCellBlocksHtml(cellBlocks: ClipboardBlockData[]): string {
-  const blocks = flattenClipboardBlocks(cellBlocks);
+  // A toggle keeps its children inside its <details>, which parseCellContentToBlocks reads back.
+  const flattenOutsideToggles = (blocks: ClipboardBlockData[]): ClipboardBlockData[] =>
+    blocks.flatMap(block => block.tool === 'toggle' ? [block] : [block, ...flattenOutsideToggles(block.children ?? [])]);
+  const blocks = flattenOutsideToggles(cellBlocks);
 
   // Consecutive text blocks are grouped so the canonical serializer sees each
   // run whole — a list run must stay inside ONE <ul>/<ol>.
@@ -348,6 +351,12 @@ function renderCellBlocksHtml(cellBlocks: ClipboardBlockData[]): string {
   const groups: CellGroup[] = [];
 
   for (const block of blocks) {
+    if (block.tool === 'toggle') {
+      groups.push({ external: `<details><summary>${extractBlockHtml(block)}</summary>${renderCellBlocksHtml(block.children ?? [])}</details>` });
+
+      continue;
+    }
+
     const external = renderNonTextBlock(block);
 
     if (external !== null) {
@@ -633,6 +642,9 @@ const PASTED_CELL_SANITIZE_CONFIG: SanitizerConfig = {
   // parseCellContentToBlocks makes a code block from both.
   pre: {},
   [CELL_CODE_TAG]: {},
+  // parseCellContentToBlocks makes a toggle from a details and its summary.
+  details: {},
+  summary: {},
   // Same as the new-table paste: the saver's normalizeInlineImages turns it
   // into an image block. clean() drops unsafe src schemes.
   img: { src: true, alt: true },

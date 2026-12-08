@@ -24,7 +24,8 @@ export type CellBlockInsert =
   | { tool: 'paragraph'; data: { text: string } }
   | { tool: 'list'; data: { text: string; style: ListItemStyle; checked: boolean; depth: number; start?: number } }
   | { tool: 'code'; data: { code: string } }
-  | { tool: 'image'; data: { url: string; alt?: string } };
+  | { tool: 'image'; data: { url: string; alt?: string } }
+  | { tool: 'toggle'; data: { text: string }; children: CellBlockInsert[] };
 
 export { CELL_BLOCK_TAGS_SANITIZE } from '../../shared/table/cell-sanitize';
 
@@ -267,6 +268,9 @@ const isCodeElement = (node: Node): node is HTMLElement =>
 const escapeText = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+const isSummary = (node: Node): node is HTMLElement =>
+  node instanceof HTMLElement && node.tagName === 'SUMMARY';
+
 const nodesToInserts = (nodes: Node[]): CellBlockInsert[] => {
   const inserts: CellBlockInsert[] = [];
   const inlineParts: string[] = [];
@@ -284,6 +288,16 @@ const nodesToInserts = (nodes: Node[]): CellBlockInsert[] => {
       flushInline();
       inlineParts.push(node.innerHTML);
       flushInline();
+    } else if (node instanceof HTMLElement && node.tagName === 'DETAILS') {
+      // Read inline, the summary glues to the body's first line.
+      flushInline();
+      const body = Array.from(node.childNodes);
+
+      inserts.push({
+        tool: 'toggle',
+        data: { text: body.find(isSummary)?.innerHTML.trim() ?? '' },
+        children: nodesToInserts(body.filter(child => !isSummary(child))),
+      });
     } else if (isCodeElement(node)) {
       flushInline();
       inserts.push({ tool: 'code', data: { code: preText(node) } });

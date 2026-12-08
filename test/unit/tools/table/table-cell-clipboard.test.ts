@@ -1729,7 +1729,7 @@ describe('table-cell-clipboard', () => {
     it('keeps a nested child\'s text in the external HTML and plain-text flavors', () => {
       const payload = toggleWithChild('child');
 
-      expect(buildClipboardHtml(payload)).toContain('Toggle<br>child');
+      expect(buildClipboardHtml(payload)).toContain('<details><summary>Toggle</summary>child</details>');
       expect(buildClipboardPlainText(payload)).toBe('Toggle child');
     });
   });

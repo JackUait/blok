@@ -192,6 +192,18 @@ describe('buildBlocks', () => {
       expect(cellBlock.data.text).toBe('cell');
     });
 
+    it('keeps a toggle in a cell with its children nested under it', () => {
+      const blocks = run('<table><tr><td><details><summary>Title</summary><p>child</p></details></td></tr></table>');
+      const tableBlock = blocks.find((b) => b.type === 'table');
+      const cellBlocks = blocks.filter((b) => b.parent === tableBlock?.id);
+      const toggle = cellBlocks[0];
+      const children = blocks.filter((b) => b.parent === toggle?.id);
+
+      expect(cellBlocks.map((b) => [b.type, b.data.text])).toStrictEqual([['toggle', 'Title']]);
+      expect(children.map((b) => [b.type, b.data.text])).toStrictEqual([['paragraph', 'child']]);
+      expect(toggle.content).toStrictEqual(children.map((b) => b.id));
+    });
+
     it('handles empty cells', () => {
       const blocks = run('<table><tr><td></td></tr></table>');
       const tableBlock = blocks.find((b) => b.type === 'table')!;

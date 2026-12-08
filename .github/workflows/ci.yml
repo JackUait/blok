@@ -1018,8 +1018,11 @@ jobs:
         run: |
           node - <<'NODE'
           const needs = JSON.parse(process.env.NEEDS_JSON);
-          const failed = Object.entries(needs).filter(([, value]) => value.result !== 'success');
-          if (failed.length > 0) {
+          // A job is skipped only when a job it needs did not succeed, and the
+          // gate needs that job too (production-readiness-gates.test.ts).
+          const results = Object.entries(needs);
+          const failed = results.filter(([, value]) => value.result !== 'success' && value.result !== 'skipped');
+          if (failed.length > 0 || !results.some(([, value]) => value.result === 'success')) {
             console.error('Production readiness failed:', failed);
             process.exit(1);
           }

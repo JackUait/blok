@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -99,9 +100,62 @@ describe('production readiness gates', () => {
 
     expect(readiness.if).toBe('always()');
     expect(new Set(needsList(readiness.needs))).toEqual(new Set(required));
-    expect(readiness.steps?.some(step =>
-      step.run?.includes('result !== \'success\'') === true
-    )).toBe(true);
+  });
+
+  describe('readiness gate verdict', () => {
+    const gateScript = (): string => {
+      const run = job(workflow('.github/workflows/ci.yml'), 'production-readiness').steps
+        ?.find(step => step.name === 'Require every quality gate')?.run ?? '';
+      const script = /<<'NODE'\n([\s\S]*?)\nNODE/.exec(run)?.[1];
+
+      if (script === undefined) {
+        throw new Error('Require every quality gate has no node heredoc');
+      }
+
+      return script;
+    };
+
+    const verdict = (results: Record<string, string>): number => {
+      const needs = Object.fromEntries(
+        Object.entries(results).map(([name, result]) => [name, { result, outputs: {} }])
+      );
+
+      try {
+        execFileSync(process.execPath, ['-e', gateScript()], {
+          env: { ...process.env, NEEDS_JSON: JSON.stringify(needs) },
+          stdio: 'pipe',
+        });
+
+        return 0;
+      } catch (error) {
+        return error instanceof Error && 'status' in error && typeof error.status === 'number' ? error.status : -1;
+      }
+    };
+
+    it('passes when a job was skipped and the rest succeeded', () => {
+      expect(verdict({ 'unit-tests': 'success', 'frontend-coverage': 'skipped' })).toBe(0);
+    });
+
+    it.each(['failure', 'cancelled'])('fails when a job ended %s', (result) => {
+      expect(verdict({ 'unit-tests': result, 'frontend-coverage': 'skipped' })).toBe(1);
+    });
+
+    it('fails when every job was skipped', () => {
+      expect(verdict({ 'unit-tests': 'skipped', 'frontend-coverage': 'skipped' })).toBe(1);
+    });
+
+    // A job is skipped only when something it needs did not succeed. The gate
+    // must see that upstream job too, or a skip would hide its failure.
+    it('also waits on every job a gated job needs', () => {
+      const ci = workflow('.github/workflows/ci.yml');
+      const gated = new Set(needsList(job(ci, 'production-readiness').needs));
+
+      for (const name of gated) {
+        for (const upstream of needsList(job(ci, name).needs)) {
+          expect(gated, `${name} needs ${upstream}`).toContain(upstream);
+        }
+      }
+    });
   });
 
   it('deploys docs and mirrors main only after successful CI for the exact SHA', () => {

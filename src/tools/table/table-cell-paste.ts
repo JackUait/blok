@@ -12,6 +12,7 @@ import {
   detectStyleFromPastedContent,
   extractDepthFromPastedContent,
   extractPastedContent,
+  extractStartFromPastedContent,
 } from '../list/paste-handler';
 import type { ListItemStyle } from '../list/types';
 import { trimTrailingBreaks } from '../../components/utils/trailing-breaks';
@@ -21,7 +22,7 @@ import { splitAroundImages } from '../../components/modules/normalizeInlineImage
 
 export type CellBlockInsert =
   | { tool: 'paragraph'; data: { text: string } }
-  | { tool: 'list'; data: { text: string; style: ListItemStyle; checked: boolean; depth: number } }
+  | { tool: 'list'; data: { text: string; style: ListItemStyle; checked: boolean; depth: number; start?: number } }
   | { tool: 'code'; data: { code: string } }
   | { tool: 'image'; data: { url: string; alt?: string } };
 
@@ -138,10 +139,12 @@ const listElementToInserts = (list: HTMLElement): CellBlockInsert[] =>
     clone.querySelectorAll('ul, ol').forEach(nested => nested.remove());
 
     const { text, checked } = extractPastedContent(clone);
+    // The paste pre-pass stamps an `<ol start>` on its first item.
+    const start = extractStartFromPastedContent(li);
 
     return {
       tool: 'list' as const,
-      data: { text: trimTrailingBreaks(text).trim(), style, checked, depth },
+      data: { text: trimTrailingBreaks(text).trim(), style, checked, depth, ...(start === undefined ? {} : { start }) },
     };
   });
 

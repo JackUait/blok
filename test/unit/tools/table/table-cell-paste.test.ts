@@ -22,6 +22,20 @@ describe('parseCellContentToBlocks', () => {
     ]);
   });
 
+  it('ends the line at a rule instead of keeping <hr> inline', () => {
+    expect(parseCellContentToBlocks('left<hr>right')).toEqual([
+      { tool: 'paragraph', data: { text: 'left' } },
+      { tool: 'paragraph', data: { text: 'right' } },
+    ]);
+  });
+
+  it('opens a details element into its summary and body lines, even with a <br> inside', () => {
+    expect(parseCellContentToBlocks('<details><summary>Sum</summary>Body<br></details>')).toEqual([
+      { tool: 'paragraph', data: { text: 'Sum' } },
+      { tool: 'paragraph', data: { text: 'Body' } },
+    ]);
+  });
+
   it('converts an unordered list into unordered list blocks', () => {
     expect(parseCellContentToBlocks('<ul><li>alpha</li><li>beta</li></ul>')).toEqual([
       { tool: 'list', data: { text: 'alpha', style: 'unordered', checked: false, depth: 0 } },

@@ -306,6 +306,14 @@ const nodesToInserts = (nodes: Node[]): CellBlockInsert[] => {
       // Inline, its cells' text would glue into one run.
       flushInline();
       ownPastedRows(node).flatMap(ownPastedCells).forEach(cell => inserts.push(...nodesToInserts(Array.from(cell.childNodes))));
+    } else if (node instanceof HTMLElement && node.tagName === 'HR') {
+      // A cell holds no divider; the rule still ends the line.
+      flushInline();
+    } else if (node instanceof HTMLElement && (node.tagName === 'DETAILS' || node.tagName === 'SUMMARY')) {
+      // Kept inline, the text sanitizer strips the tags and glues summary to body,
+      // and a nested <br> would split the element's markup in two.
+      flushInline();
+      inserts.push(...nodesToInserts(Array.from(node.childNodes)));
     } else {
       // inlineParts is HTML: a text node's `<` must stay text, not turn into a tag.
       inlineParts.push(node instanceof HTMLElement ? node.outerHTML : escapeText(node.textContent ?? ''));

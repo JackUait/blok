@@ -76,7 +76,7 @@ const createTableOptions = (
   config,
   api: createMockAPI(apiOverrides),
   readOnly: false,
-  block: { id: 'table-lifecycle-test' } as never,
+  block: { id: 'table-lifecycle-test', dispatchChange: vi.fn() } as never,
 });
 
 /**

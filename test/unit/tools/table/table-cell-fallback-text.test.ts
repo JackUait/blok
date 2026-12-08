@@ -49,7 +49,7 @@ const createOptions = (): { options: BlockToolConstructorOptions<TableData, Tabl
       config: {},
       api,
       readOnly: false,
-      block: { id: 'table-fallback-test' } as never,
+      block: { id: 'table-fallback-test', dispatchChange: vi.fn() } as never,
     },
     flags: blocks,
   };

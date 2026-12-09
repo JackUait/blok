@@ -1019,6 +1019,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
+      checks: read
     steps:
       - name: Require every quality gate
         env:
@@ -1036,3 +1038,19 @@ jobs:
           }
           console.log('Production readiness passed for every required job.');
           NODE
+
+      - name: Checkout the failure explainer
+        if: failure()
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/explain-ci-failures.mjs
+          sparse-checkout-cone-mode: false
+
+      # Names the step, the time it ran, and the error or time limit of every
+      # failed job, as annotations on the run.
+      - name: Explain failed jobs
+        if: failure()
+        run: node scripts/explain-ci-failures.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

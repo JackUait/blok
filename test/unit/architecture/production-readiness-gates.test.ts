@@ -8,6 +8,7 @@ import { parse } from 'yaml';
 type WorkflowValue = boolean | number | string;
 
 interface WorkflowStep {
+  env?: Record<string, string>;
   if?: string;
   name?: string;
   run?: string;
@@ -101,6 +102,29 @@ describe('production readiness gates', () => {
 
     expect(readiness.if).toBe('always()');
     expect(new Set(needsList(readiness.needs))).toEqual(new Set(required));
+  });
+
+  // The verdict alone printed `workflow-lint: cancelled` for a job that hit its
+  // time limit, which read as a failure with no reason.
+  it('says why each failed job failed', () => {
+    const readiness = job(workflow('.github/workflows/ci.yml'), 'production-readiness');
+    const steps = readiness.steps ?? [];
+    const names = steps.map(step => step.name);
+    const checkout = steps.find(step => step.name === 'Checkout the failure explainer');
+    const explain = steps.find(step => step.name === 'Explain failed jobs');
+
+    expect(readiness.permissions).toEqual({ contents: 'read', actions: 'read', checks: 'read' });
+    expect(names.indexOf('Require every quality gate')).toBeLessThan(names.indexOf('Explain failed jobs'));
+    expect(checkout?.if).toBe('failure()');
+    expect(checkout?.uses).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
+    expect(checkout?.with).toMatchObject({
+      'persist-credentials': false,
+      'sparse-checkout': 'scripts/explain-ci-failures.mjs',
+      'sparse-checkout-cone-mode': false,
+    });
+    expect(explain?.if).toBe('failure()');
+    expect(explain?.run).toBe('node scripts/explain-ci-failures.mjs');
+    expect(explain?.env).toEqual({ GITHUB_TOKEN: '${{ github.token }}' });
   });
 
   describe('readiness gate verdict', () => {

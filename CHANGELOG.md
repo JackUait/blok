@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.2](https://github.com/JackUait/blok/compare/v3.0.1...v3.0.2) (2026-12-09)
+
+### Bug Fixes
+
+- **Clicks inside embeds** — Find no longer takes focus from an embedded frame mid-click, so Google Drive's "Open in new tab" opens the file again.
+  - Cmd/Ctrl+F with the pointer still over a clicked frame opens the browser's find.
+
+### Maintenance
+
+- **CI** — Visual regression runs on Linux with fresh baselines, and a Storybook test waits for the editor before typing.
+
 ## [3.0.1](https://github.com/JackUait/blok/compare/v3.0.0...v3.0.1) (2026-12-08)
 
 ### Features

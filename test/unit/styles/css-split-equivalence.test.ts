@@ -2158,6 +2158,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const POPOVER_COLUMNS_BYTES = 536;
     // tabs.css: the first tab sits on the card's edge; the corner under it squares while it is open (measured growth).
     const TABS_FLUSH_FIRST_TAB_BYTES = 1_222;
+    // popover-animation.css: the card that holds a color picker grows to the window instead of scrolling (measured growth).
+    const COLOR_PICKER_GROWS_BYTES = 255;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2854,7 +2856,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + TABS_OPEN_TOP_AND_SIDE_BYTES
       + MENU_GAP_RULES_BYTES
       + POPOVER_COLUMNS_BYTES
-      + TABS_FLUSH_FIRST_TAB_BYTES;
+      + TABS_FLUSH_FIRST_TAB_BYTES
+      + COLOR_PICKER_GROWS_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

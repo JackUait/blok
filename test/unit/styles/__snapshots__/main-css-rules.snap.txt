@@ -99,6 +99,10 @@
   max-height: min(var(--max-height), calc(100dvh - 16px));
 }
 
+[data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-popover-item-html] > [data-blok-color-picker]) {
+  max-height: calc(100dvh - 16px);
+}
+
 [@media (min-width: 651px)] [data-blok-popover][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container][data-blok-testid='popover-container'], [data-blok-popover][data-blok-testid='block-tunes-popover'] [data-blok-nested='true'] > [data-blok-popover-container][data-blok-testid='popover-container'] {
   --blok-popover-item-label-text: var(--blok-block-menu-label);
   background-color: var(--blok-block-menu-field-bg);

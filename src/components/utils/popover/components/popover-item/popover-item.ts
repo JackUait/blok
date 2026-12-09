@@ -228,6 +228,17 @@ export abstract class PopoverItem {
   }
 
   /**
+   * Returns how many columns the children popover lays its items out in, if specified
+   */
+  public get childrenColumns(): number | undefined {
+    if (this.params === undefined || !('children' in this.params)) {
+      return undefined;
+    }
+
+    return this.params.children?.columns;
+  }
+
+  /**
    * Returns the min-width for children popover, if specified
    */
   public get childrenMinWidth(): string | undefined {

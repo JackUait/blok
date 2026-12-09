@@ -19,6 +19,7 @@ import { CSSVariables, css as popoverCss } from './popover.const';
 import { clampNestedPopoverTop, NESTED_POPOVER_VIEWPORT_MARGIN, resolveNestedPopoverBelowPlacement } from './popover-nested-position';
 import { resolvePosition } from './popover-position';
 import { getElementDirection } from '../direction';
+import { gridArrows } from './grid-arrows';
 import { createPositionTracker, resolveBoundaryRect, type PositionTracker } from './anchored-position';
 import { promoteToTopLayer, removeFromTopLayer, stripPopoverAttribute } from '../top-layer';
 import { twMerge } from '../tw';
@@ -1201,6 +1202,16 @@ export class PopoverDesktop extends PopoverAbstract {
   }
 
   /**
+   * Lays the items out `columns` across and moves the arrow keys in that grid.
+   * @param columns - how many items sit in one row
+   */
+  public setColumns(columns: number): void {
+    this.nodes.items.setAttribute(DATA_ATTR.popoverColumns, String(columns));
+    this.nodes.items.style.setProperty('--blok-popover-columns', String(columns));
+    this.setArrowTarget(gridArrows(columns));
+  }
+
+  /**
    * Lets a grid menu pick where each arrow moves the cursor.
    * @param pick - see Flipper.setArrowTarget
    */
@@ -1799,6 +1810,10 @@ export class PopoverDesktop extends PopoverAbstract {
       // A menu that fades out fades its submenus out too.
       ...(this.params.animateClose === true ? { animateClose: true } : {}),
     });
+
+    if (item.childrenColumns !== undefined) {
+      this.nestedPopover.setColumns(item.childrenColumns);
+    }
 
     this.nestedPopover.arrowLeftClosesSubmenu = this.arrowLeftClosesSubmenu;
     this.nestedPopover.nestedOpenDelay = this.nestedOpenDelay;

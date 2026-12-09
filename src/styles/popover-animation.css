@@ -357,6 +357,22 @@
   }
 }
 
+/* A submenu with children.columns: rows in a grid, read across. Columns sit as far apart as rows. */
+[data-blok-popover-items][data-blok-popover-columns] {
+  /* The popover sets the real count inline. */
+  --blok-popover-columns: 1;
+
+  display: grid;
+  /* auto, not max-content: the card is rounded up to a whole pixel, and auto tracks take that sliver. */
+  grid-template-columns: repeat(var(--blok-popover-columns), auto);
+  column-gap: var(--blok-menu-row-gap);
+  align-content: start;
+
+  > [data-blok-popover-item-separator] {
+    grid-column: 1 / -1;
+  }
+}
+
 /* Menu geometry: 4 · 12 · 40 · 28 (CLAUDE.md "Menu geometry mantra"). Every popover menu, the inline
    toolbar's own row of buttons aside. Desktop only: a phone keeps the taller touch rows.
    Last in the file, so no earlier menu rule can move a number. */

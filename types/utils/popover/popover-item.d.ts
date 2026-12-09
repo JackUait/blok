@@ -114,6 +114,12 @@ export interface PopoverItemChildren {
   class?: string;
 
   /**
+   * Lays the nested popover's items out this many across, in reading order.
+   * Arrow keys then move in the grid: up and down by a whole row.
+   */
+  columns?: number;
+
+  /**
    * Minimum width of the nested popover when auto-sizing.
    * Has no effect when `width` is set to an explicit value.
    */

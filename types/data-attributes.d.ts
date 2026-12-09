@@ -225,6 +225,8 @@ export const DATA_ATTR: {
   readonly popoverContainer: 'data-blok-popover-container';
   /** Popover items list */
   readonly popoverItems: 'data-blok-popover-items';
+  /** Popover items list laid out as a grid: the value is the column count */
+  readonly popoverColumns: 'data-blok-popover-columns';
   /** An item's own scroll area inside the popover items: the popover scrollbar tracks it, and what sits above it stays put */
   readonly popoverScroller: 'data-blok-popover-scroller';
   /** Custom, engine-independent scrollbar thumb overlaid on the popover items */

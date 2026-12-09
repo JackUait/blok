@@ -2154,6 +2154,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const ICON_SIZE_TRUE_BYTES = 4_169;
     // assistant.css + ask-ai-menu.css: Blok on the bar's edge, filled in dark, icon-only Keep and Discard (measured growth).
     const BLOK_ON_THE_EDGE_BYTES = 818;
+    // popover-animation.css: a submenu lays its rows out in children.columns columns (measured growth).
+    const POPOVER_COLUMNS_BYTES = 536;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2848,7 +2850,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + TABLE_REFERENCE_LOOK_BYTES
       + MENU_INK_ALIGNMENT_BYTES
       + TABS_OPEN_TOP_AND_SIDE_BYTES
-      + MENU_GAP_RULES_BYTES;
+      + MENU_GAP_RULES_BYTES
+      + POPOVER_COLUMNS_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

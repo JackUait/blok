@@ -240,6 +240,8 @@ export const DATA_ATTR = {
   popoverContainer: 'data-blok-popover-container',
   /** Popover items list */
   popoverItems: 'data-blok-popover-items',
+  /** Popover items list laid out as a grid: the value is the column count */
+  popoverColumns: 'data-blok-popover-columns',
   /** An item's own scroll area inside the popover items: the popover scrollbar tracks it, and what sits above it stays put */
   popoverScroller: 'data-blok-popover-scroller',
   /** Custom, engine-independent scrollbar thumb overlaid on the popover items */

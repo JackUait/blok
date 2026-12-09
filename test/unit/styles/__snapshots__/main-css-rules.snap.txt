@@ -210,6 +210,15 @@
   animation: none;
 }
 
+[data-blok-popover-items][data-blok-popover-columns] {
+  --blok-popover-columns: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--blok-popover-columns), auto);
+  column-gap: var(--blok-menu-row-gap);
+  align-content: start;
+  grid-column: 1 / -1;
+}
+
 [data-blok-popover-container]:not([data-blok-popover-inline] > *) {
   padding-inline: var(--blok-menu-plate-inset);
   --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-menu-plate-inset)));

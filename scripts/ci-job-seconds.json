@@ -1,0 +1,214 @@
+{
+  "Build": {
+    "seconds": 93,
+    "runs": 26
+  },
+  "CodeQL (csharp)": {
+    "seconds": 369,
+    "runs": 26
+  },
+  "CodeQL (javascript-typescript)": {
+    "seconds": 407,
+    "runs": 26
+  },
+  "Docs Quality": {
+    "seconds": 208,
+    "runs": 26
+  },
+  "E2E Tests (chromium-default, chromium, 1/7) / E2E (chromium-default 1/7)": {
+    "seconds": 594,
+    "runs": 12
+  },
+  "E2E Tests (chromium-default, chromium, 2/7) / E2E (chromium-default 2/7)": {
+    "seconds": 517,
+    "runs": 12
+  },
+  "E2E Tests (chromium-default, chromium, 3/7) / E2E (chromium-default 3/7)": {
+    "seconds": 519,
+    "runs": 12
+  },
+  "E2E Tests (chromium-default, chromium, 4/7) / E2E (chromium-default 4/7)": {
+    "seconds": 545,
+    "runs": 12
+  },
+  "E2E Tests (chromium-default, chromium, 5/7) / E2E (chromium-default 5/7)": {
+    "seconds": 607,
+    "runs": 12
+  },
+  "E2E Tests (chromium-default, chromium, 6/7) / E2E (chromium-default 6/7)": {
+    "seconds": 521,
+    "runs": 12
+  },
+  "E2E Tests (chromium-default, chromium, 7/7) / E2E (chromium-default 7/7)": {
+    "seconds": 613,
+    "runs": 12
+  },
+  "E2E Tests (chromium-logic, chromium, 1/1) / E2E (chromium-logic 1/1)": {
+    "seconds": 440,
+    "runs": 26
+  },
+  "E2E Tests (chromium-undo, chromium, 1/2) / E2E (chromium-undo 1/2)": {
+    "seconds": 501,
+    "runs": 26
+  },
+  "E2E Tests (chromium-undo, chromium, 2/2) / E2E (chromium-undo 2/2)": {
+    "seconds": 630,
+    "runs": 26
+  },
+  "E2E Tests (chromium, chromium, 1/2) / E2E (chromium 1/2)": {
+    "seconds": 340,
+    "runs": 26
+  },
+  "E2E Tests (chromium, chromium, 2/2) / E2E (chromium 2/2)": {
+    "seconds": 334,
+    "runs": 26
+  },
+  "E2E Tests (firefox, firefox, 1/2) / E2E (firefox 1/2)": {
+    "seconds": 449,
+    "runs": 26
+  },
+  "E2E Tests (firefox, firefox, 2/2) / E2E (firefox 2/2)": {
+    "seconds": 454,
+    "runs": 26
+  },
+  "E2E Tests (webkit, webkit, 1/2) / E2E (webkit 1/2)": {
+    "seconds": 419,
+    "runs": 26
+  },
+  "E2E Tests (webkit, webkit, 2/2) / E2E (webkit 2/2)": {
+    "seconds": 455,
+    "runs": 26
+  },
+  "Frontend Coverage": {
+    "seconds": 95,
+    "runs": 19
+  },
+  "i18n Check": {
+    "seconds": 50,
+    "runs": 26
+  },
+  "Install Browsers": {
+    "seconds": 55,
+    "runs": 26
+  },
+  "Lint": {
+    "seconds": 736,
+    "runs": 26
+  },
+  "MCP Conformance (csharp 1/5)": {
+    "seconds": 551,
+    "runs": 26
+  },
+  "MCP Conformance (csharp 2/5)": {
+    "seconds": 507,
+    "runs": 26
+  },
+  "MCP Conformance (csharp 3/5)": {
+    "seconds": 452,
+    "runs": 26
+  },
+  "MCP Conformance (csharp 4/5)": {
+    "seconds": 275,
+    "runs": 26
+  },
+  "MCP Conformance (csharp 5/5)": {
+    "seconds": 424,
+    "runs": 26
+  },
+  "MCP Conformance (go 1/3)": {
+    "seconds": 415,
+    "runs": 26
+  },
+  "MCP Conformance (go 2/3)": {
+    "seconds": 87,
+    "runs": 26
+  },
+  "MCP Conformance (go 3/3)": {
+    "seconds": 481,
+    "runs": 26
+  },
+  "MCP Conformance (node)": {
+    "seconds": 435,
+    "runs": 26
+  },
+  "MCP Conformance (rust 1/3)": {
+    "seconds": 420,
+    "runs": 26
+  },
+  "MCP Conformance (rust 2/3)": {
+    "seconds": 175,
+    "runs": 26
+  },
+  "MCP Conformance (rust 3/3)": {
+    "seconds": 364,
+    "runs": 26
+  },
+  "Production Readiness": {
+    "seconds": 7,
+    "runs": 26
+  },
+  "Server (1/3)": {
+    "seconds": 399,
+    "runs": 26
+  },
+  "Server (2/3)": {
+    "seconds": 360,
+    "runs": 26
+  },
+  "Server (3/3)": {
+    "seconds": 329,
+    "runs": 26
+  },
+  "Server Coverage": {
+    "seconds": 55,
+    "runs": 21
+  },
+  "Server Delivery": {
+    "seconds": 465,
+    "runs": 26
+  },
+  "Server Security": {
+    "seconds": 617,
+    "runs": 26
+  },
+  "Storybook Tests": {
+    "seconds": 155,
+    "runs": 26
+  },
+  "Unit Tests (1/5)": {
+    "seconds": 670,
+    "runs": 26
+  },
+  "Unit Tests (2/5)": {
+    "seconds": 651,
+    "runs": 26
+  },
+  "Unit Tests (3/5)": {
+    "seconds": 668,
+    "runs": 26
+  },
+  "Unit Tests (4/5)": {
+    "seconds": 660,
+    "runs": 26
+  },
+  "Unit Tests (5/5)": {
+    "seconds": 654,
+    "runs": 26
+  },
+  "Validate Spec File Coverage": {
+    "seconds": 164,
+    "runs": 26
+  },
+  "Visual Regression": {
+    "seconds": 910,
+    "runs": 26
+  },
+  "Workflow Lint": {
+    "seconds": 180,
+    "runs": 26
+  },
+  "Workspace Unit Tests": {
+    "seconds": 515,
+    "runs": 26
+  }
+}

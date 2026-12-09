@@ -28,6 +28,11 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # The container runs as root; the checkout belongs to the runner user.
+      # Without this, git (used by the build and the commit) refuses the repo.
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
       - name: Setup Node.js and Dependencies
         uses: ./.github/actions/setup-node-deps
 

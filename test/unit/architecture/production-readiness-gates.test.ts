@@ -315,6 +315,11 @@ describe('production readiness gates', () => {
       step.run?.includes('BLOK_VISUAL=1') === true &&
       step.run.includes('--update-snapshots=all')
     )).toBe(true);
+    // The container runs as root over a checkout the runner user owns, so
+    // git (used by the build and the commit) refuses without this.
+    expect(update.steps?.some(step =>
+      step.run?.includes('git config --global --add safe.directory') === true
+    )).toBe(true);
     expect(update.steps?.some(step => step.run?.includes('git push') === true)).toBe(true);
   });
 

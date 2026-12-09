@@ -136,7 +136,7 @@
   "a11y.dragStartedMultiple": "Velkamų blokų: {count}",
   "agent.changedOneBlock": "{agent}: pakeistas 1 blokas",
   "agent.changedBlocks": "{agent}: pakeista blokų: {count}",
-  "assistant.label": "Perduoti Blokui",
+  "assistant.label": "Duoti Blokui",
   "assistant.prompt": "Ką DI turėtų parašyti ar pakeisti?",
   "assistant.placeholder": "Koks planas?",
   "assistant.followUp": "Na, kas toliau?",

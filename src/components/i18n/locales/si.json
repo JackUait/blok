@@ -124,7 +124,7 @@
   "a11y.dragStartedMultiple": "කොටස් {count}ක් ඇදගෙන යමින්",
   "agent.changedOneBlock": "{agent} එක් කොටසක් වෙනස් කළේය",
   "agent.changedBlocks": "{agent} කොටස් {count}ක් වෙනස් කළේය",
-  "assistant.label": "Blok ට භාර දෙන්න",
+  "assistant.label": "Blok ට දෙන්න",
   "assistant.prompt": "AI ලිවිය යුත්තේ හෝ වෙනස් කළ යුත්තේ කුමක්ද?",
   "assistant.placeholder": "සැලැස්ම මොකක්ද?",
   "assistant.followUp": "ඉතින්, ඊළඟට මොකද?",

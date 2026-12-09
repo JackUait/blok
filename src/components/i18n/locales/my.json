@@ -166,7 +166,7 @@
   "a11y.dragStartedMultiple": "ဘလောက် {count} ခုကို ဆွဲယူနေသည်",
   "agent.changedOneBlock": "{agent} က ဘလောက် 1 ခုကို ပြောင်းလဲခဲ့သည်",
   "agent.changedBlocks": "{agent} က ဘလောက် {count} ခုကို ပြောင်းလဲခဲ့သည်",
-  "assistant.label": "Blok ကို လွှဲပေးရန်",
+  "assistant.label": "Blok ကို လွှဲ",
   "assistant.prompt": "AI က ဘာရေးရမလဲ သို့မဟုတ် ဘာပြောင်းရမလဲ။",
   "assistant.placeholder": "အစီအစဉ်က ဘာလဲ။",
   "assistant.followUp": "ကဲ၊ နောက်ဘာလုပ်မလဲ။",

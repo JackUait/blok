@@ -136,7 +136,7 @@
   "a11y.dragStartedMultiple": "{count} ბლოკის გადატანა",
   "agent.changedOneBlock": "{agent}-მა შეცვალა 1 ბლოკი",
   "agent.changedBlocks": "{agent}-მა შეცვალა {count} ბლოკი",
-  "assistant.label": "გადაეცით Blok-ს",
+  "assistant.label": "მიეცი Blok-ს",
   "assistant.prompt": "რა უნდა დაწეროს ან შეცვალოს AI-მ?",
   "assistant.placeholder": "რა გეგმა გვაქვს?",
   "assistant.followUp": "აბა, შემდეგ რა?",

@@ -124,7 +124,7 @@
   "a11y.dragStartedMultiple": "{count} బ్లాక్‌లను లాగుతున్నారు",
   "agent.changedOneBlock": "{agent} 1 బ్లాక్‌ను మార్చింది",
   "agent.changedBlocks": "{agent} {count} బ్లాక్‌లను మార్చింది",
-  "assistant.label": "Blokకి అప్పగించండి",
+  "assistant.label": "Blokకి ఇవ్వండి",
   "assistant.prompt": "AI ఏమి రాయాలి లేదా మార్చాలి?",
   "assistant.placeholder": "ప్లాన్ ఏమిటి?",
   "assistant.followUp": "సరే, తర్వాత ఏమిటి?",

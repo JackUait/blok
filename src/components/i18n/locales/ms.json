@@ -178,7 +178,7 @@
   "a11y.dragStartedMultiple": "Menyeret {count} blok",
   "agent.changedOneBlock": "{agent} mengubah 1 blok",
   "agent.changedBlocks": "{agent} mengubah {count} blok",
-  "assistant.label": "Serahkan kepada Blok",
+  "assistant.label": "Serah ke Blok",
   "assistant.prompt": "Apakah yang perlu ditulis atau diubah oleh AI?",
   "assistant.placeholder": "Apa rancangannya?",
   "assistant.followUp": "Jadi, apa seterusnya?",

@@ -136,7 +136,7 @@
   "a11y.dragStartedMultiple": "{count} بلاکس گھسیٹے جا رہے ہیں",
   "agent.changedOneBlock": "{agent} نے ایک بلاک تبدیل کیا",
   "agent.changedBlocks": "{agent} نے {count} بلاکس تبدیل کیے",
-  "assistant.label": "Blok کے حوالے کریں",
+  "assistant.label": "Blok کو سونپیں",
   "assistant.prompt": "AI کو کیا لکھنا یا بدلنا چاہیے؟",
   "assistant.placeholder": "کیا منصوبہ ہے؟",
   "assistant.followUp": "تو، اب آگے کیا؟",

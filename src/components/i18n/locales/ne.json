@@ -124,7 +124,7 @@
   "a11y.dragStartedMultiple": "तानिँदै गरेका ब्लकहरूको सङ्ख्या: {count}",
   "agent.changedOneBlock": "{agent} ले 1 ब्लक परिवर्तन गर्‍यो",
   "agent.changedBlocks": "{agent} ले {count} ब्लक परिवर्तन गर्‍यो",
-  "assistant.label": "Blok लाई सुम्पनुहोस्",
+  "assistant.label": "Blok लाई सुम्प",
   "assistant.prompt": "AI ले के लेख्ने वा परिवर्तन गर्ने?",
   "assistant.placeholder": "योजना के छ?",
   "assistant.followUp": "अनि, अब के?",

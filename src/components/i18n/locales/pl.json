@@ -178,7 +178,7 @@
   "a11y.dragStartedMultiple": "Liczba przeciąganych bloków: {count}",
   "agent.changedOneBlock": "{agent}: zmieniono 1 blok",
   "agent.changedBlocks": "{agent}: liczba zmienionych bloków: {count}",
-  "assistant.label": "Przekaż Blokowi",
+  "assistant.label": "Zleć Blokowi",
   "assistant.prompt": "Co AI ma napisać lub zmienić?",
   "assistant.placeholder": "Jaki jest plan?",
   "assistant.followUp": "To co dalej?",

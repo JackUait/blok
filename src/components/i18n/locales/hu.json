@@ -178,7 +178,7 @@
   "a11y.dragStartedMultiple": "{count} blokk áthelyezése",
   "agent.changedOneBlock": "{agent} 1 blokkot módosított",
   "agent.changedBlocks": "{agent} {count} blokkot módosított",
-  "assistant.label": "Add oda Bloknak",
+  "assistant.label": "Bízd Blokra",
   "assistant.prompt": "Mit írjon vagy módosítson az MI?",
   "assistant.placeholder": "Mi a terv?",
   "assistant.followUp": "No, mi legyen a következő?",

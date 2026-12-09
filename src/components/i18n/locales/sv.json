@@ -178,7 +178,7 @@
   "a11y.dragStartedMultiple": "Drar {count} block",
   "agent.changedOneBlock": "{agent} ändrade 1 block",
   "agent.changedBlocks": "{agent} ändrade {count} block",
-  "assistant.label": "Ge det till Blok",
+  "assistant.label": "Ge till Blok",
   "assistant.prompt": "Vad ska AI skriva eller ändra?",
   "assistant.placeholder": "Vad är planen?",
   "assistant.followUp": "Så, vad händer nu?",

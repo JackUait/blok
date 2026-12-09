@@ -142,7 +142,7 @@
   "a11y.dragStartedMultiple": "{count} blokken worden versleept",
   "agent.changedOneBlock": "{agent} heeft 1 blok gewijzigd",
   "agent.changedBlocks": "{agent} heeft {count} blokken gewijzigd",
-  "assistant.label": "Aan Blok geven",
+  "assistant.label": "Geef aan Blok",
   "assistant.prompt": "Wat moet AI schrijven of wijzigen?",
   "assistant.placeholder": "Wat is het plan?",
   "assistant.followUp": "En nu?",

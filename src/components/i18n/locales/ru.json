@@ -178,7 +178,7 @@
   "a11y.dragStartedMultiple": "Перетаскивание блоков: {count}",
   "agent.changedOneBlock": "{agent}: изменён 1 блок",
   "agent.changedBlocks": "{agent}: изменено блоков: {count}",
-  "assistant.label": "Поручить Blok",
+  "assistant.label": "Blok, за дело",
   "assistant.prompt": "Что ИИ должен написать или изменить?",
   "assistant.placeholder": "Какой план?",
   "assistant.followUp": "Так, что дальше?",

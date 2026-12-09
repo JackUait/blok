@@ -142,7 +142,7 @@
   "a11y.dragStartedMultiple": "Μετακίνηση {count} μπλοκ",
   "agent.changedOneBlock": "{agent}: άλλαξε 1 μπλοκ",
   "agent.changedBlocks": "{agent}: άλλαξαν {count} μπλοκ",
-  "assistant.label": "Δώσ’ το στον Blok",
+  "assistant.label": "Στον Blok",
   "assistant.prompt": "Τι να γράψει ή να αλλάξει η ΤΝ;",
   "assistant.placeholder": "Ποιο είναι το σχέδιο;",
   "assistant.followUp": "Λοιπόν, τι ακολουθεί;",

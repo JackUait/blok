@@ -178,7 +178,7 @@
   "a11y.dragStartedMultiple": "{count} بلاڪ ڇڪجي رھيا آھن",
   "agent.changedOneBlock": "{agent} هڪ بلاڪ تبديل ڪيو",
   "agent.changedBlocks": "{agent} {count} بلاڪ تبديل ڪيا",
-  "assistant.label": "Blok جي حوالي ڪريو",
+  "assistant.label": "Blok کي سونپيو",
   "assistant.prompt": "AI کي ڇا لکڻ يا بدلائڻ گهرجي؟",
   "assistant.placeholder": "منصوبو ڇا آهي؟",
   "assistant.followUp": "ته پوءِ اڳتي ڇا؟",

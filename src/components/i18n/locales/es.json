@@ -178,7 +178,7 @@
   "a11y.dragStartedMultiple": "Arrastrando {count} bloques",
   "agent.changedOneBlock": "{agent} cambió 1 bloque",
   "agent.changedBlocks": "{agent} cambió {count} bloques",
-  "assistant.label": "Pásaselo a Blok",
+  "assistant.label": "Pásalo a Blok",
   "assistant.prompt": "¿Qué debe escribir o cambiar la IA?",
   "assistant.placeholder": "¿Cuál es el plan?",
   "assistant.followUp": "¿Y ahora qué?",

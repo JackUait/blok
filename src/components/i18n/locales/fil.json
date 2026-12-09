@@ -166,7 +166,7 @@
   "a11y.dragStartedMultiple": "Dina-drag ang {count} block",
   "agent.changedOneBlock": "Binago ni {agent} ang 1 block",
   "agent.changedBlocks": "Binago ni {agent} ang {count} block",
-  "assistant.label": "Ibigay kay Blok",
+  "assistant.label": "Kay Blok na",
   "assistant.prompt": "Ano ang dapat isulat o baguhin ng AI?",
   "assistant.placeholder": "Ano ang plano?",
   "assistant.followUp": "O, ano ang susunod?",

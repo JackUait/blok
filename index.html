@@ -540,6 +540,12 @@
     .dark-mode .menu-gallery [data-menu-views] button,
     .dark-mode .menu-gallery [data-menu-field] select { border-color: #3a3a3a; }
     .dark-mode .menu-gallery [data-menu-views] button[aria-pressed="true"] { color: #191919; }
+    /* Mascots page (mascot-gallery.ts): the frame sets its own height. */
+    .mascot-gallery.pg-sheet { padding: 40px 40px 88px; color: var(--pg-ink); }
+    .mascot-gallery [data-mascot-header] h2 { font-size: 22px; font-weight: 600; margin: 0 0 6px; color: var(--pg-ink); }
+    .mascot-gallery [data-mascot-header] p { font-size: 14px; color: #717171; margin: 0 0 20px; }
+    .dark-mode .mascot-gallery { --pg-ink: #ffffff; }
+    .mascot-gallery [data-mascot-frame] { display: block; width: 100%; min-height: 480px; border: 0; }
     /* Rounding page (radius-gallery.ts). Specimens are painted with the real Blok tokens. */
     .rg {
       --rg-surface: #ffffff;
@@ -1581,6 +1587,7 @@
         <a class="playground-tab" role="tab" aria-selected="false" href="/rounding" data-tab="rounding" aria-controls="tab-rounding"><span class="playground-tab__icon" data-icon="IconRoundedRectangle16" aria-hidden="true"></span>Rounding</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/previews" data-tab="previews" aria-controls="tab-previews"><span class="playground-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/menus" data-tab="menus" aria-controls="tab-menus"><span class="playground-tab__icon" data-icon="IconMenu16" aria-hidden="true"></span>Menus</a>
+        <a class="playground-tab" role="tab" aria-selected="false" href="/mascots" data-tab="mascots" aria-controls="tab-mascots"><span class="playground-tab__icon" data-icon="IconEmojiSmile16" aria-hidden="true"></span>Mascots</a>
       </nav>
       <div class="playground-header__gap"></div>
       <div id="presence-stack" class="playground-presence-stack"></div>
@@ -1634,6 +1641,11 @@
     <!-- Menus tab: every registry menu, opened live in a frame, in any language -->
     <div id="tab-menus" class="hidden" role="tabpanel">
       <div class="pg-sheet menu-gallery max-md:px-5" id="menu-gallery"></div>
+    </div>
+
+    <!-- Mascots tab: the saved 3D looks of Blok, live in a frame -->
+    <div id="tab-mascots" class="hidden" role="tabpanel">
+      <div class="pg-sheet mascot-gallery max-md:px-5" id="mascot-gallery"></div>
     </div>
 
   </div>
@@ -1782,6 +1794,7 @@
     import { renderRadiusGallery } from './src/playground/radius-gallery.ts';
     import { renderPreviewGallery } from './src/playground/preview-gallery.ts';
     import { renderMenuGallery } from './src/playground/menu-gallery.ts';
+    import { renderMascotGallery } from './src/playground/mascot-gallery.ts';
     import enMessagesModule from './src/components/i18n/locales/en.json';
     import * as BuiltInTools from './src/tools/index.ts';
     import { slowImageRetries } from './src/playground/slow-image-retry.ts';
@@ -2509,7 +2522,7 @@
       playgroundNav.querySelector('[data-tab="editor"]').click();
     });
 
-    const VALID_PAGES = ['editor', 'block-states', 'icons', 'rounding', 'previews', 'menus'];
+    const VALID_PAGES = ['editor', 'block-states', 'icons', 'rounding', 'previews', 'menus', 'mascots'];
 
     function parseRoute(pathname) {
       const segments = pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
@@ -2522,6 +2535,7 @@
     let radiusGalleryHandle = null;
     let blockStatesHandle = null;
     let menuGalleryHandle = null;
+    let mascotGalleryMounted = false;
 
     function navigateTo(page, subpath) {
       tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.tab === page ? 'true' : 'false'));
@@ -2539,6 +2553,13 @@
       document.getElementById('tab-rounding').classList.toggle('hidden', page !== 'rounding');
       document.getElementById('tab-previews').classList.toggle('hidden', page !== 'previews');
       document.getElementById('tab-menus').classList.toggle('hidden', page !== 'menus');
+      document.getElementById('tab-mascots').classList.toggle('hidden', page !== 'mascots');
+
+      // The frame starts WebGL, so it is made only when the page is first opened.
+      if (page === 'mascots' && !mascotGalleryMounted) {
+        mascotGalleryMounted = true;
+        renderMascotGallery({ container: document.getElementById('mascot-gallery') });
+      }
 
       if (page === 'menus') {
         // Frames load only once the page is opened; the language or menu lives in the URL.

@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saved 3D looks of Blok</title>
+<style>
+/* Colors match the playground sheet (--pg-sheet), so the frame has no visible edge. */
+:root { --sheet: #ffffff; --card: #f3f2ef; --ink: #1f1f1d; --muted: #6b6a65; --line: #e4e2de; }
+:root[data-theme="dark"] { --sheet: #191919; --card: #222222; --ink: #f1f0ec; --muted: #a3a29c; --line: #303030; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--sheet); color: var(--ink); font: 500 14px/1.5 "Plus Jakarta Sans", -apple-system, system-ui, sans-serif; overflow: hidden; }
+.bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 20px; color: var(--muted); }
+.seg { display: inline-flex; flex-wrap: wrap; background: var(--card); border-radius: 8px; padding: 2px; gap: 2px; }
+.seg button { font: inherit; border: 0; background: transparent; color: var(--muted); padding: 5px 12px; border-radius: 6px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--sheet); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+button:focus-visible { outline: 2px solid #2383e2; outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+.card { background: var(--card); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; }
+.card canvas { width: 100%; aspect-ratio: 1; display: block; flex: none; cursor: grab; touch-action: pan-y; }
+.card canvas:active { cursor: grabbing; }
+.meta { padding: 4px 18px 18px; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.meta b { display: block; font-weight: 700; font-size: 15px; }
+.meta span { display: block; color: var(--muted); font-size: 13px; }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.acts button { font: inherit; border: 1px solid var(--line); background: var(--sheet); color: var(--ink); border-radius: 6px; height: 30px; padding: 0 12px; cursor: pointer; }
+.acts button:hover { background: var(--card); }
+.fail { padding: 16px 18px; border-radius: 10px; background: var(--card); }
+</style>
+</head>
+<body>
+<div id="fail" class="fail" hidden>This page needs WebGL and three.js from cdnjs. One of them did not load.</div>
+<div class="bar">
+  <span>His mood</span>
+  <div class="seg" id="moods" role="group" aria-label="Mood">
+    <button type="button" data-v="rest">Rest</button>
+    <button type="button" data-v="listening">Listening</button>
+    <button type="button" data-v="thinking">Thinking</button>
+    <button type="button" data-v="writing">Writing</button>
+    <button type="button" data-v="done">Done</button>
+    <button type="button" data-v="asleep">Asleep</button>
+  </div>
+</div>
+<div class="grid" id="grid"></div>
+<!-- three is not a dependency of the repo; the frame takes one pinned build from the CDN. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.min.js" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" crossorigin="anonymous"></script>
+<script>
+
+(() => {
+'use strict';
+if (!window.THREE) { document.getElementById('fail').hidden = false; return; }
+
+/* ---------- his drawing (src/components/modules/assistant/character/drawing.ts) ---------- */
+const LOOPS = 'M5.9 3.3c2 .5 2.9-2.8 1.4-2.6s-1 3.1 1.2 2.8c1.6-.2 2.2-2.2 1-2.2s-.7 2.5 1.3 2.3c1.6-.2 2.2-2.8 1-2.7s-.6 2.6 1 2.8c.6.1 1-.1 1.3-.5';
+const LINE = 'M5.6 3.3c.5-1.5 1.1-1.5 1.5 0s1 1.5 1.5 0 1-1.5 1.5 0 1 1.5 1.5 0 1-1.5 1.5 0 1 1.5 1.5 0';
+const TANGLE = 'M6.3 3.7c.4-2.3 2.9-3.5 3.5-2.3.6 1.3-1.3 2.5-2.1 1.5-.9-1.2 1.8-3.1 3.2-2.1 1.3.9.3 2.8-.9 2.6-1.3-.2-.3-2.5 1.3-2.5 1.5 0 2.3 1.3 2.4 2.7';
+const Z = 'm0-1.7h1.2l-1.2 1.7h1.2m.5 0';
+const ZZZ = 'M7.75 3.9' + Z + Z + Z;
+
+/* World: his body is 2 wide. One drawing unit is S. Body centre is the origin. */
+const S = 2 / 12.8;
+const EX = 2.1 * S, EY = 0.7 * S, RAD = 0.9 * S, HH = 1.7 * S;
+const CORNER = 3.6 * S;
+const DOODLE_BASE = (12.3 - 3.9) * S;
+const wx = (x) => (x - 10) * S;
+const wy = (y) => (12.3 - y) * S;
+
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+
+/* ---------- path to points ---------- */
+function parsePath(d) {
+  const tok = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)/g);
+  const subs = [];
+  let cur = null, x = 0, y = 0, cmd = '', i = 0, lcx = 0, lcy = 0;
+  const num = () => parseFloat(tok[i++]);
+  const start = () => { cur = { pts: [[x, y]], curved: false }; subs.push(cur); };
+  const cubic = (x1, y1, x2, y2, x3, y3) => {
+    if (!cur) start();
+    cur.curved = true;
+    for (let k = 1; k <= 14; k++) {
+      const t = k / 14, m = 1 - t;
+      cur.pts.push([
+        m * m * m * x + 3 * m * m * t * x1 + 3 * m * t * t * x2 + t * t * t * x3,
+        m * m * m * y + 3 * m * m * t * y1 + 3 * m * t * t * y2 + t * t * t * y3,
+      ]);
+    }
+    lcx = x2; lcy = y2; x = x3; y = y3;
+  };
+  while (i < tok.length) {
+    if (/[a-zA-Z]/.test(tok[i])) cmd = tok[i++];
+    if (cmd === 'M') { x = num(); y = num(); cur = null; lcx = x; lcy = y; }
+    else if (cmd === 'm') { x += num(); y += num(); cur = null; lcx = x; lcy = y; }
+    else if (cmd === 'h') { if (!cur) start(); x += num(); cur.pts.push([x, y]); lcx = x; lcy = y; }
+    else if (cmd === 'l') { if (!cur) start(); x += num(); y += num(); cur.pts.push([x, y]); lcx = x; lcy = y; }
+    else if (cmd === 'c') { const a = [num(), num(), num(), num(), num(), num()]; cubic(x + a[0], y + a[1], x + a[2], y + a[3], x + a[4], y + a[5]); }
+    else if (cmd === 's') { const a = [num(), num(), num(), num()]; cubic(2 * x - lcx, 2 * y - lcy, x + a[0], y + a[1], x + a[2], y + a[3]); }
+    else break;
+  }
+  return subs;
+}
+
+function mergeGeos(list) {
+  const pos = [], nor = [], idx = [];
+  let off = 0;
+  list.forEach((g) => {
+    pos.push(...g.attributes.position.array);
+    nor.push(...g.attributes.normal.array);
+    for (const k of g.index.array) idx.push(k + off);
+    off += g.attributes.position.count;
+    g.dispose();
+  });
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setIndex(idx);
+  return out;
+}
+
+const RADIAL = 8;
+/* A pen line as a wire. depth gives loops a front and a back, so the wire passes over itself. */
+function wireGeo(d, radius, depth) {
+  const parts = parsePath(d).map((sub) => {
+    const n = sub.pts.length;
+    const v = sub.pts.map(([x, y], k) => new THREE.Vector3(wx(x), wy(y) - DOODLE_BASE, depth * Math.sin((k / (n - 1)) * Math.PI * 7)));
+    let curve;
+    if (sub.curved) curve = new THREE.CatmullRomCurve3(v);
+    else { curve = new THREE.CurvePath(); for (let k = 0; k < n - 1; k++) curve.add(new THREE.LineCurve3(v[k], v[k + 1])); }
+    return new THREE.TubeGeometry(curve, sub.curved ? n * 2 : (n - 1) * 4, radius, RADIAL, false);
+  });
+  const g = parts.length === 1 ? parts[0] : mergeGeos(parts);
+  g.userData.segs = g.index.count / (RADIAL * 6);
+  return g;
+}
+
+/* ---------- bodies ---------- */
+/* A rounded slab: corner r seen from the front, edge e toward the faces. */
+function slabGeo(d, r, e) {
+  const seg = 44;
+  const g = new THREE.BoxGeometry(2, 2, d, seg, seg, Math.max(8, Math.round(seg * d / 2)));
+  const P = g.attributes.position, N = g.attributes.normal;
+  const a = 1 - e, rho = Math.max(r - e, 0), hz = d / 2 - e, c = a - rho;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    const qz = clamp(z, -hz, hz);
+    const cx = clamp(x, -c, c), cy = clamp(y, -c, c);
+    const vx = x - cx, vy = y - cy, l = Math.hypot(vx, vy);
+    let qx = x, qy = y;
+    if (l > rho) { qx = cx + (vx / l) * rho; qy = cy + (vy / l) * rho; }
+    const dx = x - qx, dy = y - qy, dz = z - qz, L = Math.hypot(dx, dy, dz);
+    P.setXYZ(i, qx + (dx / L) * e, qy + (dy / L) * e, qz + (dz / L) * e);
+    N.setXYZ(i, dx / L, dy / L, dz / L);
+  }
+  return g;
+}
+const PILLOW_N = 4.5, PILLOW_Z = 0.6;
+const h3 = (x, y, z) => { const v = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return v - Math.floor(v); };
+function jn(x, y, z) {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  let fx = x - ix, fy = y - iy, fz = z - iz;
+  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+  const m = (a, b, t) => a + (b - a) * t;
+  return m(m(m(h3(ix, iy, iz), h3(ix + 1, iy, iz), fx), m(h3(ix, iy + 1, iz), h3(ix + 1, iy + 1, iz), fx), fy),
+    m(m(h3(ix, iy, iz + 1), h3(ix + 1, iy, iz + 1), fx), m(h3(ix, iy + 1, iz + 1), h3(ix + 1, iy + 1, iz + 1), fx), fy), fz);
+}
+/* Hand-shaped clay is never even: slow bumps over the whole body. */
+const lump = (x, y, z) => 0.05 * (jn(x * 1.4 + 7.3, y * 1.4 + 1.7, z * 1.4 + 4.1) - 0.5) + 0.02 * (jn(x * 3.6 + 2.2, y * 3.6 + 9.4, z * 3.6 + 5.8) - 0.5);
+function pillowAt(ux, uy, uz, lumps) {
+  const n = PILLOW_N;
+  const t = Math.pow(Math.pow(Math.abs(ux), n) + Math.pow(Math.abs(uy), n) + Math.pow(Math.abs(uz / PILLOW_Z), n), -1 / n);
+  const x = ux * t, y = uy * t, z = uz * t;
+  let nx = Math.sign(x) * Math.pow(Math.abs(x), n - 1), ny = Math.sign(y) * Math.pow(Math.abs(y), n - 1);
+  let nz = (Math.sign(z) * Math.pow(Math.abs(z / PILLOW_Z), n - 1)) / PILLOW_Z;
+  const nl = Math.hypot(nx, ny, nz); nx /= nl; ny /= nl; nz /= nl;
+  const d = lumps ? lump(x, y, z) : 0;
+  return [x + nx * d, y + ny * d, z + nz * d, nx, ny, nz];
+}
+function pillowGeo(lumps, seg = 44) {
+  const g = new THREE.BoxGeometry(2, 2, 2, seg, seg, seg);
+  const P = g.attributes.position, N = g.attributes.normal, E = 0.012;
+  const unit = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; };
+  for (let i = 0; i < P.count; i++) {
+    const u = unit(P.getX(i), P.getY(i), P.getZ(i));
+    const s0 = pillowAt(u[0], u[1], u[2], lumps);
+    P.setXYZ(i, s0[0], s0[1], s0[2]);
+    if (!lumps) { N.setXYZ(i, s0[3], s0[4], s0[5]); continue; }
+    /* The bumps tilt the surface. Read the tilt off two near points, so the seams of the box agree. */
+    const a = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const t1 = unit(u[1] * a[2] - u[2] * a[1], u[2] * a[0] - u[0] * a[2], u[0] * a[1] - u[1] * a[0]);
+    const t2 = [u[1] * t1[2] - u[2] * t1[1], u[2] * t1[0] - u[0] * t1[2], u[0] * t1[1] - u[1] * t1[0]];
+    const s1 = pillowAt(...unit(u[0] + E * t1[0], u[1] + E * t1[1], u[2] + E * t1[2]), true);
+    const s2 = pillowAt(...unit(u[0] + E * t2[0], u[1] + E * t2[1], u[2] + E * t2[2]), true);
+    const ax = s1[0] - s0[0], ay = s1[1] - s0[1], az = s1[2] - s0[2], bx = s2[0] - s0[0], by = s2[1] - s0[1], bz = s2[2] - s0[2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    const sgn = nx * s0[3] + ny * s0[4] + nz * s0[5] < 0 ? -1 : 1, l = Math.hypot(nx, ny, nz) * sgn;
+    N.setXYZ(i, nx / l, ny / l, nz / l);
+  }
+  return g;
+}
+const WIRE_R = 0.1;
+function frameGeo() {
+  const pts = [], c = 1 - CORNER;
+  const corners = [[c, c, 0], [-c, c, 90], [-c, -c, 180], [c, -c, 270]];
+  corners.forEach(([cx, cy, a0], k) => {
+    for (let j = 0; j <= 10; j++) { const a = ((a0 + j * 9) * Math.PI) / 180; pts.push(new THREE.Vector3(cx + CORNER * Math.cos(a), cy + CORNER * Math.sin(a), 0)); }
+    const [nx, ny, na] = corners[(k + 1) % 4];
+    const a1 = ((a0 + 90) * Math.PI) / 180, b0 = (na * Math.PI) / 180;
+    const from = [cx + CORNER * Math.cos(a1), cy + CORNER * Math.sin(a1)], to = [nx + CORNER * Math.cos(b0), ny + CORNER * Math.sin(b0)];
+    for (let j = 1; j < 5; j++) pts.push(new THREE.Vector3(from[0] + ((to[0] - from[0]) * j) / 5, from[1] + ((to[1] - from[1]) * j) / 5, 0));
+  });
+  return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 240, WIRE_R, 14, true);
+}
+
+const FORMS = {
+  tile: { geo: () => slabGeo(0.8, CORNER, 0.2), front: () => 0.4 },
+  cube: { geo: () => slabGeo(2, CORNER, CORNER), front: () => 1 },
+  pillow: { geo: pillowGeo, front: (x, y, lumps) => { const z = PILLOW_Z * Math.pow(Math.max(1 - Math.pow(Math.abs(x), PILLOW_N) - Math.pow(Math.abs(y), PILLOW_N), 0), 1 / PILLOW_N); return z + (lumps ? lump(x, y, z) : 0); } },
+  chip: { geo: () => slabGeo(0.34, CORNER, 0.11), front: () => 0.17 },
+  board: { geo: () => slabGeo(0.24, CORNER, 0.012), front: () => 0.12 },
+  wire: { geo: frameGeo, front: () => 0 },
+};
+
+/* ---------- eyes ---------- */
+function pillPts() {
+  const pts = [], c = HH - RAD, n = 18;
+  for (let i = 0; i <= n; i++) { const a = (Math.PI * i) / n; pts.push([RAD * Math.cos(a), c + RAD * Math.sin(a)]); }
+  for (let i = 0; i <= n; i++) { const a = Math.PI + (Math.PI * i) / n; pts.push([RAD * Math.cos(a), -c + RAD * Math.sin(a)]); }
+  return pts;
+}
+function wallGeo(pts, top, bottom) {
+  const pos = [], idx = [], n = pts.length;
+  pts.forEach(([x, y]) => { pos.push(x, y, top(x, y), x, y, bottom(x, y)); });
+  for (let i = 0; i < n; i++) { const a = i * 2, b = ((i + 1) % n) * 2; idx.push(a, a + 1, b, b, a + 1, b + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/* One hook for every clay part. It cuts his eyes out, and shades the marks hands leave: prints, thumb dents, a poke.
+   uEye: look x, look y, eye height, 0 = no cut / 1 = front only / 2 = right through.
+   uFx: prints, thumb dents, cheeks, dipped. uFx2: grain, light level of the print. uPoke: where, how deep. */
+const GL = (v) => v.toFixed(5);
+function clayHook(shader) {
+  Object.assign(shader.uniforms, this.userData.u);
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vObj;\nvarying vec2 vUvC;\nuniform vec4 uPoke;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
+      vObj = position; vUvC = uv;
+      { vec3 dp = position - uPoke.xyz; transformed -= normalize(normal) * uPoke.w * exp(-dot(dp, dp) / 0.05); }`);
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>
+      varying vec3 vObj;
+      varying vec2 vUvC;
+      uniform vec4 uEye, uFx, uFx2, uPoke;
+      uniform vec3 uTint, uInkA, uInkB, uBoil, uColB;
+      uniform float uMode, uFur, uTwist, uGlow, uDepth;
+      uniform sampler2D uDecal;
+      float h31(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float vn(vec3 x) {
+        vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h31(i), h31(i + vec3(1, 0, 0)), f.x), mix(h31(i + vec3(0, 1, 0)), h31(i + vec3(1, 1, 0)), f.x), f.y),
+          mix(mix(h31(i + vec3(0, 0, 1)), h31(i + vec3(1, 0, 1)), f.x), mix(h31(i + vec3(0, 1, 1)), h31(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+      }
+      float eyeSd(vec2 p, vec2 look, float k) {
+        vec2 e = vec2(abs(p.x - look.x) - ${GL(EX)}, (p.y - ${GL(EY)} - look.y) / k);
+        e.y = max(abs(e.y) - ${GL(HH - RAD)}, 0.0);
+        return length(e) - ${GL(RAD)};
+      }
+      float clayH(vec3 p) {
+        float fw = length(fwidth(p)), h = 0.0;
+        h += uFx.x * 0.005 * (vn(p * 30.0 + uBoil) - 0.5) * clamp(1.0 - fw * 22.0, 0.0, 1.0);
+        h += uFx.x * 0.0018 * sin((p.x * 0.7 + p.y) * 80.0 + vn(p * 2.3) * 14.0) * smoothstep(0.48, 0.7, vn(p * 1.9 + 3.1)) * clamp(1.0 - fw * 45.0, 0.0, 1.0);
+        if (p.z > 0.0) h -= uFx.y * 0.05 * (1.0 - smoothstep(-0.03, 0.2, eyeSd(p.xy, vec2(0.0), 1.0)));
+        if (uMode == 3.0) {
+          float ku = (p.x + p.z * p.x * abs(p.x * p.x * p.x)) * 9.0, kv = (p.y + p.z * p.y * abs(p.y * p.y * p.y)) * 11.0;
+          float kx = fract(ku) - 0.5;
+          h += 0.024 * (1.0 - pow(abs(kx) * 2.0, 4.0)) * (0.5 + 0.5 * sin(6.2832 * (kv - abs(kx) * 1.5)));
+        }
+        if (uMode == 4.0) h += 0.016 * sin(6.2832 * (vUvC.x * uTwist + vUvC.y * 3.0));
+        if (uMode == 7.0) h -= 0.004 * step(0.9, vn(vec3((p.x * 0.8 + p.y * 0.6) * 4.0, (p.y * 0.8 - p.x * 0.6) * 120.0, 2.0)));
+        vec3 dp = p - uPoke.xyz;
+        h -= uPoke.w * exp(-dot(dp, dp) / 0.05);
+        return h;
+      }`)
+    .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+      if (uFur > 0.0 && vn(vObj * 80.0) * (0.55 + 0.45 * vn(vObj * 7.0)) < uFur) discard;
+      if (uEye.w > 0.5 && uEye.z > 0.06 && (uEye.w > 1.5 || vObj.z > 0.0) && eyeSd(vObj.xy, uEye.xy, uEye.z) < 0.0) discard;`)
+    .replace('#include <color_fragment>', `#include <color_fragment>
+      if (vObj.z > 0.0) {
+        float ck = length(vec2(abs(vObj.x) - 0.63, vObj.y + 0.17));
+        diffuseColor.rgb = mix(diffuseColor.rgb, uTint, uFx.z * 0.62 * (1.0 - smoothstep(0.05, 0.2, ck)));
+      }
+      float dipLine = -0.2 + 0.16 * (vn(vec3(vObj.x * 2.4, vObj.z * 2.4, 1.0)) - 0.5);
+      float dipM = uFx.w * (1.0 - smoothstep(dipLine - 0.006, dipLine + 0.006, vObj.y));
+      diffuseColor.rgb = mix(diffuseColor.rgb, uTint, dipM);
+      float visor = 0.0, decalA = 0.0;
+      if (uMode == 2.0) diffuseColor.rgb = mix(uColB, diffuseColor.rgb, smoothstep(-0.8, 0.55, vObj.y));
+      else if (uMode == 5.0) {
+        float sideK = 1.0 - smoothstep(uDepth - 0.006, uDepth - 0.001, abs(vObj.z));
+        float flute = abs(sin((vObj.x - vObj.y) * 36.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb * (0.93 + 0.12 * vn(vObj * vec3(70.0, 7.0, 1.0))), mix(vec3(0.3, 0.19, 0.1), vec3(0.6, 0.42, 0.25), flute), sideK);
+      } else if (uMode == 6.0 && vObj.z > 0.0) {
+        vec2 vq = abs(vObj.xy - vec2(0.0, 0.07)) - vec2(0.7, 0.46) + 0.3;
+        visor = 1.0 - smoothstep(-0.008, 0.008, length(max(vq, 0.0)) + min(max(vq.x, vq.y), 0.0) - 0.3);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.01, 0.012, 0.018), visor);
+      } else if (uMode == 7.0 && vObj.z > 0.0) {
+        vec4 dc = texture2D(uDecal, vObj.xy * 0.5 + 0.5);
+        decalA = dc.a; diffuseColor.rgb = mix(diffuseColor.rgb, dc.rgb, dc.a);
+      }`)
+    .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      if (uMode == 6.0 && vObj.z > 0.0 && uEye.z > 0.03) {
+        float es = eyeSd(vObj.xy, uEye.xy, max(uEye.z, 0.03));
+        totalEmissiveRadiance += vec3(0.2, 0.72, 1.0) * ((1.0 - smoothstep(-0.012, 0.012, es)) * 2.4 + visor * 0.45 * exp(-max(es, 0.0) * 15.0));
+      }
+      if (uMode == 8.0) totalEmissiveRadiance += vec3(0.4, 1.0, 0.48) * uGlow;`)
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.1, dipM); roughnessFactor = mix(roughnessFactor, 0.05, visor); roughnessFactor = mix(roughnessFactor, 0.28, decalA);')
+    .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      {
+        float ch = clayH(vObj) * (1.0 - dipM * 0.8);
+        vec2 dH = vec2(dFdx(ch), dFdy(ch));
+        vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
+        vec3 r1 = cross(sy, normal), r2 = cross(normal, sx);
+        float det = dot(sx, r1);
+        normal = normalize(abs(det) * normal - sign(det) * (dH.x * r1 + dH.y * r2));
+      }`)
+    .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      if (uFx2.x > 0.5) {
+        float lum = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+        vec2 cell = floor(gl_FragCoord.xy / 2.0);
+        float gn = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+        gl_FragColor.rgb = gn < smoothstep(uFx2.y * 0.66, uFx2.y * 0.98, lum) ? uInkA : uInkB;
+      }`);
+}
+
+const INK = '#1f1f1d';
+const COLORS = { yellow: '#ffcf33', pink: '#ff86b0', blue: '#6db3ff', paper: '#f4f1e9' };
+const MATS = {
+  plastic: (c) => ({ color: c, roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25 }),
+  clay: (c) => ({ color: c, roughness: 0.95 }),
+  ceramic: (c) => ({ color: c, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.03 }),
+  metal: (c) => ({ color: c, metalness: 1, roughness: 0.2 }),
+  glass: (c) => ({ color: 0xffffff, transmission: 1, roughness: 0.07, thickness: 1.3, ior: 1.45, attenuationColor: c, attenuationDistance: 2.6 }),
+};
+
+/* ---------- the room ---------- */
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true }); } catch (err) { renderer = null; }
+if (!renderer) { document.getElementById('fail').hidden = false; return; }
+const RMAX = 1536;
+renderer.setPixelRatio(1);
+renderer.setSize(RMAX, RMAX, false);
+renderer.setScissorTest(true);
+renderer.setClearColor(0x000000, 0);
+renderer.toneMapping = THREE.NoToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.VSMShadowMap;
+
+const scene = new THREE.Scene();
+function makeRoom(colored) {
+  const room = new THREE.Scene();
+  const lit = (r, g, b) => new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(r, g, b), side: THREE.DoubleSide });
+  const add = (w, h, m, p) => { const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); q.position.set(...p); q.lookAt(0, 0, 0); room.add(q); };
+  const wall = colored ? [0.42, 0.38, 0.4] : [0.5, 0.5, 0.5];
+  room.add(new THREE.Mesh(new THREE.BoxGeometry(30, 30, 30), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...wall), side: THREE.BackSide })));
+  if (colored) {
+    add(14, 14, lit(2.0, 1.9, 1.8), [0, 12, 2]);
+    add(8, 10, lit(4.2, 3.3, 2.3), [-11, 5, 7]);
+    add(7, 12, lit(3.6, 1.1, 2.3), [12, 2, -2]);
+    add(16, 6, lit(1.1, 0.7, 0.9), [0, -3, 13]);
+    add(30, 30, lit(0.7, 0.45, 0.6), [0, -6, 0]);
+  } else {
+    add(14, 14, lit(2.4, 2.4, 2.4), [0, 12, 2]);
+    add(8, 10, lit(3.4, 3.3, 3.2), [-11, 5, 7]);
+    add(3, 12, lit(2.6, 2.7, 2.9), [12, 2, -3]);
+    add(16, 5, lit(0.9, 0.9, 0.9), [0, -2, 13]);
+    add(30, 30, lit(0.55, 0.54, 0.52), [0, -6, 0]);
+  }
+  const pm = new THREE.PMREMGenerator(renderer);
+  const tex = pm.fromScene(room, 0.03).texture;
+  pm.dispose();
+  return tex;
+}
+const ROOM = { plain: makeRoom(false), color: makeRoom(true) };
+const ambient = new THREE.AmbientLight(0xffffff, 0);
+scene.add(ambient);
+const toonSteps = new THREE.DataTexture(new Uint8Array([120, 120, 120, 255, 196, 196, 196, 255, 255, 255, 255, 255]), 3, 1, THREE.RGBAFormat);
+toonSteps.minFilter = toonSteps.magFilter = THREE.NearestFilter; toonSteps.needsUpdate = true;
+const caster = new THREE.Raycaster();
+const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+sun.position.set(0.9, 8, 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(512, 512);
+sun.shadow.radius = 9; sun.shadow.blurSamples = 16; sun.shadow.bias = -0.0005;
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 20 });
+scene.add(sun);
+const floorMat = new THREE.ShadowMaterial({ opacity: 0.2 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), floorMat);
+floor.rotation.x = -Math.PI / 2; floor.position.y = -1.012; floor.receiveShadow = true;
+scene.add(floor);
+
+const LOOK_Y = 0.42;
+const camera = new THREE.PerspectiveCamera(26, 1, 1, 40);
+camera.position.set(0, LOOK_Y + 1.3, 8.3);
+camera.lookAt(0, LOOK_Y, 0);
+camera.updateMatrixWorld();
+/* How much of the world one canvas shows, top to bottom, where he stands. */
+const SPAN = 2 * Math.hypot(1.3, 8.3) * Math.tan((13 * Math.PI) / 180);
+
+/* ---------- state ---------- */
+const LOOKS = {
+  hand: { lumps: 1, prints: 1, sockets: 1, coil: 1 },
+  motion: { lumps: 1, prints: 1, sockets: 1, coil: 1, twos: 1 },
+  dipped: { lumps: 1, sockets: 1, coil: 1, dip: 1 },
+  inked: { toon: 1 },
+  print: { grain: 1, sockets: 1 },
+  smooth: {},
+  disco: { facets: 1, tint: 1, bodyHex: '#f4f4fa', matName: 'Mirror tiles', params: { metalness: 1, roughness: 0.03, flatShading: true }, over: { eyes: 'raised' } },
+  jelly: { jelly: 1, matName: 'Jelly', params: { color: 0xffffff, transmission: 1, roughness: 0.16, thickness: 1.3, ior: 1.36, attenuationDistance: 1.3 }, over: { eyes: 'raised' } },
+  fur: { fur: 1, lumps: 1, matName: 'Fur', over: { eyes: 'raised' } },
+  snoo: { bodyHex: '#ffffff', eyeHex: '#ff5a14', bg: '#ffcf33', matName: 'Smooth white', params: { roughness: 0.36, clearcoat: 0.35, clearcoatRoughness: 0.3 }, over: { eyes: 'raised' } },
+  grad: { mode: 2, matName: 'Gloss with gradients', params: { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.08 }, over: { eyes: 'raised' } },
+  pearl: { tint: 1, bodyHex: '#f1ece6', matName: 'Pearl', params: { roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.1, iridescence: 1, iridescenceIOR: 2.1, iridescenceThicknessRange: [260, 900] }, over: { eyes: 'raised' } },
+  stickers: { mode: 7, matName: 'Scuffed plastic', params: { roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.3 }, over: { eyes: 'raised', color: 'blue' } },
+  moods: { mode: 2, moods: 1, matName: 'Soft gloss', params: { roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.3 }, over: { eyes: 'raised' } },
+  yarn: { mode: 4, coil: 1, matName: 'Yarn', params: { roughness: 1, sheen: 1, sheenRoughness: 0.5 }, over: { form: 'wire' } },
+  knit: { mode: 3, lumps: 1, coil: 1, matName: 'Knitted wool', params: { roughness: 1, sheen: 1, sheenRoughness: 0.5 }, over: { eyes: 'raised' } },
+  card: { mode: 5, matName: 'Cardboard', params: { roughness: 1 }, over: { form: 'board', eyes: 'cut' } },
+  screen: { mode: 6, bodyHex: '#f4f5f7', matName: 'Gloss white, glass face', params: { roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05 }, over: { eyes: 'screen' } },
+  glow: { mode: 8, glow: 1, coil: 1, bodyHex: '#dcebd0', matName: 'Glow vinyl', params: { roughness: 0.7 }, over: { eyes: 'pressed' } },
+};
+const USER = { eyes: 'raised', color: 'yellow' };
+/* Stickers for one look: flat shapes with a white edge, laid over his face by the shader. */
+const decal = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.lineJoin = 'round'; g.strokeStyle = '#ffffff'; g.lineWidth = 14;
+  const put = (x, y, rot, fill, draw) => { g.save(); g.translate(x, y); g.rotate(rot); g.beginPath(); draw(); g.closePath(); g.stroke(); g.fillStyle = fill; g.fill(); g.restore(); };
+  put(128, 118, -0.3, '#ff86b0', () => { for (let i = 0; i < 10; i++) { const r = i % 2 ? 22 : 50, a = (Math.PI * i) / 5 - Math.PI / 2; g.lineTo(r * Math.cos(a), r * Math.sin(a)); } });
+  put(392, 120, 0.25, '#6db3ff', () => { g.moveTo(8, -52); g.lineTo(-30, 8); g.lineTo(-4, 8); g.lineTo(-12, 52); g.lineTo(30, -10); g.lineTo(4, -10); });
+  put(396, 400, 0.2, '#58d595', () => { g.arc(0, 0, 42, 0, Math.PI * 2); });
+  put(122, 404, -0.18, '#ff9447', () => { g.roundRect(-64, -26, 128, 52, 26); });
+  g.save(); g.translate(122, 404); g.rotate(-0.18); g.fillStyle = '#ffffff'; for (let i = -2; i <= 2; i++) g.fillRect(i * 22 - 5, -12, 10, 24); g.restore();
+  g.save(); g.translate(396, 400); g.rotate(0.2); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(0, 0, 16, 0, Math.PI * 2); g.fill(); g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+const MOOD_COLOR = { rest: '#ffcf33', listening: '#6db3ff', thinking: '#ff86b0', writing: '#58d595', done: '#ff9447', asleep: '#9aa3c4' };
+const CFG = { form: 'pillow', mat: 'clay', eyes: 'raised', color: 'yellow', look: 'hand', fx: Object.assign({}, LOOKS.hand) };
+let MOOD = 'rest';
+let theme = { ink: INK, card: '#ffffff', dark: false };
+const mouse = { x: -1e5, y: -1e5 };
+const all = [];
+
+const DOODLES = { loops: LOOPS, line: LINE, tangle: TANGLE, zzz: ZZZ };
+const MOOD_DOODLE = { rest: 'loops', listening: 'line', thinking: 'tangle', writing: 'loops', done: 'loops', asleep: 'zzz' };
+
+class Spring {
+  constructor(v, w) { this.x = v; this.v = 0; this.w = w; }
+  /* Critically damped: it arrives once and never passes its target. */
+  to(target, dt) {
+    if (RM) { this.x = target; return this.x; }
+    const a = -2 * this.w * this.v - this.w * this.w * (this.x - target);
+    this.v += a * dt; this.x += this.v * dt;
+    return this.x;
+  }
+}
+
+class Blok {
+  constructor(canvas, opts = {}) {
+    this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.opts = opts;
+    this.visible = true; this.t = Math.random() * 10; this.nextBlink = 1.5 + Math.random() * 3; this.blink = 0;
+    this.drag = { on: false, yaw: 0, pitch: 0, x: 0, y: 0 }; this.pressed = false;
+    this.sp = { yaw: new Spring(0, 9), pitch: new Spring(0, 9), roll: new Spring(0, 7), lx: new Spring(0, 16), ly: new Spring(0, 16), open: new Spring(1, 26), tall: new Spring(1, 12), squash: new Spring(1, 22), poke: new Spring(0, 16), dTall: new Spring(1, 9), dLean: new Spring(0, 5) };
+    this.pen = { key: 'loops', a: 0, b: 1, phase: 'hold', u: 0, t: 0 };
+    this.moodAt = 0; this.acc = 0;
+    if (opts.drag !== false) this.bind();
+    all.push(this);
+    io.observe(canvas);
+    this.build();
+  }
+  cfg() { const o = this.opts.over || {}, L = o.look ? LOOKS[o.look] : null, c = L ? Object.assign({}, CFG, { form: 'pillow', mat: 'clay' }, USER, L.over, o) : Object.assign({}, CFG, o); c.fx = Object.assign({}, L || CFG.fx, this.opts.add || {}); return c; }
+  bind() {
+    const c = this.canvas;
+    c.addEventListener('pointerdown', (e) => { this.poke(e); this.drag.on = true; this.pressed = true; this.drag.x = e.clientX; this.drag.y = e.clientY; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointermove', (e) => {
+      if (!this.drag.on) return;
+      this.drag.yaw += (e.clientX - this.drag.x) * 0.012; this.drag.pitch = clamp(this.drag.pitch + (e.clientY - this.drag.y) * 0.008, -0.7, 0.7);
+      this.drag.x = e.clientX; this.drag.y = e.clientY;
+      if (Math.abs(this.drag.yaw) > 0.15) this.pressed = false;
+    });
+    const up = () => {
+      if (!this.drag.on) return;
+      this.drag.on = false; this.pressed = false;
+      /* Hand the turn to the spring, by the short way round. */
+      const full = this.sp.yaw.x, wrapped = Math.atan2(Math.sin(full), Math.cos(full));
+      this.sp.yaw.x = wrapped; this.drag.yaw = 0; this.drag.pitch = 0;
+    };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  }
+  poke(e) {
+    if (!this.body) return;
+    const r = this.canvas.getBoundingClientRect();
+    caster.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    const hit = caster.intersectObject(this.body, false)[0];
+    if (!hit) return;
+    const p = this.body.worldToLocal(hit.point.clone());
+    this.u.uPoke.value.set(p.x, p.y, p.z, 0); this.sp.poke.x = 0; this.sp.poke.v = 0;
+  }
+  dispose() {
+    if (!this.root) return;
+    this.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+    this.root = null;
+  }
+  build() {
+    this.dispose();
+    const cfg = this.cfg(), form = FORMS[cfg.form], wire = cfg.form === 'wire', fx = cfg.fx;
+    this.fx = fx;
+    const lumps = !!fx.lumps && cfg.form === 'pillow';
+    const bodyHex = fx.bodyHex || (cfg.color === 'ink' ? theme.ink : COLORS[cfg.color]);
+    /* On an ink body his eyes take the color behind him, as in the dark drawing. */
+    const eyeHex = fx.eyeHex || (cfg.color === 'ink' && !fx.bodyHex ? theme.card : INK);
+    const tintHex = cfg.color === 'pink' ? COLORS.yellow : '#ff7da6';
+    const style = wire ? 'raised' : cfg.eyes;
+    const srgb = (hex) => { const c = new THREE.Color(hex).convertLinearToSRGB(); return new THREE.Vector3(c.r, c.g, c.b); };
+    const shade = new THREE.Color(bodyHex); { const h = {}; shade.getHSL(h); shade.setHSL((h.h + 0.94) % 1, Math.min(1, h.s * 1.1), h.l * 0.6); }
+    const lum = (v) => 0.299 * v.x + 0.587 * v.y + 0.114 * v.z;
+    this.uEye = { value: new THREE.Vector4(0, 0, 1, style === 'cut' ? 2 : style === 'pressed' ? 1 : 0) };
+    this.u = {
+      uEye: this.uEye,
+      uFx: { value: new THREE.Vector4(fx.prints ? 1 : 0, fx.sockets ? 1 : 0, fx.cheeks ? 1 : 0, fx.dip ? 1 : 0) },
+      uFx2: { value: new THREE.Vector4(fx.grain ? 1 : 0, lum(srgb(bodyHex)), 0, 0) },
+      uTint: { value: new THREE.Color(tintHex) },
+      uInkA: { value: srgb(bodyHex) }, uInkB: { value: srgb('#' + shade.getHexString()) },
+      uBoil: { value: new THREE.Vector3() }, uPoke: { value: new THREE.Vector4(0, 0, 9, 0) },
+      uMode: { value: fx.mode || 0 }, uColB: { value: shade.clone() }, uFur: { value: 0 }, uTwist: { value: 70 },
+      uGlow: { value: fx.glow && theme.dark ? 0.5 : 0 }, uDepth: { value: 0.12 }, uDecal: { value: decal },
+    };
+    const hooked = (m, u) => { m.userData.u = u; m.onBeforeCompile = clayHook; return m; };
+    const mat = (main) => {
+      const color = new THREE.Color(bodyHex);
+      const m = fx.toon ? new THREE.MeshToonMaterial({ color, gradientMap: toonSteps }) : new THREE.MeshPhysicalMaterial(Object.assign(MATS[cfg.mat](color), fx.params || {}));
+      if (fx.jelly) m.attenuationColor = color;
+      if (fx.glow && theme.dark) m.color.multiplyScalar(0.35);
+      if (!main) return m;
+      if (style !== 'raised') m.side = THREE.DoubleSide;
+      return hooked(m, this.u);
+    };
+    const front = (x, y) => form.front(x, y, lumps);
+    this.root = new THREE.Group();
+    this.squash = new THREE.Group(); this.squash.position.y = -1; this.root.add(this.squash);
+    this.rot = new THREE.Group(); this.rot.position.y = 1; this.squash.add(this.rot);
+
+    const body = new THREE.Mesh(fx.facets ? pillowGeo(false, 15) : form.geo(lumps), mat(true));
+    body.castShadow = true; this.rot.add(body); this.body = body;
+    if (fx.toon) {
+      const hull = new THREE.Mesh(form.geo(false), new THREE.MeshBasicMaterial({ color: theme.ink, side: THREE.BackSide }));
+      hull.scale.set(1.035, 1.035, 1.06); this.rot.add(hull);
+    }
+
+    const eyeMat = new THREE.MeshPhysicalMaterial({ color: eyeHex, roughness: style === 'raised' ? 0.12 : 0.6, clearcoat: style === 'raised' ? 1 : 0, envMapIntensity: style === 'raised' ? 0.4 : 1, side: THREE.DoubleSide });
+    if (fx.fur) {
+      /* Fur is the body drawn again and again, each layer a little bigger and with more of it cut away. */
+      body.material.color.multiplyScalar(0.55);
+      for (let i = 1; i <= 16; i++) {
+        const k = i / 17, c = new THREE.Color(bodyHex).multiplyScalar(0.6 + 0.5 * k);
+        const sh = new THREE.Mesh(body.geometry, hooked(new THREE.MeshPhysicalMaterial({ color: c, roughness: 1 }), Object.assign({}, this.u, { uFur: { value: k }, uEye: { value: new THREE.Vector4(0, 0, 1, 0) } })));
+        sh.scale.set(1 + i * 0.006, 1 + i * 0.006, 1 + i * 0.01); sh.position.y = -i * 0.0012; this.rot.add(sh);
+      }
+    }
+    if (fx.jelly) {
+      const pool = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 20), mat(false));
+      pool.scale.set(1.32, 0.07, 0.95); pool.position.y = -1; this.root.add(pool);
+    }
+    this.eyes = new THREE.Group(); this.rot.add(this.eyes);
+    this.lids = []; this.joys = [];
+    const pts = pillPts();
+    [-1, 1].forEach((s) => {
+      const cx = s * EX, z = front(cx, EY);
+      const lid = new THREE.Group(); lid.position.set(cx, EY, 0); this.eyes.add(lid); this.lids.push(lid);
+      const top = (x, y) => front(cx + x, EY + y);
+      if (style === 'screen') { /* his eyes are lit pixels, drawn by the shader */ } else if (style === 'raised') {
+        const bead = new THREE.Mesh(new THREE.CapsuleGeometry(RAD, 2 * (HH - RAD), 8, 24), eyeMat);
+        bead.scale.z = wire ? 0.7 : 0.5; bead.position.z = z - (fx.sockets ? 0.03 : 0) + (fx.fur ? 0.07 : 0); bead.castShadow = wire; lid.add(bead);
+      } else if (style === 'pressed') {
+        const deep = 0.085;
+        lid.add(new THREE.Mesh(wallGeo(pts, top, (x, y) => top(x, y) - deep), eyeMat));
+        const bed = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), 1), eyeMat);
+        bed.position.z = z - deep; lid.add(bed);
+      } else {
+        lid.add(new THREE.Mesh(wallGeo(pts, top, (x, y) => -top(x, y)), mat(false)));
+      }
+      const arc = new THREE.QuadraticBezierCurve3(new THREE.Vector3(-1.25 * S, -0.55 * S, 0), new THREE.Vector3(0, 1.35 * S, 0), new THREE.Vector3(1.25 * S, -0.55 * S, 0));
+      const joy = new THREE.Mesh(new THREE.TubeGeometry(arc, 24, 0.055, 10, false), style === 'screen' ? new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.2, 0.9, 1) }) : eyeMat);
+      joy.position.set(cx, EY, z + (wire ? 0 : 0.01) - (fx.sockets ? 0.03 : 0) + (fx.fur ? 0.09 : 0)); joy.visible = false; this.eyes.add(joy); this.joys.push(joy);
+    });
+
+    this.doodle = new THREE.Group(); this.doodle.position.y = DOODLE_BASE; this.rot.add(this.doodle);
+    /* A clay doodle is a rolled coil in a second color. Otherwise it is his ink line as a wire. */
+    const dMat = fx.coil
+      ? hooked(new THREE.MeshPhysicalMaterial({ color: fx.glow ? bodyHex : tintHex, roughness: 0.95, side: THREE.DoubleSide }), Object.assign({}, this.u, { uEye: { value: new THREE.Vector4(0, 0, 1, 0) }, uFx: { value: new THREE.Vector4(fx.prints ? 1 : 0, 0, 0, 0) }, uFx2: { value: new THREE.Vector4() }, uPoke: { value: new THREE.Vector4(0, 0, 9, 0) }, uMode: { value: fx.mode === 4 || fx.mode === 8 ? fx.mode : 0 }, uTwist: { value: 26 } }))
+      : new THREE.MeshPhysicalMaterial({ color: fx.bg && this.opts.shadow !== false ? INK : theme.ink, roughness: 0.35, clearcoat: 0.4, side: THREE.DoubleSide });
+    this.wires = {};
+    Object.keys(DOODLES).forEach((k) => {
+      const m = new THREE.Mesh(wireGeo(DOODLES[k], k === 'zzz' ? (fx.coil ? 0.032 : 0.026) : fx.coil ? 0.058 : 0.04, k === 'zzz' ? 0 : fx.coil ? 0.085 : 0.06), dMat);
+      m.castShadow = true; m.visible = false; this.doodle.add(m); this.wires[k] = m;
+    });
+    this.glass = cfg.mat === 'glass' || !!fx.jelly;
+    this.bg = fx.bg && this.opts.shadow !== false ? fx.bg : null;
+    this.moodColor = fx.moods ? new THREE.Color(MOOD_COLOR[this.opts.mood || MOOD]) : null;
+    if (this.moodColor) body.material.color.copy(this.moodColor);
+  }
+  step(dt) {
+    const sp = this.sp, cfgMood = this.opts.mood || MOOD;
+    if (!RM) this.t += dt;
+    const t = this.t, since = t - this.moodAt;
+    const r = this.canvas.getBoundingClientRect();
+    let px = (mouse.x - (r.left + r.width / 2)) / Math.max(r.width, 260), py = (mouse.y - (r.top + r.height * 0.55)) / Math.max(r.width, 260);
+    const pl = Math.hypot(px, py); if (pl > 1) { px /= pl; py /= pl; }
+    if (mouse.x < -1e4) { px = 0; py = 0; }
+    let lx = px, ly = py, open = 1, tall = 1, roll = 0, happy = false, dTall = 1, breath = 0.012, nod = 0;
+    if (cfgMood === 'listening') { lx = px * 0.5 + 0.25; ly = py * 0.5 - 0.1; tall = 1.22; roll = -0.12; }
+    else if (cfgMood === 'thinking') { lx = 0.55 * Math.sin(t * 0.9); ly = -0.75; roll = 0.09 * Math.sin(t * 1.3); }
+    else if (cfgMood === 'writing') { const p = (t % 2.8) / 2.8, row = p < 0.5 ? 0 : 1, u = row ? (p - 0.5) * 2 : p * 2; lx = -0.8 + 1.6 * ease(u); ly = row ? 0.6 : 0.25; }
+    else if (cfgMood === 'done') { lx = 0; ly = 0; happy = true; dTall = since < 0.9 ? 1.45 : 1.15; }
+    else if (cfgMood === 'asleep') { lx = 0; ly = 0.3; open = 0.11; breath = 0.028; nod = 0.14; }
+    if (RM && (cfgMood === 'thinking' || cfgMood === 'writing')) { lx = 0; }
+
+    if (!RM && cfgMood !== 'asleep' && !happy) {
+      this.nextBlink -= dt;
+      if (this.nextBlink < 0) { this.blink = 0.11; this.nextBlink = 2.4 + Math.random() * 3.8; }
+      if (this.blink > 0) { this.blink -= dt; open = 0.05; }
+    }
+    if (happy) open = 0;
+
+    const yaw = sp.yaw.to(this.drag.on ? sp.yaw.x : lx * 0.5, dt);
+    if (this.drag.on) { sp.yaw.x += this.drag.yaw; sp.yaw.v = 0; this.drag.yaw = 0; }
+    const pitch = sp.pitch.to(this.drag.on ? this.drag.pitch : ly * 0.3 + nod, dt);
+    const ox = sp.lx.to(this.drag.on ? 0 : lx, dt) * 0.075, oy = -sp.ly.to(this.drag.on ? 0 : ly, dt) * 0.06;
+    const k = sp.open.to(open, dt) * sp.tall.to(tall, dt);
+    const sq = sp.squash.to(this.pressed ? 0.965 : 1, dt);
+    sp.poke.w = this.pressed ? 16 : 2.2; this.u.uPoke.value.w = Math.max(0, sp.poke.to(this.pressed ? 0.12 : 0, dt));
+    const br = RM ? 0 : breath * Math.sin(t * (cfgMood === 'asleep' ? 1.1 : 1.7));
+
+    this.rot.rotation.set(pitch, this.drag.on ? sp.yaw.x : yaw, sp.roll.to(roll, dt));
+    this.squash.scale.set(1 + (1 - sq) * 0.6 - br * 0.5, sq + br, 1 + (1 - sq) * 0.6 - br * 0.5);
+    this.eyes.position.set(ox, oy, 0);
+    const shut = happy && k < 0.12;
+    this.lids.forEach((l) => { l.scale.y = Math.max(k, 0.02); l.visible = !shut; });
+    this.joys.forEach((j) => { j.visible = shut; });
+    this.uEye.value.set(ox, oy, shut ? 0 : k, this.uEye.value.w);
+
+    /* His doodle moves from his state: it leans the way he looks and stands tall when he is pleased. */
+    if (this.moodColor) {
+      this.moodColor.set(MOOD_COLOR[cfgMood]);
+      const c = this.body.material.color; c.lerp(this.moodColor, RM || dt === 0 ? 1 : 1 - Math.exp(-dt * 4));
+      this.u.uColB.value.copy(c).offsetHSL(-0.07, 0, -0.14);
+    }
+    this.doodle.scale.y = sp.dTall.to(this.pressed ? 0.5 : dTall, dt);
+    this.doodle.rotation.z = sp.dLean.to(-lx * 0.14, dt);
+    this.runPen(dt, cfgMood);
+  }
+  runPen(dt, mood) {
+    const pen = this.pen, want = MOOD_DOODLE[mood];
+    if (RM) { pen.key = want; pen.a = 0; pen.b = 1; pen.phase = 'hold'; }
+    else if (want !== pen.key && pen.phase !== 'out') { pen.phase = 'out'; }
+    const loop = mood === 'listening' || mood === 'thinking' || mood === 'writing';
+    const writeFor = mood === 'writing' ? 1.05 : mood === 'thinking' ? 1.1 : 0.8;
+    if (!RM) {
+      if (pen.phase === 'out') {
+        pen.a = Math.min(1, pen.a + dt / 0.26);
+        if (pen.a >= Math.min(1, pen.b)) { pen.key = want; pen.a = 0; pen.b = 0; pen.u = 0; pen.phase = 'in'; }
+      } else if (pen.phase === 'in') {
+        pen.u = Math.min(1, pen.u + dt / writeFor); pen.b = ease(pen.u);
+        if (pen.u >= 1) { pen.phase = 'hold'; pen.t = 0; }
+      } else if (pen.phase === 'hold') {
+        pen.t += dt;
+        if (loop && pen.t > (mood === 'writing' ? 0.1 : 0.7)) { pen.phase = 'chase'; pen.u = 0; }
+      } else if (pen.phase === 'chase') {
+        pen.u = Math.min(1, pen.u + dt / (mood === 'writing' ? 0.25 : 0.55)); pen.a = ease(pen.u);
+        if (pen.u >= 1) { pen.a = 0; pen.b = 0; pen.u = 0; pen.phase = 'in'; }
+      }
+    }
+    Object.keys(this.wires).forEach((key) => {
+      const m = this.wires[key];
+      m.visible = key === pen.key && pen.b > pen.a;
+      if (!m.visible) return;
+      const segs = m.geometry.userData.segs, per = RADIAL * 6, from = Math.floor(pen.a * segs), to = Math.ceil(pen.b * segs);
+      m.geometry.setDrawRange(from * per, Math.max(0, to - from) * per);
+    });
+  }
+  /* Stop motion is shot on twos: he holds each pose for two film frames, and the clay shifts a little between them. */
+  tick(dt) {
+    if (this.fx.twos && !RM) {
+      this.acc += dt;
+      if (this.acc < 1 / 12) return;
+      for (let i = Math.round(this.acc * 60); i > 0; i--) this.step(1 / 60);
+      this.acc = 0;
+      this.u.uBoil.value.set(Math.random() * 9, Math.random() * 9, Math.random() * 9);
+    } else this.step(dt);
+    this.render();
+  }
+  /* A still picture of him, px wide, for saving. */
+  snap(px) {
+    const out = document.createElement('canvas');
+    out.width = out.height = px;
+    this.draw(out.getContext('2d'), px, px);
+    return out;
+  }
+  render() {
+    const c = this.canvas, dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const css = c.clientWidth; if (!css) return;
+    const back = Math.round(css * dpr);
+    if (c.width !== back) { c.width = back; c.height = back; }
+    this.draw(this.ctx, back, Math.min(RMAX, Math.round(back * (css < 80 ? 3 : css < 300 ? 2 : 1.5))));
+  }
+  draw(ctx, back, px) {
+    floor.visible = this.opts.shadow !== false;
+    scene.background = this.bg ? new THREE.Color(this.bg) : this.glass ? new THREE.Color(theme.card) : null;
+    scene.environment = this.fx.tint ? ROOM.color : ROOM.plain;
+    ambient.intensity = this.fx.toon ? 0.75 : 0; sun.intensity = this.fx.toon ? 2.6 : 0.9;
+    scene.add(this.root);
+    renderer.setViewport(0, 0, px, px); renderer.setScissor(0, 0, px, px);
+    renderer.clear();
+    renderer.render(scene, camera);
+    scene.remove(this.root);
+    ctx.clearRect(0, 0, back, back);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(renderer.domElement, 0, RMAX - px, px, px, 0, 0, back, back);
+  }
+}
+
+const io = new IntersectionObserver((list) => { list.forEach((e) => { const b = all.find((x) => x.canvas === e.target); if (b) b.visible = e.isIntersecting; }); }, { rootMargin: '120px' });
+
+/* ---------- page ---------- */
+/* The saved looks. The first one is the favorite. */
+const SAVED = [
+  { look: 'stickers', name: 'Stickers and scratches', color: 'blue', text: 'Scuffed plastic with stickers. The favorite.' },
+  { look: 'fur', name: 'Furry', color: 'blue', text: 'Fur all over, glossy bead eyes.' },
+  { look: 'jelly', name: 'Jelly', color: 'blue', text: 'See-through jelly in his own puddle.' },
+  { look: 'dipped', name: 'Dipped', color: 'blue', text: 'Hand-made clay, dipped in pink glaze.' },
+];
+
+/* The frame wears the playground's theme and grows to its own height, so only the page scrolls. */
+const host = window.parent !== window ? window.parent.document : null;
+function readTheme() {
+  const dark = host ? host.body.classList.contains('dark-mode') : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  const cs = getComputedStyle(document.documentElement);
+  theme = { ink: cs.getPropertyValue('--ink').trim(), card: cs.getPropertyValue('--card').trim(), dark };
+  floorMat.opacity = dark ? 0.5 : 0.2;
+}
+const fit = () => { if (window.frameElement) window.frameElement.style.height = `${document.documentElement.scrollHeight}px`; };
+const refresh = () => all.forEach((b) => { b.build(); b.step(0); b.render(); });
+
+readTheme();
+const grid = document.getElementById('grid');
+SAVED.forEach((saved) => {
+  const card = document.createElement('article');
+  card.className = 'card'; card.dataset.mascot = saved.look;
+  card.innerHTML = `<canvas class="b3" aria-label="${saved.name}. Drag to turn him."></canvas><div class="meta"><div><b>${saved.name}</b><span>${saved.text}</span></div><div class="acts"><button type="button" data-act="download">Download PNG</button><button type="button" data-act="copy">Copy picture</button></div></div>`;
+  grid.append(card);
+  const blok = new Blok(card.querySelector('canvas'), { over: { look: saved.look, color: saved.color, eyes: 'raised' } });
+  const png = () => new Promise((done) => blok.snap(1024).toBlob(done, 'image/png'));
+  card.querySelector('[data-act="download"]').addEventListener('click', async () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(await png()); link.download = `blok-${saved.look}.png`; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  });
+  card.querySelector('[data-act="copy"]').addEventListener('click', async (event) => {
+    const button = event.currentTarget;
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': png() })]); button.textContent = 'Copied'; }
+    catch (err) { button.textContent = 'Copy failed'; }
+    setTimeout(() => { button.textContent = 'Copy picture'; }, 1400);
+  });
+});
+refresh();
+
+document.querySelectorAll('#moods button').forEach((b) => {
+  b.setAttribute('aria-pressed', String(b.dataset.v === MOOD));
+  b.addEventListener('click', () => {
+    MOOD = b.dataset.v; all.forEach((x) => { x.moodAt = x.t; });
+    document.querySelectorAll('#moods button').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+  });
+});
+if (host) new MutationObserver(() => { const was = theme.dark; readTheme(); if (was !== theme.dark) refresh(); }).observe(host.body, { attributes: true, attributeFilter: ['class'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readTheme(); refresh(); });
+addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+new ResizeObserver(fit).observe(document.body);
+fit();
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  all.forEach((b) => { if (b.visible) b.tick(dt); });
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

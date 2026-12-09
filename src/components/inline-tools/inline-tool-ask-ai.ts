@@ -52,6 +52,8 @@ export class AskAiInlineTool implements InlineTool {
     row.className = 'flex items-center gap-1';
     open.className = `${BUTTON} flex-1 min-w-0`;
     open.setAttribute('data-blok-ask-ai-open', '');
+    // The label never wraps: font widths differ by OS, so a long one is cut with an ellipsis.
+    open.querySelector('[data-blok-ask-ai-label]')?.classList.add('min-w-0', 'truncate');
     if (mark) {
       // He fills the 24px icon box; the shared icon class would shrink his svg to 20px.
       mark.className = 'grid place-items-center w-6 h-6 shrink-0';

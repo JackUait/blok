@@ -1697,8 +1697,10 @@ export class TableCellSelection {
         children: {
           columns: 3,
           width: 'auto',
-          items: PLACEMENT_ROWS.map(({ placement: shown, key, icon }): PopoverItemParams => {
-            const placement = isRtl ? mirrorPlacement(shown) : shown;
+          // Rows go in saved order, start first, so an RTL menu (filled from the right) puts each spot on its side.
+          items: PLACEMENT_ROWS.map(({ placement }): PopoverItemParams => {
+            const shown = isRtl ? mirrorPlacement(placement) : placement;
+            const { key, icon } = PLACEMENT_ROWS.find(row => row.placement === shown) ?? PLACEMENT_ROWS[0];
 
             return {
               icon,

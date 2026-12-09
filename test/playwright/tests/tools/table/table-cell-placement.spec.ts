@@ -16,6 +16,7 @@ type SerializableToolConfig = {
 type CreateBlokOptions = {
   data?: OutputData;
   tools?: Record<string, SerializableToolConfig>;
+  direction?: 'ltr' | 'rtl';
 };
 
 declare global {
@@ -55,7 +56,7 @@ const resetBlok = async (page: Page): Promise<void> => {
 };
 
 const createBlok = async (page: Page, options: CreateBlokOptions = {}): Promise<void> => {
-  const { data = null, tools = {} } = options;
+  const { data = null, tools = {}, direction } = options;
 
   await resetBlok(page);
   await page.waitForFunction(() => typeof window.Blok === 'function');
@@ -67,10 +68,14 @@ const createBlok = async (page: Page, options: CreateBlokOptions = {}): Promise<
   }));
 
   await page.evaluate(
-    async ({ holder, data: initialData, serializedTools: toolsConfig }) => {
+    async ({ holder, data: initialData, serializedTools: toolsConfig, dir }) => {
       const blokConfig: Record<string, unknown> = {
         holder: holder,
       };
+
+      if (dir !== undefined) {
+        blokConfig.i18n = { direction: dir };
+      }
 
       if (initialData) {
         blokConfig.data = initialData;
@@ -115,6 +120,7 @@ const createBlok = async (page: Page, options: CreateBlokOptions = {}): Promise<
       holder: HOLDER_ID,
       data,
       serializedTools,
+      dir: direction,
     }
   );
 };
@@ -131,12 +137,13 @@ const defaultTools: Record<string, SerializableToolConfig> = {
 /**
  * A 3x3 table whose cell (1,1) holds three paragraphs and the given placement.
  */
-const createPlacedTable = async (page: Page, placement: string): Promise<void> => {
+const createPlacedTable = async (page: Page, placement: string, direction?: 'ltr' | 'rtl'): Promise<void> => {
   const texts = ['B2', 'a much longer paragraph that has to wrap across several lines inside this cell', '3rd'];
   const children = texts.map((text, i) => ({ id: `p${i}`, type: 'paragraph', data: { text }, parent: 't' }));
 
   await createBlok(page, {
     tools: defaultTools,
+    direction,
     data: {
       blocks: [
         {
@@ -398,20 +405,64 @@ test.describe('Cell Placement', () => {
     await expect(blocks).not.toHaveAttribute('data-blok-cell-placement', /./);
   });
 
-  test('in an RTL table each spot sits in the column its name says', async ({ page }) => {
-    await createPlacedTable(page, 'top-right');
-    await page.locator(TABLE_SELECTOR).evaluate((table) => {
-      table.setAttribute('dir', 'rtl');
-    });
+  test('in an RTL editor each spot sits in the column its name says', async ({ page }) => {
+    await createPlacedTable(page, 'top-right', 'rtl');
 
     const rows = await openAlignment(page, 1, 1);
-    const left = await rows.nth(0).boundingBox();
-    const right = await rows.nth(2).boundingBox();
 
-    await expect(rows.nth(0)).toHaveText('Top left');
-    expect((left?.x ?? 0)).toBeLessThan(right?.x ?? 0);
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map(animation => animation.finished)));
+    const spots = await rows.evaluateAll(items => items.map(item => ({
+      name: item.textContent?.trim() ?? '',
+      x: item.getBoundingClientRect().left,
+      y: item.getBoundingClientRect().top,
+    })));
+    const at = (name: string): { x: number; y: number } => {
+      const spot = spots.find(entry => entry.name === name);
+
+      if (spot === undefined) {
+        throw new Error(`no ${name}`);
+      }
+
+      return spot;
+    };
+
+    for (const row of [['Top left', 'Top center', 'Top right'], ['Middle left', 'Center', 'Middle right'], ['Bottom left', 'Bottom center', 'Bottom right']]) {
+      expect(at(row[0]).x).toBeLessThan(at(row[1]).x);
+      expect(at(row[1]).x).toBeLessThan(at(row[2]).x);
+      expect(Math.abs(at(row[0]).y - at(row[2]).y)).toBeLessThan(1);
+    }
     // Saved right is the grid's end, which an RTL table shows on the left.
-    await expect(rows.nth(0)).toHaveAttribute('aria-checked', 'true');
+    await expect(rows.filter({ hasText: 'Top left' })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('in an RTL editor the arrows move the way they point', async ({ page }) => {
+    await createPlacedTable(page, 'top-left', 'rtl');
+
+    const cellBox = await getCell(page, 1, 0).boundingBox();
+
+    await page.mouse.click((cellBox?.x ?? 0) + (cellBox?.width ?? 0) / 2, (cellBox?.y ?? 0) + 4);
+    await page.locator('[data-blok-table-selection-pill]').click();
+    // The caret stays in the cell after a pointer open, and the cell keeps the arrows; move it out.
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowLeft');
+
+    const rows = page.locator('[data-blok-testid="popover-item"][data-blok-item-name^="cellPlacement-"]');
+    const spot = page.locator('[data-blok-testid="popover-item"][data-blok-item-name^="cellPlacement-"][data-blok-focused="true"]');
+
+    await expect(rows).toHaveCount(9);
+    await expect(spot).toHaveText('Top right');
+    await page.keyboard.press('ArrowLeft');
+    await expect(spot).toHaveText('Top center');
+    await page.keyboard.press('ArrowRight');
+    await expect(spot).toHaveText('Top right');
+    await page.keyboard.press('ArrowRight');
+    await expect(rows).toHaveCount(0);
   });
 
   test('placement persists through save', async ({ page }) => {

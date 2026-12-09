@@ -2062,6 +2062,12 @@ describe('TableCellSelection', () => {
       openCellMenu();
 
       expect(alignmentRows().filter(row => row.isActive === true).map(row => row.title)).toEqual(['tools.table.placementBottomLeft']);
+      // An RTL menu fills each row from the right, so each row starts with its right spot.
+      expect(alignmentRows().map(row => row.title)).toEqual([
+        'tools.table.placementTopRight', 'tools.table.placementTopCenter', 'tools.table.placementTopLeft',
+        'tools.table.placementMiddleRight', 'tools.table.placementMiddleCenter', 'tools.table.placementMiddleLeft',
+        'tools.table.placementBottomRight', 'tools.table.placementBottomCenter', 'tools.table.placementBottomLeft',
+      ]);
 
       alignmentRows().find(row => row.title === 'tools.table.placementTopLeft')?.onActivate?.();
 

@@ -588,10 +588,12 @@ describe('server release wiring', () => {
     const runtimeStage = dockerfile.slice(
       dockerfile.lastIndexOf('FROM mcr.microsoft.com/dotnet/runtime-deps:'),
     );
-    const upgradeIndex = runtimeStage.indexOf('apt-get upgrade -y');
+    const upgradeIndex = runtimeStage.search(/apt-get (\$\w+ )?upgrade -y/);
+    const updateIndex = runtimeStage.search(/apt-get (\$\w+ )?update/);
 
     expect(upgradeIndex).toBeGreaterThan(-1);
-    expect(runtimeStage.indexOf('apt-get update')).toBeLessThan(upgradeIndex);
+    expect(updateIndex).toBeGreaterThan(-1);
+    expect(updateIndex).toBeLessThan(upgradeIndex);
     expect(runtimeStage).toContain('rm -rf /var/lib/apt/lists/*');
     expect(upgradeIndex).toBeLessThan(runtimeStage.indexOf('USER 65532:65532'));
   });

@@ -167,6 +167,33 @@ describe('server quality gates', () => {
     );
   });
 
+  // Workflow Lint has 5 minutes. The full Ubuntu index set is ~35 MB, and a
+  // slow mirror (183 kB/s) took 3 min to fetch it, cancelling the job and
+  // the release gate. Every package in runtime-deps is in `main`.
+  it('upgrades the server image from Ubuntu main only', () => {
+    const dockerfile = read('packages/server/Dockerfile');
+    const finalStage = dockerfile.slice(dockerfile.lastIndexOf('\nFROM '));
+    const upgrade = finalStage.match(/^RUN [\s\S]*?apt-get[\s\S]*?(?=\n\S)/m)?.[0] ?? '';
+
+    expect(upgrade).toContain(
+      "sed 's/^Components: .*/Components: main/' /etc/apt/sources.list.d/ubuntu.sources",
+    );
+    expect(upgrade).toMatch(/grep -qx 'Components: main'/);
+    expect(upgrade).toContain('Dir::Etc::SourceParts=');
+    expect(upgrade).toContain('Dir::Etc::SourceList=/dev/null');
+    expect(upgrade).toContain('Acquire::Languages=none');
+    expect(upgrade).toMatch(/Acquire::Retries=\d+/);
+    expect(upgrade).toMatch(/apt-get \$apt_main update/);
+    expect(upgrade).toMatch(/apt-get \$apt_main upgrade -y/);
+
+    // The upgrade still downloads ~6 MB of packages. 7 minutes leaves room
+    // for that on a slow mirror; it is also the CI job budget.
+    const ci = parse(read('.github/workflows/ci.yml')) as {
+      jobs: Record<string, { 'timeout-minutes'?: number }>;
+    };
+    expect(ci.jobs['workflow-lint']?.['timeout-minutes']).toBe(7);
+  });
+
   // A Go leg in ci.yml's CodeQL matrix would be a 20th job at t=0 on a main
   // push, and init's build-mode takes one language per job, so Go cannot
   // share the C# leg. The weekly scan has no slot to spend.

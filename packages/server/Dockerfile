@@ -57,9 +57,18 @@ FROM mcr.microsoft.com/dotnet/runtime-deps:10.0
 # The base image ships Ubuntu fixes days after they land, and the CI scan
 # fails on any fixable HIGH. This targets the final platform, so the arm64
 # push needs QEMU (release-server.yml).
-RUN apt-get update \
-    && DEBIAN_FRONTEND=noninteractive apt-get upgrade -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/*
+# Reads only `main`, from a temporary sources copy: every package in this base
+# image is in main, and the other components are ~30 MB of indexes that a
+# slow mirror turned into a cancelled 5-minute CI job. Check again if this
+# image ever installs a package from universe.
+RUN mkdir /tmp/apt-main \
+    && sed 's/^Components: .*/Components: main/' /etc/apt/sources.list.d/ubuntu.sources \
+       > /tmp/apt-main/ubuntu.sources \
+    && grep -qx 'Components: main' /tmp/apt-main/ubuntu.sources \
+    && apt_main="-o Dir::Etc::SourceParts=/tmp/apt-main -o Dir::Etc::SourceList=/dev/null -o Acquire::Languages=none -o Acquire::Retries=5" \
+    && apt-get $apt_main update \
+    && DEBIAN_FRONTEND=noninteractive apt-get $apt_main upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/* /tmp/apt-main
 COPY --from=publish --chown=65532:65532 /data /data
 COPY --from=publish --chown=65532:65532 /out/blok-server /blok-server
 

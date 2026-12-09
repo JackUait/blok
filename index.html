@@ -1777,6 +1777,7 @@
     import { Paragraph, Header, List, Table, Toggle, Callout, Database, DatabaseRow, DatabaseComment, Divider, Spacer, TableOfContents, Quote, Code, Image, File as FileBlock, Video, Audio, ColumnList, Column, TabsTool, TabTool, Embed, Bookmark, Page, PageLink, Bold, Italic, Link, Marker, Underline, Strikethrough, InlineCode, Equation, ClearFormat, SupSub, Annotation } from './src/tools/index.ts';
     import * as Icons from './src/components/icons/index.ts';
     import { ALL_LOCALE_CODES, getDirection } from './src/components/i18n/locales/index.ts';
+    import { LOCALE_STORAGE_KEY, startLocale } from './src/playground/playground-locale.ts';
     import { renderIconGallery } from './src/playground/icon-gallery.ts';
     import { renderRadiusGallery } from './src/playground/radius-gallery.ts';
     import { renderPreviewGallery } from './src/playground/preview-gallery.ts';
@@ -1809,6 +1810,8 @@
     // modules to a lone default export, so named JSON imports throw on load.
     import pkg from './package.json';
 
+    const initialLocale = startLocale(localStorage.getItem(LOCALE_STORAGE_KEY), navigator.languages ?? [navigator.language]);
+
     document.getElementById('pg-header-version').textContent = `v${pkg.version}`;
     document.getElementById('settings-close').innerHTML = Icons.IconCross16;
     document.documentElement.style.setProperty('--pg-select-caret', `url("data:image/svg+xml,${encodeURIComponent(Icons.IconChevronDown16.replaceAll('currentColor', '#717171'))}")`);
@@ -1823,8 +1826,8 @@
       blokView: false,
       darkMode: window.matchMedia('(prefers-color-scheme: dark)').matches,
       autofocus: true,
-      locale: 'en',
-      rtl: false,
+      locale: initialLocale,
+      rtl: getDirection(initialLocale) === 'rtl',
       toolbarPosition: 'left',
       hideToolbar: false,
       notifierPosition: 'bottom-center',
@@ -2700,6 +2703,7 @@
     const toggleDark = document.getElementById('toggle-dark');
     const toggleAutofocus = document.getElementById('toggle-autofocus');
     const toggleRtl = document.getElementById('toggle-rtl');
+    toggleRtl.checked = state.rtl;
     const toggleControlsRight = document.getElementById('toggle-controls-right');
     const toggleHideToolbar = document.getElementById('toggle-hide-toolbar');
 
@@ -3013,6 +3017,7 @@
       if (code === state.locale) return;
 
       state.locale = code;
+      localStorage.setItem(LOCALE_STORAGE_KEY, code);
       localeTriggerLabel.textContent = localeLabel(code);
       // Locale implies direction; keep the RTL toggle in sync with it
       state.rtl = getDirection(code) === 'rtl';

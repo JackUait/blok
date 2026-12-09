@@ -136,7 +136,7 @@
   "a11y.dragStartedMultiple": "Перетягування блоків: {count}",
   "agent.changedOneBlock": "{agent}: змінено 1 блок",
   "agent.changedBlocks": "{agent}: змінено блоків: {count}",
-  "assistant.label": "Blok зробить",
+  "assistant.label": "Гукнути Blok",
   "assistant.prompt": "Що ШІ має написати або змінити?",
   "assistant.placeholder": "Який план?",
   "assistant.followUp": "Так, що далі?",

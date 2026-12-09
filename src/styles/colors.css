@@ -344,15 +344,21 @@
 
   /* Small UI surfaces that can't reach a var via Tailwind arbitrary syntax. */
   --blok-button-focus-bg-hover: #fbfcfe;
-  --blok-dnd-drop-indicator-bg: #d4e3fc;
+  /* Drop line and drop-parent tint, measured from Notion at 2x. The line is
+     see-through, so it must never overlap the gray lead-in below. */
+  --blok-dnd-drop-indicator-bg: rgba(35, 131, 226, 0.47);
   /* Grayish lead-in that runs from the editor's left edge to where the blue
      list drop line starts, so an indented line reads as a full-width rule. */
   --blok-dnd-drop-indicator-lead-bg: #dcdcda;
-  /* Drop-line geometry. The horizontal (top/bottom) rule spans the content
-     width, so 6px reads as a thin line; the vertical (left/right) bar is short,
-     so it gets a slimmer width to read the same. */
-  --blok-dnd-drop-indicator-thickness: 6px;
-  --blok-dnd-drop-indicator-thickness-vertical: 5px;
+  --blok-dnd-drop-indicator-thickness: 4px;
+  --blok-dnd-drop-indicator-thickness-vertical: 4px;
+  /* How far the line runs past the block's content box, on every end. */
+  --blok-dnd-drop-indicator-overhang: 8px;
+  /* Side bar centre, measured out from the content edge. */
+  --blok-dnd-drop-indicator-side-offset: 14px;
+  --blok-dnd-drop-parent-bg: rgba(35, 131, 226, 0.07);
+  /* How far the drop-parent tint runs past the container's box. */
+  --blok-dnd-drop-parent-bleed: 6px;
 
   /* Direct-usage surface tokens extracted in B1.6. Light-theme values match
      the dark overrides below; they are rarely applied outside the dark theme. */
@@ -830,7 +836,8 @@
     --blok-database-card-actions-bg: #0f1420;
 
     --blok-button-focus-bg-hover: #2d2d2c;
-    --blok-dnd-drop-indicator-bg: #1f3a5c;
+    --blok-dnd-drop-indicator-bg: rgba(35, 131, 226, 0.47);
+    --blok-dnd-drop-parent-bg: rgba(35, 131, 226, 0.07);
     --blok-dnd-drop-indicator-lead-bg: #3a3d42;
 
     --blok-table-add-pill-border: rgba(255, 255, 255, 0.17);
@@ -1044,7 +1051,8 @@
   --blok-database-card-actions-bg: #0f1420;
 
   --blok-button-focus-bg-hover: #2d2d2c;
-  --blok-dnd-drop-indicator-bg: #1f3a5c;
+  --blok-dnd-drop-indicator-bg: rgba(35, 131, 226, 0.47);
+  --blok-dnd-drop-parent-bg: rgba(35, 131, 226, 0.07);
   --blok-dnd-drop-indicator-lead-bg: #3a3d42;
 
   --blok-table-add-pill-border: rgba(255, 255, 255, 0.17);

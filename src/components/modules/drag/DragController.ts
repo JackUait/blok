@@ -17,6 +17,7 @@ import { DragPreview } from './preview/DragPreview';
 import { DragStateMachine, isActuallyDragging, isDragActive } from './state/DragStateMachine';
 import { DropTargetDetector } from './target/DropTargetDetector';
 import { AutoScroll } from './utils/AutoScroll';
+import { DropParentTint } from './utils/DropParentTint';
 import {
   finishColumnDropAnimations,
   settleDragPreview,
@@ -61,6 +62,7 @@ export class DragController extends Module {
   private springLoader: ToggleSpringLoader = new ToggleSpringLoader();
   /** The named drop zone (a tab pill) that is the current drop target. */
   private dropZone: HTMLElement | null = null;
+  private readonly parentTint = new DropParentTint();
   /** The dragged blocks hold a locked one: no target is offered. */
   private carriesLock = false;
   private listItemDescendants: ListItemDescendants | null = null;
@@ -457,6 +459,7 @@ export class DragController extends Module {
     if (!elementUnderCursor) {
       this.stateMachine.updateTarget(null, null);
       this.springLoader.update(null);
+      this.parentTint.show(null);
       return;
     }
 
@@ -471,6 +474,7 @@ export class DragController extends Module {
     if (!dropTarget) {
       this.stateMachine.updateTarget(null, null);
       this.springLoader.update(null);
+      this.parentTint.show(null);
       return;
     }
 
@@ -503,6 +507,7 @@ export class DragController extends Module {
     if (this.carriesLock || !hasValidMoveDestination || this.dropTouchesReadOnly(dropTarget, verticalEdge, sourceBlocks, appendInto)) {
       this.stateMachine.updateTarget(null, null);
       this.springLoader.update(null);
+      this.parentTint.show(null);
       return;
     }
 
@@ -513,6 +518,7 @@ export class DragController extends Module {
 
     // A named zone shows the indicator itself: the block it names may be hidden.
     if (dropTarget.zone !== undefined) {
+      this.parentTint.show(null);
       this.dropZone = dropTarget.zone;
       dropTarget.zone.setAttribute(DATA_ATTR.dropIntoActive, '');
       this.announceDropPosition(dropTarget.block, 'bottom', sourceBlocks, isDuplicate, true);
@@ -542,7 +548,21 @@ export class DragController extends Module {
     // marks an insertion BETWEEN them rather than at one column's edge.
     this.centerSideIndicatorInGutter(dropTarget.block, dropTarget.edge);
 
+    this.parentTint.show(verticalEdge === null ? null : this.tintedParentHolder(dropTarget.block, verticalEdge, sourceBlocks));
+
     this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, false);
+  }
+
+  /**
+   * The holder of the container a vertical drop lands in, for the drop-parent
+   * tint. Null at root and for layout pieces (columns, tabs), which Notion
+   * never tints.
+   */
+  private tintedParentHolder(targetBlock: Block, edge: 'top' | 'bottom', sourceBlocks: Block[]): HTMLElement | null {
+    const parentId = this.resolveParentForDrop(targetBlock, edge, sourceBlocks);
+    const parent = parentId === null ? undefined : this.Blok.BlockManager.getBlockById(parentId);
+
+    return parent === undefined || parent.tool.isLayout ? null : parent.holder;
   }
 
   /**
@@ -614,6 +634,33 @@ export class DragController extends Module {
     // must sit at the same indented slot it will land at.
     if (edge === 'top' || edge === 'bottom') {
       this.applyListItemTextOffsets(block, holderRect, depth);
+      this.applyGapShift(block, holderRect, edge);
+    }
+  }
+
+  /**
+   * Moves a top/bottom line into the middle of the gap between the block and
+   * its neighbor holder, as Notion does, instead of on the block's edge.
+   * No shift when there is no neighbor holder in the same container.
+   */
+  private applyGapShift(block: Block, holderRect: DOMRect, edge: 'top' | 'bottom'): void {
+    const neighbor = edge === 'bottom' ? block.holder.nextElementSibling : block.holder.previousElementSibling;
+
+    if (!(neighbor instanceof HTMLElement) || !neighbor.hasAttribute(DATA_ATTR.element)) {
+      return;
+    }
+
+    const neighborRect = neighbor.getBoundingClientRect();
+
+    // A hidden neighbor (a closed toggle's child) has an empty box at 0,0.
+    if (neighborRect.height === 0) {
+      return;
+    }
+
+    const gap = edge === 'bottom' ? neighborRect.top - holderRect.bottom : holderRect.top - neighborRect.bottom;
+
+    if (gap > 0) {
+      block.holder.style.setProperty('--drop-line-gap-shift', `${gap / 2}px`);
     }
   }
 
@@ -772,12 +819,11 @@ export class DragController extends Module {
     const separatorRect = separator.getBoundingClientRect();
     const separatorCenter = separatorRect.left + separatorRect.width / 2;
     /*
-     * The CSS pulls side bars out into the gutter by −var(--blok-space-2)
-     * (content-edge anchoring). Here the offset is already the exact separator
-     * center, so add the nudge back to cancel it. translateX(±50%) centers the
-     * bar on the computed position, so no half-width offset is needed.
+     * The CSS pulls side bars out by --blok-dnd-drop-indicator-side-offset.
+     * Here the offset is already the exact separator center, so add it back.
+     * translateX(±50%) centers the bar, so no half-width offset is needed.
      */
-    const nudge = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-space-2')) || 0;
+    const nudge = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-side-offset')) || 0;
 
     if (edge === 'left') {
       block.holder.style.setProperty('--drop-indicator-side-left', `${separatorCenter - holderRect.left + nudge}px`);
@@ -797,6 +843,7 @@ export class DragController extends Module {
     block.holder.style.removeProperty('--drop-indicator-side-right');
     block.holder.style.removeProperty('--drop-indicator-side-top');
     block.holder.style.removeProperty('--drop-indicator-side-bottom');
+    block.holder.style.removeProperty('--drop-line-gap-shift');
     block.holder.removeAttribute('data-drop-indicator-lead');
   }
 
@@ -1104,11 +1151,11 @@ export class DragController extends Module {
     }
 
     // Predict the flat list-nesting depth for the drop slot BEFORE the move (it
-    // reads the target's current neighbours). This is the SAME value the drop
+    // reads the target's current neighbors). This is the SAME value the drop
     // indicator showed, so the block lands exactly where the preview promised.
     // Applied below to non-list blocks; list items derive their own depth via
     // the list tool's moved() hook.
-    // An append into a named zone showed depth 0; the target's flat neighbour
+    // An append into a named zone showed depth 0; the target's flat neighbor
     // is its FIRST child, so measuring it would not match.
     const dropDepth = this.targetDetector && !appendInto
       ? this.targetDetector.calculateTargetDepth(targetBlock, edge, sourceBlock, clientX)
@@ -1203,7 +1250,7 @@ export class DragController extends Module {
     //
     // For a SINGLE-block list drag (no descendants), the primary item also honors
     // the pointer-resolved dropDepth: the flat-array move auto-resolved its depth
-    // from neighbours (ignoring the cursor), so it could land deeper than the
+    // from neighbors (ignoring the cursor), so it could land deeper than the
     // indicator previewed (e.g. auto "nests from the bottom" while the cursor
     // pointed at root). Passing targetDepth makes the applied depth equal the
     // indicator's — the "indicator == drop" invariant. Subtree/group drags keep
@@ -1894,6 +1941,7 @@ export class DragController extends Module {
     }
 
     this.clearDropZone();
+    this.parentTint.clear();
     this.springLoader.cancel();
     this.preview.destroy();
 

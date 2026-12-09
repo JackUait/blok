@@ -335,7 +335,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // Table-cell font scale: a `font-size: inherit !important` rule in tables.css
     // forces cell blocks (any [data-blok-tool] root) and list items to honour the
     // cell's text-sm scale instead of a tool's inline font-size (paragraph
-    // styles.size, list itemSize), so no block outsizes its neighbours inside a
+    // styles.size, list itemSize), so no block outsizes its neighbors inside a
     // cell. Guarded by table-cell-font-scale-law.test.ts. ~0.4KB intentional growth.
     // Fluid image chrome: caption font, Alt/"..." toolbar buttons+svg, and resize
     // handles scale with the figure's width via container queries (cqw clamps) so
@@ -452,7 +452,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // multiplier to 1.417.
     // 2026-08-01: font-scale alignment — the callout emoji's heading offsets in
     // main.css became `calc()` derivations of the heading size/line-height tokens
-    // instead of the literals 8.5px / 4.6px / 2px, which only centred the emoji at
+    // instead of the literals 8.5px / 4.6px / 2px, which only centered the emoji at
     // the default heading sizes (~0.5KB of formula text, the private
     // --_blok-callout-heading-size / --_blok-callout-emoji-line tokens the R2
     // literal-repeat law requires, and the doc comment). Bumps the multiplier
@@ -1705,7 +1705,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const DATABASE_R46_BYTES = 1233;
     // Lane r48: Round 32 offsets (list plus, board pill, calendar digits and weekday row) and the filter value checkboxes. Net database.css growth against origin/main.
     const DATABASE_R48_BYTES = 1537;
-    // Lane r47: Round 32 form builder: the gap "+" scale-in and direction, the 38px answer box, no in-card Required, the centred column and its icon/cover row. Net database.css growth against origin/main.
+    // Lane r47: Round 32 form builder: the gap "+" scale-in and direction, the 38px answer box, no in-card Required, the centered column and its icon/cover row. Net database.css growth against origin/main.
     const DATABASE_R47_BYTES = 3257;
     // Lane r50: Round 32 form leftovers: the answer 18 under the question name, and "Edit question" on hover only. Net database.css growth against origin/main.
     const DATABASE_R50_BYTES = 445;
@@ -2002,14 +2002,14 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // +259: the ×'s 28px as a token (css-vars-extraction R2).
     const DATABASE_R273_BYTES = 545 + 283 + 259;
     // Lane r274: » for the pointer on a view with no rule, out of the layout and off tabs that reach the toolbar.
-    // +503: the search × is 24 and round with a 20px icon, and the field sits flush on its neighbours.
+    // +503: the search × is 24 and round with a 20px icon, and the field sits flush on its neighbors.
     // +190: the database name in Delete property's title is 700.
     const DATABASE_R274_BYTES = 1321 + 503 + 190;
     // Lane r275: » shows only on hover with any rule and in a title row, with no fade; « stays in a view bar;
     // the toolbar fills its 40px row. +435: a hidden » stays focusable, so Shift+Tab reaches it.
     // +279: with a chip bar » keeps its room, so the tab fold leaves space for it.
     const DATABASE_R275_BYTES = 388 + 435 + 279;
-    // Lane r276: "No date (N)" sits flush on its neighbours.
+    // Lane r276: "No date (N)" sits flush on its neighbors.
     // +459: the filtered-empty "New page" takes Notion's 8 inset, 6 gap and a box round the plus ink.
     // +382: the AI Autofill rows sit 30 apart, and the "Basic" tag is 11/500.
     const DATABASE_R276_BYTES = 83 + 459 + 382;
@@ -2061,7 +2061,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const EMOJI_STAGE_FLOOR_BYTES = 484;
     // emoji-picker.css: the compact grid, ten across in 34px rows with no gaps and closer section names.
     const EMOJI_COMPACT_GRID_BYTES = 886;
-    // main.css: a nested block's centred or right-aligned column moves one full indent step.
+    // main.css: a nested block's centered or right-aligned column moves one full indent step.
     const NESTED_INDENT_COLUMN_BYTES = 1_892;
     // file.css: PDF pages on the desk, white paper in both themes, and the pdf.js text layer.
     const PDF_PAGE_VIEW_BYTES = 2_945;
@@ -2160,6 +2160,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const TABS_FLUSH_FIRST_TAB_BYTES = 1_222;
     // popover-animation.css: the card that holds a color picker grows to the window instead of scrolling (measured growth).
     const COLOR_PICKER_GROWS_BYTES = 255;
+    // main.css + colors.css: Notion's drop line (square, 8px overhang, 14px side bar, centered in the gap) and the drop-parent tint with its fade (measured growth).
+    const NOTION_DROP_LINE_BYTES = 2_065;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2857,7 +2859,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + MENU_GAP_RULES_BYTES
       + POPOVER_COLUMNS_BYTES
       + TABS_FLUSH_FIRST_TAB_BYTES
-      + COLOR_PICKER_GROWS_BYTES;
+      + COLOR_PICKER_GROWS_BYTES
+      + NOTION_DROP_LINE_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

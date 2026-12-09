@@ -230,16 +230,9 @@
   @apply relative;
 }
 
-/*
- * Shared drop-line look for every orientation. The bar is a rounded rule whose
- * colour and thickness come from the design tokens, so the horizontal
- * (top/bottom) and vertical (left/right) indicators are visually identical;
- * each orientation rule below only sets which axis the thickness applies to and
- * where the bar is pinned.
- */
+/* Square ends, as in Notion. */
 [data-drop-indicator]::before {
   @apply content-[''] absolute pointer-events-none z-10;
-  border-radius: var(--blok-radius-pill);
   background-color: var(--blok-dnd-drop-indicator-bg);
 }
 
@@ -266,50 +259,51 @@
   /* Confine the line to the content box: the holder spans the editor gutters,
    * so the side offsets pull the line in to the visible content width. The
    * depth indent (list nesting) is added on the inline-start side. */
-  left: var(--drop-line-start);
-  right: var(--drop-line-end);
+  left: calc(var(--drop-line-start) - var(--blok-dnd-drop-indicator-overhang));
+  right: calc(var(--drop-line-end) - var(--blok-dnd-drop-indicator-overhang));
 }
 
+/* `--drop-line-gap-shift` (half the gap to the next block, set by DragController)
+ * moves the line off the block's edge into the middle of the gap, as in Notion. */
 [data-drop-indicator="bottom"]::before {
   @apply bottom-0;
-  transform: translateY(50%);
+  transform: translateY(calc(50% + var(--drop-line-gap-shift, 0px)));
 }
 
 [data-drop-indicator="top"]::before {
   @apply top-0;
-  transform: translateY(-50%);
+  transform: translateY(calc(-50% - var(--drop-line-gap-shift, 0px)));
 }
 
 /*
  * Grayish lead-in for a list-item drop line: same-thickness rule from the
- * editor's inline-start edge to where the coloured line starts. Underlaps it by 2px a
- * layer below, so the two read as one rule transitioning gray -> blue. Shown
- * only via the controller-set `data-drop-indicator-lead` attribute (lists).
+ * editor's inline-start edge to where the colored line starts. It ends exactly
+ * where the line begins: the line is see-through, so an overlap shows as a dark
+ * patch. Shown only via the controller-set `data-drop-indicator-lead` attribute (lists).
  */
 [data-drop-indicator-lead]::after {
   @apply content-[''] absolute pointer-events-none;
-  border-radius: var(--blok-radius-pill);
   z-index: 9;
   height: var(--blok-dnd-drop-indicator-thickness);
   left: 0;
-  right: calc(100% - var(--drop-line-start) - 2px);
+  right: calc(100% - var(--drop-line-start) + var(--blok-dnd-drop-indicator-overhang));
   background-color: var(--blok-dnd-drop-indicator-lead-bg);
 }
 
 /* RTL list: the marker is on the right, so the lead grows from the right edge. */
 [data-drop-indicator-lead="right"]::after {
-  left: calc(100% - var(--drop-line-end) - 2px);
+  left: calc(100% - var(--drop-line-end) + var(--blok-dnd-drop-indicator-overhang));
   right: 0;
 }
 
 [data-drop-indicator-lead][data-drop-indicator="bottom"]::after {
   @apply bottom-0;
-  transform: translateY(50%);
+  transform: translateY(calc(50% + var(--drop-line-gap-shift, 0px)));
 }
 
 [data-drop-indicator-lead][data-drop-indicator="top"]::after {
   @apply top-0;
-  transform: translateY(-50%);
+  transform: translateY(calc(-50% - var(--drop-line-gap-shift, 0px)));
 }
 
 /*
@@ -324,19 +318,58 @@
   /* Span the full column-row height when the target sits in a column_list: the
    * controller sets these to the row's top/bottom offset (negative, so the bar
    * grows past the single block). Default 0/0 → the bar matches the block. */
-  top: var(--drop-indicator-side-top, 0);
-  bottom: var(--drop-indicator-side-bottom, 0);
+  top: calc(var(--drop-indicator-side-top, 0px) - var(--blok-dnd-drop-indicator-overhang));
+  bottom: calc(var(--drop-indicator-side-bottom, 0px) - var(--blok-dnd-drop-indicator-overhang));
 }
 
+/* DragController.centerSideIndicatorInGutter adds this offset back for a bar between columns. */
 [data-drop-indicator="left"]::before {
-  /* Pull the bar out into the gutter so it sits clear of the content edge. */
-  left: calc(var(--drop-indicator-side-left, 0px) - var(--blok-space-2));
+  left: calc(var(--drop-indicator-side-left, 0px) - var(--blok-dnd-drop-indicator-side-offset));
   transform: translateX(-50%);
 }
 
 [data-drop-indicator="right"]::before {
-  right: calc(var(--drop-indicator-side-right, 0px) - var(--blok-space-2));
+  right: calc(var(--drop-indicator-side-right, 0px) - var(--blok-dnd-drop-indicator-side-offset));
   transform: translateX(50%);
+}
+
+/*
+ * The container a vertical drop lands in. A see-through tint OVER the
+ * container's box, past it by the bleed on every side. `--drop-parent-left/right`
+ * (set by DragController) pull it in from the full-width holder to the content
+ * box. Uses the holder's ::after: a container never shows a list lead-in, the
+ * only other ::after on a holder. Sits under the line (z-10).
+ */
+[data-blok-drop-parent]::after {
+  @apply content-[''] absolute pointer-events-none;
+  z-index: 9;
+  top: calc(0px - var(--blok-dnd-drop-parent-bleed));
+  bottom: calc(0px - var(--blok-dnd-drop-parent-bleed));
+  left: calc(var(--drop-parent-left, 0px) - var(--blok-dnd-drop-parent-bleed));
+  right: calc(var(--drop-parent-right, 0px) - var(--blok-dnd-drop-parent-bleed));
+  border-radius: var(--blok-radius-selection);
+  background-color: var(--blok-dnd-drop-parent-bg);
+  animation: blok-drop-parent-in 120ms ease-out;
+}
+
+/* Fading out. DragController removes the mark when this ends. */
+[data-blok-drop-parent="leaving"]::after {
+  opacity: 0;
+  animation: blok-drop-parent-out 100ms ease-in;
+}
+
+@keyframes blok-drop-parent-in {
+  from { opacity: 0; }
+}
+
+@keyframes blok-drop-parent-out {
+  from { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-drop-parent]::after {
+    animation: none;
+  }
 }
 
 /*
@@ -405,7 +438,7 @@
 }
 
 /*
- * A nested holder's depth margin makes it narrower. Centred in that holder, the
+ * A nested holder's depth margin makes it narrower. Centerd in that holder, the
  * column would move only half a step; right-aligned, not at all. So the column
  * is sized from the un-indented width: one full step, same end edge.
  * The indent repeats the holder margin terms in [data-blok-element] below.
@@ -768,7 +801,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  *
  * Both line boxes are host-settable, so the offset has to be DERIVED from those
  * tokens rather than precomputed. As the literals 8.5px / 4.6px / 2px it only
- * centred at the default sizes — scaling `fontSize.heading.1` alongside
+ * centered at the default sizes — scaling `fontSize.heading.1` alongside
  * `fontSize.callout` left the emoji 5.25px adrift.
  *
  * The formula is written once and each level contributes only its own size

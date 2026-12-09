@@ -1,0 +1,259 @@
+import type { Page } from '@playwright/test';
+import type { Blok, OutputData } from '@/types';
+import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { expect, gotoTestPage, test } from '../helpers/shared-page';
+
+/*
+ * The drop line copies Notion's, measured from a screen recording at 2x:
+ * - a 4px square-ended rule, rgba(35, 131, 226, 0.47);
+ * - 8px past the block's content box on both sides;
+ * - a side (column) bar 4px wide, centered 14px out from the content edge,
+ *   8px past the block's top and bottom;
+ * - a drop inside a container tints the container 6px past its box,
+ *   rgba(35, 131, 226, 0.07). Root drops and side drops tint nothing.
+ */
+
+const SETTINGS_BUTTON = '[data-blok-interface=blok] [data-blok-testid="settings-toggler"]';
+const LINE_BG = 'rgba(35, 131, 226, 0.47)';
+const TINT_BG = 'rgba(35, 131, 226, 0.07)';
+
+declare global {
+  interface Window {
+    blokInstance?: Blok;
+    Blok: new (...args: unknown[]) => Blok;
+  }
+}
+
+const FIXTURE: OutputData = {
+  blocks: [
+    { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+    { id: 'p2', type: 'paragraph', data: { text: 'Second' } },
+    { id: 'p3', type: 'paragraph', data: { text: 'Third' } },
+    { id: 'c', type: 'callout', data: { emoji: '🚧' }, content: ['inner'] },
+    { id: 'inner', type: 'paragraph', data: { text: 'Inside the callout' }, parent: 'c' },
+    { id: 'tail', type: 'paragraph', data: { text: 'Tail' } },
+  ],
+};
+
+const createBlok = async (page: Page): Promise<void> => {
+  await page.evaluate(async (initialData) => {
+    if (window.blokInstance) {
+      await window.blokInstance.destroy?.();
+      window.blokInstance = undefined;
+    }
+
+    document.getElementById('blok')?.remove();
+
+    const container = document.createElement('div');
+
+    container.id = 'blok';
+    document.body.appendChild(container);
+
+    const blok = new window.Blok({ holder: 'blok', data: initialData });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  }, FIXTURE);
+};
+
+const startDrag = async (page: Page): Promise<void> => {
+  const source = page.locator('[data-blok-id="src"]');
+  const box = await source.boundingBox();
+
+  if (!box) {
+    throw new Error('missing source box');
+  }
+
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+
+  const handle = page.locator(SETTINGS_BUTTON);
+
+  await expect(handle).toBeVisible();
+
+  const handleBox = await handle.boundingBox();
+
+  if (!handleBox) {
+    throw new Error('missing handle box');
+  }
+
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+  await page.mouse.down();
+};
+
+const contentBox = async (page: Page, id: string): Promise<{ x: number; y: number; width: number; height: number }> => {
+  const box = await page.locator(`[data-blok-id="${id}"]`).locator('[data-blok-element-content]').first().boundingBox();
+
+  if (!box) {
+    throw new Error(`missing content box for ${id}`);
+  }
+
+  return box;
+};
+
+interface PaintedBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  background: string;
+  radius: string;
+}
+
+/** The painted box of a holder's pseudo element, in viewport coordinates. */
+const pseudoBox = async (page: Page, selector: string, pseudo: '::before' | '::after'): Promise<PaintedBox> => {
+  return page.evaluate(({ sel, which }) => {
+    const el = document.querySelector(sel);
+
+    if (!(el instanceof HTMLElement)) {
+      throw new Error(`no element for ${sel}`);
+    }
+
+    // Read the box from a probe that copies the pseudo's geometry, so transforms apply.
+    const style = getComputedStyle(el, which);
+    const probe = document.createElement('div');
+
+    probe.style.position = 'absolute';
+    probe.style.left = style.left;
+    probe.style.right = style.right;
+    probe.style.top = style.top;
+    probe.style.bottom = style.bottom;
+    probe.style.width = style.width;
+    probe.style.height = style.height;
+    probe.style.transform = style.transform;
+    probe.style.pointerEvents = 'none';
+    el.appendChild(probe);
+
+    const rect = probe.getBoundingClientRect();
+
+    probe.remove();
+
+    return {
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+      bottom: rect.bottom,
+      background: style.backgroundColor,
+      radius: style.borderTopLeftRadius,
+    };
+  }, { sel: selector, which: pseudo });
+};
+
+test.describe('drop line look', () => {
+  test.beforeAll(async () => {
+    await ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await gotoTestPage(page);
+    await createBlok(page);
+  });
+
+  test('a root drop line is a 4px square rule 8px past the content box on both sides', async ({ page }) => {
+    const target = await contentBox(page, 'p3');
+
+    await startDrag(page);
+    await page.mouse.move(target.x + 40, target.y + target.height - 3, { steps: 15 });
+    await expect(page.locator('[data-blok-id="p3"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    const line = await pseudoBox(page, '[data-blok-id="p3"]', '::before');
+
+    expect(line.bottom - line.top).toBeCloseTo(4, 1);
+    expect(line.left).toBeCloseTo(target.x - 8, 1);
+    expect(line.right).toBeCloseTo(target.x + target.width + 8, 1);
+    expect(line.background).toBe(LINE_BG);
+    expect(line.radius).toBe('0px');
+
+    await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
+
+    await page.mouse.up();
+  });
+
+  test('a root drop line sits in the middle of the gap between two blocks', async ({ page }) => {
+    const target = await contentBox(page, 'p3');
+    const above = await page.locator('[data-blok-id="p3"]').boundingBox();
+    const below = await page.locator('[data-blok-id="c"]').boundingBox();
+
+    if (!above || !below) {
+      throw new Error('missing holder boxes');
+    }
+
+    await startDrag(page);
+    await page.mouse.move(target.x + 40, target.y + target.height - 3, { steps: 15 });
+    await expect(page.locator('[data-blok-id="p3"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    const line = await pseudoBox(page, '[data-blok-id="p3"]', '::before');
+
+    expect((line.top + line.bottom) / 2).toBeCloseTo((above.y + above.height + below.y) / 2, 1);
+
+    await page.mouse.up();
+  });
+
+  test('a side bar is 4px wide, 14px out from the content edge and 8px past top and bottom', async ({ page }) => {
+    const target = await contentBox(page, 'p3');
+
+    await startDrag(page);
+    await page.mouse.move(target.x + 4, target.y + target.height / 2, { steps: 15 });
+    await expect(page.locator('[data-blok-id="p3"]')).toHaveAttribute('data-drop-indicator', 'left');
+
+    const bar = await pseudoBox(page, '[data-blok-id="p3"]', '::before');
+
+    expect(bar.right - bar.left).toBeCloseTo(4, 1);
+    expect((bar.left + bar.right) / 2).toBeCloseTo(target.x - 14, 1);
+    expect(bar.top).toBeCloseTo(target.y - 8, 1);
+    expect(bar.bottom).toBeCloseTo(target.y + target.height + 8, 1);
+    expect(bar.background).toBe(LINE_BG);
+    expect(bar.radius).toBe('0px');
+
+    await page.mouse.up();
+  });
+
+  test('a drop inside a callout tints the callout 6px past its box', async ({ page }) => {
+    const inner = await contentBox(page, 'inner');
+    const callout = await contentBox(page, 'c');
+
+    await startDrag(page);
+    await page.mouse.move(inner.x + 40, inner.y + inner.height - 3, { steps: 15 });
+    await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(page.locator('[data-blok-id="c"]')).toHaveAttribute('data-blok-drop-parent', '');
+
+    const tint = await pseudoBox(page, '[data-blok-id="c"]', '::after');
+
+    expect(tint.left).toBeCloseTo(callout.x - 6, 1);
+    expect(tint.right).toBeCloseTo(callout.x + callout.width + 6, 1);
+    expect(tint.top).toBeCloseTo(callout.y - 6, 1);
+    expect(tint.bottom).toBeCloseTo(callout.y + callout.height + 6, 1);
+    expect(tint.background).toBe(TINT_BG);
+
+    // Leaving the callout fades the tint out, then drops the mark.
+    const tail = await contentBox(page, 'tail');
+
+    await page.mouse.move(tail.x + 40, tail.y + tail.height - 3, { steps: 10 });
+    await expect(page.locator('[data-blok-id="tail"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+    await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
+
+    await page.mouse.up();
+  });
+
+  test('a side drop inside a callout tints nothing', async ({ page }) => {
+    const inner = await contentBox(page, 'inner');
+
+    await startDrag(page);
+    await page.mouse.move(inner.x + 4, inner.y + inner.height / 2, { steps: 15 });
+    await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'left');
+    await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
+
+    await page.mouse.up();
+  });
+
+  test('the tint is gone once the drop lands', async ({ page }) => {
+    const inner = await contentBox(page, 'inner');
+
+    await startDrag(page);
+    await page.mouse.move(inner.x + 40, inner.y + inner.height - 3, { steps: 15 });
+    await expect(page.locator('[data-blok-id="c"]')).toHaveAttribute('data-blok-drop-parent', '');
+    await page.mouse.up();
+
+    await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
+  });
+});

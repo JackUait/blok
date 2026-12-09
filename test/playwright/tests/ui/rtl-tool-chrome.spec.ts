@@ -137,11 +137,12 @@ for (const direction of DIRECTIONS) {
       });
 
       // Depth 2 indents by two 12px steps on the inline-start side only.
+      // The line runs 8px past the content on both ends.
       const start = direction === 'rtl' ? sides.right : sides.left;
       const end = direction === 'rtl' ? sides.left : sides.right;
 
-      expect(start).toBe(24);
-      expect(end).toBe(0);
+      expect(start).toBe(24 - 8);
+      expect(end).toBe(-8);
     });
 
     test('the database side peek opens from the inline end', async ({ page }) => {

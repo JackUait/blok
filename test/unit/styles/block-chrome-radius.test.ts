@@ -76,9 +76,13 @@ describe('block highlights', () => {
     expect(radiusOf(main, '[data-blok-selected="true"] > [data-blok-element-content]::after')).toBe('inherit');
   });
 
-  it('drop indicator bars are pills', () => {
-    expect(radiusOf(main, '[data-drop-indicator]::before')).toBe('var(--blok-radius-pill)');
-    expect(radiusOf(main, '[data-drop-indicator-lead]::after')).toBe('var(--blok-radius-pill)');
+  it('drop indicator bars have square ends, as in Notion', () => {
+    expect(radiusOf(main, '[data-drop-indicator]::before')).toBeNull();
+    expect(radiusOf(main, '[data-drop-indicator-lead]::after')).toBeNull();
+  });
+
+  it('the drop-parent tint takes the selection corner', () => {
+    expect(radiusOf(main, '[data-blok-drop-parent]::after')).toBe('var(--blok-radius-selection)');
   });
 });
 

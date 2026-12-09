@@ -1,0 +1,80 @@
+import { DATA_ATTR } from '../../../constants';
+
+/** Must match the `blok-drop-parent-out` animation in main.css. */
+export const DROP_PARENT_FADE_OUT_MS = 100;
+
+const LEAVING = 'leaving';
+
+/**
+ * Tints the container a drag would drop into, as Notion does. The tint is the
+ * holder's ::after (main.css). A container that stops being the target fades
+ * out before its mark is removed, so two can show at once for a moment.
+ */
+export class DropParentTint {
+  private current: HTMLElement | null = null;
+  private readonly leaving = new Map<HTMLElement, ReturnType<typeof setTimeout>>();
+
+  /**
+   * Shows the tint on `holder`, or on nothing when it is null.
+   * @param holder - the drop parent's holder
+   */
+  public show(holder: HTMLElement | null): void {
+    if (holder === this.current) {
+      return;
+    }
+
+    if (this.current !== null) {
+      this.fadeOut(this.current);
+    }
+
+    this.current = holder;
+
+    if (holder === null) {
+      return;
+    }
+
+    const timer = this.leaving.get(holder);
+
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      this.leaving.delete(holder);
+    }
+
+    const content = holder.querySelector(`:scope > [${DATA_ATTR.elementContent}]`);
+    const holderRect = holder.getBoundingClientRect();
+    const contentRect = content instanceof HTMLElement ? content.getBoundingClientRect() : holderRect;
+
+    holder.style.setProperty('--drop-parent-left', `${contentRect.left - holderRect.left}px`);
+    holder.style.setProperty('--drop-parent-right', `${holderRect.right - contentRect.right}px`);
+    holder.setAttribute(DATA_ATTR.dropParent, '');
+  }
+
+  /** Removes every mark at once, with no fade. */
+  public clear(): void {
+    if (this.current !== null) {
+      this.remove(this.current);
+      this.current = null;
+    }
+
+    for (const [holder, timer] of this.leaving) {
+      clearTimeout(timer);
+      this.remove(holder);
+    }
+
+    this.leaving.clear();
+  }
+
+  private fadeOut(holder: HTMLElement): void {
+    holder.setAttribute(DATA_ATTR.dropParent, LEAVING);
+    this.leaving.set(holder, setTimeout(() => {
+      this.leaving.delete(holder);
+      this.remove(holder);
+    }, DROP_PARENT_FADE_OUT_MS));
+  }
+
+  private remove(holder: HTMLElement): void {
+    holder.removeAttribute(DATA_ATTR.dropParent);
+    holder.style.removeProperty('--drop-parent-left');
+    holder.style.removeProperty('--drop-parent-right');
+  }
+}

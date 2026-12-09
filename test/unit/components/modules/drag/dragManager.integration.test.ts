@@ -118,6 +118,7 @@ const createBlockStub = (
     stretched: options.stretched ?? false,
     contentIds: options.contentIds ?? [],
     parentId: options.parentId ?? null,
+    tool: { isLayout: options.name === "column" || options.name === "column_list" },
     call: vi.fn(),
   };
 

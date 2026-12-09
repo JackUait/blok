@@ -1,4 +1,5 @@
 import { CALLOUT_LOAD_DEFAULTS } from '../../shared/tool-actions/load-defaults';
+import { loadRememberedColors, rememberColors } from './remembered-colors';
 import { describeCallout } from '../../shared/tool-descriptions/callout';
 import { calloutSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
 // src/tools/callout/index.ts
@@ -155,6 +156,10 @@ export class CalloutTool implements BlockTool {
 
     this._data = this.normalizeData(data);
 
+    if (origin === 'user' || origin === 'convert') {
+      this.applyRememberedColors();
+    }
+
     if (block) {
       this.blockId = block.id;
     }
@@ -174,6 +179,14 @@ export class CalloutTool implements BlockTool {
       textColor: typeof data.textColor === 'string' ? data.textColor : CALLOUT_LOAD_DEFAULTS.textColor,
       backgroundColor: typeof data.backgroundColor === 'string' ? data.backgroundColor : CALLOUT_LOAD_DEFAULTS.backgroundColor,
     };
+  }
+
+  /** A callout the author just made takes the colors picked last, unless its data sets its own. */
+  private applyRememberedColors(): void {
+    const remembered = loadRememberedColors();
+
+    this._data.textColor ??= remembered.textColor;
+    this._data.backgroundColor ??= remembered.backgroundColor;
   }
 
   private normalizeLegacyData(data: Record<string, unknown>): CalloutData {
@@ -395,6 +408,7 @@ export class CalloutTool implements BlockTool {
 
         picker.setActiveColor(color, modeKey);
         this.applyColors();
+        rememberColors(this._data);
         // Notion closes the menu on a pick and keeps the callout selected (U140).
         this.api.toolbar.toggleBlockSettings(false);
       },

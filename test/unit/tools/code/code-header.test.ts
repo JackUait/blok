@@ -297,16 +297,17 @@ describe('code block header', () => {
   });
 
   describe('copy button', () => {
-    it('carries a visible label next to its icon', async () => {
+    it('is an icon with no visible text, named for screen readers', async () => {
       const CodeTool = await loadTool();
       const el = new CodeTool(createOptions({ code: 'x' })).render();
       const copy = query(el, 'code-copy-btn');
 
+      expect(copy?.textContent?.trim()).toBe('');
       expect(copy?.querySelector('svg')).not.toBeNull();
-      expect(query(el, 'code-copy-label')?.textContent).toBe('Copy code');
+      expect(copy?.getAttribute('aria-label')).toBe('Copy code');
     });
 
-    it('turns into a check and "Copied!" after copying', async () => {
+    it('turns into a check named "Copied!" after copying, still with no text', async () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
 
       Object.assign(navigator, { clipboard: { writeText } });
@@ -319,8 +320,9 @@ describe('code block header', () => {
       await Promise.resolve();
       await Promise.resolve();
 
+      expect(copy?.textContent?.trim()).toBe('');
+      expect(copy?.getAttribute('aria-label')).toBe('Copied!');
       expect(copy?.getAttribute('data-copied')).toBe('true');
-      expect(query(el, 'code-copy-label')?.textContent).toBe('Copied!');
     });
   });
 

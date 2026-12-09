@@ -226,7 +226,7 @@ test.describe('code block chrome', () => {
     expect(saved?.blocks[0].data).toMatchObject({ filename: 'src/app.js', code: 'x' });
   });
 
-  test('keeps every header control inside a narrow block by dropping the Copy label', async ({ page }) => {
+  test('keeps every header control inside a narrow block', async ({ page }) => {
     await createBlok(page, [{ type: 'code', data: { code: 'graph TD\n  A-->B', language: 'mermaid', filename: 'flow.mmd' } }], 300);
 
     const copy = page.getByTestId('code-copy-btn');
@@ -234,19 +234,22 @@ test.describe('code block chrome', () => {
 
     // Mermaid opens on its preview, so the code area is hidden; hover the card.
     await wrapper.hover();
-
-    await expect(page.getByTestId('code-copy-label')).toBeHidden();
+    await expect(copy).toBeVisible();
 
     const [copyBox, wrapperBox] = [await copy.boundingBox(), await wrapper.boundingBox()];
 
     expect((copyBox?.x ?? 0) + (copyBox?.width ?? 0)).toBeLessThanOrEqual((wrapperBox?.x ?? 0) + (wrapperBox?.width ?? 0));
   });
 
-  test('shows the Copy label when the block has room', async ({ page }) => {
+  test('shows the Copy button as an icon only, even when the block has room', async ({ page }) => {
     await createBlok(page, [{ type: 'code', data: { code: 'x', language: 'javascript' } }], 640);
 
     await page.getByTestId('code-content').hover();
-    await expect(page.getByTestId('code-copy-label')).toBeVisible();
+
+    const copy = page.getByRole('button', { name: 'Copy code' });
+
+    await expect(copy).toBeVisible();
+    await expect(copy).toHaveText('');
   });
   test('sits the tab on the card: its open bottom covers the card border at the start corner', async ({ page }) => {
     await createBlok(page, [{ type: 'code', data: { code: 'x', language: 'javascript', filename: 'a.js' } }], 600);

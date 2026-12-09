@@ -970,12 +970,12 @@ export class CodeTool implements BlockTool {
       return;
     }
 
-    const { copyButton, copyLabel } = this._dom;
+    const { copyButton } = this._dom;
 
     copyButton.querySelector('svg')?.remove();
     copyButton.insertAdjacentHTML('afterbegin', copied ? IconCheck20 : IconCopy20);
     copyButton.setAttribute('data-copied', String(copied));
-    copyLabel.textContent = this.api.i18n.t(copied ? COPIED_KEY : COPY_CODE_KEY);
+    copyButton.setAttribute('aria-label', this.api.i18n.t(copied ? COPIED_KEY : COPY_CODE_KEY));
   }
 
   private updateGutter(): void {

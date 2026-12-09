@@ -112,8 +112,6 @@ export const LANGUAGE_DOT_FALLBACK = 'var(--blok-gray-text)';
 export const WRAPPER_STYLES = ['group/code', '@container/code', ...CODE_WRAPPER_CLASSES].join(' ');
 /** The card's start corner is square because the tab sits on it. */
 export const CARD_STYLES = [...CODE_CARD_CLASSES, 'rounded-ss-none'].join(' ');
-/** Below this block width the Copy button keeps only its icon, so the tab row never clips. */
-export const COPY_LABEL_STYLES = 'hidden @min-[26rem]/code:inline';
 export const TAB_ROW_STYLES = 'flex items-end gap-2 min-w-0';
 /**
  * A folder tab on the card's top edge. `-mb-px` lays its open bottom over the
@@ -157,11 +155,7 @@ export const FILENAME_INPUT_STYLES = [
 ].join(' ');
 /** Same reveal as the filename slot, including while the language picker is open. */
 export const HEADER_CONTROLS_STYLES = 'ms-auto pb-0.5 flex shrink-0 items-center gap-1 opacity-0 group-hover/code:opacity-100 group-focus-within/code:opacity-100 group-has-[[aria-expanded=true]]/code:opacity-100 transition-opacity';
-/**
- * `h-*`/`min-w-*` pin the box: the copy button swaps its 20px icon for a
- * text-xs "Copied!" label, which would otherwise shrink it below the height of
- * its own icon state and of the neighbouring view-mode buttons.
- */
+/** `h-*`/`min-w-*` keep every header button the same square size. */
 export const HEADER_BUTTON_STYLES = 'select-none gap-1 px-1.5 h-7 min-w-7 text-xs font-medium rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer bg-transparent border-0 text-gray-text transition-colors can-hover:hover:bg-item-hover-bg flex items-center justify-center';
 export const HEADER_BUTTON_MATCHED_STYLES = 'select-none gap-1 px-2 h-8.5 min-w-8.5 text-xs font-medium rounded-(--blok-radius-inner,var(--blok-radius-control)) cursor-pointer bg-transparent border-0 text-gray-text transition-colors can-hover:hover:bg-item-hover-bg flex items-center justify-center';
 /**

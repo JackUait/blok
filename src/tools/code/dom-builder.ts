@@ -27,7 +27,6 @@ import {
   FILENAME_LABEL_STYLES,
   ACTIVE_LINE_STYLES,
   LANGUAGE_DOT_FALLBACK,
-  COPY_LABEL_STYLES,
 } from './constants';
 import type { CodeViewMode } from './constants';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
@@ -42,7 +41,6 @@ export interface CodeDOMRefs {
   filenameSlot: HTMLElement;
   breadcrumb: HTMLElement | null;
   copyButton: HTMLButtonElement;
-  copyLabel: HTMLElement;
   activeLine: HTMLElement | null;
   preElement: HTMLPreElement;
   codeElement: HTMLElement;
@@ -277,12 +275,6 @@ export function buildCodeDOM(options: BuildCodeDOMOptions): CodeDOMRefs {
   copyButton.setAttribute('aria-label', copyLabel);
   copyButton.setAttribute('data-blok-testid', 'code-copy-btn');
 
-  const copyLabelElement = document.createElement('span');
-  copyLabelElement.className = COPY_LABEL_STYLES;
-  copyLabelElement.textContent = copyLabel;
-  copyLabelElement.setAttribute('data-blok-testid', 'code-copy-label');
-  copyButton.appendChild(copyLabelElement);
-
   // Code area
   const codeElement = document.createElement('code');
   codeElement.className = CODE_AREA_STYLES;
@@ -392,7 +384,7 @@ export function buildCodeDOM(options: BuildCodeDOMOptions): CodeDOMRefs {
     card.appendChild(codeBody);
   }
 
-  return { wrapper, languageButton, languageChevron: chevronSpan, languageDot, filenameElement, filenameSlot, breadcrumb, copyButton, copyLabel: copyLabelElement, activeLine, preElement, codeElement, gutterElement, viewModeContainer, previewElement, splitContainer };
+  return { wrapper, languageButton, languageChevron: chevronSpan, languageDot, filenameElement, filenameSlot, breadcrumb, copyButton, activeLine, preElement, codeElement, gutterElement, viewModeContainer, previewElement, splitContainer };
 }
 
 /**

@@ -93,14 +93,14 @@ dependencies = [
 
 [[package]]
 name = "blok-auth"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-http",
 ]
 
 [[package]]
 name = "blok-blob"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-collab-workingset",
  "blok-dotnet",
@@ -116,7 +116,7 @@ dependencies = [
 
 [[package]]
 name = "blok-blokagent"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-blokdocs",
  "blok-collab",
@@ -136,7 +136,7 @@ dependencies = [
 
 [[package]]
 name = "blok-blokdocs"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-jsjson",
  "blok-jsruntime",
@@ -145,7 +145,7 @@ dependencies = [
 
 [[package]]
 name = "blok-blokserver"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-auth",
  "blok-blob",
@@ -186,7 +186,7 @@ dependencies = [
 
 [[package]]
 name = "blok-blokserver-ticket"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-jsjson",
@@ -197,11 +197,11 @@ dependencies = [
 
 [[package]]
 name = "blok-collab"
-version = "3.0.1"
+version = "3.0.2"
 
 [[package]]
 name = "blok-collab-collabhttp"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-auth",
  "blok-collab",
@@ -233,7 +233,7 @@ dependencies = [
 
 [[package]]
 name = "blok-collab-convert"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-collab-collabtest",
@@ -250,7 +250,7 @@ dependencies = [
 
 [[package]]
 name = "blok-collab-docendpoint"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-dotnet",
  "blok-jsjson",
@@ -260,7 +260,7 @@ dependencies = [
 
 [[package]]
 name = "blok-collab-journal"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-collab-operation",
  "blok-collab-workingset",
@@ -271,11 +271,11 @@ dependencies = [
 
 [[package]]
 name = "blok-collab-operation"
-version = "3.0.1"
+version = "3.0.2"
 
 [[package]]
 name = "blok-collab-room"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-collab",
@@ -299,7 +299,7 @@ dependencies = [
 
 [[package]]
 name = "blok-collab-synchttp"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-auth",
@@ -318,7 +318,7 @@ dependencies = [
 
 [[package]]
 name = "blok-collab-wire"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-jsjson",
  "blok-yjs",
@@ -326,7 +326,7 @@ dependencies = [
 
 [[package]]
 name = "blok-collab-workingset"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "getrandom 0.4.3",
  "sha2 0.10.9",
@@ -335,7 +335,7 @@ dependencies = [
 
 [[package]]
 name = "blok-dotnet"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-jsjson",
  "idna_adapter",
@@ -344,7 +344,7 @@ dependencies = [
 
 [[package]]
 name = "blok-framecheck"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-dotnet",
@@ -354,7 +354,7 @@ dependencies = [
 
 [[package]]
 name = "blok-http"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-ws",
  "socket2",
@@ -363,11 +363,11 @@ dependencies = [
 
 [[package]]
 name = "blok-jsjson"
-version = "3.0.1"
+version = "3.0.2"
 
 [[package]]
 name = "blok-jsruntime"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "icu_collator",
  "rquickjs",
@@ -377,14 +377,14 @@ dependencies = [
 
 [[package]]
 name = "blok-lib0"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-jsjson",
 ]
 
 [[package]]
 name = "blok-mcp"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-blokagent",
@@ -420,11 +420,11 @@ dependencies = [
 
 [[package]]
 name = "blok-mediatype"
-version = "3.0.1"
+version = "3.0.2"
 
 [[package]]
 name = "blok-outbound"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-dotnet",
@@ -447,7 +447,7 @@ dependencies = [
 
 [[package]]
 name = "blok-route"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-dotnet",
  "blok-http",
@@ -457,7 +457,7 @@ dependencies = [
 
 [[package]]
 name = "blok-server"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "blok-blokserver",
  "blok-collab-workingset",
@@ -470,7 +470,7 @@ dependencies = [
 
 [[package]]
 name = "blok-ticket"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-jsjson",
@@ -480,7 +480,7 @@ dependencies = [
 
 [[package]]
 name = "blok-unfurl"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-dotnet",
@@ -491,7 +491,7 @@ dependencies = [
 
 [[package]]
 name = "blok-ws"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-http",
@@ -501,7 +501,7 @@ dependencies = [
 
 [[package]]
 name = "blok-yjs"
-version = "3.0.1"
+version = "3.0.2"
 dependencies = [
  "base64 0.22.1",
  "blok-jsjson",

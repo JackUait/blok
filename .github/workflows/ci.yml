@@ -45,6 +45,12 @@ jobs:
       - name: Setup Node.js and Dependencies
         uses: ./.github/actions/setup-node-deps
 
+      # Not hashFiles('yarn.lock'): a release rewrites the workspace entries,
+      # so every release linted cold and hit this job's time limit.
+      - name: Hash installed dependencies
+        id: deps
+        run: echo "hash=$(node scripts/lockfile-deps-hash.mjs yarn.lock)" >> "$GITHUB_OUTPUT"
+
       - name: Restore lint cache
         id: lint-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -56,9 +62,9 @@ jobs:
           # INCLUDING errors, keyed only on that file's own content, so an error
           # computed against broken types replays on every later run even after
           # the types are fixed. Bump the version to abandon them.
-          key: lint-v2-${{ runner.os }}-${{ hashFiles('yarn.lock', 'eslint.config.mjs', 'tsconfig.json') }}-${{ github.sha }}
+          key: lint-v2-${{ runner.os }}-${{ steps.deps.outputs.hash }}-${{ hashFiles('eslint.config.mjs', 'tsconfig.json') }}-${{ github.sha }}
           restore-keys: |
-            lint-v2-${{ runner.os }}-${{ hashFiles('yarn.lock', 'eslint.config.mjs', 'tsconfig.json') }}-
+            lint-v2-${{ runner.os }}-${{ steps.deps.outputs.hash }}-${{ hashFiles('eslint.config.mjs', 'tsconfig.json') }}-
 
       # Not `yarn lint`: on a cold cache it runs ESLint with --concurrency=4.
       # Each worker builds its own typed program, and four of them fill the

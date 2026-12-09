@@ -253,6 +253,13 @@ describe('CI critical-path law', () => {
     expectOrderedSteps('ci.lint', lint, [
       checkout,
       setupNodeDependencies,
+      // Not hashFiles('yarn.lock'): a release rewrites the workspace entries,
+      // so every release linted cold and hit the job's time limit.
+      {
+        name: 'Hash installed dependencies',
+        id: 'deps',
+        run: 'echo "hash=$(node scripts/lockfile-deps-hash.mjs yarn.lock)" >> "$GITHUB_OUTPUT"',
+      },
       {
         name: 'Restore lint cache',
         id: 'lint-cache',
@@ -262,9 +269,9 @@ describe('CI critical-path law', () => {
           // v2: v1 caches are poisoned — ESLint's cache persists errored
           // per-file results keyed only on that file's own content, so errors
           // computed against broken types replay forever via restore-keys.
-          key: "lint-v2-${{ runner.os }}-${{ hashFiles('yarn.lock', 'eslint.config.mjs', 'tsconfig.json') }}-${{ github.sha }}",
+          key: "lint-v2-${{ runner.os }}-${{ steps.deps.outputs.hash }}-${{ hashFiles('eslint.config.mjs', 'tsconfig.json') }}-${{ github.sha }}",
           'restore-keys':
-            "lint-v2-${{ runner.os }}-${{ hashFiles('yarn.lock', 'eslint.config.mjs', 'tsconfig.json') }}-\n",
+            "lint-v2-${{ runner.os }}-${{ steps.deps.outputs.hash }}-${{ hashFiles('eslint.config.mjs', 'tsconfig.json') }}-\n",
         },
       },
       // Not `yarn lint`: its cold path runs four ESLint workers, and they

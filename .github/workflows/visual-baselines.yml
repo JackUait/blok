@@ -1,0 +1,59 @@
+name: Visual Baselines
+
+# Push a branch named visual-baselines/<anything>. This job retakes every
+# screenshot baseline and commits the changed ones back to that branch.
+# Baselines are *-linux.png from the CI image; a Mac cannot make them.
+on:
+  push:
+    branches: ["visual-baselines/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: Update visual baselines
+    runs-on: ubuntu-latest
+    # Must match the visual-regression job in ci.yml, or the pixels differ.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js and Dependencies
+        uses: ./.github/actions/setup-node-deps
+
+      - name: Build
+        run: |
+          yarn build
+          node scripts/build-react-vendor.mjs
+          node scripts/build-vue-vendor.mjs
+          node scripts/build-angular-vendor.mjs
+          node scripts/override/sync.mjs
+
+      - name: Retake baselines
+        run: BLOK_BUILT=true BLOK_VISUAL=1 yarn playwright test --project=chromium-default test/playwright/tests/visual-regression --update-snapshots=all
+
+      # A push made with GITHUB_TOKEN starts no new workflow run, so this
+      # cannot loop.
+      - name: Commit baselines
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A test/playwright/tests/visual-regression
+          if git diff --cached --quiet; then
+            echo "Baselines already match."
+            exit 0
+          fi
+          git commit -m "test(visual): update baselines"
+          git push origin "HEAD:${BRANCH}"

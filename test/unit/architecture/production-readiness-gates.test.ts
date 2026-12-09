@@ -19,6 +19,7 @@ interface WorkflowJob {
   if?: string;
   needs?: string | string[];
   'runs-on'?: string;
+  container?: string | { image?: string };
   permissions?: Record<string, string>;
   steps?: WorkflowStep[];
   strategy?: {
@@ -272,7 +273,20 @@ describe('production readiness gates', () => {
 
     expect(projects).toContain('chromium-default');
     expect(projects).toContain('chromium-undo');
-    expect(visual['runs-on']).toBe('macos-15');
+    // macOS arm64 runners run short; a job that never gets one is cancelled
+    // and turns main red. Linux in the pinned Playwright image always starts
+    // and renders the same pixels on every run.
+    const playwrightVersion = (JSON.parse(read('node_modules/@playwright/test/package.json')) as { version: string }).version;
+    const container = typeof visual.container === 'string' ? visual.container : visual.container?.image;
+
+    expect(visual['runs-on']).toBe('ubuntu-latest');
+    expect(container).toBe(`mcr.microsoft.com/playwright:v${playwrightVersion}-noble`);
+    // The image has a global yarn but no Corepack; plain npm -g refuses to
+    // overwrite yarn's shims, so setup-node-deps fails at its first step.
+    expect(read('.github/actions/setup-node-deps/action.yml')).toContain('npm install -g --force corepack@');
+    expect(readdirSync(resolve(root, 'test/playwright/tests/visual-regression'), { recursive: true })
+      .map(String)
+      .filter(file => file.endsWith('-darwin.png'))).toEqual([]);
     expect(visual.steps?.some(step =>
       step.run?.includes('BLOK_VISUAL=1') === true &&
       step.run.includes('test/playwright/tests/visual-regression')
@@ -286,6 +300,22 @@ describe('production readiness gates', () => {
     expect(read('scripts/validate-test-categories.mjs')).toContain(
       'visual: extractPatterns(visualMatch)'
     );
+  });
+
+  it('refreshes Linux visual baselines in CI, in the same image as the check', () => {
+    const ci = workflow('.github/workflows/ci.yml');
+    const refresh = workflow('.github/workflows/visual-baselines.yml');
+    const update = job(refresh, 'update');
+    const push = refresh.on?.push as { branches?: string[] } | undefined;
+
+    expect(push?.branches).toEqual(['visual-baselines/**']);
+    expect(update.container).toEqual(job(ci, 'visual-regression').container);
+    expect(update.permissions).toEqual({ contents: 'write' });
+    expect(update.steps?.some(step =>
+      step.run?.includes('BLOK_VISUAL=1') === true &&
+      step.run.includes('--update-snapshots=all')
+    )).toBe(true);
+    expect(update.steps?.some(step => step.run?.includes('git push') === true)).toBe(true);
   });
 
   it('ships every catch-all browser fixture in the shared build artifact', () => {

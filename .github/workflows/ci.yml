@@ -954,7 +954,12 @@ jobs:
   visual-regression:
     name: Visual Regression
     needs: [build]
-    runs-on: macos-15
+    # Not macOS: its runners run short, and a job no runner picks up is
+    # cancelled and fails the gate. Baselines are *-linux.png from this image;
+    # its tag must match @playwright/test (production-readiness-gates.test.ts).
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
     timeout-minutes: 20
     steps:
       - name: Checkout code
@@ -968,9 +973,6 @@ jobs:
         with:
           name: dist
           path: .
-
-      - name: Install Chromium
-        run: npx playwright install chromium
 
       - name: Run visual regression tests
         run: BLOK_BUILT=true BLOK_VISUAL=1 yarn playwright test --project=chromium-default test/playwright/tests/visual-regression

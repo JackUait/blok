@@ -404,6 +404,72 @@ test.describe('Tabs tool', () => {
     expect(plusCenter).toBeGreaterThan(paragraphBox?.y ?? Number.NaN);
     expect(plusCenter).toBeLessThan((paragraphBox?.y ?? 0) + (paragraphBox?.height ?? 0));
   });
+  for (const direction of ['ltr', 'rtl'] as const) {
+    test(`${direction}: the first tab sits on the card's edge, and the card's corner under it is square only while it is open`, async ({ page }) => {
+      await createBlok(page, threeTabs, { i18n: { direction } });
+
+      const look = (): Promise<{ gap: number; corner: string; neck: string }> =>
+        tab(page, 'Alpha').evaluate((pill, dir) => {
+          const root = pill.closest('[data-blok-tabs]');
+          const card = root?.querySelector('[data-blok-tabs-panels]');
+          const indicator = root?.querySelector('[data-blok-tabs-indicator]');
+
+          if (!card || !indicator) {
+            throw new Error('tabs parts not found');
+          }
+          const p = pill.getBoundingClientRect();
+          const c = card.getBoundingClientRect();
+          const style = getComputedStyle(card);
+
+          return {
+            gap: dir === 'rtl' ? c.right - p.right : p.left - c.left,
+            corner: dir === 'rtl' ? style.borderTopRightRadius : style.borderTopLeftRadius,
+            neck: getComputedStyle(indicator, '::before').opacity,
+          };
+        }, direction);
+
+      // The pill starts just inside the card's hairline, so the open tab's
+      // outline lands on the card's outline.
+      await expect.poll(async () => Math.round((await look()).gap)).toBe(1);
+      await expect.poll(async () => (await look()).corner).toBe('0px');
+      await expect.poll(async () => (await look()).neck).toBe('0');
+
+      await tab(page, 'Beta').click();
+
+      await expect.poll(async () => (await look()).corner).toBe('16px');
+      await expect.poll(async () => (await look()).neck).toBe('1');
+      expect(Math.round((await look()).gap)).toBe(1);
+    });
+  }
+
+  test('a strip scrolled past the open first tab gives the card its round corner back', async ({ page }) => {
+    const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+
+    await createBlok(page, [
+      { id: 'tabs1', type: 'tabs', data: {}, content: ids },
+      ...ids.map(id => ({ id, type: 'tab', data: { title: `Section ${id}` }, parent: 'tabs1', content: [] })),
+    ]);
+    // Narrow the holder, not the viewport: the page is shared with later tests.
+    await page.evaluate(holder => {
+      document.getElementById(holder)?.style.setProperty('width', '360px');
+    }, HOLDER_ID);
+
+    const tablist = page.getByRole('tablist');
+    const corner = (): Promise<string> => tablist.evaluate(list => {
+      const card = list.closest('[data-blok-tabs]')?.querySelector('[data-blok-tabs-panels]');
+
+      if (!card) {
+        throw new Error('card not found');
+      }
+
+      return getComputedStyle(card).borderTopLeftRadius;
+    });
+
+    await expect.poll(corner).toBe('0px');
+    await tablist.evaluate(list => list.scrollTo({ left: 120 }));
+    await expect.poll(corner).toBe('16px');
+  });
+
   test.describe('tabs on the side', () => {
     const sideTabs: Blocks = [{ ...threeTabs[0], data: { layout: 'side' } }, ...threeTabs.slice(1)];
 

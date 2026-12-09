@@ -35,9 +35,8 @@ describe('tabs open look', () => {
     expect(declaration(ruleBody('[data-blok-tabs-panels]'), 'background-color')).toBe('var(--blok-tabs-sheet)');
   });
 
-  // Strip inset + scroller inset + pill inset puts the first label's text here;
-  // the panel takes the paragraph's own inset back off so the text lines up.
-  it('starts the panel text where the first tab label starts', () => {
+  // The first tab moved onto the card's edge; the text stayed where it was.
+  it('keeps the panel text inset clear of the card corner', () => {
     expect(declaration(ruleBody('[data-blok-tabs-panels]'), 'padding-inline')).toBe(
       'calc(var(--blok-radius-tabs) + var(--blok-tabs-neck-radius) + var(--blok-space-3) - var(--blok-tabs-paragraph-inset))'
     );
@@ -68,9 +67,9 @@ describe('tabs open look', () => {
 
   // A concave corner needs a straight card edge under it: the first tab starts
   // past the card's own corner curve plus the neck.
-  it('starts the first tab clear of the card corner', () => {
-    expect(declaration(ruleBody('[data-blok-tabs-strip]'), 'padding-inline')).toBe('var(--blok-radius-tabs)');
-    expect(declaration(ruleBody('[data-blok-tabs-scroller]'), 'padding-inline')).toBe('var(--blok-tabs-neck-radius)');
+  it('starts the first tab on the card edge, and ends the strip clear of the card corner', () => {
+    expect(declaration(ruleBody('[data-blok-tabs-strip]'), 'padding-inline')).toBe('0 var(--blok-radius-tabs)');
+    expect(declaration(ruleBody('[data-blok-tabs-scroller]'), 'padding-inline')).toBe('var(--blok-border-width-hairline) var(--blok-tabs-neck-radius)');
   });
 
   it('shows the add button at rest in solid gray, black on hover', () => {
@@ -157,10 +156,11 @@ describe('tabs open look', () => {
     expect(ruleBody('[data-blok-tabs-indicator]::after')).toContain('circle at calc(50% + 50% * var(--_blok-inline-sign, 1)) 0');
   });
 
-  // The scroller scrolls sideways, so it clips both axes: a corner of the
-  // first or last tab is cut off unless the scroller pads at least that much.
-  it('pads the scroller so the outer corners of the first and last tab are not clipped', () => {
-    expect(declaration(ruleBody('[data-blok-tabs-scroller]'), 'padding-inline')).toBe('var(--blok-tabs-neck-radius)');
+  // The scroller scrolls sideways, so it clips both axes: the last tab's
+  // corner is cut off unless the scroller pads at least that much. The first
+  // tab has no outer corner while open at the edge.
+  it('pads the scroller end so the outer corner of the last tab is not clipped', () => {
+    expect(declaration(ruleBody('[data-blok-tabs-scroller]'), 'padding-inline')).toBe('var(--blok-border-width-hairline) var(--blok-tabs-neck-radius)');
   });
 
   it('seats the open tab on the strip bottom so it covers the card top line', () => {

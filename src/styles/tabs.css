@@ -42,8 +42,8 @@
   display: flex;
   align-items: flex-end;
   gap: var(--blok-space-0-5);
-  /* The open tab's corners need a straight card edge: past the card's own curve. */
-  padding-inline: var(--blok-radius-tabs);
+  /* The first tab sits on the card's edge. The end keeps clear of the card's curve. */
+  padding-inline: 0 var(--blok-radius-tabs);
   padding-block: 0;
   margin-block-end: calc(-1 * var(--blok-border-width-hairline));
   user-select: none;
@@ -69,7 +69,9 @@
   overflow-x: auto;
   /* overflow-x also clips the block axis: room for the open tab's top outline. */
   padding-block-start: var(--blok-border-width-hairline);
-  padding-inline: var(--blok-tabs-neck-radius);
+  /* Start: the open first tab's outline lands on the card's hairline.
+   * End: room for the last tab's curved foot, which the scroller would clip. */
+  padding-inline: var(--blok-border-width-hairline) var(--blok-tabs-neck-radius);
   /* Pills scrolled into view stop clear of the edge fades below. */
   scroll-padding-inline: var(--blok-space-6);
   scrollbar-width: none;
@@ -133,6 +135,17 @@
   opacity: 1;
 }
 
+/* The first tab open at the card's edge: no foot on its outer side, and the
+ * card's corner under it turns square, so the tab's side runs straight into
+ * the card's side. Not while scrolled: the tab is no longer at the edge. */
+[data-blok-tabs-strip]:not([data-blok-tabs-side]) > [data-blok-tabs-scroller]:not([data-overflow-start]):has(> [data-blok-tabs-pill]:first-of-type[aria-selected="true"]) > [data-blok-tabs-indicator]::before {
+  opacity: 0;
+}
+
+[data-blok-tabs]:has(> [data-blok-tabs-strip]:not([data-blok-tabs-side]) > [data-blok-tabs-scroller]:not([data-overflow-start]) > [data-blok-tabs-pill]:first-of-type[aria-selected="true"]) > [data-blok-tabs-panels] {
+  border-start-start-radius: 0;
+}
+
 /* Put in place, not slid: first paint, a resize, a view change. */
 [data-blok-tabs-indicator][data-still] {
   transition: none;
@@ -167,6 +180,7 @@
 
 [data-blok-tabs-indicator]::before {
   inset-inline-start: calc(-1 * var(--blok-tabs-neck-radius));
+  transition: opacity var(--blok-duration-standard) var(--blok-ease-standard);
   background: radial-gradient(
     circle at calc(50% - 50% * var(--_blok-inline-sign, 1)) 0,
     transparent calc(var(--blok-tabs-neck-radius) - var(--blok-border-width-hairline)),
@@ -396,12 +410,14 @@
 
 [data-blok-tabs-panels] {
   padding-block: var(--blok-space-3);
-  /* Lines the text up with the first tab label: strip + scroller + pill insets,
-   * less the paragraph's own inset. Change one and this drifts. */
+  /* The text keeps the inset it had when the first tab sat clear of the
+   * card's corner (picked in the lab): it no longer lines up with the label. */
   padding-inline: calc(var(--blok-radius-tabs) + var(--blok-tabs-neck-radius) + var(--blok-space-3) - var(--blok-tabs-paragraph-inset));
   border: var(--blok-border-width-hairline) solid var(--blok-tabs-edge);
   border-radius: var(--blok-radius-tabs);
   background-color: var(--blok-tabs-sheet);
+  /* The corner under the first tab rounds and squares in step with the open tab. */
+  transition: border-start-start-radius var(--blok-tabs-slide) var(--blok-tabs-settle);
 }
 
 /* The first line of text sits level with the first tab. */
@@ -438,6 +454,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   [data-blok-tabs-indicator],
+  [data-blok-tabs-indicator]::before,
+  [data-blok-tabs-panels],
   [data-blok-tabs-pill],
   [data-blok-tabs-pill]::before,
   [data-blok-tabs-add],

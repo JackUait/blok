@@ -140,6 +140,11 @@
   }
 }
 
+/* The color picker never scrolls: its card grows to fit it, and only the window caps it. */
+[data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-popover-item-html] > [data-blok-color-picker]) {
+  max-height: calc(100dvh - 16px);
+}
+
 /* The block menu's quiet look: regular labels, icons in the label ink, a soft field without a glyph.
    Desktop only: a phone keeps the shared touch rows. Every block's menu takes it, a database's too.
    Its spacing is the shared menu geometry below. */

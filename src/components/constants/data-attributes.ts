@@ -346,6 +346,8 @@ export const DATA_ATTR = {
   popoverItemSeparatorLine: 'data-blok-popover-item-separator-line',
   /** HTML-based item */
   popoverItemHtml: 'data-blok-popover-item-html',
+  /** The shared color picker; the card that holds it grows to fit it */
+  colorPicker: 'data-blok-color-picker',
   /** Item has child menu */
   hasChildren: 'data-blok-has-children',
   /** Item name identifier */

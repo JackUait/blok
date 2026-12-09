@@ -213,6 +213,7 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
 
   wrapper.setAttribute('data-blok-testid', `${testIdPrefix}-picker`);
   wrapper.setAttribute(DATA_ATTR.keyboardOwner, '');
+  wrapper.setAttribute(DATA_ATTR.colorPicker, '');
   // The card's own 4px holds the plates (menu geometry mantra); the columns sit 8px apart.
   // Desktop: under the recents' line, the row gap plus the label's own top padding make 12.
   wrapper.className = 'grid w-76 grid-cols-2 gap-x-2 gap-y-2.5 not-mobile:gap-y-[calc(var(--blok-menu-line-label)-var(--blok-menu-label-top)+var(--blok-menu-plate-inset))] p-0 mobile:w-full';

@@ -17,9 +17,9 @@ const EIGHT_RECENTS = [
 
 test.beforeAll(ensureBlokBundleBuilt);
 
-const boot = async (page: Page, recents: Array<{ name: string; field: string }>): Promise<void> => {
+const boot = async (page: Page, recents: Array<{ name: string; field: string }>, locale = 'en'): Promise<void> => {
   await gotoTestPage(page);
-  await page.evaluate(async (stored) => {
+  await page.evaluate(async ({ stored, locale: lang }) => {
     localStorage.setItem('blok-recent-colors', JSON.stringify(stored));
     const holder = document.createElement('div');
 
@@ -27,10 +27,11 @@ const boot = async (page: Page, recents: Array<{ name: string; field: string }>)
     document.body.append(holder);
     window.blokInstance = new window.Blok({
       holder,
+      i18n: { locale: lang },
       data: { blocks: [{ type: 'paragraph', data: { text: 'Syntax highlighting (auto-detected)' } }] },
     });
     await window.blokInstance.isReady;
-  }, recents);
+  }, { stored: recents, locale });
 };
 
 const openBlockColors = async (page: Page): Promise<Locator> => {
@@ -297,4 +298,36 @@ test.describe('color picker, named rows', () => {
     await page.keyboard.press('Enter');
     await expect(picker.getByTestId('block-color-swatch-textColor-yellow')).toHaveAttribute('aria-pressed', 'true');
   });
+
+  for (const locale of ['en', 'ru']) {
+    test(`the ${locale} card grows to fit every row and never scrolls`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await boot(page, EIGHT_RECENTS, locale);
+      await page.getByTestId('block-wrapper').locator('[contenteditable="true"]').click();
+      await page.getByTestId('settings-toggler').click();
+      await page.locator('[data-blok-item-name="block-color"]').click();
+      const blockPicker = page.getByTestId('block-color-picker');
+
+      await expect(blockPicker).toBeVisible();
+      await expect.poll(() => overflowing(card(blockPicker))).toEqual([]);
+
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      const paragraph = page.getByTestId('block-wrapper').locator('[contenteditable="true"]');
+
+      await selectAllInEditable(paragraph);
+      await page.locator('[data-blok-interface="inline-toolbar"] [data-blok-item-name="marker"]').click();
+      const markerPicker = page.getByTestId('marker-picker');
+
+      await expect(markerPicker).toBeVisible();
+      await expect.poll(() => overflowing(card(markerPicker))).toEqual([]);
+    });
+  }
+});
+
+/** Every element in the card, the card too, whose content is taller than its box. */
+const overflowing = (cardLocator: Locator): Promise<string[]> => cardLocator.evaluate((root) => {
+  return [root, ...Array.from(root.querySelectorAll('*'))]
+    .filter((el) => el.scrollHeight > el.clientHeight + 1 && el.clientHeight > 0)
+    .map((el) => `${el.tagName} ${el.getAttribute('data-blok-testid') ?? ''} ${el.scrollHeight}>${el.clientHeight}`);
 });

@@ -68,7 +68,18 @@ vi.mock('../../../../src/tools/table/table-cell-color-picker', () => ({
 }));
 
 import { TableCellSelection } from '../../../../src/tools/table/table-cell-selection';
-import { IconAlignCenter20, IconAlignLeft20, IconAlignRight20, IconCheck20, IconPaintRoller20 } from '../../../../src/components/icons';
+import {
+  IconCellBottomCenter20,
+  IconCellBottomLeft20,
+  IconCellBottomRight20,
+  IconCellMiddleCenter20,
+  IconCellMiddleLeft20,
+  IconCellMiddleRight20,
+  IconCellTopCenter20,
+  IconCellTopLeft20,
+  IconCellTopRight20,
+  IconPaintRoller20,
+} from '../../../../src/components/icons';
 
 /**
  * Creates a simple grid element with rows and columns for testing.
@@ -1961,14 +1972,36 @@ describe('TableCellSelection', () => {
       return items?.find(item => item.name === 'cellPlacement')?.children?.items ?? [];
     };
 
-    it('lists Left, Center and Right as rows after Color, with a check on the current one', () => {
+    const SPOTS = [
+      'top-left', 'top-center', 'top-right',
+      'middle-left', 'middle-center', 'middle-right',
+      'bottom-left', 'bottom-center', 'bottom-right',
+    ] as const;
+    const SPOT_ICONS = [
+      IconCellTopLeft20, IconCellTopCenter20, IconCellTopRight20,
+      IconCellMiddleLeft20, IconCellMiddleCenter20, IconCellMiddleRight20,
+      IconCellBottomLeft20, IconCellBottomCenter20, IconCellBottomRight20,
+    ];
+    const SPOT_KEYS = [
+      'tools.table.placementTopLeft', 'tools.table.placementTopCenter', 'tools.table.placementTopRight',
+      'tools.table.placementMiddleLeft', 'tools.table.placementMiddleCenter', 'tools.table.placementMiddleRight',
+      'tools.table.placementBottomLeft', 'tools.table.placementBottomCenter', 'tools.table.placementBottomRight',
+    ];
+
+    const alignmentChildren = (): { columns?: number; width?: string } | undefined => {
+      const items = lastPopoverArgs?.items as Array<{ name?: string; children?: { columns?: number; width?: string } }>;
+
+      return items?.find(item => item.name === 'cellPlacement')?.children;
+    };
+
+    it('lists the nine spots after Color, three across, with the current one marked', () => {
       selection.destroy();
       selection = new TableCellSelection({
         grid,
         i18n: mockI18n,
         onColorChange: vi.fn(),
         onPlacementChange: vi.fn(),
-        getCellPlacement: () => 'middle-center',
+        getCellPlacement: () => 'middle-right',
       });
 
       openCellMenu();
@@ -1976,22 +2009,17 @@ describe('TableCellSelection', () => {
       const names = (lastPopoverArgs?.items as Array<{ name?: string }>).map(item => item.name);
 
       expect(names.indexOf('cellPlacement')).toBe(names.indexOf('cellColor') + 1);
-      expect(alignmentRows().map(row => row.title)).toEqual([
-        'tools.image.alignmentLeft',
-        'tools.image.alignmentCenter',
-        'tools.image.alignmentRight',
-      ]);
-      expect(alignmentRows().map(row => row.icon)).toEqual([IconAlignLeft20, IconAlignCenter20, IconAlignRight20]);
-
-      const active = alignmentRows().filter(row => row.isActive === true);
-
-      expect(active.map(row => row.title)).toEqual(['tools.image.alignmentCenter']);
-      expect(active[0]?.trailingIcon).toBe(IconCheck20);
-      expect(alignmentRows().filter(row => row.trailingIcon !== undefined)).toHaveLength(1);
+      expect(alignmentChildren()?.columns).toBe(3);
+      expect(alignmentChildren()?.width).toBe('auto');
+      expect(alignmentRows().map(row => row.title)).toEqual(SPOT_KEYS);
+      expect(alignmentRows().map(row => row.icon)).toEqual(SPOT_ICONS);
+      expect(alignmentRows().filter(row => row.isActive === true).map(row => row.title)).toEqual(['tools.table.placementMiddleRight']);
+      // The current spot is marked by its plate; a check would break the grid's columns.
+      expect(alignmentRows().filter(row => row.trailingIcon !== undefined)).toHaveLength(0);
       expect(new Set(alignmentRows().map(row => row.toggle)).size).toBe(1);
     });
 
-    it('marks Left when the cell has no saved alignment', () => {
+    it('marks Top left when the cell has no saved alignment', () => {
       selection.destroy();
       selection = new TableCellSelection({
         grid,
@@ -2002,24 +2030,24 @@ describe('TableCellSelection', () => {
 
       openCellMenu();
 
-      expect(alignmentRows().filter(row => row.isActive === true).map(row => row.title)).toEqual(['tools.image.alignmentLeft']);
+      expect(alignmentRows().filter(row => row.isActive === true).map(row => row.title)).toEqual(['tools.table.placementTopLeft']);
     });
 
-    it('applies the picked side to the selected cells', () => {
+    it('applies the picked spot to the selected cells', () => {
       const onPlacementChange = vi.fn();
 
       selection.destroy();
       selection = new TableCellSelection({ grid, i18n: mockI18n, onPlacementChange });
 
       openCellMenu();
-      alignmentRows().find(row => row.title === 'tools.image.alignmentRight')?.onActivate?.();
+      alignmentRows().find(row => row.title === 'tools.table.placementBottomCenter')?.onActivate?.();
 
       expect(onPlacementChange).toHaveBeenCalledTimes(1);
       expect(onPlacementChange.mock.calls[0][0]).toHaveLength(1);
-      expect(onPlacementChange.mock.calls[0][1]).toBe('right');
+      expect(onPlacementChange.mock.calls[0][1]).toBe('bottom-center');
     });
 
-    it('names each side as it shows in an RTL table', () => {
+    it('names each spot as it shows in an RTL table', () => {
       const onPlacementChange = vi.fn();
 
       grid.setAttribute('dir', 'rtl');
@@ -2033,15 +2061,15 @@ describe('TableCellSelection', () => {
 
       openCellMenu();
 
-      expect(alignmentRows().filter(row => row.isActive === true).map(row => row.title)).toEqual(['tools.image.alignmentLeft']);
+      expect(alignmentRows().filter(row => row.isActive === true).map(row => row.title)).toEqual(['tools.table.placementBottomLeft']);
 
-      alignmentRows().find(row => row.title === 'tools.image.alignmentLeft')?.onActivate?.();
+      alignmentRows().find(row => row.title === 'tools.table.placementTopLeft')?.onActivate?.();
 
-      expect(onPlacementChange.mock.calls[0][1]).toBe('right');
+      expect(onPlacementChange.mock.calls[0][1]).toBe('top-right');
     });
 
-    it('shows the current side as the Alignment row icon', () => {
-      const iconFor = (placement: 'bottom-right' | 'middle-center' | undefined, dir?: string): string | undefined => {
+    it('shows the current spot as the Alignment row icon', () => {
+      const iconFor = (placement: typeof SPOTS[number] | undefined, dir?: string): string | undefined => {
         if (dir !== undefined) {
           grid.setAttribute('dir', dir);
         }
@@ -2058,11 +2086,12 @@ describe('TableCellSelection', () => {
         return (lastPopoverArgs?.items as Array<{ name?: string; icon?: string }>).find(item => item.name === 'cellPlacement')?.icon;
       };
 
-      expect(iconFor('middle-center')).toBe(IconAlignCenter20);
-      expect(iconFor('bottom-right')).toBe(IconAlignRight20);
-      expect(iconFor(undefined)).toBe(IconAlignLeft20);
+      SPOTS.forEach((spot, i) => {
+        expect(iconFor(spot)).toBe(SPOT_ICONS[i]);
+      });
+      expect(iconFor(undefined)).toBe(IconCellTopLeft20);
       // Saved right is the grid's end, which an RTL table shows on the left.
-      expect(iconFor('bottom-right', 'rtl')).toBe(IconAlignLeft20);
+      expect(iconFor('bottom-right', 'rtl')).toBe(IconCellBottomLeft20);
     });
 
     it('has no Alignment row when the table does not handle alignment', () => {

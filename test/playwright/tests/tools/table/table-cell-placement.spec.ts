@@ -210,10 +210,11 @@ test.describe('Cell Placement', () => {
     });
   }
 
-  test('the cell menu Alignment rows are Left, Center and Right, and keep a saved top, middle or bottom', async ({ page }) => {
-    await createPlacedTable(page, 'bottom-left');
+  const NINE = ['Top left', 'Top center', 'Top right', 'Middle left', 'Center', 'Middle right', 'Bottom left', 'Bottom center', 'Bottom right'];
 
-    const cell = getCell(page, 1, 0);
+  /** Opens the cell menu on (row, col) and hovers Alignment until its nine rows show. */
+  const openAlignment = async (page: Page, row: number, col: number): Promise<ReturnType<Page['locator']>> => {
+    const cell = getCell(page, row, col);
     const cellBox = await cell.boundingBox();
 
     expect(cellBox).not.toBeNull();
@@ -231,37 +232,12 @@ test.describe('Cell Placement', () => {
 
     const rows = page.locator('[data-blok-testid="popover-item"][data-blok-item-name^="cellPlacement-"]');
 
-    await expect(rows).toHaveText(['Left', 'Center', 'Right']);
-    await rows.nth(2).click();
+    await expect(rows).toHaveCount(9);
 
-    await expect(cell.locator('[data-blok-table-cell-blocks]')).toHaveAttribute('data-blok-cell-placement', 'top-right');
+    return rows;
+  };
 
-    // The Alignment row's own icon is the picked side's icon.
-    await expect(pill).toBeVisible();
-    await pill.click();
-    await alignment.hover();
-    await expect(rows).toHaveCount(3);
-    const iconOf = (item: Element): string | undefined => item.querySelector('svg')?.outerHTML;
-    const rowIcon = await alignment.evaluate(iconOf);
-
-    expect(rowIcon).toBeDefined();
-    expect(rowIcon).toBe(await rows.nth(2).evaluate(iconOf));
-    await page.keyboard.press('Escape');
-    await page.keyboard.press('Escape');
-
-    // A cell an older client saved as bottom-left keeps its bottom.
-    const placed = getCell(page, 1, 1);
-    const placedBox = await placed.boundingBox();
-
-    await page.mouse.click((placedBox?.x ?? 0) + (placedBox?.width ?? 0) / 2, (placedBox?.y ?? 0) + 4);
-    await expect(pill).toBeVisible();
-    await pill.click();
-    await alignment.hover();
-    await expect(rows).toHaveCount(3);
-    await rows.nth(1).click();
-
-    await expect(placed.locator('[data-blok-table-cell-blocks]')).toHaveAttribute('data-blok-cell-placement', 'bottom-center');
-
+  const savedPlacement = async (page: Page, row: number, col: number): Promise<string | undefined> => {
     const saved = await page.evaluate(async () => {
       if (!window.blokInstance) {
         throw new Error('blokInstance is not initialized');
@@ -269,10 +245,173 @@ test.describe('Cell Placement', () => {
 
       return window.blokInstance.save();
     });
-    const content = (saved.blocks[0].data as { content: Array<Array<{ placement?: string }>> }).content;
 
-    expect(content[1][0].placement).toBe('top-right');
-    expect(content[1][1].placement).toBe('bottom-center');
+    return (saved.blocks[0].data as { content: Array<Array<{ placement?: string }>> }).content[row][col].placement;
+  };
+
+  test('the Alignment submenu sets any of the nine spots, three across, beside the cell menu', async ({ page }) => {
+    await createPlacedTable(page, 'middle-right');
+
+    const rows = await openAlignment(page, 1, 1);
+
+    await expect(rows).toHaveText(NINE);
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().map(animation => animation.finished)));
+
+    // Three rows of three: each row of the grid shares a top, each column shares a left.
+    const boxes = await rows.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON() as DOMRect));
+
+    for (let i = 0; i < 9; i++) {
+      expect(Math.abs(boxes[i].top - boxes[i - (i % 3)].top)).toBeLessThan(1);
+      expect(Math.abs(boxes[i].left - boxes[i % 3].left)).toBeLessThan(1);
+    }
+    expect(boxes[1].left).toBeGreaterThan(boxes[0].right - 1);
+    expect(boxes[3].top).toBeGreaterThan(boxes[0].bottom - 1);
+
+    // The outer columns sit 4px in from the card on both sides.
+    const card = await rows.first().evaluate(item => item.closest('[data-blok-popover-container]')?.getBoundingClientRect().toJSON() as DOMRect);
+
+    expect(Math.abs(boxes[0].left - card.left - 4)).toBeLessThan(0.5);
+    expect(Math.abs(card.right - boxes[2].right - 4)).toBeLessThan(0.5);
+
+    // It opens to the right of the cell menu, not under it.
+    const menuBox = await page.locator('[data-blok-testid="popover-item"][data-blok-item-name="cellPlacement"]').boundingBox();
+
+    expect(boxes[0].left).toBeGreaterThan((menuBox?.x ?? 0) + (menuBox?.width ?? 0));
+
+    // The saved spot is marked by a neutral plate, with the ink of the other rows.
+    const current = rows.nth(5);
+
+    await expect(current).toHaveAttribute('aria-checked', 'true');
+    const look = await rows.evaluateAll(items => items.map((item) => {
+      const style = getComputedStyle(item);
+
+      return { bg: style.backgroundColor, ink: style.color };
+    }));
+    const [r, g, b] = (look[5].bg.match(/[\d.]+/g) ?? []).map(Number);
+
+    expect(look[5].bg).not.toBe('rgba(0, 0, 0, 0)');
+    expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(16);
+    expect(look[5].ink).toBe(look[0].ink);
+
+    await rows.nth(7).click();
+
+    await expect(getCell(page, 1, 1).locator('[data-blok-table-cell-blocks]')).toHaveAttribute('data-blok-cell-placement', 'bottom-center');
+    expect(await savedPlacement(page, 1, 1)).toBe('bottom-center');
+
+    // The Alignment row's own icon is the picked spot's icon.
+    const again = await openAlignment(page, 1, 1);
+    const iconOf = (item: Element): string | undefined => item.querySelector('svg')?.outerHTML;
+    const rowIcon = await page.locator('[data-blok-testid="popover-item"][data-blok-item-name="cellPlacement"]').evaluate(iconOf);
+
+    expect(rowIcon).toBeDefined();
+    expect(rowIcon).toBe(await again.nth(7).evaluate(iconOf));
+
+    // Top left is the default and saves as no placement.
+    await again.nth(0).click();
+    await expect(getCell(page, 1, 1).locator('[data-blok-table-cell-blocks]')).not.toHaveAttribute('data-blok-cell-placement', /./);
+    expect(await savedPlacement(page, 1, 1)).toBeUndefined();
+  });
+
+  test('arrow keys move around the nine spots as a grid', async ({ page }) => {
+    await createPlacedTable(page, 'top-left');
+
+    const cellBox = await getCell(page, 1, 0).boundingBox();
+
+    await page.mouse.click((cellBox?.x ?? 0) + (cellBox?.width ?? 0) / 2, (cellBox?.y ?? 0) + 4);
+    await page.locator('[data-blok-table-selection-pill]').click();
+    // The caret stays in the cell after a pointer open, and the cell keeps the arrows; move it out.
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    });
+
+    const focused = page.locator('[data-blok-testid="popover-item"][data-blok-focused="true"]');
+
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await expect(focused).toHaveText('Alignment');
+    await page.keyboard.press('ArrowRight');
+
+    const rows = page.locator('[data-blok-testid="popover-item"][data-blok-item-name^="cellPlacement-"]');
+    const spot = page.locator('[data-blok-testid="popover-item"][data-blok-item-name^="cellPlacement-"][data-blok-focused="true"]');
+
+    await expect(rows).toHaveCount(9);
+    await expect(spot).toHaveText('Top left');
+    await page.keyboard.press('ArrowRight');
+    await expect(spot).toHaveText('Top center');
+    await page.keyboard.press('ArrowDown');
+    await expect(spot).toHaveText('Center');
+    await page.keyboard.press('ArrowDown');
+    await expect(spot).toHaveText('Bottom center');
+    await page.keyboard.press('ArrowDown');
+    await expect(spot).toHaveText('Bottom center');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(spot).toHaveText('Bottom right');
+    await page.keyboard.press('ArrowUp');
+    await expect(spot).toHaveText('Middle right');
+    await page.keyboard.press('Enter');
+
+    await expect(getCell(page, 1, 0).locator('[data-blok-table-cell-blocks]')).toHaveAttribute('data-blok-cell-placement', 'middle-right');
+    await expect(rows).toHaveCount(0);
+  });
+
+  test('Left from the first column goes back to the cell menu', async ({ page }) => {
+    await createPlacedTable(page, 'top-left');
+
+    const cellBox = await getCell(page, 1, 0).boundingBox();
+
+    await page.mouse.click((cellBox?.x ?? 0) + (cellBox?.width ?? 0) / 2, (cellBox?.y ?? 0) + 4);
+    await page.locator('[data-blok-table-selection-pill]').click();
+    // The caret stays in the cell after a pointer open, and the cell keeps the arrows; move it out.
+    await page.evaluate(() => {
+      if (document.activeElement instanceof HTMLElement) {
+        document.activeElement.blur();
+      }
+    });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowRight');
+
+    const rows = page.locator('[data-blok-testid="popover-item"][data-blok-item-name^="cellPlacement-"]');
+
+    await expect(rows).toHaveCount(9);
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    await expect(rows).toHaveCount(9);
+    await page.keyboard.press('ArrowLeft');
+    await expect(rows).toHaveCount(0);
+    await expect(page.locator('[data-blok-testid="popover-item"][data-blok-focused="true"]')).toHaveText('Alignment');
+  });
+
+  test('a pick is one undo step', async ({ page }) => {
+    await createPlacedTable(page, 'top-left');
+
+    const rows = await openAlignment(page, 1, 0);
+
+    await rows.nth(8).click();
+    const blocks = getCell(page, 1, 0).locator('[data-blok-table-cell-blocks]');
+
+    await expect(blocks).toHaveAttribute('data-blok-cell-placement', 'bottom-right');
+    await page.keyboard.press(process.platform === 'darwin' ? 'Meta+z' : 'Control+z');
+    await expect(blocks).not.toHaveAttribute('data-blok-cell-placement', /./);
+  });
+
+  test('in an RTL table each spot sits in the column its name says', async ({ page }) => {
+    await createPlacedTable(page, 'top-right');
+    await page.locator(TABLE_SELECTOR).evaluate((table) => {
+      table.setAttribute('dir', 'rtl');
+    });
+
+    const rows = await openAlignment(page, 1, 1);
+    const left = await rows.nth(0).boundingBox();
+    const right = await rows.nth(2).boundingBox();
+
+    await expect(rows.nth(0)).toHaveText('Top left');
+    expect((left?.x ?? 0)).toBeLessThan(right?.x ?? 0);
+    // Saved right is the grid's end, which an RTL table shows on the left.
+    await expect(rows.nth(0)).toHaveAttribute('aria-checked', 'true');
   });
 
   test('placement persists through save', async ({ page }) => {

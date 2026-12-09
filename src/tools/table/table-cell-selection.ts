@@ -1,7 +1,17 @@
 import type { I18n } from '../../../types/api';
 import { isGridBusy } from './table-grid-busy';
 import { Dom } from '../../components/dom';
-import { IconAlignCenter20, IconAlignLeft20, IconAlignRight20, IconCheck20, IconClearContents20, IconTableCellMenuDots20, IconPaintRoller20, IconMergeCells20, IconSplitCell20 } from '../../components/icons';
+import {
+  IconCellBottomCenter20,
+  IconCellBottomLeft20,
+  IconCellBottomRight20,
+  IconCellMiddleCenter20,
+  IconCellMiddleLeft20,
+  IconCellMiddleRight20,
+  IconCellTopCenter20,
+  IconCellTopLeft20,
+  IconCellTopRight20,
+  IconClearContents20, IconTableCellMenuDots20, IconPaintRoller20, IconMergeCells20, IconSplitCell20 } from '../../components/icons';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { PopoverDesktop, PopoverItemType } from '../../components/utils/popover';
 import { twMerge } from '../../components/utils/tw';
@@ -50,30 +60,30 @@ const createCellMenuDotsSvg = (): SVGElement => {
   return svg;
 };
 
-/** The left, center or right part of a cell placement. */
-export type CellSide = 'left' | 'center' | 'right';
-
-const PLACEMENT_ROWS: Array<{ side: CellSide; key: string; icon: string }> = [
-  { side: 'left', key: 'tools.image.alignmentLeft', icon: IconAlignLeft20 },
-  { side: 'center', key: 'tools.image.alignmentCenter', icon: IconAlignCenter20 },
-  { side: 'right', key: 'tools.image.alignmentRight', icon: IconAlignRight20 },
+/** Menu order: row by row, as the spots sit in a cell. */
+const PLACEMENT_ROWS: Array<{ placement: CellPlacement; key: string; icon: string }> = [
+  { placement: 'top-left', key: 'tools.table.placementTopLeft', icon: IconCellTopLeft20 },
+  { placement: 'top-center', key: 'tools.table.placementTopCenter', icon: IconCellTopCenter20 },
+  { placement: 'top-right', key: 'tools.table.placementTopRight', icon: IconCellTopRight20 },
+  { placement: 'middle-left', key: 'tools.table.placementMiddleLeft', icon: IconCellMiddleLeft20 },
+  { placement: 'middle-center', key: 'tools.table.placementMiddleCenter', icon: IconCellMiddleCenter20 },
+  { placement: 'middle-right', key: 'tools.table.placementMiddleRight', icon: IconCellMiddleRight20 },
+  { placement: 'bottom-left', key: 'tools.table.placementBottomLeft', icon: IconCellBottomLeft20 },
+  { placement: 'bottom-center', key: 'tools.table.placementBottomCenter', icon: IconCellBottomCenter20 },
+  { placement: 'bottom-right', key: 'tools.table.placementBottomRight', icon: IconCellBottomRight20 },
 ];
 
 /** Saved left/right mean the grid's start/end, so an RTL table shows them on the other side. */
-const mirrorSide = (side: CellSide): CellSide => {
-  if (side === 'center') {
-    return side;
+const mirrorPlacement = (placement: CellPlacement): CellPlacement => {
+  if (placement.endsWith('-left')) {
+    return placement.replace('-left', '-right') as CellPlacement;
   }
 
-  return side === 'left' ? 'right' : 'left';
-};
-
-const sideOf = (placement: CellPlacement): CellSide => {
-  if (placement.endsWith('-center')) {
-    return 'center';
+  if (placement.endsWith('-right')) {
+    return placement.replace('-right', '-left') as CellPlacement;
   }
 
-  return placement.endsWith('-right') ? 'right' : 'left';
+  return placement;
 };
 
 const PILL_CLASSES = [
@@ -352,7 +362,7 @@ interface CellSelectionOptions {
   onCopy?: (cells: HTMLElement[], clipboardData: DataTransfer) => void;
   onCut?: (cells: HTMLElement[], clipboardData: DataTransfer) => void;
   onColorChange?: (cells: HTMLElement[], color: string | null, mode: CellColorMode) => void;
-  onPlacementChange?: (cells: HTMLElement[], side: CellSide) => void;
+  onPlacementChange?: (cells: HTMLElement[], placement: CellPlacement) => void;
   getCellPlacement?: (row: number, col: number) => CellPlacement | undefined;
   /** Current background color of the cell at (row, col), or undefined if none. */
   getCellColor?: (row: number, col: number) => string | undefined;
@@ -400,7 +410,7 @@ export class TableCellSelection {
   private onCopy: ((cells: HTMLElement[], clipboardData: DataTransfer) => void) | undefined;
   private onCut: ((cells: HTMLElement[], clipboardData: DataTransfer) => void) | undefined;
   private onColorChange: ((cells: HTMLElement[], color: string | null, mode: CellColorMode) => void) | undefined;
-  private onPlacementChange: ((cells: HTMLElement[], side: CellSide) => void) | undefined;
+  private onPlacementChange: ((cells: HTMLElement[], placement: CellPlacement) => void) | undefined;
   private getCellPlacement: ((row: number, col: number) => CellPlacement | undefined) | undefined;
   private getCellColor: ((row: number, col: number) => string | undefined) | undefined;
   private getCellTextColor: ((row: number, col: number) => string | undefined) | undefined;
@@ -1676,30 +1686,30 @@ export class TableCellSelection {
 
     if (this.onPlacementChange !== undefined) {
       const origin = this.lastPaintedRange;
-      const current = sideOf((origin ? this.getCellPlacement?.(origin.minRow, origin.minCol) : undefined) ?? 'top-left');
+      const current = (origin ? this.getCellPlacement?.(origin.minRow, origin.minCol) : undefined) ?? 'top-left';
       const isRtl = getElementDirection(this.grid) === 'rtl';
-
-      const shownCurrent = isRtl ? mirrorSide(current) : current;
+      const shownCurrent = isRtl ? mirrorPlacement(current) : current;
 
       placementItems.push({
-        icon: PLACEMENT_ROWS.find(row => row.side === shownCurrent)?.icon,
+        icon: PLACEMENT_ROWS.find(row => row.placement === shownCurrent)?.icon,
         title: this.i18n.t('tools.table.placement'),
         name: 'cellPlacement',
         children: {
-          items: PLACEMENT_ROWS.map(({ side: shown, key, icon }): PopoverItemParams => {
-            const side = isRtl ? mirrorSide(shown) : shown;
+          columns: 3,
+          width: 'auto',
+          items: PLACEMENT_ROWS.map(({ placement: shown, key, icon }): PopoverItemParams => {
+            const placement = isRtl ? mirrorPlacement(shown) : shown;
 
             return {
               icon,
               title: this.i18n.t(key),
               name: `cellPlacement-${shown}`,
-              trailingIcon: side === current ? IconCheck20 : undefined,
               // One toggle group makes the rows a radio group for assistive tech.
               toggle: 'cellPlacement',
-              isActive: side === current,
+              isActive: placement === current,
               closeOnActivate: true,
               onActivate: (): void => {
-                this.onPlacementChange?.([...this.selectedCells], side);
+                this.onPlacementChange?.([...this.selectedCells], placement);
               },
             };
           }),

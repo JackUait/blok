@@ -134,10 +134,11 @@ export const CORE: MenuSurface[] = [
       await page.mouse.move(pillBox.x + pillBox.width / 2, pillBox.y + pillBox.height / 2);
       await pill.click();
       await page.locator('[data-blok-item-name="cellPlacement"]').hover();
-      await page.locator('[data-blok-item-name="cellPlacement-right"]').waitFor();
+      await page.locator('[data-blok-item-name="cellPlacement-bottom-right"]').waitFor();
 
       return openedPopover(page);
     },
-    parts: POPOVER,
+    // Nine rows, three across: the first column meets the left edge.
+    parts: { ...POPOVER, rows: ':scope > [data-blok-popover-items] > [data-blok-popover-item]:nth-child(3n + 1)', columns: true },
   },
 ];

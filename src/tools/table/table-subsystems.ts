@@ -23,7 +23,7 @@ import type { CellColorMode } from './table-cell-color-picker';
 import { TableEmojiLines } from './table-emoji-lines';
 import { TableRowSnap } from './table-row-snap';
 import { TableCellSelection } from './table-cell-selection';
-import type { CellMark, CellSide, FillDirection, SelectionRange } from './table-cell-selection';
+import type { CellMark, FillDirection, SelectionRange } from './table-cell-selection';
 import type { TableGrid } from './table-core';
 import { ROW_ATTR, CELL_ATTR, CELL_ROW_ATTR, CELL_COL_ATTR } from './table-core';
 import { TableCornerDrag } from './table-corner-drag';
@@ -1530,8 +1530,7 @@ export class TableSubsystems {
     });
   }
 
-  /** Sets left, center or right; each cell keeps its saved top, middle or bottom. */
-  private handleCellPlacementChange(cells: HTMLElement[], side: CellSide): void {
+  private handleCellPlacementChange(cells: HTMLElement[], placement: CellPlacement): void {
     const gridEl = this.host.gridElement;
 
     if (!gridEl) {
@@ -1546,9 +1545,7 @@ export class TableSubsystems {
           continue;
         }
 
-        const saved = this.host.model.getCellPlacement(coord.row, coord.col) ?? 'top-left';
-        const placement = `${saved.slice(0, saved.indexOf('-'))}-${side}` as CellPlacement;
-
+        // Top left is the default, saved as no placement at all.
         this.applyCellPlacement(cell, coord.row, coord.col, placement === 'top-left' ? undefined : placement);
       }
     });
@@ -1724,8 +1721,8 @@ export class TableSubsystems {
       onColorChange: (cells, color, mode) => {
         this.handleCellColorChange(cells, color, mode);
       },
-      onPlacementChange: (cells, side) => {
-        this.handleCellPlacementChange(cells, side);
+      onPlacementChange: (cells, placement) => {
+        this.handleCellPlacementChange(cells, placement);
       },
       getCellPlacement: (row, col) => {
         return this.host.model.getCellPlacement(row, col);

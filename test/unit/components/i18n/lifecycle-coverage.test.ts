@@ -305,7 +305,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2258 + 141 + 642 + 13 closure for all 3054 keys', () => {
+  it('rebuilds a disjoint 2267 + 141 + 633 + 13 closure for all 3054 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -602,13 +602,14 @@ describe('current English catalog lifecycle coverage', () => {
       // locale for the same digest reason as tools.bookmark.error.
       // +1: the cell menu has its Alignment row back (tools.table.placement); its three rows
       // reuse tools.image.alignmentLeft/Center/Right.
+      // +9: its nine spot rows call the tools.table.placement* labels again, by literal.
       // +6 / -8: the image studio calls editSectionLight, editSectionLooks, cropResetAll, compareOriginal
       // and compareEdited by literal, and the compare label calls tools.image.filterNone by literal.
       // Its mode tabs and local resets (tools.image.editModes, editModeAdjust, editModeFilters,
       // resetStraighten, resetBrightness, resetContrast, resetSaturation, resetFilter) lost their callers.
       // +1: the markup width row reads "Size" for text, by literal (tools.image.size).
       // +2: the tabs block menu names its two view rows with tools.tabs.layoutTop and layoutSide by literal.
-      'executable-literal': 2258,
+      'executable-literal': 2267,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -740,7 +741,8 @@ describe('current English catalog lifecycle coverage', () => {
       // -1: tools.image.size is now called by literal (see above).
       // +11: the read-only video menu's copy rows, Copied, and its statistics page, through tools.video.
       // +4: tools.video.back, speedDecrease, speedIncrease and speedNormal, above.
-      'registered-namespace-compatible': 642,
+      // -9: the nine tools.table.placement* labels, called by literal again (see above).
+      'registered-namespace-compatible': 633,
       // +1: Settings › Group's pin button names itself with groupPin through the panel's tools.database. prefix.
       // +1: tools.database.galleryFitImage, above. +1: tools.database.timelineEndBy, above.
       // +2: tools.database.rowLastEditedBy and rowWordCount, above.

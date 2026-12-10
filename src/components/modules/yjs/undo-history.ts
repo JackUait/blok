@@ -1932,6 +1932,29 @@ export class UndoHistory {
     return !wasUndone && this.caretRedoStack.includes(token);
   }
 
+  /**
+   * Forget a step that was just undone and must not come back by redo (an
+   * agent batch rolled back after a failure).
+   * @param token - the step, only while it is on top of the redo stack
+   */
+  public discardRedoTop(token: CaretHistoryEntry): void {
+    if (this.caretRedoStack.at(-1) !== token) {
+      return;
+    }
+    this.caretRedoStack.pop();
+    if (token.kind === 'move') {
+      this.moveRedoStack.pop();
+
+      return;
+    }
+
+    const item = this.undoManager.redoStack.at(-1);
+
+    if (item !== undefined && this.entryByStackItem.get(item) === token) {
+      this.undoManager.redoStack.pop();
+    }
+  }
+
   public redoStep(token: CaretHistoryEntry): boolean {
     const wasRedone = this.caretUndoStack.includes(token);
 

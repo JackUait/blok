@@ -1025,6 +1025,11 @@ export class YjsManager extends Module {
     return this.undoHistory.redoStep(token);
   }
 
+  /** See {@link UndoHistory.discardRedoTop}. */
+  public discardRedoTop(token: CaretHistoryEntry): void {
+    this.undoHistory.discardRedoTop(token);
+  }
+
   /**
    * Undo the last operation.
    * @param keyPress - the user pressed the undo key, not an API call

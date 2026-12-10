@@ -499,6 +499,9 @@ export class EditorApplier implements AgentApplier {
     this.Blok.YjsManager.tagTopUndoStep(tag);
     const rolledBack = this.Blok.YjsManager.undoStep(token);
 
+    if (rolledBack) {
+      this.Blok.YjsManager.discardRedoTop(token);
+    }
     await this.settle();
 
     return rolledBack;

@@ -150,18 +150,21 @@ function resolveWrapper(wrapper: Element): HoveredBlockResolution {
 }
 
 /**
- * How far below the top of a callout's line a nested block may start and
- * still sit on that line. Side-by-side blocks (columns) start within a pixel
- * or two of it; a block stacked under another starts a whole line lower.
+ * How far from the top-left corner of a callout's line a nested block may
+ * start and still be the block that opens that line. The first block of the
+ * first column starts within a pixel or two of it; a block stacked under
+ * another starts a whole line lower, and the next column starts a column
+ * width to the right.
  */
-const FIRST_ROW_SLACK_PX = 8;
+const LINE_CORNER_SLACK_PX = 8;
 
 /**
- * A block on the first row of a [data-blok-child-toolbar] container (the
- * callout's own line) anchors the container block instead. That covers the
- * line block itself and anything nested in it that starts on the same row,
- * such as the first block of every column. Repeats for a callout whose first
- * row is itself on an outer callout's first row.
+ * The block that opens a [data-blok-child-toolbar] container's first line
+ * (the callout's text) anchors the container block instead: its own toolbar
+ * would sit on the emoji. That is the line block itself, or a block nested in
+ * it that starts at the line's top-left corner, like the first block of the
+ * first column. Other columns keep their own toolbar. Repeats for a callout
+ * that itself opens an outer callout's line.
  * @param wrapper - the block wrapper the pointer resolved to
  */
 function liftToFirstLineOwner(wrapper: Element): Element {
@@ -173,10 +176,19 @@ function liftToFirstLineOwner(wrapper: Element): Element {
     return wrapper;
   }
 
-  const onFirstRow = line === wrapper
-    || wrapper.getBoundingClientRect().top - line.getBoundingClientRect().top < FIRST_ROW_SLACK_PX;
+  return line === wrapper || startsAtCorner(wrapper, line) ? liftToFirstLineOwner(owner) : wrapper;
+}
 
-  return onFirstRow ? liftToFirstLineOwner(owner) : wrapper;
+/**
+ * Whether a nested block starts at its line's top-left corner.
+ * @param wrapper - a block nested in the line
+ * @param line - the line block
+ */
+function startsAtCorner(wrapper: Element, line: Element): boolean {
+  const rect = wrapper.getBoundingClientRect();
+  const lineRect = line.getBoundingClientRect();
+
+  return rect.top - lineRect.top < LINE_CORNER_SLACK_PX && rect.left - lineRect.left < LINE_CORNER_SLACK_PX;
 }
 
 /**

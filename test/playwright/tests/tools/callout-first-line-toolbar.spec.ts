@@ -35,6 +35,18 @@ const callout = (content: string[]): OutputBlockData => ({
 
 const afterLine: OutputBlockData = { id: AFTER_ID, type: 'paragraph', data: { text: 'A later line' }, parent: CALLOUT_ID };
 
+/** A callout whose first line is two columns; the second column has two lines. */
+const COLUMNS: OutputBlockData[] = [
+  callout([ 'cl', AFTER_ID ]),
+  { id: 'cl', type: 'column_list', data: {}, parent: CALLOUT_ID, content: [ 'k1', 'k2' ] },
+  { id: 'k1', type: 'column', data: {}, parent: 'cl', content: [ 'left' ] },
+  { id: 'left', type: 'paragraph', data: { text: 'Left' }, parent: 'k1' },
+  { id: 'k2', type: 'column', data: {}, parent: 'cl', content: [ 'right', 'right-2' ] },
+  { id: 'right', type: 'paragraph', data: { text: 'Right' }, parent: 'k2' },
+  { id: 'right-2', type: 'paragraph', data: { text: 'Right, second line' }, parent: 'k2' },
+  afterLine,
+];
+
 const mount = async (page: Page, blocks: OutputBlockData[]): Promise<void> => {
   await page.evaluate(async ({ holder, data }) => {
     if (window.blokInstance) {
@@ -177,29 +189,27 @@ test.describe('any container as the first line', () => {
     });
   }
 
-  test('columns: every column\'s first block belongs to the callout line', async ({ page }) => {
-    await mount(page, [
-      callout([ 'cl', AFTER_ID ]),
-      { id: 'cl', type: 'column_list', data: {}, parent: CALLOUT_ID, content: [ 'k1', 'k2' ] },
-      { id: 'k1', type: 'column', data: {}, parent: 'cl', content: [ 'left' ] },
-      { id: 'left', type: 'paragraph', data: { text: 'Left' }, parent: 'k1' },
-      { id: 'k2', type: 'column', data: {}, parent: 'cl', content: [ 'right', 'right-2' ] },
-      { id: 'right', type: 'paragraph', data: { text: 'Right' }, parent: 'k2' },
-      { id: 'right-2', type: 'paragraph', data: { text: 'Right, second line' }, parent: 'k2' },
-      afterLine,
-    ]);
+  test('columns: the first column\'s first block belongs to the callout line', async ({ page }) => {
+    await mount(page, COLUMNS);
 
     await hoverFirstRow(page, 'left');
-    await expect(toolbarHost(page)).toHaveAttribute('data-blok-id', CALLOUT_ID);
-    await expectToolbarOutsideCard(page);
 
-    await hoverFirstRow(page, 'right');
     await expect(toolbarHost(page)).toHaveAttribute('data-blok-id', CALLOUT_ID);
     await expectToolbarOutsideCard(page);
   });
 });
 
-test.describe('later rows keep their own toolbar', () => {
+test.describe('other blocks keep their own toolbar', () => {
+  test('the second column\'s first block shows its own controls', async ({ page }) => {
+    await mount(page, COLUMNS);
+
+    await hoverFirstRow(page, 'right');
+
+    await expect(toolbarHost(page)).toHaveAttribute('data-blok-id', 'right');
+    await expect(page.getByTestId('plus-button')).toBeVisible();
+    await expect(page.getByTestId('settings-toggler')).toBeVisible();
+  });
+
   test('the callout\'s second child', async ({ page }) => {
     await mount(page, [
       callout([ 'one', AFTER_ID ]),
@@ -213,15 +223,7 @@ test.describe('later rows keep their own toolbar', () => {
   });
 
   test('a second line inside a column', async ({ page }) => {
-    await mount(page, [
-      callout([ 'cl' ]),
-      { id: 'cl', type: 'column_list', data: {}, parent: CALLOUT_ID, content: [ 'k1', 'k2' ] },
-      { id: 'k1', type: 'column', data: {}, parent: 'cl', content: [ 'left' ] },
-      { id: 'left', type: 'paragraph', data: { text: 'Left' }, parent: 'k1' },
-      { id: 'k2', type: 'column', data: {}, parent: 'cl', content: [ 'right', 'right-2' ] },
-      { id: 'right', type: 'paragraph', data: { text: 'Right' }, parent: 'k2' },
-      { id: 'right-2', type: 'paragraph', data: { text: 'Right, second line' }, parent: 'k2' },
-    ]);
+    await mount(page, COLUMNS);
 
     await hoverFirstRow(page, 'right-2');
 

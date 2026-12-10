@@ -72,15 +72,9 @@ export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evalua
       return value.map(strip);
     }
     if (value !== null && typeof value === 'object') {
-      const out: Record<string, unknown> = {};
-
-      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-        if (!META.has(k)) {
-          out[k] = strip(v);
-        }
-      }
-
-      return out;
+      return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+        .filter(([k]) => !META.has(k))
+        .map(([k, v]) => [k, strip(v)]));
     }
 
     return value;

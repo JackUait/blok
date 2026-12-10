@@ -162,7 +162,7 @@ describe('API operations undo exactly in every container', () => {
     describe(ctx.name, () => {
       for (const op of OPS.filter(o => !(o.skip ?? []).includes(ctx.name))) {
         it(op.name, async () => {
-          booted = await bootExact(structuredClone(ctx.blocks), TUNE_CONFIG as never);
+          booted = await bootExact(structuredClone(ctx.blocks), TUNE_CONFIG);
           const b = booted;
 
           await expectExactUndo(b, () => op.run(b, ctx).then(() => undefined));

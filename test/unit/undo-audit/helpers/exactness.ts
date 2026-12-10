@@ -161,15 +161,9 @@ const stripMeta = (value: unknown): unknown => {
     return value.map(stripMeta);
   }
   if (value !== null && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-
-    for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
-      if (!META_KEYS.has(key)) {
-        out[key] = stripMeta(inner);
-      }
-    }
-
-    return out;
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+      .filter(([key]) => !META_KEYS.has(key))
+      .map(([key, inner]) => [key, stripMeta(inner)]));
   }
 
   return value;

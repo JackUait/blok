@@ -306,10 +306,16 @@ export class Column implements BlockTool {
     //
     // Read the LIVE parent id (off the block) at fire time, not the id captured
     // at construction: a column detached to root before deletion must skip.
+    //
+    // A peer's change already carries the tree it ends in: the peer did any
+    // unwrap itself. Unwrapping here, mid-apply, deletes blocks that change is
+    // still moving. A local undo or redo still unwraps a row it left with one column.
+    const fromPeer = this.api.blocks.isApplyingRemoteChange;
+
     queueMicrotask(() => {
       const parentId = this.block.parentId;
 
-      if (parentId === null) {
+      if (parentId === null || fromPeer || this.api.blocks.isApplyingRemoteChange) {
         return;
       }
 

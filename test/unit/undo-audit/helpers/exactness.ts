@@ -19,7 +19,51 @@ import type { OutputBlockData, OutputData, BlokConfig } from '../../../../types'
  *   save() alone misses a block that is gone from the editor but still in Yjs, or the reverse.
  * - dom: per holder, in DOM order: id, parent holder id, depth, tool root tag and the
  *   holder's data-blok-* attributes, minus the focus/selection/hover ones in VOLATILE_ATTRS.
+ *   data-blok-depth="0" counts as absent.
  */
+
+/**
+ * jsdom keeps `contentEditable` as a plain property and never writes the
+ * attribute, so core code that finds editables with `[contenteditable="true"]`
+ * silently skips them (e.g. splitBlockWithData's DOM write). Browsers reflect it.
+ */
+const reflectContentEditable = (): void => {
+  const proto = HTMLElement.prototype as HTMLElement & { __blokReflectsCE?: boolean };
+
+  if (proto.__blokReflectsCE === true) {
+    return;
+  }
+  Object.defineProperty(proto, 'contentEditable', {
+    configurable: true,
+    get(this: HTMLElement): string {
+      const value = this.getAttribute('contenteditable');
+
+      if (value === null) {
+        return 'inherit';
+      }
+
+      return value === '' ? 'true' : value;
+    },
+    set(this: HTMLElement, value: string) {
+      if (String(value).toLowerCase() === 'inherit') {
+        this.removeAttribute('contenteditable');
+      } else {
+        this.setAttribute('contenteditable', String(value));
+      }
+    },
+  });
+  Object.defineProperty(proto, 'isContentEditable', {
+    configurable: true,
+    get(this: HTMLElement): boolean {
+      const host = this.closest('[contenteditable]');
+
+      return host !== null && host.getAttribute('contenteditable') !== 'false';
+    },
+  });
+  proto.__blokReflectsCE = true;
+};
+
+reflectContentEditable();
 
 export interface ExactEditor {
   isReady: Promise<unknown>;
@@ -132,6 +176,21 @@ const stripMeta = (value: unknown): unknown => {
 };
 
 const domSnapshot = (root: HTMLElement): unknown[] => {
+  const ownContent = (content: HTMLElement | null): { text: string; values: string[] } => {
+    if (content === null) {
+      return { text: '', values: [] };
+    }
+    const copy = content.cloneNode(true) as HTMLElement;
+
+    copy.querySelectorAll('[data-blok-id]').forEach(nested => nested.remove());
+    const live = Array.from(content.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'))
+      .filter(field => field.closest('[data-blok-id]') === content.closest('[data-blok-id]'));
+
+    return {
+      text: (copy.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      values: live.map(field => (field.type === 'checkbox' || field.type === 'radio' ? String(field.checked) : field.value)),
+    };
+  };
   const holders = Array.from(root.querySelectorAll<HTMLElement>('[data-blok-id]'))
     .filter(el => el.hasAttribute('data-blok-element') || el.closest('[data-blok-id]') === el);
 
@@ -142,7 +201,10 @@ const domSnapshot = (root: HTMLElement): unknown[] => {
     const attrs: Record<string, string> = {};
 
     for (const attr of Array.from(holder.attributes)) {
-      if (attr.name.startsWith('data-blok-') && !VOLATILE_ATTRS.has(attr.name)) {
+      // Every reader treats a missing depth as 0 (markdownShortcuts, depthUtils, main.css).
+      const sameAsAbsent = attr.name === 'data-blok-depth' && attr.value === '0';
+
+      if (attr.name.startsWith('data-blok-') && !VOLATILE_ATTRS.has(attr.name) && !sameAsAbsent) {
         attrs[attr.name] = attr.value;
       }
     }
@@ -151,6 +213,12 @@ const domSnapshot = (root: HTMLElement): unknown[] => {
       id: holder.getAttribute('data-blok-id'),
       parent: parentHolder?.getAttribute('data-blok-id') ?? null,
       marginLeft: holder.style.marginLeft,
+      // What the block itself shows: a tool whose save() reads internal state can
+      // restore data while the DOM still shows the undone value.
+      ...ownContent(content),
+      // Written by hierarchy.ts reindent; main.css indents with them and reads unset as 0.
+      blockDepth: holder.style.getPropertyValue('--_blok-block-depth').replace(/^0$/, ''),
+      slotDepth: holder.style.getPropertyValue('--_blok-slot-depth').replace(/^0$/, ''),
       hidden: holder.hidden || holder.style.display === 'none',
       toolRoot: toolRoot?.tagName ?? null,
       attrs,

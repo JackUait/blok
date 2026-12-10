@@ -51,6 +51,23 @@ describe('undo exactness harness', () => {
     })).rejects.toThrow(/dom/);
   });
 
+  it('fails when a block still shows the undone text', async () => {
+    booted = await bootExact([P('a', 'one'), P('b', 'two')]);
+    const b = booted;
+
+    await expect(expectExactUndo(b, updateText(b, 'a', 'changed'), {
+      afterUndo: () => {
+        const content = holderOf(b.root, 'b').querySelector('[data-blok-element-content]');
+        const stale = document.createElement('span');
+
+        // Outside the editable, so save() and the model never see it.
+        stale.setAttribute('data-blok-mutation-free', 'true');
+        stale.textContent = 'stale';
+        content?.appendChild(stale);
+      },
+    })).rejects.toThrow(/undo: dom/);
+  });
+
   it('fails when only the Yjs model is left wrong', async () => {
     booted = await bootExact([P('a', 'one'), P('b', 'two')]);
     const b = booted;

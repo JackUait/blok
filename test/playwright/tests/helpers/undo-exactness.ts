@@ -96,6 +96,21 @@ export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evalua
     module: { yjsManager: { toJSON: () => unknown; getPageFields: () => unknown } };
   }).module.yjsManager;
   const model = { blocks: strip(yjs.toJSON()), page: strip(yjs.getPageFields()) };
+  const ownContent = (content: HTMLElement | null): { text: string; values: string[] } => {
+    if (content === null) {
+      return { text: '', values: [] };
+    }
+    const copy = content.cloneNode(true) as HTMLElement;
+
+    copy.querySelectorAll('[data-blok-id]').forEach(nested => nested.remove());
+    const live = Array.from(content.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea'))
+      .filter(field => field.closest('[data-blok-id]') === content.closest('[data-blok-id]'));
+
+    return {
+      text: (copy.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      values: live.map(field => (field.type === 'checkbox' || field.type === 'radio' ? String(field.checked) : field.value)),
+    };
+  };
   const root = document.getElementById('blok');
   const holders = Array.from(root?.querySelectorAll<HTMLElement>('[data-blok-id]') ?? [])
     .filter(el => el.hasAttribute('data-blok-element') || el.closest('[data-blok-id]') === el);
@@ -105,7 +120,10 @@ export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evalua
     const attrs: Record<string, string> = {};
 
     for (const attr of Array.from(holder.attributes)) {
-      if (attr.name.startsWith('data-blok-') && !VOLATILE.has(attr.name)) {
+      // Every reader treats a missing depth as 0.
+      const sameAsAbsent = attr.name === 'data-blok-depth' && attr.value === '0';
+
+      if (attr.name.startsWith('data-blok-') && !VOLATILE.has(attr.name) && !sameAsAbsent) {
         attrs[attr.name] = attr.value;
       }
     }
@@ -114,6 +132,12 @@ export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evalua
       id: holder.getAttribute('data-blok-id'),
       parent: parent?.getAttribute('data-blok-id') ?? null,
       marginLeft: holder.style.marginLeft,
+      // What the block itself shows: a tool whose save() reads internal state can
+      // restore data while the DOM still shows the undone value.
+      ...ownContent(content),
+      // Written by hierarchy.ts reindent; main.css indents with them and reads unset as 0.
+      blockDepth: holder.style.getPropertyValue('--_blok-block-depth').replace(/^0$/, ''),
+      slotDepth: holder.style.getPropertyValue('--_blok-slot-depth').replace(/^0$/, ''),
       hidden: holder.hidden || holder.style.display === 'none',
       toolRoot: content?.firstElementChild?.tagName ?? null,
       attrs,

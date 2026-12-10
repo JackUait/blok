@@ -238,6 +238,30 @@ describe('undo step boundaries for host writes', () => {
     expectSame(await snap(b), edited, 'redo of the earlier edit');
   });
 
+  it('a batch that moves a block and then fails leaves no redo', async () => {
+    const b = await boot(TOP);
+
+    await call(b, 'update', 'c2', { text: 'human' });
+    await settle();
+    const edited = await snap(b);
+    const manager = (b.editor.module as unknown as { blockManager: { update: AnyFn } }).blockManager;
+    const update = vi.spyOn(manager, 'update').mockImplementation(async () => {
+      throw new Error('The fixture refuses this write.');
+    });
+    const turn = rich(b).agent.begin({ agent: { id: 'bot', name: 'Bot' } });
+    const result = await turn.execute({ commands: [
+      { name: 'block.move', args: { id: 'c1', position: 'end' } },
+      { name: 'block.update', args: { id: 'c2', data: { text: 'Refused' } } },
+    ] });
+
+    turn.end();
+    update.mockRestore();
+    await settle();
+    expect(result.ok, 'the update must fail').toBe(false);
+    expectSame(await snap(b), edited, 'after the failed batch');
+    expect(b.editor.history.canRedo(), 'the rolled-back batch is left as a redo step').toBe(false);
+  });
+
   describe('a framework block commit', () => {
     const commits = new Map<string, (patch: Partial<CardData>) => void>();
     const ReactCard = createReactBlock<CardData>({

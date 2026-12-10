@@ -1941,8 +1941,8 @@ export class UndoHistory {
     if (this.caretRedoStack.at(-1) !== token) {
       return;
     }
-    this.caretRedoStack.pop();
     if (token.kind === 'move') {
+      this.caretRedoStack.pop();
       this.moveRedoStack.pop();
 
       return;
@@ -1950,9 +1950,13 @@ export class UndoHistory {
 
     const item = this.undoManager.redoStack.at(-1);
 
-    if (item !== undefined && this.entryByStackItem.get(item) === token) {
-      this.undoManager.redoStack.pop();
+    // Both go or neither: a yjs redo item left without its caret entry is
+    // replayed by the next redo as if it were not a step of ours.
+    if (item === undefined || this.entryByStackItem.get(item) !== token) {
+      return;
     }
+    this.undoManager.redoStack.pop();
+    this.caretRedoStack.pop();
   }
 
   public redoStep(token: CaretHistoryEntry): boolean {

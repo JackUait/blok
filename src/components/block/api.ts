@@ -223,6 +223,10 @@ const buildSurface = (block: Block, api: ApiModules): BlockAPIInterface => {
      * Can be useful for block changes invisible for blok core.
      */
     dispatchChange(options?: { derived?: boolean; from?: readonly string[]; edit?: boolean }): void {
+      // A derived change joins the step that wrote its source.
+      if (options?.derived !== true) {
+        api.beginBlockChange();
+      }
       block.dispatchChange(options);
     },
 

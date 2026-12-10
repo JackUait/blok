@@ -17,6 +17,9 @@ import { AudioTool } from '../../../src/tools/audio/index';
 import { Bookmark } from '../../../src/tools/link/bookmark/index';
 import { releaseObjectUrl } from '../../../src/tools/image/detached-upload';
 
+// A block's own change starts an undo step through the API module.
+const blockApiModule = { beginBlockChange: (): void => undefined } as unknown as ApiModules;
+
 /**
  * Two real Yjs peers, a real `Block`, a real tool. Only the uploader is mocked
  * — it is the genuinely asynchronous part in production.
@@ -218,7 +221,7 @@ const mountBlock = (
     tool: adapter,
     readOnly: false,
     tunesData: {},
-    api: {} as ApiModules,
+    api: blockApiModule,
   });
 
   block.on('didMutated', () => {
@@ -852,7 +855,7 @@ describe('async tool data racing a remote peer', () => {
           tool: adapter,
           readOnly: false,
           tunesData: {},
-          api: {} as ApiModules,
+          api: blockApiModule,
         });
       };
 
@@ -891,7 +894,7 @@ describe('async tool data racing a remote peer', () => {
           } as unknown as BlockToolAdapter,
           readOnly: false,
           tunesData: {},
-          api: {} as ApiModules,
+          api: blockApiModule,
         });
 
         store.replace(0, replacement);

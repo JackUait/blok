@@ -42,6 +42,14 @@ export class API extends Module {
   }
 
   /**
+   * A block reports a change of its own. Outside a gesture (a timer, a
+   * framework commit) it starts a step like any API call.
+   */
+  public beginBlockChange(): void {
+    this.Blok.YjsManager.beginApiCall();
+  }
+
+  /**
    * Host block data the way the tool reads it: segment fields become HTML.
    * @param tool - the block's tool
    * @param data - block data as a host passes it

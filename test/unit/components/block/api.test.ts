@@ -128,6 +128,7 @@ const createMockBlock = (): {
  */
 const apiStub = {
   methods: { blocks: {} },
+  beginBlockChange: vi.fn(),
   blockDataForHost: (_tool: unknown, data: BlockToolData): BlockToolData => data,
   blockDataForTool: (_tool: unknown, data: BlockToolData): BlockToolData => data,
 } as unknown as ApiModules;
@@ -210,9 +211,19 @@ describe('BlockAPI', () => {
     expect(validationResult).toBe(true);
 
     expect(mocks.dispatchChange).toHaveBeenCalledTimes(1);
+    expect(apiStub.beginBlockChange).toHaveBeenCalledTimes(1);
 
     expect(mocks.getActiveToolboxEntry).toHaveBeenCalledTimes(1);
     expect(activeToolboxEntry).toBe(toolboxEntry);
+  });
+
+  it('starts no undo step for a derived change', () => {
+    const { block, mocks } = createMockBlock();
+
+    new BlockAPIConstructor(block, apiStub).dispatchChange({ derived: true });
+
+    expect(mocks.dispatchChange).toHaveBeenCalledWith({ derived: true });
+    expect(apiStub.beginBlockChange).not.toHaveBeenCalled();
   });
 
   it('exposes the url a copy links to for a tool with copyAsLink', () => {

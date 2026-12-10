@@ -1976,6 +1976,9 @@ export class BlockYjsSync {
     }
 
     const data = this.sanitizeToolData(toolName, this.dependencies.YjsManager.yMapToObject(record.data));
+    const tunes = record.tunes !== undefined && record.tunes.size > 0
+      ? stripUnsafeUrlsDeep(this.dependencies.YjsManager.yMapToObject(record.tunes))
+      : undefined;
     const { parentId, lastEditedAt, lastEditedBy, lastEditedWith } = record;
 
     const order = this.docOrderKnownToMemory(new Set([blockId]));
@@ -1997,6 +2000,8 @@ export class BlockYjsSync {
         id: blockId,
         tool: toolName,
         data,
+        // A redo or a peer's new block keeps the tunes its record carries.
+        ...(tunes !== undefined && { tunes }),
         parentId,
         bindEventsImmediately: true,
         origin: 'replay',

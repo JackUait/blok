@@ -34,6 +34,15 @@ import type { BlockYjsSync } from './yjs-sync';
 const REPLACE_DELETES_SUBTREE: ReadonlySet<string> = new Set(['database', 'database-row']);
 
 /**
+ * A new block's document record with its tunes. Without them a redo, which
+ * rebuilds the block from the document, drops every tune it was created with.
+ * @param record - id, type and data of the new block
+ * @param tunes - the block's tune data, if any
+ */
+const withTunes = <T extends { id: string; type: string }>(record: T, tunes: Record<string, unknown> | undefined): T & { tunes?: Record<string, unknown> } =>
+  tunes !== undefined && Object.keys(tunes).length > 0 ? { ...record, tunes } : record;
+
+/**
  * Internal widening of the public options. The released `insertInsideParent`
  * always makes the child current; `blocks.insertAt` does so only on `focus`.
  */
@@ -452,7 +461,7 @@ export class BlockInsertion {
 
         deletedDescendants.forEach(descendant => this.dependencies.YjsManager.removeBlock(descendant.id));
 
-        this.addToDocumentWhereTreeHasIt({ id: block.id, type: block.name, data: block.preservedData }, block, targetIndex);
+        this.addToDocumentWhereTreeHasIt(withTunes({ id: block.id, type: block.name, data: block.preservedData }, block.preservedTunes), block, targetIndex);
 
         // The doc still points the children at the removed id.
         if (rehomesChildren && replacedIdToRemove !== undefined) {
@@ -623,11 +632,11 @@ export class BlockInsertion {
     if (!skipYjsSync && (!this.yjsSync.isSyncingFromYjs || this.dependencies.YjsManager.getBlockById(block.id) === undefined)) {
       this.yjsSync.noteLocalAddDuringSync(block.id);
       this.dependencies.YjsManager.transact(() => {
-        this.dependencies.YjsManager.addBlockAt({
+        this.dependencies.YjsManager.addBlockAt(withTunes({
           id: block.id,
           type: block.name,
           data: block.preservedData,
-        }, placement);
+        }, block.preservedTunes), placement);
         this.writeRenderedChildPlacements(block);
       });
     }
@@ -1312,7 +1321,7 @@ export class BlockInsertion {
 
       // Atomic Yjs transaction: add new block with parent (single undo entry)
       this.dependencies.YjsManager.transact(() => {
-        const blockData = { id: newBlockId, type: resolvedTool, data: resolvedChildData };
+        const blockData = withTunes({ id: newBlockId, type: resolvedTool, data: resolvedChildData }, tunes);
 
         if (selfPlaced) {
           this.dependencies.YjsManager.addBlock({ ...blockData, parent: parentId }, insertIndex);
@@ -1531,7 +1540,7 @@ export class BlockInsertion {
           this.dependencies.YjsManager.removeBlock(replacedIdToRemove);
         }
 
-        this.addToDocumentWhereTreeHasIt({ id: block.id, type: block.name, data: savedData.data }, block, this.repository.getBlockIndex(block));
+        this.addToDocumentWhereTreeHasIt(withTunes({ id: block.id, type: block.name, data: savedData.data }, block.preservedTunes), block, this.repository.getBlockIndex(block));
       });
     }
 

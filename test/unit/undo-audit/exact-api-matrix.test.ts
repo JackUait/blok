@@ -99,6 +99,20 @@ const OPS: Op[] = [
   { name: 'update text', run: b => call(b, 'update', 'c1', { text: 'edited' }) },
   { name: 'update tunes', run: b => call(b, 'update', 'c1', undefined, { mark: { on: true } }) },
   {
+    name: 'insertAt with tunes',
+    run: (b, ctx) => call(b, 'insertAt', 'paragraph', { text: 'tuned' }, { parentId: ctx.container, position: 'end', id: 'n1', tunes: { mark: { on: true } } }),
+  },
+  {
+    name: 'insert with tunes',
+    run: async b => call(b, 'insert', 'paragraph', { text: 'tuned' }, {}, (await indexOf(b, 'c1')) + 1, false, false, 'n1', { mark: { on: true } }),
+  },
+  {
+    name: 'insertInsideParent with tunes',
+    run: async (b, ctx) => ctx.container === null
+      ? call(b, 'insertAt', 'paragraph', { text: 'tuned' }, { parentId: 'c1', position: 'end', id: 'n1', tunes: { mark: { on: true } } })
+      : call(b, 'insertInsideParent', ctx.container, (await indexOf(b, 'c2')) + 1, { text: 'tuned' }, undefined, { id: 'n1', tunes: { mark: { on: true } } }),
+  },
+  {
     name: 'insertAt after a child',
     run: (b, ctx) => call(b, 'insertAt', 'paragraph', { text: 'new' }, { parentId: ctx.container, position: { after: 'c1' }, id: 'n1' }),
   },

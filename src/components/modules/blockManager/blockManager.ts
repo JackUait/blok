@@ -36,6 +36,7 @@ import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { Dom as $ } from '../../dom';
 
 // Imported modules
+import { derivedDataKeys } from './derived-data-keys';
 import { BlockEventBinder } from './event-binder';
 import { BlockFactory } from './factory';
 import { BlockHierarchy } from './hierarchy';
@@ -2944,7 +2945,7 @@ export class BlockManager extends Module {
       return;
     }
 
-    const flushOptions = { isMaterializing, savedKeys, seenKeys, seenNestedKeys, onlyMissingKeys: options?.normalize === 'missing', derivedFrom: options?.derivedFrom, joinTypeStep: options?.joinTypeStep };
+    const flushOptions = { isMaterializing, savedKeys, seenKeys, seenNestedKeys, onlyMissingKeys: options?.normalize === 'missing', dropDerivedKeys: options?.normalize === 'all', derivedFrom: options?.derivedFrom, joinTypeStep: options?.joinTypeStep };
 
     // Written now, not buffered: the buffer keeps only the newest flush
     // callback, so an untracked one would carry the user's buffered keystrokes
@@ -2994,6 +2995,7 @@ export class BlockManager extends Module {
    *   `Y.Map` inside the block's data held at that moment. A nested key the
    *   document gained afterwards is a peer's, so the deep assign spares it.
    * @param options.onlyMissingKeys - see `normalizeBlockData`
+   * @param options.dropDerivedKeys - a whole normalise: prune derived keys too
    * @param options.derivedFrom - see `SyncBlockDataOptions.derivedFrom`
    * @returns whether any Yjs write actually happened — the buffer skips its
    *   capture-clock rewind for a flush that wrote nothing (see BlockWriteBuffer).
@@ -3007,6 +3009,7 @@ export class BlockManager extends Module {
       seenKeys?: ReadonlySet<string>;
       seenNestedKeys?: DataKeySnapshot;
       onlyMissingKeys?: boolean;
+      dropDerivedKeys?: boolean;
       derivedFrom?: readonly string[];
       joinTypeStep?: boolean;
     }
@@ -3111,9 +3114,16 @@ export class BlockManager extends Module {
     //
     // Only a key this save SAW is eligible: one that appeared after the capture
     // came from a peer, and deleting it would take their write off both sides.
+    //
+    // A whole normalise also drops a derived key the document was seeded with
+    // (a nested list item loaded with `depth`). Kept, it goes stale the moment
+    // the item leaves its list parent, and that later prune would be untracked,
+    // so undoing the move could not bring it back.
     if (options.onlyMissingKeys !== true) {
+      const pruneKeeps = options.dropDerivedKeys === true ? new Set(options.savedKeys.filter((key) => !derivedKeys.has(key))) : keptKeys;
+
       this.Blok.YjsManager.transactWithoutCapture(() => {
-        this.Blok.YjsManager.pruneBlockData(block.id, keptKeys, options.seenKeys);
+        this.Blok.YjsManager.pruneBlockData(block.id, pruneKeeps, options.seenKeys);
       });
     }
 
@@ -3151,23 +3161,6 @@ export class BlockManager extends Module {
    * @param block - the saved block
    */
   private derivedDataKeys(block: Block): Set<string> {
-    return this.isStructurallyNestedListItem(block) ? new Set(['depth']) : new Set<string>();
-  }
-
-  /**
-   * True when `block` is a list item nested directly under ANOTHER list item —
-   * i.e. its `depth` is derived from the structural parentId chain rather than an
-   * authored flat carrier. A list item at the root or directly inside a non-list
-   * container (column, table cell) keeps `depth` as its own source of truth and
-   * is NOT considered structurally nested here.
-   * @param block - the block to test
-   * @returns whether the block's list depth is structurally derived
-   */
-  private isStructurallyNestedListItem(block: Block): boolean {
-    if (block.name !== 'list' || block.parentId === null) {
-      return false;
-    }
-
-    return this.repository.getBlockById(block.parentId)?.name === 'list';
+    return derivedDataKeys(block, this.repository);
   }
 }

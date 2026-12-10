@@ -2122,6 +2122,9 @@ export class BlockYjsSync {
     // adjusts visibility based on toggle state, and updates indentation.
     for (const child of orphanedChildren) {
       this.handlers.setBlockParent(child, restoredBlockId);
+      // setBlockParent skips the hook inside a replay; a list item would keep
+      // the glyph of the depth it had outside the restored parent.
+      this.callStructuralMoved(child);
     }
 
     // The loop above re-homed children in repository-scan order, which the
@@ -2378,6 +2381,17 @@ export class BlockYjsSync {
 
       // Remove from DOM
       this.blocksStore.remove(index);
+
+      // The promotion above only set parentId, so the update event of each
+      // child finds nothing to do. Re-indent them and fire MOVED here, as the
+      // local delete does, or a list item keeps its nested depth.
+      promoted
+        .map(childId => this.repository.getBlockById(childId))
+        .filter((child): child is Block => child !== undefined)
+        .forEach(child => {
+          this.handlers.reindentSubtree?.(child);
+          this.callStructuralMoved(child);
+        });
 
       if (loseCaret) {
         selection?.removeAllRanges();

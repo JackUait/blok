@@ -24,8 +24,9 @@ import { ConvertConflictError } from '../../errors/convert-conflict';
 import { ToolNotFoundError } from '../../errors/tool-not-found';
 import { INLINE_TEXT_SANITIZE } from '../../shared/inline-content-sanitize';
 import { placementImpliedByFlat, type TreePlacement } from '../../utils/tree-order';
-import { INDEX_MOVE_NEIGHBOURS, type IndexMoveNeighbours } from '../../utils/index-move-neighbours';
+import { INDEX_MOVE_NEIGHBOURS, REPARENT_IN_PLACE, type IndexMoveNeighbours } from '../../utils/index-move-neighbours';
 import { getBlockNestingDepth } from '../drag/utils/depthUtils';
+import { derivedDataKeys } from './derived-data-keys';
 import type { BlockFactory } from './factory';
 import type { BlockHierarchy } from './hierarchy';
 import type { BlockRepository } from './repository';
@@ -672,9 +673,11 @@ export class BlockMutation {
     // keystroke can land while setData is awaited); `composed` is stale there.
     const settled = (key: string): boolean => (patch == null || !(key in patch))
       && JSON.stringify(current[key]) === JSON.stringify(before[key]);
-    const changed = Object.entries(composed).filter(([key, value]) => settled(key)
+    const block = this.repository.getBlockById(blockId);
+    const derived = block === undefined ? new Set<string>() : derivedDataKeys(block, this.repository);
+    const changed = Object.entries(composed).filter(([key, value]) => settled(key) && !derived.has(key)
       && JSON.stringify(value) !== JSON.stringify(current[key]));
-    const keep = new Set([...Object.keys(composed), ...Object.keys(patch ?? {})]);
+    const keep = new Set([...Object.keys(composed), ...Object.keys(patch ?? {}), ...derived]);
     const stale = Object.keys(current).filter(key => !keep.has(key) && key in before && settled(key));
 
     if (changed.length === 0 && stale.length === 0) {
@@ -1392,7 +1395,10 @@ export class BlockMutation {
       parentId: block.parentId,
       oldParentId,
     });
-    block.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index });
+    // Same flag as BlockManager.setBlockParent: the flat depth rules already
+    // ran in fireMoveHooks, and running them again here would read a nested
+    // neighbour and indent a block that just left its list parent.
+    block.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, [REPARENT_IN_PLACE]: true });
   }
 
   /**

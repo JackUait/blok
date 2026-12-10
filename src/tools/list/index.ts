@@ -258,15 +258,24 @@ export class ListItem implements BlockTool {
     // Seed the structural-nesting flag from the loaded tree so the first move
     // after render can distinguish a structural outdent from a flat drag.
     const structuralDepth = this.getStructuralListDepth();
-    this.wasStructurallyNested = structuralDepth !== null;
+
+    // Only ever set: a move to root calls rendered() before moved(), and
+    // clearing the flag here would make moved() treat the outdent as a flat drag.
+    if (structuralDepth !== null) {
+      this.wasStructurallyNested = true;
+    }
 
     // The parentId chain may only be assembled AFTER the initial render() (the
     // block is parented once the tree is built). If it turned out to be
     // structurally nested at a depth the flat carrier didn't match, reconcile
     // the rendered indent + marker now so structure stays the source of truth.
-    if (structuralDepth !== null && structuralDepth !== (this._data.depth ?? 0)) {
-      this.adjustDepthTo(structuralDepth);
-      this.updateMarkerForDepth(structuralDepth, this._data.style);
+    // An item that just left its list parent is at depth 0 already here: the
+    // block is saved on this call, before moved() runs.
+    const derivedDepth = structuralDepth ?? (this.wasStructurallyNested ? 0 : null);
+
+    if (derivedDepth !== null && derivedDepth !== (this._data.depth ?? 0)) {
+      this.adjustDepthTo(derivedDepth);
+      this.updateMarkerForDepth(derivedDepth, this._data.style);
     }
 
     this.updateMarkersAfterPositionChange();
@@ -718,9 +727,13 @@ export class ListItem implements BlockTool {
   }
 
   public setData(newData: ListItemData): boolean {
+    const structuralDepth = this.getStructuralListDepth();
+    // A nested item's depth comes from its parent and is not stored in the
+    // document, so a replayed record has no depth for it.
+    const incoming = structuralDepth === null ? newData : { ...newData, depth: structuralDepth };
     const result = setListItemData(
       this._data,
-      newData,
+      incoming,
       this._element,
       this.getContentElement.bind(this),
       {

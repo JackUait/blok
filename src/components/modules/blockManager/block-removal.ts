@@ -5,7 +5,7 @@
  * @module BlockRemoval
  */
 import { BlockRemovedMutationType } from '../../../../types/events/block/BlockRemoved';
-import type { Block } from '../../block';
+import { BlockToolAPI, type Block } from '../../block';
 import { moveElementBefore } from '../../utils/html';
 import { SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
 import { markDeletedLocally } from '../../utils/local-delete';
@@ -139,6 +139,14 @@ export class BlockRemoval {
 
       markDeletedLocally(block);
       blocksStore.remove(index);
+
+      // A promoted child changed parent; a list item re-derives its depth here.
+      for (const id of promotedIds) {
+        const child = this.repository.getBlockById(id);
+        const childIndex = child === undefined ? -1 : this.repository.getBlockIndex(child);
+
+        child?.call(BlockToolAPI.MOVED, { fromIndex: childIndex, toIndex: childIndex, structural: true });
+      }
 
       // Splice the deleted subtree's descendants out of the flat array + Yjs.
       // The wrapper's holder.remove() above already detached their DOM; this

@@ -3078,7 +3078,10 @@ export class BlockManager extends Module {
     if (options.derivedFrom !== undefined) {
       this.Blok.YjsManager.transactIntoStepThatWrote(block.id, write, options.derivedFrom);
     } else if (options.joinTypeStep === true) {
-      this.Blok.YjsManager.transactIntoStepThatSetType(block.id, write);
+      // A key a step deleted (block.update with null) and save() puts back joins that step.
+      const written = [...entries.keys()].filter((key) => keptKeys.has(key) && !derivedKeys.has(key));
+
+      this.Blok.YjsManager.transactIntoStepThatSetType(block.id, write, written);
     } else if (options.isMaterializing) {
       this.Blok.YjsManager.transactWithoutCapture(write);
     } else {

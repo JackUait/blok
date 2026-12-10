@@ -1416,17 +1416,19 @@ export class YjsManager extends Module {
   /**
    * An untracked write added to the undo step that set the block's current
    * `type` (its insert or its convert); untracked when no step on the stack did.
+   * A write that puts back a data key an undo step deleted joins that step.
    * @param blockId - the block
    * @param fn - the write
+   * @param keys - data keys the write may put back
    */
-  public transactIntoStepThatSetType(blockId: string, fn: () => void): void {
+  public transactIntoStepThatSetType(blockId: string, fn: () => void, keys: readonly string[] = []): void {
     // Before the step lookup: the flush may itself open a step.
     this.flushPendingBlockWrites();
 
     const yblock = this.documentStore.getBlockById(blockId);
 
     this.undoHistory.withoutCaretMark(() => {
-      this.undoHistory.addToStepThatWrote(yblock, () => this.documentStore.transactWithoutCapture(fn), ['type']);
+      this.undoHistory.addToStepThatDeletedOrSetType(yblock, () => this.documentStore.transactWithoutCapture(fn), keys);
     });
   }
 

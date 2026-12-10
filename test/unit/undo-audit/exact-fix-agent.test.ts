@@ -113,4 +113,18 @@ describe('agent commands: undo exactness', () => {
       ]));
     });
   }
+
+  it('agent block.update with null keys: undo restores them', async () => {
+    booted = await bootExact([
+      { id: 'c1', type: 'callout', data: { emoji: '💡', textColor: 'red', backgroundColor: null } },
+      P('c2', 'second'),
+      OUT,
+    ]);
+    const b = booted;
+
+    const { after } = await expectExactUndo(b, () => agentRun(b, [{ name: 'block.update', args: { id: 'c1', data: { emoji: null, textColor: null } } }]));
+
+    // The tool puts the deleted key back as null; that write must have landed.
+    expect(after.model.blocks.find(block => (block as { id?: string }).id === 'c1')).toMatchObject({ data: { textColor: null } });
+  });
 });

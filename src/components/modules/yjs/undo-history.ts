@@ -2716,6 +2716,32 @@ export class UndoHistory {
   }
 
   /**
+   * Like {@link addToStepThatWrote} for the `type` key of `yblock`, except a
+   * write that puts back a key an undo step just deleted joins that step.
+   * Otherwise undo cannot bring the deleted value back: yjs skips restoring a
+   * map key a later untracked write has overwritten.
+   * @param yblock - the block's map (anything else means no step)
+   * @param fn - the untracked write
+   * @param keys - data keys the write may put back
+   */
+  public addToStepThatDeletedOrSetType(yblock: unknown, fn: () => void, keys: readonly string[]): void {
+    const data: unknown = yblock instanceof Y.Map ? yblock.get('data') : undefined;
+    const deleted = data instanceof Y.Map ? this.stepThatDeleted(data, keys) : undefined;
+
+    if (deleted === undefined) {
+      this.addToStepThatWrote(yblock, fn, ['type']);
+
+      return;
+    }
+    this.joiningDepth += 1;
+    try {
+      this.joinStepThatWrote(deleted, fn);
+    } finally {
+      this.joiningDepth -= 1;
+    }
+  }
+
+  /**
    * See {@link addToStepThatWrote}.
    * @param step - the step to join, if any
    * @param fn - the untracked write
@@ -2841,6 +2867,27 @@ export class UndoHistory {
     if (this.openEntry === entry) {
       this.openEntry = null;
     }
+  }
+
+  /**
+   * @param data - a block's data map
+   * @param keys - keys of `data`
+   * @returns the newest undo step that deleted one of `keys` (the key's
+   *   current entry is a deleted one), if any
+   */
+  private stepThatDeleted(data: Y.Map<unknown>, keys: readonly string[]): StackItem | undefined {
+    const gone = keys.flatMap((key) => {
+      const item = data._map.get(key);
+
+      return item !== undefined && item.deleted ? [item.id] : [];
+    });
+
+    if (gone.length === 0) {
+      return undefined;
+    }
+
+    return [...this.undoManager.undoStack].reverse().find((step) =>
+      gone.some((id) => Y.isDeleted(step.deletions, id)));
   }
 
   /**

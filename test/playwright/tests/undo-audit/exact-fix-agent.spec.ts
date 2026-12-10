@@ -107,4 +107,13 @@ test.describe('agent commands: undo exactness in Chromium', () => {
 
     expect(JSON.stringify(after.saved).match(/"on":true/g)).toHaveLength(2);
   });
+
+  test('API-62 agent block.update with null keys: undo restores them (Chromium)', async ({ page }) => {
+    await mount(page, [{ id: 'c1', type: 'callout', data: { emoji: '💡', textColor: 'red', backgroundColor: null } }, P('c2', 'x')]);
+    const { after } = await expectExactUndoE2E(page, async () => {
+      expect(await agentRun(page, [{ name: 'block.update', args: { id: 'c1', data: { emoji: null, textColor: null } } }])).toBe(true);
+    }, { via: 'api' });
+
+    expect(JSON.stringify(after.saved)).not.toContain('red');
+  });
 });

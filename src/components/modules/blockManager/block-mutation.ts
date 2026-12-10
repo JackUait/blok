@@ -274,8 +274,12 @@ export class BlockMutation {
    * @param tunes - New tune data
    * @param derivedFrom - where the data was worked out from: the write joins
    *   the undo step that wrote that instead of adding one
+   * @param deleteKeys - data keys to remove
+   * @param untracked - the write is not an undo step. The caller reads it
+   *   before its first await: the untracked scope it ran in is over by the
+   *   time this writes.
    */
-  public async update(block: Block, blocksStore: BlocksStore, data?: Partial<BlockToolData>, tunes?: { [name: string]: BlockTuneData }, derivedFrom?: DerivedSource, deleteKeys?: readonly string[]): Promise<Block> {
+  public async update(block: Block, blocksStore: BlocksStore, data?: Partial<BlockToolData>, tunes?: { [name: string]: BlockTuneData }, derivedFrom?: DerivedSource, deleteKeys?: readonly string[], untracked = false): Promise<Block> {
     const patch = deleteKeys === undefined || deleteKeys.length === 0
       ? data
       : { ...data, ...Object.fromEntries(deleteKeys.map(key => [key, undefined])) };
@@ -356,7 +360,7 @@ export class BlockMutation {
       });
 
       this.writeNormalization(block.id, inPlaceData, before, patch);
-      this.syncDataToYjs(block.id, patch, derivedFrom);
+      this.syncDataToYjs(block.id, patch, derivedFrom, untracked);
 
       return applied.block;
     }
@@ -416,12 +420,20 @@ export class BlockMutation {
     });
 
     this.writeNormalization(block.id, mergedData, before, patch);
-    this.syncDataToYjs(block.id, patch, derivedFrom);
+    this.syncDataToYjs(block.id, patch, derivedFrom, untracked);
 
     // Sync changed tunes to Yjs (`!= null` — callers may pass a literal null)
     if (tunes != null) {
-      for (const [tuneName, tuneData] of Object.entries(tunes)) {
-        this.dependencies.YjsManager.updateBlockTune(block.id, tuneName, tuneData);
+      const writeTunes = (): void => {
+        for (const [tuneName, tuneData] of Object.entries(tunes)) {
+          this.dependencies.YjsManager.updateBlockTune(block.id, tuneName, tuneData);
+        }
+      };
+
+      if (untracked) {
+        this.dependencies.YjsManager.transactWithoutCapture(writeTunes);
+      } else {
+        writeTunes();
       }
     }
 
@@ -683,8 +695,9 @@ export class BlockMutation {
    * @param blockId - id of the updated block
    * @param data - the patch the caller passed (`!= null` — callers may pass a literal null)
    * @param derivedFrom - see `update`
+   * @param untracked - see `update`
    */
-  private syncDataToYjs(blockId: string, data?: Partial<BlockToolData>, derivedFrom?: DerivedSource): void {
+  private syncDataToYjs(blockId: string, data?: Partial<BlockToolData>, derivedFrom?: DerivedSource, untracked = false): void {
     if (data == null) {
       return;
     }
@@ -703,6 +716,11 @@ export class BlockMutation {
       }
     };
 
+    if (untracked) {
+      this.dependencies.YjsManager.transactWithoutCapture(write);
+
+      return;
+    }
     if (derivedFrom === undefined) {
       this.dependencies.YjsManager.transact(write);
 

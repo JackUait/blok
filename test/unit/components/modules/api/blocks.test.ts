@@ -366,6 +366,7 @@ const createBlokStub = (
     YjsManager: {
       stopCapturing: vi.fn(),
       beginApiCall: vi.fn(),
+      isTransactingWithoutCapture: false,
       runAfterSavesOf: vi.fn((_blockId: string, run: () => void) => run()),
       loadPage: vi.fn(),
       getPageFields: vi.fn(() => ({})),
@@ -1626,7 +1627,7 @@ describe('BlocksAPI', () => {
       const result = await blocksApi.update('to-update', newData);
 
       expect(blockManager.getBlockById).toHaveBeenCalledWith('to-update');
-      expect(blockManager.update).toHaveBeenCalledWith(block, newData, undefined, undefined);
+      expect(blockManager.update).toHaveBeenCalledWith(block, newData, undefined, undefined, undefined, false);
       expect(blockAPIConstructorSpy).toHaveBeenCalled();
       expect(result).toEqual({ wrappedBlock: expect.objectContaining({ id: 'to-update' }) as unknown });
     });

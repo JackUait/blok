@@ -1047,9 +1047,11 @@ export class BlockManager extends Module {
    * @param data - (optional) new data
    * @param tunes - (optional) tune data
    * @param derivedFrom - (optional) where the data was worked out from: see `api.blocks.transactWithoutCapture`
+   * @param deleteKeys - (optional) data keys to remove
+   * @param untracked - (optional) the write is not an undo step: see `api.blocks.transactWithoutCapture`
    */
-  public async update(block: Block, data?: Partial<BlockToolData>, tunes?: { [name: string]: BlockTuneData }, derivedFrom?: DerivedSource, deleteKeys?: readonly string[]): Promise<Block> {
-    return this.operations.update(block, this.blocksStore, data, tunes, derivedFrom, deleteKeys);
+  public async update(block: Block, data?: Partial<BlockToolData>, tunes?: { [name: string]: BlockTuneData }, derivedFrom?: DerivedSource, deleteKeys?: readonly string[], untracked = false): Promise<Block> {
+    return this.operations.update(block, this.blocksStore, data, tunes, derivedFrom, deleteKeys, untracked);
   }
 
   /**

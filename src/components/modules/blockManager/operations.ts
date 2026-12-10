@@ -469,9 +469,11 @@ export class BlockOperations implements OperationsContext {
    * @param data - New data
    * @param tunes - New tune data
    * @param derivedFrom - see `BlockMutation.update`
+   * @param deleteKeys - see `BlockMutation.update`
+   * @param untracked - see `BlockMutation.update`
    */
-  public update(block: Block, blocksStore: BlocksStore, data?: Partial<BlockToolData>, tunes?: { [name: string]: BlockTuneData }, derivedFrom?: DerivedSource, deleteKeys?: readonly string[]): Promise<Block> {
-    return this.runOperation('update', () => this.mutation.update(block, blocksStore, data, tunes, derivedFrom, deleteKeys));
+  public update(block: Block, blocksStore: BlocksStore, data?: Partial<BlockToolData>, tunes?: { [name: string]: BlockTuneData }, derivedFrom?: DerivedSource, deleteKeys?: readonly string[], untracked = false): Promise<Block> {
+    return this.runOperation('update', () => this.mutation.update(block, blocksStore, data, tunes, derivedFrom, deleteKeys, untracked));
   }
 
   /**

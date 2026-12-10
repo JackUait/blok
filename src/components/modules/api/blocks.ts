@@ -774,11 +774,12 @@ export class BlocksAPI extends Module {
 
     // Read before the first await: `fn` of a derived scope returns before update writes.
     const derivedFrom = this.derivedFrom ?? undefined;
+    const untracked = derivedFrom === undefined && this.Blok.YjsManager.isTransactingWithoutCapture;
 
     if (derivedFrom === undefined) {
       this.Blok.YjsManager.beginApiCall();
     }
-    const updatedBlock = await BlockManager.update(block, data === undefined ? data : this.hostDataForTool(block.name, data), tunes, derivedFrom);
+    const updatedBlock = await BlockManager.update(block, data === undefined ? data : this.hostDataForTool(block.name, data), tunes, derivedFrom, undefined, untracked);
 
     return new BlockAPI(updatedBlock, this.Blok.API);
   };

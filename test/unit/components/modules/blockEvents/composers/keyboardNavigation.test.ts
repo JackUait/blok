@@ -57,6 +57,8 @@ const createBlock = (overrides: Partial<Block> = {}): Block => {
     isEmpty: false,
     hasMedia: false,
     mergeable: true, // Blocks are mergeable by default in tests
+    parentId: null,
+    contentIds: [],
     updateCurrentInput: vi.fn(),
     save: vi.fn(() => Promise.resolve({})),
     render: vi.fn(),
@@ -144,6 +146,24 @@ const createBlokModules = (overrides: Partial<BlokModules> = {}): BlokModules =>
         moduleOverrides as BlokModules[typeof moduleName];
     }
   }
+
+  // Sibling lookups read the flat list, so it must follow the overridden neighbours.
+  const manager = mergedState.BlockManager as unknown as Record<string, unknown> & {
+    previousBlock?: Block | null;
+    currentBlock?: Block;
+    nextBlock?: Block | null;
+  };
+  const blockManagerOverrides = (overrides.BlockManager ?? {}) as Record<string, unknown>;
+
+  if (!('blocks' in blockManagerOverrides)) {
+    manager.blocks = [manager.previousBlock, manager.currentBlock, manager.nextBlock]
+      .filter((block): block is Block => block !== null && block !== undefined);
+  }
+
+  const flat = (): Block[] => (manager.blocks as Block[] | undefined) ?? [];
+
+  manager.getBlockIndex ??= (block: Block): number => flat().indexOf(block);
+  manager.getBlockByIndex ??= (index: number): Block | undefined => flat()[index];
 
   return mergedState as BlokModules;
 };
@@ -884,7 +904,6 @@ describe('KeyboardNavigation', () => {
           split: vi.fn(),
           setBlockParent,
           move: vi.fn(),
-          getBlockIndex: vi.fn(),
           getBlockById,
           transactForTool: vi.fn((fn: () => void) => fn()),
         } as unknown as BlokModules['BlockManager'],
@@ -1632,10 +1651,25 @@ describe('KeyboardNavigation', () => {
     });
 
     it('inserts block below (not above) when the current block is empty', () => {
-      const emptyBlock = createBlock({ isEmpty: true });
+      // Nested: an empty top-level paragraph takes the insert-above path on purpose.
+      const toggleHolder = document.createElement('div');
+      const toggleChildren = document.createElement('div');
+
+      toggleChildren.setAttribute('data-blok-toggle-children', '');
+      toggleHolder.appendChild(toggleChildren);
+
+      const toggle = createBlock({
+        id: 'toggle',
+        name: 'toggle',
+        holder: toggleHolder,
+        contentIds: ['empty-child', 'last-child'],
+        tool: { isDefault: false, isLineBreaksEnabled: false, name: 'toggle', keepsChildrenOnEnter: true },
+      } as unknown as Partial<Block>);
+      const emptyBlock = createBlock({ id: 'empty-child', isEmpty: true, parentId: 'toggle' });
       const insertedBlock = createBlock({ id: 'inserted-block' });
       const insertDefaultBlockAtIndex = vi.fn((_index: number, ..._rest: boolean[]): Block => insertedBlock);
       const split = vi.fn(() => insertedBlock);
+      const setBlockParent = vi.fn();
       const setToBlock = vi.fn();
       const moveAndOpen = vi.fn();
       const stopCapturing = vi.fn();
@@ -1644,6 +1678,8 @@ describe('KeyboardNavigation', () => {
           currentBlock: emptyBlock,
           split,
           insertDefaultBlockAtIndex,
+          setBlockParent,
+          getBlockById: vi.fn((id: string) => (id === 'toggle' ? toggle : undefined)),
           currentBlockIndex: 1,
           transactForTool: vi.fn((fn: () => void) => fn()),
         } as unknown as BlokModules['BlockManager'],
@@ -1672,6 +1708,7 @@ describe('KeyboardNavigation', () => {
 
       // Block should be inserted below (currentBlockIndex + 1), not above (currentBlockIndex)
       expect(insertDefaultBlockAtIndex.mock.calls[0][0]).toBe(2);
+      expect(setBlockParent).toHaveBeenCalledWith(insertedBlock, 'toggle');
       expect(split).not.toHaveBeenCalled();
       expect(setToBlock).toHaveBeenCalledWith(insertedBlock);
       expect(event.preventDefault).toHaveBeenCalledTimes(1);
@@ -2557,7 +2594,6 @@ describe('KeyboardNavigation', () => {
           currentBlockIndex: 2,
           setBlockParent,
           move,
-          getBlockIndex: vi.fn(),
           getBlockById: vi.fn((id: string) => {
             if (id === toggleParentId) return toggleParent;
             return undefined;
@@ -2682,7 +2718,6 @@ describe('KeyboardNavigation', () => {
             currentBlockIndex: 1,
             setBlockParent,
             move,
-            getBlockIndex: vi.fn(),
             getBlockById: vi.fn((id: string) => (id === calloutParentId ? calloutParent : undefined)),
             removeBlock,
             mergeBlocks,
@@ -2773,7 +2808,6 @@ describe('KeyboardNavigation', () => {
             currentBlockIndex: 3,
             setBlockParent,
             move,
-            getBlockIndex: vi.fn(),
             getBlockById: vi.fn((id: string) => {
               if (id === firstCalloutId) return firstCallout;
               if (id === secondCalloutId) return secondCallout;

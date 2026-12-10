@@ -6,16 +6,16 @@ import { SelectionUtils } from '../../../selection';
 import { keyCodes, delay, isIosDevice } from '../../../utils';
 import { areBlocksMergeable } from '../../../utils/blocks';
 import { findNbspAfterEmptyInline, focus, isCaretAtEndOfInput, isCaretAtFirstLine, isCaretAtLastLine, isCaretAtStartOfInput } from '../../../utils/caret/index';
-import { EDITABLE_INPUT_SELECTOR, HEADER_TOOL_NAME, LIST_TOOL_NAME, QUOTE_TOOL_NAME } from '../constants';
+import { DATABASE_TOOL_NAME, EDITABLE_INPUT_SELECTOR, HEADER_TOOL_NAME, LIST_TOOL_NAME, QUOTE_TOOL_NAME } from '../constants';
 import { deliverOnSubmit } from '../../../utils/on-submit';
 import { horizontalArrowIntent, keyCodeFromEvent } from '../utils/keyboard';
 import { findAllOwn, findOwn } from '../../../utils/own-element';
 import { applyDirectedSpanningSelection, getEditingHost } from '../../../selection/cross-block-range';
 
 import { BlockEventComposer } from './__base';
-import { canOutdent, getAdoptedSiblings, getIndentTarget } from './structural-siblings';
+import { canOutdent, getAdoptedSiblings, getIndentTarget, getVisiblePrecedingSibling } from './structural-siblings';
 import { carriesReadOnly } from '../../../utils/read-only-blocks';
-import { hiddenAncestors } from '../../blockManager/new-block-placement';
+import { hiddenAncestors, isHiddenInTree } from '../../blockManager/new-block-placement';
 import { SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 
 /**
@@ -862,7 +862,7 @@ export class KeyboardNavigation extends BlockEventComposer {
    */
   public handleBackspace(event: KeyboardEvent): void {
     const { BlockManager, Caret } = this.Blok;
-    const { currentBlock, previousBlock } = BlockManager;
+    const { currentBlock } = BlockManager;
 
     if (currentBlock === undefined) {
       return;
@@ -918,8 +918,17 @@ export class KeyboardNavigation extends BlockEventComposer {
      *
      * Skip this guard for table cell blocks — they use a separate mechanism.
      */
-    const hasNoPreviousSiblingInParent = previousBlock === null ||
-      previousBlock.parentId !== currentBlock.parentId;
+    const previousSibling = this.previousSiblingOf(currentBlock);
+    const hasNoPreviousSiblingInParent = previousSibling === null;
+    /**
+     * The line the user sees above: the last visible block of the previous
+     * sibling (the last line of columns or an open toggle, a collapsed
+     * toggle's own title). Flat order alone can land in a hidden block.
+     */
+    const previousBlock = previousSibling === null
+      ? BlockManager.previousBlock
+      : this.lineAbove(currentBlock, previousSibling);
+    const previousIsNested = previousBlock !== null && previousBlock.parentId !== currentBlock.parentId;
 
     if (currentBlock.parentId != null && !this.isCurrentBlockACellLine && hasNoPreviousSiblingInParent) {
       /**
@@ -1047,7 +1056,7 @@ export class KeyboardNavigation extends BlockEventComposer {
      */
     const previousReadOnly = this.isReadOnly(previousBlock);
 
-    if (previousBlock.isEmpty && !previousReadOnly) {
+    if (previousBlock.isEmpty && !previousReadOnly && !previousIsNested) {
       if (!currentBlock.isEmpty && !previousBlock.tool.isDefault && areBlocksMergeable(previousBlock, currentBlock)) {
         this.mergeBlocks(previousBlock, currentBlock);
 
@@ -1065,14 +1074,32 @@ export class KeyboardNavigation extends BlockEventComposer {
     if (currentBlock.isEmpty) {
       void BlockManager.removeBlock(currentBlock);
 
-      const newCurrentBlock = BlockManager.currentBlock;
+      // A database never shows its rows' lines on the page (an open row is in
+      // the peek, its layout in a hidden pool); a table does show its cells.
+      const database = previousIsNested ? this.selfPlacingOwnerBelow(previousBlock, currentBlock) : null;
 
-      newCurrentBlock && Caret.setToBlock(newCurrentBlock, Caret.positions.END);
+      // The line above is a table or database only when none of its own lines show.
+      if (SELF_PLACING_PARENTS.has(previousBlock.name)) {
+        this.Blok.BlockSelection.selectBlock(previousBlock);
+      } else if (database !== null && database.name === DATABASE_TOOL_NAME) {
+        this.Blok.BlockSelection.selectBlock(database);
+      } else {
+        Caret.setToBlock(previousBlock, Caret.positions.END);
+      }
 
       return;
     }
 
     if (previousReadOnly) {
+      return;
+    }
+
+    /** Text never merges into a table cell or a database from outside it. */
+    const closedOwner = previousIsNested ? this.selfPlacingOwnerBelow(previousBlock, currentBlock) : null;
+
+    if (closedOwner !== null) {
+      this.Blok.BlockSelection.selectBlock(closedOwner);
+
       return;
     }
 
@@ -1086,10 +1113,66 @@ export class KeyboardNavigation extends BlockEventComposer {
      * Backspace deletes it, rather than silently parking the caret at its end.
      */
     if (bothBlocksMergeable) {
-      this.mergeBlocks(previousBlock, currentBlock);
+      this.mergeBlocks(previousBlock, currentBlock, false, previousIsNested);
     } else {
       this.Blok.BlockSelection.selectBlock(previousBlock);
     }
+  }
+
+  /**
+   * Whether `block` has children and no text field of its own (a callout,
+   * columns, tabs), so merging it into the line above would throw it away.
+   * @param block - the block after the caret
+   */
+  private isChildrenOnlyContainer(block: Block): boolean {
+    return block.contentIds.length > 0 &&
+      block.inputs.every(input => input.closest('[data-blok-id]') !== block.holder);
+  }
+
+  /**
+   * The block before `block` under the same parent, by the tree: columns or a
+   * toggle before it count, though their last line comes first in flat order.
+   * @param block - the current block
+   */
+  private previousSiblingOf(block: Block): Block | null {
+    return getVisiblePrecedingSibling(this.Blok.BlockManager, block);
+  }
+
+  /**
+   * The last visible block from `sibling` down to just before `block`: the
+   * line drawn right above `block`. Skips blocks in a collapsed toggle, an
+   * inactive tab or a comment thread. Falls back to `sibling` itself.
+   * @param block - the block the caret is in
+   * @param sibling - its previous sibling
+   */
+  private lineAbove(block: Block, sibling: Block): Block {
+    const { BlockManager } = this.Blok;
+    const getBlock = (id: string): Block | undefined => BlockManager.getBlockById(id);
+    if (sibling === BlockManager.previousBlock) {
+      return sibling;
+    }
+
+    const between = BlockManager.blocks.slice(BlockManager.getBlockIndex(sibling) + 1, BlockManager.getBlockIndex(block));
+
+    return between.reverse().find(candidate => !isHiddenInTree(candidate, getBlock)) ?? sibling;
+  }
+
+  /**
+   * The table or database that holds `target` and not `block`, if any.
+   * @param target - the line above `block`
+   * @param block - the block the caret is in
+   */
+  private selfPlacingOwnerBelow(target: Block, block: Block): Block | null {
+    const { BlockManager } = this.Blok;
+    const parentOf = (child: Block): Block | undefined =>
+      child.parentId === null ? undefined : BlockManager.getBlockById(child.parentId);
+    // Keeps the outermost owner below `block`'s parent.
+    const walk = (cursor: Block | undefined, owner: Block | null): Block | null =>
+      cursor === undefined || cursor.id === block.parentId
+        ? owner
+        : walk(parentOf(cursor), SELF_PLACING_PARENTS.has(cursor.name) ? cursor : owner);
+
+    return walk(parentOf(target), null);
   }
 
   /**
@@ -1168,6 +1251,21 @@ export class KeyboardNavigation extends BlockEventComposer {
     }
 
     /**
+     * A next block made only of child blocks (a callout, columns) is never
+     * merged away: an empty line before it goes, and the caret steps into it.
+     */
+    if (this.isChildrenOnlyContainer(nextBlock)) {
+      if (currentBlock.isEmpty) {
+        void BlockManager.removeBlock(currentBlock);
+      }
+
+      Caret.setToBlock(nextBlock, Caret.positions.START);
+      this.closeToolbarIfNotInTableCell();
+
+      return;
+    }
+
+    /**
      * If next Block is empty, it should be removed just like a character
      */
     const nextReadOnly = this.isReadOnly(nextBlock);
@@ -1212,9 +1310,7 @@ export class KeyboardNavigation extends BlockEventComposer {
        * When there is no previous sibling in the same parent, do nothing to prevent the cursor
        * from exiting the toggle after the flat-array index is decremented past the parent block.
        */
-      const prevBlock = BlockManager.previousBlock;
-
-      const hasNoPrevSiblingInParent = prevBlock === null || prevBlock.parentId !== currentBlock.parentId;
+      const hasNoPrevSiblingInParent = this.previousSiblingOf(currentBlock) === null;
 
       if (currentBlock.parentId !== null && hasNoPrevSiblingInParent) {
         // A column's sole empty child collapses the column itself rather than
@@ -1228,14 +1324,8 @@ export class KeyboardNavigation extends BlockEventComposer {
 
       void BlockManager.removeBlock(currentBlock);
 
-      /**
-       * After removing current block, the next block (if any) should become current.
-       * Use Caret to position cursor at the start of the next block.
-       * Then close toolbar to prevent it from staying open on the removed block.
-       */
-      const newCurrentBlock = BlockManager.currentBlock;
-
-      newCurrentBlock && Caret.setToBlock(newCurrentBlock, Caret.positions.START);
+      // The next line moves up into the removed line's place, caret at its start.
+      Caret.setToBlock(nextBlock, Caret.positions.START);
       this.closeToolbarIfNotInTableCell();
 
       return;
@@ -1259,17 +1349,24 @@ export class KeyboardNavigation extends BlockEventComposer {
    * @param targetBlock - to which Block we want to merge
    * @param blockToMerge - what Block we want to merge
    */
-  private mergeBlocks(targetBlock: Block, blockToMerge: Block, restoreCaretToStart = false): void {
+  private mergeBlocks(targetBlock: Block, blockToMerge: Block, restoreCaretToStart = false, acrossParents = false): void {
     const { BlockManager, Caret } = this.Blok;
 
-    if (targetBlock.lastInput === undefined) {
+    // lastInput also counts child blocks' inputs, which a collapsed toggle hides.
+    const ownInputs = targetBlock.inputs.filter(input => input.closest('[data-blok-id]') === targetBlock.holder);
+    const joinInput = ownInputs.at(-1) ?? targetBlock.lastInput;
+
+    if (joinInput === undefined) {
       return;
     }
 
-    focus(targetBlock.lastInput, false);
+    focus(joinInput, false);
 
-    BlockManager
-      .mergeBlocks(targetBlock, blockToMerge)
+    const merging = acrossParents
+      ? BlockManager.mergeBlocks(targetBlock, blockToMerge, { acrossParents })
+      : BlockManager.mergeBlocks(targetBlock, blockToMerge);
+
+    merging
       .then(() => {
         // For a merge INTO an empty target (forward-Delete "upper wins"), the
         // pre-merge focus() anchored the caret on the empty input that the merge

@@ -122,6 +122,11 @@ export const QUOTE_PATTERN = /^"\s([\s\S]*)$/;
 export const CODE_TOOL_NAME = 'code';
 
 /**
+ * Tool name for database blocks.
+ */
+export const DATABASE_TOOL_NAME = 'database';
+
+/**
  * Regex pattern for detecting code block shortcuts.
  * Matches ``` on its own — like the "---" divider, no trailing space is required;
  * the code block fires on the third backtick. An optional trailing space plus

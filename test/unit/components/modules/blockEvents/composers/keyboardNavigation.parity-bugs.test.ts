@@ -71,6 +71,7 @@ const createBlock = (overrides: Partial<Block> = {}): Block => {
     isEmpty: false,
     hasMedia: false,
     mergeable: true,
+    contentIds: [],
     updateCurrentInput: vi.fn(),
     save: vi.fn(() => Promise.resolve({})),
     render: vi.fn(),

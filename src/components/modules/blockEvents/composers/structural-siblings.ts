@@ -35,6 +35,35 @@ export const getPrecedingSibling = (BlockManager: BlockManager, block: Block): B
   return null;
 };
 
+/**
+ * The nearest block before `block` under the same parent that the user can
+ * see, for Backspace and Delete. Skips a collapsed or inactive sibling and a
+ * comment thread (core hides its holder). Never an indent target: Tab uses
+ * {@link getIndentTarget}.
+ * @param BlockManager - the BlockManager module
+ * @param block - the current block: the fast path reads BlockManager.previousBlock
+ */
+export const getVisiblePrecedingSibling = (BlockManager: BlockManager, block: Block): Block | null => {
+  const isHidden = (candidate: Block): boolean =>
+    candidate.isAnnotation || candidate.holder.hasAttribute('hidden') || candidate.holder.classList.contains('hidden');
+  const flat = BlockManager.previousBlock;
+
+  // Fast path: the flat previous block is usually the sibling itself.
+  if (flat === null || flat.id === block.parentId) {
+    return null;
+  }
+
+  if (flat.parentId === block.parentId && !isHidden(flat)) {
+    return flat;
+  }
+
+  const preceding = BlockManager.blocks.slice(0, BlockManager.getBlockIndex(block)).reverse();
+  const parentAt = preceding.findIndex(candidate => candidate.id === block.parentId);
+  const inParent = parentAt === -1 ? preceding : preceding.slice(0, parentAt);
+
+  return inParent.find(candidate => candidate.parentId === block.parentId && !isHidden(candidate)) ?? null;
+};
+
 const isUnderSelfPlacingParent = (BlockManager: BlockManager, block: Block): boolean => {
   const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
 

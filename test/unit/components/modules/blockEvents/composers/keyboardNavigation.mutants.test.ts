@@ -1634,7 +1634,9 @@ describe('KeyboardNavigation — Delete empty-block variants', () => {
     harness.nav.handleDelete(createKeyboardEvent({ key: 'Delete', keyCode: keyCodes.DELETE }));
 
     expect(harness.removeBlock.mock.calls[0][0]).toBe(currentBlock);
-    expect(harness.setToBlock.mock.calls[0][0]).toBe(survivor);
+    // Not BlockManager.currentBlock: after a removal that is the flat previous block.
+    expect(harness.setToBlock.mock.calls[0][0]).toBe(nextBlock);
+    expect(harness.setToBlock.mock.calls[0][1]).toBe('start');
     // Once for the destructive Delete itself, once after the block is gone.
     expect(harness.toolbarClose).toHaveBeenCalledTimes(2);
   });

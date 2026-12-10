@@ -59,7 +59,7 @@ test.describe('callout: turn into keeps line breaks and bold', () => {
     await page.waitForFunction(() => typeof window.Blok === 'function');
   });
 
-  test('typing /callout after formatted text keeps its line break and bold', async ({ page }) => {
+  test('turning formatted text into a callout from "/callout" keeps its line break and bold', async ({ page }) => {
     await createBlok(page, [
       // Ends with ".": a "/" right after a letter stays plain text.
       { id: 'p', type: 'paragraph', data: { text: 'Line one<br>Line <b>bold</b> two.' } },
@@ -70,7 +70,8 @@ test.describe('callout: turn into keeps line breaks and bold', () => {
     await editable.click();
     await page.keyboard.press('ControlOrMeta+End');
     await page.keyboard.type('/callout');
-    await page.keyboard.press('Enter');
+    // The second row, "Callout · Turn into", converts the line; the first inserts below.
+    await page.locator('[data-blok-item-name="callout-turn-into"]').click();
 
     // Blok stores bold as <strong> once the text has been through the editable.
     await expect.poll(() => savedCalloutBody(page)).toEqual(['paragraph:Line one<br>Line <strong>bold</strong> two.']);

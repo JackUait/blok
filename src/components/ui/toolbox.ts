@@ -354,6 +354,22 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   private hiddenSectionHeaders = new Set<string>();
 
   /**
+   * Tools whose entry gets a second "<Tool> · Turn into" row while searching.
+   * Notion has one for every type; Blok has it for the callout so far.
+   * With such a row, the plain row always inserts and the Turn into row converts.
+   */
+  private static readonly TURN_INTO_ROW_TOOLS: ReadonlySet<string> = new Set(['callout']);
+
+  /** Selects a block, as a whole, the way the block menu's Turn into leaves it. */
+  private readonly selectBlock: ((block: BlockAPI) => void) | undefined;
+
+  /** Popover names of the "· Turn into" rows. */
+  private turnIntoEntryNames: string[] = [];
+
+  /** Whether the block the menu opened in can be turned into another type. */
+  private canTurnIntoHere = false;
+
+  /**
    * Toolbox constructor
    * @param options - available parameters
    * @param options.api - Blok API methods
@@ -362,7 +378,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param options.triggerElement - Element relative to which the popover should be positioned
    * @param options.leftAlignElement - Element whose left edge is used for horizontal popover alignment
    */
-  constructor({ api, tools, i18nLabels, i18n, triggerElement, leftAlignElement, listboxId }: {
+  constructor({ api, tools, i18nLabels, i18n, triggerElement, leftAlignElement, listboxId, selectBlock }: {
     api: API;
     tools: ToolsCollection<BlockToolAdapter>;
     i18nLabels: Record<ToolboxTextLabelsKeys, string>;
@@ -370,8 +386,11 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     triggerElement?: HTMLElement;
     leftAlignElement?: HTMLElement;
     listboxId?: string;
+    selectBlock?: (block: BlockAPI) => void;
   }) {
     super();
+
+    this.selectBlock = selectBlock;
 
     this.api = api;
     this.tools = tools;
@@ -517,6 +536,13 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
      * color (paragraph, header, …). Show them just for those; hide otherwise.
      */
     this.toggleColorCommandsHidden(!this.blockSupportsBlockColor(currentBlock));
+
+    /**
+     * "· Turn into" rows show only for a typed query, and only where the block
+     * can become another type (a text block, not an image or a table).
+     */
+    this.canTurnIntoHere = this.blockTurnsIntoOthers(currentBlock);
+    this.syncTurnIntoRows('');
 
     /**
      * Always anchor the popover to a rect derived from the current context,
@@ -1034,6 +1060,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       };
     };
 
+    const turnIntoNames: string[] = [];
     const entriesWithSections = this.toolsToBeDisplayed
       .reduce<SectionedToolboxEntry[]>((acc, tool) => {
         const { toolbox } = tool;
@@ -1057,6 +1084,25 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
             name: item.name ?? tool.name,
             section,
           });
+
+          if (index === 0 && Toolbox.TURN_INTO_ROW_TOOLS.has(tool.name)) {
+            const name = `${tool.name}-turn-into`;
+
+            turnIntoNames.push(name);
+            acc.push({
+              params: {
+                ...params,
+                name,
+                secondaryLabel: '',
+                searchSuffix: this.i18n.t('popover.convertTo'),
+                onActivate: (): void => {
+                  void this.turnCurrentBlockInto(tool.name);
+                },
+              },
+              name,
+              section,
+            });
+          }
         });
 
         return acc;
@@ -1065,6 +1111,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.sectionEntryNames = new Map();
     this.hiddenEntryNames = new Set();
     this.hiddenSectionHeaders = new Set();
+    this.turnIntoEntryNames = turnIntoNames;
 
     /**
      * Sectioning is opt-in per entry: with no declared sections the toolbox
@@ -1544,7 +1591,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
        * current text (no conversionConfig) make convert() throw; those fall
        * through to the insert-sibling path below so the tool is still created.
        */
-      const convertedBlock = hasTypedSlashQuery
+      // A tool with its own Turn into row converts only from that row.
+      const convertedBlock = hasTypedSlashQuery && !Toolbox.TURN_INTO_ROW_TOOLS.has(toolName)
         ? await this.convertCurrentBlockInPlace(
           currentBlock.id,
           toolName,
@@ -1611,6 +1659,41 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
      * Pass setExplicitlyClosed: false so the toolbar can show again on hover after toolbox insertion
      */
     this.api.toolbar.close({ setExplicitlyClosed: false });
+  }
+
+  /**
+   * The "<Tool> · Turn into" row: the block the menu opened in becomes the
+   * tool, keeping its text without the "/query", and ends selected, as in Notion.
+   * A block that cannot convert gets the plain row's insert instead.
+   * @param toolName - the tool to turn the block into
+   */
+  private async turnCurrentBlockInto(toolName: string): Promise<void> {
+    const currentBlock = this.api.blocks.getBlockByIndex(this.api.blocks.getCurrentBlockIndex());
+
+    if (currentBlock === undefined) {
+      return;
+    }
+
+    const contentEditable = currentBlock.holder.querySelector<HTMLElement>('[contenteditable="true"]:not([data-blok-mutation-free])');
+
+    if (contentEditable !== null) {
+      // With no "/" (the + button) the whole text is the query.
+      const span = this.openedWithSlash
+        ? this.resolveSlashQuerySpan(contentEditable)
+        : { start: 0, end: (contentEditable.textContent ?? '').length };
+
+      this.stripSlashQuery(contentEditable, span);
+    }
+
+    try {
+      const converted = await this.api.blocks.convert(currentBlock.id, toolName);
+
+      this.emit(ToolboxEvent.BlockAdded, { block: converted });
+      this.api.toolbar.close({ setExplicitlyClosed: false });
+      this.selectBlock?.(converted);
+    } catch (_error) {
+      await this.insertBlock(toolName);
+    }
   }
 
   /**
@@ -1856,8 +1939,36 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       );
     }
 
+    this.syncTurnIntoRows(query);
     this.popover?.filterItems(query);
   };
+
+  /**
+   * Shows the "· Turn into" rows only while a query is typed, as in Notion,
+   * and never for a tool the menu hides here.
+   * @param query - the text typed after "/"
+   */
+  private syncTurnIntoRows(query: string): void {
+    for (const name of this.turnIntoEntryNames) {
+      const toolName = name.slice(0, -'-turn-into'.length);
+      const hidden = query.trim() === '' || !this.canTurnIntoHere || this.restrictedToolNames.includes(toolName);
+
+      if (hidden !== this.hiddenEntryNames.has(name)) {
+        this.toggleEntryHidden(name, hidden);
+      }
+    }
+    this.syncSectionHeadersHidden();
+  }
+
+  /**
+   * Whether a block can be turned into another type: its tool exports text.
+   * @param block - the block the menu opened in
+   */
+  private blockTurnsIntoOthers(block: BlockAPI | undefined): boolean {
+    const tool = block === undefined ? undefined : this.tools.get(block.name);
+
+    return tool?.conversionConfig?.export !== undefined;
+  }
 
   /**
    * Wraps the "/" right before the caret in a pill span, when the block holds

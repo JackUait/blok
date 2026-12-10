@@ -1627,6 +1627,14 @@ export class Toolbar extends Module<ToolbarNodes> {
       i18n: this.Blok.I18n,
       triggerElement: this.nodes.plusButton,
       listboxId: TOOLBOX_POPOVER_ID,
+      selectBlock: (block) => {
+        const target = this.Blok.BlockManager.getBlockById(block.id);
+
+        if (target !== undefined) {
+          this.Blok.BlockSelection.clearSelection();
+          this.Blok.BlockSelection.selectBlock(target);
+        }
+      },
     });
 
     this.toolboxInstance.on(ToolboxEvent.Opened, () => {

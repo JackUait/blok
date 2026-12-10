@@ -213,7 +213,7 @@ const domSnapshot = (root: HTMLElement): unknown[] => {
       // Written by hierarchy.ts reindent; main.css indents with them and reads unset as 0.
       blockDepth: holder.style.getPropertyValue('--_blok-block-depth').replace(/^0$/, ''),
       slotDepth: holder.style.getPropertyValue('--_blok-slot-depth').replace(/^0$/, ''),
-      hidden: holder.hidden || holder.style.display === 'none',
+      hidden: holder.hidden || holder.classList.contains('hidden') || holder.style.display === 'none',
       toolRoot: toolRoot?.tagName ?? null,
       attrs,
     };
@@ -252,6 +252,14 @@ export const bootExact = async (
   }) as unknown as ExactEditor;
 
   await editor.isReady;
+  // A loaded toggle starts collapsed; isOpen: true fixtures open as personal state, no undo step.
+  for (const block of blocks) {
+    const toggleLike = block.type === 'toggle' || (block.type === 'header' && block.data?.isToggleable === true);
+
+    if (toggleLike && block.data?.isOpen === true && block.id !== undefined) {
+      (editor.blocks.getById(block.id) as { call?: (m: string) => void } | null)?.call?.('expand');
+    }
+  }
   await settle();
   editor.module.yjsManager.stopCapturing();
 

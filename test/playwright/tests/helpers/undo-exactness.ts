@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 
 import { expect, gotoTestPage } from './shared-page';
+import { openFixtureToggles } from './toggle-open';
 
 /**
  * Whole-document undo exactness for real gestures. Same three layers as
@@ -58,6 +59,8 @@ export const mountExact = async (
     window.blokInstance = blok;
     await blok.isReady;
   }, { list: blocks, extra: config });
+  // A loaded toggle starts collapsed; isOpen: true fixtures open as personal state, no undo step.
+  await openFixtureToggles(page, { blocks });
   await pause(page);
 };
 
@@ -132,7 +135,7 @@ export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evalua
       // Written by hierarchy.ts reindent; main.css indents with them and reads unset as 0.
       blockDepth: holder.style.getPropertyValue('--_blok-block-depth').replace(/^0$/, ''),
       slotDepth: holder.style.getPropertyValue('--_blok-slot-depth').replace(/^0$/, ''),
-      hidden: holder.hidden || holder.style.display === 'none',
+      hidden: holder.hidden || holder.classList.contains('hidden') || getComputedStyle(holder).display === 'none',
       toolRoot: content?.firstElementChild?.tagName ?? null,
       attrs,
     };

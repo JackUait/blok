@@ -133,27 +133,50 @@ export function getPointFromPointerEvent(event: Event): { x: number; y: number }
 
 /**
  * Maps a hit block wrapper to the wrapper that owns the toolbar: cell blocks
- * anchor their table, a child-toolbar container's first child anchors the
- * container block, everything else anchors itself.
+ * anchor their table, a block on a callout's first row anchors the callout,
+ * everything else anchors itself.
  * @param wrapper - the block wrapper the pointer resolved to
  */
 function resolveWrapper(wrapper: Element): HoveredBlockResolution {
   const cellContainer = wrapper.closest(CELL_BLOCKS_SELECTOR);
 
-  if (cellContainer !== null) {
-    const tableWrapper = cellContainer.closest(BLOCK_WRAPPER_SELECTOR);
-
-    return tableWrapper !== null ? { kind: 'block', wrapper: tableWrapper } : { kind: 'none' };
+  if (cellContainer === null) {
+    return { kind: 'block', wrapper: liftToFirstLineOwner(wrapper) };
   }
 
-  const childToolbarContainer = wrapper.closest(CHILD_TOOLBAR_SELECTOR);
-  const isFirstChildOfContainer = childToolbarContainer !== null
-    && findChildToolbarLine(childToolbarContainer) === wrapper;
-  const parentWrapper = isFirstChildOfContainer
-    ? childToolbarContainer.closest(BLOCK_WRAPPER_SELECTOR)
-    : null;
+  const tableWrapper = cellContainer.closest(BLOCK_WRAPPER_SELECTOR);
 
-  return { kind: 'block', wrapper: parentWrapper ?? wrapper };
+  return tableWrapper !== null ? { kind: 'block', wrapper: liftToFirstLineOwner(tableWrapper) } : { kind: 'none' };
+}
+
+/**
+ * How far below the top of a callout's line a nested block may start and
+ * still sit on that line. Side-by-side blocks (columns) start within a pixel
+ * or two of it; a block stacked under another starts a whole line lower.
+ */
+const FIRST_ROW_SLACK_PX = 8;
+
+/**
+ * A block on the first row of a [data-blok-child-toolbar] container (the
+ * callout's own line) anchors the container block instead. That covers the
+ * line block itself and anything nested in it that starts on the same row,
+ * such as the first block of every column. Repeats for a callout whose first
+ * row is itself on an outer callout's first row.
+ * @param wrapper - the block wrapper the pointer resolved to
+ */
+function liftToFirstLineOwner(wrapper: Element): Element {
+  const container = wrapper.parentElement?.closest(CHILD_TOOLBAR_SELECTOR) ?? null;
+  const line = container === null ? null : findChildToolbarLine(container);
+  const owner = container?.closest(BLOCK_WRAPPER_SELECTOR) ?? null;
+
+  if (line === null || owner === null || !line.contains(wrapper)) {
+    return wrapper;
+  }
+
+  const onFirstRow = line === wrapper
+    || wrapper.getBoundingClientRect().top - line.getBoundingClientRect().top < FIRST_ROW_SLACK_PX;
+
+  return onFirstRow ? liftToFirstLineOwner(owner) : wrapper;
 }
 
 /**

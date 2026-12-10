@@ -30,6 +30,9 @@ const EXEMPTIONS: Record<string, string> = {
   'tools/file/preview-modal.ts » sandbox':
     'PDF blob preview. Chrome blocks its PDF viewer in every sandboxed frame, so the frame has none. ' +
     'The bytes are re-typed application/pdf first, which runs no script in Chrome, Firefox or WebKit.',
+  'playground/mascot-gallery.ts » sandbox':
+    'Dev playground only, never shipped. The frame is our own page and reads window.parent.document, ' +
+    'so it must share the origin; it also saves and copies PNGs. A sandbox would break all three.',
 };
 
 /** Tokens that would let a generic page out of its box. A prefix match also catches the -by-user-activation forms. */

@@ -61,6 +61,14 @@ describe('playground Mascots page — gallery', () => {
     expect(frames[0].title).toBe('Saved 3D looks of Blok');
   });
 
+  it('sends no referrer from the frame', () => {
+    const container = document.createElement('div');
+
+    renderMascotGallery({ container });
+
+    expect(container.querySelector('iframe')?.getAttribute('referrerpolicy')).toBe('no-referrer');
+  });
+
   it('keeps the four saved looks, the favorite first, all in blue', () => {
     const saved = [...frame.matchAll(/\{ look: '(\w+)', name: '([^']+)', color: '(\w+)'/g)].map((m) => [m[1], m[2], m[3]]);
 

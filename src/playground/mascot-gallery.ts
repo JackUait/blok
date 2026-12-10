@@ -19,6 +19,7 @@ export const renderMascotGallery = ({ container }: MascotGalleryOptions): void =
 
   frame.setAttribute('data-mascot-frame', '');
   frame.title = 'Saved 3D looks of Blok';
+  frame.setAttribute('referrerpolicy', 'no-referrer');
   // The frame owns WebGL and three.js, so the playground loads neither until this page opens.
   frame.src = '/src/playground/mascots-frame.html';
 

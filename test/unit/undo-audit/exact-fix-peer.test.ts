@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { OutputBlockData } from '../../../types';
 import { DocumentStore } from '../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../src/components/modules/yjs/serializer';
-import { bootExact, expectExactUndo, P, settle, type Booted } from './helpers/exactness';
+import { bootExact, expectExactUndo, P, settle, sleep, type Booted } from './helpers/exactness';
 
 /**
  * A document seeded by another client: the first local edit must undo to the
@@ -19,6 +19,7 @@ interface Rich {
       encodeStateAsUpdate: (sv?: Uint8Array) => Uint8Array;
       getStateVector: () => Uint8Array;
       stopCapturing: () => void;
+      addBlock: (block: OutputBlockData, index?: number) => unknown;
     };
     collaboration?: Record<string, unknown>;
   };
@@ -35,6 +36,19 @@ const pushPeer = async (b: Booted, peer: DocumentStore): Promise<void> => {
 const pullPeer = (b: Booted, peer: DocumentStore): void => {
   peer.applyRemoteUpdate(rich(b).module.yjsManager.encodeStateAsUpdate(peer.getStateVector()));
 };
+
+/** The peer renames c1 and, in the same task, the user here ticks its box. */
+const checkWhilePeerRewrites = async (b: Booted, peer: DocumentStore): Promise<void> => {
+  const yjs = rich(b).module.yjsManager;
+
+  peer.updateBlockData('c1', 'text', 'task two');
+  yjs.applyRemoteUpdate(peer.encodeStateAsUpdate(yjs.getStateVector()), 'peer');
+  b.root.querySelector<HTMLInputElement>('[data-blok-id="c1"] input[type="checkbox"]')?.click();
+  await settle();
+  // Past the settling and coalescing windows.
+  await sleep(1500);
+};
+const dataOf = (b: Booted, id: string): unknown => b.editor.module.yjsManager.toJSON().find(block => block.id === id)?.data;
 
 const OUT = P('out', 'outside');
 const DB_SCHEMA = [
@@ -115,6 +129,44 @@ describe('peer-seeded documents: undo exactness', () => {
 
     expect(c1?.type).toBe('header');
     expect(c1?.data).toHaveProperty('level');
+  });
+
+  it('a box checked here while a peer rewrites the same item reaches the shared document', async () => {
+    booted = await bootExact([]);
+    const b = booted;
+
+    vi.spyOn(rich(b).module.collaboration as { isEnabled: boolean }, 'isEnabled', 'get').mockReturnValue(true);
+    const peer = new DocumentStore(new YBlockSerializer());
+
+    peers.push(peer);
+    pullPeer(b, peer);
+    peer.fromJSON([{ id: 'c1', type: 'list', data: { text: 'task', style: 'checklist' } }, OUT]);
+    await pushPeer(b, peer);
+
+    await checkWhilePeerRewrites(b, peer);
+
+    expect(dataOf(b, 'c1')).toMatchObject({ text: 'task two', checked: true });
+  });
+
+  it('a box checked on this user\'s own block, after a render from the shared document, reaches it', async () => {
+    booted = await bootExact([OUT]);
+    const b = booted;
+
+    vi.spyOn(rich(b).module.collaboration as { isEnabled: boolean }, 'isEnabled', 'get').mockReturnValue(true);
+    // Written by this client, so no peer brings it in: only the render below shows it.
+    rich(b).module.yjsManager.addBlock({ id: 'c1', type: 'list', data: { text: 'task', style: 'checklist' } }, 0);
+    // New messages repaint every block from the shared document.
+    await (b.editor as unknown as { i18n: { update: (o: { messages: Record<string, string> }) => Promise<void> } }).i18n.update({ messages: {} });
+    await settle();
+    expect(b.root.querySelector('[data-blok-id="c1"] input[type="checkbox"]'), 'the render shows the block').not.toBeNull();
+
+    const peer = new DocumentStore(new YBlockSerializer());
+
+    peers.push(peer);
+    pullPeer(b, peer);
+    await checkWhilePeerRewrites(b, peer);
+
+    expect(dataOf(b, 'c1')).toMatchObject({ text: 'task two', checked: true });
   });
 
   it('a block that throws while a peer\'s batch renders becomes a stub, keeps its record and drops no sibling', async () => {

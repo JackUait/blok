@@ -458,10 +458,12 @@ export class BlockManager extends Module {
   private readonly emittedDataKeys = new WeakMap<Block, Set<string>>();
 
   /**
-   * Blocks whose keys are only recorded (see `normalizeBlockData`): another
-   * client authored them, so this editor never adds a key on its own.
+   * Per block whose keys are only recorded (see `normalizeBlockData`): the
+   * defaults its save() added that the document lacked, as JSON. The editor's
+   * own untracked writes skip exactly these values. Any other value is a
+   * user's edit (a replayed one too), and dropping it loses it for peers.
    */
-  private readonly recordOnlyBlockIds = new Set<string>();
+  private readonly recordedDefaults = new Map<string, Map<string, string>>();
 
   /** Blocks with a buffered write that is an edit, so its flush stamps lastEditedAt/By. */
   private readonly editsAwaitingFlush = new Set<string>();
@@ -609,7 +611,7 @@ export class BlockManager extends Module {
         Caret: this.Blok.Caret,
         I18n: this.Blok.I18n,
         eventsDispatcher: this.eventsDispatcher,
-        isRecordOnly: (blockId) => this.recordOnlyBlockIds.has(blockId),
+        isRecordedDefault: (blockId, key, value) => this.isRecordedDefault(blockId, key, value),
         stampBlockEdit: (blockId) => {
           const block = this.getBlockById(blockId);
 
@@ -2843,7 +2845,6 @@ export class BlockManager extends Module {
    */
   public normalizeBlockData(block: Block, options?: { onlyMissingKeys?: boolean; recordOnly?: boolean; joinTypeStep?: boolean }): void {
     if (options?.recordOnly === true) {
-      this.recordOnlyBlockIds.add(block.id);
       void this.syncBlockDataToYjs(block, { untracked: true, normalize: 'record' });
 
       return;
@@ -2956,6 +2957,9 @@ export class BlockManager extends Module {
 
     if (options?.normalize === 'record') {
       this.recordEmittedKeys(block, savedKeys);
+      this.recordedDefaults.set(block.id, new Map(savedKeys
+        .filter((key) => seenKeys !== undefined && !seenKeys.has(key))
+        .map((key) => [key, JSON.stringify(data[key])])));
       // Stands in for the write-back the settling window waits for (see
       // `flushBlockDataWrites`), so the user's next edit is an undo step.
       this.yjsSync.settleMaterialization(block.id);
@@ -3061,8 +3065,7 @@ export class BlockManager extends Module {
     const documentData = this.Blok.YjsManager.getBlockById(block.id)?.get('data');
     const emitted = this.recordEmittedKeys(block, options.savedKeys);
     // A local step that set the block's type (a convert) still owns its defaults.
-    const addsToRecordOnly = options.isMaterializing && options.derivedFrom === undefined && options.joinTypeStep !== true
-      && this.recordOnlyBlockIds.has(block.id);
+    const ownWrite = options.isMaterializing && options.derivedFrom === undefined && options.joinTypeStep !== true;
 
     const write = (): void => {
       for (const [key, value] of entries) {
@@ -3076,7 +3079,7 @@ export class BlockManager extends Module {
 
         // The editor's own write must not add a default to a block another
         // client authored: undo cannot take it back, and it races the author.
-        if (addsToRecordOnly && !(documentData instanceof YMap && documentData.has(key))) {
+        if (ownWrite && !(documentData instanceof YMap && documentData.has(key)) && this.isRecordedDefault(block.id, key, value)) {
           continue;
         }
 
@@ -3162,6 +3165,19 @@ export class BlockManager extends Module {
     }
 
     return dataChangedRef.value;
+  }
+
+  /**
+   * Whether `value` is the default a record-only save of the block added for
+   * `key` (see `recordedDefaults`).
+   * @param blockId - id of the block
+   * @param key - top-level data key
+   * @param value - the value about to be written
+   */
+  private isRecordedDefault(blockId: string, key: string, value: unknown): boolean {
+    const recorded = this.recordedDefaults.get(blockId)?.get(key);
+
+    return recorded !== undefined && recorded === JSON.stringify(value);
   }
 
   /**

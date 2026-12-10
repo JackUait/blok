@@ -457,6 +457,12 @@ export class BlockManager extends Module {
    */
   private readonly emittedDataKeys = new WeakMap<Block, Set<string>>();
 
+  /**
+   * Blocks whose keys are only recorded (see `normalizeBlockData`): another
+   * client authored them, so this editor never adds a key on its own.
+   */
+  private readonly recordOnlyBlockIds = new Set<string>();
+
   /** Blocks with a buffered write that is an edit, so its flush stamps lastEditedAt/By. */
   private readonly editsAwaitingFlush = new Set<string>();
 
@@ -603,6 +609,7 @@ export class BlockManager extends Module {
         Caret: this.Blok.Caret,
         I18n: this.Blok.I18n,
         eventsDispatcher: this.eventsDispatcher,
+        isRecordOnly: (blockId) => this.recordOnlyBlockIds.has(blockId),
         stampBlockEdit: (blockId) => {
           const block = this.getBlockById(blockId);
 
@@ -2836,6 +2843,7 @@ export class BlockManager extends Module {
    */
   public normalizeBlockData(block: Block, options?: { onlyMissingKeys?: boolean; recordOnly?: boolean; joinTypeStep?: boolean }): void {
     if (options?.recordOnly === true) {
+      this.recordOnlyBlockIds.add(block.id);
       void this.syncBlockDataToYjs(block, { untracked: true, normalize: 'record' });
 
       return;
@@ -3043,6 +3051,9 @@ export class BlockManager extends Module {
 
     const documentData = this.Blok.YjsManager.getBlockById(block.id)?.get('data');
     const emitted = this.recordEmittedKeys(block, options.savedKeys);
+    // A local step that set the block's type (a convert) still owns its defaults.
+    const addsToRecordOnly = options.isMaterializing && options.derivedFrom === undefined && options.joinTypeStep !== true
+      && this.recordOnlyBlockIds.has(block.id);
 
     const write = (): void => {
       for (const [key, value] of entries) {
@@ -3051,6 +3062,12 @@ export class BlockManager extends Module {
         }
 
         if (options.onlyMissingKeys === true && documentData instanceof YMap && documentData.has(key)) {
+          continue;
+        }
+
+        // The editor's own write must not add a default to a block another
+        // client authored: undo cannot take it back, and it races the author.
+        if (addsToRecordOnly && !(documentData instanceof YMap && documentData.has(key))) {
           continue;
         }
 

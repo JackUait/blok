@@ -37,6 +37,8 @@ export interface BlockOperationsDependencies {
   eventsDispatcher: EventsDispatcher<BlokEventMap>;
   /** Runs inside the transaction of a changed data patch. */
   stampBlockEdit?: (blockId: string) => void;
+  /** Whether another client authored the block, so this editor only records its keys. */
+  isRecordOnly?: (blockId: string) => boolean;
 }
 
 /**

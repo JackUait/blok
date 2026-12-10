@@ -675,8 +675,11 @@ export class BlockMutation {
       && JSON.stringify(current[key]) === JSON.stringify(before[key]);
     const block = this.repository.getBlockById(blockId);
     const derived = block === undefined ? new Set<string>() : derivedDataKeys(block, this.repository);
+    // A block another client authored gets no default from this editor.
+    const recordOnly = this.dependencies.isRecordOnly?.(blockId) === true;
     const changed = Object.entries(composed).filter(([key, value]) => settled(key) && !derived.has(key)
-      && JSON.stringify(value) !== JSON.stringify(current[key]));
+      && JSON.stringify(value) !== JSON.stringify(current[key])
+      && !(recordOnly && !(key in current)));
     const keep = new Set([...Object.keys(composed), ...Object.keys(patch ?? {}), ...derived]);
     const stale = Object.keys(current).filter(key => !keep.has(key) && key in before && settled(key));
 

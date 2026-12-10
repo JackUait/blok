@@ -218,7 +218,11 @@ describe('mountPageTree', () => {
   });
 
   it('names its tab Pages and nothing more', () => {
-    expect(document.getElementById('pg-pages-tab')?.textContent).toBe('Pages');
+    expect(document.getElementById('pg-pages-tab')?.textContent?.trim()).toBe('Pages');
+  });
+
+  it('draws a 16px page icon on its tab, as the tabs have', () => {
+    expect(document.querySelector('#pg-pages-tab > .pg-tile__icon[aria-hidden="true"] svg')).not.toBeNull();
   });
 
   it('mounts its tab in the host it is given', () => {

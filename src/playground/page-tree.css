@@ -17,16 +17,19 @@
 
 /* The tile in the header row. */
 .pg-pages-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   box-sizing: border-box;
   height: 64px;
-  padding: 0 22px;
+  padding: 0 20px;
   border: 0;
   border-radius: 20px;
   background: #ffcf33;
   color: var(--pg-tree-ink);
-  font-family: var(--pg-display);
-  font-size: 16px;
-  font-weight: 700;
+  font-family: var(--pg-font);
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
   user-select: none;
 }

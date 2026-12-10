@@ -194,7 +194,7 @@
       gap: 10px;
       box-sizing: border-box;
       height: 64px;
-      padding: 0 22px 0 12px;
+      padding: 0 20px 0 10px;
       border-radius: 20px;
       background: var(--pg-brand);
       color: #ffffff;
@@ -210,11 +210,14 @@
       width: 44px;
       height: 44px;
     }
-    /* The eyes are cut out: they show the tile behind him. */
+    /* The eyes are cut out: they show the tile behind him. They look at the
+       pointer (src/playground/header-gaze.ts); "translate" leaves "transform" to the blink. */
     .playground-wordmark__eye {
       fill: var(--pg-brand);
       transform-box: fill-box;
       transform-origin: center;
+      translate: calc(var(--pg-gaze-x, 0) * 1px) calc(var(--pg-gaze-y, 0) * 1px);
+      transition: translate 220ms cubic-bezier(0.22, 1, 0.36, 1);
       animation: pg-blink 5.2s infinite;
     }
     @keyframes pg-blink {
@@ -224,6 +227,11 @@
     @media (prefers-reduced-motion: reduce) {
       .playground-wordmark__eye { animation: none; }
     }
+    .playground-wordmark__text {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
     .playground-wordmark__title {
       font-family: var(--pg-display);
       font-size: 20px;
@@ -231,8 +239,9 @@
       line-height: 1;
     }
     .playground-wordmark__meta {
-      font-size: 13px;
-      font-weight: 500;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1;
       color: #c3c7cc;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
@@ -293,7 +302,7 @@
       gap: 8px;
       box-sizing: border-box;
       height: 64px;
-      padding: 0 18px;
+      padding: 0 14px;
       font-size: 15px;
       font-weight: 600;
       line-height: 1.2;
@@ -324,10 +333,33 @@
       .playground-nav__pill[data-animate="true"] { transition: none !important; }
     }
 
-    @media (max-width: 860px) {
+    /* Pages, Settings and History carry a 16px icon, as the tabs do. */
+    .pg-tile__icon {
+      display: inline-flex;
+      flex: none;
+      width: 16px;
+      height: 16px;
+    }
+    .pg-tile__icon svg { width: 16px; height: 16px; display: block; }
+
+    /* The row stays one row as the window narrows: first the icons go, then
+       every tile tightens, and only then does it wrap. Widths measured on the
+       Editor tab with Pages and History showing. */
+    @media (max-width: 1549px) {
+      .playground-tab__icon,
+      .pg-tile__icon { display: none; }
+    }
+    @media (max-width: 1319px) {
+      .playground-tab { padding: 0 10px; }
+      #settings-tab,
+      .pg-pages-tab,
+      .pg-history-tile { padding: 0 16px; }
+    }
+    @media (max-width: 1199px) {
       /* The row wraps here; without the spacer the tiles pack to the left. */
       .playground-header__gap { display: none; }
-      .playground-tab__icon { display: none; }
+    }
+    @media (max-width: 860px) {
       .playground-wordmark__meta { display: none; }
     }
     /* Six tabs outgrow a phone; the tile scrolls instead of the page. */
@@ -1468,16 +1500,19 @@
 
     /* The Settings tile in the header row. */
     #settings-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       box-sizing: border-box;
       height: 64px;
-      padding: 0 22px;
+      padding: 0 20px;
       border: 0;
       border-radius: 20px;
       background: #6db3ff;
       color: var(--pg-block-ink);
-      font-family: var(--pg-display);
-      font-size: 16px;
-      font-weight: 700;
+      font-family: var(--pg-font);
+      font-size: 15px;
+      font-weight: 600;
       cursor: pointer;
       user-select: none;
     }
@@ -1486,14 +1521,16 @@
 
     /* The History tile: the button on top, the "Edited …" link under it. */
     .pg-history-tile {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      justify-content: center;
-      gap: 2px;
+      display: grid;
+      grid-template-columns: auto auto;
+      grid-template-areas: "icon title" "icon meta";
+      align-content: center;
+      align-items: center;
+      column-gap: 8px;
+      row-gap: 4px;
       box-sizing: border-box;
       height: 64px;
-      padding: 0 22px;
+      padding: 0 20px;
       border-radius: 20px;
       background: #ff86b0;
       color: var(--pg-block-ink);
@@ -1504,23 +1541,27 @@
       #settings-tab,
       .pg-history-tile { padding: 0 16px; }
     }
-    /* The drawer script puts the link before the button; the tile shows it after. */
+    .pg-history-tile > .pg-tile__icon { grid-area: icon; }
+    /* The drawer script puts the link before the button; the grid shows it after. */
     .pg-history-tile .pg-history-button {
-      order: -1;
+      grid-area: title;
+      justify-self: start;
       margin: 0;
       padding: 0;
       border: 0;
       border-radius: 4px;
       background: none;
       color: inherit;
-      font-family: var(--pg-display);
-      font-size: 16px;
-      font-weight: 700;
+      font-family: var(--pg-font);
+      font-size: 15px;
+      font-weight: 600;
       line-height: 1.2;
     }
     .pg-history-tile .pg-history-button:hover,
     .pg-history-tile .pg-history-button[aria-expanded="true"] { background: none; text-decoration: underline; }
     .pg-history-tile .pg-hp-edited {
+      grid-area: meta;
+      justify-self: start;
       margin: 0;
       padding: 0;
       border-radius: 4px;
@@ -1577,8 +1618,10 @@
           <rect class="playground-wordmark__eye" x="7" y="9.9" width="1.8" height="3.4" rx="0.9"/>
           <rect class="playground-wordmark__eye" x="11.2" y="9.9" width="1.8" height="3.4" rx="0.9"/>
         </svg>
-        <span class="playground-wordmark__title">Playground</span>
-        <span class="playground-wordmark__meta" id="pg-header-version"></span>
+        <span class="playground-wordmark__text">
+          <span class="playground-wordmark__title">Playground</span>
+          <span class="playground-wordmark__meta" id="pg-header-version"></span>
+        </span>
       </a>
       <nav role="tablist" class="playground-nav">
         <a class="playground-tab" role="tab" aria-selected="true" href="/editor" data-tab="editor" aria-controls="tab-editor"><span class="playground-tab__icon" data-icon="IconPencil16" aria-hidden="true"></span>Editor</a>
@@ -1593,8 +1636,9 @@
       <div id="presence-stack" class="playground-presence-stack"></div>
       <!-- The Pages tile: page-tree.ts mounts it here. -->
       <div id="pg-pages-slot"></div>
-      <button id="settings-tab" type="button" aria-controls="settings-panel" aria-expanded="false" title="Settings (⌘\ / Ctrl+\)">Settings</button>
+      <button id="settings-tab" type="button" aria-controls="settings-panel" aria-expanded="false" title="Settings (⌘\ / Ctrl+\)"><span class="pg-tile__icon" data-icon="IconSliders16" aria-hidden="true"></span>Settings</button>
       <div id="pg-history-tile" class="pg-history-tile">
+        <span class="pg-tile__icon" data-icon="IconClock16" aria-hidden="true"></span>
         <button id="pg-history-button" class="pg-history-button" type="button" hidden>History</button>
       </div>
     </div>
@@ -1813,6 +1857,7 @@
     import { attachCreatedPageSeed, createHeldDocuments, pageDocumentHooks, pushRecord, statusRecorder, titleCallbacks, titleData } from './src/playground/page-title-wiring.ts';
     import { remotePagePlayground } from './src/playground/remote-page-host.ts';
     import { mountNavIndicator } from './src/playground/nav-indicator.ts';
+    import { mountHeaderGaze } from './src/playground/header-gaze.ts';
     import { mountPositionPicker } from './src/playground/position-picker.ts';
     import { mountHistoryDrawer, playgroundTicketUrl } from './src/playground/history-drawer.ts';
     import { scopeStylesheet } from './src/playground/scope-view-css.ts';
@@ -2628,6 +2673,10 @@
     (() => {
       const header = document.querySelector('.playground-header');
       if (!header) return;
+      header.querySelectorAll('.pg-tile__icon[data-icon]').forEach((slot) => {
+        slot.innerHTML = Icons[slot.dataset.icon];
+      });
+      mountHeaderGaze(document.querySelector('.playground-wordmark__blok'));
       new ResizeObserver(() => {
         document.documentElement.style.setProperty('--pg-header-height', `${header.offsetHeight}px`);
       }).observe(header);

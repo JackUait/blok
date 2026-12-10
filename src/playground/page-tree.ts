@@ -1,5 +1,5 @@
 import type { OutputBlockData } from '../../types';
-import { IconChevronRight20, IconCross16, IconPage20, IconTable20 } from '../components/icons';
+import { IconChevronRight20, IconCross16, IconPage16, IconPage20, IconTable20 } from '../components/icons';
 import type { PageRecord, RootRecord } from './page-host';
 import './page-tree.css';
 
@@ -192,7 +192,11 @@ export const mountPageTree = (options: PageTreeOptions): PageTree => {
   tab.setAttribute('aria-controls', 'pg-pages-panel');
   tab.setAttribute('aria-expanded', 'false');
 
-  tab.textContent = 'Pages';
+  const icon = element('span', 'pg-tile__icon');
+
+  icon.setAttribute('aria-hidden', 'true');
+  icon.innerHTML = IconPage16;
+  tab.append(icon, 'Pages');
 
   const panel = element('aside', 'pg-pages-panel');
 

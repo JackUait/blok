@@ -12,6 +12,7 @@ const html = readFileSync(resolve(__dirname, '../../../index.html'), 'utf-8');
 describe('playground chrome — icon sizes', () => {
   it.each([
     ['.playground-tab__icon svg', 16],
+    ['.pg-tile__icon svg', 16],
     ['.tool-chip__check svg', 16],
     ['.mode-tile__icon svg,\n    .tool-chip__icon svg', 20],
     ['#settings-close svg', 16],

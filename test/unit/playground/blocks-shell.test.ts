@@ -100,6 +100,14 @@ describe('playground Blocks shell — tile row', () => {
     expect(html).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*\.playground-wordmark__eye\s*\{\s*animation:\s*none/);
   });
 
+  it('turns his eyes toward the pointer, landing once', () => {
+    const eye = rule(html, '.playground-wordmark__eye');
+
+    expect(eye).toMatch(/translate:\s*calc\(var\(--pg-gaze-x, 0\) \* 1px\) calc\(var\(--pg-gaze-y, 0\) \* 1px\)/);
+    expect(eye).toMatch(/transition:\s*translate 220ms cubic-bezier\(0\.22, 1, 0\.36, 1\)/);
+    expect(html).toMatch(/mountHeaderGaze\(document\.querySelector\('\.playground-wordmark__blok'\)\)/);
+  });
+
   it('keeps the tabs in the row, on a tile of their own', () => {
     const nav = rule(html, '.playground-nav');
 
@@ -154,7 +162,35 @@ describe('playground Blocks shell — tile row', () => {
 
   // The spacer would push Pages and Settings to the far right and leave History alone on a row.
   it('packs the tiles to the left once the row wraps', () => {
-    expect(html).toMatch(/@media \(max-width: 860px\)\s*\{[^@]*\.playground-header__gap\s*\{\s*display:\s*none/);
+    expect(html).toMatch(/@media \(max-width: 1199px\)\s*\{[^@]*\.playground-header__gap\s*\{\s*display:\s*none/);
+  });
+
+  it('stacks the release under the title, as History stacks its last edit', () => {
+    expect(header?.querySelector('.playground-wordmark__text > .playground-wordmark__title + .playground-wordmark__meta')).not.toBeNull();
+    expect(rule(html, '.playground-wordmark__text')).toMatch(/flex-direction:\s*column/);
+  });
+
+  it('sets Pages, Settings and History in the type of the tabs', () => {
+    for (const body of [rule(treeCss, '.pg-pages-tab'), rule(html, '#settings-tab'), rule(html, '.pg-history-tile .pg-history-button')]) {
+      expect(body).toMatch(/font-family:\s*var\(--pg-font\)/);
+      expect(body).toMatch(/font-size:\s*15px/);
+      expect(body).toMatch(/font-weight:\s*600/);
+    }
+  });
+
+  it('gives Settings and History a 16px icon, as the tabs have', () => {
+    expect(header?.querySelector('#settings-tab .pg-tile__icon[data-icon="IconSliders16"]')).not.toBeNull();
+    expect(header?.querySelector('#pg-history-tile .pg-tile__icon[data-icon="IconClock16"]')).not.toBeNull();
+    expect(html).toMatch(/header\.querySelectorAll\('\.pg-tile__icon\[data-icon\]'\)\.forEach\(\(slot\) => \{\s*slot\.innerHTML = Icons\[slot\.dataset\.icon\];/);
+  });
+
+  // Measured on the Editor tab with Pages and History showing: the row needs 1472px with icons, 1240 without, about 1160 tightened. The rest is room for presence faces.
+  it('drops the icons before the row runs out of room', () => {
+    expect(html).toMatch(/@media \(max-width: 1549px\)\s*\{\s*\.playground-tab__icon,\s*\.pg-tile__icon\s*\{\s*display:\s*none/);
+  });
+
+  it('tightens the tiles before the row wraps', () => {
+    expect(html).toMatch(/@media \(max-width: 1319px\)\s*\{[^@]*\.playground-tab\s*\{\s*padding:\s*0 10px/);
   });
 
   it('hides the History tile with its button', () => {

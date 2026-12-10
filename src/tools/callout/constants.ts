@@ -69,9 +69,11 @@ export const WRAPPER_STYLES = CALLOUT_WRAPPER_CLASSES.join(' ');
  * `relative` anchors the absolutely-positioned knock-out ghost during the swap animation.
  */
 export const EMOJI_BUTTON_STYLES = 'relative text-[1.5em] leading-[1] cursor-pointer bg-transparent border-0 px-0 pt-[var(--blok-block-padding-top,7px)] pb-[var(--blok-block-padding-bottom,7px)] h-[calc(1em+var(--blok-block-padding-top,7px)+var(--blok-block-padding-bottom,7px))] flex-shrink-0 select-none';
-// inline-block: transforms don't apply to non-replaced inline elements
-export const EMOJI_FACE_STYLES = 'inline-block origin-bottom';
+// inline-flex: transforms don't apply to non-replaced inline elements.
+// A 1em box keeps the text put: emoji fonts differ in width (Apple 24px, Noto 30px
+// at 24px), and justify-center centers a wider glyph. Empty, it takes no room.
+export const EMOJI_FACE_STYLES = 'inline-flex justify-center w-[1em] empty:w-auto origin-bottom';
 export const EMOJI_JUMP_IN_ANIMATION = 'animate-[blok-callout-emoji-jump-in_420ms_ease-out_both]';
 // top mirrors the button's padding-top so the ghost sits exactly on the face
-export const EMOJI_GHOST_STYLES = 'absolute left-0 top-[var(--blok-block-padding-top,7px)] origin-bottom pointer-events-none select-none animate-[blok-callout-emoji-knock-out_250ms_ease-in_both]';
+export const EMOJI_GHOST_STYLES = 'absolute left-0 flex justify-center w-[1em] top-[var(--blok-block-padding-top,7px)] origin-bottom pointer-events-none select-none animate-[blok-callout-emoji-knock-out_250ms_ease-in_both]';
 export const CHILDREN_STYLES = CALLOUT_CHILDREN_CLASSES.join(' ');

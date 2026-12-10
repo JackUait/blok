@@ -132,6 +132,18 @@ test.describe('callout card matches Notion', () => {
     expect(card.textX).toBeCloseTo(45, 0);
   });
 
+  test('a wider emoji font does not move the text', async ({ page }) => {
+    await createBlok(page, callout('💡', 'gray'));
+    // Linux CI's Noto Color Emoji is 30px wide at 24px, not 24px like Apple's.
+    await page.addStyleTag({ content: '[data-blok-testid="callout-emoji-face"] { letter-spacing: 6px; }' });
+    const card = await measure(page);
+    const faceWidth = await page.getByTestId('callout-emoji-face').evaluate((face) => face.getBoundingClientRect().width);
+
+    expect(card.textX).toBeCloseTo(45, 0);
+    expect(faceWidth).toBeCloseTo(24, 0);
+    expect(card.emojiX).toBeCloseTo(13, 0);
+  });
+
   test('with no emoji the text starts 21px in', async ({ page }) => {
     await createBlok(page, callout('', 'gray'));
     const card = await measure(page);

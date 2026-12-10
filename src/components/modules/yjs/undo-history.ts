@@ -144,6 +144,35 @@ const writtenBy = (transaction: Y.Transaction): Pick<StackItem, 'insertions' | '
  * - Tracks caret positions before/after undoable actions
  * - Groups typing into steps by the typing window
  */
+interface ClockSpan { client: number; clock: number; length: number }
+
+/**
+ * Clock spans of a shared type's content items, deleted ones included: a
+ * text edited in place keeps its own item in the map and changes these.
+ * @param type - a Y.Text, Y.XmlText or Y.Array
+ */
+const contentSpans = (type: Y.AbstractType<unknown>): ClockSpan[] => {
+  const spans: ClockSpan[] = [];
+  // A loop, not recursion: a long edited text holds thousands of items.
+  const cursor: { item: Y.Item | null } = { item: type._start };
+
+  while (cursor.item !== null) {
+    spans.push({ client: cursor.item.id.client, clock: cursor.item.id.clock, length: cursor.item.length });
+    cursor.item = cursor.item.right;
+  }
+
+  return spans;
+};
+
+/**
+ * Whether a delete set covers any clock of `span`. Yjs merges neighboring
+ * items, so one item can hold clocks two steps wrote: test the whole range.
+ * @param set - a step's insertions or deletions
+ * @param span - the clocks to test
+ */
+const overlaps = (set: StackItem['insertions'], span: ClockSpan): boolean =>
+  (set.clients.get(span.client) ?? []).some((range) => range.clock < span.clock + span.length && span.clock < range.clock + range.len);
+
 export class UndoHistory {
   /**
    * Undo manager for history operations.
@@ -2817,7 +2846,9 @@ export class UndoHistory {
   /**
    * @param data - a block's data map
    * @param keys - keys of `data`
-   * @returns the undo step that inserted the current value of one of `keys`
+   * @returns the undo step that wrote the current value of one of `keys`:
+   *   inserted it, or, for a text edited in place (rich `text` is a
+   *   Y.XmlText that is never re-set), inserted or deleted its characters
    */
   private stepThatWrote(data: Y.Map<unknown>, keys: readonly string[]): StackItem | undefined {
     const current = keys.flatMap((key) => {
@@ -2825,8 +2856,15 @@ export class UndoHistory {
 
       return item === undefined || item.deleted ? [] : [item.id];
     });
+    const inner = keys.flatMap((key) => {
+      const value = data.get(key);
 
-    return [...this.undoManager.undoStack].reverse().find((step) => current.some((id) => Y.isDeleted(step.insertions, id)));
+      return value instanceof Y.AbstractType ? contentSpans(value) : [];
+    });
+
+    return [...this.undoManager.undoStack].reverse().find((step) =>
+      current.some((id) => Y.isDeleted(step.insertions, id))
+      || inner.some((span) => overlaps(step.insertions, span) || overlaps(step.deletions, span)));
   }
 
   /**

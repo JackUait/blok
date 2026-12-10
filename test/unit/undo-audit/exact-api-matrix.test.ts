@@ -112,6 +112,8 @@ const OPS: Op[] = [
   // Columns refuse moves across their edge (BlockPlacementError, types/api/blocks.d.ts moveTo).
   { name: 'moveTo out to the root', skip: ['column'], run: b => call(b, 'moveTo', 'c1', { parentId: null, position: 'end' }) },
   { name: 'moveTo in from the root', skip: ['column'], run: (b, ctx) => call(b, 'moveTo', 'out', { parentId: ctx.container, position: 'start' }) },
+  { name: 'convert to header', run: b => call(b, 'convert', 'c1', 'header') },
+  { name: 'convert to quote', run: b => call(b, 'convert', 'c1', 'quote') },
   { name: 'convert to list', run: b => call(b, 'convert', 'c1', 'list') },
   {
     name: 'insertMany after a child',

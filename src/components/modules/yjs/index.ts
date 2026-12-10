@@ -1413,6 +1413,23 @@ export class YjsManager extends Module {
     });
   }
 
+  /**
+   * An untracked write added to the undo step that set the block's current
+   * `type` (its insert or its convert); untracked when no step on the stack did.
+   * @param blockId - the block
+   * @param fn - the write
+   */
+  public transactIntoStepThatSetType(blockId: string, fn: () => void): void {
+    // Before the step lookup: the flush may itself open a step.
+    this.flushPendingBlockWrites();
+
+    const yblock = this.documentStore.getBlockById(blockId);
+
+    this.undoHistory.withoutCaretMark(() => {
+      this.undoHistory.addToStepThatWrote(yblock, () => this.documentStore.transactWithoutCapture(fn), ['type']);
+    });
+  }
+
   // ========== Public API: Events ==========
 
   /**

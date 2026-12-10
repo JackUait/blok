@@ -77,6 +77,12 @@ interface SyncBlockDataOptions {
   normalize?: 'all' | 'missing' | 'record';
   /** Data the tool worked out itself from these keys: it joins the undo step that wrote their values. */
   derivedFrom?: readonly string[];
+  /**
+   * Defaults the tool adds join the undo step that gave the block its current
+   * type (an insert, a convert), so undoing that step removes them too. A
+   * block whose type no step wrote (a loaded one) stays untracked.
+   */
+  joinTypeStep?: boolean;
   /** An undo step that is not an edit (`dispatchChange({ edit: false })`): no lastEditedAt/By stamp. */
   nonEdit?: boolean;
   /**
@@ -497,9 +503,15 @@ export class BlockManager extends Module {
       const skip = this.isRenderingDocument || this.Blok.ReadOnly.isEnabled;
       const block = skip ? undefined : this.getBlockById(blockId);
 
-      if (block !== undefined) {
-        this.normalizeBlockData(block, this.yjsSync.isMaterializingFromPeer ? { recordOnly: true } : { onlyMissingKeys: true });
+      if (block === undefined) {
+        return;
       }
+      if (this.yjsSync.isMaterializingFromPeer) {
+        this.normalizeBlockData(block, { recordOnly: true });
+
+        return;
+      }
+      this.normalizeBlockData(block, { onlyMissingKeys: true, joinTypeStep: true });
     });
 
     /** Copy event */
@@ -2816,15 +2828,20 @@ export class BlockManager extends Module {
    *   emits. Use it for a block another client authored: a receiver's
    *   default races the author's own choice of that key. The record keeps
    *   the user's later removal of a key an undo step.
+   * @param options.joinTypeStep - see `SyncBlockDataOptions.joinTypeStep`
    */
-  public normalizeBlockData(block: Block, options?: { onlyMissingKeys?: boolean; recordOnly?: boolean }): void {
+  public normalizeBlockData(block: Block, options?: { onlyMissingKeys?: boolean; recordOnly?: boolean; joinTypeStep?: boolean }): void {
     if (options?.recordOnly === true) {
       void this.syncBlockDataToYjs(block, { untracked: true, normalize: 'record' });
 
       return;
     }
 
-    void this.syncBlockDataToYjs(block, { untracked: true, normalize: options?.onlyMissingKeys === true ? 'missing' : 'all' });
+    void this.syncBlockDataToYjs(block, {
+      untracked: true,
+      normalize: options?.onlyMissingKeys === true ? 'missing' : 'all',
+      joinTypeStep: options?.joinTypeStep,
+    });
   }
 
   /**
@@ -2925,7 +2942,7 @@ export class BlockManager extends Module {
       return;
     }
 
-    const flushOptions = { isMaterializing, savedKeys, seenKeys, seenNestedKeys, onlyMissingKeys: options?.normalize === 'missing', derivedFrom: options?.derivedFrom };
+    const flushOptions = { isMaterializing, savedKeys, seenKeys, seenNestedKeys, onlyMissingKeys: options?.normalize === 'missing', derivedFrom: options?.derivedFrom, joinTypeStep: options?.joinTypeStep };
 
     // Written now, not buffered: the buffer keeps only the newest flush
     // callback, so an untracked one would carry the user's buffered keystrokes
@@ -2989,6 +3006,7 @@ export class BlockManager extends Module {
       seenNestedKeys?: DataKeySnapshot;
       onlyMissingKeys?: boolean;
       derivedFrom?: readonly string[];
+      joinTypeStep?: boolean;
     }
   ): boolean {
     // Wrap data + metadata writes into a single Yjs transaction. Without this,
@@ -3059,6 +3077,8 @@ export class BlockManager extends Module {
 
     if (options.derivedFrom !== undefined) {
       this.Blok.YjsManager.transactIntoStepThatWrote(block.id, write, options.derivedFrom);
+    } else if (options.joinTypeStep === true) {
+      this.Blok.YjsManager.transactIntoStepThatSetType(block.id, write);
     } else if (options.isMaterializing) {
       this.Blok.YjsManager.transactWithoutCapture(write);
     } else {

@@ -1,0 +1,190 @@
+import type { Page } from '@playwright/test';
+import type { Blok, OutputData } from '@/types';
+
+import { expect, gotoTestPage } from './shared-page';
+
+/**
+ * Whole-document undo exactness for real gestures. Same three layers as
+ * test/unit/undo-audit/helpers/exactness.ts:
+ * - saved: save() blocks without lastEdited* metadata;
+ * - model: the Yjs document and page fields, same stripping;
+ * - dom: per holder in DOM order: id, parent holder, margin, tool root tag,
+ *   data-blok-* attributes minus focus/selection/hover ones.
+ */
+
+declare global {
+  interface Window {
+    blokInstance?: Blok;
+  }
+}
+
+type Block = OutputData['blocks'][number];
+
+export const UNDO = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
+export const REDO = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z';
+/** Longer than the typing window, so the next gesture opens its own step. */
+export const STEP_GAP_MS = 800;
+
+export interface ExactSnapshot {
+  saved: unknown;
+  model: unknown;
+  dom: unknown;
+}
+
+export const pause = (page: Page, ms = STEP_GAP_MS): Promise<void> => page.evaluate((t) => new Promise<void>((r) => {
+  window.setTimeout(r, t);
+}), ms);
+
+export const mountExact = async (
+  page: Page,
+  blocks: Block[],
+  config: Record<string, unknown> = {}
+): Promise<void> => {
+  await gotoTestPage(page);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  await page.evaluate(async ({ list, extra }) => {
+    if (window.blokInstance) {
+      await window.blokInstance.destroy?.();
+      window.blokInstance = undefined;
+    }
+    document.getElementById('blok')?.remove();
+    window.localStorage.clear();
+    const holder = document.createElement('div');
+
+    holder.id = 'blok';
+    document.body.appendChild(holder);
+    const blok = new window.Blok({ holder: 'blok', ...extra, data: { blocks: list } });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  }, { list: blocks, extra: config });
+  await pause(page);
+};
+
+export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evaluate(async () => {
+  const META = new Set(['lastEditedAt', 'lastEditedBy', 'lastEditedWith']);
+  const VOLATILE = new Set([
+    'data-blok-selected', 'data-blok-focused', 'data-blok-hovered', 'data-blok-stretched-hover',
+    'data-blok-caret', 'data-blok-drop-target', 'data-blok-dragging', 'data-blok-cross-block-selected',
+  ]);
+  const strip = (value: unknown): unknown => {
+    if (Array.isArray(value)) {
+      return value.map(strip);
+    }
+    if (value !== null && typeof value === 'object') {
+      const out: Record<string, unknown> = {};
+
+      for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+        if (!META.has(k)) {
+          out[k] = strip(v);
+        }
+      }
+
+      return out;
+    }
+
+    return value;
+  };
+  const blok = window.blokInstance;
+
+  if (blok === undefined) {
+    throw new Error('no editor');
+  }
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const saved = strip((await blok.save()).blocks);
+  const yjs = (blok as unknown as {
+    module: { yjsManager: { toJSON: () => unknown; getPageFields: () => unknown } };
+  }).module.yjsManager;
+  const model = { blocks: strip(yjs.toJSON()), page: strip(yjs.getPageFields()) };
+  const root = document.getElementById('blok');
+  const holders = Array.from(root?.querySelectorAll<HTMLElement>('[data-blok-id]') ?? [])
+    .filter(el => el.hasAttribute('data-blok-element') || el.closest('[data-blok-id]') === el);
+  const dom = holders.map(holder => {
+    const parent = holder.parentElement?.closest<HTMLElement>('[data-blok-id]') ?? null;
+    const content = holder.querySelector<HTMLElement>(':scope > [data-blok-element-content]');
+    const attrs: Record<string, string> = {};
+
+    for (const attr of Array.from(holder.attributes)) {
+      if (attr.name.startsWith('data-blok-') && !VOLATILE.has(attr.name)) {
+        attrs[attr.name] = attr.value;
+      }
+    }
+
+    return {
+      id: holder.getAttribute('data-blok-id'),
+      parent: parent?.getAttribute('data-blok-id') ?? null,
+      marginLeft: holder.style.marginLeft,
+      hidden: holder.hidden || holder.style.display === 'none',
+      toolRoot: content?.firstElementChild?.tagName ?? null,
+      attrs,
+    };
+  });
+
+  return { saved, model, dom };
+});
+
+const expectSame = (actual: ExactSnapshot, expected: ExactSnapshot, when: string): void => {
+  expect(actual.saved, `${when}: saved`).toEqual(expected.saved);
+  expect(actual.model, `${when}: model`).toEqual(expected.model);
+  expect(actual.dom, `${when}: dom`).toEqual(expected.dom);
+};
+
+export interface ExactE2EOptions {
+  /** Undo presses the gesture needs. Default 1. */
+  steps?: number;
+  /** After undoing to the loaded document nothing more is undoable. Default true. */
+  freshLoad?: boolean;
+  /** 'keys' presses Cmd/Ctrl+Z where focus is; 'api' calls blok.history. Default 'keys'. */
+  via?: 'keys' | 'api';
+}
+
+const pressHistory = async (page: Page, kind: 'undo' | 'redo', via: 'keys' | 'api'): Promise<void> => {
+  if (via === 'keys') {
+    await page.keyboard.press(kind === 'undo' ? UNDO : REDO);
+  } else {
+    await page.evaluate((k) => {
+      window.blokInstance?.history[k]();
+    }, kind);
+  }
+  await pause(page, 300);
+};
+
+/**
+ * Runs `gesture`, then checks undo lands exactly on the state before it, redo
+ * exactly on the state after it, and a second undo on the before state again.
+ */
+export const expectExactUndoE2E = async (
+  page: Page,
+  gesture: () => Promise<void>,
+  options: ExactE2EOptions = {}
+): Promise<{ before: ExactSnapshot; after: ExactSnapshot }> => {
+  const steps = options.steps ?? 1;
+  const via = options.via ?? 'keys';
+  const before = await snapshotExact(page);
+
+  await gesture();
+  await pause(page);
+  const after = await snapshotExact(page);
+
+  expect(after, 'the gesture changed nothing; the scenario tests nothing').not.toEqual(before);
+
+  for (let i = 0; i < steps; i++) {
+    await pressHistory(page, 'undo', via);
+  }
+  expectSame(await snapshotExact(page), before, 'undo');
+  if (options.freshLoad ?? true) {
+    expect(await page.evaluate(() => window.blokInstance?.history.canUndo()), 'undo: a phantom step remains').toBe(false);
+  }
+
+  for (let i = 0; i < steps; i++) {
+    await pressHistory(page, 'redo', via);
+  }
+  expectSame(await snapshotExact(page), after, 'redo');
+
+  for (let i = 0; i < steps; i++) {
+    await pressHistory(page, 'undo', via);
+  }
+  expectSame(await snapshotExact(page), before, 'undo after redo');
+
+  return { before, after };
+};

@@ -1,0 +1,277 @@
+import { expect } from 'vitest';
+
+import { Blok } from '../../../../src/blok';
+import {
+  Paragraph, Header, List, Table, Toggle, Callout, Database, DatabaseRow, Divider, Spacer,
+  TableOfContents, Quote, Code, Image, File, Audio, Video, ColumnList, Column, TabsTool, TabTool,
+  Embed, Bookmark, Page, PageLink,
+} from '../../../../src/tools';
+import type { Block } from '../../../../src/components/block';
+import type { OutputBlockData, OutputData, BlokConfig } from '../../../../types';
+
+/**
+ * Whole-document undo exactness for jsdom integration tests.
+ *
+ * "Exact" means three layers, each compared deep-equal:
+ * - saved: `save()` blocks. `lastEditedAt`/`lastEditedBy`/`lastEditedWith` are stripped:
+ *   undo is not meant to restore edit metadata timestamps.
+ * - model: the Yjs document (`yjsManager.toJSON()` + page fields), same stripping.
+ *   save() alone misses a block that is gone from the editor but still in Yjs, or the reverse.
+ * - dom: per holder, in DOM order: id, parent holder id, depth, tool root tag and the
+ *   holder's data-blok-* attributes, minus the focus/selection/hover ones in VOLATILE_ATTRS.
+ */
+
+export interface ExactEditor {
+  isReady: Promise<unknown>;
+  save: () => Promise<OutputData>;
+  destroy: () => void;
+  history: {
+    undo: () => void;
+    redo: () => void;
+    canUndo: () => boolean;
+    canRedo: () => boolean;
+  };
+  blocks: {
+    getById: (id: string) => unknown;
+  } & Record<string, unknown>;
+  module: {
+    blockManager: { blocks: Block[]; getBlockById: (id: string) => Block | undefined };
+    yjsManager: {
+      stopCapturing: () => void;
+      toJSON: () => OutputBlockData[];
+      getPageFields: () => Record<string, unknown>;
+      transactWithoutCapture: (fn: () => void) => void;
+      getBlockById: (id: string) => { get: (k: string) => unknown; set: (k: string, v: unknown) => void } | undefined;
+    };
+  };
+}
+
+export interface Snapshot {
+  saved: unknown[];
+  model: { blocks: unknown[]; page: Record<string, unknown> };
+  dom: unknown[];
+}
+
+const META_KEYS = new Set(['lastEditedAt', 'lastEditedBy', 'lastEditedWith']);
+
+/** Holder attributes that track focus, pointer or selection, not document state. */
+export const VOLATILE_ATTRS = new Set([
+  'data-blok-selected',
+  'data-blok-focused',
+  'data-blok-hovered',
+  'data-blok-stretched-hover',
+  'data-blok-caret',
+  'data-blok-drop-target',
+  'data-blok-dragging',
+  'data-blok-cross-block-selected',
+]);
+
+export const ALL_TOOLS: BlokConfig['tools'] = {
+  paragraph: Paragraph,
+  header: Header,
+  list: List,
+  table: Table,
+  toggle: Toggle,
+  callout: Callout,
+  database: Database,
+  'database-row': DatabaseRow,
+  divider: Divider,
+  spacer: Spacer,
+  toc: TableOfContents,
+  quote: Quote,
+  code: Code,
+  image: Image,
+  file: File,
+  audio: Audio,
+  video: Video,
+  column_list: ColumnList,
+  column: Column,
+  tabs: TabsTool,
+  tab: TabTool,
+  embed: Embed,
+  bookmark: Bookmark,
+  page: Page,
+  'page-link': PageLink,
+};
+
+export const sleep = (ms = 0): Promise<void> => new Promise(resolve => {
+  setTimeout(resolve, ms);
+});
+
+export const frames = async (count = 3): Promise<void> => {
+  for (let i = 0; i < count; i++) {
+    await new Promise(resolve => requestAnimationFrame(() => resolve(undefined)));
+  }
+};
+
+/** Lets async saves, derived writes and RAF tails finish. */
+export const settle = async (): Promise<void> => {
+  await sleep();
+  await frames(3);
+  await sleep(20);
+  await frames(2);
+};
+
+const stripMeta = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map(stripMeta);
+  }
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+
+    for (const [key, inner] of Object.entries(value as Record<string, unknown>)) {
+      if (!META_KEYS.has(key)) {
+        out[key] = stripMeta(inner);
+      }
+    }
+
+    return out;
+  }
+
+  return value;
+};
+
+const domSnapshot = (root: HTMLElement): unknown[] => {
+  const holders = Array.from(root.querySelectorAll<HTMLElement>('[data-blok-id]'))
+    .filter(el => el.hasAttribute('data-blok-element') || el.closest('[data-blok-id]') === el);
+
+  return holders.map(holder => {
+    const parentHolder = holder.parentElement?.closest<HTMLElement>('[data-blok-id]') ?? null;
+    const content = holder.querySelector<HTMLElement>(':scope > [data-blok-element-content]');
+    const toolRoot = content?.firstElementChild ?? null;
+    const attrs: Record<string, string> = {};
+
+    for (const attr of Array.from(holder.attributes)) {
+      if (attr.name.startsWith('data-blok-') && !VOLATILE_ATTRS.has(attr.name)) {
+        attrs[attr.name] = attr.value;
+      }
+    }
+
+    return {
+      id: holder.getAttribute('data-blok-id'),
+      parent: parentHolder?.getAttribute('data-blok-id') ?? null,
+      marginLeft: holder.style.marginLeft,
+      hidden: holder.hidden || holder.style.display === 'none',
+      toolRoot: toolRoot?.tagName ?? null,
+      attrs,
+    };
+  });
+};
+
+export const snapshot = async (editor: ExactEditor, root: HTMLElement): Promise<Snapshot> => {
+  await settle();
+  const saved = stripMeta((await editor.save()).blocks) as unknown[];
+  const model = {
+    blocks: stripMeta(editor.module.yjsManager.toJSON()) as unknown[],
+    page: stripMeta(editor.module.yjsManager.getPageFields()) as Record<string, unknown>,
+  };
+
+  return { saved, model, dom: domSnapshot(root) };
+};
+
+export interface Booted {
+  editor: ExactEditor;
+  root: HTMLElement;
+  destroy: () => Promise<void>;
+}
+
+export const bootExact = async (
+  blocks: OutputBlockData[],
+  config: Partial<BlokConfig> = {}
+): Promise<Booted> => {
+  const root = document.createElement('div');
+
+  document.body.appendChild(root);
+  const editor = new Blok({
+    holder: root,
+    tools: ALL_TOOLS,
+    ...config,
+    data: { blocks },
+  }) as unknown as ExactEditor;
+
+  await editor.isReady;
+  await settle();
+  editor.module.yjsManager.stopCapturing();
+
+  return {
+    editor,
+    root,
+    destroy: async () => {
+      editor.destroy();
+      await sleep();
+      root.remove();
+    },
+  };
+};
+
+export interface ExactOptions {
+  /** Undo presses one gesture needs. Default 1. */
+  steps?: number;
+  /** After undoing back to the loaded document, nothing more may be undoable. Default true. */
+  freshLoad?: boolean;
+  /** Fault injection for the harness's own negative controls. */
+  afterUndo?: () => void | Promise<void>;
+}
+
+const expectSame = (actual: Snapshot, expected: Snapshot, when: string): void => {
+  expect(actual.saved, `${when}: saved`).toEqual(expected.saved);
+  expect(actual.model, `${when}: model`).toEqual(expected.model);
+  expect(actual.dom, `${when}: dom`).toEqual(expected.dom);
+};
+
+/**
+ * Runs `action` as one gesture, then checks: undo lands exactly on the state
+ * before it, redo lands exactly on the state after it, and a second undo lands
+ * on the before state again.
+ */
+export const expectExactUndo = async (
+  booted: Booted,
+  action: () => void | Promise<void>,
+  options: ExactOptions = {}
+): Promise<{ before: Snapshot; after: Snapshot }> => {
+  const { editor, root } = booted;
+  const steps = options.steps ?? 1;
+  const before = await snapshot(editor, root);
+
+  await action();
+  await settle();
+  editor.module.yjsManager.stopCapturing();
+  const after = await snapshot(editor, root);
+
+  expect(after, 'the action changed nothing; the scenario tests nothing').not.toEqual(before);
+
+  const press = async (fn: () => void): Promise<void> => {
+    for (let i = 0; i < steps; i++) {
+      fn();
+      await settle();
+    }
+  };
+
+  await press(() => editor.history.undo());
+  await options.afterUndo?.();
+  expectSame(await snapshot(editor, root), before, 'undo');
+  if (options.freshLoad ?? true) {
+    expect(editor.history.canUndo(), 'undo: a phantom step remains below the action').toBe(false);
+  }
+
+  await press(() => editor.history.redo());
+  expectSame(await snapshot(editor, root), after, 'redo');
+
+  await press(() => editor.history.undo());
+  expectSame(await snapshot(editor, root), before, 'undo after redo');
+
+  return { before, after };
+};
+
+export const P = (id: string, text: string, parent?: string): OutputBlockData =>
+  ({ id, type: 'paragraph', data: { text }, ...(parent === undefined ? {} : { parent }) });
+
+export const holderOf = (root: HTMLElement, id: string): HTMLElement => {
+  const el = root.querySelector<HTMLElement>(`[data-blok-id="${id}"]`);
+
+  if (el === null) {
+    throw new Error(`no holder for ${id}`);
+  }
+
+  return el;
+};

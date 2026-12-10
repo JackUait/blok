@@ -1264,7 +1264,9 @@ export class TableCellSelection {
     // For single-cell selections, if the user has a non-collapsed native text
     // selection within the cell's contenteditable, defer to the browser's native
     // cut so their text selection is cut rather than clearing the entire cell.
-    if (this.selectedCells.length <= 1 && this.hasNativeTextSelection()) {
+    // Blok's document cut listener runs first: it may already have cut that text
+    // and collapsed the range, so a handled single-cell cut is a text cut too.
+    if (this.selectedCells.length <= 1 && (this.hasNativeTextSelection() || e.defaultPrevented)) {
       return;
     }
 

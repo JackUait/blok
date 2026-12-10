@@ -8,6 +8,7 @@ import { getElementDirection, inlineStartOffset, logicalSide } from '../../../ut
 import { DRAG_CONFIG } from '../utils/drag.constants';
 import { getBlockNestingDepth, getListItemDepth } from '../utils/depthUtils';
 import { deepestLegalStructuralDepth } from '../utils/structuralParent';
+import { blockHasContent } from '../utils/blockHasContent';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { isBlockReadOnly } from '../../../utils/read-only-blocks';
 import { areSourceRootsChildrenOf, findNamedDropIntoZone, hasOwnDropIntoZone, isOpenToggleBlock } from '../utils/toggleState';
@@ -494,6 +495,11 @@ export class DropTargetDetector {
         return { block: targetBlock, edge: 'right', depth: 0, parentId: this.findEnclosingColumnId(targetBlock) };
       }
 
+      return null;
+    }
+
+    // A new column needs something to sit beside: no columns next to an empty block.
+    if (!blockHasContent(targetBlock, this.blockManager.blocks)) {
       return null;
     }
 

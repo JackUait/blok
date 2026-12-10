@@ -52,6 +52,10 @@ interface BoundHandlers {
   onKeyUp: (e: KeyboardEvent) => void;
 }
 
+/** `node` and its ancestors, up to but not including `stop`. */
+const ancestorsBelow = (node: HTMLElement | null, stop: HTMLElement): HTMLElement[] =>
+  node === null || node === stop ? [] : [node, ...ancestorsBelow(node.parentElement, stop)];
+
 export class DragController extends Module {
   private stateMachine: DragStateMachine = new DragStateMachine();
   private preview: DragPreview = new DragPreview();
@@ -548,7 +552,12 @@ export class DragController extends Module {
     // marks an insertion BETWEEN them rather than at one column's edge.
     this.centerSideIndicatorInGutter(dropTarget.block, dropTarget.edge);
 
-    this.parentTint.show(verticalEdge === null ? null : this.tintedParentHolder(dropTarget.block, verticalEdge, sourceBlocks));
+    // ...and keep it clear of the container's border and icon.
+    this.fitSideBarToRoom(dropTarget.block, dropTarget.edge);
+
+    this.parentTint.show(verticalEdge === null
+      ? this.sideDropParentHolder(dropTarget.block)
+      : this.tintedParentHolder(dropTarget.block, verticalEdge, sourceBlocks));
 
     this.announceDropPosition(dropTarget.block, dropTarget.edge, sourceBlocks, isDuplicate, false);
   }
@@ -563,6 +572,77 @@ export class DragController extends Module {
     const parent = parentId === null ? undefined : this.Blok.BlockManager.getBlockById(parentId);
 
     return parent === undefined || parent.tool.isLayout ? null : parent.holder;
+  }
+
+  /**
+   * The container a side drop's new columns land in: the target's parent.
+   * Null at root and for layout pieces.
+   */
+  private sideDropParentHolder(targetBlock: Block): HTMLElement | null {
+    const parent = targetBlock.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(targetBlock.parentId);
+
+    return parent === undefined || parent.tool.isLayout ? null : parent.holder;
+  }
+
+  /**
+   * Inside a container, a side bar pulled out by the full side offset lands on
+   * the container's icon or border. Center it in the free room instead: from
+   * the block's edge to the nearest thing beside it (an icon next to the
+   * children slot, or the container's border). Root blocks and column edges
+   * keep their placement.
+   */
+  private fitSideBarToRoom(block: Block, edge: 'top' | 'bottom' | 'left' | 'right'): void {
+    if (edge !== 'left' && edge !== 'right') {
+      return;
+    }
+
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+    if (parent === undefined || parent.tool.isLayout) {
+      return;
+    }
+
+    const content = block.holder.querySelector('[data-blok-element-content]');
+    const frame = parent.holder.querySelector('[data-blok-element-content]');
+
+    if (!(content instanceof HTMLElement) || !(frame instanceof HTMLElement)) {
+      return;
+    }
+
+    const contentRect = content.getBoundingClientRect();
+    const frameRect = frame.getBoundingClientRect();
+    const isLeft = edge === 'left';
+    const blockEdge = isLeft ? contentRect.left : contentRect.right;
+
+    // Siblings of the slot chain (an icon beside the children) that share rows with the block.
+    const siblingEdges = ancestorsBelow(block.holder, frame)
+      .flatMap(node => Array.from(node.parentElement?.children ?? []).filter(sibling => sibling !== node && !sibling.hasAttribute(DATA_ATTR.element)))
+      .map(sibling => sibling.getBoundingClientRect())
+      .filter(rect => rect.width > 0 && rect.bottom > contentRect.top && rect.top < contentRect.bottom)
+      .filter(rect => (isLeft ? rect.right <= blockEdge : rect.left >= blockEdge))
+      .map(rect => (isLeft ? rect.right : rect.left));
+    const obstacleEdges = [isLeft ? frameRect.left : frameRect.right, ...siblingEdges];
+
+    const obstacle = isLeft ? Math.max(...obstacleEdges) : Math.min(...obstacleEdges);
+    const room = Math.abs(blockEdge - obstacle);
+    const sideOffset = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-side-offset')) || 0;
+
+    if (room / 2 >= sideOffset) {
+      return;
+    }
+
+    // The CSS pulls the bar out by the side offset; push it back so it lands at room / 2.
+    const pushBack = sideOffset - room / 2;
+
+    if (isLeft) {
+      const current = parseFloat(block.holder.style.getPropertyValue('--drop-indicator-side-left')) || 0;
+
+      block.holder.style.setProperty('--drop-indicator-side-left', `${current + pushBack}px`);
+    } else {
+      const current = parseFloat(block.holder.style.getPropertyValue('--drop-indicator-side-right')) || 0;
+
+      block.holder.style.setProperty('--drop-indicator-side-right', `${current + pushBack}px`);
+    }
   }
 
   /**

@@ -10,7 +10,10 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
  * - a side (column) bar 4px wide, centered 14px out from the content edge,
  *   8px past the block's top and bottom;
  * - a drop inside a container tints the container 6px past its box,
- *   rgba(35, 131, 226, 0.07). Root drops and side drops tint nothing.
+ *   rgba(35, 131, 226, 0.07), side drops included. Root drops tint nothing.
+ * - inside a container, a side bar keeps clear of the container's border and
+ *   of its icon.
+ * - a side drop (new column) needs a block that already has content.
  */
 
 const SETTINGS_BUTTON = '[data-blok-interface=blok] [data-blok-testid="settings-toggler"]';
@@ -32,6 +35,10 @@ const FIXTURE: OutputData = {
     { id: 'c', type: 'callout', data: { emoji: '🚧' }, content: ['inner'] },
     { id: 'inner', type: 'paragraph', data: { text: 'Inside the callout' }, parent: 'c' },
     { id: 'tail', type: 'paragraph', data: { text: 'Tail' } },
+    { id: 'empty', type: 'paragraph', data: { text: '' } },
+    { id: 'ec', type: 'callout', data: { emoji: '💡' }, content: ['ecInner'] },
+    { id: 'ecInner', type: 'paragraph', data: { text: '' }, parent: 'ec' },
+    { id: 'end', type: 'paragraph', data: { text: 'End' } },
   ],
 };
 
@@ -235,16 +242,96 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
-  test('a side drop inside a callout tints nothing', async ({ page }) => {
+  test('a side drop inside a callout tints the callout', async ({ page }) => {
     const inner = await contentBox(page, 'inner');
 
     await startDrag(page);
     await page.mouse.move(inner.x + 4, inner.y + inner.height / 2, { steps: 15 });
     await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'left');
+    await expect(page.locator('[data-blok-id="c"]')).toHaveAttribute('data-blok-drop-parent', '');
+
+    await page.mouse.up();
+  });
+
+  test('a left side bar inside a callout sits between the emoji and the text', async ({ page }) => {
+    const inner = await contentBox(page, 'inner');
+    const emoji = await page.locator('[data-blok-id="c"]').getByRole('button').first().boundingBox();
+
+    if (!emoji) {
+      throw new Error('missing emoji box');
+    }
+
+    await startDrag(page);
+    await page.mouse.move(inner.x + 4, inner.y + inner.height / 2, { steps: 15 });
+    await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'left');
+
+    const bar = await pseudoBox(page, '[data-blok-id="inner"]', '::before');
+
+    expect(bar.right - bar.left).toBeCloseTo(4, 1);
+    expect(bar.left).toBeGreaterThanOrEqual(emoji.x + emoji.width - 0.5);
+    expect(bar.right).toBeLessThanOrEqual(inner.x + 0.5);
+    expect((bar.left + bar.right) / 2).toBeCloseTo((emoji.x + emoji.width + inner.x) / 2, 1);
+
+    await page.mouse.up();
+  });
+
+  test('a right side bar inside a callout stays inside the callout', async ({ page }) => {
+    const inner = await contentBox(page, 'inner');
+    const callout = await contentBox(page, 'c');
+    const innerRight = inner.x + inner.width;
+    const calloutRight = callout.x + callout.width;
+
+    await startDrag(page);
+    await page.mouse.move(innerRight - 4, inner.y + inner.height / 2, { steps: 15 });
+    await expect(page.locator('[data-blok-id="inner"]')).toHaveAttribute('data-drop-indicator', 'right');
+
+    const bar = await pseudoBox(page, '[data-blok-id="inner"]', '::before');
+
+    expect(bar.left).toBeGreaterThanOrEqual(innerRight - 0.5);
+    expect(bar.right).toBeLessThanOrEqual(calloutRight + 0.5);
+    expect((bar.left + bar.right) / 2).toBeCloseTo((innerRight + calloutRight) / 2, 1);
+
+    await page.mouse.up();
+  });
+
+  test('a root side bar beside a callout keeps the 14px offset', async ({ page }) => {
+    const callout = await contentBox(page, 'c');
+
+    await startDrag(page);
+    await page.mouse.move(callout.x + callout.width + 60, callout.y + callout.height / 2, { steps: 15 });
+    await expect(page.locator('[data-blok-id="c"]')).toHaveAttribute('data-drop-indicator', 'right');
+
+    const bar = await pseudoBox(page, '[data-blok-id="c"]', '::before');
+
+    expect((bar.left + bar.right) / 2).toBeCloseTo(callout.x + callout.width + 14, 1);
     await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
 
     await page.mouse.up();
   });
+
+  for (const { name, id, side } of [
+    { name: 'an empty paragraph', id: 'empty', side: 'left' },
+    { name: 'an empty paragraph', id: 'empty', side: 'right' },
+    { name: 'the empty paragraph inside a callout', id: 'ecInner', side: 'left' },
+    { name: 'a callout with no content', id: 'ec', side: 'right' },
+  ] as const) {
+    test(`no new column beside ${name} (${side})`, async ({ page }) => {
+      const target = await contentBox(page, id);
+      const x = side === 'left' ? target.x + 4 : target.x + target.width - 4;
+
+      await startDrag(page);
+      await page.mouse.move(x, target.y + target.height / 2, { steps: 15 });
+      await page.mouse.move(x + 1, target.y + target.height / 2, { steps: 2 });
+
+      await expect(page.locator('[data-drop-indicator="left"], [data-drop-indicator="right"]')).toHaveCount(0);
+
+      await page.mouse.up();
+
+      const saved = await page.evaluate(async () => window.blokInstance?.save());
+
+      expect(saved?.blocks.some(block => block.type === 'column_list')).toBe(false);
+    });
+  }
 
   test('the tint is gone once the drop lands', async ({ page }) => {
     const inner = await contentBox(page, 'inner');

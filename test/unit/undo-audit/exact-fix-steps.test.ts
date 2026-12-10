@@ -186,7 +186,12 @@ describe('undo step boundaries for host writes', () => {
     expect(JSON.stringify((await rich(b).save()).blocks.find(x => x.id === 'c1')?.data)).not.toMatch(/bold|<b>/);
   });
 
-  for (const [ctx, blocks] of [['top', [P('a', 'Alpha'), P('b', 'Beta'), P('out', 'outside')]], ['table-cell', TABLE_CELL]] as const) {
+  const untrackedCases: Array<[string, OutputBlockData[]]> = [
+    ['top', [P('a', 'Alpha'), P('b', 'Beta'), P('out', 'outside')]],
+    ['table-cell', TABLE_CELL],
+  ];
+
+  for (const [ctx, blocks] of untrackedCases) {
     it(`CORE-71 transactWithoutCapture write is not an undo step (${ctx})`, async () => {
       const b = await boot(blocks);
       const before = await snap(b);

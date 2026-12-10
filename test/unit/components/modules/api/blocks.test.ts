@@ -294,6 +294,7 @@ type BlokStub = {
   YjsManager: {
     stopCapturing: ReturnType<typeof vi.fn>;
     beginApiCall: ReturnType<typeof vi.fn>;
+    isTransactingWithoutCapture: boolean;
     runAfterSavesOf: Mock<(blockId: string, run: () => void) => void>;
     loadPage: ReturnType<typeof vi.fn>;
     getPageFields: ReturnType<typeof vi.fn>;

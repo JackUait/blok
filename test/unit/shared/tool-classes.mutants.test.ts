@@ -43,14 +43,13 @@ describe('shared tool classes mutants', () => {
       expect(CALLOUT_WRAPPER_CLASSES).toStrictEqual([
         'text-[length:var(--blok-callout-font-size,var(--blok-paragraph-font-size,inherit))]',
         'rounded-(--blok-radius-block)',
-        'ps-8',
-        'pe-4',
-        'pt-[var(--blok-callout-padding-block,5px)]',
-        'pb-[var(--blok-callout-padding-block,5px)]',
+        'px-3',
+        'pt-[var(--blok-callout-padding-block,12px)]',
+        'pb-[var(--blok-callout-padding-block,12px)]',
         'my-1',
         'flex',
         'items-start',
-        'gap-2',
+        'gap-1.5',
         'relative',
       ]);
     });
@@ -71,8 +70,8 @@ describe('shared tool classes mutants', () => {
     // so a compact read-only render cannot collapse the card onto its text.
     it('keeps its own padding token rather than the block rhythm one', () => {
       expect(CALLOUT_WRAPPER_CLASSES.filter((name) => name.includes('padding'))).toStrictEqual([
-        'pt-[var(--blok-callout-padding-block,5px)]',
-        'pb-[var(--blok-callout-padding-block,5px)]',
+        'pt-[var(--blok-callout-padding-block,12px)]',
+        'pb-[var(--blok-callout-padding-block,12px)]',
       ]);
     });
   });

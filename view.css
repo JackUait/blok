@@ -167,9 +167,6 @@
   .gap-1\.5 {
     gap: calc(var(--spacing) * 1.5);
   }
-  .gap-2 {
-    gap: calc(var(--spacing) * 2);
-  }
   .gap-\[var\(--blok-list-gap\,0px\)\] {
     gap: var(--blok-list-gap,0px);
   }
@@ -248,6 +245,9 @@
   .px-0\.5 {
     padding-inline: calc(var(--spacing) * 0.5);
   }
+  .px-3 {
+    padding-inline: calc(var(--spacing) * 3);
+  }
   .px-4 {
     padding-inline: calc(var(--spacing) * 4);
   }
@@ -269,17 +269,14 @@
   .ps-\[var\(--_blok-list-pad\,0px\)\] {
     padding-inline-start: var(--_blok-list-pad,0px);
   }
-  .pe-4 {
-    padding-inline-end: calc(var(--spacing) * 4);
-  }
   .pt-\[var\(--blok-block-padding-top\,0\.2em\)\] {
     padding-top: var(--blok-block-padding-top,0.2em);
   }
   .pt-\[var\(--blok-block-padding-top\,7px\)\] {
     padding-top: var(--blok-block-padding-top,7px);
   }
-  .pt-\[var\(--blok-callout-padding-block\,5px\)\] {
-    padding-top: var(--blok-callout-padding-block,5px);
+  .pt-\[var\(--blok-callout-padding-block\,12px\)\] {
+    padding-top: var(--blok-callout-padding-block,12px);
   }
   .pr-\[0\.9em\] {
     padding-right: 0.9em;
@@ -290,8 +287,8 @@
   .pb-\[var\(--blok-block-padding-bottom\,7px\)\] {
     padding-bottom: var(--blok-block-padding-bottom,7px);
   }
-  .pb-\[var\(--blok-callout-padding-block\,5px\)\] {
-    padding-bottom: var(--blok-callout-padding-block,5px);
+  .pb-\[var\(--blok-callout-padding-block\,12px\)\] {
+    padding-bottom: var(--blok-callout-padding-block,12px);
   }
   .pl-\[0\.9em\] {
     padding-left: 0.9em;
@@ -771,6 +768,16 @@
   --blok-color-pink-bg: #f9f0f5;
   --blok-color-red-text: #d44c47;
   --blok-color-red-bg: #fdebec;
+  --blok-callout-gray-bg: #f9f8f7;
+  --blok-callout-brown-bg: #f5ede9;
+  --blok-callout-orange-bg: #fbebde;
+  --blok-callout-yellow-bg: #f9f3dc;
+  --blok-callout-green-bg: #e8f1ec;
+  --blok-callout-blue-bg: #e5f2fc;
+  --blok-callout-purple-bg: #f3ebf9;
+  --blok-callout-pink-bg: #fae9f1;
+  --blok-callout-red-bg: #fce9e7;
+  --blok-callout-default-border: rgba(28, 19, 1, 0.11);
   --blok-inline-code-bg: rgba(135, 131, 120, 0.15);
   --blok-inline-code-text: #b93a35;
   --blok-table-grip-bg: #ada9a3;
@@ -1086,6 +1093,16 @@
     --blok-inline-code-text: #ea8480;
     --blok-table-grip-bg: #4a4a4a;
     --blok-table-grip-hover-bg: #555554;
+    --blok-callout-gray-bg: #383836;
+    --blok-callout-brown-bg: #45362d;
+    --blok-callout-orange-bg: #53361f;
+    --blok-callout-yellow-bg: #504425;
+    --blok-callout-green-bg: #263d30;
+    --blok-callout-blue-bg: #233850;
+    --blok-callout-purple-bg: #3c2d47;
+    --blok-callout-pink-bg: #4e2b3c;
+    --blok-callout-red-bg: #502c29;
+    --blok-callout-default-border: rgba(255, 255, 235, 0.1);
     --blok-table-grip-dot: #ffffff;
     --blok-table-add-pill-bg: #2c2c2b;
     --blok-table-add-pill-bg-hover: #2e2e2d;
@@ -1265,6 +1282,16 @@
   --blok-table-grip-bg: #4a4a4a;
   --blok-table-grip-hover-bg: #555554;
   --blok-table-grip-dot: #ffffff;
+  --blok-callout-gray-bg: #383836;
+  --blok-callout-brown-bg: #45362d;
+  --blok-callout-orange-bg: #53361f;
+  --blok-callout-yellow-bg: #504425;
+  --blok-callout-green-bg: #263d30;
+  --blok-callout-blue-bg: #233850;
+  --blok-callout-purple-bg: #3c2d47;
+  --blok-callout-pink-bg: #4e2b3c;
+  --blok-callout-red-bg: #502c29;
+  --blok-callout-default-border: rgba(255, 255, 235, 0.1);
   --blok-table-add-pill-bg: #2c2c2b;
   --blok-table-add-pill-bg-hover: #2e2e2d;
   --blok-table-add-pill-icon: #9e9e9d;

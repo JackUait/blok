@@ -10,7 +10,7 @@ import { expect, gotoTestPage, test } from './helpers/shared-page';
  * The docs tell read-only hosts to tighten block rhythm by overriding
  * `--blok-block-padding-top/-bottom/-inline` on any ancestor. That override
  * must retune the space BETWEEN blocks without touching the callout panel's
- * own box inset (`--blok-callout-padding-block`, 5px default) and without
+ * own box inset (`--blok-callout-padding-block`, 12px default) and without
  * knocking the emoji off the first text line — the emoji deliberately keeps
  * tracking the rhythm tokens because the child text does.
  *
@@ -125,11 +125,11 @@ test('the documented rhythm override tightens blocks without collapsing the call
   expect(paragraph.top).toBe(0);
   expect(paragraph.bottom).toBeCloseTo(3.2, 1);
 
-  // The callout panel's box inset is not rhythm — it keeps its 5px default.
+  // The callout panel's box inset is not rhythm — it keeps its 12px default.
   const wrapper = await verticalPadding(page, CALLOUT_WRAPPER);
 
-  expect(wrapper.top).toBe(5);
-  expect(wrapper.bottom).toBe(5);
+  expect(wrapper.top).toBe(12);
+  expect(wrapper.bottom).toBe(12);
 
   // The emoji keeps riding the rhythm tokens with the child text, so its
   // resting offset (-1px, from the paragraph's mt-px) must not move.
@@ -142,11 +142,11 @@ test('a host retunes the callout panel inset through --blok-callout-padding-bloc
   await createBlok(page);
 
   await page.evaluate((holder) => {
-    document.getElementById(holder)?.style.setProperty('--blok-callout-padding-block', '12px');
+    document.getElementById(holder)?.style.setProperty('--blok-callout-padding-block', '20px');
   }, HOLDER_ID);
 
   const wrapper = await verticalPadding(page, CALLOUT_WRAPPER);
 
-  expect(wrapper.top).toBe(12);
-  expect(wrapper.bottom).toBe(12);
+  expect(wrapper.top).toBe(20);
+  expect(wrapper.bottom).toBe(20);
 });

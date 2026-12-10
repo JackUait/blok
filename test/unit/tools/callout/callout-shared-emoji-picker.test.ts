@@ -211,7 +211,7 @@ describe('CalloutTool shares one emoji picker per editor', () => {
 
     const settings = b.tool.renderSettings() as Array<{ onActivate: () => void }>;
 
-    settings[0].onActivate();
+    settings[1].onActivate();
     await flush();
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
 

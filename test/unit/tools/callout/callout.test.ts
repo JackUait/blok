@@ -279,10 +279,10 @@ describe('CalloutTool', () => {
       const tool = new CalloutTool(createOptions());
       tool.render();
       const settings = tool.renderSettings() as Array<{ title: string; icon: string; name: string }>;
-      expect(settings[0].title).toBe('tools.callout.editIcon');
-      expect(settings[0].name).toBe('callout-edit-icon');
+      expect(settings[1].title).toBe('tools.callout.editIcon');
+      expect(settings[1].name).toBe('callout-edit-icon');
       const { IconEmojiSmile20 } = await import('../../../../src/components/icons');
-      expect(settings[0].icon).toBe(IconEmojiSmile20);
+      expect(settings[1].icon).toBe(IconEmojiSmile20);
     });
 
     it('"Edit icon" button closes the settings popover on activate', async () => {
@@ -290,7 +290,7 @@ describe('CalloutTool', () => {
       const tool = new CalloutTool(createOptions());
       tool.render();
       const settings = tool.renderSettings() as Array<{ closeOnActivate: boolean }>;
-      expect(settings[0].closeOnActivate).toBe(true);
+      expect(settings[1].closeOnActivate).toBe(true);
     });
 
     it('"Edit icon" onActivate opens the emoji picker', async () => {
@@ -299,7 +299,7 @@ describe('CalloutTool', () => {
       tool.render();
       const settings = tool.renderSettings() as Array<{ onActivate: () => void }>;
 
-      settings[0].onActivate();
+      settings[1].onActivate();
 
       // The emoji picker element should have been appended to document.body
       const pickerEl = document.body.querySelector('[data-blok-emoji-picker]');
@@ -311,10 +311,10 @@ describe('CalloutTool', () => {
       const tool = new CalloutTool(createOptions());
       tool.render();
       const settings = tool.renderSettings() as Array<{ title: string; icon: string; name: string }>;
-      expect(settings[1].title).toBe('tools.callout.color');
-      expect(settings[1].name).toBe('callout-color');
+      expect(settings[0].title).toBe('tools.callout.color');
+      expect(settings[0].name).toBe('callout-color');
       const { IconPaintRoller20 } = await import('../../../../src/components/icons');
-      expect(settings[1].icon).toBe(IconPaintRoller20);
+      expect(settings[0].icon).toBe(IconPaintRoller20);
     });
 
     it('color picker children contain a single Html item with the shared color picker', async () => {
@@ -324,9 +324,9 @@ describe('CalloutTool', () => {
       const settings = tool.renderSettings() as Array<{
         children: { items: Array<{ type: PopoverItemType; element: HTMLElement }> };
       }>;
-      expect(settings[1].children.items).toHaveLength(1);
-      expect(settings[1].children.items[0].type).toBe(PopoverItemType.Html);
-      expect(settings[1].children.items[0].element.getAttribute('data-blok-testid')).toBe('callout-color-picker');
+      expect(settings[0].children.items).toHaveLength(1);
+      expect(settings[0].children.items[0].type).toBe(PopoverItemType.Html);
+      expect(settings[0].children.items[0].element.getAttribute('data-blok-testid')).toBe('callout-color-picker');
     });
 
     it('color picker shows chevron on children (submenu arrow)', async () => {
@@ -334,14 +334,14 @@ describe('CalloutTool', () => {
       const tool = new CalloutTool(createOptions());
       tool.render();
       const settings = tool.renderSettings() as Array<{ children: { hideChevron?: boolean } }>;
-      expect(settings[1].children.hideChevron).toBeUndefined();
+      expect(settings[0].children.hideChevron).toBeUndefined();
     });
 
     it('a reopened color menu shows recent colors picked elsewhere since the last open', async () => {
       const { CalloutTool } = await import('../../../../src/tools/callout');
       const tool = new CalloutTool(createOptions());
       type Settings = Array<{ children: { items: Array<{ element: HTMLElement }> } }>;
-      const pickerOf = (): HTMLElement => (tool.renderSettings() as Settings)[1].children.items[0].element;
+      const pickerOf = (): HTMLElement => (tool.renderSettings() as Settings)[0].children.items[0].element;
 
       tool.render();
       localStorage.removeItem('blok-recent-colors');
@@ -358,7 +358,41 @@ describe('CalloutTool', () => {
     });
   });
 
+  describe('block menu', () => {
+    it('is titled "Callout" with Turn into first, like Notion\'s', async () => {
+      const { CalloutTool } = await import('../../../../src/tools/callout');
+
+      expect(CalloutTool.blockMenu).toEqual({ titled: true });
+    });
+
+    it('lists Color before Edit icon, in Notion\'s order', async () => {
+      const { CalloutTool } = await import('../../../../src/tools/callout');
+      const tool = new CalloutTool(createOptions());
+
+      tool.render();
+      const names = (tool.renderSettings() as Array<{ name?: string }>).map((item) => item.name);
+
+      expect(names).toEqual(['callout-color', 'callout-edit-icon']);
+    });
+  });
+
   describe('color change via picker', () => {
+    it('marks the callout\'s own background and text color as current when the menu opens', async () => {
+      const { CalloutTool } = await import('../../../../src/tools/callout');
+      const tool = new CalloutTool(createOptions({ backgroundColor: 'blue', textColor: 'red' }));
+
+      tool.render();
+      const settings = tool.renderSettings() as Array<{ name?: string; children: { items: Array<{ element: HTMLElement }> } }>;
+      const picker = settings.find((item) => item.name === 'callout-color')?.children.items[0].element;
+      const row = (testId: string): string | null | undefined =>
+        picker?.querySelector(`[data-blok-testid="${testId}"]`)?.getAttribute('aria-pressed');
+
+      expect(row('callout-color-swatch-background-color-blue')).toBe('true');
+      expect(row('callout-color-swatch-background-color-default')).toBe('false');
+      expect(row('callout-color-swatch-color-red')).toBe('true');
+      expect(row('callout-color-swatch-color-default')).toBe('false');
+    });
+
     it('clicking a background swatch applies backgroundColor to wrapper', async () => {
       const { CalloutTool } = await import('../../../../src/tools/callout');
       const tool = new CalloutTool(createOptions());
@@ -367,14 +401,15 @@ describe('CalloutTool', () => {
       const settings = tool.renderSettings() as Array<{
         children: { items: Array<{ element: HTMLElement }> };
       }>;
-      const pickerEl = settings[1].children.items[0].element;
+      const pickerEl = settings[0].children.items[0].element;
       const blueBgSwatch = pickerEl.querySelector<HTMLButtonElement>(
         '[data-blok-testid="callout-color-swatch-background-color-blue"]'
       );
 
       blueBgSwatch!.click();
 
-      expect(wrapper.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(wrapper.style.backgroundColor).toBe('var(--blok-callout-blue-bg)');
+      expect(wrapper.style.border).toBe('1px solid transparent');
     });
 
     it('closes the block menu after a pick, as Notion does (U140)', async () => {
@@ -387,7 +422,7 @@ describe('CalloutTool', () => {
       const settings = tool.renderSettings() as Array<{
         children: { items: Array<{ element: HTMLElement }> };
       }>;
-      const swatch = settings[1].children.items[0].element.querySelector<HTMLButtonElement>(
+      const swatch = settings[0].children.items[0].element.querySelector<HTMLButtonElement>(
         '[data-blok-testid="callout-color-swatch-background-color-blue"]'
       );
 
@@ -404,13 +439,13 @@ describe('CalloutTool', () => {
       const settings = tool.renderSettings() as Array<{
         children: { items: Array<{ element: HTMLElement }> };
       }>;
-      const pickerEl = settings[1].children.items[0].element;
+      const pickerEl = settings[0].children.items[0].element;
 
       pickerEl.querySelector<HTMLButtonElement>(
         '[data-blok-testid="callout-color-swatch-background-color-blue"]'
       )!.click();
 
-      expect(wrapper.style.getPropertyValue('--blok-search-input-bg')).toBe('light-dark(color-mix(in srgb, var(--blok-color-blue-bg) 70%, white), color-mix(in srgb, var(--blok-color-blue-bg) 85%, white))');
+      expect(wrapper.style.getPropertyValue('--blok-search-input-bg')).toBe('light-dark(color-mix(in srgb, var(--blok-callout-blue-bg) 70%, white), color-mix(in srgb, var(--blok-callout-blue-bg) 85%, white))');
     });
 
     it('removes --blok-search-input-bg when background color is cleared', async () => {
@@ -418,12 +453,12 @@ describe('CalloutTool', () => {
       const tool = new CalloutTool(createOptions({ backgroundColor: 'blue' }));
       const wrapper = tool.render();
 
-      expect(wrapper.style.getPropertyValue('--blok-search-input-bg')).toBe('light-dark(color-mix(in srgb, var(--blok-color-blue-bg) 70%, white), color-mix(in srgb, var(--blok-color-blue-bg) 85%, white))');
+      expect(wrapper.style.getPropertyValue('--blok-search-input-bg')).toBe('light-dark(color-mix(in srgb, var(--blok-callout-blue-bg) 70%, white), color-mix(in srgb, var(--blok-callout-blue-bg) 85%, white))');
 
       const settings = tool.renderSettings() as Array<{
         children: { items: Array<{ element: HTMLElement }> };
       }>;
-      const pickerEl = settings[1].children.items[0].element;
+      const pickerEl = settings[0].children.items[0].element;
 
       pickerEl.querySelector<HTMLButtonElement>(
         '[data-blok-testid="callout-color-swatch-background-color-default"]'
@@ -440,7 +475,7 @@ describe('CalloutTool', () => {
       const settings = tool.renderSettings() as Array<{
         children: { items: Array<{ element: HTMLElement }> };
       }>;
-      const pickerEl = settings[1].children.items[0].element;
+      const pickerEl = settings[0].children.items[0].element;
       const blueTextSwatch = pickerEl.querySelector<HTMLButtonElement>(
         '[data-blok-testid="callout-color-swatch-color-blue"]'
       );
@@ -458,7 +493,7 @@ describe('CalloutTool', () => {
       const settings = tool.renderSettings() as Array<{
         children: { items: Array<{ element: HTMLElement }> };
       }>;
-      const pickerEl = settings[1].children.items[0].element;
+      const pickerEl = settings[0].children.items[0].element;
       const defaultBgSwatch = pickerEl.querySelector<HTMLButtonElement>(
         '[data-blok-testid="callout-color-swatch-background-color-default"]'
       );
@@ -466,7 +501,7 @@ describe('CalloutTool', () => {
       defaultBgSwatch!.click();
 
       expect(wrapper.style.backgroundColor).toBe('');
-      expect(wrapper.style.border).toContain('var(--blok-callout-default-border');
+      expect(wrapper.style.border).toBe('1px solid var(--blok-callout-default-border)');
     });
 
     it('save reflects picker selections', async () => {
@@ -477,7 +512,7 @@ describe('CalloutTool', () => {
       const settings = tool.renderSettings() as Array<{
         children: { items: Array<{ element: HTMLElement }> };
       }>;
-      const pickerEl = settings[1].children.items[0].element;
+      const pickerEl = settings[0].children.items[0].element;
 
       pickerEl.querySelector<HTMLButtonElement>(
         '[data-blok-testid="callout-color-swatch-color-blue"]'

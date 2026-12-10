@@ -50,8 +50,11 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
  * Raised to 61,000 (owner's decision, 2026-10-27): regenerating for token
  * changes (font stack, selection, dark background, assistant highlight)
  * measured 60,485 bytes.
+ *
+ * Raised to 62,000 (owner's decision, 2026-12-10): Notion's callout fill and
+ * outline tokens measured 61,914 bytes.
  */
-const VIEW_CSS_BYTE_BUDGET = 61_000;
+const VIEW_CSS_BYTE_BUDGET = 62_000;
 
 const readManifest = (): Record<string, unknown> =>
   JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf-8')) as Record<string, unknown>;

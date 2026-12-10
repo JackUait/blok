@@ -24,23 +24,27 @@ export const CALLOUT_WRAPPER_CLASSES: readonly string[] = [
    */
   'text-[length:var(--blok-callout-font-size,var(--blok-paragraph-font-size,inherit))]',
   'rounded-(--blok-radius-block)',
-  'ps-8',
-  'pe-4',
+  /**
+   * Notion's card: 12px inside a 1px border on every side. The border is
+   * painted by the tool (clear on a filled card), so every card is the same size.
+   */
+  'px-3',
   /**
    * The panel's own box inset — deliberately NOT the `--blok-block-padding-*`
    * rhythm tokens. The documented rhythm override (compact read-only
    * rendering) must tighten the space between blocks without collapsing the
    * callout card onto its text, and the emoji button inside must keep riding
    * the rhythm tokens with the child text — one token cannot express both
-   * values. Flat 5px default: falling back to the rhythm token would restore
+   * values. Flat 12px default, Notion's inset: falling back to the rhythm token would restore
    * the coupling this exists to break.
    */
-  'pt-[var(--blok-callout-padding-block,5px)]',
-  'pb-[var(--blok-callout-padding-block,5px)]',
+  'pt-[var(--blok-callout-padding-block,12px)]',
+  'pb-[var(--blok-callout-padding-block,12px)]',
   'my-1',
   'flex',
   'items-start',
-  'gap-2',
+  /** Emoji box to text column: Notion's 6px, so the text starts 45px in. */
+  'gap-1.5',
   'relative',
 ];
 

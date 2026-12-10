@@ -12,10 +12,10 @@ import { PARAGRAPH_CLASSES } from '../../../shared/tool-classes/paragraph';
 import { quoteClasses } from '../../../shared/tool-classes/quote';
 import { DEFAULT_LANGUAGE, GUTTER_LINE_STYLES, LANGUAGE_COLORS, LANGUAGES, PLAIN_TEXT_KEY, PREVIEWABLE_LANGUAGES } from '../../../tools/code/constants';
 import { buildCalloutDOM } from '../../../tools/callout/dom-builder';
+import { calloutColorStyle } from '../../../tools/callout/colors';
 import { buildCodeDOM, setActiveViewMode } from '../../../tools/code/dom-builder';
 import { createMarker } from '../../../tools/list/dom-builder';
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { colorVarName } from '../../shared/color-presets';
 import { isSheetLoaded, loadSheet } from '../../utils/lazy-styles';
 import { prefersReducedMotion } from '../../utils/reduced-motion';
 import { makePreview } from '../../utils/media-empty-preview';
@@ -840,21 +840,17 @@ const ordinalsOf = (specs: LineSpec[]): number[] => specs.reduce<number[]>((ordi
   return ordinals;
 }, []);
 
-/** Mirrors the callout tool's `applyColors`. */
-const CALLOUT_DEFAULT_BORDER = '1px solid var(--blok-callout-default-border, #e5e7eb)';
-
 /** The callout tool's markup; its body holds one view per child block, the way its child holders stack. */
 const makeCallout = (spec: LineSpec, t: Translate): View => {
   const dom = buildCalloutDOM({ emoji: spec.emoji ?? '', readOnly: true, addEmojiLabel: '' });
   const body = dom.childContainer;
   const parts: Array<{ view: View; shape: string }> = [];
 
-  dom.wrapper.style.color = spec.color === undefined ? '' : colorVarName(spec.color, 'text');
-  if (spec.background === undefined) {
-    dom.wrapper.style.border = CALLOUT_DEFAULT_BORDER;
-  } else {
-    dom.wrapper.style.backgroundColor = colorVarName(spec.background, 'bg');
-  }
+  const paint = calloutColorStyle(spec.color ?? null, spec.background ?? null);
+
+  dom.wrapper.style.color = paint.color;
+  dom.wrapper.style.backgroundColor = paint.backgroundColor;
+  dom.wrapper.style.border = paint.border;
 
   return {
     block: dom.wrapper,

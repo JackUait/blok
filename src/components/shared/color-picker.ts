@@ -6,7 +6,7 @@ import { generateId } from '../utils/id-generator';
 import { isKeyboardModality } from '../utils/input-modality';
 import { onHover } from '../utils/tooltip';
 import { twMerge } from '../utils/tw';
-import { COLOR_PRESETS, COLOR_PRESETS_DARK } from './color-presets';
+import { COLOR_PRESETS, COLOR_PRESETS_DARK, colorVarName } from './color-presets';
 import type { ColorPreset } from './color-presets';
 
 /**
@@ -439,7 +439,10 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
       const row = existing instanceof HTMLButtonElement ? existing : createRow(mode, preset?.name ?? null);
       const [tile, , check] = Array.from(row.children);
       const swatchColor = preset?.[mode.presetField] ?? null;
-      const isActive = swatchColor === null ? activeColor === null : activeColor !== null && colorsEqual(swatchColor, activeColor);
+      // Callers may name the color as its token, var(--blok-color-<name>-<mode>), not as a hex.
+      const isActive = swatchColor === null || preset === null
+        ? activeColor === null
+        : activeColor !== null && (colorsEqual(swatchColor, activeColor) || activeColor === colorVarName(preset.name, mode.presetField));
 
       row.setAttribute('data-blok-testid', `${testIdPrefix}-swatch-${mode.key}-${preset?.name ?? 'default'}`);
       row.setAttribute('aria-label', formatSwatchLabel(i18n, mode.labelKey, preset?.name ?? null));

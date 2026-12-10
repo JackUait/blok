@@ -2162,6 +2162,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const COLOR_PICKER_GROWS_BYTES = 255;
     // main.css + colors.css: Notion's drop line (square, 8px overhang, 14px side bar, centered in the gap) and the drop-parent tint with its fade (measured growth).
     const NOTION_DROP_LINE_BYTES = 2_065;
+    // colors.css: Notion's callout fills and outline, in light, dark and the dark theme class (owner's decision 2026-12-10, measured growth).
+    const CALLOUT_NOTION_FILLS_BYTES = 1_702;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2860,7 +2862,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + POPOVER_COLUMNS_BYTES
       + TABS_FLUSH_FIRST_TAB_BYTES
       + COLOR_PICKER_GROWS_BYTES
-      + NOTION_DROP_LINE_BYTES;
+      + NOTION_DROP_LINE_BYTES
+      + CALLOUT_NOTION_FILLS_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

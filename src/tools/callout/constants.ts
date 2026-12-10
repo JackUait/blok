@@ -36,12 +36,9 @@ export const PICK_ICON_KEY = 'tools.callout.pickIconYouLike';
 
 // Defaults
 export const DEFAULT_EMOJI = '💡';
+/** Before any color pick, a callout made from the toolbox is gray, like Notion's first callout. */
+export const FIRST_CALLOUT_BACKGROUND = 'gray';
 
-// CSS — Tailwind classes
-// Vertical padding is the card's own inset via --blok-callout-padding-block
-// (flat 5px default; see shared/tool-classes/callout.ts for why it must not
-// ride the block-rhythm tokens). ps-8/pe-4 are the horizontal card inset,
-// not the generic block inset — they stay hardcoded.
 /**
  * Static presentational classes live in `src/shared/tool-classes/callout.ts` so
  * the view emitter stamps the exact same set.

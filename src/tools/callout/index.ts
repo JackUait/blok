@@ -1,5 +1,5 @@
 import { CALLOUT_LOAD_DEFAULTS } from '../../shared/tool-actions/load-defaults';
-import { loadRememberedColors, rememberColors } from './remembered-colors';
+import { loadRememberedColors, loadRememberedEmoji, rememberColors, rememberEmoji } from './remembered-colors';
 import { describeCallout } from '../../shared/tool-descriptions/callout';
 import { calloutSanitize } from '../../shared/tool-descriptions/sanitize/blocks';
 // src/tools/callout/index.ts
@@ -20,6 +20,7 @@ import { PopoverItemType } from '../../components/utils/popover';
 import type { CalloutData, CalloutConfig } from './types';
 import { buildCalloutDOM, calloutEmojiButtonLabel, type CalloutDOMRefs } from './dom-builder';
 import { saveCallout } from './block-operations';
+import { calloutColorStyle } from './colors';
 import { mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
 import { createColorPicker, type ColorPickerHandle } from '../../components/shared/color-picker';
 import { colorVarName } from '../../components/shared/color-presets';
@@ -34,6 +35,7 @@ import {
   EDIT_ICON_KEY,
   ADD_EMOJI_KEY,
   DEFAULT_EMOJI,
+  FIRST_CALLOUT_BACKGROUND,
   EMOJI_JUMP_IN_ANIMATION,
   EMOJI_GHOST_STYLES,
 } from './constants';
@@ -157,7 +159,8 @@ export class CalloutTool implements BlockTool {
     this._data = this.normalizeData(data);
 
     if (origin === 'user' || origin === 'convert') {
-      this.applyRememberedColors();
+      this.applyRememberedColors(origin);
+      this.applyRememberedEmoji(data);
     }
 
     if (block) {
@@ -181,12 +184,39 @@ export class CalloutTool implements BlockTool {
     };
   }
 
-  /** A callout the author just made takes the colors picked last, unless its data sets its own. */
-  private applyRememberedColors(): void {
+  /**
+   * A callout the author just made takes the colors picked last, unless its data sets its own.
+   * Before any pick, one made from the toolbox is gray: Notion's first callout.
+   * Converts stay uncolored then, so api.blocks.convert saves what it did before.
+   */
+  private applyRememberedColors(origin: BlockOrigin): void {
     const remembered = loadRememberedColors();
+
+    if (!remembered.picked) {
+      if (origin === 'user') {
+        this._data.backgroundColor ??= FIRST_CALLOUT_BACKGROUND;
+      }
+
+      return;
+    }
 
     this._data.textColor ??= remembered.textColor;
     this._data.backgroundColor ??= remembered.backgroundColor;
+  }
+
+  /**
+   * A callout the author just made takes the icon picked last ('' when it was removed), unless its data sets one.
+   * A turn-into's data carries conversionConfig.import's light bulb, which counts as unset;
+   * an emoji the caller passes over it is kept.
+   */
+  private applyRememberedEmoji(data: Partial<CalloutData>): void {
+    const remembered = loadRememberedEmoji();
+    const importedBulb = '__importedText' in data && data.emoji === DEFAULT_EMOJI;
+    const emojiUnset = typeof data.emoji !== 'string' || importedBulb;
+
+    if (emojiUnset && remembered !== undefined) {
+      this._data.emoji = remembered;
+    }
   }
 
   private normalizeLegacyData(data: Record<string, unknown>): CalloutData {
@@ -421,13 +451,6 @@ export class CalloutTool implements BlockTool {
 
     return [
       {
-        icon: IconEmojiSmile20,
-        title: this.api.i18n.t(EDIT_ICON_KEY),
-        name: 'callout-edit-icon',
-        closeOnActivate: true,
-        onActivate: (): void => this.openEmojiPicker(),
-      },
-      {
         icon: IconPaintRoller20,
         title: this.api.i18n.t(COLOR_KEY),
         name: 'callout-color',
@@ -439,6 +462,13 @@ export class CalloutTool implements BlockTool {
             },
           ],
         },
+      },
+      {
+        icon: IconEmojiSmile20,
+        title: this.api.i18n.t(EDIT_ICON_KEY),
+        name: 'callout-edit-icon',
+        closeOnActivate: true,
+        onActivate: (): void => this.openEmojiPicker(),
       },
     ];
   }
@@ -520,24 +550,18 @@ export class CalloutTool implements BlockTool {
     }
 
     const { textColor, backgroundColor } = this._data;
+    const paint = calloutColorStyle(textColor, backgroundColor);
+    const wrapper = this._dom.wrapper;
 
-    if (textColor !== null) {
-      this._dom.wrapper.style.color = colorVarName(textColor, 'text');
-    } else {
-      this._dom.wrapper.style.color = '';
-    }
+    wrapper.style.color = paint.color;
+    wrapper.style.backgroundColor = paint.backgroundColor;
+    wrapper.style.border = paint.border;
 
     if (backgroundColor !== null) {
-      const bgVar = colorVarName(backgroundColor, 'bg');
-
-      this._dom.wrapper.style.backgroundColor = bgVar;
-      this._dom.wrapper.style.border = '';
-      this._dom.wrapper.style.setProperty('--blok-search-input-bg', `light-dark(color-mix(in srgb, ${bgVar} 70%, white), color-mix(in srgb, ${bgVar} 85%, white))`);
+      wrapper.style.setProperty('--blok-search-input-bg', `light-dark(color-mix(in srgb, ${paint.backgroundColor} 70%, white), color-mix(in srgb, ${paint.backgroundColor} 85%, white))`);
     } else {
-      this._dom.wrapper.style.backgroundColor = '';
-      this._dom.wrapper.style.border = '1px solid var(--blok-callout-default-border, #e5e7eb)';
-      this._dom.wrapper.style.removeProperty('--blok-search-input-bg');
-      this._dom.wrapper.style.removeProperty('--blok-search-input-border');
+      wrapper.style.removeProperty('--blok-search-input-bg');
+      wrapper.style.removeProperty('--blok-search-input-border');
     }
   }
 
@@ -600,6 +624,7 @@ export class CalloutTool implements BlockTool {
     const previous = this._data.emoji;
 
     this._data.emoji = native;
+    rememberEmoji(native);
     this._stopLanding?.();
     this._stopLanding = null;
 
@@ -671,6 +696,11 @@ export class CalloutTool implements BlockTool {
         { once: true }
       );
     }
+  }
+
+  /** Notion's callout menu: headed "Callout", Turn into first, then Color and Edit icon. */
+  public static get blockMenu(): { titled: boolean } {
+    return { titled: true };
   }
 
   public static get toolbox(): ToolboxConfig {

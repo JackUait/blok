@@ -1163,7 +1163,7 @@ describe('createLivePreview', () => {
       const callout = state.layer.querySelector<HTMLElement>(CALLOUT);
 
       expect(callout?.querySelector('[data-blok-testid="callout-emoji-face"]')?.textContent).toBe('ℹ️');
-      expect(callout?.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(callout?.style.backgroundColor).toBe('var(--blok-callout-blue-bg)');
       expect(calloutBody()).toBe('Body b');
       expect(layerText()).not.toContain('[!');
       expect(state.layer.querySelector('blockquote')).toBeNull();

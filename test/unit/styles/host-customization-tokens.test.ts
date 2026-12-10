@@ -466,8 +466,8 @@ describe('Host customization tokens (public --blok-* contract)', () => {
       // override (--blok-block-padding-top: 0; …) collapsed the panel onto
       // its text, and no host-side restore could fix panel and emoji with
       // one token — they genuinely need different values.
-      expect(CALLOUT_WRAPPER_STYLES).toContain('pt-[var(--blok-callout-padding-block,5px)]');
-      expect(CALLOUT_WRAPPER_STYLES).toContain('pb-[var(--blok-callout-padding-block,5px)]');
+      expect(CALLOUT_WRAPPER_STYLES).toContain('pt-[var(--blok-callout-padding-block,12px)]');
+      expect(CALLOUT_WRAPPER_STYLES).toContain('pb-[var(--blok-callout-padding-block,12px)]');
       expect(CALLOUT_WRAPPER_STYLES).not.toContain('--blok-block-padding-');
       expect(CALLOUT_WRAPPER_STYLES).not.toContain('py-[5px]');
     });

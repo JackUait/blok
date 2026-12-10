@@ -281,6 +281,22 @@ export const CORE_REST: MenuSurface[] = [
     parts: PAGE_PICKER,
   },
   {
+    // A titled menu: "Callout" under the search field, then Turn into, Color, Edit icon.
+    id: 'callout-block-menu',
+    source: ['src/tools/callout/index.ts'],
+    open: async (page) => {
+      await mountBlocks(page, [{ type: 'callout', data: { emoji: '💡', color: 'default' } }]);
+      const child = page.locator('[data-blok-tool="callout"] [data-blok-component="paragraph"] [contenteditable]').first();
+
+      await child.click();
+      await page.locator('[data-blok-tool="callout"]').first().hover();
+      await page.getByTestId('settings-toggler').click();
+
+      return page.getByTestId('block-tunes-popover').getByTestId('popover-container').first();
+    },
+    parts: POPOVER,
+  },
+  {
     id: 'callout-color-picker',
     source: ['src/tools/callout/index.ts'],
     open: async (page) => {

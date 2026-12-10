@@ -54,6 +54,8 @@ export declare class Callout implements BlockTool {
    * Rules that specified how this Tool can be converted into/from another Tool
    */
   static conversionConfig?: ConversionConfig;
+  /** A titled "Callout" menu with Turn into first, as in Notion. */
+  static blockMenu?: { titled: boolean };
 
   /**
    * Is Tool supports read-only mode

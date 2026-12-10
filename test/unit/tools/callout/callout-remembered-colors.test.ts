@@ -38,10 +38,14 @@ const createTool = (origin: Origin, data: Partial<CalloutData> = {}): CalloutToo
   origin,
 });
 
-type Settings = Array<{ children: { items: Array<{ element: HTMLElement }> } }>;
+type Settings = Array<{ name?: string; children: { items: Array<{ element: HTMLElement }> } }>;
 
 const pickSwatch = (tool: CalloutTool, testId: string): void => {
-  const picker = (tool.renderSettings() as Settings)[1].children.items[0].element;
+  const picker = (tool.renderSettings() as Settings).find((item) => item.name === 'callout-color')?.children.items[0].element;
+
+  if (picker === undefined) {
+    throw new Error('No color item');
+  }
   const swatch = picker.querySelector<HTMLButtonElement>(`[data-blok-testid="${testId}"]`);
 
   if (swatch === null) {
@@ -67,11 +71,15 @@ describe('a new callout takes the colors picked last', () => {
     vi.restoreAllMocks();
   });
 
-  it('starts with no colors when none were ever picked', () => {
+  it('starts gray, as Notion\'s first callout does, when no color was ever picked', () => {
     const saved = createTool('user').save();
 
     expect(saved.textColor).toBeNull();
-    expect(saved.backgroundColor).toBeNull();
+    expect(saved.backgroundColor).toBe('gray');
+  });
+
+  it.each(['convert', 'api', 'load'] as const)('does not invent gray for a callout made with origin «%s»', (origin) => {
+    expect(createTool(origin, { emoji: '💡', textColor: null, backgroundColor: null }).save().backgroundColor).toBeNull();
   });
 
   it('gives a callout made from the toolbox the last picked text and background', () => {
@@ -135,7 +143,73 @@ describe('a new callout takes the colors picked last', () => {
 
     const saved = createTool('user').save();
 
-    expect(saved.backgroundColor).toBeNull();
+    expect(saved.backgroundColor).toBe('gray');
     expect(saved.textColor).toBeNull();
+  });
+});
+
+describe('a new callout takes the icon picked last', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockReturnValue({ matches: false }),
+    });
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  const pickEmoji = (tool: CalloutTool, emoji: string): void => {
+    const custom = new CalloutTool({
+      data: tool.save(),
+      config: { emojiPicker: (onSelect) => onSelect(emoji) },
+      api: createMockAPI(),
+      readOnly: false,
+      block: { id: 'picker-callout', contentIds: [] } as never,
+      origin: 'load',
+    });
+
+    custom.render().querySelector<HTMLButtonElement>('[data-blok-testid="callout-emoji-btn"]')?.click();
+  };
+
+  it('starts with the light bulb when no icon was ever picked', () => {
+    expect(createTool('user').save().emoji).toBe('💡');
+  });
+
+  it('gives a callout made from the toolbox the icon picked last', () => {
+    pickEmoji(createTool('user'), '⚠️');
+
+    expect(createTool('user').save().emoji).toBe('⚠️');
+  });
+
+  it('remembers a removed icon as no icon', () => {
+    pickEmoji(createTool('user'), '');
+
+    expect(createTool('user').save().emoji).toBe('');
+  });
+
+  it('gives a callout made by turning a block into one the icon picked last', () => {
+    pickEmoji(createTool('user'), '🔥');
+
+    const imported = CalloutTool.conversionConfig.import as (text: string) => CalloutData;
+
+    expect(createTool('convert', imported('text')).save().emoji).toBe('🔥');
+  });
+
+  it('keeps an icon the data sets on purpose', () => {
+    pickEmoji(createTool('user'), '⚠️');
+
+    expect(createTool('user', { emoji: '✅' }).save().emoji).toBe('✅');
+  });
+
+  it.each(['load', 'replay', 'paste', 'probe', 'api'] as const)('leaves a callout made with origin «%s» with its own icon', (origin) => {
+    pickEmoji(createTool('user'), '⚠️');
+
+    expect(createTool(origin).save().emoji).toBe('💡');
   });
 });

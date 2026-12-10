@@ -2148,7 +2148,7 @@ export class BlockYjsSync {
    */
   private handleYjsBatchAdd(blockIds: string[], origin?: BlockChangeEvent['origin']): void {
     // Collect blocks to create — skip any that already exist
-    const candidates: Array<{ blockId: string; toolName: string; data: Record<string, unknown>; parentId: string | undefined; lastEditedAt: number | undefined; lastEditedBy: string | null; lastEditedWith: string | null }> = [];
+    const candidates: Array<{ blockId: string; toolName: string; data: Record<string, unknown>; tunes: Record<string, unknown> | undefined; parentId: string | undefined; lastEditedAt: number | undefined; lastEditedBy: string | null; lastEditedWith: string | null }> = [];
 
     for (const blockId of blockIds) {
       if (this.repository.getBlockById(blockId) !== undefined) {
@@ -2174,9 +2174,12 @@ export class BlockYjsSync {
       }
 
       const data = this.sanitizeToolData(toolName, this.dependencies.YjsManager.yMapToObject(record.data));
+      const tunes = record.tunes !== undefined && record.tunes.size > 0
+        ? stripUnsafeUrlsDeep(this.dependencies.YjsManager.yMapToObject(record.tunes))
+        : undefined;
       const { parentId, lastEditedAt, lastEditedBy, lastEditedWith } = record;
 
-      candidates.push({ blockId, toolName, data, parentId, lastEditedAt, lastEditedBy, lastEditedWith });
+      candidates.push({ blockId, toolName, data, tunes, parentId, lastEditedAt, lastEditedBy, lastEditedWith });
     }
 
     // ONE basis snapshot for the whole batch (see docOrderKnownToMemory): pass 1
@@ -2218,6 +2221,8 @@ export class BlockYjsSync {
           id: entry.blockId,
           tool: entry.toolName,
           data: entry.data,
+          // A redo of a block tree keeps the tunes each record carries.
+          ...(entry.tunes !== undefined && { tunes: entry.tunes }),
           parentId: entry.parentId,
           bindEventsImmediately: true,
           origin: 'replay',

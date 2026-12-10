@@ -5,6 +5,7 @@ import { EventsDispatcher } from '../../../../../src/components/utils/events';
 
 import type { ModuleConfig } from '../../../../../src/types-internal/module-config';
 import type { BlokEventMap } from '../../../../../src/components/events';
+import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 import type { MarkSpec } from '../../../../../types/api/marks';
 
 const colorSpec: MarkSpec<string> = {
@@ -19,7 +20,11 @@ const createMarksApi = (): MarksAPI => {
     eventsDispatcher,
   };
 
-  return new MarksAPI(moduleConfig);
+  const api = new MarksAPI(moduleConfig);
+
+  api.state = { YjsManager: { beginApiCall: vi.fn() } } as unknown as BlokModules;
+
+  return api;
 };
 
 describe('MarksAPI', () => {

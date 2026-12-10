@@ -14,6 +14,7 @@ import { MarksAPI } from '../../../../../src/components/modules/api/marks';
 import { EventsDispatcher } from '../../../../../src/components/utils/events';
 
 import type { BlokEventMap } from '../../../../../src/components/events';
+import type { BlokModules } from '../../../../../src/types-internal/blok-modules';
 import type * as MarkEngine from '../../../../../src/components/marks/mark-engine';
 import type { MarkSpec } from '@/types/api';
 
@@ -25,10 +26,18 @@ import type { MarkSpec } from '@/types/api';
 
 const BOLD: MarkSpec = { tag: 'B' };
 
-const makeApi = (): MarksAPI => new MarksAPI({
-  config: {},
-  eventsDispatcher: new EventsDispatcher<BlokEventMap>(),
-});
+const beginApiCall = vi.fn();
+
+const makeApi = (): MarksAPI => {
+  const api = new MarksAPI({
+    config: {},
+    eventsDispatcher: new EventsDispatcher<BlokEventMap>(),
+  });
+
+  api.state = { YjsManager: { beginApiCall } } as unknown as BlokModules;
+
+  return api;
+};
 
 const engine = async (): Promise<typeof MarkEngine> =>
   import('../../../../../src/components/marks/mark-engine');
@@ -50,6 +59,25 @@ describe('MarksAPI range-guarded delegation', () => {
 
     expect(makeApi().toggle(BOLD)).toBe(false);
     expect(vi.mocked(toggleMark).mock.calls).toStrictEqual([]);
+    expect(beginApiCall).not.toHaveBeenCalled();
+  });
+
+  it('starts an undo step before each write on a range', () => {
+    const host = document.createElement('div');
+
+    host.textContent = 'hello';
+    document.body.appendChild(host);
+
+    const range = document.createRange();
+
+    range.selectNodeContents(host);
+    const api = makeApi();
+
+    api.apply(BOLD, undefined, range);
+    api.remove(BOLD, range);
+    api.toggle(BOLD, undefined, range);
+
+    expect(beginApiCall).toHaveBeenCalledTimes(3);
   });
 
   it('toggles through the engine on an explicit range', async () => {
@@ -91,6 +119,7 @@ describe('MarksAPI range-guarded delegation', () => {
 
     expect(makeApi().remove(BOLD)).toStrictEqual([]);
     expect(vi.mocked(removeMark).mock.calls).toStrictEqual([]);
+    expect(beginApiCall).not.toHaveBeenCalled();
   });
 
   it('toggles through the engine on the live selection', async () => {

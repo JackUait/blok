@@ -72,7 +72,12 @@ export class MarksAPI extends Module {
   public apply<State>(spec: MarkSpec<State>, state?: State, range?: Range): HTMLElement[] {
     const resolved = this.resolveRange(range);
 
-    return resolved === null ? [] : applyMark(spec, state, resolved);
+    if (resolved === null) {
+      return [];
+    }
+    this.Blok.YjsManager.beginApiCall();
+
+    return applyMark(spec, state, resolved);
   }
 
   /**
@@ -83,7 +88,12 @@ export class MarksAPI extends Module {
   public remove<State>(spec: MarkSpec<State>, range?: Range): HTMLElement[] {
     const resolved = this.resolveRange(range);
 
-    return resolved === null ? [] : removeMark(spec, resolved);
+    if (resolved === null) {
+      return [];
+    }
+    this.Blok.YjsManager.beginApiCall();
+
+    return removeMark(spec, resolved);
   }
 
   /**
@@ -95,7 +105,12 @@ export class MarksAPI extends Module {
   public toggle<State>(spec: MarkSpec<State>, state?: State, range?: Range): boolean {
     const resolved = this.resolveRange(range);
 
-    return resolved !== null && toggleMark(spec, state, resolved);
+    if (resolved === null) {
+      return false;
+    }
+    this.Blok.YjsManager.beginApiCall();
+
+    return toggleMark(spec, state, resolved);
   }
 
   /**

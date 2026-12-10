@@ -303,6 +303,7 @@ export class BlocksAPI extends Module {
    */
   public async clear(): Promise<void> {
     this.refuseWholesaleReplace('clear');
+    this.Blok.YjsManager.beginApiCall();
 
     await this.Blok.BlockManager.clear(true);
     this.Blok.InlineToolbar.close();

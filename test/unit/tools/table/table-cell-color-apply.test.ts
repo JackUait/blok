@@ -107,3 +107,39 @@ describe('applyCellColors', () => {
     expect(cell.style.color).toBeTruthy();
   });
 });
+
+describe('applyCellColors — text on a cell color', () => {
+  const paint = (cell: { color?: string; textColor?: string }): HTMLElement => {
+    const grid = createTestGrid(1, 1);
+
+    applyCellColors(grid, [[{ blocks: [], ...cell }]]);
+
+    return grid.querySelector(`[${CELL_ATTR}]`) as HTMLElement;
+  };
+
+  // A saved cell color is a fixed hex from the theme it was picked in, so the
+  // ink follows that theme, not the page's: light peach keeps a dark ink in dark mode.
+  it('a preset text color on a light cell color uses the light deeper ink', () => {
+    expect(paint({ color: '#fbecdd', textColor: '#c14c8a' }).style.color).toBe('rgb(133, 51, 94)');
+  });
+
+  it('a dark cell color uses the dark deeper ink, whichever theme the text was picked in', () => {
+    expect(paint({ color: '#4d2f14', textColor: '#c14c8a' }).style.color).toBe('rgb(249, 157, 199)');
+  });
+
+  it('a light cell color with a dark-theme text color still uses the light ink', () => {
+    expect(paint({ color: '#fbecdd', textColor: '#d45e99' }).style.color).toBe('rgb(133, 51, 94)');
+  });
+
+  it('a cell color that follows the theme gets the ink that follows the theme', () => {
+    expect(paint({ color: 'var(--blok-color-orange-bg)', textColor: '#c14c8a' }).style.color).toBe('var(--blok-color-pink-text-on-fill)');
+  });
+
+  it('with no cell color the text keeps the saved color', () => {
+    expect(paint({ textColor: '#c14c8a' }).style.color).toBe('rgb(193, 76, 138)');
+  });
+
+  it('a color that is not a preset is left as saved', () => {
+    expect(paint({ color: '#fbecdd', textColor: '#123456' }).style.color).toBe('rgb(18, 52, 86)');
+  });
+});

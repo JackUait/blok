@@ -12,6 +12,7 @@ import type { CellContent, LegacyCellContent, TableData, TableTextSize } from '.
 import { isCellWithBlocks } from './types';
 import { alignRowsToColumns } from './table-ids';
 import { ownPastedCells } from './table-cell-paste';
+import { cellTextColor } from '../../shared/text-on-fill';
 
 // ─── Pure DOM helpers ───────────────────────────────────────────────
 
@@ -947,11 +948,7 @@ export const applyCellColors = (gridEl: HTMLElement, content: LegacyCellContent[
         el.style.backgroundColor = '';
       }
 
-      if (isCellWithBlocks(cellContent) && cellContent.textColor) {
-        el.style.color = cellContent.textColor;
-      } else {
-        el.style.color = '';
-      }
+      el.style.color = isCellWithBlocks(cellContent) ? cellTextColor(cellContent.textColor, cellContent.color) : '';
     });
   });
 };

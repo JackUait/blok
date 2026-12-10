@@ -58,6 +58,7 @@ import { logLabeled } from '../../components/utils/logger';
 import { cellBlockWithoutUnconfirmedPages, confirmPageIds, pageReferenceIds, pastedPageIds, withChildren } from '../../components/modules/paste/pasted-page-gate';
 import type { PageConfig } from '../page/types';
 import { sanitizeBlocks } from '../../components/utils/sanitizer';
+import { cellTextColor } from '../../shared/text-on-fill';
 
 /** Core's stub tool name (`Tools.stubTool`); a tool has no module access to read it. */
 const STUB_TOOL = 'stub';
@@ -1008,7 +1009,7 @@ export class TableSubsystems {
       this.host.model.setCellColor(target.row, target.col, color);
       this.host.model.setCellTextColor(target.row, target.col, textColor);
       targetCell.style.backgroundColor = color ?? '';
-      targetCell.style.color = textColor ?? '';
+      targetCell.style.color = cellTextColor(textColor, color);
 
       this.host.model.setCellPlacement(target.row, target.col, placement);
 
@@ -1524,8 +1525,12 @@ export class TableSubsystems {
           cell.style.backgroundColor = color ?? '';
         } else {
           this.host.model.setCellTextColor(coord.row, coord.col, color ?? undefined);
-          cell.style.color = color ?? '';
         }
+
+        cell.style.color = cellTextColor(
+          this.host.model.getCellTextColor(coord.row, coord.col),
+          this.host.model.getCellColor(coord.row, coord.col),
+        );
       }
     });
   }
@@ -2337,7 +2342,7 @@ export class TableSubsystems {
             cell.style.backgroundColor = cellPayload.color ?? '';
 
             this.host.model.setCellTextColor(destRow, destCol, cellPayload.textColor);
-            cell.style.color = cellPayload.textColor ?? '';
+            cell.style.color = cellTextColor(cellPayload.textColor, cellPayload.color);
 
             // Restore the 9-way content placement (model + rendered container),
             // mirroring the color restore above.

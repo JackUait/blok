@@ -3261,6 +3261,32 @@ describe('cell colour', () => {
     expect(harness.cellOf(1, 1).style.color).toBe('');
   });
 
+  it('adding a cell color deepens a preset text color, removing it brings the saved one back', () => {
+    const harness = createHarness();
+    const cell = harness.cellOf(0, 1);
+
+    cellSelectionOptions().onColorChange([cell], '#c14c8a', 'textColor');
+    expect(cell.style.color).toBe('rgb(193, 76, 138)');
+
+    cellSelectionOptions().onColorChange([cell], '#fbecdd', 'backgroundColor');
+    expect(cell.style.color).toBe('rgb(133, 51, 94)');
+    expect(harness.model.getCellTextColor(0, 1)).toBe('#c14c8a');
+
+    cellSelectionOptions().onColorChange([cell], null, 'backgroundColor');
+    expect(cell.style.color).toBe('rgb(193, 76, 138)');
+  });
+
+  it('picking a text color on a colored cell uses the deeper ink', () => {
+    const harness = createHarness();
+    const cell = harness.cellOf(0, 1);
+
+    cellSelectionOptions().onColorChange([cell], '#fbecdd', 'backgroundColor');
+    cellSelectionOptions().onColorChange([cell], '#c14c8a', 'textColor');
+
+    expect(cell.style.color).toBe('rgb(133, 51, 94)');
+    expect(harness.model.getCellTextColor(0, 1)).toBe('#c14c8a');
+  });
+
   it('paints the text colour when that is the mode', () => {
     const harness = createHarness();
 

@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.3](https://github.com/JackUait/blok/compare/v3.0.2...v3.0.3) (2026-12-10)
+
+### Features
+
+- **Callout look** — Callouts match Notion's card, fills, border and block menu, in light and dark.
+  - New `--blok-callout-<color>-bg` tokens set the fills, and `--blok-callout-padding-block` now defaults to 12px.
+  - New callouts start with the colors and icon picked last. Loaded, pasted and API-inserted callouts keep their data.
+  - Typing "/callout" also lists a "Callout · Turn into" row that turns the current line into a callout.
+- **Deeper ink on colored fills** — Colored text on a filled callout or a colored table cell uses a deeper ink.
+- **Table cell alignment** — The cell menu's Alignment submenu sets any of nine spots again, laid out three across.
+- **Submenu columns** — A new optional `children.columns` lays a submenu's rows out in a grid, with arrow keys that move across it.
+- **Drop line** — The drag drop line looks like Notion's, and column drops need a block with content.
+  - A side drop inside a callout or toggle tints the container and keeps the bar clear of the icon and border.
+- **Tabs block** — The first tab sits on the card's left edge.
+
+### Bug Fixes
+
+- **Callout toolbar** — Every block on a callout's first row shows the right toolbar, including a second column.
+- **Color menu** — The color menu grows to fit instead of scrolling, and marks a callout's current colors.
+- **"Hand it to Blok"** — The label reads as an action and fits one line in every language.
+- **Code block** — The Copy button shows as an icon only.
+
+### Maintenance
+
+- **CI** — Clearer Production Readiness failures, a warm lint cache across release commits, sturdier Ubuntu mirrors, and a check for jobs close to their time limit.
+- **Playground** — Opens in the browser's language, a one-row header, and a Mascots page.
+
 ## [3.0.2](https://github.com/JackUait/blok/compare/v3.0.1...v3.0.2) (2026-12-09)
 
 ### Bug Fixes

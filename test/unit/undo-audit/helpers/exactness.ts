@@ -182,7 +182,7 @@ const domSnapshot = (root: HTMLElement): unknown[] => {
 
     return {
       text: (copy.textContent ?? '').replace(/\s+/g, ' ').trim(),
-      values: live.map(field => (field.type === 'checkbox' || field.type === 'radio' ? String(field.checked) : field.value)),
+      values: live.map(field => (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio') ? String(field.checked) : field.value)),
     };
   };
   const holders = Array.from(root.querySelectorAll<HTMLElement>('[data-blok-id]'))

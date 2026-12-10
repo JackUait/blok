@@ -105,7 +105,7 @@ export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evalua
 
     return {
       text: (copy.textContent ?? '').replace(/\s+/g, ' ').trim(),
-      values: live.map(field => (field.type === 'checkbox' || field.type === 'radio' ? String(field.checked) : field.value)),
+      values: live.map(field => (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio') ? String(field.checked) : field.value)),
     };
   };
   const root = document.getElementById('blok');

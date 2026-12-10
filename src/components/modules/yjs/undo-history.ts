@@ -84,6 +84,8 @@ interface ReplayAnchor {
 interface PoppedEntryScan {
   born: Set<string>;
   resurrected: Set<string>;
+  /** Existing blocks the entry moved: replaying it lists them where they were. */
+  replaced: Set<string>;
   /** Every block the entry writes: its own key, a field below it, or its contentIds. */
   touched: Set<string>;
   /** The blocks whose `data` or `type` the entry writes. */
@@ -172,6 +174,12 @@ export class UndoHistory {
    * undo or redo, so ordinary writes see no extra sparing.
    */
   private blocksBornInPoppedEntry = new Set<string>();
+
+  /**
+   * The blocks the entry being replayed moved, as collected by
+   * {@link scanTopEntry}. Empty outside an in-flight undo or redo.
+   */
+  private blocksReplacedInPoppedEntry = new Set<string>();
 
   /**
    * What the stack item being replayed inserted. Null outside a replay.
@@ -548,6 +556,11 @@ export class UndoHistory {
       return this.mayUndoDelete(wrapper);
     }
 
+    // Moving a block back takes nothing from it, whoever wrote it.
+    if (this.onlyUnlistsMovedBlocks(item)) {
+      return true;
+    }
+
     if (this.isOrderArray(item.parent)) {
       const namesKeptBlock = item.content
         .getContent()
@@ -601,6 +614,30 @@ export class UndoHistory {
     }
 
     return !this.holdsPeerItem(value, new Set());
+  }
+
+  /**
+   * Whether deleting this item only undoes where a moved block sits: its id
+   * in the order array it was moved into, or its new `parentId`. The same
+   * replay lists it back where it was (see `replaced` in {@link scanTopEntry}).
+   * @param item - the item yjs is about to delete
+   */
+  private onlyUnlistsMovedBlocks(item: Y.Item): boolean {
+    const moved = this.blocksReplacedInPoppedEntry;
+
+    if (moved.size === 0) {
+      return false;
+    }
+
+    if (this.isOrderArray(item.parent)) {
+      const ids = item.content.getContent();
+
+      return ids.length > 0 && ids.every((id) => typeof id === 'string' && moved.has(id));
+    }
+
+    const owner = item.parentSub === 'parentId' ? this.blockOwningKey(item) : null;
+
+    return owner !== null && moved.has(owner);
   }
 
   /**
@@ -796,6 +833,7 @@ export class UndoHistory {
     const blocks = this.blocksScope;
     const scan: PoppedEntryScan = { born: new Set<string>(),
       resurrected: new Set<string>(),
+      replaced: new Set<string>(),
       touched: new Set<string>(),
       dataWritten: new Set<string>() };
 
@@ -827,9 +865,28 @@ export class UndoHistory {
       }
     };
 
+    // A move takes a block's id out of one order array and puts it in another.
+    // Replaying it swaps them back, so the block stays listed exactly once.
+    // A listing a peer already removed (the peer moved it again) does not count.
+    const listedNow = new Set<string>();
+    const unlisted = new Set<string>();
+    const collectListing = (into: Set<string>, liveOnly: boolean) => (struct: Y.AbstractStruct): void => {
+      if (struct instanceof Y.Item && this.isOrderArray(struct.parent) && !(liveOnly && struct.deleted)) {
+        struct.content.getContent().forEach((id) => typeof id === 'string' && into.add(id));
+      }
+    };
+
     blocks.doc.transact((transaction) => {
       Y.iterateDeletedStructs(transaction, top.insertions, collect(scan.born));
       Y.iterateDeletedStructs(transaction, top.deletions, collect(scan.resurrected));
+      Y.iterateDeletedStructs(transaction, top.insertions, collectListing(listedNow, true));
+      Y.iterateDeletedStructs(transaction, top.deletions, collectListing(unlisted, false));
+    });
+
+    unlisted.forEach((id) => {
+      if (listedNow.has(id) && !scan.born.has(id) && !scan.resurrected.has(id)) {
+        scan.replaced.add(id);
+      }
     });
 
     return scan;
@@ -1305,6 +1362,8 @@ export class UndoHistory {
         return node.content
           .getContent()
           .some((childId) => typeof childId === 'string'
+            // A moved child leaves this subtree in the same replay.
+            && !this.blocksReplacedInPoppedEntry.has(childId)
             && (this.isUncapturedAnnotation(childId) || this.blockHoldsPeerContent(childId, visited)));
       }
 
@@ -2045,6 +2104,7 @@ export class UndoHistory {
     const item = stackOf().at(-1);
 
     this.blocksBornInPoppedEntry = scan.born;
+    this.blocksReplacedInPoppedEntry = scan.replaced;
     this.poppedInsertions = item?.insertions ?? null;
     this.sparesTextOfBornBlocks = direction === 'redo';
     try {
@@ -2058,6 +2118,7 @@ export class UndoHistory {
     } finally {
       stackOf().unshift(...hidden);
       this.blocksBornInPoppedEntry = new Set();
+      this.blocksReplacedInPoppedEntry = new Set();
       this.poppedInsertions = null;
       this.sparesTextOfBornBlocks = false;
     }
@@ -3329,6 +3390,7 @@ export class UndoHistory {
       return (Y.isDeleted(stackItem.insertions, right.id) || deletedByStacks(right.id)) && keyIsFree(right);
     };
     const born = this.blocksBornInPoppedEntry;
+    const replaced = this.blocksReplacedInPoppedEntry;
     const spares = this.sparesTextOfBornBlocks;
     const deletable: Y.Item[] = [];
     const toRedo = new Set<Y.Item>();
@@ -3340,7 +3402,10 @@ export class UndoHistory {
       return item.redone !== null || (!parentStaysDeleted && (item.parentSub === null || keyIsFree(item)));
     };
 
-    this.blocksBornInPoppedEntry = this.scanTopEntry([stackItem]).born;
+    const probeScan = this.scanTopEntry([stackItem]);
+
+    this.blocksBornInPoppedEntry = probeScan.born;
+    this.blocksReplacedInPoppedEntry = probeScan.replaced;
     this.sparesTextOfBornBlocks = direction === 'redo';
     try {
       doc.transact((transaction) => {
@@ -3357,6 +3422,7 @@ export class UndoHistory {
       });
     } finally {
       this.blocksBornInPoppedEntry = born;
+      this.blocksReplacedInPoppedEntry = replaced;
       this.sparesTextOfBornBlocks = spares;
     }
 

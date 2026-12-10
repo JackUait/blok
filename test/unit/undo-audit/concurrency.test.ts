@@ -548,3 +548,144 @@ describe('concurrent undo — a row whose cell block the peer typed in', () => {
     expect(rawContent(storeA)).toEqual(rawContent(storeB));
   });
 });
+
+describe('concurrent undo — blocks another client wrote earlier', () => {
+  interface Tree { toJSON(): Array<{ id?: string; parent?: string; content?: string[] }> }
+
+  const structure = (store: Tree): string[] =>
+    store.toJSON().map((block) => `${block.id}<-${block.parent ?? 'ROOT'}[${(block.content ?? []).join(',')}]`);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // Every block in a shared document the server seeded was written by another
+  // client. Undo must still move such blocks back: no content is lost.
+  it('undoes a side drop that wrapped server-written blocks into a new column row', () => {
+    const peer = createStore(2);
+
+    peer.fromJSON([
+      { id: 'co', type: 'callout', data: {}, content: ['a'] },
+      { ...paragraph('a', 'a'), parent: 'co' },
+      paragraph('src', 'src'),
+    ]);
+
+    const manager = createYjsManager();
+
+    manager.applyRemoteUpdate(peer.encodeStateAsUpdate());
+
+    const before = structure(manager);
+
+    manager.stopCapturing();
+    manager.joinMovesToStep(() => manager.transact(() => {
+      manager.addBlockAt({ id: 'L', type: 'column_list', data: {} }, { parentId: 'co', afterId: null });
+      manager.addBlockAt({ id: 'C1', type: 'column', data: {} }, { parentId: 'L', afterId: null });
+      manager.addBlockAt({ id: 'C2', type: 'column', data: {} }, { parentId: 'L', afterId: 'C1' });
+      manager.applyBlockPlacement('a', { parentId: 'C1', afterId: null });
+      manager.applyBlockPlacement('src', { parentId: 'C2', afterId: null });
+    }));
+    manager.stopCapturing();
+
+    manager.undo();
+
+    expect(structure(manager)).toEqual(before);
+    sync(manager, peer);
+    expect(structure(peer)).toEqual(before);
+  });
+
+  it('undoes moving a server-written block into a container', () => {
+    const peer = createStore(2);
+
+    peer.fromJSON([
+      { id: 'co', type: 'callout', data: {}, content: ['a'] },
+      { ...paragraph('a', 'a'), parent: 'co' },
+      paragraph('src', 'src'),
+    ]);
+
+    const manager = createYjsManager();
+
+    manager.applyRemoteUpdate(peer.encodeStateAsUpdate());
+
+    const before = structure(manager);
+
+    manager.stopCapturing();
+    manager.joinMovesToStep(() => manager.transact(() => {
+      manager.applyBlockPlacement('src', { parentId: 'co', afterId: 'a' });
+    }));
+    manager.stopCapturing();
+
+    manager.undo();
+
+    expect(structure(manager)).toEqual(before);
+  });
+
+  it('lists a block once when a peer moved it again before the undo', () => {
+    const peer = createStore(2);
+
+    peer.fromJSON([
+      { id: 'co', type: 'callout', data: {}, content: ['a'] },
+      { ...paragraph('a', 'a'), parent: 'co' },
+      paragraph('src', 'src'),
+      paragraph('z', 'z'),
+    ]);
+
+    const manager = createYjsManager();
+
+    manager.applyRemoteUpdate(peer.encodeStateAsUpdate());
+    manager.stopCapturing();
+    manager.joinMovesToStep(() => manager.transact(() => {
+      manager.applyBlockPlacement('src', { parentId: 'co', afterId: 'a' });
+    }));
+    manager.stopCapturing();
+    sync(manager, peer);
+    peer.moveBlockTo('src', { parentId: null, afterId: 'z' });
+    sync(manager, peer);
+
+    manager.undo();
+    sync(manager, peer);
+
+    const listings = (store: Tree): number =>
+      store.toJSON().filter((block) => block.id === 'src').length
+      + store.toJSON().flatMap((block) => block.content ?? []).filter((id) => id === 'src').length;
+
+    expect(structure(manager)).toEqual(structure(peer));
+    expect(listings(manager)).toBe(1);
+    expect(manager.toJSON().find((block) => block.id === 'src')?.parent).toBeUndefined();
+  });
+
+  it('keeps a peer\'s typing in a moved block when the move is undone', () => {
+    const peer = createStore(2);
+
+    peer.fromJSON([
+      { id: 'co', type: 'callout', data: {}, content: ['a'] },
+      { ...paragraph('a', 'a'), parent: 'co' },
+      paragraph('src', 'src'),
+    ]);
+
+    const manager = createYjsManager();
+
+    manager.applyRemoteUpdate(peer.encodeStateAsUpdate());
+
+    const before = structure(manager);
+
+    manager.stopCapturing();
+    manager.joinMovesToStep(() => manager.transact(() => {
+      manager.applyBlockPlacement('src', { parentId: 'co', afterId: 'a' });
+    }));
+    manager.stopCapturing();
+    sync(manager, peer);
+    peer.updateBlockData('src', 'text', 'typed by peer');
+    sync(manager, peer);
+
+    manager.undo();
+    sync(manager, peer);
+
+    expect(structure(manager)).toEqual(before);
+    expect(textOf(manager, 'src')).toBe('typed by peer');
+    expect(structure(peer)).toEqual(before);
+  });
+});

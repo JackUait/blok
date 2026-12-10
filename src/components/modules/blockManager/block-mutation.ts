@@ -1534,8 +1534,14 @@ export class BlockMutation {
    * @param targetBlock - Previous block will be append to this block
    * @param blockToMerge - Block that will be merged with target block
    * @param blocksStore - The blocks store to modify
+   * @param options - `acrossParents` lets the caller merge into a block under another parent
    */
-  public async mergeBlocks(targetBlock: Block, blockToMerge: Block, blocksStore: BlocksStore): Promise<void> {
+  public async mergeBlocks(
+    targetBlock: Block,
+    blockToMerge: Block,
+    blocksStore: BlocksStore,
+    options: { acrossParents?: boolean } = {}
+  ): Promise<void> {
     /**
      * Layer 17: stale-source guard (regression: wrong-block-dropped family).
      *
@@ -1580,7 +1586,9 @@ export class BlockMutation {
      * table-cell" bug family — any similar bug in any nested-container
      * tool is prevented here.
      */
-    if (targetBlock.parentId !== blockToMerge.parentId) {
+    // Backspace opts in when the line above sits inside the previous sibling
+    // (the last line of a column or an open toggle); it has checked the boundary.
+    if (targetBlock.parentId !== blockToMerge.parentId && options.acrossParents !== true) {
       return;
     }
 

@@ -2412,6 +2412,40 @@ describe('BlockOperations', () => {
       expect(dependencies.YjsManager.transact).not.toHaveBeenCalled();
     });
 
+    it('merges across parents when the caller asks for it', async () => {
+      const nestedTarget = createMockBlock({
+        id: 'nested-target',
+        name: 'paragraph',
+        mergeable: true,
+        parentId: 'column-2',
+        data: { text: 'text' },
+      });
+      const calloutSource = createMockBlock({
+        id: 'callout-source',
+        name: 'paragraph',
+        mergeable: true,
+        parentId: 'callout-1',
+        data: { text: 'tail' },
+      });
+      const testStore = createBlocksStore([nestedTarget, calloutSource]);
+      const testRepo = new BlockRepository();
+      testRepo.initialize(testStore);
+      const testOps = new BlockOperations(
+        dependencies,
+        testRepo,
+        factory,
+        new BlockHierarchy(testRepo),
+        blockDidMutatedSpy,
+        0
+      );
+      testOps.setYjsSync(yjsSync);
+
+      await testOps.mergeBlocks(nestedTarget, calloutSource, testStore, { acrossParents: true });
+
+      expect(dependencies.YjsManager.removeBlock).toHaveBeenCalledWith('callout-source');
+      expect(dependencies.YjsManager.transact).toHaveBeenCalled();
+    });
+
     /**
      * End-to-end hierarchy-invariant lock for the "Enter-then-Backspace-inside-
      * a-nested-container" bug family. The scenario:

@@ -1461,7 +1461,7 @@ describe('BlockManager thin delegations', () => {
     const result = await harness.blockManager.mergeBlocks(a, b);
 
     expect(result).toBe(continuation);
-    expect(mergeBlocks).toHaveBeenCalledWith(a, b, expect.anything());
+    expect(mergeBlocks).toHaveBeenCalledWith(a, b, expect.anything(), {});
   });
 
   it('defaults removeBlock to adding a replacement last block', () => {

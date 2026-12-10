@@ -1109,10 +1109,11 @@ export class BlockManager extends Module {
    * Merge two blocks
    * @param {Block} targetBlock - previous block will be append to this block
    * @param {Block} blockToMerge - block that will be merged with target block
+   * @param options - `acrossParents` lets the target sit under another parent
    * @returns {Promise} - the sequence that can be continued
    */
-  public async mergeBlocks(targetBlock: Block, blockToMerge: Block): Promise<void> {
-    return this.operations.mergeBlocks(targetBlock, blockToMerge, this.blocksStore);
+  public async mergeBlocks(targetBlock: Block, blockToMerge: Block, options: { acrossParents?: boolean } = {}): Promise<void> {
+    return this.operations.mergeBlocks(targetBlock, blockToMerge, this.blocksStore, options);
   }
 
   /**

@@ -514,9 +514,15 @@ export class BlockOperations implements OperationsContext {
    * @param targetBlock - Previous block will be append to this block
    * @param blockToMerge - Block that will be merged with target block
    * @param blocksStore - The blocks store to modify
+   * @param options - `acrossParents` lets the target sit under another parent
    */
-  public mergeBlocks(targetBlock: Block, blockToMerge: Block, blocksStore: BlocksStore): Promise<void> {
-    return this.runOperation('mergeBlocks', () => this.mutation.mergeBlocks(targetBlock, blockToMerge, blocksStore));
+  public mergeBlocks(
+    targetBlock: Block,
+    blockToMerge: Block,
+    blocksStore: BlocksStore,
+    options: { acrossParents?: boolean } = {}
+  ): Promise<void> {
+    return this.runOperation('mergeBlocks', () => this.mutation.mergeBlocks(targetBlock, blockToMerge, blocksStore, options));
   }
 
   /**

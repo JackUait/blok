@@ -485,6 +485,31 @@ describe('CalloutTool', () => {
       expect(wrapper.style.color).toBe('var(--blok-color-blue-text)');
     });
 
+    it('text on a filled callout uses the deep callout ink', async () => {
+      const { CalloutTool } = await import('../../../../src/tools/callout');
+      const tool = new CalloutTool(createOptions({ textColor: 'pink', backgroundColor: 'orange' }));
+      const wrapper = tool.render();
+
+      expect(wrapper.style.color).toBe('var(--blok-color-pink-text-on-fill)');
+    });
+
+    it('text switches back to the marker color when the fill is removed', async () => {
+      const { CalloutTool } = await import('../../../../src/tools/callout');
+      const tool = new CalloutTool(createOptions({ textColor: 'pink', backgroundColor: 'orange' }));
+      const wrapper = tool.render();
+
+      const settings = tool.renderSettings() as Array<{
+        children: { items: Array<{ element: HTMLElement }> };
+      }>;
+      const pickerEl = settings[0].children.items[0].element;
+
+      pickerEl.querySelector<HTMLButtonElement>(
+        '[data-blok-testid="callout-color-swatch-background-color-default"]'
+      )?.click();
+
+      expect(wrapper.style.color).toBe('var(--blok-color-pink-text)');
+    });
+
     it('clicking default background swatch removes bg and adds border', async () => {
       const { CalloutTool } = await import('../../../../src/tools/callout');
       const tool = new CalloutTool(createOptions({ backgroundColor: 'blue' }));

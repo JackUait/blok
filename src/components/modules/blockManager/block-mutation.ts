@@ -408,6 +408,8 @@ export class BlockMutation {
     };
 
     reseat(newBlock.id, new Set<string>());
+    // The new holder has no depth yet; a nested block would lose its indent.
+    this.hierarchy.reindentSubtree(newBlock);
 
     this.blockDidMutated(BlockChangedMutationType, newBlock, {
       index: target.index,

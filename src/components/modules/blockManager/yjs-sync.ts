@@ -1613,11 +1613,10 @@ export class BlockYjsSync {
       newBlock.call(BlockToolAPI.RENDERED);
     }
 
-    // A new tool brings a fresh holder with no depth, and may mount the
-    // children in its own slot after they were indented for the old one.
-    if (record.tool !== target.name) {
-      this.handlers.reindentSubtree?.(newBlock);
-    }
+    // Every rebuild brings a fresh holder with no depth, even with the same
+    // tool (a tool without setData). A new tool may also mount the children
+    // in its own slot after they were indented for the old one.
+    this.handlers.reindentSubtree?.(newBlock);
   }
 
   /**

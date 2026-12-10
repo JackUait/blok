@@ -76,4 +76,29 @@ test.describe('peer-seeded documents: undo restores the exact document (Chromium
 
     expect(JSON.stringify(after.saved)).toContain('local');
   });
+
+  test('API-82 a database seeded by another client with a view lacking its arrays renders the rest of the page', async ({ page }) => {
+    await mountExact(page, [] as never);
+    await seedFromPeer(page, [
+      P('top', 'above'),
+      {
+        id: 'db',
+        type: 'database',
+        content: ['r1'],
+        data: {
+          schema: [{ id: 't', name: 'Name', type: 'title', position: 'a0' }],
+          views: [{ id: 'v1', name: 'Table', type: 'table', position: 'a0' }],
+          activeViewId: 'v1',
+        },
+      },
+      { id: 'r1', type: 'database-row', parent: 'db', content: ['c1'], data: { properties: { t: 'First' }, position: 'a0' } },
+      P('c1', 'first', 'r1'),
+      OUT,
+    ]);
+    const rendered = await page.evaluate(() =>
+      (window.blokInstance as unknown as { module: { blockManager: { blocks: Array<{ id: string }> } } }).module.blockManager.blocks.map(b => b.id));
+
+    // Loaded locally, the same data renders the database as a stub and every other block.
+    expect(rendered).toEqual(expect.arrayContaining(['top', 'db', 'r1', 'c1', 'out']));
+  });
 });

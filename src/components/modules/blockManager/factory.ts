@@ -11,6 +11,7 @@ import type { BlockToolAdapter } from '../../tools/block';
 import type { ToolsCollection } from '../../tools/collection';
 import type { EventsDispatcher } from '../../utils/events';
 import { log } from '../../utils';
+import { composeStubData } from '../../utils/stub-tool';
 import { applyBlockMigration } from '../../migration/block-migrations';
 import type { BlockMigrations } from '../../migration/block-migrations';
 import { richTextInputToHtml } from '../../utils/rich-text-input';
@@ -160,6 +161,24 @@ export class BlockFactory {
     }
 
     return block;
+  }
+
+  /**
+   * Build the stub that stands in for a block whose tool threw while
+   * building it, as the Renderer does on load.
+   * @param options - the options the failed `composeBlock` call got
+   * @param error - what the tool threw
+   */
+  public composeStubFor(options: ComposeBlockOptions, error: unknown): Block {
+    log(`Block «${options.tool}» skipped because of plugins error`, 'error', { data: options.data, error });
+
+    const { Tools } = this.dependencies.moduleInstances;
+
+    return this.composeBlock({
+      ...options,
+      tool: Tools.stubTool,
+      data: composeStubData(Tools, options.tool, options.data ?? {}, options.id),
+    });
   }
 
   /**

@@ -37,8 +37,23 @@ const pullPeer = (b: Booted, peer: DocumentStore): void => {
 };
 
 const OUT = P('out', 'outside');
+const DB_SCHEMA = [
+  { id: 't', name: 'Name', type: 'title', position: 'a0' },
+  { id: 'notes', name: 'Notes', type: 'text', position: 'a1' },
+];
+const databasePage = (view: Record<string, unknown>): OutputBlockData[] => [
+  P('top', 'above'),
+  { id: 'db', type: 'database', content: ['r1', 'r2'], data: { schema: DB_SCHEMA, views: [view], activeViewId: 'v1' } },
+  { id: 'r1', type: 'database-row', parent: 'db', content: ['c1', 'c2'], data: { properties: { t: 'First' }, position: 'a0' } },
+  P('c1', 'first', 'r1'),
+  P('c2', 'second', 'r1'),
+  { id: 'r2', type: 'database-row', parent: 'db', data: { properties: { t: 'Second', notes: 'n' }, position: 'a1' } },
+  OUT,
+];
+
 const SEEDS: Array<[string, OutputBlockData[]]> = [
   ['top', [{ id: 'c1', type: 'header', data: { text: 'first' } }, P('c2', 'second'), OUT]],
+  ['database-row-page, view without its arrays', databasePage({ id: 'v1', name: 'Table', type: 'table', position: 'a0' })],
 ];
 
 describe('peer-seeded documents: undo exactness', () => {
@@ -100,5 +115,32 @@ describe('peer-seeded documents: undo exactness', () => {
 
     expect(c1?.type).toBe('header');
     expect(c1?.data).toHaveProperty('level');
+  });
+
+  it('a block that throws while a peer\'s batch renders becomes a stub, keeps its record and drops no sibling', async () => {
+    booted = await bootExact([]);
+    const b = booted;
+    const seed = SEEDS[1][1];
+    const peer = new DocumentStore(new YBlockSerializer());
+
+    peers.push(peer);
+    pullPeer(b, peer);
+    peer.fromJSON(structuredClone(seed));
+    await pushPeer(b, peer);
+
+    const shown = (b.editor as unknown as { module: { blockManager: { blocks: Array<{ id: string; name: string }> } } })
+      .module.blockManager.blocks.map(block => [block.id, block.name]);
+
+    expect(shown).toEqual([['top', 'paragraph'], ['db', 'stub'], ['r1', 'database-row'], ['c1', 'paragraph'], ['c2', 'paragraph'], ['r2', 'database-row'], ['out', 'paragraph']]);
+
+    await (rich(b).blocks.update('c1', { text: 'local' }) as Promise<unknown>);
+    // A new row makes the database sync its own data.
+    rich(b).blocks.insertInsideParent('db', 2, { properties: { t: 'Third' }, position: 'a2' }, 'database-row');
+    await settle();
+
+    const db = b.editor.module.yjsManager.toJSON().find(block => block.id === 'db');
+
+    expect(db?.type).toBe('database');
+    expect(db?.data).toEqual(seed.find(block => block.id === 'db')?.data);
   });
 });

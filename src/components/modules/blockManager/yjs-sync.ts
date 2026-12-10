@@ -25,7 +25,7 @@ import { hideUnderCollapsedParent, isSelfPlacedParent } from './new-block-placem
 import { adjustCaretOffset, captureCaretAcrossRewrite } from './remote-edit-caret';
 import type { BlockOperations } from './operations';
 import type { BlockRepository } from './repository';
-import type { BlocksStore } from './types';
+import type { BlocksStore, ComposeBlockOptions } from './types';
 
 
 /**
@@ -1949,6 +1949,19 @@ export class BlockYjsSync {
   }
 
   /**
+   * A block the document hands over whose tool throws while building it
+   * becomes a stub. In a batch, one throw would drop every block after it.
+   * @param options - block creation options
+   */
+  private composeBlockOrStub(options: ComposeBlockOptions): Block {
+    try {
+      return this.factory.composeBlock(options);
+    } catch (error) {
+      return this.factory.composeStubFor(options, error);
+    }
+  }
+
+  /**
    * Handle block add from Yjs (undo/redo - restoring a removed block, or a remote insert)
    */
   private handleYjsAdd(blockId: string, origin?: BlockChangeEvent['origin']): void {
@@ -1996,7 +2009,7 @@ export class BlockYjsSync {
     // Use extendThroughRAF to handle DOM updates scheduled by rendered() hooks
     this.withAtomicOperation(() => {
       // Create the block with immediate event binding for undo/redo responsiveness
-      const block = this.factory.composeBlock({
+      const block = this.composeBlockOrStub({
         id: blockId,
         tool: toolName,
         data,
@@ -2220,7 +2233,7 @@ export class BlockYjsSync {
         const targetIndex = placement !== undefined
           ? this.flatIndexFor(placement)
           : this.memoryIndexFromDocNeighbour(entry.blockId, entry.parentId, order);
-        const block = this.factory.composeBlock({
+        const block = this.composeBlockOrStub({
           id: entry.blockId,
           tool: entry.toolName,
           data: entry.data,

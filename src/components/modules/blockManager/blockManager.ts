@@ -2898,6 +2898,15 @@ export class BlockManager extends Module {
    * @param pending - this save's in-flight release callback
    */
   private async saveAndEnqueueBlockDataWrite(block: Block, options?: SyncBlockDataOptions, pending?: () => void): Promise<void> {
+    // A stub's save() wraps the block it stands for. Its record already holds
+    // that block, and writing the wrapper would replace the real data.
+    // 'stub' is `Tools.stubTool`, read as a literal like Block does.
+    if (block.name === 'stub') {
+      this.yjsSync.settleMaterialization(block.id);
+
+      return;
+    }
+
     // Classified BEFORE the await: the settling window is measured from the
     // mutation, not from whenever this tool's save() happens to resolve.
     const isMaterializing = options?.untracked === true || this.yjsSync.isMaterializing(block);

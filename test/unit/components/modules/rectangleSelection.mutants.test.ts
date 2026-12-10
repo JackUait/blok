@@ -1986,7 +1986,7 @@ describe('RectangleSelection — surviving mutants', () => {
       expect(h.blockSelection.selectBlockByIndex.mock.calls).toEqual([ [ 1 ] ]);
     });
 
-    it('falls back to the slot box when the first child has collapsed to nothing', () => {
+    it('takes the first drawn child as the container line when the first child has collapsed to nothing', () => {
       const h = createHarness({
         blocks: calloutLayout({
           firstChild: { left: 320,
@@ -1999,7 +1999,7 @@ describe('RectangleSelection — surviving mutants', () => {
       h.rect.startSelection(250, 320);
       h.moveTo(940, 350);
 
-      expect(h.blockSelection.selectBlockByIndex.mock.calls).toEqual([ [ 1 ] ]);
+      expect(h.blockSelection.selectBlockByIndex.mock.calls).toEqual([ [ 0 ] ]);
     });
 
     it('treats a container line that starts exactly on the band bottom as untouched', () => {

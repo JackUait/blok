@@ -18,7 +18,7 @@ import { throttle } from '../utils';
 
 import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
 
-import { CELL_BLOCKS_SELECTOR, CHILD_TOOLBAR_SELECTOR } from './uiControllers/hovered-block-resolution';
+import { CELL_BLOCKS_SELECTOR, CHILD_TOOLBAR_SELECTOR, findChildToolbarLine } from './uiControllers/hovered-block-resolution';
 
 /** Fired on a {@link DATA_ATTR.selectionOwner} element; see its doc. */
 const LASSO_EVENT = 'blok-lasso';
@@ -1201,8 +1201,7 @@ export class RectangleSelection extends Module {
     }
 
     if (ownSlot.matches(CHILD_TOOLBAR_SELECTOR)) {
-      const firstChild = ownSlot.querySelector<HTMLElement>(`:scope > ${createSelector(DATA_ATTR.element)}`);
-      const firstChildRect = firstChild?.getBoundingClientRect();
+      const firstChildRect = findChildToolbarLine(ownSlot, createSelector(DATA_ATTR.element))?.getBoundingClientRect();
 
       if (firstChildRect !== undefined && firstChildRect.height > 0) {
         return { top: firstChildRect.top, bottom: firstChildRect.bottom };

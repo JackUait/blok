@@ -849,6 +849,42 @@ describe('BlockHoverController', () => {
       expect(blok.BlockManager.getBlockByChildNode).toHaveBeenCalledWith(calloutWrapper);
     });
 
+    it('resolves the first drawn child to the callout when the first child draws nothing', () => {
+      const { controller, blok, eventsDispatcher } = createBlockHoverController();
+      const calloutBlock = createMockBlock('callout-block', 100, 400);
+      const emptyFirstChild = createMockBlock('empty-columns', 120, 120);
+      const lineChild = createMockBlock('line', 120, 160);
+      const calloutWrapper = calloutBlock.holder;
+      const childrenContainer = document.createElement('div');
+      const lineContent = document.createElement('p');
+
+      calloutWrapper.setAttribute('data-blok-testid', 'block-wrapper');
+      childrenContainer.setAttribute('data-blok-toggle-children', '');
+      childrenContainer.setAttribute('data-blok-child-toolbar', '');
+      emptyFirstChild.holder.setAttribute('data-blok-testid', 'block-wrapper');
+      lineChild.holder.setAttribute('data-blok-testid', 'block-wrapper');
+      lineChild.holder.appendChild(lineContent);
+      childrenContainer.append(emptyFirstChild.holder, lineChild.holder);
+      calloutWrapper.appendChild(childrenContainer);
+      document.body.appendChild(calloutWrapper);
+
+      (controller as unknown as { enable: () => void }).enable();
+
+      (blok.BlockManager as { blocks: typeof blok.BlockManager.blocks }).blocks = [calloutBlock, emptyFirstChild, lineChild];
+      vi.mocked(blok.BlockManager.getBlockByChildNode).mockReturnValue(calloutBlock);
+
+      const event = new MouseEvent('mousemove', { clientX: 400, clientY: 140, bubbles: true });
+
+      Object.defineProperty(event, 'target', { value: lineContent });
+
+      document.dispatchEvent(event);
+      vi.runAllTimers();
+
+      expect(blok.BlockManager.getBlockByChildNode).toHaveBeenCalledWith(calloutWrapper);
+      expect(blok.BlockManager.getBlockByChildNode).not.toHaveBeenCalledWith(lineChild.holder);
+      expect(eventsDispatcher.emit).toHaveBeenCalledWith(BlockHovered, expect.objectContaining({ block: calloutBlock }));
+    });
+
     it('emits BlockHovered for non-first child when container has data-blok-child-toolbar', () => {
       /**
        * Non-first children of a callout get their own toolbar inside the callout.
@@ -869,7 +905,7 @@ describe('BlockHoverController', () => {
       calloutWrapper.appendChild(childrenContainer);
 
       // First child (not the one being hovered)
-      const firstChildWrapper = document.createElement('div');
+      const firstChildWrapper = createMockBlock('child-1', 150, 200).holder;
 
       firstChildWrapper.setAttribute('data-blok-testid', 'block-wrapper');
       childrenContainer.appendChild(firstChildWrapper);

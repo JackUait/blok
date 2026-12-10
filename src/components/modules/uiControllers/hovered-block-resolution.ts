@@ -148,12 +148,26 @@ function resolveWrapper(wrapper: Element): HoveredBlockResolution {
 
   const childToolbarContainer = wrapper.closest(CHILD_TOOLBAR_SELECTOR);
   const isFirstChildOfContainer = childToolbarContainer !== null
-    && childToolbarContainer.querySelector(`:scope > ${BLOCK_WRAPPER_SELECTOR}`) === wrapper;
+    && findChildToolbarLine(childToolbarContainer) === wrapper;
   const parentWrapper = isFirstChildOfContainer
     ? childToolbarContainer.closest(BLOCK_WRAPPER_SELECTOR)
     : null;
 
   return { kind: 'block', wrapper: parentWrapper ?? wrapper };
+}
+
+/**
+ * The child block that is a child-toolbar container's own line: the first one
+ * that is drawn. A first child that draws nothing (an empty column list) would
+ * otherwise leave the visible first line with its own toolbar. Falls back to
+ * the first child when nothing is laid out yet.
+ * @param container - a [data-blok-child-toolbar] container
+ * @param wrapperSelector - how the caller matches a block holder
+ */
+export function findChildToolbarLine(container: Element, wrapperSelector = BLOCK_WRAPPER_SELECTOR): Element | null {
+  const children = Array.from(container.querySelectorAll(`:scope > ${wrapperSelector}`));
+
+  return children.find((el) => el.getBoundingClientRect().height > 0) ?? children[0] ?? null;
 }
 
 /**

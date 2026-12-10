@@ -80,9 +80,18 @@ const merge = (range: Range): void => {
   selection.onMergeCells(range);
 };
 
-const settle = (): Promise<void> => new Promise(resolve => {
+const tick = (): Promise<void> => new Promise(resolve => {
   setTimeout(resolve, 0);
 });
+
+// A merge and a move finish their DOM work in animation frames, which jsdom
+// runs on its own timer; one macrotask is not always enough under load.
+const settle = async (): Promise<void> => {
+  await tick();
+  await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  await tick();
+};
 
 const settleFrame = (): Promise<void> => new Promise(resolve => {
   requestAnimationFrame(() => resolve());

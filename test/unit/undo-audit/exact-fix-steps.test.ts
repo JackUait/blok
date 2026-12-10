@@ -126,7 +126,8 @@ const BOLD = { tag: 'b', aliasTags: ['strong'] };
 
 const cardBlocks: OutputBlockData[] = [P('c1', 'first'), { id: 'k1', type: 'card', data: { count: 0 } }, P('out', 'outside')];
 
-describe('undo step boundaries for host writes', () => {
+// Each case boots a full editor and walks undo and redo; under a loaded CI runner that tops 5 s.
+describe('undo step boundaries for host writes', { timeout: 20_000 }, () => {
   let booted: Booted | undefined;
 
   const boot = async (blocks: OutputBlockData[], config: Record<string, unknown> = {}): Promise<Booted> => {

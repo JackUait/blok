@@ -91,7 +91,10 @@ const grip = async (kind: 'row' | 'col', index: number, title: string): Promise<
 
 /** Ids of the list holders shown in the table, in DOM order. */
 const listOnScreen = (): string[] =>
-  Array.from(holder?.querySelectorAll('table [data-blok-id^="l"]') ?? []).map(el => el.getAttribute('data-blok-id') ?? '');
+  Array.from(holder?.querySelectorAll('table [data-blok-id]') ?? [])
+    .map(el => el.getAttribute('data-blok-id') ?? '')
+    // Exact ids: a new cell's random id can start with "l" too.
+    .filter(id => /^l\d$/.test(id));
 
 describe('table body rebuild keeps nested list items on screen', () => {
   reflectContentEditable();

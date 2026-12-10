@@ -27,6 +27,10 @@
 
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
+    <!-- Transitive via JwtBearer → Microsoft.IdentityModel.Tokens, which asks for 10.0.2.
+         10.0.2 has GHSA-jhxf-6qff-p2jg, and NuGetAudit fails the restore on it.
+         Drop this pin once IdentityModel asks for 10.0.16 or later. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 
   <!-- JwtBearer ships one major per ASP.NET Core major: 11.x targets net11.0 only. -->

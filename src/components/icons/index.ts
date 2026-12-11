@@ -70,19 +70,19 @@ export const IconEquation20 = `
 </svg>
 `;
 
-// The sup/sub digits scale IconH220's digit by 0.8; keep the skeletons in sync.
+// The digit is IconH220's digit, moved up 4.75 units; keep them in sync.
 export const IconSuperscript20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3.5 10l6 6M9.5 10l-6 6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12.75 6a2 2 0 0 1 4 0c0 .75-.5 1.5-1.25 2l-2.75 3.25h4.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.75 6a2 2 0 0 1 4 0c0 1.5-1.5 2.5-4 5.25h4.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
-// The subscript digit is the superscript digit translated down 6 units.
+// The digit is IconH220's digit; keep them in sync.
 export const IconSubscript20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3.5 4l6 6M9.5 4l-6 6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12.75 10.75a2 2 0 0 1 4 0c0 .75-.5 1.5-1.25 2l-2.75 3.25h4.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.75 10.75a2 2 0 0 1 4 0c0 1.5-1.5 2.5-4 5.25h4.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -247,7 +247,7 @@ export const IconH120 = `
 export const IconH220 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3.5 4v12M9.5 4v12M3.5 10h6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12.75 10.75a2 2 0 0 1 4 0c0 .75-.5 1.5-1.25 2l-2.75 3.25h4.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.75 10.75a2 2 0 0 1 4 0c0 1.5-1.5 2.5-4 5.25h4.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -255,7 +255,7 @@ export const IconH220 = `
 export const IconH320 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3.5 4v12M9.5 4v12M3.5 10h6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12.75 8.75h3.75l-2 3.25a2 2 0 1 1-1.75 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.1 9.57a1.62 1.62 0 1 1 1.4 2.43a2 2 0 1 1-1.75 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -263,7 +263,7 @@ export const IconH320 = `
 export const IconH420 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3.5 4v12M9.5 4v12M3.5 10h6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M15.75 16V8.75L12.75 13.5H17" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 8.75 12.75 13.5H17M16 12.25V16" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -271,7 +271,7 @@ export const IconH420 = `
 export const IconH520 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3.5 4v12M9.5 4v12M3.5 10h6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16.5 8.75H13l-.25 3a2.5 2.5 0 1 1 0 3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16.5 8.75H13l-.25 4a2 2 0 1 1 0 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -279,7 +279,7 @@ export const IconH520 = `
 export const IconH620 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3.5 4v12M9.5 4v12M3.5 10h6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16.25 9.25C14.25 8 12.75 9.75 12.75 14a2 2 0 1 0 4 0 2 2 0 1 0-4 0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 8.75C14 9.75 12.75 11.5 12.75 14a2 2 0 1 0 4 0 2 2 0 1 0-4 0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -361,7 +361,7 @@ export const IconListBulleted20 = `
 export const IconListNumbered20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M10 5.75h6.5M10 14.25h6.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M3.75 4.5l1.5-.75V8M3.5 13.5a1.5 1.5 0 0 1 3 0c0 .625-.5 1-1 1.5L3.5 16.25h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4 4.25 5.75 3v5.5M3.5 13.25a1.75 1.75 0 0 1 3.5 0c0 1.3-1.3 2.1-3.5 3.75h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -592,7 +592,7 @@ export const IconToggleH220 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3 8.25v3.5l2.75-1.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <path d="M8 4v12M11.5 4v12M8 10h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14 12a1.5 1.5 0 0 1 3 0c0 .75-.5 1.25-1 1.75L14 16h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 12a1.5 1.5 0 0 1 3 0c0 1.1-1.1 1.9-3 4h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -601,7 +601,7 @@ export const IconToggleH320 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3 8.25v3.5l2.75-1.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <path d="M8 4v12M11.5 4v12M8 10h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14 10.5h2.75l-1.5 2.5a1.5 1.5 0 1 1-1.25 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14.15 11.15a1.25 1.25 0 1 1 1.1 1.85a1.5 1.5 0 1 1-1.25 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -610,7 +610,7 @@ export const IconToggleH420 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3 8.25v3.5l2.75-1.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <path d="M8 4v12M11.5 4v12M8 10h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16.25 16V10.5L14 14.25H17" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15.25 10.5 14 14.25H17M16.5 13V16" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -619,7 +619,7 @@ export const IconToggleH520 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3 8.25v3.5l2.75-1.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <path d="M8 4v12M11.5 4v12M8 10h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M17 10.5H14.25l-.25 2.5a1.75 1.75 0 1 1 0 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 10.5H14.25l-.25 2.9a1.5 1.5 0 1 1 0 2.2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -628,7 +628,7 @@ export const IconToggleH620 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3 8.25v3.5l2.75-1.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <path d="M8 4v12M11.5 4v12M8 10h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16.75 11C15.25 10 14 11.5 14 14.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16.5 10.5C15 11.25 14 12.5 14 14.5a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2740,35 +2740,35 @@ export const IconH116 = `
 export const IconH216 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 3v10M7.5 3v10M2.5 8h5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.25 8.5a1.6 1.6 0 0 1 3.2.1c0 .75-.5 1.2-1.1 1.75l-2.1 2.65h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.25 8.75a1.75 1.75 0 0 1 3.5 0c0 1.25-1.3 2.1-3.5 4.25h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconH316 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 3v10M7.5 3v10M2.5 8h5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.25 7h3.25l-1.75 2.5a1.75 1.75 0 1 1-1.5 2.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.65 7.65a1.25 1.25 0 1 1 1.1 1.85a1.75 1.75 0 1 1-1.5 2.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconH416 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 3v10M7.5 3v10M2.5 8h5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12.75 13v-6l-2.5 4h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12 7 10.25 11h3.5M13 10v3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconH516 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 3v10M7.5 3v10M2.5 8h5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13.5 7h-3l-.25 2.6a2 2 0 1 1 0 2.65" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.5 7h-3l-.25 3.1a1.75 1.75 0 1 1 0 2.3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconH616 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 3v10M7.5 3v10M2.5 8h5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13.25 7.4c-1.75-1-3 .5-3 3.85a1.75 1.75 0 1 0 3.5 0 1.75 1.75 0 1 0-3.5 0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.25 7C11.5 7.75 10.25 9.25 10.25 11.25a1.75 1.75 0 1 0 3.5 0 1.75 1.75 0 1 0-3.5 0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2891,7 +2891,7 @@ export const IconListChecklist16 = `
 export const IconListNumbered16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M8 4.5h5.5M8 11.5h5.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M2.75 3.5 4 2.75v3.5M2.5 11a1.25 1.25 0 0 1 2.5 0c0 .5-.4.85-.8 1.2L2.5 13.25H5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2.75 3.25 4 2.25v4.5M2.25 10.75a1.5 1.5 0 0 1 3 0c0 1.1-1.1 1.8-3 3h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3362,14 +3362,14 @@ export const IconStrikethrough16 = `
 export const IconSubscript16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 3l5 5M7.5 3l-5 5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.25 8.5a1.6 1.6 0 0 1 3.2.1c0 .75-.5 1.2-1.1 1.75l-2.1 2.65h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.25 8.75a1.75 1.75 0 0 1 3.5 0c0 1.25-1.3 2.1-3.5 4.25h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconSuperscript16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 8l5 5M7.5 8l-5 5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.25 4.5a1.6 1.6 0 0 1 3.2.1c0 .75-.5 1.2-1.1 1.75l-2.1 2.65h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.25 4.75a1.75 1.75 0 0 1 3.5 0c0 1.25-1.3 2.1-3.5 4.25h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3476,7 +3476,7 @@ export const IconToggleH216 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.65 6.8v2.4L4.15 8Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <path d="M6 3v10M9 3v10M6 8h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M11.13 9.63a1.2 1.2 0 0 1 2.4 0.08c0 0.56 -0.38 0.9 -0.83 1.31l-1.58 1.99h2.63" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11.13 9.81a1.31 1.31 0 0 1 2.62 0c0 .95-.95 1.6-2.62 3.19h2.63" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3484,7 +3484,7 @@ export const IconToggleH316 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.65 6.8v2.4L4.15 8Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <path d="M6 3v10M9 3v10M6 8h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M11.13 8.5h2.44l-1.31 1.88a1.31 1.31 0 1 1 -1.13 2.06" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11.45 9a.94.94 0 1 1 .81 1.38a1.31 1.31 0 1 1-1.13 2.06" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3492,7 +3492,7 @@ export const IconToggleH416 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.65 6.8v2.4L4.15 8Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <path d="M6 3v10M9 3v10M6 8h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13 13v-4.5l-1.88 3h2.63" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.3 8.5l-1.18 3h2.63M13.25 10.5v2.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3500,7 +3500,7 @@ export const IconToggleH516 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.65 6.8v2.4L4.15 8Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <path d="M6 3v10M9 3v10M6 8h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13.56 8.5h-2.25l-0.19 1.95a1.5 1.5 0 1 1 0 1.99" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.56 8.5h-2.25l-.19 2.19a1.31 1.31 0 1 1 0 2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3508,7 +3508,7 @@ export const IconToggleH616 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.65 6.8v2.4L4.15 8Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <path d="M6 3v10M9 3v10M6 8h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13.38 8.8c-1.31 -0.75 -2.25 0.38 -2.25 2.89a1.31 1.31 0 1 0 2.63 0a1.31 1.31 0 1 0 -2.63 0" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.1 8.5c-1.2.6-1.97 1.6-1.97 3.19a1.31 1.31 0 1 0 2.63 0a1.31 1.31 0 1 0-2.63 0" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

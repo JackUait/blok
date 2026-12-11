@@ -95,7 +95,9 @@ clotted. About 50 drawings also filled less of the box than their neighbours.
 | Dots | Accent dot radius 1. Radius 1.25 when the dots are the whole icon (more menu, block grip). The table's grip and cell-menu dots are 1.0625, 4 apart, as in the reference |
 | Type | Lone letters (heading, text, underline) run from 3.5 to 16.5. An H with a numeral: cap 4, baseline 16, stems at x 3.5 and 9.5. Heading numerals sit in x 12.75–17, y 8.75–16 at the same 1.25 stroke |
 | Toggle headings | A triangle as big as the toggle list's, at x 3–5.75, H stems at x 8 and 11.5, numerals in x 14–17, y 10.5–16. The numerals are shorter than a heading's, as in the 16 |
-| Lists | Bulleted, checklist, numbered and toggle lists share two rows at y 5.75 and 14.25, rules from x 10 to 16.5 |
+| Lists | Bulleted, checklist, numbered and toggle lists share two rows at y 5.75 and 14.25, rules from x 10 to 16.5. The numbered list's 1 and 2 are 5.5 tall (4.5 on the 16 canvas) |
+| Digits | Open forms: no closed counter smaller than the line. The 4 is open at the top; its stem starts below the apex of its diagonal. The flag of the 5 stands clear of its bowl. The 2 runs from its bowl to its foot in one curve; the 3 is two bowls; the 6 is one swept stem into its bowl, with no hook |
+| Digit bowl | The 2, 3, 5 and 6 of one icon share one bowl: radius 2 in a heading (1.75 on the 16 canvas), 1.5 in a toggle heading (1.31 on the 16 canvas). Superscript and subscript use the heading's 2 |
 | Table | One row line at y 10 and a column at x 7.5, each 0.5 short of the frame. A header row or column is its band filled solid, as in the table menu |
 | Gaps | Neighboring features at least 2.25 apart centre to centre (one stroke of clear space) |
 
@@ -142,8 +144,8 @@ Adjust its geometry instead.
    places as it fits. A second name for one drawing is rejected by
    `test/unit/architecture/icon-no-duplicate-drawings.test.ts`. Otherwise reuse
    its frame, arrow, numeral, or circle before drawing a new one.
-   Heading/toggle numerals match exactly. Script numerals are scaled from the
-   heading skeleton.
+   Heading/toggle numerals follow the Digits rules. Script numerals are the
+   heading's 2.
 2. Draw the fewest features that clearly explain the action. Look at the
    result without its label. Neighboring icons must remain distinguishable.
 3. Export a static SVG string from `index.ts`. Keep paint inside the SVG:

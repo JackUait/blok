@@ -185,8 +185,8 @@ describe('Blok Line type family', () => {
 
   it('draws all six heading levels on the one Keyline H with the house digit weight', () => {
     expect(pathOf(IconH120, 1)).toBe('M13.5 11l2.75-2.25V16');
-    expect(pathOf(IconH220, 1)).toBe('M12.75 10.75a2 2 0 0 1 4 0c0 .75-.5 1.5-1.25 2l-2.75 3.25h4.25');
-    expect(pathOf(IconH320, 1)).toBe('M12.75 8.75h3.75l-2 3.25a2 2 0 1 1-1.75 3');
+    expect(pathOf(IconH220, 1)).toBe('M12.75 10.75a2 2 0 0 1 4 0c0 1.5-1.5 2.5-4 5.25h4.25');
+    expect(pathOf(IconH320, 1)).toBe('M13.1 9.57a1.62 1.62 0 1 1 1.4 2.43a2 2 0 1 1-1.75 3');
 
     for (const icon of headings) {
       expect(pathOf(icon)).toBe(H);
@@ -237,7 +237,7 @@ describe('Blok Line type family', () => {
   });
 
   it('uses the two Keyline numbered markers at the house weight', () => {
-    expect(pathOf(IconListNumbered20, 1)).toBe('M3.75 4.5l1.5-.75V8M3.5 13.5a1.5 1.5 0 0 1 3 0c0 .625-.5 1-1 1.5L3.5 16.25h3');
+    expect(pathOf(IconListNumbered20, 1)).toBe('M4 4.25 5.75 3v5.5M3.5 13.25a1.75 1.75 0 0 1 3.5 0c0 1.3-1.3 2.1-3.5 3.75h3.5');
     expect(pathsOf(IconListNumbered20)[1]?.getAttribute('stroke-width')).toBe('1.25');
   });
 

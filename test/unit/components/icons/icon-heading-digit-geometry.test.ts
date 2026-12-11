@@ -253,21 +253,6 @@ describe('heading digit skeleton geometry', () => {
     },
   );
 
-  it.each([['IconH420', IconH420, DIGIT_TOP], ['IconToggleH420', IconToggleH420, TOGGLE_DIGIT_TOP]])(
-    '%s stem is full-height from an apex shared with the diagonal',
-    (_name, icon, top) => {
-      const d = dOf(partsOf(icon).digit[0]);
-      const [foot, apex, diagonalEnd] = inkOf(d);
-
-      expect(d.match(/M/gi)).toHaveLength(1);
-      expect(foot.x).toBe(apex.x);
-      expect(foot.y).toBe(BASELINE);
-      expect(apex.y).toBe(top);
-      expect(diagonalEnd.x).toBeLessThan(apex.x);
-      expect(diagonalEnd.y).toBeGreaterThan(apex.y);
-    },
-  );
-
   it.each(Object.entries(headings))('%s digit sits in the heading numeral box (x 12.75-17, y 8.75-16)', (_name, icon) => {
     const box = digitBox(icon);
 

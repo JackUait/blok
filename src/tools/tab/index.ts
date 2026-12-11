@@ -132,10 +132,10 @@ export class TabTool implements BlockTool, TabHandle {
   /**
    * Apply new data in place, so a rename or a peer's edit never rebuilds the
    * panel and its children.
-   * @param newData - the tab's new data
+   * @param newData - the tab's whole new data. A key it lacks is gone: undo drops an icon that way.
    */
   public setData(newData: Partial<TabData>): boolean {
-    this._data = normalize({ ...this._data, ...newData });
+    this._data = normalize(newData);
     this.container()?.sync();
 
     return true;

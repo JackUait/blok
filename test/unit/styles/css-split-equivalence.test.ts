@@ -2172,6 +2172,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const SIBLING_SUBJECT_BYTES = 614;
     // Modality-gated focus rules move their class/attribute into :not(:not(...)) so a keyboard/mouse switch restyles only the focused element (2026-12-12, measured growth).
     const MODALITY_FOCUS_ONLY_BYTES = 1_265;
+    // database.css, notifier-card.css, popover-animation.css: named subjects after :has() so a hover does not restyle a whole menu (measured growth).
+    const HAS_SUBJECT_FEATURE_BYTES = 1_096;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2875,7 +2877,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + TEXT_ON_FILL_BYTES
       + BLOCK_GAPS_BYTES
       + SIBLING_SUBJECT_BYTES
-      + MODALITY_FOCUS_ONLY_BYTES;
+      + MODALITY_FOCUS_ONLY_BYTES
+      + HAS_SUBJECT_FEATURE_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

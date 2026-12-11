@@ -38,6 +38,20 @@ describe('syncPortalDirection', () => {
 
     expect(portal.getAttribute('dir')).toBe('rtl');
   });
+
+  it('leaves an unchanged dir alone, since Chrome restyles the whole portal on any dir write', () => {
+    const { source, portal } = mount('rtl');
+
+    syncPortalDirection(portal, { source });
+
+    const setAttribute = vi.spyOn(portal, 'setAttribute');
+
+    syncPortalDirection(portal, { source });
+
+    expect(setAttribute).not.toHaveBeenCalledWith('dir', expect.anything());
+    expect(portal.getAttribute('dir')).toBe('rtl');
+    vi.restoreAllMocks();
+  });
 });
 
 describe('resyncPortalDirections', () => {

@@ -208,7 +208,7 @@ describe('database timeline styles', () => {
 
     expect(before).toContain('flex: 0 1 calc(var(--blok-database-timeline-table-width) + var(--blok-database-timeline-table-more) * 200px - 41px)');
     expect(before).toContain('min-inline-size: 0');
-    expect(ruleBody('[data-blok-database-timeline-toolbar]:has(> [data-blok-database-timeline-table-toggle][aria-pressed="true"]) > *')).toContain('flex-shrink: 0');
+    expect(css.split('[data-blok-database-timeline-toolbar]:has(> [data-blok-database-timeline-table-toggle][aria-pressed="true"]) > :where([data-blok-database-timeline-table-toggle], [data-blok-database-timeline-month], [data-blok-database-timeline-toolbar-spacer], [data-blok-database-timeline-manage-calendar], [data-blok-database-timeline-zoom], [data-blok-database-timeline-prev], [data-blok-database-timeline-today], [data-blok-database-timeline-next]) {')[1]?.split('}')[0]).toContain('flex-shrink: 0');
     expect(ruleBody(shown)).not.toContain('margin-inline-start');
     expect(ruleBody(shown)).toContain('margin-inline-end: 21px');
     expect(ruleBody(shown)).toContain('inline-size: 28px');
@@ -833,8 +833,8 @@ describe('timeline toolbar controls hide the group labels under them', () => {
   it('runs the outer boxes to the chart edges while the panel is shut', () => {
     const shut = '[data-blok-database-timeline-toolbar]:not(:has(> [data-blok-database-timeline-table-toggle][aria-pressed="true"]))';
 
-    expect(ruleBody(`${shut} > :first-child::before`)).toContain('inset-inline-start: calc(-1 * max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5) - var(--blok-space-1-5))))');
-    expect(ruleBody(`${shut} > :last-child::before`)).toContain('inset-inline-end: calc(-1 * max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))))');
+    expect(ruleBody(`${shut} > :where([data-blok-database-timeline-table-toggle]):first-child::before`)).toContain('inset-inline-start: calc(-1 * max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5) - var(--blok-space-1-5))))');
+    expect(ruleBody(`${shut} > :where([data-blok-database-timeline-next]):last-child::before`)).toContain('inset-inline-end: calc(-1 * max(0px, calc((100cqi - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))))');
   });
 });
 

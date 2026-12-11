@@ -39,7 +39,9 @@
   align-items: start;
 }
 
-[data-blok-interface='notifier']:has(> [data-blok-toast='card']) > * {
+/* Every child the wrapper holds (notifier/index.ts), not `*`: after a :has() a bare `*`
+   restyles whole menus on every hover (has-nonsubject-feature-law.test.ts). */
+[data-blok-interface='notifier']:has(> [data-blok-toast='card']) > :where([data-blok-toast-item], [data-blok-toast-deck-hit], [data-blok-toast-clear]) {
   grid-area: 1 / 1;
 }
 

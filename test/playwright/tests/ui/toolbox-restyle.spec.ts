@@ -1,0 +1,132 @@
+// spec: moving through the "/" menu restyles a few rows, not the whole menu
+import type { Page } from '@playwright/test';
+
+import type { Blok } from '@/types';
+import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { countStyled } from '../helpers/style-trace';
+import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
+
+declare global {
+  interface Window {
+    blokInstance?: Blok;
+  }
+}
+
+const HOLDER_ID = 'blok';
+const PARAGRAPH_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-component="paragraph"] [contenteditable]`;
+const TOOLBOX_SELECTOR = '[data-blok-testid="toolbox-popover"]';
+const TOOLBOX_CARD_SELECTOR = `${TOOLBOX_SELECTOR} [data-blok-testid="popover-container"]`;
+
+/** An editor with every tool the bundle exports, so the menu is full size. */
+const createEditor = async (page: Page): Promise<void> => {
+  await page.evaluate(async ({ holder }) => {
+    if (window.blokInstance) {
+      await window.blokInstance.destroy?.();
+      window.blokInstance = undefined;
+    }
+    document.getElementById(holder)?.remove();
+
+    const container = document.createElement('div');
+
+    container.id = holder;
+    document.body.appendChild(container);
+
+    const exports = window.Blok as unknown as Record<string, unknown>;
+    const tools = Object.fromEntries(Object.entries(exports)
+      .filter(([, value]) => typeof value === 'function' && 'toolbox' in value)
+      .map(([name, value]) => [name.charAt(0).toLowerCase() + name.slice(1), { class: value }]));
+    const blok = new window.Blok({ holder, tools, data: { blocks: [{ type: 'paragraph', data: { text: '' } }] } });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  }, { holder: HOLDER_ID });
+};
+
+/** Waits two frames, so the style recalc a key scheduled has run. */
+const settle = (page: Page): Promise<void> =>
+  page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+
+const menuSize = (page: Page): Promise<number> =>
+  page.locator(TOOLBOX_SELECTOR).evaluate(menu => menu.querySelectorAll('*').length);
+
+/** Styles one restyle of the whole open menu costs: an inherited custom property on its root. */
+const fullPass = (page: Page): Promise<number> => countStyled(page, async () => {
+  await page.locator(TOOLBOX_SELECTOR).evaluate((menu) => {
+    (menu as HTMLElement).style.setProperty('--blok-restyle-probe', '1');
+    document.body.getBoundingClientRect();
+    (menu as HTMLElement).style.removeProperty('--blok-restyle-probe');
+  });
+  await settle(page);
+}).then(styled => styled / 2);
+
+const openMenu = async (page: Page): Promise<void> => {
+  await page.keyboard.type('/');
+  await expect(page.locator(TOOLBOX_CARD_SELECTOR)).toBeVisible();
+  await settle(page);
+};
+
+test.beforeAll(ensureBlokBundleBuilt);
+
+test.beforeEach(async ({ page }) => {
+  await gotoTestPage(page);
+});
+
+test.describe('"/" menu restyle', () => {
+  test('an arrow key restyles far fewer elements than the menu holds', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await page.keyboard.type('/');
+    await expect(page.locator(TOOLBOX_CARD_SELECTOR)).toBeVisible();
+    await page.keyboard.press('ArrowDown');
+    await settle(page);
+
+    const size = await menuSize(page);
+
+    expect(size).toBeGreaterThan(200);
+
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.press('ArrowDown');
+      await settle(page);
+    });
+
+    // A `:has()` rule with a featureless subject restyles every row on each
+    // focus move.
+    expect(styled).toBeLessThan(size / 2);
+  });
+
+  test('typing a filter letter restyles the menu at most twice', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+
+    const pass = await fullPass(page);
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.type('h');
+      await settle(page);
+    });
+
+    // Rows changing visibility and the size clone each cost about one pass.
+    expect(styled).toBeLessThan(pass * 2.5);
+  });
+
+  test('reopening the menu restyles it fewer than five times', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+
+    const pass = await fullPass(page);
+
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Backspace');
+    await settle(page);
+
+    const styled = await countStyled(page, async () => {
+      await openMenu(page);
+    });
+
+    // Mounting, the size clone, the open state and the resize re-measure are
+    // one pass each; a same-value `dir` write was one more.
+    expect(styled).toBeLessThan(pass * 5);
+  });
+});

@@ -231,12 +231,14 @@
   max-height: calc(100dvh - 16px);
 }
 
-/* A small menu says "Nothing found" in one quiet line, without the illustration. */
-[data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item])) > [data-blok-testid='popover-nothing-found'] {
+/* A small menu says "Nothing found" in one quiet line, without the illustration.
+   Own attributes, not data-blok-testid or :first-child: after a :has() they decide
+   what every hover restyles (has-nonsubject-feature-law.test.ts). */
+[data-blok-popover-container]:has(> [data-blok-popover-items] > [data-blok-convert-item]:not([data-blok-promoted-item])) > [data-blok-nothing-found] {
   padding: var(--blok-space-2);
   text-align: start;
 
-  > :first-child {
+  > [data-blok-nothing-found-art] {
     display: none;
   }
 

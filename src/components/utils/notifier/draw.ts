@@ -481,6 +481,8 @@ export const alert = (options: NotifierOptions): HTMLElement => {
   const style = options.style;
 
   notify.className = twJoin(CSS.notification, CSS.surface);
+  // notifier-card.css stacks the wrapper's children by this mark.
+  notify.setAttribute('data-blok-toast-item', '');
   // `status` is the correct role for a transient, non-critical live message;
   // `region` implies a persistent landmark. confirm()/prompt() upgrade this to
   // `alertdialog` via openModalDialog().

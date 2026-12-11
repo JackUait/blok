@@ -1207,10 +1207,12 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
       'hidden'
     );
     nothingFoundMessage.setAttribute('data-blok-testid', 'popover-nothing-found');
+    nothingFoundMessage.setAttribute('data-blok-nothing-found', '');
 
     const nothingFoundArt = document.createElement('div');
 
     nothingFoundArt.className = 'mx-auto mb-2 w-[168px]';
+    nothingFoundArt.setAttribute('data-blok-nothing-found-art', '');
 
     const nothingFoundStage = document.createElement('span');
 

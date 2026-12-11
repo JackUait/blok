@@ -106,7 +106,10 @@ export const syncPortalDirection = (
     return undefined;
   }
 
-  target.setAttribute('dir', resolvedDirection);
+  // Chrome restyles the whole portal on a dir write, even an unchanged one.
+  if (target.getAttribute('dir') !== resolvedDirection) {
+    target.setAttribute('dir', resolvedDirection);
+  }
   target.style.setProperty('direction', resolvedDirection, 'important');
 
   return resolvedDirection;

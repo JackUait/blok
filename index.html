@@ -669,6 +669,33 @@
     }
     .dark-mode .rg-btn--primary, .dark-mode .rg-btn--solid { color: #191919; }
 
+    /* Spacing page (gap-gallery.ts). Bands are drawn over real read-only editors. */
+    .gg { --gg-band: rgba(235, 87, 87, 0.13); --gg-band-line: rgba(235, 87, 87, 0.55); --gg-band-ink: #c4383a; font-family: var(--pg-font); color: var(--pg-ink); max-width: 820px; margin: 0 auto; }
+    .gg-heading { font-size: 32px; font-weight: 700; margin: 0; }
+    .gg-lede { font-size: 15px; color: var(--pg-muted); margin: 8px 0 0; }
+    .gg-section { margin-top: 56px; }
+    .gg-title { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+    .gg-text { font-size: 14px; line-height: 1.5; color: var(--pg-muted); margin: 0 0 16px; max-width: 640px; }
+    .gg-stage { position: relative; }
+    .gg-bands { position: absolute; inset: 0; pointer-events: none; }
+    .gg-band { position: absolute; background: var(--gg-band); border-top: 1px solid var(--gg-band-line); border-bottom: 1px solid var(--gg-band-line); box-sizing: border-box; }
+    .gg-band__px { position: absolute; right: -40px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 600; color: var(--gg-band-ink); font-variant-numeric: tabular-nums; }
+    .gg-rulers { position: absolute; inset: 0; pointer-events: none; }
+    .gg-ruler { position: absolute; height: 0; border-top: 1px solid var(--gg-band-line); }
+    .gg-ruler::before, .gg-ruler::after { content: ''; position: absolute; top: -4px; height: 7px; border-left: 1px solid var(--gg-band-line); }
+    .gg-ruler::before { left: 0; }
+    .gg-ruler::after { right: 0; }
+    .gg-ruler__px { position: absolute; left: 50%; top: 1px; transform: translateX(-50%); font-size: 10px; font-weight: 600; color: var(--gg-band-ink); font-variant-numeric: tabular-nums; }
+    .gg-pair { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .gg-pair__then { font-size: 13px; color: var(--pg-muted); }
+    .gg-select { font: inherit; font-size: 14px; height: 32px; padding: 0 8px; border: 1px solid var(--pg-line-strong); border-radius: 7px; background: transparent; color: inherit; }
+    .gg-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .gg-table th { text-align: left; font-weight: 500; color: var(--pg-muted); padding: 6px 8px; border-bottom: 1px solid var(--pg-line-strong); }
+    .gg-table td { padding: 6px 8px; border-bottom: 1px solid var(--pg-line); }
+    .gg-num { font-variant-numeric: tabular-nums; width: 64px; }
+    .gg-token { white-space: nowrap; font-family: var(--blok-font-mono, ui-monospace, monospace); font-size: 12px; color: var(--pg-muted); }
+    .dark-mode .gg { --pg-ink: #ffffff; --pg-muted: #a8a8a8; --pg-line: #2f2f2f; --pg-line-strong: #3d3d3d; --gg-band: rgba(235, 87, 87, 0.2); --gg-band-ink: #ff8a8a; }
+
     @media (max-width: 760px) {
       .rg-demo { grid-template-columns: 1fr; }
     }
@@ -1628,6 +1655,7 @@
         <a class="playground-tab" role="tab" aria-selected="false" href="/block-states" data-tab="block-states" aria-controls="tab-block-states"><span class="playground-tab__icon" data-icon="IconBoard16" aria-hidden="true"></span>Block States</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/icons" data-tab="icons" aria-controls="tab-icons"><span class="playground-tab__icon" data-icon="IconHexagon16" aria-hidden="true"></span>Icons</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/rounding" data-tab="rounding" aria-controls="tab-rounding"><span class="playground-tab__icon" data-icon="IconRoundedRectangle16" aria-hidden="true"></span>Rounding</a>
+        <a class="playground-tab" role="tab" aria-selected="false" href="/spacing" data-tab="spacing" aria-controls="tab-spacing"><span class="playground-tab__icon" data-icon="IconSpacer16" aria-hidden="true"></span>Spacing</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/previews" data-tab="previews" aria-controls="tab-previews"><span class="playground-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/menus" data-tab="menus" aria-controls="tab-menus"><span class="playground-tab__icon" data-icon="IconMenu16" aria-hidden="true"></span>Menus</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/mascots" data-tab="mascots" aria-controls="tab-mascots"><span class="playground-tab__icon" data-icon="IconEmojiSmile16" aria-hidden="true"></span>Mascots</a>
@@ -1675,6 +1703,11 @@
     <!-- Rounding tab -->
     <div id="tab-rounding" class="hidden" role="tabpanel">
       <div class="pg-sheet radius-gallery max-md:px-5" id="radius-gallery"></div>
+    </div>
+
+    <!-- Spacing tab: the block gap rules on real blocks (gap-gallery.ts) -->
+    <div id="tab-spacing" class="hidden" role="tabpanel">
+      <div class="pg-sheet gap-gallery max-md:px-5" id="gap-gallery"></div>
     </div>
 
     <!-- Previews tab: every toolbox hover card, laid out in place -->
@@ -1836,6 +1869,7 @@
     import { LOCALE_STORAGE_KEY, startLocale } from './src/playground/playground-locale.ts';
     import { renderIconGallery } from './src/playground/icon-gallery.ts';
     import { renderRadiusGallery } from './src/playground/radius-gallery.ts';
+    import { renderGapGallery } from './src/playground/gap-gallery.ts';
     import { renderPreviewGallery } from './src/playground/preview-gallery.ts';
     import { renderMenuGallery } from './src/playground/menu-gallery.ts';
     import { renderMascotGallery } from './src/playground/mascot-gallery.ts';
@@ -2567,7 +2601,7 @@
       playgroundNav.querySelector('[data-tab="editor"]').click();
     });
 
-    const VALID_PAGES = ['editor', 'block-states', 'icons', 'rounding', 'previews', 'menus', 'mascots'];
+    const VALID_PAGES = ['editor', 'block-states', 'icons', 'rounding', 'spacing', 'previews', 'menus', 'mascots'];
 
     function parseRoute(pathname) {
       const segments = pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
@@ -2581,6 +2615,7 @@
     let blockStatesHandle = null;
     let menuGalleryHandle = null;
     let mascotGalleryMounted = false;
+    let gapGalleryHandle = null;
 
     function navigateTo(page, subpath) {
       tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.tab === page ? 'true' : 'false'));
@@ -2596,6 +2631,7 @@
       document.getElementById('tab-block-states').classList.toggle('hidden', page !== 'block-states');
       document.getElementById('tab-icons').classList.toggle('hidden', page !== 'icons');
       document.getElementById('tab-rounding').classList.toggle('hidden', page !== 'rounding');
+      document.getElementById('tab-spacing').classList.toggle('hidden', page !== 'spacing');
       document.getElementById('tab-previews').classList.toggle('hidden', page !== 'previews');
       document.getElementById('tab-menus').classList.toggle('hidden', page !== 'menus');
       document.getElementById('tab-mascots').classList.toggle('hidden', page !== 'mascots');
@@ -2621,6 +2657,27 @@
 
       if (page === 'rounding') {
         radiusGalleryHandle?.refresh();
+      }
+
+      // Real read-only editors, made only when the page is first opened.
+      if (page === 'spacing') {
+        if (gapGalleryHandle === null) {
+          // After the module body: the mount reuses mountStateSegment, defined further down.
+          gapGalleryHandle = { refresh: () => {} };
+          queueMicrotask(() => { gapGalleryHandle = renderGapGallery({
+            container: document.getElementById('gap-gallery'),
+            mount: (holder, blocks) => {
+              mountStateSegment(holder, { blocks, readOnly: true });
+              const instance = blockStatesInstances[blockStatesInstances.length - 1];
+              // A loaded toggle starts closed; open the ones the specimen marks open.
+              return instance.isReady.then(() => {
+                blocks.filter((block) => block.data?.isOpen === true).forEach((block) => instance.blocks.getById(block.id)?.call('expand'));
+              });
+            },
+          }); });
+        } else {
+          requestAnimationFrame(() => gapGalleryHandle.refresh());
+        }
       }
 
       if (page === 'block-states') {

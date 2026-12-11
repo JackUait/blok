@@ -1185,12 +1185,19 @@ export class DragController extends Module {
     const sourceIds = new Set(sourceBlocks.map(block => block.id));
     const sourceRoots = sourceBlocks.filter(block => block.parentId === null || !sourceIds.has(block.parentId));
     const touchesCell = inCell(targetBlock) || sourceRoots.some(inCell);
+    // A column the drop empties deletes itself, and may unwrap its list, a few
+    // microtasks later. That cleanup must land in the drag's own undo step.
+    const emptiesColumn = sourceRoots.some(block => {
+      const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
 
-    if (touchesCell && yjsManager !== undefined && typeof yjsManager.transactMoves === 'function') {
+      return parent?.name === 'column' && parent.contentIds.every(id => sourceIds.has(id));
+    });
+
+    if ((touchesCell || emptiesColumn) && yjsManager !== undefined && typeof yjsManager.transactMoves === 'function') {
       // The table's deferred data write must share the drag's tracked placement step.
       yjsManager.beginApiCall();
       yjsManager.joinMovesToStep(() => this.Blok.BlockManager.transactForTool(() => {
-        yjsManager.transactMoves(() => this.handleDropImpl(sourceBlock, sourceBlocks, targetBlock, edge, clientX), true);
+        yjsManager.transactMoves(() => this.handleDropImpl(sourceBlock, sourceBlocks, targetBlock, edge, clientX, touchesCell ? undefined : appendInto), true);
       }));
 
       return;

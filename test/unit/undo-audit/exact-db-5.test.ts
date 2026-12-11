@@ -11,7 +11,6 @@ import {
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set([
-  "DB-132 host createRow for a due repeating template (top)",
   "DB-137 a new row gets its unique ID; undo and redo keep the numbers exact (top)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {

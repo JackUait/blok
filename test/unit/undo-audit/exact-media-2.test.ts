@@ -8,9 +8,6 @@ import {
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set([
-  "MEDIA-46 file picked image file becomes a image block [table-cell]",
-  "MEDIA-46 file picked video file becomes a video block [table-cell]",
-  "MEDIA-47 file link ending .png becomes an image block [table-cell]",
   "MEDIA-53 bookmark redo of a link whose preview never landed refetches, and one undo removes it all",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {

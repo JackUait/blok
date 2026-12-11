@@ -9,9 +9,6 @@ import { expectExactUndoE2E, pause, snapshotExact } from '../helpers/undo-exactn
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set([
-  "MEDIA-10 image GIF file converted to video (table-cell)",
-  "MEDIA-11 image GIF URL converted to video (table-cell)",
-  "MEDIA-15 image resized by its side handle (table-cell)",
   "MEDIA-24 image Retry after a failed upload (top)",
   "MEDIA-29 video URL pasted, Embed picked (column)",
   "MEDIA-29 video URL pasted, Embed picked (top)",
@@ -379,7 +376,7 @@ test.describe('undo exactness: MEDIA part 1 (e2e)', () => {
   // MEDIA-13: caption typed, committed on blur. An empty caption is hidden, so it starts with text.
   for (const ctx of ['top', 'toggle', 'column', 'table-cell']) {
     test(`MEDIA-13 image caption typed then blurred (${ctx})`, async ({ page }) => {
-      await mountMedia(page, place(ctx, [{ id: 'img', type: 'image', data: { url: IMAGE_URL, caption: 'Old ' } }]));
+      await mountMedia(page, place(ctx, [{ id: 'img', type: 'image', data: { url: IMAGE_URL, caption: 'Old' } }]));
       const { after } = await expectExactUndoE2E(page, async () => {
         await tool(page, 'img').getByRole('textbox').click();
         await page.keyboard.press('End');
@@ -387,13 +384,13 @@ test.describe('undo exactness: MEDIA part 1 (e2e)', () => {
         await page.getByText('outside', { exact: true }).click();
       });
 
-      expect(savedOf(after.saved).find(b => b.id === 'img')?.data.caption).toBe('Old cap');
+      expect(savedOf(after.saved).find(b => b.id === 'img')?.data.caption).toBe('Oldcap');
     });
   }
 
   // MEDIA-14: Cmd+Z inside the caption before blur; the later blur must not commit again.
   test('MEDIA-14 image caption typed, undone before blur (top)', async ({ page }) => {
-    await mountMedia(page, place('top', [{ id: 'img', type: 'image', data: { url: IMAGE_URL, caption: 'Old ' } }]));
+    await mountMedia(page, place('top', [{ id: 'img', type: 'image', data: { url: IMAGE_URL, caption: 'Old' } }]));
     const caption = tool(page, 'img').getByRole('textbox');
     const { before, after } = await expectExactUndoE2E(page, async () => {
       await caption.click();
@@ -401,7 +398,7 @@ test.describe('undo exactness: MEDIA part 1 (e2e)', () => {
       await page.keyboard.type('cap');
     });
 
-    expect(savedOf(after.saved).find(b => b.id === 'img')?.data.caption).toBe('Old cap');
+    expect(savedOf(after.saved).find(b => b.id === 'img')?.data.caption).toBe('Oldcap');
     await page.getByText('outside', { exact: true }).click();
     await pause(page);
     const blurred = await snapshotExact(page);

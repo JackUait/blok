@@ -7,7 +7,6 @@ import { expectExactUndoE2E, pause, snapshotExact } from '../helpers/undo-exactn
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set([
-  "DB-132 host createRow for a due repeating template (top)",
 ]);
 /**
  * Area DB, part 5, real gestures: timeline and calendar drags, the row page

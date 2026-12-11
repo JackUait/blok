@@ -5,10 +5,6 @@ import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set([
-  "CONT-41 Cmd/Ctrl+Enter checks a to-do in place (column)",
-  "CONT-41 Cmd/Ctrl+Enter checks a to-do in place (top)",
-  "CONT-57 drag a list item right nests it under the item above (list-nested)",
-  "CONT-57 drag a list item right nests it under the item above (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

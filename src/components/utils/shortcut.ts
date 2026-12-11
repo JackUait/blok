@@ -79,6 +79,28 @@ const findModifierKey = (alias: string): ModifierKey | undefined => {
 /**
  * Options for creating a keyboard shortcut
  */
+/**
+ * Whether a key press matches a shortcut name like 'CMD+E' or 'SHIFT+CMD+B',
+ * by the same rules a registered Shortcut uses.
+ * @param name - the shortcut name
+ * @param event - the key press
+ * @returns true when it matches
+ */
+export const matchesShortcut = (name: string, event: KeyboardEvent): boolean => {
+  const eventModifiers: Record<ModifierKey, boolean> = {
+    CMD: event.ctrlKey || event.metaKey,
+    SHIFT: event.shiftKey,
+    ALT: event.altKey,
+  };
+
+  return name.split('+').every((part) => {
+    const upper = part.toUpperCase();
+    const modifier = findModifierKey(upper);
+
+    return modifier !== undefined ? eventModifiers[modifier] : event.code === KEY_CODES[upper];
+  });
+};
+
 export interface ShortcutOptions {
   /**
    * Shortcut name (e.g., 'CMD+K', 'CMD+B')

@@ -51,6 +51,11 @@ describe('GestureController', () => {
       } },
       BlockManager: { getBlockByChildNode: () => ({ inputs: [input], tool: { isLineBreaksEnabled: lineBreaks } }), noteUserInput, landHeldUserEdits },
       BlockSettings: { contains: (node: HTMLElement) => blockMenu?.contains(node) === true },
+      // Bold defers to the browser at a caret; code writes a placeholder.
+      Tools: { inlineTools: new Map([
+        ['bold', { shortcut: 'CMD+B', nativeCaretShortcut: true, allowCaretShortcut: false }],
+        ['code', { shortcut: 'CMD+E', nativeCaretShortcut: false, allowCaretShortcut: false }],
+      ]) },
     } as unknown as BlokModules;
     controller.setWrapperElement(wrapper);
     controller.enable();
@@ -162,7 +167,25 @@ describe('GestureController', () => {
   });
 
   it('treats a shortcut as discrete', () => {
-    key({ key: 'b', metaKey: true });
+    key({ key: 'b', code: 'KeyB', metaKey: true });
+
+    expect(yjs.beginGesture).toHaveBeenCalledWith('discrete');
+  });
+
+  it('treats a mark shortcut at a collapsed caret as typing, so its placeholder joins the next text', () => {
+    key({ key: 'e', code: 'KeyE', metaKey: true });
+
+    expect(yjs.beginGesture).toHaveBeenCalledWith('typing');
+  });
+
+  it('treats the same mark shortcut over selected text as discrete', () => {
+    const text = input.firstChild;
+
+    if (text === null) {
+      throw new Error('empty input');
+    }
+    window.getSelection()?.setBaseAndExtent(text, 0, text, 3);
+    key({ key: 'e', code: 'KeyE', metaKey: true });
 
     expect(yjs.beginGesture).toHaveBeenCalledWith('discrete');
   });

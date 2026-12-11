@@ -3,6 +3,7 @@ import type { GestureKind } from '../../yjs/undo-history';
 import { DATA_ATTR } from '../../../constants';
 import { isCaretAtEndOfInput, isCaretAtStartOfInput } from '../../../utils/caret/boundaries';
 import { isPasteContinuation } from '../../../utils/paste-continuation';
+import { matchesShortcut } from '../../../utils/shortcut';
 
 import { Controller } from './_base';
 
@@ -168,6 +169,28 @@ export class GestureController extends Controller {
    * @param event - the keydown
    * @returns the gesture kind, or null for a key that starts no gesture
    */
+  /**
+   * A mark shortcut (code, underline...) at a collapsed caret in text. It
+   * writes a placeholder that the next typed text fills, so it types: the
+   * placeholder and that text are one step. Bold and italic write nothing
+   * here (the browser keeps them pending), and a caret tool opens a menu.
+   * @param event - the keydown
+   * @returns true when the key toggles a mark at the caret
+   */
+  private isCaretMarkToggle(event: KeyboardEvent): boolean {
+    const selection = window.getSelection();
+
+    if (selection === null || selection.rangeCount === 0 || !selection.getRangeAt(0).collapsed || this.caretInput() === null) {
+      return false;
+    }
+
+    return Array.from(this.Blok.Tools.inlineTools.values()).some((tool) => {
+      const shortcut = tool.shortcut;
+
+      return shortcut !== undefined && !tool.nativeCaretShortcut && !tool.allowCaretShortcut && matchesShortcut(shortcut, event);
+    });
+  }
+
   private keyKind(event: KeyboardEvent): GestureKind | null {
     const key = event.key ?? '';
 
@@ -175,8 +198,12 @@ export class GestureController extends Controller {
       return null;
     }
 
-    if (event.ctrlKey || event.metaKey || this.Blok.BlockSelection.anyBlockSelected) {
+    if (this.Blok.BlockSelection.anyBlockSelected) {
       return 'discrete';
+    }
+
+    if (event.ctrlKey || event.metaKey) {
+      return this.isCaretMarkToggle(event) ? 'typing' : 'discrete';
     }
 
     if (key.length === 1) {

@@ -369,6 +369,8 @@ All icons live in `src/components/icons/index.ts` as exported SVG string constan
 
 **Kin parts (USER, 2026-12-11).** Icons that share a part draw it the same: one frame, one chevron, one dot size, one digit. Reuse the part; do not redraw it.
 
+- Reuse means code, not copied text: shared parts are constants and builders (`chevron()`, `cross()`, `dot()`) at the top of `src/components/icons/index.ts`. `icon-shared-parts-law.test.ts` fails on a copied part.
+
 - Every icon sits in one meaning group, and its shared parts sit in kin groups, in `test/unit/components/icons/icon-kin.json`.
 - `icon-kin-law.test.ts` fails when a member drifts more than 0.05 from its group's reference, or when a part nearly matches a group it is not in.
 - A part that must differ is listed as `kept` with the reason. Never widen the tolerance to make a drift pass.

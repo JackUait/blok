@@ -149,8 +149,9 @@ Adjust its geometry instead.
    heading's 2.
 2. Draw the fewest features that clearly explain the action. Look at the
    result without its label. Neighboring icons must remain distinguishable.
-3. Export a static SVG string from `index.ts`. Keep paint inside the SVG:
-   `fill="none"`, explicit `stroke="currentColor"` on stroked shapes, and
+3. Export an SVG string from `index.ts`, built from the shared parts at the
+   top of the file where it has them (see "Kin parts"). Keep paint inside the
+   SVG: `fill="none"`, explicit `stroke="currentColor"` on stroked shapes, and
    `fill="currentColor"` on solid accents.
 4. Add `aria-hidden="true"` and `focusable="false"` to the root. The enclosing
    control supplies its accessible name.
@@ -173,9 +174,16 @@ When you add or change an icon:
 1. Put its name in one meaning group in `icon-kin.json` (`meaning`). A
    meaning group holds icons for related ideas: arrows, files, the player.
    The law fails until every icon is in exactly one.
-2. Find the kin groups its neighbors use, and reuse those parts. A part in
-   the same place keeps its coordinates. A part that moves, turns or mirrors
-   keeps its size, its angles and its corner radius.
+2. Find the kin groups its neighbors use, and reuse those parts. Draw them
+   with the shared parts at the top of `index.ts`, never by copying text:
+   - a part in the same place in another icon of the same size: interpolate its
+     constant (`${LANDSCAPE_PANEL_20}`, `${LETTER_H_16}`). A part two icons now
+     draw the same becomes a new constant;
+   - a chevron, an arrowhead or a right-angle corner: `chevron(x, y, toward, arm)`;
+   - an x: `cross(cx, cy, half)`;
+   - a grip, accent or small dot: `dot(cx, cy, 'grip' | 'accent' | 'small')`.
+   Mark every builder call `/*#__PURE__*/`, so an unused icon still drops out of
+   the bundle. A 16 and a 20 drawing never share a constant.
 3. A part that must differ goes in the group's `kept`, with the reason. A part
    that only looks alike goes in `unrelated`, with the reason.
 4. A part that two icons now share gets a new group: `name`, `size`, `kind`,
@@ -189,6 +197,12 @@ When you add or change an icon:
 | `lines` | each reference line sits in exactly the same place |
 | `dot` | its solid dot has the reference's radius |
 | `glyph` | the strokes of one path, compared whole (the 4 is a bar and a stem) |
+
+`icon-shared-parts-law.test.ts` holds the source to this: an element or stroke
+that two icons of one size write the same must be a shared part, a shared
+part is never pasted back as text, and no chevron, x or standard dot is
+written by hand. The build splits each shared part into its own module
+(`scripts/vite-plugin-split-icons.mjs`), so a chunk loads only what it draws.
 
 A member may be off by at most 0.05 units. The law also fails on a near miss:
 a part within 0.25 of a `shape` group's reference, or a dot within 0.15 of a

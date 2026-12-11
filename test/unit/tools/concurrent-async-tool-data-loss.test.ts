@@ -789,6 +789,8 @@ describe('async tool data racing a remote peer', () => {
       const block = mountBlock(Bookmark as unknown as new (options: never) => Record<string, unknown>, options);
 
       startBookmarkFetch(block, 'https://example.test/post');
+      // A real paste writes the link to the doc after onPaste (pasteAndSync).
+      live.store.updateBlockData('bm1', 'url', 'https://example.test/post');
       await settle();
 
       peerB.updateBlockData('bm1', 'caption', 'A link');

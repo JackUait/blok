@@ -264,7 +264,8 @@ export class Bookmark implements BlockTool {
         // A rebuilt block's tool is a new instance, so the fetched preview has
         // to be written through the blocks API instead.
         if (this.detached) {
-          deliverToRebuiltBlock(this.api, this.block, 'Bookmark', { ...meta }, undefined, ['url']);
+          // Only while the rebuilt block still holds the link: undo may have taken it away.
+          deliverToRebuiltBlock(this.api, this.block, 'Bookmark', { ...meta }, { url }, ['url']);
 
           return;
         }

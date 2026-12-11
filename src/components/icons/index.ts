@@ -2312,7 +2312,7 @@ export const IconClearContentsFilled16 = `
 export const IconClearFormat16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 4.25V2.5H10v1.75M6.25 2.5v11" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M9.75 9.75l3.75 3.75M13.5 9.75 9.75 13.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 10l3.5 3.5M13.5 10 10 13.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

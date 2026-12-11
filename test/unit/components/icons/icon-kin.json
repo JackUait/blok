@@ -1,0 +1,2132 @@
+{
+ "kin": [
+  {
+   "name": "Landscape panel",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconCallout16",
+   "part": "<rect x=\"2\" y=\"3.5\" width=\"12\" height=\"9\" rx=\"2\"></rect>",
+   "members": [
+    "IconColumns16",
+    "IconCreditCard16",
+    "IconHeaderColumn16",
+    "IconHeaderRow16",
+    "IconImage16",
+    "IconImageBroken16",
+    "IconMail16",
+    "IconPeekCenter16",
+    "IconPeekFull16",
+    "IconPeekSide16",
+    "IconPlayerPip16",
+    "IconPlayerTheater16",
+    "IconSelect16",
+    "IconSidebarRight16",
+    "IconSpotlight16",
+    "IconTable16",
+    "IconTabs16",
+    "IconTabsSide16",
+    "IconVideo16",
+    "IconViewBoard16",
+    "IconViewCalendar16",
+    "IconViewTimeline16"
+   ]
+  },
+  {
+   "name": "Landscape panel",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconCallout20",
+   "part": "<rect x=\"3\" y=\"4.5\" width=\"14\" height=\"11\" rx=\"2.5\"></rect>",
+   "members": [
+    "IconColumns20",
+    "IconCreditCard20",
+    "IconHeaderColumn20",
+    "IconHeaderRow20",
+    "IconImage20",
+    "IconImageBroken20",
+    "IconMail20",
+    "IconPeekCenter20",
+    "IconPeekFull20",
+    "IconPeekSide20",
+    "IconPlayerPip20",
+    "IconPlayerTheater20",
+    "IconSelect20",
+    "IconSidebarRight20",
+    "IconSpotlight20",
+    "IconTable20",
+    "IconTabs20",
+    "IconTabsSide20",
+    "IconVideo20",
+    "IconViewBoard20",
+    "IconViewCalendar20",
+    "IconViewTimeline20"
+   ]
+  },
+  {
+   "name": "Chevron and arrowhead",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconArrowDownLine20",
+   "part": "<path d=\"M6.5 8.25 L10 11.75 L13.5 8.25\"/>",
+   "members": [
+    "IconChevronDown20",
+    "IconDownload20",
+    "IconSelectCircle20",
+    "IconMoveDown20",
+    "IconArrowRightLine20",
+    "IconChevronDoubleRight20",
+    "IconChevronLeft20",
+    "IconChevronRight20",
+    "IconChevronUpDown20",
+    "IconColumnInsertLeft20",
+    "IconColumnInsertRight20",
+    "IconMergeCells20",
+    "IconMoveLeft20",
+    "IconMoveRight20",
+    "IconMoveTo20",
+    "IconReturn20",
+    "IconUndo20",
+    "IconUpload20",
+    "IconUTurnLeft20"
+   ]
+  },
+  {
+   "name": "Chevron and arrowhead",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconArrowDownLine16",
+   "part": "<path d=\"M5 6.5 L8 9.5 L11 6.5\"/>",
+   "members": [
+    "IconChevronDown16",
+    "IconDownload16",
+    "IconMoveDown16",
+    "IconArrowRightLine16",
+    "IconChevronDoubleRight16",
+    "IconChevronLeft16",
+    "IconChevronRight16",
+    "IconChevronUpDown16",
+    "IconColumnInsertLeft16",
+    "IconColumnInsertRight16",
+    "IconMergeCells16",
+    "IconMoveLeft16",
+    "IconMoveRight16",
+    "IconMoveTo16",
+    "IconReturn16",
+    "IconUndo16",
+    "IconUpload16",
+    "IconUTurnLeft16"
+   ]
+  },
+  {
+   "name": "Keyline circle",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconClearContents16",
+   "part": "<circle cx=\"8\" cy=\"8\" r=\"5.5\"></circle>",
+   "members": [
+    "IconClock16",
+    "IconCurrency16",
+    "IconEmojiNavBall16",
+    "IconEmojiNavSmile16",
+    "IconEmojiSmile16",
+    "IconGlobe16",
+    "IconHelp16",
+    "IconInfo16",
+    "IconSelectCircle16",
+    "IconUserCircle16"
+   ]
+  },
+  {
+   "name": "Keyline circle",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconClearContents20",
+   "part": "<circle cx=\"10\" cy=\"10\" r=\"7\"></circle>",
+   "members": [
+    "IconClock20",
+    "IconCurrency20",
+    "IconEmojiNavBall20",
+    "IconEmojiNavSmile20",
+    "IconEmojiSmile20",
+    "IconGlobe20",
+    "IconHelp20",
+    "IconInfo20",
+    "IconSelectCircle20",
+    "IconUserCircle20"
+   ]
+  },
+  {
+   "name": "Keyline square",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconCellBottomCenter16",
+   "part": "<rect x=\"2.5\" y=\"2.5\" width=\"11\" height=\"11\" rx=\"2\"></rect>",
+   "members": [
+    "IconCellBottomLeft16",
+    "IconCellBottomRight16",
+    "IconCellMiddleCenter16",
+    "IconCellMiddleLeft16",
+    "IconCellMiddleRight16",
+    "IconCellTopCenter16",
+    "IconCellTopLeft16",
+    "IconCellTopRight16",
+    "IconCheckbox16"
+   ]
+  },
+  {
+   "name": "Keyline square",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconCellBottomCenter20",
+   "part": "<rect x=\"3.5\" y=\"3.5\" width=\"13\" height=\"13\" rx=\"2.5\"></rect>",
+   "members": [
+    "IconCellBottomLeft20",
+    "IconCellBottomRight20",
+    "IconCellMiddleCenter20",
+    "IconCellMiddleLeft20",
+    "IconCellMiddleRight20",
+    "IconCellTopCenter20",
+    "IconCellTopLeft20",
+    "IconCellTopRight20",
+    "IconCheckbox20"
+   ]
+  },
+  {
+   "name": "Small arrowhead",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconAskAiLonger16",
+   "part": "<path d=\"M10.5 5 L12 3.5 L13.5 5\"/>",
+   "members": [
+    "IconAskAiShorter16",
+    "IconPlayerLoop16",
+    "IconPlayerTheater16",
+    "IconRotateLeft16",
+    "IconSelect16"
+   ],
+   "kept": {
+    "IconSpacer16": "Kept at 1.25 arms: 1.5 would crowd the two rules (1.5 clear is the 16 rule)"
+   }
+  },
+  {
+   "name": "Small arrowhead",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconAskAiLonger20",
+   "part": "<path d=\"M13 6.25 L14.75 4.5 L16.5 6.25\"/>",
+   "members": [
+    "IconSpacer20",
+    "IconAskAiShorter20",
+    "IconPlayerLoop20",
+    "IconPlayerTheater20",
+    "IconRotateLeft20",
+    "IconSelect20"
+   ]
+  },
+  {
+   "name": "Grip and menu dot",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconBlockHandle20",
+   "part": "<circle cx=\"7.5\" cy=\"4\" r=\"1.25\"></circle>",
+   "members": [
+    "IconDotsHorizontal20",
+    "IconListBulleted20",
+    "IconMenu20",
+    "IconRowGrip20"
+   ],
+   "unrelated": {
+    "IconCallout20": "Only looks alike",
+    "IconEmojiNavCat20": "Only looks alike"
+   }
+  },
+  {
+   "name": "Head",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconPeople16",
+   "part": "<circle cx=\"11.5\" cy=\"5.75\" r=\"1.5\"></circle>",
+   "members": [
+    "IconUserCircle16"
+   ],
+   "unrelated": {
+    "IconEmojiMap16": "Only looks alike",
+    "IconEmojiNavCar16": "Only looks alike",
+    "IconMusic16": "Only looks alike",
+    "IconPlayerSettings16": "Only looks alike",
+    "IconPreview16": "Only looks alike"
+   }
+  },
+  {
+   "name": "Toggle triangle",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconToggleH120",
+   "part": "<path d=\"M3 8.25 L3 11.75 L5.75 10 Z\"/>",
+   "members": [
+    "IconToggleH220",
+    "IconToggleH320",
+    "IconToggleH420",
+    "IconToggleH520",
+    "IconToggleH620",
+    "IconToggleList20"
+   ]
+  },
+  {
+   "name": "Head",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconPeople20",
+   "part": "<circle cx=\"7\" cy=\"6.5\" r=\"2\"></circle>",
+   "members": [
+    "IconUserCircle20"
+   ],
+   "unrelated": {
+    "IconNumero20": "Only looks alike",
+    "IconAskAiActionItems20": "Only looks alike",
+    "IconPlayerSettings20": "Only looks alike",
+    "IconSpotlight20": "Only looks alike",
+    "IconViewDashboard20": "Only looks alike"
+   }
+  },
+  {
+   "name": "File fold",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconFile16",
+   "part": "<path d=\"M9.5 2 L9.5 4 A1 1 0 0 0 10.5 5 L12.5 5 Z\"/>",
+   "members": [
+    "IconFileArchive16",
+    "IconFileDoc16",
+    "IconFileSheet16",
+    "IconFileSlides16",
+    "IconPageLink16"
+   ]
+  },
+  {
+   "name": "File fold",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconFile20",
+   "part": "<path d=\"M11 3 L11 5.5 A2 2 0 0 0 13 7.5 L15.5 7.5\"/>",
+   "members": [
+    "IconFileArchive20",
+    "IconFileDoc20",
+    "IconFileSheet20",
+    "IconFileSlides20",
+    "IconPageLink20"
+   ]
+  },
+  {
+   "name": "Toggle triangle",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconToggleH116",
+   "part": "<path d=\"M2.65 6.8 L2.65 9.2 L4.15 8 Z\"/>",
+   "members": [
+    "IconToggleH216",
+    "IconToggleH316",
+    "IconToggleH416",
+    "IconToggleH516",
+    "IconToggleH616"
+   ]
+  },
+  {
+   "name": "Medium chevron",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconChangeType16",
+   "part": "<path d=\"M8.5 10 L11 12.5 L13.5 10\"/>",
+   "members": [
+    "IconSelectCircle16",
+    "IconCodeBlock16",
+    "IconReplace16",
+    "IconSort16"
+   ]
+  },
+  {
+   "name": "File frame",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconFile16",
+   "part": "<path d=\"M5 2 L9.5 2 L12.5 5 L12.5 12.5 A1.5 1.5 0 0 1 11 14 L5 14 A1.5 1.5 0 0 1 3.5 12.5 L3.5 3.5 A1.5 1.5 0 0 1 5 2 Z\"/>",
+   "members": [
+    "IconFileArchive16",
+    "IconFileDoc16",
+    "IconFileSheet16",
+    "IconFileSlides16"
+   ]
+  },
+  {
+   "name": "File frame",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconFile20",
+   "part": "<path d=\"M6.5 3 L11 3 L15.5 7.5 L15.5 15 A2 2 0 0 1 13.5 17 L6.5 17 A2 2 0 0 1 4.5 15 L4.5 5 A2 2 0 0 1 6.5 3 Z\"/>",
+   "members": [
+    "IconFileArchive20",
+    "IconFileDoc20",
+    "IconFileSheet20",
+    "IconFileSlides20"
+   ]
+  },
+  {
+   "name": "Grip and menu dot",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconDotsHorizontal16",
+   "part": "<circle cx=\"3.25\" cy=\"8\" r=\"1.25\"></circle>",
+   "members": [
+    "IconMenu16",
+    "IconRowGrip16"
+   ],
+   "kept": {
+    "IconBlockHandle16": "Kept: BlockHandle is its own grip (taller than Menu at 20). At 16 its dots are r 1.2, 0.05 off the others; too small to see."
+   }
+  },
+  {
+   "name": "Medium chevron",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconChangeType20",
+   "part": "<path d=\"M10.5 12.5 L13.5 15.5 L16.5 12.5\"/>",
+   "members": [
+    "IconCodeBlock20",
+    "IconReplace20",
+    "IconSort20"
+   ]
+  },
+  {
+   "name": "Layout tile",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconGallery20",
+   "part": "<rect x=\"3\" y=\"4.5\" width=\"5.25\" height=\"3.75\" rx=\"1.5\"></rect>",
+   "members": [
+    "IconPageLayout20"
+   ],
+   "unrelated": {
+    "IconPlayerPip20": "Only looks alike",
+    "IconFileSlides20": "Only looks alike"
+   }
+  },
+  {
+   "name": "Align block",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconAlignCenter16",
+   "part": "<rect x=\"4.5\" y=\"5.25\" width=\"7\" height=\"5.5\" rx=\"1.5\"></rect>",
+   "members": [
+    "IconAlignLeft16",
+    "IconAlignRight16"
+   ]
+  },
+  {
+   "name": "Align block",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconAlignCenter20",
+   "part": "<rect x=\"5.75\" y=\"6.75\" width=\"8.5\" height=\"6.5\" rx=\"1.5\"></rect>",
+   "members": [
+    "IconAlignLeft20",
+    "IconAlignRight20"
+   ]
+  },
+  {
+   "name": "Tall layout tile",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconBoard16",
+   "part": "<rect x=\"2\" y=\"3.5\" width=\"4.5\" height=\"9\" rx=\"1.5\"></rect>",
+   "members": [
+    "IconPageLayout16",
+    "IconSplitView16"
+   ]
+  },
+  {
+   "name": "Tall layout tile",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconBoard20",
+   "part": "<rect x=\"3\" y=\"4.5\" width=\"5.25\" height=\"11\" rx=\"1.5\"></rect>",
+   "members": [
+    "IconPageLayout20",
+    "IconSplitView20"
+   ]
+  },
+  {
+   "name": "Smile",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconEmojiNavSmile16",
+   "part": "<path d=\"M6 9.75 C7 11 9 11 10 9.75\"/>",
+   "members": [
+    "IconEmojiSmile16"
+   ],
+   "unrelated": {
+    "IconPlayerVolume16": "Only looks alike"
+   }
+  },
+  {
+   "name": "Smile",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconEmojiNavSmile20",
+   "part": "<path d=\"M7.5 12 C8.75 13.75 11.25 13.75 12.5 12\"/>",
+   "members": [
+    "IconEmojiSmile20"
+   ],
+   "unrelated": {
+    "IconPlayerVolume20": "Only looks alike"
+   }
+  },
+  {
+   "name": "Question mark",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconFolderQuestion16",
+   "part": "<path d=\"M6.6 7.4 A1.4 1.4 0 0 1 9.4 7.5 C9.4 8.5 8 8.55 8 9.65\"/>",
+   "members": [],
+   "kept": {
+    "IconAskAiExplain16": "Kept: each \"?\" is sized to the room inside its frame. One scaled drawing would leave the grid and change nothing you can see",
+    "IconHelp16": "Kept: sized to its circle"
+   }
+  },
+  {
+   "name": "Small layout tile",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconGallery16",
+   "part": "<rect x=\"2\" y=\"3.5\" width=\"4.5\" height=\"3\" rx=\"1\"></rect>",
+   "members": [
+    "IconPageLayout16"
+   ]
+  },
+  {
+   "name": "Digit 2",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconH216",
+   "part": "<path d=\"M10.25 8.75 A1.75 1.75 0 0 1 13.75 8.75 C13.75 10 12.45 10.85 10.25 13 L13.75 13\"/>",
+   "members": [
+    "IconSubscript16",
+    "IconSuperscript16"
+   ],
+   "kept": {
+    "IconListNumbered16": "Kept: list numerals are taller on purpose (your 12-11 call)",
+    "IconToggleH216": "Kept: toggle digits are their own size step, with the bowl icon-digit-style sets for them"
+   }
+  },
+  {
+   "name": "Digit 2",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconH220",
+   "part": "<path d=\"M12.75 10.75 A2 2 0 0 1 16.75 10.75 C16.75 12.25 15.25 13.25 12.75 16 L17 16\"/>",
+   "members": [
+    "IconSubscript20",
+    "IconSuperscript20"
+   ],
+   "kept": {
+    "IconToggleH220": "Kept: toggle digits are their own size step, with the bowl icon-digit-style sets for them"
+   }
+  },
+  {
+   "name": "Side arrowhead",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconArrowLeftSmall16",
+   "part": "<path d=\"M7.5 3.5 L3 8 L7.5 12.5\"/>",
+   "members": [
+    "IconArrowRightSmall16"
+   ]
+  },
+  {
+   "name": "Side arrowhead",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconArrowLeftSmall20",
+   "part": "<path d=\"M9.5 4.5 L4 10 L9.5 15.5\"/>",
+   "members": [
+    "IconArrowRightSmall20"
+   ]
+  },
+  {
+   "name": "Up arrowhead",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconArrowUp20",
+   "part": "<path d=\"M5.25 8.25 L10 3.5 L14.75 8.25\"/>",
+   "members": [],
+   "kept": {
+    "IconArrowUpSmall20": "Kept: the small arrow has a shorter shaft and a head 0.25 smaller to match; the 16s differ the same way"
+   }
+  },
+  {
+   "name": "Small up arrowhead",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconArrowUpSmall16",
+   "part": "<path d=\"M4.5 7 L8 3.5 L11.5 7\"/>",
+   "members": [
+    "IconCode16"
+   ]
+  },
+  {
+   "name": "Letter a bowl",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconAt16",
+   "part": "<circle cx=\"8\" cy=\"8\" r=\"2\"></circle>",
+   "members": [
+    "IconLetterCase16"
+   ]
+  },
+  {
+   "name": "Letter a bowl",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconAt20",
+   "part": "<circle cx=\"10\" cy=\"10\" r=\"2.5\"></circle>",
+   "members": [
+    "IconLetterCase20"
+   ]
+  },
+  {
+   "name": "Fullscreen corner",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconCollapseFullscreen16",
+   "part": "<path d=\"M5 3.5 L5 4.5 A2 2 0 0 1 3 6.5 L2 6.5\"/>",
+   "members": [
+    "IconExpandFullscreen16"
+   ]
+  },
+  {
+   "name": "Fullscreen corner",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconCollapseFullscreen20",
+   "part": "<path d=\"M6.5 4.5 L6.5 5.75 A2.5 2.5 0 0 1 4 8.25 L2.75 8.25\"/>",
+   "members": [
+    "IconExpandFullscreen20"
+   ]
+  },
+  {
+   "name": "Column bar",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconColumnInsertLeft16",
+   "part": "<rect x=\"2\" y=\"2.5\" width=\"3\" height=\"11\" rx=\"1.5\"></rect>",
+   "members": [
+    "IconColumnInsertRight16"
+   ]
+  },
+  {
+   "name": "Column bar",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconColumnInsertLeft20",
+   "part": "<rect x=\"3.5\" y=\"3.5\" width=\"3\" height=\"13\" rx=\"1.5\"></rect>",
+   "members": [
+    "IconColumnInsertRight20"
+   ]
+  },
+  {
+   "name": "Link-out arrowhead",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconDatabaseLinked16",
+   "part": "<path d=\"M10.5 9.5 L13.5 9.5 L13.5 12.5\"/>",
+   "members": [
+    "IconPageLink16"
+   ]
+  },
+  {
+   "name": "Link-out arrowhead",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconDatabaseLinked20",
+   "part": "<path d=\"M13.5 11.5 L17 11.5 L17 15\"/>",
+   "members": [
+    "IconPageLink20"
+   ]
+  },
+  {
+   "name": "Tray",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconDownload16",
+   "part": "<path d=\"M2.5 10.5 L2.5 11.5 A2 2 0 0 0 4.5 13.5 L11.5 13.5 A2 2 0 0 0 13.5 11.5 L13.5 10.5\"/>",
+   "members": [
+    "IconUpload16"
+   ]
+  },
+  {
+   "name": "Tray",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconDownload20",
+   "part": "<path d=\"M3.5 13 L3.5 14 A2.5 2.5 0 0 0 6 16.5 L14 16.5 A2.5 2.5 0 0 0 16.5 14 L16.5 13\"/>",
+   "members": [
+    "IconUpload20"
+   ]
+  },
+  {
+   "name": "Flag",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconEmojiFlag16",
+   "part": "<path d=\"M3.25 2.75 L12.75 2.75 L10.5 6 L12.75 9.25 L3.25 9.25\"/>",
+   "members": [
+    "IconEmojiNavFlag16"
+   ]
+  },
+  {
+   "name": "Flag",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconEmojiFlag20",
+   "part": "<path d=\"M4.25 3.75 L15.75 3.75 L13 7.75 L15.75 11.75 L4.25 11.75\"/>",
+   "members": [
+    "IconEmojiNavFlag20"
+   ]
+  },
+  {
+   "name": "Heart",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconEmojiHeart16",
+   "part": "<path d=\"M8 13.25 L3.1 8.35 A3.25 3.25 0 0 1 7.699999999999999 3.75 L7.999999999999999 4.05 L8.299999999999999 3.75 A3.25 3.25 0 0 1 12.899999999999999 8.35 Z\"/>",
+   "members": [
+    "IconEmojiNavHeart16"
+   ]
+  },
+  {
+   "name": "Heart",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconEmojiHeart20",
+   "part": "<path d=\"M10 16.25 L4 10.5 A4 4 0 0 1 9.75 5 L10 5.25 L10.25 5 A4 4 0 0 1 16 10.5 Z\"/>",
+   "members": [
+    "IconEmojiNavHeart20"
+   ]
+  },
+  {
+   "name": "Bulb",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconEmojiLightbulb16",
+   "part": "<path d=\"M5.75 9.5 C5.6 9.15 5.45 9.05 5.1 8.75 A4 4 0 1 1 10.899999999999999 8.75 C10.549999999999999 9.05 10.399999999999999 9.15 10.249999999999998 9.5\"/>",
+   "members": [
+    "IconEmojiNavBulb16"
+   ]
+  },
+  {
+   "name": "Bulb",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconEmojiLightbulb20",
+   "part": "<path d=\"M7.25 12.5 C7.05 12 6.8 11.85 6.4 11.47 A5 5 0 1 1 13.600000000000001 11.47 C13.200000000000001 11.850000000000001 12.950000000000001 12 12.750000000000002 12.5\"/>",
+   "members": [
+    "IconEmojiNavBulb20"
+   ]
+  },
+  {
+   "name": "Big sparkle",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconEmojiNavSparkles16",
+   "part": "<path d=\"M6.5 5 Q7 9 11 9.5 Q7 10 6.5 14 Q6 10 2 9.5 Q6 9 6.5 5 Z\"/>",
+   "members": [
+    "IconEmojiSparkles16"
+   ],
+   "unrelated": {
+    "IconWand16": "Only looks alike"
+   }
+  },
+  {
+   "name": "Small sparkle",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconEmojiNavSparkles16",
+   "part": "<path d=\"M11.75 2 Q12 4 14 4.25 Q12 4.5 11.75 6.5 Q11.5 4.5 9.5 4.25 Q11.5 4 11.75 2 Z\"/>",
+   "members": [
+    "IconEmojiSparkles16"
+   ]
+  },
+  {
+   "name": "Small sparkle",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconEmojiNavSparkles20",
+   "part": "<path d=\"M14.5 2.75 Q14.75 5.25 17.25 5.5 Q14.75 5.75 14.5 8.25 Q14.25 5.75 11.75 5.5 Q14.25 5.25 14.5 2.75 Z\"/>",
+   "members": [
+    "IconEmojiSparkles20"
+   ]
+  },
+  {
+   "name": "Star, outline and filled",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconEmojiStar16",
+   "part": "<path d=\"M8 2.5 L9.75 6 L13.75 6.75 L10.75 9.5 L11.5 13.25 L8 11.5 L4.5 13.25 L5.25 9.5 L2.25 6.75 L6.25 6 Z\"/>",
+   "members": [
+    "IconStarFilled16"
+   ]
+  },
+  {
+   "name": "Star, outline and filled",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconEmojiStar20",
+   "part": "<path d=\"M10 3.5 L12 7.5 L17 8.5 L13.25 11.75 L14.25 16.25 L10 14.25 L5.75 16.25 L6.75 11.75 L3 8.5 L8 7.5 Z\"/>",
+   "members": [
+    "IconStarFilled20"
+   ]
+  },
+  {
+   "name": "Eye outline",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconEyeSlash16",
+   "part": "<path d=\"M2 8 A6.7 6.7 0 0 1 14 8 A6.7 6.7 0 0 1 2 8 Z\"/>",
+   "members": [
+    "IconPreview16"
+   ]
+  },
+  {
+   "name": "Eye outline",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconEyeSlash20",
+   "part": "<path d=\"M3 10 A7.75 7.75 0 0 1 17 10 A7.75 7.75 0 0 1 3 10 Z\"/>",
+   "members": [
+    "IconPreview20"
+   ]
+  },
+  {
+   "name": "Filled side band",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconHeaderColumn16",
+   "part": "<path d=\"M6 3.5 L4 3.5 A2 2 0 0 0 2 5.5 L2 10.5 A2 2 0 0 0 4 12.5 L6 12.5 Z\"/>",
+   "members": [
+    "IconPeekSide16"
+   ]
+  },
+  {
+   "name": "Filled side band",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconHeaderColumn20",
+   "part": "<path d=\"M7.5 4.5 L5.5 4.5 A2.5 2.5 0 0 0 3 7 L3 13 A2.5 2.5 0 0 0 5.5 15.5 L7.5 15.5 Z\"/>",
+   "members": [
+    "IconPeekSide20"
+   ]
+  },
+  {
+   "name": "Hexagon",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconHexagon16",
+   "part": "<path d=\"M8 2 L13.25 5 L13.25 11 L8 14 L2.75 11 L2.75 5 Z\"/>",
+   "members": [
+    "IconPackage16"
+   ]
+  },
+  {
+   "name": "Lock body",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconLock16",
+   "part": "<rect x=\"2.75\" y=\"6.5\" width=\"10.5\" height=\"7\" rx=\"1.75\"></rect>",
+   "members": [
+    "IconLockOpen16"
+   ]
+  },
+  {
+   "name": "Lock body",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconLock20",
+   "part": "<rect x=\"4.5\" y=\"8\" width=\"11\" height=\"8.5\" rx=\"2\"></rect>",
+   "members": [
+    "IconLockOpen20"
+   ]
+  },
+  {
+   "name": "Bent arrow",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconMoveTo16",
+   "part": "<path d=\"M2.5 13 L2.5 8 A2 2 0 0 1 4.5 6 L13.5 6\"/>",
+   "members": [
+    "IconReturn16"
+   ],
+   "unrelated": {
+    "IconTabsSide16": "Only looks alike"
+   }
+  },
+  {
+   "name": "Bent arrow",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconMoveTo20",
+   "part": "<path d=\"M3.5 16 L3.5 10 A2.5 2.5 0 0 1 5.75 7.5 L16.5 7.5\"/>",
+   "members": [
+    "IconReturn20"
+   ]
+  },
+  {
+   "name": "Page frame",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconPage16",
+   "part": "<rect x=\"3.5\" y=\"2\" width=\"9\" height=\"12\" rx=\"1.5\"></rect>",
+   "members": [
+    "IconPageEmpty16"
+   ]
+  },
+  {
+   "name": "Page frame",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconPage20",
+   "part": "<rect x=\"4.5\" y=\"3\" width=\"11\" height=\"14\" rx=\"2\"></rect>",
+   "members": [
+    "IconPageEmpty20"
+   ]
+  },
+  {
+   "name": "Pencil",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconPencil16",
+   "part": "<path d=\"M3.5 10 L10.25 3.25 A1 1 0 0 1 11.65 3.25 L12.75 4.35 A1 1 0 0 1 12.75 5.75 L6 12.5 L2.5 13.5 Z\"/>",
+   "members": [
+    "IconPencilLine16"
+   ],
+   "kept": {
+    "IconForm16": "Smaller and wider on purpose: your 12-11 call (every pencil in the Pencil style; Form16 enlarged for Form20)"
+   }
+  },
+  {
+   "name": "Pencil",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconPencil20",
+   "part": "<path d=\"M4.5 12.5 L12.625 4.375 A1.25 1.25 0 0 1 14.375 4.375 L15.625 5.625 A1.25 1.25 0 0 1 15.625 7.375 L7.5 15.5 L3.5 16.5 L4.5 12.5 Z\"/>",
+   "members": [
+    "IconPencilLine20"
+   ],
+   "kept": {
+    "IconForm20": "Smaller and wider on purpose: your 12-11 call (every pencil in the Pencil style; Form16 enlarged for Form20)"
+   }
+  },
+  {
+   "name": "Seek triangle",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconPlayerBackward16",
+   "part": "<path d=\"M13.5 5 L13.5 11 L9.5 8 Z\"/>",
+   "members": [
+    "IconPlayerForward16"
+   ]
+  },
+  {
+   "name": "Seek triangle",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconPlayerBackward20",
+   "part": "<path d=\"M16.5 6.5 L16.5 13.5 L11.75 10 Z\"/>",
+   "members": [
+    "IconPlayerForward20"
+   ]
+  },
+  {
+   "name": "Speaker cone",
+   "size": 16,
+   "kind": "shape",
+   "reference": "IconPlayerVolume16",
+   "part": "<path d=\"M7.25 4 L4.75 6 L3.5 6 A1 1 0 0 0 2.5 7 L2.5 9 A1 1 0 0 0 3.5 10 L4.75 10 L7.25 12 Z\"/>",
+   "members": [
+    "IconPlayerVolumeMute16"
+   ]
+  },
+  {
+   "name": "Speaker cone",
+   "size": 20,
+   "kind": "shape",
+   "reference": "IconPlayerVolume20",
+   "part": "<path d=\"M9.5 4.75 L6.25 7.5 L4.5 7.5 A1 1 0 0 0 3.5 8.5 L3.5 11.5 A1 1 0 0 0 4.5 12.5 L6.25 12.5 L9.5 15.25 Z\"/>",
+   "members": [
+    "IconPlayerVolumeMute20"
+   ]
+  },
+  {
+   "name": "Photo hill",
+   "size": 20,
+   "kind": "scaled",
+   "reference": "IconImage20",
+   "part": "<path d=\"M3.25 12.75 L7.25 8.75 L14 15.5\"/>",
+   "members": [],
+   "kept": {
+    "IconCaption20": "Kept: the caption photo is shorter, so its hill is smaller"
+   }
+  },
+  {
+   "name": "Letter T cap",
+   "size": 16,
+   "kind": "scaled",
+   "reference": "IconClearFormat16",
+   "part": "<path d=\"M2.5 4.25 L2.5 2.5 L10 2.5 L10 4.25\"/>",
+   "members": [],
+   "kept": {
+    "IconText16": "Kept: the ClearFormat T is narrower to make room for the ×; both sit on the same cap line and baseline (icon-inline-unity)"
+   }
+  },
+  {
+   "name": "Letter T cap",
+   "size": 20,
+   "kind": "scaled",
+   "reference": "IconClearFormat20",
+   "part": "<path d=\"M3.5 5.5 L3.5 3.5 L12.5 3.5 L12.5 5.5\"/>",
+   "members": [],
+   "kept": {
+    "IconText20": "Kept: the ClearFormat T is narrower to make room for the ×; both sit on the same cap line and baseline (icon-inline-unity)"
+   }
+  },
+  {
+   "name": "Cursor arrow",
+   "size": 16,
+   "kind": "scaled",
+   "reference": "IconCursor16",
+   "part": "<path d=\"M2.5 2.5 L13.5 7 L8.5 8.5 L7 13.5 Z\"/>",
+   "members": [],
+   "kept": {
+    "IconCursorButton16": "You kept CursorButton as it is on 12-11"
+   }
+  },
+  {
+   "name": "Cursor arrow",
+   "size": 20,
+   "kind": "scaled",
+   "reference": "IconCursor20",
+   "part": "<path d=\"M3.5 3.5 L16.5 8.75 L10.5 10.5 L8.75 16.5 Z\"/>",
+   "members": [],
+   "kept": {
+    "IconCursorButton20": "You kept CursorButton as it is on 12-11"
+   }
+  },
+  {
+   "name": "Question mark",
+   "size": 20,
+   "kind": "scaled",
+   "reference": "IconFolderQuestion20",
+   "part": "<path d=\"M8.25 9.25 A1.75 1.75 0 0 1 11.75 9.5 C11.75 10.5 10 10.75 10 12\"/>",
+   "members": [],
+   "kept": {
+    "IconHelp20": "Kept: each \"?\" is sized to the room inside its frame"
+   }
+  },
+  {
+   "name": "Digit 1",
+   "size": 16,
+   "kind": "scaled",
+   "reference": "IconH116",
+   "part": "<path d=\"M11 8.75 L13.25 7 L13.25 13\"/>",
+   "members": [],
+   "kept": {
+    "IconToggleH116": "Kept: toggle digits are their own size step, with the bowl icon-digit-style sets for them"
+   }
+  },
+  {
+   "name": "Digit 1",
+   "size": 20,
+   "kind": "scaled",
+   "reference": "IconH120",
+   "part": "<path d=\"M13.5 11 L16.25 8.75 L16.25 16\"/>",
+   "members": [],
+   "kept": {
+    "IconToggleH120": "Kept: toggle digits are their own size step, with the bowl icon-digit-style sets for them"
+   }
+  },
+  {
+   "name": "Digit 3",
+   "size": 16,
+   "kind": "scaled",
+   "reference": "IconH316",
+   "part": "<path d=\"M10.65 7.65 A1.25 1.25 0 1 1 11.75 9.5 A1.75 1.75 0 1 1 10.25 12.25\"/>",
+   "members": [],
+   "kept": {
+    "IconToggleH316": "Kept: toggle digits are their own size step, with the bowl icon-digit-style sets for them"
+   }
+  },
+  {
+   "name": "Digit 3",
+   "size": 20,
+   "kind": "scaled",
+   "reference": "IconH320",
+   "part": "<path d=\"M13.1 9.57 A1.62 1.62 0 1 1 14.5 12 A2 2 0 1 1 12.75 15\"/>",
+   "members": [],
+   "kept": {
+    "IconToggleH320": "Kept: toggle digits are their own size step, with the bowl icon-digit-style sets for them"
+   }
+  },
+  {
+   "name": "Digit 4",
+   "size": 16,
+   "kind": "scaled",
+   "reference": "IconH416",
+   "part": "<path d=\"M12 7 L10.25 11 L13.75 11\"/>",
+   "members": [],
+   "kept": {
+    "IconToggleH416": "Kept: toggle digits are their own size step, with the bowl icon-digit-style sets for them"
+   }
+  },
+  {
+   "name": "Digit 5",
+   "size": 16,
+   "kind": "scaled",
+   "reference": "IconH516",
+   "part": "<path d=\"M13.5 7 L10.5 7 L10.25 10.1 A1.75 1.75 0 1 1 10.25 12.399999999999999\"/>",
+   "members": [],
+   "kept": {
+    "IconToggleH516": "Kept: toggle digits are their own size step, with the bowl icon-digit-style sets for them"
+   }
+  },
+  {
+   "name": "Digit 5",
+   "size": 20,
+   "kind": "scaled",
+   "reference": "IconH520",
+   "part": "<path d=\"M16.5 8.75 L13 8.75 L12.75 12.75 A2 2 0 1 1 12.75 15.25\"/>",
+   "members": [],
+   "kept": {
+    "IconToggleH520": "Kept: toggle digits are their own size step, with the bowl icon-digit-style sets for them"
+   }
+  },
+  {
+   "name": "Digit 6",
+   "size": 16,
+   "kind": "scaled",
+   "reference": "IconH616",
+   "part": "<path d=\"M13.25 7 C11.5 7.75 10.25 9.25 10.25 11.25 A1.75 1.75 0 1 0 13.75 11.25 A1.75 1.75 0 1 0 10.25 11.25\"/>",
+   "members": [],
+   "kept": {
+    "IconToggleH616": "Kept: toggle digits are their own size step"
+   }
+  },
+  {
+   "name": "Digit 6",
+   "size": 20,
+   "kind": "scaled",
+   "reference": "IconH620",
+   "part": "<path d=\"M16 8.75 C14 9.75 12.75 11.5 12.75 14 A2 2 0 1 0 16.75 14 A2 2 0 1 0 12.75 14\"/>",
+   "members": [],
+   "kept": {
+    "IconToggleH620": "Kept: toggle digits are their own size step, with the bowl icon-digit-style sets for them"
+   }
+  },
+  {
+   "name": "Letter A",
+   "size": 16,
+   "kind": "scaled",
+   "reference": "IconTextSizeLarge16",
+   "part": "<path d=\"M3.5 13.5 L8 2.5 L12.5 13.5\"/>",
+   "members": [],
+   "kept": {
+    "IconTextSizeSmall16": "Kept: an exact scaled copy would leave the quarter grid; the gap (under 0.2) does not show"
+   }
+  },
+  {
+   "name": "Letter A",
+   "size": 20,
+   "kind": "scaled",
+   "reference": "IconTextSizeLarge20",
+   "part": "<path d=\"M4.5 16.5 L10 3.5 L15.5 16.5\"/>",
+   "members": [],
+   "kept": {
+    "IconTextSizeSmall20": "Kept: an exact scaled copy would leave the quarter grid; the gap (under 0.2) does not show"
+   }
+  },
+  {
+   "name": "Middle line",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconAskAiContinue16",
+   "part": "<path d=\"M2.5 8 L13.5 8\"/>",
+   "members": [
+    "IconMinus16",
+    "IconMoveLeft16",
+    "IconMoveRight16",
+    "IconPlus16",
+    "IconStrikethrough16",
+    "IconTable16",
+    "IconTextLines16"
+   ],
+   "unrelated": {
+    "IconGlobe16": "Only looks alike"
+   }
+  },
+  {
+   "name": "Middle line",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconAskAiContinue20",
+   "part": "<path d=\"M3.5 10 L16.5 10\"/>",
+   "members": [
+    "IconMinus20",
+    "IconMoveLeft20",
+    "IconMoveRight20",
+    "IconPlus20",
+    "IconStrikethrough20",
+    "IconTable20",
+    "IconTextLines20"
+   ]
+  },
+  {
+   "name": "Letter H",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconH116",
+   "part": "<path d=\"M2.5 3 L2.5 13\"/><path d=\"M7.5 3 L7.5 13\"/><path d=\"M2.5 8 L7.5 8\"/>",
+   "members": [
+    "IconH216",
+    "IconH316",
+    "IconH416",
+    "IconH516",
+    "IconH616"
+   ]
+  },
+  {
+   "name": "Letter H",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconH120",
+   "part": "<path d=\"M3.5 4 L3.5 16\"/><path d=\"M9.5 4 L9.5 16\"/><path d=\"M3.5 10 L9.5 10\"/>",
+   "members": [
+    "IconH220",
+    "IconH320",
+    "IconH420",
+    "IconH520",
+    "IconH620"
+   ]
+  },
+  {
+   "name": "Toggle heading H",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconToggleH116",
+   "part": "<path d=\"M6 3 L6 13\"/><path d=\"M9 3 L9 13\"/><path d=\"M6 8 L9 8\"/>",
+   "members": [
+    "IconToggleH216",
+    "IconToggleH316",
+    "IconToggleH416",
+    "IconToggleH516",
+    "IconToggleH616"
+   ]
+  },
+  {
+   "name": "Toggle heading H",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconToggleH120",
+   "part": "<path d=\"M8 4 L8 16\"/><path d=\"M11.5 4 L11.5 16\"/><path d=\"M8 10 L11.5 10\"/>",
+   "members": [
+    "IconToggleH220",
+    "IconToggleH320",
+    "IconToggleH420",
+    "IconToggleH520",
+    "IconToggleH620"
+   ]
+  },
+  {
+   "name": "Top rule",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconAlignCenter16",
+   "part": "<path d=\"M2.5 2.5 L13.5 2.5\"/>",
+   "members": [
+    "IconAlignLeft16",
+    "IconAlignRight16",
+    "IconSpacer16",
+    "IconViewForm16"
+   ]
+  },
+  {
+   "name": "Top rule",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconAlignCenter20",
+   "part": "<path d=\"M3.5 3.5 L16.5 3.5\"/>",
+   "members": [
+    "IconAlignLeft20",
+    "IconAlignRight20",
+    "IconSpacer20",
+    "IconViewForm20"
+   ]
+  },
+  {
+   "name": "Middle upright",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconArrowUp16",
+   "part": "<path d=\"M8 13.5 L8 2.5\"/>",
+   "members": [
+    "IconFlipHorizontal16",
+    "IconMoveDown16",
+    "IconPlus16",
+    "IconText16"
+   ]
+  },
+  {
+   "name": "Middle upright",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconArrowUp20",
+   "part": "<path d=\"M10 16.5 L10 3.5\"/>",
+   "members": [
+    "IconFlipHorizontal20",
+    "IconMoveDown20",
+    "IconPlus20",
+    "IconText20"
+   ]
+  },
+  {
+   "name": "List rows",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconAskAiActionItems16",
+   "part": "<path d=\"M8 4.5 L13.5 4.5\"/><path d=\"M8 11.5 L13.5 11.5\"/>",
+   "members": [
+    "IconListBulleted16",
+    "IconListChecklist16",
+    "IconListNumbered16",
+    "IconToggleList16"
+   ]
+  },
+  {
+   "name": "List rows",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconAskAiActionItems20",
+   "part": "<path d=\"M10 5.75 L16.5 5.75\"/><path d=\"M10 14.25 L16.5 14.25\"/>",
+   "members": [
+    "IconListBulleted20",
+    "IconListChecklist20",
+    "IconListNumbered20",
+    "IconToggleList20"
+   ]
+  },
+  {
+   "name": "Bottom rule",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconAlignCenter16",
+   "part": "<path d=\"M2.5 13.5 L13.5 13.5\"/>",
+   "members": [
+    "IconAlignLeft16",
+    "IconAlignRight16",
+    "IconSpacer16"
+   ]
+  },
+  {
+   "name": "Bottom rule",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconAlignCenter20",
+   "part": "<path d=\"M3.5 16.5 L16.5 16.5\"/>",
+   "members": [
+    "IconAlignLeft20",
+    "IconAlignRight20",
+    "IconSpacer20"
+   ]
+  },
+  {
+   "name": "Diagonal shaft",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconArrowDiagonal20",
+   "part": "<path d=\"M4.25 15.75 L15.75 4.25\"/>",
+   "members": [
+    "IconExpandDiagonal20",
+    "IconLineDiagonal20"
+   ]
+  },
+  {
+   "name": "Down arrow shaft",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconArrowDownLine16",
+   "part": "<path d=\"M8 2.5 L8 9.5\"/>",
+   "members": [
+    "IconDownload16",
+    "IconUpload16"
+   ]
+  },
+  {
+   "name": "Down arrow shaft",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconArrowDownLine20",
+   "part": "<path d=\"M10 3.5 L10 11.75\"/>",
+   "members": [
+    "IconDownload20",
+    "IconUpload20"
+   ]
+  },
+  {
+   "name": "Header rule",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconCreditCard16",
+   "part": "<path d=\"M2.5 6.5 L13.5 6.5\"/>",
+   "members": [
+    "IconViewCalendar16"
+   ],
+   "unrelated": {
+    "IconAskAiImprove16": "Only looks alike"
+   }
+  },
+  {
+   "name": "Header rule",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconCreditCard20",
+   "part": "<path d=\"M3.5 8.25 L16.5 8.25\"/>",
+   "members": [
+    "IconViewCalendar20"
+   ],
+   "unrelated": {
+    "IconAskAiImprove20": "Only looks alike"
+   }
+  },
+  {
+   "name": "Pin cap",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconPin16",
+   "part": "<path d=\"M5.25 2.5 L10.75 2.5\"/>",
+   "members": [
+    "IconPinFilled16",
+    "IconPinSlash16"
+   ]
+  },
+  {
+   "name": "Diagonal shaft",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconArrowDiagonal16",
+   "part": "<path d=\"M3.25 12.75 L12.75 3.25\"/>",
+   "members": [
+    "IconLineDiagonal16"
+   ]
+  },
+  {
+   "name": "Side arrow shaft",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconArrowLeftSmall16",
+   "part": "<path d=\"M13 8 L3 8\"/>",
+   "members": [
+    "IconArrowRightSmall16"
+   ]
+  },
+  {
+   "name": "Side arrow shaft",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconArrowLeftSmall20",
+   "part": "<path d=\"M16 10 L4 10\"/>",
+   "members": [
+    "IconArrowRightSmall20"
+   ]
+  },
+  {
+   "name": "Text line",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconAskAiContinue16",
+   "part": "<path d=\"M2.5 4 L13.5 4\"/>",
+   "members": [
+    "IconTextLines16"
+   ]
+  },
+  {
+   "name": "Text line",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconAskAiContinue20",
+   "part": "<path d=\"M3.5 5.25 L16.5 5.25\"/>",
+   "members": [
+    "IconTextLines20"
+   ]
+  },
+  {
+   "name": "Link-out shaft",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconDatabaseLinked16",
+   "part": "<path d=\"M9.5 13.5 L13.5 9.5\"/>",
+   "members": [
+    "IconPageLink16"
+   ]
+  },
+  {
+   "name": "Flag pole",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconEmojiFlag16",
+   "part": "<path d=\"M3.25 13.75 L3.25 2.25\"/>",
+   "members": [
+    "IconEmojiNavFlag16"
+   ]
+  },
+  {
+   "name": "Flag pole",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconEmojiFlag20",
+   "part": "<path d=\"M4.25 17 L4.25 3.25\"/>",
+   "members": [
+    "IconEmojiNavFlag20"
+   ]
+  },
+  {
+   "name": "Bulb base",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconEmojiLightbulb16",
+   "part": "<path d=\"M5.75 11.75 L10.25 11.75\"/><path d=\"M6.75 14 L9.25 14\"/>",
+   "members": [
+    "IconEmojiNavBulb16"
+   ]
+  },
+  {
+   "name": "Bulb base",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconEmojiLightbulb20",
+   "part": "<path d=\"M7.25 14.65 L12.75 14.65\"/><path d=\"M8.5 17 L11.5 17\"/>",
+   "members": [
+    "IconEmojiNavBulb20"
+   ]
+  },
+  {
+   "name": "Eyes",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconEmojiNavSmile16",
+   "part": "<circle cx=\"6.25\" cy=\"6.5\" r=\"1\"></circle><circle cx=\"9.75\" cy=\"6.5\" r=\"1\"></circle>",
+   "members": [
+    "IconEmojiSmile16"
+   ]
+  },
+  {
+   "name": "Eyes",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconEmojiNavSmile20",
+   "part": "<circle cx=\"7.75\" cy=\"8\" r=\"1\"></circle><circle cx=\"12.25\" cy=\"8\" r=\"1\"></circle>",
+   "members": [
+    "IconEmojiSmile20"
+   ]
+  },
+  {
+   "name": "Twinkle dot",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconEmojiNavSparkles16",
+   "part": "<circle cx=\"3.25\" cy=\"3.75\" r=\"1\"></circle>",
+   "members": [
+    "IconEmojiSparkles16"
+   ]
+  },
+  {
+   "name": "Twinkle dot",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconEmojiNavSparkles20",
+   "part": "<circle cx=\"5\" cy=\"5.25\" r=\"1\"></circle>",
+   "members": [
+    "IconEmojiSparkles20"
+   ]
+  },
+  {
+   "name": "Slash",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconEyeSlash16",
+   "part": "<path d=\"M3 3 L13 13\"/>",
+   "members": [
+    "IconPinSlash16"
+   ]
+  },
+  {
+   "name": "Keyhole",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconLock16",
+   "part": "<circle cx=\"8\" cy=\"10\" r=\"1\"></circle>",
+   "members": [
+    "IconLockOpen16"
+   ]
+  },
+  {
+   "name": "Keyhole",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconLock20",
+   "part": "<circle cx=\"10\" cy=\"12.25\" r=\"1\"></circle>",
+   "members": [
+    "IconLockOpen20"
+   ]
+  },
+  {
+   "name": "Pin needle",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconPin16",
+   "part": "<path d=\"M8 9 L8 13.5\"/>",
+   "members": [
+    "IconPinFilled16"
+   ]
+  },
+  {
+   "name": "Pin cap and needle",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconPin20",
+   "part": "<path d=\"M6.75 3.5 L13.25 3.5\"/><path d=\"M10 11.25 L10 16.5\"/>",
+   "members": [
+    "IconPinFilled20"
+   ]
+  },
+  {
+   "name": "Panel divider",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconSidebarRight16",
+   "part": "<path d=\"M10 4 L10 12\"/>",
+   "members": [
+    "IconViewBoard16"
+   ]
+  },
+  {
+   "name": "Panel divider",
+   "size": 20,
+   "kind": "lines",
+   "reference": "IconSidebarRight20",
+   "part": "<path d=\"M12.25 5 L12.25 15\"/>",
+   "members": [
+    "IconViewBoard20"
+   ]
+  },
+  {
+   "name": "Column divider",
+   "size": 16,
+   "kind": "lines",
+   "reference": "IconTable16",
+   "part": "<path d=\"M6 4 L6 12\"/>",
+   "members": [
+    "IconViewBoard16"
+   ]
+  },
+  {
+   "name": "Small side arrow",
+   "size": 16,
+   "kind": "glyph",
+   "reference": "IconArrowLeftSmall16",
+   "part": "<path d=\"M13 8 L3 8\"/><path d=\"M7.5 3.5 L3 8 L7.5 12.5\"/>",
+   "members": [
+    "IconArrowRightSmall16"
+   ]
+  },
+  {
+   "name": "Small side arrow",
+   "size": 20,
+   "kind": "glyph",
+   "reference": "IconArrowLeftSmall20",
+   "part": "<path d=\"M16 10 L4 10\"/><path d=\"M9.5 4.5 L4 10 L9.5 15.5\"/>",
+   "members": [
+    "IconArrowRightSmall20"
+   ]
+  },
+  {
+   "name": "Two-line mark",
+   "size": 20,
+   "kind": "glyph",
+   "reference": "IconCellBottomLeft20",
+   "part": "<path d=\"M6.5 10.5 L11.5 10.5\"/><path d=\"M6.5 13.5 L9.5 13.5\"/>",
+   "members": [
+    "IconCellBottomRight20",
+    "IconCellMiddleLeft20",
+    "IconCellMiddleRight20",
+    "IconCellTopLeft20",
+    "IconCellTopRight20"
+   ],
+   "unrelated": {
+    "IconForm20": "Only looks alike"
+   }
+  },
+  {
+   "name": "Up and down chevrons",
+   "size": 20,
+   "kind": "glyph",
+   "reference": "IconChevronUpDown20",
+   "part": "<path d=\"M6.5 7.5 L10 4 L13.5 7.5\"/><path d=\"M6.5 12.5 L10 16 L13.5 12.5\"/>",
+   "members": [],
+   "kept": {
+    "IconSpacer20": "Kept: smaller, to fit between its two rules"
+   }
+  },
+  {
+   "name": "Cross",
+   "size": 16,
+   "kind": "glyph",
+   "reference": "IconClearContents16",
+   "part": "<path d=\"M6.25 6.25 L9.75 9.75\"/><path d=\"M9.75 6.25 L6.25 9.75\"/>",
+   "members": [
+    "IconClearFormat16",
+    "IconEquation16",
+    "IconPlayerVolumeMute16"
+   ]
+  },
+  {
+   "name": "Cross",
+   "size": 20,
+   "kind": "glyph",
+   "reference": "IconClearContents20",
+   "part": "<path d=\"M7.75 7.75 L12.25 12.25\"/><path d=\"M12.25 7.75 L7.75 12.25\"/>",
+   "members": [
+    "IconClearFormat20"
+   ]
+  },
+  {
+   "name": "Link-out arrow",
+   "size": 16,
+   "kind": "glyph",
+   "reference": "IconDatabaseLinked16",
+   "part": "<path d=\"M9.5 13.5 L13.5 9.5\"/><path d=\"M10.5 9.5 L13.5 9.5 L13.5 12.5\"/>",
+   "members": [
+    "IconPageLink16"
+   ]
+  },
+  {
+   "name": "Text lines on a page",
+   "size": 16,
+   "kind": "glyph",
+   "reference": "IconFileDoc16",
+   "part": "<path d=\"M6.25 8.25 L9.75 8.25\"/><path d=\"M6.25 11 L8.25 11\"/>",
+   "members": [
+    "IconForm16"
+   ]
+  },
+  {
+   "name": "Digit 4",
+   "size": 20,
+   "kind": "glyph",
+   "reference": "IconH420",
+   "part": "<path d=\"M15 8.75 L12.75 13.5 L17 13.5\"/><path d=\"M16 12.25 L16 16\"/>",
+   "members": [],
+   "kept": {
+    "IconToggleH420": "Kept: toggle digits are their own size step"
+   }
+  },
+  {
+   "name": "Side arrow",
+   "size": 16,
+   "kind": "glyph",
+   "reference": "IconMoveLeft16",
+   "part": "<path d=\"M13.5 8 L2.5 8\"/><path d=\"M5.5 5 L2.5 8 L5.5 11\"/>",
+   "members": [
+    "IconMoveRight16"
+   ]
+  },
+  {
+   "name": "Side arrow",
+   "size": 20,
+   "kind": "glyph",
+   "reference": "IconMoveLeft20",
+   "part": "<path d=\"M16.5 10 L3.5 10\"/><path d=\"M7 6.5 L3.5 10 L7 13.5\"/>",
+   "members": [
+    "IconMoveRight20"
+   ]
+  },
+  {
+   "name": "Accent dot, r 1",
+   "size": 20,
+   "kind": "dot",
+   "reference": "IconAnnotation20",
+   "part": "<circle cx=\"4.75\" cy=\"16\" r=\"1\"></circle>",
+   "members": [
+    "IconAskAiContinue20",
+    "IconEmojiDice20",
+    "IconEmojiNavSmile20",
+    "IconEmojiNavSparkles20",
+    "IconEmojiSmile20",
+    "IconEmojiSparkles20",
+    "IconHelp20",
+    "IconImage20",
+    "IconImageBroken20",
+    "IconInfo20",
+    "IconLock20",
+    "IconLockOpen20",
+    "IconViewCalendar20",
+    "IconWarning20"
+   ],
+   "kept": {
+    "IconTableCellMenuDots20": "Kept: table dots are r 1.0625, measured from your table reference (icon-table-dots)",
+    "IconTableGripDots20": "Kept: table dots are r 1.0625, measured from your table reference (icon-table-dots)"
+   }
+  },
+  {
+   "name": "Grip dot, r 1.25",
+   "size": 20,
+   "kind": "dot",
+   "reference": "IconBlockHandle20",
+   "part": "<circle cx=\"7.5\" cy=\"4\" r=\"1.25\"></circle>",
+   "members": [
+    "IconCallout20",
+    "IconDotsHorizontal20",
+    "IconEmojiNavCat20",
+    "IconListBulleted20",
+    "IconMenu20",
+    "IconRowGrip20"
+   ]
+  },
+  {
+   "name": "Accent dot, r 1",
+   "size": 16,
+   "kind": "dot",
+   "reference": "IconAnnotation16",
+   "part": "<circle cx=\"4\" cy=\"13\" r=\"1\"></circle>",
+   "members": [
+    "IconCallout16",
+    "IconEmojiNavCat16",
+    "IconEmojiNavSmile16",
+    "IconEmojiNavSparkles16",
+    "IconEmojiSmile16",
+    "IconEmojiSparkles16",
+    "IconImage16",
+    "IconImageBroken16",
+    "IconListBulleted16",
+    "IconLock16",
+    "IconLockOpen16"
+   ],
+   "kept": {
+    "IconTableCellMenuDots16": "Kept: table dots, measured from your table reference",
+    "IconTableGripDots16": "Kept: table dots, measured from your table reference"
+   }
+  },
+  {
+   "name": "Grip dot, r 1.25",
+   "size": 16,
+   "kind": "dot",
+   "reference": "IconDotsHorizontal16",
+   "part": "<circle cx=\"3.25\" cy=\"8\" r=\"1.25\"></circle>",
+   "members": [
+    "IconMenu16",
+    "IconRowGrip16"
+   ],
+   "kept": {
+    "IconBlockHandle16": "Kept: BlockHandle is its own grip; r 1.2 at 16 is too small a gap to see"
+   }
+  },
+  {
+   "name": "Small dot, r 0.75",
+   "size": 16,
+   "kind": "dot",
+   "reference": "IconAskAiContinue16",
+   "part": "<circle cx=\"8.25\" cy=\"12\" r=\"0.75\"></circle>",
+   "members": [
+    "IconEmojiDice16",
+    "IconViewCalendar16"
+   ]
+  }
+ ],
+ "meaning": {
+  "Arrows": [
+   "ArrowDiagonal",
+   "ArrowDownLine",
+   "ArrowLeftSmall",
+   "ArrowRightLine",
+   "ArrowRightSmall",
+   "ArrowUp",
+   "ArrowUpSmall",
+   "MoveDown",
+   "MoveLeft",
+   "MoveRight",
+   "MoveTo",
+   "Return",
+   "Undo",
+   "UTurnLeft",
+   "Download",
+   "Upload",
+   "UploadFailed",
+   "Sort",
+   "Replace",
+   "ReplaceLoop",
+   "ChangeType",
+   "RotateLeft",
+   "ExpandDiagonal",
+   "LinkExternal",
+   "FlipHorizontal"
+  ],
+  "Chevrons": [
+   "ChevronDoubleRight",
+   "ChevronDown",
+   "ChevronLeft",
+   "ChevronRight",
+   "ChevronUpDown",
+   "Select",
+   "SelectCircle",
+   "Code",
+   "CodeBlock"
+  ],
+  "Screens on the landscape panel": [
+   "Callout",
+   "Columns",
+   "CreditCard",
+   "HeaderColumn",
+   "HeaderRow",
+   "Image",
+   "ImageBroken",
+   "Mail",
+   "PeekCenter",
+   "PeekFull",
+   "PeekSide",
+   "PlayerPip",
+   "PlayerTheater",
+   "SidebarRight",
+   "Spotlight",
+   "Table",
+   "Tabs",
+   "TabsSide",
+   "Video",
+   "ViewBoard",
+   "ViewCalendar",
+   "ViewTimeline",
+   "Caption",
+   "Annotation"
+  ],
+  "Layout tiles and views": [
+   "Board",
+   "Gallery",
+   "PageLayout",
+   "SplitView",
+   "ViewDashboard",
+   "ViewFeed",
+   "ViewForm",
+   "Timeline"
+  ],
+  "Table actions": [
+   "ColumnInsertLeft",
+   "ColumnInsertRight",
+   "MergeCells",
+   "SplitCell",
+   "TableCellMenuDots",
+   "TableGripDots"
+  ],
+  "Pages and files": [
+   "Page",
+   "PageEmpty",
+   "PageLink",
+   "File",
+   "FileArchive",
+   "FileDoc",
+   "FileSheet",
+   "FileSlides",
+   "Form",
+   "Templates",
+   "Copy",
+   "Bookmark",
+   "FolderQuestion"
+  ],
+  "Databases": [
+   "Database",
+   "DatabaseInline",
+   "DatabaseLinked"
+  ],
+  "Circle icons": [
+   "ClearContents",
+   "ClearContentsFilled",
+   "Clock",
+   "Alarm",
+   "Currency",
+   "Globe",
+   "Help",
+   "Info",
+   "UserCircle",
+   "StatusCircle",
+   "Search",
+   "Warning"
+  ],
+  "Square frame": [
+   "CellBottomCenter",
+   "CellBottomLeft",
+   "CellBottomRight",
+   "CellMiddleCenter",
+   "CellMiddleLeft",
+   "CellMiddleRight",
+   "CellTopCenter",
+   "CellTopLeft",
+   "CellTopRight",
+   "Checkbox",
+   "Check"
+  ],
+  "Headings and digits": [
+   "H1",
+   "H2",
+   "H3",
+   "H4",
+   "H5",
+   "H6",
+   "ToggleH1",
+   "ToggleH2",
+   "ToggleH3",
+   "ToggleH4",
+   "ToggleH5",
+   "ToggleH6",
+   "Subscript",
+   "Superscript",
+   "Numero",
+   "ListNumbered"
+  ],
+  "Lists and text lines": [
+   "ListBulleted",
+   "ListChecklist",
+   "ToggleList",
+   "AskAiActionItems",
+   "TextLines",
+   "TableOfContents",
+   "AlignCenter",
+   "AlignLeft",
+   "AlignRight",
+   "Spacer"
+  ],
+  "Letters": [
+   "Bold",
+   "Italic",
+   "Underline",
+   "Strikethrough",
+   "Text",
+   "ClearFormat",
+   "LetterCase",
+   "At",
+   "TextSizeLarge",
+   "TextSizeSmall",
+   "Hash",
+   "Sigma",
+   "Equation",
+   "Quote"
+  ],
+  "Player": [
+   "PlayerBackward",
+   "PlayerForward",
+   "PlayerLoop",
+   "PlayerPause",
+   "PlayerPlay",
+   "PlayerSettings",
+   "PlayerSpeed",
+   "PlayerVolume",
+   "PlayerVolumeMute",
+   "Music"
+  ],
+  "Ask AI": [
+   "AskAiContinue",
+   "AskAiExplain",
+   "AskAiImprove",
+   "AskAiLonger",
+   "AskAiProofread",
+   "AskAiShorter",
+   "AskAiSimplify",
+   "AskAiSummarize",
+   "Wand"
+  ],
+  "Emoji picker": [
+   "EmojiDice",
+   "EmojiFlag",
+   "EmojiHeart",
+   "EmojiLightbulb",
+   "EmojiMap",
+   "EmojiNavBall",
+   "EmojiNavBulb",
+   "EmojiNavBurger",
+   "EmojiNavCar",
+   "EmojiNavCat",
+   "EmojiNavFlag",
+   "EmojiNavHeart",
+   "EmojiNavSmile",
+   "EmojiNavSparkles",
+   "EmojiSmile",
+   "EmojiSparkles",
+   "EmojiStar"
+  ],
+  "Lock, eye, pin": [
+   "Lock",
+   "LockOpen",
+   "EyeClosed",
+   "EyeSlash",
+   "Preview",
+   "Pin",
+   "PinFilled",
+   "PinSlash"
+  ],
+  "Grips and dots": [
+   "BlockHandle",
+   "DotsHorizontal",
+   "Menu",
+   "RowGrip"
+  ],
+  "Plus, minus, cross": [
+   "Plus",
+   "Minus",
+   "BlockAdd",
+   "Cross",
+   "CrossSmall"
+  ],
+  "Markup and drawing tools": [
+   "Pencil",
+   "PencilLine",
+   "Eraser",
+   "Fill",
+   "PaintBrush",
+   "PaintRoller",
+   "Highlighter",
+   "Cursor",
+   "CursorButton",
+   "LineDiagonal",
+   "Hexagon",
+   "Rectangle",
+   "RoundedRectangle",
+   "Ellipse"
+  ],
+  "Fullscreen": [
+   "ExpandFullscreen",
+   "CollapseFullscreen"
+  ],
+  "Things": [
+   "Bolt",
+   "Calendar",
+   "Chart",
+   "FanDeck",
+   "Filter",
+   "Group",
+   "Link",
+   "Map",
+   "Message",
+   "Package",
+   "Paperclip",
+   "People",
+   "Phone",
+   "Rose",
+   "Sliders",
+   "StarFilled",
+   "Ticket",
+   "Trash"
+  ]
+ }
+}

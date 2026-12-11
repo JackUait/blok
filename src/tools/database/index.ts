@@ -4645,7 +4645,17 @@ export class DatabaseTool implements BlockTool {
   private readonly handleDatabaseRendered = (payload: unknown): void => {
     const databaseId = (payload as { databaseId?: unknown } | undefined)?.databaseId;
 
-    if (this.destroyed || typeof databaseId !== 'string' || !this.isRelatedChange({ id: databaseId, name: 'database' })) return;
+    if (this.destroyed || typeof databaseId !== 'string') return;
+    // A data source this database holds rendered (an undo or redo brought it
+    // back): pool its holder and draw the views over it again.
+    if (databaseId !== this.block.id && this.api.blocks.getById(databaseId)?.parentId === this.block.id) {
+      this.mountRows();
+      this.rebuildTabBar();
+      this.rerenderView({ keepDrawer: true });
+
+      return;
+    }
+    if (!this.isRelatedChange({ id: databaseId, name: 'database' })) return;
     if (this.view instanceof DatabaseDashboardView) {
       if (databaseId !== this.block.id) this.redrawWhenIdle();
 
@@ -8526,6 +8536,9 @@ export class DatabaseTool implements BlockTool {
     };
 
     if (storedState === undefined) this.dashboardStates.set(key, state);
+    // A kept state outlives the source it was made for: an undo or redo
+    // renders the source again as a new instance. Ask the current one.
+    state.authority.writable = () => eligible() && !this.readOnly && !owner.readOnly && !source.readOnly;
     const lifetime = { disposed: false };
     const cancellations = new Set<() => void>();
     const current = (): boolean => !lifetime.disposed && eligible()

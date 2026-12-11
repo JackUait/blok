@@ -878,6 +878,14 @@ export class YjsManager extends Module {
   }
 
   /**
+   * Whether a block save is in flight: started, not yet landed in the document.
+   * @returns true while one is
+   */
+  public hasPendingBlockWrites(): boolean {
+    return this.pendingBlockWrites.size > 0;
+  }
+
+  /**
    * Run `callback` once the last in-flight block save has landed in the
    * document. Fires synchronously and immediately when nothing is in flight.
    *

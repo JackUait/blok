@@ -21,6 +21,7 @@ type BlokStub = {
     canUndo: YjsManagerCanUndoMock;
     canRedo: YjsManagerCanRedoMock;
     clear: YjsManagerClearMock;
+    hasPendingBlockWrites: ReturnType<typeof vi.fn<() => boolean>>;
   };
 };
 
@@ -40,6 +41,8 @@ const createHistoryApi = (): { historyApi: HistoryAPI; blok: BlokStub } => {
       canUndo: vi.fn(),
       canRedo: vi.fn(),
       clear: vi.fn(),
+      // No block save in flight: undo and redo step at once.
+      hasPendingBlockWrites: vi.fn(() => false),
     },
   };
 

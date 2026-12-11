@@ -103,7 +103,9 @@ export class HistoryAPI extends Module {
     }
     const { YjsManager } = this.Blok;
 
-    if (!this.commitDrafts(direction)) {
+    // A block save still in flight (a dispatchChange in this same task) is
+    // part of the newest step: walking before it lands would leave it behind.
+    if (!this.commitDrafts(direction) && !YjsManager.hasPendingBlockWrites()) {
       this.step(direction);
 
       return;

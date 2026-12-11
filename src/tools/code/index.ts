@@ -657,7 +657,7 @@ export class CodeTool implements BlockTool {
     this.updateGutter();
 
     if (newData.language !== oldLanguage) {
-      this.applyLanguageChange(this._data.language);
+      this.applyLanguageChange(this._data.language, oldLanguage);
     } else if (this._viewMode === 'preview' || this._viewMode === 'split') {
       void this.renderPreview();
     }
@@ -669,8 +669,10 @@ export class CodeTool implements BlockTool {
 
   /**
    * Update DOM for a language change during setData, preserving current view mode.
+   * @param languageId - the new language
+   * @param previousLanguage - the language before it; set by undo and redo
    */
-  private applyLanguageChange(languageId: string): void {
+  private applyLanguageChange(languageId: string, previousLanguage?: string): void {
     if (!this._dom) {
       return;
     }
@@ -685,6 +687,12 @@ export class CodeTool implements BlockTool {
 
     if (isPreviewable && this._dom.previewElement) {
       this._previewContainer = this._dom.previewElement;
+
+      // Coming from a language with no preview: open it, as picking the language does.
+      if (previousLanguage !== undefined && !PREVIEWABLE_LANGUAGES.has(previousLanguage)) {
+        this._viewMode = 'preview';
+        this.applyViewMode();
+      }
 
       if (this._viewMode === 'preview' || this._viewMode === 'split') {
         void this.renderPreview();

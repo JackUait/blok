@@ -75,6 +75,26 @@ describe('code language mermaid, then undo', () => {
     expect(undone.dom).toEqual(before.dom);
   });
 
+  it('shows the diagram again on redo', async () => {
+    const b = await bootExact([
+      { id: 'c', type: 'code', data: { code: 'graph TD; A-->B', language: 'plain text' } },
+      P('out', 'outside'),
+    ]);
+
+    booted = b;
+    await pickLanguage(b, 'c', 'mermaid');
+    b.editor.module.yjsManager.stopCapturing();
+    const after = await snapshot(b.editor, b.root);
+
+    b.editor.history.undo();
+    await settle();
+    b.editor.history.redo();
+    const redone = await snapshot(b.editor, b.root);
+
+    expect(holderOf(b.root, 'c').textContent).toContain('MERMAID-DIAGRAM');
+    expect(redone.dom).toEqual(after.dom);
+  });
+
   it('drops a diagram that finishes after the undo', async () => {
     const late: { resolve: (svg: string) => void } = { resolve: () => undefined };
 

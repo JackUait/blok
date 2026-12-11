@@ -108,6 +108,7 @@ export const VOLATILE_ATTRS = new Set([
   'data-blok-drop-target',
   'data-blok-dragging',
   'data-blok-cross-block-selected',
+  'data-blok-navigation-focused',
 ]);
 
 export const ALL_TOOLS: BlokConfig['tools'] = {

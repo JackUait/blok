@@ -69,6 +69,7 @@ export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evalua
   const VOLATILE = new Set([
     'data-blok-selected', 'data-blok-focused', 'data-blok-hovered', 'data-blok-stretched-hover',
     'data-blok-caret', 'data-blok-drop-target', 'data-blok-dragging', 'data-blok-cross-block-selected',
+    'data-blok-navigation-focused',
   ]);
   const strip = (value: unknown): unknown => {
     if (Array.isArray(value)) {

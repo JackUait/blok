@@ -393,6 +393,9 @@ export class UndoHistory {
    */
   private joiningDepth = 0;
 
+  /** The step {@link joinStepThatWrote} is adding a write to right now. */
+  private stepBeingJoined: StackItem | undefined = undefined;
+
   /**
    * The caret entry recorded since the last gesture start. The next gesture
    * start sets its `after`: the caret is still where this gesture left it.
@@ -2745,6 +2748,29 @@ export class UndoHistory {
   }
 
   /**
+   * The undo step a derived write is joining right now, if any. A later write
+   * it sets off (a container's save-back) passes it to {@link addToStep}.
+   */
+  public get joiningStep(): StackItem | undefined {
+    return this.stepBeingJoined;
+  }
+
+  /**
+   * Run the untracked write `fn` as part of `step`, as {@link addToStepThatWrote}
+   * does. Untracked when `step` has left the undo stack (it was undone).
+   * @param step - a step {@link joiningStep} gave
+   * @param fn - the untracked write
+   */
+  public addToStep(step: StackItem, fn: () => void): void {
+    this.joiningDepth += 1;
+    try {
+      this.joinStepThatWrote(this.undoManager.undoStack.includes(step) ? step : undefined, fn);
+    } finally {
+      this.joiningDepth -= 1;
+    }
+  }
+
+  /**
    * Like {@link addToStepThatWrote} for the `type` key of `yblock`, except a
    * write that puts back a key an undo step just deleted joins that step.
    * Otherwise undo cannot bring the deleted value back: yjs skips restoring a
@@ -2808,10 +2834,14 @@ export class UndoHistory {
       /* eslint-enable no-param-reassign */
     };
 
+    const outer = this.stepBeingJoined;
+
     doc.on('afterTransaction', join);
+    this.stepBeingJoined = step;
     try {
       fn();
     } finally {
+      this.stepBeingJoined = outer;
       doc.off('afterTransaction', join);
     }
     if (this.changesNothing(step)) {

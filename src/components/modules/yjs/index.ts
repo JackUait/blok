@@ -1427,6 +1427,29 @@ export class YjsManager extends Module {
   }
 
   /**
+   * The undo step a derived write is joining right now, if any. Hand it back
+   * to {@link transactIntoStep}.
+   */
+  public get joiningStep(): Y.UndoManager['undoStack'][number] | undefined {
+    return this.undoHistory.joiningStep;
+  }
+
+  /**
+   * An untracked write added to `step`, a step {@link joiningStep} gave. A
+   * derived write's later echo (a table's save-back of the cell it changed)
+   * belongs to the same undo step as the write.
+   * @param step - the step to join
+   * @param fn - the write
+   */
+  public transactIntoStep(step: Y.UndoManager['undoStack'][number], fn: () => void): void {
+    this.flushPendingBlockWrites();
+
+    this.undoHistory.withoutCaretMark(() => {
+      this.undoHistory.addToStep(step, () => this.documentStore.transactWithoutCapture(fn));
+    });
+  }
+
+  /**
    * An untracked write added to the undo step that set the block's current
    * `type` (its insert or its convert); untracked when no step on the stack did.
    * A write that puts back a data key an undo step deleted joins that step.

@@ -4,7 +4,7 @@
  * @module BlockManager
  * @version 2.0.0
  */
-import { Map as YMap } from 'yjs';
+import { Map as YMap, type UndoManager as YUndoManager } from 'yjs';
 
 import type { BlockOrigin, BlockToolData, OutputBlockData, PasteEvent } from '../../../../types';
 import type { BlockTuneData } from '../../../../types/block-tunes/block-tune-data';
@@ -68,6 +68,8 @@ type BlocksStoreProxy = BlocksStore & {
   [index: number]: Block | undefined;
 };
 
+type JoinedStep = YUndoManager['undoStack'][number];
+
 interface SyncBlockDataOptions {
   /** The write is the editor's, not the user's: no undo step. */
   untracked?: boolean;
@@ -86,6 +88,8 @@ interface SyncBlockDataOptions {
   joinTypeStep?: boolean;
   /** An undo step that is not an edit (`dispatchChange({ edit: false })`): no lastEditedAt/By stamp. */
   nonEdit?: boolean;
+  /** The undo step of the derived write that set this change off: the write joins it. */
+  joinStep?: JoinedStep;
   /**
    * A user edit held in an open reconcile window, landed early (see
    * `BlockYjsSync.landHeldUserEdits`). Dropped only if a reconcile body runs
@@ -426,6 +430,9 @@ export class BlockManager extends Module {
    * `transactWithoutCapture`. The rest sync untracked.
    */
   private readonly trackedParentSyncs = new Set<string>();
+
+  /** Scheduled parents changed by a derived write, with the undo step it joined. */
+  private readonly joinedParentSyncs = new Map<string, JoinedStep>();
 
   /**
    * Tracks the in-flight promise from flushParentSyncs so that transactForTool
@@ -2487,6 +2494,12 @@ export class BlockManager extends Module {
   private mutationSyncOptions(block: Block): SyncBlockDataOptions | undefined {
     if (block.isDerivedChange) return { untracked: true, normalize: 'all', derivedFrom: block.derivedFrom };
 
+    // A container answering a derived write (a table's cell reference to the
+    // block an upload swapped in) is part of that write's undo step.
+    const joining = this.Blok.YjsManager.joiningStep;
+
+    if (joining !== undefined) return { untracked: true, normalize: 'all', joinStep: joining };
+
     return block.isNonEditChange ? { nonEdit: true } : undefined;
   }
 
@@ -2763,8 +2776,12 @@ export class BlockManager extends Module {
     this.parentsSyncScheduled.add(parentId);
 
     // The flush runs after an untracked scope has closed, so it is told here.
+    const joining = this.Blok.YjsManager.joiningStep;
+
     if (!this.Blok.YjsManager.isTransactingWithoutCapture) {
       this.trackedParentSyncs.add(parentId);
+    } else if (joining !== undefined) {
+      this.joinedParentSyncs.set(parentId, joining);
     }
   }
 
@@ -2781,11 +2798,12 @@ export class BlockManager extends Module {
       if (parent !== undefined) {
         promises.push(this.trackedParentSyncs.has(parentId)
           ? this.syncBlockDataToYjs(parent)
-          : this.syncBlockDataToYjs(parent, { untracked: true, normalize: 'all' }));
+          : this.syncBlockDataToYjs(parent, { untracked: true, normalize: 'all', joinStep: this.joinedParentSyncs.get(parentId) }));
       }
     }
     this.parentsSyncScheduled.clear();
     this.trackedParentSyncs.clear();
+    this.joinedParentSyncs.clear();
 
     if (promises.length > 0) {
       this.pendingParentSyncPromise = Promise.all(promises).then(() => {
@@ -2967,7 +2985,7 @@ export class BlockManager extends Module {
       return;
     }
 
-    const flushOptions = { isMaterializing, savedKeys, seenKeys, seenNestedKeys, onlyMissingKeys: options?.normalize === 'missing', dropDerivedKeys: options?.normalize === 'all', derivedFrom: options?.derivedFrom, joinTypeStep: options?.joinTypeStep };
+    const flushOptions = { isMaterializing, savedKeys, seenKeys, seenNestedKeys, onlyMissingKeys: options?.normalize === 'missing', dropDerivedKeys: options?.normalize === 'all', derivedFrom: options?.derivedFrom, joinTypeStep: options?.joinTypeStep, joinStep: options?.joinStep };
 
     // Written now, not buffered: the buffer keeps only the newest flush
     // callback, so an untracked one would carry the user's buffered keystrokes
@@ -3019,6 +3037,7 @@ export class BlockManager extends Module {
    * @param options.onlyMissingKeys - see `normalizeBlockData`
    * @param options.dropDerivedKeys - a whole normalise: prune derived keys too
    * @param options.derivedFrom - see `SyncBlockDataOptions.derivedFrom`
+   * @param options.joinStep - see `SyncBlockDataOptions.joinStep`
    * @returns whether any Yjs write actually happened — the buffer skips its
    *   capture-clock rewind for a flush that wrote nothing (see BlockWriteBuffer).
    */
@@ -3034,6 +3053,7 @@ export class BlockManager extends Module {
       dropDerivedKeys?: boolean;
       derivedFrom?: readonly string[];
       joinTypeStep?: boolean;
+      joinStep?: JoinedStep;
     }
   ): boolean {
     // Wrap data + metadata writes into a single Yjs transaction. Without this,
@@ -3065,7 +3085,8 @@ export class BlockManager extends Module {
     const documentData = this.Blok.YjsManager.getBlockById(block.id)?.get('data');
     const emitted = this.recordEmittedKeys(block, options.savedKeys);
     // A local step that set the block's type (a convert) still owns its defaults.
-    const ownWrite = options.isMaterializing && options.derivedFrom === undefined && options.joinTypeStep !== true;
+    const joinsStep = options.derivedFrom !== undefined || options.joinStep !== undefined;
+    const ownWrite = options.isMaterializing && !joinsStep && options.joinTypeStep !== true;
 
     const write = (): void => {
       for (const [key, value] of entries) {
@@ -3092,7 +3113,7 @@ export class BlockManager extends Module {
       // clearing it (a colour reset, a hidden caption), so it joins the edit.
       // Derived data drops it inside the step it joins: a failed upload taking
       // back the pick must net that step to nothing (see UndoHistory.changesNothing).
-      if ((!options.isMaterializing || options.derivedFrom !== undefined) && options.seenKeys !== undefined) {
+      if ((!options.isMaterializing || joinsStep) && options.seenKeys !== undefined) {
         const seenEmitted = new Set([...options.seenKeys].filter((key) => emitted.has(key)));
 
         if (this.Blok.YjsManager.pruneBlockData(block.id, keptKeys, seenEmitted)) {
@@ -3112,6 +3133,8 @@ export class BlockManager extends Module {
 
     if (options.derivedFrom !== undefined) {
       this.Blok.YjsManager.transactIntoStepThatWrote(block.id, write, options.derivedFrom);
+    } else if (options.joinStep !== undefined) {
+      this.Blok.YjsManager.transactIntoStep(options.joinStep, write);
     } else if (options.joinTypeStep === true) {
       // A key a step deleted (block.update with null) and save() puts back joins that step.
       const written = [...entries.keys()].filter((key) => keptKeys.has(key) && !derivedKeys.has(key));

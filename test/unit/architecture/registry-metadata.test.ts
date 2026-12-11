@@ -35,6 +35,30 @@ describe('MCP Registry ownership', () => {
   });
 });
 
+describe('MCP Registry README token', () => {
+  // The registry needs the token followed by a boundary: whitespace, a tag or `-->`.
+  const token = new RegExp(`mcp-name: ${SERVER_NAME.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}(?=\\s|<|-->|$)`);
+
+  it('is in the Blok.Mcp README, which NuGet shows', () => {
+    expect(read('packages/server/dotnet/Blok.Mcp/README.md')).toMatch(token);
+  });
+
+  it('is visible text in the blok-mcp README, since crates.io strips comments', () => {
+    const readme = read('packages/server/rust/crates/mcp/README.md').replace(/<!--[\s\S]*?-->/g, '');
+
+    expect(readme).toMatch(token);
+  });
+});
+
+describe('root README', () => {
+  it('says that live collaboration runs on Yjs', () => {
+    const readme = read('README.md');
+
+    expect(readme).toMatch(/\[Yjs\]\(https:\/\/github\.com\/yjs\/yjs\)/);
+    expect(readme).toMatch(/collaboration: \{/);
+  });
+});
+
 describe('NuGet tags', () => {
   it.each(NUGET_PACKAGES)('%s has PackageTags', (name) => {
     const csproj = read(`packages/server/dotnet/${name}/${name}.csproj`);

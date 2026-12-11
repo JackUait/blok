@@ -101,6 +101,30 @@ await editor.render(data);
 ## More
 
 <details>
+<summary><b>Edit together in real time</b></summary>
+
+Blok has live collaboration built in, on [Yjs](https://github.com/yjs/yjs).
+Everyone who opens the same document edits it together and sees each other's cursors.
+
+Run a Blok server, then point the editor at it:
+
+```js
+new Blok({
+  holder: 'editor',
+  tools: allTools,
+  server: '/api/blok',
+  collaboration: {
+    doc: 'article-42',
+    user: { name: 'Ann', color: '#f60' },
+  },
+});
+```
+
+The server comes in Node, Go, Rust and .NET. See [the server page](https://blokeditor.com/server).
+
+</details>
+
+<details>
 <summary><b>Use Blok without a bundler</b></summary>
 
 Save this as `index.html` and open it. No install, no build.

@@ -199,3 +199,7 @@ Your uploader returns `UploadError::Failed` for its own errors. The full message
 
 - A call runs within a memory budget per engine (256 MiB of allocations). Node has no such limit.
 - A document endpoint answer over 64 MiB is refused with "The document endpoint answered more than 64 MiB". The answer is read whole, and a document that big is past the memory budget anyway.
+
+## MCP Registry
+
+mcp-name: io.github.jackuait/blok-mcp

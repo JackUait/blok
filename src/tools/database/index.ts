@@ -8857,10 +8857,19 @@ export class DatabaseTool implements BlockTool {
     if (this.readOnly || (context !== undefined && !context.writable()) || pair === undefined || this.model.getRow(parentId) === undefined) return null;
     const rowData = this.model.createRowData(this.newRowProperties(this.titlePropertyId(), undefined, NO_VALUE_GROUP_KEY, undefined, context?.view));
 
+    // The parent's "Sub-items" first, the child's "Parent item" in its own
+    // data: an insert opens a sync window, and a database write after it reads
+    // as an echo and is saved outside the step (see insertNewRow).
+    rowData.properties[pair.forward] = [{ id: parentId }];
     this.inOneStep(() => {
+      const parent = this.model.getRow(parentId);
+
+      this.commitRelation(parentId, pair.backward, [
+        ...relationIdsOf(parent?.properties[pair.backward]).map((id) => ({ id })),
+        { id: rowData.id },
+      ]);
       this.insertNewRow(rowData);
       this.syncRowsFromBlocks();
-      this.commitRelation(rowData.id, pair.forward, [{ id: parentId }]);
     });
     void this.sync.syncCreateRow({ id: rowData.id, properties: rowData.properties, position: rowData.position });
     (context?.state.expanded ?? this.expandedSubItems).add(parentId);

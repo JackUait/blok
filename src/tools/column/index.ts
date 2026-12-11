@@ -5,7 +5,7 @@ import type {
   BlockTool,
   BlockToolConstructorOptions,
 } from '../../../types';
-import { COLUMN_ATTR, rebuildColumnListResizers, unwrapColumnListIfCollapsed } from '../columns-shared';
+import { COLUMN_ATTR, COLUMN_LIST_TOOL, rebuildColumnListResizers, unwrapColumnListIfCollapsed } from '../columns-shared';
 import { mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { twMerge } from '../../components/utils/tw';
@@ -316,6 +316,12 @@ export class Column implements BlockTool {
       const parentId = this.block.parentId;
 
       if (parentId === null || fromPeer || this.api.blocks.isApplyingRemoteChange) {
+        return;
+      }
+
+      // An undo that removes the whole list removes it first and re-homes its
+      // columns in the list's container: never unwrap that container.
+      if (this.api.blocks.getById(parentId)?.name !== COLUMN_LIST_TOOL) {
         return;
       }
 

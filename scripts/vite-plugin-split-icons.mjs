@@ -11,19 +11,25 @@
  * Any statement other than a single `const` throws, so a new shape cannot be
  * split wrong in silence. An export that is a second name for another export
  * (`export const IconRowGrip20 = IconMenu20`) imports that export's module.
+ * A local helper (a shared part, a builder such as chevron()) is a module of its
+ * own too, imported by each icon and helper that names it, so its code is not
+ * repeated in every chunk and the helpers it calls come with it.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseAst } from 'vite';
 
 const PREFIX = '\0blok-icon:';
+const PART = '\0blok-icon-part:';
 
 export default function splitIconsPlugin(iconsFile, coreEntry) {
   const target = path.resolve(iconsFile);
   const entry = path.resolve(coreEntry);
   const srcDir = path.dirname(entry) + path.sep;
-  // name -> TS source of that one export, with the local helpers it calls
+  // name -> TS source of that one export, importing the local helpers it names
   let modules = new Map();
+  // helper name -> TS source of that one helper's module
+  let parts = new Map();
   // module id -> icon names its source mentions
   const mentions = new Map();
   let coreIcons = null;
@@ -52,13 +58,16 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
       }
     }
 
-    modules = new Map([...exports].map(([name, text]) => {
-      const used = [...helpers].filter(([helper]) => new RegExp(`\\b${helper}\\b`).test(text));
+    const importsOf = (text, self) => [...helpers.keys()]
+      .filter((helper) => helper !== self && new RegExp(`\\b${helper}\\b`).test(text))
+      .map((helper) => `import { ${helper} } from ${JSON.stringify(PART + helper)};`);
 
+    parts = new Map([...helpers].map(([name, text]) => [name, [...importsOf(text, name), `export ${text}`].join('\n')]));
+    modules = new Map([...exports].map(([name, text]) => {
       // An alias names another export, which lives in its own module.
       const target = exports.has(aliases.get(name)) ? [`import { ${aliases.get(name)} } from ${JSON.stringify(PREFIX + aliases.get(name))};`] : [];
 
-      return [name, [...target, ...used.map(([, helper]) => helper), text].join('\n')];
+      return [name, [...target, ...importsOf(text, null), text].join('\n')];
     }));
 
     return [...modules.keys()].map((name) => `export { ${name} } from ${JSON.stringify(PREFIX + name)};`).join('\n');
@@ -129,9 +138,18 @@ export default function splitIconsPlugin(iconsFile, coreEntry) {
       return { ...options, codeSplitting: { ...base, groups: [...(base.groups ?? []), iconGroup] } };
     },
     resolveId(id) {
-      return id.startsWith(PREFIX) ? id : null;
+      return id.startsWith(PREFIX) || id.startsWith(PART) ? id : null;
     },
     load(id) {
+      if (id.startsWith(PART)) {
+        const part = parts.get(id.slice(PART.length));
+
+        if (part === undefined) {
+          throw new Error(`blok:split-icons: ${id} requested before ${target} was read`);
+        }
+
+        return { code: part, map: null, moduleType: 'ts' };
+      }
       if (!id.startsWith(PREFIX)) {
         return null;
       }

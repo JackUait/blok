@@ -367,6 +367,13 @@ All icons live in `src/components/icons/index.ts` as exported SVG string constan
 
 **Read `src/components/icons/README.md` before drawing or changing an icon.** Blok Line uses shared geometry, not just matching stroke widths. Check the family at 16, 20 and 24 px in `/icons`; add a relationship test so future drawings cannot drift.
 
+**Kin parts (USER, 2026-12-11).** Icons that share a part draw it the same: one frame, one chevron, one dot size, one digit. Reuse the part; do not redraw it.
+
+- Every icon sits in one meaning group, and its shared parts sit in kin groups, in `test/unit/components/icons/icon-kin.json`.
+- `icon-kin-law.test.ts` fails when a member drifts more than 0.05 from its group's reference, or when a part nearly matches a group it is not in.
+- A part that must differ is listed as `kept` with the reason. Never widen the tolerance to make a drift pass.
+- The README's "Kin parts" section has the steps.
+
 **Size-true rules (USER, 2026-11-30).** An icon looks the same weight and size as its neighbours everywhere. The README's "Size-true rules" section is the contract. In short:
 
 - An icon is shown at 16, 20 or 24 px only. Never set a size in between in CSS.

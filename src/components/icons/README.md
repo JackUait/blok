@@ -159,6 +159,40 @@ Adjust its geometry instead.
    renaming an export. Never rename a public icon just to refresh its drawing.
 7. Add a test for the relationship the new drawing relies on, such as matching
    frames, shared numeral geometry, or the gap between two outlines.
+8. Place the icon in its kin groups. See "Kin parts" below.
+
+## Kin parts
+
+Icons share parts: frames, chevrons, arrowheads, dots, digits, the letter H.
+A shared part is drawn the same in every icon that has it.
+`test/unit/components/icons/icon-kin.json` lists every kin group, and
+`icon-kin-law.test.ts` holds every icon to it.
+
+When you add or change an icon:
+
+1. Put its name in one meaning group in `icon-kin.json` (`meaning`). A
+   meaning group holds icons for related ideas: arrows, files, the player.
+   The law fails until every icon is in exactly one.
+2. Find the kin groups its neighbors use, and reuse those parts. A part in
+   the same place keeps its coordinates. A part that moves, turns or mirrors
+   keeps its size, its angles and its corner radius.
+3. A part that must differ goes in the group's `kept`, with the reason. A part
+   that only looks alike goes in `unrelated`, with the reason.
+4. A part that two icons now share gets a new group: `name`, `size`, `kind`,
+   `reference`, `part` (where the reference draws it), and `members`.
+5. Changing a reference part changes the whole group. Redraw every member in
+   the same change.
+
+| Kind | A member matches when |
+| --- | --- |
+| `shape` | its part has the reference's size and shape; it may move, turn or mirror. Members listed in `scaled` keep the shape at another size |
+| `lines` | each reference line sits in exactly the same place |
+| `dot` | its solid dot has the reference's radius |
+| `glyph` | the strokes of one path, compared whole (the 4 is a bar and a stem) |
+
+A member may be off by at most 0.05 units. The law also fails on a near miss:
+a part within 0.25 of a `shape` group's reference, or a dot within 0.15 of a
+`dot` group's radius, in an icon the group does not list.
 
 ## Copies and couplings
 

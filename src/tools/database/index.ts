@@ -4780,12 +4780,17 @@ export class DatabaseTool implements BlockTool {
   /** True while an inline rename in the board or a drag is in progress. */
   private isInteracting(): boolean {
     const focused = document.activeElement;
+    const inView = focused instanceof HTMLElement && this.viewRoot()?.contains(focused) === true;
+    const editedRowId = inView ? focused.closest('[data-row-id]')?.getAttribute('data-row-id') : null;
+    // An edit in a row that is gone (an undo took back its add) has nothing to
+    // protect: holding the redraw for it leaves a phantom row on screen.
+    const editsRemovedRow = typeof editedRowId === 'string' && this.model.getRow(editedRowId) === undefined;
 
-    if (focused instanceof HTMLInputElement && this.viewRoot()?.contains(focused) === true) {
+    if (!editsRemovedRow && inView && focused instanceof HTMLInputElement) {
       return true;
     }
 
-    if (this.view?.interacting === true) {
+    if (!editsRemovedRow && this.view?.interacting === true) {
       return true;
     }
 

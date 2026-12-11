@@ -1211,7 +1211,7 @@ describe('list-keyboard mutants', () => {
       expect(fixture.data.checked).toBe(true);
       expect(fixture.content.getAttribute('data-checked')).toBe('true');
       expect(stage.updated).toStrictEqual([
-        ['b1', { text: 'hello world', style: 'checklist', depth: 2, checked: true }],
+        ['b1', { checked: true }],
       ]);
     });
 

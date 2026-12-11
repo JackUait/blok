@@ -444,7 +444,9 @@ export const toggleChecklistChecked = async (
   );
 
   if (blockId !== undefined) {
-    await api.blocks.update(blockId, { ...data, checked: newChecked });
+    // Only the key that changes: live data carries defaults (depth 0) the saved
+    // data may not have, and redo replays saved data.
+    await api.blocks.update(blockId, { checked: newChecked });
   }
 
   return true;

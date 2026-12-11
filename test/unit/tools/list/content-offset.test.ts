@@ -127,7 +127,7 @@ describe('content-offset', () => {
 
       const result = getOffsetFromDepthAttribute(element);
 
-      expect(result).toBe(27);
+      expect(result).toBe(32);
     });
 
     it('returns the indent for depth 2', () => {
@@ -136,7 +136,7 @@ describe('content-offset', () => {
 
       const result = getOffsetFromDepthAttribute(element);
 
-      expect(result).toBe(54);
+      expect(result).toBe(64);
     });
 
     it('returns the indent for depth 3', () => {
@@ -145,7 +145,7 @@ describe('content-offset', () => {
 
       const result = getOffsetFromDepthAttribute(element);
 
-      expect(result).toBe(81);
+      expect(result).toBe(96);
     });
 
     it('finds data-list-depth on ancestor element', () => {
@@ -156,7 +156,7 @@ describe('content-offset', () => {
 
       const result = getOffsetFromDepthAttribute(child);
 
-      expect(result).toBe(54);
+      expect(result).toBe(64);
     });
 
     it('handles negative depth values', () => {
@@ -245,7 +245,7 @@ describe('content-offset', () => {
 
       const result = getContentOffset(content);
 
-      expect(result).toEqual({ left: 54 });
+      expect(result).toEqual({ left: 64 });
     });
 
     it('prioritizes inline-start margin over data-list-depth attribute', () => {
@@ -347,7 +347,7 @@ describe('content-offset', () => {
       });
 
       it('the depth fallback of an RTL item indents from the physical right', () => {
-        expect(getContentOffset(mount('rtl', false))).toStrictEqual({ left: 0, right: 54 });
+        expect(getContentOffset(mount('rtl', false))).toStrictEqual({ left: 0, right: 64 });
       });
 
       it('an RTL item inside an LTR editor still indents from the right', () => {

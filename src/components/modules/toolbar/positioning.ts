@@ -179,11 +179,14 @@ export class ToolbarPositioner {
       return false;
     }
 
-    const newToolbarY = this.calculateToolbarY(options, plusButton);
+    const calculated = this.calculateToolbarY(options, plusButton);
 
-    if (newToolbarY === null) {
+    if (calculated === null) {
       return false;
     }
+    // Floored like moveToY: a block's space can end on half a pixel, and the toolbar
+    // must land on the same spot whichever path placed it.
+    const newToolbarY = Math.floor(calculated);
 
     /**
      * Only update the toolbar position if it has actually changed significantly.

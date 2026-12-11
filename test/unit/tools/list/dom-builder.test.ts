@@ -112,24 +112,24 @@ describe('dom-builder', () => {
       expect(contentContainer.innerHTML).toBe('Some text');
     });
 
-    it('applies indentation for nested unordered items (27px per level)', () => {
+    it('applies indentation for nested unordered items (32px per level)', () => {
       const context = createContext({
         data: { text: '', style: 'unordered', depth: 2 },
       });
 
       const content = buildStandardContent(context);
 
-      expect(content.style.marginInlineStart).toBe('54px'); // 2 * 27px
+      expect(content.style.marginInlineStart).toBe('64px'); // 2 * 32px
     });
 
-    it('applies smaller indentation for nested ordered items (26px per level) to match Notion', () => {
+    it('applies the same 32px step to nested ordered items, as Notion does', () => {
       const context = createContext({
         data: { text: '', style: 'ordered', depth: 2 },
       });
 
       const content = buildStandardContent(context);
 
-      expect(content.style.marginInlineStart).toBe('52px'); // 2 * 26px
+      expect(content.style.marginInlineStart).toBe('64px'); // 2 * 32px
     });
 
     it('applies custom color when configured', () => {
@@ -274,7 +274,7 @@ describe('dom-builder', () => {
       const content = buildChecklistContent(context);
       const indent = content.style.marginInlineStart;
 
-      expect(indent).toBe('27px'); // 1 * 27px
+      expect(indent).toBe('32px');
     });
 
     it('creates editable content div', () => {
@@ -306,7 +306,7 @@ describe('dom-builder', () => {
       expect(marker).toHaveTextContent('1.');
       expect(marker).toHaveAttribute('aria-hidden', 'true');
       expect(marker.style.paddingInlineEnd).toBe('0.6875em');
-      expect(marker.style.minWidth).toBe('fit-content');
+      expect(marker.style.minWidth).toBe('1.875em');
     });
 
     it('uses different bullets at different depths', () => {
@@ -356,7 +356,10 @@ describe('dom-builder', () => {
       // 0.6875em is the historical 11px gutter, expressed against the item's
       // font size so it stays 11px at the default and grows with the text.
       expect(marker.style.paddingInlineEnd).toBe('0.6875em');
-      expect(marker.style.minWidth).toBe('fit-content');
+      // 1.875em = 30px at a 16px item, where Notion starts the text. border-box
+      // keeps the gutter inside that width; a long number still grows past it.
+      expect(marker.style.minWidth).toBe('1.875em');
+      expect(marker.style.boxSizing).toBe('border-box');
     });
 
     it('applies unordered list marker styles', () => {

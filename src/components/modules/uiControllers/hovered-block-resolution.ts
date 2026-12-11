@@ -185,8 +185,10 @@ function liftToFirstLineOwner(wrapper: Element): Element {
  * @param line - the line block
  */
 function startsAtCorner(wrapper: Element, line: Element): boolean {
-  const rect = wrapper.getBoundingClientRect();
-  const lineRect = line.getBoundingClientRect();
+  // Content boxes, not holders: a holder's padding is its space between blocks (block-gaps.css).
+  const content = (holder: Element): Element => holder.querySelector(':scope > [data-blok-element-content]') ?? holder;
+  const rect = content(wrapper).getBoundingClientRect();
+  const lineRect = content(line).getBoundingClientRect();
 
   return rect.top - lineRect.top < LINE_CORNER_SLACK_PX && rect.left - lineRect.left < LINE_CORNER_SLACK_PX;
 }

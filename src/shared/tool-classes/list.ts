@@ -20,11 +20,11 @@
  * `[data-list-style]` rules redeclaring `--_blok-list-pad` in main.css.
  */
 
-/** Pixels of indentation per nesting level for bulleted lists. */
-export const LIST_INDENT_PER_LEVEL = 27;
+/** Pixels of indentation per nesting level for bulleted lists. Notion's step (CLAUDE.md "Block gap rules"). */
+export const LIST_INDENT_PER_LEVEL = 32;
 
-/** Pixels of indentation per nesting level for ordered lists (narrower marker). */
-export const ORDERED_LIST_INDENT_PER_LEVEL = 26;
+/** Pixels of indentation per nesting level for ordered lists: the same step as bullets in Notion. */
+export const ORDERED_LIST_INDENT_PER_LEVEL = 32;
 
 /**
  * The list item block root. `outline-hidden` is excluded (focus-ring
@@ -39,8 +39,6 @@ export const LIST_ITEM_CLASSES: readonly string[] = [
   'text-[length:var(--blok-list-font-size,inherit)]',
   'pt-[var(--blok-block-padding-top,7px)]',
   'pb-[var(--blok-block-padding-bottom,7px)]',
-  'mt-[2px]',
-  'mb-px',
   'ps-[var(--_blok-list-pad,0px)]',
 ];
 
@@ -101,7 +99,8 @@ export const LIST_CHECKED_CLASSES: readonly string[] = ['line-through', 'opacity
 export const LIST_CHECKBOX_CLASSES: readonly string[] = [
   'mt-[calc((1.5em_-_1.25rem)/2)]',
   'w-5',
-  'me-2',
+  // 20 + 10: the text starts 30px in, like every list item's in Notion.
+  'me-2.5',
   'h-5',
   'cursor-pointer',
   'accent-current',

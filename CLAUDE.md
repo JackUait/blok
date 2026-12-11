@@ -256,6 +256,23 @@ The space between a menu's parts follows nine rules (USER, 2026-12-04), measured
 - `test/playwright/fixtures/menu-gap-check.ts` reads a menu top to bottom and checks each rule; `menu-geometry-law.spec.ts` runs it on every registered menu. A menu's `gaps` option says `mode: 'panel'` or names a gap Notion itself sets differently (`allow`, with the measurement).
 - Notes and the measuring harness: `~/Packages/.blok-undo/gap-lab/` (`gap-rules.md`, `notion-live/`).
 
+### Block gap rules
+The space between blocks follows Notion (USER, 2026-12-11), measured pair by pair, on the page and inside containers. It holds for every block, now and in future.
+
+1. **Spaces add up.** Every block keeps a space above and a space below what it shows (its text line, a card's edge, a line, a picture). The gap between two blocks is the first one's space below plus the next one's space above. Never a margin on a tool's root: margins collapse.
+2. **The spaces**, above / below: paragraph, list items, toggle 10.5 / 10.5; heading 1 33.5 / 10; heading 2 and toggle heading 29.5 / 9.7; heading 3 25 / 9.5; quote, callout, code, image, video, audio, bookmark, embed 8 / 8; file 9 / 9; divider 6 / 6; table 16 / 32; contents 14.5 / 15.4; page link 9.1 / 6; a column list has 12px padding.
+3. **Neighbours close up.** Two list items (bullet, numbered, to-do, toggle) sit 11px apart, at every level. Two page links sit 5px apart.
+4. **Containers.** Inside a container the pairs are the page's pairs. A toggle's first child sits 4.5px under the title line, and 6px more follows its last child. A heading first in a callout or a column has no extra space above.
+5. **Side to side.** List text starts 30px in, and each nested level adds 32. Toggle children start 2px past the title text. The quote bar sits on the text edge, with the text 22px past it. A picture is 704px wide.
+6. **Captions.** An empty caption takes no room until the caption button opens it. Caption text sits 7.5px under the picture.
+
+- The numbers live in the `--blok-gap-*` tokens at the top of `src/styles/block-gaps.css`. The space sits in the block holder's padding. Never write a gap by hand in a tool.
+- Never pair two holders with a sibling selector (`A + B`): Chrome then restyles every following block when one is added or moved (a 40x8 table mount went from 20k to 109k styles). `src/components/utils/block-neighbors.ts` marks a holder with `data-blok-follows`; key a neighbour rule on that.
+- `test/playwright/tests/ui/block-gap-law.spec.ts` checks every one of the 361 pairs against Notion's measurement within 0.02px (Chrome's 1/64px step), on the page and inside a toggle, a toggle heading, a callout and a column. Text counts as its whole line box, so the check holds in any font and browser. It also checks every other block between two paragraphs, and the image caption.
+- `test/unit/architecture/block-gap-law.test.ts` fails when a tool root gets a vertical margin, or when a block tool has no entry in `test/playwright/fixtures/block-gaps/spaces.ts`. A new block is not done until it has its spaces there and the spec is green.
+- The playground's Spacing page shows every rule on real blocks.
+- Notes and the measuring harness: `~/Packages/.blok-undo/gap2/` (`gap-rules.md`).
+
 ### Corner rules
 Every rounded thing in Blok, now and in future, takes its corner from these rules (USER, 2026-12-01). Measured from Notion. Desktop and phone alike.
 

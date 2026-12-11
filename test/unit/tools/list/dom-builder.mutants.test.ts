@@ -97,10 +97,9 @@ describe('list dom-builder mutants', () => {
       expect(item.style.fontSize).toBe('');
     });
 
-    it('indents by the ordered step for ordered items and the plain step otherwise', () => {
-      expect(buildStandardContent(context({ style: 'ordered', depth: 2 })).style.marginInlineStart).not.toBe('');
-      expect(buildStandardContent(context({ style: 'unordered', depth: 2 })).style.marginInlineStart)
-        .not.toBe(buildStandardContent(context({ style: 'ordered', depth: 2 })).style.marginInlineStart);
+    it('indents ordered and plain items by the same 32px step, as Notion does', () => {
+      expect(buildStandardContent(context({ style: 'ordered', depth: 2 })).style.marginInlineStart).toBe('64px');
+      expect(buildStandardContent(context({ style: 'unordered', depth: 2 })).style.marginInlineStart).toBe('64px');
     });
 
     it('applies the configured colour and size', () => {
@@ -223,11 +222,12 @@ describe('list dom-builder mutants', () => {
       expect(marker.style.paddingInlineEnd).toBe('0.6875em');
     });
 
+    // 1.25em of the 1.5em glyph puts the text 30px in at a 16px item.
     it('gives the bullet marker a centred em-relative box', () => {
       const marker = createMarker('unordered', 0);
 
       expect(marker.textContent).toBe('•');
-      expect(marker.className).toBe('shrink-0 select-none w-[1em] text-center flex justify-center');
+      expect(marker.className).toBe('shrink-0 select-none w-[1.25em] text-center flex justify-center');
       expect(marker.style.fontSize).toBe('1.5em');
     });
   });

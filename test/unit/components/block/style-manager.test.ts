@@ -175,9 +175,10 @@ describe('StyleManager', () => {
       expect(StyleManager.wrapperStyles).not.toContain('my-[-0.5em]');
     });
 
-    it('wrapper styles remove bottom padding and margin on last block', () => {
-      expect(StyleManager.wrapperStyles).toContain('last:pb-0');
+    // The holder's padding is the block's own space (block-gaps.css), so the last block keeps it.
+    it('wrapper styles remove the margin but keep the padding on the last block', () => {
       expect(StyleManager.wrapperStyles).toContain('last:mb-0');
+      expect(StyleManager.wrapperStyles).not.toContain('last:pb-0');
     });
 
     it('provides contentStyles with mx-auto for default centering', () => {

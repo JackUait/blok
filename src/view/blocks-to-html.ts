@@ -603,9 +603,12 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
    * Two extra elements per block is a structural change to this renderer's
    * published output, so it happens only when `classes` asked for parity.
    * `data-blok-element` marks the holder, matching the editor's own marker.
+   * `data-blok-component` and `data-blok-element-content` match the editor's too:
+   * block-gaps.css keys every block's space on them.
    * @param html - the block's own rendered markup
+   * @param type - the block's tool
    */
-  const scaffold = (html: string, direction: 'ltr' | 'rtl' | null): string => {
+  const scaffold = (html: string, direction: 'ltr' | 'rtl' | null, type: string): string => {
     if (!classes || html === '') {
       return html;
     }
@@ -614,7 +617,7 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
     const content = escapeHtml(BLOCK_CONTENT_CLASSES.join(' '));
     const dir = direction === null ? '' : ` dir="${direction}"`;
 
-    return `<div data-blok-element class="${wrapper}"><div class="${content}"${dir}>${html}</div></div>`;
+    return `<div data-blok-element data-blok-component="${escapeHtml(type)}" class="${wrapper}"><div data-blok-element-content class="${content}"${dir}>${html}</div></div>`;
   };
 
   /**
@@ -629,7 +632,7 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
     const direction = ownsRoot ? directionOf(block) : null;
 
     if (classes) {
-      return scaffold(html, direction);
+      return scaffold(html, direction, block.type);
     }
 
     return direction === null ? html : stampAttr(html, 'dir', direction);
@@ -683,10 +686,32 @@ export const createHtmlRenderer = (model: DocumentModel, options: BlocksToHtmlOp
    * past the server runtime's per-conversion memory limit and failed outright.
    * @param blocks - sibling run
    */
+  /**
+   * The editor marks a holder by the block above it (block-neighbors.ts), so a page
+   * link under a page link and a toggle under a list item or toggle close up.
+   * The view has no script, so it writes the same mark.
+   * @param above - the segment before, if any
+   * @param block - the block being rendered
+   */
+  const followsMark = (above: Segment | undefined, block: ViewBlock): string | null => {
+    const aboveType = above?.kind === 'block' ? above.block.type : above?.kind;
+
+    if (block.type === 'page' && aboveType === 'page') {
+      return 'page';
+    }
+
+    return block.type === 'toggle' && (aboveType === 'list' || aboveType === 'toggle') ? 'list' : null;
+  };
+
   const renderList = (blocks: ViewBlock[]): string => {
-    return segmentsOf(blocks).map((segment) => {
+    const segments = segmentsOf(blocks);
+
+    return segments.map((segment, index) => {
       if (segment.kind === 'block') {
-        return renderGuarded(segment.block);
+        const html = renderGuarded(segment.block);
+        const mark = classes ? followsMark(segments[index - 1], segment.block) : null;
+
+        return mark === null ? html : stampAttr(html, 'data-blok-follows', mark);
       }
 
       const run = segment.run.filter((item) => item.id === undefined || !active.has(item.id));

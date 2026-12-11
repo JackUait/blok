@@ -55,12 +55,15 @@ describe('DividerTool', () => {
       expect(editables).toHaveLength(0);
     });
 
-    it('applies vertical padding on wrapper for spacing', async () => {
+    it('pads the wrapper 6px above and below and 2px at the sides, as Notion does', async () => {
       const { DividerTool } = await import('../../../../src/tools/divider');
       const tool = new DividerTool(createOptions());
       const el = tool.render();
+      const classes = el.className.split(/\s+/);
 
-      expect(el.className).toContain('py-3');
+      expect(classes).toContain('py-1.5');
+      expect(classes).toContain('px-0.5');
+      expect(classes).not.toContain('py-3');
     });
 
     it('sets minimal line-height on wrapper for toolbar centering', async () => {

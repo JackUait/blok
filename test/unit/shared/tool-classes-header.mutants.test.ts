@@ -39,14 +39,21 @@ describe('header tool classes', () => {
       '[&_div]:m-0!',
     ]);
     expect(HEADER_LEVEL_CLASSES).toStrictEqual({
-      1: ['text-3xl', 'font-semibold', 'mt-8', 'mb-px'],
-      2: ['text-2xl', 'font-semibold', 'mt-[26px]', 'mb-px'],
-      3: ['text-xl', 'font-semibold', 'mt-5', 'mb-px'],
-      4: ['text-lg', 'font-semibold', 'mt-3', 'mb-px'],
-      5: ['text-base', 'font-semibold', 'mt-3', 'mb-px'],
-      6: ['text-sm', 'font-semibold', 'mt-3', 'mb-px'],
+      1: ['text-3xl', 'font-semibold'],
+      2: ['text-2xl', 'font-semibold'],
+      3: ['text-xl', 'font-semibold'],
+      4: ['text-lg', 'font-semibold'],
+      5: ['text-base', 'font-semibold'],
+      6: ['text-sm', 'font-semibold'],
     });
     expect(HEADER_TOGGLEABLE_INDENT_CLASS).toBe('ps-8');
+  });
+
+  // The holder carries the gap between blocks (block-gaps.css). A margin here would add to it.
+  it('gives no level a vertical margin', () => {
+    for (const classes of Object.values(HEADER_LEVEL_CLASSES)) {
+      expect(classes.filter((name) => /^-?m[tby]-/.test(name))).toStrictEqual([]);
+    }
   });
 
   it('composes base classes with the requested level and no indent by default', () => {
@@ -61,8 +68,6 @@ describe('header tool classes', () => {
       '[&_div]:m-0!',
       'text-3xl',
       'font-semibold',
-      'mt-8',
-      'mb-px',
     ]);
   });
 
@@ -78,8 +83,6 @@ describe('header tool classes', () => {
       '[&_div]:m-0!',
       'text-xl',
       'font-semibold',
-      'mt-5',
-      'mb-px',
     ]);
   });
 
@@ -95,8 +98,6 @@ describe('header tool classes', () => {
       '[&_div]:m-0!',
       'text-2xl',
       'font-semibold',
-      'mt-[26px]',
-      'mb-px',
       'ps-8',
     ]);
     expect(headerClasses(2, false)).toStrictEqual(headerClasses(2));

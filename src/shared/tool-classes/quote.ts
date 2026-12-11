@@ -20,13 +20,14 @@ export const QUOTE_BASE_CLASSES: readonly string[] = [
   'blok-block',
   'border-s-[3px]',
   'border-current',
-  'pl-[0.9em]',
-  'pr-[0.9em]',
-  'pt-[var(--blok-block-padding-top,0.2em)]',
-  'pb-[var(--blok-block-padding-bottom,0.2em)]',
+  // Notion: the 3px bar on the text edge, the text 22px past it.
+  'ms-0.5',
+  'ps-[1.375em]',
+  'pe-[0.9em]',
+  // No room of its own over and under the lines: the bar runs their height, as in Notion.
+  'pt-[var(--blok-block-padding-top,0px)]',
+  'pb-[var(--blok-block-padding-bottom,0px)]',
   'leading-[1.5]',
-  'mt-[0.3em]',
-  'mb-[0.3em]',
 ];
 
 /**

@@ -31,7 +31,6 @@ export const CODE_AREA_CLASSES: readonly string[] = [
 export const CODE_WRAPPER_CLASSES: readonly string[] = [
   'flex',
   'flex-col',
-  'my-2',
 ];
 
 /** The box around the code: border, radius, background and corner clipping. */

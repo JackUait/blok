@@ -328,6 +328,13 @@ test.describe('a selected block shows exactly one selection tint', () => {
           document.querySelectorAll(`[data-blok-id="${id}"] [data-blok-testid="block-wrapper"]`),
           (holder) => holder.getAttribute('data-blok-id') ?? ''
         ) ], container);
+
+        // The lasso scrolls the container into view, and a lazy embed frame loads only then.
+        // Load it before the first shot, or the two shots differ by the frame, not the tint.
+        await page.locator(`[data-blok-id="${container}"]`).evaluate((el) => el.scrollIntoView({ block: 'start' }));
+        for (const frame of await page.locator(`[data-blok-id="${container}"] iframe`).elementHandles()) {
+          await (await frame.contentFrame())?.waitForLoadState();
+        }
         const before = await shootAll(page, ids);
 
         await lassoOver(page, container);

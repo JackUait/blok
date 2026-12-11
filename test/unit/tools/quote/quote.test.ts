@@ -94,21 +94,25 @@ describe('Quote Tool', () => {
       expect(el.className).toContain('border-current');
     });
 
-    it('has horizontal padding', async () => {
+    // Notion: the 3px bar 2px past the text edge, the text 22px past the bar.
+    it('puts the bar 2px in and the text 1.375em past it', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions());
-      const el = tool.render();
+      const classes = tool.render().className.split(/\s+/);
 
-      expect(el.className).toContain('pl-[0.9em]');
+      expect(classes).toContain('ms-0.5');
+      expect(classes).toContain('ps-[1.375em]');
+      expect(classes).toContain('pe-[0.9em]');
+      expect(classes).not.toContain('pl-[0.9em]');
     });
 
-    it('has vertical margin of 0.3em for spacing between blocks', async () => {
+    // The holder carries the gap between blocks (block-gaps.css). A margin here would add to it.
+    it('has no vertical margin', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions());
-      const el = tool.render();
+      const classes = tool.render().className.split(/\s+/);
 
-      expect(el.className).toContain('mt-[0.3em]');
-      expect(el.className).toContain('mb-[0.3em]');
+      expect(classes.filter((name) => /^-?m[tby]-/.test(name))).toStrictEqual([]);
     });
 
     it('does not apply large font size by default', async () => {

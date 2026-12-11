@@ -71,9 +71,12 @@ export const TOGGLE_WRAPPER_STYLES = [...TOGGLE_HEADER_ROW_CLASSES, 'group/toggl
  * onto that line rather than sized to it: with the row using items-start the pill
  * top starts at the content top, and mt-[calc(0.75em-14px)] shifts it up by
  * (half a line − half the pill) so the pill's center coincides with the first
- * line's center (0.75em = half of leading-[1.5]; 14px = half of h-7). em resolves
+ * line's center (0.75em = half of leading-[1.5]; 14px = half of h-7). The same
+ * bottom margin keeps the pill from making the row taller than its line, which
+ * would add to the block's gap below (CLAUDE.md "Block gap rules"). em resolves
  * against the shared block font-size, so this stays correct if the font changes.
- * The 28px width keeps children (ps-7) aligned under the title text.
+ * The 28px width and its 2px end margin put the title text 30px in, as in Notion;
+ * children (ps-8) start 2px past it.
  *
  * The chevron INSIDE the pill is a fixed 16, 20 or 24 px (ARROW_ICON_SIZE_STYLES);
  * the size class is added by buildArrow, not here.
@@ -83,7 +86,7 @@ export const TOGGLE_WRAPPER_STYLES = [...TOGGLE_HEADER_ROW_CLASSES, 'group/toggl
  * dom-builder and the header tool) — without it users read the bare chevron as
  * decoration and never discover it is clickable.
  */
-export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 mt-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-item-hover-bg can-hover:group-hover/toggle-row:bg-item-hover-bg transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none in-data-[blok-toggle-empty=true]:text-gray-text';
+export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 me-0.5 mt-[calc(0.75em_-_14px)] mb-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-item-hover-bg can-hover:group-hover/toggle-row:bg-item-hover-bg transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none in-data-[blok-toggle-empty=true]:text-gray-text';
 
 export type ArrowIconSize = 16 | 20 | 24;
 
@@ -109,18 +112,19 @@ export const ARROW_ICON_SIZE_STYLES: Record<ArrowIconSize, string> = {
 /**
  * Styles for the body placeholder element
  *
- * Each side takes 8px, the same as a child paragraph (py-[7px] + 1px margin), so
- * clicking it to add a block causes no layout shift. The 8px is split into 4px
- * margin + 4px padding so the hover fill hugs the text.
+ * Together the two sides take what a first child paragraph adds to an open toggle
+ * (its padding and the toggle's child edges in block-gaps.css; measured), so
+ * clicking it to add a block causes no layout shift. The margin and padding split
+ * keeps the hover fill hugging the text.
  *
- * ms-5.5 + px-1.5 (28px) aligns the placeholder text with the title text start (arrow button width: the pill is a fixed 28px regardless of the chevron inside it).
+ * ms-6 + px-1.5 (30px) aligns the placeholder text with the title text start (the 28px arrow pill and its 2px end margin).
  * The indent is margin, not padding, so the hover fill starts at the title, not under the arrow.
  */
-export const BODY_PLACEHOLDER_STYLES = 'hidden ms-5.5 px-1.5 my-[4px] py-[4px] text-gray-text leading-[1.5] cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-item-hover-bg transition-colors';
+export const BODY_PLACEHOLDER_STYLES = 'hidden ms-6 px-1.5 my-[5px] py-[4px] text-gray-text leading-[1.5] cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-item-hover-bg transition-colors';
 
 /**
  * Styles for the children container element.
- * ps-7 (28px) aligns children with the toggle list title text start (arrow button total width).
+ * ps-8 (32px) starts children 2px past the title text, as in Notion.
  */
 export const TOGGLE_CHILDREN_STYLES = TOGGLE_CHILDREN_CLASSES.join(' ');
 

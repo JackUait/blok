@@ -377,12 +377,12 @@ describe('Host customization tokens (public --blok-* contract)', () => {
   describe('heading typography tokens', () => {
     const LEVELS: Array<[number, string, string]> = [
       // [level, font-size fallback, margin-top fallback]
-      [1, '1.875rem', '2rem'],
-      [2, '1.5rem', '26px'],
-      [3, '1.25rem', '1.25rem'],
-      [4, '1.125rem', '0.75rem'],
-      [5, '1rem', '0.75rem'],
-      [6, '0.875rem', '0.75rem'],
+      [1, '1.875rem', '0px'],
+      [2, '1.5rem', '0px'],
+      [3, '1.25rem', '0px'],
+      [4, '1.125rem', '0px'],
+      [5, '1rem', '0px'],
+      [6, '0.875rem', '0px'],
     ];
 
     it.each(LEVELS)('drives level %i typography from per-level tokens keyed on data-blok-heading-level', (level, fontSize, marginTop) => {
@@ -399,22 +399,23 @@ describe('Host customization tokens (public --blok-* contract)', () => {
 
       expect(body).not.toBeNull();
       expect(body).toContain('font-weight: var(--blok-heading-font-weight, 600)');
-      expect(body).toContain('margin-bottom: var(--blok-heading-margin-bottom, 1px)');
+      expect(body).toContain('margin-bottom: var(--blok-heading-margin-bottom, 0px)');
       expect(body).toContain('line-height: var(--blok-heading-line-height, 1.3)');
     });
   });
 
-  it('keeps callout emoji centering tied to the fixed child heading margin', () => {
+  it('keeps callout emoji centering tied to the small space a heading keeps on the callout\'s first line', () => {
     const emoji = findRuleBody(css, '[data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child :is(h1, h2, h3))');
-    const heading = findRuleBody(css, '[data-blok-toggle-children] :is(h1, h2, h3, h4, h5, h6)');
+    const gaps = readFileSync(resolve(__dirname, '../../../src/styles/block-gaps.css'), 'utf8');
 
     expect(emoji).toMatch(/margin-top:\s*calc\([^;]*\+\s*1px\)\s*;/);
-    expect(heading).toContain('@apply mt-px;');
+    // The heading on the callout's first line drops its big space above, so the emoji's +1px still centres it.
+    expect(gaps).toMatch(/\[data-blok-component="callout"\] \[data-blok-nested-blocks\] > :is\(\[data-blok-component="header"\]:first-child/);
   });
 
   describe('embed spacing token', () => {
     it('drives the embed top margin from --blok-embed-margin-top', () => {
-      expect(css).toMatch(/\[data-blok-tool="embed"\]\s*\{[^}]*margin-top:\s*var\(--blok-embed-margin-top,\s*0\.5rem\)/);
+      expect(css).toMatch(/\[data-blok-tool="embed"\]\s*\{[^}]*margin-top:\s*var\(--blok-embed-margin-top,\s*0px\)/);
     });
   });
 
@@ -498,13 +499,13 @@ describe('Host customization tokens (public --blok-* contract)', () => {
       expect(headerSource).not.toContain('top-[calc(7px_+_0.65em)]');
     });
 
-    it('routes quote vertical padding through the tokens with quote-specific 0.2em fallbacks', () => {
-      expect(QUOTE_BASE_CLASSES).toContain('pt-[var(--blok-block-padding-top,0.2em)]');
-      expect(QUOTE_BASE_CLASSES).toContain('pb-[var(--blok-block-padding-bottom,0.2em)]');
+    it('routes quote vertical padding through the tokens with 0px fallbacks: the bar runs the height of the lines, as in Notion', () => {
+      expect(QUOTE_BASE_CLASSES).toContain('pt-[var(--blok-block-padding-top,0px)]');
+      expect(QUOTE_BASE_CLASSES).toContain('pb-[var(--blok-block-padding-bottom,0px)]');
       expect(QUOTE_BASE_CLASSES).not.toContain('py-[0.2em]');
     });
 
-    it('keeps the quote 0.2em fallbacks winning over the blok-block defaults in the compiled cascade (equal specificity — source order decides)', async () => {
+    it('keeps the quote 0px fallbacks winning over the blok-block defaults in the compiled cascade (equal specificity — source order decides)', async () => {
       // Quote merges api.styles.block ('blok-block') with its own padding
       // classes. twMerge cannot see inside a custom utility, so BOTH classes
       // land on the element and the winner is decided by the cascade order of
@@ -535,8 +536,8 @@ describe('Host customization tokens (public --blok-* contract)', () => {
       const output = compiler.build(['blok-block', quotePt, quotePb]);
 
       const blokBlockIndex = output.indexOf('.blok-block');
-      const quotePtIndex = output.indexOf('padding-top: var(--blok-block-padding-top,0.2em)');
-      const quotePbIndex = output.indexOf('padding-bottom: var(--blok-block-padding-bottom,0.2em)');
+      const quotePtIndex = output.indexOf('padding-top: var(--blok-block-padding-top,0px)');
+      const quotePbIndex = output.indexOf('padding-bottom: var(--blok-block-padding-bottom,0px)');
 
       expect(blokBlockIndex).toBeGreaterThan(-1);
       expect(quotePtIndex).toBeGreaterThan(blokBlockIndex);

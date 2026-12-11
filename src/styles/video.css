@@ -7,7 +7,6 @@
    ================================================= */
 [data-blok-tool="video"] {
   position: relative;
-  margin: var(--blok-space-2-5) 0;
 }
 [data-blok-tool="video"][data-align="left"]   { text-align: left; }
 [data-blok-tool="video"][data-align="center"] { text-align: center; }

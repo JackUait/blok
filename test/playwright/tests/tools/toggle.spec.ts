@@ -344,7 +344,7 @@ test.describe('Toggle Tool', () => {
       });
 
       expect(fill.height).toBeCloseTo(fill.lineHeight + 8, 0);
-      expect(fill.marginTop + fill.marginBottom).toBe(8);
+      expect(fill.marginTop + fill.marginBottom).toBe(10);
 
       const heightBefore = (await toggle.boundingBox())?.height ?? 0;
 

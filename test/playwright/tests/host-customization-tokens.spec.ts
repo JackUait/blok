@@ -145,7 +145,7 @@ test('--blok-heading-line-height overrides heading computed line-height in produ
   expect(lineHeight).toBeCloseTo(fontSize * 2, 0);
 });
 
-test('default heading typography is unchanged: h1 font-size 30px, line-height 39px, margin-top 32px', async ({ page }) => {
+test('default heading typography: h1 font-size 30px, line-height 39px, no margin (its space is the holder\'s, block-gaps.css)', async ({ page }) => {
   await createBlok(page, {
     data: { blocks: [{ type: 'header', data: { text: 'Default heading', level: 1 } }] },
   });
@@ -155,7 +155,7 @@ test('default heading typography is unchanged: h1 font-size 30px, line-height 39
   await expect(header).toBeVisible();
   await expect(header).toHaveCSS('font-size', '30px');
   await expect(header).toHaveCSS('line-height', '39px');
-  await expect(header).toHaveCSS('margin-top', '32px');
+  await expect(header).toHaveCSS('margin-top', '0px');
 });
 
 test('chromeless read-only gutter collapses in production and restores when toggled back to editable', async ({ page }) => {

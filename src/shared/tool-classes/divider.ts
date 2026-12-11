@@ -7,7 +7,7 @@
  * algorithm needs to centre on the rule. The view emitter therefore emits the
  * wrapper too, so the parity harness pairs like with like.
  */
-export const DIVIDER_WRAPPER_CLASSES: readonly string[] = ['py-3', 'leading-[1px]'];
+export const DIVIDER_WRAPPER_CLASSES: readonly string[] = ['py-1.5', 'px-0.5', 'leading-[1px]'];
 
 /**
  * Classes on the `<hr>` itself. `--blok-border-primary` is referenced directly

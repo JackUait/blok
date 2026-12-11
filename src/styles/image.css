@@ -2,9 +2,17 @@
 /* =================================================
    Image block tool
    ================================================= */
+/* Notion draws a picture 704px wide in its 720px column, starting on the text edge.
+   No vertical margin: block-gaps.css keeps the space around the block. */
 [data-blok-tool="image"] {
+  --_blok-image-inset-start: 2px;
+  --_blok-image-inset-end: 14px;
+  /* the caption, measured against Notion (see the caption rule) */
+  --_blok-image-caption-over: 6.075px;
+  --_blok-image-caption-under: 5.919px;
+
   position: relative;
-  margin: var(--blok-space-2-5) 0;
+  padding-inline: var(--_blok-image-inset-start) var(--_blok-image-inset-end);
 }
 [data-blok-tool="image"][data-align="left"]   { text-align: left; }
 [data-blok-tool="image"][data-align="center"] { text-align: center; }
@@ -12,6 +20,8 @@
 
 [data-blok-tool="image"] .blok-image-inner {
   display: inline-block;
+  /* On the baseline, an inline-block leaves the line's descent under the picture. */
+  vertical-align: top;
   position: relative;
   max-width: 100%;
   /* Establish an inline-size container so the caption/Alt display text can
@@ -55,9 +65,13 @@
 
 
 /* caption */
+/* Notion: the caption's line starts 5.95px under the picture, its text 2px in from the
+   picture's edge, and its line ends 14.044px above the next block's line (8px of that is
+   the block's own space, block-gaps.css). Measured to line boxes, which hold in any font. */
 [data-blok-tool="image"] .blok-image-caption {
   display: block;
-  margin-top: var(--blok-space-2);
+  margin-top: var(--_blok-image-caption-over);
+  padding-inline-start: var(--_blok-image-inset-start);
   /* Two fixed steps: 12px on narrow figures, 13.5px from the medium
      breakpoint up (@container rule below; matches OVERLAY_MEDIUM_THRESHOLD). */
   font-size: var(--blok-image-caption-font-size, 12px);
@@ -76,8 +90,13 @@
 [data-blok-tool="image"]:has(.blok-image-inner[data-loading="true"]) .blok-image-caption-row,
 [data-blok-tool="image"]:has(.blok-image-inner[data-loading="true"]) .blok-image-caption { display: none; }
 
+/* As in Notion, an empty caption takes no room until the caption button opens it
+   (CLAUDE.md "Block gap rules": the image's space below runs to the picture). */
+[data-blok-tool="image"] .blok-image-caption-row:not([data-caption-open]):has(> .blok-image-caption:empty) { display: none; }
+
 /* caption row — caption text + inline alt button revealed on hover */
 [data-blok-tool="image"] .blok-image-caption-row {
+  padding-bottom: var(--_blok-image-caption-under);
   display: flex;
   align-items: flex-start;
   gap: var(--blok-space-2);

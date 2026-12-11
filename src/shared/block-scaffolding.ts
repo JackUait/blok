@@ -23,7 +23,6 @@ export const BLOCK_WRAPPER_CLASSES: readonly string[] = [
   'relative',
   'opacity-100',
   'first:mt-0',
-  'last:pb-0',
   'last:mb-0',
   '[&_a]:cursor-pointer',
   '[&_a]:underline',

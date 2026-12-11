@@ -31,12 +31,12 @@ export const HEADER_BASE_CLASSES: readonly string[] = [
  * disagree about what an H3 looks like.
  */
 export const HEADER_LEVEL_CLASSES: Readonly<Record<number, readonly string[]>> = {
-  1: ['text-3xl', 'font-semibold', 'mt-8', 'mb-px'],
-  2: ['text-2xl', 'font-semibold', 'mt-[26px]', 'mb-px'],
-  3: ['text-xl', 'font-semibold', 'mt-5', 'mb-px'],
-  4: ['text-lg', 'font-semibold', 'mt-3', 'mb-px'],
-  5: ['text-base', 'font-semibold', 'mt-3', 'mb-px'],
-  6: ['text-sm', 'font-semibold', 'mt-3', 'mb-px'],
+  1: ['text-3xl', 'font-semibold'],
+  2: ['text-2xl', 'font-semibold'],
+  3: ['text-xl', 'font-semibold'],
+  4: ['text-lg', 'font-semibold'],
+  5: ['text-base', 'font-semibold'],
+  6: ['text-sm', 'font-semibold'],
 };
 
 /**

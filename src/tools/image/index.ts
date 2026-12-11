@@ -148,6 +148,7 @@ export class ImageTool implements BlockTool {
   private uploadingEl: UploadingStateElement | null = null;
   private resizeDetach: (() => void)[] = [];
   private overlayResizeObserver: ResizeObserver | null = null;
+  private slotObserver: ResizeObserver | null = null;
   private toneGrid: ToneGrid | null = null;
   /** The picture `toneGrid` and `tones` were read from; a re-render of the same one reuses them. */
   private toneKey: string | null = null;
@@ -927,7 +928,7 @@ export class ImageTool implements BlockTool {
   public renderSettings(): MenuConfig {
     const i18n = this.api.i18n;
     const currentAlignment: ImageAlignment = this.data.alignment ?? 'center';
-    const captionVisible = this.data.captionVisible !== false;
+    const captionVisible = this.captionShown();
     const alignments: { value: ImageAlignment; title: string; icon: string }[] = [
       { value: 'left',   title: i18n.t('tools.image.alignmentLeft'),   icon: IconAlignLeft20 },
       { value: 'center', title: i18n.t('tools.image.alignmentCenter'), icon: IconAlignCenter20 },
@@ -1171,6 +1172,26 @@ export class ImageTool implements BlockTool {
     }
     this.overlayResizeObserver?.disconnect();
     this.overlayResizeObserver = null;
+    this.slotObserver?.disconnect();
+    this.slotObserver = null;
+  }
+
+  /**
+   * Notion gives every block on a page a slot as tall as the block, rounded up to a
+   * whole pixel. Only a picture has a fractional height, so up to 1px shows under it.
+   * The rest is kept in a variable; block-gaps.css applies it on the page only.
+   */
+  private observeSlot(root: HTMLElement): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    this.slotObserver = new ResizeObserver((entries) => {
+      const height = entries[0]?.contentRect.height ?? 0;
+      // Notion sizes the slot to the picture alone, so a shown caption always outgrows it.
+      const captioned = (root.querySelector('.blok-image-caption-row')?.getClientRects().length ?? 0) > 0;
+      const rest = captioned ? 0 : Math.round((Math.ceil(height - 0.001) - height) * 1000) / 1000;
+
+      root.style.setProperty('--_blok-image-slot', `${Math.max(rest, 0)}px`);
+    });
+    this.slotObserver.observe(root);
   }
 
   private syncRootAttributes(): void {
@@ -1362,11 +1383,13 @@ export class ImageTool implements BlockTool {
       }
     }
 
+    this.observeSlot(this.root);
+
     if (!this.readOnly) {
       const overlay = renderOverlay({
         state: {
           alignment: this.data.alignment ?? 'center',
-          captionVisible: this.data.captionVisible !== false,
+          captionVisible: this.captionShown(),
           size: this.data.size ?? 'full',
         },
         onAlign: (next) => this.setAlignment(next),
@@ -1412,6 +1435,12 @@ export class ImageTool implements BlockTool {
     this.captionEl = captionEl;
     captionEl?.addEventListener('blur', () => {
       const next = captionEl.textContent ?? '';
+
+      // As in Notion, a caption left empty closes. An emptied one may still hold a <br>.
+      if (next === '') {
+        captionEl.replaceChildren();
+        captionRow.removeAttribute('data-caption-open');
+      }
       // A caption never set reads '' here; that is not a change.
       if (next !== (this.data.caption ?? '')) {
         this.data.caption = next;
@@ -1579,10 +1608,27 @@ export class ImageTool implements BlockTool {
     this.renderState();
   }
 
+  /** A caption shows when it is on and has text, or was opened to be written. */
+  private captionShown(): boolean {
+    return this.data.captionVisible !== false && (this.liveCaption() ?? '') !== '';
+  }
+
+  /**
+   * As in Notion, an empty caption takes no room (image.css) until the button opens it.
+   * A caption with text is hidden and shown again by the same button.
+   */
   private toggleCaption(): void {
-    this.data.captionVisible = this.data.captionVisible === false;
-    this.block.dispatchChange();
-    this.renderState();
+    const empty = (this.liveCaption() ?? '') === '';
+
+    if (this.data.captionVisible === false || !empty) {
+      this.data.captionVisible = this.data.captionVisible === false;
+      this.block.dispatchChange();
+      this.renderState();
+    }
+    if (empty && this.data.captionVisible !== false && this.captionEl !== null) {
+      this.captionEl.closest('.blok-image-caption-row')?.setAttribute('data-caption-open', '');
+      this.captionEl.focus();
+    }
   }
 
   private transitionToEmpty(): void {

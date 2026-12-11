@@ -734,9 +734,11 @@ test.describe('Ask AI live edits', () => {
         return rect === undefined ? 'none' : [rect.left, rect.top - element.getBoundingClientRect().top, rect.width, rect.height].map(Math.round).join(',');
       };
       const caption = element.querySelector('.blok-image-caption');
+      // An empty caption takes no room, as in Notion: a hidden box has no place to compare.
+      const shownCaption = caption !== null && caption.getClientRects().length > 0 ? box(caption) : 'hidden';
 
       return {
-        root: box(element), img: box(img), caption: box(caption),
+        root: box(element), img: box(img), caption: shownCaption,
         captionText: caption?.textContent ?? 'none',
         captionSize: caption === null ? 'none' : getComputedStyle(caption).fontSize, radius: img === null ? 'none' : getComputedStyle(img).borderTopLeftRadius,
       };
@@ -744,7 +746,7 @@ test.describe('Ask AI live edits', () => {
     const before = await look(previewImage);
 
     expect(before.img).not.toBe('none');
-    expect(before.caption).not.toBe('none');
+    expect(before.caption).toBe('hidden');
 
     await emit(page, 0, { type: 'tool_end', index: 0 });
     await expect(preview).toHaveCount(0);

@@ -2166,6 +2166,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const CALLOUT_NOTION_FILLS_BYTES = 1_702;
     // colors.css: deeper text inks for text on a callout fill or table cell color, light and both dark blocks (owner's decision 2026-12-10, measured growth).
     const TEXT_ON_FILL_BYTES = 1_226;
+    // block-gaps.css: Notion's block gap rules, their tokens and container edges; the image caption and slot rules (2026-12-12, pending the owner's sign-off; measured growth).
+    const BLOCK_GAPS_BYTES = 15_145;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2866,7 +2868,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + COLOR_PICKER_GROWS_BYTES
       + NOTION_DROP_LINE_BYTES
       + CALLOUT_NOTION_FILLS_BYTES
-      + TEXT_ON_FILL_BYTES;
+      + TEXT_ON_FILL_BYTES
+      + BLOCK_GAPS_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

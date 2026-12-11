@@ -1930,7 +1930,7 @@ describe('ImageTool — changing alignment', () => {
   });
 
   it('drops a stale open-popover flag when the block re-renders', () => {
-    const tool = new ImageTool(createOptions({ url: 'u' }));
+    const tool = new ImageTool(createOptions({ url: 'u', caption: 'hi' }));
     const root = tool.render();
 
     el<HTMLButtonElement>(root, '[data-action="align-trigger"]').click();
@@ -2167,7 +2167,7 @@ describe('ImageTool — caption', () => {
 
   it('toggling the caption off flips the flag, the attribute and dispatches a change', () => {
     const block = createMockBlock();
-    const tool = new ImageTool(createOptions({ url: 'u' }, {}, block));
+    const tool = new ImageTool(createOptions({ url: 'u', caption: 'hi' }, {}, block));
     const root = tool.render();
 
     el<HTMLButtonElement>(root, '[data-action="caption-toggle"]').click();
@@ -2180,9 +2180,9 @@ describe('ImageTool — caption', () => {
   it.each<[string, boolean | undefined, string]>([
     ['on by default', undefined, 'true'],
     ['off when hidden', false, 'false'],
-  ])('marks the overlay caption button %s', (_label, captionVisible, pressed) => {
+  ])('marks the overlay caption button of a written caption %s', (_label, captionVisible, pressed) => {
     const tool = new ImageTool(createOptions({
-      url: 'u', ...(captionVisible === undefined ? {} : { captionVisible }),
+      url: 'u', caption: 'hi', ...(captionVisible === undefined ? {} : { captionVisible }),
     }));
 
     expect(el(tool.render(), '[data-action="caption-toggle"]').getAttribute('aria-pressed'))
@@ -2538,7 +2538,7 @@ describe('ImageTool — resize handles', () => {
   });
 
   it('unhooks the old handles before the figure is thrown away', () => {
-    const tool = new ImageTool(createOptions({ url: 'u' }));
+    const tool = new ImageTool(createOptions({ url: 'u', caption: 'hi' }));
     const root = tool.render();
 
     el<HTMLButtonElement>(root, '[data-action="caption-toggle"]').click();
@@ -2650,7 +2650,8 @@ describe('ImageTool — keeping the layout in step with the image', () => {
     const tool = new ImageTool(createOptions({ url: 'u' }));
     const root = tool.render();
 
-    expect(observed).toStrictEqual([el<HTMLElement>(root, '.blok-image-inner')]);
+    // The root is watched for its whole-pixel slot (observeSlot), the figure for the layout.
+    expect(observed).toStrictEqual([root, el<HTMLElement>(root, '.blok-image-inner')]);
 
     tool.removed();
 
@@ -3080,10 +3081,10 @@ describe('ImageTool — the auto-full verdict', () => {
   };
 
   it('leaves the verdict alone while the source has no measured width', () => {
-    const syncs: (() => void)[] = [];
+    const syncs: ResizeObserverCallback[] = [];
 
     class TrackingResizeObserver {
-      public constructor(callback: () => void) { syncs.push(callback); }
+      public constructor(callback: ResizeObserverCallback) { syncs.push(callback); }
       public observe(): void { /* unused */ }
       public unobserve(): void { /* unused */ }
       public disconnect(): void { /* unused */ }
@@ -3101,12 +3102,12 @@ describe('ImageTool — the auto-full verdict', () => {
     hostWide(800).appendChild(root);
     // A ResizeObserver tick, not a re-render: a re-render of an image whose
     // stubbed natural size is zero flips the card to the broken variant first.
-    for (const sync of syncs) sync();
+    for (const sync of syncs) sync([], {} as ResizeObserver);
     expect(root.getAttribute('data-auto-full')).toBe('true');
 
     state.w = 0;
     state.h = 0;
-    for (const sync of syncs) sync();
+    for (const sync of syncs) sync([], {} as ResizeObserver);
 
     expect(root.getAttribute('data-auto-full')).toBe('true');
   });

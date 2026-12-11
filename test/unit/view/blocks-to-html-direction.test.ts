@@ -86,7 +86,7 @@ describe('blocksToHtml direction', () => {
       direction: 'ltr',
     });
 
-    expect(html).toMatch(/^<div data-blok-element class="[^"]*"><div class="[^"]*" dir="rtl"><p/);
+    expect(html).toMatch(/^<div data-blok-element data-blok-component="paragraph" class="[^"]*"><div data-blok-element-content class="[^"]*" dir="rtl"><p/);
   });
 
   it('ignores a direction value that is not ltr or rtl', () => {

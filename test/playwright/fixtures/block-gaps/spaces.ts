@@ -1,0 +1,48 @@
+/**
+ * The space every built-in block keeps above and below what it shows (CLAUDE.md "Block gap rules").
+ * Between two blocks the spaces add up. `measured` numbers come from Notion (2026-12-11);
+ * `assumed` ones are for blocks Notion has no match for, or that were not measured, and say why.
+ * block-gap-coverage-law.test.ts fails when a tool has no entry here.
+ * test/playwright/tests/ui/block-gap-law.spec.ts checks each one between two paragraphs.
+ */
+export interface BlockSpaces {
+  above: number;
+  below: number;
+  source: 'measured' | 'assumed';
+  /** For `assumed`: why these numbers. */
+  reason?: string;
+}
+
+export const BLOCK_SPACES: Record<string, BlockSpaces> = {
+  paragraph: { above: 10.5, below: 10.5, source: 'measured' },
+  // The fixture is a level 2 heading. Levels 1 and 3 are in the pair matrix.
+  header: { above: 29.5, below: 9.7, source: 'measured' },
+  list: { above: 10.5, below: 10.5, source: 'measured' },
+  toggle: { above: 10.5, below: 10.5, source: 'measured' },
+  quote: { above: 8, below: 8, source: 'measured' },
+  callout: { above: 8, below: 8, source: 'measured' },
+  code: { above: 8, below: 8, source: 'measured' },
+  divider: { above: 6, below: 6, source: 'measured' },
+  table: { above: 16, below: 32, source: 'measured' },
+  image: { above: 8, below: 8, source: 'measured' },
+  bookmark: { above: 8, below: 8, source: 'measured' },
+  table_of_contents: { above: 14.5, below: 15.4, source: 'measured' },
+  page: { above: 9.1, below: 6, source: 'measured' },
+  video: { above: 8, below: 8, source: 'measured' },
+  audio: { above: 8, below: 8, source: 'measured' },
+  file: { above: 9, below: 9, source: 'measured' },
+  embed: { above: 8, below: 8, source: 'assumed', reason: 'Notion never loaded the sample embed. Media blocks keep 8.' },
+  database: { above: 8, below: 21, source: 'assumed', reason: 'Not measured in Notion. 8 above, like a framed card; below it keeps its own room for the hidden New row and the scroll track.' },
+  tabs: { above: 8, below: 8, source: 'assumed', reason: 'Notion has no tabs block. A framed card, like a callout.' },
+  stub: { above: 8, below: 8, source: 'assumed', reason: 'The placeholder for an unknown block is a framed card, like a callout.' },
+  spacer: { above: 0, below: 0, source: 'assumed', reason: 'A spacer is empty room: its own height is the space between its neighbours.' },
+};
+
+/** Tools that never sit in the flow on their own. Each says why. */
+export const SPACES_EXEMPTIONS: Record<string, string> = {
+  column_list: 'Its 12px padding and gutter are checked pair by pair in the gap law (COL).',
+  column: 'A part of a column list; its blocks keep their own spaces.',
+  tab: 'A part of a tabs block; its blocks keep their own spaces.',
+  'database-row': 'A row lives only inside its database view.',
+  'database-comment': 'An annotation drawn by its database, never page content.',
+};

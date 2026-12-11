@@ -168,7 +168,7 @@ describe("list-helpers", () => {
 
       adjustDepthTo(element, data, 2);
 
-      expect(listItem.style.marginInlineStart).toBe("54px");
+      expect(listItem.style.marginInlineStart).toBe("64px");
     });
 
     it("clears the inline-start margin when depth is 0", () => {
@@ -188,7 +188,7 @@ describe("list-helpers", () => {
       const element = document.createElement("div");
       const listItem = document.createElement("div");
       listItem.setAttribute("role", "listitem");
-      listItem.style.marginInlineStart = "27px";
+      listItem.style.marginInlineStart = "32px";
       element.appendChild(listItem);
       const data = { depth: 1 };
 
@@ -214,7 +214,7 @@ describe("list-helpers", () => {
       for (let depth = 1; depth <= 5; depth++) {
         const data = { depth: 0 };
         adjustDepthTo(element, data, depth);
-        const expectedMargin = `${depth * 27}px`;
+        const expectedMargin = `${depth * 32}px`;
         expect(listItem.style.marginInlineStart).toBe(expectedMargin);
       }
     });

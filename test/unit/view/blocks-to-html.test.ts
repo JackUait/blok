@@ -1615,10 +1615,10 @@ describe('blocksToHtml', () => {
        * bold and italic) wrapping the tool's own element.
        */
       expect(html).toBe(
-        '<div data-blok-element class="relative opacity-100 first:mt-0 last:pb-0 last:mb-0 '
+        '<div data-blok-element data-blok-component="paragraph" class="relative opacity-100 first:mt-0 last:mb-0 '
         + '[&amp;_a]:cursor-pointer [&amp;_a]:underline [&amp;_a]:text-link [&amp;_b]:font-bold [&amp;_i]:italic">'
-        + '<div class="relative mx-auto transition-colors duration-150 ease-out max-w-blok-content">'
-        + '<p class="blok-block text-[length:var(--blok-paragraph-font-size,inherit)] leading-[1.5] mt-px mb-px [&amp;&gt;p:first-of-type]:mt-0 [&amp;&gt;p:last-of-type]:mb-0">Hi</p>'
+        + '<div data-blok-element-content class="relative mx-auto transition-colors duration-150 ease-out max-w-blok-content">'
+        + '<p class="blok-block text-[length:var(--blok-paragraph-font-size,inherit)] leading-[1.5] [&amp;&gt;p:first-of-type]:mt-0 [&amp;&gt;p:last-of-type]:mb-0">Hi</p>'
         + '</div></div>'
       );
     });
@@ -1771,7 +1771,7 @@ describe('blocksToHtml', () => {
       const styled = blocksToHtml(doc([{ type: 'divider', data: {} }]), { classes: true });
 
       expect(bare).toBe('<hr>');
-      expect(styled).toContain('<div class="py-3 leading-[1px]"><hr class="border-t');
+      expect(styled).toContain('<div class="py-1.5 px-0.5 leading-[1px]"><hr class="border-t');
     });
 
     it('still stamps the divider tool hook when classes are off', () => {
@@ -1986,5 +1986,24 @@ describe('SVG data images (no-uploader SVG uploads)', () => {
     ['bookmark', { url: SVG }],
   ])('still refuses it outside an image: %s', (type, data) => {
     expect(blocksToHtml(doc([{ type, data }]))).not.toContain(`="${SVG}"`);
+  });
+});
+
+describe('blocksToHtml — neighbour marks for the gap rules', () => {
+  const doc = (blocks: OutputData['blocks']): OutputData => ({ blocks });
+
+  it('marks a page link under a page link and a toggle under a toggle, as the editor does', () => {
+    const html = blocksToHtml(doc([
+      { type: 'page', data: { pageId: 'a', cache: { title: 'A' } } },
+      { type: 'page', data: { pageId: 'b', cache: { title: 'B' } } },
+      { type: 'toggle', data: { text: 'T1' } },
+      { type: 'toggle', data: { text: 'T2' } },
+      { type: 'paragraph', data: { text: 'P' } },
+    ]), { classes: true });
+
+    const holders = [...html.matchAll(/<div [^>]*data-blok-element [^>]*>/g)].map((match) => match[0]);
+
+    expect(holders.map((tag) => `${/data-blok-component="([a-z_]+)"/.exec(tag)?.[1]}:${/data-blok-follows="([a-z-]+)"/.exec(tag)?.[1] ?? '-'}`))
+      .toEqual(['page:-', 'page:page', 'toggle:-', 'toggle:list', 'paragraph:-']);
   });
 });

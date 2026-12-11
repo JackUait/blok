@@ -181,7 +181,7 @@ export class Bookmark implements BlockTool {
 
   public render(): HTMLElement {
     const root = document.createElement('div');
-    root.className = 'my-1';
+    root.className = '';
     root.setAttribute('data-blok-tool', 'bookmark');
     // The card is never edited in place; what it shows reaches the document
     // through dispatchChange, so its re-renders must not count as edits.

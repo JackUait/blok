@@ -56,15 +56,16 @@ import type { OutputBlockData, OutputData } from '../../../types';
 const doc = (blocks: OutputBlockData[]): OutputData => ({ blocks });
 
 /** The core's holder → content scaffolding, emitted only under `classes`. */
-const HOLDER_OPEN = '<div data-blok-element class="relative opacity-100 first:mt-0 last:pb-0 last:mb-0 '
+const holderOpen = (type: string): string => `<div data-blok-element data-blok-component="${type}" class="relative opacity-100 first:mt-0 last:mb-0 `
   + '[&amp;_a]:cursor-pointer [&amp;_a]:underline [&amp;_a]:text-link [&amp;_b]:font-bold [&amp;_i]:italic">'
-  + '<div class="relative mx-auto transition-colors duration-150 ease-out max-w-blok-content">';
+  + '<div data-blok-element-content class="relative mx-auto transition-colors duration-150 ease-out max-w-blok-content">';
 
 /**
  * One block's parity output: its own markup inside the block scaffolding.
+ * @param type - the block's tool, stamped on the holder like the editor's
  * @param inner - the block's rendered markup
  */
-const scaffolded = (inner: string): string => `${HOLDER_OPEN}${inner}</div></div>`;
+const scaffolded = (type: string, inner: string): string => `${holderOpen(type)}${inner}</div></div>`;
 
 /**
  * A value the published types forbid but a saved document can still carry —
@@ -87,7 +88,7 @@ describe('blocksToHtml — output-exact renderer contracts', () => {
     it('adds no class attribute to a tool that has no presentational classes', () => {
       const html = blocksToHtml(doc([{ type: 'image', data: { url: 'https://x.y/a.png', alt: 'x' } }]), { classes: true });
 
-      expect(html).toBe(scaffolded('<figure><img src="https://x.y/a.png" alt="x"></figure>'));
+      expect(html).toBe(scaffolded('image', '<figure><img src="https://x.y/a.png" alt="x"></figure>'));
     });
 
     it('stamps the block classes on the callout root, never on its children cell', () => {
@@ -97,10 +98,10 @@ describe('blocksToHtml — output-exact renderer contracts', () => {
        * The children cell is the first tag in the output that already carries a
        * `class`, so a stamping regex that scans past the root lands there.
        */
-      expect(html).toBe(scaffolded(
+      expect(html).toBe(scaffolded('callout', 
         '<aside class="text-[length:var(--blok-callout-font-size,var(--blok-paragraph-font-size,inherit))] '
         + 'rounded-(--blok-radius-block) px-3 pt-[var(--blok-callout-padding-block,12px)] pb-[var(--blok-callout-padding-block,12px)] '
-        + 'my-1 flex items-start gap-1.5 relative">'
+        + 'flex items-start gap-1.5 relative">'
         + '<div class="flex-1 min-w-0" data-blok-toggle-children></div></aside>'
       ));
     });
@@ -108,8 +109,8 @@ describe('blocksToHtml — output-exact renderer contracts', () => {
     it('joins an inner element class list with spaces', () => {
       const html = blocksToHtml(doc([{ type: 'divider', data: {} }]), { classes: true });
 
-      expect(html).toBe(scaffolded(
-        '<div class="py-3 leading-[1px]">'
+      expect(html).toBe(scaffolded('divider', 
+        '<div class="py-1.5 px-0.5 leading-[1px]">'
         + '<hr class="border-t border-(--blok-border-primary) border-b-0 border-l-0 border-r-0"></div>'
       ));
     });

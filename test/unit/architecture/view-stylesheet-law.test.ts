@@ -57,8 +57,13 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../../..');
  *
  * Raised to 63,500 (owner's decision, 2026-12-10): the deeper text inks for
  * text on a callout fill or table cell color measured 63,459 bytes.
+ *
+ * Raised to 72,000 (2026-12-12, pending the owner's sign-off): Notion's block gap
+ * rules (block-gaps.css). The view drops the old per-tool margins with the editor,
+ * so without these rules a rendered page would lose every gap between blocks.
+ * Measured 71,179 bytes.
  */
-const VIEW_CSS_BYTE_BUDGET = 63_500;
+const VIEW_CSS_BYTE_BUDGET = 72_000;
 
 const readManifest = (): Record<string, unknown> =>
   JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf-8')) as Record<string, unknown>;

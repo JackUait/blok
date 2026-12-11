@@ -260,7 +260,7 @@ describe('list-lifecycle', () => {
     const result = renderListItem(context);
 
     const listItem = result.querySelector('[role="listitem"]') as HTMLElement;
-    expect(listItem?.style.marginInlineStart).toBe('54px');
+    expect(listItem?.style.marginInlineStart).toBe('64px');
   });
 
   it('passes content element to onCheckboxChange callback', () => {
@@ -310,7 +310,7 @@ describe('list-lifecycle', () => {
    * Regression test for: list items and paragraphs must have same total height
    *
    * Paragraph wrapper uses blok-block (--blok-block-padding-top/-bottom,
-   * 7px fallbacks) + mt-[2px] mb-px
+   * 7px fallbacks) and no vertical margin.
    * List wrapper should match this exactly
    */
   it('has same vertical spacing as paragraph', () => {
@@ -321,8 +321,8 @@ describe('list-lifecycle', () => {
     // These match the paragraph wrapper spacing (same tokens, same fallbacks)
     expect(result.className).toContain('pt-[var(--blok-block-padding-top,7px)]');
     expect(result.className).toContain('pb-[var(--blok-block-padding-bottom,7px)]');
-    expect(result.className).toContain('mt-[2px]');
-    expect(result.className).toContain('mb-px');
+    // No vertical margin: the holder carries the gap between blocks (block-gaps.css).
+    expect(result.className.split(' ').filter((name) => /^-?m[tby]-/.test(name))).toStrictEqual([]);
 
     // Inner listitem should NOT have vertical padding (all spacing is on wrapper)
     const listItem = result.querySelector('[role="listitem"]') as HTMLElement;
@@ -342,8 +342,7 @@ describe('list-lifecycle', () => {
     // These match the paragraph wrapper spacing (same tokens, same fallbacks)
     expect(result.className).toContain('pt-[var(--blok-block-padding-top,7px)]');
     expect(result.className).toContain('pb-[var(--blok-block-padding-bottom,7px)]');
-    expect(result.className).toContain('mt-[2px]');
-    expect(result.className).toContain('mb-px');
+    expect(result.className.split(' ').filter((name) => /^-?m[tby]-/.test(name))).toStrictEqual([]);
   });
 
 });

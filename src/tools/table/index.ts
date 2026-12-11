@@ -79,12 +79,10 @@ const SYNC_SETTLE_MAX_FRAMES = 5;
 
 const WRAPPER_CLASSES = [
   'relative',
-  'my-2',
   'pe-5',
 ];
 
 const WRAPPER_EDIT_CLASSES = [
-  'mb-7',
   'after:content-[""]',
   'after:absolute',
   'after:-bottom-10',

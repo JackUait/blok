@@ -5,7 +5,8 @@
  */
 
 /** On the block root. */
-export const PAGE_WRAPPER_CLASSES: readonly string[] = ['my-px'];
+/** Notion's icon starts 2px past the text edge. */
+export const PAGE_WRAPPER_CLASSES: readonly string[] = ['ps-0.5'];
 
 /**
  * The card row. The `!` matters: the card is an `<a>` inside the block holder,

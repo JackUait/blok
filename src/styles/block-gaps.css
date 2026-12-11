@@ -1,0 +1,297 @@
+/* ─── Block gap rules ─────────────────────────────────────────────────────
+
+   CLAUDE.md "Block gap rules" (USER, 2026-12-11). Measured live in Notion,
+   pair by pair, on the page and inside containers.
+
+   1. Spaces add up. Every block has a space above and a space below what it
+      shows. The gap between two blocks is the first one's space below plus the
+      next one's space above. CSS margins would collapse to the larger one, so
+      the space lives in the holder's padding, which never collapses.
+   2. A space runs to what the block shows: its text, a card's edge, a divider
+      line, an image. The tokens hold Notion's numbers, to the text's glyph box
+      as Notion's font draws it (a 16px line: 19px tall, 2.5px in from its 24px
+      line box). Each rule subtracts the room the tool keeps between its own top
+      or bottom and that point; the offsets are measured to the line box, which
+      is the same in any font and any browser.
+   3. Two list items (bullet, numbered, to-do, toggle) close up: 11px from line
+      to line. Two page links close up the same way.
+
+   No margins on tool roots: a margin collapses and breaks rule 1.
+   test/unit/architecture/block-gap-law.test.ts bans them; the numbers are
+   checked within 0.02px by test/playwright/tests/ui/block-gap-law.spec.ts. */
+
+:where([data-blok-interface]) {
+  --blok-gap-paragraph-above: 10.5px;
+  --blok-gap-paragraph-below: 10.5px;
+  --blok-gap-heading-1-above: 33.5px;
+  --blok-gap-heading-1-below: 10px;
+  --blok-gap-heading-2-above: 29.5px;
+  --blok-gap-heading-2-below: 9.7px;
+  --blok-gap-heading-3-above: 25px;
+  --blok-gap-heading-3-below: 9.5px;
+  --blok-gap-list-above: 10.5px;
+  --blok-gap-list-below: 10.5px;
+  /* line to line between two list items */
+  --blok-gap-list-row: 11px;
+  --blok-gap-quote-above: 8px;
+  --blok-gap-quote-below: 8px;
+  --blok-gap-callout-above: 8px;
+  --blok-gap-callout-below: 8px;
+  --blok-gap-code-above: 8px;
+  --blok-gap-code-below: 8px;
+  --blok-gap-divider-above: 6px;
+  --blok-gap-divider-below: 6px;
+  --blok-gap-table-above: 16px;
+  --blok-gap-table-below: 32px;
+  --blok-gap-media-above: 8px;
+  --blok-gap-media-below: 8px;
+  --blok-gap-file-above: 9px;
+  --blok-gap-file-below: 9px;
+  /* blocks Notion has no match for, or that were not measured: database, tabs,
+     the unknown-block card. Framed cards, like a callout. */
+  --blok-gap-card-above: 8px;
+  --blok-gap-card-below: 8px;
+  --blok-gap-bookmark-above: 8px;
+  --blok-gap-bookmark-below: 8px;
+  --blok-gap-contents-above: 14.5px;
+  --blok-gap-contents-below: 15.4px;
+  --blok-gap-page-link-above: 9.1px;
+  --blok-gap-page-link-below: 6px;
+  /* line to line between two page links */
+  --blok-gap-page-link-row: 5.1px;
+  /* a column list's own padding; its blocks keep their spaces inside it */
+  --blok-gap-columns-padding: 12px;
+
+  /* Container edges, measured against Notion (the Containers rules below). */
+  --_blok-gap-toggle-kids-top: 2px;
+  --_blok-gap-toggle-kids-bottom: -2px;
+  --_blok-gap-toggle-heading-kids: 5.5px;
+  --_blok-gap-first-in-toggle: -4px;
+  --_blok-gap-last-in-toggle: -8px;
+  --_blok-gap-after-list-in-toggle: -16px;
+}
+
+/* Every holder starts with no space, so a block type without a rule here never
+   inherits its container's. An Ask AI preview line wears a holder's attributes
+   (live-preview.ts), so it gets the space of the block that will replace it. */
+[data-blok-element],
+:where([data-blok-ai-preview]) [data-blok-component] {
+  --_blok-gap-top: 0px;
+  --_blok-gap-bottom: 0px;
+
+  padding-top: var(--_blok-gap-top);
+  padding-bottom: var(--_blok-gap-bottom);
+}
+
+/* A table cell has its own fixed look (tables.css). */
+[data-blok-table-cell-blocks] > [data-blok-element] {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+/* Offsets: the tool's 7px padding, then the 2.5px of the 24px line above Notion's
+   19px glyph box, put the text 9.5px in from the tool's top and bottom. */
+[data-blok-component="paragraph"] {
+  --_blok-gap-top: calc(var(--blok-gap-paragraph-above) - 9.5px);
+  --_blok-gap-bottom: calc(var(--blok-gap-paragraph-below) - 9.5px);
+}
+
+/* A heading's level sits on its tool: the plain one is the content's child, a toggle
+   heading's sits in its row. Levels 4 to 6 were not measured; they take level 3's spaces. */
+[data-blok-component="header"]:has(> [data-blok-element-content] > [data-blok-heading-level="1"], > [data-blok-element-content] > * > * > [data-blok-heading-level="1"]) {
+  --_blok-gap-top: calc(var(--blok-gap-heading-1-above) - 8.75px);
+  --_blok-gap-bottom: calc(var(--blok-gap-heading-1-below) - 8.75px);
+}
+
+[data-blok-component="header"]:has(> [data-blok-element-content] > [data-blok-heading-level="2"], > [data-blok-element-content] > * > * > [data-blok-heading-level="2"]) {
+  --_blok-gap-top: calc(var(--blok-gap-heading-2-above) - 8px);
+  --_blok-gap-bottom: calc(var(--blok-gap-heading-2-below) - 9.184px);
+}
+
+[data-blok-component="header"]:has(> [data-blok-element-content] > :is([data-blok-heading-level="3"], [data-blok-heading-level="4"], [data-blok-heading-level="5"], [data-blok-heading-level="6"]), > [data-blok-element-content] > * > * > :is([data-blok-heading-level="3"], [data-blok-heading-level="4"], [data-blok-heading-level="5"], [data-blok-heading-level="6"])) {
+  --_blok-gap-top: calc(var(--blok-gap-heading-3-above) - 7.75px);
+  --_blok-gap-bottom: calc(var(--blok-gap-heading-3-below) - 8.75px);
+}
+
+[data-blok-component="list"],
+[data-blok-component="toggle"] {
+  --_blok-gap-top: calc(var(--blok-gap-list-above) - 9.5px);
+  --_blok-gap-bottom: calc(var(--blok-gap-list-below) - 9.5px);
+}
+
+/* The bar runs the height of the quote's lines, as in Notion: the space is to the bar. */
+[data-blok-component="quote"] {
+  --_blok-gap-top: var(--blok-gap-quote-above);
+  --_blok-gap-bottom: var(--blok-gap-quote-below);
+}
+
+[data-blok-component="callout"] {
+  --_blok-gap-top: var(--blok-gap-callout-above);
+  --_blok-gap-bottom: var(--blok-gap-callout-below);
+}
+
+[data-blok-component="code"] {
+  --_blok-gap-top: var(--blok-gap-code-above);
+  --_blok-gap-bottom: var(--blok-gap-code-below);
+}
+
+/* The line sits in the middle of the divider's 6px padding. */
+[data-blok-component="divider"] {
+  --_blok-gap-top: calc(var(--blok-gap-divider-above) - 6px);
+  --_blok-gap-bottom: calc(var(--blok-gap-divider-below) - 6px);
+}
+
+[data-blok-component="table"] {
+  --_blok-gap-top: var(--blok-gap-table-above);
+  --_blok-gap-bottom: var(--blok-gap-table-below);
+}
+
+[data-blok-component="image"] {
+  --_blok-gap-top: var(--blok-gap-media-above);
+  --_blok-gap-bottom: var(--blok-gap-media-below);
+}
+
+/* On the page Notion rounds a block's height up to a whole pixel; the image tool
+   measures the rest (observeSlot). Nested blocks are not rounded. */
+[data-blok-component="image"]:not([data-blok-nested-blocks] *) > [data-blok-element-content] > [data-blok-tool="image"] {
+  padding-bottom: var(--_blok-image-slot, 0px);
+}
+
+[data-blok-component="video"],
+[data-blok-component="audio"],
+[data-blok-component="embed"] {
+  --_blok-gap-top: var(--blok-gap-media-above);
+  --_blok-gap-bottom: var(--blok-gap-media-below);
+}
+
+/* The caption's line ends 0.125px under the point the media space runs to. */
+[data-blok-component="video"]:has(.blok-video-caption:not(:empty)) {
+  --_blok-gap-bottom: calc(var(--blok-gap-media-below) - 0.125px);
+}
+
+[data-blok-component="file"] {
+  --_blok-gap-top: var(--blok-gap-file-above);
+  --_blok-gap-bottom: var(--blok-gap-file-below);
+}
+
+/* The tab strip's first line sits 0.5px in. */
+[data-blok-component="tabs"] {
+  --_blok-gap-top: calc(var(--blok-gap-card-above) - 0.5px);
+  --_blok-gap-bottom: var(--blok-gap-card-below);
+}
+
+[data-blok-component="stub"] {
+  --_blok-gap-top: var(--blok-gap-card-above);
+  --_blok-gap-bottom: var(--blok-gap-card-below);
+}
+
+/* The title's line sits 3.8px into its 40px row. Below, the database keeps its own
+   21px: the hidden "New" row and the scroll track. Not measured in Notion. */
+[data-blok-component="database"] {
+  --_blok-gap-top: calc(var(--blok-gap-card-above) - 3.806px);
+}
+
+[data-blok-component="bookmark"] {
+  --_blok-gap-top: var(--blok-gap-bookmark-above);
+  --_blok-gap-bottom: var(--blok-gap-bookmark-below);
+}
+
+/* 4px list padding, then each entry's 6px padding and its line's half-leading */
+[data-blok-component="table_of_contents"] {
+  --_blok-gap-top: calc(var(--blok-gap-contents-above) - 10.25px);
+  --_blok-gap-bottom: calc(var(--blok-gap-contents-below) - 11.486px);
+}
+
+/* Nested, Notion ends the list 0.15px nearer the next block (measured). */
+[data-blok-nested-blocks] > [data-blok-component="table_of_contents"] {
+  --_blok-gap-bottom: calc(var(--blok-gap-contents-below) - 11.635px);
+}
+
+/* With no headings to list, the block is 3px tighter at each end. */
+[data-blok-component="table_of_contents"]:has(> [data-blok-element-content] > [data-empty]) {
+  --_blok-gap-top: calc(var(--blok-gap-contents-above) - 3px - 10.25px);
+  --_blok-gap-bottom: calc(var(--blok-gap-contents-below) - 3px - 11.635px);
+}
+
+[data-blok-component="page"] {
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 1.886px);
+  --_blok-gap-bottom: calc(var(--blok-gap-page-link-below) - 1.5px);
+}
+
+/* Only with columns in it: an empty column list draws nothing and takes no room. */
+[data-blok-component="column_list"]:has([data-blok-column] [data-blok-element]) {
+  --_blok-gap-top: var(--blok-gap-columns-padding);
+  --_blok-gap-bottom: var(--blok-gap-columns-padding);
+}
+
+/* Rule 3. */
+/* block-neighbors.ts marks a holder by the block above it: a sibling selector
+   would restyle every following block whenever one is added or moved. */
+:is([data-blok-component="list"], [data-blok-component="toggle"])[data-blok-follows="list"] {
+  margin-top: calc(var(--blok-gap-list-row) - var(--blok-gap-list-below) - var(--blok-gap-list-above));
+}
+
+[data-blok-component="page"][data-blok-follows="page"] {
+  margin-top: calc(var(--blok-gap-page-link-row) - var(--blok-gap-page-link-below) - var(--blok-gap-page-link-above));
+}
+
+/* ─── Containers ───
+   Inside a container the pairs are the page's pairs. What changes is the edge:
+   where the first child starts and where the block after the container starts. */
+
+/* Toggle and toggle heading: the first child sits 4.5px under the title line,
+   plus its own space above. After the last child, 6px more than its own space below. */
+/* Only while open: a closed toggle's empty children box would fold the two margins into 0.5px. */
+[data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children]:not([aria-hidden="true"]) {
+  margin-top: var(--_blok-gap-toggle-kids-top);
+  margin-bottom: var(--_blok-gap-toggle-kids-bottom);
+}
+
+[data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children]:not([aria-hidden="true"]) {
+  margin-top: calc(-1 * var(--_blok-gap-toggle-heading-kids));
+  margin-bottom: var(--_blok-gap-toggle-heading-kids);
+}
+
+/* A toggle, page link or list item first in a toggle closes up 4px more. */
+[data-blok-toggle-children] > :is([data-blok-component="toggle"], [data-blok-component="page"], [data-blok-component="list"]):first-child {
+  margin-top: var(--_blok-gap-first-in-toggle);
+}
+
+/* A toggle or page link last in a toggle does not add the 6px. Its margin folds
+   into the children box's -2px, so it carries both. */
+[data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > :is([data-blok-component="toggle"], [data-blok-component="page"]):last-child {
+  margin-bottom: var(--_blok-gap-last-in-toggle);
+}
+
+/* A toggle whose last child is a list item: the next list item or toggle closes up
+   to that child (11px), with no 6px. */
+:is([data-blok-component="list"], [data-blok-component="toggle"])[data-blok-follows="list-tail"] {
+  margin-top: var(--_blok-gap-after-list-in-toggle);
+}
+
+/* Callout: a heading on the callout's first line, or right under it, has no extra
+   space above; one further down keeps it. */
+[data-blok-component="callout"] [data-blok-nested-blocks] > :is([data-blok-component="header"]:first-child, [data-blok-component="header"]:nth-child(2)):has(> [data-blok-element-content] > [data-blok-heading-level="1"], > [data-blok-element-content] > * > * > [data-blok-heading-level="1"]) {
+  --_blok-gap-top: 0.75px;
+}
+
+[data-blok-component="callout"] [data-blok-nested-blocks] > :is([data-blok-component="header"]:first-child, [data-blok-component="header"]:nth-child(2)):has(> [data-blok-element-content] > [data-blok-heading-level="2"], > [data-blok-element-content] > * > * > [data-blok-heading-level="2"]) {
+  --_blok-gap-top: 1.5px;
+}
+
+[data-blok-component="callout"] [data-blok-nested-blocks] > :is([data-blok-component="header"]:first-child, [data-blok-component="header"]:nth-child(2)):has(> [data-blok-element-content] > [data-blok-heading-level="3"], > [data-blok-element-content] > * > * > [data-blok-heading-level="3"]) {
+  --_blok-gap-top: 1.25px;
+}
+
+/* Column: a heading on top of a column sits like a paragraph. */
+[data-blok-column] [data-blok-nested-blocks] > [data-blok-component="header"]:first-child:has(> [data-blok-element-content] > [data-blok-heading-level="1"], > [data-blok-element-content] > * > * > [data-blok-heading-level="1"]) {
+  --_blok-gap-top: 0.75px;
+}
+
+[data-blok-column] [data-blok-nested-blocks] > [data-blok-component="header"]:first-child:has(> [data-blok-element-content] > [data-blok-heading-level="2"], > [data-blok-element-content] > * > * > [data-blok-heading-level="2"]) {
+  --_blok-gap-top: 1.5px;
+}
+
+[data-blok-column] [data-blok-nested-blocks] > [data-blok-component="header"]:first-child:has(> [data-blok-element-content] > [data-blok-heading-level="3"], > [data-blok-element-content] > * > * > [data-blok-heading-level="3"]) {
+  --_blok-gap-top: 1.25px;
+}

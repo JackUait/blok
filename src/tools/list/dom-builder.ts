@@ -465,7 +465,9 @@ export const createMarker = (style: ListItemStyle, depth: number): HTMLElement =
     // The number inherits the item's font size, so its gutter is expressed in
     // the same em: 0.6875em is the historical 11px at a 16px item.
     marker.style.paddingInlineEnd = '0.6875em';
-    marker.style.minWidth = 'fit-content';
+    // 1.875em = 30px at a 16px item: the text starts there, as in Notion. A long number grows past it.
+    marker.style.minWidth = '1.875em';
+    marker.style.boxSizing = 'border-box';
   } else {
     const bulletChar = getBulletCharacter(depth);
 
@@ -482,7 +484,8 @@ export const createMarker = (style: ListItemStyle, depth: number): HTMLElement =
      * `line-height: 1` makes the marker's line box exactly 1.5em of the ITEM
      * font — the same box `leading-[1.5]` gives the content cell.
      */
-    marker.className = twMerge(marker.className, 'w-[1em] text-center flex justify-center');
+    // 1.25em of the 1.5em glyph: the text starts 30px in at a 16px item, as in Notion.
+    marker.className = twMerge(marker.className, 'w-[1.25em] text-center flex justify-center');
     marker.style.paddingInlineStart = 'calc(1em / 24)';
     marker.style.paddingInlineEnd = 'calc(13em / 24)';
     marker.style.fontSize = '1.5em';

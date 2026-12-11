@@ -8,11 +8,11 @@
  * project's mobile breakpoint (651px, matching the `not-mobile` variant).
  */
 [data-blok-columns] {
-  /* Gutter width matches Notion: min(32px, 4vw) — a constant 32px on wide
-   * viewports, tracking 4vw on narrower ones. The gap stays the same for two,
+  /* Gutter width: 46px between column boxes, measured in Notion 2026-12-11
+   * (CLAUDE.md "Block gap rules"); it tracks 4vw on narrow viewports. The gap stays the same for two,
    * three, four or more columns. In editing mode the resizer flex items carry
    * this width; in read-only the container's column-gap does. */
-  --blok-column-gutter: min(2rem, 4vw);
+  --blok-column-gutter: min(46px, 4vw);
 }
 
 [data-blok-columns] > [data-blok-element] {

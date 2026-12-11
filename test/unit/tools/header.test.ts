@@ -1648,20 +1648,16 @@ describe('Header Tool - Notion-matching typography', () => {
     expect(element.className).toContain('text-lg');
   });
 
-  it('H2 uses mt-[26px] top margin matching Notion (1.1em × 24px = 26.4px)', () => {
-    const options = createHeaderOptions({ text: 'Test', level: 2 });
+  // The holder carries the gap around a heading (block-gaps.css). A margin on the
+  // heading itself would add to that gap.
+  it.each([1, 2, 3, 4, 5, 6])('H%i has no vertical margin class', (level) => {
+    const options = createHeaderOptions({ text: 'Test', level });
     const header = new Header(options);
     const element = header.render();
+    const classes = element.className.split(/\s+/);
 
-    expect(element.className).toContain('mt-[26px]');
-  });
-
-  it('H3 uses mt-5 top margin matching Notion (1em × 20px = 20px)', () => {
-    const options = createHeaderOptions({ text: 'Test', level: 3 });
-    const header = new Header(options);
-    const element = header.render();
-
-    expect(element.className).toContain('mt-5');
+    expect(classes.filter((name) => /^-?m[tby]-/.test(name))).toStrictEqual([]);
+    expect(classes).toContain('m-0');
   });
 
   it('H1 uses font-semibold (600) to match Notion heading font-weight: 600', () => {
@@ -1672,15 +1668,5 @@ describe('Header Tool - Notion-matching typography', () => {
 
     expect(classes).toContain('font-semibold');
     expect(classes).not.toContain('font-bold');
-  });
-
-  it('H1 uses mb-px (1px) to match Notion heading margin-bottom: 1px', () => {
-    const options = createHeaderOptions({ text: 'Test', level: 1 });
-    const header = new Header(options);
-    const element = header.render();
-    const classes = element.className.split(/\s+/);
-
-    expect(classes).toContain('mb-px');
-    expect(classes).not.toContain('mb-1');
   });
 });

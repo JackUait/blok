@@ -40,6 +40,7 @@ import { createRedactorTouchHandler } from './uiControllers/handlers/touch';
 import { ToggleShortcuts } from '../../tools/toggle/toggle-shortcuts';
 import { ANNOTATION_ATTR } from '../../shared/annotation-mark';
 import { EQUATION_SOURCE_ATTR } from '../../shared/equation-mark';
+import { watchBlockNeighbors } from '../utils/block-neighbors';
 
 /**
  * Classes that hide an empty, focused block's placeholder while the toolbox is open.
@@ -107,6 +108,8 @@ export class UI extends Module<UINodes> {
    * Controllers for UI state management
    */
   private keyboardController: KeyboardController | null = null;
+  /** Stops marking holders by the block above them (block-neighbors.ts). */
+  private stopBlockNeighbors: (() => void) | null = null;
   private gestureController: GestureController | null = null;
   private selectionController: SelectionController | null = null;
   private blockHoverController: BlockHoverController | null = null;
@@ -294,6 +297,7 @@ export class UI extends Module<UINodes> {
     });
     this.keyboardController.state = this.Blok;
     this.keyboardController.setRedactorElement(this.nodes.redactor);
+    this.stopBlockNeighbors = watchBlockNeighbors(this.nodes.redactor);
     this.keyboardController.setWrapperElement(this.nodes.wrapper);
 
     this.gestureController = new GestureController({
@@ -633,6 +637,8 @@ export class UI extends Module<UINodes> {
    */
   public destroy(): void {
     this.toggleShortcuts?.unregister();
+    this.stopBlockNeighbors?.();
+    this.stopBlockNeighbors = null;
     this.loading?.destroy();
     this.loading = null;
     this.nodes.holder.innerHTML = '';

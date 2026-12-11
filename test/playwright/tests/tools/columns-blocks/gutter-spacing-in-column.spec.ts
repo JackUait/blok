@@ -34,17 +34,17 @@ test.describe('column gutter matches Notion spacing', () => {
     });
   };
 
-  test('gutter is 32px on wide viewports (two columns)', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 800 });
+  test('gutter is 46px on wide viewports, as measured in Notion (two columns)', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 800 });
     await seedColumns(page, 2);
 
     const box = await page.getByTestId('column-resizer').first().boundingBox();
 
-    expect(box?.width).toBeCloseTo(32, 0);
+    expect(box?.width).toBeCloseTo(46, 0);
   });
 
-  test('every gutter is 32px regardless of column count (four columns)', async ({ page }) => {
-    await page.setViewportSize({ width: 1024, height: 800 });
+  test('every gutter is 46px regardless of column count (four columns)', async ({ page }) => {
+    await page.setViewportSize({ width: 1400, height: 800 });
     await seedColumns(page, 4);
 
     const resizers = page.getByTestId('column-resizer');
@@ -55,7 +55,7 @@ test.describe('column gutter matches Notion spacing', () => {
     );
 
     for (const width of widths) {
-      expect(width).toBeCloseTo(32, 0);
+      expect(width).toBeCloseTo(46, 0);
     }
   });
 

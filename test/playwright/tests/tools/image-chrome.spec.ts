@@ -129,7 +129,9 @@ test('hover shows the toolbar in the top corner of the image even with room abov
   expect(bar.y - fig.y).toBeCloseTo(8, 0);
   expect(fig.x + fig.width - (bar.x + bar.width)).toBeCloseTo(8, 0);
 
-  await imageBlock(page).getByRole('textbox').click();
+  // An empty caption is hidden, as in Notion: the caption button opens it and puts the caret in it.
+  await imageBlock(page).locator('[data-action="caption-toggle"]').click();
+  await expect(imageBlock(page).getByRole('textbox')).toBeFocused();
   await page.keyboard.press('Escape');
 
   await expect(imageBlock(page)).toHaveAttribute('data-blok-selected', 'true');

@@ -46,7 +46,6 @@ describe('shared tool classes mutants', () => {
         'px-3',
         'pt-[var(--blok-callout-padding-block,12px)]',
         'pb-[var(--blok-callout-padding-block,12px)]',
-        'my-1',
         'flex',
         'items-start',
         'gap-1.5',
@@ -93,7 +92,7 @@ describe('shared tool classes mutants', () => {
     });
 
     it('gives the wrapper only the block layout, and the card the box', () => {
-      expect(CODE_WRAPPER_CLASSES).toStrictEqual(['flex', 'flex-col', 'my-2']);
+      expect(CODE_WRAPPER_CLASSES).toStrictEqual(['flex', 'flex-col']);
       expect(CODE_CARD_CLASSES).toStrictEqual([
         'flex',
         'flex-col',
@@ -133,8 +132,9 @@ describe('shared tool classes mutants', () => {
 
   describe('divider', () => {
     it('puts the spacing and line box on the wrapper, not the rule', () => {
-      expect(DIVIDER_WRAPPER_CLASSES).toStrictEqual(['py-3', 'leading-[1px]']);
-      expect(DIVIDER_RULE_CLASSES).not.toContain('py-3');
+      expect(DIVIDER_WRAPPER_CLASSES).toStrictEqual(['py-1.5', 'px-0.5', 'leading-[1px]']);
+      expect(DIVIDER_RULE_CLASSES).not.toContain('py-1.5');
+      expect(DIVIDER_RULE_CLASSES).not.toContain('px-0.5');
     });
 
     it('draws only a top border, and names the theme variable directly', () => {
@@ -164,12 +164,11 @@ describe('shared tool classes mutants', () => {
   });
 
   describe('toggle', () => {
-    it('gives the wrapper its block padding hooks', () => {
+    // No vertical margin: the holder carries the gap between blocks (block-gaps.css).
+    it('gives the wrapper its block padding hooks and no vertical margin', () => {
       expect(TOGGLE_WRAPPER_CLASSES).toStrictEqual([
         'pt-[var(--blok-block-padding-top,7px)]',
         'pb-[var(--blok-block-padding-bottom,7px)]',
-        'mt-[2px]',
-        'mb-px',
       ]);
     });
 
@@ -188,8 +187,8 @@ describe('shared tool classes mutants', () => {
       ]);
     });
 
-    it('indents the children container', () => {
-      expect(TOGGLE_CHILDREN_CLASSES).toStrictEqual(['ps-7']);
+    it('indents the children container 32px, 2px past the title text', () => {
+      expect(TOGGLE_CHILDREN_CLASSES).toStrictEqual(['ps-8']);
     });
 
     it('leaves the contenteditable focus-ring suppression at the call site', () => {

@@ -199,7 +199,9 @@ test.describe('Table of contents block', () => {
       window.scrollTo(0, window.scrollY + bottom - 40);
     }, TOC);
     const read = page.locator('[data-blok-id="intro-3"]');
-    const topOf = async (): Promise<number> => Math.round((await read.boundingBox())?.y ?? Number.NaN);
+    // Unrounded: the browser scrolls in whole pixels, so a block of fractional height
+    // can leave the text up to a pixel off, and rounding would flip on that.
+    const topOf = async (): Promise<number> => (await read.boundingBox())?.y ?? Number.NaN;
 
     await expect(read).toBeInViewport();
     const before = await topOf();
@@ -211,7 +213,7 @@ test.describe('Table of contents block', () => {
     });
     await expect(entries(page)).toHaveCount(2);
 
-    expect(await topOf()).toBe(before);
+    expect(Math.abs(await topOf() - before)).toBeLessThan(1);
   });
 
   test('arrow keys walk the entries', async ({ page }) => {

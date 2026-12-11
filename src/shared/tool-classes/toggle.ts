@@ -9,8 +9,6 @@
 export const TOGGLE_WRAPPER_CLASSES: readonly string[] = [
   'pt-[var(--blok-block-padding-top,7px)]',
   'pb-[var(--blok-block-padding-bottom,7px)]',
-  'mt-[2px]',
-  'mb-px',
 ];
 
 /**
@@ -37,4 +35,5 @@ export const TOGGLE_CONTENT_CLASSES: readonly string[] = [
 ];
 
 /** Indent on the container holding a toggle's child blocks. */
-export const TOGGLE_CHILDREN_CLASSES: readonly string[] = ['ps-7'];
+/** Children start 2px past the title text (30px), as in Notion. */
+export const TOGGLE_CHILDREN_CLASSES: readonly string[] = ['ps-8'];

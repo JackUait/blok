@@ -26,8 +26,6 @@ export const PARAGRAPH_CLASSES: readonly string[] = [
    */
   'text-[length:var(--blok-paragraph-font-size,inherit)]',
   'leading-[1.5]',
-  'mt-px',
-  'mb-px',
   '[&>p:first-of-type]:mt-0',
   '[&>p:last-of-type]:mb-0',
 ];

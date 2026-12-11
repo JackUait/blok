@@ -728,7 +728,7 @@ describe('ImageTool — renderSettings (block settings menu)', () => {
 
   it('caption item toggles captionVisible and reflects current state via isActive', () => {
     const block = createMockBlock();
-    const tool = new ImageTool(createOptions({ url: 'u' }, {}, block));
+    const tool = new ImageTool(createOptions({ url: 'u', caption: 'hi' }, {}, block));
     const root = tool.render();
     let items = tool.renderSettings() as unknown[];
     let caption = items.find((i) => (i as { name?: string }).name === 'image-caption') as {
@@ -1146,7 +1146,7 @@ describe('ImageTool — caption toggle', () => {
   afterEach(() => vi.restoreAllMocks());
 
   it('caption-toggle flips captionVisible and updates data-caption', () => {
-    const tool = new ImageTool(createOptions({ url: 'u' }));
+    const tool = new ImageTool(createOptions({ url: 'u', caption: 'hi' }));
     const root = tool.render();
     expect(root.getAttribute('data-caption')).toBe('on');
     root.querySelector<HTMLButtonElement>('[data-action="caption-toggle"]')?.click();
@@ -1155,6 +1155,45 @@ describe('ImageTool — caption toggle', () => {
     root.querySelector<HTMLButtonElement>('[data-action="caption-toggle"]')?.click();
     expect(root.getAttribute('data-caption')).toBe('on');
     expect(tool.save().captionVisible).toBe(true);
+  });
+
+  it('an empty caption stays closed and its button is not active, as in Notion', () => {
+    const tool = new ImageTool(createOptions({ url: 'u' }));
+    const root = tool.render();
+    const items = tool.renderSettings() as Array<{ name?: string; isActive?: boolean }>;
+
+    expect(root.querySelector('.blok-image-caption-row')?.hasAttribute('data-caption-open')).toBe(false);
+    expect(items.find((i) => i.name === 'image-caption')?.isActive).toBe(false);
+    expect(root.querySelector('[data-action="caption-toggle"]')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('the caption button opens an empty caption and puts the caret in it', () => {
+    const tool = new ImageTool(createOptions({ url: 'u' }));
+    const root = tool.render();
+
+    document.body.appendChild(root);
+    root.querySelector<HTMLButtonElement>('[data-action="caption-toggle"]')?.click();
+
+    const caption = root.querySelector<HTMLElement>('.blok-image-caption');
+
+    expect(caption?.closest('.blok-image-caption-row')?.hasAttribute('data-caption-open')).toBe(true);
+    expect(caption).toHaveFocus();
+    expect(tool.save().captionVisible).not.toBe(false);
+    root.remove();
+  });
+
+  it('an opened caption left empty closes again', () => {
+    const tool = new ImageTool(createOptions({ url: 'u' }));
+    const root = tool.render();
+
+    document.body.appendChild(root);
+    root.querySelector<HTMLButtonElement>('[data-action="caption-toggle"]')?.click();
+    const caption = root.querySelector<HTMLElement>('.blok-image-caption');
+
+    caption?.blur();
+
+    expect(caption?.closest('.blok-image-caption-row')?.hasAttribute('data-caption-open')).toBe(false);
+    root.remove();
   });
 
   it('keeps the alt pill when the caption is hidden', () => {
@@ -3400,7 +3439,7 @@ describe('ImageTool — paper and graphite', () => {
   });
 
   it('a re-render of the same picture keeps its tones at once and reads no pixels again', async () => {
-    const { root } = renderRenderedImage();
+    const { root } = renderRenderedImage({ caption: 'hi' });
 
     root.querySelector('img')?.dispatchEvent(new Event('load'));
     await flush();
@@ -3477,3 +3516,44 @@ describe('ImageTool — paper and graphite', () => {
   });
 });
 
+
+describe('ImageTool — whole-pixel slot, as Notion draws a page', () => {
+  const observed: Array<{ cb: ResizeObserverCallback; target: Element }> = [];
+  let OriginalResizeObserver: typeof ResizeObserver;
+
+  beforeAll(() => {
+    OriginalResizeObserver = window.ResizeObserver;
+    window.ResizeObserver = class MockRO {
+      private readonly cb: ResizeObserverCallback;
+      constructor(cb: ResizeObserverCallback) { this.cb = cb; }
+      observe(target: Element): void { observed.push({ cb: this.cb, target }); }
+      unobserve(): void {}
+      disconnect(): void {}
+    };
+  });
+  afterAll(() => {
+    window.ResizeObserver = OriginalResizeObserver;
+  });
+  beforeEach(() => { observed.length = 0; vi.clearAllMocks(); });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('pads a fractional image height up to the next whole pixel', () => {
+    const tool = new ImageTool(createOptions({ url: 'u' }));
+    const root = tool.render();
+    const watcher = observed.find((entry) => entry.target === root);
+
+    watcher?.cb([{ target: root, contentRect: { height: 469.766 } } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+
+    expect(root.style.getPropertyValue('--_blok-image-slot')).toBe('0.234px');
+  });
+
+  it('adds nothing to a whole-pixel height', () => {
+    const tool = new ImageTool(createOptions({ url: 'u' }));
+    const root = tool.render();
+    const watcher = observed.find((entry) => entry.target === root);
+
+    watcher?.cb([{ target: root, contentRect: { height: 470 } } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+
+    expect(root.style.getPropertyValue('--_blok-image-slot')).toBe('0px');
+  });
+});

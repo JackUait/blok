@@ -474,8 +474,8 @@ const listMarkerRules = (tag, style, cycle) => cycle.map((type, index) => {
 
 const LIST_MARKERS = `
 /* List markers for classed output: its item rows carry no marker element. */
-[data-blok-interface=view] ul[data-list-style="unordered"] { padding-inline-start: 27px; }
-[data-blok-interface=view] ol[data-list-style="ordered"] { padding-inline-start: 26px; }
+[data-blok-interface=view] ul[data-list-style="unordered"] { padding-inline-start: 32px; }
+[data-blok-interface=view] ol[data-list-style="ordered"] { padding-inline-start: 32px; }
 ${listMarkerRules('ul', 'unordered', BULLETS)}
 ${listMarkerRules('ol', 'ordered', NUMBERS)}
 `;

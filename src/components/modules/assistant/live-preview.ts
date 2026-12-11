@@ -642,7 +642,7 @@ interface View {
  */
 const TABLE_BORDER = '1px solid var(--blok-table-border)';
 const TABLE_MIN_COL_WIDTH = 50;
-const TABLE_WRAPPER_CLASSES = ['my-2', 'pe-5', 'relative', 'mb-7'];
+const TABLE_WRAPPER_CLASSES = ['pe-5', 'relative'];
 const TABLE_CELL_CLASSES = ['pt-1.5', 'pb-[7px]', 'ps-[9px]', 'pe-2', 'min-h-[2em]', 'outline-hidden', 'leading-none'];
 
 const tableCell = (): { cell: HTMLTableCellElement; text: HTMLElement } => {
@@ -840,6 +840,30 @@ const ordinalsOf = (specs: LineSpec[]): number[] => specs.reduce<number[]>((ordi
   return ordinals;
 }, []);
 
+/**
+ * The mark block-neighbors.ts gives a holder by the block above it, so preview lines
+ * close up like the blocks that replace them.
+ * @param above - the kind of the line above, if any
+ * @param kind - this line's kind
+ */
+const followsMark = (above: Kind | undefined, kind: Kind): string | null =>
+  kind === 'list' && above === 'list' ? 'list' : null;
+
+/** Gives a preview box a real holder's attributes, so block-gaps.css spaces it like the block it stands for. */
+const asHolder = (box: HTMLElement, kind: Kind, above: Kind | undefined): HTMLElement => {
+  const content = document.createElement('div');
+  const mark = followsMark(above, kind);
+
+  box.setAttribute('data-blok-component', kind === 'rewrite' ? 'preview-rewrite' : kind);
+  if (mark !== null) {
+    box.setAttribute('data-blok-follows', mark);
+  }
+  content.setAttribute(DATA_ATTR.elementContent, '');
+  box.append(content);
+
+  return content;
+};
+
 /** The callout tool's markup; its body holds one view per child block, the way its child holders stack. */
 const makeCallout = (spec: LineSpec, t: Translate): View => {
   const dom = buildCalloutDOM({ emoji: spec.emoji ?? '', readOnly: true, addEmojiLabel: '' });
@@ -872,7 +896,9 @@ const makeCallout = (spec: LineSpec, t: Translate): View => {
         const view = makeView(child, ordinals[index], t);
 
         view.sync?.(child);
-        slot.append(view.block);
+        const content = asHolder(slot, child.kind, children[index - 1]?.kind);
+
+        content.append(view.block);
         body.append(slot);
         parts.push({ view, shape: shapes[index] });
       });
@@ -910,11 +936,16 @@ const makeImage = (): View => {
   row.className = 'blok-image-caption-row';
   captionText.className = 'blok-image-caption';
   Object.assign(captionText.style, { outline: 'none', textAlign: 'start' });
-  // The real block's empty caption shows its one-line placeholder; the <br> keeps that line so the hand-off does not jump.
-  captionText.append(document.createElement('br'));
+  // Left empty: like the real block's empty caption, it takes no room (image.css) until words land in it.
   row.append(captionText);
   figure.append(placeholder, row);
   root.append(figure);
+  // The real block on a page rounds its height up to a whole pixel (the image tool's observeSlot).
+  img.addEventListener('load', () => {
+    const height = root.getBoundingClientRect().height - (parseFloat(root.style.paddingBottom) || 0);
+
+    root.style.paddingBottom = `${Math.round((Math.ceil(height - 0.001) - height) * 1000) / 1000}px`;
+  });
 
   return {
     block: root,
@@ -1013,14 +1044,22 @@ function makeView(spec: LineSpec, ordinal: number, t: Translate): View {
 }
 
 /** One block in the preview: slots until its first word, then the real block's markup. */
+/**
+ * A preview line wears a real block's holder attributes, so block-gaps.css gives it the
+ * same space as the block that replaces it, and the hand-off does not jump.
+ */
 class Line {
   public readonly el = document.createElement('div');
+  private readonly content = document.createElement('div');
   private shape = '';
   /** The real block's markup; null while the line still shows slots. */
   private view: View | null = null;
   private readonly spans: HTMLElement[] = [];
 
-  constructor(public spec: LineSpec, private ordinal: number, private readonly t: Translate) {}
+  constructor(public spec: LineSpec, private ordinal: number, private readonly t: Translate) {
+    this.content.setAttribute(DATA_ATTR.elementContent, '');
+    this.el.append(this.content);
+  }
 
   public get pending(): boolean {
     return this.spans.length < landable(this.spec);
@@ -1078,13 +1117,16 @@ class Line {
 
   private draw(): void {
     const { kind, before, after } = this.spec;
+
+    // A rewrite stands in for the block it rewrites, whose own holder keeps the space.
+    this.el.setAttribute('data-blok-component', kind === 'rewrite' ? 'preview-rewrite' : kind);
     const shape = shapeOf(this.spec, this.ordinal);
     // A range rewrite shows the text around the range at once.
     const framed = FRAMED_EMPTY.has(kind) || this.spans.length > 0 || Boolean(before) || Boolean(after);
 
     if (!framed) {
       if (this.view !== null || this.shape !== shape) {
-        this.el.replaceChildren(...makeSlots(kind));
+        this.content.replaceChildren(...makeSlots(kind));
         this.view = null;
       }
       this.shape = shape;
@@ -1096,7 +1138,7 @@ class Line {
     if (!fits) {
       this.view = makeView(this.spec, this.ordinal, this.t);
       this.view.sync?.(this.spec);
-      this.el.replaceChildren(this.view.block);
+      this.content.replaceChildren(this.view.block);
     }
     this.shape = shape;
     this.home(this.view);
@@ -1158,7 +1200,11 @@ class Item {
         return;
       }
       const line = new Line(spec, ordinals[index], this.t);
+      const mark = followsMark(specs[index - 1]?.kind, spec.kind);
 
+      if (mark !== null) {
+        line.el.setAttribute('data-blok-follows', mark);
+      }
       this.root.append(line.el);
       this.lines.push(line);
       line.update(spec, ordinals[index]);

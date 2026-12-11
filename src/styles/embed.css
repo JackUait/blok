@@ -7,8 +7,9 @@
 /* Host-overridable spacing above the embed block (default matches the
    layered `my-2` Tailwind class the tool renders, so default rendering
    is unchanged: 0.5rem = 8px). */
+/* block-gaps.css keeps the space around the block; the token adds to it. */
 [data-blok-tool="embed"] {
-  margin-top: var(--blok-embed-margin-top, 0.5rem);
+  margin-top: var(--blok-embed-margin-top, 0px);
 }
 
 [data-blok-tool="embed"] [data-role="embed-figure"] {

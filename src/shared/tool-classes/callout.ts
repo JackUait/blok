@@ -40,7 +40,6 @@ export const CALLOUT_WRAPPER_CLASSES: readonly string[] = [
    */
   'pt-[var(--blok-callout-padding-block,12px)]',
   'pb-[var(--blok-callout-padding-block,12px)]',
-  'my-1',
   'flex',
   'items-start',
   /** Emoji box to text column: Notion's 6px, so the text starts 45px in. */

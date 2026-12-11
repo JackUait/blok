@@ -155,13 +155,13 @@ describe('shared tool classes', () => {
 
     it('does not vary classes by depth — indentation is not class-driven', () => {
       /**
-       * The editor indents with an inline `margin-left: depth * 27px`; the view
+       * The editor indents with an inline `margin-left: depth * 32px`; the view
        * nests `<ul>`/`<ol>`. Neither uses a depth class, so a depth-varying class
        * factory would be fiction. LIST_INDENT_PER_LEVEL exists so the generated
        * stylesheet can give the nested lists the SAME step.
        */
       expect(classesFor('list', { depth: 0 })).toEqual(classesFor('list', { depth: 3 }));
-      expect(LIST_INDENT_PER_LEVEL).toBe(27);
+      expect(LIST_INDENT_PER_LEVEL).toBe(32);
     });
 
     it('gives checklists their own content classes, without min-w-0', () => {

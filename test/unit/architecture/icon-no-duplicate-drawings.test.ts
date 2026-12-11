@@ -258,6 +258,8 @@ const ALIASES: Readonly<Record<string, { of: string; reason: string }>> = {
   IconEmojiNavBulb20: { of: 'IconEmojiLightbulb20', reason: 'the picker tab shows the same bulb as the emoji set' },
   IconEmojiNavHeart20: { of: 'IconEmojiHeart20', reason: 'the picker tab shows the same heart as the emoji set' },
   IconEmojiNavFlag20: { of: 'IconEmojiFlag20', reason: 'the picker tab shows the same flag as the emoji set' },
+  IconEmojiNavSmile20: { of: 'IconEmojiSmile20', reason: 'the picker tab shows the same smile as the emoji set' },
+  IconEmojiNavSparkles20: { of: 'IconEmojiSparkles20', reason: 'the picker tab shows the same sparkles as the emoji set' },
 };
 
 /** The name an icon is an alias of, or null. */

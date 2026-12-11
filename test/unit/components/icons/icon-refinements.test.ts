@@ -281,7 +281,7 @@ describe('icon refinements', () => {
       // A selection merges sideways, downward or both, so the icon draws no cells.
       expect(svg.querySelector('rect')).toBeNull();
       expect(paths).toHaveLength(1);
-      expect(paths[0].getAttribute('d')).toBe('M10 3v8.5Q9 15 5.25 17M10 11.5Q11 15 14.75 17M6.25 6.75 10 3l3.75 3.75');
+      expect(paths[0].getAttribute('d')).toBe('M10 3v8.5Q9 15 5.25 17M10 11.5Q11 15 14.75 17M6.5 6.5 10 3l3.5 3.5');
     });
 
     it('should draw split as merge turned over: one stem that opens into two square-headed arrows, with no cell frame', () => {

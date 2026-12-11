@@ -190,12 +190,12 @@ button.pg-hp-snippet:hover { background: var(--pghp-hover); }
 .pg-hp-edited[hidden] { display: none; }
 .pg-hp-edited:hover { color: var(--pghp-ink); text-decoration: underline; }
 
-html[data-pg-modality="keyboard"] .pg-hp-back:focus-visible,
-html[data-pg-modality="keyboard"] .pg-hp-entry:focus-visible,
-html[data-pg-modality="keyboard"] .pg-hp-update__open:focus-visible,
-html[data-pg-modality="keyboard"] .pg-hp-snippet:focus-visible,
-html[data-pg-modality="keyboard"] .pg-hp-more:focus-visible,
-html[data-pg-modality="keyboard"] .pg-hp-edited:focus-visible {
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-hp-back)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-hp-entry)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-hp-update__open)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-hp-snippet)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-hp-more)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-hp-edited)) {
   outline: 2px solid var(--pghp-ink);
   outline-offset: 2px;
 }

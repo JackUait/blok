@@ -1,11 +1,10 @@
-// spec: switching between keyboard and mouse restyles only the focus rules' targets
+// spec: switching between keyboard and mouse restyles only the focused element, not every control
 import type { Page } from '@playwright/test';
 
 import type { Blok, OutputData } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { countStyled } from '../helpers/style-trace';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
-import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 
 declare global {
   interface Window {
@@ -14,40 +13,56 @@ declare global {
 }
 
 const HOLDER_ID = 'blok';
-const TABLE_SELECTOR = `${BLOK_INTERFACE_SELECTOR} [data-blok-tool="table"]`;
+const PARAGRAPHS = 150;
+const HOST_CONTROLS = 300;
 
-/** A 40×30 table; returns how many elements the page holds. */
-const createLargeTable = async (page: Page): Promise<number> => {
+/**
+ * Paragraphs that each hold a link, beside a host toolbar of buttons and
+ * [tabindex] nodes: the kinds the focus rules name, in playground numbers.
+ */
+const createControlHeavyPage = async (page: Page): Promise<void> => {
   const data: OutputData = {
-    blocks: [{
-      id: 'tbl',
-      type: 'table',
-      data: { withHeadings: true, content: Array.from({ length: 40 }, () => Array.from({ length: 30 }, () => '')) },
-    }],
+    blocks: Array.from({ length: PARAGRAPHS }, (_, i) => ({
+      id: `p${i}`,
+      type: 'paragraph',
+      data: { text: `Line ${i} with <a href="https://example.com/${i}">a link</a> in it` },
+    })),
   };
 
   await page.setViewportSize({ width: 1400, height: 800 });
-  await page.evaluate(async ({ holder, blocks }) => {
+  await page.evaluate(async ({ holder, blocks, controls }) => {
     if (window.blokInstance) {
       await window.blokInstance.destroy?.();
       window.blokInstance = undefined;
     }
     document.getElementById(holder)?.remove();
+    document.getElementById('host-toolbar')?.remove();
+
+    const toolbar = document.createElement('div');
+
+    toolbar.id = 'host-toolbar';
+    for (let i = 0; i < controls; i++) {
+      const button = document.createElement('button');
+      const chip = document.createElement('span');
+
+      button.textContent = `b${i}`;
+      chip.tabIndex = 0;
+      chip.textContent = `c${i}`;
+      toolbar.append(button, chip);
+    }
+    document.body.appendChild(toolbar);
 
     const container = document.createElement('div');
 
     container.id = holder;
     document.body.appendChild(container);
 
-    const classes = (window as unknown as Record<string, Record<string, unknown>>).Blok;
-    const blok = new window.Blok({ holder, data: blocks, tools: { table: { class: classes.Table } } });
+    const blok = new window.Blok({ holder, data: blocks });
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { holder: HOLDER_ID, blocks: data });
-  await expect(page.locator(TABLE_SELECTOR)).toBeVisible();
-
-  return page.evaluate(() => document.querySelectorAll('*').length);
+  }, { holder: HOLDER_ID, blocks: data, controls: HOST_CONTROLS });
+  await expect(page.locator('[data-blok-element]')).toHaveCount(PARAGRAPHS);
 };
 
 /** The modality input-modality.ts last wrote on <html>. */
@@ -64,12 +79,19 @@ test.beforeEach(async ({ page }) => {
   await gotoTestPage(page);
 });
 
-test.describe('Keyboard and mouse switch', () => {
-  test('a key after a click restyles far fewer elements than the page holds', async ({ page }) => {
-    const elements = await createLargeTable(page);
-    const cell = page.locator('[data-blok-table-cell]').nth(31);
+/**
+ * A switch may restyle the focused element and a few others. A rule whose
+ * subject names a tag, class or attribute next to :focus-visible restyles
+ * every element carrying it instead: 1,000+ here.
+ */
+const SWITCH_BUDGET = 50;
 
-    await cell.click();
+test.describe('Keyboard and mouse switch', () => {
+  test('a key after a click restyles only a handful of elements', async ({ page }) => {
+    await createControlHeavyPage(page);
+    const line = page.locator('[data-blok-element] [contenteditable]').nth(31);
+
+    await line.click();
     await settle(page);
     await expect.poll(() => modality(page)).toBe('pointer');
 
@@ -79,26 +101,48 @@ test.describe('Keyboard and mouse switch', () => {
     });
 
     await expect.poll(() => modality(page)).toBe('keyboard');
-    // A whole-page restyle styles each element several times over (its
-    // pseudo-elements and highlights) and freezes the page.
-    expect(styled).toBeLessThan(elements);
+    expect(styled).toBeLessThan(SWITCH_BUDGET);
   });
 
-  test('a click after a key restyles far fewer elements than the page holds', async ({ page }) => {
-    const elements = await createLargeTable(page);
-    const cell = page.locator('[data-blok-table-cell]').nth(31);
+  test('a click after a key restyles only a handful of elements', async ({ page }) => {
+    await createControlHeavyPage(page);
+    const line = page.locator('[data-blok-element] [contenteditable]').nth(31);
 
-    await cell.click();
+    await line.click();
     await page.keyboard.press('Shift');
     await settle(page);
     await expect.poll(() => modality(page)).toBe('keyboard');
 
     const styled = await countStyled(page, async () => {
-      await cell.click();
+      await line.click();
       await settle(page);
     });
 
     await expect.poll(() => modality(page)).toBe('pointer');
-    expect(styled).toBeLessThan(elements);
+    expect(styled).toBeLessThan(SWITCH_BUDGET);
+  });
+
+  test('a key with the toolbox open restyles only a handful of elements', async ({ page }) => {
+    await createControlHeavyPage(page);
+    const line = page.locator('[data-blok-element] [contenteditable]').nth(31);
+
+    await line.click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('/');
+    await expect(page.locator('[data-blok-popover-opened="true"] [data-blok-popover-item]').first()).toBeVisible();
+    // The opening motion restyles the menu each frame; let it land first.
+    await expect.poll(() => page.evaluate(() => document.getAnimations().length)).toBe(0);
+    // A real pointer gesture would close the menu, so only the attribute flips.
+    await page.evaluate(() => document.documentElement.setAttribute('data-blok-modality', 'pointer'));
+    await settle(page);
+
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.press('Shift');
+      await settle(page);
+    });
+
+    await expect.poll(() => modality(page)).toBe('keyboard');
+    expect(styled).toBeLessThan(SWITCH_BUDGET);
   });
 });

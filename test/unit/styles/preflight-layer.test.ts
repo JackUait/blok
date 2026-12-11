@@ -141,7 +141,7 @@ describe('pointer-modality outline reset', () => {
     expect(
       prelude,
       'text-entry fields are the documented exception: a click into them starts typing, so they keep their ring'
-    ).toContain(':focus-visible:not(:is([contenteditable], input, textarea))');
+    ).toContain(':focus-visible:not(:not(a, area, button, select, summary, iframe, embed, object, audio, video, dialog, [tabindex])):not(:is([contenteditable], input, textarea))');
   });
 
   it('is never nested inside an @layer block', () => {

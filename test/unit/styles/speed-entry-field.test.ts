@@ -44,7 +44,7 @@ describe('audio speed field', () => {
   });
 
   it('rings the number only for the keyboard', () => {
-    expect(css).toContain(`:where(:root:not([data-blok-modality="pointer"])) ${number}:focus-visible`);
+    expect(css).toContain(`:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="${tool}"] :focus-visible:not(:not(.blok-${tool}-controls__speed-readout[role="button"]))`);
   });
 
   it('sizes the field from a hidden copy of its text, with the input laid over it', () => {

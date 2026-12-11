@@ -101,8 +101,10 @@
   The gate leads the selector: inside the element's own :where() it makes Chrome
   restyle the whole page on every keyboard/mouse switch. group-* and peer-* wrap
   it back inside :is(), so use in-* or a plain variant instead.
+  The class sits inside :not(:not()) so a switch restyles only the focused
+  element, not every element with the class. Same specificity.
 */
-@custom-variant focus-visible (:where(:root:not([data-blok-modality="pointer"])) &:focus-visible);
+@custom-variant focus-visible (:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not(&)));
 
 @import './tokens.css';
 @import './colors.css';

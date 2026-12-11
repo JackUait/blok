@@ -2040,11 +2040,11 @@
   outline: none;
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-peek-resize]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-peek-resize])) {
   box-shadow: inset 2px 0 0 var(--blok-focus-ring);
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [dir="rtl"] [data-blok-database-peek-resize]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [dir="rtl"] :focus-visible:not(:not([data-blok-database-peek-resize])) {
   box-shadow: inset -2px 0 0 var(--blok-focus-ring);
 }
 
@@ -3286,7 +3286,7 @@
   background: var(--blok-item-focus-bg);
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-row-pick]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-row-pick])) {
   outline: none;
   box-shadow: inset 0 0 0 2px var(--blok-focus-ring);
 }
@@ -3962,7 +3962,7 @@ button[data-blok-database-board-lane-count]:hover {
 /* notion-motion.md Round 115 "Notion's ring on a menu row": a row with DOM focus shows a 2px ring 2px
    outside it and keeps its tint, while it also holds the cursor: an arrow key moves only the cursor.
    This selector must out-rank the shared inset cursor outline (popover-animation.css) to hide it. */
-:root:not([data-blok-modality="pointer"]) [data-blok-popover][data-blok-popover-custom-class*='blok-database-'] [data-blok-popover-item][data-blok-focused='true']:focus-visible {
+:root:not([data-blok-modality="pointer"]) [data-blok-popover][data-blok-popover-custom-class*='blok-database-'] :focus-visible:not(:not([data-blok-popover-item][data-blok-focused='true'])) {
   outline-color: transparent;
   box-shadow: 0 0 0 2px var(--blok-database-menu-row-ring-gap), 0 0 0 4px var(--blok-focus-ring), 0 0 0 6px var(--blok-database-menu-row-ring-halo);
 }
@@ -4830,12 +4830,12 @@ button[data-blok-database-board-lane-count]:hover {
   height: 16px;
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-list-row]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-list-row])) {
   background-color: var(--blok-database-add-hover-bg);
   box-shadow: 0 0 0 2px var(--blok-database-list-row-ring-gap), 0 0 0 4px var(--blok-database-list-row-ring, var(--blok-focus-ring)), 0 0 0 6px var(--blok-database-list-row-ring-halo);
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-list-row-property][data-editable]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-list-row-property][data-editable])) {
   box-shadow: inset 0 0 0 2px var(--blok-focus-ring);
 }
 
@@ -6146,10 +6146,10 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   height: 16px;
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-layout-section-row]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-layout-section-done]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) button[data-blok-database-layout-group-name]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) button[data-blok-database-layout-pin-name]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-layout-section-row])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-layout-section-done])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not(button[data-blok-database-layout-group-name])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not(button[data-blok-database-layout-pin-name])) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: -2px;
 }
@@ -7354,7 +7354,7 @@ button[data-blok-database-layout-pin-name]:focus-visible {
   outline: none;
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-confirm-action]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-confirm-action])) {
   box-shadow: 0 0 0 2px var(--blok-bg-primary), 0 0 0 4px var(--blok-focus-ring), 0 0 0 6px var(--blok-bg-primary);
 }
 
@@ -10535,8 +10535,8 @@ textarea[data-blok-database-cell-input] {
   }
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-date-remind-option]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-date-setting-option]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-date-remind-option])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-date-setting-option])) {
   outline: none;
   background-color: var(--blok-item-focus-bg);
 }
@@ -13798,7 +13798,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-panel-close]:hover,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-panel-close]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-panel-close])) {
   background-color: var(--blok-database-panel-close-hover-bg);
 }
 
@@ -14725,7 +14725,7 @@ button[data-blok-database-table-group-count]:hover {
 
 [data-blok-database-panel-row]:hover:not(:disabled),
 [data-blok-database-panel-row][data-active],
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-panel-row]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-panel-row])) {
   background-color: var(--blok-database-table-header-hover-bg);
 }
 
@@ -15268,7 +15268,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-layout-tile]:hover:not(:disabled),
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-layout-tile]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-layout-tile])) {
   background-color: var(--blok-database-table-header-hover-bg);
 }
 
@@ -15697,7 +15697,7 @@ button[data-blok-database-table-group-count]:hover {
 }
 
 [data-blok-database-color-rule-delete]:hover:not(:disabled),
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-color-rule-delete]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-color-rule-delete])) {
   background-color: var(--blok-database-table-header-hover-bg);
 }
 
@@ -15891,7 +15891,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-color-setting-value]:hover:not(:disabled),
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-color-setting-value]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-color-setting-value])) {
   background-color: var(--blok-database-table-header-hover-bg);
 }
 
@@ -15927,7 +15927,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-color-swatch]:hover,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-color-swatch]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-color-swatch])) {
   background-color: var(--blok-database-table-header-hover-bg);
 }
 
@@ -16216,7 +16216,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-filter-rule] > [data-blok-database-filter-rule-button]:hover:not(:disabled),
 [data-blok-database-filter-rule] > [data-blok-database-filter-rule-button][data-popover-open],
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-filter-rule] > [data-blok-database-filter-rule-button]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-filter-rule] > :focus-visible:not(:not([data-blok-database-filter-rule-button])) {
   background-color: var(--blok-database-sort-button-hover-bg);
 }
 
@@ -16355,7 +16355,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-sort-row] > [data-blok-database-panel-row]:not([data-blok-database-sort-remove]):hover:not(:disabled),
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-sort-row] > [data-blok-database-panel-row]:not([data-blok-database-sort-remove]):focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-sort-row] > :focus-visible:not(:not([data-blok-database-panel-row]:not([data-blok-database-sort-remove]))) {
   background-color: var(--blok-database-sort-button-hover-bg);
 }
 
@@ -19947,7 +19947,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline: none;
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-chart-hit]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-chart-hit])) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: -2px;
 }
@@ -19991,7 +19991,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   filter: grayscale(1);
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-chart-legend-entry]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-chart-legend-entry])) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 1px;
 }
@@ -20105,8 +20105,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-color: var(--blok-database-hover-bg);
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-drilldown-close]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-drilldown-open]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-drilldown-close])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-drilldown-open])) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 1px;
 }
@@ -20233,9 +20233,9 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   outline: none;
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-group-modal-search]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-group-modal-more]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-group-modal-close]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-group-modal-search])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-group-modal-more])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-group-modal-close])) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 1px;
 }
@@ -20435,9 +20435,9 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   color: var(--blok-database-table-muted-text);
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-feed-title]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-feed-more]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-feed-see-more]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-feed-title])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-feed-more])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-feed-see-more])) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 2px;
 }
@@ -20590,10 +20590,10 @@ button[data-blok-database-feed-reaction]:hover,
   block-size: 20px;
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-feed-react]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-feed-more-actions]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-feed-reaction]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-feed-add-reaction]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-feed-react])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-feed-more-actions])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-feed-reaction])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-feed-add-reaction])) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 1px;
 }
@@ -20680,7 +20680,7 @@ button[data-blok-database-feed-reaction]:hover,
   background-color: var(--blok-database-hover-bg);
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-feed-comments-summary]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-feed-comments-summary])) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 1px;
 }
@@ -22826,8 +22826,8 @@ button[data-blok-database-feed-reaction]:hover,
   outline: none;
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-map-add-pin]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-map-no-place-row]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-map-add-pin])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-map-no-place-row])) {
   box-shadow: inset 0 0 0 2px var(--blok-focus-ring);
 }
 
@@ -22906,8 +22906,8 @@ button[data-blok-database-feed-reaction]:hover,
   background-color: var(--blok-database-hover-bg);
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-place-current]:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-database-place-result]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-place-current])),
+:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-database-place-result])) {
   box-shadow: inset 0 0 0 2px var(--blok-focus-ring);
 }
 

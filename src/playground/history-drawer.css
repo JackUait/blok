@@ -250,15 +250,15 @@
 .pg-history__button--primary:hover { background: var(--pgh-ink); opacity: 0.88; }
 .pg-history__button:disabled { cursor: default; opacity: 0.5; }
 
-html[data-pg-modality="keyboard"] .pg-history-button:focus-visible,
-html[data-pg-modality="keyboard"] .pg-history__row:focus-visible,
-html[data-pg-modality="keyboard"] .pg-history__button:focus-visible,
-html[data-pg-modality="keyboard"] .pg-history-note__toggle:focus-visible,
-html[data-pg-modality="keyboard"] .pg-history__group-button:focus-visible,
-html[data-pg-modality="keyboard"] .pg-history__option:focus-visible,
-html[data-pg-modality="keyboard"] .pg-history__mark:focus-visible,
-html[data-pg-modality="keyboard"] .pg-history__more:focus-visible,
-html[data-pg-modality="keyboard"] .pg-history__tab:focus-visible {
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-history-button)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-history__row)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-history__button)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-history-note__toggle)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-history__group-button)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-history__option)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-history__mark)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-history__more)),
+html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-history__tab)) {
   outline: 2px solid var(--pgh-ink);
   outline-offset: 2px;
 }

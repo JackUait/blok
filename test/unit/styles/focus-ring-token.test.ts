@@ -101,7 +101,7 @@ describe('focus rings read --blok-focus-ring', () => {
   it('the popover cursor ring waits for keyboard navigation', () => {
     const css = stripComments(readMainCss());
     const ringRules = [ ...css.matchAll(/([^{}]+)\{([^{}]*)\}/g) ]
-      .filter(([ , selector, body ]) => /\[data-blok-popover-item\]\[data-blok-focused='true'\]/.test(selector) && /outline\s*:\s*2px/.test(body));
+      .filter(([ , selector, body ]) => /\[data-blok-focused='true'\]:not\(:not\(\[data-blok-popover-item\]\)\)/.test(selector) && /outline\s*:\s*2px/.test(body));
 
     expect(ringRules.length).toBeGreaterThan(0);
     ringRules.forEach(([ , selector ]) => {

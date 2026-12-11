@@ -423,12 +423,13 @@
   Reaches `outline` only. A box-shadow or border-color ring must carry the
   modality guard in its own selector. Text-entry fields are the law's exception.
 
-  The target lists focusable kinds instead of any element. A bare :focus-visible
-  target makes Chrome restyle every element below each time the modality or
-  [data-blok-top-layer] changes: hundreds of ms on a large table. The list misses
-  a scroll box reached by Tab, which has nothing to mark it.
+  The target lists focusable kinds, so a scroll box reached by Tab keeps its ring.
+  The list sits inside :not(:not()) on purpose: Chrome then restyles only the
+  focused element when the modality flips. As :is(...):focus-visible it restyles
+  every button, link and [tabindex] on the page instead (600+ on the playground).
+  Same specificity either way. modality-gate-invalidation-law.test.ts.
 */
 :root[data-blok-modality="pointer"] :is([data-blok-interface], [data-blok-popover], [data-blok-top-layer])
-  :is(a, area, button, select, summary, iframe, embed, object, audio, video, dialog, [tabindex]):focus-visible:not(:is([contenteditable], input, textarea)) {
+  :focus-visible:not(:not(a, area, button, select, summary, iframe, embed, object, audio, video, dialog, [tabindex])):not(:is([contenteditable], input, textarea)) {
   outline: none !important;
 }

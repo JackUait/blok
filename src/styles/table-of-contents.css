@@ -80,7 +80,7 @@
   color: var(--blok-text-primary);
 }
 
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-toc] [data-blok-toc-link]:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-toc] :focus-visible:not(:not([data-blok-toc-link])) {
   outline: none;
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }

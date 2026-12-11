@@ -1,18 +1,21 @@
 /**
- * The keyboard/mouse switch must not restyle the whole page.
+ * The keyboard/mouse switch must restyle only the focused element.
  *
  * input-modality.ts flips `data-blok-modality` on <html> on every key and
- * pointer gesture. Chrome then restyles only the elements its invalidation
- * sets name. Two selector shapes make that set "every element" (measured on a
- * 100×30 table: ~300ms per switch, against ~0.4ms for a good rule):
+ * pointer gesture (the playground flips `data-pg-modality`). Chrome then
+ * restyles the elements its invalidation sets name. Measured in Chrome 159:
  *
+ * - A subject whose only top-level part is `:focus-visible` (or `:focus`)
+ *   restyles just the focused element. Narrow it inside `:not(:not(...))`,
+ *   which Chrome leaves out of the set and which keeps the same specificity:
+ *   `:focus-visible:not(:not(button, [tabindex]))`.
+ * - The same subject with a tag, class, id or attribute restyles EVERY element
+ *   that carries it, focused or not: 600+ elements per switch on the playground.
  * - The attribute inside `:is()`/`:where()` on the subject itself, as in
- *   `.x:focus-visible:where(:root:not([data-blok-modality=pointer]) *)`. Write
- *   `:where(:root:not([data-blok-modality=pointer])) .x:focus-visible` instead.
- *   Tailwind's `group-*` and `peer-*` wrap the variant in `:is(... *)`, so they
- *   always hit this.
- * - A subject with no class, id, tag or attribute, as in a bare
- *   `:focus-visible`.
+ *   `.x:focus-visible:where(:root:not([data-blok-modality=pointer]) *)`,
+ *   restyles the whole page. Tailwind's `group-*` and `peer-*` do this.
+ * - A subject with no focus pseudo-class (`:has()`, a sibling of the focused
+ *   one) has no such shortcut: it needs a feature, or it restyles the page.
  *
  * One such rule anywhere is enough, so every sheet and every compiled class is
  * checked.
@@ -28,6 +31,8 @@ const REPO_ROOT = resolve(__dirname, '../../..');
 const SRC_ROOT = join(REPO_ROOT, 'src');
 const STYLES_ENTRY = join(SRC_ROOT, 'styles/main.css');
 const GATE = 'data-blok-modality';
+const PLAYGROUND_GATE = 'data-pg-modality';
+const PLAYGROUND_PAGE = join(REPO_ROOT, 'index.html');
 const CLASS_FILE = /\.(ts|tsx|vue|html)$/;
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 
@@ -109,15 +114,32 @@ const hasFeature = (compound: string): boolean => {
   });
 };
 
-/** Why a selector would restyle the whole page on a modality switch, or null. */
+/** The compound with its `:not()` groups and pseudo-elements taken out. */
+const outsideNot = (compound: string): string =>
+  dropFunctional(dropFunctional(compound, /:not\(/), /::[\w-]+\(/).replace(/::[\w-]+/g, '');
+
+const FOCUS_ONLY = /^(?::focus(?:-visible)?)+$/;
+const TOP_LEVEL_FOCUS = /:focus(?:-visible)?(?![-\w(])/;
+
+/** Why a selector would restyle more than the focused element on a modality switch, or null. */
+const isGated = (text: string): boolean => text.includes(GATE) || text.includes(PLAYGROUND_GATE);
+
 const whyWholePage = (complex: string): string | null => {
-  if (!complex.includes(GATE)) {
+  if (!isGated(complex)) {
     return null;
   }
   const subject = subjectOf(complex);
 
-  if (subject.includes(GATE)) {
+  if (isGated(subject)) {
     return 'gate inside the subject';
+  }
+  const bare = outsideNot(subject);
+
+  if (FOCUS_ONLY.test(bare)) {
+    return null;
+  }
+  if (TOP_LEVEL_FOCUS.test(dropFunctional(bare, /::?[\w-]+\(/))) {
+    return 'focus subject with more than :focus-visible: move the rest into :not(:not(...))';
   }
 
   return hasFeature(subject) ? null : 'featureless subject';
@@ -151,11 +173,20 @@ describe('modality gate invalidation law', () => {
 
     expect(whyWholePage(`.x:focus-visible:where(${gate} *)`)).toBe('gate inside the subject');
     expect(whyWholePage(`.x:is(:where(${gate}) :where(.group):focus-visible *)`)).toBe('gate inside the subject');
-    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :focus-visible:not(:is(input, textarea))`)).toBe('featureless subject');
-    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :is(:focus, *):focus-visible`)).toBe('featureless subject');
-    expect(whyWholePage(`:where(${gate}) .x:focus-visible`)).toBeNull();
-    expect(whyWholePage(`:where(${gate}) .focus-visible\\:\\[\\&\\>span\\]:focus-visible > .y`)).toBeNull();
-    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :is(a, button, [tabindex]):focus-visible:not(:is(input, textarea))`)).toBeNull();
+    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :is(:focus, *):focus-visible`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
+    expect(whyWholePage(`:where(${gate}) .x:focus-visible`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
+    expect(whyWholePage(`:where(${gate}) button[data-x]:focus-visible`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
+    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :is(a, button, [tabindex]):focus-visible:not(:is(input, textarea))`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
+    expect(whyWholePage(`html[data-pg-modality="keyboard"] .x:focus-visible::-webkit-slider-thumb`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
+    expect(whyWholePage(`:where(${gate}) .x:has(.y:focus-visible)`)).toBeNull();
+    expect(whyWholePage(`:where(${gate}) :has(.y:focus-visible)`)).toBe('featureless subject');
+    expect(whyWholePage(`:where(${gate}) .x:focus-visible ~ .y`)).toBeNull();
+    expect(whyWholePage(`:where(${gate}) .x:focus-visible ~ :focus-visible`)).toBeNull();
+    expect(whyWholePage(`:where(${gate}) :focus-visible:not(:not(.x))`)).toBeNull();
+    expect(whyWholePage(`:where(${gate}) [data-y] > :focus-visible:not(:not(button[data-x]))`)).toBeNull();
+    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :focus-visible:not(:not(a, button, [tabindex])):not(:is(input, textarea))`)).toBeNull();
+    expect(whyWholePage(`html[data-pg-modality="keyboard"] :focus-visible:not(:not(.x))::-webkit-slider-thumb`)).toBeNull();
+    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :focus-visible:not(:is(input, textarea))`)).toBeNull();
     expect(whyWholePage(`:root:not([${GATE}="pointer"]) [data-blok-keyboard-navigated] [data-blok-popover-item][data-blok-focused='true']`)).toBeNull();
     expect(whyWholePage('.x:focus-visible')).toBeNull();
   });
@@ -166,6 +197,13 @@ describe('modality gate invalidation law', () => {
       .flatMap(file => offendersIn(readFileSync(file, 'utf-8'), relative(REPO_ROOT, file)));
 
     expect(offenders).toEqual([]);
+  });
+
+  it('keeps the playground page off the whole page', () => {
+    const styles = [ ...readFileSync(PLAYGROUND_PAGE, 'utf-8').matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g) ].map(([ , css ]) => css);
+
+    expect(styles.length).toBeGreaterThan(0);
+    expect(styles.flatMap(css => offendersIn(css, 'index.html'))).toEqual([]);
   });
 
   it('keeps every compiled focus-visible class off the whole page', async () => {

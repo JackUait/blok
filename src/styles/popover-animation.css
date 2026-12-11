@@ -127,8 +127,10 @@
 }
 
 /* The cursor fill shows on open; the ring waits for a navigation key
-   (data-blok-keyboard-navigated, stamped by PopoverDesktop.onFlip). */
-:root:not([data-blok-modality="pointer"]) [data-blok-keyboard-navigated] [data-blok-popover-item][data-blok-focused='true'] {
+   (data-blok-keyboard-navigated, stamped by PopoverDesktop.onFlip).
+   The item attribute sits in :not(:not()) so a modality switch restyles only
+   the focused row, not every row. */
+:root:not([data-blok-modality="pointer"]) [data-blok-keyboard-navigated] [data-blok-focused='true']:not(:not([data-blok-popover-item])) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: -2px;
 }

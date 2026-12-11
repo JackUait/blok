@@ -347,8 +347,8 @@
   background: var(--blok-video-control-bg-hover);
   border-color: var(--blok-video-buffered);
 }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-error-state__upload:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-retry:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :focus-visible:not(:not(.blok-video-error-state__upload)),
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :focus-visible:not(:not(.blok-video-retry)) {
   outline: none;
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }
@@ -741,7 +741,7 @@
   background: var(--blok-video-thumb);
   box-shadow: var(--blok-video-thumb-shadow);
 }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__seek:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :focus-visible:not(:not(.blok-video-controls__seek)) {
   box-shadow: 0 0 0 3px var(--blok-video-focus-ring);
 }
 
@@ -855,7 +855,7 @@
   color: var(--blok-video-control-fg);
 }
 [data-blok-tool="video"] .blok-video-controls__menu-row:active { transform: scale(0.985); }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__menu-row:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :focus-visible:not(:not(.blok-video-controls__menu-row)) {
   outline: none;
   background: var(--blok-video-control-bg-hover);
   box-shadow: inset 0 0 0 1.5px var(--blok-video-focus-ring);
@@ -1051,7 +1051,7 @@
   color: var(--blok-video-control-fg);
 }
 [data-blok-tool="video"] .blok-video-controls__speed-preset:active { transform: translateX(-50%) scale(0.92); }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__speed-preset:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :focus-visible:not(:not(.blok-video-controls__speed-preset)) {
   outline: none;
   color: var(--blok-video-control-fg);
   box-shadow: inset 0 0 0 1.5px var(--blok-video-focus-ring);
@@ -1366,9 +1366,9 @@
 [data-blok-tool="video"] .blok-video-controls__time { cursor: pointer; }
 
 /* keyboard focus rings */
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__btn:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__center:focus-visible,
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__time:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :focus-visible:not(:not(.blok-video-controls__btn)),
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :focus-visible:not(:not(.blok-video-controls__center)),
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :focus-visible:not(:not(.blok-video-controls__time)) {
   outline: none;
   box-shadow: 0 0 0 2px var(--blok-video-focus-ring);
 }
@@ -1416,7 +1416,7 @@
 }
 [data-blok-tool="video"] .blok-video-controls__ctx-item + .blok-video-controls__ctx-item { margin-top: var(--blok-menu-row-gap); }
 [data-blok-tool="video"] .blok-video-controls__ctx-item:hover { background: var(--blok-item-hover-bg); }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__ctx-item:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :focus-visible:not(:not(.blok-video-controls__ctx-item)) {
   outline: none;
   background: var(--blok-item-hover-bg);
   box-shadow: inset 0 0 0 2px var(--blok-focus-ring);
@@ -1850,7 +1850,7 @@
 /* Sound is a tile only where the corner card has no room for the mute button. */
 [data-blok-tool="video"] .blok-video-controls__tile[data-action="tile-sound"] { display: none; }
 [data-blok-tool="video"] .blok-video-inner[data-tier="tiny"] .blok-video-controls__tile[data-action="tile-sound"] { display: grid; }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] .blok-video-controls__tile:focus-visible {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="video"] :focus-visible:not(:not(.blok-video-controls__tile)) {
   outline: none;
   box-shadow: inset 0 0 0 1.5px var(--blok-video-focus-ring);
 }

@@ -836,7 +836,7 @@ describe('Edit property list after Escape on a submenu (Round 94)', () => {
 // (after Escape from its submenu or a keyboard pick in it) shows a 2px blue ring 2px outside the row.
 // Only while it also holds the cursor: an arrow key moves the cursor but leaves DOM focus behind.
 describe('database menu row with keyboard focus (Round 115)', () => {
-  const ROW = ":root:not([data-blok-modality=\"pointer\"]) [data-blok-popover][data-blok-popover-custom-class*='blok-database-'] [data-blok-popover-item][data-blok-focused='true']:focus-visible";
+  const ROW = ":root:not([data-blok-modality=\"pointer\"]) [data-blok-popover][data-blok-popover-custom-class*='blok-database-'] :focus-visible:not(:not([data-blok-popover-item][data-blok-focused='true']))";
   const LIGHT = ':where([data-blok-popover])';
 
   it('paints the blue ring 2px outside the row, over a 2px gap', () => {

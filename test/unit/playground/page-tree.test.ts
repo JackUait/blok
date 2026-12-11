@@ -429,6 +429,6 @@ describe('page tree styles', () => {
   });
 
   it('shows a focus ring only after keyboard use', () => {
-    expect(css).toMatch(/html\[data-pg-modality="keyboard"\][^{]*\.pg-tree-link:focus-visible/);
+    expect(css).toMatch(/html\[data-pg-modality="keyboard"\][^{]*:focus-visible:not\(:not\(\.pg-tree-link\)\)/);
   });
 });

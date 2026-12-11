@@ -1064,7 +1064,8 @@ export class Table implements BlockTool {
     // A table rendered hidden (inside a collapsed toggle) measures 0px columns.
     // That is no width: a new column built from it gets 0px, which normalize
     // rejects, dropping every width. Leave it unset and measure again next time.
-    if (this.model.initialColWidth === undefined || this.model.initialColWidth <= 0) {
+    // A stored value is the document's and is kept as it is.
+    if (this.model.initialColWidth === undefined) {
       const widths = this.model.colWidths ?? readPixelWidths(gridEl);
       const measured = widths.length > 0 ? computeInitialColWidth(widths) : 0;
 

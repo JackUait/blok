@@ -91,4 +91,52 @@ describe('Backspace after a collapsed toggle', () => {
     ]);
     expect(isOpen(root, 't')).toBe('false');
   });
+
+  it('a joined line\'s children stay outside the collapsed toggle, in the line\'s place', async () => {
+    booted = await bootExact([
+      { id: 't', type: 'toggle', data: { text: 'T' }, content: ['k'] },
+      P('k', 'kid', 't'),
+      { id: 'x', type: 'paragraph', data: { text: 'x' }, content: ['m'] },
+      P('m', 'milk', 'x'),
+      P('z', 'after'),
+    ]);
+    const { root } = booted;
+
+    const { after } = await expectExactUndo(booted, () => backspaceAtStart(root, 'x'));
+
+    expect(after.saved).toEqual([
+      expect.objectContaining({ id: 't', data: { text: [{ text: 'Tx' }] } }),
+      expect.objectContaining({ id: 'k', parent: 't' }),
+      expect.not.objectContaining({ parent: expect.anything() }),
+      expect.not.objectContaining({ parent: expect.anything() }),
+    ]);
+    expect(after.saved.map(block => (block as { id: string }).id)).toEqual(['t', 'k', 'm', 'z']);
+    expect(root.querySelector('[data-blok-id="m"]')?.classList.contains('hidden')).toBe(false);
+    expect(isOpen(root, 't')).toBe('false');
+  });
+
+  it('inside a callout, the children take the joined line\'s place among its siblings', async () => {
+    booted = await bootExact([
+      { id: 'co', type: 'callout', data: {}, content: ['t', 'x', 'z'] },
+      { id: 't', type: 'toggle', data: { text: 'T' }, content: ['k'], parent: 'co' },
+      P('k', 'kid', 't'),
+      { id: 'x', type: 'paragraph', data: { text: 'x' }, content: ['m', 'n'], parent: 'co' },
+      P('m', 'milk', 'x'),
+      P('n', 'bread', 'x'),
+      P('z', 'after', 'co'),
+    ]);
+    const { root } = booted;
+
+    const { after } = await expectExactUndo(booted, () => backspaceAtStart(root, 'x'));
+
+    expect(after.saved).toEqual([
+      expect.objectContaining({ id: 'co', content: ['t', 'm', 'n', 'z'] }),
+      expect.objectContaining({ id: 't', parent: 'co' }),
+      expect.objectContaining({ id: 'k', parent: 't' }),
+      expect.objectContaining({ id: 'm', parent: 'co' }),
+      expect.objectContaining({ id: 'n', parent: 'co' }),
+      expect.objectContaining({ id: 'z', parent: 'co' }),
+    ]);
+    expect(root.querySelector('[data-blok-id="m"]')?.classList.contains('hidden')).toBe(false);
+  });
 });

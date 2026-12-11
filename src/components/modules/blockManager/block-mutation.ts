@@ -29,7 +29,8 @@ import { getBlockNestingDepth } from '../drag/utils/depthUtils';
 import { derivedDataKeys } from './derived-data-keys';
 import type { BlockFactory } from './factory';
 import type { BlockHierarchy } from './hierarchy';
-import { hideUnderCollapsedParent } from './new-block-placement';
+import { hideUnderCollapsedParent, isHiddenByCollapsedParent } from './new-block-placement';
+import { findOwn } from '../../utils/own-element';
 import type { BlockRepository } from './repository';
 import type { BlockDidMutated, BlockOperationsDependencies, OperationsContext } from './operations-context';
 import type { BlocksStore, DerivedSource, PlannedConvert } from './types';
@@ -1666,6 +1667,14 @@ export class BlockMutation {
            * the subsequent promote step is a no-op.
            */
           const childIdsToReparent = [...(liveMerged?.contentIds ?? [])];
+          // A collapsed target would hide them, so they stay outside in the
+          // merged block's place, one level up.
+          const targetCollapsed = findOwn(liveTarget.holder, '[data-blok-toggle-open="false"]') !== null
+            || liveTarget.contentIds.some(id => {
+              const child = this.repository.getBlockById(id);
+
+              return child !== undefined && isHiddenByCollapsedParent(child);
+            });
 
           // One Yjs transaction = one undo entry: target data, the children's new
           // parent, and the source's removal. The reparent must write Yjs itself:
@@ -1676,11 +1685,15 @@ export class BlockMutation {
               this.dependencies.YjsManager.updateBlockData(liveTarget.id, key, value);
             }
 
-            for (const childId of childIdsToReparent) {
+            // Lifted ones go last first: each lands at the end of the merged block's run.
+            const ordered = targetCollapsed ? [...childIdsToReparent].reverse() : childIdsToReparent;
+            const newParentId = targetCollapsed ? liveMerged?.parentId ?? null : liveTarget.id;
+
+            for (const childId of ordered) {
               const childBlock = this.repository.getBlockById(childId);
 
               if (childBlock !== undefined) {
-                this.ctx.parentWriter(childBlock, liveTarget.id);
+                this.ctx.parentWriter(childBlock, newParentId);
               }
             }
 

@@ -278,6 +278,14 @@ const ROWS: Row[] = [
     caret: ['tg', 'Innerxtail'],
   },
   {
+    name: 'root: a line joined into a collapsed toggle leaves its children outside, in its place',
+    blocks: [toggle('tg', 'Inner', ['hid'], false), p('hid', 'hidden', 'tg'), p('cur', 'tail', undefined, ['kid']), p('kid', 'child', 'cur'), p('z', 'after')],
+    at: 'cur',
+    key: 'Backspace',
+    after: ['tg:toggle:Innertail:root', 'hid:paragraph:hidden:tg', 'kid:paragraph:child:root', 'z:paragraph:after:root'],
+    caret: ['tg', 'Innerxtail'],
+  },
+  {
     name: 'root: a line with text after columns joins the last column line',
     blocks: [...columns(undefined), p('cur', 'tail')],
     at: 'cur',

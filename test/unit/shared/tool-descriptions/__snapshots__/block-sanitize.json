@@ -17,6 +17,7 @@
       "sub": {},
       "mark": "[fn preserveColorStyles]",
       "span": "[fn preserveInlineSpan]",
+      "time": "[fn preserveDateMention]",
       "img": {
         "src": true,
         "alt": true,
@@ -43,7 +44,8 @@
       "sup": {},
       "sub": {},
       "mark": "[fn preserveColorStyles]",
-      "span": "[fn preserveInlineSpan]"
+      "span": "[fn preserveInlineSpan]",
+      "time": "[fn preserveDateMention]"
     },
     "isToggleable": false,
     "anchor": false,
@@ -65,7 +67,8 @@
       "sup": {},
       "sub": {},
       "mark": "[fn preserveColorStyles]",
-      "span": "[fn preserveInlineSpan]"
+      "span": "[fn preserveInlineSpan]",
+      "time": "[fn preserveDateMention]"
     }
   },
   "toggle": {
@@ -85,7 +88,8 @@
       "sup": {},
       "sub": {},
       "mark": "[fn preserveColorStyles]",
-      "span": "[fn preserveInlineSpan]"
+      "span": "[fn preserveInlineSpan]",
+      "time": "[fn preserveDateMention]"
     }
   },
   "callout": {
@@ -108,7 +112,8 @@
       "sup": {},
       "sub": {},
       "mark": "[fn preserveColorStyles]",
-      "span": "[fn preserveInlineSpan]"
+      "span": "[fn preserveInlineSpan]",
+      "time": "[fn preserveDateMention]"
     }
   },
   "code": {
@@ -187,7 +192,8 @@
       "sup": {},
       "sub": {},
       "mark": "[fn preserveColorStyles]",
-      "span": "[fn preserveInlineSpan]"
+      "span": "[fn preserveInlineSpan]",
+      "time": "[fn preserveDateMention]"
     },
     "schema": "plaintext",
     "deletedProperties": "plaintext",
@@ -233,6 +239,7 @@
       "sub": {},
       "mark": "[fn mark]",
       "span": "[fn preserveInlineSpan]",
+      "time": "[fn preserveDateMention]",
       "ul": true,
       "ol": true,
       "li": {

@@ -1,5 +1,6 @@
 import { COLOR_PRESETS } from '../color-presets';
 import { PAGE_REFERENCE_ATTR } from '../page-reference';
+import { DATE_MENTION_ATTR } from '../date-mention';
 import { EQUATION_SOURCE_ATTR } from '../equation-mark';
 import { ANNOTATION_ATTR, ANNOTATION_SUBTITLE_ATTR } from '../annotation-mark';
 import type { InlineNode } from './inline-tree';
@@ -250,7 +251,7 @@ const walk = (roots: InlineNode[], rootMarks: RichTextMarks, out: RichTextSegmen
       out.push(withMarks({ embed: { equation: { expression: attrs[EQUATION_SOURCE_ATTR] } } }, marksOf(layer)));
     } else if (tag === 'mark') {
       descend(node.children, layer, readMarkStyle(attrs));
-    } else if (OPAQUE_TAGS.has(tag)) {
+    } else if (OPAQUE_TAGS.has(tag) || (tag === 'time' && attrs[DATE_MENTION_ATTR] !== undefined)) {
       out.push(withMarks({ embed: { html: node.outerHtml } }, marksOf(layer)));
     } else {
       descend(node.children, layer, { [`tag:${tag}`]: sortedRecord(attrs) });

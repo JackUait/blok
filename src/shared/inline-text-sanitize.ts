@@ -12,6 +12,7 @@ import type { SanitizerConfig } from '../../types';
 import type { TagConfig } from '../../types/configs/sanitizer-config';
 import { ANNOTATION_ATTR, ANNOTATION_SUBTITLE_ATTR } from './annotation-mark';
 import { EQUATION_SOURCE_ATTR } from './equation-mark';
+import { preserveDateMention } from './date-mention';
 import { preservePageReferenceAnchor } from './page-reference';
 
 /**
@@ -148,4 +149,5 @@ export const INLINE_TEXT_SANITIZE = {
   sub: {},
   mark: preserveColorStyles,
   span: preserveInlineSpan,
+  time: preserveDateMention,
 } as unknown as SanitizerConfig;

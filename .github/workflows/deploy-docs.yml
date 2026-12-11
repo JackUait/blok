@@ -223,6 +223,10 @@ jobs:
           node docs/scripts/assemble-site.mjs --next next.tgz --out site --sources site-sources.json
           cp CHANGELOG.md site/CHANGELOG.md
 
+      # Every deploy carries the IndexNow key, so it is live when a release pings.
+      - name: Write IndexNow key file
+        run: node scripts/indexnow.mjs --write-key site
+
       # The release snapshot at the root was audited when it was built. This
       # audits the /next/ build by the snapshot rules: noindex pages, a canonical
       # only onto a root page that exists, no hreflang, no markdown mirror, and
@@ -394,3 +398,29 @@ jobs:
           name: live-docs-report
           path: live-docs-report.json
           if-no-files-found: ignore
+
+  # Only a release changes the root pages; /next/ is noindex. So only a release
+  # pings, and only once the live check proved the new root is served.
+  indexnow:
+    name: Ping IndexNow
+    runs-on: ubuntu-latest
+    needs: seo-smoke
+    if: >-
+      ${{ !cancelled()
+      && needs.seo-smoke.result == 'success'
+      && !inputs.dry_run
+      && (github.event_name == 'release' || inputs.release_tag != '') }}
+    timeout-minutes: 5
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      - name: Ping IndexNow
+        run: node scripts/indexnow.mjs --ping

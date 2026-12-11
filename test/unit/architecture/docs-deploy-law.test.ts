@@ -92,6 +92,17 @@ const RELEASE_GATED_JOBS: Record<string, string> = {
     'accepts `skipped` so content still ships.',
 };
 
+/**
+ * Jobs after the deploy that run only for a release, with the reason. They are
+ * not upstream of the build, so a skip never blocks a CI deploy.
+ */
+const POST_DEPLOY_RELEASE_JOBS: Record<string, string> = {
+  indexnow:
+    'Tells IndexNow engines (Bing, Yandex and others) which root pages changed. Only a release ' +
+    'changes the root; a main push changes /next/, which is noindex. Pinging unchanged pages on ' +
+    'every push is what IndexNow asks sites not to do.',
+};
+
 const getJob = (id: string): Job => {
   const job = workflow.jobs[id];
 
@@ -186,7 +197,13 @@ describe('docs deploy law — reachable without a release', () => {
       releaseGated,
       'a job gated on `release` blocks every CI deploy unless it is listed in ' +
         'RELEASE_GATED_JOBS with the reason it is release-only',
-    ).toEqual(Object.keys(RELEASE_GATED_JOBS).sort());
+    ).toEqual([...Object.keys(RELEASE_GATED_JOBS), ...Object.keys(POST_DEPLOY_RELEASE_JOBS)].sort());
+  });
+
+  it('carries a non-empty reason for every post-deploy release job', () => {
+    for (const [id, reason] of Object.entries(POST_DEPLOY_RELEASE_JOBS)) {
+      expect(reason.trim(), `${id} must state why it runs only for a release`).not.toBe('');
+    }
   });
 
   it('carries a non-empty reason for every release-gated job', () => {
@@ -457,6 +474,30 @@ describe('docs deploy law — every deploying build is audited', () => {
   });
 });
 
+describe('docs deploy law — IndexNow after a release', () => {
+  const KEY_STEP = `node scripts/indexnow.mjs --write-key ${ARTIFACT_ROOT}`;
+
+  it('puts the key file into every artifact before it is verified and uploaded', () => {
+    // The key must stay live between releases, or the next ping fails with 403.
+    const writeKey = stepIndex(buildSteps, (step) => step.run?.includes(KEY_STEP) ?? false);
+
+    expect(writeKey, 'the build no longer writes the IndexNow key file').toBeGreaterThan(-1);
+    expect(writeKey).toBeGreaterThan(stepIndex(buildSteps, (step) => step.run?.includes('assemble-site.mjs --next') ?? false));
+    expect(writeKey).toBeLessThan(stepIndex(buildSteps, (step) => step.name === 'Verify deploy artifact'));
+  });
+
+  it('pings only after the live site is verified, and never on a dry run', () => {
+    const job = getJob('indexnow');
+
+    expect(job.needs).toBe('seo-smoke');
+    expect(job.if).toContain("needs.seo-smoke.result == 'success'");
+    expect(job.if).toContain('!inputs.dry_run');
+    expect(job.if).toMatch(/github\.event_name == 'release'/);
+    expect(job.if).toContain('inputs.release_tag');
+    expect(job.steps?.some((step) => step.run === 'node scripts/indexnow.mjs --ping')).toBe(true);
+  });
+});
+
 describe('docs deploy law — non-vacuity floor', () => {
   // Guards against a workflow rename, a YAML parse that returns an empty
   // document, or a build job stripped down to nothing.
@@ -465,6 +506,7 @@ describe('docs deploy law — non-vacuity floor', () => {
       'build',
       'deploy',
       'docs-tests',
+      'indexnow',
       'seo-smoke',
       'snapshot',
       'verify-release',

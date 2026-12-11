@@ -1490,6 +1490,11 @@ export class Table implements BlockTool {
 
     this.initialContent = normalized.content;
     this.model.replaceAll(normalized);
+
+    // Only the core block holder draws full width (see rendered()).
+    if (this.block) {
+      this.block.stretched = this.model.stretched;
+    }
     this.idsToPersist = this.api.blocks.isApplyingRemoteChange && lacksTableIds(normalized.content);
 
     const paddedCells = this.api.blocks.isSyncingFromYjs

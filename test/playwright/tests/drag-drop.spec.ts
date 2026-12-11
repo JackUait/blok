@@ -1190,10 +1190,15 @@ test.describe('drag and drop', () => {
       await expect(markerFor('Alpha one')).toHaveText('1.');
       await expect(markerFor('Alpha three')).toHaveText('2.');
 
-      // Destination list absorbs the moved item as the third entry.
+      // The drop point sits right of the content edge, so the moved item nests
+      // under "Bravo two", and its marker shows that depth.
       await expect(markerFor('Bravo one')).toHaveText('1.');
       await expect(markerFor('Bravo two')).toHaveText('2.');
-      await expect(markerFor('Alpha two')).toHaveText('3.');
+      await expect(markerFor('Alpha two')).toHaveText('a.');
+
+      const saved = await page.evaluate(async () => window.blokInstance?.save());
+
+      expect(saved?.blocks.find(block => block.id === 'a2')?.parent).toBe('b2');
     });
 
     test('should preserve depth of deeply nested children when dragging parent subtree', async ({ page }) => {

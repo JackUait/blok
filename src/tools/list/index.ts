@@ -84,6 +84,9 @@ export class ListItem implements BlockTool {
    */
   private wasStructurallyNested = false;
 
+  /** The parent this item was last placed under, to tell a move from a parent rebuilt in place. */
+  private placedParentId: string | null = null;
+
   private blockId?: string;
 
   constructor({ data, config, api, readOnly, block }: BlockToolConstructorOptions<ListItemData, ListItemConfig>) {
@@ -255,6 +258,7 @@ export class ListItem implements BlockTool {
   }
 
   public rendered(): void {
+    this.placedParentId = this.parentBlockId();
     // Seed the structural-nesting flag from the loaded tree so the first move
     // after render can distinguish a structural outdent from a flat drag.
     const structuralDepth = this.getStructuralListDepth();
@@ -286,6 +290,18 @@ export class ListItem implements BlockTool {
   }
 
   public moved(event: IndexMoveEvent): void {
+    try {
+      this.applyMove(event);
+    } finally {
+      this.placedParentId = this.parentBlockId();
+    }
+  }
+
+  private parentBlockId(): string | null {
+    return this.blockId === undefined ? null : this.api.blocks.getById(this.blockId)?.parentId ?? null;
+  }
+
+  private applyMove(event: IndexMoveEvent): void {
     // A horizontal drag-to-indent supplies the pointer-resolved drop depth. It is
     // authoritative — the drop must land at the depth the indicator previewed, not
     // the neighbour auto-resolution — so honor it directly (still clamped to the
@@ -312,8 +328,12 @@ export class ListItem implements BlockTool {
       // (parentId/contentIds) and emits BlockMoved. Derive depth from the tree
       // and sync the flat carriers (margin + data.depth + marker) so rendering,
       // numbering and serialization stay correct. An item that was nested and is
-      // now at root (structuralDepth === null) outdented to depth 0.
-      const derivedDepth = structuralDepth ?? 0;
+      // now at root (structuralDepth === null) outdented to depth 0. A parent
+      // rebuilt as another tool (same parent block) did not move the item: its
+      // depth stays, as a reload of the same data shows it.
+      const parentId = this.parentBlockId();
+      const parentRebuilt = parentId !== null && parentId === this.placedParentId;
+      const derivedDepth = structuralDepth ?? (parentRebuilt ? this.getDepth() : 0);
 
       this.adjustDepthTo(derivedDepth);
       this.updateMarkerForDepth(derivedDepth, this._data.style);
@@ -818,3 +838,4 @@ export class ListItem implements BlockTool {
 }
 
 export type { ListItemConfig, ListItemData };
+

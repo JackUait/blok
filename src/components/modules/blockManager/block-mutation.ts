@@ -879,6 +879,13 @@ export class BlockMutation {
       }
     }
 
+    // A list item's list children took their depth from it, so the document
+    // never held it. Once it is no longer a list, that depth is their own data:
+    // it is written here, inside this step, so undo, redo and a reload keep it.
+    if (liveBlock.name === 'list' && newTool !== 'list') {
+      newBlock.contentIds.forEach((childId) => this.keepListChildDepth(childId));
+    }
+
     this.ctx.assertHierarchyInvariantInDev('replace');
 
     return newBlock;
@@ -1382,6 +1389,23 @@ export class BlockMutation {
       toIndex: report.toIndex,
       [INDEX_MOVE_NEIGHBOURS]: neighbours,
     });
+  }
+
+  /**
+   * A list child of a block that stopped being a list: its depth, which came
+   * from the parent, becomes its own data, written in this step, and the child
+   * is redrawn against its new parent.
+   * @param childId - the child to keep
+   */
+  private keepListChildDepth(childId: string): void {
+    const child = this.repository.getBlockById(childId);
+    const depth: unknown = child?.preservedData.depth;
+
+    if (child?.name !== 'list' || typeof depth !== 'number') return;
+    this.dependencies.YjsManager.updateBlockData(child.id, 'depth', depth);
+    const index = this.repository.getBlockIndex(child);
+
+    child.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, [REPARENT_IN_PLACE]: true });
   }
 
   /**

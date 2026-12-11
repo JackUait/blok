@@ -427,7 +427,9 @@ export class ListItem implements BlockTool {
       neighbours,
     });
 
-    if (currentDepth !== targetDepth) {
+    // A drop may set the structural parent before this runs, so getDepth()
+    // already reads the new depth while the indent and bullet still show the old.
+    if (currentDepth !== targetDepth || (this._data.depth ?? 0) !== targetDepth) {
       this.adjustDepthTo(targetDepth);
       // adjustDepthTo only updates margin + data-depth. The marker glyph is
       // depth-derived (unordered bullets •/◦/▪ and ordered a./i. formatting),

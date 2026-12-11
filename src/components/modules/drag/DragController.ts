@@ -1326,6 +1326,8 @@ export class DragController extends Module {
     // with dropDepth > 0 are re-homed under the preceding block at dropDepth-1.
     if (newParentId === null) {
       this.applyStructuralDropDepth(reparentedBlocks, dropDepth, movedBlockIds, affectedParentIds, reparentedListIds);
+    } else if (!isMultiBlockDrag) {
+      this.nestDeeperInListParent(sourceBlock, newParentId, dropDepth, movedBlockIds, affectedParentIds, reparentedListIds);
     }
 
     // A list item derives its nesting depth from its position in the block tree.
@@ -1444,6 +1446,48 @@ export class DragController extends Module {
       }));
 
     return resolveStructuralParent(movedBlock.name === 'list', dropDepth, preceding);
+  }
+
+  /**
+   * A list item dropped inside its own list parent, deeper than that parent's
+   * children, nests under the item above, as the same drop at the root does.
+   * Without this only the item's indent moves: the tree, and so the saved
+   * depth and undo, never see the change.
+   * @param block - the dragged block
+   * @param parentId - the parent the drop resolved to
+   * @param dropDepth - the visual depth the drop indicator showed
+   * @param movingIds - ids of the moving group (skipped as anchors)
+   * @param affectedParentIds - accumulator of parents to notify afterwards
+   * @param reparentedListIds - accumulator of list items whose parent changed
+   */
+  private nestDeeperInListParent(
+    block: Block,
+    parentId: string,
+    dropDepth: number,
+    movingIds: Set<string>,
+    affectedParentIds: Set<string>,
+    reparentedListIds: Set<string>
+  ): void {
+    const { BlockManager } = this.Blok;
+    const parent = BlockManager.getBlockById(parentId);
+
+    if (block.name !== 'list' || parent?.name !== 'list' || block.parentId !== parentId) {
+      return;
+    }
+    if (dropDepth <= BlockManager.getBlockDepth(block)) {
+      return;
+    }
+
+    const nestedParentId = this.resolveStructuralParentForDepth(block, dropDepth, movingIds);
+
+    if (nestedParentId === null || nestedParentId === parentId) {
+      return;
+    }
+
+    BlockManager.setBlockParent(block, nestedParentId);
+    affectedParentIds.add(parentId);
+    affectedParentIds.add(nestedParentId);
+    reparentedListIds.add(block.id);
   }
 
   /**

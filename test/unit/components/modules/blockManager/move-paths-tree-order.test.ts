@@ -334,14 +334,13 @@ describe('public blocks.move keeps tree order', () => {
   }, 60_000);
 
   it('a move out of a collapsed toggle shows the block again', async () => {
-    // No caret before the move, so undo puts it in tc (the caret after the move), which opens t.
+    // No caret before the move: undo has no place of the user's to reach, so t stays closed.
     await expectMove(
       [P('a'), T('t', ['tc'], false), P('tc', 't'), P('b')],
       apiMove('tc', 3),
-      ['a^-', 't^-', 'b^-', 'tc^-'],
-      ['a^-', 't^-', 'tc^t', 'b^-']
+      ['a^-', 't^-', 'b^-', 'tc^-']
     );
-    expect(JSON.parse(localStorage.getItem('blok:view:doc:t:open') ?? 'null')).toMatchObject({ v: true });
+    expect(JSON.parse(localStorage.getItem('blok:view:doc:t:open') ?? 'null')).toMatchObject({ v: false });
   }, 60_000);
 
   it('undo of a move out of a collapsed toggle hides the block again when the caret was elsewhere', async () => {

@@ -4056,6 +4056,14 @@ export class UndoHistory {
     const hidden = hiddenAncestors(block, id => BlockManager.getBlockById(id));
 
     if (!openHidden && hidden.length > 0) {
+      // A caret left in hidden text would edit what nobody sees.
+      const selection = window.getSelection();
+      const anchor = selection?.anchorNode ?? null;
+
+      if (anchor !== null && hidden.some(parent => parent.holder.contains(anchor))) {
+        selection?.removeAllRanges();
+      }
+
       return false;
     }
     hidden.reverse().forEach(parent => parent.call('expand'));

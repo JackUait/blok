@@ -399,10 +399,11 @@ export const IconPreview20 = `
 `;
 
 // IconPreview20 struck through: shown only when it has a value.
+// The pupil is solid: the slash covers a ring's whole hole.
 export const IconEyeSlash20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3 10A7.75 7.75 0 0 1 17 10A7.75 7.75 0 0 1 3 10Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="10" cy="10" r="1.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="10" cy="10" r="1.75" fill="currentColor"/>
   <path d="M4 4L16 16" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -830,7 +831,7 @@ export const IconAskAiExplain20 = `
 export const IconEmojiSparkles20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M8.2 6.65Q8.74 11.06 13.15 11.6Q8.74 12.14 8.2 16.55Q7.66 12.14 3.25 11.6Q7.66 11.06 8.2 6.65Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14.05 3.27Q14.32 5.48 16.52 5.75Q14.32 6.02 14.05 8.22Q13.78 6.02 11.58 5.75Q13.78 5.48 14.05 3.27Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14.05 3.27Q14.32 5.48 16.52 5.75Q14.32 6.02 14.05 8.22Q13.78 6.02 11.58 5.75Q13.78 5.48 14.05 3.27Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <circle cx="5.05" cy="5.3" r="1" fill="currentColor"/>
 </svg>
 `;
@@ -869,8 +870,8 @@ export const IconEmojiSmile20 = `
 // Lightbulb icon (Objects category)
 export const IconEmojiLightbulb20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M7.25 12.9c-.2-.65-.45-.95-.85-1.43a5 5 0 1 1 7.2 0c-.4.48-.65.78-.85 1.43" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M7.25 14.6h5.5M8.5 17h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.25 12.5c-.2-.5-.45-.65-.85-1.03a5 5 0 1 1 7.2 0c-.4.38-.65.53-.85 1.03" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.25 14.65h5.5M8.5 17h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -892,7 +893,7 @@ export const IconEmojiFlag20 = `
 export const IconEmojiNavSparkles20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M8.25 6.5Q8.75 11.25 13.5 11.75Q8.75 12.5 8.25 17.25Q7.5 12.5 2.75 11.75Q7.5 11.25 8.25 6.5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14.5 2.75Q14.75 5.25 17.25 5.5Q14.75 5.75 14.5 8.25Q14.25 5.75 11.75 5.5Q14.25 5.25 14.5 2.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14.5 2.75Q14.75 5.25 17.25 5.5Q14.75 5.75 14.5 8.25Q14.25 5.75 11.75 5.5Q14.25 5.25 14.5 2.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
 </svg>
 `;
 
@@ -1979,9 +1980,9 @@ export const IconMoveTo20 = `
 
 export const IconAlarm16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <circle cx="8" cy="8.75" r="4.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M8 6.5v2.25l1.6.95" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M2.28 5.45A6.6 6.6 0 0 1 4.90 2.92M11.10 2.92A6.6 6.6 0 0 1 13.72 5.45" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="8" cy="9.25" r="4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 7.75v1.5l1.25.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2.34 5.57A6.75 6.75 0 0 1 4.83 3.29M11.17 3.29A6.75 6.75 0 0 1 13.66 5.57" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2183,7 +2184,7 @@ export const IconAskAiShorter16 = `
 
 export const IconAskAiSimplify16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M2 10.5C4.5 10.5 6.75 8 8.5 5.5 9.5 4 11 4.25 11 5.75 11 7.5 7.75 8.5 7.75 10.25 7.75 11.75 9.75 12.25 11 10.75 12 9.5 12.75 8 14 8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2 10.5C4.5 10.5 6.25 8 7.75 5.5 8.75 4 11 4.25 11 5.75 11 7.5 9 8.5 9 10.25 9 11.75 10.75 12.25 11.75 10.75 12.5 9.5 12.75 8 14 8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2496,7 +2497,7 @@ export const IconEmojiHeart16 = `
 
 export const IconEmojiLightbulb16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M5.75 9.9c-.15-.5-.3-.75-.65-1.15a4 4 0 1 1 5.8 0c-.35.4-.5.65-.65 1.15" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M5.75 9.5c-.15-.35-.3-.45-.65-.75a4 4 0 1 1 5.8 0c-.35.3-.5.4-.65.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M5.75 11.75h4.5M6.75 14h2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -2551,7 +2552,7 @@ export const IconEmojiNavSmile16 = `
 export const IconEmojiNavSparkles16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M6.5 5Q7 9 11 9.5Q7 10 6.5 14Q6 10 2 9.5Q6 9 6.5 5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M11.75 2Q12 4 14 4.25Q12 4.5 11.75 6.5Q11.5 4.5 9.5 4.25Q11.5 4 11.75 2Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11.75 2Q12 4 14 4.25Q12 4.5 11.75 6.5Q11.5 4.5 9.5 4.25Q11.5 4 11.75 2Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
 </svg>
 `;
 
@@ -2567,7 +2568,7 @@ export const IconEmojiSmile16 = `
 export const IconEmojiSparkles16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M6.25 5.5Q6.75 9.25 10.5 9.75Q6.75 10.25 6.25 14Q5.75 10.25 2 9.75Q5.75 9.25 6.25 5.5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M11.75 2Q12 4 14 4.25Q12 4.5 11.75 6.5Q11.5 4.5 9.5 4.25Q11.5 4 11.75 2Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11.75 2Q12 4 14 4.25Q12 4.5 11.75 6.5Q11.5 4.5 9.5 4.25Q11.5 4 11.75 2Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
   <circle cx="3.25" cy="3.75" r="1" fill="currentColor"/>
 </svg>
 `;
@@ -2613,7 +2614,7 @@ export const IconEyeClosed16 = `
 export const IconEyeSlash16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2 8A6.7 6.7 0 0 1 14 8A6.7 6.7 0 0 1 2 8Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="8" cy="8" r="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="8" cy="8" r="1.5" fill="currentColor"/>
   <path d="M3 3l10 10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -3633,8 +3634,8 @@ export const IconWand16 = `
 export const IconWarning16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M6.92 3.15a1.25 1.25 0 0 1 2.16 0l4.75 8.23a1.25 1.25 0 0 1-1.08 1.87h-9.5a1.25 1.25 0 0 1-1.08-1.87Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M8 6.25v2.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M8 11.25h.01" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 5.75v2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 10.5h.01" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

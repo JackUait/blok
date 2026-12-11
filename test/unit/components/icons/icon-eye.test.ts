@@ -72,13 +72,18 @@ describe('eye icons', () => {
     vi.restoreAllMocks();
   });
 
-  it('slashes the open eye: same outline and iris, plus one diagonal', () => {
+  it('slashes the open eye: same outline, a solid pupil the size of the iris, plus one diagonal', () => {
     const [eye] = paths(IconPreview20);
     const slashed = paths(IconEyeSlash20);
-    const iris = svg(IconPreview20).querySelector('circle')?.outerHTML;
+    const iris = svg(IconPreview20).querySelector('circle');
+    const pupil = svg(IconEyeSlash20).querySelector('circle');
+    const place = (circle: Element | null): Array<string | null | undefined> => ['cx', 'cy', 'r'].map((name) => circle?.getAttribute(name));
 
     expect(slashed).toContain(eye);
-    expect(svg(IconEyeSlash20).querySelector('circle')?.outerHTML).toBe(iris);
+    expect(place(pupil)).toEqual(place(iris));
+    // The slash covers the ring's whole hole, so a ring would leave two slivers.
+    expect(pupil?.getAttribute('fill')).toBe('currentColor');
+    expect(pupil?.hasAttribute('stroke')).toBe(false);
     const [slash] = slashed.filter((d) => d !== eye).flatMap(subpathsOf);
     const [[x1, y1], [x2, y2]] = slash;
 

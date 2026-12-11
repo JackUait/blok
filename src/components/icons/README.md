@@ -107,6 +107,7 @@ Use one path per continuous stroke. Do not draw a shared edge twice.
 
 Solid fills are allowed only where they carry meaning: accent dots, play and
 toggle triangles, the quote marks, the header band of the table header icons,
+the pupil under the slash of the hidden eye, the small star of the sparkles,
 and the filled state of a twin (star, pin, checkbox, the Clear contents disc). A filled twin is the same outline with `fill="currentColor"` added,
 so both states are the same size. Never use a solid bar or panel for structure.
 Do not use opacity tints, gradients, font glyphs, embedded images, or external

@@ -129,9 +129,9 @@ export class BlockSelectionKeys extends BlockEventComposer {
         continue;
       }
 
-      const savedData = await block.save();
+      // A partial patch: update merges it into the block's data. (Spreading
+      // block.save() here wrote its id, tool, time and tunes into the data.)
       const newBlock = await BlockManager.update(block, {
-        ...savedData,
         depth: Math.max(0, this.getListBlockDepth(block) + delta),
       });
 

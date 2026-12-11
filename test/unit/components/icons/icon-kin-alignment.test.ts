@@ -126,3 +126,12 @@ describe('icon kin: the small arrowhead', () => {
     }
   });
 });
+
+describe('icon kin: list rows', () => {
+  /** The straight rows of an icon: two-point subpaths. */
+  const rowsOf = (name: string): Point[][] => pathsOf(name).flatMap(polylines).filter((line) => line.length === 2);
+
+  it.each([['20'], ['16']])('AskAiActionItems%s draws its rows on the list rows', (size) => {
+    expect(rowsOf(`IconAskAiActionItems${size}`)).toEqual(rowsOf(`IconListChecklist${size}`));
+  });
+});

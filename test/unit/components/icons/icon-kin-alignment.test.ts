@@ -106,3 +106,23 @@ describe('icon kin: shared parts are drawn the same', () => {
     expect(numbers.filter((n) => Math.round(n * 4) !== n * 4)).toEqual([]);
   });
 });
+
+/** Every three-point head in an icon, with arcs and curves left out. */
+const headsOf = (name: string): Point[][] =>
+  pathsOf(name).flatMap((d) => polylines(d.split(/(?=M)/).filter((s) => !/[QACqac]/.test(s)).join(''))).filter((line) => line.length === 3);
+
+describe('icon kin: the small arrowhead', () => {
+  // Spacer16 keeps 1.25 arms: 1.5 would not leave 1.5 clear between its two heads and its rules.
+  it.each([
+    ['IconPlayerLoop20', 1.75], ['IconAskAiLonger20', 1.75], ['IconAskAiShorter20', 1.75], ['IconPlayerTheater20', 1.75],
+    ['IconRotateLeft20', 1.75], ['IconSpacer20', 1.75], ['IconSelect20', 1.75],
+    ['IconAskAiLonger16', 1.5], ['IconAskAiShorter16', 1.5], ['IconPlayerTheater16', 1.5], ['IconRotateLeft16', 1.5], ['IconSelect16', 1.5],
+  ])('%s draws its heads with %s-unit arms at 45 degrees', (name, arm) => {
+    const heads = headsOf(name);
+
+    expect(heads.length).toBeGreaterThan(0);
+    for (const head of heads) {
+      expect(armsOf(head).flat().map(Math.abs)).toEqual([arm, arm, arm, arm]);
+    }
+  });
+});

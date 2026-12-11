@@ -235,8 +235,8 @@ describe('Blok Line media family', () => {
     expect(leftShaft[1][0]).toBeLessThan(leftShaft[0][0]);
     expect(leftShaft[0][0]).toBeLessThan(10);
     expect(leftHead[1]).toEqual(leftShaft[1]);
-    expect([leftHead[0][0], leftHead[2][0]]).toEqual([leftHead[1][0] + 1.5, leftHead[1][0] + 1.5]);
-    expect([leftHead[0][1], leftHead[2][1]]).toEqual([10 - 1.5, 10 + 1.5]);
+    expect([leftHead[0][0], leftHead[2][0]]).toEqual([leftHead[1][0] + 1.75, leftHead[1][0] + 1.75]);
+    expect([leftHead[0][1], leftHead[2][1]]).toEqual([10 - 1.75, 10 + 1.75]);
     expect(leftHead[1][0] - frameX - 1.25).toBeGreaterThanOrEqual(CLEAR);
   });
 

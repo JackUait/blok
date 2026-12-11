@@ -1024,6 +1024,10 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         );
       }
     } else {
+      // Captured now: the press on the menu row clears the block selection
+      // before the item runs (same as duplicateSelected above).
+      const deleteSelected = [...selectedBlocks];
+
       items.push(duplicateItem, ...moveTo, { type: PopoverItemType.Separator });
       items.push({
         icon: IconTrash20,
@@ -1033,7 +1037,11 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
         secondaryLabel: beautifyShortcut('DELETE'),
         closeOnActivate: true,
         onActivate: () => {
-          const { BlockManager, Caret, Toolbar } = this.Blok;
+          const { BlockManager, BlockSelection, Caret, Toolbar } = this.Blok;
+
+          if (!BlockManager.blocks.some((block) => block.selected)) {
+            deleteSelected.forEach((block) => BlockSelection.selectBlock(block));
+          }
 
           const selected = BlockManager.blocks.filter((block) => block.selected);
           const nestedContainer = findCommonNestedContainer(selected);

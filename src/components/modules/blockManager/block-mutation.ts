@@ -764,6 +764,13 @@ export class BlockMutation {
 
     const { block: liveBlock, index: blockIndex } = source;
 
+    // A table cell refuses this tool. The insert below would demote it to a
+    // paragraph while the type write above it keeps the refused tool, so the
+    // document and the editor disagree and redo renders the refused tool.
+    if (isInsideTableCell(liveBlock) && isRestrictedInTableCell(newTool)) {
+      return liveBlock;
+    }
+
     /**
      * Preserve the ORIGINAL block id across the replacement.
      *

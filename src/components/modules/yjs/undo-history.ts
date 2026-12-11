@@ -2562,8 +2562,10 @@ export class UndoHistory {
     const snapshot = position === 'before'
       ? UndoHistory.undoSelection(entry)
       : entry.after ?? entry.before;
+    // The other end was never the user's place: a closed toggle or tab must not open for it.
+    const guessed = (position === 'before' ? entry.before : entry.after) === null;
 
-    this.caretJustRestored = this.restoreCaretSnapshot(snapshot);
+    this.caretJustRestored = this.restoreCaretSnapshot(snapshot, !guessed);
     this.restoredCaret = this.caretJustRestored ? snapshot : null;
   }
 
@@ -4014,8 +4016,10 @@ export class UndoHistory {
    * Restore caret position from a snapshot.
    * Handles edge cases: null snapshot, deleted block, invalid input index,
    * and disconnected inputs (e.g., after table DOM rebuild during undo).
+   * @param snapshot - where to put the caret
+   * @param openHidden - open a closed toggle or tab around it; false restores nothing there instead
    */
-  private restoreCaretSnapshot(snapshot: CaretSnapshot | null): boolean {
+  private restoreCaretSnapshot(snapshot: CaretSnapshot | null, openHidden = true): boolean {
     if (snapshot === null) {
       // No snapshot available — preserve whatever focus state exists after the
       // DOM update rather than actively destroying the selection.
@@ -4049,9 +4053,12 @@ export class UndoHistory {
 
     // The caret cannot land in hidden content. Closed tabs and closed toggles
     // both open: neither open state is in history, so this undoes no replay.
-    hiddenAncestors(block, id => BlockManager.getBlockById(id))
-      .reverse()
-      .forEach(parent => parent.call('expand'));
+    const hidden = hiddenAncestors(block, id => BlockManager.getBlockById(id));
+
+    if (!openHidden && hidden.length > 0) {
+      return false;
+    }
+    hidden.reverse().forEach(parent => parent.call('expand'));
 
     // No caret can go into a block with no text (a callout's own colour): select it.
     if (block.inputs.length === 0 && block.holder.isConnected) {

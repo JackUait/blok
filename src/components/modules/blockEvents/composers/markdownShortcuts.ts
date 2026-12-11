@@ -4,6 +4,7 @@ import { hasUnsafeScheme } from '../../../utils/sanitize-url';
 import { htmlToPlainText } from '../../../utils/plain-text';
 import { isSamePageLink } from '../../../../tools/link/registry';
 import { announceConversion } from '../../../utils/conversion-announcement';
+import { isSelfPlacedParent } from '../../blockManager/new-block-placement';
 
 import { BlockEventComposer } from './__base';
 
@@ -839,8 +840,14 @@ export class MarkdownShortcuts extends BlockEventComposer {
      * Insert an empty paragraph after the divider and set caret there,
      * so the user can continue typing.
      */
-    const newBlockIndex = BlockManager.getBlockIndex(newBlock);
-    const paragraphBlock = BlockManager.insertDefaultBlockAtIndex(newBlockIndex + 1);
+    // Inside a toggle or callout the paragraph is the divider's sibling there:
+    // a flat-index insert made a root block in the container's slot. Tables and
+    // databases place their cells' blocks by index themselves.
+    const parentId = newBlock.parentId ?? null;
+    const parent = parentId === null ? undefined : BlockManager.getBlockById(parentId);
+    const paragraphBlock = parent !== undefined && !isSelfPlacedParent(parent, (id) => BlockManager.getBlockById(id))
+      ? BlockManager.insert({ placement: { parentId: parent.id, afterId: newBlock.id } })
+      : BlockManager.insertDefaultBlockAtIndex(BlockManager.getBlockIndex(newBlock) + 1);
 
     Caret.setToBlock(paragraphBlock, Caret.positions.START);
 

@@ -31,9 +31,19 @@ describe('README package cards', () => {
       'blokserver', 'blok-server',
       'Blok.Server.AspNetCore', 'Blok.Server',
       '@bloklabs/mcp', 'blokmcp', 'blok-mcp',
-      'Blok.Server.Mcp', 'Blok.Mcp',
+      'Blok.Server.Mcp', 'Blok.Mcp', 'Glama',
       '@bloklabs/presets', '@bloklabs/cli',
     ]);
+  });
+
+  // awesome-mcp-servers merges a server only when its README links its Glama listing.
+  it('links the MCP server\'s Glama listing on a row of its own, last in the MCP group', () => {
+    const mcp = GROUPS.find((group) => group.label === 'MCP server');
+    const last = mcp?.rows.at(-1);
+
+    expect(last).toHaveLength(1);
+    expect(last?.[0]).toMatchObject({ id: 'glama', name: 'Glama', icon: 'glama', url: 'https://glama.ai/mcp/servers/JackUait/blok' });
+    expect(README).toContain('href="https://glama.ai/mcp/servers/JackUait/blok"');
   });
 
   it('lists the Rust server beside the Go one, linked to its crate', () => {
@@ -48,7 +58,7 @@ describe('README package cards', () => {
     const idsOf = (label: string): string[] => (GROUPS.find((group) => group.label === label)?.rows.flat() ?? []).map((card) => card.id);
 
     expect(idsOf('Server')).toEqual(['server', 'docker', 'go-server', 'rust-server', 'aspnetcore', 'dotnet-server']);
-    expect(idsOf('MCP server')).toEqual(['mcp', 'go-mcp', 'rust-mcp', 'aspnetcore-mcp', 'dotnet-mcp']);
+    expect(idsOf('MCP server')).toEqual(['mcp', 'go-mcp', 'rust-mcp', 'aspnetcore-mcp', 'dotnet-mcp', 'glama']);
   });
 
   it('gives the two ASP.NET cards one mark and the two plain .NET cards another', () => {

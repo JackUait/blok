@@ -37,6 +37,8 @@ export const GROUPS = [
   ], [
     { id: 'aspnetcore-mcp', name: 'Blok.Server.Mcp', icon: 'dotnet', url: `${NUGET}Blok.Server.Mcp`, line: 'An MCP endpoint, mounted in your ASP.NET Core app' },
     { id: 'dotnet-mcp', name: 'Blok.Mcp', icon: 'nuget', url: `${NUGET}Blok.Mcp`, line: 'A ready program. Install it as a .NET tool and run it' },
+  ], [
+    { id: 'glama', name: 'Glama', icon: 'glama', url: 'https://glama.ai/mcp/servers/JackUait/blok', line: 'Blok\'s MCP server in the Glama directory' },
   ]] },
   { label: 'Helpers', rows: [[
     { id: 'presets', name: '@bloklabs/presets', icon: 'upload', url: `${NPM}@bloklabs/presets`, line: 'File uploads to S3, Supabase, Cloudinary or IndexedDB' },

@@ -3316,7 +3316,7 @@ export const IconSpotlight16 = `
 
 export const IconStarFilled16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M8 2.8L9.69 6.22L13.47 6.77L10.73 9.44L11.38 13.2L8 11.43L4.62 13.2L5.27 9.44L2.53 6.77L6.31 6.22Z" fill="currentColor" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 2.5L9.75 6L13.75 6.75L10.75 9.5L11.5 13.25L8 11.5L4.5 13.25L5.25 9.5L2.25 6.75L6.25 6Z" fill="currentColor" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

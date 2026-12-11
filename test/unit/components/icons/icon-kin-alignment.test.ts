@@ -135,3 +135,9 @@ describe('icon kin: list rows', () => {
     expect(rowsOf(`IconAskAiActionItems${size}`)).toEqual(rowsOf(`IconListChecklist${size}`));
   });
 });
+
+describe('icon kin: filled twins', () => {
+  it.each([['20'], ['16']])('StarFilled%s fills the outline star\'s own path', (size) => {
+    expect(pathsOf(`IconStarFilled${size}`)).toEqual(pathsOf(`IconEmojiStar${size}`));
+  });
+});

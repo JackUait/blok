@@ -84,16 +84,78 @@ describe('PopoverDesktop footer', () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
-  it('stays after a search, and a query with no match highlights nothing', () => {
+  it('stays after a search that matches', () => {
     popover.show();
     popover.filterItems('beta');
     expect(focusedName()).toBe('beta');
     expect(footer().isConnected).toBe(true);
+  });
 
-    popover.filterItems('zzz');
-    expect(focusedName()).toBeNull();
-    key(popover.getElement(), 'ArrowUp', 38);
-    expect(focusedName()).toBe('popover-footer-action');
+  describe('a search that matches nothing', () => {
+    const hidden = (selector: string): boolean => {
+      const el = popover.getElement().querySelector<HTMLElement>(selector);
+
+      if (el === null) {
+        throw new Error(`no ${selector}`);
+      }
+
+      return el.classList.contains('hidden');
+    };
+
+    it('selects the footer row, so Enter runs it', () => {
+      popover.show();
+      popover.filterItems('zzz');
+
+      expect(focusedName()).toBe('popover-footer-action');
+      key(popover.getElement(), 'Enter', 13);
+      expect(onActivate).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the footer row alone in the card: no message, no list, no divider', () => {
+      popover.show();
+      popover.filterItems('zzz');
+
+      expect(hidden('[data-blok-testid="popover-nothing-found"]')).toBe(true);
+      expect(hidden('[data-blok-testid="popover-items"]')).toBe(true);
+      expect(hidden('[data-blok-testid="popover-footer-divider"]')).toBe(true);
+      expect(footer().isConnected).toBe(true);
+    });
+
+    it('still announces "Nothing found"', () => {
+      popover.show();
+      popover.filterItems('zzz');
+
+      expect(popover.getElement().querySelector('[data-blok-testid="popover-results-announcer"]')?.textContent).toBe('Nothing found');
+    });
+
+    it('brings the list and the divider back when a query matches again', () => {
+      popover.show();
+      popover.filterItems('zzz');
+      popover.filterItems('beta');
+
+      expect(hidden('[data-blok-testid="popover-items"]')).toBe(false);
+      expect(hidden('[data-blok-testid="popover-footer-divider"]')).toBe(false);
+      expect(focusedName()).toBe('beta');
+
+      popover.filterItems('zzz');
+      popover.filterItems('');
+      expect(hidden('[data-blok-testid="popover-items"]')).toBe(false);
+      expect(hidden('[data-blok-testid="popover-footer-divider"]')).toBe(false);
+    });
+  });
+
+  it('a menu with no footer still shows the "Nothing found" message', () => {
+    const plain = new PopoverDesktop({ items: [{ title: 'Alpha', name: 'alpha', onActivate: vi.fn() }] });
+
+    document.body.appendChild(plain.getElement());
+    plain.show();
+    plain.filterItems('zzz');
+
+    const message = plain.getElement().querySelector('[data-blok-testid="popover-nothing-found"]');
+
+    expect(message?.classList.contains('hidden')).toBe(false);
+    expect(plain.getElement().querySelector('[data-blok-testid="popover-items"]')?.classList.contains('hidden')).toBe(false);
+    plain.destroy();
   });
 
   it('has no hint and paints its highlight with the rows\' neutral tokens', () => {

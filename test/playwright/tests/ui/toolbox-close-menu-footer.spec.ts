@@ -107,13 +107,60 @@ test.describe('"/" menu "Close menu" footer', () => {
     await expect(page.locator('[data-blok-id="p1"] [contenteditable]')).toBeFocused();
   });
 
-  test('stays in filtered results; a query with no match does not close the menu on Enter', async ({ page }) => {
+  test('stays in filtered results, below the matches', async ({ page }) => {
     await openSlash(page);
     await page.keyboard.type('head');
     await expect(footer(page)).toBeVisible();
-
-    await page.keyboard.type('zzzz');
-    await expect(footer(page)).toBeVisible();
     await expect(footer(page)).not.toHaveAttribute('data-blok-focused', 'true');
+  });
+
+  test('a query with no match leaves only the footer row, selected', async ({ page }) => {
+    await openSlash(page);
+    await page.keyboard.type('zzzz');
+
+    await expect(footer(page)).toHaveAttribute('data-blok-focused', 'true');
+    await expect(page.locator(`${POPOVER} [data-blok-testid="popover-nothing-found"]`)).toBeHidden();
+    await expect(page.locator(`${POPOVER} [data-blok-popover-items]`)).toBeHidden();
+    await expect(page.locator(`${POPOVER} [data-blok-testid="popover-footer-divider"]`)).toBeHidden();
+
+    const [card, row] = await Promise.all([
+      page.locator(`${POPOVER} [data-blok-popover-container]`).boundingBox(),
+      footer(page).boundingBox(),
+    ]);
+
+    if (card === null || row === null) {
+      throw new Error('the card or the footer row has no box');
+    }
+    // The plate sits 4px inside the card on every side.
+    expect(row.y - card.y).toBeCloseTo(4, 0);
+    expect(card.y + card.height - (row.y + row.height)).toBeCloseTo(4, 0);
+    expect(row.x - card.x).toBeCloseTo(4, 0);
+    expect(card.x + card.width - (row.x + row.width)).toBeCloseTo(4, 0);
+  });
+
+  test('Enter on a query with no match closes the menu and keeps the typed text', async ({ page }) => {
+    await openSlash(page);
+    await page.keyboard.type('zzzz');
+    await expect(footer(page)).toHaveAttribute('data-blok-focused', 'true');
+    await page.keyboard.press('Enter');
+
+    await expect(page.locator(`${POPOVER} [data-blok-popover-container]`)).toBeHidden();
+    expect((await saved(page)).map((block) => block.type)).toEqual(['paragraph', 'paragraph']);
+    await expect(page.locator('[data-blok-id="p1"] [contenteditable]')).toHaveText('/zzzz');
+    await expect(page.locator('[data-blok-id="p1"] [contenteditable]')).toBeFocused();
+  });
+
+  test('the list comes back when the query matches again', async ({ page }) => {
+    await openSlash(page);
+    await page.keyboard.type('zzzz');
+    await expect(footer(page)).toHaveAttribute('data-blok-focused', 'true');
+
+    for (const _ of 'zzzz') {
+      await page.keyboard.press('Backspace');
+    }
+    await page.keyboard.type('head');
+    await expect(page.locator(`${POPOVER} [role="option"]:not([data-blok-hidden])`).first()).toBeVisible();
+    await expect(footer(page)).not.toHaveAttribute('data-blok-focused', 'true');
+    await expect(page.locator(`${POPOVER} [data-blok-testid="popover-footer-divider"]`)).toBeVisible();
   });
 });

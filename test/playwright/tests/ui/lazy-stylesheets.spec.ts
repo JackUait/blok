@@ -143,7 +143,15 @@ test.describe('lazy stylesheets', () => {
       holder.id = 'blok';
       document.body.appendChild(holder);
       const { BlokOriginal, BlokParagraph } = window as unknown as { BlokOriginal: typeof window.Blok; BlokParagraph: unknown };
-      const blok = new BlokOriginal({ holder, tools: { paragraph: BlokParagraph }, data: { blocks: [{ type: 'paragraph', data: { text: '' } }] } });
+      // The "/" menu ends in "Close menu" and shows no drawing; the page picker has no footer.
+      const toolsUrl = '/dist/tools.mjs?_v=1';
+      const { PageLink } = await import(toolsUrl) as { PageLink: unknown };
+      const config = { search: () => Promise.resolve([]), resolve: () => null };
+      const blok = new BlokOriginal({
+        holder,
+        tools: { paragraph: BlokParagraph, 'page-link': { class: PageLink, config } },
+        data: { blocks: [{ type: 'paragraph', data: { text: '' } }] },
+      });
 
       await blok.isReady;
     });
@@ -152,9 +160,12 @@ test.describe('lazy stylesheets', () => {
     const paragraph = page.locator('[data-blok-testid="block-wrapper"][data-blok-component="paragraph"]');
 
     await paragraph.click();
-    await paragraph.type('/qqqzzzxx');
+    await paragraph.type('/link');
+    await expect(page.getByRole('option', { name: 'Link to page' })).toBeVisible();
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('qqqzzzxx');
 
-    const art = page.getByTestId('popover-nothing-found').locator('[data-blok-media-preview="search"]');
+    const art = page.getByTestId('popover-nothing-found').filter({ visible: true }).locator('[data-blok-media-preview="search"]');
 
     await expect(art).toBeVisible();
     // media-empty.css sizes the drawing; it may show only once that is in.

@@ -1033,6 +1033,7 @@ export class PopoverDesktop extends PopoverAbstract {
 
   /** The row under the list (the toolbox's "Close menu  esc"), or null. */
   private footerAction: HTMLElement | null = null;
+  private footerDivider: HTMLElement | null = null;
 
   /**
    * Adds a row under the scrolling list. Keyboard navigation reaches it after
@@ -1052,6 +1053,7 @@ export class PopoverDesktop extends PopoverAbstract {
     wrapper.className = 'shrink-0 bg-popover-bg';
     divider.className = 'h-px -mx-1 mb-1 bg-popover-border/60';
     divider.setAttribute('aria-hidden', 'true');
+    divider.setAttribute('data-blok-testid', 'popover-footer-divider');
     // Same look and neutral highlight as a row; outside the listbox, so a button, not an option.
     action.className = twMerge(popoverItemCls.item, 'ps-2 pe-2 mb-1 cursor-pointer');
     action.setAttribute('role', 'button');
@@ -1072,6 +1074,7 @@ export class PopoverDesktop extends PopoverAbstract {
     this.listeners.on(action, 'click', () => params.onActivate());
 
     this.footerAction = action;
+    this.footerDivider = divider;
     this._size = undefined;
 
     if (this.flipper?.isActivated) {
@@ -2586,6 +2589,17 @@ export class PopoverDesktop extends PopoverAbstract {
   }
 
   /**
+   * A search with no match in a menu with a footer: the footer row is all that
+   * is left in the card. The 4px above it stands in for the divider's margin.
+   * @param isFooterOnly - true when nothing matched and there is a footer
+   */
+  private toggleFooterOnly(isFooterOnly: boolean): void {
+    this.nodes.items.classList.toggle('hidden', isFooterOnly);
+    this.footerDivider?.classList.toggle('hidden', isFooterOnly);
+    this.footerDivider?.parentElement?.classList.toggle('pt-(--blok-space-1)', isFooterOnly);
+  }
+
+  /**
    * Shows or hides the "Nothing found" state for a caller that renders its own
    * results in an HTML item, and announces it.
    * @param isDisplayed - true when the caller's search found nothing
@@ -2655,7 +2669,7 @@ export class PopoverDesktop extends PopoverAbstract {
     // Filtering slides rows under a resting pointer; that hover is not the user's.
     this.armSuppressSyncHover();
     this.isSearching = !isEmptyQuery;
-    if (!isEmptyQuery) {
+    if (!isEmptyQuery && this.footerAction === null) {
       // The "Nothing found" drawing is styled by it; most searches never need it, so not on open.
       void loadSheet('media');
     }
@@ -2767,7 +2781,11 @@ export class PopoverDesktop extends PopoverAbstract {
       }
     }
 
-    this.toggleNothingFoundMessage(isNothingFound);
+    // With a footer, its row says it all: the message would only push it down.
+    const isFooterOnly = isNothingFound && this.footerAction !== null;
+
+    this.toggleNothingFoundMessage(isNothingFound && !isFooterOnly);
+    this.toggleFooterOnly(isFooterOnly);
     // Filtering changes the list height, hence whether/where the thumb sits.
     this.updateScrollbar();
 
@@ -2798,10 +2816,13 @@ export class PopoverDesktop extends PopoverAbstract {
     }
 
     this.flipper.deactivate();
-    // The footer comes last and is never the first match: Enter on a query with no match must not close the menu.
+    // The footer comes last, so it is the first match only when it is the only row left.
     this.flipper.activate(this.footerAction === null ? flippableElements : [...flippableElements, this.footerAction]);
 
     if (flippableElements.length > 0 && !this.nodes.items.querySelector(`[data-blok-convert-item]:not([${DATA_ATTR.promotedItem}])`)) {
+      this.flipper.focusItem(0, { skipNextTab: true });
+    }
+    if (isFooterOnly) {
       this.flipper.focusItem(0, { skipNextTab: true });
     }
 

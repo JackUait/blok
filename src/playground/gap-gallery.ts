@@ -320,10 +320,7 @@ export const renderGapGallery = ({ container, mount }: { container: HTMLElement;
   // The gap tokens are declared on [data-blok-interface] roots only.
   root.setAttribute('data-blok-interface', 'gap-gallery');
   container.append(root);
-  root.append(
-    el('h1', 'gg-heading', 'Spacing'),
-    el('p', 'gg-lede', 'Block gaps, measured in Notion pair by pair. The bands are the gaps on this page, read live.')
-  );
+  root.append(el('h1', 'gg-heading', 'Spacing'));
 
   const specimen = async (parent: HTMLElement, blocks: OutputBlockData[], draw = drawBands): Promise<HTMLElement> => {
     const stage = el('div', 'gg-stage');

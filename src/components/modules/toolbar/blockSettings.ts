@@ -17,6 +17,7 @@ import { beautifyShortcut } from '../../utils/string';
 import { getCaretOffset } from '../../utils/caret/selection';
 import { findCommonNestedContainer, scheduleCaretIntoNestedContainer } from '../../utils/nested-container-caret';
 import { getConvertibleToolsForBlock, getConvertibleToolsForBlocks } from '../../utils/blocks';
+import { isInsideTableCell, isRestrictedInTableCell } from '../../../tools/table/table-restrictions';
 import { buildConvertMenuEntries, buildConvertMenuItems } from '../../utils/convert-menu';
 import { announceConversion } from '../../utils/conversion-announcement';
 import { announceDeletedRoots, selectionRoots } from '../../utils/selection-roots';
@@ -777,12 +778,17 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
      * - For single block: use existing single-block conversion logic
      * - For multiple blocks: find tools that ALL selected blocks can convert to
      */
+    const convertSources = hasMultipleBlocksSelected ? selectedBlocks : [currentBlock];
+    // A table cell refuses these tools; a conversion to one would change nothing.
+    const cellTools = convertSources.some((block) => isInsideTableCell(block))
+      ? allBlockTools.filter((tool) => !isRestrictedInTableCell(tool.name))
+      : allBlockTools;
     const convertibleTools = hasMultipleBlocksSelected
       ? await getConvertibleToolsForBlocks(
           selectedBlocks.map((block) => new BlockAPI(block, this.Blok.API)),
-          allBlockTools
+          cellTools
         )
-      : await getConvertibleToolsForBlock(new BlockAPI(currentBlock, this.Blok.API), allBlockTools, { keepCurrentVariant: true });
+      : await getConvertibleToolsForBlock(new BlockAPI(currentBlock, this.Blok.API), cellTools, { keepCurrentVariant: true });
 
     const convertToItems = buildConvertMenuItems(
       buildConvertMenuEntries(convertibleTools, this.Blok.I18n),

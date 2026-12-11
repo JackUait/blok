@@ -4701,10 +4701,15 @@ export class DatabaseTool implements BlockTool {
       const openBefore = before.find((row) => row.id === openRowId);
       const openAfter = this.rowOrTemplate(openRowId);
 
+      // Compared with what the page shows, not with the model before this
+      // sync: a redo can reach the model by another path first, and the page
+      // then keeps the old value.
+      const shown = this.cardDrawer?.openRow ?? openBefore;
+
       if (openAfter === undefined) {
         // The open row is gone (an undo took back its add): its page goes too.
         this.cardDrawer?.close();
-      } else if (JSON.stringify(openBefore) !== JSON.stringify(openAfter)) {
+      } else if (JSON.stringify(shown) !== JSON.stringify(openAfter)) {
         this.cardDrawer?.syncOpenRow(openAfter);
       }
     }

@@ -2475,6 +2475,11 @@ export class DatabaseCardDrawer {
     return this.attachedBodyRowId ?? this.leavingBodyRowId;
   }
 
+  /** The row the open page shows, as it last drew it. */
+  get openRow(): DatabaseRow | null {
+    return this.drawer === null ? null : this.currentRow;
+  }
+
   /** Id of the row the drawer shows, or null when closed. */
   get openRowId(): string | null {
     return this.drawer === null ? null : this.currentRowId;

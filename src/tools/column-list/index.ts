@@ -195,10 +195,17 @@ export class ColumnList implements BlockTool {
       // Re-read: the tree has settled, so anything that is STILL a non-column
       // child of this list is genuine corruption, not a transient.
       // Last rogue first: each one leaving goes to the end of the list's run.
-      this.api.blocks.getChildren(this.blockId)
+      const evict = (): void => this.api.blocks.getChildren(this.blockId)
         .filter(child => child.name !== COLUMN_TOOL)
         .reverse()
         .forEach(child => this.api.blocks.setBlockParent(child.id, null));
+
+      // A repair of the stored tree, not the user's edit: it is no undo step.
+      if (this.api.blocks.transactWithoutCapture !== undefined) {
+        this.api.blocks.transactWithoutCapture(evict);
+      } else {
+        evict();
+      }
     };
 
     requestAnimationFrame(run);

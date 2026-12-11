@@ -660,7 +660,7 @@ export class TabsTool implements BlockTool, TabsHandle {
       const subtree = (id: string): BlockAPI[] =>
         this.api.blocks.getChildren(id).flatMap(child => [child, ...subtree(child.id)]);
 
-      this.api.blocks.getChildren(this.blockId)
+      const evict = (): void => this.api.blocks.getChildren(this.blockId)
         .filter(child => child.name !== TAB_TOOL)
         .reverse()
         .forEach(child => {
@@ -681,6 +681,13 @@ export class TabsTool implements BlockTool, TabsHandle {
             }, tabs.holder);
           }
         });
+
+      // A repair of the stored tree, not the user's edit: it is no undo step.
+      if (this.api.blocks.transactWithoutCapture !== undefined) {
+        this.api.blocks.transactWithoutCapture(evict);
+      } else {
+        evict();
+      }
     };
 
     requestAnimationFrame(run);

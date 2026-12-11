@@ -1,27 +1,29 @@
 /**
  * The find bar's arrow: shorter than the full arrow, with a square head.
- * Its path is `M<x> <bottom>V<top>M<left> <y>L<x> <top>l<dx> <dy>`.
+ * Its path is a shaft from <x> <bottom> to <x> <top>, then the head <left> <y>, tip, right end.
  */
 import { describe, expect, it } from 'vitest';
 
 import { IconArrowUp16, IconArrowUp20, IconArrowUpSmall16, IconArrowUpSmall20 } from '../../../../src/components/icons';
 
-const numbersOf = (markup: string): number[] =>
-  (new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('path')?.getAttribute('d')?.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+import { subpaths, type Point } from './kin-geometry';
+
+const linesOf = (markup: string): Point[][] =>
+  subpaths(new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('path')?.getAttribute('d') ?? '').map(({ line }) => line);
 
 describe.each([
   { size: 20, arrow: IconArrowUpSmall20, full: IconArrowUp20, shaft: 11, wide: 9 },
   { size: 16, arrow: IconArrowUpSmall16, full: IconArrowUp16, shaft: 9, wide: 7 },
 ])('IconArrowUpSmall$size', ({ size, arrow, full, shaft, wide }) => {
-  const [x, bottom, top, left, headY, tipX, tipY, dx, dy] = numbersOf(arrow);
+  const [[[x, bottom], [, top]], [[left, headY], [tipX, tipY], [rightX, rightY]]] = linesOf(arrow);
+  const [dx, dy] = [rightX - tipX, rightY - tipY];
 
   it(`has a ${shaft}-unit shaft on the centre line, shorter than the full arrow's`, () => {
-    const [, fullBottom, fullOther] = numbersOf(full);
+    const [[[, fullBottom], [, fullTop]]] = linesOf(full);
 
     expect(x).toBe(size / 2);
     expect(bottom - top).toBe(shaft);
-    // The 16 full arrow is written with a relative `v`.
-    expect(shaft).toBeLessThan(Math.max(Math.abs(fullOther), fullBottom - fullOther));
+    expect(shaft).toBeLessThan(fullBottom - fullTop);
   });
 
   it('ends the shaft on the tip of the head', () => {

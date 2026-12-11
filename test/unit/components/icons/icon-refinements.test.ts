@@ -16,6 +16,8 @@ import {
   IconToggleH320,
 } from '../../../../src/components/icons';
 
+import { subpaths } from './kin-geometry';
+
 type Point = { x: number; y: number };
 type Box = { left: number; top: number; right: number; bottom: number };
 type Pen = { at: Point; start: Point; control: Point | null };
@@ -130,6 +132,13 @@ const inkOf = (d: string): Point[] => {
       segmentPoints(pen, letter, values.slice(i * arity, (i + 1) * arity), i === 0)).flat();
   });
 };
+
+/**
+ * A path as its sorted straight pieces between sampled points, each with its ends in a fixed order.
+ * Same list = same picture, whatever the command letters or the order the strokes are drawn in.
+ */
+const strokePieces = (d: string): string[] => subpaths(d).flatMap(({ line }) =>
+  line.slice(1).map((end, i) => [line[i], end].map(([x, y]) => `${x.toFixed(6)} ${y.toFixed(6)}`).sort().join(' / '))).sort();
 
 const boxOf = (points: Point[]): Box => {
   if (points.length === 0) {
@@ -281,7 +290,7 @@ describe('icon refinements', () => {
       // A selection merges sideways, downward or both, so the icon draws no cells.
       expect(svg.querySelector('rect')).toBeNull();
       expect(paths).toHaveLength(1);
-      expect(paths[0].getAttribute('d')).toBe('M10 3v8.5Q9 15 5.25 17M10 11.5Q11 15 14.75 17M6.5 6.5 10 3l3.5 3.5');
+      expect(strokePieces(paths[0].getAttribute('d') ?? '')).toEqual(strokePieces('M10 3v8.5Q9 15 5.25 17M10 11.5Q11 15 14.75 17M6.5 6.5 10 3l3.5 3.5'));
     });
 
     it('should draw split as merge turned over: one stem that opens into two square-headed arrows, with no cell frame', () => {
@@ -290,7 +299,7 @@ describe('icon refinements', () => {
 
       expect(svg.querySelector('rect')).toBeNull();
       expect(paths).toHaveLength(1);
-      expect(paths[0].getAttribute('d')).toBe('M10 17V10C10 7 7.25 5 5.25 3M10 10C10 7 12.75 5 14.75 3M5.25 6V3h3M14.75 6V3h-3');
+      expect(strokePieces(paths[0].getAttribute('d') ?? '')).toEqual(strokePieces('M10 17V10C10 7 7.25 5 5.25 3M10 10C10 7 12.75 5 14.75 3M5.25 6V3h3M14.75 6V3h-3'));
     });
 
     it('should draw split as tall as merge', () => {

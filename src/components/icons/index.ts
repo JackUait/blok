@@ -1,4 +1,43 @@
 // Check/Confirm icon
+// Shared part builders. A part that moves or turns from icon to icon is drawn by one of these, so its size and
+// angles cannot drift. Calls inside an icon are marked pure, so an unused icon still drops out of the bundle.
+
+/** A coordinate as icons write it: at most four decimals, no trailing zeros. */
+const num = (v: number): string => String(Math.round(v * 10000) / 10000);
+
+/** Each arm's step from the tip, per unit of arm, by the way the tip points. The first arm is drawn first. */
+const ARMS = {
+  'down': [[-1, -1], [1, -1]],
+  'up': [[-1, 1], [1, 1]],
+  'left': [[1, -1], [1, 1]],
+  'right': [[-1, -1], [-1, 1]],
+  'up-right': [[-1, 0], [0, 1]],
+  'down-right': [[-1, 0], [0, -1]],
+  'down-left': [[1, 0], [0, -1]],
+  'up-left': [[1, 0], [0, 1]],
+} as const;
+
+/**
+ * Two equal arms at a right angle, meeting at the tip (x, y) and pointing `toward`: a chevron, an arrowhead or a
+ * corner. `arm` is how far each arm runs along x and along y. Returns path data.
+ */
+const chevron = (x: number, y: number, toward: keyof typeof ARMS, arm: number): string => {
+  const [[ax, ay], [bx, by]] = ARMS[toward];
+
+  return `M${num(x + ax * arm)} ${num(y + ay * arm)}L${num(x)} ${num(y)}L${num(x + bx * arm)} ${num(y + by * arm)}`;
+};
+
+/** An x: two strokes crossing at (cx, cy), each reaching `half` along x and y from the centre. Returns path data. */
+const cross = (cx: number, cy: number, half: number): string =>
+  `M${num(cx - half)} ${num(cy - half)}L${num(cx + half)} ${num(cy + half)}M${num(cx + half)} ${num(cy - half)}L${num(cx - half)} ${num(cy + half)}`;
+
+/** The radius of each standard solid dot: grip dots, accent dots (a sun, a keyhole, an i), small dots. */
+const DOT_RADIUS = { grip: 1.25, accent: 1, small: 0.75 } as const;
+
+/** A solid dot. Returns a whole circle element. */
+const dot = (cx: number, cy: number, size: keyof typeof DOT_RADIUS): string =>
+  `<circle cx="${num(cx)}" cy="${num(cy)}" r="${DOT_RADIUS[size]}" fill="currentColor"/>`;
+
 // Shared parts. Two icons that draw a part the same way write it once, here. See "Kin parts" in README.md.
 // A part is shared only within one canvas size: a 16 and a 20 drawing never share one.
 
@@ -27,9 +66,6 @@ const TOP_AND_BOTTOM_RULES_20 = '<path d="M3.5 3.5h13M3.5 16.5h13" stroke="curre
 const TALL_LAYOUT_TILE_16 = '<rect x="2" y="3.5" width="4.5" height="9" rx="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const MIDDLE_LINE_16 = '<path d="M2.5 8h11" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const DIGIT_2_20 = '<path d="M12.75 10.75a2 2 0 0 1 4 0c0 1.5-1.5 2.5-4 5.25h4.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
-const GRIP_DOT_MIDDLE_LEFT_20 = '<circle cx="7.5" cy="10" r="1.25" fill="currentColor"/>';
-const GRIP_DOT_MIDDLE_RIGHT_20 = '<circle cx="12.5" cy="10" r="1.25" fill="currentColor"/>';
-const CHEVRON_DOWN_20 = '<path d="M6.5 8.25 10 11.75l3.5-3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const EYE_OUTLINE_20 = '<path d="M3 10A7.75 7.75 0 0 1 17 10A7.75 7.75 0 0 1 3 10Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const HEADER_RULE_20 = '<path d="M3.5 8.25H16.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const LAYOUT_TILE_TOP_RIGHT_20 = '<rect x="11.75" y="4.5" width="5.25" height="3.75" rx="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -38,9 +74,7 @@ const SPEAKER_CONE_20 = '<path d="M9.5 4.75 6.25 7.5H4.5a1 1 0 0 0-1 1v3a1 1 0 0
 const CENTER_RING_20 = '<circle cx="10" cy="10" r="2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const PAGE_FRAME_20 = '<rect x="4.5" y="3" width="11" height="14" rx="2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const LOCK_BODY_20 = '<rect x="4.5" y="8" width="11" height="8.5" rx="2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
-const KEYHOLE_20 = '<circle cx="10" cy="12.25" r="1" fill="currentColor"/>';
 const HEADER_RULE_16 = '<path d="M2.5 6.5h11" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
-const LINK_OUT_ARROW_16 = '<path d="M9.5 13.5l4-4M10.5 9.5h3v3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const EYE_OUTLINE_16 = '<path d="M2 8A6.7 6.7 0 0 1 14 8A6.7 6.7 0 0 1 2 8Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const SLASH_16 = '<path d="M3 3l10 10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const LAYOUT_TILE_TOP_RIGHT_16 = '<rect x="9.5" y="3.5" width="4.5" height="3" rx="1" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -48,12 +82,12 @@ const LAYOUT_TILE_BOTTOM_RIGHT_16 = '<rect x="9.5" y="9.5" width="4.5" height="3
 const DIGIT_2_16 = '<path d="M10.25 8.75a1.75 1.75 0 0 1 3.5 0c0 1.25-1.3 2.1-3.5 4.25h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const HEXAGON_16 = '<path d="M8 2l5.25 3v6L8 14l-5.25-3V5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const LOCK_BODY_16 = '<rect x="2.75" y="6.5" width="10.5" height="7" rx="1.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
-const KEYHOLE_16 = '<circle cx="8" cy="10" r="1" fill="currentColor"/>';
 const PAGE_FRAME_16 = '<rect x="3.5" y="2" width="9" height="12" rx="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const CENTER_RING_16 = '<circle cx="8" cy="8" r="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 const SPEAKER_CONE_16 = '<path d="M7.25 4 4.75 6H3.5a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h1.25l2.5 2Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>';
 
 // Strokes, written inside a path's d next to the icon's own strokes.
+const LINK_OUT_SHAFT_STROKE_16 = 'M9.5 13.5l4-4';
 const MIDDLE_LINE_STROKE_20 = 'M3.5 10H16.5';
 const MIDDLE_LINE_STROKE_16 = 'M2.5 8h11';
 const MIDDLE_UPRIGHT_STROKE_16 = 'M8 2.5v11';
@@ -70,7 +104,6 @@ const TRAY_STROKE_20 = 'M3.5 13v1a2.5 2.5 0 0 0 2.5 2.5h8a2.5 2.5 0 0 0 2.5-2.5v
 const SHORT_LINE_STROKE_16 = 'M5.25 8.25h2';
 const DIAGONAL_SHAFT_STROKE_16 = 'M3.25 12.75l9.5-9.5';
 const DOWN_ARROW_SHAFT_STROKE_16 = 'M8 2.5v7';
-const CHEVRON_DOWN_STROKE_16 = 'M5 6.5l3 3 3-3';
 const TEXT_LINE_STROKE_16 = 'M2.5 4h11';
 const TOP_LINE_STROKE_16 = 'M2.5 4.5h11';
 const TRAY_STROKE_16 = 'M2.5 10.5v1a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2v-1';
@@ -96,14 +129,14 @@ export const IconWand20 = `
 // Cross/Close icon
 export const IconCross20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M4.5 4.5L15.5 15.5M15.5 4.5L4.5 15.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(10, 10, 5.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // The small close: as wide as the small arrows it sits beside
 export const IconCrossSmall20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(10, 10, 4.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -111,7 +144,7 @@ export const IconCrossSmall20 = `
 export const IconClearContents20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${KEYLINE_CIRCLE_20}
-  <path d="M7.75 7.75l4.5 4.5M12.25 7.75l-4.5 4.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(10, 10, 2.25)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -147,14 +180,14 @@ export const IconLink20 = `
 export const IconEquation20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3.25 10l2.5 5.5 3-11h8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.75 9.5l4 4M14.75 9.5l-4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(12.75, 11.5, 2)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // The digit is IconH220's digit, moved up 4.75 units; keep them in sync.
 export const IconSuperscript20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3.5 10l6 6M9.5 10l-6 6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(6.5, 13, 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M12.75 6a2 2 0 0 1 4 0c0 1.5-1.5 2.5-4 5.25h4.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -162,7 +195,7 @@ export const IconSuperscript20 = `
 // The digit is IconH220's digit; keep them in sync.
 export const IconSubscript20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3.5 4l6 6M9.5 4l-6 6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(6.5, 7, 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   ${DIGIT_2_20}
 </svg>
 `;
@@ -171,7 +204,7 @@ export const IconSubscript20 = `
 export const IconClearFormat20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3.5 5.5V3.5H12.5V5.5M8 3.5V16.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12 12L16.5 16.5M16.5 12L12 16.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(14.25, 14.25, 2.25)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -195,8 +228,8 @@ export const IconStrikethrough20 = `
 // Replace/Convert icon
 export const IconReplace20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M4 6.5H16M13 3.5L16 6.5L13 9.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16 13.5H4M7 10.5L4 13.5L7 16.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4 6.5H16${/*#__PURE__*/ chevron(16, 6.5, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 13.5H4${/*#__PURE__*/ chevron(4, 13.5, 'left', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -204,20 +237,20 @@ export const IconReplace20 = `
 // The second path is the first turned half a turn; keep both in absolute commands.
 export const IconReplaceLoop20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M4 9.75V8.75A2.25 2.25 0 0 1 6.25 6.5H16M13.5 4L16 6.5L13.5 9" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16 10.25V11.25A2.25 2.25 0 0 1 13.75 13.5H4M6.5 16L4 13.5L6.5 11" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4 9.75V8.75A2.25 2.25 0 0 1 6.25 6.5H16${/*#__PURE__*/ chevron(16, 6.5, 'right', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 10.25V11.25A2.25 2.25 0 0 1 13.75 13.5H4${/*#__PURE__*/ chevron(4, 13.5, 'left', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Menu icon (6-dot grip)
 export const IconMenu20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <circle cx="7.5" cy="4.5" r="1.25" fill="currentColor"/>
-  <circle cx="12.5" cy="4.5" r="1.25" fill="currentColor"/>
-  ${GRIP_DOT_MIDDLE_LEFT_20}
-  ${GRIP_DOT_MIDDLE_RIGHT_20}
-  <circle cx="7.5" cy="15.5" r="1.25" fill="currentColor"/>
-  <circle cx="12.5" cy="15.5" r="1.25" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(7.5, 4.5, 'grip')}
+  ${/*#__PURE__*/ dot(12.5, 4.5, 'grip')}
+  ${/*#__PURE__*/ dot(7.5, 10, 'grip')}
+  ${/*#__PURE__*/ dot(12.5, 10, 'grip')}
+  ${/*#__PURE__*/ dot(7.5, 15.5, 'grip')}
+  ${/*#__PURE__*/ dot(12.5, 15.5, 'grip')}
 </svg>
 `;
 
@@ -231,12 +264,12 @@ export const IconBlockAdd20 = `
 
 export const IconBlockHandle20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <circle cx="7.5" cy="4" r="1.25" fill="currentColor"/>
-  <circle cx="12.5" cy="4" r="1.25" fill="currentColor"/>
-  ${GRIP_DOT_MIDDLE_LEFT_20}
-  ${GRIP_DOT_MIDDLE_RIGHT_20}
-  <circle cx="7.5" cy="16" r="1.25" fill="currentColor"/>
-  <circle cx="12.5" cy="16" r="1.25" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(7.5, 4, 'grip')}
+  ${/*#__PURE__*/ dot(12.5, 4, 'grip')}
+  ${/*#__PURE__*/ dot(7.5, 10, 'grip')}
+  ${/*#__PURE__*/ dot(12.5, 10, 'grip')}
+  ${/*#__PURE__*/ dot(7.5, 16, 'grip')}
+  ${/*#__PURE__*/ dot(12.5, 16, 'grip')}
 </svg>
 `;
 
@@ -274,28 +307,28 @@ export const IconMinus20 = `
 // Chevron Down icon
 export const IconChevronDown20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  ${CHEVRON_DOWN_20}
+  <path d="${/*#__PURE__*/ chevron(10, 11.75, 'down', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Chevron Left icon
 export const IconChevronLeft20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M11.75 6.5L8.25 10L11.75 13.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(8.25, 10, 'left', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Chevron Right icon
 export const IconChevronRight20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M8.25 6.5L11.75 10L8.25 13.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(11.75, 10, 'right', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Two right chevrons: Notion's "Minimize" on the database toolbar. Each is IconChevronRight20's skeleton.
 export const IconChevronDoubleRight20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M6.25 6.5 9.75 10l-3.5 3.5M10.25 6.5 13.75 10l-3.5 3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(9.75, 10, 'right', 3.5)}${/*#__PURE__*/ chevron(13.75, 10, 'right', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -304,7 +337,7 @@ export const IconChevronDoubleRight20 = `
 // than the disclosure chevrons.
 export const IconChevronUpDown20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M6.5 7.5L10 4L13.5 7.5M6.5 12.5L10 16L13.5 12.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(10, 4, 'up', 3.5)}${/*#__PURE__*/ chevron(10, 16, 'down', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -390,7 +423,7 @@ export const IconInfo20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${KEYLINE_CIRCLE_20}
   <path d="M10 9.25v4.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="10" cy="6.5" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(10, 6.5, 'accent')}
 </svg>
 `;
 
@@ -399,7 +432,7 @@ export const IconHelp20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${KEYLINE_CIRCLE_20}
   <path d="M8 8a2 2 0 0 1 4 0c0 1.5-2 1.5-2 3.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="10" cy="14" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(10, 14, 'accent')}
 </svg>
 `;
 
@@ -408,7 +441,7 @@ export const IconWarning20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M8.7 4.25a1.5 1.5 0 0 1 2.6 0l5.48 9.5a1.5 1.5 0 0 1-1.3 2.25H4.52a1.5 1.5 0 0 1-1.3-2.25Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M10 8v2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="10" cy="13.25" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(10, 13.25, 'accent')}
 </svg>
 `;
 
@@ -433,8 +466,8 @@ export const IconTableOfContents20 = `
 export const IconListBulleted20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LIST_ROWS_20}
-  <circle cx="4.5" cy="5.75" r="1.25" fill="currentColor"/>
-  <circle cx="4.5" cy="14.25" r="1.25" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(4.5, 5.75, 'grip')}
+  ${/*#__PURE__*/ dot(4.5, 14.25, 'grip')}
 </svg>
 `;
 
@@ -508,7 +541,7 @@ export const IconHeaderColumn20 = `
 // An arrow pointing right into a line (→|): Unwrap content (Notion's `arrowLineRight`).
 export const IconArrowRightLine20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3.5 10H13M9.5 6.5 13 10l-3.5 3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3.5 10H13${/*#__PURE__*/ chevron(13, 10, 'right', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M16.5 4v12" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -517,35 +550,35 @@ export const IconArrowRightLine20 = `
 // the shared media empty state.
 export const IconArrowUp20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M10 16.5V3.5M5.25 8.25L10 3.5L14.75 8.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 16.5V3.5${/*#__PURE__*/ chevron(10, 3.5, 'up', 4.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // The small arrow: as wide as the small close it sits beside
 export const IconArrowUpSmall20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M10 15.5V4.5M5.5 9L10 4.5l4.5 4.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 15.5V4.5${/*#__PURE__*/ chevron(10, 4.5, 'up', 4.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Move down icon
 export const IconMoveDown20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="${MIDDLE_UPRIGHT_STROKE_20}M6.5 13L10 16.5L13.5 13" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${MIDDLE_UPRIGHT_STROKE_20}${/*#__PURE__*/ chevron(10, 16.5, 'down', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Move left icon
 export const IconMoveLeft20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M16.5 10H3.5M7 6.5L3.5 10L7 13.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16.5 10H3.5${/*#__PURE__*/ chevron(3.5, 10, 'left', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Move right icon
 export const IconMoveRight20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="${MIDDLE_LINE_STROKE_20}M13 6.5L16.5 10L13 13.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${MIDDLE_LINE_STROKE_20}${/*#__PURE__*/ chevron(16.5, 10, 'right', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -554,13 +587,13 @@ export const IconMoveRight20 = `
 // read at Notion's ~8x7 px there.
 export const IconArrowLeftSmall20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M16 10H4M9.5 4.5L4 10L9.5 15.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16 10H4${/*#__PURE__*/ chevron(4, 10, 'left', 5.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconArrowRightSmall20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M4 10H16M10.5 4.5L16 10L10.5 15.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4 10H16${/*#__PURE__*/ chevron(16, 10, 'right', 5.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -608,9 +641,9 @@ export const IconRowGrip20 = IconMenu20;
 
 export const IconDotsHorizontal20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <circle cx="4.25" cy="10" r="1.25" fill="currentColor"/>
-  <circle cx="10" cy="10" r="1.25" fill="currentColor"/>
-  <circle cx="15.75" cy="10" r="1.25" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(4.25, 10, 'grip')}
+  ${/*#__PURE__*/ dot(10, 10, 'grip')}
+  ${/*#__PURE__*/ dot(15.75, 10, 'grip')}
 </svg>
 `;
 
@@ -747,7 +780,7 @@ export const IconHash20 = `
 // Return/enter key icon (link suggestion confirm hint)
 export const IconReturn20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M16.5 4v6A2.5 2.5 0 0 1 14 12.5H3.5M7 9l-3.5 3.5L7 16" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16.5 4v6A2.5 2.5 0 0 1 14 12.5H3.5${/*#__PURE__*/ chevron(3.5, 12.5, 'left', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -755,14 +788,14 @@ export const IconReturn20 = `
 // turns up and back on the right. Ink 12x8, as in `32-formula-typed.png`.
 export const IconUTurnLeft20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M10.5 4.5H13a3.5 3.5 0 0 1 0 7H3.5M7 8l-3.5 3.5L7 15" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.5 4.5H13a3.5 3.5 0 0 1 0 7H3.5${/*#__PURE__*/ chevron(3.5, 11.5, 'left', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Undo — the return icon's arrowhead on a hook that turns back (Ask AI bar)
 export const IconUndo20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M7 4 3.5 7.5 7 11M3.5 7.5h8.75a4.25 4.25 0 0 1 0 8.5H9.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(3.5, 7.5, 'left', 3.5)}M3.5 7.5h8.75a4.25 4.25 0 0 1 0 8.5H9.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -779,7 +812,7 @@ export const IconQuote20 = `
 export const IconCallout20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_20}
-  <circle cx="6.75" cy="10" r="1.25" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(6.75, 10, 'grip')}
   <path d="M10.5 10H13.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -795,21 +828,21 @@ export const IconPaintRoller20 = `
 export const IconSpacer20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="${TOP_RULE_STROKE_20}M3.5 16.5H16.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M8.25 8.5L10 6.75L11.75 8.5M8.25 11.5L10 13.25L11.75 11.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(10, 6.75, 'up', 1.75)}${/*#__PURE__*/ chevron(10, 13.25, 'down', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Code inline icon (angle brackets: </>)
 export const IconCode20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M7.5 6 3.5 10l4 4M12.5 6l4 4-4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(3.5, 10, 'left', 4)}${/*#__PURE__*/ chevron(16.5, 10, 'right', 4)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Code block icon (brackets with slash)
 export const IconCodeBlock20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M6 7 3 10l3 3M14 7l3 3-3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(3, 10, 'left', 3)}${/*#__PURE__*/ chevron(17, 10, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M11.25 4.5L8.75 15.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -856,9 +889,9 @@ export const IconAskAiContinue20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="${TEXT_LINE_STROKE_20}${MIDDLE_LINE_STROKE_20}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M3.5 14.75H6.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="10.25" cy="14.75" r="1" fill="currentColor"/>
-  <circle cx="13.25" cy="14.75" r="1" fill="currentColor"/>
-  <circle cx="16.25" cy="14.75" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(10.25, 14.75, 'accent')}
+  ${/*#__PURE__*/ dot(13.25, 14.75, 'accent')}
+  ${/*#__PURE__*/ dot(16.25, 14.75, 'accent')}
 </svg>
 `;
 
@@ -876,8 +909,8 @@ export const IconAskAiShorter20 = `
   <path d="M3.5 5.25H9.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M3.5 10H9.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M3.5 14.75H9.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13 4.75L14.75 6.5L16.5 4.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13 15.25L14.75 13.5L16.5 15.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(14.75, 6.5, 'down', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(14.75, 13.5, 'up', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -886,8 +919,8 @@ export const IconAskAiLonger20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3.5 7.5H9.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M3.5 12.5H9.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13 6.25L14.75 4.5L16.5 6.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13 13.75L14.75 15.5L16.5 13.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(14.75, 4.5, 'up', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(14.75, 15.5, 'down', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -913,7 +946,7 @@ export const IconEmojiSparkles20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M8.25 6.5Q8.75 11.25 13.5 11.75Q8.75 12.25 8.25 17Q7.75 12.25 3 11.75Q7.75 11.25 8.25 6.5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M14.5 2.75Q14.75 5.25 17.25 5.5Q14.75 5.75 14.5 8.25Q14.25 5.75 11.75 5.5Q14.25 5.25 14.5 2.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
-  <circle cx="5" cy="5.25" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(5, 5.25, 'accent')}
 </svg>
 `;
 
@@ -942,8 +975,8 @@ export const IconStarFilled20 = `
 export const IconEmojiSmile20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${KEYLINE_CIRCLE_20}
-  <circle cx="7.75" cy="8" r="1" fill="currentColor"/>
-  <circle cx="12.25" cy="8" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(7.75, 8, 'accent')}
+  ${/*#__PURE__*/ dot(12.25, 8, 'accent')}
   <path d="M7.5 12C8.75 13.75 11.25 13.75 12.5 12" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -978,8 +1011,8 @@ export const IconEmojiNavSmile20 = IconEmojiSmile20;
 export const IconEmojiNavCat20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M4 8.25L4.5 4.5C4.5 4 5.25 3.75 5.5 4.25L8 6C9.25 5.75 10.75 5.75 12 6L14.5 4.25C14.75 3.75 15.5 4 15.5 4.5L16 8.25C16.75 9.25 17.25 10.25 17.25 11.5C17.25 14.5 14.25 16.5 10 16.5S2.75 14.5 2.75 11.5C2.75 10.25 3.25 9.25 4 8.25Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="7.5" cy="11" r="1.25" fill="currentColor"/>
-  <circle cx="12.5" cy="11" r="1.25" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(7.5, 11, 'grip')}
+  ${/*#__PURE__*/ dot(12.5, 11, 'grip')}
 </svg>
 `;
 
@@ -1018,11 +1051,11 @@ export const IconEmojiDice20 = `
   <g transform="rotate(-12 10 10)">
   <rect x="4" y="4" width="12" height="12" rx="2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <circle cx="7.25" cy="7.25" r="1" fill="currentColor" data-blok-dice-pip="corner"/>
-  <circle cx="12.75" cy="7.25" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(12.75, 7.25, 'accent')}
   <circle cx="7.25" cy="10" r="1" fill="currentColor" data-blok-dice-pip="side" transform="scale(0)"/>
   <circle cx="10" cy="10" r="1" fill="currentColor" data-blok-dice-pip="center"/>
   <circle cx="12.75" cy="10" r="1" fill="currentColor" data-blok-dice-pip="side" transform="scale(0)"/>
-  <circle cx="7.25" cy="12.75" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(7.25, 12.75, 'accent')}
   <circle cx="12.75" cy="12.75" r="1" fill="currentColor" data-blok-dice-pip="corner"/>
   </g>
   </g>
@@ -1087,9 +1120,9 @@ export const IconViewCalendar20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_20}
   ${HEADER_RULE_20}
-  <circle cx="6.5" cy="11.75" r="1" fill="currentColor"/>
-  <circle cx="10" cy="11.75" r="1" fill="currentColor"/>
-  <circle cx="13.5" cy="11.75" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(6.5, 11.75, 'accent')}
+  ${/*#__PURE__*/ dot(10, 11.75, 'accent')}
+  ${/*#__PURE__*/ dot(13.5, 11.75, 'accent')}
 </svg>
 `;
 
@@ -1132,7 +1165,7 @@ export const IconDatabaseInline20 = `
 export const IconDatabaseLinked20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3 8.5h14v-2A2.5 2.5 0 0 0 14.5 4h-9A2.5 2.5 0 0 0 3 6.5v6A2.5 2.5 0 0 0 5.5 15H10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M12.5 16 17 11.5M13.5 11.5H17V15" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.5 16 17 11.5${/*#__PURE__*/ chevron(17, 11.5, 'up-right', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M7.5 4.5v10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -1225,7 +1258,7 @@ export const IconFanDeck20 = `
 // because a merge can run across, down, or both.
 export const IconMergeCells20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M10 3v8.5Q9 15 5.25 17M10 11.5Q11 15 14.75 17M6.5 6.5 10 3l3.5 3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 3v8.5Q9 15 5.25 17M10 11.5Q11 15 14.75 17${/*#__PURE__*/ chevron(10, 3, 'up', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1234,7 +1267,7 @@ export const IconMergeCells20 = `
 // Spans y 3–17 like IconMergeCells20, so the two rows match in a menu.
 export const IconSplitCell20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M10 17V10C10 7 7.25 5 5.25 3M10 10C10 7 12.75 5 14.75 3M5.25 6V3h3M14.75 6V3h-3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 17V10C10 7 7.25 5 5.25 3M10 10C10 7 12.75 5 14.75 3${/*#__PURE__*/ chevron(5.25, 3, 'up-left', 3)}${/*#__PURE__*/ chevron(14.75, 3, 'up-right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1292,8 +1325,8 @@ export const IconPeekFull20 = `
 // Notion's database Change type: a square loop of two arrows (notion-live-8/80-menu-number.png).
 export const IconChangeType20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M10.5 4H11.75A1.75 1.75 0 0 1 13.5 5.75V15.5M10.5 12.5l3 3 3-3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M9.5 16H8.25A1.75 1.75 0 0 1 6.5 14.25V4.5M3.5 7.5l3-3 3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.5 4H11.75A1.75 1.75 0 0 1 13.5 5.75V15.5${/*#__PURE__*/ chevron(13.5, 15.5, 'down', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9.5 16H8.25A1.75 1.75 0 0 1 6.5 14.25V4.5${/*#__PURE__*/ chevron(6.5, 4.5, 'up', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1311,7 +1344,7 @@ export const IconGroup20 = `
 export const IconColumnInsertLeft20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="3.5" y="3.5" width="3" height="13" rx="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M17 10H9M12.5 6.5 9 10l3.5 3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M17 10H9${/*#__PURE__*/ chevron(9, 10, 'left', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1319,14 +1352,14 @@ export const IconColumnInsertLeft20 = `
 export const IconColumnInsertRight20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="13.5" y="3.5" width="3" height="13" rx="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M3 10h8M7.5 6.5 11 10l-3.5 3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3 10h8${/*#__PURE__*/ chevron(11, 10, 'right', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Open in full page (Notion's arrowExpandDiagonalSmall): a two-way diagonal arrow.
 export const IconExpandDiagonal20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="${DIAGONAL_SHAFT_STROKE_20}M10.5 4.25H15.75V9.5M9.5 15.75H4.25V10.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${DIAGONAL_SHAFT_STROKE_20}${/*#__PURE__*/ chevron(15.75, 4.25, 'up-right', 5.25)}${/*#__PURE__*/ chevron(4.25, 15.75, 'down-left', 5.25)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1334,7 +1367,7 @@ export const IconExpandDiagonal20 = `
 export const IconImage20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_20}
-  <circle cx="13" cy="8.5" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(13, 8.5, 'accent')}
   <path d="M3.25 12.75 7.25 8.75 14 15.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -1351,7 +1384,7 @@ export const IconImageBroken20 = `
 <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_20}
   <path d="M9.75 4.5 8 8.5l2.25 2.75-1 4.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="13.25" cy="8.5" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(13.25, 8.5, 'accent')}
 </svg>
 `;
 
@@ -1359,7 +1392,7 @@ export const IconImageBroken20 = `
 export const IconUploadFailed20 = `
 <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M6.5 15.5A3.5 3.5 0 0 1 5.8 8.57A4.5 4.5 0 0 1 14.74 9.59A3 3 0 0 1 14 15.5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M9 9.75l2.5 2.5M11.5 9.75l-2.5 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(10.25, 11, 1.25)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1367,12 +1400,12 @@ export const IconUploadFailed20 = `
 export const IconLinkExternal20 = `
 <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M16.5 11.5V14.25A2.5 2.5 0 0 1 14.25 16.5H5.75A2.5 2.5 0 0 1 3.5 14.25V5.75A2.5 2.5 0 0 1 5.75 3.5H8.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10 10L16.5 3.5M12 3.5H16.5V8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 10L16.5 3.5${/*#__PURE__*/ chevron(16.5, 3.5, 'up-right', 4.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 export const IconArrowDownLine20 = `
 <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M10 3.5V11.75M6.5 8.25L10 11.75L13.5 8.25M4 16.5H16" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 3.5V11.75${/*#__PURE__*/ chevron(10, 11.75, 'down', 3.5)}M4 16.5H16" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1487,7 +1520,7 @@ export const IconSliders20 = `
 export const IconRotateLeft20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="3.5" y="10.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M16.5 13V10.5a4.75 4.75 0 0 0-4.75-4.75H8M9.75 4 8 5.75l1.75 1.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M16.5 13V10.5a4.75 4.75 0 0 0-4.75-4.75H8${/*#__PURE__*/ chevron(8, 5.75, 'left', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1557,7 +1590,7 @@ export const IconPlayerVolume20 = `
 export const IconPlayerVolumeMute20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${SPEAKER_CONE_20}
-  <path d="M12.5 8l4 4M16.5 8l-4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(14.5, 10, 2)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1583,7 +1616,7 @@ export const IconPlayerPip20 = `
 export const IconPlayerTheater20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_20}
-  <path d="M8.5 10H5.75M7.5 8.25 5.75 10l1.75 1.75M11.5 10h2.75M12.5 8.25l1.75 1.75-1.75 1.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8.5 10H5.75${/*#__PURE__*/ chevron(5.75, 10, 'left', 1.75)}M11.5 10h2.75${/*#__PURE__*/ chevron(14.25, 10, 'right', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1598,22 +1631,22 @@ export const IconPlayerSpeed20 = `
 // Player loop — racetrack whose two arrows chase each other
 export const IconPlayerLoop20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M6.75 13.25A3.25 3.25 0 0 1 6.75 6.75H10M8.25 5L10 6.75L8.25 8.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13.25 6.75A3.25 3.25 0 0 1 13.25 13.25H10M11.75 11.5L10 13.25L11.75 15" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6.75 13.25A3.25 3.25 0 0 1 6.75 6.75H10${/*#__PURE__*/ chevron(10, 6.75, 'right', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.25 6.75A3.25 3.25 0 0 1 13.25 13.25H10${/*#__PURE__*/ chevron(10, 13.25, 'left', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Upload — arrow out of tray; mirrors IconDownload20's shaft and tray
 export const IconUpload20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M10 11.75V3.5M6.5 7 10 3.5l3.5 3.5${TRAY_STROKE_20}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 11.75V3.5${/*#__PURE__*/ chevron(10, 3.5, 'up', 3.5)}${TRAY_STROKE_20}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Download — arrow into tray
 export const IconDownload20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M10 3.5v8.25M6.5 8.25 10 11.75l3.5-3.5${TRAY_STROKE_20}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 3.5v8.25${/*#__PURE__*/ chevron(10, 11.75, 'down', 3.5)}${TRAY_STROKE_20}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1636,7 +1669,7 @@ export const IconTextLines20 = `
 export const IconSelectCircle20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${KEYLINE_CIRCLE_20}
-  ${CHEVRON_DOWN_20}
+  <path d="${/*#__PURE__*/ chevron(10, 11.75, 'down', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1722,7 +1755,7 @@ export const IconBolt20 = `
 export const IconSelect20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_20}
-  <path d="M10.25 9.125L12 10.875L13.75 9.125" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(12, 10.875, 'down', 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1794,7 +1827,7 @@ export const IconMap20 = `
 // Chart icon — baseline with three bars (link-type: chart / data-viz)
 export const IconChart20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3.5 3.5v13h13" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(3.5, 16.5, 'down-left', 13)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M7 13v-3M10.5 13V6M14 13V8.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -1816,8 +1849,8 @@ export const IconSigma20 = `
 // Sort — an up arrow and the same arrow turned over (database toolbar)
 export const IconSort20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M6.5 16V4M3.5 7L6.5 4L9.5 7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13.5 4V16M10.5 13L13.5 16L16.5 13" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6.5 16V4${/*#__PURE__*/ chevron(6.5, 4, 'up', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.5 4V16${/*#__PURE__*/ chevron(13.5, 16, 'down', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1833,9 +1866,9 @@ export const IconMessage20 = `
 export const IconAnnotation20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="3" y="3.5" width="14" height="8.5" rx="2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="4.75" cy="16" r="1" fill="currentColor"/>
-  <circle cx="10" cy="16" r="1" fill="currentColor"/>
-  <circle cx="15.25" cy="16" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(4.75, 16, 'accent')}
+  ${/*#__PURE__*/ dot(10, 16, 'accent')}
+  ${/*#__PURE__*/ dot(15.25, 16, 'accent')}
 </svg>
 `;
 
@@ -1868,7 +1901,7 @@ export const IconLock20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M7 8V6.5a3 3 0 0 1 6 0V8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   ${LOCK_BODY_20}
-  ${KEYHOLE_20}
+  ${/*#__PURE__*/ dot(10, 12.25, 'accent')}
 </svg>
 `;
 
@@ -1876,7 +1909,7 @@ export const IconLockOpen20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M7.25 8V5.75a2.75 2.75 0 0 1 5.5 0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   ${LOCK_BODY_20}
-  ${KEYHOLE_20}
+  ${/*#__PURE__*/ dot(10, 12.25, 'accent')}
 </svg>
 `;
 
@@ -1978,7 +2011,7 @@ export const IconEllipse20 = `
 // The shaft is IconLineDiagonal20.
 export const IconArrowDiagonal20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="${DIAGONAL_SHAFT_STROKE_20}M8.5 4.25H15.75V11.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${DIAGONAL_SHAFT_STROKE_20}${/*#__PURE__*/ chevron(15.75, 4.25, 'up-right', 7.25)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2029,14 +2062,14 @@ export const IconPageLink20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M14.5 8.5V7.5L10 3H5.5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M10 3v2.5a2 2 0 0 0 2 2h2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M11.5 17l5-5M13 12h3.5v3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11.5 17l5-5${/*#__PURE__*/ chevron(16.5, 12, 'up-right', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 // Move to: IconReturn20 turned half a turn, so it leaves upward and points right
 export const IconMoveTo20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3.5 16V10A2.5 2.5 0 0 1 5.75 7.5H16.5M13 4L16.5 7.5L13 11" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3.5 16V10A2.5 2.5 0 0 1 5.75 7.5H16.5${/*#__PURE__*/ chevron(16.5, 7.5, 'right', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2143,52 +2176,52 @@ export const IconCellBottomRight16 = `
 export const IconAnnotation16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="2" y="2.5" width="12" height="7" rx="2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="4" cy="13" r="1" fill="currentColor"/>
-  <circle cx="8" cy="13" r="1" fill="currentColor"/>
-  <circle cx="12" cy="13" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(4, 13, 'accent')}
+  ${/*#__PURE__*/ dot(8, 13, 'accent')}
+  ${/*#__PURE__*/ dot(12, 13, 'accent')}
 </svg>
 `;
 
 export const IconArrowDiagonal16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="${DIAGONAL_SHAFT_STROKE_16}M6.75 3.25h6v6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${DIAGONAL_SHAFT_STROKE_16}${/*#__PURE__*/ chevron(12.75, 3.25, 'up-right', 6)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconArrowDownLine16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="${DOWN_ARROW_SHAFT_STROKE_16}${CHEVRON_DOWN_STROKE_16}M3 13.5h10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${DOWN_ARROW_SHAFT_STROKE_16}${/*#__PURE__*/ chevron(8, 9.5, 'down', 3)}M3 13.5h10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconArrowLeftSmall16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M13 8H3M7.5 3.5 3 8l4.5 4.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13 8H3${/*#__PURE__*/ chevron(3, 8, 'left', 4.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconArrowRightLine16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M2.5 8H10M7 5l3 3-3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2.5 8H10${/*#__PURE__*/ chevron(10, 8, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M13.5 3v10" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconArrowRightSmall16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3 8h10M8.5 3.5 13 8l-4.5 4.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3 8h10${/*#__PURE__*/ chevron(13, 8, 'right', 4.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconArrowUp16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M8 13.5v-11M4 6.5l4-4 4 4" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 13.5v-11${/*#__PURE__*/ chevron(8, 2.5, 'up', 4)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconArrowUpSmall16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M8 12.5V3.5M4.5 7L8 3.5l3.5 3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 12.5V3.5${/*#__PURE__*/ chevron(8, 3.5, 'up', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2204,9 +2237,9 @@ export const IconAskAiContinue16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="${TEXT_LINE_STROKE_16}${MIDDLE_LINE_STROKE_16}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M2.5 12h2.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="8.25" cy="12" r="0.75" fill="currentColor"/>
-  <circle cx="10.75" cy="12" r="0.75" fill="currentColor"/>
-  <circle cx="13.25" cy="12" r="0.75" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(8.25, 12, 'small')}
+  ${/*#__PURE__*/ dot(10.75, 12, 'small')}
+  ${/*#__PURE__*/ dot(13.25, 12, 'small')}
 </svg>
 `;
 
@@ -2229,8 +2262,8 @@ export const IconAskAiLonger16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 6h5.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M2.5 10h5.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.5 5 12 3.5 13.5 5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.5 11l1.5 1.5 1.5-1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(12, 3.5, 'up', 1.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(12, 12.5, 'down', 1.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2246,8 +2279,8 @@ export const IconAskAiShorter16 = `
   <path d="M2.5 4h5.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M2.5 8h5.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M2.5 12h5.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.5 3.5 12 5l1.5-1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.5 12.5 12 11l1.5 1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(12, 5, 'down', 1.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(12, 11, 'up', 1.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2307,7 +2340,7 @@ export const IconCalendar16 = `
 export const IconCallout16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_16}
-  <circle cx="5.25" cy="8" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(5.25, 8, 'accent')}
   <path d="M8.5 8h2.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -2322,14 +2355,14 @@ export const IconCaption16 = `
 
 export const IconChangeType16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M8.5 3h1A1.5 1.5 0 0 1 11 4.5v8M8.5 10l2.5 2.5 2.5-2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M7.5 13h-1A1.5 1.5 0 0 1 5 11.5v-8M2.5 6 5 3.5 7.5 6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8.5 3h1A1.5 1.5 0 0 1 11 4.5v8${/*#__PURE__*/ chevron(11, 12.5, 'down', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M7.5 13h-1A1.5 1.5 0 0 1 5 11.5v-8${/*#__PURE__*/ chevron(5, 3.5, 'up', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconChart16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M2.5 2.5v11h11" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(2.5, 13.5, 'down-left', 11)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M6 13.5V9M9.25 13.5V4.5M12.5 13.5V7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -2349,38 +2382,38 @@ export const IconCheckbox16 = `
 
 export const IconChevronDoubleRight16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M4.5 5l3 3-3 3M8.5 5l3 3-3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(7.5, 8, 'right', 3)}${/*#__PURE__*/ chevron(11.5, 8, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconChevronDown16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="${CHEVRON_DOWN_STROKE_16}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(8, 9.5, 'down', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconChevronLeft16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M9.5 5l-3 3 3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(6.5, 8, 'left', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconChevronRight16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M6.5 5l3 3-3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(9.5, 8, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconChevronUpDown16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M5 6l3-3 3 3M5 10l3 3 3-3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(8, 3, 'up', 3)}${/*#__PURE__*/ chevron(8, 13, 'down', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconClearContents16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${KEYLINE_CIRCLE_16}
-  <path d="M6.25 6.25l3.5 3.5M9.75 6.25l-3.5 3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(8, 8, 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2393,7 +2426,7 @@ export const IconClearContentsFilled16 = `
 export const IconClearFormat16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 4.25V2.5H10v1.75M6.25 2.5v11" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10 10l3.5 3.5M13.5 10 10 13.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(11.75, 11.75, 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2406,13 +2439,13 @@ export const IconClock16 = `
 
 export const IconCode16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(2.5, 8, 'left', 3.5)}${/*#__PURE__*/ chevron(13.5, 8, 'right', 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconCodeBlock16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M4.5 5.5 2 8l2.5 2.5M11.5 5.5 14 8l-2.5 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(2, 8, 'left', 2.5)}${/*#__PURE__*/ chevron(14, 8, 'right', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M9 3.5 7 12.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -2426,14 +2459,14 @@ export const IconCollapseFullscreen16 = `
 export const IconColumnInsertLeft16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="2" y="2.5" width="3" height="11" rx="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M14 8H7.75M10.75 5l-3 3 3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 8H7.75${/*#__PURE__*/ chevron(7.75, 8, 'left', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconColumnInsertRight16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="11" y="2.5" width="3" height="11" rx="1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M2 8h6.25M5.25 5l3 3-3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2 8h6.25${/*#__PURE__*/ chevron(8.25, 8, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2460,13 +2493,13 @@ export const IconCreditCard16 = `
 
 export const IconCross16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3.5 3.5l9 9M12.5 3.5l-9 9" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(8, 8, 4.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconCrossSmall16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(8, 8, 3.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2508,22 +2541,22 @@ export const IconDatabaseInline16 = `
 export const IconDatabaseLinked16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2 6.5h12V5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v5a2 2 0 0 0 2 2h3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  ${LINK_OUT_ARROW_16}
+  <path d="${LINK_OUT_SHAFT_STROKE_16}${/*#__PURE__*/ chevron(13.5, 9.5, 'up-right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M6 3.5v8" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconDotsHorizontal16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <circle cx="3.25" cy="8" r="1.25" fill="currentColor"/>
-  <circle cx="8" cy="8" r="1.25" fill="currentColor"/>
-  <circle cx="12.75" cy="8" r="1.25" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(3.25, 8, 'grip')}
+  ${/*#__PURE__*/ dot(8, 8, 'grip')}
+  ${/*#__PURE__*/ dot(12.75, 8, 'grip')}
 </svg>
 `;
 
 export const IconDownload16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="${DOWN_ARROW_SHAFT_STROKE_16}M5 6.5 8 9.5l3-3${TRAY_STROKE_16}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${DOWN_ARROW_SHAFT_STROKE_16}${/*#__PURE__*/ chevron(8, 9.5, 'down', 3)}${TRAY_STROKE_16}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2539,11 +2572,11 @@ export const IconEmojiDice16 = `
     <g transform="rotate(-12 8 8)">
       <rect x="3" y="3" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
       <circle cx="5.75" cy="5.75" r="0.75" fill="currentColor" data-blok-dice-pip="corner"/>
-      <circle cx="10.25" cy="5.75" r="0.75" fill="currentColor"/>
+      ${/*#__PURE__*/ dot(10.25, 5.75, 'small')}
       <circle cx="5.75" cy="8" r="0.75" fill="currentColor" data-blok-dice-pip="side" transform="scale(0)"/>
       <circle cx="8" cy="8" r="0.75" fill="currentColor" data-blok-dice-pip="center"/>
       <circle cx="10.25" cy="8" r="0.75" fill="currentColor" data-blok-dice-pip="side" transform="scale(0)"/>
-      <circle cx="5.75" cy="10.25" r="0.75" fill="currentColor"/>
+      ${/*#__PURE__*/ dot(5.75, 10.25, 'small')}
       <circle cx="10.25" cy="10.25" r="0.75" fill="currentColor" data-blok-dice-pip="corner"/>
     </g>
   </g>
@@ -2604,16 +2637,16 @@ export const IconEmojiNavCar16 = `
 export const IconEmojiNavCat16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M3 6.5l.4-3c.1-.5.55-.65.9-.35L6.4 4.75c1.05-.25 2.15-.25 3.2 0l2.1-1.6c.35-.3.8-.15.9.35l.4 3c.6.8 1 1.75 1 2.75 0 2.5-2.5 4.25-6 4.25s-6-1.75-6-4.25c0-1 .4-1.95 1-2.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="6" cy="8.75" r="1" fill="currentColor"/>
-  <circle cx="10" cy="8.75" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(6, 8.75, 'accent')}
+  ${/*#__PURE__*/ dot(10, 8.75, 'accent')}
 </svg>
 `;
 
 export const IconEmojiSmile16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${KEYLINE_CIRCLE_16}
-  <circle cx="6.25" cy="6.5" r="1" fill="currentColor"/>
-  <circle cx="9.75" cy="6.5" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(6.25, 6.5, 'accent')}
+  ${/*#__PURE__*/ dot(9.75, 6.5, 'accent')}
   <path d="M6 9.75c1 1.25 3 1.25 4 0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -2622,7 +2655,7 @@ export const IconEmojiSparkles16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M6.5 5Q7 9 11 9.5Q7 10 6.5 14Q6 10 2 9.5Q6 9 6.5 5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M11.75 2Q12 4 14 4.25Q12 4.5 11.75 6.5Q11.5 4.5 9.5 4.25Q11.5 4 11.75 2Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
-  <circle cx="3.25" cy="3.75" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(3.25, 3.75, 'accent')}
 </svg>
 `;
 
@@ -2638,7 +2671,7 @@ export const IconEmojiStar16 = `
 export const IconEquation16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M2.5 8l2 4.5L7 3.5h6.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M9 7.5l3.5 3.5M12.5 7.5 9 11" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(10.75, 9.25, 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2651,7 +2684,7 @@ export const IconEraser16 = `
 
 export const IconExpandDiagonal16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3 13 13 3M8.5 3H13v4.5M7.5 13H3V8.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3 13 13 3${/*#__PURE__*/ chevron(13, 3, 'up-right', 4.5)}${/*#__PURE__*/ chevron(3, 13, 'down-left', 4.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2875,7 +2908,7 @@ export const IconHighlighter16 = `
 export const IconImage16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_16}
-  <circle cx="10.5" cy="6.75" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(10.5, 6.75, 'accent')}
   <path d="M2.25 10.25 5.5 7l5.5 5.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -2884,7 +2917,7 @@ export const IconImageBroken16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_16}
   <path d="M7.75 3.5 6.25 6.75l2 2.25-1 3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="10.75" cy="6.75" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(10.75, 6.75, 'accent')}
 </svg>
 `;
 
@@ -2925,15 +2958,15 @@ export const IconLink16 = `
 export const IconLinkExternal16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M13.5 9.25v2.25a2 2 0 0 1-2 2h-7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h2.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M8 8l5.5-5.5M9.75 2.5h3.75v3.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 8l5.5-5.5${/*#__PURE__*/ chevron(13.5, 2.5, 'up-right', 3.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconListBulleted16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LIST_ROWS_16}
-  <circle cx="3.5" cy="4.5" r="1" fill="currentColor"/>
-  <circle cx="3.5" cy="11.5" r="1" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(3.5, 4.5, 'accent')}
+  ${/*#__PURE__*/ dot(3.5, 11.5, 'accent')}
 </svg>
 `;
 
@@ -2955,7 +2988,7 @@ export const IconLock16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M5.25 6.5V5a2.75 2.75 0 0 1 5.5 0v1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   ${LOCK_BODY_16}
-  ${KEYHOLE_16}
+  ${/*#__PURE__*/ dot(8, 10, 'accent')}
 </svg>
 `;
 
@@ -2963,7 +2996,7 @@ export const IconLockOpen16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M5.25 6.5V4.75a2.75 2.75 0 0 1 5.5 0" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   ${LOCK_BODY_16}
-  ${KEYHOLE_16}
+  ${/*#__PURE__*/ dot(8, 10, 'accent')}
 </svg>
 `;
 
@@ -2983,18 +3016,18 @@ export const IconMap16 = `
 
 export const IconMenu16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <circle cx="6" cy="3.25" r="1.25" fill="currentColor"/>
-  <circle cx="10" cy="3.25" r="1.25" fill="currentColor"/>
-  <circle cx="6" cy="8" r="1.25" fill="currentColor"/>
-  <circle cx="10" cy="8" r="1.25" fill="currentColor"/>
-  <circle cx="6" cy="12.75" r="1.25" fill="currentColor"/>
-  <circle cx="10" cy="12.75" r="1.25" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(6, 3.25, 'grip')}
+  ${/*#__PURE__*/ dot(10, 3.25, 'grip')}
+  ${/*#__PURE__*/ dot(6, 8, 'grip')}
+  ${/*#__PURE__*/ dot(10, 8, 'grip')}
+  ${/*#__PURE__*/ dot(6, 12.75, 'grip')}
+  ${/*#__PURE__*/ dot(10, 12.75, 'grip')}
 </svg>
 `;
 
 export const IconMergeCells16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M8 2v7.25Q7.25 12.25 4 14M8 9.25Q8.75 12.25 12 14M5 5 8 2l3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 2v7.25Q7.25 12.25 4 14M8 9.25Q8.75 12.25 12 14${/*#__PURE__*/ chevron(8, 2, 'up', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3012,25 +3045,25 @@ export const IconMinus16 = `
 
 export const IconMoveDown16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="${MIDDLE_UPRIGHT_STROKE_16}M5 10.5l3 3 3-3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${MIDDLE_UPRIGHT_STROKE_16}${/*#__PURE__*/ chevron(8, 13.5, 'down', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconMoveLeft16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M13.5 8h-11M5.5 5l-3 3 3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.5 8h-11${/*#__PURE__*/ chevron(2.5, 8, 'left', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconMoveRight16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="${MIDDLE_LINE_STROKE_16}M10.5 5l3 3-3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${MIDDLE_LINE_STROKE_16}${/*#__PURE__*/ chevron(13.5, 8, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconMoveTo16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M2.5 13V8a2 2 0 0 1 2-2h9M10.5 3l3 3-3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M2.5 13V8a2 2 0 0 1 2-2h9${/*#__PURE__*/ chevron(13.5, 6, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3082,7 +3115,7 @@ export const IconPageLink16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M11.5 6.5V5l-3-3H4A1.5 1.5 0 0 0 2.5 3.5v9A1.5 1.5 0 0 0 4 14h2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M8.5 2v2a1 1 0 0 0 1 1h2Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" fill="currentColor"/>
-  ${LINK_OUT_ARROW_16}
+  <path d="${LINK_OUT_SHAFT_STROKE_16}${/*#__PURE__*/ chevron(13.5, 9.5, 'up-right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3194,8 +3227,8 @@ export const IconPlayerForward16 = `
 
 export const IconPlayerLoop16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M5.25 10.75a2.75 2.75 0 0 1 0-5.5H8M6.5 3.75 8 5.25 6.5 6.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.75 5.25a2.75 2.75 0 0 1 0 5.5H8M9.5 9.25 8 10.75l1.5 1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M5.25 10.75a2.75 2.75 0 0 1 0-5.5H8${/*#__PURE__*/ chevron(8, 5.25, 'right', 1.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.75 5.25a2.75 2.75 0 0 1 0 5.5H8${/*#__PURE__*/ chevron(8, 10.75, 'left', 1.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3236,7 +3269,7 @@ export const IconPlayerSpeed16 = `
 export const IconPlayerTheater16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_16}
-  <path d="M4.75 8h6.5M6.25 6.5 4.75 8l1.5 1.5M9.75 6.5l1.5 1.5-1.5 1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4.75 8h6.5${/*#__PURE__*/ chevron(4.75, 8, 'left', 1.5)}${/*#__PURE__*/ chevron(11.25, 8, 'right', 1.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3251,7 +3284,7 @@ export const IconPlayerVolume16 = `
 export const IconPlayerVolumeMute16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${SPEAKER_CONE_16}
-  <path d="M10 6.25l3.5 3.5M13.5 6.25 10 9.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(11.75, 8, 1.75)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3283,21 +3316,21 @@ export const IconRectangle16 = `
 
 export const IconReplace16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3 5h10M10.5 2.5 13 5l-2.5 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13 11H3M5.5 8.5 3 11l2.5 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3 5h10${/*#__PURE__*/ chevron(13, 5, 'right', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13 11H3${/*#__PURE__*/ chevron(3, 11, 'left', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconReplaceLoop16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3 7.75V7A1.75 1.75 0 0 1 4.75 5.25H13M11 3.25L13 5.25L11 7.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13 8.25V9A1.75 1.75 0 0 1 11.25 10.75H3M5 12.75L3 10.75L5 8.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3 7.75V7A1.75 1.75 0 0 1 4.75 5.25H13${/*#__PURE__*/ chevron(13, 5.25, 'right', 2)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13 8.25V9A1.75 1.75 0 0 1 11.25 10.75H3${/*#__PURE__*/ chevron(3, 10.75, 'left', 2)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconReturn16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M13.5 3v5a2 2 0 0 1-2 2h-9M5.5 7l-3 3 3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.5 3v5a2 2 0 0 1-2 2h-9${/*#__PURE__*/ chevron(2.5, 10, 'left', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3310,7 +3343,7 @@ export const IconRose16 = `
 export const IconRotateLeft16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <rect x="2.5" y="8.5" width="5" height="5" rx="1.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13.5 10.5V8.25a4 4 0 0 0-4-4H6.25M7.75 2.75 6.25 4.25 7.75 5.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M13.5 10.5V8.25a4 4 0 0 0-4-4H6.25${/*#__PURE__*/ chevron(6.25, 4.25, 'left', 1.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3330,14 +3363,14 @@ export const IconSearch16 = `
 export const IconSelect16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_16}
-  <path d="M8.25 7.25l1.5 1.5 1.5-1.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(9.75, 8.75, 'down', 1.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconSelectCircle16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${KEYLINE_CIRCLE_16}
-  <path d="M5.5 7 8 9.5l2.5-2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(8, 9.5, 'down', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3363,21 +3396,21 @@ export const IconSliders16 = `
 
 export const IconSort16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M5 13V3M2.5 5.5 5 3l2.5 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M11 3v10M8.5 10.5 11 13l2.5-2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M5 13V3${/*#__PURE__*/ chevron(5, 3, 'up', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11 3v10${/*#__PURE__*/ chevron(11, 13, 'down', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconSpacer16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${TOP_AND_BOTTOM_RULES_16}
-  <path d="M6.75 6.5 8 5.25l1.25 1.25M6.75 9.5 8 10.75l1.25-1.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(8, 5.25, 'up', 1.25)}${/*#__PURE__*/ chevron(8, 10.75, 'down', 1.25)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconSplitCell16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M8 14V8C8 5.5 5.75 4 4 2M8 8C8 5.5 10.25 4 12 2M4 4.5V2h2.5M12 4.5V2H9.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 14V8C8 5.5 5.75 4 4 2M8 8C8 5.5 10.25 4 12 2${/*#__PURE__*/ chevron(4, 2, 'up-left', 2.5)}${/*#__PURE__*/ chevron(12, 2, 'up-right', 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3417,14 +3450,14 @@ export const IconStrikethrough16 = `
 
 export const IconSubscript16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M2.5 3l5 5M7.5 3l-5 5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(5, 5.5, 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   ${DIGIT_2_16}
 </svg>
 `;
 
 export const IconSuperscript16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M2.5 8l5 5M7.5 8l-5 5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(5, 10.5, 2.5)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M10.25 4.75a1.75 1.75 0 0 1 3.5 0c0 1.25-1.3 2.1-3.5 4.25h3.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
@@ -3596,20 +3629,20 @@ export const IconUnderline16 = `
 
 export const IconUndo16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M5.5 3l-3 3 3 3M2.5 6H10a3.5 3.5 0 0 1 0 7H7.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ chevron(2.5, 6, 'left', 3)}M2.5 6H10a3.5 3.5 0 0 1 0 7H7.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconUpload16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M8 9.5v-7M5 5.5 8 2.5l3 3${TRAY_STROKE_16}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8 9.5v-7${/*#__PURE__*/ chevron(8, 2.5, 'up', 3)}${TRAY_STROKE_16}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
 export const IconUploadFailed16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M5 12.5A3 3 0 0 1 4.57 6.53A3.75 3.75 0 0 1 11.99 7.55A2.5 2.5 0 0 1 11.5 12.5Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M7.25 7.75l2 2M9.25 7.75l-2 2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${/*#__PURE__*/ cross(8.25, 8.75, 1)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3623,7 +3656,7 @@ export const IconUserCircle16 = `
 
 export const IconUTurnLeft16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M8.5 3.5h2a3 3 0 0 1 0 6h-8M5.5 6.5l-3 3 3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8.5 3.5h2a3 3 0 0 1 0 6h-8${/*#__PURE__*/ chevron(2.5, 9.5, 'left', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3645,9 +3678,9 @@ export const IconViewCalendar16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   ${LANDSCAPE_PANEL_16}
   ${HEADER_RULE_16}
-  <circle cx="5" cy="9.5" r="0.75" fill="currentColor"/>
-  <circle cx="8" cy="9.5" r="0.75" fill="currentColor"/>
-  <circle cx="11" cy="9.5" r="0.75" fill="currentColor"/>
+  ${/*#__PURE__*/ dot(5, 9.5, 'small')}
+  ${/*#__PURE__*/ dot(8, 9.5, 'small')}
+  ${/*#__PURE__*/ dot(11, 9.5, 'small')}
 </svg>
 `;
 

@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 import { IconClearContents20, IconClearContentsFilled20 } from '../../../../src/components/icons';
 
+import { subpaths } from './kin-geometry';
+
 const svg = (markup: string): SVGSVGElement => {
   const root = new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('svg');
 
@@ -22,14 +24,11 @@ describe('IconClearContents20', () => {
 
   it('centers a cross that keeps one stroke of clear space from the circle', () => {
     const d = svg(IconClearContents20).querySelector('path')?.getAttribute('d') ?? '';
-    const arm = '([\\d.]+) ([\\d.]+)l(-?[\\d.]+) ?(-?[\\d.]+)';
-    const n = (d.match(new RegExp(`^M${arm}M${arm}$`)) ?? []).slice(1).map(Number);
+    const arms = subpaths(d).map(({ line }) => line);
 
-    expect(n).toHaveLength(8);
+    expect(arms.map((arm) => arm.length)).toEqual([2, 2]);
 
-    // Each arm is a start point and a relative step.
-    const [x1, y1, dx1, dy1, x3, y3, dx2, dy2] = n;
-    const [x2, y2, x4, y4] = [x1 + dx1, y1 + dy1, x3 + dx2, y3 + dy2];
+    const [[[x1, y1], [x2, y2]], [[x3, y3], [x4, y4]]] = arms;
 
     expect([x1 + x2, y1 + y2, x3 + x4, y3 + y4]).toEqual([20, 20, 20, 20]);
 

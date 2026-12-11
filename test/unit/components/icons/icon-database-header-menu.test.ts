@@ -7,6 +7,8 @@ import { describe, expect, it } from 'vitest';
 
 import { IconArrowRightLine20, IconChangeType20, IconColumnInsertLeft20, IconColumnInsertRight20, IconGroup20 } from '../../../../src/components/icons';
 
+import { subpaths } from './kin-geometry';
+
 const svgOf = (markup: string): Element => {
   const svg = new DOMParser().parseFromString(markup, 'image/svg+xml').documentElement;
 
@@ -91,17 +93,15 @@ describe('group glyph', () => {
 
 describe('change type glyph', () => {
   it('draws two arrows whose tips sit on opposite sides of the loop', () => {
+    // A head is a subpath of straight steps only (l or L); its tip is the middle point.
     const heads = paths(IconChangeType20)
       .flatMap((d) => d.match(/M[^M]+/g) ?? [])
-      .filter((d) => /^M[\d.]+ [\d.]+l/.test(d));
+      .filter((d) => /^M[^A-Za-z]+(?:[Ll][^A-Za-z]+)+$/.test(d))
+      .map((d) => subpaths(d)[0].line);
 
     expect(heads).toHaveLength(2);
-    // A head is "M x y l dx1 dy1 dx2 dy2"; its tip is the middle point.
-    const tips = heads.map((d) => {
-      const [x = 0, y = 0, dx = 0, dy = 0] = (d.match(/-?(?:\d*\.)?\d+/g) ?? []).map(Number);
-
-      return [x + dx, y + dy];
-    });
+    heads.forEach((head) => expect(head).toHaveLength(3));
+    const tips = heads.map((head) => head[1]);
     const [first = [], second = []] = tips;
 
     // Opposite sides: the tips are a half turn apart about the canvas centre.
@@ -134,7 +134,9 @@ describe('unwrap glyph', () => {
 
     expect([tail, tip]).toEqual([3.5, 13]);
     // The head points right, at the tip, with 3.5 arms.
-    expect(shaft).toContain(`M${tip - 3.5} 6.5 ${tip} 10l-3.5 3.5`);
+    const head = subpaths(shaft)[1]?.line ?? [];
+
+    expect([head, [...head].reverse()]).toContainEqual([[tip - 3.5, 6.5], [tip, 10], [tip - 3.5, 13.5]]);
     // One stroke and more clear of the line.
     expect(lineX - tip).toBeGreaterThanOrEqual(2.25);
   });

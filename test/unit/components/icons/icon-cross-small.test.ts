@@ -5,14 +5,19 @@ import { describe, expect, it } from 'vitest';
 
 import { IconArrowUpSmall16, IconArrowUpSmall20, IconCrossSmall16, IconCrossSmall20 } from '../../../../src/components/icons';
 
-const numbersOf = (markup: string): number[] =>
-  (new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('path')?.getAttribute('d')?.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+import { subpaths, type Point } from './kin-geometry';
 
-/** Left and right end of the arrow's head: `M<x> <bottom>V<top>M<left> <y>L<tip>...l<dx> <dy>`. */
+const linesOf = (markup: string): Point[][] =>
+  subpaths(new DOMParser().parseFromString(markup, 'image/svg+xml').querySelector('path')?.getAttribute('d') ?? '').map(({ line }) => line);
+
+/** A stroke as its two ends, in a fixed order, so the way it is drawn does not matter. */
+const strokeKey = (ends: Point[]): string => ends.map(([x, y]) => `${x} ${y}`).sort().join(' / ');
+
+/** Left and right end of the arrow's head: the second stroke, after the shaft. */
 const headSpan = (arrow: string): [number, number] => {
-  const [, , , left, , , , dx] = numbersOf(arrow);
+  const xs = (linesOf(arrow)[1] ?? []).map(([x]) => x);
 
-  return [left, left + 2 * dx];
+  return [Math.min(...xs), Math.max(...xs)];
 };
 
 describe.each([
@@ -20,14 +25,20 @@ describe.each([
   { size: 16, cross: IconCrossSmall16, arrow: IconArrowUpSmall16, span: 7 },
 ])('IconCrossSmall$size', ({ size, cross, arrow, span }) => {
   const from = (size - span) / 2;
+  const to = from + span;
 
   it(`spans ${span} units on each axis, centred on the canvas`, () => {
-    // M<from> <from>l<span> <span>M<to> <from>l-<span> <span>
-    expect(numbersOf(cross)).toEqual([from, from, span, span, from + span, from, -span, span]);
+    const strokes = linesOf(cross);
+
+    strokes.forEach((stroke) => expect(stroke).toHaveLength(2));
+    expect(strokes.map(strokeKey).sort()).toEqual([
+      strokeKey([[from, from], [to, to]]),
+      strokeKey([[to, from], [from, to]]),
+    ].sort());
   });
 
   it('is exactly as wide as the arrow it sits beside', () => {
-    expect(headSpan(arrow)).toEqual([from, from + span]);
+    expect(headSpan(arrow)).toEqual([from, to]);
   });
 
   it('draws the same line as every Blok Line icon', () => {

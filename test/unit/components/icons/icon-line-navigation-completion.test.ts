@@ -333,7 +333,9 @@ describe('Blok Line navigation completion', () => {
   });
 
   it('anchors the chart with open axes and evenly spaced bars above the baseline', () => {
-    const [axes] = subpathsOf(pathOf(IconChart20));
+    const [drawn] = subpathsOf(pathOf(IconChart20));
+    // The axes may be drawn from either end; read them from the top of the upright one.
+    const axes = drawn[0][1] < drawn[drawn.length - 1][1] ? drawn : [...drawn].reverse();
     const bars = subpathsOf(pathOf(IconChart20, 1));
     const [top, corner, end] = axes;
 

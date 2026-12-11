@@ -292,7 +292,9 @@ describe('Blok Line small-detail geometry', () => {
   });
 
   it('draws split as one stem that opens into two mirrored arrows with square heads', () => {
-    const [[stemBottom, fork, leftTip], [rightStart, rightTip], leftHead, rightHead] = subpathsOf(pathOf(IconSplitCell20));
+    const [[stemBottom, fork, leftTip], [rightStart, rightTip], ...heads] = subpathsOf(pathOf(IconSplitCell20));
+    // A head may be drawn from either arm end; start each from its upright arm.
+    const [leftHead, rightHead] = heads.map(head => head[0][0] === head[1][0] ? head : [...head].reverse());
     const [leftCurve, rightCurve] = segmentsOf(pathOf(IconSplitCell20)).filter(segment => segment.cmd === 'C');
     const [leftArmEnd, leftCorner, leftArmOther] = leftHead;
 

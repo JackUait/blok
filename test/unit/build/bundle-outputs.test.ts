@@ -590,10 +590,15 @@ describe('opt-in subsystems load behind import()', () => {
 describe('unbundled entries load only the icons they use', () => {
   // A page that imports dist/blok.mjs without a bundler downloads every file in
   // its static closure, so an icon only a tool draws must not ride along.
-  const pathOf = (icon: string): string => {
-    const match = /\bd="([^"]+)"/.exec(icon)
-    if (match === null) throw new Error('icon has no path')
-    return match[1]
+  // An icon's longest run of path text as the source writes it. Text that a builder such as chevron() makes exists
+  // only at run time, so a search for the icon's full path would never find it, in or out of the bundle.
+  const iconsSource = readFileSync(resolve(__dirname, '../../../src/components/icons/index.ts'), 'utf-8')
+  const pathOf = (name: string): string => {
+    const body = new RegExp(`export const ${name} = \`([\\s\\S]*?)\`;`).exec(iconsSource)?.[1] ?? ''
+    const pieces = [...body.matchAll(/\bd="([^"]+)"/g)].flatMap((m) => m[1].split(/\$\{[^}]*\}/))
+    const longest = pieces.sort((a, b) => b.length - a.length)[0] ?? ''
+    if (longest.length < 8) throw new Error(`${name} has no path text of its own to look for`)
+    return longest
   }
 
   const parsed = new Map<string, ReturnType<typeof parseModule>[0]>()
@@ -623,15 +628,14 @@ describe('unbundled entries load only the icons they use', () => {
   const closureCode = (entry: string): string => codeOf(closureFiles(resolve(dist, entry)))
 
   it('blok.mjs leaves out an icon only the video player draws', async () => {
-    const { IconPlayerTheater20, IconCross20 } = await import('../../../src/components/icons')
     await initLexer()
     const code = closureCode('blok.mjs')
-    expect(code.includes(pathOf(IconPlayerTheater20))).toBe(false)
-    expect(code.includes(pathOf(IconCross20))).toBe(true)
+    expect(code.includes(pathOf('IconPlayerTheater20'))).toBe(false)
+    // IconCheck20 is drawn at boot; its path is written out in full, so the search can see it.
+    expect(code.includes(pathOf('IconCheck20'))).toBe(true)
   })
 
   it('a lazy load from blok.mjs leaves out icons it never draws', async () => {
-    const { IconPlayerTheater20, IconEmojiDice20 } = await import('../../../src/components/icons')
     await initLexer()
     const eager = closureFiles(resolve(dist, 'blok.mjs'))
     const reached = new Set<string>()
@@ -647,14 +651,14 @@ describe('unbundled entries load only the icons they use', () => {
         stack.push(target)
       })
     }
-    const holders = (icon: string): Set<string> =>
-      new Set([...reached].filter((file) => readFileSync(file, 'utf-8').includes(pathOf(icon))))
-    const loading = (icon: string): string[] => {
-      const files = holders(icon)
+    const holders = (name: string): Set<string> =>
+      new Set([...reached].filter((file) => readFileSync(file, 'utf-8').includes(pathOf(name))))
+    const loading = (name: string): string[] => {
+      const files = holders(name)
       return [...targets].filter((target) => !eager.has(target) && [...closureFiles(target, eager)].some((file) => files.has(file)))
     }
-    const pulling = loading(IconPlayerTheater20)
-    const drawing = loading(IconEmojiDice20)
+    const pulling = loading('IconPlayerTheater20')
+    const drawing = loading('IconEmojiDice20')
     expect(pulling.map((target) => target.slice(dist.length + 1))).toEqual([])
     // The emoji picker loads lazily and draws the dice, so the check above saw lazy icons.
     expect(drawing.length).toBeGreaterThan(0)

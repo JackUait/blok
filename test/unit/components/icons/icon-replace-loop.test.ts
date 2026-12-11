@@ -38,6 +38,29 @@ const turned = (steps: Step[], size: number): Step[] => steps.map(({ command, nu
   };
 });
 
+/**
+ * Each drawn piece as text, sorted: a line by its two ends in either order, an arc as written.
+ * Needs absolute commands. The order of the pieces and of a line's ends is not part of the picture.
+ */
+const piecesOf = (steps: Step[]): string[] => {
+  let pen = [0, 0];
+  const pieces: string[] = [];
+
+  for (const { command, numbers } of steps) {
+    const { x, y } = SHAPE[command];
+    const end = [x.length > 0 ? numbers[x[0]] : pen[0], y.length > 0 ? numbers[y[0]] : pen[1]];
+
+    if (command === 'A') {
+      pieces.push(`A ${numbers.slice(0, 5).join(' ')} from ${pen.join(' ')} to ${end.join(' ')}`);
+    } else if (command !== 'M') {
+      pieces.push(`line ${[pen.join(' '), end.join(' ')].sort().join(' / ')}`);
+    }
+    pen = end;
+  }
+
+  return pieces.sort();
+};
+
 const spanOf = (steps: Step[], axis: 'x' | 'y'): [number, number] => {
   const values = steps.flatMap(({ command, numbers }) => SHAPE[command][axis].map((index) => numbers[index]));
 
@@ -58,7 +81,7 @@ describe.each([
   });
 
   it('draws the second arrow as the first turned half a turn', () => {
-    expect(stepsOf(second)).toEqual(turned(stepsOf(first), size));
+    expect(piecesOf(stepsOf(second))).toEqual(piecesOf(turned(stepsOf(first), size)));
   });
 
   it('sits on the centre of its canvas', () => {

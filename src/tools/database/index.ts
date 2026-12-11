@@ -3228,6 +3228,8 @@ export class DatabaseTool implements BlockTool {
       ...(this.source !== undefined ? { schema: structuredClone(this.stubSchema), source: { ...this.source } } : {}),
       ...(this.dataSourceTitlesHidden ? { hideDataSourceTitles: true } : {}),
       ...(this.fullPage ? { fullPage: true } : {}),
+      // Kept while the picker shows, so an undo of the pick brings it back.
+      ...(this.linkPicker ? { [LINK_PICKER_KEY]: true } : {}),
       ...(description !== '' ? { description } : {}),
       ...(this.databaseIcon !== undefined ? { icon: { ...this.databaseIcon } } : {}),
       ...(this.databaseEmoji !== '' ? { emoji: this.databaseEmoji } : {}),
@@ -3415,6 +3417,11 @@ export class DatabaseTool implements BlockTool {
     }
 
     this.source = sourceRefOf(data);
+    const linkPicker = this.source === undefined && (data as Record<string, unknown>)[LINK_PICKER_KEY] === true;
+    const pickerChanged = linkPicker !== this.linkPicker;
+
+    this.linkPicker = linkPicker;
+    if (!linkPicker) this.sourcePicker?.close();
     if (this.source !== undefined) {
       this.stubSchema = structuredClone(data.schema);
       this.stubDeleted = structuredClone(data.deletedProperties);
@@ -3439,7 +3446,7 @@ export class DatabaseTool implements BlockTool {
     this.rebuildTabBar();
     this.cardDrawer?.refreshSchema(localizeDatabaseSchema(this.model.getSchema(), this.api.i18n));
     this.refreshRowPrompts();
-    if (formState !== undefined && (
+    if (pickerChanged || (formState !== undefined && (
       formState.id !== this.activeViewId ||
       this.shownView()?.type !== 'form' ||
       formState.closed !== (this.shownView()?.form?.closed === true) ||
@@ -3447,7 +3454,7 @@ export class DatabaseTool implements BlockTool {
       formState.source?.documentId !== this.source?.documentId ||
       formState.readOnly !== this.readOnly ||
       formState.structureLocked !== this.structureLocked()
-    )) {
+    ))) {
       this.rerenderView({ keepDrawer: true });
     } else {
       this.redrawWhenIdle();

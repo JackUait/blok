@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OutputBlockData } from '../../../types';
 import type { Block } from '../../../src/components/block';
-import type { Blok } from '../../../src/blok';
+import type { Blok } from '../../../types';
 import { createBlocksApiForEditor } from '../../../src/components/utils/blocks-api';
 import { bootExact, expectExactUndo, holderOf, P, settle, type Booted } from './helpers/exactness';
 

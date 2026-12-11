@@ -20,7 +20,7 @@ const pressTab = async (b: Booted, id: string, shiftKey: boolean): Promise<void>
   if (block === undefined || editable === null) {
     throw new Error(`no list item ${id}`);
   }
-  const { blockManager } = b.editor.module;
+  const blockManager = b.editor.module.blockManager as typeof b.editor.module.blockManager & { currentBlock: Block | undefined };
 
   blockManager.currentBlock = block;
   editable.focus();

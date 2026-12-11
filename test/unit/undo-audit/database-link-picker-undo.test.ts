@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Block } from '../../../src/components/block';
-import type { OutputBlockData } from '../../../types';
+import type { API, OutputBlockData } from '../../../types';
 import { bootExact, expectExactUndo, holderOf, P, settle, type Booted } from './helpers/exactness';
 
 /**
@@ -45,7 +45,7 @@ describe('linked view source picker', { timeout: 30_000 }, () => {
     const b = booted;
 
     // The toolbox's "Linked view of data source" pick.
-    await b.editor.blocks.insert('database', { initialView: 'table', linkPicker: true }, undefined, undefined, undefined, undefined, 'ndb');
+    await (b.editor.blocks as unknown as API['blocks']).insert('database', { initialView: 'table', linkPicker: true }, undefined, undefined, undefined, undefined, 'ndb');
     await settle();
     b.editor.module.yjsManager.stopCapturing();
     expect(isPicker(b), 'the picker shows').toBe(true);

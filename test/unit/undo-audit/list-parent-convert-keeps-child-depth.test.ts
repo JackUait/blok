@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { OutputBlockData } from '../../../types';
+import type { API, OutputBlockData } from '../../../types';
 import { bootExact, expectExactUndo, P, settle, type Booted } from './helpers/exactness';
 
 /**
@@ -37,7 +37,7 @@ describe('Turn a list item with nested items into a paragraph', { timeout: 30_00
     booted = await bootExact(structuredClone(DOC));
     const b = booted;
     const { after } = await expectExactUndo(b, async () => {
-      await b.editor.blocks.convert('x', 'paragraph');
+      await (b.editor.blocks as unknown as API['blocks']).convert('x', 'paragraph');
       await settle();
     });
     const nested = (after.model.blocks as OutputBlockData[]).find(block => block.id === 'x2');

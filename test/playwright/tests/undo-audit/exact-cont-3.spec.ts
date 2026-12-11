@@ -11,15 +11,6 @@ const OPEN_DEFECTS = new Set([
   "CONT-72 Add tab button adds a tab (Chromium) [column]",
   "CONT-72 Add tab button adds a tab (Chromium) [toggle]",
   "CONT-72 Add tab button adds a tab (Chromium) [top]",
-  "CONT-74 blocks.update sets a tab icon (Chromium) [column]",
-  "CONT-74 blocks.update sets a tab icon (Chromium) [top]",
-  "CONT-75 blocks.update with an empty icon removes a tab icon (Chromium) [top]",
-  "CONT-83 a rogue paragraph child of tabs is evicted on load without an undo step (Chromium) [top]",
-  "CONT-84 /3 columns seeds three columns [callout]",
-  "CONT-84 /3 columns seeds three columns [tab]",
-  "CONT-84 /3 columns seeds three columns [toggle]",
-  "CONT-95 drag the only block of a column below the list [column]",
-  "CONT-97 a rogue paragraph child of a column_list is evicted on load without an undo step (Chromium) [top]",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

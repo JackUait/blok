@@ -11,11 +11,6 @@ const OPEN_DEFECTS = new Set([
   "CONT-72 Add tab button adds a tab [column]",
   "CONT-72 Add tab button adds a tab [toggle]",
   "CONT-72 Add tab button adds a tab [top]",
-  "CONT-74 blocks.update sets a tab icon [column]",
-  "CONT-74 blocks.update sets a tab icon [top]",
-  "CONT-75 blocks.update with an empty icon removes a tab icon [top]",
-  "CONT-83 a rogue paragraph child of tabs is evicted on load without an undo step [top]",
-  "CONT-97 a rogue paragraph child of a column_list is evicted on load without an undo step [top]",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);

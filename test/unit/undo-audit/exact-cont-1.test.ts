@@ -6,7 +6,6 @@ import { bootExact, expectExactUndo, holderOf, P, settle, snapshot, type Booted 
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set([
-  "CONT-14 delete a closed toggle with children (top)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);

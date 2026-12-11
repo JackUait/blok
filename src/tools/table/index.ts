@@ -439,6 +439,18 @@ export class Table implements BlockTool {
   }
 
   /**
+   * Core asks this after an undo or redo rebuilt the cells: the doc does not
+   * order a table's children (the grid places them), so core sorts them by it.
+   * @param params - `receive` gets the cell block ids, row by row
+   */
+  public childOrder(params: { receive?: (ids: string[]) => void }): void {
+    const ids = this.model.snapshot().content.flat()
+      .flatMap(cell => (isCellWithBlocks(cell) && cell.mergedInto === undefined ? cell.blocks : []));
+
+    params.receive?.(ids);
+  }
+
+  /**
    * Move cell blocks so the table's children run in grid order: row-major,
    * each cell's blocks in order. Keyboard moves, moveTo, drag and reload all
    * read that flat order. moveTo only reorders inside one cell (hence after

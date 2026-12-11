@@ -2057,6 +2057,9 @@ export class BlockYjsSync {
       // rendered() call lets the toggle update its visibility state.
       const hadOrphanedChildren = this.reconcileOrphanedChildren(blockId);
 
+      // A table back after its cells: they were added before it could say their order.
+      this.sortChildrenByParentTool(block);
+
       if (hadOrphanedChildren) {
         block.call(BlockToolAPI.RENDERED);
       }
@@ -2088,6 +2091,10 @@ export class BlockYjsSync {
 
     const rawOrder = yParent.get('contentIds');
 
+    if (!(rawOrder instanceof YArray) || rawOrder.length === 0) {
+      this.sortChildrenByParentTool(parentBlock);
+    }
+
     if (!(rawOrder instanceof YArray)) {
       return;
     }
@@ -2102,6 +2109,56 @@ export class BlockYjsSync {
     if (next.length !== inMemory.length || next.some((id, index) => id !== inMemory[index])) {
       parentBlock.contentIds = next;
     }
+  }
+
+  /**
+   * A parent that places its own children (a table) keeps no child order in
+   * the doc, so replay adds them in an arbitrary order. The parent tool says
+   * the order it shows them in; memory follows it: the parent's contentIds
+   * and the children's flat slots. Memory only: the doc and DOM are untouched.
+   * @param parentBlock - the parent, in memory
+   */
+  private sortChildrenByParentTool(parentBlock: Block): void {
+    const parent = parentBlock;
+
+    if (!isSelfPlacedParent(parent, (id) => this.repository.getBlockById(id))) {
+      return;
+    }
+
+    const answer: { ids?: string[] } = {};
+
+    parent.call('childOrder', { receive: (ids: string[]) => { answer.ids = ids; } });
+
+    const rank = new Map((answer.ids ?? []).map((id, index) => [id, index]));
+    const children = parent.contentIds.filter((id) => rank.has(id));
+
+    if (children.length < 2) {
+      return;
+    }
+
+    const sorted = [...children].sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
+
+    if (sorted.every((id, index) => id === children[index])) {
+      return;
+    }
+
+    parent.contentIds = [...sorted, ...parent.contentIds.filter((id) => !rank.has(id))];
+
+    // Flat slots: only when each child is a single block, so no subtree moves.
+    const blocks = this.repository.blocks;
+    const childBlocks = sorted.map((id) => this.repository.getBlockById(id));
+
+    if (childBlocks.some((child) => child === undefined || child.contentIds.length > 0)) {
+      return;
+    }
+
+    const slots = childBlocks.map((child) => blocks.indexOf(child as Block)).sort((a, b) => a - b);
+    const next = [...blocks];
+
+    slots.forEach((slot, index) => {
+      next[slot] = childBlocks[index] as Block;
+    });
+    this.repository.reorderBlocks(next);
   }
 
   /**

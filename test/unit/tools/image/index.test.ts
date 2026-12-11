@@ -967,12 +967,12 @@ describe('ImageTool — blob lifecycle', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => vi.restoreAllMocks());
 
-  it('revokes blob URLs in removed()', () => {
+  it('keeps blob URLs in removed(), so undo can bring the block back', () => {
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     const tool = new ImageTool(createOptions({ url: 'blob:abc' }));
     tool.render();
     tool.removed();
-    expect(revoke).toHaveBeenCalledWith('blob:abc');
+    expect(revoke).not.toHaveBeenCalled();
   });
 
   it('does not revoke non-blob URLs', () => {

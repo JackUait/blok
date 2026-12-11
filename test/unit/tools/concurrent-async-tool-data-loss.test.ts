@@ -689,7 +689,33 @@ describe('async tool data racing a remote peer', () => {
       expect(revoke).not.toHaveBeenCalled();
     });
 
-    it.each(blobCases)('frees the blob for %s when the peer deleted the block', async (toolName, ToolClass) => {
+    // Image and video keep it: undo can bring the deleted block back.
+    const freedCases = blobCases.filter(([toolName]) => toolName === 'audio');
+    const keptCases = blobCases.filter(([toolName]) => toolName !== 'audio');
+
+    it.each(keptCases)('keeps the blob for %s when the peer deleted the block', async (toolName, ToolClass) => {
+      const live = new LiveDocument(createStore());
+      const url = `blob:https://test/${toolName}-kept`;
+
+      live.store.fromJSON([{ id: 'b1', type: toolName, data: { url, caption: 'Before' } }]);
+
+      const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+      const block = mountBlock(ToolClass, {
+        id: 'b1',
+        toolName,
+        data: { url, caption: 'Before' },
+        config: {},
+        live,
+      });
+
+      live.store.removeBlock('b1');
+      removeBlock(block, live, 'b1');
+      await settle();
+
+      expect(revoke).not.toHaveBeenCalled();
+    });
+
+    it.each(freedCases)('frees the blob for %s when the peer deleted the block', async (toolName, ToolClass) => {
       const live = new LiveDocument(createStore());
       const url = `blob:https://test/${toolName}-2`;
 
@@ -713,10 +739,10 @@ describe('async tool data racing a remote peer', () => {
 
     it('walks the blocks store once, not twice, to free one blob', async () => {
       const live = new LiveDocument(createStore());
-      const url = 'blob:https://test/image-probe';
+      const url = 'blob:https://test/audio-probe';
       const seed = Array.from({ length: 10 }, (_unused, i) => ({
         id: `b${i}`,
-        type: i === 9 ? 'image' : 'paragraph',
+        type: i === 9 ? 'audio' : 'paragraph',
         data: i === 9 ? { url, caption: 'Before' } : { text: 'x' },
       }));
 
@@ -724,9 +750,9 @@ describe('async tool data racing a remote peer', () => {
       seed.slice(0, 9).forEach((entry) => live.mount(entry.id, entry.type));
 
       vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-      const block = mountBlock(ImageTool as unknown as new (options: never) => Record<string, unknown>, {
+      const block = mountBlock(AudioTool as unknown as new (options: never) => Record<string, unknown>, {
         id: 'b9',
-        toolName: 'image',
+        toolName: 'audio',
         data: { url, caption: 'Before' },
         config: {},
         live,

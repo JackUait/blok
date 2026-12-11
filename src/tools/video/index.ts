@@ -38,7 +38,7 @@ import { DEFAULT_CAPTION_PLACEHOLDER, DEFAULT_MIME_TYPES, URL_PATTERN } from './
 import { resizeFloorPx } from './resize-floor';
 import { renderEmptyState, type EmptyStateElement } from './empty-state';
 import { tr } from './i18n';
-import { deliverToRebuiltBlock, isStillInDocument, putBackOnRebuiltBlock, releaseObjectUrl } from '../image/detached-upload';
+import { deliverToRebuiltBlock, isStillInDocument, putBackOnRebuiltBlock } from '../image/detached-upload';
 import { readVariants } from '../../shared/read-variants';
 import type { ConvertedMedia, MediaConfig, VideoFormat } from '../../../types/configs/media';
 import { enqueueMediaJob } from '../../components/media-variants/media-queue';
@@ -339,7 +339,7 @@ export class VideoTool implements BlockTool {
     this.stopNearWatch();
     this.controlsHandle?.destroy();
     this.controlsHandle = null;
-    releaseObjectUrl(this.api, this.block.id, this.data.url);
+    // A local blob: url is never revoked here: undo can bring the block back.
   }
 
   /**

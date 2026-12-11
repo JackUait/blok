@@ -75,7 +75,7 @@ import { convertGifToWebm } from './gif-to-webm';
 import { downloadImage } from './download';
 import { resolveConvertedUploader } from './converted-uploader';
 import { tr } from './i18n';
-import { deliverToRebuiltBlock, isStillInDocument, putBackOnRebuiltBlock, releaseObjectUrl, writeDerived } from './detached-upload';
+import { deliverToRebuiltBlock, isStillInDocument, putBackOnRebuiltBlock, writeDerived } from './detached-upload';
 import { renderImagePreview } from './preview';
 import { figureInsets } from './figure-insets';
 import { overrideStatic } from '../../components/utils/override-static';
@@ -1155,7 +1155,7 @@ export class ImageTool implements BlockTool {
     this.detachCrop();
     this.altPopoverDetach?.();
     this.altPopoverDetach = null;
-    releaseObjectUrl(this.api, this.block.id, this.data.url);
+    // A local blob: url is never revoked here: undo can bring the block back.
   }
 
   /** Editor teardown: `removed()` only runs when the block is deleted, not on `editor.destroy()`. */

@@ -67,6 +67,7 @@ import { renderCodePreview } from './preview';
 import { normalizeFenceLang } from '../../markdown/fence-language';
 import { CODE_FILENAME_ATTR, CODE_LANGUAGE_ATTR } from '../../components/modules/paste/constants';
 import { overrideStatic } from '../../components/utils/override-static';
+import { SELF_PLACING_PARENTS } from '../nested-blocks';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
 
 const COPIED_FEEDBACK_DURATION = 1500;
@@ -1330,8 +1331,13 @@ export class CodeTool implements BlockTool {
 
   private exitBlock(): void {
     const currentIndex = this.api.blocks.getCurrentBlockIndex();
+    const parentId = this.block?.parentId ?? null;
+    const parentName = parentId === null ? undefined : this.api.blocks.getById(parentId)?.name;
+    // At the end of a container the index alone reads as "after the container".
+    // A table or database places its children itself, so it keeps the index path.
+    const keepParent = parentName !== undefined && !SELF_PLACING_PARENTS.has(parentName) ? parentId : undefined;
 
-    const newBlock = this.api.blocks.insert(undefined, undefined, undefined, currentIndex + 1);
+    const newBlock = this.api.blocks.insert(undefined, undefined, undefined, currentIndex + 1, undefined, undefined, undefined, undefined, undefined, keepParent);
 
     // insert() does not move the caret: without this the next keystrokes land
     // back in the code.

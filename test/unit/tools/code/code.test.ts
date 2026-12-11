@@ -1223,7 +1223,7 @@ describe('CodeTool', () => {
       simulateKeydown(codeEl, 'Enter', { shiftKey: true });
 
       expect(setToBlock).toHaveBeenCalledWith('below', 'start');
-      expect(api.blocks.insert).toHaveBeenCalledWith(undefined, undefined, undefined, 1);
+      expect(api.blocks.insert).toHaveBeenCalledWith(undefined, undefined, undefined, 1, undefined, undefined, undefined, undefined, undefined, undefined);
 
       el.remove();
       tool.removed();

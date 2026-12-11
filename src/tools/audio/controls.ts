@@ -9,6 +9,7 @@ import {
   IconPlus20,
 } from '../../components/icons';
 import { createVolumeIcon } from '../../components/utils/volume-icon';
+import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { tr } from './i18n';
 import { SPEED_MAX, SPEED_MIN, SPEED_PEGS, SPEED_SLIDER_STEP, clampRate, rateToFraction, snapRate } from '../video/speed-scale';
 import { createSpeedEntry } from '../video/speed-entry';
@@ -111,6 +112,9 @@ export function attachControls({
   const root = document.createElement('div');
   root.className = 'blok-audio-controls';
   root.setAttribute('data-role', 'audio-controls');
+  // The seek bar follows playback every frame; each write would otherwise be a block edit.
+  // Loop, the only saved control, reports through onLoopChange.
+  root.setAttribute(DATA_ATTR.mutationFree, 'true');
 
   // ----- play/pause -----
   const playToggle = button('audio-play', i18nLabel('play', 'Play'), IconPlayerPlay20);

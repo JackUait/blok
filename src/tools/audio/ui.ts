@@ -111,6 +111,8 @@ export function renderNowPlaying(data: AudioData, opts: NowPlayingOptions): NowP
   const waveformMount = document.createElement('div');
   waveformMount.className = 'blok-audio-waveform';
   waveformMount.setAttribute('data-role', 'audio-waveform');
+  // The playhead writes here while playing; each write would otherwise be a block edit.
+  waveformMount.setAttribute(DATA_ATTR.mutationFree, 'true');
 
   const body = document.createElement('div');
   body.className = 'blok-audio-body';

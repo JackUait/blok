@@ -1,6 +1,7 @@
 import type { GridCell } from '../sheet-grid';
 import { extOf } from '../preview';
 import { safePreviewSrc } from '../url';
+import { DATA_ATTR } from '../../../components/constants/data-attributes';
 
 /** What a card object shows. Every value comes from the file itself. */
 export type CardContent =
@@ -382,6 +383,8 @@ export function buildCardObject(content: CardContent): BuiltObject {
   // Real page markup may hold links; nothing in the miniature takes focus.
   // Find in page skips inert text, so it never searches inside the file.
   stage.setAttribute('inert', '');
+  // The springs write here every frame; each write would otherwise be a block edit.
+  stage.setAttribute(DATA_ATTR.mutationFree, 'true');
   const parts = buildParts(content);
   // Deepest sheet first, so each one paints over the one below it.
   stage.append(...[...parts.unders].reverse(), parts.top);

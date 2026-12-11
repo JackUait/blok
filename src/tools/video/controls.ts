@@ -148,6 +148,9 @@ export function attachControls({ video, figure, storage, loop = false, loopOverr
   const root = document.createElement('div');
   root.className = 'blok-video-controls';
   root.setAttribute('data-role', 'video-controls');
+  // The seek bar follows playback every frame; each write would otherwise be a block edit.
+  // Loop, the only saved control, reports through onLoopChange.
+  root.setAttribute(DATA_ATTR.mutationFree, 'true');
   if (!readOnly) root.setAttribute(DATA_ATTR.blockContextMenu, '');
 
   // Momentary centre burst — flashes the action's glyph (à la native players)

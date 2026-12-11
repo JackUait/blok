@@ -109,6 +109,8 @@ export const VOLATILE_ATTRS = new Set([
   'data-blok-dragging',
   'data-blok-cross-block-selected',
   'data-blok-navigation-focused',
+  // The holder the block toolbar rides on: pointer state.
+  'data-blok-toolbar-target',
 ]);
 
 export const ALL_TOOLS: BlokConfig['tools'] = {

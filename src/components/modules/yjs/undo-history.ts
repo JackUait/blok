@@ -2815,8 +2815,31 @@ export class UndoHistory {
       doc.off('afterTransaction', join);
     }
     if (this.changesNothing(step)) {
+      this.foldIntoStepThatWroteReplaced(step);
       this.dropStep(step);
     }
+  }
+
+  /**
+   * Hand a no-op step's writes to the step that wrote the values it put back.
+   * The put-back stays live, and yjs restores an older map value only when
+   * every later write to that key is deleted by the step being undone. So
+   * without this, undoing that step leaves the put-back value in place.
+   * @param step - a step that changes nothing, about to be dropped
+   */
+  private foldIntoStepThatWroteReplaced(step: StackItem): void {
+    const written = new Set(this.itemsIn(step.insertions));
+    const replaced = this.itemsIn(step.deletions)
+      .filter((item) => !written.has(item) && !isEditMetadata(item))
+      .map((item) => item.id);
+    const target = [...this.undoManager.undoStack].reverse().find((other) =>
+      other !== step && replaced.some((id) => Y.isDeleted(other.insertions, id)));
+
+    if (target === undefined) {
+      return;
+    }
+    target.insertions = Y.mergeDeleteSets([target.insertions, step.insertions]);
+    target.deletions = Y.mergeDeleteSets([target.deletions, step.deletions]);
   }
 
   /**

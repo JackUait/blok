@@ -1,6 +1,6 @@
 /**
- * Notion's `pencilLineSmall` (feel findings B08): a slim pencil whose tip sits
- * on a baseline, with its cap drawn apart. It must not read as IconPencil20.
+ * Every pencil is IconPencil's pencil: a flat cap with round corners and a band
+ * across the body. IconPencilLine is that pencil with its tip on a baseline.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -18,16 +18,27 @@ const iconOf = (name: string): string => {
   return icon;
 };
 
-/** Paths in drawing order: body, cap, baseline. */
-const pathsOf = (markup: string): Map<string, string> => {
-  const ds = [...new DOMParser().parseFromString(markup, 'image/svg+xml').querySelectorAll('path')].map((path) => path.getAttribute('d') ?? '');
+const pathsOf = (name: string): string[] =>
+  [...new DOMParser().parseFromString(iconOf(name), 'image/svg+xml').querySelectorAll('path')].map((path) => path.getAttribute('d') ?? '');
 
-  return new Map(ds.map((d, i) => [['body', 'cap', 'baseline'][i] ?? `extra${i}`, d]));
+const numbers = (d: string): number[] => (d.match(/-?(?:\d*\.)?\d+/g) ?? []).map(Number);
+
+const fmt = (n: number): string => String(Number(n.toFixed(3)));
+
+/** Moves a path's absolute M and L points up or down; relative commands move with them. */
+const shiftY = (d: string, dy: number): string =>
+  d.replace(/([ML])((?:\s*-?(?:\d*\.)?\d+){2,})/g, (_all, letter: string, args: string) =>
+    `${letter}${numbers(args).map((n, i) => (i % 2 === 1 ? fmt(n + dy) : fmt(n))).join(' ')}`);
+
+/** The tip is where the last absolute point's relative line lands. */
+const tipOf = (body: string): [number, number] => {
+  const [x = 0, y = 0] = numbers(body.split('L')[1] ?? '');
+  const [dx = 0, dy = 0] = numbers(body.split('L')[1]?.split('l')[1] ?? '');
+
+  return [x + dx, y + dy];
 };
 
-const numbers = (d: string): number[] => (d.match(/-?[\d.]+/g) ?? []).map(Number);
-
-describe('IconPencilLine20', () => {
+describe.each([['20'], ['16']])('IconPencilLine%s', (size) => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -36,31 +47,31 @@ describe('IconPencilLine20', () => {
     vi.restoreAllMocks();
   });
 
-  it('draws a body, a separate cap and a baseline', () => {
-    expect([...pathsOf(iconOf('IconPencilLine20')).keys()].sort()).toStrictEqual(['baseline', 'body', 'cap']);
+  it('draws a body, a band and a baseline', () => {
+    expect(pathsOf(`IconPencilLine${size}`)).toHaveLength(3);
   });
 
-  it('puts the pencil tip on the baseline, and starts the baseline past the body', () => {
-    const parts = pathsOf(iconOf('IconPencilLine20'));
-    const [tipX, tipY] = numbers(parts.get('body') ?? '');
-    const [lineX, lineY] = numbers(parts.get('baseline') ?? '');
+  it('is IconPencil\'s pencil, body and band, moved up a quarter unit', () => {
+    const [body = '', band = ''] = pathsOf(`IconPencil${size}`);
+    const [lineBody, lineBand] = pathsOf(`IconPencilLine${size}`);
+
+    expect(lineBody).toBe(shiftY(body, -0.25));
+    expect(lineBand).toBe(shiftY(band, -0.25));
+  });
+
+  it('puts the pencil tip on the baseline, and starts the baseline clear of the body', () => {
+    const [body = '', , baseline = ''] = pathsOf(`IconPencilLine${size}`);
+    const [, tipY] = tipOf(body);
+    const [lineX = 0, lineY = 0] = numbers(baseline);
+    const [edgeX = 0, edgeY = 0] = numbers(body.split('L')[1] ?? '');
+    // The body's lower edge runs at 45°: x + y is constant along it.
+    const gap = (lineX + lineY - edgeX - edgeY) / Math.SQRT2;
 
     expect(lineY).toBe(tipY);
-    expect(lineX - tipX).toBeGreaterThanOrEqual(3 * STROKE);
+    expect(gap - STROKE).toBeGreaterThanOrEqual(1);
   });
 
-  it('keeps the cap at least one stroke clear of the body', () => {
-    const parts = pathsOf(iconOf('IconPencilLine20'));
-    const body = numbers(parts.get('body') ?? '');
-    const [capX, capY] = numbers(parts.get('cap') ?? '');
-    // The body's top end (its 3rd and 4th points) runs at 45°: x - y is constant along it.
-    const edge = body[4] - body[5];
-    const gap = Math.abs(capX - capY - edge) / Math.SQRT2;
-
-    expect(gap - STROKE).toBeGreaterThanOrEqual(STROKE * 0.9);
-  });
-
-  it('is a different picture from IconPencil20', () => {
-    expect(iconOf('IconPencilLine20')).not.toBe(Icons.IconPencil20);
+  it('is a different picture from IconPencil', () => {
+    expect(iconOf(`IconPencilLine${size}`)).not.toBe(iconOf(`IconPencil${size}`));
   });
 });

@@ -499,12 +499,12 @@ export const IconPencil20 = `
 </svg>
 `;
 
-// Notion's `pencilLineSmall` (board card Edit): a slim pencil, its cap apart, its tip on a baseline.
+// Board card Edit: IconPencil20's pencil moved up 0.25, its tip on a baseline.
 export const IconPencilLine20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M4 16l.75-2.75L11.5 6.5l2 2-6.75 6.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M13.5 4.5l.5-.5a1.41 1.41 0 0 1 2 2l-.5.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10 16h6.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4.5 12.25 12.625 4.125a1.25 1.25 0 0 1 1.75 0l1.25 1.25a1.25 1.25 0 0 1 0 1.75L7.5 15.25l-4 1 1-4Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M11.25 5.5l3 3" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 16.25h6.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -1040,14 +1040,14 @@ export const IconViewForm20 = `
 </svg>
 `;
 
-// Form view: a sheet with two lines and a pencil across its right edge (Notion "form").
-// No path data was saved; the shape follows r9-addview-menu.png and 81-scratch-form.png.
-// The pencil body is IconPencilLine20's, moved; the sheet's right edge stops clear of it.
+// Form view: a sheet with two lines and IconPencil's pencil, small, in its open corner.
+// The sheet's right and bottom edges stop clear of the pencil.
 export const IconForm20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M15 7.5V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M15 6.75V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M7 7h4.5M7 10h2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M9.5 16.5l.75-2.75L14 10l2 2-3.75 3.75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M8.75 17l1-3.5 4-4a1.25 1.25 0 0 1 1.77 0l.73.73a1.25 1.25 0 0 1 0 1.77l-4 4Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M12.25 11l2.5 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -2699,8 +2699,8 @@ export const IconForm16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="M11.5 4.5V3.5A1.5 1.5 0 0 0 10 2H4a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 4 14h.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M5.25 5.5h3.5M5.25 8.25h2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M6.75 14l.75-2.75 4-4a1.41 1.41 0 0 1 2 2l-4 4Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M10.25 8.5l2 2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M6.75 14l.75-2.75 3.75-3.75a1 1 0 0 1 1.41 0l.59.59a1 1 0 0 1 0 1.41L9.5 13.25Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10 8.75l2 2" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 
@@ -3081,9 +3081,9 @@ export const IconPencil16 = `
 
 export const IconPencilLine16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
-  <path d="M3.25 10 10 3.25a1 1 0 0 1 1.4 0l.85.85a1 1 0 0 1 0 1.4L5.5 12.25l-3 .75Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M8.75 4.5l2.25 2.25" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M8.75 13h4.75" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M3.5 9.75 10.25 3a1 1 0 0 1 1.4 0l1.1 1.1a1 1 0 0 1 0 1.4L6 12.25l-3.5 1Z" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9 4.25l2.5 2.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9 13.25h4.5" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

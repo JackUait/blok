@@ -220,31 +220,23 @@ describe('database creation glyphs drawn after Notion (findings-creation N02, N0
     expect((ys[1] ?? 0) - (ys[0] ?? 0) - STROKE).toBeGreaterThanOrEqual(CLEAR);
   });
 
-  // r9-addview-menu.png, 81-scratch-form.png (Notion "form"): a sheet, two lines, a pencil in its open corner.
-  it('draws the form pencil with IconPencilLine20\'s tip and width, clear of the sheet\'s open corner', () => {
-    const [sheet = '', lines = '', pencil = ''] = paths(icons.IconForm20);
-    /** Each vertex's offset from the tip, so a moved copy compares equal. */
-    const offsets = (d: string): string[] => {
-      const points = pointsOf(d);
-      const [tipX = 0, tipY = 0] = points[0] ?? [];
-
-      return points.map(([x, y]) => `${x - tipX},${y - tipY}`);
-    };
-    const line = offsets(paths(icons.IconPencilLine20)[0] ?? '');
-    const form = offsets(pencil);
-    const [shoulderX = 0, shoulderY = 0] = pointsOf(pencil)[1] ?? [];
-    const [shaftX = 0, shaftY = 0] = pointsOf(pencil)[2] ?? [];
-    const [capX = 0, capY = 0] = pointsOf(pencil)[3] ?? [];
+  // A sheet, two lines, and IconPencil's pencil, small, in the sheet's open corner.
+  it.each([['20'], ['16']])('draws the form %s pencil like IconPencil: flat cap, round corners, a band, clear of the sheet\'s open corner', (size) => {
+    const [sheet = '', lines = '', pencil = '', band = ''] = paths(size === '20' ? icons.IconForm20 : icons.IconForm16);
+    const numbersOf = (d: string): number[] => (d.match(/-?(?:\d*\.)?\d+/g) ?? []).map(Number);
+    const corners = (pencil.match(/a[^a-z]+/gi) ?? []).map((arc) => numbersOf(arc)[0]);
+    const [shaftX = 0, shaftY = 0] = numbersOf(pencil.split('l')[1] ?? '').slice(2);
+    const [bandX = 0, bandY = 0] = numbersOf(band.split('l')[1] ?? '');
     const rules = (lines.match(/M[^M]+/g) ?? []).map(pointsOf);
     const sheetPoints = pointsOf(sheet);
     const openEnds = [sheetPoints[0] ?? [0, 0], sheetPoints.at(-1) ?? [0, 0]];
 
-    expect(form).toHaveLength(line.length);
-    // Same tip: both edges leave the point at IconPencilLine20's angles and lengths.
-    expect([form[1], form[4]]).toEqual([line[1], line[4]]);
-    // The shaft runs at 45 degrees, and its cap is as wide as IconPencilLine20's.
-    expect(shaftX - shoulderX).toBe(shoulderY - shaftY);
-    expect([capX - shaftX, capY - shaftY]).toEqual([2, 2]);
+    // Two equal round corners close the cap.
+    expect(corners).toHaveLength(2);
+    expect(corners[0]).toBe(corners[1]);
+    // The shaft runs at 45 degrees, and the band crosses it square.
+    expect(shaftX).toBe(-shaftY);
+    expect(bandX).toBe(bandY);
     expect(nearest(openEnds, samplesOf(pencil)) - STROKE).toBeGreaterThanOrEqual(CLEAR);
     expect(rules).toHaveLength(2);
     expect(rules[1]?.[0]?.[0]).toBe(rules[0]?.[0]?.[0]);

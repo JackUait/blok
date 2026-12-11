@@ -98,6 +98,7 @@ clotted. About 50 drawings also filled less of the box than their neighbours.
 | Lists | Bulleted, checklist, numbered and toggle lists share two rows at y 5.75 and 14.25, rules from x 10 to 16.5. The numbered list's 1 and 2 are 5.5 tall (4.5 on the 16 canvas) |
 | Digits | Open forms: no closed counter smaller than the line. The 4 is open at the top; its stem starts below the apex of its diagonal. The flag of the 5 stands clear of its bowl. The 2 runs from its bowl to its foot in one curve; the 3 is two bowls; the 6 is one swept stem into its bowl, with no hook |
 | Digit bowl | The 2, 3, 5 and 6 of one icon share one bowl: radius 2 in a heading (1.75 on the 16 canvas), 1.5 in a toggle heading (1.31 on the 16 canvas). Superscript and subscript use the heading's 2 |
+| Pencil | Every pencil is `IconPencil`'s: a 45° body, a flat cap with round corners, a band across the body. `IconPencilLine` is that pencil moved up 0.25, its tip on a baseline. The form's pencil is the same construction, small |
 | Table | One row line at y 10 and a column at x 7.5, each 0.5 short of the frame. A header row or column is its band filled solid, as in the table menu |
 | Gaps | Neighboring features at least 2.25 apart centre to centre (one stroke of clear space) |
 

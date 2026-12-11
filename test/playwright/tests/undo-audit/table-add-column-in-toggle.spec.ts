@@ -64,3 +64,19 @@ test.describe('add column in a table inside a toggle', () => {
     expect(widths?.every(w => w > 0)).toBe(true);
   });
 });
+
+test.describe('delete a table inside a toggle', () => {
+  test('undo draws it back with the data it had, not a width measured now', async ({ page }) => {
+    await mountExact(page, BLOCKS as never);
+    await pause(page);
+
+    await expectExactUndoE2E(page, async () => {
+      await page.evaluate(async () => {
+        const blocks = window.blokInstance?.blocks;
+
+        await blocks?.delete(blocks.getBlockIndex('tbl'));
+      });
+      await expect(T(page)).toHaveCount(0);
+    });
+  });
+});

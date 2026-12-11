@@ -202,4 +202,4 @@ Your uploader returns `UploadError::Failed` for its own errors. The full message
 
 ## MCP Registry
 
-mcp-name: io.github.jackuait/blok-mcp
+mcp-name: io.github.JackUait/blok-mcp

@@ -1,6 +1,6 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
-  "name": "io.github.jackuait/blok-mcp",
+  "name": "io.github.JackUait/blok-mcp",
   "description": "Read and edit Blok documents from an MCP client.",
   "version": "0.0.0",
   "packages": [

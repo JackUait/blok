@@ -1,6 +1,6 @@
 {
   "name": "@bloklabs/mcp",
-  "mcpName": "io.github.jackuait/blok-mcp",
+  "mcpName": "io.github.JackUait/blok-mcp",
   "version": "3.0.2",
   "description": "MCP server for Blok — lets outside agents read and edit Blok documents, in live rooms or stored.",
   "license": "Apache-2.0",

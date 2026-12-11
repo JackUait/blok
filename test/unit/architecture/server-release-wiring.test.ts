@@ -633,6 +633,25 @@ describe('server release wiring', () => {
     expect(dispatchIndex).toBeGreaterThan(publishIndex);
   });
 
+  it('publishes the packed Blok.Mcp server.json to the MCP Registry as the last step', () => {
+    const workflow = parse(read(RELEASE_WORKFLOW)) as Workflow;
+    const job = workflow.jobs['release-server'];
+    const steps = job?.steps ?? [];
+    const registryIndex = steps.findIndex((step) => step.name === 'Publish to the MCP Registry');
+    const registry = steps[registryIndex];
+    const run = registry?.run ?? '';
+
+    // Last, so a registry outage can never hold back the GitHub release or the docs.
+    expect(registryIndex).toBe(steps.length - 1);
+    expect(job?.permissions).toMatchObject({ 'id-token': 'write' });
+    // The git copy says 0.0.0; only the packed copy carries the release version.
+    expect(run).toContain('unzip -p .server-release-dist/nuget/Blok.Mcp."$BLOK_SERVER_VERSION".nupkg .mcp/server.json');
+    expect(run).toMatch(/releases\/download\/v\d+\.\d+\.\d+\/mcp-publisher_linux_amd64\.tar\.gz/);
+    expect(run).toMatch(/[0-9a-f]{64} {2}\S*mcp-publisher\.tar\.gz" \| sha256sum --check/);
+    expect(run).toContain('login github-oidc');
+    expect(run).toContain('publish "$RUNNER_TEMP/server.json"');
+  });
+
   it('publishes latest only for stable server versions', () => {
     const workflow = parse(read(RELEASE_WORKFLOW)) as Workflow;
     const steps = workflow.jobs['release-server']?.steps ?? [];

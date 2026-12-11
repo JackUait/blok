@@ -526,3 +526,25 @@ jobs:
           gh workflow run deploy-docs.yml \
             --ref "$RELEASE_TAG" \
             -f release_tag="$RELEASE_TAG"
+
+      # Last on purpose: a registry outage must not hold back the release or the docs.
+      # The registry proves ownership from the mcp-name line in the README nuget.org
+      # serves, so it retries while nuget.org is still indexing the new version.
+      - name: Publish to the MCP Registry
+        run: |
+          unzip -p .server-release-dist/nuget/Blok.Mcp."$BLOK_SERVER_VERSION".nupkg .mcp/server.json > "$RUNNER_TEMP/server.json"
+          curl --fail --location --silent --show-error \
+            --output "$RUNNER_TEMP/mcp-publisher.tar.gz" \
+            https://github.com/modelcontextprotocol/registry/releases/download/v1.8.16/mcp-publisher_linux_amd64.tar.gz
+          echo "6e2f799550cf843c6fd3350498d56cc49be3dc0af1e6237eb0e6435c7a9d5c05  $RUNNER_TEMP/mcp-publisher.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/mcp-publisher.tar.gz" -C "$RUNNER_TEMP" mcp-publisher
+          "$RUNNER_TEMP/mcp-publisher" login github-oidc
+          for attempt in $(seq 1 20); do
+            if "$RUNNER_TEMP/mcp-publisher" publish "$RUNNER_TEMP/server.json"; then
+              exit 0
+            fi
+            echo "MCP Registry publish attempt $attempt failed; retrying in 30s"
+            sleep 30
+          done
+          echo "::error::the MCP Registry did not take $BLOK_SERVER_VERSION after 10 minutes"
+          exit 1

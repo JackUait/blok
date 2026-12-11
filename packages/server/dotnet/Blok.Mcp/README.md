@@ -40,4 +40,4 @@ To serve MCP from your own ASP.NET Core app instead, use the `Blok.Server.Mcp` p
 
 [https://blokeditor.com/docs](https://blokeditor.com/docs) and [the server page](https://blokeditor.com/server#mcp).
 
-<!-- mcp-name: io.github.jackuait/blok-mcp -->
+<!-- mcp-name: io.github.JackUait/blok-mcp -->

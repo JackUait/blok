@@ -28,6 +28,16 @@ afterEach(() => {
 });
 
 describe('MCP Registry ownership', () => {
+  // GitHub login grants io.github.<owner>/* with the owner's exact case, and the
+  // registry compares names case-sensitively.
+  it('names the server under the repository owner, in its exact case', () => {
+    const pkg = JSON.parse(read('packages/mcp/package.json')) as { repository: { url: string } };
+    const owner = /github\.com\/([^/]+)\//.exec(pkg.repository.url)?.[1];
+
+    expect(owner).toBe('JackUait');
+    expect(SERVER_NAME.startsWith(`io.github.${owner}/`)).toBe(true);
+  });
+
   it('names the server in @bloklabs/mcp package.json', () => {
     const pkg = JSON.parse(read('packages/mcp/package.json')) as { mcpName?: string };
 

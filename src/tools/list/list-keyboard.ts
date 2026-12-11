@@ -21,6 +21,20 @@ import type { ListDepthValidator } from './depth-validator';
 import type { ListItemData } from './types';
 
 /**
+ * The tool's data as an update patch. A non-checklist item keeps a default
+ * `checked: false` in memory that its saved data never had: sending it adds
+ * the key to the document, and redo, which replays saved data, does not.
+ * @param data - the tool's live data
+ * @returns the data without a stray `checked`
+ */
+const dataPatch = (data: ListItemData): Partial<ListItemData> => {
+  if (data.style === 'checklist') return { ...data };
+  const { checked: _checked, ...rest } = data;
+
+  return rest;
+};
+
+/**
  * Context for keyboard operations
  */
 export interface KeyboardContext {
@@ -383,7 +397,7 @@ export const handleOutdent = async(
 
   // Update the block data and re-render
   const updatedBlock = await api.blocks.update(blockId || '', {
-    ...data,
+    ...dataPatch(data),
     depth: newDepth,
   });
 
@@ -496,7 +510,7 @@ export const handleIndent = async(
   const newDepth = currentDepth + 1;
 
   const updatedBlock = await api.blocks.update(blockId || '', {
-    ...data,
+    ...dataPatch(data),
     depth: newDepth,
   });
 

@@ -276,6 +276,10 @@ export class ListItem implements BlockTool {
     if (derivedDepth !== null && derivedDepth !== (this._data.depth ?? 0)) {
       this.adjustDepthTo(derivedDepth);
       this.updateMarkerForDepth(derivedDepth, this._data.style);
+    } else if (this._data.style !== 'ordered') {
+      // render() drew the bullet before the block had an index, so it could
+      // not see its list group. A bullet shows its depth within the group.
+      this.updateMarkerForDepth(this.getDepth(), this._data.style);
     }
 
     this.updateMarkersAfterPositionChange();

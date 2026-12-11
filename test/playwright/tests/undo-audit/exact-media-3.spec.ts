@@ -9,7 +9,6 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact, UNDO } from '../h
 const OPEN_DEFECTS = new Set([
   "MEDIA-59 paste a YouTube URL, pick Embed (top)",
   "MEDIA-59 the Embed pick alone is one step (top)",
-  "MEDIA-66 code language to mermaid from the picker (top)",
   "MEDIA-70 Shift+Enter leaves code into a new paragraph (toggle)",
   "MEDIA-86 Retry on the save notice re-sends two failed uploads (top)",
 ]);

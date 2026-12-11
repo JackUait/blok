@@ -9,26 +9,15 @@ import { expectExactUndoE2E, pause, snapshotExact } from '../helpers/undo-exactn
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set([
-  "MEDIA-10 image GIF file converted to video (column)",
   "MEDIA-10 image GIF file converted to video (table-cell)",
-  "MEDIA-10 image GIF file converted to video (toggle)",
-  "MEDIA-10 image GIF file converted to video (top)",
   "MEDIA-11 image GIF URL converted to video (table-cell)",
-  "MEDIA-11 image GIF URL converted to video (top)",
   "MEDIA-15 image resized by its side handle (table-cell)",
   "MEDIA-24 image Retry after a failed upload (top)",
-  "MEDIA-25 image with a local file deleted from the overlay (top)",
-  "MEDIA-27 video entered URL fails after Replace: one undo restores the replaced video (top)",
   "MEDIA-29 video URL pasted, Embed picked (column)",
   "MEDIA-29 video URL pasted, Embed picked (top)",
-  "MEDIA-6 image entered URL fails after Replace: one undo restores the replaced image (top)",
   "MEDIA-7 image URL pasted, Embed picked (column)",
   "MEDIA-7 image URL pasted, Embed picked (toggle)",
   "MEDIA-7 image URL pasted, Embed picked (top)",
-  "MEDIA-9 image file pasted (column)",
-  "MEDIA-9 image file pasted (table-cell)",
-  "MEDIA-9 image file pasted (toggle)",
-  "MEDIA-9 image file pasted (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');
@@ -387,30 +376,32 @@ test.describe('undo exactness: MEDIA part 1 (e2e)', () => {
     expect(await page.evaluate(() => window.blokInstance?.history.canUndo())).toBe(false);
   });
 
-  // MEDIA-13: caption typed, committed on blur.
+  // MEDIA-13: caption typed, committed on blur. An empty caption is hidden, so it starts with text.
   for (const ctx of ['top', 'toggle', 'column', 'table-cell']) {
     test(`MEDIA-13 image caption typed then blurred (${ctx})`, async ({ page }) => {
-      await mountMedia(page, place(ctx, [{ id: 'img', type: 'image', data: { url: IMAGE_URL } }]));
+      await mountMedia(page, place(ctx, [{ id: 'img', type: 'image', data: { url: IMAGE_URL, caption: 'Old ' } }]));
       const { after } = await expectExactUndoE2E(page, async () => {
         await tool(page, 'img').getByRole('textbox').click();
+        await page.keyboard.press('End');
         await page.keyboard.type('cap');
         await page.getByText('outside', { exact: true }).click();
       });
 
-      expect(savedOf(after.saved).find(b => b.id === 'img')?.data.caption).toBe('cap');
+      expect(savedOf(after.saved).find(b => b.id === 'img')?.data.caption).toBe('Old cap');
     });
   }
 
   // MEDIA-14: Cmd+Z inside the caption before blur; the later blur must not commit again.
   test('MEDIA-14 image caption typed, undone before blur (top)', async ({ page }) => {
-    await mountMedia(page, place('top', [{ id: 'img', type: 'image', data: { url: IMAGE_URL } }]));
+    await mountMedia(page, place('top', [{ id: 'img', type: 'image', data: { url: IMAGE_URL, caption: 'Old ' } }]));
     const caption = tool(page, 'img').getByRole('textbox');
     const { before, after } = await expectExactUndoE2E(page, async () => {
       await caption.click();
+      await page.keyboard.press('End');
       await page.keyboard.type('cap');
     });
 
-    expect(savedOf(after.saved).find(b => b.id === 'img')?.data.caption).toBe('cap');
+    expect(savedOf(after.saved).find(b => b.id === 'img')?.data.caption).toBe('Old cap');
     await page.getByText('outside', { exact: true }).click();
     await pause(page);
     const blurred = await snapshotExact(page);

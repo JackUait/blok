@@ -10,9 +10,6 @@ import {
 const OPEN_DEFECTS = new Set([
   "MEDIA-24 image Retry after a failed upload (toggle)",
   "MEDIA-24 image Retry after a failed upload (top)",
-  "MEDIA-27 video entered URL fails after Replace (top)",
-  "MEDIA-6 image entered URL fails after Replace, variants put back (toggle)",
-  "MEDIA-6 image entered URL fails after Replace, variants put back (top)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
@@ -415,10 +412,10 @@ describe('undo exactness: MEDIA part 1 (jsdom)', () => {
     });
   }
 
-  // MEDIA-17: captionVisible absent -> false; undo must remove the key.
+  // MEDIA-17: captionVisible absent -> false; undo must remove the key. An empty caption only opens, so it has text.
   for (const ctx of ['top', 'toggle', 'table-cell']) {
     exactIt(`MEDIA-17 image caption toggled from the block menu (${ctx})`, async () => {
-      const b = await boot(place(ctx, [{ id: 'img', type: 'image', data: { url: URL_A } }]));
+      const b = await boot(place(ctx, [{ id: 'img', type: 'image', data: { url: URL_A, caption: 'Hi' } }]));
 
       const { after } = await expectExactUndo(b, () => {
         toolTune(b, 'img', 'image-caption').onActivate?.();
@@ -428,6 +425,20 @@ describe('undo exactness: MEDIA part 1 (jsdom)', () => {
       expect(toolRoot(b, 'img').getAttribute('data-caption')).toBe('on');
     });
   }
+
+  // MEDIA-17: an empty caption only opens to be written. That is no document change and no step.
+  exactIt('MEDIA-17 empty image caption opened from the block menu (top)', async () => {
+    const b = await boot(place('top', [{ id: 'img', type: 'image', data: { url: URL_A } }]));
+    const before = await snapshot(b.editor, b.root);
+
+    toolTune(b, 'img', 'image-caption').onActivate?.();
+    await settle();
+    const after = await snapshot(b.editor, b.root);
+
+    expect(after.saved, 'saved').toEqual(before.saved);
+    expect(after.model, 'model').toEqual(before.model);
+    expect(b.editor.history.canUndo(), 'no step').toBe(false);
+  });
 
   // MEDIA-18: no UI caller (renderOverlay never calls onSize), so the tool method is called.
   for (const ctx of ['top', 'column']) {

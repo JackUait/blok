@@ -20,7 +20,7 @@ const FIELDS: Array<{ name: string; block: Block; sel: string; key: string }> = 
   { name: 'audio caption', block: { id: 'm', type: 'audio', data: { url: `${SAMPLES}/soundhelix-song-1.mp3`, captionVisible: true } }, sel: '[data-role="audio-caption"]', key: 'caption' },
   { name: 'file caption', block: { id: 'm', type: 'file', data: { url: `${SAMPLES}/release-notes.txt`, fileName: 'release-notes.txt', captionVisible: true } }, sel: '[data-role="file-caption"]', key: 'caption' },
   { name: 'embed caption', block: { id: 'm', type: 'embed', data: { service: 'googledrive', source: 'https://drive.google.com/file/d/abc/view', embed: 'https://drive.google.com/file/d/abc/preview', width: 600, height: 320, captionVisible: true } }, sel: '[data-role="embed-caption"]', key: 'caption' },
-  { name: 'image caption', block: { id: 'm', type: 'image', data: { url: 'http://localhost:4444/test/playwright/fixtures/image/shot.png' } }, sel: '[role="textbox"]', key: 'caption' },
+  { name: 'image caption', block: { id: 'm', type: 'image', data: { url: 'http://localhost:4444/test/playwright/fixtures/image/shot.png', caption: 'Old' } }, sel: '[role="textbox"]', key: 'caption' },
 ];
 
 const dataOf = (saved: unknown, id: string): Record<string, unknown> | undefined =>
@@ -46,6 +46,7 @@ for (const field of FIELDS) {
     const input = page.locator(`[data-blok-id="m"] ${field.sel}`);
 
     await input.focus();
+    await page.keyboard.press('End');
     await page.keyboard.type('Typed');
     await page.keyboard.press(UNDO);
     await pause(page, 400);
@@ -59,6 +60,6 @@ for (const field of FIELDS) {
     await page.keyboard.press(REDO);
     await pause(page, 400);
 
-    expect(dataOf((await snapshotExact(page)).saved, 'm')?.[field.key], 'redo').toBe('Typed');
+    expect(dataOf((await snapshotExact(page)).saved, 'm')?.[field.key], 'redo').toMatch(/Typed$/);
   });
 }

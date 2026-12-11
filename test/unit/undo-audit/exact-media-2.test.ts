@@ -11,7 +11,6 @@ const OPEN_DEFECTS = new Set([
   "MEDIA-46 file picked image file becomes a image block [table-cell]",
   "MEDIA-46 file picked video file becomes a video block [table-cell]",
   "MEDIA-47 file link ending .png becomes an image block [table-cell]",
-  "MEDIA-52 bookmark preview that lands after the link was undone writes nothing",
   "MEDIA-53 bookmark redo of a link whose preview never landed refetches, and one undo removes it all",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {

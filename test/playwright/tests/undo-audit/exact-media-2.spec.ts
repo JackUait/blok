@@ -11,7 +11,6 @@ const OPEN_DEFECTS = new Set([
   "MEDIA-33 video resize width by drag [table-cell]",
   "MEDIA-46 file picked image becomes an image block, undo in a table cell (Chromium)",
   "MEDIA-47 file link ending .png becomes an image block, undo in a table cell (Chromium)",
-  "MEDIA-52 bookmark preview that lands after the link was undone writes nothing (Chromium)",
   "MEDIA-54 paste a YouTube link into an empty paragraph, pick Embed [top]",
   "MEDIA-54 paste link into an empty paragraph, pick Bookmark: one undo brings the link back [column]",
   "MEDIA-54 paste link into an empty paragraph, pick Bookmark: one undo brings the link back [toggle]",

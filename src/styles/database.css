@@ -17403,9 +17403,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 /* notion-motion.md Round 76 §5: two fades soften what scrolls behind the toolbar, always drawn. One leaves the month's
-   box, one leads into the controls' box. Offsets are from Notion's label (321) and controls (320) tops. */
+   box, one leads into the controls' box. Offsets are from Notion's label (321) and controls (320) tops.
+   Name every control that can follow the spacer: `+ *` restyles the whole editor on each insert (sibling-subject law). */
 [data-blok-database-timeline-month]::after,
-[data-blok-database-timeline-toolbar-spacer] + *::after {
+[data-blok-database-timeline-toolbar-spacer] + :where([data-blok-database-timeline-manage-calendar], [data-blok-database-timeline-zoom])::after {
   content: '';
   position: absolute;
   inline-size: 30px;
@@ -17419,7 +17420,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-image: linear-gradient(90deg, var(--blok-bg-primary) 20%, var(--blok-database-timeline-fade-end) 100%);
 }
 
-[data-blok-database-timeline-toolbar-spacer] + *::after {
+[data-blok-database-timeline-toolbar-spacer] + :where([data-blok-database-timeline-manage-calendar], [data-blok-database-timeline-zoom])::after {
   inset-inline-end: 100%;
   inset-block-start: -2.8px;
   block-size: 29px;
@@ -17430,7 +17431,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   background-image: linear-gradient(-90deg, var(--blok-bg-primary) 20%, var(--blok-database-timeline-fade-end) 100%);
 }
 
-[dir="rtl"] [data-blok-database-timeline-toolbar-spacer] + *::after {
+[dir="rtl"] [data-blok-database-timeline-toolbar-spacer] + :where([data-blok-database-timeline-manage-calendar], [data-blok-database-timeline-zoom])::after {
   background-image: linear-gradient(90deg, var(--blok-bg-primary) 20%, var(--blok-database-timeline-fade-end) 100%);
 }
 
@@ -23062,7 +23063,8 @@ button[data-blok-database-feed-reaction]:hover,
   overflow: hidden;
 }
 
-[data-blok-database-dashboard-widget-header] ~ * {
+/* All but the header, the first child. Not `header ~ *`: it restyles the whole editor on each insert (sibling-subject law). */
+:where([data-blok-database-dashboard-widget]:has(> [data-blok-database-dashboard-widget-header])) > :not([data-blok-database-dashboard-widget-header]) {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;

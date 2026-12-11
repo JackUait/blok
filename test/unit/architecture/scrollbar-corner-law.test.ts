@@ -77,7 +77,7 @@ const SCROLL_AREAS: Record<string, Verdict> = {
   [`${DB} :: [data-blok-database-formula-help]`]: thumb('data-blok-popover-scroller'),
   [`${DB} :: [data-blok-database-drilldown-scroller]`]: broken('reaches the 12px panel bottom, both bars'),
   [`${DB} :: [data-blok-database-group-modal-body]`]: broken('reaches the 12px modal bottom, both bars'),
-  [`${DB} :: [data-blok-database-dashboard-widget-header] ~ *`]: clear('12px of widget padding against a 10px radius'),
+  [`${DB} :: :where([data-blok-database-dashboard-widget]:has(> [data-blok-database-dashboard-widget-header])) > :not([data-blok-database-dashboard-widget-header])`]: clear('12px of widget padding against a 10px radius'),
 
   'src/styles/emoji-picker.css :: [data-blok-emoji-picker]:not([data-emoji-picker-inline]) [data-emoji-picker-nav]': hidden('[data-emoji-picker-nav]'),
 

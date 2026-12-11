@@ -14,7 +14,7 @@ const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css')
 /** Body of every rule whose selector list holds `selector`, joined. */
 const ruleBody = (selector: string): string =>
   Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g))
-    .filter((match) => (match[1] ?? '').split(',').map((part) => part.trim()).includes(selector))
+    .filter((match) => (match[1] ?? '').split(/,(?![^(]*\))/).map((part) => part.trim()).includes(selector))
     .map((match) => match[2] ?? '')
     .join(';');
 
@@ -906,7 +906,7 @@ describe('timeline Week and Bi-week weekday letters (Round 48 A4)', () => {
   // notion-motion.md Round 76 §5 (r76-n-tl-fades.raw): two edge fades, always drawn, page colour 20% to clear.
   describe('header edge fades (Round 76 §5)', () => {
     const month = '[data-blok-database-timeline-month]::after';
-    const controls = '[data-blok-database-timeline-toolbar-spacer] + *::after';
+    const controls = '[data-blok-database-timeline-toolbar-spacer] + :where([data-blok-database-timeline-manage-calendar], [data-blok-database-timeline-zoom])::after';
 
     it('fades 30x30 off the month box\'s end, 5px above the label (316.2 vs 321)', () => {
       const body = ruleBody(month);

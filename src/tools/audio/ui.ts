@@ -34,6 +34,7 @@ function editableLine(role: string, value: string | undefined, editable: boolean
   const el = document.createElement('div');
   el.setAttribute('data-role', role);
   el.setAttribute('contenteditable', editable ? 'true' : 'false');
+  if (editable) el.setAttribute(DATA_ATTR.draftField, '');
   if (placeholder) el.setAttribute('data-placeholder', placeholder);
   el.textContent = value ?? '';
   return el;

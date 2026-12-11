@@ -1276,6 +1276,31 @@ export class KeyboardController extends Controller {
    * @param direction - which history to walk
    */
   private runHistory(direction: 'undo' | 'redo'): void {
+    const { YjsManager } = this.Blok;
+    const active = document.activeElement;
+    const draft = active instanceof HTMLElement && this.wrapperElement?.contains(active) === true
+      ? active.closest<HTMLElement>(`[${DATA_ATTR.draftField}]`)
+      : null;
+
+    if (draft === null) {
+      this.applyHistory(direction);
+
+      return;
+    }
+    // The field writes on blur: as its own step, so this press undoes the typing and not an older edit.
+    YjsManager.beginGesture('discrete');
+    draft.blur();
+    YjsManager.onPendingBlockWritesSettled(() => {
+      if (!this.isDisabled && !YjsManager.isDestroying) {
+        this.applyHistory(direction);
+      }
+    });
+  }
+
+  /**
+   * @param direction - which history to walk
+   */
+  private applyHistory(direction: 'undo' | 'redo'): void {
     const { YjsManager, I18n, Toolbar, BlockSelection } = this.Blok;
 
     // Notion closes the slash menu on undo and redo, and redo does not reopen it (U178).

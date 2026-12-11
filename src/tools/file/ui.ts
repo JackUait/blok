@@ -134,6 +134,7 @@ export function renderFileCard(
     // A textbox takes its name from the author, never from its own contents,
     // so the file it renames labels it.
     name.setAttribute('aria-label', displayName);
+    name.setAttribute(DATA_ATTR.draftField, '');
     // Positioned so it hit-tests above the activating control covering the
     // card; otherwise a click there would activate instead of placing a caret.
     name.style.position = 'relative';
@@ -209,6 +210,7 @@ export function renderCaptionRow(opts: CaptionRowOptions): HTMLElement {
     caption.setAttribute('role', 'textbox');
     caption.setAttribute('aria-multiline', 'true');
     caption.setAttribute('aria-label', opts.placeholder);
+    caption.setAttribute(DATA_ATTR.draftField, '');
   }
   caption.textContent = opts.value;
 

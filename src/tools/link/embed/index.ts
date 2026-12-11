@@ -1248,11 +1248,13 @@ export class Embed implements BlockTool {
       caption.setAttribute('role', 'textbox');
       caption.setAttribute('aria-multiline', 'true');
       caption.setAttribute('aria-label', placeholder);
+      caption.setAttribute(DATA_ATTR.draftField, '');
 
       caption.addEventListener('blur', () => {
         const next = caption.textContent ?? '';
 
-        if (next !== this.data.caption) {
+        // A caption never set reads '' here; that is not a change.
+        if (next !== (this.data.caption ?? '')) {
           this.data.caption = next;
           this.block.dispatchChange();
         }

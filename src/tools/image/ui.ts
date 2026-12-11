@@ -178,6 +178,7 @@ export function renderCaption(opts: CaptionOptions): HTMLElement {
     el.setAttribute('role', 'textbox');
     el.setAttribute('aria-multiline', 'true');
     el.setAttribute('aria-label', opts.placeholder);
+    el.setAttribute(DATA_ATTR.draftField, '');
   }
   el.textContent = opts.value;
   el.style.outline = 'none';

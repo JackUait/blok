@@ -106,6 +106,7 @@ export function renderCaptionRow(opts: CaptionRowOptions): HTMLElement {
   caption.style.textAlign = 'start';
 
   if (!opts.readOnly) {
+    caption.setAttribute(DATA_ATTR.draftField, '');
     caption.addEventListener('blur', () => opts.onChange(caption.textContent ?? ''));
   }
 

@@ -502,6 +502,10 @@ export const DATA_ATTR = {
    *  The inline toolbar never opens inside it and format shortcuts do
    *  nothing there. Public authoring hook. */
   plainText: 'data-blok-plain-text',
+  /** Marks a field that saves on blur, like a caption. An undo or redo key
+   *  pressed in it blurs it first, so its typing lands as its own step and
+   *  that step is the one undone. Public authoring hook. */
+  draftField: 'data-blok-draft-field',
   /** Marks a subtree whose right-click belongs to the tool: Blok's block
    *  menu stands down inside it, so a tool's own context menu (a database
    *  view tab's menu) is not replaced by the block menu. Public authoring hook. */

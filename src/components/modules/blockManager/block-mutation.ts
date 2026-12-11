@@ -29,6 +29,7 @@ import { getBlockNestingDepth } from '../drag/utils/depthUtils';
 import { derivedDataKeys } from './derived-data-keys';
 import type { BlockFactory } from './factory';
 import type { BlockHierarchy } from './hierarchy';
+import { hideUnderCollapsedParent } from './new-block-placement';
 import type { BlockRepository } from './repository';
 import type { BlockDidMutated, BlockOperationsDependencies, OperationsContext } from './operations-context';
 import type { BlocksStore, DerivedSource, PlannedConvert } from './types';
@@ -415,6 +416,8 @@ export class BlockMutation {
     reseat(newBlock.id, new Set<string>());
     // The new holder has no depth yet; a nested block would lose its indent.
     this.hierarchy.reindentSubtree(newBlock);
+    // Nor the class a collapsed parent hid the old holder with.
+    hideUnderCollapsedParent(newBlock, (id) => this.repository.getBlockById(id));
 
     this.blockDidMutated(BlockChangedMutationType, newBlock, {
       index: target.index,

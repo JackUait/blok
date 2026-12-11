@@ -43,7 +43,7 @@ const menuItem = (page: Page, name: string): Locator =>
 const selectTwoAndOpenMenu = async (page: Page): Promise<void> => {
   await editable(page, 'c1').click();
   await page.keyboard.press('Shift+ArrowDown');
-  await expect(page.locator('#blok [data-blok-selected="true"]')).toHaveCount(2);
+  await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(2);
   await pause(page);
   await page.keyboard.press(MENU_KEY);
   await expect(page.locator(TUNES_POPOVER)).toBeVisible();

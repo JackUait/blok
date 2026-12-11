@@ -459,10 +459,15 @@ export class CodeTool implements BlockTool {
     }
 
     const code = this._dom?.codeElement.textContent ?? this._data.code;
-    const rendered = this._data.language === 'mermaid'
+    const language = this._data.language;
+    const rendered = language === 'mermaid'
       ? await renderMermaid(code)
       : await renderLatex(code);
 
+    // The language may have changed while this rendered (an undo right after the pick).
+    if (this._previewContainer !== container || this._data.language !== language) {
+      return;
+    }
     container.innerHTML = rendered;
   }
 
@@ -686,6 +691,7 @@ export class CodeTool implements BlockTool {
       }
     } else if (!isPreviewable) {
       this._previewContainer = null;
+      this._dom.previewElement?.replaceChildren();
 
       if (this._viewMode !== 'code') {
         this._viewMode = 'code';
@@ -836,6 +842,7 @@ export class CodeTool implements BlockTool {
       // When switching away from a previewable language, reset to code mode
       if (!isPreviewable) {
         this._previewContainer = null;
+        this._dom.previewElement?.replaceChildren();
         this._viewMode = 'code';
         this.applyViewMode();
       }

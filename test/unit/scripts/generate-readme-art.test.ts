@@ -202,6 +202,14 @@ describe('README blocks', () => {
     }
   });
 
+  // Editor icons are built from shared parts in their source (`${LANDSCAPE_PANEL_20}`, `chevron()`), so a drawing must
+  // take an icon's finished string, never its source text.
+  it('draws editor icons from their finished strings, not their source', () => {
+    const leaked = Object.entries(artFiles()).filter(([, content]) => content.includes('${')).map(([name]) => name);
+
+    expect(leaked).toEqual([]);
+  });
+
   it('static/readme holds exactly the drawings the generator writes', () => {
     const files = artFiles();
     const onDisk = readdirSync(join(ROOT, 'static/readme')).filter((name) => name.endsWith('.svg')).sort();

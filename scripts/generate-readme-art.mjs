@@ -4,6 +4,8 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { stripTypeScriptTypes } from 'node:module';
+
 import { BRAND_MARKS } from './readme-package-marks.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,10 +20,18 @@ const THEMES = {
 const SANS = '-apple-system, BlinkMacSystemFont, \'Segoe UI\', \'Noto Sans\', Helvetica, Arial, sans-serif';
 const LINE = 'fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"';
 
+// The icon module, run. Its source builds icons from shared parts and builders, so only the finished strings are drawings.
+const EDITOR_ICONS = (() => {
+  const source = readFileSync(join(ROOT, 'src/components/icons/index.ts'), 'utf-8');
+  const names = [...source.matchAll(/^export const (\w+)/gm)].map((match) => match[1]);
+  const code = stripTypeScriptTypes(source).replace(/^export const /gm, 'const ');
+
+  return new Function(`${code}\nreturn { ${names.join(', ')} };`)();
+})();
+
 /** The inside of a 20px icon from the editor's own set. */
 function editorIcon(name) {
-  const source = readFileSync(join(ROOT, 'src/components/icons/index.ts'), 'utf-8');
-  const match = source.match(new RegExp(`export const ${name} = \`\\s*<svg[^>]*>([\\s\\S]*?)</svg>`));
+  const match = typeof EDITOR_ICONS[name] === 'string' ? /<svg[^>]*>([\s\S]*?)<\/svg>/.exec(EDITOR_ICONS[name]) : null;
 
   if (match === null) {
     throw new Error(`no icon ${name}`);

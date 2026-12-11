@@ -817,6 +817,44 @@ describe('PagePicker sections', () => {
     expect(options()).toHaveLength(7);
   });
 
+  describe('Date section', () => {
+    const rows = options;
+    const dates = (onDate: (key: string) => void): NonNullable<Parameters<PagePicker['open']>[3]>['dates'] => ({
+      label: 'Date',
+      rows: (query) => query.startsWith('to')
+        ? [{ key: '2026-12-12', label: 'Today', detail: 'December 12, 2026' }, { key: '2026-12-13', label: 'Tomorrow', detail: 'December 13, 2026' }]
+        : [],
+      onPick: onDate,
+    });
+
+    it('lists matching days above the pages and picks one', () => {
+      const onDate = vi.fn<(key: string) => void>();
+
+      picker.open('to', anchor, onPick, { dates: dates(onDate) });
+      picker.startSearch('to');
+      picker.setResults([{ pageId: 'p1', title: 'Topics' }]);
+
+      expect(document.querySelector('[data-blok-page-picker-section="date"]')?.textContent).toBe('Date');
+      expect(rows().map((row) => row.textContent)).toEqual(['TodayDecember 12, 2026', 'TomorrowDecember 13, 2026', 'Topics']);
+      expect(rows()[0]?.getAttribute('aria-selected')).toBe('true');
+
+      picker.handleKeydown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+
+      expect(onDate).toHaveBeenCalledExactlyOnceWith('2026-12-12');
+      expect(onPick).not.toHaveBeenCalled();
+      expect(picker.opened).toBe(false);
+    });
+
+    it('does not say nothing found while a day matches', () => {
+      picker.open('to', anchor, onPick, { dates: dates(vi.fn()) });
+      picker.startSearch('to');
+      picker.setResults([]);
+
+      expect(popovers[0]?.nothingFound).toBe(false);
+      expect(document.querySelector('[data-blok-page-picker-section="date"]')).not.toBeNull();
+    });
+  });
+
   describe('New page section', () => {
     let onSubPage: ReturnType<typeof vi.fn<(query: string) => Promise<void> | void>>;
     let onPageIn: ReturnType<typeof vi.fn<(query: string) => void>>;

@@ -1,6 +1,7 @@
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK } from '../../../../shared/page-reference';
+import { DATE_MENTION_ATTR, matchDateQuery, parseDateKey, shownDateLabel, storedDateLabel } from '../../../../shared/date-mention';
 import { DATA_ATTR } from '../../../constants/data-attributes';
-import type { PagePicker, PagePickerNewPage } from '../../../../tools/page/page-picker';
+import type { PagePicker, PagePickerDate, PagePickerNewPage } from '../../../../tools/page/page-picker';
 import { createdId } from '../../../../tools/page/page-values';
 import type { PageConfig, PageSearchResult } from '../../../../tools/page/types';
 import type { Block } from '../../../block';
@@ -75,7 +76,7 @@ export class PageReferenceTrigger extends BlockEventComposer {
     const input = block?.currentInput;
     const page = this.pageConfig;
 
-    if (event.isComposing || this.Blok.ReadOnly.isEnabled || page?.search === undefined ||
+    if (event.isComposing || this.Blok.ReadOnly.isEnabled ||
       block === undefined || input === undefined || !isTextLikeBlock(block.tool) ||
       Dom.isNativeInput(event.target) || isInsideKeyboardOwner(event.target) ||
       !(event.target instanceof Node) || !input.contains(event.target)) {
@@ -107,7 +108,8 @@ export class PageReferenceTrigger extends BlockEventComposer {
     const before = (input.textContent ?? '').slice(0, end);
     const query = findQuery(before);
 
-    if (query === null) {
+    // Without a page search, "@" offers only days, so it opens only when one matches.
+    if (query === null || (page?.search === undefined && this.dateRows(query.query).length === 0)) {
       this.close();
 
       return false;
@@ -135,7 +137,12 @@ export class PageReferenceTrigger extends BlockEventComposer {
       picker.open(query.query, input, (pageId) => {
         void this.commit(pageId);
       }, {
-        newPage: this.newPageActions(page),
+        newPage: page === undefined ? undefined : this.newPageActions(page),
+        dates: {
+          label: this.Blok.I18n.t('tools.database.propertyTypeDate'),
+          rows: (typed) => this.dateRows(typed),
+          onPick: (key) => this.insertDate(key),
+        },
         popover: { width: `min(${menuWidthPx('at-menu', this.Blok.I18n.getLocale())}, calc(100vw - 32px))` },
         onClose: () => this.handlePickerClosed(picker),
         onActiveTitle: (title) => {
@@ -150,6 +157,11 @@ export class PageReferenceTrigger extends BlockEventComposer {
     const token = ++this.searchToken;
 
     this.picker?.startSearch(query.query);
+    if (page?.search === undefined) {
+      this.picker?.setResults([]);
+
+      return false;
+    }
     try {
       const visible = await kit.searchVisiblePages(page, query.query);
 
@@ -251,6 +263,32 @@ export class PageReferenceTrigger extends BlockEventComposer {
     ++this.resultGeneration;
     this.resultUnsubscribers.forEach((unsubscribe) => unsubscribe());
     this.resultUnsubscribers = [];
+  }
+
+  /** Days whose name starts with the query: Today, Tomorrow, Yesterday. */
+  private dateRows(query: string): PagePickerDate[] {
+    const now = new Date();
+    const locale = this.Blok.I18n.getLocale();
+    const format = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' });
+
+    return matchDateQuery(query, now, locale).map((key) => ({
+      key,
+      label: shownDateLabel(key, now, locale),
+      detail: format.format(parseDateKey(key) ?? now),
+    }));
+  }
+
+  private insertDate(key: string): void {
+    const active = this.active;
+
+    if (active === null) {
+      return;
+    }
+    const chip = document.createElement('time');
+
+    chip.setAttribute(DATE_MENTION_ATTR, key);
+    chip.textContent = storedDateLabel(key) ?? key;
+    this.insertInline(active, chip);
   }
 
   private get pageConfig(): PageConfig | undefined {
@@ -456,6 +494,15 @@ export class PageReferenceTrigger extends BlockEventComposer {
 
   /** Replaces "@query" with an inline page reference and closes the menu. */
   private insertMention(active: ActiveQuery, pageId: string): void {
+    const anchor = document.createElement('a');
+
+    anchor.setAttribute(PAGE_REFERENCE_ATTR, pageId);
+    anchor.textContent = PAGE_REFERENCE_FALLBACK;
+    this.insertInline(active, anchor);
+  }
+
+  /** Replaces "@query" with `node`, puts the caret after it and closes the menu. */
+  private insertInline(active: ActiveQuery, node: HTMLElement): void {
     const { input, block, start, end } = active;
     const selection = window.getSelection();
 
@@ -481,16 +528,11 @@ export class PageReferenceTrigger extends BlockEventComposer {
     range.setStart(from.node, from.offset);
     range.setEnd(to.node, to.offset);
     range.deleteContents();
-
-    const anchor = document.createElement('a');
-
-    anchor.setAttribute(PAGE_REFERENCE_ATTR, pageId);
-    anchor.textContent = PAGE_REFERENCE_FALLBACK;
-    range.insertNode(anchor);
+    range.insertNode(node);
 
     const after = document.createRange();
 
-    after.setStartAfter(anchor);
+    after.setStartAfter(node);
     after.collapse(true);
     selection.removeAllRanges();
     selection.addRange(after);

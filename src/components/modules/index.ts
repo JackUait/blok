@@ -37,6 +37,7 @@ import { I18n } from './i18n';
 import { ModificationsObserver } from './modificationsObserver';
 import { Paste } from './paste';
 import { PageReferences } from './pageReferences';
+import { DateMentions } from './dateMentions';
 import { PageTitle } from './pageTitle';
 import { ReadOnly } from './readonly';
 import { RectangleSelection } from './rectangleSelection';
@@ -105,6 +106,7 @@ export const Modules = {
   ModificationsObserver,
   Paste,
   PageReferences,
+  DateMentions,
   ReadOnly,
   RectangleSelection,
   Renderer,

@@ -40,6 +40,7 @@ import { Assistant } from '../components/modules/assistant';
 import { ModificationsObserver } from '../components/modules/modificationsObserver';
 import { Paste } from '../components/modules/paste';
 import { PageReferences } from '../components/modules/pageReferences';
+import { DateMentions } from '../components/modules/dateMentions';
 import { PageTitle } from '../components/modules/pageTitle';
 import { ReadOnly } from '../components/modules/readonly';
 import { RectangleSelection } from '../components/modules/rectangleSelection';
@@ -106,6 +107,7 @@ export interface BlokModules {
   ModificationsObserver: ModificationsObserver,
   Paste: Paste,
   PageReferences: PageReferences,
+  DateMentions: DateMentions,
   PageTitle: PageTitle,
   ReadOnly: ReadOnly,
   RectangleSelection: RectangleSelection,

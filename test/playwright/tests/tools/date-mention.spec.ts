@@ -1,0 +1,73 @@
+import type { Page } from '@playwright/test';
+import { expect, gotoTestPage, test } from '../helpers/shared-page';
+import { ensureBlokBundleBuilt, HOLDER_ID, resetBlok, saveRaw } from './columns-blocks/_helpers';
+
+/** "@today" inserts a date mention, as in Notion. */
+
+test.beforeAll(() => {
+  ensureBlokBundleBuilt();
+});
+
+const createEditor = async (page: Page): Promise<void> => {
+  await resetBlok(page);
+  await page.evaluate(async ({ holder }) => {
+    const blok = new window.Blok({
+      holder,
+      data: { blocks: [{ id: 'target', type: 'paragraph', data: { text: 'Due' } }] },
+    });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  }, { holder: HOLDER_ID });
+};
+
+test.describe('date mention', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime(new Date(2026, 11, 12, 10, 0));
+    await gotoTestPage(page);
+    await createEditor(page);
+  });
+
+  test('"@today" + Enter inserts a Today chip and saves the date', async ({ page }) => {
+    const paragraph = page.locator('[data-blok-element-content] [contenteditable="true"]').first();
+
+    await paragraph.click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' @today');
+    await expect(page.getByRole('option', { name: /Today/ })).toBeVisible();
+    await page.keyboard.press('Enter');
+
+    const chip = paragraph.locator('[data-blok-date="2026-12-12"]');
+
+    await expect(chip).toHaveText('Today');
+    await expect(chip).toHaveAttribute('contenteditable', 'false');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+
+    // Typing goes after the chip, not into it.
+    await page.keyboard.type(' ok');
+    await expect(paragraph).toHaveText('Due Today ok');
+
+    const saved = await saveRaw(page);
+
+    expect(JSON.stringify(saved)).toContain('<time data-blok-date=\\"2026-12-12\\">December 12, 2026</time>');
+    expect(JSON.stringify(saved)).not.toContain('>Today<');
+
+    // Backspace after the chip removes it whole.
+    for (const _ of ' ok') {
+      await page.keyboard.press('Backspace');
+    }
+    await page.keyboard.press('Backspace');
+    await expect(chip).toHaveCount(0);
+    await expect(paragraph).toHaveText('Due ');
+  });
+
+  test('"@" alone with no page search keeps the text literal', async ({ page }) => {
+    const paragraph = page.locator('[data-blok-element-content] [contenteditable="true"]').first();
+
+    await paragraph.click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' @road');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(paragraph).toHaveText('Due @road');
+  });
+});

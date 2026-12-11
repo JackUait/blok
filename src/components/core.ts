@@ -461,6 +461,7 @@ export class Core {
       'AgentAPI',
       'Assistant',
       'PageReferences',
+      'DateMentions',
       'PageTitle',
     ];
 

@@ -1,5 +1,5 @@
 import { DATA_ATTR } from '../../components/constants/data-attributes';
-import { IconArrowDiagonal20, IconChevronRight20, IconPage20, IconPlus20, IconTable20 } from '../../components/icons';
+import { IconArrowDiagonal20, IconCalendar20, IconChevronRight20, IconPage20, IconPlus20, IconTable20 } from '../../components/icons';
 import { PopoverDesktop } from '../../components/utils/popover';
 import { prefersReducedMotion } from '../../components/utils/reduced-motion';
 import { PopoverItemType } from '../../components/utils/popover/components/popover-item';
@@ -60,8 +60,17 @@ export interface PagePickerNewPage {
   onPageIn: (query: string) => void;
 }
 
+/** A day the Date section offers: `label` on the left, `detail` dimmed after it. */
+export interface PagePickerDate {
+  key: string;
+  label: string;
+  detail: string;
+}
+
 /** Options for {@link PagePicker.open}. */
 export interface PagePickerOptions {
+  /** Adds a Date section above the pages. `rows` gets each query; `onPick` gets the chosen row's key. */
+  dates?: { label: string; rows: (query: string) => PagePickerDate[]; onPick: (key: string) => void };
   /**
    * Gives the picker its own search field, for when nothing is typed in the
    * text. Each typed query starts a search and reaches `onQuery`; answer it with `setResults`.
@@ -177,6 +186,7 @@ export class PagePicker {
   private onPick: ((pageId: string) => void) | null = null;
   private onChoose: ((pageId: string) => Promise<void>) | null = null;
   private newPage: PagePickerNewPage | null = null;
+  private dates: PagePickerOptions['dates'] | null = null;
   /** Section headers show only in the inline menu, not under a search field. */
   private sectioned = false;
   private heading: string | null = null;
@@ -253,6 +263,7 @@ export class PagePicker {
     this.highlightIdle = options.highlightIdle ?? true;
     this.showAll = options.showAll ?? false;
     this.newPage = options.searchField === undefined ? options.newPage ?? null : null;
+    this.dates = options.searchField === undefined ? options.dates ?? null : null;
     this.tree = options.searchField === undefined ? null : options.tree ?? null;
     this.content = document.createElement('div');
     const look = options.popover;
@@ -441,6 +452,7 @@ export class PagePicker {
     this.beforePick = null;
     this.holding = false;
     this.newPage = null;
+    this.dates = null;
     this.heading = null;
     this.sections = null;
     this.highlightIdle = true;
@@ -611,8 +623,11 @@ export class PagePicker {
       rows.push(entry.element);
     };
 
+    if (this.dates !== null && this.dates !== undefined) {
+      this.appendDates(this.dates, rows, add);
+    }
     if (this.sectioned && (visible.length > 0 || this.loading)) {
-      rows.push(this.buildHeader('link', this.heading ?? this.t('toolNames.pageLink')));
+      rows.push(...this.buildGroupStart(rows.length > 0, 'link', this.heading ?? this.t('toolNames.pageLink')));
     }
     if (this.sections !== null && this.sections !== undefined && (visible.length > 0 || this.loading)) {
       rows.push(this.buildHeader('link', this.query === '' ? this.sections.idle : this.sections.query));
@@ -657,6 +672,33 @@ export class PagePicker {
     }
     this.popover?.setNothingFound(this.answered && !this.loading && entries.length === 0);
     this.syncSelection();
+  }
+
+  private appendDates(dates: NonNullable<PagePickerOptions['dates']>, rows: HTMLElement[], add: (entry: Entry) => void): void {
+    const days = dates.rows(this.query);
+
+    if (days.length === 0) {
+      return;
+    }
+    rows.push(this.buildHeader('date', dates.label));
+    days.forEach((day) => {
+      const element = this.buildActionOption('page-picker-date', IconCalendar20, day.label);
+      const detail = document.createElement('span');
+
+      detail.className = 'ms-1.5 text-text-secondary';
+      detail.textContent = day.detail;
+      element.querySelector('[data-blok-page-picker-line]')?.append(detail);
+      add({
+        key: `date:${day.key}`,
+        element,
+        run: () => {
+          // A pick is not a close: onClose stays silent.
+          this.onClose = null;
+          this.close();
+          dates.onPick(day.key);
+        },
+      });
+    });
   }
 
   private appendNewPageSection(newPage: PagePickerNewPage, rows: HTMLElement[], add: (entry: Entry) => void): void {
@@ -773,7 +815,7 @@ export class PagePicker {
   }
 
   /** A labeled group's start: its label, and a line above it when rows come before (menu gap rule 5). */
-  private buildGroupStart(afterRows: boolean, name: 'new' | 'workspace', text: string): HTMLElement[] {
+  private buildGroupStart(afterRows: boolean, name: 'link' | 'new' | 'workspace', text: string): HTMLElement[] {
     const header = this.buildHeader(name, text, afterRows);
 
     if (!afterRows) {
@@ -792,7 +834,7 @@ export class PagePicker {
     return [separator, header];
   }
 
-  private buildHeader(name: 'link' | 'new' | 'workspace', text: string, afterLine = false): HTMLElement {
+  private buildHeader(name: 'date' | 'link' | 'new' | 'workspace', text: string, afterLine = false): HTMLElement {
     const header = document.createElement('div');
 
     header.setAttribute('role', 'presentation');

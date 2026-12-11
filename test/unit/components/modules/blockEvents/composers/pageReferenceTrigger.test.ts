@@ -220,7 +220,7 @@ describe('PageReferenceTrigger', () => {
     expect(input.textContent).toBe('@road');
   });
 
-  it('leaves @ and [[ literal when the host has no search hook', async () => {
+  it('leaves @ and [[ literal when the host has no search hook and no day matches', async () => {
     const { block, page, trigger } = setup('@road');
 
     current = trigger;
@@ -229,6 +229,43 @@ describe('PageReferenceTrigger', () => {
 
     expect(trigger.opened).toBe(false);
     expect(block.currentInput?.textContent).toBe('@road');
+  });
+
+  describe('dates', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date(2026, 11, 12, 0, 30));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('replaces "@today" with a date mention of the local day', async () => {
+      const { block, trigger } = setup('Due @today');
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+      expect(document.querySelector('[data-blok-page-picker-section="date"]')).not.toBeNull();
+
+      trigger.handleKeydown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+
+      expect(block.currentInput?.innerHTML).toBe('Due <time data-blok-date="2026-12-12">December 12, 2026</time>');
+      expect(block.dispatchChange).toHaveBeenCalledOnce();
+      expect(trigger.opened).toBe(false);
+    });
+
+    it('offers dates when the host has no page search', async () => {
+      const { block, modules } = setup('@tom');
+      const trigger = new PageReferenceTrigger({ ...modules, Tools: { blockTools: new Map() } } as unknown as BlokModules);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(trigger.opened).toBe(true);
+      expect(Array.from(document.querySelectorAll('[role="option"]')).map((row) => row.textContent)).toEqual(['TomorrowDecember 13, 2026']);
+      expect(popovers.at(-1)?.nothingFound).toBe(false);
+    });
   });
 
   it('uses the localized page fallback for an untitled search result', async () => {

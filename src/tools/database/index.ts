@@ -10006,9 +10006,11 @@ export class DatabaseTool implements BlockTool {
           const rowData = this.model.createRowData({});
 
           this.inOneStep(() => {
-            this.insertNewRow(rowData, rowData.position, template);
+            // The stamp goes first: a change dispatched while the row insert is
+            // being applied is taken for its echo and kept out of undo.
             block.call('updateRepeat', { repeat: { ...repeat, lastRunAt: dueAt } });
             block.dispatchChange();
+            this.insertNewRow(rowData, rowData.position, template);
           });
           // The sync observer runs before its promise returns.
           this.hostLevers.withoutPageAdded(rowData.id, () => {

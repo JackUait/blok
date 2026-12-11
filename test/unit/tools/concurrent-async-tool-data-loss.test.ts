@@ -15,7 +15,6 @@ import { VideoTool } from '../../../src/tools/video/index';
 import { FileTool } from '../../../src/tools/file/index';
 import { AudioTool } from '../../../src/tools/audio/index';
 import { Bookmark } from '../../../src/tools/link/bookmark/index';
-import { releaseObjectUrl } from '../../../src/tools/image/detached-upload';
 
 // A block's own change starts an undo step through the API module.
 const blockApiModule = { beginBlockChange: (): void => undefined } as unknown as ApiModules;
@@ -689,11 +688,8 @@ describe('async tool data racing a remote peer', () => {
       expect(revoke).not.toHaveBeenCalled();
     });
 
-    // Image and video keep it: undo can bring the deleted block back.
-    const freedCases = blobCases.filter(([toolName]) => toolName === 'audio');
-    const keptCases = blobCases.filter(([toolName]) => toolName !== 'audio');
-
-    it.each(keptCases)('keeps the blob for %s when the peer deleted the block', async (toolName, ToolClass) => {
+    // Kept: undo can bring the deleted block back.
+    it.each(blobCases)('keeps the blob for %s when the peer deleted the block', async (toolName, ToolClass) => {
       const live = new LiveDocument(createStore());
       const url = `blob:https://test/${toolName}-kept`;
 
@@ -713,69 +709,6 @@ describe('async tool data racing a remote peer', () => {
       await settle();
 
       expect(revoke).not.toHaveBeenCalled();
-    });
-
-    it.each(freedCases)('frees the blob for %s when the peer deleted the block', async (toolName, ToolClass) => {
-      const live = new LiveDocument(createStore());
-      const url = `blob:https://test/${toolName}-2`;
-
-      live.store.fromJSON([{ id: 'b1', type: toolName, data: { url, caption: 'Before' } }]);
-
-      const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-      const block = mountBlock(ToolClass, {
-        id: 'b1',
-        toolName,
-        data: { url, caption: 'Before' },
-        config: {},
-        live,
-      });
-
-      live.store.removeBlock('b1');
-      removeBlock(block, live, 'b1');
-      await settle();
-
-      expect(revoke).toHaveBeenCalledWith(url);
-    });
-
-    it('walks the blocks store once, not twice, to free one blob', async () => {
-      const live = new LiveDocument(createStore());
-      const url = 'blob:https://test/audio-probe';
-      const seed = Array.from({ length: 10 }, (_unused, i) => ({
-        id: `b${i}`,
-        type: i === 9 ? 'audio' : 'paragraph',
-        data: i === 9 ? { url, caption: 'Before' } : { text: 'x' },
-      }));
-
-      live.store.fromJSON(seed);
-      seed.slice(0, 9).forEach((entry) => live.mount(entry.id, entry.type));
-
-      vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-      const block = mountBlock(AudioTool as unknown as new (options: never) => Record<string, unknown>, {
-        id: 'b9',
-        toolName: 'audio',
-        data: { url, caption: 'Before' },
-        config: {},
-        live,
-      });
-
-      live.indexProbes = 0;
-      live.store.removeBlock('b9');
-      removeBlock(block, live, 'b9');
-      await settle();
-
-      // One deferred walk answers "is the block still there?". The synchronous
-      // probe that used to run first threw its answer away: it only asked
-      // whether there is a document at all.
-      expect(live.indexProbes).toBeLessThanOrEqual(10);
-    });
-
-    it('frees the blob right away when the tool has no editor to ask', () => {
-      const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
-      const unwired = { blocks: undefined } as unknown as Parameters<typeof releaseObjectUrl>[0];
-
-      releaseObjectUrl(unwired, 'b1', 'blob:https://test/unwired');
-
-      expect(revoke).toHaveBeenCalledWith('blob:https://test/unwired');
     });
   });
 
@@ -834,12 +767,12 @@ describe('async tool data racing a remote peer', () => {
       expect(dataOf(live.store, 'bm1').caption).toBe('A link');
     });
   });
-  describe('the blocks store is updated synchronously (what the deferred revoke rests on)', () => {
+  describe('the blocks store is updated synchronously (what the deferred isStillInDocument check rests on)', () => {
     /**
-     * `releaseObjectUrl` defers its decision by one microtask because `removed()`
-     * runs BEFORE the store is touched. That is only sound if the store is
-     * updated in the SAME task — otherwise the probe answers "still present" and
-     * the blob is never freed. Measured here against the real store, not assumed.
+     * Video's `removed()` defers `isStillInDocument` by one microtask because
+     * `removed()` runs BEFORE the store is touched. That is only sound if the
+     * store is updated in the SAME task. Measured here against the real store,
+     * not assumed.
      */
     const probeStore = (
       act: (store: BlocksStore) => void

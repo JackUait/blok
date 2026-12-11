@@ -637,13 +637,13 @@ describe('AudioTool — Download is scheme-gated (stored XSS)', () => {
 });
 
 describe('AudioTool — removal', () => {
-  it('revokes the blob urls it owns', () => {
+  it('keeps the blob urls it owns, so undo can bring the block back', () => {
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     const { tool } = mount({ url: 'blob:audio-1', coverUrl: 'blob:cover-1' });
 
     tool.removed();
 
-    expect(revoke.mock.calls.map((call) => call[0])).toStrictEqual(['blob:audio-1', 'blob:cover-1']);
+    expect(revoke).not.toHaveBeenCalled();
   });
 
   it('leaves hosted urls alone', () => {
@@ -1870,7 +1870,7 @@ describe('AudioTool — a rendered menu outliving the state it was built for', (
     // the cover it was built for is already gone.
     fire();
 
-    expect(revoke.mock.calls.map((call) => call[0])).toStrictEqual(['blob:cover-1']);
+    expect(revoke).not.toHaveBeenCalled();
     expect(tool.save().coverUrl).toBeUndefined();
     expect(dispatchChange).toHaveBeenCalledTimes(2);
   });
@@ -1892,7 +1892,7 @@ describe('AudioTool — cover lifetime', () => {
     return { tool };
   };
 
-  it('revokes the blob cover it replaces, and nothing on the first one', async () => {
+  it('keeps the blob cover it replaces, so undo can put it back', async () => {
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
 
     uploaderApi.uploadByUrl.mockResolvedValue({ url: 'blob:cover-1' });
@@ -1911,7 +1911,7 @@ describe('AudioTool — cover lifetime', () => {
     lastPicker().onUrl('https://origin/two.png');
     await flush();
 
-    expect(revoke).toHaveBeenCalledWith('blob:cover-1');
+    expect(revoke).not.toHaveBeenCalled();
     expect(tool.save().coverUrl).toBe('blob:cover-2');
   });
 
@@ -1931,13 +1931,13 @@ describe('AudioTool — cover lifetime', () => {
     expect(revoke).not.toHaveBeenCalled();
   });
 
-  it('revokes a blob cover that is removed', () => {
+  it('keeps a blob cover that is removed, so undo can put it back', () => {
     const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
     const { tool, root, dispatchChange } = mount({ url: 'https://cdn/a.mp3', coverUrl: 'blob:cover-1' });
 
     activate(tool, 'audio-cover-remove');
 
-    expect(revoke).toHaveBeenCalledWith('blob:cover-1');
+    expect(revoke).not.toHaveBeenCalled();
     expect(tool.save().coverUrl).toBeUndefined();
     expect(root.querySelector('[data-role="audio-cover"] img')).toBeNull();
     expect(dispatchChange).toHaveBeenCalledTimes(1);

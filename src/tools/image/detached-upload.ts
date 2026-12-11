@@ -208,32 +208,6 @@ export const putBackOnRebuiltBlock = (
 };
 
 /**
- * Free a `blob:` url the destroyed instance was rendering — but only once it is
- * clear the block is really gone.
- *
- * `removed()` fires for a REMATERIALISE as well as a delete, and a
- * rematerialised block renders the same `data.url`: with no uploader configured
- * that url is a live `URL.createObjectURL` handle (image/uploader.ts:91,
- * video/uploader.ts:69, audio/uploader.ts:89), so revoking it blanked an
- * un-uploaded local file on every peer edit.
- *
- * The answer is not available inside `removed()` — every caller of the REMOVED
- * hook (blocks.ts:246, :374, :473, :489) runs it BEFORE it touches the array.
- * All four then mutate the array in the same synchronous call, so one microtask
- * later the answer is in: a rematerialised id resolves to the NEW block, a
- * deleted one resolves to nothing. Measured, not assumed — see
- * `test/unit/tools/concurrent-async-tool-data-loss.test.ts`, "the blocks store
- * is updated synchronously".
- *
- * A CONVERTED block keeps the id, so its blob stays alive until the page goes
- * away. That is on purpose: a conversion can carry `data.url` into the new tool
- * (the file tool turns its own upload into an image or a video block), and
- * blanking a live local file is worse than holding one handle.
- * @param api - the tool's editor API
- * @param blockId - id of the block this instance rendered
- * @param url - the url the instance was rendering; ignored unless it is a blob
- */
-/**
  * Whether the document still has a block with this id. Removing a block and
  * rebuilding it (undo, collab replay) look the same to its tool; this tells
  * them apart. A torn-down editor answers false.
@@ -246,50 +220,4 @@ export const isStillInDocument = (api: API, blockId: string): boolean => {
   } catch {
     return false;
   }
-};
-
-export const releaseObjectUrl = (api: API, blockId: string, url: string | undefined): void => {
-  if (url === undefined || !url.startsWith('blob:')) {
-    return;
-  }
-
-  /**
-   * Whether there is a document to ask at all. Deliberately NOT a
-   * `findLiveBlock` probe: the answer here is only ever used to tell "no
-   * editor" from "an editor", so walking the store for the block would throw
-   * the walk away — and the walk allocates one `BlockAPI` per block visited
-   * (api/blocks.ts:120), measured at ~1.7-3.2us each, so a 1000-block document
-   * paid ~3ms per url for nothing (audio frees two urls per delete).
-   */
-  const hasDocument = (): boolean => {
-    try {
-      api.blocks.getBlocksCount();
-
-      return true;
-    } catch {
-      return false;
-    }
-  };
-
-  // Nothing to protect: no editor means no rebuilt block renders this url.
-  if (!hasDocument()) {
-    URL.revokeObjectURL(url);
-
-    return;
-  }
-
-  queueMicrotask(() => {
-    /** A torn-down editor answers nothing, and nothing renders this url either. */
-    const stillInDocument = ((): boolean => {
-      try {
-        return findLiveBlock(api, blockId) !== null;
-      } catch {
-        return false;
-      }
-    })();
-
-    if (!stillInDocument) {
-      URL.revokeObjectURL(url);
-    }
-  });
 };

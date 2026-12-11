@@ -32,7 +32,7 @@ import {
   IconTrash20,
 } from '../../components/icons';
 import { renderUploadingState, type UploadingStateElement } from '../image/uploading-state';
-import { deliverToRebuiltBlock, putBackOnRebuiltBlock, releaseObjectUrl } from '../image/detached-upload';
+import { deliverToRebuiltBlock, putBackOnRebuiltBlock } from '../image/detached-upload';
 import { DEFAULT_CAPTION_PLACEHOLDER, DEFAULT_MIME_TYPES, URL_PATTERN } from './constants';
 import { renderEmptyState, type EmptyStateElement } from './empty-state';
 import { tr } from './i18n';
@@ -358,8 +358,7 @@ export class AudioTool implements BlockTool {
   public removed(): void {
     this.destroyed = true;
     this.destroy();
-    releaseObjectUrl(this.api, this.block.id, this.data.url);
-    releaseObjectUrl(this.api, this.block.id, this.data.coverUrl);
+    // Local blob: urls are never revoked here: undo can bring the block back.
   }
 
   /**
@@ -1052,16 +1051,13 @@ export class AudioTool implements BlockTool {
   }
 
   private setCover(url: string): void {
-    const prev = this.data.coverUrl;
-    if (prev && prev !== url && prev.startsWith('blob:')) URL.revokeObjectURL(prev);
+    // The old cover's blob: url stays alive: undo can put it back.
     this.data.coverUrl = url;
     this.swapCoverArt();
     this.block.dispatchChange();
   }
 
   private removeCover(): void {
-    const prev = this.data.coverUrl;
-    if (prev?.startsWith('blob:')) URL.revokeObjectURL(prev);
     this.data.coverUrl = undefined;
     this.swapCoverArt();
     this.block.dispatchChange();

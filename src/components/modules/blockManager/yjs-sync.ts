@@ -674,7 +674,14 @@ export class BlockYjsSync {
 
     const ydata = this.dependencies.YjsManager.getBlockById(block.id)?.get('data');
 
-    if (saved !== undefined && this.holdsSameContent(ydata, appliedFromDocument, saved.data)) {
+    // save() leaves out a key at its default (depth: 0, isToggleable: false).
+    // That is not new content, and the write's prune would delete the key the
+    // replay just put back.
+    const applied = saved === undefined
+      ? appliedFromDocument
+      : Object.fromEntries(Object.entries(appliedFromDocument).filter(([key]) => key in saved.data));
+
+    if (saved !== undefined && this.holdsSameContent(ydata, applied, saved.data)) {
       return;
     }
 

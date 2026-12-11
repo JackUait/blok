@@ -2325,6 +2325,30 @@ describe('TableCellSelection', () => {
       expect(dragActive).toHaveBeenLastCalledWith(false);
     });
 
+    // An image's resize handle claims its press. A cell drag flag left on
+    // until the document pointerup drops the image's commit from history.
+    it('a press a block inside the cell already claimed starts no cell drag', () => {
+      selection.destroy();
+
+      const dragActive = vi.fn();
+
+      selection = new TableCellSelection({
+        grid,
+        i18n: mockI18n,
+        onPointerDragActiveChange: dragActive,
+      });
+
+      const cell = grid.querySelectorAll(`[${ROW_ATTR}]`)[1]?.querySelectorAll(`[${CELL_ATTR}]`)[1] as HTMLElement;
+      const handle = document.createElement('div');
+
+      cell.appendChild(handle);
+      handle.addEventListener('pointerdown', (event) => event.preventDefault());
+
+      handle.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }));
+
+      expect(dragActive).not.toHaveBeenCalled();
+    });
+
     it('a press cancelled mid-drag leaves no rectangle and reports the selection gone', () => {
       selection.destroy();
 

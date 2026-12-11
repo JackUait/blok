@@ -613,8 +613,10 @@ export class TableCellSelection {
       return;
     }
 
-    // Only respond to primary button
-    if (e.button !== 0) {
+    // Only respond to primary button. A press a block in the cell claimed (a
+    // media resize handle) is its gesture: the drag flag below would drop
+    // the block's commit, which lands before our document pointerup.
+    if (e.button !== 0 || e.defaultPrevented) {
       return;
     }
 

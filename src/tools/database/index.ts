@@ -4701,7 +4701,10 @@ export class DatabaseTool implements BlockTool {
       const openBefore = before.find((row) => row.id === openRowId);
       const openAfter = this.rowOrTemplate(openRowId);
 
-      if (JSON.stringify(openBefore) !== JSON.stringify(openAfter)) {
+      if (openAfter === undefined) {
+        // The open row is gone (an undo took back its add): its page goes too.
+        this.cardDrawer?.close();
+      } else if (JSON.stringify(openBefore) !== JSON.stringify(openAfter)) {
         this.cardDrawer?.syncOpenRow(openAfter);
       }
     }

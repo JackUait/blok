@@ -1061,12 +1061,14 @@ export class Table implements BlockTool {
       this.fillUnresolvedCellsAfterSync(this.setDataGeneration, SYNC_SETTLE_MAX_FRAMES);
     }
 
-    if (this.model.initialColWidth === undefined) {
+    // A table rendered hidden (inside a collapsed toggle) measures 0px columns.
+    // That is no width: a new column built from it gets 0px, which normalize
+    // rejects, dropping every width. Leave it unset and measure again next time.
+    if (this.model.initialColWidth === undefined || this.model.initialColWidth <= 0) {
       const widths = this.model.colWidths ?? readPixelWidths(gridEl);
+      const measured = widths.length > 0 ? computeInitialColWidth(widths) : 0;
 
-      this.model.setInitialColWidth(widths.length > 0
-        ? computeInitialColWidth(widths)
-        : undefined);
+      this.model.setInitialColWidth(measured > 0 ? measured : undefined);
     }
 
     this.subsystems.initAll(gridEl);

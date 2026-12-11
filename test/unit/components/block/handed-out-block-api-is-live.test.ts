@@ -40,6 +40,7 @@ const createLiveBlocksApi = (): {
   setBlockParent: ReturnType<typeof vi.fn>;
   insertInsideParent: ReturnType<typeof vi.fn>;
   move: ReturnType<typeof vi.fn>;
+  moveTo: ReturnType<typeof vi.fn>;
   beginApiCall: ReturnType<typeof vi.fn>;
 } => {
   /**
@@ -59,6 +60,7 @@ const createLiveBlocksApi = (): {
 
   const setBlockParent = vi.fn();
   const move = vi.fn();
+  const moveTo = vi.fn();
   const insertInsideParent = vi.fn((parentId: string, insertIndex: number, _childData?: BlockToolData) => {
     const created = createFakeBlock(`created-${insertIndex}`, parentId);
 
@@ -79,6 +81,7 @@ const createLiveBlocksApi = (): {
     setBlockParent,
     insertInsideParent,
     move,
+    moveTo,
   };
 
   const eventsDispatcher = new EventsDispatcher<BlokEventMap>();
@@ -112,6 +115,7 @@ const createLiveBlocksApi = (): {
     setBlockParent,
     insertInsideParent,
     move,
+    moveTo,
     beginApiCall,
   };
 };
@@ -162,15 +166,13 @@ describe('handed-out BlockAPI is live', () => {
     expect(created?.id).toBe('created-4');
   });
 
-  it('moveChild() on a handed-out BlockAPI reaches core move', () => {
-    const { blocksApi, move, beginApiCall } = createLiveBlocksApi();
+  it('moveChild() on a handed-out BlockAPI reaches core moveTo', () => {
+    const { blocksApi, flat, moveTo } = createLiveBlocksApi();
 
     blocksApi.getById('p')?.moveChild('b', -1);
 
-    // 'b' (flat 3) moves before 'a' (flat 1).
-    expect(move).toHaveBeenCalledWith(1, 3);
-    // The API call starts its own undo step before it writes.
-    expect(beginApiCall).toHaveBeenCalledTimes(1);
-    expect(beginApiCall.mock.invocationCallOrder[0]).toBeLessThan(move.mock.invocationCallOrder[0]);
+    // 'b' moves before 'a': first child of 'p', nothing before it. The undo
+    // step starts inside BlockManager.moveTo, mocked here.
+    expect(moveTo).toHaveBeenCalledWith(flat.find(block => block.id === 'b'), { parentId: 'p', afterId: null });
   });
 });

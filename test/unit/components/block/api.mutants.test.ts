@@ -79,6 +79,7 @@ const makeApi = (
   insertInsideParent: Mock<InsertInsideParentFn>;
   insert: Mock<InsertFn>;
   move: Mock<MoveFn>;
+  moveTo: Mock<(id: string, target: unknown) => void>;
   transact: Mock<TransactFn>;
   setBlockParent: Mock<(childId: string, parentId: string | null) => void>;
   created: BlockAPIInterface;
@@ -90,6 +91,7 @@ const makeApi = (
   const insertInsideParent = vi.fn<InsertInsideParentFn>(() => created);
   const insert = vi.fn<InsertFn>(() => created);
   const move = vi.fn<MoveFn>();
+  const moveTo = vi.fn<(id: string, target: unknown) => void>();
   const transact = vi.fn<TransactFn>((fn) => fn());
   const setBlockParent = vi.fn<(childId: string, parentId: string | null) => void>();
 
@@ -105,6 +107,7 @@ const makeApi = (
     insertInsideParent,
     setBlockParent,
     move,
+    moveTo,
     insert,
     ...(options.withTransact !== false && { transact }),
   };
@@ -115,6 +118,7 @@ const makeApi = (
     insertInsideParent,
     insert,
     move,
+    moveTo,
     transact,
     setBlockParent,
     created,
@@ -276,60 +280,60 @@ describe('BlockAPI mutants', () => {
 
   describe('moveChild', () => {
     it('ignores a zero delta without even reading the children', () => {
-      const { api, move } = makeApi(tree());
+      const { api, moveTo } = makeApi(tree());
       const readContentIds = vi.fn();
       const blockAPI = new BlockAPIConstructor(containerBlock([ 'a', 'b' ], readContentIds), api);
 
       blockAPI.moveChild('a', 0);
 
-      expect(move).not.toHaveBeenCalled();
+      expect(moveTo).not.toHaveBeenCalled();
       expect(readContentIds).not.toHaveBeenCalled();
     });
 
     it('ignores a block that is not one of the children', () => {
-      const { api, move } = makeApi(tree());
+      const { api, moveTo } = makeApi(tree());
       const blockAPI = new BlockAPIConstructor(containerBlock(), api);
 
       blockAPI.moveChild('other', 1);
 
-      expect(move).not.toHaveBeenCalled();
+      expect(moveTo).not.toHaveBeenCalled();
     });
 
     it('moves a child up to the slot before its previous sibling', () => {
-      const { api, move } = makeApi(tree());
+      const { api, moveTo } = makeApi(tree());
       const blockAPI = new BlockAPIConstructor(containerBlock(), api);
 
       blockAPI.moveChild('b', -1);
 
-      expect(move).toHaveBeenCalledWith(1, 2);
+      expect(moveTo).toHaveBeenCalledWith('b', { parentId: 'p', position: { before: 'a' } });
     });
 
     it('clamps a delta reaching past the last sibling', () => {
-      const { api, move } = makeApi(tree());
+      const { api, moveTo } = makeApi(tree());
       const blockAPI = new BlockAPIConstructor(containerBlock(), api);
 
       blockAPI.moveChild('a', 5);
 
-      // 'a' lands after b's whole subtree, which ends at flat index 2.
-      expect(move).toHaveBeenCalledWith(3, 1);
+      // A tree place: 'a' lands after 'b' and its whole subtree, inside 'p'.
+      expect(moveTo).toHaveBeenCalledWith('a', { parentId: 'p', position: { after: 'b' } });
     });
 
     it('ignores a delta that clamps back onto the current slot', () => {
-      const { api, move } = makeApi(tree());
+      const { api, moveTo } = makeApi(tree());
       const blockAPI = new BlockAPIConstructor(containerBlock(), api);
 
       blockAPI.moveChild('a', -1);
 
-      expect(move).not.toHaveBeenCalled();
+      expect(moveTo).not.toHaveBeenCalled();
     });
 
     it('ignores a child that is listed but missing from the document', () => {
-      const { api, move } = makeApi(tree());
+      const { api, moveTo } = makeApi(tree());
       const blockAPI = new BlockAPIConstructor(containerBlock([ 'a', 'ghost' ]), api);
 
       blockAPI.moveChild('ghost', -1);
 
-      expect(move).not.toHaveBeenCalled();
+      expect(moveTo).not.toHaveBeenCalled();
     });
   });
 });

@@ -5,7 +5,6 @@ import type { BlockToolData, ToolConfig, ToolboxConfigEntry } from '../../../typ
 import type { API as ApiModules } from '../modules/api';
 import {
   resolveInsertIndex,
-  resolveMoveIndex,
   type IndexReader,
   type InsertPosition,
 } from '../utils/blocks-tree';
@@ -412,20 +411,20 @@ const buildSurface = (block: Block, api: ApiModules): BlockAPIInterface => {
         return;
       }
 
-      const reader = readerFor(api);
-      const fromIndex = reader.getBlockIndex(childId);
-
-      if (fromIndex === undefined) {
+      // A child listed but missing from the document: nothing to move.
+      if (readerFor(api).getBlockIndex(childId) === undefined) {
         return;
       }
 
       const targetSibling = childIds[toPos];
-      const toIndex = resolveMoveIndex(
-        reader,
-        delta > 0 ? { after: targetSibling } : { before: targetSibling }
-      );
 
-      api.methods.blocks.move(toIndex, fromIndex);
+      // A tree place, not a flat index: `move` reads its index as where the
+      // block ends up, so an "after" insertion index overshot every downward
+      // move by one and took the last child out of its parent.
+      api.methods.blocks.moveTo(childId, {
+        parentId: block.id,
+        position: delta > 0 ? { after: targetSibling } : { before: targetSibling },
+      });
     },
   };
 

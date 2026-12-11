@@ -306,6 +306,7 @@ describe('BlockAPI', () => {
       insertInsideParent: ReturnType<typeof vi.fn>;
       setBlockParent: ReturnType<typeof vi.fn>;
       move: ReturnType<typeof vi.fn>;
+      moveTo: ReturnType<typeof vi.fn>;
       getChildren: ReturnType<typeof vi.fn>;
       insert: ReturnType<typeof vi.fn>;
       transact: ReturnType<typeof vi.fn>;
@@ -332,6 +333,7 @@ describe('BlockAPI', () => {
       const insertInsideParent = vi.fn(() => created);
       const setBlockParent = vi.fn();
       const move = vi.fn();
+      const moveTo = vi.fn();
       const getChildren = vi.fn((parentId: string) => flat.filter((b) => b.parentId === parentId));
       const insert = vi.fn(() => created);
       const transact = vi.fn((fn: () => void) => fn());
@@ -349,6 +351,7 @@ describe('BlockAPI', () => {
         insertInsideParent,
         setBlockParent,
         move,
+        moveTo,
         insert,
         transact,
       };
@@ -359,6 +362,7 @@ describe('BlockAPI', () => {
         insertInsideParent,
         setBlockParent,
         move,
+        moveTo,
         getChildren,
         insert,
         transact,
@@ -625,20 +629,19 @@ describe('BlockAPI', () => {
         .toThrow(/replace/i);
     });
 
-    it('moveChild clamps a delta and delegates to editor move', () => {
-      const { api, move } = makeApi([
+    it('moveChild clamps a delta and delegates to editor moveTo', () => {
+      const { api, moveTo } = makeApi([
         { id: 'p', name: 'toggle', parentId: null },
         { id: 'a', name: 'paragraph', parentId: 'p' },
         { id: 'b', name: 'paragraph', parentId: 'p' },
       ]);
       const blockAPI = new BlockAPIConstructor(containerBlock(), api);
 
-      // Move 'a' (child pos 0, flat 1) down past 'b' (child pos 1). Target child
-      // pos 1 → "after b": resolveMoveIndex clears b's whole subtree, so the flat
-      // toIndex is subtreeEndIndex(b)+1 = 3 (the same convention React's move uses).
+      // Move 'a' (child pos 0) down past 'b' (child pos 1): a tree place, so
+      // 'a' stays in 'p' and lands after b's whole subtree.
       blockAPI.moveChild('a', 1);
 
-      expect(move).toHaveBeenCalledWith(3, 1);
+      expect(moveTo).toHaveBeenCalledWith('a', { parentId: 'p', position: { after: 'b' } });
     });
   });
 });

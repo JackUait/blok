@@ -987,6 +987,12 @@ export class TableCellSelection {
       return;
     }
 
+    // A key pressed in an open menu (the row or column grip menu) is the
+    // menu's: Cmd/Ctrl+D there duplicates, it is not a fill down.
+    if (e.target instanceof Element && e.target.closest(`[${DATA_ATTR.popover}]`) !== null) {
+      return;
+    }
+
     const arrow = resolveArrowDirection(e, this.grid);
 
     if (arrow !== null) {

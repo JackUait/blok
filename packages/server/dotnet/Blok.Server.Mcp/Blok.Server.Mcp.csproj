@@ -14,6 +14,7 @@
     <PackageId>Blok.Server.Mcp</PackageId>
     <Authors>JackUait</Authors>
     <Description>An MCP server for Blok documents, for ASP.NET Core apps.</Description>
+    <PackageTags>blok;mcp;mcp-server;aspnetcore;editor</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://blokeditor.com</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>

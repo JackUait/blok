@@ -16,6 +16,7 @@
     <PackageId>Blok.Server.AspNetCore</PackageId>
     <Authors>JackUait</Authors>
     <Description>ASP.NET Core registration and endpoint mapping for Blok server services.</Description>
+    <PackageTags>blok;aspnetcore;yjs;collaboration;editor</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://blokeditor.com</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>

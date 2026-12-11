@@ -6,6 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Blok's document server, built in Rust: storage, uploads and live collaboration."
+keywords = ["blok", "editor", "yjs", "collaboration", "websocket"]
+categories = ["web-programming::http-server", "web-programming::websocket", "text-editors"]
 publish = true
 
 [lib]

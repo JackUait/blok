@@ -6,6 +6,8 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 description = "Blok's MCP server: lets MCP clients read and edit Blok documents."
+keywords = ["blok", "mcp", "mcp-server", "editor", "collaboration"]
+categories = ["command-line-utilities", "text-editors"]
 publish = true
 
 [lib]

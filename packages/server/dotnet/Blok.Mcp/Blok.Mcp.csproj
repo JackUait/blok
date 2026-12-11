@@ -15,6 +15,7 @@
     <PackageId>Blok.Mcp</PackageId>
     <Authors>JackUait</Authors>
     <Description>The Blok MCP server as a .NET tool: blok-mcp over stdio or HTTP.</Description>
+    <PackageTags>blok;mcp;mcp-server;editor;collaboration</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://blokeditor.com</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>

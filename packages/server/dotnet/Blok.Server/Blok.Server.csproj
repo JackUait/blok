@@ -16,6 +16,7 @@
     <PackageId>Blok.Server</PackageId>
     <Authors>JackUait</Authors>
     <Description>Shared server services and embedded document runtime for Blok.</Description>
+    <PackageTags>blok;editor;yjs;collaboration;documents</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <PackageProjectUrl>https://blokeditor.com</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>

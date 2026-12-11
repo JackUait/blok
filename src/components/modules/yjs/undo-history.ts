@@ -4061,6 +4061,12 @@ export class UndoHistory {
     // Get the specific input within the block
     const input = block.inputs[snapshot.inputIndex];
 
+    // A native field keeps its own undo history: the next redo key would go
+    // there and never reach this one. Leave the focus where the undo found it.
+    if (input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement) {
+      return false;
+    }
+
     if (input !== undefined && input.isConnected) {
       // A block selection left from before would take the next key, and a
       // stale current block the next edit.

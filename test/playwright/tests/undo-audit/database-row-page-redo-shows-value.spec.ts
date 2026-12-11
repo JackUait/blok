@@ -74,3 +74,25 @@ test('a Status option made on the row page: redo shows it on the page again', as
   expect(optionLabels(after).includes('Waiting')).toBe(true);
   await expect(peekStatus(page)).toHaveText(/Done/);
 });
+
+test('the same, with the undo and redo keys: the caret does not land in the title field', async ({ page }) => {
+  await mountExact(page, BLOCKS);
+  await row(page, 'r2').hover();
+  await row(page, 'r2').locator('[data-blok-database-table-open]').click();
+  await expect(peek(page)).toHaveCSS('transform', 'none');
+  await pause(page);
+  await page.evaluate(() => {
+    (window.blokInstance as unknown as { module: { yjsManager: { stopCapturing: () => void } } }).module.yjsManager.stopCapturing();
+  });
+
+  const { after } = await expectExactUndoE2E(page, async () => {
+    await peekStatus(page).click();
+    await expect(cellEditor(page)).toBeVisible();
+    await page.keyboard.type('Waiting');
+    await page.keyboard.press('Enter');
+    await expect(cellEditor(page)).toHaveCount(0);
+  });
+
+  expect(optionLabels(after).includes('Waiting')).toBe(true);
+  await expect(peekStatus(page)).toHaveText(/Done/);
+});

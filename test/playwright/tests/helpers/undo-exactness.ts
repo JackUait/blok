@@ -190,22 +190,26 @@ export const expectExactUndoE2E = async (
 
   expect(after, 'the gesture changed nothing; the scenario tests nothing').not.toEqual(before);
 
-  for (let i = 0; i < steps; i++) {
-    await pressHistory(page, 'undo', via);
-  }
+  // A steps count that is too high would pass silently: extra presses do nothing.
+  const pressSteps = async (kind: 'undo' | 'redo', target: ExactSnapshot, when: string): Promise<void> => {
+    for (let i = 0; i < steps; i++) {
+      if (i === steps - 1 && steps > 1) {
+        expect(await snapshotExact(page), `${when}: reached after ${i} presses, not ${steps}`).not.toEqual(target);
+      }
+      await pressHistory(page, kind, via);
+    }
+  };
+
+  await pressSteps('undo', before, 'undo');
   expectSame(await snapshotExact(page), before, 'undo');
   if (options.freshLoad ?? true) {
     expect(await page.evaluate(() => window.blokInstance?.history.canUndo()), 'undo: a phantom step remains').toBe(false);
   }
 
-  for (let i = 0; i < steps; i++) {
-    await pressHistory(page, 'redo', via);
-  }
+  await pressSteps('redo', after, 'redo');
   expectSame(await snapshotExact(page), after, 'redo');
 
-  for (let i = 0; i < steps; i++) {
-    await pressHistory(page, 'undo', via);
-  }
+  await pressSteps('undo', before, 'undo after redo');
   expectSame(await snapshotExact(page), before, 'undo after redo');
 
   return { before, after };

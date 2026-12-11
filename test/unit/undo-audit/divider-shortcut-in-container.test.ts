@@ -65,7 +65,8 @@ describe('divider shortcut keeps the new paragraph in the container', () => {
     it(`"---" makes a divider and a paragraph after it, undone exactly (${ctx.name})`, async () => {
       booted = await bootExact(structuredClone(ctx.blocks));
       const b = booted;
-      const { after } = await expectExactUndo(b, () => typeAtEnd(b, 'c1', '-'), { steps: 2 });
+      // Here the typed '-' is not a step of its own; the Chromium spec checks the real two steps.
+      const { after } = await expectExactUndo(b, () => typeAtEnd(b, 'c1', '-'));
       const saved = after.saved as OutputBlockData[];
       const c1 = saved.find(block => block.id === 'c1');
       const order = saved.map(block => block.id);

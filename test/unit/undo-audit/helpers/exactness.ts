@@ -313,24 +313,28 @@ export const expectExactUndo = async (
 
   expect(after, 'the action changed nothing; the scenario tests nothing').not.toEqual(before);
 
-  const press = async (fn: () => void): Promise<void> => {
+  // A steps count that is too high would pass silently: extra presses do nothing.
+  const press = async (fn: () => void, target: Snapshot, when: string): Promise<void> => {
     for (let i = 0; i < steps; i++) {
+      if (i === steps - 1 && steps > 1) {
+        expect(await snapshot(editor, root), `${when}: reached after ${i} presses, not ${steps}`).not.toEqual(target);
+      }
       fn();
       await settle();
     }
   };
 
-  await press(() => editor.history.undo());
+  await press(() => editor.history.undo(), before, 'undo');
   await options.afterUndo?.();
   expectSame(await snapshot(editor, root), before, 'undo');
   if (options.freshLoad ?? true) {
     expect(editor.history.canUndo(), 'undo: a phantom step remains below the action').toBe(false);
   }
 
-  await press(() => editor.history.redo());
+  await press(() => editor.history.redo(), after, 'redo');
   expectSame(await snapshot(editor, root), after, 'redo');
 
-  await press(() => editor.history.undo());
+  await press(() => editor.history.undo(), before, 'undo after redo');
   expectSame(await snapshot(editor, root), before, 'undo after redo');
 
   return { before, after };

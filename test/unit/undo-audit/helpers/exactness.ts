@@ -184,7 +184,8 @@ const domSnapshot = (root: HTMLElement): unknown[] => {
       .filter(field => field.closest('[data-blok-id]') === content.closest('[data-blok-id]'));
 
     return {
-      text: (copy.textContent ?? '').replace(/\s+/g, ' ').trim(),
+      // Mermaid gives each render a random element id; a re-render is not a state change.
+      text: (copy.textContent ?? '').replace(/\s+/g, ' ').trim().replace(/mermaid-[0-9a-f-]{8,}/g, 'mermaid-ID'),
       values: live.map(field => (field instanceof HTMLInputElement && (field.type === 'checkbox' || field.type === 'radio') ? String(field.checked) : field.value)),
     };
   };
@@ -202,7 +203,7 @@ const domSnapshot = (root: HTMLElement): unknown[] => {
       const sameAsAbsent = attr.name === 'data-blok-depth' && attr.value === '0';
 
       if (attr.name.startsWith('data-blok-') && !VOLATILE_ATTRS.has(attr.name) && !sameAsAbsent) {
-        attrs[attr.name] = attr.value;
+        attrs[attr.name] = attr.value.replace(/mermaid-[0-9a-f-]{8,}/g, 'mermaid-ID');
       }
     }
 

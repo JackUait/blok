@@ -4688,10 +4688,15 @@ export class DatabaseTool implements BlockTool {
     this.mountRows();
 
     const before = this.model.getOrderedRows();
+    const schemaBefore = JSON.stringify(this.model.getSchema());
 
     this.syncRowsFromBlocks();
 
     const after = this.model.getOrderedRows();
+
+    // A linked view re-reads its source's schema here: a renamed or removed
+    // property (an undo in the source) needs the whole view drawn again.
+    const schemaChanged = JSON.stringify(this.model.getSchema()) !== schemaBefore;
 
     this.resolveMovedRows(before, after);
     const retitled = this.retitledRows(before, after);
@@ -4718,7 +4723,7 @@ export class DatabaseTool implements BlockTool {
     const titleShownElsewhere = this.model.getSchema().some((property) => property.type === 'formula'
       || (property.type === 'relation' && property.relation?.targetDatabaseId === this.dataId));
 
-    if (retitled === null || (retitled.length > 0 && (titleShownElsewhere || this.activeViewQueries(this.titlePropertyId())))) {
+    if (schemaChanged || retitled === null || (retitled.length > 0 && (titleShownElsewhere || this.activeViewQueries(this.titlePropertyId())))) {
       this.redrawWhenIdle();
 
       return;

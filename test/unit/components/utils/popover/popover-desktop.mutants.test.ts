@@ -928,7 +928,44 @@ describe('PopoverDesktop — position tracker', () => {
 
     expect(asInternal(popover).size).toBe(before);
 
+    const { innerWidth } = window;
+
+    Object.defineProperty(window, 'innerWidth', { value: innerWidth + 100, configurable: true, writable: true });
+    onTestFinished(() => {
+      Object.defineProperty(window, 'innerWidth', { value: innerWidth, configurable: true, writable: true });
+    });
     window.dispatchEvent(new Event('resize'));
+
+    expect(asInternal(popover).size).not.toBe(before);
+  });
+
+  it('keeps the size when the observer first sees the card at the size it was given', () => {
+    const { trigger } = triggerAt(100);
+    const popover = createPopover({ trigger });
+
+    popover.show();
+
+    const before = asInternal(popover).size;
+
+    ResizeObserverStub.instances[ResizeObserverStub.instances.length - 1].trigger();
+
+    expect(asInternal(popover).size).toBe(before);
+  });
+
+  it('re-measures when the card renders at another size', () => {
+    const { trigger } = triggerAt(100);
+    const popover = createPopover({ trigger });
+
+    popover.show();
+
+    const before = asInternal(popover).size;
+    const card = popover.getElement().querySelector('[data-blok-popover-container]');
+
+    if (!(card instanceof HTMLElement)) {
+      throw new Error('Expected the popover card');
+    }
+    vi.spyOn(card, 'offsetHeight', 'get').mockReturnValue(before.height + 40);
+    ResizeObserverStub.instances[ResizeObserverStub.instances.length - 1].trigger();
 
     expect(asInternal(popover).size).not.toBe(before);
   });
@@ -4332,3 +4369,76 @@ describe('PopoverDesktop — pointer tracker install guard', () => {
  * L2129 (6717, 6718, 6719, 6721, 6723): ARGUED - the sole caller gates on
  *   originalItemOrder !== undefined, so every arm of this guard is dead (11)
  */
+
+describe('PopoverDesktop — size cache across searches and reopens', () => {
+  it('keeps the size when a search leaves the menu as it was', () => {
+    const popover = createPopover();
+
+    popover.show();
+
+    const before = asInternal(popover).size;
+
+    popover.filterItems('');
+
+    expect(asInternal(popover).size).toBe(before);
+  });
+
+  it('re-measures when a search hides rows', () => {
+    const popover = createPopover();
+
+    popover.show();
+
+    const before = asInternal(popover).size;
+
+    popover.filterItems('alpha');
+
+    expect(asInternal(popover).size).not.toBe(before);
+  });
+
+  it('keeps the size when an item is hidden again, re-measures when it flips', () => {
+    const popover = createPopover();
+
+    popover.toggleItemHiddenByName('zebra', true);
+    popover.show();
+
+    const before = asInternal(popover).size;
+
+    popover.toggleItemHiddenByName('zebra', true);
+    expect(asInternal(popover).size).toBe(before);
+
+    popover.toggleItemHiddenByName('zebra', false);
+    expect(asInternal(popover).size).not.toBe(before);
+  });
+
+  it('does not re-insert a menu that already sits last in the body', () => {
+    const trigger = document.createElement('button');
+
+    document.body.appendChild(trigger);
+
+    const popover = createPopover({ trigger });
+
+    popover.show();
+    popover.hide();
+
+    const append = vi.spyOn(document.body, 'appendChild');
+
+    popover.show();
+
+    expect(append).not.toHaveBeenCalledWith(popover.getElement());
+  });
+
+  it('moves the menu to the end of the body when something follows it', () => {
+    const trigger = document.createElement('button');
+
+    document.body.appendChild(trigger);
+
+    const popover = createPopover({ trigger });
+
+    popover.show();
+    popover.hide();
+    document.body.appendChild(document.createElement('div'));
+    popover.show();
+
+    expect(document.body.lastElementChild).toBe(popover.getElement());
+  });
+});

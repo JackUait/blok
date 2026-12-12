@@ -110,7 +110,7 @@ test.describe('"/" menu restyle', () => {
     expect(styled).toBeLessThan(pass * 2.5);
   });
 
-  test('reopening the menu restyles it fewer than five times', async ({ page }) => {
+  test('reopening the menu restyles it at most once', async ({ page }) => {
     await createEditor(page);
     await page.locator(PARAGRAPH_SELECTOR).click();
     await openMenu(page);
@@ -125,8 +125,28 @@ test.describe('"/" menu restyle', () => {
       await openMenu(page);
     });
 
-    // Mounting, the size clone, the open state and the resize re-measure are
-    // one pass each; a same-value `dir` write was one more.
-    expect(styled).toBeLessThan(pass * 5);
+    // Only the open state may restyle the menu: it stays mounted while
+    // closed, and its size is still the one measured last time.
+    expect(styled).toBeLessThan(pass * 1.5);
+  });
+
+  test('Escape restyles the menu at most once', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Backspace');
+    await settle(page);
+    await openMenu(page);
+
+    const pass = await fullPass(page);
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.press('Escape');
+      await settle(page);
+    });
+
+    // Closing flips the card's inherited pointer-events, one pass. The size
+    // clone and the thumb measure on a closing menu were one more each.
+    expect(styled).toBeLessThan(pass * 1.5);
   });
 });

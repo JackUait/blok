@@ -242,4 +242,36 @@ test.describe('popover scrollbar — identical across platforms', () => {
     // Scrolling to the bottom moves the thumb down its track.
     expect(topAtEnd).toBeGreaterThan(topAtStart);
   });
+
+  test('a reopened menu starts at the top of its list', async ({ page }) => {
+    const card = page.locator(`${POPOVER_SELECTOR} [data-blok-testid="popover-container"]`);
+    const reopen = async (): Promise<void> => {
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Backspace');
+      await page.keyboard.type('/');
+      await expect(card).toBeVisible();
+    };
+
+    await openToolbox(page);
+    // Twice, so the menu is the body's last child, as it stays in use.
+    await reopen();
+    await page.evaluate((selector) => {
+      const menu = document.querySelector(selector);
+
+      if (menu !== null && document.body.lastElementChild !== menu) {
+        throw new Error('the menu is not the last child of the body');
+      }
+    }, POPOVER_SELECTOR);
+
+    const items = page.locator(ITEMS_SELECTOR).first();
+
+    await items.evaluate((el) => {
+      el.scrollTo({ top: el.scrollHeight });
+    });
+    await expect.poll(() => items.evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+
+    await reopen();
+
+    expect(await items.evaluate(el => el.scrollTop)).toBe(0);
+  });
 });

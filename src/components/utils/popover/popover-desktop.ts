@@ -412,6 +412,12 @@ export class PopoverDesktop extends PopoverAbstract {
   private _size: { height: number; width: number } | undefined;
 
   /**
+   * The card's rendered size and the viewport when placement last measured.
+   * A null width is not checked (a fixed width, not set from the measure).
+   */
+  private cardSize: { width: number | null; height: number; viewport: string } | null = null;
+
+  /**
    * Original order of item elements in the popover container.
    * Cached on first search so we can restore order when query is cleared.
    */
@@ -605,9 +611,14 @@ export class PopoverDesktop extends PopoverAbstract {
    * @param isHidden - true to hide, false to show
    */
   public override toggleItemHiddenByName(name: string, isHidden: boolean): void {
+    const changes = this.watchMenuChanges();
+
     super.toggleItemHiddenByName(name, isHidden);
 
-    this._size = undefined;
+    // The toolbox re-sends every hidden state on each open.
+    if (changes()) {
+      this._size = undefined;
+    }
   }
 
   /**
@@ -693,7 +704,11 @@ export class PopoverDesktop extends PopoverAbstract {
     const mountTarget = this.getMountElement();
     const hasAnchor = this.hasRootAnchor();
 
-    if (hasAnchor && mountTarget) {
+    // Re-inserting a menu that already sits last throws away the style of
+    // every row, so its first style read restyles the whole menu. A scrolled
+    // menu is still re-inserted: that resets its scroll, and setting
+    // scrollTop instead would flash the scroll thumb.
+    if (hasAnchor && mountTarget && (document.body.lastElementChild !== mountTarget || PopoverDesktop.isScrolled(mountTarget))) {
       document.body.appendChild(mountTarget);
     }
 
@@ -714,12 +729,14 @@ export class PopoverDesktop extends PopoverAbstract {
     const measuredSize = this.size;
 
     this.nodes.popover.style.setProperty(CSSVariables.PopoverHeight, measuredSize.height + 'px');
+    this.cardSize = { width: null, height: measuredSize.height, viewport: `${window.innerWidth}x${window.innerHeight}` };
 
     if (this.params.width === undefined || this.params.width === 'auto') {
       const minWidth = this.params.minWidth !== undefined ? parseFloat(this.params.minWidth) : 0;
       const width = Math.max(measuredSize.width, minWidth);
 
       this.nodes.popover.style.setProperty('--width', width + 'px');
+      this.cardSize.width = width;
     }
 
     if (!hasAnchor) {
@@ -763,7 +780,7 @@ export class PopoverDesktop extends PopoverAbstract {
          * its own trigger. Scrolls keep the cache: size cannot change there
          * and re-cloning per scroll frame would thrash layout.
          */
-        if (event?.type !== 'scroll') {
+        if (event?.type !== 'scroll' && this.cardSizeChanged()) {
           this.invalidateSizeCache();
         }
 
@@ -2269,6 +2286,36 @@ export class PopoverDesktop extends PopoverAbstract {
   }
 
   /**
+   * Whether any element in `root` is scrolled away from its start.
+   * @param root - the menu's mount element
+   */
+  private static isScrolled(root: HTMLElement): boolean {
+    return [root, ...root.querySelectorAll('*')].some(element => element.scrollTop !== 0 || element.scrollLeft !== 0);
+  }
+
+  /**
+   * Whether the card renders at another size, or in another viewport, than
+   * when placement last measured. The observer's first report after show()
+   * matches and skips the re-measure, which restyles the whole menu.
+   */
+  private cardSizeChanged(): boolean {
+    const card = this.nodes.popoverContainer;
+    const before = this.cardSize;
+    const now = {
+      width: card.offsetWidth,
+      height: card.offsetHeight,
+      viewport: `${window.innerWidth}x${window.innerHeight}`,
+    };
+
+    this.cardSize = now;
+
+    return before === null
+      || before.height !== now.height
+      || before.viewport !== now.viewport
+      || (before.width !== null && before.width !== now.width);
+  }
+
+  /**
    * Invalidates the cached popover size so the next access to `size` re-measures.
    */
   public invalidateSizeCache(): void {
@@ -2665,6 +2712,7 @@ export class PopoverDesktop extends PopoverAbstract {
     promotedItems: Array<{ item: PopoverItemDefault; score: number; chain: string[] }>;
   }): void => {
     const isEmptyQuery = data.query === '';
+    const changes = this.watchMenuChanges();
 
     // Filtering slides rows under a resting pointer; that hover is not the user's.
     this.armSuppressSyncHover();
@@ -2709,9 +2757,6 @@ export class PopoverDesktop extends PopoverAbstract {
         item.toggleHidden(isHidden);
         if (isDefaultItem) item.toggleSearchSuffix(!isEmptyQuery);
       });
-
-    // Invalidate size cache since item visibility changed
-    this._size = undefined;
 
     // Reorder top-level DOM elements to reflect ranking
     if (!isEmptyQuery && matchingTopLevel.length > 0) {
@@ -2786,12 +2831,21 @@ export class PopoverDesktop extends PopoverAbstract {
 
     this.toggleNothingFoundMessage(isNothingFound && !isFooterOnly);
     this.toggleFooterOnly(isFooterOnly);
-    // Filtering changes the list height, hence whether/where the thumb sits.
-    this.updateScrollbar();
+
+    // A search that left the menu as it was (an empty query on an unfiltered
+    // menu, as every close sends) keeps the size and thumb: measuring them
+    // restyles the whole menu.
+    const menuChanged = changes();
+
+    if (menuChanged) {
+      this._size = undefined;
+      // Filtering changes the list height, hence whether/where the thumb sits.
+      this.updateScrollbar();
+    }
 
     // Recalculate position since popover height may have changed (trigger-based popovers only;
     // non-trigger popovers use CSS variable positioning that doesn't need pixel recalculation)
-    if (this.trigger && this.nodes.popover.hasAttribute(DATA_ATTR.popoverOpened)) {
+    if (menuChanged && this.trigger && this.nodes.popover.hasAttribute(DATA_ATTR.popoverOpened)) {
       const { top, left, openTop, openLeft } = this.calculatePosition();
 
       this.nodes.popover.style.top = `${top}px`;
@@ -2832,6 +2886,32 @@ export class PopoverDesktop extends PopoverAbstract {
 
     this.reportCurrentItem(firstMatch ?? null, 'keyboard');
   };
+
+  /**
+   * Starts recording DOM changes in the menu card. The returned function stops
+   * and tells whether any node moved or any attribute really changed value.
+   */
+  private watchMenuChanges(): () => boolean {
+    const observer = new MutationObserver(() => undefined);
+
+    observer.observe(this.nodes.popoverContainer, {
+      subtree: true,
+      childList: true,
+      characterData: true,
+      attributes: true,
+      attributeOldValue: true,
+    });
+
+    return () => {
+      const records = observer.takeRecords();
+
+      observer.disconnect();
+
+      return records.some(record => record.type !== 'attributes'
+        || !(record.target instanceof Element)
+        || record.target.getAttribute(record.attributeName ?? '') !== record.oldValue);
+    };
+  }
 
   /**
    * Writes the current filter result count (or the empty-state message) into

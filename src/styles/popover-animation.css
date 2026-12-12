@@ -459,7 +459,8 @@
         padding-top: calc(var(--blok-menu-group-line) - var(--blok-menu-row-gap));
       }
 
-      > [data-blok-popover-item-separator] + [data-blok-popover-item-html] > [data-blok-menu-label] {
+      /* Not a `+` rule: see markItemsAfterSeparators. */
+      > [data-blok-popover-item-html][data-blok-popover-item-after-separator] > [data-blok-menu-label] {
         padding-top: calc(var(--blok-menu-line-label) - var(--blok-menu-line-clear));
       }
 

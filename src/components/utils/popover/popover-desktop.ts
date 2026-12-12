@@ -2582,6 +2582,7 @@ export class PopoverDesktop extends PopoverAbstract {
       }
       this.promotedItemCache = null;
     }
+    this.markItemsAfterSeparators();
   }
 
   /**
@@ -2917,6 +2918,8 @@ export class PopoverDesktop extends PopoverAbstract {
         this.appendPromotedGroupElements(groupItems);
       }
     }
+
+    this.markItemsAfterSeparators();
 
     // With a footer, its row says it all: the message would only push it down.
     const isFooterOnly = isNothingFound && this.footerAction !== null;

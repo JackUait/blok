@@ -1405,7 +1405,29 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
 
       this.nodes.items?.appendChild(itemEl);
     });
+    this.markItemsAfterSeparators();
     this.updateTabVisibility();
+  }
+
+  /**
+   * Marks each HTML row that sits right after a separator, for the label
+   * padding in popover-animation.css. Run after every change to the list's
+   * children. A `+` rule drew this, but once Chrome loads its MathML sheet
+   * (any math on the page), a sibling rule makes every child insert or move
+   * restyle the whole list.
+   */
+  protected markItemsAfterSeparators(): void {
+    for (const child of this.nodes.items?.children ?? []) {
+      if (!child.hasAttribute(DATA_ATTR.popoverItemHtml)) {
+        continue;
+      }
+
+      const isAfterSeparator = child.previousElementSibling?.hasAttribute(DATA_ATTR.popoverItemSeparator) === true;
+
+      if (child.hasAttribute(DATA_ATTR.popoverItemAfterSeparator) !== isAfterSeparator) {
+        child.toggleAttribute(DATA_ATTR.popoverItemAfterSeparator, isAfterSeparator);
+      }
+    }
   }
 
   /**

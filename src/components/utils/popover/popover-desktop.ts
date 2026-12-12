@@ -2291,6 +2291,12 @@ export class PopoverDesktop extends PopoverAbstract {
   private measuredWidth: number | undefined;
 
   /**
+   * Opt-in: while filtering, read the height from the live card instead of
+   * the size clone. Only for a menu checked to match the clone (the toolbox).
+   */
+  public readsLiveSizeWhileFiltering = false;
+
+  /**
    * Helps to calculate size of popover that is only resolved when popover is displayed on screen.
    * Renders invisible clone of popover to get actual values.
    */
@@ -3006,7 +3012,7 @@ export class PopoverDesktop extends PopoverAbstract {
     const width = this.measuredWidth;
     const isFixedWidth = this.params.width !== undefined && this.params.width !== 'auto';
 
-    if (width === undefined || !isFixedWidth || this.nodes.popover.hasAttribute(DATA_ATTR.nested)) {
+    if (!this.readsLiveSizeWhileFiltering || width === undefined || !isFixedWidth || this.nodes.popover.hasAttribute(DATA_ATTR.nested)) {
       return;
     }
 

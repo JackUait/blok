@@ -729,6 +729,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     this.popover.getElement().setAttribute('data-blok-testid', 'toolbox-popover');
 
     if (this.popover instanceof PopoverDesktop) {
+      // Its live height matched the size clone on every filter keystroke tried.
+      this.popover.readsLiveSizeWhileFiltering = true;
       this.initPreview(this.popover);
       // research/30 §B7c. "esc" names the key, so it is not translated.
       this.popover.setFooter({ label: this.i18n.t('toolbox.closeMenu'), shortcut: 'esc', onActivate: () => this.close() });

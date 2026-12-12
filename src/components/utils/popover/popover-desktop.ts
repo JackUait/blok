@@ -3098,13 +3098,14 @@ export class PopoverDesktop extends PopoverAbstract {
       return;
     }
 
-    for (const item of rankedItems) {
-      const el = item.getElement();
+    const ranked = rankedItems
+      .map(item => item.getElement())
+      .filter((el): el is HTMLElement => el !== null);
+    const rankedSet = new Set<Element>(ranked);
+    const others = Array.from(itemsContainer.children).filter(child => !rankedSet.has(child));
 
-      if (el !== null) {
-        itemsContainer.appendChild(el);
-      }
-    }
+    // Same order as appending every ranked row, which restyled each one.
+    placeChildren(itemsContainer, [...others, ...ranked]);
   }
 
   /**
@@ -3118,10 +3119,61 @@ export class PopoverDesktop extends PopoverAbstract {
       return;
     }
 
-    for (const el of this.originalItemOrder) {
-      itemsContainer.appendChild(el);
-    }
+    const original = new Set(this.originalItemOrder);
+    const extras = Array.from(itemsContainer.children).filter(child => !original.has(child));
+
+    // Same order as appending every original row, which restyled each one.
+    placeChildren(itemsContainer, [...extras, ...this.originalItemOrder]);
 
     this.originalItemOrder = undefined;
   }
 }
+
+/**
+ * Puts the container's children in the given order, moving only nodes that
+ * are out of place: the longest run already in order stays. A moved node is
+ * restyled with everything inside it.
+ * @param container - the parent element
+ * @param wanted - nodes in their final order
+ */
+const placeChildren = (container: HTMLElement, wanted: Element[]): void => {
+  const indexOf = new Map<Element, number>(Array.from(container.children).map((child, index) => [child, index]));
+  const stays = longestRunInOrder(wanted.map(node => indexOf.get(node) ?? -1));
+
+  // From the end, so each node goes before the one that follows it.
+  wanted.reduceRight<Element | null>((anchor, node, position) => {
+    if (!stays.has(position)) {
+      container.insertBefore(node, anchor);
+    }
+
+    return node;
+  }, null);
+};
+
+/**
+ * Positions in the list that form its longest strictly increasing run,
+ * skipping -1 (a node not in the container yet).
+ * @param values - current index of each wanted node
+ */
+const longestRunInOrder = (values: number[]): Set<number> => {
+  // tails[k]: position of the smallest last value of a run of length k + 1.
+  const tails: number[] = [];
+  const previous = values.map(() => -1);
+
+  values.forEach((value, position) => {
+    if (value < 0) {
+      return;
+    }
+
+    const found = tails.findIndex(tail => values[tail] >= value);
+    const length = found === -1 ? tails.length : found;
+
+    previous[position] = length > 0 ? tails[length - 1] : -1;
+    tails[length] = position;
+  });
+
+  const collect = (position: number, run: Set<number>): Set<number> =>
+    position < 0 ? run : collect(previous[position], run.add(position));
+
+  return collect(tails.length > 0 ? tails[tails.length - 1] : -1, new Set());
+};

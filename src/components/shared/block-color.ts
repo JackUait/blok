@@ -12,8 +12,8 @@ import type { I18n } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { PopoverItemType } from '@/types/utils/popover/popover-item-type';
 import { IconPaintRoller20 } from '../icons';
-import { formatSwatchLabel, getActivePresets } from './color-picker';
-import { createLazyColorPicker } from './lazy-color-picker';
+import { createColorPicker, formatSwatchLabel, getActivePresets } from './color-picker';
+import { lazyColorPicker } from './lazy-color-picker';
 import { COLOR_PRESETS, COLOR_PRESETS_DARK, colorVarName } from './color-presets';
 
 export { BLOCK_COLOR_SANITIZE } from '../../shared/block-color-sanitize';
@@ -210,7 +210,7 @@ export const buildBlockColorTunes = (options: BlockColorTuneOptions): MenuConfig
     return activePresets.find((preset) => preset.name === name)?.[field] ?? null;
   };
 
-  const handle = createLazyColorPicker({
+  const handle = lazyColorPicker(() => createColorPicker({
     i18n,
     testIdPrefix: 'block-color',
     modes: [
@@ -232,7 +232,7 @@ export const buildBlockColorTunes = (options: BlockColorTuneOptions): MenuConfig
         onPick(field, presetNameFromCss(color, field === 'textColor' ? 'text' : 'bg'));
       }
     },
-  });
+  }));
 
   return [
     {

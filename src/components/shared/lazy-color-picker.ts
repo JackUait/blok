@@ -1,15 +1,15 @@
-import { createColorPicker, type ColorPickerHandle, type ColorPickerOptions } from './color-picker';
+import type { ColorPickerHandle } from './color-picker';
 
 /**
  * A picker built on first use. Menus build their items on every open, and the
  * toolbar asks for a block's tunes on every hover, but few opens reach the
  * swatches.
- * @param options - the picker's options
+ * @param build - makes the picker; callers keep the createColorPicker call, which the color laws scan for
  */
-export const createLazyColorPicker = (options: ColorPickerOptions): ColorPickerHandle => {
+export const lazyColorPicker = (build: () => ColorPickerHandle): ColorPickerHandle => {
   const state: { handle: ColorPickerHandle | null } = { handle: null };
   const built = (): ColorPickerHandle => {
-    state.handle ??= createColorPicker(options);
+    state.handle ??= build();
 
     return state.handle;
   };

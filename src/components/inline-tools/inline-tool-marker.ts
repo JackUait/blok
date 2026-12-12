@@ -11,7 +11,8 @@ import { IconPaintRoller20 } from '../icons';
 import { applyMark, findMark, hasMark, removeMark } from '../marks/mark-engine';
 import { SelectionUtils } from '../selection/index';
 import { PopoverItemType } from '../utils/popover';
-import { createLazyColorPicker } from '../shared/lazy-color-picker';
+import { createColorPicker } from '../shared/color-picker';
+import { lazyColorPicker } from '../shared/lazy-color-picker';
 import type { ColorPickerHandle } from '../shared/color-picker';
 import { colorVarName } from '../shared/color-presets';
 import { mapToNearestPresetName } from '../utils/color-mapping';
@@ -135,7 +136,7 @@ export class MarkerInlineTool implements InlineTool {
     this.inlineToolbar = api.inlineToolbar;
     this.selection = new SelectionUtils();
 
-    this.picker = createLazyColorPicker({
+    this.picker = lazyColorPicker(() => createColorPicker({
       i18n: this.i18n,
       testIdPrefix: 'marker',
       modes: [
@@ -164,7 +165,7 @@ export class MarkerInlineTool implements InlineTool {
         this.selection.setFakeBackground();
         this.selection.save();
       },
-    });
+    }));
   }
 
   /**

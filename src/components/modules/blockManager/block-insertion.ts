@@ -1356,7 +1356,7 @@ export class BlockInsertion {
       this.ctx.assertHierarchyInvariantInDev('insertInsideParent');
 
       return newBlock;
-    }, { extendThroughRAF: selfPlaced });
+    }, { extendThroughRAF: selfPlaced, ownWritesPass: true });
 
     // The parent data sync a setBlockParent outside a sync window schedules.
     // It drops creation-only keys (noSeed) the parent's save() no longer emits.

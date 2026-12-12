@@ -71,6 +71,13 @@ interface AtomicOperationOptions {
    * structural work, which suppresses every block's write-back.
    */
   blockId?: string;
+  /**
+   * A local insert's window. A block's own `dispatchChange` in its frame tail
+   * is the caller's write, not this window's echo (see
+   * `isOwnWriteInLocalWindow`). Ignored while an undo, redo or peer event is
+   * being applied.
+   */
+  ownWritesPass?: boolean;
 }
 
 /**
@@ -239,11 +246,8 @@ export class BlockYjsSync {
   /** How many undo, redo or peer events are being applied right now. */
   private replayHandlerDepth = 0;
 
-  /**
-   * Open sync windows that an undo, redo or peer event opened. Lives as long
-   * as the window, its frame tail included.
-   */
-  private replaySyncCount = 0;
+  /** Open sync windows marked `ownWritesPass`, frame tail included. */
+  private passSyncCount = 0;
 
   /**
    * Blocks whose derived change (`dispatchChange({ derived: true })`) was held
@@ -364,14 +368,13 @@ export class BlockYjsSync {
 
   /**
    * Whether a block's own `dispatchChange` right now is the caller's write and
-   * not an echo: only the frame tail of local windows is open (no undo, redo
-   * or peer window), nothing is rewriting the block, and the window did not
-   * add it.
+   * not an echo: only the frame tails of local insert windows are open,
+   * nothing is rewriting the block, and the window did not add it.
    * @param block - the block that dispatched the change
    */
   public isOwnWriteInLocalWindow(block: Block): boolean {
     return this.activeOperationDepth === 0
-      && this.replaySyncCount === 0
+      && this.passSyncCount === this.yjsSyncCount
       && !this.addedLocallyDuringSync.has(block.id)
       && !this.isRewritingFromDocument(block)
       && !this.isMaterializing(block)
@@ -920,19 +923,19 @@ export class BlockYjsSync {
    *
    * @returns cleanup function to call when operation completes
    */
-  private beginAtomicOperation(blockId?: string): () => void {
+  private beginAtomicOperation(blockId?: string, ownWritesPass = false): () => void {
     // Read at begin: a window that outlives the dispatch (setData's await, the
     // RAF tail) is still the peer's.
     const remote = this.peerMaterializeDepth > 0;
-    const replay = this.replayHandlerDepth > 0;
+    const passes = ownWritesPass && this.replayHandlerDepth === 0 && !remote;
 
     this.yjsSyncCount++;
     this.activeOperationDepth++;
     if (remote) {
       this.remoteSyncCount++;
     }
-    if (replay) {
-      this.replaySyncCount++;
+    if (passes) {
+      this.passSyncCount++;
     }
     this.trackScope(blockId, 1);
     const releaseHold = this.dependencies.operations?.holdStopCapturing();
@@ -942,8 +945,8 @@ export class BlockYjsSync {
       if (remote) {
         this.remoteSyncCount--;
       }
-      if (replay) {
-        this.replaySyncCount--;
+      if (passes) {
+        this.passSyncCount--;
       }
       this.trackScope(blockId, -1);
       if (this.yjsSyncCount === 0) {
@@ -997,7 +1000,7 @@ export class BlockYjsSync {
    * @param options - Scope and RAF extension of the sync window
    */
   public withAtomicOperation<T>(fn: () => T, options?: AtomicOperationOptions): T {
-    const cleanup = this.beginAtomicOperation(options?.blockId);
+    const cleanup = this.beginAtomicOperation(options?.blockId, options?.ownWritesPass);
 
     try {
       const result = fn();
@@ -1026,7 +1029,7 @@ export class BlockYjsSync {
     fn: () => Promise<void>,
     options?: AtomicOperationOptions
   ): Promise<void> {
-    const cleanup = this.beginAtomicOperation(options?.blockId);
+    const cleanup = this.beginAtomicOperation(options?.blockId, options?.ownWritesPass);
 
     try {
       await fn();

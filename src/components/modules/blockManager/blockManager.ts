@@ -2949,6 +2949,9 @@ export class BlockManager extends Module {
     const ydata = this.Blok.YjsManager.getBlockById(block.id)?.get('data');
     const seenKeys = ydata instanceof YMap ? new Set<string>(ydata.keys()) : undefined;
     const seenNestedKeys = ydata instanceof YMap ? captureDataKeySnapshot(ydata) : undefined;
+    // Read before the await: a move can land while save() runs, and a depth
+    // saved under a list parent is still derived when the flush finds it at root.
+    const derivedAtSave = this.derivedDataKeys(block);
     const savedData = await block.save();
 
     if (savedData === undefined) {
@@ -2993,7 +2996,7 @@ export class BlockManager extends Module {
       return;
     }
 
-    const flushOptions = { isMaterializing, savedKeys, seenKeys, seenNestedKeys, onlyMissingKeys: options?.normalize === 'missing', dropDerivedKeys: options?.normalize === 'all', derivedFrom: options?.derivedFrom, joinTypeStep: options?.joinTypeStep, joinStep: options?.joinStep };
+    const flushOptions = { isMaterializing, savedKeys, seenKeys, seenNestedKeys, onlyMissingKeys: options?.normalize === 'missing', dropDerivedKeys: options?.normalize === 'all', derivedFrom: options?.derivedFrom, joinTypeStep: options?.joinTypeStep, joinStep: options?.joinStep, derivedAtSave };
 
     // Written now, not buffered: the buffer keeps only the newest flush
     // callback, so an untracked one would carry the user's buffered keystrokes
@@ -3046,6 +3049,7 @@ export class BlockManager extends Module {
    * @param options.dropDerivedKeys - a whole normalise: prune derived keys too
    * @param options.derivedFrom - see `SyncBlockDataOptions.derivedFrom`
    * @param options.joinStep - see `SyncBlockDataOptions.joinStep`
+   * @param options.derivedAtSave - keys that were derived when the save ran
    * @returns whether any Yjs write actually happened — the buffer skips its
    *   capture-clock rewind for a flush that wrote nothing (see BlockWriteBuffer).
    */
@@ -3062,6 +3066,7 @@ export class BlockManager extends Module {
       derivedFrom?: readonly string[];
       joinTypeStep?: boolean;
       joinStep?: JoinedStep;
+      derivedAtSave?: ReadonlySet<string>;
     }
   ): boolean {
     // Wrap data + metadata writes into a single Yjs transaction. Without this,
@@ -3083,7 +3088,7 @@ export class BlockManager extends Module {
     // (authored/drag-nested via data.depth with no LIST parent) keep depth as
     // their source of truth and are left untouched. Evaluated at FLUSH so a
     // Tab-nesting that happened mid-window uses the block's current parent.
-    const derivedKeys = this.derivedDataKeys(block);
+    const derivedKeys = new Set([...this.derivedDataKeys(block), ...(options.derivedAtSave ?? [])]);
 
     // The prune must spare what the write loop deliberately skips, not merely
     // what save() omitted: deleting a derived key from the document is the same

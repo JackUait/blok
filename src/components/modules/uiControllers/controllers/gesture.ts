@@ -20,6 +20,9 @@ const EDIT_KEYS = new Set(['Tab', 'Enter', 'Backspace', 'Delete']);
 const TYPING_INPUT_TYPES = new Set(['insertText', 'insertReplacementText', 'insertLineBreak', 'deleteContentBackward', 'deleteContentForward']);
 const IGNORED_INPUT_TYPES = new Set(['insertCompositionText', 'historyUndo', 'historyRedo']);
 
+/** The browser's own edits for a text drop; it fires them in the drop's task. */
+const DROP_INPUT_TYPES = new Set(['deleteByDrag', 'insertFromDrop']);
+
 /**
  * Tells the undo history where each user gesture starts. A gesture start is
  * the only thing that closes an undo step and the moment its caret-before is
@@ -39,6 +42,9 @@ export class GestureController extends Controller {
 
   /** Whether this controller holds the step open for an IME composition. */
   private composing = false;
+
+  /** Whether a drop on this editor opened a step in the current task. */
+  private dropOpen = false;
 
   private readonly keydownHandler = (event: Event): void => {
     if (!(event instanceof KeyboardEvent) || event.isComposing || this.isToolboxOpen() || !(this.owns(event) || this.ownsNavigationKey(event) || this.ownsMenuPick(event))) {
@@ -61,6 +67,12 @@ export class GestureController extends Controller {
       return;
     }
 
+    // The delete in the source and the insert in the target join the drop's
+    // step. A new gesture here would close the step holding the delete.
+    if (this.dropOpen && DROP_INPUT_TYPES.has(event.inputType)) {
+      return;
+    }
+
     this.begin(TYPING_INPUT_TYPES.has(event.inputType) ? 'typing' : 'discrete');
   };
 
@@ -68,6 +80,19 @@ export class GestureController extends Controller {
     if (this.owns(event) && !isPasteContinuation(event)) {
       this.begin('discrete');
     }
+  };
+
+  private readonly dropHandler = (event: Event): void => {
+    if (!this.owns(event)) {
+      return;
+    }
+
+    this.begin('discrete');
+    this.dropOpen = true;
+    // The browser's drop edits run in this same task.
+    setTimeout(() => {
+      this.dropOpen = false;
+    }, 0);
   };
 
   private readonly pointerdownHandler = (event: Event): void => {
@@ -144,7 +169,7 @@ export class GestureController extends Controller {
     on(window, 'pointerdown', this.pointerdownHandler, true);
     on(window, 'paste', this.discreteHandler, true);
     on(window, 'cut', this.discreteHandler, true);
-    on(window, 'drop', this.discreteHandler, true);
+    on(window, 'drop', this.dropHandler, true);
     on(window, 'compositionstart', this.compositionstartHandler, true);
     on(window, 'compositionend', this.compositionendHandler, true);
     on(window, 'pointerup', this.pointerReleaseHandler, true);

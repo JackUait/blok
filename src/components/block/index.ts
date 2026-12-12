@@ -802,6 +802,9 @@ export class Block extends EventsDispatcher<BlockEvents> {
   /** True while a change dispatched with `edit: false` is being reported. */
   public isNonEditChange = false;
 
+  /** True while a change from `dispatchChange` (not a DOM mutation) is being reported. */
+  public isDispatchedChange = false;
+
   /**
    * Allows to say Blok that Block was changed. Used to manually trigger Blok's 'onChange' callback
    * Can be useful for block changes invisible for blok core.
@@ -814,10 +817,12 @@ export class Block extends EventsDispatcher<BlockEvents> {
     this.isDerivedChange = options?.derived === true;
     this.derivedFrom = this.isDerivedChange ? options?.from ?? [] : [];
     this.isNonEditChange = options?.edit === false;
+    this.isDispatchedChange = true;
 
     try {
       this.didMutated();
     } finally {
+      this.isDispatchedChange = false;
       this.isDerivedChange = false;
       this.derivedFrom = [];
       this.isNonEditChange = false;

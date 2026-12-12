@@ -236,6 +236,15 @@ export class BlockYjsSync {
    */
   private activeOperationDepth = 0;
 
+  /** How many undo, redo or peer events are being applied right now. */
+  private replayHandlerDepth = 0;
+
+  /**
+   * Open sync windows that an undo, redo or peer event opened. Lives as long
+   * as the window, its frame tail included.
+   */
+  private replaySyncCount = 0;
+
   /**
    * Blocks this reconciler has rewritten from the document during a window
    * that is still open.
@@ -344,6 +353,22 @@ export class BlockYjsSync {
    */
   public get isRunningOperationBody(): boolean {
     return this.activeOperationDepth > 0;
+  }
+
+  /**
+   * Whether a block's own `dispatchChange` right now is the caller's write and
+   * not an echo: only the frame tail of local windows is open (no undo, redo
+   * or peer window), nothing is rewriting the block, and the window did not
+   * add it.
+   * @param block - the block that dispatched the change
+   */
+  public isOwnWriteInLocalWindow(block: Block): boolean {
+    return this.activeOperationDepth === 0
+      && this.replaySyncCount === 0
+      && !this.addedLocallyDuringSync.has(block.id)
+      && !this.isRewritingFromDocument(block)
+      && !this.isMaterializing(block)
+      && this.dependencies.YjsManager.getBlockById(block.id) !== undefined;
   }
 
   /**
@@ -879,11 +904,15 @@ export class BlockYjsSync {
     // Read at begin: a window that outlives the dispatch (setData's await, the
     // RAF tail) is still the peer's.
     const remote = this.peerMaterializeDepth > 0;
+    const replay = this.replayHandlerDepth > 0;
 
     this.yjsSyncCount++;
     this.activeOperationDepth++;
     if (remote) {
       this.remoteSyncCount++;
+    }
+    if (replay) {
+      this.replaySyncCount++;
     }
     this.trackScope(blockId, 1);
     const releaseHold = this.dependencies.operations?.holdStopCapturing();
@@ -892,6 +921,9 @@ export class BlockYjsSync {
       this.yjsSyncCount--;
       if (remote) {
         this.remoteSyncCount--;
+      }
+      if (replay) {
+        this.replaySyncCount--;
       }
       this.trackScope(blockId, -1);
       if (this.yjsSyncCount === 0) {
@@ -1009,7 +1041,12 @@ export class BlockYjsSync {
         for (const capture of captures) {
           this.handlers.onBlockReplayed?.(capture);
         }
-        this.syncBlockFromYjs(event);
+        this.replayHandlerDepth++;
+        try {
+          this.syncBlockFromYjs(event);
+        } finally {
+          this.replayHandlerDepth--;
+        }
       }
     });
 

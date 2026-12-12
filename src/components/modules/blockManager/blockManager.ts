@@ -2476,9 +2476,13 @@ export class BlockManager extends Module {
     if (mutationType === BlockChangedMutationType && !this._isPointerDragActive) {
       // A replay announcement is not a local edit; only a real mutation
       // needs checking when the window closes.
-      if (isEcho && source === 'mutation') {
+      // A tool's own dispatchChange after a local insert's body is the caller's
+      // write, not the insert's echo: it must join the caller's undo step.
+      const ownWrite = isEcho && source === 'mutation' && block.isDispatchedChange && this.yjsSync.isOwnWriteInLocalWindow(block);
+
+      if (isEcho && source === 'mutation' && !ownWrite) {
         this.yjsSync.noteSuppressedMutation(block);
-      } else if (!isEcho) {
+      } else if (!isEcho || ownWrite) {
         void this.syncBlockDataToYjs(block, this.mutationSyncOptions(block));
       }
     }

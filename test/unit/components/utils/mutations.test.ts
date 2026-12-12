@@ -42,6 +42,16 @@ describe('isMutationBelongsToElement', () => {
     expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'data-blok-spotlight', target: card }), element)).toBe(false);
   });
 
+  it('ignores the focus mark that follows focus into a block, which is never saved', () => {
+    const element = document.createElement('div');
+    const editable = document.createElement('div');
+
+    editable.contentEditable = 'true';
+    element.appendChild(editable);
+
+    expect(isMutationBelongsToElement(createMutation({ type: 'attributes', attributeName: 'data-blok-focus-mark', target: editable }), element)).toBe(false);
+  });
+
   it('ignores the joined-fill mark on a <mark>, which is never saved', () => {
     const element = document.createElement('div');
     const mark = document.createElement('mark');

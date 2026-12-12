@@ -1,3 +1,5 @@
+import { DATA_ATTR } from '../constants/data-attributes';
+
 /**
  * How the user last drove the interface.
  */
@@ -14,6 +16,31 @@ type InputModality = 'keyboard' | 'pointer';
  */
 const state: { modality: InputModality } = { modality: 'keyboard' };
 
+const focusMark: { element: Element | null } = { element: null };
+
+/**
+ * Keeps DATA_ATTR.focusMark on the focused element and nowhere else.
+ *
+ * Every modality-gated focus rule names the mark on its subject. Chrome 157
+ * restyles the whole page when the modality flips under a subject whose only
+ * part is :focus-visible; with the mark it restyles one element. A focused
+ * element without the mark loses its ring, so this runs on every way focus can
+ * move: focusin, window blur (focus into an iframe sends no focusin here), and
+ * each gesture. A stale mark on an element that lost focus matches nothing.
+ */
+const syncFocusMark = (): void => {
+  const active = document.activeElement;
+  const next = active === null || active === document.body || active === document.documentElement ? null : active;
+
+  if (next !== focusMark.element) {
+    focusMark.element?.removeAttribute(DATA_ATTR.focusMark);
+    focusMark.element = next;
+  }
+  if (next !== null && !next.hasAttribute(DATA_ATTR.focusMark)) {
+    next.setAttribute(DATA_ATTR.focusMark, '');
+  }
+};
+
 /**
  * Mirrors the modality onto the document so CSS can see it.
  *
@@ -28,6 +55,7 @@ const publish = (modality: InputModality): void => {
   state.modality = modality;
 
   if (typeof document !== 'undefined' && document.documentElement !== null) {
+    syncFocusMark();
     document.documentElement.setAttribute('data-blok-modality', modality);
   }
 };
@@ -59,6 +87,8 @@ if (typeof document !== 'undefined') {
   window.addEventListener('pointerdown', rememberPointer, true);
   document.addEventListener('keydown', rememberKeyboard, true);
   document.addEventListener('pointerdown', rememberPointer, true);
+  window.addEventListener('focusin', syncFocusMark, true);
+  window.addEventListener('blur', syncFocusMark);
 }
 
 /**

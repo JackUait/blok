@@ -3,14 +3,17 @@
  *
  * input-modality.ts flips `data-blok-modality` on <html> on every key and
  * pointer gesture (the playground flips `data-pg-modality`). Chrome then
- * restyles the elements its invalidation sets name. Measured in Chrome 159:
+ * restyles the elements its invalidation sets name. Measured:
  *
- * - A subject whose only top-level part is `:focus-visible` (or `:focus`)
- *   restyles just the focused element. Narrow it inside `:not(:not(...))`,
- *   which Chrome leaves out of the set and which keeps the same specificity:
- *   `:focus-visible:not(:not(button, [tabindex]))`.
- * - The same subject with a tag, class, id or attribute restyles EVERY element
- *   that carries it, focused or not: 600+ elements per switch on the playground.
+ * - A focus subject must carry `:where([data-blok-focus-mark])`. input-modality.ts
+ *   puts that mark on the focused element only. Chrome 157 (Arc) restyles the
+ *   whole page for a subject whose only part is `:focus-visible`; Chrome 159
+ *   does not. `:where()` keeps the specificity and still names the attribute.
+ * - Narrow the rest inside `:not(:not(...))`, which Chrome leaves out of the
+ *   set and which keeps the same specificity:
+ *   `:where([data-blok-focus-mark]):focus-visible:not(:not(button, [tabindex]))`.
+ * - The same subject with a tag, class, id or attribute outside `:not()`
+ *   restyles EVERY element that carries it, focused or not.
  * - The attribute inside `:is()`/`:where()` on the subject itself, as in
  *   `.x:focus-visible:where(:root:not([data-blok-modality=pointer]) *)`,
  *   restyles the whole page. Tailwind's `group-*` and `peer-*` do this.
@@ -119,6 +122,7 @@ const outsideNot = (compound: string): string =>
   dropFunctional(dropFunctional(compound, /:not\(/), /::[\w-]+\(/).replace(/::[\w-]+/g, '');
 
 const FOCUS_ONLY = /^(?::focus(?:-visible)?)+$/;
+const FOCUS_MARK = ':where([data-blok-focus-mark])';
 const TOP_LEVEL_FOCUS = /:focus(?:-visible)?(?![-\w(])/;
 
 /** Why a selector would restyle more than the focused element on a modality switch, or null. */
@@ -135,14 +139,14 @@ const whyWholePage = (complex: string): string | null => {
   }
   const bare = outsideNot(subject);
 
-  if (FOCUS_ONLY.test(bare)) {
-    return null;
+  if (!TOP_LEVEL_FOCUS.test(dropFunctional(bare, /::?[\w-]+\(/))) {
+    return hasFeature(subject) ? null : 'featureless subject';
   }
-  if (TOP_LEVEL_FOCUS.test(dropFunctional(bare, /::?[\w-]+\(/))) {
-    return 'focus subject with more than :focus-visible: move the rest into :not(:not(...))';
+  if (!bare.includes(FOCUS_MARK)) {
+    return `focus subject without ${FOCUS_MARK}`;
   }
 
-  return hasFeature(subject) ? null : 'featureless subject';
+  return FOCUS_ONLY.test(bare.replace(FOCUS_MARK, '')) ? null : 'focus subject with more than :focus-visible: move the rest into :not(:not(...))';
 };
 
 const offendersIn = (css: string, label: string): string[] => {
@@ -170,23 +174,29 @@ const loadCompiler = async (): Promise<(candidates: string[]) => string[]> => {
 describe('modality gate invalidation law', () => {
   it('tells a whole-page selector from a cheap one', () => {
     const gate = `:root:not([${GATE}="pointer"])`;
+    const MARK = ':where([data-blok-focus-mark])';
 
     expect(whyWholePage(`.x:focus-visible:where(${gate} *)`)).toBe('gate inside the subject');
     expect(whyWholePage(`.x:is(:where(${gate}) :where(.group):focus-visible *)`)).toBe('gate inside the subject');
-    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :is(:focus, *):focus-visible`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
-    expect(whyWholePage(`:where(${gate}) .x:focus-visible`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
-    expect(whyWholePage(`:where(${gate}) button[data-x]:focus-visible`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
-    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :is(a, button, [tabindex]):focus-visible:not(:is(input, textarea))`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
-    expect(whyWholePage(`html[data-pg-modality="keyboard"] .x:focus-visible::-webkit-slider-thumb`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
+    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] ${MARK}:is(:focus, *):focus-visible`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
+    expect(whyWholePage(`:where(${gate}) ${MARK}.x:focus-visible`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
+    expect(whyWholePage(`:where(${gate}) button[data-x]${MARK}:focus-visible`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
+    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] ${MARK}:is(a, button, [tabindex]):focus-visible:not(:is(input, textarea))`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
+    expect(whyWholePage(`html[data-pg-modality="keyboard"] .x${MARK}:focus-visible::-webkit-slider-thumb`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
     expect(whyWholePage(`:where(${gate}) .x:has(.y:focus-visible)`)).toBeNull();
     expect(whyWholePage(`:where(${gate}) :has(.y:focus-visible)`)).toBe('featureless subject');
     expect(whyWholePage(`:where(${gate}) .x:focus-visible ~ .y`)).toBeNull();
-    expect(whyWholePage(`:where(${gate}) .x:focus-visible ~ :focus-visible`)).toBeNull();
-    expect(whyWholePage(`:where(${gate}) :focus-visible:not(:not(.x))`)).toBeNull();
-    expect(whyWholePage(`:where(${gate}) [data-y] > :focus-visible:not(:not(button[data-x]))`)).toBeNull();
-    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :focus-visible:not(:not(a, button, [tabindex])):not(:is(input, textarea))`)).toBeNull();
-    expect(whyWholePage(`html[data-pg-modality="keyboard"] :focus-visible:not(:not(.x))::-webkit-slider-thumb`)).toBeNull();
-    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] :focus-visible:not(:is(input, textarea))`)).toBeNull();
+    expect(whyWholePage(`:where(${gate}) .x:focus-visible ~ ${MARK}:focus-visible`)).toBeNull();
+    expect(whyWholePage(`:where(${gate}) ${MARK}:focus-visible:not(:not(.x))`)).toBeNull();
+    expect(whyWholePage(`:where(${gate}) [data-y] > ${MARK}:focus-visible:not(:not(button[data-x]))`)).toBeNull();
+    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] ${MARK}:focus-visible:not(:not(a, button, [tabindex])):not(:is(input, textarea))`)).toBeNull();
+    expect(whyWholePage(`html[data-pg-modality="keyboard"] ${MARK}:focus-visible:not(:not(.x))::-webkit-slider-thumb`)).toBeNull();
+    expect(whyWholePage(`:root[${GATE}="pointer"] [data-blok-interface] ${MARK}:focus-visible:not(:is(input, textarea))`)).toBeNull();
+    expect(whyWholePage(`html[data-pg-modality="pointer"] ${MARK}:focus-visible`)).toBeNull();
+    expect(whyWholePage(`:where(${gate}) :focus-visible:not(:not(.x))`)).toBe(`focus subject without ${MARK}`);
+    expect(whyWholePage(`html[data-pg-modality="pointer"] :focus-visible`)).toBe(`focus subject without ${MARK}`);
+    expect(whyWholePage(`:where(${gate}) .x:focus-visible ~ :focus-visible`)).toBe(`focus subject without ${MARK}`);
+    expect(whyWholePage(`:where(${gate}) ${MARK}.x:focus-visible`)).toBe('focus subject with more than :focus-visible: move the rest into :not(:not(...))');
     expect(whyWholePage(`:root:not([${GATE}="pointer"]) [data-blok-keyboard-navigated] [data-blok-popover-item][data-blok-focused='true']`)).toBeNull();
     expect(whyWholePage('.x:focus-visible')).toBeNull();
   });

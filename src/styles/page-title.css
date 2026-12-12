@@ -112,10 +112,10 @@
 }
 [data-blok-page-add-cover][hidden] { display: none; }
 /* Ring only after keyboard use: the same :where the focus-visible variant in main.css expands to. */
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-page-icon])),
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-page-add-icon])),
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-page-add-cover])),
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not([data-blok-page-header-action])) {
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-page-icon])),
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-page-add-icon])),
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-page-add-cover])),
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not([data-blok-page-header-action])) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 1px;
 }
@@ -345,7 +345,7 @@
   font: inherit;
   cursor: pointer;
 }
-:where(:root:not([data-blok-modality="pointer"])) :is([data-blok-page-cover-controls], [data-blok-page-cover-picker]) :focus-visible:not(:not(button)) {
+:where(:root:not([data-blok-modality="pointer"])) :is([data-blok-page-cover-controls], [data-blok-page-cover-picker]) :where([data-blok-focus-mark]):focus-visible:not(:not(button)) {
   outline: 2px solid var(--blok-focus-ring);
   outline-offset: 1px;
 }

@@ -44,7 +44,7 @@ describe('playground focus rings are keyboard-only', () => {
   it("drops the browser's own ring after a pointer gesture", () => {
     const css = stripComments(sources().map(({ css: source }) => source).join('\n'));
 
-    expect(css).toMatch(/html\[data-pg-modality="pointer"\] :focus-visible\s*\{\s*outline:\s*none;?\s*\}/);
+    expect(css).toMatch(/html\[data-pg-modality="pointer"\] :where\(\[data-blok-focus-mark\]\):focus-visible\s*\{\s*outline:\s*none;?\s*\}/);
   });
 
   it('paints no ring on plain :focus, which a click matches', () => {

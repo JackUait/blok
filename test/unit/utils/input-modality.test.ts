@@ -160,4 +160,103 @@ describe('input-modality', () => {
       window.removeEventListener('keydown', flipperLike, true);
     }
   });
+  /**
+   * Every modality-gated focus rule names this mark on its subject, so a
+   * modality flip restyles only the marked element. In Chrome 157 a subject
+   * whose only feature is :focus-visible restyles the whole page instead. A
+   * focused element without the mark loses its ring, so the mark must follow
+   * focus however it moves.
+   */
+  describe('focus mark', () => {
+    const MARK = 'data-blok-focus-mark';
+    const marked = (): Element[] => Array.from(document.querySelectorAll(`[${MARK}]`));
+    const controls: HTMLElement[] = [];
+
+    const control = (): HTMLButtonElement => {
+      const button = document.createElement('button');
+
+      document.body.appendChild(button);
+      controls.push(button);
+
+      return button;
+    };
+
+    afterEach(() => {
+      controls.splice(0).forEach(element => element.remove());
+      marked().forEach(element => element.removeAttribute(MARK));
+    });
+
+    it('marks an element that held focus before the tracker loaded', async () => {
+      const early = control();
+
+      early.focus();
+      await loadTracker();
+
+      expect(early.hasAttribute(MARK)).toBe(true);
+    });
+
+    it('moves the mark to each newly focused element and off the last one', async () => {
+      await loadTracker();
+      const first = control();
+      const second = control();
+
+      first.focus();
+      expect(marked()).toEqual([ first ]);
+
+      second.focus();
+      expect(marked()).toEqual([ second ]);
+    });
+
+    it('follows focus even when a handler swallows focusin', async () => {
+      await loadTracker();
+      const target = control();
+      const swallow = (event: Event): void => {
+        event.stopImmediatePropagation();
+      };
+
+      document.addEventListener('focusin', swallow, true);
+
+      try {
+        target.focus();
+      } finally {
+        document.removeEventListener('focusin', swallow, true);
+      }
+
+      expect(target.hasAttribute(MARK)).toBe(true);
+    });
+
+    it('marks the focused element again when a gesture is recorded', async () => {
+      await loadTracker();
+      const target = control();
+
+      target.focus();
+      target.removeAttribute(MARK);
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+      expect(target.hasAttribute(MARK)).toBe(true);
+    });
+
+    it('re-checks the focused element when the window loses focus, as focus into an iframe does', async () => {
+      await loadTracker();
+      const target = control();
+
+      target.focus();
+      target.removeAttribute(MARK);
+      window.dispatchEvent(new Event('blur'));
+
+      expect(target.hasAttribute(MARK)).toBe(true);
+    });
+
+    it('never marks the page itself', async () => {
+      await loadTracker();
+      const target = control();
+
+      target.focus();
+      target.blur();
+      window.dispatchEvent(new Event('blur'));
+
+      expect(document.body.hasAttribute(MARK)).toBe(false);
+      expect(document.documentElement.hasAttribute(MARK)).toBe(false);
+    });
+  });
 });

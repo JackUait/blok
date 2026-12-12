@@ -427,9 +427,10 @@
   The list sits inside :not(:not()) on purpose: Chrome then restyles only the
   focused element when the modality flips. As :is(...):focus-visible it restyles
   every button, link and [tabindex] on the page instead (600+ on the playground).
-  Same specificity either way. modality-gate-invalidation-law.test.ts.
+  Same specificity either way. The focus mark keeps it to one element in
+  Chrome 157 too. modality-gate-invalidation-law.test.ts.
 */
 :root[data-blok-modality="pointer"] :is([data-blok-interface], [data-blok-popover], [data-blok-top-layer])
-  :focus-visible:not(:not(a, area, button, select, summary, iframe, embed, object, audio, video, dialog, [tabindex])):not(:is([contenteditable], input, textarea)) {
+  :where([data-blok-focus-mark]):focus-visible:not(:not(a, area, button, select, summary, iframe, embed, object, audio, video, dialog, [tabindex])):not(:is([contenteditable], input, textarea)) {
   outline: none !important;
 }

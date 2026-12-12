@@ -25,7 +25,7 @@
 /* a click anywhere on the surface opens the file picker */
 .blok-media-empty__card[data-mode="upload"] { cursor: pointer; }
 .blok-media-empty__card:hover { border-color: var(--blok-border-primary); }
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not(.blok-media-empty__card)) {
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__card)) {
   outline: none;
   outline-offset: 0;
   border-color: var(--blok-focus-ring);
@@ -115,10 +115,10 @@
 .blok-media-empty__from-link:hover { background: color-mix(in srgb, var(--blok-text-primary) 5%, var(--blok-bg-primary)); }
 :is(.blok-media-empty__choose-icon, .blok-media-empty__from-link-icon) { display: inline-flex; }
 :is(.blok-media-empty__choose-icon, .blok-media-empty__from-link-icon) svg { width: 16px; height: 16px; }
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not(.blok-media-empty__choose)),
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not(.blok-media-empty__from-link)),
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not(.blok-media-empty__embed-cancel)),
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not(.blok-media-empty__embed-submit)) {
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__choose)),
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__from-link)),
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__embed-cancel)),
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__embed-submit)) {
   outline: none;
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }
@@ -668,7 +668,7 @@
 }
 .blok-media-empty__submit:hover { opacity: 0.88; }
 .blok-media-empty__submit:active { opacity: 0.78; }
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not(.blok-media-empty__submit)) {
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-media-empty__submit)) {
   outline: none;
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }

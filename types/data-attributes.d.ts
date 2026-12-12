@@ -83,6 +83,12 @@ export const DATA_ATTR: {
   readonly disabled: 'data-blok-disabled';
   /** Element is focused via keyboard navigation */
   readonly focused: 'data-blok-focused';
+  /**
+   * On document.activeElement, kept there by input-modality.ts. Every
+   * modality-gated focus rule names it, so a modality switch restyles one
+   * element. Never saved.
+   */
+  readonly focusMark: 'data-blok-focus-mark';
   /** On a popover once a navigation key moved its cursor; gates the focus ring */
   readonly keyboardNavigated: 'data-blok-keyboard-navigated';
   /** Block is selected */

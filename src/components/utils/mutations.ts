@@ -29,7 +29,8 @@ const isToolboxComboboxWrite = ({ type, attributeName, target }: MutationRecord)
  * spotlight (utils/reveal-block.ts), the placeholder attributes
  * (utils/placeholder.ts; set on the editable host, which tools save by its
  * innerHTML), the joined-fill sides of a mark (utils/mark-joins.ts; the mark
- * sanitizer drops them on save) and the toolbox's combobox attributes.
+ * sanitizer drops them on save), the focus mark (utils/input-modality.ts;
+ * follows focus into every block) and the toolbox's combobox attributes.
  */
 const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
   if (mutationRecord.type === 'attributes' && (
@@ -38,6 +39,7 @@ const isTechnicalMutation = (mutationRecord: MutationRecord): boolean => {
     || mutationRecord.attributeName === DATA_ATTR.spotlight
     || mutationRecord.attributeName === DATA_ATTR.placeholderActive
     || mutationRecord.attributeName === DATA_ATTR.markJoined
+    || mutationRecord.attributeName === DATA_ATTR.focusMark
     || mutationRecord.attributeName === 'data-blok-placeholder-visible'
   )) {
     return true;

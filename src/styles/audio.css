@@ -256,7 +256,7 @@
   .blok-ink-well__veil,
   .blok-ink-well__veil svg { transition: none; }
 }
-:where(:root:not([data-blok-modality="pointer"])) :focus-visible:not(:not(.blok-ink-well__well)) {
+:where(:root:not([data-blok-modality="pointer"])) :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-ink-well__well)) {
   outline: none;
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }
@@ -681,7 +681,7 @@
   cursor: default;
   transform: none;
 }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :focus-visible:not(:not(.blok-audio-controls__speed-step)) {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-controls__speed-step)) {
   outline: none;
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }
@@ -716,7 +716,7 @@
 [data-blok-tool="audio"] .blok-audio-controls__speed-entry {
   background: var(--blok-item-hover-bg);
 }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :focus-visible:not(:not(.blok-audio-controls__speed-readout[role="button"])) {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-controls__speed-readout[role="button"])) {
   outline: none;
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }
@@ -921,7 +921,7 @@
   color: var(--blok-text-primary);
 }
 [data-blok-tool="audio"] .blok-audio-controls__speed-preset:active { transform: translateX(-50%) scale(0.92); }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :focus-visible:not(:not(.blok-audio-controls__speed-preset)) {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-controls__speed-preset)) {
   outline: none;
   color: var(--blok-text-primary);
   box-shadow: inset 0 0 0 1.5px var(--blok-focus-ring);
@@ -1084,8 +1084,8 @@
   background: var(--blok-bg-hover);
   border-color: var(--blok-border-primary);
 }
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :focus-visible:not(:not(.blok-audio-error-state__upload)),
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :focus-visible:not(:not(.blok-audio-retry)) {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-error-state__upload)),
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-retry)) {
   outline: none;
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }
@@ -1159,7 +1159,7 @@
   border-radius: var(--blok-radius-block);
 }
 /* keyboard only: a click on the line must not ring it */
-:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"][data-compact="on"] :focus-visible:not(:not(.blok-audio-controls__seek)) {
+:where(:root:not([data-blok-modality="pointer"])) [data-blok-tool="audio"][data-compact="on"] :where([data-blok-focus-mark]):focus-visible:not(:not(.blok-audio-controls__seek)) {
   outline: none;
   box-shadow: 0 0 0 2px var(--blok-focus-ring);
 }

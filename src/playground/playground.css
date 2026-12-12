@@ -80,7 +80,7 @@
   transition: border-color 120ms ease;
 }
 .pg-trash-action:hover { border-color: var(--pg-page-ink); }
-html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-trash-action)) { outline: 2px solid var(--pg-page-ink); outline-offset: 2px; }
+html[data-pg-modality="keyboard"] :where([data-blok-focus-mark]):focus-visible:not(:not(.pg-trash-action)) { outline: 2px solid var(--pg-page-ink); outline-offset: 2px; }
 
 .pg-crumbs ol {
   display: flex;
@@ -112,7 +112,7 @@ html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-trash-action)) { o
 .pg-crumb-icon { font-size: 15px; line-height: 1; }
 a.pg-crumb:hover { background: var(--pg-page-hover); color: var(--pg-page-ink); }
 .pg-crumb[aria-current="page"] { color: var(--pg-page-ink); font-weight: 500; }
-html[data-pg-modality="keyboard"] :focus-visible:not(:not(.pg-crumb)) { outline: 2px solid var(--blok-focus-ring); outline-offset: 1px; }
+html[data-pg-modality="keyboard"] :where([data-blok-focus-mark]):focus-visible:not(:not(.pg-crumb)) { outline: 2px solid var(--blok-focus-ring); outline-offset: 1px; }
 
 /* Page navigation: the body slides, the title and icon morph (page-host.ts runPageTransition). */
 html.pg-page-nav {

@@ -88,6 +88,12 @@ export const DATA_ATTR = {
   disabled: 'data-blok-disabled',
   /** Element is focused via keyboard navigation */
   focused: 'data-blok-focused',
+  /**
+   * On document.activeElement, kept there by input-modality.ts. Every
+   * modality-gated focus rule names it, so a modality switch restyles one
+   * element. Never saved.
+   */
+  focusMark: 'data-blok-focus-mark',
   /** On a popover once a navigation key moved its cursor; gates the focus ring */
   keyboardNavigated: 'data-blok-keyboard-navigated',
   /** Block is selected */

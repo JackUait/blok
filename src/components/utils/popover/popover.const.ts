@@ -6,11 +6,15 @@
 export const css = {
   // Popover container - base styles. The radius lives in popover-animation.css,
   // which also derives --blok-radius-inner from the padding set below.
-  popoverContainer: 'absolute flex flex-col overflow-hidden box-border opacity-0 pointer-events-none p-0 border-none z-[var(--blok-z-popover)] max-h-0 min-w-(--width) w-(--width) text-sm left-(--popover-left) top-(--popover-top) bg-popover-bg',
+  // pointer-events-auto in both states: max-h-0, p-0 and overflow-hidden leave a
+  // closed card nothing to hit. Flipping it, or letting the card inherit it,
+  // restyles every row on open and close. A variant whose closed card keeps a
+  // box (inline: p-2) must add pointer-events-none; mobile keeps it too.
+  popoverContainer: 'absolute flex flex-col overflow-hidden box-border opacity-0 pointer-events-auto p-0 border-none z-[var(--blok-z-popover)] max-h-0 min-w-(--width) w-(--width) text-sm left-(--popover-left) top-(--popover-top) bg-popover-bg',
 
   // Popover container - mobile styles (applied conditionally)
   // Reset left/top from base class since inset shorthand may not properly override them in twMerge
-  popoverContainerMobile: 'fixed max-w-none min-w-[calc(100%-var(--offset)*2)] left-auto top-auto inset-[auto_var(--offset)_calc(var(--offset)+env(safe-area-inset-bottom))_var(--offset)]',
+  popoverContainerMobile: 'pointer-events-none fixed max-w-none min-w-[calc(100%-var(--offset)*2)] left-auto top-auto inset-[auto_var(--offset)_calc(var(--offset)+env(safe-area-inset-bottom))_var(--offset)]',
 
   // Popover container - opened state
   // No top padding: item-list menus sit flush to the top edge. The search-input's top gap
@@ -41,7 +45,7 @@ export const cssInline = {
   popover: 'relative',
 
   // Notion card: 8px padding. Width comes from the five fixed tracks.
-  popoverContainer: 'flex-col top-0 min-w-0 w-max max-w-[calc(100vw-16px)] p-2 mobile:absolute',
+  popoverContainer: 'pointer-events-none flex-col top-0 min-w-0 w-max max-w-[calc(100vw-16px)] p-2 mobile:absolute',
 
   // Fixed tracks, so extra tools start a new row of five instead of widening the card.
   // Phones get 40px tracks: 28px-tall cells are too small to tap.
@@ -49,7 +53,7 @@ export const cssInline = {
 
   // The shared opened state sets px and pb-0. Per-side classes, because the
   // house twMerge does not let a later p-2 override px/pb.
-  popoverContainerOpened: 'px-(--blok-space-2) pt-(--blok-space-1-5) pb-(--blok-space-1-5)',
+  popoverContainerOpened: 'pointer-events-auto px-(--blok-space-2) pt-(--blok-space-1-5) pb-(--blok-space-1-5)',
 };
 
 /**

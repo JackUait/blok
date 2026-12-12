@@ -77,7 +77,6 @@
 
 [data-blok-popover][popover][data-state='closed'] > [data-blok-popover-container] {
   opacity: 0;
-  pointer-events: none;
 }
 
 [data-blok-popover-inline] > [data-blok-popover-container], [data-blok-popover-inline]:not([data-blok-popover-opened='true']) > [data-blok-popover-container] {
@@ -41208,11 +41207,11 @@ textarea[data-blok-field] {
   pointer-events: none;
 }
 
-[data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-testid='notification-message-text'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='detail'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='actions'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-testid='notification-dismiss'] {
+[data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='title'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='detail'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='actions'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='dismiss'] {
   animation: blok-toast-part-in 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-[data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-testid='notification-message-text'] {
+[data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='title'] {
   animation-delay: 140ms;
 }
 
@@ -41224,7 +41223,7 @@ textarea[data-blok-field] {
   animation-delay: 240ms;
 }
 
-[data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-testid='notification-dismiss'] {
+[data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='dismiss'] {
   animation-delay: 290ms;
 }
 
@@ -41542,7 +41541,7 @@ textarea[data-blok-field] {
   transition: none;
 }
 
-[@media (prefers-reduced-motion: reduce)] [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]), [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved])::before, [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-testid='notification-message-text'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='detail'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='actions'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-testid='notification-dismiss'], [data-blok-interface='notifier'][data-blok-toast-behind]::after, [data-blok-interface='notifier'][data-blok-toast-behind='2']::before {
+[@media (prefers-reduced-motion: reduce)] [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]), [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved])::before, [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='title'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='detail'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='actions'], [data-blok-interface='notifier'] [data-blok-toast='card'][data-state='open']:not([data-blok-toast-rise], [data-resolved]) [data-blok-toast-part='dismiss'], [data-blok-interface='notifier'][data-blok-toast-behind]::after, [data-blok-interface='notifier'][data-blok-toast-behind='2']::before {
   animation: none;
 }
 

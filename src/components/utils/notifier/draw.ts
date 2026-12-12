@@ -107,6 +107,7 @@ export const createDismissButton = (
   button.type = 'button';
   button.className = CSS.dismissBtn;
   button.setAttribute('data-blok-testid', 'notification-dismiss');
+  button.setAttribute('data-blok-toast-part', 'dismiss');
   button.setAttribute('aria-label', label);
 
   const glyph = document.createElement('span');
@@ -512,6 +513,7 @@ export const alert = (options: NotifierOptions): HTMLElement => {
   messageIdState.count += 1;
   messageText.id = `blok-notification-message-${messageIdState.count}`;
   messageText.setAttribute('data-blok-testid', MESSAGE_TEXT_TESTID);
+  messageText.setAttribute('data-blok-toast-part', 'title');
   if (spoken) {
     announcedToasts.add(notify);
   } else {

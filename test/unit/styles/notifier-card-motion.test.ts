@@ -92,10 +92,10 @@ describe('media card launch', () => {
 
   it('brings its insides in one after another: title, detail, buttons, close', () => {
     const order = [
-      "[data-blok-testid='notification-message-text']",
+      "[data-blok-toast-part='title']",
       "[data-blok-toast-part='detail']",
       "[data-blok-toast-part='actions']",
-      "[data-blok-testid='notification-dismiss']",
+      "[data-blok-toast-part='dismiss']",
     ].map(delayOf);
 
     expect(order).toEqual([ ...order ].sort((a, b) => a - b));
@@ -123,7 +123,7 @@ describe('reduced motion', () => {
   it('turns off the launch, the light, the insides and the peek entrance', () => {
     expect(prop(LAUNCH, 'animation', reducedMotion)).toBe('none');
     expect(prop(`${LAUNCH}::before`, 'animation', reducedMotion)).toBe('none');
-    expect(prop(`${LAUNCH} [data-blok-testid='notification-message-text']`, 'animation', reducedMotion)).toBe('none');
+    expect(prop(`${LAUNCH} [data-blok-toast-part='title']`, 'animation', reducedMotion)).toBe('none');
     expect(prop(NEAR_PEEK, 'animation', reducedMotion)).toBe('none');
   });
 });

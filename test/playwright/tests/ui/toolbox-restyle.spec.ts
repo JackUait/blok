@@ -163,8 +163,69 @@ test.describe('"/" menu restyle', () => {
       await settle(page);
     });
 
-    // Closing flips the card's inherited pointer-events, one pass. The size
-    // clone and the thumb measure on a closing menu were one more each.
+    // The size clone and the thumb measure on a closing menu were one more
+    // pass each.
     expect(styled).toBeLessThan(pass * 1.5);
+  });
+
+  test('Escape restyles well under one menu pass', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Backspace');
+    await settle(page);
+    await openMenu(page);
+
+    const pass = await fullPass(page);
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.press('Escape');
+      await settle(page);
+    });
+
+    // An inherited property flipped on the card, or a `data-state` rule with a
+    // test id subject, restyles the whole menu.
+    expect(styled).toBeLessThan(pass * 0.5);
+  });
+
+  test('reopening restyles well under one menu pass', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+
+    const pass = await fullPass(page);
+
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Backspace');
+    await settle(page);
+
+    const styled = await countStyled(page, async () => {
+      await openMenu(page);
+    });
+
+    expect(styled).toBeLessThan(pass * 0.5);
+  });
+
+  test('a closed menu takes no pointer where its rows were', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+
+    const points = await page.locator(TOOLBOX_SELECTOR).evaluate(menu =>
+      [ ...menu.querySelectorAll('[role="option"], [role="menuitem"]') ].slice(0, 12).map((row) => {
+        const rect = row.getBoundingClientRect();
+
+        return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+      }));
+    const hits = (): Promise<boolean[]> => page.locator(TOOLBOX_SELECTOR).evaluate((menu, list) =>
+      list.map(({ x, y }) => menu.contains(document.elementFromPoint(x, y))), points);
+
+    expect(points.length).toBeGreaterThan(5);
+    expect(await hits()).toEqual(points.map(() => true));
+
+    await page.keyboard.press('Escape');
+    await settle(page);
+
+    expect(await hits()).toEqual(points.map(() => false));
   });
 });

@@ -102,7 +102,7 @@ describe('PopoverInline — mutation residue', () => {
       expect(instance.nodes.popover.className).toBe(twMerge(cssInline.popover, 'inline-block'));
     });
 
-    it('publishes the container layout size as width variable, width and height', () => {
+    it('sets the container layout size as width and height, with no inherited width variable', () => {
       const popover = make();
       const instance = popover as unknown as Internal;
 
@@ -111,7 +111,8 @@ describe('PopoverInline — mutation residue', () => {
 
       popover.show();
 
-      expect(instance.nodes.popover.style.getPropertyValue(CSSVariables.InlinePopoverWidth)).toBe('120px');
+      // Nothing reads it, and an inherited property restyles every row.
+      expect(instance.nodes.popover.style.getPropertyValue(CSSVariables.InlinePopoverWidth)).toBe('');
       expect(instance.nodes.popover.style.width).toBe('120px');
       expect(instance.nodes.popover.style.height).toBe('38px');
     });

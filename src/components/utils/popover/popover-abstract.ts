@@ -189,7 +189,26 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
    * @param bodyMounted - the popover is about to sit in body
    */
   protected readDirection(bodyMounted = false): TextDirection | undefined {
-    return readPortalDirection(this.directionOptions(bodyMounted));
+    const options = this.directionOptions(bodyMounted);
+    const known = this.knownDirection;
+
+    this.knownDirection = undefined;
+
+    return options.direction ?? known ?? readPortalDirection(options);
+  }
+
+  /**
+   * The source's direction, read by the owner before the menu went in.
+   * The next show uses it: reading it there restyles the freshly inserted menu.
+   */
+  private knownDirection: TextDirection | undefined;
+
+  /**
+   * Hands the next show the direction its source has now.
+   * @param direction - the computed direction of the editor the menu speaks for
+   */
+  public useKnownDirection(direction: TextDirection): void {
+    this.knownDirection = direction;
   }
 
   /**

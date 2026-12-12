@@ -256,7 +256,6 @@ export class PopoverInline extends PopoverDesktop {
       const width = `${container.offsetWidth}px`;
       const heightPx = `${container.offsetHeight}px`;
 
-      this.nodes.popover.style.setProperty(CSSVariables.InlinePopoverWidth, width);
       this.nodes.popover.style.width = width;
       this.nodes.popover.style.height = heightPx;
     }

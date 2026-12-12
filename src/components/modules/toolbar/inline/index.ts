@@ -659,6 +659,9 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     const popoverMountElement = this.popover.getMountElement?.() ?? this.popover.getElement?.();
     const popoverElement = this.popover.getElement?.();
     const popoverSize = this.popover.size;
+
+    // Read now, while nothing is dirty: show() would read it after the card went in.
+    this.popover.useKnownDirection?.(getElementDirection(this.Blok.UI.nodes.wrapper));
     const popoverWidth = popoverSize?.width
       ?? popoverElement?.getBoundingClientRect().width
       ?? 0;

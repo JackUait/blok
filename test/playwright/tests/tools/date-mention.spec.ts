@@ -81,4 +81,36 @@ test.describe('date mention', () => {
     await expect(page.getByRole('listbox')).toHaveCount(0);
     await expect(paragraph).toHaveText('Due @road');
   });
+
+  test('a click opens the date picker; a picked day changes the chip and Clear removes it', async ({ page }) => {
+    await resetBlok(page);
+    await page.evaluate(async ({ holder }) => {
+      const blok = new window.Blok({
+        holder,
+        data: { blocks: [{ id: 'target', type: 'paragraph', data: { text: 'Due <time data-blok-date="2026-12-12">December 12, 2026</time>' } }] },
+      });
+
+      window.blokInstance = blok;
+      await blok.isReady;
+    }, { holder: HOLDER_ID });
+
+    const chip = page.locator('[data-blok-date]');
+
+    await expect(chip).toHaveText('Today');
+    await chip.click();
+
+    const field = page.locator('[data-blok-database-date-input="start"]');
+
+    await expect(field).toBeFocused();
+    await page.locator('[data-blok-database-date-day="2026-12-18"]').click();
+    // The clock is Saturday, December 12: the 18th is next week.
+    await expect(chip).toHaveText('Next Friday');
+    await expect(chip).toHaveAttribute('data-blok-date', '2026-12-18');
+
+    await page.locator('[data-blok-database-date-clear]').click();
+    await expect(chip).toHaveCount(0);
+    const saved = await saveRaw(page);
+
+    expect(saved.blocks[0]?.data.text).toEqual([{ text: 'Due ' }]);
+  });
 });

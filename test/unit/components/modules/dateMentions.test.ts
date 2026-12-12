@@ -132,4 +132,79 @@ describe('live date mentions', () => {
       expect(card()).toBeNull();
     });
   });
+
+  describe('date picker', () => {
+    const editor = (): HTMLElement | null => document.querySelector('[data-blok-database-date-editor]');
+    const press = (element: Element): void => {
+      element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    };
+
+    const openPicker = async (html = dateMentionHtml('2026-12-12'), readOnly = false): Promise<{ editorInstance: Runtime; chip: HTMLElement }> => {
+      const editorInstance = new Blok({
+        holder: state.holder,
+        readOnly,
+        tools: { paragraph: Paragraph },
+        data: { blocks: [{ id: 'p', type: 'paragraph', data: { text: `Due ${html}` } }] },
+      }) as unknown as Runtime;
+
+      state.editor = editorInstance;
+      await editorInstance.isReady;
+      await settle();
+
+      return { editorInstance, chip: chips()[0] };
+    };
+
+    afterEach(() => {
+      document.querySelectorAll('[data-blok-popover]').forEach((popover) => popover.remove());
+    });
+
+    it('opens the date picker on a click; a picked day updates the chip and is saved', async () => {
+      const { editorInstance, chip } = await openPicker();
+
+      press(chip);
+      await vi.waitFor(() => expect(editor()).not.toBeNull());
+
+      const day = document.querySelector('[data-blok-database-date-day="2026-12-20"]');
+
+      expect(day).not.toBeNull();
+      day?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle();
+
+      expect(chips()[0].getAttribute('data-blok-date')).toBe('2026-12-20');
+      expect(chips()[0].textContent).toBe('Next Sunday');
+      expect(editor()).not.toBeNull();
+
+      const saved = await editorInstance.save();
+
+      expect(saved.blocks[0].data.text).toEqual([{ text: 'Due ' }, { embed: { html: dateMentionHtml('2026-12-20') } }]);
+    });
+
+    it('removes the chip on Clear', async () => {
+      const { editorInstance, chip } = await openPicker();
+
+      press(chip);
+      await vi.waitFor(() => expect(editor()).not.toBeNull());
+      document.querySelector('[data-blok-database-date-clear]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      await settle();
+
+      expect(chips()).toHaveLength(0);
+      expect((await editorInstance.save()).blocks[0].data.text).toEqual([{ text: 'Due ' }]);
+    });
+
+    it('opens nothing in read-only mode', async () => {
+      const { chip } = await openPicker(dateMentionHtml('2026-12-12'), true);
+
+      press(chip);
+      await settle();
+      await settle();
+
+      expect(editor()).toBeNull();
+    });
+
+    it('shows a time, an end date and a date format from the chip', async () => {
+      await openPicker('<time data-blok-date="2026-12-12T09:00/2026-12-25T18:30" data-blok-date-format="full">x</time>');
+
+      expect(chips()[0].textContent).toBe('December 12, 2026 9:00 AM → December 25, 2026 6:30 PM');
+    });
+  });
 });

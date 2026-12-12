@@ -5,10 +5,9 @@ import {
   DATE_MENTION_ATTR,
   dateMentionHtml,
   localDateKey,
-  matchDateQuery,
-  shownDateLabel,
   storedDateLabel,
 } from '../../../src/shared/date-mention';
+import { matchDateQuery, shownDateLabel } from '../../../src/shared/date-mention-labels';
 import { INLINE_TEXT_SANITIZE } from '../../../src/shared/inline-text-sanitize';
 import { htmlToSegmentsDom } from '../../../src/components/utils/rich-text-dom';
 import { htmlToSegmentsNode } from '../../../src/view/rich-text-node';
@@ -49,6 +48,25 @@ describe('date mention', () => {
   it('unwraps a time element that holds no valid date', () => {
     expect(clean(`<time ${DATE_MENTION_ATTR}="nope">x</time>`, INLINE_TEXT_SANITIZE)).toBe('x');
     expect(clean('<time datetime="2026-12-12">x</time>', INLINE_TEXT_SANITIZE)).toBe('x');
+  });
+
+  it('stores a time and an end date, as the date picker writes them', () => {
+    expect(storedDateLabel('2026-12-13T09:05')).toBe('December 13, 2026 09:05');
+    expect(storedDateLabel('2026-12-13/2026-12-15')).toBe('December 13, 2026 → December 15, 2026');
+    expect(storedDateLabel('2026-12-13T09:00/2026-12-15T18:30')).toBe('December 13, 2026 09:00 → December 15, 2026 18:30');
+    expect(storedDateLabel('2026-12-13T25:00')).toBeNull();
+    expect(storedDateLabel('2026-12-13/2026-12-15/2026-12-16')).toBeNull();
+    expect(storedDateLabel('2026-12-13T09:00:00.000Z')).toBeNull();
+  });
+
+  it('keeps a valid date format, time format and time zone, and drops the rest', () => {
+    const live = `<time ${DATE_MENTION_ATTR}="2026-12-13T09:00" data-blok-date-format="full" data-blok-time-format="24_hour" data-blok-time-zone="Europe/Moscow" title="x">Today</time>`;
+
+    expect(clean(live, INLINE_TEXT_SANITIZE)).toBe(
+      `<time ${DATE_MENTION_ATTR}="2026-12-13T09:00" data-blok-date-format="full" data-blok-time-format="24_hour" data-blok-time-zone="Europe/Moscow">December 13, 2026 09:00</time>`
+    );
+    expect(clean(`<time ${DATE_MENTION_ATTR}="2026-12-13" data-blok-date-format="fancy" data-blok-time-format="9" data-blok-time-zone="<b>">x</time>`, INLINE_TEXT_SANITIZE))
+      .toBe(dateMentionHtml('2026-12-13'));
   });
 
   it('survives in a table cell', () => {

@@ -1,6 +1,4 @@
 import type { TagConfig } from '../../types/configs/sanitizer-config';
-import type { I18n } from '../../types';
-import { relativeDay } from './relative-day';
 
 /** Holds the day as `YYYY-MM-DD`. The text is derived from it on save. */
 export const DATE_MENTION_ATTR = 'data-blok-date';
@@ -39,15 +37,50 @@ const MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ];
 
+/** Optional display settings a mention keeps, as the date picker's Date format, time format and time zone rows set them. */
+export const DATE_MENTION_FORMAT_ATTR = 'data-blok-date-format';
+export const DATE_MENTION_TIME_FORMAT_ATTR = 'data-blok-time-format';
+export const DATE_MENTION_TIME_ZONE_ATTR = 'data-blok-time-zone';
+
+const DATE_FORMATS = ['full', 'short', 'month_day_year', 'day_month_year', 'year_month_day', 'relative'];
+const TIME_FORMATS = ['12_hour', '24_hour', 'hidden'];
+// An IANA zone name. Checked by shape, not Intl: the servers run this code without it.
+const TIME_ZONE = /^[A-Za-z]+(?:\/[A-Za-z0-9_+-]+)*$/;
+
+const MENTION_PART = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}):(\d{2}))?$/;
+
+/** One stored part, `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`, as its saved text, or null. */
+const storedPartLabel = (part: string): string | null => {
+  const match = MENTION_PART.exec(part);
+  const date = match === null ? null : parseDateKey(match[1]);
+
+  if (match === null || date === null) {
+    return null;
+  }
+  const day = `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  const [hours, minutes] = [match[2], match[3]];
+
+  if (hours === undefined || minutes === undefined) {
+    return day;
+  }
+
+  return Number(hours) < 24 && Number(minutes) < 60 ? `${day} ${hours}:${minutes}` : null;
+};
+
 /**
  * The saved text: one fixed language, so exports and saved data do not depend
  * on who saved them. The editor paints its own label over it.
- * @param key - `YYYY-MM-DD`
+ * @param value - `YYYY-MM-DD[THH:mm][/YYYY-MM-DD[THH:mm]]`, as the date picker writes it
  */
-export const storedDateLabel = (key: string): string | null => {
-  const date = parseDateKey(key);
+export const storedDateLabel = (value: string): string | null => {
+  const parts = value.split('/');
+  const labels = parts.map(storedPartLabel);
 
-  return date === null ? null : `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+  if (parts.length > 2 || labels.some((label) => label === null)) {
+    return null;
+  }
+
+  return labels.join(' → ');
 };
 
 /**
@@ -58,8 +91,9 @@ export const dateMentionHtml = (key: string): string =>
   `<time ${DATE_MENTION_ATTR}="${key}">${storedDateLabel(key) ?? key}</time>`;
 
 /**
- * Sanitizer rule for `<time>`: keeps the date and resets the text to the
- * stored label, so a painted "Today" is never saved. Anything else is unwrapped.
+ * Sanitizer rule for `<time>`: keeps the date and its valid display settings,
+ * and resets the text to the stored label, so a painted "Today" is never saved.
+ * Anything else is unwrapped.
  * @param node - the cleaner's copy of the node, in its sandbox document
  */
 export const preserveDateMention = (node: Element): TagConfig => {
@@ -72,62 +106,16 @@ export const preserveDateMention = (node: Element): TagConfig => {
     // eslint-disable-next-line no-param-reassign -- the sanitizer passes a detached node
     node.textContent = label;
   }
+  const valid = (attribute: string, test: (value: string) => boolean): boolean => {
+    const value = node.getAttribute(attribute);
 
-  return { [DATE_MENTION_ATTR]: true };
-};
+    return value !== null && test(value);
+  };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Whole days from `now`'s day to `date`'s day. Rounded: a DST day is 23 or 25 hours. */
-const dayOffset = (date: Date, now: Date): number => {
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-  return Math.round((date.getTime() - today.getTime()) / DAY_MS);
-};
-
-const capitalize = (text: string, locale: string): string =>
-  text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
-
-/** "today", "tomorrow", "yesterday" in `locale`, from the runtime's own data. */
-const nearDayName = (offset: -1 | 0 | 1, locale: string): string =>
-  capitalize(new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(offset, 'day'), locale);
-
-/**
- * What the editor shows for a date, as Notion's relative format: Today,
- * Tomorrow, Yesterday, a weekday this week, Last or Next <weekday> around it,
- * else the full date.
- * @param key - `YYYY-MM-DD`
- * @param now - the reader's current moment
- * @param locale - the reader's language
- * @param t - translates the Last/Next weekday keys; without it those weeks show the full date
- */
-export const shownDateLabel = (key: string, now: Date, locale: string, t?: I18n['t']): string => {
-  const date = parseDateKey(key);
-
-  if (date === null) {
-    return key;
-  }
-
-  return relativeDay(dayOffset(date, now), date, now, locale, t === undefined ? undefined : { t })
-    ?? new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
-};
-
-const NEAR_DAYS = [0, 1, -1] as const;
-
-/**
- * The one day `query` names, as Notion offers it: today for a bare "@", else
- * the first of today, tomorrow, yesterday whose name, in `locale` or English,
- * starts with the query.
- * @param query - the text typed after "@"
- * @param now - the current moment
- * @param locale - the editor's language
- */
-export const matchDateQuery = (query: string, now: Date, locale: string): string[] => {
-  const typed = query.trim().toLocaleLowerCase(locale);
-  const offset = NEAR_DAYS.find((near) =>
-    [locale, 'en'].some((language) => nearDayName(near, language).toLocaleLowerCase(language).startsWith(typed)));
-
-  return offset === undefined
-    ? []
-    : [localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))];
+  return {
+    [DATE_MENTION_ATTR]: true,
+    ...(valid(DATE_MENTION_FORMAT_ATTR, (value) => DATE_FORMATS.includes(value)) ? { [DATE_MENTION_FORMAT_ATTR]: true } : {}),
+    ...(valid(DATE_MENTION_TIME_FORMAT_ATTR, (value) => TIME_FORMATS.includes(value)) ? { [DATE_MENTION_TIME_FORMAT_ATTR]: true } : {}),
+    ...(valid(DATE_MENTION_TIME_ZONE_ATTR, (value) => TIME_ZONE.test(value)) ? { [DATE_MENTION_TIME_ZONE_ATTR]: true } : {}),
+  };
 };

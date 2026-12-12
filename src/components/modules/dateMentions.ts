@@ -1,30 +1,52 @@
 import { Module } from '../__module';
 import { DATA_ATTR } from '../constants/data-attributes';
-import { DATE_MENTION_ATTR, parseDateKey, shownDateLabel } from '../../shared/date-mention';
+import {
+  DATE_MENTION_ATTR,
+  DATE_MENTION_FORMAT_ATTR,
+  DATE_MENTION_TIME_FORMAT_ATTR,
+  DATE_MENTION_TIME_ZONE_ATTR,
+} from '../../shared/date-mention';
 import { DATE_MENTION_CLASSES } from '../../shared/tool-classes/date-mention';
+import type { DateDisplay, DateFormat, PropertyDefinition, TimeFormat } from '../../shared/database/types';
+import { applyDateDisplayChange, formatDateDisplay, HOUR_CYCLES } from '../../tools/database/cells/date-format';
+import type { CellEditorHandle } from '../../tools/database/cells/types';
+import { loadSheet } from '../utils/lazy-styles';
 import { DateMentionCard } from '../ui/date-mention-card';
 
+/** A chip with no Date format shows the relative one: Notion's "@today" stores `relative`. */
+const displayOf = (chip: Element): DateDisplay => ({
+  dateFormat: (chip.getAttribute(DATE_MENTION_FORMAT_ATTR) ?? 'relative') as DateFormat,
+  ...(chip.hasAttribute(DATE_MENTION_TIME_FORMAT_ATTR) ? { timeFormat: chip.getAttribute(DATE_MENTION_TIME_FORMAT_ATTR) as TimeFormat } : {}),
+  ...(chip.hasAttribute(DATE_MENTION_TIME_ZONE_ATTR) ? { timeZone: chip.getAttribute(DATE_MENTION_TIME_ZONE_ATTR) ?? undefined } : {}),
+});
+
+const DISPLAY_ATTRS: Record<keyof Omit<DateDisplay, 'defaultReminder'>, string> = {
+  dateFormat: DATE_MENTION_FORMAT_ATTR,
+  timeFormat: DATE_MENTION_TIME_FORMAT_ATTR,
+  timeZone: DATE_MENTION_TIME_ZONE_ATTR,
+};
+
 /**
- * Paints inline date mentions: an atomic chip that shows Today, Tomorrow,
- * Yesterday or the full date. The label is never saved; the sanitizer puts
- * the stored date text back.
+ * Paints inline date mentions: an atomic chip with a relative or formatted
+ * label, a hover card with the full date, and the database date picker on a
+ * click. The label is never saved; the sanitizer puts the stored date text back.
  */
 export class DateMentions extends Module {
   private observer: MutationObserver | null = null;
+  private picker: CellEditorHandle | null = null;
 
-  private readonly card = new DateMentionCard((chip) => {
-    const date = parseDateKey(chip.getAttribute(DATE_MENTION_ATTR) ?? '');
-
-    return date === null
-      ? null
-      : new Intl.DateTimeFormat(this.Blok.I18n.getLocale(), { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
-  });
+  private readonly card = new DateMentionCard((chip) => this.text(chip, { ...displayOf(chip), dateFormat: 'full' }));
 
   public prepare(): void {
     const wrapper = this.Blok.UI.nodes.wrapper;
 
     this.observer = new MutationObserver(() => this.sync());
-    this.observer.observe(wrapper, { childList: true, subtree: true, attributes: true, attributeFilter: [DATE_MENTION_ATTR] });
+    this.observer.observe(wrapper, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: [DATE_MENTION_ATTR, ...Object.values(DISPLAY_ATTRS)],
+    });
     this.sync();
     this.listeners.on(wrapper, 'mouseover', (event: Event) => {
       const chip = this.chipAt(event.target);
@@ -42,12 +64,22 @@ export class DateMentions extends Module {
       }
     });
     this.listeners.on(wrapper, 'mousedown', () => this.card.hide());
+    this.listeners.on(wrapper, 'click', (event: Event) => {
+      const chip = this.chipAt(event.target);
+
+      if (chip !== null && !this.Blok.ReadOnly.isEnabled) {
+        event.preventDefault();
+        void this.openPicker(chip);
+      }
+    });
   }
 
   public destroy(): void {
     this.observer?.disconnect();
     this.observer = null;
     this.card.hide();
+    this.picker?.cancel();
+    this.picker = null;
   }
 
   /** The chip under `target` that this editor paints, not a nested editor's. */
@@ -57,18 +89,27 @@ export class DateMentions extends Module {
     return chip !== null && chip.closest(`[${DATA_ATTR.editor}]`) === this.Blok.UI.nodes.wrapper ? chip : null;
   }
 
+  private text(chip: Element, display: DateDisplay): string | null {
+    return formatDateDisplay(
+      chip.getAttribute(DATE_MENTION_ATTR),
+      this.Blok.I18n.getLocale(),
+      display,
+      new Date(),
+      HOUR_CYCLES[display.timeFormat ?? ''],
+      this.Blok.I18n
+    );
+  }
+
   private sync(): void {
     if (this.isDestroyed) {
       return;
     }
     const wrapper = this.Blok.UI.nodes.wrapper;
-    const now = new Date();
-    const locale = this.Blok.I18n.getLocale();
 
     for (const chip of wrapper.querySelectorAll<HTMLElement>(`time[${DATE_MENTION_ATTR}]`)) {
       // A nested editor paints its own.
       if (chip.closest(`[${DATA_ATTR.editor}]`) === wrapper) {
-        this.paint(chip, shownDateLabel(chip.getAttribute(DATE_MENTION_ATTR) ?? '', now, locale, this.Blok.I18n.t.bind(this.Blok.I18n)));
+        this.paint(chip, this.text(chip, displayOf(chip)) ?? chip.getAttribute(DATE_MENTION_ATTR) ?? '');
       }
     }
   }
@@ -89,5 +130,61 @@ export class DateMentions extends Module {
     if (chip.textContent !== label) {
       chip.textContent = label;
     }
+  }
+
+  private async openPicker(chip: HTMLElement): Promise<void> {
+    this.card.hide();
+    this.picker?.close();
+    const block = this.Blok.BlockManager.getBlockByChildNode(chip);
+    // Loaded on the first click: the picker and its styles live with the database.
+    const [{ openDateEditor }] = await Promise.all([import('../../tools/database/cells/date-editor'), loadSheet('database')]);
+
+    if (block === undefined || !chip.isConnected || this.isDestroyed) {
+      return;
+    }
+    const property: PropertyDefinition = {
+      id: 'date-mention',
+      name: this.Blok.I18n.t('tools.database.propertyTypeDate'),
+      type: 'date',
+      position: 'a0',
+      date: displayOf(chip),
+    };
+    const change = (write: () => void): void => {
+      this.Blok.YjsManager.startSubStep();
+      write();
+      block.dispatchChange();
+      this.Blok.YjsManager.stopCapturing();
+    };
+
+    this.picker = openDateEditor(property, chip.getAttribute(DATE_MENTION_ATTR) ?? undefined, chip, {
+      i18n: this.Blok.I18n,
+      readOnly: false,
+      locale: this.Blok.I18n.getLocale(),
+      onCommit: (value) => change(() => {
+        if (typeof value === 'string' && value !== '') {
+          chip.setAttribute(DATE_MENTION_ATTR, value);
+        } else {
+          // Clear deletes the mention, as in Notion.
+          chip.remove();
+          this.picker?.cancel();
+        }
+      }),
+      onDateDisplayChange: (displayChange) => change(() => {
+        const next = applyDateDisplayChange(displayOf(chip), displayChange);
+
+        (Object.keys(DISPLAY_ATTRS) as Array<keyof typeof DISPLAY_ATTRS>).forEach((key) => {
+          const value = next[key];
+
+          if (value === undefined || value === null) {
+            chip.removeAttribute(DISPLAY_ATTRS[key]);
+          } else {
+            chip.setAttribute(DISPLAY_ATTRS[key], value);
+          }
+        });
+      }),
+      onClose: () => {
+        this.picker = null;
+      },
+    });
   }
 }

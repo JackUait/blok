@@ -1,5 +1,6 @@
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK } from '../../../../shared/page-reference';
-import { DATE_MENTION_ATTR, matchDateQuery, parseDateKey, shownDateLabel, storedDateLabel } from '../../../../shared/date-mention';
+import { DATE_MENTION_ATTR, parseDateKey, storedDateLabel } from '../../../../shared/date-mention';
+import { matchDateQuery, shownDateLabel } from '../../../../shared/date-mention-labels';
 import { DATA_ATTR } from '../../../constants/data-attributes';
 import type { PagePicker, PagePickerDate, PagePickerNewPage } from '../../../../tools/page/page-picker';
 import { createdId } from '../../../../tools/page/page-values';

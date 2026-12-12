@@ -143,8 +143,9 @@ export interface CaretSnapshot {
   /** Block-selected ids, with no caret. `blockId` is then the first of them. */
   blocks?: string[];
   /**
-   * Blocks shown beside a hidden sibling when the step began (an open tab).
-   * Which one is shown is not in history, so undo opens these again.
+   * Blocks shown beside a hidden sibling when the step began (an open tab)
+   * that the gesture itself hid. Which one is shown is not in history, so
+   * undo opens these again.
    */
   shown?: string[];
   /** A selection a tool held itself (a table cell range). It wins over the caret fields. */

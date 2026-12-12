@@ -3385,12 +3385,16 @@ export class UndoHistory {
       return;
     }
 
+    // Called at drop time: only what the drag itself hid is kept, so undo
+    // never switches a tab the user changes later somewhere else.
+    const switched = shown.filter(id => this.blok.BlockManager.getBlockById(id)?.holder.classList.contains('hidden') === true);
+
     this.pendingCaretBefore = {
       blockId: first,
       inputIndex: 0,
       offset: 0,
       blocks: [...ids],
-      ...(shown.length > 0 ? { shown: [...shown] } : {}),
+      ...(switched.length > 0 ? { shown: switched } : {}),
     };
     this.hasPendingCaret = true;
   }

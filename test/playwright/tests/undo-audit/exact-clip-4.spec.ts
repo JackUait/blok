@@ -5,8 +5,6 @@ import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "CLIP-88 hovering a closed toggle spring-loads it open, then the drop lands inside (header-toggle)",
-  "CLIP-88 hovering a closed toggle spring-loads it open, then the drop lands inside (toggle)",
 ]);
 // Not undo defects: the gesture changes nothing on current main. A list item
 // dropped one step in inside a toggle stays put, and a press on selected text

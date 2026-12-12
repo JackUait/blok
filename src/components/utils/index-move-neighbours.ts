@@ -27,3 +27,11 @@ export interface IndexMoveNeighbours {
  * into a table cell or a container.
  */
 export const REPARENT_IN_PLACE: unique symbol = Symbol.for('blok.reparentInPlace');
+
+/**
+ * Core sets this key on a moved() event from a reorder that replays the shared
+ * document's order (undo, redo, a peer). The document already holds each
+ * block's data, so a list item keeps its depth: the drag depth rules would read
+ * neighbours that are still mid-replay.
+ */
+export const REPLAYED_ORDER: unique symbol = Symbol.for('blok.replayedOrder');

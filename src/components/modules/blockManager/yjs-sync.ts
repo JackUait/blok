@@ -7,6 +7,7 @@ import { Array as YArray, Map as YMap, XmlText as YXmlText } from 'yjs';
 
 import type { BlockToolData, SanitizerConfig } from '../../../../types';
 import { BlockToolAPI } from '../../block';
+import { REPLAYED_ORDER } from '../../utils/index-move-neighbours';
 import type { Block } from '../../block';
 import { modificationsObserverBatchTimeout } from '../../constants';
 import { DATA_ATTR } from '../../constants/data-attributes';
@@ -2782,7 +2783,8 @@ export class BlockYjsSync {
       }
 
       // An unmounted holder stays unmounted: a peer's table child waits for its cell.
-      this.blocksStore.move(targetIndex, currentIndex, block.holder.parentElement === null);
+      this.blocksStore.move(targetIndex, currentIndex, block.holder.parentElement === null, true);
+      block.call(BlockToolAPI.MOVED, { fromIndex: currentIndex, toIndex: targetIndex, [REPLAYED_ORDER]: true });
 
       return this.indexBlockPositions();
     }, this.indexBlockPositions());

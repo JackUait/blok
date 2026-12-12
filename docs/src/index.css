@@ -100,6 +100,52 @@
     U+FE2E-FE2F;
 }
 
+/* Comfortaa sets the headings, JetBrains Mono the code. Both are SIL OFL 1.1;
+   their licences are public/fonts/OFL-Comfortaa.txt and OFL-JetBrainsMono.txt. */
+@font-face {
+  font-family: "Comfortaa";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/comfortaa-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Comfortaa";
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+  src: url("/fonts/comfortaa-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
+    U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url("/fonts/jetbrains-mono-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
+    U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
+    U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Replaces the built-in focus-visible so a click never paints a ring.
@@ -115,87 +161,103 @@
    and a warm orange glow (#E68019), on a clean neutral canvas.
    ============================================================ */
 :root {
-  --radius: 0.75rem;
+  --radius: 0.875rem;
 
-  --background: #ffffff;
-  --foreground: #222222;
+  --background: #f1f0ec;
+  --foreground: #1f1f1d;
 
   --card: #ffffff;
-  --card-foreground: #222222;
+  --card-foreground: #1f1f1d;
 
   --popover: #ffffff;
-  --popover-foreground: #222222;
+  --popover-foreground: #1f1f1d;
 
   /* Blok rose — the logo wordmark pink */
-  --primary: #e14b6e;
+  --primary: #1f1f1d;
   --primary-foreground: #ffffff;
 
-  --secondary: #f7f7f7;
-  --secondary-foreground: #222222;
+  --secondary: #f6f5f2;
+  --secondary-foreground: #1f1f1d;
 
-  --muted: #f7f7f7;
-  --muted-foreground: #717171;
+  --muted: #f6f5f2;
+  --muted-foreground: #6b6a65;
 
-  --accent: #f7f7f7;
-  --accent-foreground: #222222;
+  --accent: #f6f5f2;
+  --accent-foreground: #1f1f1d;
 
   --destructive: #c13515;
   --destructive-foreground: #ffffff;
 
-  --border: #dddddd;
-  --input: #dddddd;
-  --ring: #e14b6e;
+  --border: #e6e5e1;
+  --input: #e6e5e1;
+  --ring: #1f1f1d;
 
   /* Brand gradient — the noodle sunset: rose-pink → orange */
-  --brand-from: #e94e7a;
-  --brand-via: #ec5f4f;
-  --brand-to: #e68019;
+  --brand-from: #1f1f1d;
+  --brand-via: #1f1f1d;
+  --brand-to: #1f1f1d;
 
   --chart-1: #e14b6e;
   --chart-2: #e68019;
   --chart-3: #ec5f4f;
   --chart-4: #f0a046;
   --chart-5: #767676;
+
+  /* Block colors. The same in both themes: a block keeps its color and its dark ink. */
+  --toy-yellow: #ffcf33;
+  --toy-pink: #ff86b0;
+  --toy-blue: #6db3ff;
+  --toy-green: #58d595;
+  --toy-orange: #ff9447;
+  --toy-ink: #1c1c1b;
+
+  /* Quieter inks and the fill inside a white card. */
+  --ink-3: #9b9a94;
+  --fill: #f6f5f2;
+  --tile-radius: 28px;
 }
 
 .dark {
-  --background: #1c1c1e;
-  --foreground: #f7f7f7;
+  --background: #111110;
+  --foreground: #f1f0ec;
 
-  --card: #232325;
-  --card-foreground: #f7f7f7;
+  --card: #1c1c1b;
+  --card-foreground: #f1f0ec;
 
-  --popover: #232325;
-  --popover-foreground: #f7f7f7;
+  --popover: #1c1c1b;
+  --popover-foreground: #f1f0ec;
 
-  --primary: #f2698a;
-  --primary-foreground: #ffffff;
+  --primary: #f1f0ec;
+  --primary-foreground: #1c1c1b;
 
-  --secondary: #2c2c2f;
-  --secondary-foreground: #f7f7f7;
+  --secondary: #262625;
+  --secondary-foreground: #f1f0ec;
 
-  --muted: #2c2c2f;
-  --muted-foreground: #a3a3a8;
+  --muted: #262625;
+  --muted-foreground: #a3a29c;
 
-  --accent: #2c2c2f;
-  --accent-foreground: #f7f7f7;
+  --accent: #262625;
+  --accent-foreground: #f1f0ec;
 
   --destructive: #ef5d3f;
   --destructive-foreground: #ffffff;
 
-  --border: #333336;
-  --input: #3a3a3e;
-  --ring: #f2698a;
+  --border: #30302e;
+  --input: #30302e;
+  --ring: #f1f0ec;
 
-  --brand-from: #f2698a;
-  --brand-via: #f47a5c;
-  --brand-to: #f2922e;
+  --brand-from: #f1f0ec;
+  --brand-via: #f1f0ec;
+  --brand-to: #f1f0ec;
 
   --chart-1: #f2698a;
   --chart-2: #f2922e;
   --chart-3: #f47a5c;
   --chart-4: #f5b25e;
   --chart-5: #a3a3a8;
+
+  --ink-3: #73726d;
+  --fill: #262625;
 }
 
 /* ---- Map design tokens into the Tailwind theme ---- */
@@ -239,8 +301,8 @@
   --color-chart-5: var(--chart-5);
 
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: "SF Mono", "JetBrains Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+  --font-display: "Comfortaa", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

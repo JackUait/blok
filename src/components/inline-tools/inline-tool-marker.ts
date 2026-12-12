@@ -11,7 +11,7 @@ import { IconPaintRoller20 } from '../icons';
 import { applyMark, findMark, hasMark, removeMark } from '../marks/mark-engine';
 import { SelectionUtils } from '../selection/index';
 import { PopoverItemType } from '../utils/popover';
-import { createColorPicker } from '../shared/color-picker';
+import { createLazyColorPicker } from '../shared/lazy-color-picker';
 import type { ColorPickerHandle } from '../shared/color-picker';
 import { colorVarName } from '../shared/color-presets';
 import { mapToNearestPresetName } from '../utils/color-mapping';
@@ -135,7 +135,7 @@ export class MarkerInlineTool implements InlineTool {
     this.inlineToolbar = api.inlineToolbar;
     this.selection = new SelectionUtils();
 
-    this.picker = createColorPicker({
+    this.picker = createLazyColorPicker({
       i18n: this.i18n,
       testIdPrefix: 'marker',
       modes: [
@@ -171,6 +171,8 @@ export class MarkerInlineTool implements InlineTool {
    * Create button for Inline Toolbar
    */
   public render(): MenuConfig {
+    const picker = this.picker;
+
     return {
       icon: IconPaintRoller20,
       name: 'marker',
@@ -198,7 +200,9 @@ export class MarkerInlineTool implements InlineTool {
         items: [
           {
             type: PopoverItemType.Html,
-            element: this.picker.element,
+            get element() {
+              return picker.element;
+            },
           },
         ],
         onOpen: () => {

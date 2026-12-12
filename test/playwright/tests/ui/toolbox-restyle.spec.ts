@@ -233,6 +233,39 @@ test.describe('"/" menu restyle', () => {
     expect(styled).toBeLessThan(pass * 0.5);
   });
 
+  test('the pointer entering or leaving the menu restyles a few elements', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+
+    const pass = await fullPass(page);
+    const card = await page.locator(TOOLBOX_CARD_SELECTOR).boundingBox();
+
+    if (card === null) {
+      throw new Error('the menu card has no box');
+    }
+    const inside = { x: card.x + card.width / 2, y: card.y + 40 };
+    const outside = { x: card.x + card.width + 40, y: card.y + 40 };
+
+    await page.mouse.move(outside.x, outside.y);
+    await settle(page);
+
+    const entering = await countStyled(page, async () => {
+      await page.mouse.move(inside.x, inside.y);
+      await settle(page);
+    });
+    const leaving = await countStyled(page, async () => {
+      await page.mouse.move(outside.x, outside.y);
+      await settle(page);
+    });
+
+    // Chrome keeps one :hover invalidation set for every rule. A `:hover > *`
+    // subject, or a subject every row carries (`svg`, a row part), restyles
+    // all of it under the hovered card.
+    expect(entering).toBeLessThan(pass * 0.1);
+    expect(leaving).toBeLessThan(pass * 0.1);
+  });
+
   test('a closed menu takes no pointer where its rows were', async ({ page }) => {
     await createEditor(page);
     await page.locator(PARAGRAPH_SELECTOR).click();

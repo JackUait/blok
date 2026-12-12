@@ -199,12 +199,14 @@
   color: var(--blok-markup-color);
 }
 
+/* Hover sets a variable, not `:hover svg` (hover-ancestor-feature-law.test.ts). */
 .blok-darkroom__markup-shape svg {
+  scale: var(--_blok-markup-shape-scale, none);
   transition: scale 240ms var(--blok-markup-spring), width 420ms var(--blok-markup-spring), height 420ms var(--blok-markup-spring);
 }
 
-.blok-darkroom__markup-shape:hover svg {
-  scale: 1.12;
+.blok-darkroom__markup-shape:hover {
+  --_blok-markup-shape-scale: 1.12;
 }
 
 .blok-darkroom__markup-shape[data-ink] svg > * {

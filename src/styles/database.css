@@ -21452,7 +21452,7 @@ button[data-blok-database-feed-reaction]:hover,
   background-color: var(--blok-database-timeline-bar-bg);
 }
 
-[data-blok-database-timeline-link-handle]:hover svg {
+[data-blok-database-timeline-link-handle]:hover svg[data-blok-database-timeline-link-glyph] {
   display: block;
   inline-size: 6px;
   block-size: 6px;

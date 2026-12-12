@@ -187,7 +187,9 @@ describe('Ask AI bar colours', () => {
   it('Discard\'s arrow leans back once on hover, on an ease that never passes its target', () => {
     const turn = bodyOf('[data-blok-assistant-undo] svg').match(/cubic-bezier\(([^)]+)\)/)?.[1].split(',').map(Number) ?? [];
 
-    expect(bodyOf('[data-blok-assistant-undo]:hover svg')).toMatch(/transform:\s*rotate\(-30deg\)/);
+    // The hovered button hands the turn to its svg through a variable.
+    expect(bodyOf('[data-blok-assistant-undo]:hover')).toMatch(/--_blok-assistant-undo-turn:\s*rotate\(-30deg\)/);
+    expect(bodyOf('[data-blok-assistant-undo] svg')).toMatch(/transform:\s*var\(--_blok-assistant-undo-turn,\s*none\)/);
     expect(turn).toHaveLength(4);
     // y1 and y2 inside 0..1: the curve cannot overshoot.
     expect(turn[1]).toBeGreaterThanOrEqual(0);

@@ -100,6 +100,14 @@ describe('DatabaseTool — dependencies', () => {
     expect(arrows).toEqual(['a>b']);
   });
 
+  // The hover rule keys on this mark, not on `svg`: a tag after :hover restyles every icon under any hovered element.
+  it('marks the link handle\'s glyph', () => {
+    const { el } = buildDatabase(chain(), 'db', data(pair()));
+    const glyph = bar(el, 'b')?.querySelector('[data-blok-database-timeline-link-handle] > svg');
+
+    expect(glyph).toHaveAttribute('data-blok-database-timeline-link-glyph', '');
+  });
+
   it('drawing from a bar\'s link handle to another bar makes it blocked, both sides in one step', () => {
     const doc = chain();
     const { el } = buildDatabase(doc, 'db', data(pair()));

@@ -313,6 +313,8 @@ export const DATA_ATTR: {
   /** A grey line under the item's title (description) */
   readonly popoverItemDescription: 'data-blok-popover-item-description';
   readonly popoverItemSearchSuffix: 'data-blok-popover-item-search-suffix';
+  /** On every direct child of a destructive item: the red-row rule keys on it, as `:hover > *` restyles all below a hovered element */
+  readonly popoverItemDestructivePart: 'data-blok-popover-item-destructive-part';
   /** Item is active/selected */
   readonly popoverItemActive: 'data-blok-popover-item-active';
   /** Item's child menu is currently open — keeps the trigger looking selected */

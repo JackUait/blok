@@ -226,6 +226,7 @@ export class PopoverItemDefault extends PopoverItem {
     spinner.setAttribute('aria-hidden', 'true');
     root.setAttribute('aria-busy', 'true');
     root.appendChild(spinner);
+    this.markDestructiveParts(root);
   }
 
   /**
@@ -312,7 +313,21 @@ export class PopoverItemDefault extends PopoverItem {
       });
     }
 
+    this.markDestructiveParts(root);
+
     return root;
+  }
+
+  /**
+   * Marks each direct child of a destructive item. The red-row rule in
+   * popover-animation.css keys on the mark instead of `> *`.
+   * @param root - the item's root element
+   */
+  private markDestructiveParts(root: HTMLElement): void {
+    if (!root.hasAttribute(DATA_ATTR.popoverItemDestructive)) {
+      return;
+    }
+    Array.from(root.children).forEach((child) => child.setAttribute(DATA_ATTR.popoverItemDestructivePart, ''));
   }
 
   /**

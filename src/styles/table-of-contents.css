@@ -60,7 +60,7 @@
 [data-blok-toc] [data-blok-toc-link] > span {
   text-decoration-line: underline;
   text-decoration-thickness: var(--blok-toc-hairline);
-  text-decoration-color: color-mix(in srgb, currentColor 28%, transparent);
+  text-decoration-color: color-mix(in srgb, currentColor var(--_blok-toc-underline-ink, 28%), transparent);
   text-underline-offset: 0.25em;
   transition: text-decoration-color 160ms ease;
 }
@@ -69,9 +69,10 @@
   background-color: var(--blok-item-hover-bg);
 }
 
-[data-blok-toc] [data-blok-toc-link]:hover > span,
-[data-blok-toc] [data-blok-toc-link][aria-current] > span {
-  text-decoration-color: color-mix(in srgb, currentColor 55%, transparent);
+/* The link sets a variable, not `:hover > span` (hover-ancestor-feature-law.test.ts). */
+[data-blok-toc] [data-blok-toc-link]:hover,
+[data-blok-toc] [data-blok-toc-link][aria-current] {
+  --_blok-toc-underline-ink: 55%;
 }
 
 /* Current and hovered entries take primary ink, never blue. A tinted block keeps its colour. */

@@ -27,7 +27,7 @@ const targetsSvg = (selector: string): boolean => /(^|[\s>])svg(:[a-z-]+(\([^)]*
 /** Not icons from the icons module, or left on purpose. Each needs a reason. */
 const EXEMPT: Record<string, string> = {
   '[data-blok-database-number-ring] > svg': 'a gauge drawn in code, not an icon',
-  '[data-blok-database-timeline-link-handle]:hover svg': 'a 6px mark inside a 10px dot, not an icon slot',
+  '[data-blok-database-timeline-link-handle]:hover svg[data-blok-database-timeline-link-glyph]': 'a 6px mark inside a 10px dot, not an icon slot',
 };
 
 const SIZE = /(?:^|[;\s])(width|height|inline-size|block-size):\s*([^;]+)/g;

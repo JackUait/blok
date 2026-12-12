@@ -1260,6 +1260,8 @@ export class DatabaseTimelineView implements DatabaseViewRenderer {
       link.setAttribute('data-blok-database-timeline-link-handle', '');
       link.setAttribute('aria-hidden', 'true');
       link.innerHTML = IconChevronRight20;
+      // The hover rule keys on this, not on `svg`: a tag after :hover restyles every icon under any hovered element.
+      link.querySelector('svg')?.setAttribute('data-blok-database-timeline-link-glyph', '');
       el.appendChild(link);
     }
 

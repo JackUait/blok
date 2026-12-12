@@ -201,8 +201,9 @@
           color: var(--blok-block-menu-hint);
         }
 
-        /* A red row is red all through. */
-        &[data-blok-popover-item-destructive]:is(:hover, [data-blok-force-hover], [data-blok-focused='true']) > * {
+        /* A red row is red all through. The item marks its children: a `:hover > *`
+           subject restyles all below any hovered element. */
+        &[data-blok-popover-item-destructive]:is(:hover, [data-blok-force-hover], [data-blok-focused='true']) > :where([data-blok-popover-item-destructive-part]) {
           color: inherit;
         }
       }

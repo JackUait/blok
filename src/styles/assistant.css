@@ -429,14 +429,16 @@
   border-radius: 50%;
 }
 
+/* Hover sets a variable, not `:hover svg` (hover-ancestor-feature-law.test.ts). */
 [data-blok-assistant-send] svg {
   width: 16px;
   height: 16px;
+  transform: var(--_blok-assistant-send-lift, none);
   transition: transform 0.25s var(--blok-ease-bounce);
 }
 
-[data-blok-assistant-send]:hover:not(:disabled) svg {
-  transform: translateY(calc(-1 * var(--blok-space-0-5)));
+[data-blok-assistant-send]:hover:not(:disabled) {
+  --_blok-assistant-send-lift: translateY(calc(-1 * var(--blok-space-0-5)));
 }
 
 /* Empty field: a gray fill, no ink. */
@@ -495,11 +497,12 @@
 
 /* The arrow leans back on hover, like a rewind, and lands once. */
 [data-blok-assistant-undo] svg {
+  transform: var(--_blok-assistant-undo-turn, none);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-blok-assistant-undo]:hover svg {
-  transform: rotate(-30deg);
+[data-blok-assistant-undo]:hover {
+  --_blok-assistant-undo-turn: rotate(-30deg);
 }
 
 /* On hover the check shuts and Blok's happy eyes open in its place. */
@@ -824,11 +827,17 @@
   [data-blok-assistant-button]:active,
   [data-blok-assistant-stop]:hover,
   [data-blok-assistant-stop]:active,
-  [data-blok-assistant-undo]:hover svg,
   [data-blok-assistant-action]:active,
-  [data-blok-assistant-send]:hover:not(:disabled) svg,
   [data-blok-assistant-action]:hover [data-blok-assistant-action-icon] {
     transform: none;
+  }
+
+  [data-blok-assistant-undo]:hover {
+    --_blok-assistant-undo-turn: none;
+  }
+
+  [data-blok-assistant-send]:hover:not(:disabled) {
+    --_blok-assistant-send-lift: none;
   }
 
   /* A frozen shine could stop on the faint ink: show the plain line instead. */

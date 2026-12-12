@@ -731,12 +731,14 @@
       justify-content: center;
       color: var(--pg-ink);
     }
+    /* Hover sets the frame variable, not `:hover … svg`: an svg subject after :hover restyles every icon under any hovered element. */
+    .icon-cell { --pg-icon-frame: #dddddd; }
     .icon-cell .icon-preview svg {
-      border: 1px dashed #dddddd;
+      border: 1px dashed var(--pg-icon-frame);
       border-radius: 2px;
       transition: border-color 0.15s ease;
     }
-    .icon-cell:hover .icon-preview svg { border-color: #b0b0b0; }
+    .icon-cell:hover { --pg-icon-frame: #b0b0b0; }
     .icon-cell .icon-name {
       font-size: 11px;
       font-family: 'PT Mono', monospace;
@@ -758,8 +760,8 @@
     html[data-pg-modality="keyboard"] .dark-mode .icon-gallery-controls :where([data-blok-focus-mark]):focus-visible:not(:not(.icon-lightbox__btn)) { outline-color: #ffffff; }
     .dark-mode .icon-cell:hover { background: #232323; }
     .dark-mode .icon-cell:active { background: #2a2a2a; }
-    .dark-mode .icon-cell .icon-preview svg { border-color: #3d3d3d; }
-    .dark-mode .icon-cell:hover .icon-preview svg { border-color: #6a6a6a; }
+    .dark-mode .icon-cell { --pg-icon-frame: #3d3d3d; }
+    .dark-mode .icon-cell:hover { --pg-icon-frame: #6a6a6a; }
     .dark-mode .icon-cell .icon-preview { color: #ffffff; }
     .dark-mode .icon-cell .icon-name { color: #a8a8a8; }
     .dark-mode .icon-cell:hover .icon-name { color: #ffffff; }

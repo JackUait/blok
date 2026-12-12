@@ -247,11 +247,12 @@
 .blok-ink-well__veil svg {
   width: 24px;
   height: 24px;
-  transform: scale(0.92);
+  /* Hover sets a variable, not `:hover svg` (hover-ancestor-feature-law.test.ts). */
+  transform: scale(var(--_blok-ink-well-veil-scale, 0.92));
   transition: transform var(--blok-duration-slow) cubic-bezier(0.2, 1.3, 0.4, 1);
 }
 .blok-ink-well__well[data-picture]:hover .blok-ink-well__veil { opacity: 1; }
-.blok-ink-well__well[data-picture]:hover .blok-ink-well__veil svg { transform: scale(1); }
+.blok-ink-well__well[data-picture]:hover { --_blok-ink-well-veil-scale: 1; }
 @media (prefers-reduced-motion: reduce) {
   .blok-ink-well__veil,
   .blok-ink-well__veil svg { transition: none; }

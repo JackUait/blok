@@ -313,6 +313,36 @@ describe('PopoverItemDefault', () => {
     expect(element).not.toHaveAttribute(DATA_ATTR.popoverItemDestructive);
   });
 
+  // The red-row rule keys on this mark: a `:hover > *` subject restyles every
+  // element under any hovered element.
+  it('marks every direct child of a destructive item as a destructive part', () => {
+    const { element, item } = createItem({
+      isDestructive: true,
+      secondaryLabel: 'Del',
+      valueLabel: 'Value',
+      trailingIcon: '<svg></svg>',
+      description: 'More',
+      children: { items: [ { title: 'Child', onActivate: vi.fn() } ] },
+    });
+
+    item.setBusy(true);
+
+    const children = Array.from(element.children);
+
+    expect(children.length).toBeGreaterThan(5);
+    children.forEach((child) => {
+      expect(child).toHaveAttribute(DATA_ATTR.popoverItemDestructivePart, '');
+    });
+  });
+
+  it('marks no part of an ordinary item', () => {
+    const { element, item } = createItem({ secondaryLabel: 'Del' });
+
+    item.setBusy(true);
+
+    expect(element.querySelector(`[${DATA_ATTR.popoverItemDestructivePart}]`)).toBeNull();
+  });
+
   it('uses symmetric horizontal padding for items without secondary label or chevron', () => {
     const { element } = createItem();
 

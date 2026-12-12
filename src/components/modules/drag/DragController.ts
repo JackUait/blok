@@ -1216,7 +1216,11 @@ export class DragController extends Module {
       return parent?.name === 'column' && parent.contentIds.every(id => sourceIds.has(id));
     });
 
-    if ((touchesCell || emptiesColumn) && yjsManager !== undefined && typeof yjsManager.transactMoves === 'function') {
+    // A dropped list item re-runs moved(), and the depth it writes is saved a
+    // few microtasks later too.
+    const movesList = sourceRoots.some(block => block.name === 'list');
+
+    if ((touchesCell || emptiesColumn || movesList) && yjsManager !== undefined && typeof yjsManager.transactMoves === 'function') {
       // The table's deferred data write must share the drag's tracked placement step.
       yjsManager.beginApiCall();
       yjsManager.joinMovesToStep(() => this.Blok.BlockManager.transactForTool(() => {

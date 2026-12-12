@@ -240,4 +240,33 @@ test.describe('undo exactness, drag part 2 (e2e)', () => {
 
     expect(blocksOf(after.saved).filter(b => textOf(b) === 'outsider one' && b.parent === 'tab2')).toHaveLength(1);
   });
+
+  for (const ctx of ['toggle', 'callout']) {
+    test(`DRAG2-2 a root list item dropped as the first child of a container (${ctx})`, async ({ page }) => {
+      await mountExact(page, [
+        P('p-before', 'before'),
+        ...CONTAINERS[ctx]([P('k1', 'kid one'), P('k2', 'kid two')]),
+        L('l1', 'Lima'),
+        P('p-after', 'after'),
+      ]);
+      const { after } = await expectExactUndoE2E(page, async () => {
+        await drag(page, 'l1', await edgeOf(page, 'k1', 'top'));
+      });
+
+      expect(parentOf(after.saved, 'l1')).toBe('box');
+      expect(order(after.saved).indexOf('l1')).toBe(order(after.saved).indexOf('box') + 1);
+    });
+  }
+
+  test('DRAG2-2 a root list item dropped one step in under a paragraph (top)', async ({ page }) => {
+    await mountExact(page, [P('p-before', 'before'), P('p-mid', 'middle'), L('l1', 'Lima'), P('p-after', 'after')]);
+    const { after } = await expectExactUndoE2E(page, async () => {
+      const below = await edgeOf(page, 'p-before', 'bottom');
+
+      await drag(page, 'l1', { x: await contentLeft(page) + Math.round(1.3 * INDENT_PER_LEVEL), y: below.y });
+    });
+
+    expect(order(after.saved).slice(0, 2)).toEqual(['p-before', 'l1']);
+  });
 });
+

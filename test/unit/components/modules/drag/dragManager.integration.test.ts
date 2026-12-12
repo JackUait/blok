@@ -161,6 +161,7 @@ const createDragManager = (
     insert: vi.fn(),
     setBlockParent: vi.fn(),
     setBlockIndent: vi.fn(),
+    transactForTool: vi.fn((callback: () => void) => callback()),
   };
 
   const blockSelection = {
@@ -216,6 +217,8 @@ const createDragManager = (
   const yjsManager = {
     transact: vi.fn((callback: () => void) => callback()),
     transactMoves: vi.fn((callback: () => void) => callback()),
+    beginApiCall: vi.fn(),
+    joinMovesToStep: vi.fn((callback: () => void) => callback()),
   };
 
   const mergedState = {

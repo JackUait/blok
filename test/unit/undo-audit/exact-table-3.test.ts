@@ -8,7 +8,6 @@ import { bootExact, expectExactUndo, frames, holderOf, P, settle, snapshot, type
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "TABLE-89 local undo of add-row keeps a peer's added column (top)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);

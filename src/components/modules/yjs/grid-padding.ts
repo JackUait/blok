@@ -179,7 +179,9 @@ export const blocksListedBy = (value: unknown): string[] => {
     return [];
   }
 
-  const rowCells = isGridRow(value) ? cellsOfRow(value) : [];
+  // A keyed row's cell map too: undo deletes it before the row, and the row then reads empty.
+  const row = value instanceof Y.Map ? wrapperOf(value, GRID_ROWS_KEY) : null;
+  const rowCells = isGridRow(value) || (row !== null && isGridRow(row)) ? cellsOfRow(row ?? value) : [];
   const cells = value instanceof Y.Map && isGridCell(value) ? [value as Y.Map<unknown>] : rowCells;
 
   return cells.flatMap((cell) => (listedIds(cell.get('blocks')) ?? [])

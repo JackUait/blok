@@ -521,6 +521,11 @@ export class PopoverDesktop extends PopoverAbstract {
       this.scopeElement = params.scopeElement;
     }
 
+    // The size is kept across opens, so a font that lands later must drop it.
+    if ('fonts' in document) {
+      this.listeners.on(document.fonts, 'loadingdone', () => this.invalidateSizeCache());
+    }
+
     if (this.nodes.popoverContainer !== null) {
       this.listeners.on(this.nodes.popoverContainer, 'mouseover', (event: Event) => this.handleHover(event));
       this.listeners.on(this.nodes.popoverContainer, 'mouseleave', (event: Event) => this.handleMouseLeave(event));

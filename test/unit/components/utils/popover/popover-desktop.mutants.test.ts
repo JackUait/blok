@@ -4410,6 +4410,30 @@ describe('PopoverDesktop — size cache across searches and reopens', () => {
     expect(asInternal(popover).size).not.toBe(before);
   });
 
+  it('re-measures once a web font finishes loading', () => {
+    const fonts = new EventTarget();
+    const descriptor = Object.getOwnPropertyDescriptor(document, 'fonts');
+
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    onTestFinished(() => {
+      if (descriptor === undefined) {
+        Reflect.deleteProperty(document, 'fonts');
+      } else {
+        Object.defineProperty(document, 'fonts', descriptor);
+      }
+    });
+
+    const popover = createPopover();
+
+    popover.show();
+
+    const before = asInternal(popover).size;
+
+    fonts.dispatchEvent(new Event('loadingdone'));
+
+    expect(asInternal(popover).size).not.toBe(before);
+  });
+
   it('does not re-insert a menu that already sits last in the body', () => {
     const trigger = document.createElement('button');
 

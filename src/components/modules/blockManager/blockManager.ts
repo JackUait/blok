@@ -1920,6 +1920,9 @@ export class BlockManager extends Module {
         // instance that lost its "was nested" flag.
         structural: true,
       });
+      // placeBlock fired the descendants' MOVED before this block's, so a
+      // nested list item read this block's old depth for its bullet. Run them again.
+      this.hierarchy.reindentSubtree(block);
     }, { extendThroughRAF: true });
   }
 

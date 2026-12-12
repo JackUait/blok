@@ -144,6 +144,20 @@ describe('undo exactness: list items nested under a list item', () => {
     expect(byId(after.saved, 'l2')?.data.depth).toBeUndefined();
   });
 
+  it('LIST2 moveTo a nested list item with its own child out to the root (list-nested)', async () => {
+    const b = await boot([
+      L('box', 'item', {}, undefined, ['c1']),
+      L('c1', 'child', {}, 'box', ['g']),
+      L('g', 'grandchild', {}, 'c1'),
+      P('out', 'outside'),
+    ]);
+    const { after } = await expectExactUndo(b, async () => {
+      await call(b, 'moveTo', 'c1', { parentId: null, position: 'end' });
+    });
+
+    expect(byId(after.saved, 'g')?.parent).toBe('c1');
+  });
+
   for (const storeDepth of [true, false]) {
     const label = storeDepth ? 'list-nested' : 'list-nested, loaded without depth';
 

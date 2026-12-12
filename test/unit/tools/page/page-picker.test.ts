@@ -822,7 +822,7 @@ describe('PagePicker sections', () => {
     const dates = (onDate: (key: string) => void): NonNullable<Parameters<PagePicker['open']>[3]>['dates'] => ({
       label: 'Date',
       rows: (query) => query.startsWith('to')
-        ? [{ key: '2026-12-12', label: 'Today', detail: 'December 12, 2026' }, { key: '2026-12-13', label: 'Tomorrow', detail: 'December 13, 2026' }]
+        ? [{ key: '2026-12-12', label: 'Today', detail: 'December 12, 2026' }, { key: '2026-12-13', label: 'Tomorrow' }]
         : [],
       onPick: onDate,
     });
@@ -835,7 +835,7 @@ describe('PagePicker sections', () => {
       picker.setResults([{ pageId: 'p1', title: 'Topics' }]);
 
       expect(document.querySelector('[data-blok-page-picker-section="date"]')?.textContent).toBe('Date');
-      expect(rows().map((row) => row.textContent)).toEqual(['TodayDecember 12, 2026', 'TomorrowDecember 13, 2026', 'Topics']);
+      expect(rows().map((row) => row.textContent)).toEqual(['Today—December 12, 2026', 'Tomorrow', 'Topics']);
       expect(rows()[0]?.getAttribute('aria-selected')).toBe('true');
 
       picker.handleKeydown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
@@ -843,6 +843,16 @@ describe('PagePicker sections', () => {
       expect(onDate).toHaveBeenCalledExactlyOnceWith('2026-12-12');
       expect(onPick).not.toHaveBeenCalled();
       expect(picker.opened).toBe(false);
+    });
+
+    it('names the active day for the "@" pill', () => {
+      const onActiveTitle = vi.fn<(title: string | null) => void>();
+
+      picker.open('to', anchor, onPick, { dates: dates(vi.fn()), onActiveTitle });
+      picker.startSearch('to');
+      picker.setResults([]);
+
+      expect(onActiveTitle).toHaveBeenLastCalledWith('Today');
     });
 
     it('does not say nothing found while a day matches', () => {

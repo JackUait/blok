@@ -250,7 +250,13 @@ describe('PageReferenceTrigger', () => {
 
       trigger.handleKeydown(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
 
-      expect(block.currentInput?.innerHTML).toBe('Due <time data-blok-date="2026-12-12">December 12, 2026</time>');
+      expect(block.currentInput?.innerHTML).toBe('Due <time data-blok-date="2026-12-12">December 12, 2026</time>&nbsp;');
+
+      const caret = window.getSelection()?.getRangeAt(0);
+
+      expect(caret?.collapsed).toBe(true);
+      expect(caret?.startContainer.textContent).toBe('\u00a0');
+      expect(caret?.startOffset).toBe(1);
       expect(block.dispatchChange).toHaveBeenCalledOnce();
       expect(trigger.opened).toBe(false);
     });
@@ -263,8 +269,19 @@ describe('PageReferenceTrigger', () => {
       await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
 
       expect(trigger.opened).toBe(true);
-      expect(Array.from(document.querySelectorAll('[role="option"]')).map((row) => row.textContent)).toEqual(['TomorrowDecember 13, 2026']);
+      expect(Array.from(document.querySelectorAll('[role="option"]')).map((row) => row.textContent)).toEqual(['Tomorrow—December 13, 2026']);
       expect(popovers.at(-1)?.nothingFound).toBe(false);
+    });
+
+    it('offers today without its date for a bare "@"', async () => {
+      const { block, modules } = setup('@');
+      const trigger = new PageReferenceTrigger({ ...modules, Tools: { blockTools: new Map() } } as unknown as BlokModules);
+
+      current = trigger;
+      await trigger.handleInput(inputEvent(block.currentInput as HTMLElement));
+
+      expect(trigger.opened).toBe(true);
+      expect(Array.from(document.querySelectorAll('[role="option"]')).map((row) => row.textContent)).toEqual(['Today']);
     });
   });
 

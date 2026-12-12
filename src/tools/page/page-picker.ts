@@ -60,11 +60,11 @@ export interface PagePickerNewPage {
   onPageIn: (query: string) => void;
 }
 
-/** A day the Date section offers: `label` on the left, `detail` dimmed after it. */
+/** A day the Date section offers: `label` on the left, then a dash and `detail`, dimmed. */
 export interface PagePickerDate {
   key: string;
   label: string;
-  detail: string;
+  detail?: string;
 }
 
 /** Options for {@link PagePicker.open}. */
@@ -126,7 +126,7 @@ interface Entry {
   key: string;
   element: HTMLElement;
   run: () => Promise<void> | void;
-  /** Set on page rows only. */
+  /** Set on page and date rows: the "@" pill shows it. */
   title?: string;
   /** Set on tree rows that can open. */
   treePageId?: string;
@@ -683,14 +683,20 @@ export class PagePicker {
     rows.push(this.buildHeader('date', dates.label));
     days.forEach((day) => {
       const element = this.buildActionOption('page-picker-date', IconCalendar20, day.label);
-      const detail = document.createElement('span');
+      if (day.detail !== undefined) {
+        const dash = document.createElement('span');
+        const detail = document.createElement('span');
 
-      detail.className = 'ms-1.5 text-text-secondary';
-      detail.textContent = day.detail;
-      element.querySelector('[data-blok-page-picker-line]')?.append(detail);
+        dash.className = 'mx-1.5 text-[color:var(--blok-text-tertiary)]';
+        dash.textContent = '—';
+        detail.className = 'text-text-secondary';
+        detail.textContent = day.detail;
+        element.querySelector('[data-blok-page-picker-line]')?.append(dash, detail);
+      }
       add({
         key: `date:${day.key}`,
         element,
+        title: day.label,
         run: () => {
           // A pick is not a close: onClose stays silent.
           this.onClose = null;

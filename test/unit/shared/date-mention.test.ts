@@ -80,18 +80,38 @@ describe('date mention labels', () => {
     expect(shownDateLabel('2026-12-12', now, 'ru')).toBe('Сегодня');
   });
 
+  it('names the days of this week and the weeks around it as Notion does', () => {
+    // Sunday, December 13, 2026: Notion showed "Next Sunday" for the 20th and "Next Friday" for the 18th.
+    const sunday = new Date(2026, 11, 13, 10, 0);
+    const t = (key: string): string => ({
+      'tools.database.dateRelative.nextSunday': 'Next Sunday',
+      'tools.database.dateRelative.nextFriday': 'Next Friday',
+      'tools.database.dateRelative.lastSunday': 'Last Sunday',
+    })[key] ?? key;
+
+    expect(shownDateLabel('2026-12-20', sunday, 'en', t)).toBe('Next Sunday');
+    expect(shownDateLabel('2026-12-18', sunday, 'en', t)).toBe('Next Friday');
+    expect(shownDateLabel('2026-12-10', sunday, 'en', t)).toBe('Thursday');
+    expect(shownDateLabel('2026-12-06', sunday, 'en', t)).toBe('Last Sunday');
+    expect(shownDateLabel('2026-12-25', sunday, 'en', t)).toBe('December 25, 2026');
+  });
+
   it('names other days by their full date', () => {
     expect(shownDateLabel('2026-12-25', now, 'en')).toBe('December 25, 2026');
     expect(shownDateLabel('2026-12-25', now, 'ru')).toBe('25 декабря 2026 г.');
   });
 
-  it('matches a typed word to today, tomorrow or yesterday', () => {
+  it('matches a typed word to the one best day: today, tomorrow or yesterday', () => {
     expect(matchDateQuery('today', now, 'en')).toEqual(['2026-12-12']);
-    expect(matchDateQuery('To', now, 'en')).toEqual(['2026-12-12', '2026-12-13']);
+    expect(matchDateQuery('To', now, 'en')).toEqual(['2026-12-12']);
+    expect(matchDateQuery('tom', now, 'en')).toEqual(['2026-12-13']);
     expect(matchDateQuery('yest', now, 'en')).toEqual(['2026-12-11']);
     expect(matchDateQuery('сег', now, 'ru')).toEqual(['2026-12-12']);
     expect(matchDateQuery('today', now, 'ru')).toEqual(['2026-12-12']);
     expect(matchDateQuery('roadmap', now, 'en')).toEqual([]);
-    expect(matchDateQuery('', now, 'en')).toEqual([]);
+  });
+
+  it('offers today for a bare "@", as Notion does', () => {
+    expect(matchDateQuery('', now, 'en')).toEqual(['2026-12-12']);
   });
 });

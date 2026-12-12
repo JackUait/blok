@@ -35,7 +35,7 @@ export class DateMentions extends Module {
     for (const chip of wrapper.querySelectorAll<HTMLElement>(`time[${DATE_MENTION_ATTR}]`)) {
       // A nested editor paints its own.
       if (chip.closest(`[${DATA_ATTR.editor}]`) === wrapper) {
-        this.paint(chip, shownDateLabel(chip.getAttribute(DATE_MENTION_ATTR) ?? '', now, locale));
+        this.paint(chip, shownDateLabel(chip.getAttribute(DATE_MENTION_ATTR) ?? '', now, locale, this.Blok.I18n.t.bind(this.Blok.I18n)));
       }
     }
   }

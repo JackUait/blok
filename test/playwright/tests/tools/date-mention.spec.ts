@@ -41,10 +41,12 @@ test.describe('date mention', () => {
 
     await expect(chip).toHaveText('Today');
     await expect(chip).toHaveAttribute('contenteditable', 'false');
+    // Notion draws a dimmed "@" before the label; it is never saved.
+    expect(await chip.evaluate((element) => getComputedStyle(element, '::before').content)).toBe('"@"');
     await expect(page.getByRole('listbox')).toHaveCount(0);
 
-    // Typing goes after the chip, not into it.
-    await page.keyboard.type(' ok');
+    // Enter leaves a space after the chip, as Notion does; typing goes after it.
+    await page.keyboard.type('ok');
     await expect(paragraph).toHaveText('Due Today ok');
 
     const saved = await saveRaw(page);
@@ -53,7 +55,7 @@ test.describe('date mention', () => {
     expect(JSON.stringify(saved)).not.toContain('>Today<');
 
     // Backspace after the chip removes it whole.
-    for (const _ of ' ok') {
+    for (const _ of 'ok ') {
       await page.keyboard.press('Backspace');
     }
     await page.keyboard.press('Backspace');
@@ -61,7 +63,16 @@ test.describe('date mention', () => {
     await expect(paragraph).toHaveText('Due ');
   });
 
-  test('"@" alone with no page search keeps the text literal', async ({ page }) => {
+  test('a bare "@" offers Today', async ({ page }) => {
+    const paragraph = page.locator('[data-blok-element-content] [contenteditable="true"]').first();
+
+    await paragraph.click();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' @');
+    await expect(page.getByRole('option')).toHaveText(['Today']);
+  });
+
+  test('"@" with no matching day and no page search keeps the text literal', async ({ page }) => {
     const paragraph = page.locator('[data-blok-element-content] [contenteditable="true"]').first();
 
     await paragraph.click();

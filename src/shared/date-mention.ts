@@ -1,4 +1,6 @@
 import type { TagConfig } from '../../types/configs/sanitizer-config';
+import type { I18n } from '../../types';
+import { relativeDay } from './relative-day';
 
 /** Holds the day as `YYYY-MM-DD`. The text is derived from it on save. */
 export const DATE_MENTION_ATTR = 'data-blok-date';
@@ -87,46 +89,45 @@ const capitalize = (text: string, locale: string): string =>
   text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 
 /** "today", "tomorrow", "yesterday" in `locale`, from the runtime's own data. */
-const relativeDay = (offset: -1 | 0 | 1, locale: string): string =>
+const nearDayName = (offset: -1 | 0 | 1, locale: string): string =>
   capitalize(new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(offset, 'day'), locale);
 
 /**
- * What the editor shows for a date: Today, Tomorrow or Yesterday, else the full date.
+ * What the editor shows for a date, as Notion's relative format: Today,
+ * Tomorrow, Yesterday, a weekday this week, Last or Next <weekday> around it,
+ * else the full date.
  * @param key - `YYYY-MM-DD`
  * @param now - the reader's current moment
  * @param locale - the reader's language
+ * @param t - translates the Last/Next weekday keys; without it those weeks show the full date
  */
-export const shownDateLabel = (key: string, now: Date, locale: string): string => {
+export const shownDateLabel = (key: string, now: Date, locale: string, t?: I18n['t']): string => {
   const date = parseDateKey(key);
 
   if (date === null) {
     return key;
   }
-  const offset = dayOffset(date, now);
 
-  if (offset === -1 || offset === 0 || offset === 1) {
-    return relativeDay(offset, locale);
-  }
-
-  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+  return relativeDay(dayOffset(date, now), date, now, locale, t === undefined ? undefined : { t })
+    ?? new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
 };
 
 const NEAR_DAYS = [0, 1, -1] as const;
 
 /**
- * Days whose relative name starts with `query`, in `locale` or in English.
+ * The one day `query` names, as Notion offers it: today for a bare "@", else
+ * the first of today, tomorrow, yesterday whose name, in `locale` or English,
+ * starts with the query.
  * @param query - the text typed after "@"
  * @param now - the current moment
  * @param locale - the editor's language
  */
 export const matchDateQuery = (query: string, now: Date, locale: string): string[] => {
   const typed = query.trim().toLocaleLowerCase(locale);
+  const offset = NEAR_DAYS.find((near) =>
+    [locale, 'en'].some((language) => nearDayName(near, language).toLocaleLowerCase(language).startsWith(typed)));
 
-  if (typed === '') {
-    return [];
-  }
-
-  return NEAR_DAYS
-    .filter((offset) => [locale, 'en'].some((language) => relativeDay(offset, language).toLocaleLowerCase(language).startsWith(typed)))
-    .map((offset) => localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)));
+  return offset === undefined
+    ? []
+    : [localDateKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))];
 };

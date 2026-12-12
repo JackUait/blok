@@ -265,7 +265,7 @@ export class PageReferenceTrigger extends BlockEventComposer {
     this.resultUnsubscribers = [];
   }
 
-  /** Days whose name starts with the query: Today, Tomorrow, Yesterday. */
+  /** The day the query names: Today, Tomorrow or Yesterday. A bare "@" shows Today without its date, as Notion does. */
   private dateRows(query: string): PagePickerDate[] {
     const now = new Date();
     const locale = this.Blok.I18n.getLocale();
@@ -273,8 +273,8 @@ export class PageReferenceTrigger extends BlockEventComposer {
 
     return matchDateQuery(query, now, locale).map((key) => ({
       key,
-      label: shownDateLabel(key, now, locale),
-      detail: format.format(parseDateKey(key) ?? now),
+      label: shownDateLabel(key, now, locale, this.Blok.I18n.t.bind(this.Blok.I18n)),
+      detail: query.trim() === '' ? undefined : format.format(parseDateKey(key) ?? now),
     }));
   }
 
@@ -288,7 +288,8 @@ export class PageReferenceTrigger extends BlockEventComposer {
 
     chip.setAttribute(DATE_MENTION_ATTR, key);
     chip.textContent = storedDateLabel(key) ?? key;
-    this.insertInline(active, chip);
+    // Non-breaking, as the browser types it: a plain space at the line's end collapses and the next key eats it.
+    this.insertInline(active, chip, '\u00a0');
   }
 
   private get pageConfig(): PageConfig | undefined {
@@ -502,7 +503,8 @@ export class PageReferenceTrigger extends BlockEventComposer {
   }
 
   /** Replaces "@query" with `node`, puts the caret after it and closes the menu. */
-  private insertInline(active: ActiveQuery, node: HTMLElement): void {
+  /** @param trailing - text put after `node`, with the caret after it */
+  private insertInline(active: ActiveQuery, node: HTMLElement, trailing = ''): void {
     const { input, block, start, end } = active;
     const selection = window.getSelection();
 
@@ -532,7 +534,14 @@ export class PageReferenceTrigger extends BlockEventComposer {
 
     const after = document.createRange();
 
-    after.setStartAfter(node);
+    if (trailing === '') {
+      after.setStartAfter(node);
+    } else {
+      const text = document.createTextNode(trailing);
+
+      node.after(text);
+      after.setStart(text, text.length);
+    }
     after.collapse(true);
     selection.removeAllRanges();
     selection.addRange(after);

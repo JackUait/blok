@@ -831,15 +831,65 @@ describe('Toolbox — surviving-mutant coverage', () => {
       expect(api.startBlockMutationWatching).not.toHaveBeenCalled();
     });
 
-    it('resets the popover filter to the empty query on close', () => {
-      const { block } = createBlock({ text: 'x' });
-      const { toolbox } = buildToolbox({ block });
+    // The closed card is still styled (max-height 0): restoring its rows in
+    // the key event restyles them there.
+    it('resets the popover filter after close, once the page is idle', () => {
+      vi.useFakeTimers();
+      try {
+        const { block } = createBlock({ text: 'x' });
+        const { toolbox } = buildToolbox({ block });
 
-      toolbox.open();
-      popoverSpies.filterItems.mockClear();
-      toolbox.close();
+        toolbox.open();
+        popoverSpies.filterItems.mockClear();
+        toolbox.close();
 
-      expect(popoverSpies.filterItems).toHaveBeenCalledWith('');
+        expect(popoverSpies.filterItems).not.toHaveBeenCalled();
+        vi.runAllTimers();
+        expect(popoverSpies.filterItems).toHaveBeenCalledTimes(1);
+        expect(popoverSpies.filterItems).toHaveBeenCalledWith('');
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('an open before the idle reset shows the menu unfiltered', () => {
+      vi.useFakeTimers();
+      try {
+        const { block } = createBlock({ text: 'x' });
+        const { toolbox } = buildToolbox({ block });
+
+        toolbox.open();
+        toolbox.close();
+        popoverSpies.filterItems.mockClear();
+        popoverSpies.show.mockClear();
+        toolbox.open();
+
+        expect(popoverSpies.filterItems).toHaveBeenCalledWith('');
+        expect(popoverSpies.filterItems.mock.invocationCallOrder[0]).toBeLessThan(popoverSpies.show.mock.invocationCallOrder[0]);
+        popoverSpies.filterItems.mockClear();
+        vi.runAllTimers();
+        expect(popoverSpies.filterItems).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('drops the pending filter reset on destroy', () => {
+      vi.useFakeTimers();
+      try {
+        const { block } = createBlock({ text: 'x' });
+        const { toolbox } = buildToolbox({ block });
+
+        toolbox.open();
+        toolbox.close();
+        toolbox.destroy();
+        popoverSpies.filterItems.mockClear();
+        vi.runAllTimers();
+
+        expect(popoverSpies.filterItems).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('detaches the block input listener on close', () => {
@@ -2177,14 +2227,16 @@ describe('Toolbox — surviving-mutant coverage', () => {
       const result = typeInto('/ ');
 
       expect(result.hides).toBe(1);
-      expect(result.filterQueries).toStrictEqual(['']);
+      // Never filters by the space; the closed menu resets when idle.
+      expect(result.filterQueries).toStrictEqual([]);
     });
 
     it('cancels the menu when a non-breaking space follows the slash', () => {
       const result = typeInto('/\u00a0');
 
       expect(result.hides).toBe(1);
-      expect(result.filterQueries).toStrictEqual(['']);
+      // Never filters by the space; the closed menu resets when idle.
+      expect(result.filterQueries).toStrictEqual([]);
     });
 
     it('keeps filtering when a real character follows the slash', () => {

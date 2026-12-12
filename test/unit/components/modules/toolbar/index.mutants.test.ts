@@ -1772,6 +1772,26 @@ describe('Toolbar toolbox events', () => {
     expect(h.positioner.repositionToolbar).toHaveBeenCalledTimes(2);
   });
 
+  // Closing a filtered toolbox restores the block's text, which fires
+  // BlockChanged in the same key event; reading geometry there forces a style pass.
+  it('a block change after the toolbox closed leaves the placement to the frame already queued', async () => {
+    const frames = holdFrames();
+    const h = createToolbar({ bareNodes: true });
+    const tb = await drawAndGetToolbox(h);
+    const block = makeBlock({ id: 'a' });
+
+    h.intern.nodes.wrapper?.classList.add('tb-opened');
+    h.intern.hoveredBlock = block;
+    enableBindings(h);
+
+    tb.emit('toolbox-closed');
+    emitBlockChanged(h, 'a');
+
+    expect(h.positioner.repositionToolbar).not.toHaveBeenCalled();
+    frames.run();
+    expect(h.positioner.repositionToolbar).toHaveBeenCalledTimes(1);
+  });
+
   it('toolbox opened and closed in one frame place the toolbar once', async () => {
     const frames = holdFrames();
     const h = createToolbar({ bareNodes: true });

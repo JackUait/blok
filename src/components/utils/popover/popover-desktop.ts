@@ -2806,9 +2806,14 @@ export class PopoverDesktop extends PopoverAbstract {
   }): void => {
     const isEmptyQuery = data.query === '';
     const changes = this.watchMenuChanges();
+    // A closed menu (the toolbox clears its filter after hiding) has no hover
+    // to guard, and show() measures its thumb again.
+    const isOpen = this.nodes.popover.hasAttribute(DATA_ATTR.popoverOpened);
 
     // Filtering slides rows under a resting pointer; that hover is not the user's.
-    this.armSuppressSyncHover();
+    if (isOpen) {
+      this.armSuppressSyncHover();
+    }
     this.isSearching = !isEmptyQuery;
     if (!isEmptyQuery && this.footerAction === null) {
       // The "Nothing found" drawing is styled by it; most searches never need it, so not on open.
@@ -2934,13 +2939,16 @@ export class PopoverDesktop extends PopoverAbstract {
 
     if (menuChanged) {
       this._size = undefined;
-      // Filtering changes the list height, hence whether/where the thumb sits.
+    }
+
+    // Filtering changes the list height, hence whether/where the thumb sits.
+    if (menuChanged && isOpen) {
       this.updateScrollbar();
     }
 
     // Recalculate position since popover height may have changed (trigger-based popovers only;
     // non-trigger popovers use CSS variable positioning that doesn't need pixel recalculation)
-    if (menuChanged && this.trigger && this.nodes.popover.hasAttribute(DATA_ATTR.popoverOpened)) {
+    if (menuChanged && this.trigger && isOpen) {
       const { top, left, openTop, openLeft } = this.calculatePosition();
 
       this.nodes.popover.style.top = `${top}px`;

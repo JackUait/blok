@@ -2055,6 +2055,12 @@ export class Toolbar extends Module<ToolbarNodes> {
       return;
     }
 
+    // A frame already queued (the toolbox just closed) places it before paint;
+    // reading geometry here would force the close's style pass in the key event.
+    if (this.repositionFrame !== null) {
+      return;
+    }
+
     this.repositionToolbar();
   };
 

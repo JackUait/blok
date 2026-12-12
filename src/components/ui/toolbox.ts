@@ -489,6 +489,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   public destroy(): void {
     super.destroy();
     this.pickAbort?.abort();
+    this.filterResetHandle?.cancel();
+    this.filterResetHandle = null;
 
     if (this.nodes && this.nodes.toolbox) {
       this.nodes.toolbox.remove();
@@ -518,6 +520,8 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     if (this.isEmpty) {
       return;
     }
+
+    this.flushFilterReset();
 
     const currentBlock = this.api.blocks.getBlockByIndex(this.api.blocks.getCurrentBlockIndex());
 
@@ -627,7 +631,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       this.restrictedToolNames = [];
     }
 
-    this.stopListeningToBlockInput();
+    this.stopListeningToBlockInput({ deferFilterReset: true });
     this.popover?.hide();
 
     /**
@@ -811,7 +815,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       this.restrictedToolNames = [];
     }
 
-    this.stopListeningToBlockInput();
+    this.stopListeningToBlockInput({ deferFilterReset: true });
     this.opened = false;
     this.emit(ToolboxEvent.Closed);
   };
@@ -1863,8 +1867,12 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
 
   /**
    * Stops listening to block input events and resets the filter.
+   * @param options - deferFilterReset: for a closing menu, reset the filter
+   *   when the page is idle or at the next open, whichever comes first. The
+   *   closed card is still styled and laid out (max-height 0), so restoring
+   *   the rows in the key event restyles them there.
    */
-  private stopListeningToBlockInput(): void {
+  private stopListeningToBlockInput({ deferFilterReset = false } = {}): void {
     if (this.currentBlockForSearch !== null) {
       this.listeners.off(this.currentBlockForSearch, 'input', this.handleBlockInput);
       this.unwrapSlashPill();
@@ -1878,6 +1886,50 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     }
 
     this.slashQuerySpan = null;
+
+    if (deferFilterReset) {
+      this.scheduleFilterReset();
+
+      return;
+    }
+    this.flushFilterReset();
+    this.popover?.filterItems('');
+  }
+
+  /** Pending idle callback from {@link scheduleFilterReset}. */
+  private filterResetHandle: { cancel: () => void } | null = null;
+
+  private scheduleFilterReset(): void {
+    if (this.filterResetHandle !== null) {
+      return;
+    }
+
+    const run = (): void => {
+      this.filterResetHandle = null;
+      this.popover?.filterItems('');
+    };
+
+    // jsdom has no requestIdleCallback.
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run);
+
+      this.filterResetHandle = { cancel: () => window.cancelIdleCallback(id) };
+
+      return;
+    }
+
+    const id = window.setTimeout(run, 0);
+
+    this.filterResetHandle = { cancel: () => window.clearTimeout(id) };
+  }
+
+  /** Runs a pending filter reset now, so an opening menu starts unfiltered. */
+  private flushFilterReset(): void {
+    if (this.filterResetHandle === null) {
+      return;
+    }
+    this.filterResetHandle.cancel();
+    this.filterResetHandle = null;
     this.popover?.filterItems('');
   }
 

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 
 import type { Blok } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
-import { countStyled } from '../helpers/style-trace';
+import { countStyled, STYLE_MARK_END, STYLE_MARK_START } from '../helpers/style-trace';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 
@@ -108,6 +108,48 @@ test.describe('"/" menu restyle', () => {
 
     // Rows changing visibility and the size clone each cost about one pass.
     expect(styled).toBeLessThan(pass * 2.5);
+  });
+
+  test('Escape on a filtered menu restyles well under one menu pass', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+
+    const unfiltered = await page.locator(`${TOOLBOX_SELECTOR} [role="option"]:visible`).count();
+
+    await page.keyboard.type('he');
+    await settle(page);
+
+    const pass = await fullPass(page);
+
+    // Count from the key to the end of the frame it paints. The menu clears
+    // its filter later, when the page is idle.
+    await page.evaluate((end) => {
+      document.addEventListener('keydown', () => {
+        requestAnimationFrame(() => {
+          const channel = new MessageChannel();
+
+          channel.port1.onmessage = () => console.timeStamp(end);
+          channel.port2.postMessage(null);
+        });
+      }, { capture: true, once: true });
+    }, STYLE_MARK_END);
+    const styled = await countStyled(page, async () => {
+      await page.evaluate((start) => console.timeStamp(start), STYLE_MARK_START);
+      await page.keyboard.press('Escape');
+      await settle(page);
+    }, { marked: true });
+
+    // Clearing the filter on a closing menu measured its thumb and its size.
+    expect(styled).toBeLessThan(pass * 0.5);
+
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('Backspace');
+    await settle(page);
+    await openMenu(page);
+
+    expect(await page.locator(`${TOOLBOX_SELECTOR} [role="option"]:visible`).count()).toBe(unfiltered);
   });
 
   test('the first open of a page restyles the menu at most twice', async ({ page }) => {

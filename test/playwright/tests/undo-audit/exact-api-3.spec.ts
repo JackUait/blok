@@ -9,7 +9,6 @@ import { gotoCollabPage, mountCollabEditor, seedDocument, savedBlocks } from '..
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "API-90 useBlocks.remove of a tab, then undo, shows the same tab again (tab)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

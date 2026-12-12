@@ -11,7 +11,6 @@ import {
 const OPEN_DEFECTS = new Set<string>([
   "API-41 renderFromHTML is one undo step back to the old document",
   "API-53 title.set record:false drops older recorded title steps; the rest still undo exactly",
-  "API-60 agent block.delete box (tab)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);

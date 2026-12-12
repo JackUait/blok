@@ -7,7 +7,6 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact, type ExactSnapsho
 const OPEN_DEFECTS = new Set<string>([
   "API-41 renderFromHTML is one undo step back to the old document (Chromium)",
   "API-53 an untitled page: undo walks past a host title back to no title (Chromium)",
-  "API-60 agent block.delete of the shown tab: undo shows it again (Chromium)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

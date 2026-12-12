@@ -10,7 +10,6 @@ const OPEN_DEFECTS = new Set<string>([
   "CLIP-88 hovering a closed toggle spring-loads it open, then the drop lands inside (toggle)",
   "CLIP-89 drag a list item one level in under the item above (list-nested)",
   "CLIP-89 drag a nested list item out to the root (top)",
-  "CLIP-92 drag a tabs block with its tabs below a root paragraph (tab)",
 ]);
 // Not undo defects: the gesture changes nothing on current main. A list item
 // dropped one step in inside a toggle stays put, and a press on selected text

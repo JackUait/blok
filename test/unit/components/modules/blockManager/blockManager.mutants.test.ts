@@ -273,6 +273,7 @@ const createHarness = (options: HarnessOptions): Harness => {
     }),
     updateBlockIndentation: vi.fn(),
     getBlockDepth: vi.fn(() => 0),
+    reindentSubtree: vi.fn(),
     ...options.hierarchy,
   };
   const eventBinder = {
@@ -2018,6 +2019,17 @@ describe('BlockManager.indentation, history replay, teardown and binding', () =>
     expect(harness.yjsSync.placeFromDocument).toHaveBeenCalledWith(block, null);
     expect(harness.hierarchy.setBlockParent).not.toHaveBeenCalled();
     expect(block.call).toHaveBeenCalledWith(expect.anything(), { fromIndex: 0, toIndex: 0, structural: true });
+  });
+
+  it('re-runs the subtree hooks after the replayed block\'s own MOVED', () => {
+    const block = createBlockStub({ id: 'moved', parentId: 'p1' });
+    const harness = createHarness({ blocks: [block], yjsSync: { placeFromDocument: vi.fn((): boolean => true) } });
+
+    harness.blockManager.reparentFromHistoryReplay(block, null);
+
+    expect(harness.hierarchy.reindentSubtree).toHaveBeenCalledWith(block);
+    expect(vi.mocked(harness.hierarchy.reindentSubtree).mock.invocationCallOrder[0])
+      .toBeGreaterThan(vi.mocked(block.call).mock.invocationCallOrder[0]);
   });
 
   it('tears down shortcuts, sync and every block', async () => {

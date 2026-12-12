@@ -14,20 +14,6 @@ import {
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
   "GAP-12 database.moveRowTo (toggle)",
-  "GAP-20 convert to header (header-toggle-collapsed)",
-  "GAP-20 convert to header (toggle-collapsed)",
-  "GAP-20 convert to list (header-toggle-collapsed)",
-  "GAP-20 convert to list (toggle-collapsed)",
-  "GAP-20 convert to quote (header-toggle-collapsed)",
-  "GAP-20 convert to quote (toggle-collapsed)",
-  "GAP-20 splitBlock (header-toggle-collapsed)",
-  "GAP-20 splitBlock (toggle-collapsed)",
-  "GAP-20 update text (header-toggle-collapsed)",
-  "GAP-20 update text (toggle-collapsed)",
-  "GAP-20 update tunes (header-toggle-collapsed)",
-  "GAP-20 update tunes (toggle-collapsed)",
-  "GAP-38 update hidden child (header-toggle-collapsed)",
-  "GAP-38 update hidden child (toggle-collapsed)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);

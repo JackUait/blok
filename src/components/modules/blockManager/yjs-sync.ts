@@ -1670,6 +1670,8 @@ export class BlockYjsSync {
     if (hidByClosedToggle) {
       this.reshowChildren(newBlock);
     }
+    // The fresh holder lacks the class a collapsed parent hid the old one with.
+    hideUnderCollapsedParent(newBlock, id => this.repository.getBlockById(id));
     this.announceReplay(
       newBlock,
       record.data,

@@ -6,7 +6,6 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact, type ExactSnapsho
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "GAP-12 agent moveRowTo inside a toggle: redo keeps the slot depth (toggle)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

@@ -1045,7 +1045,11 @@ export class BlockHierarchy {
         return 0;
       }
 
-      return ancestor.holder.contains(block.holder) ? between : walk(ancestor.parentId, between + 1);
+      // A table or database pools its children in its own holder, but may do it
+      // after this runs (a moved row is adopted in a microtask).
+      const encloses = ancestor.holder.contains(block.holder) || SELF_PLACING_PARENTS.has(ancestor.name);
+
+      return encloses ? between : walk(ancestor.parentId, between + 1);
     };
 
     return walk(block.parentId, 0);

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { filterMoveTargets, listMoveTargets, type MoveToBlock } from '../../../../../src/components/modules/toolbar/move-to';
+import { filterMoveTargets, hasMoveTarget, listMoveTargets, type MoveToBlock } from '../../../../../src/components/modules/toolbar/move-to';
 
 const block = (id: string, name: string, parentId: string | null, data: Record<string, unknown> = {}, lastEditedAt?: number): MoveToBlock =>
   ({ id, name, parentId, preservedData: data, lastEditedAt });
@@ -85,5 +85,33 @@ describe('filterMoveTargets', () => {
     expect(filterMoveTargets(targets, 'MAP', 'Untitled').map((target) => target.pageId)).toEqual(['a']);
     expect(filterMoveTargets(targets, 'untit', 'Untitled').map((target) => target.pageId)).toEqual(['c']);
     expect(filterMoveTargets(targets, '  ', 'Untitled')).toHaveLength(3);
+  });
+});
+
+describe('hasMoveTarget', () => {
+  const source = block('p', 'paragraph', null);
+  const rows = ['r1', 'r2', 'r3'].map((id) => block(id, 'database-row', 'db', { title: id, properties: {} }));
+
+  it('stops at the first page that can take the blocks', () => {
+    const canMoveInto = vi.fn((): boolean => true);
+
+    expect(hasMoveTarget([source, DATABASE, ...rows], [source], { canMoveInto, isReadOnly: () => false })).toBe(true);
+    expect(canMoveInto).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers whether listMoveTargets would offer any page', () => {
+    const cases: Array<{ blocks: MoveToBlock[]; roots: MoveToBlock[]; rules: Parameters<typeof listMoveTargets>[2] }> = [
+      { blocks: [source, DATABASE, ...rows], roots: [source], rules: allowAll },
+      { blocks: [source, DATABASE], roots: [source], rules: allowAll },
+      { blocks: [source, DATABASE, block('r1', 'database-row', 'db', { pageId: 'page-9' })], roots: [source], rules: allowAll },
+      { blocks: [DATABASE, rows[0], block('c', 'paragraph', 'r1')], roots: [block('c', 'paragraph', 'r1')], rules: allowAll },
+      { blocks: [source, DATABASE, ...rows], roots: [source], rules: { canMoveInto: (_roots, rowId) => rowId === 'r3', isReadOnly: () => false } },
+      { blocks: [source, DATABASE, ...rows], roots: [source], rules: { canMoveInto: () => true, isReadOnly: () => true } },
+      { blocks: [source, DATABASE, ...rows], roots: [source], rules: { canMoveInto: () => false, isReadOnly: () => false } },
+    ];
+
+    cases.forEach(({ blocks, roots, rules }) => {
+      expect(hasMoveTarget(blocks, roots, rules)).toBe(listMoveTargets(blocks, roots, rules).length > 0);
+    });
   });
 });

@@ -33,7 +33,7 @@ import { deleteWithTrashToast, showTrashToast } from '../../utils/trash-toast';
 import { askBeforeDelete } from '../../utils/delete-confirm';
 import { assertCanMoveAll, type BlockTree } from '../api/block-placement';
 import { PagePicker } from '../../../tools/page/page-picker';
-import { filterMoveTargets, listMoveTargets } from './move-to';
+import { filterMoveTargets, hasMoveTarget, listMoveTargets } from './move-to';
 
 import type { PopoverParams } from '@/types/utils/popover/popover';
 import { DATA_ATTR } from '../../constants';
@@ -1114,9 +1114,8 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
     };
     const rules = { canMoveInto, isReadOnly: (block: Block): boolean => isBlockReadOnly(block, tree.getBlockById) };
     const roots = [...sources].sort((left, right) => BlockManager.getBlockIndex(left) - BlockManager.getBlockIndex(right));
-    const targets = listMoveTargets(BlockManager.blocks, roots, rules);
 
-    if (targets.length === 0) {
+    if (!hasMoveTarget(tree.blocks, roots, rules)) {
       return null;
     }
 
@@ -1130,6 +1129,9 @@ export class BlockSettings extends Module<BlockSettingsNodes> {
       name: 'move-to',
       closeOnActivate: true,
       onActivate: () => {
+        // Built at the pick, not at open: each page costs a walk of the whole document.
+        const targets = listMoveTargets(tree.blocks, roots, rules);
+
         this.Blok.Toolbar.close();
         this.openMovePicker(rootIds, targets, anchor, rules);
       },

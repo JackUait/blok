@@ -249,9 +249,15 @@ export const assertCanMoveAll = (tree: BlockTree, blocks: Block[], target: MoveT
     getBlockById: id => byId.get(id),
   };
 
-  blocks.forEach(original => {
+  blocks.forEach((original, step) => {
     const block = byId.get(original.id) ?? original;
     const placement = resolveMoveTo(view, block, target);
+
+    // Nothing reads the order after the last move, and building it walks every block.
+    if (step === blocks.length - 1) {
+      return;
+    }
+
     const members = state.order.filter(candidate => candidate === block || isUnder(view, candidate, block.id));
     // Only the parent changes. The holder stays where it is, which the table
     // cell checks can bear: a moved block's cell blocks stay in its own table.

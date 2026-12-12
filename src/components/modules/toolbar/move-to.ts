@@ -35,6 +35,30 @@ const rowTitle = (row: MoveToBlock, database: MoveToBlock | undefined): string |
   return typeof value === 'string' ? value : undefined;
 };
 
+const isLocalRow = (block: MoveToBlock): boolean => {
+  if (block.name !== ROW) {
+    return false;
+  }
+  const { pageId } = block.preservedData;
+
+  return typeof pageId !== 'string' || pageId === '';
+};
+
+const canTake = <B extends MoveToBlock>(row: B, roots: readonly B[], rules: MoveToRules<B>): boolean =>
+  !rules.isReadOnly(row)
+  && !roots.every((root) => root.parentId === row.id)
+  && rules.canMoveInto(roots, row.id);
+
+/**
+ * Whether {@link listMoveTargets} would offer any page. Stops at the first
+ * one: each core check walks the whole document.
+ * @param blocks - every block, in document order
+ * @param roots - the blocks to move, without their descendants
+ * @param rules - core's placement and read-only checks
+ */
+export const hasMoveTarget = <B extends MoveToBlock>(blocks: readonly B[], roots: readonly B[], rules: MoveToRules<B>): boolean =>
+  blocks.some((block) => isLocalRow(block) && canTake(block, roots, rules));
+
 /**
  * The pages "Move to" can put `roots` in: database rows whose body is their
  * child blocks in this document. A row with a `pageId` keeps its body in
@@ -46,11 +70,7 @@ const rowTitle = (row: MoveToBlock, database: MoveToBlock | undefined): string |
  */
 export const listMoveTargets = <B extends MoveToBlock>(blocks: readonly B[], roots: readonly B[], rules: MoveToRules<B>): PageSearchResult[] => {
   const byId = new Map(blocks.map((block) => [block.id, block]));
-  const rows = blocks.filter((block) => {
-    const { pageId } = block.preservedData;
-
-    return block.name === ROW && (typeof pageId !== 'string' || pageId === '');
-  });
+  const rows = blocks.filter(isLocalRow);
   const rowIds = new Set(rows.map((row) => row.id));
   const recency = new Map<string, number>();
 
@@ -70,9 +90,7 @@ export const listMoveTargets = <B extends MoveToBlock>(blocks: readonly B[], roo
   });
 
   return rows
-    .filter((row) => !rules.isReadOnly(row)
-      && !roots.every((root) => root.parentId === row.id)
-      && rules.canMoveInto(roots, row.id))
+    .filter((row) => canTake(row, roots, rules))
     .map((row, index) => ({ row, index }))
     // Stable: equal recency keeps document order.
     .sort((left, right) => (recency.get(right.row.id) ?? 0) - (recency.get(left.row.id) ?? 0) || left.index - right.index)

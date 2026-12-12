@@ -35,10 +35,11 @@ describe('tabs open look', () => {
     expect(declaration(ruleBody('[data-blok-tabs-panels]'), 'background-color')).toBe('var(--blok-tabs-sheet)');
   });
 
-  // The first tab moved onto the card's edge; the text stayed where it was.
-  it('keeps the panel text inset clear of the card corner', () => {
+  // Card hairline + pill padding puts the first label's text here; the panel
+  // takes the paragraph's own inset back off so the text lines up.
+  it('starts the panel text where the first tab label starts', () => {
     expect(declaration(ruleBody('[data-blok-tabs-panels]'), 'padding-inline')).toBe(
-      'calc(var(--blok-radius-tabs) + var(--blok-tabs-neck-radius) + var(--blok-space-3) - var(--blok-tabs-paragraph-inset))'
+      'calc(var(--blok-space-3) - var(--blok-tabs-paragraph-inset))'
     );
   });
 

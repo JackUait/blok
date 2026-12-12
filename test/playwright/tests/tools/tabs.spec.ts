@@ -442,6 +442,38 @@ test.describe('Tabs tool', () => {
     });
   }
 
+  for (const direction of ['ltr', 'rtl'] as const) {
+    test(`${direction}: the panel text starts where the first tab's label starts`, async ({ page }) => {
+      // Latin text stays left-to-right inside an RTL editor, so RTL uses Hebrew.
+      const [title, body] = direction === 'rtl' ? ['אלפא', 'גוף אלפא'] : ['Alpha', 'Alpha body'];
+
+      await createBlok(page, [
+        { id: 'tabs1', type: 'tabs', data: {}, content: ['t1'] },
+        { id: 't1', type: 'tab', data: { title }, parent: 'tabs1', content: ['p1'] },
+        { id: 'p1', type: 'paragraph', data: { text: body }, parent: 't1' },
+      ], { i18n: { direction } });
+
+      const textEdge = (text: string): Promise<number> => page.evaluate(({ needle, dir }) => {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (node.textContent?.trim() === needle) {
+            const range = document.createRange();
+
+            range.selectNodeContents(node);
+            const box = range.getBoundingClientRect();
+
+            return dir === 'rtl' ? box.right : box.left;
+          }
+        }
+        throw new Error(`text "${needle}" not found`);
+      }, { needle: text, dir: direction });
+
+      await expect(page.getByText(body)).toBeVisible();
+      expect(Math.abs(await textEdge(body) - await textEdge(title))).toBeLessThan(0.5);
+    });
+  }
+
   test('a strip scrolled past the open first tab gives the card its round corner back', async ({ page }) => {
     const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 

@@ -1472,10 +1472,10 @@ export class DragController extends Module {
   }
 
   /**
-   * A list item dropped inside its own list parent, deeper than that parent's
-   * children, nests under the item above, as the same drop at the root does.
-   * Without this only the item's indent moves: the tree, and so the saved
-   * depth and undo, never see the change.
+   * A list item dropped inside its parent (a list, or a container such as a
+   * toggle), deeper than its own list depth, nests under the item above, as
+   * the same drop at the root does. Without this only the item's indent moves:
+   * the tree, and so the saved depth and undo, never see the change.
    * @param block - the dragged block
    * @param parentId - the parent the drop resolved to
    * @param dropDepth - the visual depth the drop indicator showed
@@ -1492,16 +1492,21 @@ export class DragController extends Module {
     reparentedListIds: Set<string>
   ): void {
     const { BlockManager } = this.Blok;
-    const parent = BlockManager.getBlockById(parentId);
 
-    if (block.name !== 'list' || parent?.name !== 'list' || block.parentId !== parentId) {
-      return;
-    }
-    if (dropDepth <= BlockManager.getBlockDepth(block)) {
+    if (block.name !== 'list' || block.parentId !== parentId) {
       return;
     }
 
-    const nestedParentId = this.resolveStructuralParentForDepth(block, dropDepth, movingIds);
+    // dropDepth counts list levels only. The block tree also counts the
+    // containers above the list (a toggle), so add those back.
+    const listDepth = this.listAncestorCount(block);
+
+    if (dropDepth <= listDepth) {
+      return;
+    }
+
+    const containerDepth = BlockManager.getBlockDepth(block) - listDepth;
+    const nestedParentId = this.resolveStructuralParentForDepth(block, dropDepth + containerDepth, movingIds);
 
     if (nestedParentId === null || nestedParentId === parentId) {
       return;
@@ -1511,6 +1516,20 @@ export class DragController extends Module {
     affectedParentIds.add(parentId);
     affectedParentIds.add(nestedParentId);
     reparentedListIds.add(block.id);
+  }
+
+  /**
+   * How many list items the block sits under, counting up to the first ancestor that is not a list.
+   * @param block - the block to measure
+   */
+  private listAncestorCount(block: Block, seen: Set<string> = new Set([block.id])): number {
+    const parent = block.parentId === null ? undefined : this.Blok.BlockManager.getBlockById(block.parentId);
+
+    if (parent?.name !== 'list' || seen.has(parent.id)) {
+      return 0;
+    }
+
+    return 1 + this.listAncestorCount(parent, seen.add(parent.id));
   }
 
   /**

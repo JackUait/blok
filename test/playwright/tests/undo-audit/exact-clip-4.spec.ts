@@ -6,14 +6,12 @@ import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
 ]);
-// Not undo defects: the gesture changes nothing on current main. A list item
-// dropped one step in inside a toggle stays put, and a press on selected text
-// starts a new selection instead of a native drag.
+// Not undo defects: the gesture changes nothing on current main. A press on
+// selected text starts a new selection instead of a native drag.
 const GESTURE_GAPS = new Set<string>([
   "CLIP-103 native drag of selected text into another block (table-cell)",
   "CLIP-103 native drag of selected text into another block (toggle)",
   "CLIP-103 native drag of selected text into another block (top)",
-  "CLIP-89 drag a list item to a new depth inside a toggle (toggle)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');
@@ -379,10 +377,12 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
       P('p-after', 'after'),
     ]);
     const { after } = await expectExactUndoE2E(page, async () => {
-      const a = await edgeOf(page, 'a', 'bottom');
+      // c is right below a, and c's holder covers a's bottom edge, so aim at
+      // a's lower half. Off a's left side zone (a column drop), any x nests.
+      const a = await at(page, 'a', 0.5, 0.5);
+      const cTop = (await page.locator('[data-blok-id="c"]').boundingBox())?.y ?? a.y;
 
-      // a sits one level in (the toggle); one more step nests c under it.
-      await drag(page, 'c', { x: await contentLeft(page) + Math.round(2.3 * INDENT_PER_LEVEL), y: a.y }, { hover: await at(page, 'c', 0.5, 0.5) });
+      await drag(page, 'c', { x: a.x, y: (a.y + cTop) / 2 }, { hover: await at(page, 'c', 0.5, 0.5) });
     });
 
     expect(parentOf(after.saved, 'c')).toBe('a');

@@ -19,8 +19,8 @@ const TOOLBOX_SELECTOR = '[data-blok-testid="toolbox-popover"]';
 const TOOLBOX_CARD_SELECTOR = `${TOOLBOX_SELECTOR} [data-blok-testid="popover-container"]`;
 
 /** An editor with every tool the bundle exports, so the menu is full size. */
-const createEditor = async (page: Page): Promise<void> => {
-  await page.evaluate(async ({ holder }) => {
+const createEditor = async (page: Page, extraBlocks: unknown[] = []): Promise<void> => {
+  await page.evaluate(async ({ holder, extra }) => {
     if (window.blokInstance) {
       await window.blokInstance.destroy?.();
       window.blokInstance = undefined;
@@ -36,11 +36,11 @@ const createEditor = async (page: Page): Promise<void> => {
     const tools = Object.fromEntries(Object.entries(exports)
       .filter(([, value]) => typeof value === 'function' && 'toolbox' in value)
       .map(([name, value]) => [name.charAt(0).toLowerCase() + name.slice(1), { class: value }]));
-    const blok = new window.Blok({ holder, tools, data: { blocks: [{ type: 'paragraph', data: { text: '' } }] } });
+    const blok = new window.Blok({ holder, tools, data: { blocks: [{ type: 'paragraph', data: { text: '' } }, ...extra] } });
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { holder: HOLDER_ID });
+  }, { holder: HOLDER_ID, extra: extraBlocks });
 };
 
 /** Waits two frames, so the style recalc a key scheduled has run. */
@@ -186,6 +186,33 @@ test.describe('"/" menu restyle', () => {
     // An inherited property flipped on the card, or a `data-state` rule with a
     // test id subject, restyles the whole menu.
     expect(styled).toBeLessThan(pass * 0.5);
+  });
+
+  test('Escape restyles only blocks that can show a placeholder', async ({ page }) => {
+    const escapeCost = async (extraBlocks: unknown[]): Promise<number> => {
+      await gotoTestPage(page);
+      await createEditor(page, extraBlocks);
+      await page.locator(PARAGRAPH_SELECTOR).first().click();
+      await openMenu(page);
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Backspace');
+      await settle(page);
+      await openMenu(page);
+
+      return countStyled(page, async () => {
+        await page.keyboard.press('Escape');
+        await settle(page);
+      });
+    };
+    const codeBlocks = Array.from({ length: 60 }, () => ({ type: 'code', data: { code: 'let a = 1;', language: 'javascript' } }));
+
+    const alone = await escapeCost([]);
+    const withCode = await escapeCost(codeBlocks);
+
+    // The toolbox-opened flag on the wrapper restyles every descendant that
+    // has the first attribute of the placeholder rules' last compound.
+    // Close-motion frames vary the count by a few dozen.
+    expect(withCode - alone).toBeLessThan(codeBlocks.length);
   });
 
   test('reopening restyles well under one menu pass', async ({ page }) => {

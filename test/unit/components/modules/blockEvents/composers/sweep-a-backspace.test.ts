@@ -451,28 +451,28 @@ describe('sweep A: Backspace at the start of a line', () => {
       expect(out.caret).toBe('h|Head');
     });
 
-    it('A-heading-collapsed-merge-up: a collapsed heading joins the line above; its children show under that line', async () => {
+    it('A-heading-collapsed-unfold: a collapsed heading after a line becomes a plain heading; its children show under it (lab 2 card 4)', async () => {
       const b = await boot([P('a', 'above'), heading('h', 'Head', ['k'], false), P('k', 'kid', 'h')]);
       const out = await backspaceUndoable(b, 'h');
 
-      expect(out.tree).toBe('a"aboveHead" k"kid"@a');
-      expect(out.caret).toBe('a|above');
+      expect(out.tree).toBe('a"above" h/header"Head" k"kid"@h');
+      expect(out.caret).toBe('h|');
     });
 
-    it('A-collapsed-heading-into-open-toggle-line: a collapsed heading after an open toggle joins its last line; the children show under that line', async () => {
+    it('A-collapsed-heading-after-open-toggle: a collapsed heading after an open toggle becomes a plain heading; its children show under it (lab 2 card 4)', async () => {
       const b = await boot([toggle('t', 'T', ['k'], true), P('k', 'kid', 't'), heading('h', 'Head', ['m'], false), P('m', 'milk', 'h')]);
       const out = await backspaceUndoable(b, 'h');
 
-      expect(out.tree).toBe('t/toggle"T"(O) k"kidHead"@t m"milk"@k');
-      expect(out.caret).toBe('k|kid');
+      expect(out.tree).toBe('t/toggle"T"(O) k"kid"@t h/header"Head" m"milk"@h');
+      expect(out.caret).toBe('h|');
     });
 
-    it('A-collapsed-heading-into-collapsed-toggle: a collapsed heading after a collapsed toggle joins its title; its children stay outside and show', async () => {
+    it('A-collapsed-heading-after-collapsed-toggle: a collapsed heading after a collapsed toggle becomes a plain heading; its children show under it (lab 2 card 4)', async () => {
       const b = await boot([toggle('t', 'T', ['k'], false), P('k', 'kid', 't'), heading('h', 'Head', ['m'], false), P('m', 'milk', 'h')]);
       const out = await backspaceUndoable(b, 'h');
 
-      expect(out.tree).toBe('t/toggle"THead"(C) k"kid"@t(H) m"milk"');
-      expect(out.caret).toBe('t|T');
+      expect(out.tree).toBe('t/toggle"T"(C) k"kid"@t(H) h/header"Head" m"milk"@h');
+      expect(out.caret).toBe('h|');
     });
 
     it('A-empty-after-empty-collapsed-heading: an empty line after an empty collapsed heading goes; the heading and its hidden child stay', async () => {

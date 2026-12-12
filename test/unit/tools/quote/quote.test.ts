@@ -29,6 +29,17 @@ const createQuoteOptions = (
   block: { id: 'quote-block-id' } as never,
 });
 
+/** The quote's editable text: render() returns the blockquote, which holds it and the nested-lines slot. */
+const textOf = (root: HTMLElement): HTMLElement => {
+  const text = root.querySelector<HTMLElement>('[data-blok-quote-text]');
+
+  if (text === null) {
+    throw new Error('the quote rendered no text element');
+  }
+
+  return text;
+};
+
 describe('Quote Tool', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -38,18 +49,22 @@ describe('Quote Tool', () => {
   });
 
   describe('render()', () => {
-    it('returns a blockquote element', async () => {
+    it('returns a blockquote holding the editable text, then the slot its nested lines go in', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions());
-      const el = tool.render();
+      const root = tool.render();
 
-      expect(el.tagName).toBe('BLOCKQUOTE');
+      expect(root.tagName).toBe('BLOCKQUOTE');
+      expect(root.contentEditable).not.toBe('true');
+      expect(root.children[0]).toBe(textOf(root));
+      expect(root.children[1]).toHaveAttribute('data-blok-nested-blocks');
+      expect(root.children[1]).toHaveAttribute('data-blok-mutation-free', 'true');
     });
 
     it('is contentEditable when not read-only', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions());
-      const el = tool.render();
+      const el = textOf(tool.render());
 
       expect(el.contentEditable).toBe('true');
     });
@@ -57,7 +72,7 @@ describe('Quote Tool', () => {
     it('is not contentEditable in read-only mode', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions({}, { readOnly: true }));
-      const el = tool.render();
+      const el = textOf(tool.render());
 
       expect(el.contentEditable).toBe('false');
     });
@@ -65,7 +80,7 @@ describe('Quote Tool', () => {
     it('renders saved text content', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions({ text: 'Hello world' }));
-      const el = tool.render();
+      const el = textOf(tool.render());
 
       expect(el.innerHTML).toBe('Hello world');
     });
@@ -73,7 +88,7 @@ describe('Quote Tool', () => {
     it('renders HTML content with inline formatting', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions({ text: '<b>Bold</b> and <i>italic</i>' }));
-      const el = tool.render();
+      const el = textOf(tool.render());
 
       expect(el.innerHTML).toBe('<b>Bold</b> and <i>italic</i>');
     });
@@ -142,7 +157,7 @@ describe('Quote Tool', () => {
     it('sets up placeholder in editable mode', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions());
-      const el = tool.render();
+      const el = textOf(tool.render());
 
       expect(el.hasAttribute('data-blok-placeholder-active')).toBe(true);
     });
@@ -150,7 +165,7 @@ describe('Quote Tool', () => {
     it('does not set placeholder in read-only mode', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions({}, { readOnly: true }));
-      const el = tool.render();
+      const el = textOf(tool.render());
 
       expect(el.hasAttribute('data-blok-placeholder-active')).toBe(false);
     });
@@ -158,7 +173,7 @@ describe('Quote Tool', () => {
     it('renders <br> for empty text in read-only mode', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions({ text: '' }, { readOnly: true }));
-      const el = tool.render();
+      const el = textOf(tool.render());
 
       expect(el.innerHTML).toBe('<br>');
     });
@@ -168,7 +183,7 @@ describe('Quote Tool', () => {
     it('returns text and size from the rendered element', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions({ text: 'Saved text', size: 'large' }));
-      const el = tool.render();
+      const el = textOf(tool.render());
       const data = tool.save(el);
 
       expect(data.text).toBe('Saved text');
@@ -178,7 +193,7 @@ describe('Quote Tool', () => {
     it('saves current innerHTML as text', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions({ text: '' }));
-      const el = tool.render();
+      const el = textOf(tool.render());
 
       el.innerHTML = 'Modified content';
       const data = tool.save(el);
@@ -189,7 +204,7 @@ describe('Quote Tool', () => {
     it('defaults size to default', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions());
-      const el = tool.render();
+      const el = textOf(tool.render());
       const data = tool.save(el);
 
       expect(data.size).toBe('default');
@@ -224,7 +239,7 @@ describe('Quote Tool', () => {
     it('appends merged data text to existing content', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions({ text: 'First' }));
-      const el = tool.render();
+      const el = textOf(tool.render());
 
       tool.merge({ text: ' second', size: 'default' });
 
@@ -313,7 +328,7 @@ describe('Quote Tool', () => {
     it('updates element with pasted blockquote content', async () => {
       const { Quote } = await import('../../../../src/tools/quote');
       const tool = new Quote(createQuoteOptions());
-      const el = tool.render();
+      const el = textOf(tool.render());
 
       const pastedElement = document.createElement('blockquote');
 

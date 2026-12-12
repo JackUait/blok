@@ -174,7 +174,7 @@ const samples: Record<keyof typeof BLOCK_CLASSES, Sample[]> = {
   table_of_contents: [{ state: 'empty outline', data: {}, inputs: [] }],
   quote: [{
     state: 'text', data: { text: 'Quote' },
-    inputs: [{ selector: '[data-blok-tool="quote"]', field: 'text' }],
+    inputs: [{ selector: '[data-blok-quote-text]', field: 'text' }],
   }],
   code: [
     { state: 'resting', data: codeData, inputs: [{ selector: '[data-blok-testid="code-content"]', field: 'code' }] },

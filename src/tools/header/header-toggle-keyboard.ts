@@ -101,9 +101,9 @@ export const handleHeaderToggleEnter = async (
 /**
  * Handle Backspace in a toggle heading.
  *
- * When the heading is empty and the caret is at the very start, removes the
- * toggle state (converts to a regular heading at the same level) instead of
- * letting the editor merge it with the block above.
+ * When the caret is at the very start of an empty or collapsed heading,
+ * removes the toggle state (converts to a regular heading at the same level)
+ * instead of letting the editor merge it with the block above.
  */
 export const handleHeaderToggleBackspace = async (
   context: HeaderToggleKeyboardContext,
@@ -129,11 +129,19 @@ export const handleHeaderToggleBackspace = async (
 
   const text = getText();
 
-  if (text !== '') {
+  if (text !== '' && context.isOpen) {
     return;
   }
 
   event.preventDefault();
+
+  // A collapsed heading with text drops the toggle in place; its children stay nested and show (user decision).
+  if (text !== '') {
+    await api.blocks.update(blockId, { text, level: currentLevel, isToggleable: false });
+    api.caret.setToBlock(blockId, 'start');
+
+    return;
+  }
 
   await runConvert(api, () => api.blocks.convert(blockId, 'header', { text, level: currentLevel }));
 };

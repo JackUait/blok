@@ -22,6 +22,7 @@ import { twMerge } from '../../components/utils/tw';
 import { quoteClasses } from '../../shared/tool-classes/quote';
 import { overrideStatic } from '../../components/utils/override-static';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
+import { mountChildBlocks, withSlotlessDescendants } from '../nested-blocks';
 
 export interface QuoteData extends BlockToolData {
   text: string;
@@ -38,6 +39,18 @@ const DEFAULT_PLACEHOLDER = 'tools.quote.placeholder';
  * contenteditable host and has no static counterpart.
  */
 const EDIT_CLASSES = ['outline-hidden'];
+
+/**
+ * The slot core mounts the quote's nested lines into (resolveHomeSlot). It sits
+ * inside the blockquote, so the bar runs on beside the lines; it steps back the
+ * 2px a line keeps inside its holder, so their text starts on the quote's text
+ * edge. Its top padding is the quote's space below, so the first line keeps its
+ * distance from the text.
+ */
+const CHILDREN_CLASSES = [
+  'ms-[-2px]',
+  'not-empty:pt-[var(--blok-gap-quote-below)]',
+];
 
 export class Quote implements BlockTool {
   public static get 'blok.runtimePartsOwner'(): string {
@@ -56,10 +69,15 @@ export class Quote implements BlockTool {
   private readOnly: boolean;
   private placeholderCleanup: (() => void) | null = null;
   private _data: QuoteData;
-  private _element: HTMLQuoteElement | null = null;
+  /** The editable text; the blockquote around it also holds the nested lines. */
+  private _element: HTMLDivElement | null = null;
+  private _root: HTMLQuoteElement | null = null;
+  private _children: HTMLDivElement | null = null;
+  private blockId?: string;
 
-  constructor({ data, api, readOnly }: BlockToolConstructorOptions<QuoteData>) {
+  constructor({ data, api, readOnly, block }: BlockToolConstructorOptions<QuoteData>) {
     this.api = api;
+    this.blockId = block?.id;
     this.readOnly = readOnly;
     this._data = {
       text: data?.text ?? '',
@@ -83,15 +101,11 @@ export class Quote implements BlockTool {
     }
   }
 
-  private drawView(): HTMLQuoteElement {
-    const el = document.createElement('blockquote');
+  private drawText(): HTMLDivElement {
+    const el = document.createElement('div');
 
-    el.className = twMerge(
-      quoteClasses(this._data.size === 'large' ? 'large' : 'default'),
-      EDIT_CLASSES,
-      getPlaceholderClasses('focus')
-    );
-    el.setAttribute(DATA_ATTR.tool, 'quote');
+    el.className = twMerge(EDIT_CLASSES, getPlaceholderClasses('focus'));
+    el.setAttribute('data-blok-quote-text', '');
     el.contentEditable = 'false';
 
     if (this._data.text) {
@@ -110,11 +124,36 @@ export class Quote implements BlockTool {
   }
 
   public render(): HTMLQuoteElement {
-    if (!this._element) {
-      this._element = this.drawView();
+    if (this._root !== null) {
+      return this._root;
     }
 
-    return this._element;
+    const root = document.createElement('blockquote');
+    const children = document.createElement('div');
+
+    root.className = twMerge(quoteClasses(this._data.size === 'large' ? 'large' : 'default'));
+    root.setAttribute(DATA_ATTR.tool, 'quote');
+    this._element = this.drawText();
+    children.className = CHILDREN_CLASSES.join(' ');
+    children.setAttribute(DATA_ATTR.nestedBlocks, '');
+    // Nested lines' own edits are not edits of the quote.
+    children.setAttribute('data-blok-mutation-free', 'true');
+    root.append(this._element, children);
+    this._root = root;
+    this._children = children;
+
+    return root;
+  }
+
+  /** Children loaded before this render sit outside the slot until mounted here. */
+  public rendered(): void {
+    if (this.blockId === undefined || this._children === null) {
+      return;
+    }
+
+    const children = this.api.blocks.getChildren(this.blockId);
+
+    mountChildBlocks(this._children, withSlotlessDescendants(children, id => this.api.blocks.getChildren(id)));
   }
 
   public setReadOnly(state: boolean): void {
@@ -148,8 +187,10 @@ export class Quote implements BlockTool {
   }
 
   public save(blockContent: HTMLQuoteElement): QuoteData {
+    const text = this._element ?? blockContent;
+
     return {
-      text: stripFakeBackgroundElements(blockContent.innerHTML),
+      text: stripFakeBackgroundElements(text.innerHTML),
       size: this._data.size,
     };
   }
@@ -212,12 +253,8 @@ export class Quote implements BlockTool {
   private setSize(size: 'default' | 'large'): void {
     this._data.size = size;
 
-    if (this._element) {
-      this._element.className = twMerge(
-        quoteClasses(size),
-        EDIT_CLASSES,
-        getPlaceholderClasses('focus')
-      );
+    if (this._root) {
+      this._root.className = twMerge(quoteClasses(size));
     }
   }
 

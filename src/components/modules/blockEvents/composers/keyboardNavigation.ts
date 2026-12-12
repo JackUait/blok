@@ -574,7 +574,7 @@ export class KeyboardNavigation extends BlockEventComposer {
      * structural parent (a paragraph/header with Tab-nested children) renders no
      * such area — only that case should stepwise-outdent.
      */
-    const hasNestedBlocksContainer = parent.holder.querySelector(
+    const hasNestedBlocksContainer = parent.name !== QUOTE_TOOL_NAME && parent.holder.querySelector(
       '[data-blok-toggle-open], [data-blok-toggle-children], [data-blok-nested-blocks]'
     ) !== null;
 
@@ -842,7 +842,7 @@ export class KeyboardNavigation extends BlockEventComposer {
       && block.name !== LIST_TOOL_NAME
       && !SELF_PLACING_PARENTS.has(block.name)
       && !this.keepsChildrenOnEnter(block)
-      && findOwn(block.holder, '[data-blok-toggle-open], [data-blok-toggle-children], [data-blok-nested-blocks]') === null
+      && !this.hasChildArea(block)
       && !isHiddenInTree(firstChild, (id) => BlockManager.getBlockById(id));
   }
 
@@ -1423,8 +1423,11 @@ export class KeyboardNavigation extends BlockEventComposer {
        * from exiting the toggle after the flat-array index is decremented past the parent block.
        */
       const hasNoPrevSiblingInParent = this.previousSiblingOf(currentBlock) === null;
+      const parentName = currentBlock.parentId === null ? undefined : BlockManager.getBlockById(currentBlock.parentId)?.name;
+      // A callout's empty first line goes when a line follows it (user decision).
+      const leavesCalloutLine = parentName === 'callout' && nextBlock.parentId === currentBlock.parentId;
 
-      if (currentBlock.parentId !== null && hasNoPrevSiblingInParent) {
+      if (currentBlock.parentId !== null && hasNoPrevSiblingInParent && !leavesCalloutLine) {
         // A column's sole empty child collapses the column itself rather than
         // being a no-op like a toggle child.
         const collapsed = this.removeSoleEmptyColumnChild(currentBlock);
@@ -1479,7 +1482,18 @@ export class KeyboardNavigation extends BlockEventComposer {
   private isPlainParent(block: Block): boolean {
     return !SELF_PLACING_PARENTS.has(block.name)
       && !this.keepsChildrenOnEnter(block)
-      && findOwn(block.holder, '[data-blok-toggle-open], [data-blok-toggle-children], [data-blok-nested-blocks]') === null;
+      && !this.hasChildArea(block);
+  }
+
+  /**
+   * Whether the block has a toggle or a container area of its own. A quote's
+   * slot only draws its nested lines behind its bar: its keys stay those of a
+   * line with Tab-nested children (user decision, lab 2 card 16).
+   * @param block - the parent to check
+   */
+  private hasChildArea(block: Block): boolean {
+    return block.name !== QUOTE_TOOL_NAME
+      && findOwn(block.holder, '[data-blok-toggle-open], [data-blok-toggle-children], [data-blok-nested-blocks]') !== null;
   }
 
   /**
@@ -1540,8 +1554,19 @@ export class KeyboardNavigation extends BlockEventComposer {
       return;
     }
 
-    if (this.isChildrenOnlyContainer(child) || !areBlocksMergeable(parent, child)) {
+    if (this.isChildrenOnlyContainer(child)) {
       Caret.setToBlock(child, Caret.positions.START);
+
+      return;
+    }
+
+    if (!areBlocksMergeable(parent, child)) {
+      // An image's only field is its caption, not a line to land in (user decision).
+      if (child.hasMedia) {
+        this.selectWholeBlock(child);
+      } else {
+        Caret.setToBlock(child, Caret.positions.START);
+      }
 
       return;
     }
@@ -2220,8 +2245,24 @@ export class KeyboardNavigation extends BlockEventComposer {
     const { BlockManager, Caret } = this.Blok;
     const nextBlock = BlockManager.nextBlock;
 
-    if (nextBlock !== null && nextBlock.parentId === block.parentId) {
-      void BlockManager.removeBlock(block);
+    if (nextBlock === null || nextBlock.parentId !== block.parentId) {
+      return;
+    }
+
+    const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+    // An open toggle's title sits right above its first line (user decision).
+    const title = parent !== undefined && findOwn(parent.holder, '[data-blok-toggle-open="true"]') !== null
+      ? this.ownInputs(parent).at(-1)
+      : undefined;
+
+    void BlockManager.removeBlock(block);
+
+    if (parent !== undefined && title !== undefined) {
+      // setToBlock(END) would land in the toggle's last child line.
+      BlockManager.currentBlock = parent;
+      parent.currentInput = title;
+      focus(title, false);
+    } else {
       Caret.setToBlock(nextBlock, Caret.positions.START);
     }
   }

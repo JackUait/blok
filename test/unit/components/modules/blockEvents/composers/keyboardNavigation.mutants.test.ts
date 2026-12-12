@@ -2438,9 +2438,10 @@ describe('KeyboardNavigation — container child lifecycle', () => {
 
 
   it('Delete keeps a container child when the previous block lives in another parent', () => {
+    // Not a callout: its empty first line goes (lab 2 card 2).
     const container = createBlock({
       id: 'container',
-      name: 'callout',
+      name: 'toggle',
       parentId: null,
       contentIds: ['child', 'next'],
       markerHtml: NESTED_SLOT_MARKER,

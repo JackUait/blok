@@ -138,6 +138,12 @@ export const CONTAINER_FIXTURES: ContainerFixture[] = [
     childParentId: (idPrefix) => idPrefix,
   },
   {
+    // A quote's nested lines sit inside its holder, behind its bar.
+    tool: 'quote',
+    blocks: (idPrefix, childIds) => [{ id: idPrefix, type: 'quote', data: { text: 'A quote', size: 'default' }, content: childIds }],
+    childParentId: (idPrefix) => idPrefix,
+  },
+  {
     // The children go in the first column; the second gets a line so it does not show its empty state.
     tool: 'column',
     blocks: (idPrefix, childIds) => [

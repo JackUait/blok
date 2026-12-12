@@ -175,11 +175,10 @@ test.describe('sweep G3: row page comments and blocks that take no children', ()
     expect(await caretBlock(page)).not.toBe('c1');
   });
 
-  test('G3-pw-5d-side: ArrowDown on the last body line (current behaviour, question)', async ({ page }) => {
+  test('G3-pw-5d-side: ArrowDown on the last body line keeps the caret in the side peek (lab 2 card 15)', async ({ page }) => {
     await arrowDownFromLastLine(page, 'side');
 
-    // Current: the caret moves on to the visible line below the database, beside the peek.
-    expect(await caretBlock(page)).toBe('out');
+    expect(await caretBlock(page), 'the caret left the side peek for the line beside it').toBe('b2');
   });
 
   test('G3-pw-7: select all in a side peek then Backspace keeps the comment threads', async ({ page }) => {

@@ -1213,13 +1213,14 @@ export class Caret extends Module {
 
   /**
    * Whether `target` is out of reach from `block`: outside a modal dialog that
-   * holds `block` (a center peek, a full-screen table), or not drawn at all
-   * (a full row page hides the rest of the document with CSS).
+   * holds `block` (a center peek, a full-screen table) or outside the row page
+   * panel that holds it (a side peek is not modal, but the caret stays in it),
+   * or not drawn at all (a full row page hides the rest of the document with CSS).
    * @param block - the block the caret is in
    * @param target - where the caret would go
    */
   private leavesModal(block: Block, target: HTMLElement): boolean {
-    const modal = block.holder.closest('[aria-modal="true"]');
+    const modal = block.holder.closest('[aria-modal="true"], [data-blok-database-drawer]');
 
     if (modal !== null && !modal.contains(target)) {
       return true;

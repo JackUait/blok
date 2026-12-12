@@ -29,6 +29,17 @@ const createQuoteOptions = (
   block: {} as never,
 });
 
+/** The quote's editable text: render() returns the blockquote, which holds it and the nested-lines slot. */
+const textOf = (root: HTMLElement): HTMLElement => {
+  const text = root.querySelector<HTMLElement>('[data-blok-quote-text]');
+
+  if (text === null) {
+    throw new Error('the quote rendered no text element');
+  }
+
+  return text;
+};
+
 describe('Quote Tool', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -42,7 +53,7 @@ describe('Quote Tool', () => {
     it('sets contentEditable to false when entering readonly', () => {
       const options = createQuoteOptions({ text: 'Hello' });
       const quote = new Quote(options);
-      const element = quote.render();
+      const element = textOf(quote.render());
 
       expect(element.contentEditable).toBe('true');
 
@@ -54,7 +65,7 @@ describe('Quote Tool', () => {
     it('sets contentEditable to true when exiting readonly', () => {
       const options = createQuoteOptions({ text: 'Hello' }, true);
       const quote = new Quote(options);
-      const element = quote.render();
+      const element = textOf(quote.render());
 
       expect(element.contentEditable).toBe('false');
 
@@ -66,7 +77,7 @@ describe('Quote Tool', () => {
     it('removes placeholder attribute when entering readonly', () => {
       const options = createQuoteOptions({ text: '' });
       const quote = new Quote(options);
-      const element = quote.render();
+      const element = textOf(quote.render());
 
       expect(element.hasAttribute('data-blok-placeholder-active')).toBe(true);
 
@@ -78,7 +89,7 @@ describe('Quote Tool', () => {
     it('restores placeholder attribute when exiting readonly', () => {
       const options = createQuoteOptions({ text: '' }, true);
       const quote = new Quote(options);
-      const element = quote.render();
+      const element = textOf(quote.render());
 
       expect(element.hasAttribute('data-blok-placeholder-active')).toBe(false);
 
@@ -90,7 +101,7 @@ describe('Quote Tool', () => {
     it('inserts br when entering readonly with empty content', () => {
       const options = createQuoteOptions({ text: '' });
       const quote = new Quote(options);
-      const element = quote.render();
+      const element = textOf(quote.render());
 
       quote.setReadOnly(true);
 
@@ -100,7 +111,7 @@ describe('Quote Tool', () => {
     it('removes br when exiting readonly with empty content', () => {
       const options = createQuoteOptions({ text: '' }, true);
       const quote = new Quote(options);
-      const element = quote.render();
+      const element = textOf(quote.render());
 
       expect(element.innerHTML).toBe('<br>');
 
@@ -112,12 +123,12 @@ describe('Quote Tool', () => {
     it('preserves DOM element reference across toggle', () => {
       const options = createQuoteOptions({ text: 'Hello' });
       const quote = new Quote(options);
-      const element = quote.render();
+      const element = textOf(quote.render());
 
       quote.setReadOnly(true);
       quote.setReadOnly(false);
 
-      expect(quote.render()).toBe(element);
+      expect(textOf(quote.render())).toBe(element);
     });
   });
 });

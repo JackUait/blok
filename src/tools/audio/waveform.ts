@@ -1,3 +1,4 @@
+import { boxShownIn } from './box-shown';
 import { WAVEFORM_BUCKETS } from './constants';
 import { analyseMotion, encodeMotion } from './motion';
 import { paintRidges } from './ridgeline';
@@ -126,7 +127,9 @@ export function attachWaveform(opts: {
   // boost energy at full. On pause we keep the loop alive briefly with `settling`
   // so the ridges glide back to rest (energy ramps 1→0) instead of snapping.
   const SETTLE_MS = 420;
-  const anim = { playing: false, settling: false, settleStart: 0, rafId: 0 };
+  const anim = { playing: false, settling: false, settleStart: 0, rafId: 0, lastFrame: 0 };
+  // From the ResizeObserver below. Starts true so a browser without it draws as before.
+  const box = { shown: true };
 
   const beats = findBeats(peaks);
   // `start` is a rAF timestamp; ages are measured against the frame being drawn.
@@ -176,6 +179,8 @@ export function attachWaveform(opts: {
   };
 
   const draw = (now: number): void => {
+    // A hidden canvas would force a style and layout flush here on every frame.
+    if (!box.shown) return;
     const rect = canvas.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
     const dpr = globalThis.devicePixelRatio || 1;
@@ -217,6 +222,7 @@ export function attachWaveform(opts: {
   };
 
   const loop = (now: number): void => {
+    anim.lastFrame = now;
     stepFx(now);
     draw(now);
     // Keep looping while playing, or while the post-pause settle still has energy.
@@ -300,9 +306,14 @@ export function attachWaveform(opts: {
   // (editor resize, or a container going from display:none to visible).
   const resizeObserver = typeof ResizeObserver === 'undefined'
     ? null
-    : new ResizeObserver(() => {
-      // The running loop already repaints every frame; don't double-paint.
+    : new ResizeObserver((entries) => {
+      const wasShown = box.shown;
+
+      box.shown = boxShownIn(entries, box.shown);
+      // The running loop already repaints every frame; don't double-paint. But the
+      // loop skipped this frame while hidden, so paint the frame it just stepped.
       if (!anim.rafId) draw(globalThis.performance?.now?.() ?? 0);
+      else if (!wasShown && box.shown) draw(anim.lastFrame);
     });
   resizeObserver?.observe(canvas);
 

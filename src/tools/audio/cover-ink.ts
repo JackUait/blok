@@ -1,3 +1,4 @@
+import { boxShownIn } from './box-shown';
 import { createInkDrop } from './ink';
 import { paintInk } from './ink-paint';
 import { createTrackSignals, SILENCE } from './signals';
@@ -27,9 +28,11 @@ export function attachInkCover(opts: {
   const { canvas, media } = opts;
   const drop = createInkDrop();
   const signals = createTrackSignals(opts);
-  const state = { playing: false, rafId: 0, last: 0, destroyed: false };
+  const state = { playing: false, rafId: 0, last: 0, destroyed: false, shown: true };
 
   const paint = (): void => {
+    // A hidden canvas would force a style and layout flush here on every frame.
+    if (!state.shown) return;
     const box = canvas.clientWidth;
 
     if (box <= 0) return;
@@ -83,7 +86,13 @@ export function attachInkCover(opts: {
 
   // The canvas has no box until the block is in the page, and its colours
   // change with the theme. Neither sends a media event, so watch both.
-  const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(repaintAtRest);
+  // The running loop skipped its paint while hidden, so paint the moment the box comes back.
+  const resizeObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((entries) => {
+    const wasShown = state.shown;
+
+    state.shown = boxShownIn(entries, state.shown);
+    if (!state.rafId || (!wasShown && state.shown)) paint();
+  });
   const themeObserver = typeof MutationObserver === 'undefined' ? null : new MutationObserver(repaintAtRest);
   const scheme = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
 

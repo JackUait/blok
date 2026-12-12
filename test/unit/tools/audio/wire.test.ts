@@ -180,6 +180,30 @@ const runFrame = (now: number): void => {
   if (next) next(now);
 };
 
+const resizeCallbacks: Array<{ cb: ResizeObserverCallback; target?: Element }> = [];
+
+class EntryResizeObserver {
+  private readonly slot: { cb: ResizeObserverCallback; target?: Element };
+  public constructor(cb: ResizeObserverCallback) {
+    this.slot = { cb };
+    resizeCallbacks.push(this.slot);
+  }
+  public observe(target: Element): void { this.slot.target = target; }
+  public unobserve(): void {}
+  public disconnect(): void { this.slot.target = undefined; }
+}
+
+/** What a browser hands the observer: the border box, 0 x 0 under display:none. */
+const reportBox = (target: Element, width: number, height: number): void => {
+  const entry = {
+    target,
+    contentRect: { width, height },
+    borderBoxSize: [ { inlineSize: width, blockSize: height } ],
+  } as unknown as ResizeObserverEntry;
+
+  resizeCallbacks.filter((s) => s.target === target).forEach((s) => s.cb([ entry ], {} as ResizeObserver));
+};
+
 describe('attachWire', () => {
   const contexts: Array<ReturnType<typeof fakeContext>> = [];
 
@@ -321,5 +345,39 @@ describe('attachWire', () => {
     expect(mount.querySelector('canvas')).toBeNull();
     expect(frames).toHaveLength(0);
     expect(listener.destroy).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads no size or style on its frames while its box is 0 x 0', () => {
+    resizeCallbacks.length = 0;
+    vi.stubGlobal('ResizeObserver', EntryResizeObserver);
+    const { canvas, media } = setup({ peaks: [0.5, 0.9] });
+    const readStyle = vi.spyOn(globalThis, 'getComputedStyle');
+    const readWidth = vi.mocked(Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth')?.get ?? (() => 0));
+
+    reportBox(canvas, 0, 0);
+    readWidth.mockClear();
+    readStyle.mockClear();
+    media.dispatchEvent(new Event('play'));
+    runFrame(1000);
+    runFrame(1016);
+
+    expect(readWidth).not.toHaveBeenCalled();
+    expect(readStyle).not.toHaveBeenCalled();
+    expect(peaksReader.read).toHaveBeenCalled();
+  });
+
+  it('paints in the frame it is shown while playing', () => {
+    resizeCallbacks.length = 0;
+    vi.stubGlobal('ResizeObserver', EntryResizeObserver);
+    const { canvas, media } = setup({ peaks: [0.5, 0.9] });
+
+    reportBox(canvas, 0, 0);
+    media.dispatchEvent(new Event('play'));
+    runFrame(1000);
+    contexts.length = 0;
+
+    reportBox(canvas, 208, 40);
+
+    expect(contexts.flatMap((c) => c.calls).some((c) => c.name === 'arc')).toBe(true);
   });
 });

@@ -1439,7 +1439,7 @@ test.describe('table tool', () => {
       await expect(page.locator('[data-blok-table-row]')).toHaveCount(3);
 
       // Popover should be fully removed from the DOM after closing
-      await expect(page.locator('[data-blok-popover]')).toHaveCount(0);
+      await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toHaveCount(0);
 
       // Click contenteditable inside a cell to re-show grips, then click grip again to reopen popover
        
@@ -1484,7 +1484,7 @@ test.describe('table tool', () => {
       await page.mouse.click(10, 10);
 
       // Popover should be removed from the DOM
-      await expect(page.locator('[data-blok-popover]')).toHaveCount(0);
+      await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toHaveCount(0);
     });
 
     test('delete column removes column with single click and closes popover', async ({ page }) => {
@@ -1511,7 +1511,7 @@ test.describe('table tool', () => {
       await expect(firstRow.locator(CELL_SELECTOR)).toHaveCount(1);
 
       // Popover should be closed
-      await expect(page.locator('[data-blok-popover]')).toHaveCount(0);
+      await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toHaveCount(0);
     });
 
     test('delete row removes row with single click and closes popover', async ({ page }) => {
@@ -1535,7 +1535,7 @@ test.describe('table tool', () => {
       await expect(page.locator('[data-blok-table-row]')).toHaveCount(1);
 
       // Popover should be closed
-      await expect(page.locator('[data-blok-popover]')).toHaveCount(0);
+      await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toHaveCount(0);
     });
   });
 

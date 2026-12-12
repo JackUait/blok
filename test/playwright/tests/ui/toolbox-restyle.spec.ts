@@ -193,6 +193,25 @@ test.describe('"/" menu restyle', () => {
     expect(styled).toBeLessThan(pass * 2.5);
   });
 
+  test('the first open of a page restyles well under one menu pass', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await settle(page);
+    await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => requestIdleCallback(() => resolve()))));
+
+    // Mounted closed at idle, it must still be hidden from assistive tech.
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+
+    const styled = await countStyled(page, async () => {
+      await openMenu(page);
+    });
+    const pass = await fullPass(page);
+
+    // A menu first inserted at the keydown styles every row there.
+    expect(styled).toBeLessThan(pass * 0.5);
+    await expect(page.getByRole('listbox')).toHaveCount(1);
+  });
+
   test('reopening the menu restyles it at most once', async ({ page }) => {
     await createEditor(page);
     await page.locator(PARAGRAPH_SELECTOR).click();

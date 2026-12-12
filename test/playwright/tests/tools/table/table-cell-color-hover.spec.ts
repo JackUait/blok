@@ -179,7 +179,7 @@ const openPillPopover = async (page: Page): Promise<void> => {
  * Helper: hover over the Color item in the pill popover to trigger the color picker.
  */
 const hoverColorItem = async (page: Page): Promise<void> => {
-  const colorItem = page.getByText('Color');
+  const colorItem = page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color');
 
   await expect(colorItem).toBeVisible();
 

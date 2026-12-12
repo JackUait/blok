@@ -101,6 +101,7 @@ vi.mock('../../../src/components/utils/popover', () => {
       public setFooter = mockPopoverInstance.setFooter;
       public setActiveDescendantHost = mockPopoverInstance.setActiveDescendantHost;
       public prewarmSize = vi.fn();
+      public premountClosed = vi.fn();
     },
     PopoverMobile: class MockPopoverMobile {
       public show = mockPopoverInstance.show;
@@ -1110,6 +1111,20 @@ describe('Toolbox', () => {
         PopoverEvent.Closed,
         expect.any(Function)
       );
+    });
+
+    it('destroys its menu, which may sit closed in the body', () => {
+      const toolbox = new Toolbox({
+        api: mocks.api,
+        tools: mocks.tools,
+        i18nLabels,
+        i18n: mockI18n,
+      });
+
+      mockPopoverInstance.destroy.mockClear();
+      toolbox.destroy();
+
+      expect(mockPopoverInstance.destroy).toHaveBeenCalledTimes(1);
     });
 
     it('should remove BlokMobileLayoutToggled event listener', () => {

@@ -498,6 +498,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
 
     this.removeAllShortcuts();
     this.popover?.off(PopoverEvent.Closed, this.onPopoverClose);
+    // The closed menu stays in the body from idle on.
+    this.popover?.destroy();
+    this.popover = null;
     this.listeners.destroy();
     this.api.events.off(BlokMobileLayoutToggled, this.handleMobileLayoutToggle);
   }
@@ -743,6 +746,12 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
         if (this.popover === popover && !this.opened) {
           this.syncTurnIntoRows('');
           popover.prewarmSize();
+          // Its own idle task: each of the two styles the whole menu.
+          whenIdle(() => {
+            if (this.popover === popover && !this.opened) {
+              popover.premountClosed();
+            }
+          });
         }
       });
     }

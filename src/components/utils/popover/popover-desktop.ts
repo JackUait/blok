@@ -836,6 +836,16 @@ export class PopoverDesktop extends PopoverAbstract {
     // paint-triggered hit test, which has no motion) or, as a safety net,
     // after two animation frames if nothing arrives.
     this.armSuppressSyncHover();
+    // After the reads above, so they stay cheap.
+    if (this.premounted) {
+      this.premounted = false;
+      this.nodes.popover.removeAttribute('aria-hidden');
+      if (this.premountedTabIndex === null) {
+        this.nodes.items.removeAttribute('tabindex');
+      } else {
+        this.nodes.items.setAttribute('tabindex', this.premountedTabIndex);
+      }
+    }
     this.openSynced();
     this.flipper?.activate(this.flippableElements);
 
@@ -2385,6 +2395,45 @@ export class PopoverDesktop extends PopoverAbstract {
 
     this.syncDirection(undefined, true);
     this._size = this.size;
+  }
+
+  /** True from premountClosed() until the first open. */
+  private premounted = false;
+
+  /** The list's tabindex before premountClosed() took it away. */
+  private premountedTabIndex: string | null = null;
+
+  /**
+   * Puts the closed menu in the body ahead of the first open, as a close
+   * leaves it, and styles it now. The first open then restyles only what
+   * opening changes, like every later open. Call after {@link prewarmSize}.
+   */
+  public premountClosed(): void {
+    const popover = this.nodes.popover;
+
+    if (this.destroyed || this.isShown || this.isClosing || popover.isConnected || !this.hasRootAnchor()) {
+      return;
+    }
+
+    // The values show() writes and a close keeps: a change in an inherited
+    // value at open would restyle every row again.
+    popover.style.position = this.params.position === undefined && isFixedToViewport(this.trigger) ? 'fixed' : 'absolute';
+    popover.style.setProperty(CSSVariables.PopoverTop, '0px');
+    popover.style.setProperty(CSSVariables.PopoverLeft, '0px');
+    popover.style.setProperty(CSSVariables.PopoverHeight, this.size.height + 'px');
+    // The usual side. data-side keys rules on every svg in the menu.
+    this.applyResolvedSide(false, false);
+    popover.setAttribute('data-state', 'closed');
+    // Kept out of the accessibility tree until it first opens, as before.
+    popover.setAttribute('aria-hidden', 'true');
+
+    // aria-hidden does not stop Tab, and the list may be a tab stop.
+    this.premountedTabIndex = this.nodes.items.getAttribute('tabindex');
+    this.nodes.items.setAttribute('tabindex', '-1');
+    this.premounted = true;
+    document.body.appendChild(popover);
+    // Style it here, at idle, not at the first keydown.
+    popover.getBoundingClientRect();
   }
 
   /**

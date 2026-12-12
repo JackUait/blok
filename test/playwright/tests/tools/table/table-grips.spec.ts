@@ -644,7 +644,7 @@ test.describe('Row and Column Grip Controls', () => {
     await expect(page.locator('[data-blok-table-row]')).toHaveCount(3);
 
     // Popover should be closed
-    await expect(page.locator('[data-blok-popover]')).toHaveCount(0);
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toHaveCount(0);
 
     // Re-click a cell to show grips again
     await page.locator(`${CELL_SELECTOR} >> nth=0`).locator('[contenteditable="true"] >> nth=0').click();
@@ -734,6 +734,6 @@ test.describe('Row and Column Grip Controls', () => {
     await page.keyboard.press('Escape');
 
     // Verify the popover is no longer visible
-    await expect(page.locator('[data-blok-popover]')).toHaveCount(0);
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toHaveCount(0);
   });
 });

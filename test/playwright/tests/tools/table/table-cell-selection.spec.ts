@@ -742,7 +742,7 @@ test.describe('Cell Selection', () => {
     await page.mouse.click(pillBox.x + pillBox.width / 2, pillBox.y + pillBox.height / 2);
 
     // Wait for the popover to appear
-    await expect(page.locator('[data-blok-popover]')).toBeAttached();
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toBeAttached();
 
     // 3. Click outside the table (on the paragraph block)
     const paragraph = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-tool="paragraph"]`).filter({ hasText: 'Outside target' });

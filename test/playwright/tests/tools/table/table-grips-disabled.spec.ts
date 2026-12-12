@@ -251,7 +251,7 @@ test.describe('Delete Button Disabled State and Heading Toggle Position', () => 
 
     // Close the popover and wait for its grip to finish hiding.
     await page.mouse.click(10, 10);
-    await expect(page.locator('[data-blok-popover]')).toHaveCount(0);
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toHaveCount(0);
     await expect(page.locator('[data-blok-table-grip-visible]')).toHaveCount(0);
 
     // Hover the first cell in row 0 to show its grips.
@@ -304,7 +304,7 @@ test.describe('Delete Button Disabled State and Heading Toggle Position', () => 
 
     // Close the popover and wait for its grip to finish hiding.
     await page.mouse.click(10, 10);
-    await expect(page.locator('[data-blok-popover]')).toHaveCount(0);
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toHaveCount(0);
     await expect(page.locator('[data-blok-table-grip-visible]')).toHaveCount(0);
 
     // Hover the first cell in column 0 to show its grips.
@@ -363,7 +363,7 @@ test.describe('Delete Button Disabled State and Heading Toggle Position', () => 
 
     // Close the popover
     await page.mouse.click(10, 10);
-    await expect(page.locator('[data-blok-popover]')).toHaveCount(0);
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toHaveCount(0);
 
     // Heading row styling should be removed
     await expect(page.locator('[data-blok-table-heading]')).toHaveCount(0);
@@ -413,7 +413,7 @@ test.describe('Delete Button Disabled State and Heading Toggle Position', () => 
 
     // Close the popover
     await page.mouse.click(10, 10);
-    await expect(page.locator('[data-blok-popover]')).toHaveCount(0);
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')).toHaveCount(0);
 
     // Heading column styling should be removed
     await expect(page.locator('[data-blok-table-heading-col]')).toHaveCount(0);

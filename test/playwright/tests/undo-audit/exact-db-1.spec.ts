@@ -11,8 +11,6 @@ const OPEN_DEFECTS = new Set<string>([
   "DB-3 duplicate a database from the block menu (tab)",
   "DB-3 duplicate a database from the block menu (toggle)",
   "DB-3 duplicate a database from the block menu (top)",
-  "DB-30 type a held source title in the host database (top)",
-  "DB-30 type a held source title, then leave it before undo (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

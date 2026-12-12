@@ -2030,6 +2030,21 @@ export class DatabaseTool implements BlockTool {
     this.block.dispatchChange();
   }
 
+  /**
+   * A held source's title also shows in the database that holds it. Undo
+   * writes only this block, so that copy must follow here.
+   */
+  private paintTitleInHost(): void {
+    const parentId = this.api.blocks.getById(this.block.id)?.parentId;
+    const host = typeof parentId === 'string' ? this.dashboardOwner(parentId) : undefined;
+    const el = host?.sourceTitleElement;
+
+    if (el?.getAttribute('data-database-id') !== this.block.id || el.textContent === this.title) return;
+    // Even under the caret: the document changed, not the person typing.
+    el.textContent = this.title;
+    DatabaseTool.syncTitleDirection(el);
+  }
+
   private isLinkedBlock(blockId: string): boolean {
     const block = this.api.blocks.getById(blockId);
 
@@ -3415,6 +3430,7 @@ export class DatabaseTool implements BlockTool {
       this.titleElement.textContent = this.title;
       DatabaseTool.syncTitleDirection(this.titleElement);
     }
+    this.paintTitleInHost();
 
     this.source = sourceRefOf(data);
     const linkPicker = this.source === undefined && (data as Record<string, unknown>)[LINK_PICKER_KEY] === true;

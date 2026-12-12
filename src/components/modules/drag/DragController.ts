@@ -92,6 +92,12 @@ export class DragController extends Module {
    */
   private sourceBlockDestroyUnsubs: Array<() => void> = [];
 
+  /**
+   * Blocks shown beside a hidden sibling (an open tab) when the drag began.
+   * Read at pickup: a dwell on a tab pill opens another tab before the drop.
+   */
+  private shownAtPickup: string[] = [];
+
   public get isDragging(): boolean {
     return isActuallyDragging(this.stateMachine.getState());
   }
@@ -249,6 +255,17 @@ export class DragController extends Module {
     return cleanup;
   }
 
+  /** Ids of shown blocks that have a hidden sibling, as an open tab does. */
+  private shownBesideHidden(): string[] {
+    const { BlockManager } = this.Blok;
+    const isHidden = (block: Block): boolean => block.holder.classList.contains('hidden');
+    const parentIds = new Set(BlockManager.blocks.filter(isHidden).map(block => block.parentId));
+
+    return BlockManager.blocks
+      .filter(block => block.parentId !== null && parentIds.has(block.parentId) && !isHidden(block))
+      .map(block => block.id);
+  }
+
   private startDragTracking(e: MouseEvent, block: Block): void {
     // Initialize dependencies lazily on first drag
     this.lazyInit();
@@ -317,6 +334,8 @@ export class DragController extends Module {
     if (previewElement) {
       overlayMountFor(block.holder).appendChild(previewElement);
     }
+
+    this.shownAtPickup = this.shownBesideHidden();
 
     // Start tracking in state machine
     this.stateMachine.startTracking(
@@ -1046,7 +1065,7 @@ export class DragController extends Module {
     // column_list (→ add a sibling column), or null for a top-level target
     // (→ wrap target + sources into a brand new column_list).
     // Undo gives the dragged blocks back selected (Notion U117), as the vertical drop does.
-    this.Blok.YjsManager?.markBlocksBefore?.(sourceIds);
+    this.Blok.YjsManager?.markBlocksBefore?.(sourceIds, this.shownAtPickup);
 
     const createdId = targetParentId !== null
       ? addColumnToList(api, targetParentId, sourceIds, edge)
@@ -1178,7 +1197,7 @@ export class DragController extends Module {
     const yjsManager = this.Blok.YjsManager;
 
     // Undo gives the moved blocks back selected (Notion U111), not the caret from before the drag.
-    yjsManager?.markBlocksBefore?.(sourceBlocks.map(block => block.id));
+    yjsManager?.markBlocksBefore?.(sourceBlocks.map(block => block.id), this.shownAtPickup);
 
     const inCell = (block: Block): boolean =>
       (block.holder.parentElement?.closest('[data-blok-table-cell-blocks]') ?? null) !== null;

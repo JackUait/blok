@@ -3376,15 +3376,22 @@ export class UndoHistory {
    * The step about to be written starts from these blocks selected, not from
    * the caret its gesture began with: a drag picks its blocks up.
    * @param ids - the picked-up blocks
+   * @param shown - blocks shown beside a hidden sibling at pickup; see {@link CaretSnapshot.shown}
    */
-  public markBlocksBefore(ids: readonly string[]): void {
+  public markBlocksBefore(ids: readonly string[], shown: readonly string[] = []): void {
     const [first] = ids;
 
     if (first === undefined) {
       return;
     }
 
-    this.pendingCaretBefore = { blockId: first, inputIndex: 0, offset: 0, blocks: [...ids] };
+    this.pendingCaretBefore = {
+      blockId: first,
+      inputIndex: 0,
+      offset: 0,
+      blocks: [...ids],
+      ...(shown.length > 0 ? { shown: [...shown] } : {}),
+    };
     this.hasPendingCaret = true;
   }
 
@@ -4080,6 +4087,8 @@ export class UndoHistory {
     }
 
     if (snapshot.blocks !== undefined) {
+      this.reopenShown(snapshot.shown ?? []);
+
       return this.selectBlocks(snapshot.blocks);
     }
 
@@ -4176,6 +4185,20 @@ export class UndoHistory {
     return true;
   }
 
+
+  /**
+   * Show again each block that was shown when the step began and is hidden now.
+   * @param ids - see {@link CaretSnapshot.shown}
+   */
+  private reopenShown(ids: readonly string[]): void {
+    ids.forEach((id) => {
+      const block = this.blok.BlockManager.getBlockById(id);
+
+      if (block?.holder.classList.contains('hidden') === true) {
+        block.call('expand');
+      }
+    });
+  }
 
   /**
    * Select the blocks that still exist, with no caret: the state Escape

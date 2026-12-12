@@ -5,7 +5,6 @@ import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "CLIP-100 drop onto a closed tab pill appends to that tab (tab)",
   "CLIP-88 hovering a closed toggle spring-loads it open, then the drop lands inside (header-toggle)",
   "CLIP-88 hovering a closed toggle spring-loads it open, then the drop lands inside (toggle)",
   "CLIP-89 drag a list item one level in under the item above (list-nested)",

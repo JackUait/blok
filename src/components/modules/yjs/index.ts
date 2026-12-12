@@ -1244,8 +1244,8 @@ export class YjsManager extends Module {
   }
 
   /** See {@link UndoHistory.markBlocksBefore}. */
-  public markBlocksBefore(ids: readonly string[]): void {
-    this.undoHistory.markBlocksBefore(ids);
+  public markBlocksBefore(ids: readonly string[], shown: readonly string[] = []): void {
+    this.undoHistory.markBlocksBefore(ids, shown);
   }
 
   /** See {@link UndoHistory.reapplyCaretAfterRebuild}. */

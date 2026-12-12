@@ -17,7 +17,7 @@ export interface TabsHandle {
 const tabs = new WeakMap<Element, TabHandle>();
 const containers = new WeakMap<Element, TabsHandle>();
 
-/** Which tab each tabs block shows, per editor. UI state: never saved or undone. */
+/** Which tab each tabs block shows, per editor. UI state: never saved; a drag's undo shows the pickup tab again. */
 const activeTabs = new WeakMap<Element, Map<string, string>>();
 
 export const tabRegistry = {

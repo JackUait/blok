@@ -1101,7 +1101,7 @@ describe('DragManager', () => {
       const marked = vi.mocked(modules.YjsManager.markBlocksBefore);
       const moved = vi.mocked(modules.BlockManager.move);
 
-      expect(marked).toHaveBeenCalledWith([blocks[0].id]);
+      expect(marked).toHaveBeenCalledWith([blocks[0].id], []);
       expect(marked.mock.invocationCallOrder[0]).toBeLessThan(moved.mock.invocationCallOrder[0]);
     });
 

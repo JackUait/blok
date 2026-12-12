@@ -3,15 +3,6 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../helpers/shared-page';
 import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness';
 
-// Not an undo defect: on current main Cmd/Ctrl+Enter after a three-press select-all
-// toggles nothing, so the gesture changes nothing. Runs again once that works.
-const GESTURE_GAPS = new Set<string>([
-  "KB-31 Cmd/Ctrl+Enter with three to-dos block-selected toggles each (top)",
-]);
-test.beforeEach(({}, testInfo) => {
-  testInfo.fixme(GESTURE_GAPS.has(testInfo.title), 'gesture changes nothing on current main');
-});
-
 /**
  * Undo exactness in Chromium, area KB part 2: code-block keys, list
  * select-all Backspace, multi-block to-do toggle (KB-31, KB-32, KB-34, KB-55),
@@ -114,6 +105,20 @@ test.describe('undo exactness, KB part 2 (Chromium)', () => {
       // Text, then the current block, then every block.
       for (let i = 0; i < 3; i++) {
         await page.keyboard.press('ControlOrMeta+a');
+      }
+      await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
+      await page.keyboard.press('ControlOrMeta+Enter');
+    });
+
+    expect(['t1', 't2', 't3'].map(id => byId(after, id)?.data.checked)).toEqual([true, true, true]);
+  });
+
+  test('KB-31 Cmd/Ctrl+Enter with three to-dos Shift+ArrowDown-selected toggles each (top)', async ({ page }) => {
+    await mountExact(page, [TODO('t1', 'One'), TODO('t2', 'Two'), TODO('t3', 'Three')] as never);
+    const { after } = await expectExactUndoE2E(page, async () => {
+      await caretIn(page, 't1');
+      for (let i = 0; i < 3; i++) {
+        await page.keyboard.press('Shift+ArrowDown');
       }
       await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(3);
       await page.keyboard.press('ControlOrMeta+Enter');

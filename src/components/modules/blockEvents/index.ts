@@ -410,6 +410,15 @@ export class BlockEvents extends Module {
   }
 
   /**
+   * Cmd/Ctrl+Enter over a block selection: toggle every selected to-do.
+   * @param event - keyboard event
+   * @returns true if at least one to-do was toggled
+   */
+  public toggleSelectedCheckboxes(event: KeyboardEvent): boolean {
+    return this.blockSelectionKeys.handleToggleCheckbox(event);
+  }
+
+  /**
    * Copy and Delete selected Blocks
    * @param {ClipboardEvent} event - clipboard event
    */

@@ -219,6 +219,7 @@ const createHarness = (options?: {
     },
     BlockEvents: {
       keydown: vi.fn(),
+      toggleSelectedCheckboxes: vi.fn(() => false),
       // handleEscape reads this before the PopoverRegistry branch (see the
       // emoji-menu Escape fix); every Escape now touches it.
       emojiTrigger: { opened: false, close: vi.fn() },
@@ -1015,6 +1016,36 @@ describe('KeyboardController — mutation coverage', () => {
 
       expect(harness.blok.BlockManager.insert).not.toHaveBeenCalled();
       expect(event.defaultPrevented).toBe(true);
+    });
+
+    it('toggles the selected to-dos before a collapsed selection drops the block selection', () => {
+      const harness = enabledHarness();
+
+      harness.state.anyBlockSelected = true;
+      vi.mocked(harness.blok.BlockEvents.toggleSelectedCheckboxes).mockReturnValue(true);
+      vi.spyOn(Selection, 'isCollapsed', 'get').mockReturnValue(true);
+
+      const { event, reachedTarget, reachedLaterDocumentListener } = enterOnBody(harness, { metaKey: true });
+
+      expect(harness.blok.BlockEvents.toggleSelectedCheckboxes).toHaveBeenCalledWith(event);
+      expect(harness.blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
+      expect(reachedLaterDocumentListener).toBe(false);
+      expect(reachedTarget).toBe(false);
+    });
+
+    it('toggles the selected to-dos under a live cross-block range and keeps the event from the list tool', () => {
+      const harness = enabledHarness();
+
+      harness.state.anyBlockSelected = true;
+      harness.state.currentBlockIndex = 0;
+      vi.mocked(harness.blok.BlockEvents.toggleSelectedCheckboxes).mockReturnValue(true);
+
+      const { reachedTarget } = harness.press(harness.inside, { key: 'Enter', ctrlKey: true });
+
+      expect(harness.blok.BlockEvents.toggleSelectedCheckboxes).toHaveBeenCalledTimes(1);
+      expect(harness.blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
+      expect(harness.blok.BlockManager.insert).not.toHaveBeenCalled();
+      expect(reachedTarget).toBe(false);
     });
 
     it('keeps inserting when a live uncollapsed selection coexists with selected blocks', () => {

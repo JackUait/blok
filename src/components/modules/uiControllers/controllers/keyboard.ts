@@ -678,6 +678,15 @@ export class KeyboardController extends Controller {
       return;
     }
 
+    // Must run before the selection is cleared below. Stopping the event keeps
+    // the list tool's own Cmd/Ctrl+Enter from toggling the caret's item again.
+    if (BlockEvents.toggleSelectedCheckboxes(event)) {
+      event.stopImmediatePropagation();
+      event.stopPropagation();
+
+      return;
+    }
+
     const hasPointerToBlock = BlockManager.currentBlockIndex >= 0;
     const selectionExists = Selection.isSelectionExists;
     const selectionCollapsed = Selection.isCollapsed;

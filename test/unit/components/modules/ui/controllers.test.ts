@@ -93,6 +93,7 @@ const createBlokStub = (): BlokModules => {
     },
     BlockEvents: {
       keydown: vi.fn(),
+      toggleSelectedCheckboxes: vi.fn(() => false),
       // handleEscape reads this before the PopoverRegistry branch (see the
       // emoji-menu Escape fix); every Escape now touches it.
       emojiTrigger: { opened: false, close: vi.fn() },

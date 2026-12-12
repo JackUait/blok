@@ -1,5 +1,5 @@
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { loadSheet } from '../lazy-styles';
+import { loadSheet, whenIdle } from '../lazy-styles';
 import { PopoverRegistry } from './popover-registry';
 import { Flipper } from '../../flipper';
 import type { ArrowTarget } from '../../flipper';
@@ -19,6 +19,7 @@ import { CSSVariables, css as popoverCss } from './popover.const';
 import { clampNestedPopoverTop, NESTED_POPOVER_VIEWPORT_MARGIN, resolveNestedPopoverBelowPlacement } from './popover-nested-position';
 import { resolvePosition } from './popover-position';
 import { getElementDirection } from '../direction';
+import type { TextDirection } from '../direction';
 import { gridArrows } from './grid-arrows';
 import { createPositionTracker, resolveBoundaryRect, type PositionTracker } from './anchored-position';
 import { promoteToTopLayer, removeFromTopLayer, stripPopoverAttribute } from '../top-layer';
@@ -60,6 +61,15 @@ interface AnchorSnapshot {
   scrollOffset: { x: number; y: number };
   contextElement?: Element;
   contextRect?: DOMRect;
+}
+
+/** What placement reads from the page. Only `rect` is set when there is no anchor. */
+interface AnchorGeometry {
+  rect: DOMRect | undefined;
+  leftAlignRect?: DOMRect;
+  viewportSize?: { width: number; height: number };
+  scopeBounds?: ReturnType<typeof resolveBoundaryRect>;
+  scrollOffset?: { x: number; y: number };
 }
 
 /** An 'under' list's gap to the window edges (notion-spec-2 §16.1: Number format ends at 705 in a 717 window). */
@@ -411,6 +421,11 @@ export class PopoverDesktop extends PopoverAbstract {
    */
   private _size: { height: number; width: number } | undefined;
 
+  /** Measure the size again at idle after a font lands. Set by {@link prewarmSize}. */
+  private prewarmed = false;
+  /** A pending idle measure must not touch a destroyed menu. */
+  private destroyed = false;
+
   /**
    * The card's rendered size and the viewport when placement last measured.
    * A null width is not checked (a fixed width, not set from the measure).
@@ -523,7 +538,13 @@ export class PopoverDesktop extends PopoverAbstract {
 
     // The size is kept across opens, so a font that lands later must drop it.
     if ('fonts' in document) {
-      this.listeners.on(document.fonts, 'loadingdone', () => this.invalidateSizeCache());
+      this.listeners.on(document.fonts, 'loadingdone', () => {
+        this.invalidateSizeCache();
+
+        if (this.prewarmed) {
+          whenIdle(() => this.prewarmSize());
+        }
+      });
     }
 
     if (this.nodes.popoverContainer !== null) {
@@ -709,29 +730,43 @@ export class PopoverDesktop extends PopoverAbstract {
     const mountTarget = this.getMountElement();
     const hasAnchor = this.hasRootAnchor();
 
+    // Read everything before the menu is inserted or written to: each style
+    // read after a menu write restyles the whole menu.
+    const direction = this.readDirection(hasAnchor);
+    if (hasAnchor) {
+      this.anchorIsFixed = this.params.position === undefined && isFixedToViewport(this.trigger);
+    }
+
+    const geometry = hasAnchor ? this.readAnchorGeometry() : undefined;
+
     // Re-inserting a menu that already sits last throws away the style of
     // every row, so its first style read restyles the whole menu. A scrolled
     // menu is still re-inserted: that resets its scroll, and setting
     // scrollTop instead would flash the scroll thumb.
-    if (hasAnchor && mountTarget && (document.body.lastElementChild !== mountTarget || PopoverDesktop.isScrolled(mountTarget))) {
+    const insert = hasAnchor && mountTarget !== null
+      && (document.body.lastElementChild !== mountTarget || PopoverDesktop.isScrolled(mountTarget));
+
+    const synced = this.syncDirection(direction, hasAnchor);
+
+    // The clone is measured before the menu goes in, so its style pass
+    // does not restyle the menu too.
+    const measuredSize = this.size;
+
+    if (insert) {
       document.body.appendChild(mountTarget);
     }
 
-    this.syncDirection();
+    if (geometry !== undefined) {
+      const placementDirection = synced ?? getElementDirection(this.nodes.popover);
+      const { top, left, openTop, openLeft } = this.resolvePlacement(geometry, measuredSize, placementDirection);
 
-    if (hasAnchor) {
-      this.anchorIsFixed = this.params.position === undefined && isFixedToViewport(this.trigger);
-
-      const { top, left, openTop, openLeft } = this.calculatePosition();
       this.nodes.popover.style.position = this.anchorIsFixed ? 'fixed' : 'absolute';
       this.nodes.popover.style.top = `${top}px`;
       this.nodes.popover.style.left = `${left}px`;
       this.nodes.popover.style.setProperty(CSSVariables.PopoverTop, '0px');
       this.nodes.popover.style.setProperty(CSSVariables.PopoverLeft, '0px');
-      this.applyResolvedSide(openTop, openLeft);
+      this.applyResolvedSide(openTop, openLeft, placementDirection);
     }
-
-    const measuredSize = this.size;
 
     this.nodes.popover.style.setProperty(CSSVariables.PopoverHeight, measuredSize.height + 'px');
     this.cardSize = { width: null, height: measuredSize.height, viewport: `${window.innerWidth}x${window.innerHeight}` };
@@ -801,7 +836,7 @@ export class PopoverDesktop extends PopoverAbstract {
     // paint-triggered hit test, which has no motion) or, as a safety net,
     // after two animation frames if nothing arrives.
     this.armSuppressSyncHover();
-    super.show();
+    this.openSynced();
     this.flipper?.activate(this.flippableElements);
 
     // Focus the first item: search field if present, otherwise first menu item
@@ -870,13 +905,14 @@ export class PopoverDesktop extends PopoverAbstract {
    * can key off the resolved side.
    * @param openTop - true when the popover opened above the anchor
    * @param openLeft - true when the popover opened to the left of the anchor
+   * @param direction - the popover's direction, when already known
    */
-  private applyResolvedSide(openTop: boolean, openLeft: boolean): void {
+  private applyResolvedSide(openTop: boolean, openLeft: boolean, direction = getElementDirection(this.nodes.popover)): void {
     this.setOpenTop(openTop);
     this.setOpenLeft(openLeft);
 
     // `data-align` is logical: in RTL the start edge is the right one.
-    const opensTowardEnd = openLeft === (getElementDirection(this.nodes.popover) === 'ltr');
+    const opensTowardEnd = openLeft === (direction === 'ltr');
 
     this.nodes.popover.setAttribute('data-side', openTop ? 'top' : 'bottom');
     this.nodes.popover.setAttribute('data-align', opensTowardEnd ? 'end' : 'start');
@@ -942,6 +978,19 @@ export class PopoverDesktop extends PopoverAbstract {
    * Calculates position for the popover
    */
   private calculatePosition(): { top: number; left: number; openTop: boolean; openLeft: boolean } {
+    const geometry = this.readAnchorGeometry();
+
+    if (!geometry.rect) {
+      return { top: 0, left: 0, openTop: false, openLeft: false };
+    }
+
+    return this.resolvePlacement(geometry, this.size, getElementDirection(this.nodes.popover));
+  }
+
+  /**
+   * The page measurements placement needs, apart from the popover's own size.
+   */
+  private readAnchorGeometry(): AnchorGeometry {
     const explicitPosition = this.params.position === undefined
       ? undefined
       : resolveAnchorSnapshot(
@@ -955,7 +1004,7 @@ export class PopoverDesktop extends PopoverAbstract {
     const rect = explicitPosition ?? fallbackRect;
 
     if (!rect) {
-      return { top: 0, left: 0, openTop: false, openLeft: false };
+      return { rect };
     }
 
     // leftAlignElement forces horizontal alignment to a block-level content
@@ -970,18 +1019,39 @@ export class PopoverDesktop extends PopoverAbstract {
       : undefined;
     const viewportSize = { width: window.innerWidth, height: window.innerHeight };
     const scopeBounds = resolveBoundaryRect(this.scopeElement, viewportSize);
+    const scrollOffset = this.anchorIsFixed ? { x: 0, y: 0 } : { x: window.scrollX, y: window.scrollY };
+
+    return { rect, leftAlignRect, viewportSize, scopeBounds, scrollOffset };
+  }
+
+  /**
+   * Places the popover from measurements already read.
+   * @param geometry - from {@link readAnchorGeometry}
+   * @param popoverSize - the popover's size
+   * @param direction - the popover's direction
+   */
+  private resolvePlacement(
+    geometry: AnchorGeometry,
+    popoverSize: { height: number; width: number },
+    direction: TextDirection
+  ): { top: number; left: number; openTop: boolean; openLeft: boolean } {
+    const { rect, leftAlignRect, viewportSize, scopeBounds, scrollOffset } = geometry;
+
+    if (!rect || viewportSize === undefined || scopeBounds === undefined || scrollOffset === undefined) {
+      return { top: 0, left: 0, openTop: false, openLeft: false };
+    }
 
     const resolved = resolvePosition({
       anchor: rect,
-      popoverSize: this.size,
+      popoverSize,
       scopeBounds,
       viewportSize,
-      scrollOffset: this.anchorIsFixed ? { x: 0, y: 0 } : { x: window.scrollX, y: window.scrollY },
+      scrollOffset,
       offset: this.offset,
       leftAlignRect,
       alignEnd: this.alignEnd,
       alignCenter: this.alignCenter,
-      direction: getElementDirection(this.nodes.popover),
+      direction,
       placeLeftOfAnchor: this.placeLeftOfAnchor,
       asideSide: this.asideSide,
       viewportMargin: this.viewportMargin,
@@ -1174,6 +1244,7 @@ export class PopoverDesktop extends PopoverAbstract {
   }
 
   public destroy(): void {
+    this.destroyed = true;
     this.hide();
     super.destroy();
   }
@@ -2288,6 +2359,22 @@ export class PopoverDesktop extends PopoverAbstract {
     this._size = size;
 
     return size;
+  }
+
+  /**
+   * Measures the size ahead of the first open, so that open skips the clone
+   * and its style pass. Writes the direction first, as show() does, because
+   * the clone copies it.
+   */
+  public prewarmSize(): void {
+    this.prewarmed = true;
+
+    if (this.destroyed || this._size !== undefined || this.isShown || !this.hasRootAnchor()) {
+      return;
+    }
+
+    this.syncDirection(undefined, true);
+    this._size = this.size;
   }
 
   /**

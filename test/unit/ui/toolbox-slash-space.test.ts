@@ -71,6 +71,7 @@ vi.mock('../../../src/components/utils/popover', () => {
     public setLeftAlignElement = mockPopoverInstance.setLeftAlignElement;
     public onCurrentItemChange = mockPopoverInstance.onCurrentItemChange;
     public setFooter = mockPopoverInstance.setFooter;
+    public prewarmSize = vi.fn();
   }
 
   return {

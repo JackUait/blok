@@ -2,7 +2,8 @@ import { DATA_ATTR } from '../../constants/data-attributes';
 import { isSheetLoaded, loadSheet } from '../lazy-styles';
 import { EventsDispatcher } from '../events';
 import { Listeners } from '../listeners';
-import { syncPortalDirection } from '../portal-direction';
+import { readPortalDirection, syncPortalDirection } from '../portal-direction';
+import type { PortalDirectionOptions, TextDirection } from '../portal-direction';
 import { prefersReducedMotion } from '../reduced-motion';
 import { hideTopLayerKeepingPaint, isPromotedToTopLayer, promoteToTopLayer, removeFromTopLayer, supportsPopoverAPI } from '../top-layer';
 import { twMerge } from '../tw';
@@ -176,10 +177,29 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
   /**
    * Carries the owner's direction onto the popover root. Safe to call more
    * than once; placement math calls it first so it reads the right direction.
+   * @param resolved - direction already read with {@link readDirection}
+   * @param bodyMounted - the popover is about to sit in body
    */
-  protected syncDirection(): void {
+  protected syncDirection(resolved?: TextDirection, bodyMounted = false): TextDirection | undefined {
+    return syncPortalDirection(this.nodes.popover, { ...this.directionOptions(bodyMounted), resolved });
+  }
+
+  /**
+   * The direction {@link syncDirection} would write, without writing it.
+   * @param bodyMounted - the popover is about to sit in body
+   */
+  protected readDirection(bodyMounted = false): TextDirection | undefined {
+    return readPortalDirection(this.directionOptions(bodyMounted));
+  }
+
+  /**
+   * Where the popover takes its direction from.
+   * @param bodyMounted - the popover is about to sit in body, so its current parent does not count
+   */
+  private directionOptions(bodyMounted: boolean): PortalDirectionOptions {
     const mountTarget = this.nodes.popover;
-    const connectedParent = mountTarget.isConnected
+    const connectedParent = !bodyMounted
+      && mountTarget.isConnected
       && mountTarget.parentElement !== document.body
       && mountTarget.parentElement !== document.documentElement
       ? mountTarget.parentElement
@@ -194,11 +214,11 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
       ?? scopeElement
       ?? connectedParent;
 
-    syncPortalDirection(mountTarget, {
+    return {
       direction: this.params.direction,
       source: directionSource,
       onResync: () => this.onDirectionResync(),
-    });
+    };
   }
 
   /**
@@ -213,10 +233,18 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
    * Open popover
    */
   public show(): void {
-    const mountTarget = this.nodes.popover;
-
     this.settleClose();
     this.syncDirection();
+    this.openSynced();
+  }
+
+  /**
+   * The rest of {@link show}, once the direction is synced. A subclass that
+   * synced it itself calls this instead: a second direction read restyles
+   * the whole menu.
+   */
+  protected openSynced(): void {
+    const mountTarget = this.nodes.popover;
 
     if (mountTarget !== null && !mountTarget.isConnected) {
       document.body.appendChild(mountTarget);

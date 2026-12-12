@@ -110,6 +110,24 @@ test.describe('"/" menu restyle', () => {
     expect(styled).toBeLessThan(pass * 2.5);
   });
 
+  test('the first open of a page restyles the menu at most twice', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await settle(page);
+    // The toolbox measures its menu when the page goes idle.
+    await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => requestIdleCallback(() => resolve()))));
+
+    const styled = await countStyled(page, async () => {
+      await openMenu(page);
+    });
+    const pass = await fullPass(page);
+
+    // The closed menu's first style, which its fade-in starts from, and the
+    // open state cost one pass each. Each style read between two menu writes
+    // costs one more, and so does the size clone.
+    expect(styled).toBeLessThan(pass * 2.5);
+  });
+
   test('reopening the menu restyles it at most once', async ({ page }) => {
     await createEditor(page);
     await page.locator(PARAGRAPH_SELECTOR).click();

@@ -91,6 +91,7 @@ vi.mock('../../../../src/components/utils/popover', () => {
     public setActiveDescendantHost = popoverSpies.setActiveDescendantHost;
     public onCurrentItemChange = popoverSpies.onCurrentItemChange;
     public setFooter = popoverSpies.setFooter;
+    public prewarmSize = vi.fn();
   }
 
   class MockPopoverMobile {

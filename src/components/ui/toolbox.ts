@@ -8,6 +8,7 @@ import { beautifyShortcut, isMobileScreen } from '../utils';
 import { getCaretOffset } from '../utils/caret/selection';
 import { restrictedChildToolNames } from '../utils/child-tools';
 import { EventsDispatcher } from '../utils/events';
+import { whenIdle } from '../utils/lazy-styles';
 import { Listeners } from '../utils/listeners';
 import { findOwn } from '../utils/own-element';
 import type { Popover } from '../utils/popover';
@@ -727,6 +728,17 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       this.initPreview(this.popover);
       // research/30 §B7c. "esc" names the key, so it is not translated.
       this.popover.setFooter({ label: this.i18n.t('toolbox.closeMenu'), shortcut: 'esc', onActivate: () => this.close() });
+
+      const popover = this.popover;
+
+      // Measured as every open shows it: no query, so no "Turn into" rows.
+      // A rebuilt or destroyed menu drops this one.
+      whenIdle(() => {
+        if (this.popover === popover && !this.opened) {
+          this.syncTurnIntoRows('');
+          popover.prewarmSize();
+        }
+      });
     }
   }
 

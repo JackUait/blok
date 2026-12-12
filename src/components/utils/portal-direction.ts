@@ -2,7 +2,7 @@ import { DATA_ATTR } from '../constants/data-attributes';
 
 export type TextDirection = 'ltr' | 'rtl';
 
-interface PortalDirectionOptions {
+export interface PortalDirectionOptions {
   /**
    * Editor direction already resolved from configuration. When present, this
    * wins over the source element (locale direction can be explicitly
@@ -20,6 +20,12 @@ interface PortalDirectionOptions {
    * portal can re-place itself on the new side.
    */
   onResync?: () => void;
+
+  /**
+   * Direction the caller already read with {@link readPortalDirection}.
+   * Skips the read, which would restyle a freshly inserted portal.
+   */
+  resolved?: TextDirection;
 }
 
 const isTextDirection = (value: string | null | undefined): value is TextDirection =>
@@ -62,6 +68,12 @@ const resolveSourceDirection = (source: Element | null | undefined): TextDirecti
 };
 
 /**
+ * The direction {@link syncPortalDirection} would write, read without writing.
+ */
+export const readPortalDirection = (options: PortalDirectionOptions = {}): TextDirection | undefined =>
+  options.direction ?? resolveSourceDirection(options.source);
+
+/**
  * Portals synced from a live source, so a runtime direction flip can re-read
  * them. Closed (disconnected) portals are dropped on every sync, which keeps
  * this bounded by the portals open at once.
@@ -100,7 +112,7 @@ export const syncPortalDirection = (
 ): TextDirection | undefined => {
   rememberPortal(target, options);
 
-  const resolvedDirection = options.direction ?? resolveSourceDirection(options.source);
+  const resolvedDirection = options.resolved ?? readPortalDirection(options);
 
   if (resolvedDirection === undefined) {
     return undefined;

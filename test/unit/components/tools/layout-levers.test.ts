@@ -26,14 +26,14 @@ describe('layout levers declared by Blok tools', () => {
     expect(levers.isLayout).toBe(true);
   });
 
-  // Deleting these keeps their body: children are promoted.
+  // Deleting these deletes everything inside; they are not layout.
   it.each([
     ['CalloutTool', CalloutTool],
     ['ToggleItem', ToggleItem],
-  ])('%s declares neither lever', (_name, tool) => {
+  ])('%s deletes its children but is not layout', (_name, tool) => {
     const levers = tool as unknown as Levers;
 
-    expect(levers.deletesChildren).toBeUndefined();
+    expect(levers.deletesChildren).toBe(true);
     expect(levers.isLayout).toBeUndefined();
   });
 });

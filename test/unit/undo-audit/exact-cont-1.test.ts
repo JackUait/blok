@@ -280,12 +280,11 @@ describe('CONT part 1: toggle and heading containers undo exactly (jsdom)', () =
         api(b).delete(api(b).getBlockIndex('tg'));
       });
 
-      // The API delete promotes a toggle's children one level; out of a column
-      // they go to the root (block-removal.ts promoteChildrenToParent).
-      const kid = (after.saved as Array<{ id: string; parent?: string }>).find(bl => bl.id === 'k1');
+      // Deleting a toggle deletes its children too.
+      const saved = after.saved as Array<{ id: string }>;
 
-      expect(JSON.stringify(after.saved)).not.toContain('"id":"tg"');
-      expect(kid?.parent).toBe(ctx === 'top' || ctx === 'column' ? undefined : 'box');
+      expect(saved.some(bl => bl.id === 'k1')).toBe(false);
+      expect(saved.some(bl => bl.id === 'tg')).toBe(false);
     });
   }
 

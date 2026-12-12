@@ -219,9 +219,9 @@ describe('undo exactness: CONT part 3 (jsdom)', () => {
         await call(b, 'delete', await indexOf(b, 'co'));
       });
 
-      // A callout promotes its children instead of deleting them (block-removal.ts).
+      // Deleting a callout deletes its children too.
+      expect(savedOf(after).filter(bl => bl.id === 'ck' || bl.id === 'ck2')).toHaveLength(0);
       expect(savedOf(after).some(bl => bl.id === 'co')).toBe(false);
-      expect(savedOf(after).filter(bl => bl.id === 'ck' || bl.id === 'ck2')).toHaveLength(2);
     });
 
     exactIt(`CONT-70 duplicate a callout with children from the block menu [${ctx}]`, async () => {

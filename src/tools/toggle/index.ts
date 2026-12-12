@@ -566,6 +566,11 @@ export class ToggleItem implements BlockTool {
   public static get keepsChildrenOnEnter(): boolean {
     return true;
   }
+
+  /** Deleting the toggle deletes everything inside it, hidden or not. */
+  public static get deletesChildren(): boolean {
+    return true;
+  }
 }
 
 export type { ToggleItemConfig, ToggleItemData };

@@ -703,6 +703,11 @@ export class CalloutTool implements BlockTool {
     return { titled: true };
   }
 
+  /** Deleting the callout deletes everything inside it. */
+  public static get deletesChildren(): boolean {
+    return true;
+  }
+
   public static get toolbox(): ToolboxConfig {
     return {
       icon: IconCallout20,

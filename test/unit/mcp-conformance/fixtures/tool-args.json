@@ -3780,7 +3780,7 @@
                     },
                     {
                       "name": "block.delete",
-                      "summary": "Delete a block. Children move up unless the tool deletes them."
+                      "summary": "Delete a block. If its tool has children.deletedWithParent (toggle, callout, tabs, columns), everything inside it goes too; tell the user that before you delete one that holds content. Other blocks' children move up."
                     },
                     {
                       "name": "block.duplicate",

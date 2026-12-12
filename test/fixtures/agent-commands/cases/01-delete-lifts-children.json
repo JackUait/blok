@@ -28,7 +28,7 @@
       },
       {
         "id": "tg",
-        "type": "toggle",
+        "type": "paragraph",
         "data": {
           "text": [
             {

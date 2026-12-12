@@ -54,31 +54,31 @@ describe('deleting a toggle or callout that sits in a table cell', () => {
   it.each([
     { name: 'toggle', make: toggleDoc, container: 'tg' },
     { name: 'callout', make: calloutDoc, container: 'co' },
-  ])('keeps the lines of a deleted $name in its cell through read-only and back', async ({ make, container }) => {
+  ])('deletes the lines of a deleted $name with it; the cell keeps its other line through read-only and back', async ({ make, container }) => {
     booted = await boot(make(), { dataModel: 'hierarchical' });
 
     await booted.editor.blocks.delete(booted.editor.blocks.getBlockIndex(container));
     await settle();
-    expect(firstCellDom(booted)).toEqual(['k1', 'k2', 'z']);
+    expect(firstCellDom(booted)).toEqual(['z']);
 
     await booted.editor.readOnly.toggle(true);
     await settle();
-    expect(firstCellDom(booted)).toEqual(['k1', 'k2', 'z']);
+    expect(firstCellDom(booted)).toEqual(['z']);
 
     await booted.editor.readOnly.toggle(false);
     await settle();
     const view = viewTable(await booted.editor.save());
 
-    expect(view?.grid[0][0].texts).toEqual(['paragraph:K1', 'paragraph:K2', 'paragraph:Z']);
+    expect(view?.grid[0][0].texts).toEqual(['paragraph:Z']);
     expect(view?.rootTexts).toEqual(['paragraph:After']);
   });
 
-  it('keeps the child of a deleted last-line toggle in its cell through read-only and back', async () => {
+  it('deletes the child of a deleted last-line toggle; the cell keeps its other line through read-only and back', async () => {
     booted = await boot(lastToggleDoc(), { dataModel: 'hierarchical' });
 
     await booted.editor.blocks.delete(booted.editor.blocks.getBlockIndex('tg'), false);
     await settle();
-    expect(viewTable(await booted.editor.save())?.grid[0][0].texts).toEqual(['paragraph:A', 'paragraph:kid']);
+    expect(viewTable(await booted.editor.save())?.grid[0][0].texts).toEqual(['paragraph:A']);
 
     await booted.editor.readOnly.toggle(true);
     await settle();
@@ -86,7 +86,7 @@ describe('deleting a toggle or callout that sits in a table cell', () => {
     await settle();
     const view = viewTable(await booted.editor.save());
 
-    expect(view?.grid[0][0].texts).toEqual(['paragraph:A', 'paragraph:kid']);
+    expect(view?.grid[0][0].texts).toEqual(['paragraph:A']);
     expect(view?.rootTexts).toEqual(['paragraph:After']);
   });
 });

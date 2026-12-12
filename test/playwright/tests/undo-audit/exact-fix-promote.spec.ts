@@ -26,7 +26,7 @@ const agentRun = (page: Page, commands: unknown[]): Promise<boolean> => page.eva
   return result.ok;
 }, commands);
 
-test.describe('deleting a container that promotes its children undoes and redoes exactly', () => {
+test.describe('deleting a container undoes and redoes exactly', () => {
   const deletes: Array<[string, Block[]]> = [
     ['top toggle', [toggle('box', ['c1', 'c2']), P('c1', 'one', 'box'), P('c2', 'two', 'box'), P('out', 'out')]],
     ['top callout', [callout('box', ['c1', 'c2']), P('c1', 'one', 'box'), P('c2', 'two', 'box'), P('out', 'out')]],
@@ -46,7 +46,11 @@ test.describe('deleting a container that promotes its children undoes and redoes
         });
       }, { via: 'api' });
 
-      expect(JSON.stringify(after.saved)).not.toContain('"id":"box"');
+      const kept = (after.saved as Array<{ id: string }>).map(block => block.id);
+
+      // A toggle or callout takes its children; a paragraph promotes them.
+      expect(kept.includes('c1')).toBe(name === 'top paragraph with children');
+      expect(kept).not.toContain('box');
     });
   }
 
@@ -57,7 +61,7 @@ test.describe('deleting a container that promotes its children undoes and redoes
         expect(await agentRun(page, [{ name: 'block.delete', args: { id: 'box' } }])).toBe(true);
       }, { via: 'api' });
 
-      expect(after.saved).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'c1' })]));
+      expect((after.saved as Array<{ id: string }>).map(block => block.id)).toEqual(['out']);
     });
   }
 });

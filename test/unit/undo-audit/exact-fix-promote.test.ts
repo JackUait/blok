@@ -18,7 +18,7 @@ const toggle = (id: string, content: string[], parent?: string): OutputBlockData
 const callout = (id: string, content: string[], parent?: string): OutputBlockData =>
   ({ id, type: 'callout', data: { emoji: '', textColor: null, backgroundColor: null }, content, ...(parent === undefined ? {} : { parent }) });
 
-describe('deleting a container that promotes its children undoes and redoes exactly', () => {
+describe('deleting a container undoes and redoes exactly', () => {
   let booted: Booted | undefined;
 
   beforeEach(() => {
@@ -45,8 +45,11 @@ describe('deleting a container that promotes its children undoes and redoes exac
       const b = booted;
 
       const { after } = await expectExactUndo(b, () => (api(b).delete(indexOf(b, 'box')) as Promise<unknown>).then(() => undefined));
+      const kept = (after.saved as Array<{ id: string }>).map(block => block.id);
 
-      expect(after.saved).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: 'box' })]));
+      // A toggle or callout takes its children; a paragraph promotes them.
+      expect(kept.includes('c1')).toBe(name === 'top paragraph with children');
+      expect(kept).not.toContain('box');
     });
   }
 
@@ -55,7 +58,7 @@ describe('deleting a container that promotes its children undoes and redoes exac
       booted = await bootExact([box, P('c1', 'first', 'box'), P('c2', 'second', 'box'), P('out', 'outside')]);
       const b = booted;
 
-      await expectExactUndo(b, async () => {
+      const { after } = await expectExactUndo(b, async () => {
         const turn = (b.editor as unknown as { agent: { begin: (o: { agent: { id: string; name: string } }) => AgentTurn } })
           .agent.begin({ agent: { id: 'bot', name: 'Bot' } });
         const result = await turn.execute({ commands: [{ name: 'block.delete', args: { id: 'box' } }] });
@@ -63,6 +66,8 @@ describe('deleting a container that promotes its children undoes and redoes exac
         turn.end();
         expect(result.ok, `agent refused: ${JSON.stringify(result)}`).toBe(true);
       });
+
+      expect((after.saved as Array<{ id: string }>).map(block => block.id)).toEqual(['out']);
     });
   }
 });

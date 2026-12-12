@@ -111,7 +111,11 @@ export const COMMANDS: Record<CoreCommandName, CoreCommandSpec> = {
   'block.update': write('Merge data or tunes into a block. A key set to null is cleared: removed, or set to its empty or off value (rich text [], code lineNumbers false, callout emoji "") where the tool would otherwise refill a default. A required field with no such value (a heading level, a list style) cannot be cleared.', obj({
     id, data: { type: 'object' }, tunes: { type: 'object' },
   }, ['id'])),
-  'block.delete': write('Delete a block. Children move up unless the tool deletes them.', obj({ id }, ['id'])),
+  'block.delete': write(
+    'Delete a block. If its tool has children.deletedWithParent (toggle, callout, tabs, columns), everything inside it goes too; '
+      + 'tell the user that before you delete one that holds content. Other blocks\' children move up.',
+    obj({ id }, ['id']),
+  ),
   'block.move': write('Move a block and its subtree.', obj({ id, parentId, position }, ['id', 'position'])),
   'block.convert': write('Turn a block into another type. Its text carries over, and its block colour onto a text block that has one; data sets only the new type\'s other fields. '
     + 'A style or level, such as a heading 2, is a variant: pass the tool as type and the variant\'s data, '

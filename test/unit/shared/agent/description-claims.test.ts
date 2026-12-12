@@ -391,3 +391,28 @@ describe('what the model is told about new and copied database rows is true', ()
     }
   });
 });
+
+describe('what the model is told about deleting a block is true', () => {
+  it('says a toggle or callout takes everything inside it, and asks the model to warn the user', async () => {
+    const { summary, guidance } = COMMANDS['block.delete'];
+    const told = `${summary} ${guidance ?? ''}`;
+
+    expect(told).toMatch(/deletedWithParent/);
+    expect(told).toMatch(/everything inside/i);
+    expect(told).toMatch(/tell the user/i);
+
+    const session = openJsonSession({ blocks: [
+      { id: 't', type: 'toggle', data: { text: [{ text: 'Title' }] }, content: ['k'] },
+      { id: 'k', type: 'paragraph', data: { text: [{ text: 'kid' }] }, parent: 't' },
+    ] });
+
+    try {
+      await session.execute({ commands: [{ name: 'block.delete', args: { id: 't' } }] });
+      const ids = (await session.read({ detail: 'outline' })).blocks.map(block => block.id);
+
+      expect(ids).not.toContain('k');
+    } finally {
+      await session.close();
+    }
+  });
+});

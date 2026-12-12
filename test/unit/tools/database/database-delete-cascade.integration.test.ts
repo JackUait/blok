@@ -333,7 +333,7 @@ describe('deleting a database deletes its rows, sources and comments', () => {
     expect(block(instance, 'r1').contentIds).toEqual([]);
   });
 
-  it('a toggle that holds a database hands the database up whole, rows still under it', async () => {
+  it('a toggle that holds a database takes the database and its rows with it', async () => {
     const instance = await boot([
       { id: 'tg', type: 'toggle', data: { text: 'toggle', isOpen: true }, content: ['db'] },
       ...doc().filter((saved) => saved.id !== 'p0' && saved.id !== 'p1').map((saved) => saved.id === 'db' ? { ...saved, parent: 'tg' } : saved),
@@ -341,10 +341,12 @@ describe('deleting a database deletes its rows, sources and comments', () => {
 
     await deleteViaApi(instance, 'tg');
 
-    const expected = original().filter((entry) => entry !== 'p0<root' && entry !== 'p1<root');
+    const oldIds = new Set(['tg', ...doc().map((saved) => saved.id)]);
+    const kept = (shape: string[]): string[] => shape.filter((entry) => oldIds.has(entry.split('<')[0]));
 
-    expect(await savedShape(instance)).toEqual(expected);
-    expect(yjsShape(instance)).toEqual(expected);
+    // An emptied editor adds a fresh empty line, so only the old ids are checked.
+    expect(kept(await savedShape(instance))).toEqual([]);
+    expect(kept(yjsShape(instance))).toEqual([]);
   });
 
   it('a column that holds a database takes the database and its rows with it', async () => {

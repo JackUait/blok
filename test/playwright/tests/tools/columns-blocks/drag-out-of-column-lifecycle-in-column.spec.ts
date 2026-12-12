@@ -482,7 +482,7 @@ test.describe('Dragging a block OUT of a column back to root', () => {
   // model only, so removeBlock -> blocks.ts remove() destroyed the child holder still nested inside
   // the container (model said "at root", live holder was gone). Fixed by routing promotion through
   // hierarchy.setBlockParent(child, null), which relocates the holder out before removal.
-  test('CONTAINER EDIT+REMOVE: the ejected toggle edits at root, then deletes promoting its child to root', async ({ page }) => {
+  test('CONTAINER EDIT+REMOVE: the ejected toggle edits at root, then deletes with its child', async ({ page }) => {
     await createBlok(page, toggleInColumnFixture());
 
     const handle = await grabContainerHandle(page, 'toggle1');
@@ -502,8 +502,7 @@ test.describe('Dragging a block OUT of a column back to root', () => {
     expect(findBlock(edited, 'tc1')?.parent).toBe('toggle1');
     expect(await isHolderAtRedactorRoot(page, 'toggle1')).toBe(true);
 
-    // REMOVE: delete the toggle by its flat index. Deleting a container promotes its
-    // child to root (not cascade-delete), so tc1 survives at the top level.
+    // REMOVE: delete the toggle by its flat index. Its child goes with it.
     await page.evaluate(async () => {
       if (!window.blokInstance) {
         throw new Error('Blok instance not found');
@@ -521,11 +520,9 @@ test.describe('Dragging a block OUT of a column back to root', () => {
 
     const saved = await saveBlok(page);
 
-    // The toggle is gone; its child is promoted to root with no parent (no orphan).
+    // The toggle and its child are gone.
     expect(findBlock(saved, 'toggle1')).toBeUndefined();
-    const promoted = findBlock(saved, 'tc1');
-    expect(promoted).toBeDefined();
-    expect(promoted?.parent).toBeUndefined();
+    expect(findBlock(saved, 'tc1')).toBeUndefined();
 
     // The column_list survives with both columns and the keeper.
     expect(findBlock(saved, 'cl1')?.type).toBe('column_list');
@@ -538,10 +535,9 @@ test.describe('Dragging a block OUT of a column back to root', () => {
     const orphans = saved.blocks.filter((b) => b.parent !== undefined && !allIds.has(b.parent));
     expect(orphans).toEqual([]);
 
-    // LIVE DOM: the toggle holder is gone; the promoted child is in the DOM and not
-    // inside any column.
+    // LIVE DOM: the toggle holder and its child's holder are gone.
     const placement = await domColumnIndexById(page, ['toggle1', 'tc1']);
     expect(placement['toggle1']).toBe(-2);
-    expect(placement['tc1']).toBe(-1);
+    expect(placement['tc1']).toBe(-2);
   });
 });

@@ -218,8 +218,8 @@ test.describe('Toggle inside a column', () => {
   test('removing the block collapses the emptied column and unwraps the layout', async ({ page }) => {
     await createBlok(page, seedTree());
 
-    // Delete the toggle (the sole child of column c1) by its flat index. Deleting
-    // a container promotes its children, so tc1 survives.
+    // Delete the toggle (the sole child of column c1) by its flat index. Its
+    // children go with it.
     await page.evaluate(async () => {
       if (!window.blokInstance) {
         throw new Error('Blok instance not found');
@@ -243,11 +243,8 @@ test.describe('Toggle inside a column', () => {
     expect(saved.blocks.filter((b) => b.type === 'column_list')).toHaveLength(0);
     expect(saved.blocks.filter((b) => b.type === 'column')).toHaveLength(0);
 
-    // The toggle's child is promoted to ROOT (not cascade-deleted), content intact.
-    const promoted = findBlock(saved, 'tc1');
-    expect(promoted).toBeDefined();
-    expect(promoted?.parent ?? null).toBeNull();
-    expect((promoted?.data as { text?: string }).text).toBe('Inside the toggle');
+    // The toggle's child is deleted with it.
+    expect(findBlock(saved, 'tc1')).toBeUndefined();
 
     // The other column's paragraph is promoted to ROOT, content intact.
     expect(findBlock(saved, 'p2')?.parent ?? null).toBeNull();

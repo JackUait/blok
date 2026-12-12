@@ -190,11 +190,8 @@ test.describe('Callout inside a column', () => {
     expect(findBlock(saved, 'p2')?.parent ?? null).toBeNull();
     expect((findBlock(saved, 'p2')?.data as TextData).text).toBe('Right column');
 
-    // The callout's child is PROMOTED to root (not cascade-deleted): it survives
-    // with no parent rather than leaving an orphan still pointing at the callout.
-    const promoted = findBlock(saved, 'callout1-child');
-    expect(promoted).toBeDefined();
-    expect(promoted?.parent ?? null).toBeNull();
+    // The callout's child is deleted with it.
+    expect(findBlock(saved, 'callout1-child')).toBeUndefined();
 
     // No block remains orphaned under the deleted callout.
     expect(childrenOf(saved, 'callout1')).toEqual([]);

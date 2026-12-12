@@ -314,7 +314,7 @@ describe('duplicating a table block', () => {
     expect(out.blocks.map(b => b.id)).toEqual(['tbl', 'a', 'b', 'c', 'd', 'z']);
   }, 30_000);
 
-  it('control: deleting a toggle that holds a table (no duplicate) promotes the table and keeps it on screen', async () => {
+  it('control: deleting a toggle that holds a table (no duplicate) deletes the table and its cells with it', async () => {
     const instance = await boot([
       { id: 'tg', type: 'toggle', data: { text: 'T', isOpen: true }, content: ['tbl'] },
       ...table2x2('tg'),
@@ -326,7 +326,7 @@ describe('duplicating a table block', () => {
     const out = await saveAsProduction(instance);
 
     expect({ ids: out.blocks.map(b => `${b.id}:${b.parent ?? '-'}`), tableOnScreen: holder?.querySelector('[data-blok-id="tbl"]')?.isConnected ?? false })
-      .toEqual({ ids: ['tbl:-', 'a:tbl', 'b:tbl', 'c:tbl', 'd:tbl', 'z:-'], tableOnScreen: true });
+      .toEqual({ ids: ['z:-'], tableOnScreen: false });
   }, 30_000);
 
   it('collects the cells of a table nested in a toggle as duplicate descendants', async () => {

@@ -480,6 +480,11 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
         mountToolbarGhost(shownRoot, this.nodes.wrapper, null);
       }
       this.popover.hide?.();
+      // Out before destroy(): the wrapper is emptied below anyway, and a
+      // connected card makes destroy() measure it for an exit motion.
+      if (this.nodes.wrapper) {
+        this.nodes.wrapper.innerHTML = '';
+      }
       this.popover.destroy?.();
       this.popover = null;
     }

@@ -90,4 +90,36 @@ test.describe('inline toolbar restyle', () => {
     // A direction read after the card went in, or an inherited variable set on it, adds one more.
     expect(passes.length, `recalcs: ${counts.join(',')}, card ${size}`).toBeLessThanOrEqual(3);
   });
+
+  test('Escape restyles the card once, for its fading copy', async ({ page }) => {
+    await createEditor(page);
+    const paragraph = page.locator(PARAGRAPH_SELECTOR);
+    const box = await paragraph.boundingBox();
+
+    if (box === null) throw new Error('no paragraph box');
+    // Warm up: the first open loads fonts and lazy code.
+    await page.mouse.dblclick(box.x + 10, box.y + box.height / 2);
+    await expect(page.locator(TOOLBAR_SELECTOR)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await page.mouse.click(box.x + box.width - 4, box.y + box.height / 2);
+    await page.mouse.dblclick(box.x + 10, box.y + box.height / 2);
+    await expect(page.locator(TOOLBAR_SELECTOR)).toBeVisible();
+    await settle(page);
+
+    const size = await page.locator(TOOLBAR_SELECTOR).evaluate(card => card.querySelectorAll('*').length + 1);
+    const cdp = await page.context().newCDPSession(page);
+    const counts = await recalcs(cdp, async () => {
+      await page.keyboard.press('Escape');
+      await expect(page.locator(TOOLBAR_SELECTOR)).toHaveCount(0);
+      await settle(page);
+    });
+    const passes = counts.filter(count => count >= size * 0.8);
+
+    await cdp.detach();
+
+    expect(size).toBeGreaterThan(40);
+    // The fading copy is new, so it is styled once. The closing card is gone
+    // in the same task, so restyling it for an exit motion is waste.
+    expect(passes.length, `recalcs: ${counts.join(',')}, card ${size}`).toBeLessThanOrEqual(1);
+  });
 });

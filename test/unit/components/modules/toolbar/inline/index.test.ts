@@ -341,6 +341,38 @@ describe('InlineToolbar.tryToShow error recovery', () => {
     expect(ghostHolder.mount).toHaveBeenCalledTimes(1);
   });
 
+  it('takes the card out before destroying its popover, so no exit box is measured', async () => {
+    const root = document.createElement('div');
+    const seen: Record<string, boolean> = {};
+
+    popoverHolder.factory = () => ({
+      hide: vi.fn(() => {
+        seen.hide = root.isConnected;
+      }),
+      destroy: vi.fn(() => {
+        seen.destroy = root.isConnected;
+      }),
+      show: vi.fn(),
+      getElement: vi.fn(() => root),
+      getMountElement: vi.fn(() => root),
+      hasNode: vi.fn(() => false),
+      size: { width: 200 },
+      activateItemByName: vi.fn(),
+    });
+    document.body.appendChild(wrapperNode(inlineToolbar));
+    await inlineToolbar.tryToShow();
+    ghostHolder.mount.mockImplementation((card: HTMLElement) => {
+      seen.ghost = card.isConnected;
+    });
+
+    inlineToolbar.close();
+
+    expect(seen).toEqual({ ghost: true, hide: true, destroy: false });
+    expect(wrapperNode(inlineToolbar).childElementCount).toBe(0);
+    ghostHolder.mount.mockReset();
+    wrapperNode(inlineToolbar).remove();
+  });
+
   it('closes without a fading copy when the caller already left one', async () => {
     await inlineToolbar.tryToShow();
     ghostHolder.mount.mockClear();

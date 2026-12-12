@@ -73,13 +73,22 @@ export const mountToolbarGhost = (popoverRoot: HTMLElement, beside: HTMLElement,
   ghost.inert = true;
   ghost.style.position = 'absolute';
   ghost.style.pointerEvents = 'none';
+  const besideStyle = getComputedStyle(beside);
+
   // Stack with the toolbar; without it the next block paints over the copy.
-  ghost.style.zIndex = getComputedStyle(beside).zIndex;
+  ghost.style.zIndex = besideStyle.zIndex;
+
+  // An absolute sibling shares the copy's offset parent, so it is read now,
+  // while nothing is dirty: a read after insertion restyles the whole copy.
+  const before = besideStyle.position === 'absolute'
+    ? beside.offsetParent?.getBoundingClientRect() ?? null
+    : null;
+
   ghost.append(copy);
   beside.after(ghost);
 
-  // Measured after insertion: offsetParent only exists once it is in the tree.
-  const origin = ghost.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
+  // A fixed toolbar has no offsetParent: the copy is measured once it is in the tree.
+  const origin = before ?? ghost.offsetParent?.getBoundingClientRect() ?? { left: 0, top: 0 };
 
   ghost.style.left = `${rect.left - origin.left}px`;
   ghost.style.top = `${rect.top - origin.top}px`;

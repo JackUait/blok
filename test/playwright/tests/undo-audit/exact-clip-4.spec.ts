@@ -313,7 +313,7 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
       await drag(page, 'p-after', await edgeOf(page, 'box', 'bottom'));
     });
 
-    expect(order(after.saved).slice(0, 3)).toEqual(['p-before', 'box', 'k1']);
+    expect(order(after.saved).slice(0, 5)).toEqual(['p-before', 'box', 'k1', 'k2', 'p-after']);
     expect(parentOf(after.saved, 'p-after')).toBeNull();
   });
 

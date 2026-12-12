@@ -67,6 +67,7 @@ export function mountCardObject(wrapper: HTMLElement, opts: CardObjectOptions): 
       unders: built.unders,
       fx: category,
       columns: built.columns,
+      pointed: built.pointed,
       // With reduced motion the springs never run, so the object must start at rest.
       ...(enter && !reducedMotion() ? { enterFrom: ENTER_FROM } : {}),
     });

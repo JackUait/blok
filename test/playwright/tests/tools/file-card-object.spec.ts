@@ -3,6 +3,7 @@
 import type { Page } from '@playwright/test';
 import type { Blok } from '@/types';
 import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
+import { countStyled } from '../helpers/style-trace';
 import { BLOK_INTERFACE_SELECTOR } from '../../../../src/components/constants';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
@@ -149,15 +150,19 @@ test.describe('file card object', () => {
     await createBlokWithFile(page, { url: `${REMOTE}/a.zip`, fileName: 'a.zip' });
     const block = page.locator(FILE_BLOCK_SELECTOR);
     const stage = block.locator('[data-role="file-object"]');
-    const lift = (): Promise<string> => stage.evaluate((el) => (el.lastElementChild as HTMLElement).style.getPropertyValue('--blok-file-y'));
+    const lift = (): Promise<number> => stage.evaluate((el) => {
+      const match = /translateY\((-?[\d.]+)px\)/.exec((el.lastElementChild as HTMLElement).style.transform);
+
+      return match === null ? Number.NaN : Number(match[1]);
+    });
 
     await block.locator('[data-role="file-card-wrapper"]').hover();
     await expect(stage).toHaveAttribute('data-hot', '');
-    await expect.poll(lift).toBe('-12.00px');
+    await expect.poll(lift).toBe(-12);
 
     await page.mouse.move(0, 0);
     await expect(stage).not.toHaveAttribute('data-hot');
-    await expect.poll(lift).toBe('0.00px');
+    await expect.poll(lift).toBe(0);
   });
 
   test('the object stays inside the card and takes no clicks: the card still opens the preview', async ({ page }) => {
@@ -209,5 +214,77 @@ test.describe('file card object', () => {
     await expect(block.locator('[data-role="file-card-wrapper"]')).toBeVisible();
     await expect(block.locator('[data-role="file-object"]')).toHaveCount(0);
     expect(seen.count).toBe(0);
+  });
+
+  test.describe('spring frames restyle only what moves', () => {
+    /** Waits `count` animation frames; the springs settle in well under 70. */
+    const frames = (page: Page, count: number): Promise<void> => page.evaluate((total) => new Promise<void>((resolve) => {
+      const step = (left: number): void => {
+        if (left === 0) {
+          resolve();
+
+          return;
+        }
+        requestAnimationFrame(() => step(left - 1));
+      };
+
+      step(total);
+    }), count);
+
+    /** A markdown card: its sheet draws a page of a few hundred elements. */
+    const createLongNote = async (page: Page): Promise<number> => {
+      const lines = Array.from({ length: 60 }, (_, index) => `- item **${index}** with *some* text`).join('\n');
+
+      await serve(page, '/notes.md', `# Notes\n\n${lines}\n`, 'text/markdown');
+      await createBlokWithFile(page, { url: `${REMOTE}/notes.md`, fileName: 'notes.md' });
+      const stage = page.locator(FILE_BLOCK_SELECTOR).locator('[data-role="file-object"]');
+
+      await expect(stage).toHaveAttribute('data-file-object', 'markdown');
+      // Lets the rise into the card finish.
+      await frames(page, 90);
+
+      return stage.evaluate((el) => el.querySelectorAll('*').length);
+    };
+
+    test('a download kick restyles the moving sheets, not the page drawn on them', async ({ page }) => {
+      const drawn = await createLongNote(page);
+
+      expect(drawn).toBeGreaterThan(150);
+
+      const styled = await countStyled(page, async () => {
+        await page.evaluate(() => {
+          // The kick only: the browser must not start a real download.
+          document.addEventListener('click', (event) => event.preventDefault(), { capture: true, once: true });
+          // A pointer click would also hover the card and lift it.
+          document.querySelector('[data-blok-tool="file"] [data-action="download"]')
+            // eslint-disable-next-line internal-playwright/no-direct-event-dispatch
+            ?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+        });
+        await frames(page, 70);
+      });
+
+      // About 70 frames of springs and the arrow's drop. One frame that restyled
+      // the drawn page would cost `drawn` on its own.
+      expect(styled).toBeLessThan(drawn * 2);
+    });
+
+    test('hovering the card restyles the moving parts, not the page drawn on them', async ({ page }) => {
+      const drawn = await createLongNote(page);
+
+      expect(drawn).toBeGreaterThan(150);
+
+      const wrapper = page.locator(FILE_BLOCK_SELECTOR).locator('[data-role="file-card-wrapper"]');
+      const box = await wrapper.boundingBox();
+
+      expect(box).not.toBeNull();
+
+      const styled = await countStyled(page, async () => {
+        await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) * 0.3, (box?.y ?? 0) + 10);
+        await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) * 0.9, (box?.y ?? 0) + 20, { steps: 10 });
+        await frames(page, 70);
+      });
+
+      expect(styled).toBeLessThan(drawn);
+    });
   });
 });

@@ -243,6 +243,20 @@ describe('buildCardObject', () => {
     expect(q(stage, 'file-object-track')?.children).toHaveLength(2);
   });
 
+  it('names the part that reads the pointer: the print face for a picture, the track for a video', () => {
+    const print = build({ kind: 'image', src: 'https://cdn/photo.jpg' });
+    const strip = build({ kind: 'video', frames: [document.createElement('canvas')] });
+
+    expect(print.pointed?.parentElement).toBe(print.top);
+    expect(print.pointed?.querySelector('img')).not.toBeNull();
+    expect(strip.pointed).toBe(q(strip.stage, 'file-object-track'));
+  });
+
+  it('names no pointer part for a drawing that does not follow the pointer', () => {
+    expect(build({ kind: 'markdown', html: '<p>Hi</p>' }).pointed).toBeUndefined();
+    expect(build({ kind: 'audio', title: 'Take' }).pointed).toBeUndefined();
+  });
+
   it('draws audio as a record in a sleeve that carries the title', () => {
     const { stage, top, detail } = build({ kind: 'audio', title: 'Interview take 2' });
 

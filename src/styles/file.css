@@ -192,9 +192,9 @@
 /*
   The far side of a rendered card holds an object made from the file itself:
   its first page, an editor tab with its first lines, a record, a folder.
-  card/card-objects.ts builds it; card/card-physics.ts writes --blok-file-y,
-  --blok-file-r (lift and tilt per layer), --blok-file-p (pointer, 0 to 1),
-  --blok-file-col and --blok-file-a onto it. Sizes are in px on purpose: the
+  card/card-objects.ts builds it; card/card-physics.ts sets each layer's
+  transform, --blok-file-p (pointer, 0 to 1) on the part that reads it,
+  and --blok-file-col and --blok-file-a on the stage. Sizes are in px on purpose: the
   object is a miniature with fixed proportions, not text that follows the theme scale.
 */
 [data-blok-tool="file"] .blok-file-card-wrapper {

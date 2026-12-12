@@ -3,6 +3,13 @@ import { createSprings, stepSprings, kickSprings, REST_POINTER } from '../../../
 
 const el = (): HTMLElement => document.createElement('span');
 
+/** The lift (px) and tilt (deg) a layer shows, read from its inline transform. */
+const pose = (layer: HTMLElement): { y: number; r: number } => {
+  const match = /^translateY\((-?[\d.]+)px\) rotate\((-?[\d.]+)deg\)$/.exec(layer.style.transform);
+
+  return { y: Number(match?.[1] ?? Number.NaN), r: Number(match?.[2] ?? Number.NaN) };
+};
+
 /** Runs the springs for `seconds` at 60 fps; true while they still move. */
 function run(state: ReturnType<typeof createSprings>, seconds: number): boolean {
   const frames = Math.round(seconds * 60);
@@ -17,8 +24,23 @@ describe('card springs', () => {
 
     run(state, 2);
 
-    expect(top.style.getPropertyValue('--blok-file-y')).toBe('0.00px');
-    expect(top.style.getPropertyValue('--blok-file-r')).toBe('-3.00deg');
+    expect(pose(top).y).toBe(0);
+    expect(pose(top).r).toBe(-3);
+  });
+
+  it('moves a layer by its own transform, not a variable its whole drawing inherits', () => {
+    const top = el();
+    const under = el();
+    const state = createSprings({ stage: el(), top, unders: [under], fx: 'pdf' });
+
+    stepSprings(state, 0);
+
+    expect(pose(top)).toEqual({ y: 0, r: -3 });
+    expect(pose(under)).toEqual({ y: 0, r: 0.2 });
+    [top, under].forEach((layer) => {
+      expect(layer.style.getPropertyValue('--blok-file-y')).toBe('');
+      expect(layer.style.getPropertyValue('--blok-file-r')).toBe('');
+    });
   });
 
   it('lifts the object twelve pixels on hover and leans it toward the pointer', () => {
@@ -29,9 +51,9 @@ describe('card springs', () => {
     state.px = 1;
     run(state, 3);
 
-    expect(top.style.getPropertyValue('--blok-file-y')).toBe('-12.00px');
+    expect(pose(top).y).toBe(-12);
     // -3 at rest, plus (1 - 0.5) * 5 toward the pointer.
-    expect(top.style.getPropertyValue('--blok-file-r')).toBe('-0.50deg');
+    expect(pose(top).r).toBe(-0.5);
   });
 
   it('lifts the sheets under it less, each with its own tilt', () => {
@@ -44,11 +66,11 @@ describe('card springs', () => {
     state.px = 0.5;
     run(state, 4);
 
-    expect(u1.style.getPropertyValue('--blok-file-y')).toBe('-6.00px');
-    expect(u2.style.getPropertyValue('--blok-file-y')).toBe('-2.40px');
+    expect(pose(u1).y).toBe(-6);
+    expect(pose(u2).y).toBe(-2.4);
     // -3 + 3.2 * 1.8 and -3 - 3.4 * 1.8 while hovered.
-    expect(u1.style.getPropertyValue('--blok-file-r')).toBe('2.76deg');
-    expect(u2.style.getPropertyValue('--blok-file-r')).toBe('-9.12deg');
+    expect(pose(u1).r).toBe(2.76);
+    expect(pose(u2).r).toBe(-9.12);
   });
 
   it('comes to rest and reports it, so the frame loop can stop', () => {
@@ -62,17 +84,30 @@ describe('card springs', () => {
   });
 
   it('follows the pointer with a smoothed value and returns to the rest point', () => {
-    const stage = el();
-    const state = createSprings({ stage, top: el(), unders: [], fx: 'video' });
+    const pointed = el();
+    const state = createSprings({ stage: el(), top: el(), unders: [], fx: 'video', pointed });
 
     state.hover = true;
     state.px = 0.9;
     run(state, 3);
-    expect(stage.style.getPropertyValue('--blok-file-p')).toBe('0.900');
+    expect(pointed.style.getPropertyValue('--blok-file-p')).toBe('0.900');
 
     state.hover = false;
     run(state, 3);
-    expect(stage.style.getPropertyValue('--blok-file-p')).toBe(REST_POINTER.video.toFixed(3));
+    expect(pointed.style.getPropertyValue('--blok-file-p')).toBe(REST_POINTER.video.toFixed(3));
+  });
+
+  it('writes the pointer value only on the part that reads it, never on the whole stage', () => {
+    const stage = el();
+    const pointed = el();
+    const state = createSprings({ stage, top: el(), unders: [], fx: 'video', pointed });
+
+    state.hover = true;
+    state.px = 0.9;
+    run(state, 0.5);
+
+    expect(pointed.style.getPropertyValue('--blok-file-p')).not.toBe('');
+    expect(stage.style.getPropertyValue('--blok-file-p')).toBe('');
   });
 
   it('moves the selected spreadsheet cell with the pointer, inside the columns the sheet has', () => {
@@ -118,8 +153,8 @@ describe('card springs', () => {
     // One frame: the softer sheet under it overtakes the top object later in the swing.
     stepSprings(state, 1 / 60);
 
-    const topY = parseFloat(top.style.getPropertyValue('--blok-file-y'));
-    const underY = parseFloat(u1.style.getPropertyValue('--blok-file-y'));
+    const topY = pose(top).y;
+    const underY = pose(u1).y;
     expect(topY).toBeGreaterThan(0.1);
     expect(underY).toBeGreaterThan(0);
     expect(underY).toBeLessThan(topY);
@@ -130,9 +165,9 @@ describe('card springs', () => {
     const state = createSprings({ stage: el(), top, unders: [], fx: 'pdf', enterFrom: 40 });
 
     stepSprings(state, 0);
-    expect(parseFloat(top.style.getPropertyValue('--blok-file-y'))).toBe(40);
+    expect(pose(top).y).toBe(40);
 
     run(state, 3);
-    expect(top.style.getPropertyValue('--blok-file-y')).toBe('0.00px');
+    expect(pose(top).y).toBe(0);
   });
 });

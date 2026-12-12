@@ -32,6 +32,7 @@ export interface Springs {
   /** Pointer position across the card, 0 to 1. */
   px: number;
   readonly stage: HTMLElement;
+  readonly pointed: HTMLElement | null;
   readonly fx: CardFx;
   readonly columns: number;
   readonly layers: Layer[];
@@ -52,6 +53,8 @@ export interface SpringParts {
   columns?: number;
   /** Start this many px below rest, so a new object rises into place. */
   enterFrom?: number;
+  /** Gets the pointer value; the only part that reads it. */
+  pointed?: HTMLElement;
 }
 
 // The top object is stiffest; each sheet under it is softer, so it follows a beat later.
@@ -76,6 +79,7 @@ export function createSprings(parts: SpringParts): Springs {
     hover: false,
     px: 0.5,
     stage: parts.stage,
+    pointed: parts.pointed ?? null,
     fx: parts.fx,
     columns: parts.columns ?? 4,
     layers,
@@ -108,8 +112,9 @@ function stepLayer(layer: Layer, targetY: number, targetR: number, dt: number): 
     layer.vy = 0;
     layer.vr = 0;
   }
-  layer.el.style.setProperty('--blok-file-y', `${layer.y.toFixed(2)}px`);
-  layer.el.style.setProperty('--blok-file-r', `${layer.r.toFixed(2)}deg`);
+  // The transform itself, not a variable: a variable is inherited, so each
+  // frame would restyle the whole drawing on the sheet.
+  layer.el.style.transform = `translateY(${layer.y.toFixed(2)}px) rotate(${layer.r.toFixed(2)}deg)`;
 
   return moving;
 }
@@ -134,7 +139,8 @@ export function stepSprings(state: Springs, dt: number): boolean {
     state.p = targetP;
     state.vp = 0;
   }
-  state.stage.style.setProperty('--blok-file-p', Math.max(0, Math.min(1, state.p)).toFixed(3));
+  // Not on the stage: a variable there restyles every element of the drawing, each frame.
+  state.pointed?.style.setProperty('--blok-file-p', Math.max(0, Math.min(1, state.p)).toFixed(3));
 
   if (state.fx === 'spreadsheet') {
     const last = Math.max(0, state.columns - 1);

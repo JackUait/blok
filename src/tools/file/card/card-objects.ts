@@ -28,6 +28,8 @@ export interface BuiltObject {
   columns?: number;
   /** The small second line on a sleeve or a sticker; filled once the file is read. */
   detail?: HTMLElement;
+  /** The part whose style reads `--blok-file-p` in file.css, if any. */
+  pointed?: HTMLElement;
 }
 
 /** Width of a sheet in px. Matches `.blok-file-obj` in file.css. */
@@ -263,8 +265,12 @@ function buildImage(content: Extract<CardContent, { kind: 'image' }>): Omit<Buil
   img.src = safePreviewSrc(content.src) ?? '';
   const pic = make('span', 'blok-file-pic');
   pic.appendChild(img);
+  const face = makeFace(pic);
+  const top = makeObject('print');
+  top.appendChild(face);
 
-  return { top: sheet('print', pic), unders: makeUnders(1, 'print') };
+  // The face's ::after draws the glare at the pointer.
+  return { top, unders: makeUnders(1, 'print'), pointed: face };
 }
 
 function buildVideo(content: Extract<CardContent, { kind: 'video' }>): Omit<BuiltObject, 'stage'> {
@@ -273,7 +279,7 @@ function buildVideo(content: Extract<CardContent, { kind: 'video' }>): Omit<Buil
   const lower = make('span', 'blok-file-sprockets');
   lower.setAttribute('data-edge', 'end');
 
-  return { top: sheet('strip', make('span', 'blok-file-sprockets'), track, lower), unders: [] };
+  return { top: sheet('strip', make('span', 'blok-file-sprockets'), track, lower), unders: [], pointed: track };
 }
 
 function titled(title: string): { title: HTMLElement; detail: HTMLElement } {

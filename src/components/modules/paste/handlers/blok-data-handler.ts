@@ -834,6 +834,10 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
           data: this.withoutStaleListDepth(sanitized.tool, data, original, parentIsPasted),
           replace: idx === 0 && shouldReplaceFirst && tableCells.length === 0,
           origin: 'paste',
+          // Lets a table claim the block into the caret's cell. After the
+          // table's last flat child the holder lands outside the grid, and the
+          // reparent below would then mount it in the first cell.
+          ...(contextParentId !== null && !parentIsPasted && { eventParentId: contextParentId }),
           ...(id !== undefined && { id }),
           ...this.tunesOf(sanitized.tool, original),
         });

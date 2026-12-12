@@ -159,6 +159,9 @@ export class Toolbar extends Module<ToolbarNodes> {
   /** Whether the open toolbox holds the undo step open (see the Opened handler). */
   private holdsUndoStep = false;
 
+  /** Pending frame from {@link scheduleReposition}. */
+  private repositionFrame: number | null = null;
+
   /**
    * A newly-inserted empty block created by the plus button click (not a reused block).
    * If the user dismisses the toolbox without selecting a tool, this block is removed.
@@ -1125,6 +1128,8 @@ export class Toolbar extends Module<ToolbarNodes> {
     }
     this.positioner.setHoveredTarget(null);
     this.positioner.stopWatchingTargetResize();
+    // After toolboxInstance.close(): its Closed event schedules one.
+    this.cancelScheduledReposition();
 
     this.reset();
   }
@@ -1672,7 +1677,7 @@ export class Toolbar extends Module<ToolbarNodes> {
        * position explicitly so the plus button / settings toggler stay centered
        * on the pill while the popover is open.
        */
-      this.repositionToolbar();
+      this.scheduleReposition();
     });
 
     this.toolboxInstance.on(ToolboxEvent.Closed, () => {
@@ -1699,7 +1704,7 @@ export class Toolbar extends Module<ToolbarNodes> {
        * The pill attribute is removed synchronously before this event is
        * emitted, so the recomputation reads the restored geometry.
        */
-      this.repositionToolbar();
+      this.scheduleReposition();
 
       /**
        * If the toolbox was opened via the plus button and the user dismissed
@@ -2096,6 +2101,28 @@ export class Toolbar extends Module<ToolbarNodes> {
   }
 
   /**
+   * Runs {@link repositionToolbar} in the next frame, before it paints.
+   * The toolbox open/close event has just restyled the menu; reading geometry
+   * inside the event would force that style pass inside the key handler.
+   */
+  private scheduleReposition(): void {
+    if (this.repositionFrame !== null) {
+      return;
+    }
+    this.repositionFrame = requestAnimationFrame(() => {
+      this.repositionFrame = null;
+      this.repositionToolbar();
+    });
+  }
+
+  private cancelScheduledReposition(): void {
+    if (this.repositionFrame !== null) {
+      cancelAnimationFrame(this.repositionFrame);
+      this.repositionFrame = null;
+    }
+  }
+
+  /**
    * Repositions the toolbar to stay centered on the first line of the current block
    * without closing/opening toolbox or block settings
    */
@@ -2161,6 +2188,7 @@ export class Toolbar extends Module<ToolbarNodes> {
    * It is used in Read-Only mode
    */
   private destroy(): void {
+    this.cancelScheduledReposition();
     this.stopRiding();
     this.ridingHolder?.removeAttribute(DATA_ATTR.toolbarTarget);
     this.ridingHolder = null;

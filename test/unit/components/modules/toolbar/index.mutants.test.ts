@@ -1684,6 +1684,33 @@ describe('Toolbar toolbox events', () => {
     return lastOf<ToolboxDouble>(registries.toolboxes);
   };
 
+  /** Holds animation frame callbacks until the test runs them. */
+  const holdFrames = (): { run: () => void; pending: () => number } => {
+    const frames = new Map<number, FrameRequestCallback>();
+    let nextId = 1;
+
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback): number => {
+      const id = nextId++;
+
+      frames.set(id, cb);
+
+      return id;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (id: number): void => {
+      frames.delete(id);
+    });
+
+    return {
+      run: () => {
+        const due = [...frames.values()];
+
+        frames.clear();
+        due.forEach(cb => cb(0));
+      },
+      pending: () => frames.size,
+    };
+  };
+
   it('toolbox opened stamps the editor state and reports a null callout background', async () => {
     const h = createToolbar({ bareNodes: true });
     const tb = await drawAndGetToolbox(h);
@@ -1714,13 +1741,65 @@ describe('Toolbar toolbox events', () => {
   });
 
   it('toolbox opened repositions while a block is hovered', async () => {
+    const frames = holdFrames();
     const h = createToolbar({ bareNodes: true });
     const tb = await drawAndGetToolbox(h);
 
     h.intern.hoveredBlock = makeBlock({ id: 'a' });
     tb.emit('toolbox-opened');
+    frames.run();
 
     expect(h.positioner.repositionToolbar).toHaveBeenCalledTimes(1);
+  });
+
+  // Reading geometry inside the key event forces a style pass over the menu
+  // that was just shown.
+  it('toolbox opened and closed place the toolbar in the next frame, not inside the event', async () => {
+    const frames = holdFrames();
+    const h = createToolbar({ bareNodes: true });
+    const tb = await drawAndGetToolbox(h);
+
+    h.intern.hoveredBlock = makeBlock({ id: 'a' });
+
+    tb.emit('toolbox-opened');
+    expect(h.positioner.repositionToolbar).not.toHaveBeenCalled();
+    frames.run();
+    expect(h.positioner.repositionToolbar).toHaveBeenCalledTimes(1);
+
+    tb.emit('toolbox-closed');
+    expect(h.positioner.repositionToolbar).toHaveBeenCalledTimes(1);
+    frames.run();
+    expect(h.positioner.repositionToolbar).toHaveBeenCalledTimes(2);
+  });
+
+  it('toolbox opened and closed in one frame place the toolbar once', async () => {
+    const frames = holdFrames();
+    const h = createToolbar({ bareNodes: true });
+    const tb = await drawAndGetToolbox(h);
+
+    h.intern.hoveredBlock = makeBlock({ id: 'a' });
+
+    tb.emit('toolbox-opened');
+    tb.emit('toolbox-closed');
+
+    expect(frames.pending()).toBe(1);
+    frames.run();
+    expect(h.positioner.repositionToolbar).toHaveBeenCalledTimes(1);
+  });
+
+  it('a toolbar closed before the frame drops the pending placement', async () => {
+    const frames = holdFrames();
+    const h = createToolbar({ bareNodes: true });
+    const tb = await drawAndGetToolbox(h);
+
+    h.intern.hoveredBlock = makeBlock({ id: 'a' });
+
+    tb.emit('toolbox-opened');
+    h.toolbar.close();
+
+    expect(frames.pending()).toBe(0);
+    frames.run();
+    expect(h.positioner.repositionToolbar).not.toHaveBeenCalled();
   });
 
   it('toolbox opened tolerates a missing plus button node', async () => {
@@ -1747,13 +1826,16 @@ describe('Toolbar toolbox events', () => {
   });
 
   it('toolbox closed unstamps the editor state and repositions', async () => {
+    const frames = holdFrames();
     const h = createToolbar({ bareNodes: true });
     const tb = await drawAndGetToolbox(h);
 
     h.intern.hoveredBlock = makeBlock({ id: 'a' });
 
     tb.emit('toolbox-opened');
+    frames.run();
     tb.emit('toolbox-closed');
+    frames.run();
 
     expect(h.blok.UI.nodes.wrapper.classList.contains('tb-toolbox-opened')).toBe(false);
     expect(h.blok.UI.nodes.wrapper.hasAttribute('data-blok-toolbox-opened')).toBe(false);

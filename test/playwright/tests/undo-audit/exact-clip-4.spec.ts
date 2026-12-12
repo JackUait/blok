@@ -6,8 +6,9 @@ import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
 ]);
-// Not undo defects: the gesture changes nothing on current main. A press on
-// selected text starts a new selection instead of a native drag.
+// Not undo defects: the gesture changes nothing on current main. In this
+// Chromium a press on selected text starts a new selection, never a native
+// drag, in a plain contenteditable too. Blok has no text drop handling of its own.
 const GESTURE_GAPS = new Set<string>([
   "CLIP-103 native drag of selected text into another block (table-cell)",
   "CLIP-103 native drag of selected text into another block (toggle)",

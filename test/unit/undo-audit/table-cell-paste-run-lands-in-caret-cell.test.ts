@@ -93,4 +93,20 @@ describe('blocks pasted at a caret in a later cell', () => {
 
     expect(await cells(booted)).toEqual([['T00'], ['T01'], ['T10'], ['heFirst', 'Middle', 'Secondllo']]);
   });
+
+  it('a Blok copy of three paragraphs pasted in a middle cell stays in that cell', async () => {
+    booted = await bootExact(structuredClone(DOC));
+    await loadPasteEngine();
+    const blocks = ['First', 'Middle', 'Second'].map((text, i) => ({ id: `p${i}`, tool: 'paragraph', data: { text }, parentId: null, contentIds: [], tunes: {} }));
+
+    pasteAt(booted, 'c01', 1, {
+      'application/x-blok': JSON.stringify(blocks),
+      'text/html': '<p>First</p><p>Middle</p><p>Second</p>',
+      'text/plain': 'First\n\nMiddle\n\nSecond',
+    });
+    await settle();
+    await settle();
+
+    expect(await cells(booted)).toEqual([['T00'], ['TFirst', 'Middle', 'Second01'], ['T10'], ['hello']]);
+  });
 });

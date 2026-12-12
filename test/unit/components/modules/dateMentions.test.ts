@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { Blok } from '../../../../src/blok';
 import { dateMentionHtml } from '../../../../src/shared/date-mention';
@@ -77,5 +77,59 @@ describe('live date mentions', () => {
     await settle();
 
     expect(chips()[0].textContent).toBe('Tomorrow');
+  });
+
+  describe('hover card', () => {
+    const card = (): HTMLElement | null => document.querySelector('[data-blok-testid="date-mention-card"]');
+    const hover = (chip: HTMLElement): void => {
+      chip.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    };
+
+    const openWithTimers = async (): Promise<HTMLElement> => {
+      await open(`Due ${dateMentionHtml('2026-12-12')}`);
+      vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'], now: new Date(2026, 11, 12, 10, 0) });
+
+      return chips()[0];
+    };
+
+    it('shows the full date with a calendar after a hover, as Notion does', async () => {
+      const chip = await openWithTimers();
+
+      hover(chip);
+      vi.advanceTimersByTime(300);
+      expect(card()).toBeNull();
+      vi.advanceTimersByTime(150);
+
+      expect(card()?.textContent?.trim()).toBe('December 12, 2026');
+      expect(card()?.querySelector('svg')).not.toBeNull();
+
+      chip.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
+      expect(card()).toBeNull();
+    });
+
+    it('hides when the chip is pressed', async () => {
+      const chip = await openWithTimers();
+
+      // jsdom has no elementFromPoint; the rectangle selection reads it on mousedown.
+      Object.defineProperty(document, 'elementFromPoint', { configurable: true, value: () => null });
+      onTestFinished(() => {
+        Reflect.deleteProperty(document, 'elementFromPoint');
+      });
+
+      hover(chip);
+      vi.advanceTimersByTime(450);
+      expect(card()).not.toBeNull();
+
+      chip.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      expect(card()).toBeNull();
+    });
+
+    it('never shows on focus', async () => {
+      const chip = await openWithTimers();
+
+      chip.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+      vi.advanceTimersByTime(1000);
+      expect(card()).toBeNull();
+    });
   });
 });

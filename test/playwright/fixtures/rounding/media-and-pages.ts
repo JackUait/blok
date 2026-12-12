@@ -230,6 +230,18 @@ export const surfaces: { id: string; title: string; group: string; source: strin
     },
   },
   {
+    id: 'date-mention-card',
+    title: 'Date chip → hover card',
+    group: 'Floating cards and toolbars',
+    source: ['src/components/ui/date-mention-card.ts'],
+    open: async (page) => {
+      await mount(page, [{ type: 'paragraph', data: { text: 'Due <time data-blok-date="2030-06-14">June 14, 2030</time>' } }]);
+      await page.getByText('June 14, 2030').hover();
+
+      return page.getByTestId('date-mention-card');
+    },
+  },
+  {
     id: 'page-block-emoji-picker',
     title: 'Page block menu → Edit icon',
     group: 'Editor menus',

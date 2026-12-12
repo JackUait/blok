@@ -103,6 +103,7 @@ const ROOT_MOUNT_CLASSIFICATIONS: Record<string, string> = {
   'components/utils/popover/popover-desktop.ts': 'Shared root implementation registered in ROOT_SURFACE_CONTRACTS.',
   'components/utils/tooltip.ts': 'Dismiss-on-scroll fixed surface registered in ROOT_SURFACE_CONTRACTS.',
   'tools/page/hover-preview.ts': 'Shared-placement page preview card registered in ROOT_SURFACE_CONTRACTS.',
+  'components/ui/date-mention-card.ts': 'Shared-placement date chip hover card registered in ROOT_SURFACE_CONTRACTS.',
   'tools/page/index.ts': 'Mount owner for the tracked emoji-picker root surface (Edit icon).',
   'tools/audio/cover-picker.ts': 'Shared anchored root surface registered in ROOT_SURFACE_CONTRACTS.',
   'components/modules/pageTitle/cover-control.ts': 'Shared anchored root surface (the page cover picker) registered in ROOT_SURFACE_CONTRACTS.',
@@ -227,6 +228,7 @@ const SHARED_POSITION_CALL_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/database-property-type-popover.ts': 'Uses shared fixed anchored placement and continuous position tracking.',
   'tools/image/darkroom/markup-panel.ts': 'Shape picker uses shared fixed placement above its rail button and a position tracker while open.',
   'tools/page/hover-preview.ts': 'Uses shared fixed anchored placement and continuous position tracking.',
+  'components/ui/date-mention-card.ts': 'Uses shared fixed anchored placement and continuous position tracking.',
   'tools/table/table-operations.ts': 'Uses the shared pure resolver for a locally-contained table operation surface.',
 };
 
@@ -259,6 +261,7 @@ const ROOT_SURFACE_CONTRACTS: Record<string, SurfaceContract> = {
   'tools/database/database-comment-mention-menu.ts': 'dismiss-on-scroll',
   'tools/image/alt-popover.ts': 'tracked-manual',
   'tools/page/hover-preview.ts': 'shared',
+  'components/ui/date-mention-card.ts': 'shared',
 };
 
 const POPOVER_DESKTOP_CONSUMERS = [

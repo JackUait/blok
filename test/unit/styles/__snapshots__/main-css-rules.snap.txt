@@ -25373,7 +25373,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   overflow: hidden;
 }
 
-:where([data-blok-database-dashboard-widget]:has(> [data-blok-database-dashboard-widget-header])) > :not([data-blok-database-dashboard-widget-header]) {
+:where([data-blok-database-dashboard-widget-header]) ~ [data-blok-database-dashboard-widget-body] {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;

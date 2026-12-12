@@ -3,6 +3,9 @@ import { onHover } from '../../components/utils/tooltip';
 import type { DatabaseViewRenderer } from './database-view-renderer';
 import type { DashboardRow, DashboardWidget, DatabaseRow } from './types';
 
+/** database.css keys the scroll-under-header rule on it: a featureless `header ~ *` restyles the whole editor per insert. */
+const WIDGET_BODY = 'data-blok-database-dashboard-widget-body';
+
 export interface DashboardMount {
   renderer: DatabaseViewRenderer;
   root: HTMLDivElement;
@@ -115,9 +118,11 @@ export class DatabaseDashboardView implements DatabaseViewRenderer {
       error.setAttribute('data-blok-database-dashboard-widget-error', mount.error);
       error.setAttribute('role', 'status');
       error.textContent = `${widget.viewId}: ${mount.error}`;
+      error.setAttribute(WIDGET_BODY, '');
       host.appendChild(error);
     } else {
       this.mounts.push(mount);
+      mount.root.setAttribute(WIDGET_BODY, '');
       host.appendChild(mount.root);
     }
 

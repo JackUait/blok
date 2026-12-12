@@ -23066,8 +23066,8 @@ button[data-blok-database-feed-reaction]:hover,
   overflow: hidden;
 }
 
-/* All but the header, the first child. Not `header ~ *`: it restyles the whole editor on each insert (sibling-subject law). */
-:where([data-blok-database-dashboard-widget]:has(> [data-blok-database-dashboard-widget-header])) > :not([data-blok-database-dashboard-widget-header]) {
+/* The view after the header. Not `header ~ *` (restyles the editor per insert) nor a :has() anchor (restyles menus). */
+:where([data-blok-database-dashboard-widget-header]) ~ [data-blok-database-dashboard-widget-body] {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;

@@ -103,6 +103,20 @@ describe('DatabaseTool — dashboard widgets', () => {
     expect(el.querySelector('[data-blok-database-dashboard-placeholder]')).toBeNull();
   });
 
+  it('marks each widget body, valid or error, for the scroll-under-header rule', () => {
+    const input = fixture();
+    const dash = input.views.find((entry) => entry.id === 'dash');
+
+    if (dash?.dashboard === undefined) throw new Error('missing dashboard fixture');
+    dash.dashboard.rows.push({ id: 'invalid', widgets: [{ id: 'missing', viewId: 'gone', width: 4 }] });
+    const { el } = mount(input);
+    const bodies = [...el.querySelectorAll<HTMLElement>('[data-blok-database-dashboard-widget]')]
+      .map((widget) => [...widget.children].filter((child) => !child.hasAttribute('data-blok-database-dashboard-widget-header')));
+
+    expect(bodies.flat()).toHaveLength(3);
+    expect(bodies.flat().every((body) => body.hasAttribute('data-blok-database-dashboard-widget-body'))).toBe(true);
+  });
+
   it('renders a saved layout without changing it or minting row blocks', () => {
     const input = fixture();
     const doc = makeDoc(rows());

@@ -5,7 +5,6 @@ import { Dom } from '../dom';
 import { clearCrossBlockHighlight, isCrossBlockHighlightSupported, isNativeCrossHostPaintTrusted, paintCrossBlockHighlight } from '../selection/cross-block-highlight';
 import {
   applySpanningSelection,
-  blocksInsideTextRange,
   caretPointFromCoords,
   focusEdgeForPointer,
   getEditingHost,
@@ -13,10 +12,12 @@ import {
   nearestRowIndex,
   pointAtInputBoundary,
   resolveCrossBlockTextSelection,
+  textRangeDeletePlan,
   visibleVerticalBounds
 } from '../selection/cross-block-range';
 import type { CrossBlockTextSelection } from '../selection/cross-block-range';
 import { SelectionUtils } from '../selection/index';
+import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import { announce } from '../utils/announcer';
 import { mouseButtons } from '../utils';
 import { horizontalArrowIntent } from './blockEvents/utils/keyboard';
@@ -1372,7 +1373,9 @@ export class CrossBlockSelection extends Module {
     anchorBlock: Block,
     anchorHost: HTMLElement
   ): { block: Block | undefined; point: { node: Node; offset: number } | null } | null {
-    const hoveredBlock = under instanceof Node ? this.Blok.BlockManager.getBlockByChildNode(under) : undefined;
+    const underBlock = under instanceof Node ? this.Blok.BlockManager.getBlockByChildNode(under) : undefined;
+    // Past the edge of an open row page the pointer is over no line of it.
+    const hoveredBlock = underBlock !== undefined && this.leavesPage(anchorBlock, underBlock) ? undefined : underBlock;
     const point = hoveredBlock === undefined ? null : caretPointFromCoords(x, y, document);
 
     if (point !== null && getEditingHost(point.node) !== null) {
@@ -1429,12 +1432,39 @@ export class CrossBlockSelection extends Module {
   }
 
   /**
+   * Whether `target` lies outside the row page `anchor` sits in. A row page
+   * (a layout block under a table or database, opened in a peek) shows over
+   * the document, so a drag that starts in it never reaches out of it.
+   * @param anchor - block the gesture started in
+   * @param target - block the pointer is over
+   */
+  private leavesPage(anchor: Block, target: Block): boolean {
+    const { BlockManager } = this.Blok;
+    const parentOf = (block: Block): Block | undefined =>
+      block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+    const pageOf = (block: Block | undefined, seen: Set<Block>): Block | undefined => {
+      const parent = block === undefined ? undefined : parentOf(block);
+
+      if (block === undefined || parent === undefined || seen.has(block)) {
+        return undefined;
+      }
+
+      return block.tool.isLayout && SELF_PLACING_PARENTS.has(parent.name) ? block : pageOf(parent, seen.add(block));
+    };
+    const page = pageOf(anchor, new Set());
+    const within = (block: Block | undefined, seen: Set<Block>): boolean =>
+      block !== undefined && !seen.has(block) && (block === page || within(parentOf(block), seen.add(block)));
+
+    return page !== undefined && !within(target, new Set());
+  }
+
+  /**
    * Whether a drag between these two blocks should read as a TEXT selection
    * rather than a block-level one.
    *
-   * A drag from a line inside a container (toggle, callout, column) to a line
-   * outside it stays text: the keys delete just that text and join the ends.
-   * The ends must be ones the delete can join; see `blocksInsideTextRange`.
+   * A drag from a line inside a container (toggle, callout, column, tab,
+   * table cell) to a line outside it stays text: the keys delete just that
+   * text; see `textRangeDeletePlan` for when the ends join.
    * Subtrees a tool claimed with `data-blok-keyboard-owner`
    * are excluded outright: their keyboard, and so their editing model, is not
    * Blok's to drive.
@@ -1457,9 +1487,10 @@ export class CrossBlockSelection extends Module {
       return false;
     }
 
-    const inside = blocksInsideTextRange(blocks, anchorBlock, targetBlock);
+    // Ends that cannot join still select text: the keys then take just that text (lab 2, cards 11, 12).
+    const inside = textRangeDeletePlan(blocks, anchorBlock, targetBlock)?.inside;
 
-    if (inside === null) {
+    if (inside === undefined) {
       return false;
     }
 
@@ -1535,6 +1566,10 @@ export class CrossBlockSelection extends Module {
     const rawTargetBlock = BlockManager.getBlockByChildNode(mouseEvent.target as Node);
 
     if (!rawRelatedBlock || !rawTargetBlock) {
+      return;
+    }
+
+    if (this.firstSelectedBlock !== null && this.leavesPage(this.firstSelectedBlock, rawTargetBlock)) {
       return;
     }
 

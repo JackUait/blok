@@ -1,10 +1,11 @@
 import type { Block } from '../../../block';
-import { applyDirectedSpanningSelection, blocksInsideTextRange } from '../../../selection/cross-block-range';
+import { applyDirectedSpanningSelection, getEditingHost, textRangeDeletePlan } from '../../../selection/cross-block-range';
 import { SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 import type { CrossBlockTextSelection } from '../../../selection/cross-block-range';
 import { SelectionUtils } from '../../../selection/index';
 import { areBlocksMergeable } from '../../../utils/blocks';
 import { focus } from '../../../utils/caret/index';
+import { findOwn } from '../../../utils/own-element';
 import { findCommonNestedContainer, scheduleCaretIntoNestedContainer } from '../../../utils/nested-container-caret';
 import { announceDeletedRoots, selectionRoots } from '../../../utils/selection-roots';
 import { LIST_TOOL_NAME } from '../constants';
@@ -742,7 +743,8 @@ export class BlockSelectionKeys extends BlockEventComposer {
 
     const first = selection.subRanges[0].block;
     const last = selection.subRanges[selection.subRanges.length - 1].block;
-    const removed = blocksInsideTextRange(BlockManager.blocks, first, last) ?? [];
+    const plan = textRangeDeletePlan(BlockManager.blocks, first, last);
+    const removed = plan === null || plan.mode === 'none' ? [] : plan.inside;
     const asker = deleteAsker(removed);
 
     // Typing or Enter never replaces a block whose tool asks before it goes;
@@ -802,11 +804,14 @@ export class BlockSelectionKeys extends BlockEventComposer {
     const last = selection.subRanges[selection.subRanges.length - 1];
 
     /** Two hosts of the SAME block (a multi-input tool) are that tool's business. */
-    const doomed = first.block === last.block ? null : blocksInsideTextRange(BlockManager.blocks, first.block, last.block);
+    const plan = first.block === last.block ? null : textRangeDeletePlan(BlockManager.blocks, first.block, last.block);
 
-    if (doomed === null) {
+    if (plan === null || plan.mode === 'none') {
       return undefined;
     }
+
+    const doomed = plan.inside;
+    const containerChains = [first.block, last.block].map((end) => this.ancestorIds(end));
 
     const doomedIds = new Set(doomed.map((block) => block.id));
     const selfRemoved = new Set<string>();
@@ -848,11 +853,17 @@ export class BlockSelectionKeys extends BlockEventComposer {
       focus(first.block.lastInput, false);
     }
 
+    if (plan.mode === 'split') {
+      return this.finishSplitDelete(first, last, containerChains, joinOffset);
+    }
+
     if (areBlocksMergeable(first.block, last.block)) {
       await BlockManager.mergeBlocks(first.block, last.block, { acrossParents: first.block.parentId !== last.block.parentId });
     } else if (last.block.isEmpty) {
       await BlockManager.removeBlock(last.block);
     }
+
+    await this.removeEmptiedContainers(containerChains, new Set());
 
     /**
      * Re-anchored by OFFSET, not by END: the merge appends the tail after the
@@ -873,6 +884,109 @@ export class BlockSelectionKeys extends BlockEventComposer {
     }
 
     return first.block;
+  }
+
+  /**
+   * End a range delete whose ends do not join: each end keeps what is left of
+   * it, a container left with nothing goes, and the caret goes where the
+   * selection began (or to the other end, or to an empty line in place of
+   * what went).
+   * @param first - the range's start share
+   * @param last - the range's end share
+   * @param containerChains - each end's container ids, nearest first, read before the delete
+   * @param joinOffset - where the selection began in the first host
+   * @returns the block holding the caret
+   */
+  private async finishSplitDelete(
+    first: CrossBlockTextSelection['subRanges'][number],
+    last: CrossBlockTextSelection['subRanges'][number],
+    containerChains: string[][],
+    joinOffset: number
+  ): Promise<Block | undefined> {
+    const { BlockManager, Caret } = this.Blok;
+    const emptied = new Set([first.block, last.block].filter((block) => block.isEmpty).map((block) => block.id));
+    const gap = await this.removeEmptiedContainers(containerChains, emptied);
+    const alive = (block: Block): boolean => BlockManager.blocks.includes(block);
+
+    if (alive(first.block) && first.input.isConnected) {
+      BlockManager.setCurrentBlockByChildNode(first.input);
+      Caret.setToInput(first.input, Caret.positions.DEFAULT, joinOffset);
+
+      return first.block;
+    }
+
+    if (alive(last.block) && last.input.isConnected) {
+      BlockManager.setCurrentBlockByChildNode(last.input);
+      Caret.setToInput(last.input, Caret.positions.START);
+
+      return last.block;
+    }
+
+    if (gap === null) {
+      return undefined;
+    }
+
+    const line = BlockManager.insert({ index: gap.index, needToFocus: true, ...(gap.parentId === null ? {} : { parentId: gap.parentId }) });
+
+    Caret.setToBlock(line, Caret.positions.START);
+
+    return line;
+  }
+
+  /**
+   * After a range delete, remove each container on an end's path that is left
+   * with no content: no lines, or only end lines the delete emptied. Only a
+   * frame with no text of its own goes (a callout, a column, a row of
+   * columns); never a tab, a table, a database or hidden content.
+   * @param chains - container ids per end, nearest first
+   * @param emptied - ids of end lines the delete emptied
+   * @returns where the outermost removed container stood, or null
+   */
+  private async removeEmptiedContainers(
+    chains: string[][],
+    emptied: Set<string>
+  ): Promise<{ index: number; parentId: string | null } | null> {
+    const { BlockManager } = this.Blok;
+    const ownsLines = (block: Block | undefined): boolean =>
+      block !== undefined && (SELF_PLACING_PARENTS.has(block.name) || (block.tool.ownsChildren && !block.tool.isLayout));
+    const hasOwnText = (block: Block): boolean => {
+      const host = findOwn(block.holder, '[contenteditable]:not([contenteditable="false"])');
+
+      return host instanceof HTMLElement && getEditingHost(host) !== null;
+    };
+    const holdsContent = (container: Block): boolean => BlockManager.blocks
+      .some((child) => child.parentId === container.id && !(emptied.has(child.id) && child.isEmpty));
+    const removable = (id: string): Block | undefined => {
+      const container = BlockManager.getBlockById(id);
+      const parent = container === undefined || container.parentId === null ? undefined : BlockManager.getBlockById(container.parentId);
+      const keeps = container === undefined || ownsLines(container) || ownsLines(parent) || hasOwnText(container) || holdsContent(container);
+
+      return keeps ? undefined : container;
+    };
+    const gaps: Array<{ index: number; parentId: string | null }> = [];
+
+    // Nearest first: an inner container that goes can leave its outer one empty.
+    for (const id of chains.flat()) {
+      const container = removable(id);
+
+      if (container !== undefined) {
+        gaps.push({ index: BlockManager.getBlockIndex(container), parentId: container.parentId });
+        await BlockManager.removeBlock(container, false);
+      }
+    }
+
+    return gaps.at(-1) ?? null;
+  }
+
+  /**
+   * A block's ancestor ids, nearest first.
+   * @param block - the block to start from
+   */
+  private ancestorIds(block: Block): string[] {
+    const up = (id: string | null, ids: string[]): string[] =>
+      id === null || ids.includes(id) ? ids : up(this.Blok.BlockManager.getBlockById(id)?.parentId ?? null, [...ids, id]);
+
+    return up(block.parentId, []);
   }
 
   /**

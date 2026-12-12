@@ -13,7 +13,7 @@ import { Dom as $ } from '../dom';
 import { blocksToMarkdown, type MarkdownPageOptions } from '../../markdown/blocks-to-markdown';
 import { safeHref } from '../utils/sanitize-url';
 import type { PageConfig } from '../../tools/page/types';
-import { blocksInsideTextRange, type CrossBlockTextSelection } from '../selection/cross-block-range';
+import { textRangeDeletePlan, type CrossBlockTextSelection } from '../selection/cross-block-range';
 import { SelectionUtils } from '../selection/index';
 import { clean, composeSanitizerConfig } from '../utils/sanitizer';
 import { prefersReducedMotion } from '../utils/reduced-motion';
@@ -772,7 +772,8 @@ export class BlockSelection extends Module {
       .map((sub) => sub.block);
     // A cut removes every block between the ends, even one with no text of its
     // own (a table, tabs), so the copy must carry it. Parents first, for collect.
-    const blocks = [...new Set([...withText, ...(blocksInsideTextRange(all, first, last) ?? [])])]
+    const plan = textRangeDeletePlan(all, first, last);
+    const blocks = [...new Set([...withText, ...(plan === null || plan.mode === 'none' ? [] : plan.inside)])]
       .sort((a, b) => all.indexOf(a) - all.indexOf(b));
 
     // Each block keeps its type, cut to the selected text. handleCut deletes

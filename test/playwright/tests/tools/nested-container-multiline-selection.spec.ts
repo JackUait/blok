@@ -192,14 +192,10 @@ test.describe('nested containers — selecting several lines inside one containe
   });
 
   /**
-   * A column and its row are structural containers, never selection units
-   * (BlockHoverController.isColumnContainer: "only the blocks inside a column
-   * are selectable"). A drag that leaves the column therefore selects the
-   * document-order run of blocks it spans across both columns — it used to
-   * select nothing at all, because both endpoints resolved up to the same
-   * column_list root and the gesture was discarded.
+   * Lab card 11: a drag from one column into another selects just the text it
+   * spans, never the blocks, and never the column or the row.
    */
-  test('dragging from one column into another selects the run it spans', async ({ page }) => {
+  test('dragging from one column into another selects just the text it spans (lab card 11)', async ({ page }) => {
     await createBlok(page, {
       blocks: [
         { id: 'cl1', type: 'column_list', data: {}, content: ['c1', 'c2'] },
@@ -218,13 +214,11 @@ test.describe('nested containers — selecting several lines inside one containe
 
     await dragBetween(page, lineOne, rightBlock);
 
-    await expect(lineOne).toHaveAttribute('data-blok-selected', 'true');
-    await expect(lineLocator(page, 'Line two')).toHaveAttribute('data-blok-selected', 'true');
-    await expect(rightBlock).toHaveAttribute('data-blok-selected', 'true');
+    const state = await readTextSelectionState(page, BLOCK_WRAPPER_SELECTOR);
 
-    // The layout containers themselves are never part of the selection
-    await expect(page.locator('[data-blok-component="column"][data-blok-selected="true"]')).toHaveCount(0);
-    await expect(page.locator('[data-blok-component="column_list"][data-blok-selected="true"]')).toHaveCount(0);
+    expect(state.selectedBlockCount).toBe(0);
+    expect(state.blockTexts).toContain('Line two');
+    await expect(page.locator('[data-blok-selected="true"]')).toHaveCount(0);
   });
 
   test('dragging from a callout line out to a top-level paragraph selects just that text', async ({ page }) => {

@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OutputBlockData } from '../../../../../../types';
 import type { Block } from '../../../../../../src/components/block';
-import { bootExact, expectExactUndo, P, settle, snapshot, type Booted } from '../../../../undo-audit/helpers/exactness';
+import { bootExact, expectExactUndo, P, settle, type Booted } from '../../../../undo-audit/helpers/exactness';
 
 /**
  * Card 4: a selection holding a collapsed toggle deletes its hidden lines too.
  * Card 15: a text range from a line inside a container to a line outside it
  * stays a text range; the keys delete just that text and join the two ends.
+ * Lab 2, cards 10-12: a callout left with no line goes; across two columns or
+ * out of the tabs the ends do not join, and an emptied column goes.
  */
 
 const holder = (root: HTMLElement, id: string): HTMLElement => {
@@ -204,7 +206,7 @@ describe('decision: selections across containers (cards 4, 15)', () => {
       expect(after).toEqual(['a:paragraph:alft:', 'cc:paragraph:right:', 'z:paragraph:zed:']);
     });
 
-    it('line above into the only line of a callout: the ends join and the callout stays, empty (open question), one undo restores it', async () => {
+    it('line above into the only line of a callout (lab card 10): the ends join and the callout goes, one undo restores it', async () => {
       booted = await bootExact([
         P('a', 'alpha'),
         { id: 'co', type: 'callout', data: {}, content: ['p1'] },
@@ -217,21 +219,52 @@ describe('decision: selections across containers (cards 4, 15)', () => {
 
       const after = await redone(booted);
 
-      expect(after).toEqual(['a:paragraph:alne:', 'co:callout::', 'z:paragraph:zed:']);
+      expect(after).toEqual(['a:paragraph:alne:', 'z:paragraph:zed:']);
     });
 
-    it('a range between two columns side by side stays refused: nothing happens', async () => {
+    it('a range between two columns side by side (lab card 11): just the selected text goes, no join, one undo', async () => {
       booted = await bootExact(COLUMNS());
-      const { root, editor } = booted;
-      const before = await snapshot(editor, root);
+      const { root } = booted;
 
-      await press(selectText(root, 'ca', 2, 'cc', 2), 'Backspace');
+      await expectExactUndo(booted, () => press(selectText(root, 'ca', 2, 'cc', 2), 'Backspace'));
 
-      expect(await snapshot(editor, root)).toEqual(before);
-      expect(editor.history.canUndo()).toBe(false);
+      expect(await redone(booted)).toEqual([
+        'a:paragraph:alpha:', 'cl:column_list::', 'c1:column::cl', 'ca:paragraph:le:c1', 'c2:column::cl', 'cc:paragraph:ght:c2', 'z:paragraph:zed:',
+      ]);
     });
 
-    it('mouse and Shift+Arrow may select text out of a container, but not between side-by-side columns or into a table', async () => {
+    it('a range between two columns that empties both (lab card 11): the row goes, an empty line takes its place', async () => {
+      booted = await bootExact(COLUMNS());
+      const { root } = booted;
+
+      // A typed letter shows the empty line; save drops an empty paragraph.
+      await expectExactUndo(booted, () => press(selectText(root, 'ca', 0, 'cc', 5), 'x'));
+
+      const after = (await redone(booted)).map(entry => entry.split(':').slice(1).join(':'));
+
+      expect(after).toEqual(['paragraph:alpha:', 'paragraph:x:', 'paragraph:zed:']);
+    });
+
+    it('a range from a tab line to the line below (lab card 12): just the selected text goes, the hidden tab stays', async () => {
+      booted = await bootExact([
+        { id: 'tb', type: 'tabs', data: {}, content: ['t1', 't2'] },
+        { id: 't1', type: 'tab', data: { title: 'Alpha' }, parent: 'tb', content: ['t1p', 't1q'] },
+        P('t1p', 'one', 't1'),
+        P('t1q', 'two', 't1'),
+        { id: 't2', type: 'tab', data: { title: 'Beta' }, parent: 'tb', content: ['t2p'] },
+        P('t2p', 'secret', 't2'),
+        P('z', 'zed'),
+      ]);
+      const { root } = booted;
+
+      await expectExactUndo(booted, () => press(selectText(root, 't1q', 1, 'z', 1), 'Backspace'));
+
+      expect(await redone(booted)).toEqual([
+        'tb:tabs::', 't1:tab::tb', 't1p:paragraph:one:t1', 't1q:paragraph:t:t1', 't2:tab::tb', 't2p:paragraph:secret:t2', 'z:paragraph:ed:',
+      ]);
+    });
+
+    it('mouse and Shift+Arrow may select text out of a container, across columns and out of a table cell, but not between two cells', async () => {
       const opened = await bootExact([
         ...COLUMNS(),
         { id: 'ot', type: 'toggle', data: { text: 'Open', isOpen: true }, content: ['k'] },
@@ -239,10 +272,11 @@ describe('decision: selections across containers (cards 4, 15)', () => {
         {
           id: 'tbl',
           type: 'table',
-          data: { withHeadings: false, withHeadingColumn: false, content: [[{ blocks: ['x1'] }]] },
-          content: ['x1'],
+          data: { withHeadings: false, withHeadingColumn: false, content: [[{ blocks: ['x1'] }, { blocks: ['x2'] }]] },
+          content: ['x1', 'x2'],
         },
         P('x1', 'A', 'tbl'),
+        P('x2', 'B', 'tbl'),
         P('y', 'yes'),
       ]);
 
@@ -254,9 +288,10 @@ describe('decision: selections across containers (cards 4, 15)', () => {
       expect(across('k', 'y')).toBe(true);
       expect(across('a', 'ca')).toBe(true);
       expect(across('ca', 'a')).toBe(true);
-      expect(across('ca', 'cc')).toBe(false);
-      expect(across('y', 'x1')).toBe(false);
-      expect(across('x1', 'y')).toBe(false);
+      expect(across('x1', 'x2')).toBe(false);
+      expect(across('ca', 'cc')).toBe(true);
+      expect(across('y', 'x1')).toBe(true);
+      expect(across('x1', 'y')).toBe(true);
     });
   });
 });

@@ -254,21 +254,25 @@ export const resolveCrossBlockTextSelection = (
 };
 
 /**
- * What deleting a text range from `from` to `to` removes, in document order:
- * every block between them with what is inside it, hidden lines included.
- * Kept: the containers the ends sit in, and the start line's own children
- * (the join keeps them).
+ * What deleting a text range from `from` to `to` does.
+ * - `join`: the ends join into one line.
+ * - `split`: the ends cannot join (two side-by-side columns, a tab line and a
+ *   line outside the tabs); each end keeps what is left of it.
+ * - `none`: an end sits under a table or a database; the keys do nothing.
  *
- * Null when the ends may not join:
- * - neither end's container holds the other (two side-by-side columns);
- * - an end sits under a table, a database or another tool that owns its
- *   children, except a columns row;
- * - something between is hidden by a block that stays (an inactive tab).
+ * `inside` lists the blocks the delete removes, in document order: every block
+ * between the ends with what is inside it. Kept: the containers the ends sit
+ * in, the start line's own children (the join keeps them) and hidden content
+ * whose container stays (an inactive tab).
  * @param blocks - the editor's flat block list, in document order
  * @param from - one end
  * @param to - the other end
  */
-export const blocksInsideTextRange = (blocks: Block[], from: Block, to: Block): Block[] | null => {
+export const textRangeDeletePlan = (
+  blocks: Block[],
+  from: Block,
+  to: Block
+): { mode: 'join' | 'split' | 'none'; inside: Block[] } | null => {
   const fromIndex = blocks.indexOf(from);
   const toIndex = blocks.indexOf(to);
 
@@ -285,31 +289,49 @@ export const blocksInsideTextRange = (blocks: Block[], from: Block, to: Block): 
   };
   const startAncestors = ancestorsOf(start);
   const endAncestors = ancestorsOf(end);
+  const modeOf = (): 'join' | 'split' | 'none' => {
+    if (start.parentId === end.parentId) {
+      return 'join';
+    }
 
-  if (start.parentId !== end.parentId) {
+    if ([...startAncestors, ...endAncestors].some((block) => SELF_PLACING_PARENTS.has(block.name))) {
+      return 'none';
+    }
+
     const nested = start.parentId === null || end.parentId === null
       || endAncestors.some((block) => block.id === start.parentId)
       || startAncestors.some((block) => block.id === end.parentId);
-    const ownsLines = (block: Block): boolean =>
-      SELF_PLACING_PARENTS.has(block.name) || (block.tool.ownsChildren && !block.tool.isLayout);
+    // An owner holding both ends does not stand between them.
+    const unshared = [...startAncestors, ...endAncestors]
+      .filter((block) => !startAncestors.includes(block) || !endAncestors.includes(block));
+    const ownsLines = unshared.some((block) => block.tool.ownsChildren && !block.tool.isLayout);
 
-    if (!nested || [...startAncestors, ...endAncestors].some(ownsLines)) {
-      return null;
-    }
-  }
+    return nested && !ownsLines ? 'join' : 'split';
+  };
+  const mode = modeOf();
 
   const kept = new Set([...startAncestors, ...endAncestors]);
   const getBlock = (id: string): Block | undefined => byId.get(id);
   // A comment thread is not a line: the delete keeps it.
-  const inside = blocks
+  const between = blocks
     .slice(Math.min(fromIndex, toIndex) + 1, Math.max(fromIndex, toIndex))
     .filter((block) => !kept.has(block) && !ancestorsOf(block).includes(start) && !isInAnnotation(block, getBlock));
-  const insideIds = new Set(inside.map((block) => block.id));
-  const hiddenTop = inside.some((block) =>
-    (block.parentId === null || !insideIds.has(block.parentId)) && isHiddenInTree(block, getBlock)
-  );
+  const betweenIds = new Set(between.map((block) => block.id));
+  const dropped = new Set<string>();
+  // Hidden by a block that stays: never deleted. A hidden line under a removed block goes with it.
+  const inside = between.filter((block) => {
+    const top = block.parentId === null || !betweenIds.has(block.parentId);
 
-  return hiddenTop ? null : inside;
+    if ((block.parentId !== null && dropped.has(block.parentId)) || (top && isHiddenInTree(block, getBlock))) {
+      dropped.add(block.id);
+
+      return false;
+    }
+
+    return true;
+  });
+
+  return { mode: mode === 'join' && dropped.size > 0 ? 'split' : mode, inside };
 };
 
 /**

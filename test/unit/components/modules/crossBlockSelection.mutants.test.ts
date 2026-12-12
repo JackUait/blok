@@ -1138,7 +1138,7 @@ describe('CrossBlockSelection — mutation coverage', () => {
       expect(highlights.has(HIGHLIGHT_NAME)).toBe(false);
     });
 
-    it('refuses a text selection that would leave its nested container', () => {
+    it('keeps a text selection when the drag leaves a table cell for a line outside (card 15)', () => {
       caretPoints.clear();
       atPoint(10, 10, cellABlocks[1], 1);
       mouseDownOn(cellABlocks[1], { clientX: 10,
@@ -1147,7 +1147,8 @@ describe('CrossBlockSelection — mutation coverage', () => {
 
       mouseMove(20, 50, p[0]);
 
-      expect(selectionRange).toBeNull();
+      expect(selectedIds()).toEqual([]);
+      expect(selectionRange).not.toBeNull();
     });
   });
   describe('an engine that reports no selection object', () => {

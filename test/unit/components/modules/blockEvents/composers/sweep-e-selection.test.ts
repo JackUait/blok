@@ -587,8 +587,16 @@ describe('sweep E: selections across containers', () => {
       await unchanged(TABLE(), ['a', 2], ['x1', 1], 'Backspace');
     });
 
-    it('E-ts-tab-child-to-below Backspace: current, nothing happens', async () => {
-      await unchanged(TABS(), ['t1q', 1], ['z', 1], 'Backspace');
+    it('E-ts-tab-child-to-below Backspace (lab card 12): just the selected text goes, no join, the hidden tab stays, exact undo', async () => {
+      booted = await bootExact(TABS());
+      const { root } = booted;
+
+      await expectExactUndo(booted, () => press(selectText(root, 't1q', 1, 'z', 1), 'Backspace'));
+
+      expect(await redone(booted)).toEqual([
+        'a:paragraph:alpha:', 'tb:tabs::', 't1:tab:Alpha:tb', 't1p:paragraph:one:t1', 't1q:paragraph:t:t1',
+        't2:tab:Beta:tb', 't2p:paragraph:secret:t2', 'z:paragraph:ed:',
+      ]);
     });
   });
 

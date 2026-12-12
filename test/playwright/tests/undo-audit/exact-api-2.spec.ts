@@ -222,13 +222,13 @@ test.describe('API part 2: undo exactness in Chromium', () => {
   });
 
   for (const [name, blocks] of [['toggle', TOGGLE], ['callout', CALLOUT]] as const) {
-    test(`API-60 agent block.delete of a ${name} promotes children; redo leaves no stale depth (Chromium)`, async ({ page }) => {
+    test(`API-60 agent block.delete of a ${name} takes its children; one undo brings them back (Chromium)`, async ({ page }) => {
       await mount(page, blocks);
       const { after } = await expectExactUndoE2E(page, async () => {
         expect(await agentRun(page, [{ name: 'block.delete', args: { id: 'box' } }])).toBe(true);
       }, { via: 'api' });
 
-      expect(after.saved).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'c1' })]));
+      expect(after.saved).not.toEqual(expect.arrayContaining([expect.objectContaining({ id: 'c1' })]));
     });
   }
 

@@ -415,6 +415,89 @@ describe('Toolbar module interactions', () => {
     expect(hoveredBlock).toBe(tableBlock);
   });
 
+  describe('moving onto the block it already sits on', () => {
+    const plainBlock = (): { block: Record<string, unknown>; holder: HTMLElement } => {
+      const holder = document.createElement('div');
+      const pluginsContent = document.createElement('div');
+
+      holder.appendChild(pluginsContent);
+      document.body.appendChild(holder);
+
+      return {
+        holder,
+        block: {
+          id: 'plain-1',
+          name: 'paragraph',
+          holder,
+          pluginsContent,
+          isEmpty: false,
+          cleanupDraggable: vi.fn(),
+          setupDraggable: vi.fn(),
+          getTunes: vi.fn(() => ({ toolTunes: [{}], commonTunes: [] })),
+          getToolbarAnchorElement: vi.fn(() => undefined),
+        },
+      };
+    };
+
+    const ready = (): void => {
+      (toolbar as unknown as { toolboxInstance: Record<string, unknown> }).toolboxInstance = {
+        opened: false,
+        close: vi.fn(),
+        updateLeftAlignElement: vi.fn(),
+      };
+    };
+
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    it('leaves the toolbar in place when it is still the holder\'s last child', () => {
+      const { block, holder } = plainBlock();
+
+      ready();
+      toolbar.moveAndOpen(block as unknown as Parameters<Toolbar['moveAndOpen']>[0]);
+      const wrapper = (toolbar as unknown as { nodes: { wrapper: HTMLElement } }).nodes.wrapper;
+
+      expect(holder.lastElementChild).toBe(wrapper);
+      // Re-inserting it throws away the style of every toolbar element.
+      const append = vi.spyOn(holder, 'appendChild');
+
+      toolbar.moveAndOpen(block as unknown as Parameters<Toolbar['moveAndOpen']>[0]);
+
+      expect(append).not.toHaveBeenCalled();
+      expect(holder.lastElementChild).toBe(wrapper);
+    });
+
+    it('moves the toolbar back to the end when something went in after it', () => {
+      const { block, holder } = plainBlock();
+
+      ready();
+      toolbar.moveAndOpen(block as unknown as Parameters<Toolbar['moveAndOpen']>[0]);
+      const wrapper = (toolbar as unknown as { nodes: { wrapper: HTMLElement } }).nodes.wrapper;
+
+      holder.appendChild(document.createElement('span'));
+      toolbar.moveAndOpen(block as unknown as Parameters<Toolbar['moveAndOpen']>[0]);
+
+      expect(holder.lastElementChild).toBe(wrapper);
+    });
+
+    it('re-inserts the toolbar when focus is inside it, so focus still leaves it', () => {
+      const { block, holder } = plainBlock();
+
+      ready();
+      toolbar.moveAndOpen(block as unknown as Parameters<Toolbar['moveAndOpen']>[0]);
+      const { wrapper, plusButton } = (toolbar as unknown as { nodes: { wrapper: HTMLElement; plusButton: HTMLElement } }).nodes;
+
+      wrapper.appendChild(plusButton);
+      plusButton.focus();
+      const append = vi.spyOn(holder, 'appendChild');
+
+      toolbar.moveAndOpen(block as unknown as Parameters<Toolbar['moveAndOpen']>[0]);
+
+      expect(append).toHaveBeenCalledWith(wrapper);
+    });
+  });
+
   it('falls back to original block when table cell resolution fails in moveAndOpen', () => {
     // Create a DOM structure simulating a table cell where parent block can't be found
     const tableBlockHolder = document.createElement('div');

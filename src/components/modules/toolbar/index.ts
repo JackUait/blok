@@ -782,7 +782,16 @@ export class Toolbar extends Module<ToolbarNodes> {
      * Move Toolbar to the Top coordinate of Block
      */
     this.positioner.moveToY(this.nodes, toolbarY);
-    targetBlockHolder.appendChild(wrapper);
+
+    // Re-inserting a toolbar that already sits last throws away the style of
+    // all its parts. It is still re-inserted when focus is inside it: removal
+    // is what moves that focus out today.
+    const inPlace = targetBlockHolder.lastElementChild === wrapper
+      && !wrapper.contains(document.activeElement);
+
+    if (!inPlace) {
+      targetBlockHolder.appendChild(wrapper);
+    }
 
     /** Set up draggable on the target block using the settings toggler as drag handle */
     if (settingsToggler && !this.Blok.ReadOnly.isEnabled) {

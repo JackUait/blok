@@ -158,6 +158,20 @@ describe('undo exactness: list items nested under a list item', () => {
     expect(byId(after.saved, 'g')?.parent).toBe('c1');
   });
 
+  it('LIST2 useBlocks.unnest of a nested list item with its own child (list-nested)', async () => {
+    const b = await boot([
+      L('box', 'item', {}, undefined, ['c1']),
+      L('c1', 'child', {}, 'box', ['g']),
+      L('g', 'grandchild', {}, 'c1'),
+      P('out', 'outside'),
+    ]);
+    const { after } = await expectExactUndo(b, () => {
+      createBlocksApiForEditor(b.editor as unknown as Blok).unnest('c1');
+    });
+
+    expect(byId(after.saved, 'g')?.parent).toBe('c1');
+  });
+
   for (const storeDepth of [true, false]) {
     const label = storeDepth ? 'list-nested' : 'list-nested, loaded without depth';
 

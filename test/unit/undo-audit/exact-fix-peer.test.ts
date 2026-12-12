@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { OutputBlockData } from '../../../types';
+import type { Blok, OutputBlockData } from '../../../types';
+import { createBlocksApiForEditor } from '../../../src/components/utils/blocks-api';
 import { DocumentStore } from '../../../src/components/modules/yjs/document-store';
 import { YBlockSerializer } from '../../../src/components/modules/yjs/serializer';
 import { bootExact, expectExactUndo, P, settle, sleep, type Booted } from './helpers/exactness';
@@ -10,6 +11,15 @@ import { bootExact, expectExactUndo, P, settle, sleep, type Booted } from './hel
  * exact seeded document, and one block that fails to render must not drop
  * the rest of the peer's batch.
  */
+
+// Open undo defects. Each runs again once its fix lands and its title leaves this list.
+const OPEN_DEFECTS = new Set<string>([
+  "API-23 moveTo of a peer's nested list item that holds depth undoes exactly (list-nested)",
+  "API-91 useBlocks.unnest of a peer's nested list item that holds depth undoes exactly (list-nested)",
+]);
+const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
+  (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
+};
 
 interface Rich {
   blocks: Record<string, (...args: unknown[]) => unknown>;
@@ -107,6 +117,38 @@ describe('peer-seeded documents: undo exactness', () => {
       expect(b.editor.history.canUndo(), 'the seed is not a step of this editor').toBe(false);
 
       await expectExactUndo(b, () => (rich(b).blocks.update('c1', { text: 'local' }) as Promise<unknown>).then(() => undefined));
+    });
+  }
+
+  // Another client wrote `depth` on a nested item; this client never normalised it.
+  const NESTED_WITH_DEPTH: OutputBlockData[] = [
+    { id: 'l1', type: 'list', data: { text: 'Level one', style: 'unordered' }, content: ['l2'] },
+    { id: 'l2', type: 'list', data: { text: 'Level two', style: 'unordered', depth: 1 }, parent: 'l1' },
+    OUT,
+  ];
+  const MOVE_OUTS: Array<[string, (b: Booted) => unknown]> = [
+    ['API-23 moveTo', b => rich(b).blocks.moveTo('l2', { parentId: null, position: 'end' })],
+    ['API-91 useBlocks.unnest', b => createBlocksApiForEditor(b.editor as unknown as Blok).unnest('l2')],
+  ];
+
+  for (const [name, moveOut] of MOVE_OUTS) {
+    exactIt(`${name} of a peer's nested list item that holds depth undoes exactly (list-nested)`, async () => {
+      booted = await bootExact([]);
+      const b = booted;
+
+      vi.spyOn(rich(b).module.collaboration as { isEnabled: boolean }, 'isEnabled', 'get').mockReturnValue(true);
+      const peer = new DocumentStore(new YBlockSerializer());
+
+      peers.push(peer);
+      pullPeer(b, peer);
+      peer.fromJSON(structuredClone(NESTED_WITH_DEPTH));
+      await pushPeer(b, peer);
+      b.editor.module.yjsManager.stopCapturing();
+      expect(dataOf(b, 'l2'), 'the seed keeps the peer\'s depth').toMatchObject({ depth: 1 });
+
+      await expectExactUndo(b, async () => {
+        await moveOut(b);
+      });
     });
   }
 

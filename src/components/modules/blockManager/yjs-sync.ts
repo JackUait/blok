@@ -114,7 +114,7 @@ export interface SyncHandlers {
    * gate. Used to replay a mutation that was suppressed as a reconciler echo
    * but turned out to be the user's — see `noteSuppressedMutation`.
    */
-  resyncBlockData: (block: Block, options?: { untracked?: boolean; heldUserEdit?: boolean }) => void;
+  resyncBlockData: (block: Block, options?: { untracked?: boolean; heldUserEdit?: boolean; normalize?: 'all'; derivedFrom?: readonly string[] }) => void;
 }
 
 /**
@@ -244,6 +244,13 @@ export class BlockYjsSync {
    * as the window, its frame tail included.
    */
   private replaySyncCount = 0;
+
+  /**
+   * Blocks whose derived change (`dispatchChange({ derived: true })`) was held
+   * in a window, with the keys it was worked out from. Its replay must still
+   * join the step that wrote those keys.
+   */
+  private readonly heldDerivedChanges = new Map<string, readonly string[]>();
 
   /**
    * Blocks this reconciler has rewritten from the document during a window
@@ -508,6 +515,9 @@ export class BlockYjsSync {
     // untracked — see `deferredMutations` and `rewrittenFromDocument`.
     if (this.activeOperationDepth === 0 || this.wasRewrittenFromDocument(block, new Set())) {
       this.deferredMutations.add(block.id);
+      if (block.isDerivedChange) {
+        this.heldDerivedChanges.set(block.id, [...block.derivedFrom]);
+      }
     }
   }
 
@@ -625,6 +635,9 @@ export class BlockYjsSync {
       const suppressed = this.suppressedMutations.delete(blockId);
       const deferred = this.deferredMutations.delete(blockId);
       const appliedFromDocument = this.rewrittenFromDocument.get(blockId);
+      const derivedFrom = this.heldDerivedChanges.get(blockId);
+
+      this.heldDerivedChanges.delete(blockId);
 
       // The baseline belongs to the window that just closed; a later window
       // must arm itself.
@@ -640,16 +653,18 @@ export class BlockYjsSync {
         // holding nothing but the reconciler's own rewrite, and writing that
         // back would push this client's sanitized view over the peer's
         // content. Let the applied value decide.
+        const derived = derivedFrom === undefined ? {} : { normalize: 'all' as const, derivedFrom };
+
         if (!suppressed && appliedFromDocument !== undefined) {
-          void this.replayUnlessItIsTheRewrite(block, appliedFromDocument);
+          void this.replayUnlessItIsTheRewrite(block, appliedFromDocument, derived);
 
           return;
         }
 
         // A record with no user provenance goes back untracked: it may still
         // be the editor's own late rewrite, and that must not become an undo
-        // step of its own.
-        this.handlers.resyncBlockData(block, { untracked: !suppressed });
+        // step of its own. A held derived change still joins its source's step.
+        this.handlers.resyncBlockData(block, suppressed ? { untracked: false } : { untracked: true, ...derived });
       }
     });
   }
@@ -673,8 +688,13 @@ export class BlockYjsSync {
    *
    * @param block - the block whose dropped write-back is being re-checked
    * @param appliedFromDocument - the sanitized record the reconciler applied
+   * @param derived - a held derived change's sync options
    */
-  private async replayUnlessItIsTheRewrite(block: Block, appliedFromDocument: BlockToolData): Promise<void> {
+  private async replayUnlessItIsTheRewrite(
+    block: Block,
+    appliedFromDocument: BlockToolData,
+    derived: { normalize?: 'all'; derivedFrom?: readonly string[] }
+  ): Promise<void> {
     // The only caller voids this promise, so a tool whose `save()` throws has
     // no catcher anywhere and surfaces as an unhandled rejection the host reads
     // as an unattributed page error. Reported, not swallowed — the same
@@ -710,7 +730,7 @@ export class BlockYjsSync {
       return;
     }
 
-    this.handlers.resyncBlockData(block, { untracked: true });
+    this.handlers.resyncBlockData(block, { untracked: true, ...derived });
     this.handlers.announceBlockChanged?.(block);
   }
 

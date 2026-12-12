@@ -7,9 +7,7 @@ import {
 } from './helpers/exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
-const OPEN_DEFECTS = new Set([
-  "MEDIA-53 bookmark redo of a link whose preview never landed refetches, and one undo removes it all",
-]);
+const OPEN_DEFECTS = new Set<string>([]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
 };

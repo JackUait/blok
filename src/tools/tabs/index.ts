@@ -100,6 +100,8 @@ export class TabsTool implements BlockTool, TabsHandle {
   private detachGestures: (() => void) | null = null;
   /** Open tab when the block is not mounted in an editor yet. */
   private localActive: string | undefined;
+  /** The open tab that was deleted: an undo that brings it back opens it again. */
+  private removedActive: string | undefined;
   /** Tabs whose fold animation runs before their delete: already gone for counting. */
   private readonly pendingDeletes = new Set<string>();
   private appliedActive = '';
@@ -388,7 +390,19 @@ export class TabsTool implements BlockTool, TabsHandle {
 
     const signature = JSON.stringify([this.readOnly, this.view, ...tabs.map(tab => [tab.id, this.tabData(tab)])]);
     const stored = this.activeId();
-    const activeId = stored !== undefined && tabs.some(tab => tab.id === stored) ? stored : tabs[0].id;
+    const storedShown = stored !== undefined && tabs.some(tab => tab.id === stored);
+
+    if (stored !== undefined && !storedShown) {
+      this.removedActive = stored;
+    }
+
+    const back = tabs.find(tab => tab.id === this.removedActive)?.id;
+
+    if (back !== undefined) {
+      this.removedActive = undefined;
+    }
+
+    const activeId = back ?? (storedShown ? stored : tabs[0].id);
     const rebuilt = signature !== this.stripSignature;
 
     if (rebuilt) {
@@ -451,6 +465,7 @@ export class TabsTool implements BlockTool, TabsHandle {
     if ((this.activeId() ?? tabs[0].id) === id) {
       const neighbour = tabs[index + 1] ?? tabs[index - 1];
 
+      this.removedActive = id;
       this.setActiveId(neighbour.id);
     }
 

@@ -21,7 +21,7 @@ import type { BlockChangeEvent, BlockReplayCapture, TransactionOrigin } from '..
 
 import type { BlockFactory } from './factory';
 import { findOwn } from '../../utils/own-element';
-import { hideUnderCollapsedParent, isSelfPlacedParent } from './new-block-placement';
+import { hideUnderCollapsedParent, isSelfPlacedParent, slotlessRun } from './new-block-placement';
 import { adjustCaretOffset, captureCaretAcrossRewrite } from './remote-edit-caret';
 import type { BlockOperations } from './operations';
 import type { BlockRepository } from './repository';
@@ -2487,10 +2487,25 @@ export class BlockYjsSync {
         childBlock.parentId = grandParent?.id ?? null;
         childBlock.holder.classList.remove('hidden');
 
-        if (parentHolderInDom && this.isLiftableFromRemovedSubtree(childBlock.holder) && block.holder.contains(childBlock.holder)) {
-          moveElementBefore(childBlock.holder, block.holder);
-        }
+        // Its slotless descendants go with it, or the stray lift below puts them after its siblings.
+        slotlessRun(childBlock, id => this.repository.getBlockById(id)).forEach(member => {
+          if (parentHolderInDom && this.isLiftableFromRemovedSubtree(member.holder) && block.holder.contains(member.holder)) {
+            moveElementBefore(member.holder, block.holder);
+          }
+        });
       }
+
+      // A collapsed grandparent keeps them hidden, as the local delete does.
+      // Otherwise the descendants a collapsed block flagged show with them.
+      promoted
+        .map(childId => this.repository.getBlockById(childId))
+        .filter((child): child is Block => child !== undefined)
+        .forEach(child => {
+          hideUnderCollapsedParent(child, id => this.repository.getBlockById(id));
+          if (!child.holder.classList.contains('hidden')) {
+            slotlessRun(child, id => this.repository.getBlockById(id)).forEach(member => member.holder.classList.remove('hidden'));
+          }
+        });
 
       // Removes within one batch arrive in ANY order — undo deletes a stack
       // item's insertions in REVERSE insertion order, so a container's remove

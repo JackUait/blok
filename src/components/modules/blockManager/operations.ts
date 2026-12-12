@@ -520,7 +520,7 @@ export class BlockOperations implements OperationsContext {
     targetBlock: Block,
     blockToMerge: Block,
     blocksStore: BlocksStore,
-    options: { acrossParents?: boolean } = {}
+    options: { acrossParents?: boolean; keepChildrenOutside?: boolean } = {}
   ): Promise<void> {
     return this.runOperation('mergeBlocks', () => this.mutation.mergeBlocks(targetBlock, blockToMerge, blocksStore, options));
   }

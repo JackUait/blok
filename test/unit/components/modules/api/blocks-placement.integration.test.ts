@@ -876,7 +876,8 @@ describe('blocks.insertAt / blocks.moveTo', () => {
 
       instance.blocks.move(3, 0);
 
-      expect(pickMoved({ ...seen.filter(event => event.type === 'block-moved').at(-1)?.detail })).toEqual({ parentId: 't', oldParentId: null, previousSiblingId: 'c1' });
+      // t starts collapsed (open state is view state), so `a` lands after it, not hidden inside.
+      expect(pickMoved({ ...seen.filter(event => event.type === 'block-moved').at(-1)?.detail })).toEqual({ parentId: null, oldParentId: null, previousSiblingId: 't' });
     }, 30_000);
   });
 

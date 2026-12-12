@@ -1862,6 +1862,28 @@ export class DragController extends Module {
     return blocks.some((member) => carriesReadOnly(member, (id) => this.Blok.BlockManager.getBlockById(id)));
   }
 
+  /**
+   * A copy is a new block, so a toggle opens itself on insert. The copy of a
+   * collapsed toggle closes again, like the original (user decision).
+   * @param originals - the copied blocks, in the order of `copies`
+   * @param copies - their copies
+   */
+  private closeCopiesOfClosed(originals: Block[], copies: Block[]): void {
+    copies.forEach((copy, index) => {
+      const original = originals[index];
+
+      if (original === undefined || !isCollapsedToggleBlock(original)) {
+        return;
+      }
+
+      const viewState = this.Blok.ViewStateAPI.methods;
+
+      if (viewState.get(copy.id, 'open') === true) {
+        viewState.set(copy.id, 'open', false);
+      }
+    });
+  }
+
   public async duplicateBlocksInPlace(block: Block, options: { leaveOut?: readonly string[]; numberCopies?: boolean } = {}): Promise<Block[]> {
     // Drag internals initialize lazily on the first drag; Cmd+D can fire before
     // any drag has happened, so ensure operations/descendant helpers exist.
@@ -1964,6 +1986,8 @@ export class DragController extends Module {
     }
 
     const duplicated = resultRef.current.duplicatedBlocks;
+
+    this.closeCopiesOfClosed(prep.sortedBlocks, duplicated);
 
     if (duplicated.length > 0) {
       const [firstCopy] = duplicated;

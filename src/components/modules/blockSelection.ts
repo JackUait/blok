@@ -13,7 +13,7 @@ import { Dom as $ } from '../dom';
 import { blocksToMarkdown, type MarkdownPageOptions } from '../../markdown/blocks-to-markdown';
 import { safeHref } from '../utils/sanitize-url';
 import type { PageConfig } from '../../tools/page/types';
-import type { CrossBlockTextSelection } from '../selection/cross-block-range';
+import { blocksInsideTextRange, type CrossBlockTextSelection } from '../selection/cross-block-range';
 import { SelectionUtils } from '../selection/index';
 import { clean, composeSanitizerConfig } from '../utils/sanitizer';
 import { prefersReducedMotion } from '../utils/reduced-motion';
@@ -763,11 +763,17 @@ export class BlockSelection extends Module {
    * @param selection - the cross-block text selection to serialize
    */
   public copyCrossBlockTextSelection(event: ClipboardEvent, selection: CrossBlockTextSelection): void {
+    const { blocks: all } = this.Blok.BlockManager;
+    const first = selection.subRanges[0].block;
+    const last = selection.subRanges[selection.subRanges.length - 1].block;
     // A host the range only touches contributes no characters to copy.
-    const blocks = selection.subRanges
+    const withText = selection.subRanges
       .filter((sub) => sub.range.toString().length > 0)
-      .map((sub) => sub.block)
-      .filter((block, index, all) => all.indexOf(block) === index);
+      .map((sub) => sub.block);
+    // A cut removes every block between the ends, even one with no text of its
+    // own (a table, tabs), so the copy must carry it. Parents first, for collect.
+    const blocks = [...new Set([...withText, ...(blocksInsideTextRange(all, first, last) ?? [])])]
+      .sort((a, b) => all.indexOf(a) - all.indexOf(b));
 
     // Each block keeps its type, cut to the selected text. handleCut deletes
     // right after this call, so the copy must stay synchronous up to setData.
@@ -2165,7 +2171,8 @@ export class BlockSelection extends Module {
     for (const childId of parent.contentIds) {
       const child = BlockManager.getBlockById(childId);
 
-      if (child !== undefined) {
+      // A comment thread is not a line: deleting the selection must keep it.
+      if (child !== undefined && !child.isAnnotation) {
         child.selected = true;
       }
     }

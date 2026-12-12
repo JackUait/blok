@@ -332,10 +332,9 @@ describe('column paths keep the tree placement', () => {
   });
 
   describe('deleting a container in a column', () => {
-    // Known bug: the promoted children go to the root but keep their flat
-    // position between the column_list and its next column. With two columns
-    // the list unwraps and hides it; with three the save rejects the tree.
-    it.fails('keeps the tree walk when the list has three columns', async () => {
+    // With three columns the list does not unwrap, so the promoted root
+    // children must sit after the list's whole run.
+    it('keeps the tree walk when the list has three columns', async () => {
       const instance = await boot([
         { id: 'cl1', type: 'column_list', data: {}, content: ['c1', 'c2', 'c3'] },
         { id: 'c1', type: 'column', data: {}, parent: 'cl1', content: ['tog'] },

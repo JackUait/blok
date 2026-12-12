@@ -4197,10 +4197,17 @@ export class UndoHistory {
     BlockSelection.clearSelection();
     // The next edit and the toolbar follow the current block.
     BlockManager.currentBlock = found[0];
+    const foundIds = new Set(found.map(block => block.id));
+
     found.forEach((block) => {
-      hiddenAncestors(block, id => BlockManager.getBlockById(id))
-        .reverse()
-        .forEach(parent => parent.call('expand'));
+      const hidden = hiddenAncestors(block, id => BlockManager.getBlockById(id));
+
+      // Inside another found block it opens nothing: a collapsed toggle in the selection stays collapsed.
+      if (!hidden.some(parent => foundIds.has(parent.id))) {
+        hidden
+          .reverse()
+          .forEach(parent => parent.call('expand'));
+      }
       BlockSelection.selectBlock(block);
     });
 

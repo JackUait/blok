@@ -9,6 +9,7 @@ import { BlockToolAPI, type Block } from '../../block';
 import { moveElementBefore } from '../../utils/html';
 import { SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
 import { markDeletedLocally } from '../../utils/local-delete';
+import { subtreeEnd } from '../../utils/tree-order';
 import type { BlockRepository } from './repository';
 import type { BlockDidMutated, BlockOperationsDependencies, OperationsContext } from './operations-context';
 import type { BlocksStore } from './types';
@@ -110,12 +111,13 @@ export class BlockRemoval {
 
       /**
        * A Tool that declares `deletesChildren` (column, column_list, tabs,
-       * tab, database, database-row) takes its whole subtree with it: its children make no sense
-       * outside it, and promoting them would strand structurally invalid
-       * blocks (a `column` at root). The flat array is the Saver's source of
-       * truth, so the descendants are spliced out below, not just detached.
+       * tab, database, database-row, callout, toggle) takes its whole subtree
+       * with it. The flat array is the Saver's source of truth, so the
+       * descendants are spliced out below, not just detached.
        *
-       * Other containers (toggle, callout) promote their children one level.
+       * Other blocks (a toggle heading, a Tab-nested parent) promote their
+       * children one level. A caller that must keep a container's children
+       * moves them out first (the merge in block-mutation.ts does).
        */
       const deletesSubtree = block.tool.deletesChildren;
       const descendants = deletesSubtree ? collectDescendants(block, this.repository) : [];
@@ -134,7 +136,7 @@ export class BlockRemoval {
         // Promote children ONE level — to the removed block's own parent (the
         // grandparent), not unconditionally to root. When the removed block was
         // itself at root (no parent) this falls back to promoting to root.
-        promotedIds.push(...this.promoteChildrenToParent(block, block.contentIds, parentBlock, indexInParent));
+        promotedIds.push(...this.promoteChildrenToParent(block, block.contentIds, parentBlock, indexInParent, blocksStore));
       }
 
       markDeletedLocally(block);
@@ -271,8 +273,8 @@ export class BlockRemoval {
 
   /**
    * Promote the given child blocks ONE level — to the removed container's own
-   * parent (the grandparent) — and unhide their holders. Used when a non-columns
-   * container (toggle/callout/header) is removed so its body survives, reparented
+   * parent (the grandparent) — and unhide their holders. Used when a block that
+   * does not declare `deletesChildren` (a header, a Tab-nested parent) is removed so its body survives, reparented
    * exactly one step up (Notion parity). When the container was at root
    * (`parentBlock` undefined) the children become root blocks (`parentId = null`),
    * which is the correct fallback.
@@ -293,8 +295,8 @@ export class BlockRemoval {
    * the grandparent's DOM level — which matches the reparent above at every depth.
    *
    * The lift is SCOPED to children whose IMMEDIATE container is a
-   * toggle-children container — the promote-and-preserve tools
-   * (toggle/callout/toggleable-header) all mount their direct children there.
+   * toggle-children container — the toggleable header, the one
+   * promote-and-preserve tool with that slot, mounts its direct children there.
    * A table keeps its cells in its own containers and tears that subtree down
    * itself, so their holders must stay nested and are deliberately not lifted.
    * (A database declares `deletesChildren`, so it never gets here.) The match must be on the
@@ -305,12 +307,14 @@ export class BlockRemoval {
    * @param childIds - ids of the removed container's direct children
    * @param parentBlock - the removed container's parent (grandparent of the children), or undefined if it was at root
    * @param indexInParent - the container's former index within the grandparent's contentIds, or -1 if it was at root
+   * @param blocksStore - the blocks store, to mount holders that leave a column
    */
   private promoteChildrenToParent(
     container: Block,
     childIds: string[],
     parentBlock: Block | undefined,
-    indexInParent: number
+    indexInParent: number,
+    blocksStore: BlocksStore
   ): string[] {
     const containerInDom = container.holder.parentElement !== null;
     // A pure-layout `column`/`column_list` grandparent is treated like "no
@@ -348,6 +352,11 @@ export class BlockRemoval {
       }
     }
 
+    // A table deletes its cells by reading them from its grid on destroy, so they must stay there.
+    if (grandIsColumn && parentBlock !== undefined && children.length > 0 && !SELF_PLACING_PARENTS.has(container.name)) {
+      this.moveAfterColumnList(parentBlock, children, containerInDom ? lifted : [], blocksStore);
+    }
+
     // Slot the promoted children into the grandparent's contentIds where the
     // removed container used to sit, keeping sibling document order intact.
     if (parentBlock !== undefined && !grandIsColumn && indexInParent >= 0 && promotedChildIds.length > 0) {
@@ -356,4 +365,55 @@ export class BlockRemoval {
 
     return promotedChildIds;
   }
+
+  /**
+   * Children that leave a column become root blocks. The flat array must list
+   * them after the column list's whole run, or it stops matching the tree walk
+   * and save() fails. Later root-placement steps keep the flat position.
+   * @param column - the column (or column list) they leave
+   * @param children - the promoted children, already at root
+   * @param lifted - holders to mount at root, in flat order
+   * @param blocksStore - the blocks store
+   */
+  private moveAfterColumnList(column: Block, children: Block[], lifted: Block[], blocksStore: BlocksStore): void {
+    const getById = (id: string): Block | undefined => this.repository.getBlockById(id);
+    const top = rootAncestorOf(column, getById);
+    const blocks = this.repository.blocks;
+    const moving = new Set(children.flatMap(child => [child, ...collectDescendants(child, this.repository)]));
+    const rest = blocks.filter(candidate => !moving.has(candidate));
+    const topIndex = rest.indexOf(top);
+
+    if (topIndex === -1) {
+      return;
+    }
+
+    rest.splice(subtreeEnd({ blocks: rest, getById }, topIndex), 0, ...blocks.filter(candidate => moving.has(candidate)));
+    this.repository.reorderBlocks(rest);
+
+    // Last first: each mount anchors on the holders after it.
+    [...lifted].reverse().forEach(member => {
+      blocksStore.mount(member, this.repository.getBlockIndex(member), null);
+    });
+  }
 }
+
+/**
+ * The root block above `block` (itself when it is at the root). Cycle-safe.
+ * @param block - the block
+ * @param getById - id lookup
+ */
+const rootAncestorOf = (block: Block, getById: (id: string) => Block | undefined): Block => {
+  const seen = new Set<string>([block.id]);
+  const climb = (cursor: Block): Block => {
+    const parent = cursor.parentId === null ? undefined : getById(cursor.parentId);
+
+    if (parent === undefined || seen.has(parent.id)) {
+      return cursor;
+    }
+    seen.add(parent.id);
+
+    return climb(parent);
+  };
+
+  return climb(block);
+};

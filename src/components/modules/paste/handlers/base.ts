@@ -4,6 +4,7 @@ import { protectPageReferenceAnchor } from '../../../../shared/page-reference';
 import { protectAnnotationSpan } from '../../../../shared/inline-text-sanitize';
 import { getRestrictedTools } from '../../../../tools/table/table-restrictions';
 import { Dom } from '../../../dom';
+import { pastesAfterCollapsed } from '../../blockManager/new-block-placement';
 import { SelectionUtils } from '../../../selection/index';
 import { clean } from '../../../utils/sanitizer';
 import type { SanitizerConfigBuilder } from '../sanitizer-config';
@@ -116,6 +117,25 @@ export abstract class BasePasteHandler implements PasteHandler {
     const childContainer = currentBlock?.holder?.querySelector('[data-blok-toggle-children]') ?? null;
 
     return childContainer !== null && !childContainer.contains(currentBlock?.currentInput ?? null);
+  }
+
+  /**
+   * The parent pasted roots join: the container whose title holds the caret,
+   * else the caret block's parent. A collapsed container's title counts as
+   * its parent's line, so nothing pasted there is hidden.
+   */
+  protected caretParentId(): string | null {
+    const { BlockManager } = this.Blok;
+    const currentBlock = BlockManager.currentBlock;
+
+    if (!currentBlock) {
+      return null;
+    }
+
+    const intoTitle = this.caretIsInContainerTitle()
+      && !pastesAfterCollapsed(currentBlock, id => BlockManager.getBlockById(id));
+
+    return intoTitle ? currentBlock.id : (currentBlock.parentId ?? null);
   }
 
   /**
@@ -301,7 +321,8 @@ export abstract class BasePasteHandler implements PasteHandler {
       // remainder rides with the LAST pasted segment.
       const isInlineMultiline = data.every((item) => !item.isBlock);
 
-      const isInContainerTitle = this.caretIsInContainerTitle();
+      // Read before the split and the inserts move the caret.
+      const contextParentId = this.caretParentId();
 
       // A newline-prefixed paste has an empty first segment: there is no real
       // inline first line to merge, so suppress the caret-split and drop the
@@ -323,9 +344,6 @@ export abstract class BasePasteHandler implements PasteHandler {
       await this.inOneUndoGroup(async () => {
         const linesToInsert = await this.resolveLinesToInsert(data, canCaretSplit, firstSegmentIsEmpty);
 
-        const contextParentId = isInContainerTitle
-          ? (currentBlock?.id ?? null)
-          : (currentBlock?.parentId ?? null);
         const insertedByIndex: Array<Awaited<ReturnType<BlokModules['BlockManager']['paste']>>> = [];
 
         // Notion parity (M-17): pasting list-style continuation blocks into an

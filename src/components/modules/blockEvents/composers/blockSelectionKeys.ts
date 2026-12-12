@@ -1,5 +1,6 @@
 import type { Block } from '../../../block';
-import { applyDirectedSpanningSelection, blocksBetween } from '../../../selection/cross-block-range';
+import { applyDirectedSpanningSelection, blocksInsideTextRange } from '../../../selection/cross-block-range';
+import { SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
 import type { CrossBlockTextSelection } from '../../../selection/cross-block-range';
 import { SelectionUtils } from '../../../selection/index';
 import { areBlocksMergeable } from '../../../utils/blocks';
@@ -10,7 +11,7 @@ import { LIST_TOOL_NAME } from '../constants';
 import { isPrintableKeyEvent } from '../utils/keyboard';
 
 import { BlockEventComposer } from './__base';
-import { canOutdent, getAdoptedSiblings, getIndentTarget } from './structural-siblings';
+import { adoptFollowingSiblings, canOutdent, getIndentTarget } from './structural-siblings';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { resolveCaretRange } from '../../collaboration/caret-position';
 import { hiddenAncestors } from '../../blockManager/new-block-placement';
@@ -399,11 +400,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
      * mutates the parent's contentIds) so the content below the selection stays
      * nested beneath the outdented group.
      */
-    const adopted = getAdoptedSiblings(BlockManager, last);
-
-    for (const sibling of adopted) {
-      BlockManager.setBlockParent(sibling, last.id);
-    }
+    adoptFollowingSiblings(BlockManager, last);
 
     // Last block first: each one leaving goes to the end of the parent's run.
     for (const block of [...movable].reverse()) {
@@ -743,6 +740,26 @@ export class BlockSelectionKeys extends BlockEventComposer {
     event.preventDefault();
     event.stopPropagation();
 
+    const first = selection.subRanges[0].block;
+    const last = selection.subRanges[selection.subRanges.length - 1].block;
+    const removed = blocksInsideTextRange(BlockManager.blocks, first, last) ?? [];
+    const asker = deleteAsker(removed);
+
+    // Typing or Enter never replaces a block whose tool asks before it goes;
+    // a remove key asks first, as with the block selected (notion-motion.md Round 67 §2).
+    if (asker !== undefined) {
+      if (isRemoveKey && !isAskingBeforeDelete(this.Blok)) {
+        void askBeforeDelete(this.Blok, asker, removed).then((confirmed) => {
+          if (confirmed) {
+            this.Blok.BlockSelection.clearSelection();
+            void this.replaceCrossBlockTextSelection(selection);
+          }
+        });
+      }
+
+      return true;
+    }
+
     const typedCharacter = isPrintable ? event.key : null;
 
     void this.replaceCrossBlockTextSelection(selection).then((block) => {
@@ -784,15 +801,25 @@ export class BlockSelectionKeys extends BlockEventComposer {
     const first = selection.subRanges[0];
     const last = selection.subRanges[selection.subRanges.length - 1];
 
-    /**
-     * Two hosts of the SAME block (a multi-input tool) are that tool's business,
-     * and a merge across containers is refused downstream anyway.
-     */
-    if (first.block === last.block || first.block.parentId !== last.block.parentId) {
+    /** Two hosts of the SAME block (a multi-input tool) are that tool's business. */
+    const doomed = first.block === last.block ? null : blocksInsideTextRange(BlockManager.blocks, first.block, last.block);
+
+    if (doomed === null) {
       return undefined;
     }
 
-    const doomed = blocksBetween(BlockManager.blocks, first.block, last.block);
+    const doomedIds = new Set(doomed.map((block) => block.id));
+    const selfRemoved = new Set<string>();
+
+    // A table, a database or a column removes its own children; removing them first would break it.
+    for (const block of doomed) {
+      const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
+
+      if (parent !== undefined && doomedIds.has(parent.id)
+        && (selfRemoved.has(parent.id) || parent.tool.deletesChildren || SELF_PLACING_PARENTS.has(parent.name))) {
+        selfRemoved.add(block.id);
+      }
+    }
 
     first.range.deleteContents();
     last.range.deleteContents();
@@ -806,8 +833,11 @@ export class BlockSelectionKeys extends BlockEventComposer {
 
     CrossBlockSelection.clearTextSelection();
 
+    // Deepest first, so a collapsed toggle's hidden lines go before it and are never shown.
     for (const block of [...doomed].reverse()) {
-      await BlockManager.removeBlock(block);
+      if (!selfRemoved.has(block.id) && BlockManager.blocks.includes(block)) {
+        await BlockManager.removeBlock(block);
+      }
     }
 
     /**
@@ -819,7 +849,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
     }
 
     if (areBlocksMergeable(first.block, last.block)) {
-      await BlockManager.mergeBlocks(first.block, last.block);
+      await BlockManager.mergeBlocks(first.block, last.block, { acrossParents: first.block.parentId !== last.block.parentId });
     } else if (last.block.isEmpty) {
       await BlockManager.removeBlock(last.block);
     }

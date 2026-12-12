@@ -564,17 +564,15 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
   }
 
   /**
-   * The parent pasted roots join: the container whose title holds the caret,
-   * else the caret block's parent. Without it a paste into a container child
-   * would land as a root sibling of the container.
-   * Mirrors `contextParentId` in `BasePasteHandler.insertPasteData`.
+   * Right after the container when the caret is in a collapsed container's
+   * title: the batch must start after it, not inside its hidden children.
    */
-  private caretParentId(): string | null {
+  private placementAfterCollapsedTitle(): TreePlacement | undefined {
     const currentBlock = this.Blok.BlockManager.currentBlock;
 
-    return this.caretIsInContainerTitle()
-      ? (currentBlock?.id ?? null)
-      : (currentBlock?.parentId ?? null);
+    return currentBlock !== undefined && this.caretIsInContainerTitle() && this.caretParentId() !== currentBlock.id
+      ? { parentId: currentBlock.parentId, afterId: currentBlock.id }
+      : undefined;
   }
 
   /**
@@ -660,7 +658,7 @@ export class BlokDataHandler extends BasePasteHandler implements PasteHandler {
     // A root the caret's container denies (a tabs block inside a tab) would be
     // demoted, and its children nested under the demoted block and never shown.
     const leavePlacement = redirectTable === undefined
-      ? this.placementOutsideDenyingParents(caretParentId, rootTools)
+      ? this.placementOutsideDenyingParents(caretParentId, rootTools) ?? this.placementAfterCollapsedTitle()
       : undefined;
 
     // Capture replace intent before any insertions move the current block pointer.

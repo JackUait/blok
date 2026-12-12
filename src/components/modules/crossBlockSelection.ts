@@ -5,7 +5,7 @@ import { Dom } from '../dom';
 import { clearCrossBlockHighlight, isCrossBlockHighlightSupported, isNativeCrossHostPaintTrusted, paintCrossBlockHighlight } from '../selection/cross-block-highlight';
 import {
   applySpanningSelection,
-  blocksBetween,
+  blocksInsideTextRange,
   caretPointFromCoords,
   focusEdgeForPointer,
   getEditingHost,
@@ -1432,10 +1432,10 @@ export class CrossBlockSelection extends Module {
    * Whether a drag between these two blocks should read as a TEXT selection
    * rather than a block-level one.
    *
-   * Both endpoints must sit in the same nested-blocks container (both `null` for
-   * top-level blocks) — a drag that leaves its container is a structural gesture
-   * belonging to the block-level path, and merging across containers is refused
-   * downstream anyway. Subtrees a tool claimed with `data-blok-keyboard-owner`
+   * A drag from a line inside a container (toggle, callout, column) to a line
+   * outside it stays text: the keys delete just that text and join the ends.
+   * The ends must be ones the delete can join; see `blocksInsideTextRange`.
+   * Subtrees a tool claimed with `data-blok-keyboard-owner`
    * are excluded outright: their keyboard, and so their editing model, is not
    * Blok's to drive.
    * @param anchorBlock - block the gesture started in
@@ -1450,7 +1450,16 @@ export class CrossBlockSelection extends Module {
       return false;
     }
 
-    if (this.getNestedBlocksContainer(anchorBlock) !== this.getNestedBlocksContainer(targetBlock)) {
+    const { blocks } = this.Blok.BlockManager;
+
+    // Two cells of one table share a parent but not a container: the table's own cell selection takes that drag.
+    if (anchorBlock.parentId === targetBlock.parentId && this.getNestedBlocksContainer(anchorBlock) !== this.getNestedBlocksContainer(targetBlock)) {
+      return false;
+    }
+
+    const inside = blocksInsideTextRange(blocks, anchorBlock, targetBlock);
+
+    if (inside === null) {
       return false;
     }
 
@@ -1458,9 +1467,13 @@ export class CrossBlockSelection extends Module {
      * A block with no editable host in between — an image, a divider — has no
      * text to take a share of the range, so a text selection would paint AROUND
      * it while still being deleted with it. Such a drag stays a block-level
-     * gesture, which is also what it already looked like to the user.
+     * gesture, which is also what it already looked like to the user. Only the
+     * outermost blocks count: a collapsed toggle's hidden image goes with it.
      */
-    return blocksBetween(this.Blok.BlockManager.blocks, anchorBlock, targetBlock)
+    const insideIds = new Set(inside.map((block) => block.id));
+
+    return inside
+      .filter((block) => block.parentId === null || !insideIds.has(block.parentId))
       .every((block) => hasEditableContent(block.holder));
   }
 

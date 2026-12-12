@@ -107,22 +107,17 @@ describe('BlockOperations tree-order warning (dev/test)', () => {
   });
 
   it('warns once, without throwing, when an operation leaves the flat array out of tree order', async () => {
-    // Known bug (followups Step 4 (b)): the promoted children keep their flat
-    // slot between the column_list and its next column.
-    const instance = await boot([
-      { id: 'cl1', type: 'column_list', data: {}, content: ['c1', 'c2', 'c3'] },
-      { id: 'c1', type: 'column', data: {}, parent: 'cl1', content: ['tog'] },
-      T('tog', ['x1', 'x2'], 'c1'),
-      P('x1', 'tog'),
-      P('x2', 'tog'),
-      { id: 'c2', type: 'column', data: {}, parent: 'cl1', content: ['p2'] },
-      P('p2', 'c2'),
-      { id: 'c3', type: 'column', data: {}, parent: 'cl1', content: ['p3'] },
-      P('p3', 'c3'),
-    ]);
+    const instance = await boot([T('t', ['a', 'b']), P('a', 't'), P('b', 't'), P('z')]);
+    const t = instance.module.blockManager.getBlockById('t');
+
+    if (t === undefined) {
+      throw new Error('no t');
+    }
+    // Swapped contentIds: the tree walks t,b,a while the flat array keeps t,a,b.
+    t.contentIds = ['b', 'a'];
     const warn = vi.spyOn(console, 'warn');
 
-    await expect(instance.blocks.delete(instance.blocks.getBlockIndex('tog'))).resolves.toBeUndefined();
+    await expect(instance.blocks.delete(instance.blocks.getBlockIndex('z'))).resolves.toBeUndefined();
     await settle();
 
     const warnings = treeOrderWarnings(warn);

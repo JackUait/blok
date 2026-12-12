@@ -3,6 +3,7 @@ import type { Block } from '../../../block';
 import { isChildToolAllowed } from '../../../utils/child-tools';
 import { carriesReadOnly, isBlockReadOnly } from '../../../utils/read-only-blocks';
 import { CHILD_SLOT_SELECTOR, SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
+import { isCollapsedContainer } from '../../blockManager/new-block-placement';
 
 type BlockManager = BlokModules['BlockManager'];
 
@@ -27,7 +28,8 @@ export const getPrecedingSibling = (BlockManager: BlockManager, block: Block): B
       return null;
     }
 
-    if (candidate.parentId === block.parentId) {
+    // A comment thread is invisible: Tab nests under the visible line above it.
+    if (candidate.parentId === block.parentId && !candidate.isAnnotation) {
       return candidate;
     }
   }
@@ -184,4 +186,22 @@ export const getAdoptedSiblings = (BlockManager: BlockManager, block: Block): Bl
   const siblings = getFollowingSiblings(BlockManager, block);
 
   return siblings.every((sibling) => isChildToolAllowed(block, sibling.name)) ? siblings : [];
+};
+
+/**
+ * Shift+Tab: the outdented block takes the lines below it as children. A
+ * collapsed toggle opens, so they stay in view (user decision).
+ * @param BlockManager - the BlockManager module
+ * @param block - the block being outdented, still in its old place
+ */
+export const adoptFollowingSiblings = (BlockManager: BlockManager, block: Block): void => {
+  const adopted = getAdoptedSiblings(BlockManager, block);
+
+  for (const sibling of adopted) {
+    BlockManager.setBlockParent(sibling, block.id);
+  }
+
+  if (adopted.length > 0 && isCollapsedContainer(block)) {
+    block.call('expand');
+  }
 };

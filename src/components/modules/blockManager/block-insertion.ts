@@ -21,7 +21,7 @@ import { canAdoptChild, releasesChildrenOnTurnInto } from '../../utils/turn-into
 import { flatIndexForPlacement, subtreeEnd, type TreePlacement } from '../../utils/tree-order';
 import { BlockPlacementError, lastChildBefore } from '../api/block-placement';
 import type { BlockFactory } from './factory';
-import { hideUnderCollapsedParent, isSelfPlacedParent } from './new-block-placement';
+import { hideUnderCollapsedParent, isSelfPlacedParent, pastesAfterCollapsed } from './new-block-placement';
 import type { BlockHierarchy } from './hierarchy';
 import { collectDescendants } from './block-removal';
 import { markDeletedLocally } from '../../utils/local-delete';
@@ -1422,14 +1422,25 @@ export class BlockInsertion {
     const childContainer = currentBlock?.holder?.querySelector('[data-blok-toggle-children]') ?? null;
     const isInContainerTitle = childContainer !== null &&
       !childContainer.contains(currentBlock?.currentInput ?? null);
-    const predecessorParentId = isInContainerTitle
+    // A collapsed container would hide its new children: they go after it.
+    const afterCollapsed = !replace && isInContainerTitle && currentBlock !== undefined
+      && pastesAfterCollapsed(currentBlock, this.getBlock);
+    const predecessorParentId = isInContainerTitle && !afterCollapsed
       ? (currentBlock?.id ?? null)
       : (currentBlock?.parentId ?? null);
     const oldBlockId = replace ? currentBlock?.id : undefined;
     const predecessorParent = predecessorParentId === null ? undefined : this.getBlock(predecessorParentId);
+    // A root line with nested children: the index path would land between it
+    // and its first child, so the flat order would stop being the tree walk.
+    const currentIndex = currentBlock === undefined ? -1 : this.repository.blocks.indexOf(currentBlock);
+    const afterRootSubtree = !replace && currentBlock !== undefined && predecessorParentId === null && currentIndex !== -1
+      && subtreeEnd({ blocks: this.repository.blocks, getById: this.getBlock }, currentIndex) > currentIndex + 1;
+    const afterOwnSubtree = (afterCollapsed || afterRootSubtree) && currentBlock !== undefined
+      ? { parentId: predecessorParentId, afterId: currentBlock.id }
+      : undefined;
     // Placed under the parent at once, so the tree is valid when the insert
     // returns. Tables and databases place their children themselves.
-    const placement = !replace && currentBlock !== undefined && predecessorParent !== undefined
+    const placement = afterOwnSubtree ?? (!replace && currentBlock !== undefined && predecessorParent !== undefined
       && !isSelfPlacedParent(predecessorParent, this.getBlock)
       ? {
         parentId: predecessorParent.id,
@@ -1439,7 +1450,7 @@ export class BlockInsertion {
           this.repository.blocks.indexOf(currentBlock) + 1
         ),
       }
-      : undefined;
+      : undefined);
     // Under a table the block keeps the index path. Naming the table lets it
     // claim the block into the caret's cell: after the table's last flat
     // child the holder lands outside the grid, and setBlockParent would then

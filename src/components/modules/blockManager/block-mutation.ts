@@ -23,13 +23,13 @@ import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
 import { ConvertConflictError } from '../../errors/convert-conflict';
 import { ToolNotFoundError } from '../../errors/tool-not-found';
 import { INLINE_TEXT_SANITIZE } from '../../shared/inline-content-sanitize';
-import { placementImpliedByFlat, type TreePlacement } from '../../utils/tree-order';
+import { placementImpliedByFlat, subtreeEnd, type TreePlacement } from '../../utils/tree-order';
 import { INDEX_MOVE_NEIGHBOURS, REPARENT_IN_PLACE, type IndexMoveNeighbours } from '../../utils/index-move-neighbours';
 import { getBlockNestingDepth } from '../drag/utils/depthUtils';
 import { derivedDataKeys } from './derived-data-keys';
 import type { BlockFactory } from './factory';
 import type { BlockHierarchy } from './hierarchy';
-import { hideUnderCollapsedParent, isHiddenByCollapsedParent } from './new-block-placement';
+import { hideUnderCollapsedParent, isCollapsedContainer, isHiddenByCollapsedParent } from './new-block-placement';
 import { findOwn } from '../../utils/own-element';
 import type { BlockRepository } from './repository';
 import type { BlockDidMutated, BlockOperationsDependencies, OperationsContext } from './operations-context';
@@ -785,6 +785,7 @@ export class BlockMutation {
      * type. Keeping the id keeps those anchors intact.
      */
     const newBlockId = liveBlock.id;
+    const sourceIsToggle = findOwn(liveBlock.holder, '[data-blok-toggle-open]') !== null;
 
     // Same rule as Turn into, applied the same way: release before the swap
     // (the rule reads the old holder's toggle marker) and before the type
@@ -887,6 +888,12 @@ export class BlockMutation {
     }
 
     this.ctx.assertHierarchyInvariantInDev('replace');
+
+    // A block turned into a toggle opens like any new toggle, even when a closed
+    // state is still stored for its id (user decision). A level change keeps it.
+    if (!sourceIsToggle && isCollapsedContainer(newBlock)) {
+      newBlock.call('expand');
+    }
 
     return newBlock;
   }
@@ -1070,10 +1077,17 @@ export class BlockMutation {
      * after move(); the auto-heal below makes that a no-op (idempotent),
      * and rescues every other caller (keyboard moveUp/Down, public api).
      */
-    const destinationParentId = slotParentOf(this.repository.blocks, toIndex, fromIndex);
-
     // Snapshot: the body below opens its own move group for a reparent.
     const inCallerMoveGroup = this.dependencies.YjsManager.isInMoveGroup;
+    const slot = inCallerMoveGroup || movingBlock === undefined
+      ? { toIndex, parentId: slotParentOf(this.repository.blocks, toIndex, fromIndex) }
+      : this.visibleSlot(movingBlock, toIndex, fromIndex);
+    const destinationParentId = slot.parentId;
+
+    // Redirected to where the block already is: nothing to move.
+    if (slot.toIndex === fromIndex && slot.toIndex !== toIndex) {
+      return;
+    }
 
     // A slot inside the block's own subtree: Blocks.move would carry the
     // subtree straight back, and the heal would make the block its own parent.
@@ -1185,7 +1199,7 @@ export class BlockMutation {
     }
 
     const order = [...this.repository.blocks];
-    const report = replayIndexMove(order, movingBlock, toIndex);
+    const report = replayIndexMove(order, movingBlock, slot.toIndex);
     // A reparent must land in the shared document inside the same move group as
     // the reorder, or undo restores the position and leaves the old parent.
     const reparents = movingBlock.parentId !== destinationParentId;
@@ -1200,6 +1214,31 @@ export class BlockMutation {
     }
 
     this.moveByIndex(report, order, destinationParentId, false, options, blocksStore);
+  }
+
+  /**
+   * Where an index move lands. A slot among a collapsed container's children
+   * would hide a block that comes from outside it, so the block goes right
+   * after the container's subtree instead, as an insert at that index does.
+   * @param block - the block being moved
+   * @param toIndex - the index asked for
+   * @param fromIndex - the block's index now
+   */
+  private visibleSlot(block: Block, toIndex: number, fromIndex: number): { toIndex: number; parentId: string | null } {
+    const blocks = this.repository.blocks;
+    const parentId = slotParentOf(blocks, toIndex, fromIndex);
+    const parent = parentId === null ? undefined : this.repository.getBlockById(parentId);
+    const collapsed = parent !== undefined
+      && !this.isSelfOrDescendant(block.id, parent.id)
+      && findOwn(parent.holder, '[data-blok-toggle-open="false"]') !== null;
+
+    if (!collapsed) {
+      return { toIndex, parentId };
+    }
+
+    const end = subtreeEnd({ blocks, getById: id => this.repository.getBlockById(id) }, blocks.indexOf(parent));
+
+    return { toIndex: end > fromIndex ? end - 1 : end, parentId: parent.parentId };
   }
 
   /**
@@ -1571,13 +1610,14 @@ export class BlockMutation {
    * @param targetBlock - Previous block will be append to this block
    * @param blockToMerge - Block that will be merged with target block
    * @param blocksStore - The blocks store to modify
-   * @param options - `acrossParents` lets the caller merge into a block under another parent
+   * @param options - `acrossParents` lets the caller merge into a block under another parent;
+   * `keepChildrenOutside` puts the merged block's children in its place, not under the target
    */
   public async mergeBlocks(
     targetBlock: Block,
     blockToMerge: Block,
     blocksStore: BlocksStore,
-    options: { acrossParents?: boolean } = {}
+    options: { acrossParents?: boolean; keepChildrenOutside?: boolean } = {}
   ): Promise<void> {
     /**
      * Layer 17: stale-source guard (regression: wrong-block-dropped family).
@@ -1677,6 +1717,7 @@ export class BlockMutation {
 
         const liveTarget = target.block;
         const liveMerged = merged?.block;
+        const reparented: string[] = [];
 
         // withAtomicOperation suppresses stopCapturing when currentBlockIndexValue
         // is set at the end.
@@ -1691,9 +1732,13 @@ export class BlockMutation {
            * the subsequent promote step is a no-op.
            */
           const childIdsToReparent = [...(liveMerged?.contentIds ?? [])];
+
+          reparented.push(...childIdsToReparent);
           // A collapsed target would hide them, so they stay outside in the
-          // merged block's place, one level up.
-          const targetCollapsed = findOwn(liveTarget.holder, '[data-blok-toggle-open="false"]') !== null
+          // merged block's place, one level up. Delete asks the same for a
+          // collapsed merged block (user decision).
+          const liftChildren = options.keepChildrenOutside === true
+            || findOwn(liveTarget.holder, '[data-blok-toggle-open="false"]') !== null
             || liveTarget.contentIds.some(id => {
               const child = this.repository.getBlockById(id);
 
@@ -1710,8 +1755,8 @@ export class BlockMutation {
             }
 
             // Lifted ones go last first: each lands at the end of the merged block's run.
-            const ordered = targetCollapsed ? [...childIdsToReparent].reverse() : childIdsToReparent;
-            const newParentId = targetCollapsed ? liveMerged?.parentId ?? null : liveTarget.id;
+            const ordered = liftChildren ? [...childIdsToReparent].reverse() : childIdsToReparent;
+            const newParentId = liftChildren ? liveMerged?.parentId ?? null : liveTarget.id;
 
             for (const childId of ordered) {
               const childBlock = this.repository.getBlockById(childId);
@@ -1728,6 +1773,18 @@ export class BlockMutation {
 
           this.ctx.currentBlockIndexValue = this.repository.getBlockIndex(liveTarget);
         });
+
+        // The reparent above runs inside an operation body, where
+        // setBlockParent fires no MOVED. A redo fires it, so a list item
+        // re-derives its depth there; it must here too.
+        reparented
+          .map(childId => this.repository.getBlockById(childId))
+          .filter((child): child is Block => child !== undefined)
+          .forEach(child => {
+            const index = this.repository.getBlockIndex(child);
+
+            child.call(BlockToolAPI.MOVED, { fromIndex: index, toIndex: index, structural: true });
+          });
 
         // DOM removal only: Yjs is done above.
         if (liveMerged !== undefined) {
@@ -2134,8 +2191,10 @@ export class BlockMutation {
       return precedingIndices.find((index) => {
         const candidate = this.repository.getBlockByIndex(index);
 
+        // A comment thread is invisible: moving past it alone changes nothing the user sees.
         return candidate !== undefined &&
           candidate.parentId === group.containerParentId &&
+          !candidate.isAnnotation &&
           tableCellOf(candidate) === tableCellOf(group.anchor) &&
           (getBlockNestingDepth(candidate) ?? 0) <= movingDepth;
       });
@@ -2164,9 +2223,8 @@ export class BlockMutation {
   public moveCurrentBlockDown(blocksStore: BlocksStore, selectedBlocks?: Block[]): void {
     const group = this.resolveMoveGroup(selectedBlocks);
     const caret = this.caretInCurrentInput();
-    const successor = group !== null
-      ? this.repository.getBlockByIndex(group.end + 1)
-      : undefined;
+    const successorStart = group === null ? undefined : this.nextVisibleSiblingIndex(group.end + 1, group.containerParentId);
+    const successor = successorStart === undefined ? undefined : this.repository.getBlockByIndex(successorStart);
 
     // Boundary: bottom of document, or the block below belongs to a different
     // container or table cell (the group is the last child of its toggle/callout/column/cell).
@@ -2180,7 +2238,7 @@ export class BlockMutation {
 
     // Lift the next sibling's whole subtree to just before the group, which
     // descends the group past it by one sibling position.
-    const neighbourStart = group.end + 1;
+    const neighbourStart = successorStart ?? group.end + 1;
 
     this.placeRun(
       this.blocksBetween(neighbourStart, this.subtreeEndIndex(neighbourStart)),
@@ -2190,6 +2248,23 @@ export class BlockMutation {
     );
 
     this.finishMove(group.anchor, selectedBlocks, 'a11y.movedDown', caret);
+  }
+
+  /**
+   * The flat index of the first sibling at or after `index` that is not a
+   * comment thread, hopping each thread's subtree. Stops at the first block
+   * of another parent and returns its index.
+   * @param index - where to start looking
+   * @param parentId - the siblings' parent
+   */
+  private nextVisibleSiblingIndex(index: number, parentId: string | null): number {
+    const block = this.repository.getBlockByIndex(index);
+
+    if (block === undefined || block.parentId !== parentId || !block.isAnnotation) {
+      return index;
+    }
+
+    return this.nextVisibleSiblingIndex(this.subtreeEndIndex(index) + 1, parentId);
   }
 
   /**

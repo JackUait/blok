@@ -6,14 +6,14 @@ import { SelectionUtils } from '../../../selection';
 import { keyCodes, delay, isIosDevice } from '../../../utils';
 import { areBlocksMergeable } from '../../../utils/blocks';
 import { findNbspAfterEmptyInline, focus, isCaretAtEndOfInput, isCaretAtFirstLine, isCaretAtLastLine, isCaretAtStartOfInput } from '../../../utils/caret/index';
-import { DATABASE_TOOL_NAME, EDITABLE_INPUT_SELECTOR, HEADER_TOOL_NAME, LIST_TOOL_NAME, QUOTE_TOOL_NAME } from '../constants';
+import { CODE_TOOL_NAME, DATABASE_TOOL_NAME, EDITABLE_INPUT_SELECTOR, HEADER_TOOL_NAME, LIST_TOOL_NAME, QUOTE_TOOL_NAME } from '../constants';
 import { deliverOnSubmit } from '../../../utils/on-submit';
 import { horizontalArrowIntent, keyCodeFromEvent } from '../utils/keyboard';
 import { findAllOwn, findOwn } from '../../../utils/own-element';
 import { applyDirectedSpanningSelection, getEditingHost } from '../../../selection/cross-block-range';
 
 import { BlockEventComposer } from './__base';
-import { canOutdent, getAdoptedSiblings, getIndentTarget, getVisiblePrecedingSibling } from './structural-siblings';
+import { adoptFollowingSiblings, canOutdent, getIndentTarget, getVisiblePrecedingSibling } from './structural-siblings';
 import { carriesReadOnly } from '../../../utils/read-only-blocks';
 import { hiddenAncestors, isHiddenInTree } from '../../blockManager/new-block-placement';
 import { SELF_PLACING_PARENTS } from '../../../../tools/nested-blocks';
@@ -379,12 +379,7 @@ export class KeyboardNavigation extends BlockEventComposer {
      * the parent's contentIds), then adopt them under the outdented block so the
      * content that used to sit below it stays nested beneath it.
      */
-    const followingSiblings = getAdoptedSiblings(BlockManager, currentBlock);
-
-    for (const sibling of followingSiblings) {
-      BlockManager.setBlockParent(sibling, currentBlock.id);
-    }
-
+    adoptFollowingSiblings(BlockManager, currentBlock);
     BlockManager.setBlockParent(currentBlock, grandparentId);
 
     return true;
@@ -803,11 +798,13 @@ export class KeyboardNavigation extends BlockEventComposer {
        */
       const toggleWrapper = findOwn(currentBlock.holder, '[data-blok-toggle-open]');
       const isToggleOpen = toggleWrapper?.getAttribute('data-blok-toggle-open') === 'true';
-      const forceTopLevelCase2 = isCurrentTopLevel && !isToggleOpen;
+      // Like an open toggle: the new line goes right under the text, as the first child.
+      const nestsNewLine = isToggleOpen || this.isPlainParentWithVisibleChildren(currentBlock);
+      const forceTopLevelCase2 = isCurrentTopLevel && !nestsNewLine;
 
       const newBlock = this.insertNextSibling(currentBlock, forceTopLevelCase2);
 
-      if (isToggleOpen) {
+      if (nestsNewLine) {
         this.Blok.BlockManager.setBlockParent(newBlock, currentBlock.id);
       } else if (currentBlock.parentId !== null && newBlock.parentId !== currentBlock.parentId) {
         /**
@@ -828,6 +825,25 @@ export class KeyboardNavigation extends BlockEventComposer {
     const tailTool = resetsToTextOnEmptyEnter && !isToggleHeading ? this.Blok.Tools.defaultTool.name : undefined;
 
     return this.Blok.BlockManager.split(tailTool);
+  }
+
+  /**
+   * Whether `block` is a plain line (no toggle, no container area of its own)
+   * whose Tab-nested children show right below it.
+   * @param block - the block Enter was pressed in
+   */
+  private isPlainParentWithVisibleChildren(block: Block): boolean {
+    const { BlockManager } = this.Blok;
+    // Flat order is the tree walk, so a first child comes right after its parent.
+    const firstChild = BlockManager.nextBlock;
+
+    return firstChild !== null
+      && firstChild.parentId === block.id
+      && block.name !== LIST_TOOL_NAME
+      && !SELF_PLACING_PARENTS.has(block.name)
+      && !this.keepsChildrenOnEnter(block)
+      && findOwn(block.holder, '[data-blok-toggle-open], [data-blok-toggle-children], [data-blok-nested-blocks]') === null
+      && !isHiddenInTree(firstChild, (id) => BlockManager.getBlockById(id));
   }
 
   /**
@@ -887,7 +903,8 @@ export class KeyboardNavigation extends BlockEventComposer {
      */
     event.preventDefault();
 
-    if (this.isReadOnly(currentBlock)) {
+    // A code block never joins, converts or selects from its start (user decision).
+    if (this.isReadOnly(currentBlock) || currentBlock.name === CODE_TOOL_NAME) {
       return;
     }
 
@@ -944,6 +961,15 @@ export class KeyboardNavigation extends BlockEventComposer {
        * Container parents (toggle, column, callout) are excluded by
        * shouldOutdentNestedBlock and keep their own empty-child behaviour below.
        */
+      const parent = BlockManager.getBlockById(currentBlock.parentId);
+
+      // The first line of an open toggle, toggle heading or quote joins its text (user decision).
+      if (parent !== undefined && this.joinsParentText(parent, currentBlock)) {
+        this.mergeBlocks(parent, currentBlock, parent.isEmpty, true, true);
+
+        return;
+      }
+
       if (this.shouldOutdentNestedBlock(currentBlock)) {
         this.outdentNestedBlockOnBackspace(currentBlock);
 
@@ -951,6 +977,7 @@ export class KeyboardNavigation extends BlockEventComposer {
       }
 
       /**
+       * Only reached when the child cannot join the title (see joinsParentText).
        * Notion parity — a NON-EMPTY first/only child of a toggle outdents OUT of
        * the toggle to become a following sibling at the toggle's level, preserving
        * its text. This mirrors the plain-parent "Backspace removes the indent"
@@ -1083,6 +1110,9 @@ export class KeyboardNavigation extends BlockEventComposer {
         this.Blok.BlockSelection.selectBlock(previousBlock);
       } else if (database !== null && database.name === DATABASE_TOOL_NAME) {
         this.Blok.BlockSelection.selectBlock(database);
+      } else if (previousBlock.hasMedia && !areBlocksMergeable(previousBlock, currentBlock)) {
+        // Same as Delete before an image: its caption is not a line to land in (user decision).
+        this.selectWholeBlock(previousBlock);
       } else {
         Caret.setToBlock(previousBlock, Caret.positions.END);
       }
@@ -1158,6 +1188,56 @@ export class KeyboardNavigation extends BlockEventComposer {
   }
 
   /**
+   * Selects `block` as a whole, with no caret left in any of its fields.
+   * @param block - the block to select
+   */
+  private selectWholeBlock(block: Block): void {
+    window.getSelection()?.removeAllRanges();
+
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+
+    this.Blok.BlockSelection.selectBlock(block);
+    this.Blok.BlockManager.currentBlock = block;
+  }
+
+  /**
+   * The first block after `block` in flat order that the user can see: skips
+   * blocks in a collapsed toggle, an inactive tab or a comment thread.
+   * @param block - the block the caret is in
+   */
+  private lineBelow(block: Block): Block | null {
+    const { BlockManager } = this.Blok;
+    const getBlock = (id: string): Block | undefined => BlockManager.getBlockById(id);
+    const { nextBlock } = BlockManager;
+
+    if (nextBlock === null || !isHiddenInTree(nextBlock, getBlock)) {
+      return nextBlock;
+    }
+
+    return BlockManager.blocks
+      .slice(BlockManager.getBlockIndex(block) + 1)
+      .find(candidate => !isHiddenInTree(candidate, getBlock)) ?? null;
+  }
+
+  /**
+   * The block's inputs the user can see, its children's included.
+   * @param block - the block the caret is in
+   */
+  private visibleInputs(block: Block): HTMLElement[] {
+    const { BlockManager } = this.Blok;
+    const getBlock = (id: string): Block | undefined => BlockManager.getBlockById(id);
+
+    return block.inputs.filter((input) => {
+      const ownerId = input.closest('[data-blok-id]')?.getAttribute('data-blok-id');
+      const owner = ownerId === null || ownerId === undefined ? undefined : getBlock(ownerId);
+
+      return owner === undefined || !isHiddenInTree(owner, getBlock);
+    });
+  }
+
+  /**
    * The table or database that holds `target` and not `block`, if any.
    * @param target - the line above `block`
    * @param block - the block the caret is in
@@ -1183,7 +1263,7 @@ export class KeyboardNavigation extends BlockEventComposer {
    */
   public handleDelete(event: KeyboardEvent): void {
     const { BlockManager, Caret } = this.Blok;
-    const { currentBlock, nextBlock } = BlockManager;
+    const { currentBlock } = BlockManager;
 
     if (currentBlock === undefined) {
       return;
@@ -1214,12 +1294,19 @@ export class KeyboardNavigation extends BlockEventComposer {
 
     this.closeToolbarIfNotInTableCell();
 
-    const isLastInputFocused = currentBlock.currentInput === currentBlock.lastInput;
+    // Inputs of a collapsed toggle's children count too, but the user cannot see them.
+    const isLastInputFocused = currentBlock.currentInput === this.visibleInputs(currentBlock).at(-1);
+    const nextBlock = this.lineBelow(currentBlock);
+    // An open toggle's inputs include its children's, so its title is not its last input.
+    const joinsFirstChild = nextBlock !== null
+      && nextBlock.parentId === currentBlock.id
+      && currentBlock.currentInput === this.ownInputs(currentBlock).at(-1)
+      && this.joinsChildLines(currentBlock);
 
     /**
      * For example, caret at the end of the Quote first input (quote text) — just navigate next input (caption)
      */
-    if (!isLastInputFocused) {
+    if (!isLastInputFocused && !joinsFirstChild) {
       Caret.navigateNext();
 
       return;
@@ -1234,9 +1321,12 @@ export class KeyboardNavigation extends BlockEventComposer {
 
     /**
      * Don't cross parent block boundaries (e.g., don't operate on blocks outside a toggle).
-     * When the next block is in a different parent context, treat it as if there's no next block.
+     * Two joins cross on purpose (user decision): a line and its first child, and
+     * the last line nested under plain lines and the outer line after them.
      */
-    if (nextBlock.parentId !== currentBlock.parentId) {
+    const joinsOuterLine = !joinsFirstChild && this.joinsOuterLine(currentBlock, nextBlock);
+
+    if (nextBlock.parentId !== currentBlock.parentId && !joinsFirstChild && !joinsOuterLine) {
       return;
     }
 
@@ -1247,6 +1337,28 @@ export class KeyboardNavigation extends BlockEventComposer {
      * cell. Merges within the same cell must still work.
      */
     if (this.isCurrentBlockInsideTableCell && !this.areBlocksInSameTableCell(currentBlock, nextBlock)) {
+      return;
+    }
+
+    // A code block is never glued to the line above (user decision).
+    if (nextBlock.name === CODE_TOOL_NAME && !currentBlock.isEmpty) {
+      return;
+    }
+
+    // Runs before the empty-line paths below: they would remove the parent with its children.
+    if (joinsFirstChild) {
+      this.joinFirstChild(currentBlock, nextBlock);
+
+      return;
+    }
+
+    // An empty line before a toggle goes; the toggle keeps its type and children.
+    // Runs before the empty-next and upper-wins paths, which would take the toggle.
+    if (currentBlock.isEmpty && findOwn(nextBlock.holder, '[data-blok-toggle-open]') !== null) {
+      void BlockManager.removeBlock(currentBlock);
+      Caret.setToBlock(nextBlock, Caret.positions.START);
+      this.closeToolbarIfNotInTableCell();
+
       return;
     }
 
@@ -1292,7 +1404,7 @@ export class KeyboardNavigation extends BlockEventComposer {
      * fall through to the container-aware empty-block handling below (remove self
      * when a previous sibling exists, no-op for a lone first child).
      */
-    if (currentBlock.parentId === null && currentBlock.isEmpty && !nextReadOnly && areBlocksMergeable(currentBlock, nextBlock)) {
+    if (currentBlock.parentId === null && currentBlock.isEmpty && !nextReadOnly && nextBlock.name !== CODE_TOOL_NAME && areBlocksMergeable(currentBlock, nextBlock)) {
       // The empty upper block absorbs the next block's text, so the caret belongs
       // at the START of the merged content (the empty input the pre-merge focus()
       // anchored to is replaced when the merge re-renders — re-anchor after it).
@@ -1324,8 +1436,13 @@ export class KeyboardNavigation extends BlockEventComposer {
 
       void BlockManager.removeBlock(currentBlock);
 
-      // The next line moves up into the removed line's place, caret at its start.
-      Caret.setToBlock(nextBlock, Caret.positions.START);
+      // An image's only field is its caption, not text this line could join.
+      if (nextBlock.hasMedia && !areBlocksMergeable(currentBlock, nextBlock)) {
+        this.selectWholeBlock(nextBlock);
+      } else {
+        // The next line moves up into the removed line's place, caret at its start.
+        Caret.setToBlock(nextBlock, Caret.positions.START);
+      }
       this.closeToolbarIfNotInTableCell();
 
       return;
@@ -1338,10 +1455,105 @@ export class KeyboardNavigation extends BlockEventComposer {
      * Otherwise, just navigate to the next block
      */
     if (bothBlocksMergeable) {
-      this.mergeBlocks(currentBlock, nextBlock);
+      // A collapsed toggle's children stay outside, in its place (user decision).
+      const nextCollapsed = findOwn(nextBlock.holder, '[data-blok-toggle-open="false"]') !== null;
+
+      this.mergeBlocks(currentBlock, nextBlock, false, joinsOuterLine, nextCollapsed);
     } else {
       Caret.setToBlock(nextBlock, Caret.positions.START);
     }
+  }
+
+  /**
+   * The block's own inputs, without its children's.
+   * @param block - the block to read
+   */
+  private ownInputs(block: Block): HTMLElement[] {
+    return block.inputs.filter(input => input.closest('[data-blok-id]') === block.holder);
+  }
+
+  /**
+   * A line with Tab-nested children: no toggle and no container area of its own.
+   * @param block - the parent to check
+   */
+  private isPlainParent(block: Block): boolean {
+    return !SELF_PLACING_PARENTS.has(block.name)
+      && !this.keepsChildrenOnEnter(block)
+      && findOwn(block.holder, '[data-blok-toggle-open], [data-blok-toggle-children], [data-blok-nested-blocks]') === null;
+  }
+
+  /**
+   * Whether `block`'s first child line joins it: an open toggle or toggle
+   * heading, or a plain line with Tab-nested children (user decision).
+   * @param block - the parent line
+   */
+  private joinsChildLines(block: Block): boolean {
+    return findOwn(block.holder, '[data-blok-toggle-open="true"]') !== null || this.isPlainParent(block);
+  }
+
+  /**
+   * Whether Backspace at the start of `child`, the first child of `parent`,
+   * joins its text to the parent's: an open toggle, toggle heading or quote.
+   * @param parent - the parent line
+   * @param child - its first child, the block the caret is in
+   */
+  private joinsParentText(parent: Block, child: Block): boolean {
+    const opens = findOwn(parent.holder, '[data-blok-toggle-open="true"]') !== null || parent.name === QUOTE_TOOL_NAME;
+
+    return opens
+      && !child.isEmpty
+      && !this.isReadOnly(parent)
+      && this.ownInputs(parent).length > 0
+      && areBlocksMergeable(parent, child);
+  }
+
+  /**
+   * Whether `next` is the line after the last line nested under plain lines
+   * (a sub-item before the next outer item). Containers never let it in.
+   * @param block - the block the caret is in
+   * @param next - the line below it
+   */
+  private joinsOuterLine(block: Block, next: Block): boolean {
+    const { BlockManager } = this.Blok;
+    const reaches = (cursor: Block): boolean => {
+      if (cursor.parentId === next.parentId) {
+        return true;
+      }
+      const parent = cursor.parentId === null ? undefined : BlockManager.getBlockById(cursor.parentId);
+
+      return parent !== undefined && this.isPlainParent(parent) && reaches(parent);
+    };
+
+    return block.parentId !== next.parentId && next.parentId !== block.id && reaches(block);
+  }
+
+  /**
+   * Delete at the end of a parent line: its first child's text joins it. The
+   * child's own children and the later children stay under the parent.
+   * @param parent - the block the caret is in
+   * @param child - its first child, the line below
+   */
+  private joinFirstChild(parent: Block, child: Block): void {
+    const { BlockManager, Caret } = this.Blok;
+
+    if (child.name === CODE_TOOL_NAME || this.isReadOnly(child)) {
+      return;
+    }
+
+    if (this.isChildrenOnlyContainer(child) || !areBlocksMergeable(parent, child)) {
+      Caret.setToBlock(child, Caret.positions.START);
+
+      return;
+    }
+
+    if (child.isEmpty) {
+      void BlockManager.removeBlock(child);
+      Caret.setToBlock(parent, Caret.positions.END);
+
+      return;
+    }
+
+    this.mergeBlocks(parent, child, parent.isEmpty, true, true);
   }
 
   /**
@@ -1349,7 +1561,7 @@ export class KeyboardNavigation extends BlockEventComposer {
    * @param targetBlock - to which Block we want to merge
    * @param blockToMerge - what Block we want to merge
    */
-  private mergeBlocks(targetBlock: Block, blockToMerge: Block, restoreCaretToStart = false, acrossParents = false): void {
+  private mergeBlocks(targetBlock: Block, blockToMerge: Block, restoreCaretToStart = false, acrossParents = false, keepChildrenOutside = false): void {
     const { BlockManager, Caret } = this.Blok;
 
     // lastInput also counts child blocks' inputs, which a collapsed toggle hides.
@@ -1362,8 +1574,9 @@ export class KeyboardNavigation extends BlockEventComposer {
 
     focus(joinInput, false);
 
-    const merging = acrossParents
-      ? BlockManager.mergeBlocks(targetBlock, blockToMerge, { acrossParents })
+    const options = { ...(acrossParents ? { acrossParents } : {}), ...(keepChildrenOutside ? { keepChildrenOutside } : {}) };
+    const merging = Object.keys(options).length > 0
+      ? BlockManager.mergeBlocks(targetBlock, blockToMerge, options)
       : BlockManager.mergeBlocks(targetBlock, blockToMerge);
 
     merging
@@ -1699,7 +1912,7 @@ export class KeyboardNavigation extends BlockEventComposer {
     const anchorBlock = BlockManager.getBlockByChildNode(anchor.node);
     const targetBlock = BlockManager.getBlockByChildNode(moved.focusNode);
 
-    /** Same rule as a mouse drag: no text range out of a container. The caret just moves. */
+    /** Same rule as a mouse drag: a range stops where canSelectTextAcross says no. */
     if (
       anchorBlock !== undefined &&
       targetBlock !== undefined &&
@@ -1789,7 +2002,7 @@ export class KeyboardNavigation extends BlockEventComposer {
       return restore();
     }
 
-    /** Same rule as a mouse drag: no text range out of a container. The caret just moves. */
+    /** Same rule as a mouse drag: a range stops where canSelectTextAcross says no. */
     if (
       anchorBlock !== undefined &&
       anchorBlock !== targetBlock &&

@@ -717,6 +717,7 @@ export class BlockManager extends Module {
         onCopyAsMarkdown: () => void this.Blok.BlockSelection.copySelectedBlocksAsMarkdown(),
         onDuplicate: this.duplicateCurrentBlock.bind(this),
         onDuplicateWithoutContent: this.duplicateSelectedWithoutContent.bind(this),
+        isReadOnly: () => this.Blok.ReadOnly.isEnabled,
       }
     );
   }
@@ -1128,7 +1129,7 @@ export class BlockManager extends Module {
    * @param options - `acrossParents` lets the target sit under another parent
    * @returns {Promise} - the sequence that can be continued
    */
-  public async mergeBlocks(targetBlock: Block, blockToMerge: Block, options: { acrossParents?: boolean } = {}): Promise<void> {
+  public async mergeBlocks(targetBlock: Block, blockToMerge: Block, options: { acrossParents?: boolean; keepChildrenOutside?: boolean } = {}): Promise<void> {
     return this.operations.mergeBlocks(targetBlock, blockToMerge, this.blocksStore, options);
   }
 

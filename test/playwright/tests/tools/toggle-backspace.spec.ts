@@ -166,12 +166,7 @@ test.describe('Toggle - Backspace key behavior', () => {
       expect(child1?.parent).toBe('toggle-1');
     });
 
-    test('Backspace at start of a non-empty first child outdents it out of the toggle (Notion parity)', async ({ page }) => {
-      // Non-empty first/only child, cursor at start via Home key. Notion parity:
-      // Backspace removes one indent level — the child outdents OUT of the toggle to
-      // become a following sibling at root, preserving its text (mirrors the
-      // plain-parent "Backspace removes the indent" behaviour). It must NOT merge
-      // into the toggle title or stay put (the old no-op divergence).
+    test('Backspace at start of a non-empty first child joins it to the toggle title (user decision)', async ({ page }) => {
       await createBlok(page, {
         blocks: [
           { id: 'toggle-1', type: 'toggle', data: { text: 'My Toggle', isOpen: true }, content: ['child-1'] },
@@ -180,35 +175,19 @@ test.describe('Toggle - Backspace key behavior', () => {
         ],
       });
 
-      // Click child-1, go to start, press Backspace
       const childParagraph = page.locator(TOGGLE_CHILDREN_SELECTOR).locator('[data-blok-component="paragraph"]');
       await childParagraph.click();
       await page.keyboard.press('Home');
       await page.keyboard.press('Backspace');
 
       const saved = savedAsHtml(await page.evaluate(async () => window.blokInstance?.save()));
-
-      expect(saved).toBeDefined();
-
       const allBlocks = saved?.blocks ?? [];
 
-      // Still 3 blocks (nothing deleted/merged), but child-1 is now at root with its
-      // text intact — outdented out of the toggle.
-      expect(allBlocks.length).toBe(3);
-
-      const child1 = allBlocks.find(b => b.id === 'child-1');
-
-      expect(child1?.parent).toBeUndefined();
-      const child1Data = child1?.data as { text?: string } | undefined;
-      expect(child1Data?.text).toBe('Hello world');
+      expect(allBlocks.map(b => b.id)).toEqual(['toggle-1', 'root-1']);
+      expect((allBlocks[0]?.data as { text?: string } | undefined)?.text).toBe('My ToggleHello world');
     });
 
-    test('Backspace at start of first child of the second of two adjacent toggles outdents it WITHOUT merging across containers', async ({ page }) => {
-      // Two adjacent toggles, each with one child. Caret at start of the second
-      // toggle's first child. The previous block in the flat list is the first
-      // toggle's last child — a DIFFERENT parent container. Backspace outdents
-      // child-b out of toggle-b (Notion parity) but must NOT merge it into the first
-      // toggle's content (no cross-container merge).
+    test('Backspace at start of first child of the second of two adjacent toggles joins its own title, never the first toggle', async ({ page }) => {
       await createBlok(page, {
         blocks: [
           { id: 'toggle-a', type: 'toggle', data: { text: 'Toggle A', isOpen: true }, content: ['child-a'] },
@@ -224,26 +203,13 @@ test.describe('Toggle - Backspace key behavior', () => {
       await page.keyboard.press('Backspace');
 
       const saved = savedAsHtml(await page.evaluate(async () => window.blokInstance?.save()));
-
-      expect(saved).toBeDefined();
-
       const allBlocks = saved?.blocks ?? [];
-
       const childAAfter = allBlocks.find(b => b.id === 'child-a');
-      const childBAfter = allBlocks.find(b => b.id === 'child-b');
 
-      // child-a is untouched inside toggle-a — NO cross-container merge happened.
+      expect(allBlocks.map(b => b.id)).toEqual(['toggle-a', 'child-a', 'toggle-b']);
       expect(childAAfter?.parent).toBe('toggle-a');
       expect((childAAfter?.data as { text?: string } | undefined)?.text).toBe('Inside A');
-
-      // child-b outdented OUT of toggle-b to root, text intact (not merged into A).
-      expect(childBAfter?.parent).toBeUndefined();
-      expect((childBAfter?.data as { text?: string } | undefined)?.text).toBe('Inside B');
-
-      // Exactly one root paragraph (the outdented child-b); A's content was not stolen.
-      const orphaned = allBlocks.filter(b => b.type === 'paragraph' && !b.parent);
-      expect(orphaned).toHaveLength(1);
-      expect(orphaned[0]?.id).toBe('child-b');
+      expect((allBlocks[2]?.data as { text?: string } | undefined)?.text).toBe('Toggle BInside B');
     });
 
     test('Backspace at start of non-empty child with previous sibling merges into previous sibling inside toggle', async ({ page }) => {

@@ -6,6 +6,7 @@ import { IconBlockAdd20 } from '../../icons';
 import { SelectionUtils } from '../../selection/index';
 import { getUserOS } from '../../utils';
 import { PopoverRegistry } from '../../utils/popover/popover-registry';
+import { subtreeEnd } from '../../utils/tree-order';
 import { onHover } from '../../utils/tooltip';
 import { twJoin } from '../../utils/tw';
 
@@ -296,12 +297,18 @@ export class PlusButtonHandler {
     const blocksAfterInsert = BlockManager.blocks.slice(baseInsertIndex);
     const isNested = (block: Block): boolean =>
       block.holder.parentElement?.closest('[data-blok-testid="block-wrapper"]') !== null;
+    // A Tab-nested child's holder is not inside its parent's holder, so the
+    // tree end counts too: stopping before it splits flat order from the tree.
+    const treeEnd = hoveredBlock !== null && !insertAbove && BlockManager.blocks[hoveredBlockIndex] === hoveredBlock
+      ? subtreeEnd({ blocks: BlockManager.blocks, getById: id => BlockManager.getBlockById(id) }, hoveredBlockIndex)
+      : baseInsertIndex;
     const isInHoveredSubtree = (block: Block): boolean =>
       hoveredBlock !== null && hoveredBlock.holder.contains(block.holder);
     const firstNonSubtreeOffset = !insertAbove && hoveredBlock && blocksAfterInsert.length > 0
       ? blocksAfterInsert.findIndex((block) => !isInHoveredSubtree(block))
       : 0;
-    const insertIndex = baseInsertIndex + (firstNonSubtreeOffset === -1 ? blocksAfterInsert.length : firstNonSubtreeOffset);
+    const domEnd = baseInsertIndex + (firstNonSubtreeOffset === -1 ? blocksAfterInsert.length : firstNonSubtreeOffset);
+    const insertIndex = Math.max(domEnd, treeEnd);
 
     // When the hovered block is top-level, the new block must be inserted as a
     // top-level sibling from the start (forceTopLevel). Inserting by flat index

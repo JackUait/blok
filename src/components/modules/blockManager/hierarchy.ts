@@ -13,7 +13,7 @@ import { childrenInTreeOrder, flatIndexForPlacement, placementImpliedByFlat } fr
 import type { TreePlacement } from '../../utils/tree-order';
 import type { Blocks } from '../../blocks';
 
-import { hideUnderCollapsedParent, isHiddenByCollapsedParent } from './new-block-placement';
+import { hideUnderCollapsedParent, isHiddenByCollapsedParent, slotlessRun } from './new-block-placement';
 import type { BlockRepository } from './repository';
 import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
 
@@ -807,7 +807,7 @@ export class BlockHierarchy {
     );
 
     if (!hiddenByNewParent) {
-      block.holder.classList.remove('hidden');
+      slotlessRun(block, id => this.repository.getBlockById(id)).forEach(shown => shown.holder.classList.remove('hidden'));
     }
   }
 

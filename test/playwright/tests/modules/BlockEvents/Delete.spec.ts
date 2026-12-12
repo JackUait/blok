@@ -160,7 +160,7 @@ const createBlokWithUnmergeableTool = async (page: Page): Promise<void> => {
     const blok = new window.Blok({
       holder: holder,
       tools: {
-        code: ExampleOfUnmergeableTool,
+        unmergeable: ExampleOfUnmergeableTool,
       },
       data: {
         blocks: [
@@ -171,7 +171,7 @@ const createBlokWithUnmergeableTool = async (page: Page): Promise<void> => {
             },
           },
           {
-            type: 'code',
+            type: 'unmergeable',
             data: {},
           },
         ],

@@ -2,7 +2,7 @@
  * Helpers for code that places a new block with `BlockHierarchy.placeBlock`,
  * which leaves tables/databases and visibility to its caller.
  */
-import { SELF_PLACING_PARENTS } from '../../../tools/nested-blocks';
+import { SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
 import type { Block } from '../../block';
 import { findOwn } from '../../utils/own-element';
 
@@ -25,6 +25,18 @@ export const isSelfPlacedParent = (block: Block, getBlock: GetBlock): boolean =>
 };
 
 /**
+ * `block` and the descendants whose holders sit beside it in the same slot
+ * (a slotless block's children), in flat order. A collapsed toggle flags them
+ * all, so they show, hide and move as one run.
+ * @param block - the run's first block
+ * @param getBlock - block lookup by id
+ */
+export const slotlessRun = (block: Block, getBlock: GetBlock): Block[] =>
+  withSlotlessDescendants([block], id => (getBlock(id)?.contentIds ?? [])
+    .map(childId => getBlock(childId))
+    .filter((child): child is Block => child !== undefined));
+
+/**
  * Whether a child's own `hidden` class says its parent is collapsed. A layout
  * piece (`isLayout`, like a tab) is hidden by its own parent tool while its
  * siblings stay visible, so its flag says nothing about the parent.
@@ -35,9 +47,11 @@ export const isHiddenByCollapsedParent = (child: Block): boolean =>
 
 /**
  * Whether the block is invisible: its own holder or any ancestor block's
- * holder has the `hidden` class, or it is or sits under an annotation (a
- * comment thread). A hidden ancestor (an inactive tab) does not flag its
- * descendants, so the walk must go up the tree. Cycle-safe.
+ * holder has the `hidden` class, it sits in an element with the `hidden`
+ * attribute (a database's layout pool, which is not a block), or it is or
+ * sits under an annotation (a comment thread). A hidden ancestor (an inactive
+ * tab) does not flag its descendants, so the walk must go up the tree.
+ * Cycle-safe.
  * @param block - the block to test
  * @param getBlock - block lookup by id
  */
@@ -48,7 +62,12 @@ export const isHiddenInTree = (block: Block, getBlock: GetBlock): boolean => {
       || walk(cursor.parentId === null ? undefined : getBlock(cursor.parentId), seen.add(cursor.id))
     );
 
-  return walk(block, new Set<string>()) || isInAnnotation(block, getBlock);
+  // Only a hidden element inside a block counts: a host page may hide the whole editor.
+  const hiddenBox = block.holder.closest('[hidden]');
+
+  return walk(block, new Set<string>())
+    || (hiddenBox !== null && hiddenBox.closest('[data-blok-id]') !== null)
+    || isInAnnotation(block, getBlock);
 };
 
 /**
@@ -86,6 +105,27 @@ export const hiddenAncestors = (block: Block, getBlock: GetBlock): Block[] => {
     parent.holder.classList.contains('hidden')
     || findOwn(parent.holder, '[data-blok-toggle-open]')?.getAttribute('data-blok-toggle-open') === 'false'
   );
+};
+
+/**
+ * Whether the block's own toggle marker is closed (a collapsed toggle or
+ * toggle heading). A table or database has no marker of its own.
+ * @param block - the block to test
+ */
+export const isCollapsedContainer = (block: Block): boolean =>
+  !SELF_PLACING_PARENTS.has(block.name) && findOwn(block.holder, '[data-blok-toggle-open="false"]') !== null;
+
+/**
+ * Whether blocks pasted into this container's title go right after it, at its
+ * level, instead of into its hidden children. Not inside a table or database:
+ * they place their children themselves.
+ * @param block - the container whose title holds the caret
+ * @param getBlock - block lookup by id
+ */
+export const pastesAfterCollapsed = (block: Block, getBlock: GetBlock): boolean => {
+  const parent = block.parentId === null ? undefined : getBlock(block.parentId);
+
+  return isCollapsedContainer(block) && (parent === undefined || !isSelfPlacedParent(parent, getBlock));
 };
 
 /**

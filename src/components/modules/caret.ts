@@ -2,6 +2,7 @@ import { Module } from '../__module';
 import type { Block } from '../block';
 import { Dom as $ } from '../dom';
 import { SelectionUtils as Selection } from '../selection/index';
+import { isHiddenInTree } from './blockManager/new-block-placement';
 import { getCaretXPosition, isCaretAtEndOfInput, isCaretAtFirstLine, isCaretAtLastLine, isCaretAtStartOfInput, setCaretAtXPosition } from '../utils/caret/index';
 
 const ASCII_MAX_CODE_POINT = 0x7f;
@@ -367,11 +368,7 @@ export class Caret extends Module {
    * @param first - true for the first input, false for the last
    */
   private findEdgeInput(block: Block, first: boolean): HTMLElement | undefined {
-    const isVisible = (input: HTMLElement): boolean => {
-      const hiddenAncestor = input.closest('.hidden');
-
-      return hiddenAncestor === null || hiddenAncestor === block.holder || !block.holder.contains(hiddenAncestor);
-    };
+    const isVisible = (input: HTMLElement): boolean => this.isInputVisibleIn(block, input);
     const edge = first ? block.firstInput : block.lastInput;
 
     if (edge === undefined || isVisible(edge)) {
@@ -381,6 +378,90 @@ export class Caret extends Module {
     const visible = block.inputs.filter(isVisible);
 
     return first ? visible[0] : visible[visible.length - 1];
+  }
+
+  /**
+   * Whether no `hidden` element inside the block hides the input.
+   * @param block - the block that holds the input
+   * @param input - one of the block's inputs
+   */
+  private isInputVisibleIn(block: Block, input: HTMLElement): boolean {
+    const hiddenAncestor = input.closest('.hidden');
+
+    return hiddenAncestor === null || hiddenAncestor === block.holder || !block.holder.contains(hiddenAncestor);
+  }
+
+  /**
+   * The next or previous visible input of the block, from its current input.
+   * A block's inputs include its children's, and a collapsed toggle hides those.
+   * @param block - the block the caret is in
+   * @param direction - 'next' or 'previous'
+   */
+  private visibleNeighbourInput(block: Block, direction: 'next' | 'previous'): HTMLElement | undefined {
+    const neighbour = direction === 'next' ? block.nextInput : block.previousInput;
+
+    if (neighbour === undefined || this.isInputVisibleIn(block, neighbour)) {
+      return neighbour;
+    }
+
+    const { inputs, currentInputIndex } = block;
+    const rest = direction === 'next'
+      ? inputs.slice(currentInputIndex + 1)
+      : inputs.slice(0, Math.max(currentInputIndex, 0)).reverse();
+
+    return rest.find(input => this.isInputVisibleIn(block, input));
+  }
+
+  /**
+   * The last input that belongs to the block itself, not to a child block.
+   * @param block - the block to search
+   */
+  private ownLastInput(block: Block): HTMLElement | undefined {
+    const own = block.inputs.filter(input =>
+      input.closest('[data-blok-id]') === block.holder && this.isInputVisibleIn(block, input)
+    );
+
+    return own[own.length - 1];
+  }
+
+  /**
+   * The parent of the current block when it is the line right above it: the
+   * block is its parent's first child and the parent has text of its own (an
+   * open toggle's title). Layout pieces (column, tab) never count.
+   * @param currentBlock - the block the caret is leaving
+   * @param previousBlock - the visible block above it in the flat order
+   */
+  private parentLineAbove(currentBlock: Block, previousBlock: Block | null): { block: Block; input: HTMLElement } | null {
+    if (previousBlock === null || previousBlock.id !== currentBlock.parentId || previousBlock.tool.isLayout) {
+      return null;
+    }
+
+    const input = this.ownLastInput(previousBlock);
+
+    return input === undefined ? null : { block: previousBlock, input };
+  }
+
+  /**
+   * Puts the caret in a given input of a block and makes the block current.
+   * @param block - the block that holds the input
+   * @param input - the input to land in
+   * @param targetX - caret column to keep, or null for the input's end
+   */
+  private landInBlockInput(block: Block, input: HTMLElement, targetX: number | null): void {
+    this.Blok.BlockSelection.clearSelection();
+
+    if (targetX !== null) {
+      setCaretAtXPosition(input, targetX, false);
+    } else {
+      this.setCaretToInputPosition(input, this.positions.END, 0);
+    }
+
+    this.Blok.BlockManager.setCurrentBlockByChildNode(block.holder);
+    const updatedBlock = this.Blok.BlockManager.currentBlock;
+
+    if (updatedBlock) {
+      updatedBlock.currentInput = input;
+    }
   }
 
   /**
@@ -601,7 +682,8 @@ export class Caret extends Module {
       return false;
     }
 
-    const { nextInput, currentInput } = currentBlock;
+    const { currentInput } = currentBlock;
+    const nextInput = this.visibleNeighbourInput(currentBlock, 'next');
     const isAtEnd = currentInput !== undefined ? isCaretAtEndOfInput(currentInput) : undefined;
 
     /**
@@ -681,6 +763,15 @@ export class Caret extends Module {
         return null;
       }
 
+      // The new block goes at the root, behind a modal that holds this one.
+      const rootHolder = currentBlock.parentId === null
+        ? undefined
+        : BlockManager.getBlockById?.(this.resolveContainerToExit(currentBlock.parentId))?.holder;
+
+      if (rootHolder !== undefined && this.leavesModal(currentBlock, rootHolder)) {
+        return null;
+      }
+
       /**
        * If there is no nextBlock, but currentBlock is not default,
        * insert new default block at the end and navigate to it — unless block
@@ -691,7 +782,7 @@ export class Caret extends Module {
 
     const blockToNavigate = getBlockToNavigate();
 
-    if (blockToNavigate !== null && navigationAllowed) {
+    if (blockToNavigate !== null && navigationAllowed && !this.leavesModal(currentBlock, blockToNavigate.holder)) {
       this.setToBlock(blockToNavigate, this.positions.START);
 
       return true;
@@ -719,7 +810,8 @@ export class Caret extends Module {
       return false;
     }
 
-    const { previousInput, currentInput } = currentBlock;
+    const { currentInput } = currentBlock;
+    const previousInput = this.visibleNeighbourInput(currentBlock, 'previous');
 
     /**
      * We should jump to the previous block if:
@@ -745,6 +837,15 @@ export class Caret extends Module {
      * container instead. Sibling blocks stacked in the SAME column keep their
      * normal in-place move.
      */
+    const parentLine = this.parentLineAbove(currentBlock, previousBlock);
+
+    if (parentLine !== null && navigationAllowed) {
+      this.resetGoalColumn();
+      this.landInBlockInput(parentLine.block, parentLine.input, null);
+
+      return true;
+    }
+
     const resolvePreviousAcrossContainer = (): Block | null => {
       if (previousBlock === null || currentBlock.parentId === null) {
         return previousBlock;
@@ -866,7 +967,7 @@ export class Caret extends Module {
     /**
      * Navigate to next input within the block first
      */
-    const { nextInput } = currentBlock;
+    const nextInput = this.visibleNeighbourInput(currentBlock, 'next');
 
     if (nextInput) {
       this.setToInputAtXPosition(nextInput, caretX, true);
@@ -899,6 +1000,11 @@ export class Caret extends Module {
 
     if (containerToExit !== null && this.shouldExitContainer(currentBlock, nextBlock, containerToExit)) {
       const blockAfterContainer = this.findFirstBlockAfterParent(containerToExit);
+      const landing = blockAfterContainer?.holder ?? BlockManager.getBlockById?.(containerToExit)?.holder;
+
+      if (landing !== undefined && this.leavesModal(currentBlock, landing)) {
+        return false;
+      }
 
       if (blockAfterContainer !== null) {
         this.setToBlockAtXPosition(blockAfterContainer, caretX, true);
@@ -922,6 +1028,9 @@ export class Caret extends Module {
      * Navigate to next block, preserving horizontal position
      */
     if (nextBlock !== null) {
+      if (this.leavesModal(currentBlock, nextBlock.holder)) {
+        return false;
+      }
       this.setToBlockAtXPosition(nextBlock, caretX, true);
 
       return true;
@@ -955,6 +1064,17 @@ export class Caret extends Module {
 
     if (currentBlock === undefined) {
       return false;
+    }
+
+    const parentLine = this.parentLineAbove(currentBlock, previousBlock);
+
+    /**
+     * An empty or non-focusable block too: the parent's title is its line above.
+     */
+    if (parentLine !== null && (!currentBlock.focusable || currentBlock.isEmpty)) {
+      this.landInBlockInput(parentLine.block, parentLine.input, null);
+
+      return true;
     }
 
     /**
@@ -993,10 +1113,16 @@ export class Caret extends Module {
     /**
      * Navigate to previous input within the block first
      */
-    const { previousInput } = currentBlock;
+    const previousInput = this.visibleNeighbourInput(currentBlock, 'previous');
 
     if (previousInput) {
       this.setToInputAtXPosition(previousInput, caretX, false);
+
+      return true;
+    }
+
+    if (parentLine !== null) {
+      this.landInBlockInput(parentLine.block, parentLine.input, caretX);
 
       return true;
     }
@@ -1077,7 +1203,30 @@ export class Caret extends Module {
       return null;
     }
 
-    return blocks[parentIndex - 1];
+    const getBlock = (id: string): Block | undefined => BlockManager.getBlockById?.(id);
+
+    return blocks
+      .slice(0, parentIndex)
+      .reverse()
+      .find(block => !isHiddenInTree(block, getBlock)) ?? null;
+  }
+
+  /**
+   * Whether `target` is out of reach from `block`: outside a modal dialog that
+   * holds `block` (a center peek, a full-screen table), or not drawn at all
+   * (a full row page hides the rest of the document with CSS).
+   * @param block - the block the caret is in
+   * @param target - where the caret would go
+   */
+  private leavesModal(block: Block, target: HTMLElement): boolean {
+    const modal = block.holder.closest('[aria-modal="true"]');
+
+    if (modal !== null && !modal.contains(target)) {
+      return true;
+    }
+
+    // jsdom has no checkVisibility; there the target counts as drawn.
+    return typeof target.checkVisibility === 'function' && !target.checkVisibility();
   }
 
   /**

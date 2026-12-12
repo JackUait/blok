@@ -299,12 +299,12 @@ const createUnmergeableToolBlok = async (page: Page, options: { hasConversionCon
     const blok = new window.Blok({
       holder: holder,
       tools: {
-        code: UnmergeableTool,
+        unmergeable: UnmergeableTool,
       },
       data: {
         blocks: [
           {
-            type: 'code',
+            type: 'unmergeable',
             data: {},
           },
           {

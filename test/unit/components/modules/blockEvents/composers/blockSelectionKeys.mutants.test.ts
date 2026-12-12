@@ -1048,6 +1048,8 @@ describe('BlockSelectionKeys — replaceCrossBlockTextSelection', () => {
     secondText?: string;
     secondName?: string;
     secondParentId?: string | null;
+    /** Tool name of a parent block made for `secondParentId`; none is made without it. */
+    secondParentName?: string;
     secondIsEmpty?: boolean;
     firstMergeable?: boolean;
     firstLastInput?: null;
@@ -1084,9 +1086,12 @@ describe('BlockSelectionKeys — replaceCrossBlockTextSelection', () => {
     doomed.forEach((fixture) => document.body.appendChild(fixture.holder));
     document.body.appendChild(second.holder);
 
+    const parent = options.secondParentId === undefined || options.secondParentId === null || options.secondParentName === undefined
+      ? []
+      : [createBlockFixture({ id: options.secondParentId, name: options.secondParentName, contentIds: ['second'] }).block];
     const selection = textSelectionOf([subRange(first, 5, 11), subRange(second, 0, 6)]);
     const harness = createHarness({
-      blocks: [first.block, ...doomed.map((fixture) => fixture.block), second.block],
+      blocks: [first.block, ...doomed.map((fixture) => fixture.block), ...parent, second.block],
       selectedBlocks: [],
       anyBlockSelected: false,
       textSelection: selection,
@@ -1149,8 +1154,8 @@ describe('BlockSelectionKeys — replaceCrossBlockTextSelection', () => {
     expect(harness.mocks.clearTextSelection).not.toHaveBeenCalled();
   });
 
-  it('refuses a selection whose ends sit in different containers', async () => {
-    const { harness, first, selection } = replaceFixture({ secondParentId: 'table-cell' });
+  it('refuses a selection whose end sits in a table', async () => {
+    const { harness, first, selection } = replaceFixture({ secondParentId: 'tbl', secondParentName: 'table' });
 
     const result = await harness.keys.replaceCrossBlockTextSelection(selection);
 

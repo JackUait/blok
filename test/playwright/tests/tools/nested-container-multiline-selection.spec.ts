@@ -16,9 +16,9 @@ import { historyKeys } from '../helpers/history-keys';
  * spanning range itself. These tests pin that behavior for the other
  * nested-blocks containers: callout, toggle, and column.
  *
- * A drag that LEAVES its container is a different gesture and keeps selecting
- * whole blocks (see the column-to-column test) — a merge across containers is
- * refused downstream, so a character range spanning one would not be editable.
+ * A drag from a line inside a container to a line outside it stays a text
+ * selection; a drag between two side-by-side columns still selects whole
+ * blocks (see the column-to-column test).
  */
 
 declare global {
@@ -227,12 +227,7 @@ test.describe('nested containers — selecting several lines inside one containe
     await expect(page.locator('[data-blok-component="column_list"][data-blok-selected="true"]')).toHaveCount(0);
   });
 
-  /**
-   * Leaving the container is a different gesture: merging across containers is
-   * refused downstream, so a character range spanning one could not be edited.
-   * Pinned so nobody widens the text path here without deciding to.
-   */
-  test('dragging from a callout line out to a top-level paragraph selects whole blocks', async ({ page }) => {
+  test('dragging from a callout line out to a top-level paragraph selects just that text', async ({ page }) => {
     await createBlok(page, {
       blocks: [
         { id: 'ca1', type: 'callout', data: { emoji: '💡', color: 'default' }, content: ['p1', 'p2'] },
@@ -251,8 +246,9 @@ test.describe('nested containers — selecting several lines inside one containe
 
     const state = await readTextSelectionState(page, BLOCK_WRAPPER_SELECTOR);
 
-    expect(state.selectedBlockCount).toBeGreaterThan(0);
-    await expect(after).toHaveAttribute('data-blok-selected', 'true');
+    expect(state.selectedBlockCount).toBe(0);
+    expect(state.blockTexts).toContain('Line two');
+    await expect(after).not.toHaveAttribute('data-blok-selected', 'true');
   });
 
   test('pressing Delete removes the selected callout text but keeps the callout', async ({ page }) => {

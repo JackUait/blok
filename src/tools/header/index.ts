@@ -671,6 +671,8 @@ export class Header implements BlockTool {
 
     // The tag, colours, arrow and child slot are built only by render().
     if (RENDER_SHAPING_KEYS.some(key => next[key] !== this._data[key])) {
+      this.showChildrenWhenUntoggled(next);
+
       return false;
     }
 
@@ -683,6 +685,22 @@ export class Header implements BlockTool {
     this.applyAnchorId();
 
     return true;
+  }
+
+  /**
+   * A plain heading has no arrow to open, so children its collapse hid must
+   * show. Runs before the re-render, while the old holder still tells whether
+   * the heading itself is hidden (then its children stay hidden too).
+   * @param next - the data the heading is about to render
+   */
+  private showChildrenWhenUntoggled(next: HeaderData): void {
+    if (this._data.isToggleable !== true || next.isToggleable === true || this.blockId === undefined) {
+      return;
+    }
+
+    if (this.block?.holder?.closest('.hidden') === null) {
+      updateChildrenVisibility(this.api, this.blockId, true);
+    }
   }
 
   /**

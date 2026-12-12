@@ -1,4 +1,6 @@
+import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
 import type { Block } from '../block';
+import { isHiddenInTree, isInAnnotation } from '../modules/blockManager/new-block-placement';
 
 /**
  * One block's share of a cross-block text selection: the part of the selection
@@ -249,6 +251,65 @@ export const resolveCrossBlockTextSelection = (
     startBlock,
     endBlock,
   };
+};
+
+/**
+ * What deleting a text range from `from` to `to` removes, in document order:
+ * every block between them with what is inside it, hidden lines included.
+ * Kept: the containers the ends sit in, and the start line's own children
+ * (the join keeps them).
+ *
+ * Null when the ends may not join:
+ * - neither end's container holds the other (two side-by-side columns);
+ * - an end sits under a table, a database or another tool that owns its
+ *   children, except a columns row;
+ * - something between is hidden by a block that stays (an inactive tab).
+ * @param blocks - the editor's flat block list, in document order
+ * @param from - one end
+ * @param to - the other end
+ */
+export const blocksInsideTextRange = (blocks: Block[], from: Block, to: Block): Block[] | null => {
+  const fromIndex = blocks.indexOf(from);
+  const toIndex = blocks.indexOf(to);
+
+  if (fromIndex === -1 || toIndex === -1 || from === to) {
+    return null;
+  }
+
+  const [start, end] = fromIndex < toIndex ? [from, to] : [to, from];
+  const byId = new Map(blocks.map((block) => [block.id, block]));
+  const ancestorsOf = (block: Block, chain: Block[] = []): Block[] => {
+    const parent = block.parentId === null ? undefined : byId.get(block.parentId);
+
+    return parent === undefined || chain.includes(parent) ? chain : ancestorsOf(parent, [...chain, parent]);
+  };
+  const startAncestors = ancestorsOf(start);
+  const endAncestors = ancestorsOf(end);
+
+  if (start.parentId !== end.parentId) {
+    const nested = start.parentId === null || end.parentId === null
+      || endAncestors.some((block) => block.id === start.parentId)
+      || startAncestors.some((block) => block.id === end.parentId);
+    const ownsLines = (block: Block): boolean =>
+      SELF_PLACING_PARENTS.has(block.name) || (block.tool.ownsChildren && !block.tool.isLayout);
+
+    if (!nested || [...startAncestors, ...endAncestors].some(ownsLines)) {
+      return null;
+    }
+  }
+
+  const kept = new Set([...startAncestors, ...endAncestors]);
+  const getBlock = (id: string): Block | undefined => byId.get(id);
+  // A comment thread is not a line: the delete keeps it.
+  const inside = blocks
+    .slice(Math.min(fromIndex, toIndex) + 1, Math.max(fromIndex, toIndex))
+    .filter((block) => !kept.has(block) && !ancestorsOf(block).includes(start) && !isInAnnotation(block, getBlock));
+  const insideIds = new Set(inside.map((block) => block.id));
+  const hiddenTop = inside.some((block) =>
+    (block.parentId === null || !insideIds.has(block.parentId)) && isHiddenInTree(block, getBlock)
+  );
+
+  return hiddenTop ? null : inside;
 };
 
 /**

@@ -13,6 +13,7 @@ import { BlockSettingsOpened } from '../../events/BlockSettingsOpened';
 import { Toolbox, ToolboxEvent } from '../../ui/toolbox';
 import { getUserOS, isMobileScreen, log } from '../../utils';
 import { getElementDirection } from '../../utils/direction';
+import { isHiddenInTree } from '../blockManager/new-block-placement';
 import { RovingTabindexController } from '../../utils/roving-tabindex';
 import { hide } from '../../utils/tooltip';
 
@@ -1772,6 +1773,27 @@ export class Toolbar extends Module<ToolbarNodes> {
       if (newBlock === BlockManager.lastBlock) {
         BlockManager.insertAtEnd();
         Caret.setToBlock(BlockManager.lastBlock);
+
+        return;
+      }
+
+      const parent = newBlock.parentId === null ? undefined : BlockManager.getBlockById(newBlock.parentId);
+
+      /**
+       * Inside a container the caret goes to the next visible sibling. With
+       * none (last line, or only hidden ones like a comment) a follow-up line
+       * is added in the same container, as at the end of the document. The
+       * flat next block may be hidden or outside the container.
+       */
+      if (parent !== undefined) {
+        const getBlock = (id: string): Block | undefined => BlockManager.getBlockById(id);
+        const nextSibling = parent.contentIds
+          .slice(parent.contentIds.indexOf(newBlock.id) + 1)
+          .map(getBlock)
+          .find((block): block is Block => block !== undefined && !isHiddenInTree(block, getBlock));
+        const target = nextSibling ?? BlockManager.insertInsideParent(parent.id, BlockManager.getBlockIndex(newBlock) + 1);
+
+        Caret.setToBlock(target);
 
         return;
       }

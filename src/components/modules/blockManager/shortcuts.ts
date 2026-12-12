@@ -20,6 +20,8 @@ export interface BlockShortcutsHandlers {
   onDuplicate: () => void;
   /** Duplicates the one selected block without its content (Notion's Cmd/Ctrl+Shift+D); false when it did nothing */
   onDuplicateWithoutContent: () => boolean;
+  /** True while the editor is read-only: shortcuts that change the document then do nothing */
+  isReadOnly?: () => boolean;
 }
 
 /**
@@ -75,22 +77,25 @@ export class BlockShortcuts {
       // A handler that answers false did nothing, so the browser keeps the key.
       // A move from a tool's own keyboard-owner subtree would carry its host block,
       // so it waits for a block selection (notion-motion.md Round 70 §2).
-      const definitions: Array<{ name: string; handler: () => boolean | void; ownerStandsDown?: true }> = [
+      const definitions: Array<{ name: string; handler: () => boolean | void; ownerStandsDown?: true; edits?: true }> = [
         // Move block up/down: Cmd/Ctrl+Shift+Arrow.
-        { name: 'CMD+SHIFT+UP', handler: this.handlers.onMoveUp, ownerStandsDown: true },
-        { name: 'CMD+SHIFT+DOWN', handler: this.handlers.onMoveDown, ownerStandsDown: true },
+        { name: 'CMD+SHIFT+UP', handler: this.handlers.onMoveUp, ownerStandsDown: true, edits: true },
+        { name: 'CMD+SHIFT+DOWN', handler: this.handlers.onMoveDown, ownerStandsDown: true, edits: true },
         // Copy selection as Markdown: Cmd/Ctrl+Shift+C.
         { name: 'CMD+SHIFT+C', handler: this.handlers.onCopyAsMarkdown },
         // Duplicate block(s): Cmd/Ctrl+D.
-        { name: 'CMD+D', handler: this.handlers.onDuplicate },
-        { name: 'CMD+SHIFT+D', handler: this.handlers.onDuplicateWithoutContent },
+        { name: 'CMD+D', handler: this.handlers.onDuplicate, edits: true },
+        { name: 'CMD+SHIFT+D', handler: this.handlers.onDuplicateWithoutContent, edits: true },
       ];
 
-      for (const { name, handler, ownerStandsDown } of definitions) {
+      for (const { name, handler, ownerStandsDown, edits } of definitions) {
         this.shortcuts.push(new Shortcut({
           name,
           on: document,
           callback: (event: KeyboardEvent) => {
+            if (edits === true && this.handlers.isReadOnly?.() === true) {
+              return;
+            }
             if (ownerStandsDown === true && isInsideKeyboardOwner(event.target) && !this.holdsSelectedBlock()) {
               return;
             }

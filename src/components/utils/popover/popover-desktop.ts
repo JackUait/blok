@@ -2287,6 +2287,9 @@ export class PopoverDesktop extends PopoverAbstract {
   }
 
 
+  /** The width the last size clone measured. Rows do not change it for a fixed-width menu. */
+  private measuredWidth: number | undefined;
+
   /**
    * Helps to calculate size of popover that is only resolved when popover is displayed on screen.
    * Renders invisible clone of popover to get actual values.
@@ -2357,6 +2360,7 @@ export class PopoverDesktop extends PopoverAbstract {
     popoverClone.remove();
 
     this._size = size;
+    this.measuredWidth = size.width;
 
     return size;
   }
@@ -2944,6 +2948,7 @@ export class PopoverDesktop extends PopoverAbstract {
     // Filtering changes the list height, hence whether/where the thumb sits.
     if (menuChanged && isOpen) {
       this.updateScrollbar();
+      this.readOpenSize();
     }
 
     // Recalculate position since popover height may have changed (trigger-based popovers only;
@@ -2989,6 +2994,24 @@ export class PopoverDesktop extends PopoverAbstract {
 
     this.reportCurrentItem(firstMatch ?? null, 'keyboard');
   };
+
+  /**
+   * Takes the size of an open, fixed-width menu from the live card, so a
+   * filter keystroke skips the size clone (a fresh style pass over the whole
+   * menu). A fixed width keeps the clone's width, and the scroll thumb is an
+   * overlay, so the live height is the clone's. offsetHeight, not a rect: the
+   * open motion scales the card. An auto width or a submenu keeps the clone.
+   */
+  private readOpenSize(): void {
+    const width = this.measuredWidth;
+    const isFixedWidth = this.params.width !== undefined && this.params.width !== 'auto';
+
+    if (width === undefined || !isFixedWidth || this.nodes.popover.hasAttribute(DATA_ATTR.nested)) {
+      return;
+    }
+
+    this._size = { height: this.nodes.popoverContainer.offsetHeight, width };
+  }
 
   /**
    * Starts recording DOM changes in the menu card. The returned function stops

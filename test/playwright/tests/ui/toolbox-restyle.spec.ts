@@ -110,6 +110,29 @@ test.describe('"/" menu restyle', () => {
     expect(styled).toBeLessThan(pass * 2.5);
   });
 
+  test('typing a filter letter on a page with math restyles the rows that change, not the menu', async ({ page }) => {
+    await createEditor(page);
+    // Math loads Chrome's MathML sheet. Its nth-child rules then make every
+    // child insert under a parent with a sibling rule restyle that parent's
+    // whole subtree.
+    await page.evaluate(() => {
+      document.body.insertAdjacentHTML('beforeend', '<math><mi>x</mi></math>');
+    });
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+    await page.keyboard.type('h');
+    await settle(page);
+
+    const pass = await fullPass(page);
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.type('e');
+      await settle(page);
+    });
+
+    // A whole-list restyle or a size clone is one pass each.
+    expect(styled).toBeLessThan(pass * 0.6);
+  });
+
   test('Escape on a filtered menu restyles well under one menu pass', async ({ page }) => {
     await createEditor(page);
     await page.locator(PARAGRAPH_SELECTOR).click();

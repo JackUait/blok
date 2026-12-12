@@ -5,7 +5,6 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact, type ExactSnapsho
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "API-53 an untitled page: undo walks past a host title back to no title (Chromium)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

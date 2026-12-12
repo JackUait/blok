@@ -136,6 +136,20 @@ const writtenBy = (transaction: Y.Transaction): Pick<StackItem, 'insertions' | '
 };
 
 /**
+ * A delete set that names exactly these items.
+ * @param items - the items to name
+ */
+const deleteSetOf = (items: readonly Y.Item[]): StackItem['insertions'] => {
+  const set = Y.createDeleteSet();
+
+  items.forEach(({ id, length }) => {
+    set.clients.set(id.client, [...(set.clients.get(id.client) ?? []), { clock: id.clock, len: length }]);
+  });
+
+  return set;
+};
+
+/**
  * UndoHistory manages all undo/redo state.
  *
  * Responsibilities:
@@ -2166,6 +2180,13 @@ export class UndoHistory {
     this.blocksReplacedInPoppedEntry = scan.replaced;
     this.poppedInsertions = item?.insertions ?? null;
     this.sparesTextOfBornBlocks = direction === 'redo';
+    const insertions = item?.insertions;
+    const emptied = item === undefined ? [] : this.pageKeysToEmpty(item);
+
+    // As insertions, yjs deletes them in this same replay, so the opposite step brings them back.
+    if (item !== undefined && emptied.length > 0) {
+      item.insertions = Y.mergeDeleteSets([item.insertions, deleteSetOf(emptied)]);
+    }
     try {
       this.performYjsUndoRedo(() => {
         if (direction === 'undo') {
@@ -2175,6 +2196,10 @@ export class UndoHistory {
         }
       });
     } finally {
+      // Still on a stack: the replay did not take it.
+      if (item !== undefined && insertions !== undefined && stackOf().includes(item)) {
+        item.insertions = insertions;
+      }
       stackOf().unshift(...hidden);
       this.blocksBornInPoppedEntry = new Set();
       this.blocksReplacedInPoppedEntry = new Set();
@@ -3604,8 +3629,76 @@ export class UndoHistory {
       this.sparesTextOfBornBlocks = spares;
     }
 
-    return deletable.length > 0 || [...toRedo].some(canBringBack);
+    return deletable.length > 0 || [...toRedo].some(canBringBack) || this.pageKeysToEmpty(stackItem).length > 0;
   }
+
+  /**
+   * The live page values replaying `stackItem` must also remove. A page field
+   * written into an empty key undoes by deleting the item that write made, but
+   * a `record: false` write replaced that item, so yjs finds nothing to delete
+   * and the key keeps the host value. The gate is yjs's own rule for bringing
+   * back a map value (`redoItem`): every later value at the key is one the
+   * history removes or redid. So right after the host write nothing applies,
+   * and once a recorded change on top is undone, the key empties.
+   * @param stackItem - the undo or redo stack item about to be replayed
+   */
+  private pageKeysToEmpty(stackItem: StackItem): Y.Item[] {
+    const doc = this.blocksScope?.doc ?? null;
+
+    if (doc === null) {
+      return [];
+    }
+
+    const { undoStack, redoStack } = this.undoManager;
+    const removedByHistory = (id: Y.ID): boolean => Y.isDeleted(stackItem.insertions, id) ||
+      [...undoStack, ...redoStack].some((other) => Y.isDeleted(other.deletions, id));
+    const latest = (item: Y.Item): Y.Item | null => {
+      const cursor: { item: Y.Item | null } = { item };
+
+      while (cursor.item !== null && cursor.item.redone !== null) {
+        const next = Y.getItem(doc.store, cursor.item.redone);
+
+        cursor.item = next instanceof Y.Item ? next : null;
+      }
+
+      return cursor.item;
+    };
+    // The last value right of `item`, or null when a value the history keeps is in the way.
+    const tailFrom = (item: Y.Item): Y.Item | null => {
+      const cursor: { item: Y.Item | null } = { item };
+
+      while (cursor.item !== null && cursor.item.right !== null) {
+        const right: Y.Item = cursor.item.right;
+
+        cursor.item = right.redone !== null || removedByHistory(right.id) ? latest(right) : null;
+      }
+
+      return cursor.item;
+    };
+
+    return [...doc.getMap('page')._map.values()].flatMap((head) => {
+      const values: Y.Item[] = [];
+      const cursor: { item: Y.Item | null } = { item: head };
+
+      while (cursor.item !== null) {
+        values.push(cursor.item);
+        cursor.item = cursor.item.left;
+      }
+
+      const written = values.find((item) => Y.isDeleted(stackItem.insertions, item.id));
+      // A step that replaced a value brings it back through yjs itself.
+      const replaced = values.some((item) => Y.isDeleted(stackItem.deletions, item.id));
+
+      if (written === undefined || replaced || !written.deleted || written.redone !== null) {
+        return [];
+      }
+
+      const tail = tailFrom(written);
+
+      return tail !== null && tail !== written && !tail.deleted ? [tail] : [];
+    });
+  }
+
 
   /**
    * Whether `redo()` would apply something: the same walk, read without

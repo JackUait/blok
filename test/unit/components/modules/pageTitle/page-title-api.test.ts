@@ -360,6 +360,33 @@ describe('blok.title API', () => {
       expect(seen).toEqual(['KS', 'Doc']);
     });
 
+    it('on an untitled page, undo walks past the host value back to no title, and redo comes back', async () => {
+      blok = create({ holder, pageTitle: true });
+      await blok.isReady;
+
+      blok.title.set('A');
+      await nextTask();
+      blok.title.set('KS', { record: false });
+      await nextTask();
+      blok.title.set('C');
+      await nextTask();
+
+      const seen: string[] = [];
+
+      while (blok.history.canUndo()) {
+        blok.history.undo();
+        seen.push(blok.title.get());
+      }
+
+      expect(seen).toEqual(['KS', '']);
+
+      while (blok.history.canRedo()) {
+        blok.history.redo();
+      }
+
+      expect(blok.title.get()).toBe('C');
+    });
+
     it('with several steps on both sides, undo walks back through the host value to the first', async () => {
       blok = create({ holder, pageTitle: true, data: { title: 'Doc', blocks: [] } });
       await blok.isReady;

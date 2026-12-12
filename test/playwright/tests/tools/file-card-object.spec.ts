@@ -165,6 +165,35 @@ test.describe('file card object', () => {
     await expect.poll(lift).toBe(0);
   });
 
+  test('a lift restyles the moving sheet, not every element drawn on it', async ({ page }) => {
+    const markdown = Array.from({ length: 60 }, (_, index) => `- item **${index}** with *some* \`code\``).join('\n');
+    await serve(page, '/notes.md', markdown, 'text/markdown');
+    await createBlokWithFile(page, { url: `${REMOTE}/notes.md`, fileName: 'notes.md' });
+    const block = page.locator(FILE_BLOCK_SELECTOR);
+    // The stage's last child is the moving sheet, as in the lift test above.
+    const stage = block.locator('[data-role="file-object"]');
+    await expect(block.locator('[data-role="file-object-markdown"] li')).toHaveCount(60);
+    const drawn = await stage.evaluate((el) => el.lastElementChild?.querySelectorAll('*').length ?? 0);
+    const liftOf = (): Promise<number> => stage.evaluate((el) => {
+      const sheet = el.lastElementChild;
+
+      return sheet === null ? Number.NaN : Math.round(new DOMMatrix(getComputedStyle(sheet).transform).f * 100) / 100;
+    });
+    // The rise a newly read object makes must end first.
+    await expect.poll(liftOf).toBe(0);
+
+    const styled = await countStyled(page, async () => {
+      // Keyboard focus lifts the object with the pointer value held still: only the lift moves.
+      await page.keyboard.press('Shift');
+      await block.locator('[data-role="file-card"]').focus();
+      await expect.poll(liftOf).toBe(-12);
+    });
+
+    expect(drawn).toBeGreaterThan(200);
+    // About 40 spring frames; a restyle of the whole sheet per frame would be thousands.
+    expect(styled).toBeLessThan(drawn);
+  });
+
   test('the object stays inside the card and takes no clicks: the card still opens the preview', async ({ page }) => {
     await serve(page, '/main.ts', 'const a = 1;\n', 'text/plain');
     await createBlokWithFile(page, { url: `${REMOTE}/main.ts`, fileName: 'main.ts' });

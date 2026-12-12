@@ -890,8 +890,10 @@ export class BlockMutation {
     this.ctx.assertHierarchyInvariantInDev('replace');
 
     // A block turned into a toggle opens like any new toggle, even when a closed
-    // state is still stored for its id (user decision). A level change keeps it.
-    if (!sourceIsToggle && isCollapsedContainer(newBlock)) {
+    // state is still stored for its id (user decision). So does a toggle heading
+    // that changes level or turns into a toggle list (lab 2, card 8). A toggle
+    // list turned into a toggle heading keeps its state: not decided.
+    if ((!sourceIsToggle || liveBlock.name === 'header') && isCollapsedContainer(newBlock)) {
       newBlock.call('expand');
     }
 

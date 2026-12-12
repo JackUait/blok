@@ -1792,6 +1792,8 @@ export class DragController extends Module {
       return;
     }
 
+    this.closeCopiesOfClosed(prep.sortedBlocks, result.duplicatedBlocks);
+
     // Recompute the affected-parent set from the final duplicate state so
     // toggle tools still receive their `rendered` nudge after the group
     // closes. Only parents that actually received a duplicate need notifying.

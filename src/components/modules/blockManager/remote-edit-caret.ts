@@ -183,3 +183,36 @@ export const captureCaretAcrossRewrite = (
     );
   };
 };
+
+/**
+ * Read the local caret out of `block` (or a block inside it) before a peer's
+ * move re-seats its holder. Taking a node out of the DOM drops the selection
+ * and the focus, so the returned callback focuses the field again and puts the
+ * caret back. Null when the caret is not in this block.
+ * @param block - the block about to move
+ * @param selection - the live selection
+ */
+export const captureCaretAcrossMove = (
+  block: CaretOwner,
+  selection: Selection | null
+): (() => void) | null => {
+  const position = readCaretPosition(block.id, block.inputs, selection);
+  const input = position === null ? undefined : block.inputs[position.inputIndex];
+
+  if (position === null || input === undefined) {
+    return null;
+  }
+
+  return (): void => {
+    const anchorRange = resolveCaretRange(input, position.anchor);
+    const headRange = resolveCaretRange(input, position.head);
+    const live = document.getSelection();
+
+    if (!input.isConnected || live === null || anchorRange === null || headRange === null) {
+      return;
+    }
+
+    input.focus({ preventScroll: true });
+    live.setBaseAndExtent(anchorRange.startContainer, anchorRange.startOffset, headRange.startContainer, headRange.startOffset);
+  };
+};

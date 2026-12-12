@@ -21,8 +21,8 @@ import type { BlockChangeEvent, BlockReplayCapture, TransactionOrigin } from '..
 
 import type { BlockFactory } from './factory';
 import { findOwn } from '../../utils/own-element';
-import { hideUnderCollapsedParent, isSelfPlacedParent, slotlessRun } from './new-block-placement';
-import { adjustCaretOffset, captureCaretAcrossRewrite } from './remote-edit-caret';
+import { hiddenAncestors, hideUnderCollapsedParent, isCollapsedContainer, isSelfPlacedParent, slotlessRun } from './new-block-placement';
+import { adjustCaretOffset, captureCaretAcrossMove, captureCaretAcrossRewrite } from './remote-edit-caret';
 import type { BlockOperations } from './operations';
 import type { BlockRepository } from './repository';
 import type { BlocksStore, ComposeBlockOptions } from './types';
@@ -1346,6 +1346,8 @@ export class BlockYjsSync {
       const remoteParentId = typeof rawParentId === 'string' ? rawParentId : null;
 
       if (remoteParentId !== block.parentId) {
+        const restoreCaret = origin === 'remote' ? captureCaretAcrossMove(block, document.getSelection()) : null;
+
         this.withAtomicOperation(() => {
           this.placeOrReparent(block, this.docPlacementInMemory(blockId, remoteParentId), remoteParentId);
           this.reconcileParentChildOrderFromDoc(remoteParentId);
@@ -1353,6 +1355,7 @@ export class BlockYjsSync {
         });
         this.batchReparentedInto.add(remoteParentId);
         this.warnIfChildToolDenied(block, remoteParentId);
+        this.revealForMovedCaret(block, restoreCaret);
       }
     } else if (block.parentId !== null || block.holder.closest(`[${DATA_ATTR.nestedBlocks}]`) !== null) {
       // A root block whose holder still sits in a container slot takes this
@@ -2640,6 +2643,28 @@ export class BlockYjsSync {
       immediateContainer?.matches('[data-blok-columns]') === true ||
       immediateContainer?.parentElement?.matches('[data-blok-column]') === true
     );
+  }
+
+  /**
+   * A peer moved the block holding my caret into collapsed toggles: open them
+   * for me (open state is personal) and keep the caret (lab 2, card 17). An
+   * inactive tab on the way is left alone: switching my tab is not decided.
+   * @param block - the moved block
+   * @param restoreCaret - puts the caret back where it was in the block; null when it was not there
+   */
+  private revealForMovedCaret(block: Block, restoreCaret: (() => void) | null): void {
+    if (restoreCaret === null) {
+      return;
+    }
+
+    const hidden = hiddenAncestors(block, id => this.repository.getBlockById(id));
+
+    if (!hidden.every(isCollapsedContainer)) {
+      return;
+    }
+
+    [...hidden].reverse().forEach(parent => parent.call('expand'));
+    restoreCaret();
   }
 
   /**

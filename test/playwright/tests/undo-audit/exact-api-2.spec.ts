@@ -5,7 +5,6 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact, type ExactSnapsho
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "API-41 renderFromHTML is one undo step back to the old document (Chromium)",
   "API-53 an untitled page: undo walks past a host title back to no title (Chromium)",
 ]);
 test.beforeEach(({}, testInfo) => {

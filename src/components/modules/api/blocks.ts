@@ -435,6 +435,9 @@ export class BlocksAPI extends Module {
     await this.Blok.Paste.load();
 
     this.Blok.Renderer.markRenderStart();
+    // One undo step for the clear and the paste: the paste opens its own group,
+    // and a group opened at depth 0 splits off the clear before it.
+    this.Blok.BlockManager.beginToolTransaction();
 
     try {
       await this.Blok.BlockManager.clear();
@@ -443,6 +446,7 @@ export class BlocksAPI extends Module {
       // in between reads the half-cleared document.
       return await this.Blok.Paste.processText(data, true);
     } finally {
+      this.Blok.BlockManager.endToolTransaction();
       this.Blok.Renderer.markRenderEnd();
     }
   }

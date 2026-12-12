@@ -9,7 +9,6 @@ import {
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "API-41 renderFromHTML is one undo step back to the old document",
   "API-53 title.set record:false drops older recorded title steps; the rest still undo exactly",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {

@@ -194,7 +194,8 @@ export class PopoverItemDefault extends PopoverItem {
    * @param shown - true while a query filters the list
    */
   public toggleSearchSuffix(shown: boolean): void {
-    if (this.nodes.searchSuffixEl !== null) {
+    // Every close sends false; writing the same value still restyles the row.
+    if (this.nodes.searchSuffixEl !== null && this.nodes.searchSuffixEl.hidden === shown) {
       this.nodes.searchSuffixEl.hidden = !shown;
     }
   }

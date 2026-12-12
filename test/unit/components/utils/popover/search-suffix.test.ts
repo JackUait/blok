@@ -60,6 +60,24 @@ describe('popover item searchSuffix (research/28 §1b)', () => {
     expect(suffixOf(popover, 'tableView')?.hidden).toBe(true);
   });
 
+  it('is not written when the menu closes unfiltered: each write restyles the row', () => {
+    const popover = build();
+    const suffix = suffixOf(popover, 'tableView');
+    const observer = new MutationObserver(() => undefined);
+
+    if (suffix === null) {
+      throw new Error('no suffix');
+    }
+    observer.observe(suffix, { attributes: true });
+    popover.filterItems('');
+
+    const records = observer.takeRecords();
+
+    observer.disconnect();
+    expect(records).toHaveLength(0);
+    expect(suffix.hidden).toBe(true);
+  });
+
   it('stays out of the title text and the search: "/database" does not match a row by its suffix', () => {
     const popover = build();
 

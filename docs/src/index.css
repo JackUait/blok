@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./styles/blocks.css";
 
 /* ============================================================
    Chrome font — Airbnb Cereal is proprietary; Plus Jakarta Sans is the closest

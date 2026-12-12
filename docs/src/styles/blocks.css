@@ -1,0 +1,74 @@
+/* ============================================================
+   Blocks: the look picked in the Docs Site Lab.
+   A gray page carries rounded blocks ("tiles") on a 12-column grid.
+   The class names are the lab's, so a rule here can be checked against it.
+   ============================================================ */
+
+:root {
+  --paper: var(--card);
+  --ink: var(--foreground);
+  --ink2: var(--muted-foreground);
+  --ink3: var(--ink-3);
+  --line: var(--border);
+  --canvas: var(--background);
+  --r: var(--tile-radius);
+  --disp: var(--font-display);
+  --text: var(--font-sans);
+  --mono: var(--font-mono);
+  /* The ink of a colored or dark block. It does not flip with the theme. */
+  --dark: #1f1f1d;
+}
+
+/* The page column: 1100px of blocks inside 40px gutters. */
+.s-wrap { max-width: 1180px; margin: 0 auto; padding: 0 40px; position: relative; }
+
+.bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; padding: 16px 0; font: 16px/1.6 var(--text); color: var(--ink); }
+.bento :is(h1, h2, h3) { font-family: var(--disp); font-weight: 500; letter-spacing: -.03em; margin: 0; }
+.bento p { margin: 0; }
+.bento a { color: inherit; text-decoration: none; }
+.bento button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+.tile { border-radius: var(--r); background: var(--paper); overflow: hidden; position: relative; }
+
+/* A section heading sits on the page, above its blocks. */
+.b-sec { grid-column: 1 / -1; padding: 64px 12px 12px; }
+.b-sec h2 { font-size: 40px; line-height: 1.12; max-width: 560px; }
+.b-sec.wide h2 { max-width: none; }
+
+/* The yellow marker under the key words of a heading. */
+.ub { text-decoration: none; background: linear-gradient(var(--toy-yellow), var(--toy-yellow)) left 0 bottom .04em / 100% .32em no-repeat; }
+
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 24px; border-radius: 14px; font-weight: 600; font-size: 15.5px; white-space: nowrap; transition: transform .12s cubic-bezier(.22, 1, .36, 1); }
+.btn:active { transform: scale(.97); }
+.btn-ink { background: var(--ink); color: var(--paper); }
+.btn-line { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.btn-paper { background: var(--paper); color: var(--ink); }
+
+/* A block in one of the five block colors keeps dark ink in both themes. */
+[data-toy="yellow"] { background: var(--toy-yellow); }
+[data-toy="pink"] { background: var(--toy-pink); }
+[data-toy="blue"] { background: var(--toy-blue); }
+[data-toy="green"] { background: var(--toy-green); }
+[data-toy="orange"] { background: var(--toy-orange); }
+[data-toy] { color: var(--dark); }
+[data-toy] .btn-ink { background: var(--dark); color: #fff; }
+[data-toy] .btn-line { box-shadow: inset 0 0 0 1.5px var(--dark); }
+
+/* A dark block: the code window, the terminal line, the comparison table. */
+.cw { background: #1c1c1b; color: #f1f0ec; }
+
+/* The Copy key. Its two labels swap when the text has reached the clipboard. */
+.in-cmd { font: 15.5px var(--mono); color: #f1f0ec; white-space: nowrap; }
+.in-cmd .p { color: var(--toy-yellow); }
+/* Wide enough for "Copied", so the button does not change width when its label does. */
+.in-key { flex: none; min-width: 112px; text-align: center; height: 40px; padding: 0 16px; border-radius: 10px; font: 600 14px var(--text); background: var(--toy-yellow); color: #1c1c1b; }
+.in-key.done { background: var(--toy-green); }
+.in-key .a, .in-key .b { align-items: center; justify-content: center; gap: 8px; }
+.in-key .a { display: inline-flex; }
+.in-key .b { display: none; }
+.in-key.done .a { display: none; }
+.in-key.done .b { display: inline-flex; }
+
+.tcar { display: inline-block; width: .58em; height: 1.15em; margin-left: .3em; vertical-align: -.22em; background: var(--toy-yellow); animation: car 1.06s steps(1) infinite; }
+@keyframes car { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tcar { animation: none; } }

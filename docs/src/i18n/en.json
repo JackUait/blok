@@ -20,7 +20,9 @@
     "selectSection": "Select section",
     "unknownError": "Unknown error",
     "pressSlashToSearch": "Press / to focus search",
-    "docsSections": "Documentation sections"
+    "docsSections": "Documentation sections",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "api": {
     "filterLabel": "Filter API sections",

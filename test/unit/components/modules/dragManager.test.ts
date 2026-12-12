@@ -1688,6 +1688,38 @@ describe('DragManager', () => {
       expect(modules.BlockManager.move).not.toHaveBeenCalled();
     });
 
+    it('marks the dragged blocks, and the tabs and toggles at pickup, before the Alt-drop inserts its copies', async () => {
+      const { dragManager, blocks, wrapper, modules } = createDragManager();
+
+      (blocks[0] as unknown as { save: () => Promise<unknown>; name: string }).save =
+        vi.fn().mockResolvedValue({ data: { text: 'Block content' }, tunes: {} });
+      (blocks[0] as unknown as { name: string }).name = 'paragraph';
+      (modules.BlockManager.insert as Mock).mockReturnValue(blocks[0]);
+
+      document.body.appendChild(wrapper);
+      blocks.forEach(block => wrapper.appendChild(block.holder));
+
+      const dragHandle = document.createElement('div');
+
+      dragManager.setupDragHandle(dragHandle, blocks[0]);
+      dragHandle.dispatchEvent(createMouseEvent('mousedown', { clientX: 100, clientY: 100 }));
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 110, clientY: 100 }));
+      vi.mocked(document.elementFromPoint).mockReturnValue(blocks[2].holder);
+      (blocks[2].holder.getBoundingClientRect as Mock).mockReturnValue({
+        top: 100, bottom: 150, left: 0, right: 100, width: 100, height: 50, x: 0, y: 100, toJSON: () => ({}),
+      });
+      document.dispatchEvent(createMouseEvent('mousemove', { clientX: 50, clientY: 130 }));
+      document.dispatchEvent(createMouseEvent('mouseup', { altKey: true }));
+      await new Promise(resolve => setTimeout(resolve, 0));
+
+      const marked = vi.mocked(modules.YjsManager.markBlocksBefore);
+      const inserted = vi.mocked(modules.BlockManager.insert);
+
+      expect(marked).toHaveBeenCalledWith([blocks[0].id], [], []);
+      expect(inserted).toHaveBeenCalled();
+      expect(marked.mock.invocationCallOrder[0]).toBeLessThan(inserted.mock.invocationCallOrder[0]);
+    });
+
     it('does not duplicate when drop target is not set', async () => {
       const { dragManager, blocks, wrapper, modules } = createDragManager();
 

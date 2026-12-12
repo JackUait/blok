@@ -1758,6 +1758,10 @@ export class DragController extends Module {
       return;
     }
 
+    // Read now: a new drag can reset them before the await below resolves.
+    const shownAtPickup = this.shownAtPickup;
+    const closedAtPickup = this.closedAtPickup;
+
     // Run the async prep (block.save() awaits + stale guards) OUTSIDE the
     // undo group — transactForTool is a synchronous bracket and awaiting
     // inside it would leak writes out of the group. The returned plan holds
@@ -1821,6 +1825,9 @@ export class DragController extends Module {
         this.Blok.BlockManager.setBlockParent(dupBlock, dropParentId);
       }
     };
+
+    // Undo closes a toggle the drag sprang open and shows the tab shown at pickup, as a move does.
+    this.Blok.YjsManager?.markBlocksBefore?.(sourceBlocks.map(block => block.id), shownAtPickup, closedAtPickup);
 
     if (typeof this.Blok.BlockManager.transactForTool === 'function') {
       this.Blok.BlockManager.transactForTool(applyAndReparent);

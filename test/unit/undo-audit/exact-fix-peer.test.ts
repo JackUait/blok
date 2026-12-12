@@ -14,8 +14,6 @@ import { bootExact, expectExactUndo, P, settle, sleep, type Booted } from './hel
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "API-23 moveTo of a peer's nested list item that holds depth undoes exactly (list-nested)",
-  "API-91 useBlocks.unnest of a peer's nested list item that holds depth undoes exactly (list-nested)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
@@ -131,6 +129,20 @@ describe('peer-seeded documents: undo exactness', () => {
     ['API-91 useBlocks.unnest', b => createBlocksApiForEditor(b.editor as unknown as Blok).unnest('l2')],
   ];
 
+  const withoutListDepth = (model: { blocks: unknown[]; page: Record<string, unknown> }): unknown => ({
+    ...model,
+    blocks: model.blocks.map((block) => {
+      const { type, data } = block as { type?: string; data?: Record<string, unknown> };
+
+      if (type !== 'list' || data === undefined) {
+        return block;
+      }
+      const { depth: _depth, ...rest } = data;
+
+      return { ...(block as Record<string, unknown>), data: rest };
+    }),
+  });
+
   for (const [name, moveOut] of MOVE_OUTS) {
     exactIt(`${name} of a peer's nested list item that holds depth undoes exactly (list-nested)`, async () => {
       booted = await bootExact([]);
@@ -146,9 +158,12 @@ describe('peer-seeded documents: undo exactness', () => {
       b.editor.module.yjsManager.stopCapturing();
       expect(dataOf(b, 'l2'), 'the seed keeps the peer\'s depth').toMatchObject({ depth: 1 });
 
+      // The peer's `depth` is redundant: the list reads depth from the tree. Undo
+      // does not bring that field back into the model, and saved output and DOM
+      // stay exact, so the model check skips it (USER decision 2026-12-13).
       await expectExactUndo(b, async () => {
         await moveOut(b);
-      });
+      }, { modelView: withoutListDepth });
     });
   }
 

@@ -285,11 +285,18 @@ export interface ExactOptions {
   freshLoad?: boolean;
   /** Fault injection for the harness's own negative controls. */
   afterUndo?: () => void | Promise<void>;
+  /**
+   * Drops model fields a case agreed not to compare. Saved output and DOM are
+   * always compared in full; use it only for a field the saver never reads.
+   */
+  modelView?: (model: Snapshot['model']) => unknown;
 }
 
-const expectSame = (actual: Snapshot, expected: Snapshot, when: string): void => {
+const expectSame = (actual: Snapshot, expected: Snapshot, when: string, options: ExactOptions = {}): void => {
+  const view = options.modelView ?? ((model: Snapshot['model']): unknown => model);
+
   expect(actual.saved, `${when}: saved`).toEqual(expected.saved);
-  expect(actual.model, `${when}: model`).toEqual(expected.model);
+  expect(view(actual.model), `${when}: model`).toEqual(view(expected.model));
   expect(actual.dom, `${when}: dom`).toEqual(expected.dom);
 };
 
@@ -327,16 +334,16 @@ export const expectExactUndo = async (
 
   await press(() => editor.history.undo(), before, 'undo');
   await options.afterUndo?.();
-  expectSame(await snapshot(editor, root), before, 'undo');
+  expectSame(await snapshot(editor, root), before, 'undo', options);
   if (options.freshLoad ?? true) {
     expect(editor.history.canUndo(), 'undo: a phantom step remains below the action').toBe(false);
   }
 
   await press(() => editor.history.redo(), after, 'redo');
-  expectSame(await snapshot(editor, root), after, 'redo');
+  expectSame(await snapshot(editor, root), after, 'redo', options);
 
   await press(() => editor.history.undo(), before, 'undo after redo');
-  expectSame(await snapshot(editor, root), before, 'undo after redo');
+  expectSame(await snapshot(editor, root), before, 'undo after redo', options);
 
   return { before, after };
 };

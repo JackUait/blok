@@ -173,6 +173,15 @@ describe('view baseline stylesheet law', () => {
       expect(readFileSync(join(repoRoot, 'view.css'), 'utf-8')).not.toContain('presence');
     });
 
+    it('ships no table of contents hover ink — the view never had it', () => {
+      /**
+       * The hover and current-entry underline sets a private variable. A rule
+       * with only custom properties is kept as a token carrier, which would add
+       * a hover look the view did not have before.
+       */
+      expect(readFileSync(join(repoRoot, 'view.css'), 'utf-8')).not.toMatch(/--_blok-toc-underline-ink\s*:/);
+    });
+
     it('ships no page title chrome — a view never draws the page header', () => {
       /**
        * Header rules are attribute-keyed and some only carry custom

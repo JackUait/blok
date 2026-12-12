@@ -1687,7 +1687,7 @@
   text-decoration-thickness: var(--blok-toc-hairline);
   text-decoration-color: currentColor;
   @supports (color: color-mix(in lab, red, red)) {
-    text-decoration-color: color-mix(in srgb, currentColor 28%, transparent);
+    text-decoration-color: color-mix(in srgb, currentColor var(--_blok-toc-underline-ink, 28%), transparent);
   }
   text-underline-offset: 0.25em;
   transition: text-decoration-color 160ms ease;

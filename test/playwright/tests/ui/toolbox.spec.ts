@@ -725,6 +725,16 @@ test.describe('toolbox sections', () => {
     ]);
   });
 
+  test('shows block names in regular weight', async ({ page }) => {
+    await createDefaultBlok(page);
+    await openToolbox(page);
+
+    const titles = page.locator(`${POPOVER_ITEM_SELECTOR} [data-blok-testid="popover-item-title"]`);
+
+    await expect(titles.first()).toBeVisible();
+    expect(new Set(await titles.evaluateAll(els => els.map(el => getComputedStyle(el).fontWeight)))).toEqual(new Set(['400']));
+  });
+
   test('hides section headers while searching and restores them when the query is cleared', async ({ page }) => {
     await createDefaultBlok(page);
     await openToolbox(page);

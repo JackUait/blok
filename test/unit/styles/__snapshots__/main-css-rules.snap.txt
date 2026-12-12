@@ -102,6 +102,10 @@
   max-height: calc(100dvh - 16px);
 }
 
+:is([data-blok-testid='toolbox-popover'], [data-blok-popover-dense]) > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-title] {
+  font-weight: 400;
+}
+
 [@media (min-width: 651px)] [data-blok-popover][data-blok-testid='block-tunes-popover'] > [data-blok-popover-container][data-blok-testid='popover-container'], [data-blok-popover][data-blok-testid='block-tunes-popover'] [data-blok-nested='true'] > [data-blok-popover-container][data-blok-testid='popover-container'] {
   --blok-popover-item-label-text: var(--blok-block-menu-label);
   background-color: var(--blok-block-menu-field-bg);

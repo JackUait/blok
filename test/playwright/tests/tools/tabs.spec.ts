@@ -229,6 +229,26 @@ test.describe('Tabs tool', () => {
       .toEqual(['tabs1', 't2', 'p2', 't3', 'p3']);
   });
 
+  test('the tab menu opens 4px under the tab, with regular-weight labels', async ({ page }) => {
+    await createBlok(page, threeTabs);
+
+    await tab(page, 'Alpha').click();
+
+    const rename = page.getByRole('menuitem', { name: 'Rename' });
+
+    await expect(rename).toBeVisible();
+
+    const pill = await tab(page, 'Alpha').boundingBox();
+    const card = await page.getByTestId('popover-container').filter({ has: rename }).boundingBox();
+
+    if (pill === null || card === null) {
+      throw new Error('tab or menu has no box');
+    }
+
+    expect(card.y - (pill.y + pill.height)).toBeCloseTo(4, 0);
+    await expect(rename.getByTestId('popover-item-title')).toHaveCSS('font-weight', '400');
+  });
+
   test('clicking the empty placeholder adds a paragraph inside that tab', async ({ page }) => {
     await insertTabsViaSlash(page);
     await tab(page, 'Tab 2').click();

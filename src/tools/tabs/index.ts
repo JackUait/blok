@@ -1060,6 +1060,7 @@ export class TabsTool implements BlockTool, TabsHandle {
 
     const menu = new PopoverDesktop({
       trigger: pill,
+      offset: 4,
       width: menuWidthPx('tabs-tab-menu', this.api.i18n.getLocale?.()),
       autoFocusFirstItem: false,
       messages: { actions: t('tools.tabs.tabOptions') },

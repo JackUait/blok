@@ -618,6 +618,20 @@ describe('tabs block', () => {
     expect(document.querySelector('[role="menu"][aria-label="Tab options"]')?.closest('[data-blok-popover-dense]')).not.toBeNull();
   });
 
+  it('opens the tab menu 4px under the tab', async () => {
+    await boot(doc());
+
+    const pill = pills()[0];
+
+    vi.spyOn(pill, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 100, 80, 32));
+    pill.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await settle();
+
+    const popover = document.querySelector('[data-blok-popover-dense]');
+
+    expect(popover instanceof HTMLElement ? popover.style.top : null).toBe('136px');
+  });
+
   it('reopens the tab that was open when deleting the whole block is undone', async () => {
     const instance = await boot(doc());
 

@@ -147,6 +147,11 @@
   max-height: calc(100dvh - 16px);
 }
 
+/* The "/" menu and the tab menu name things in regular weight, like the block menu. */
+:is([data-blok-testid='toolbox-popover'], [data-blok-popover-dense]) > [data-blok-popover-container] > [data-blok-popover-items] > [data-blok-popover-item] > [data-blok-popover-item-title] {
+  font-weight: 400;
+}
+
 /* The block menu's quiet look: regular labels, icons in the label ink, a soft field without a glyph.
    Desktop only: a phone keeps the shared touch rows. Every block's menu takes it, a database's too.
    Its spacing is the shared menu geometry below. */

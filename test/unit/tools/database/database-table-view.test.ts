@@ -1804,7 +1804,8 @@ describe('DatabaseTableView', () => {
       root.querySelector<HTMLElement>('[data-row-id="r2"] [data-blok-database-table-row-checkbox]')?.click();
       root.querySelector<HTMLElement>('[data-blok-database-table-selection-delete]')?.click();
 
-      expect(handlers.deleteRows).toHaveBeenCalledWith(['r2']);
+      // The pick goes along, so undo can bring it back (notion-run case 10).
+      expect(handlers.deleteRows).toHaveBeenCalledWith(['r2'], false, ['r2']);
     });
 
     // notion-live-7/33-open-hover.png, notion-live-8/62-close-hover.png: a box with its right half filled.
@@ -2593,7 +2594,7 @@ describe('DatabaseTableView', () => {
       root.querySelector<HTMLElement>('[data-row-id="r1"] [data-blok-database-table-row-handle]')?.click();
       document.querySelector<HTMLElement>('[data-blok-popover-custom-class~="blok-database-row-menu"] [data-blok-item-name="database-row-delete"]')?.click();
 
-      expect(handlers.deleteRows).toHaveBeenCalledWith(['r1'], true);
+      expect(handlers.deleteRows).toHaveBeenCalledWith(['r1'], true, ['r1']);
     });
 
     it('drops a row between two others and ignores the click on release', () => {

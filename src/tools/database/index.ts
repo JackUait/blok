@@ -3773,9 +3773,10 @@ export class DatabaseTool implements BlockTool {
 
     if (restored.length > 0) {
       // Notion (notion-run case 10): undo brings back the pick held at the gesture, not every restored row.
-      const held = pick.step === undefined ? undefined : this.stepPicks.get(pick.step)?.recorded;
+      // With no pick then (an API delete), the restored rows are picked.
+      const held = pick.step === undefined ? [] : live(this.stepPicks.get(pick.step)?.recorded ?? []);
 
-      this.landPick(held === undefined ? restored : live(held), true);
+      this.landPick(held.length > 0 ? held : restored, true);
 
       return;
     }
@@ -9048,10 +9049,10 @@ export class DatabaseTool implements BlockTool {
         addGroupPage: (groupKey: string) => { if (writable()) this.addGroupPage(groupKey); },
         groupCalculationMenu: (anchor: HTMLElement, header: HTMLElement) => { if (writable()) this.openGroupCalculationMenu(anchor, header); },
       } : {}),
-      deleteRows: (rowIds, toast) => {
+      deleteRows: (rowIds, toast, picked) => {
         if (!writable()) return;
-        if (toast === true) this.trashWithToast(() => this.deleteTableRows(rowIds), rowIds.length);
-        else this.deleteTableRows(rowIds);
+        if (toast === true) this.trashWithToast(() => this.deleteTableRows(rowIds, picked), rowIds.length);
+        else this.deleteTableRows(rowIds, picked);
       },
       duplicateRow: (rowId) => { if (writable()) this.duplicateTableRow(rowId); },
       openRow: (rowId, mode) => context === undefined ? this.handleRowClick(rowId, mode) : context.openRow(rowId, mode),
@@ -9334,10 +9335,10 @@ export class DatabaseTool implements BlockTool {
     return true;
   }
 
-  private deleteTableRows(rowIds: string[]): void {
+  /** `picked`: the row pick at the gesture, for a menu that clears it before it calls here. */
+  private deleteTableRows(rowIds: string[], picked = this.currentPick()): void {
     if (this.readOnly) return;
-    // Read before the delete prunes the pick.
-    if (this.stepPickTimer === null) this.noteStepPick(this.currentPick());
+    if (this.stepPickTimer === null) this.noteStepPick(picked);
     for (const rowId of rowIds) {
       if (this.cardDrawer?.openRowId === rowId) {
         this.cardDrawer.close();

@@ -185,7 +185,8 @@ export interface TableHandlers {
   addRow: (groupKey: string | null, afterRowId?: string) => string | null;
   /** `byKey`: Delete or Backspace on selected rows, which shows the Trash toast. */
   /** `toast`: show "Moved to Trash" with Restore. */
-  deleteRows: (rowIds: string[], toast?: boolean) => void;
+  /** `picked`: the row pick before the caller cleared it, so undo can bring it back. */
+  deleteRows: (rowIds: string[], toast?: boolean, picked?: string[]) => void;
   duplicateRow: (rowId: string) => void;
   /** Opens a row page, in `mode` when the row menu's "Open in" names one. */
   openRow: (rowId: string, mode?: OpenPagesIn) => void;
@@ -1816,8 +1817,10 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       if (propertyButton !== null && propertyButton !== undefined) {
         this.openBulkEditor(rowIds, propertyButton.getAttribute('data-property-id') ?? '', propertyButton);
       } else if (target?.closest('[data-blok-database-table-selection-delete]') != null) {
+        const picked = this.pickedRows();
+
         this.state.selection = null;
-        this.handlers?.deleteRows(rowIds);
+        this.handlers?.deleteRows(rowIds, false, picked);
         this.grid?.paint();
       } else if (target?.closest('[data-blok-database-table-selection-more]') != null) {
         this.openSelectionMenu(rowIds, more);
@@ -1985,8 +1988,10 @@ export class DatabaseTableView implements DatabaseViewRenderer {
         icon: IconTrash20,
         closeOnActivate: true,
         onActivate: () => {
+          const picked = this.pickedRows();
+
           this.state.selection = null;
-          handlers.deleteRows(rowIds);
+          handlers.deleteRows(rowIds, false, picked);
           this.grid?.paint();
         },
       },
@@ -2370,8 +2375,10 @@ export class DatabaseTableView implements DatabaseViewRenderer {
       ...(this.options.comment !== undefined ? { onComment: () => this.options.comment?.(rowId, undefined, commentAnchor) } : {}),
       // research/36 §6: Notion's row handle › Move to Trash shows the toast.
       onDelete: () => {
+        const picked = this.pickedRows();
+
         this.state.selection = null;
-        handlers.deleteRows([rowId], true);
+        handlers.deleteRows([rowId], true, picked);
       },
     }), {
       searchable: true,

@@ -19,7 +19,7 @@ import { REPARENT_IN_PLACE } from '../../utils/index-move-neighbours';
 
 /**
  * Inline channel for a block's indentation multiplier. main.css renders the
- * indent as `calc(var(--_blok-block-depth, 0) * var(--blok-block-indent-step, 30px))`
+ * indent as `calc(var(--_blok-block-depth, 0) * var(--blok-block-indent-step, var(--_blok-indent-step-default)))`
  * on every `[data-blok-element]`, and every `[data-blok-nested-blocks]` slot
  * zeroes the (inherited) step.
  *

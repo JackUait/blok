@@ -124,4 +124,46 @@ test.describe('decision lab 3: block menu Delete on a heading', () => {
     await expect.poll(() => saved(page)).toEqual(['a:root', 'k1:root', 'k2:root', 'x:root']);
     await expect(page.getByText('kid one')).toBeVisible();
   });
+
+  // USER, 2026-12-14: in a column a plain heading takes its children.
+  const columnDoc = (withLineAbove: boolean): OutputBlockData[] => [
+    { id: 'row', type: 'column_list', data: {}, content: ['c1', 'c2'] },
+    { id: 'c1', type: 'column', data: {}, parent: 'row', content: withLineAbove ? ['a', 'h'] : ['h'] },
+    ...(withLineAbove ? [P('a', 'above', 'c1')] : []),
+    { ...HEADING('h', false, ['k1', 'k2']), parent: 'c1' },
+    P('k1', 'kid one', 'h'),
+    P('k2', 'kid two', 'h'),
+    { id: 'c2', type: 'column', data: {}, parent: 'row', content: ['r'] },
+    P('r', 'right', 'c2'),
+    P('x', 'below'),
+  ];
+
+  test('a plain heading in a column goes with its children, and undo brings them back', async ({ page }) => {
+    await createBlok(page, columnDoc(true));
+    const before = await saved(page);
+
+    await menuDeleteHeading(page);
+
+    await expect.poll(() => saved(page)).toEqual(['row:root', 'c1:row', 'a:c1', 'c2:row', 'r:c2', 'x:root']);
+    await expect(page.getByText('kid one')).toHaveCount(0);
+
+    await page.keyboard.press(`${MODIFIER_KEY}+z`);
+
+    await expect.poll(() => saved(page)).toEqual(before);
+    await expect(page.getByText('kid one')).toBeVisible();
+  });
+
+  test('a plain heading alone in a column takes the column with it, and undo brings it back', async ({ page }) => {
+    await createBlok(page, columnDoc(false));
+    const before = await saved(page);
+
+    await menuDeleteHeading(page);
+
+    await expect.poll(() => saved(page)).toEqual(['r:root', 'x:root']);
+
+    await page.keyboard.press(`${MODIFIER_KEY}+z`);
+
+    await expect.poll(() => saved(page)).toEqual(before);
+    await expect(page.getByText('kid one')).toBeVisible();
+  });
 });

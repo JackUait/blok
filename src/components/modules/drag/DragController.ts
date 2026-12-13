@@ -26,7 +26,7 @@ import { ToggleSpringLoader } from './utils/ToggleSpringLoader';
 import { hasPassedThreshold } from './utils/drag.constants';
 import { findScrollableAncestor } from './utils/findScrollableAncestor';
 import { ListItemDescendants } from './utils/ListItemDescendants';
-import { getBlockNestingDepth, getListItemDepth, readBlockIndentStep } from './utils/depthUtils';
+import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth, readBlockIndentStep } from './utils/depthUtils';
 import { resolveStructuralParent } from './utils/structuralParent';
 import { isChildToolAllowed } from '../../utils/child-tools';
 import { findOwn } from '../../utils/own-element';
@@ -69,6 +69,8 @@ export class DragController extends Module {
   private readonly parentTint = new DropParentTint();
   /** The dragged blocks hold a locked one: no target is offered. */
   private carriesLock = false;
+  /** Px per nesting level of a non-list block, read once per drag. */
+  private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
   /** Px per nesting level of the dragged block: a list item's own, else the block step. */
   private sourceIndentStep = INDENT_PER_LEVEL;
   private listItemDescendants: ListItemDescendants | null = null;
@@ -360,15 +362,14 @@ export class DragController extends Module {
     const scrollContainer = findScrollableAncestor(this.Blok.UI.nodes.wrapper);
     this.autoScroll = new AutoScroll(scrollContainer);
 
-    const blockIndentStep = readBlockIndentStep(this.Blok.UI.nodes.wrapper);
-
-    this.sourceIndentStep = getListItemDepth(block) !== null ? INDENT_PER_LEVEL : blockIndentStep;
+    this.blockIndentStep = readBlockIndentStep(this.Blok.UI.nodes.wrapper);
+    this.sourceIndentStep = getListItemDepth(block) !== null ? INDENT_PER_LEVEL : this.blockIndentStep;
 
     // Update target detector with source blocks
     if (this.targetDetector) {
       this.targetDetector.setSourceBlocks(blocksToMove);
       this.targetDetector.setDragOriginX(e.clientX);
-      this.targetDetector.setBlockIndentStep(blockIndentStep);
+      this.targetDetector.setBlockIndentStep(this.blockIndentStep);
     }
 
     // Bind handlers
@@ -748,11 +749,11 @@ export class DragController extends Module {
   /**
    * Indents a non-list target's line by the dragged block's step per level. The
    * CSS indent counts from depth 0, but the holder already sits at its own
-   * depth, so that much is taken back on the inline-start side. A list target
-   * overrides all of this in applyListItemTextOffsets.
+   * depth (on block steps), so that much is taken back on the inline-start
+   * side. A list target overrides all of this in applyListItemTextOffsets.
    */
   private applyBlockDepthStep(block: Block, holderRect: DOMRect, contentRect: DOMRect): void {
-    const base = (getBlockNestingDepth(block) ?? 0) * this.sourceIndentStep;
+    const base = (getBlockNestingDepth(block) ?? 0) * this.blockIndentStep;
 
     if (getElementDirection(block.holder) === 'rtl') {
       block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - contentRect.right - base}px`);

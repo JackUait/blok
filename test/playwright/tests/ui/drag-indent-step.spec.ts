@@ -33,26 +33,42 @@ const LIST_CHILD: OutputData['blocks'] = [
 ];
 
 type Result = {
-  /** Where the blue line starts, in page px. */
+  /** Where the blue line starts, in px from the page's inline-start side. */
   lineStart: number;
-  /** Where the dropped paragraph's content starts after the drop. */
+  /** Where the dropped block starts after the drop, same axis. */
   landedStart: number;
-  /** Depth of the dropped paragraph after the drop. */
+  /** Structural depth of the dropped block after the drop. */
   depth: string;
 };
 
+type Options = {
+  /** A host value for `--blok-block-indent-step`. */
+  step?: string;
+  dir?: 'ltr' | 'rtl';
+};
+
 /**
- * Drags "Mover paragraph" onto the bottom edge of block `target`, `offset` px
- * in from the editor's content edge, and drops it there.
+ * A block takes its direction from its own text, so RTL needs RTL text. An RLM
+ * makes the text RTL without changing its width.
+ */
+const RTL_MARK = '\u200F';
+
+/**
+ * Drags block "mv" onto the bottom edge of block `target`, `offset` px in from
+ * the editor's content edge on the inline-start side, and drops it there.
  */
 const dropAt = async (
   page: Page,
   blocks: OutputData['blocks'],
   target: string,
   offset: number,
-  step?: string
+  { step, dir = 'ltr' }: Options = {}
 ): Promise<Result> => {
-  await page.evaluate(async ({ holder, blocks, indentStep }) => {
+  const data = dir === 'ltr'
+    ? blocks
+    : blocks.map(block => ({ ...block, data: { ...block.data, text: `${RTL_MARK}${String(block.data.text)}` } }));
+
+  await page.evaluate(async ({ holder, data: input, indentStep, direction }) => {
     await window.blokInstance?.destroy?.();
     document.getElementById(holder)?.remove();
 
@@ -66,11 +82,11 @@ const dropAt = async (
     }
     document.body.appendChild(container);
 
-    const blok = new window.Blok({ holder, data: { blocks } });
+    const blok = new window.Blok({ holder, i18n: { direction }, data: { blocks: input } });
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, { holder: HOLDER_ID, blocks, indentStep: step });
+  }, { holder: HOLDER_ID, data, indentStep: step, direction: dir });
 
   await page.mouse.move(0, 0);
   await page.locator('[data-blok-id="mv"]').hover();
@@ -88,45 +104,59 @@ const dropAt = async (
       throw new Error('no blocks');
     }
 
-    return { bottom: child.getBoundingClientRect().bottom, left: head.getBoundingClientRect().left };
+    const rect = head.getBoundingClientRect();
+
+    return { bottom: child.getBoundingClientRect().bottom, left: rect.left, right: rect.right };
   }, target);
 
   if (!handleBox) {
     throw new Error('no handle box');
   }
 
+  const x = dir === 'ltr' ? geometry.left + offset : geometry.right - offset;
+
   await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
   await page.mouse.down();
-  await page.mouse.move(geometry.left + offset, geometry.bottom - 3, { steps: 15 });
-  await page.waitForFunction(id => document.querySelector(`[data-blok-id="${id}"][data-drop-indicator="bottom"]`) !== null, target);
+  await page.mouse.move(x, geometry.bottom - 3, { steps: 15 });
+  // The gap under `target` may be shown on the next block's top edge instead.
+  await page.waitForFunction(() => document.querySelector('[data-drop-indicator="top"], [data-drop-indicator="bottom"]') !== null);
 
-  const lineStart = await page.evaluate((id) => {
-    const el = document.querySelector(`[data-blok-id="${id}"]`);
+  // In RTL every x is measured leftward from the page's right edge.
+  const lineStart = await page.evaluate((direction) => {
+    const el = document.querySelector('[data-drop-indicator="top"], [data-drop-indicator="bottom"]');
 
     if (!el) {
       throw new Error('no indicator');
     }
 
     const overhang = parseFloat(getComputedStyle(el).getPropertyValue('--blok-dnd-drop-indicator-overhang'));
+    const line = getComputedStyle(el, '::before');
+    const rect = el.getBoundingClientRect();
 
-
-    return el.getBoundingClientRect().left + parseFloat(getComputedStyle(el, '::before').left) + overhang;
-  }, target);
+    return direction === 'ltr'
+      ? rect.left + parseFloat(line.left) + overhang
+      : document.documentElement.clientWidth - (rect.right - parseFloat(line.right) - overhang);
+  }, dir);
 
   await page.mouse.up();
   await page.waitForFunction(() => document.querySelector('[data-blok-interface=blok]')?.getAttribute('data-blok-dragging') !== 'true');
 
-  const landed = await page.evaluate(() => {
+  const landed = await page.evaluate((direction) => {
     const holder = document.querySelector('[data-blok-id="mv"]');
-    const content = holder?.querySelector('[data-blok-element-content]');
+    // A list item starts at its marker; any other block at its content box.
+    const start = holder?.querySelector('[role="listitem"]') ?? holder?.querySelector('[data-blok-element-content]');
 
-    if (!holder || !content) {
+    if (!holder || !start) {
       throw new Error('no moved block');
     }
 
+    const rect = start.getBoundingClientRect();
 
-    return { landedStart: content.getBoundingClientRect().left, depth: holder.getAttribute('data-blok-depth') ?? '0' };
-  });
+    return {
+      landedStart: direction === 'ltr' ? rect.left : document.documentElement.clientWidth - rect.right,
+      depth: holder.getAttribute('data-blok-depth') ?? '0',
+    };
+  }, dir);
 
   return { lineStart, ...landed };
 };
@@ -166,7 +196,31 @@ test.describe('dragging sideways steps by the indent the block lands at', () => 
   });
 
   test('a host indent step moves the line with it', async ({ page }) => {
-    const result = await dropAt(page, PARAGRAPH_CHILD, 'ch', 40, '40px');
+    const result = await dropAt(page, PARAGRAPH_CHILD, 'ch', 40, { step: '40px' });
+
+    expect(result.depth).toBe('1');
+    expect(Math.abs(result.lineStart - result.landedStart)).toBeLessThanOrEqual(1);
+  });
+
+  test('a list item still lands where the drop line shows, on 32px steps', async ({ page }) => {
+    const blocks: OutputData['blocks'] = [
+      ...PARAGRAPH_CHILD.slice(0, 2),
+      { id: 'sp', type: 'paragraph', data: { text: 'Spacer paragraph' } },
+      { id: 'mv', type: 'list', data: { text: 'Mover item', style: 'unordered' } },
+    ];
+    const result = await dropAt(page, blocks, 'ch', 32);
+
+    expect(result.depth).toBe('1');
+    expect(Math.abs(result.lineStart - result.landedStart)).toBeLessThanOrEqual(1);
+  });
+
+  test('a paragraph lands where the drop line shows in a right-to-left editor', async ({ page }) => {
+    const blocks: OutputData['blocks'] = [
+      ...PARAGRAPH_CHILD.slice(0, 2),
+      { id: 'sp', type: 'paragraph', data: { text: 'Spacer paragraph' } },
+      PARAGRAPH_CHILD[2],
+    ];
+    const result = await dropAt(page, blocks, 'ch', 30, { dir: 'rtl' });
 
     expect(result.depth).toBe('1');
     expect(Math.abs(result.lineStart - result.landedStart)).toBeLessThanOrEqual(1);

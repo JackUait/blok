@@ -1449,7 +1449,7 @@ describe('BlockManager thin delegations', () => {
 
     await harness.blockManager.paste('heading', pasteEvent);
 
-    expect(paste).toHaveBeenCalledWith('heading', pasteEvent, false, expect.anything(), undefined);
+    expect(paste).toHaveBeenCalledWith('heading', pasteEvent, false, expect.anything(), undefined, undefined);
   });
 
   it('hands mergeBlocks the target, the donor and the store, and returns the continuation', async () => {

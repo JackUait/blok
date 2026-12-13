@@ -459,7 +459,7 @@ describe('BlockOperations — coordinator state and delegation', () => {
 
       void operations.paste('paragraph', pasteEvent, undefined, blocksStore);
 
-      expect(workers.insertion.paste).toHaveBeenCalledWith('paragraph', pasteEvent, false, blocksStore, undefined);
+      expect(workers.insertion.paste).toHaveBeenCalledWith('paragraph', pasteEvent, false, blocksStore, undefined, undefined);
     });
 
     it('forwards removeBlock defaults unchanged', () => {

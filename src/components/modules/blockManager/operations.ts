@@ -15,7 +15,7 @@ import type { Block } from '../../block';
 import { logLabeled } from '../../utils';
 import { resolveRuntimeEnv, validateHierarchy, validateTreeOrder } from '../../utils/hierarchy-invariant';
 import type { TreePlacement } from '../../utils/tree-order';
-import { BlockInsertion } from './block-insertion';
+import { BlockInsertion, type PasteOptions } from './block-insertion';
 import { BlockMutation } from './block-mutation';
 import { BlockRemoval } from './block-removal';
 import type { BlockFactory } from './factory';
@@ -440,15 +440,17 @@ export class BlockOperations implements OperationsContext {
    * @param replace - Should replace current block
    * @param blocksStore - The blocks store to modify
    * @param data - Initial tool data for the inserted block
+   * @param options - see PasteOptions
    */
   public paste(
     toolName: string,
     pasteEvent: PasteEvent,
     replace = false,
     blocksStore: BlocksStore,
-    data?: BlockToolData
+    data?: BlockToolData,
+    options?: PasteOptions
   ): Promise<Block> {
-    return this.runOperation('paste', () => this.insertion.paste(toolName, pasteEvent, replace, blocksStore, data));
+    return this.runOperation('paste', () => this.insertion.paste(toolName, pasteEvent, replace, blocksStore, data, options));
   }
 
   /**

@@ -7,6 +7,7 @@
 import { Map as YMap, type UndoManager as YUndoManager } from 'yjs';
 
 import type { BlockOrigin, BlockToolData, OutputBlockData, PasteEvent } from '../../../../types';
+import type { PasteOptions } from './block-insertion';
 import type { BlockTuneData } from '../../../../types/block-tunes/block-tune-data';
 import type { BlockMutationEventMap, BlockMutationType } from '../../../../types/events/block';
 import type { BlockMutationOrigin } from '../../../../types/events/block/Base';
@@ -1088,14 +1089,16 @@ export class BlockManager extends Module {
    * @param {PasteEvent} pasteEvent - pasted data
    * @param {boolean} replace - should replace current block
    * @param {BlockToolData} data - initial tool data for the inserted block
+   * @param options - see PasteOptions
    */
   public async paste(
     toolName: string,
     pasteEvent: PasteEvent,
     replace = false,
-    data?: BlockToolData
+    data?: BlockToolData,
+    options?: PasteOptions
   ): Promise<Block> {
-    return this.operations.paste(toolName, pasteEvent, replace, this.blocksStore, data);
+    return this.operations.paste(toolName, pasteEvent, replace, this.blocksStore, data, options);
   }
 
   /**

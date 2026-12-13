@@ -53,6 +53,14 @@ export interface InsertInsideParentWithCurrentOptions extends InsertInsideParent
   origin?: BlockOrigin;
 }
 
+export interface PasteOptions {
+  /**
+   * The replace is a step of its own, even when the newest step created the
+   * replaced block (a paste-menu pick swapping the pasted link).
+   */
+  ownStep?: boolean;
+}
+
 /**
  * Handles block creation: plain inserts, default-block inserts, child inserts,
  * splits and paste. Reads/writes shared state via the OperationsContext.
@@ -1383,7 +1391,8 @@ export class BlockInsertion {
     pasteEvent: PasteEvent,
     replace = false,
     blocksStore: BlocksStore,
-    data?: BlockToolData
+    data?: BlockToolData,
+    options: PasteOptions = {}
   ): Promise<Block> {
     // The pasted block's children reach the doc one write at a time across
     // the awaits in pasteAndSync, and the block itself last. A gap past the capture
@@ -1392,7 +1401,7 @@ export class BlockInsertion {
     this.dependencies.YjsManager.holdCapture();
 
     try {
-      return await this.pasteAndSync(toolName, pasteEvent, replace, blocksStore, data);
+      return await this.pasteAndSync(toolName, pasteEvent, replace, blocksStore, data, options);
     } finally {
       this.dependencies.YjsManager.releaseCapture();
     }
@@ -1403,7 +1412,8 @@ export class BlockInsertion {
     pasteEvent: PasteEvent,
     replace: boolean,
     blocksStore: BlocksStore,
-    data?: BlockToolData
+    data: BlockToolData | undefined,
+    options: PasteOptions
   ): Promise<Block> {
     // Capture predecessor's parentId and id BEFORE insert. The predecessor is
     // the current block — whether we're replacing it in place or inserting
@@ -1542,7 +1552,7 @@ export class BlockInsertion {
         : undefined;
 
       // Same gesture-merge rule as insert()'s replace branch.
-      if (replacedIdToRemove !== undefined) {
+      if (replacedIdToRemove !== undefined && options.ownStep !== true) {
         this.dependencies.YjsManager.continueUndoEntryThatCreated(replacedIdToRemove);
       }
 

@@ -2187,8 +2187,8 @@ const nowApplied = editor.marks.toggle(highlight);`,
   --blok-list-gap: 6px;
 
   /* Indent applied per nesting level to blocks nested with Tab
-     (default: 24px). Set it to 0px to switch nesting indentation off. */
-  --blok-block-indent-step: 24px;
+     (default: 30px). Set it to 0px to switch nesting indentation off. */
+  --blok-block-indent-step: 30px;
 
   /* Padding of every block tool wrapper. Fallbacks keep each tool's own
      default (7px/7px/2px for most blocks; quotes fall back to 0.2em
@@ -2221,7 +2221,7 @@ const nowApplied = editor.marks.toggle(highlight);`,
 // is plain CSS, so opting it back in inside your container is a declaration,
 // not an !important fight:
 .my-container-tool [data-blok-nested-blocks] {
-  --blok-block-indent-step: 24px;
+  --blok-block-indent-step: 30px;
 }
 
 // Primary way to override theme tokens: style.tokens in the constructor

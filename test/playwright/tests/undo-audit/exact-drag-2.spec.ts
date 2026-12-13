@@ -220,7 +220,7 @@ test.describe('undo exactness, drag part 2 (e2e)', () => {
             await page.mouse.move(k1.x, k1.y, { steps: 6 });
           },
         });
-      });
+      }, { keepsOpen: ['box'] });
 
       expect(blocksOf(after.saved).filter(b => textOf(b) === 'before')).toHaveLength(2);
       expect(blocksOf(after.saved).filter(b => textOf(b) === 'before' && b.parent === 'box')).toHaveLength(1);

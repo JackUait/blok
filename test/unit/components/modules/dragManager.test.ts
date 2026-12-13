@@ -1101,7 +1101,7 @@ describe('DragManager', () => {
       const marked = vi.mocked(modules.YjsManager.markBlocksBefore);
       const moved = vi.mocked(modules.BlockManager.move);
 
-      expect(marked).toHaveBeenCalledWith([blocks[0].id], [], []);
+      expect(marked).toHaveBeenCalledWith([blocks[0].id], []);
       expect(marked.mock.invocationCallOrder[0]).toBeLessThan(moved.mock.invocationCallOrder[0]);
     });
 
@@ -1688,7 +1688,7 @@ describe('DragManager', () => {
       expect(modules.BlockManager.move).not.toHaveBeenCalled();
     });
 
-    it('marks the dragged blocks, and the tabs and toggles at pickup, before the Alt-drop inserts its copies', async () => {
+    it('marks the dragged blocks and the tabs shown at pickup before the Alt-drop inserts its copies', async () => {
       const { dragManager, blocks, wrapper, modules } = createDragManager();
 
       (blocks[0] as unknown as { save: () => Promise<unknown>; name: string }).save =
@@ -1715,7 +1715,7 @@ describe('DragManager', () => {
       const marked = vi.mocked(modules.YjsManager.markBlocksBefore);
       const inserted = vi.mocked(modules.BlockManager.insert);
 
-      expect(marked).toHaveBeenCalledWith([blocks[0].id], [], []);
+      expect(marked).toHaveBeenCalledWith([blocks[0].id], []);
       expect(inserted).toHaveBeenCalled();
       expect(marked.mock.invocationCallOrder[0]).toBeLessThan(inserted.mock.invocationCallOrder[0]);
     });

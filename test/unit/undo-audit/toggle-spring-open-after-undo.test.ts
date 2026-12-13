@@ -4,9 +4,8 @@ import type { OutputBlockData } from '../../../types';
 import { bootExact, holderOf, P, settle, type Booted } from './helpers/exactness';
 
 /**
- * A drag that springs a closed toggle open on its way undoes to the toggle
- * closed again. Whether a toggle is open is not in history, so the step's
- * before-snapshot names the toggles the drag opened.
+ * A drag that springs a closed toggle open on its way leaves it open after
+ * undo. Undo never closes a toggle a gesture opened, as in Notion.
  */
 
 const doc = (box: OutputBlockData): OutputBlockData[] => [
@@ -23,7 +22,7 @@ const CASES: Record<string, OutputBlockData[]> = {
 };
 
 interface DragYjs {
-  markBlocksBefore: (ids: readonly string[], shown?: readonly string[], opened?: readonly string[]) => void;
+  markBlocksBefore: (ids: readonly string[], shown?: readonly string[]) => void;
   transactMoves: (fn: () => void, joinable?: boolean) => void;
   stopCapturing: () => void;
 }
@@ -32,7 +31,7 @@ type Api = Record<string, (...args: unknown[]) => unknown>;
 
 const hidden = (b: Booted, id: string): boolean => holderOf(b.root, id).classList.contains('hidden');
 
-describe('undo of a drag closes a toggle the drag sprang open', () => {
+describe('undo of a drag leaves open a toggle the drag sprang open', () => {
   let booted: Booted | undefined;
 
   beforeEach(() => {
@@ -46,7 +45,7 @@ describe('undo of a drag closes a toggle the drag sprang open', () => {
   });
 
   for (const [name, blocks] of Object.entries(CASES)) {
-    it(`closes it again on undo and opens it on redo (${name})`, async () => {
+    it(`moves the block back and keeps the toggle open (${name})`, async () => {
       booted = await bootExact(structuredClone(blocks));
       const b = booted;
       const yjs = b.editor.module.yjsManager as unknown as DragYjs;
@@ -56,9 +55,9 @@ describe('undo of a drag closes a toggle the drag sprang open', () => {
       expect(hidden(b, 'k1')).toBe(true);
 
       // What DragController does: the dwell springs the toggle open, then the
-      // drop marks the step with the toggles closed at pickup.
+      // drop marks the step with the picked-up block.
       box?.call('expand');
-      yjs.markBlocksBefore(['p-before'], [], ['box']);
+      yjs.markBlocksBefore(['p-before']);
       yjs.transactMoves(() => {
         api.moveTo('p-before', { parentId: 'box', position: 'start' });
       }, true);
@@ -70,8 +69,9 @@ describe('undo of a drag closes a toggle the drag sprang open', () => {
       b.editor.history.undo();
       await settle();
 
-      expect(hidden(b, 'k1')).toBe(true);
-      expect(hidden(b, 'k2')).toBe(true);
+      expect(hidden(b, 'k1')).toBe(false);
+      expect(hidden(b, 'k2')).toBe(false);
+      expect(b.editor.module.blockManager.getBlockById('p-before')?.parentId ?? null).toBeNull();
 
       b.editor.history.redo();
       await settle();
@@ -80,28 +80,4 @@ describe('undo of a drag closes a toggle the drag sprang open', () => {
       expect(hidden(b, 'p-before')).toBe(false);
     });
   }
-
-  it('leaves open a toggle the drag did not open', async () => {
-    booted = await bootExact(structuredClone(CASES.toggle));
-    const b = booted;
-    const yjs = b.editor.module.yjsManager as unknown as DragYjs;
-    const api = b.editor.blocks as unknown as Api;
-
-    // Pickup saw box closed, but the drag never opened it.
-    yjs.markBlocksBefore(['p-after'], [], ['box']);
-    yjs.transactMoves(() => {
-      api.moveTo('p-after', { position: 'start' });
-    }, true);
-    await settle();
-    yjs.stopCapturing();
-
-    // The user opens it after the drop.
-    b.editor.module.blockManager.getBlockById('box')?.call('expand');
-    await settle();
-
-    b.editor.history.undo();
-    await settle();
-
-    expect(hidden(b, 'k1')).toBe(false);
-  });
 });

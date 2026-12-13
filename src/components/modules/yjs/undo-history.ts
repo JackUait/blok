@@ -5,7 +5,6 @@ import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
 import { hiddenAncestors, isCollapsedContainer } from '../blockManager/new-block-placement';
-import { isOpenToggleBlock } from '../drag/utils/toggleState';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
 import type { Block } from '../../block';
@@ -3484,9 +3483,8 @@ export class UndoHistory {
    * the caret its gesture began with: a drag picks its blocks up.
    * @param ids - the picked-up blocks
    * @param shown - blocks shown beside a hidden sibling at pickup; see {@link CaretSnapshot.shown}
-   * @param closed - toggles closed at pickup; see {@link CaretSnapshot.opened}
    */
-  public markBlocksBefore(ids: readonly string[], shown: readonly string[] = [], closed: readonly string[] = []): void {
+  public markBlocksBefore(ids: readonly string[], shown: readonly string[] = []): void {
     const [first] = ids;
 
     if (first === undefined) {
@@ -3496,11 +3494,6 @@ export class UndoHistory {
     // Called at drop time: only what the drag itself hid is kept, so undo
     // never switches a tab the user changes later somewhere else.
     const switched = shown.filter(id => this.blok.BlockManager.getBlockById(id)?.holder.classList.contains('hidden') === true);
-    const opened = closed.filter((id) => {
-      const block = this.blok.BlockManager.getBlockById(id);
-
-      return block !== undefined && isOpenToggleBlock(block);
-    });
 
     this.pendingCaretBefore = {
       blockId: first,
@@ -3508,7 +3501,6 @@ export class UndoHistory {
       offset: 0,
       blocks: [...ids],
       ...(switched.length > 0 ? { shown: switched } : {}),
-      ...(opened.length > 0 ? { opened } : {}),
     };
     this.hasPendingCaret = true;
   }
@@ -4274,7 +4266,6 @@ export class UndoHistory {
 
     if (snapshot.blocks !== undefined) {
       this.reopenShown(snapshot.shown ?? []);
-      snapshot.opened?.forEach(id => this.blok.BlockManager.getBlockById(id)?.call('collapse'));
 
       return this.selectBlocks(snapshot.blocks);
     }

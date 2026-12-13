@@ -318,7 +318,7 @@ test.describe('undo exactness, CLIP part 4: block drag and drop (e2e)', () => {
             await page.mouse.move(k1.x, k1.y, { steps: 6 });
           },
         });
-      });
+      }, { keepsOpen: ['box'] });
 
       expect(parentOf(after.saved, 'p-before')).toBe('box');
     });

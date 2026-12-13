@@ -148,8 +148,6 @@ export interface CaretSnapshot {
    * undo opens these again.
    */
   shown?: string[];
-  /** Toggles closed when the step began that the gesture opened (a drag's spring-load). Undo closes them. */
-  opened?: string[];
   /** A selection a tool held itself (a table cell range). It wins over the caret fields. */
   toolSelection?: { blockId: string; state: Record<string, unknown> };
 }

@@ -98,9 +98,6 @@ export class DragController extends Module {
    */
   private shownAtPickup: string[] = [];
 
-  /** Toggles closed when the drag began. A dwell springs one open before the drop. */
-  private closedAtPickup: string[] = [];
-
   public get isDragging(): boolean {
     return isActuallyDragging(this.stateMachine.getState());
   }
@@ -339,7 +336,6 @@ export class DragController extends Module {
     }
 
     this.shownAtPickup = this.shownBesideHidden();
-    this.closedAtPickup = this.Blok.BlockManager.blocks.filter(isCollapsedToggleBlock).map(b => b.id);
 
     // Start tracking in state machine
     this.stateMachine.startTracking(
@@ -1069,7 +1065,7 @@ export class DragController extends Module {
     // column_list (→ add a sibling column), or null for a top-level target
     // (→ wrap target + sources into a brand new column_list).
     // Undo gives the dragged blocks back selected (Notion U117), as the vertical drop does.
-    this.Blok.YjsManager?.markBlocksBefore?.(sourceIds, this.shownAtPickup, this.closedAtPickup);
+    this.Blok.YjsManager?.markBlocksBefore?.(sourceIds, this.shownAtPickup);
 
     const createdId = targetParentId !== null
       ? addColumnToList(api, targetParentId, sourceIds, edge)
@@ -1201,7 +1197,7 @@ export class DragController extends Module {
     const yjsManager = this.Blok.YjsManager;
 
     // Undo gives the moved blocks back selected (Notion U111), not the caret from before the drag.
-    yjsManager?.markBlocksBefore?.(sourceBlocks.map(block => block.id), this.shownAtPickup, this.closedAtPickup);
+    yjsManager?.markBlocksBefore?.(sourceBlocks.map(block => block.id), this.shownAtPickup);
 
     const inCell = (block: Block): boolean =>
       (block.holder.parentElement?.closest('[data-blok-table-cell-blocks]') ?? null) !== null;
@@ -1764,7 +1760,6 @@ export class DragController extends Module {
 
     // Read now: a new drag can reset them before the await below resolves.
     const shownAtPickup = this.shownAtPickup;
-    const closedAtPickup = this.closedAtPickup;
 
     // Run the async prep (block.save() awaits + stale guards) OUTSIDE the
     // undo group — transactForTool is a synchronous bracket and awaiting
@@ -1830,8 +1825,8 @@ export class DragController extends Module {
       }
     };
 
-    // Undo closes a toggle the drag sprang open and shows the tab shown at pickup, as a move does.
-    this.Blok.YjsManager?.markBlocksBefore?.(sourceBlocks.map(block => block.id), shownAtPickup, closedAtPickup);
+    // Undo shows the tab shown at pickup, as a move does.
+    this.Blok.YjsManager?.markBlocksBefore?.(sourceBlocks.map(block => block.id), shownAtPickup);
 
     if (typeof this.Blok.BlockManager.transactForTool === 'function') {
       this.Blok.BlockManager.transactForTool(applyAndReparent);

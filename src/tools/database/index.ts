@@ -11,7 +11,7 @@ import type { API, BlockAPI, BlockTool, BlockToolConstructorOptions, BlockToolDa
 import type { AgentRun } from '../../../types/api';
 import type { BlockReplayCapture } from '../../../types/events/editor-events';
 import { HistoryDraftsCommit, type HistoryDraftsCommitPayload } from '../../components/events/HistoryDraftsCommit';
-import type { HistoryStep } from '../../../types/api/history';
+import type { HistoryDraft, HistoryStep } from '../../../types/api/history';
 import type { AutofillSettings, ButtonAction, ButtonCallbackAction, ButtonSendNotificationAction, DatabaseAdapter, DatabaseData, DatabaseIcon, FilterConfig, DatabaseSavedAutomations, DatabaseConfig, DatabaseFormSubmission, DatabasePerson, DatabaseRow, DatabaseRowData, DatabaseRowMeta, OpenPagesIn, FormSettings, PropertyDefinition, PropertySettingsV2, PropertyType, DatabaseSourceRef, DatabaseLinkedSourceSnapshot, RelationRole, RelationSettings, TemplateRepeat, ViewType, SelectOption, DatabaseViewConfig, DeletedPropertyDefinition, PropertyValue, DatabasePermissionAction, DashboardWidget, DashboardRow, PageVisibility, DatabaseBacklink, DateReminderOffset, DatabaseMapLngLat, PlaceValue, LoadLimit, ViewCalculation } from './types';
 import { countFilterRules } from './filter-tree';
 import { adapterRowValues, assignUniqueIds, createDefaultStatusOptions, createDefaultStatusSettings, orderedStatusOptions, personIdsOf, readPropertyValue, statusGroupsOf, isListValueType, withEmptyLists, isReadOnlyType } from './property-values';
@@ -953,6 +953,8 @@ export class DatabaseTool implements BlockTool {
    * and the pick its undo left. The step handle stays the same across undo and redo.
    */
   private readonly stepPicks = new WeakMap<HistoryStep, { recorded: string[]; undone?: string[]; applied?: string[] }>();
+  /** The open Customize layout session: where its undo steps start, and whether it wrote the empty layout lists. */
+  private layoutSession: { draft: HistoryDraft; born: boolean } | null = null;
   private stepPickTimer: ReturnType<typeof setTimeout> | null = null;
   /** A row "+ New" just made, with the values it was born with. Escape deletes it while it stays so. */
   private freshRow: { id: string; properties: string } | null = null;
@@ -4349,6 +4351,23 @@ export class DatabaseTool implements BlockTool {
     this.mountRows();
 
     return made.tabId === '' ? null : { tabId: made.tabId, made: made.tabId, contentId: null };
+  }
+
+  /** Customize layout's Discard. Returns false when there is no session to take back. */
+  private discardLayoutSession(): boolean {
+    const session = this.layoutSession;
+
+    this.layoutSession = null;
+    if (session === null || this.readOnly || this.destroyed) return false;
+    this.api.history.discardDraft(session.draft);
+    // The relations it made are gone with their steps.
+    for (const id of [...this.madeTabRelations.keys()]) {
+      if (this.model.getProperty(id) === undefined) this.madeTabRelations.delete(id);
+    }
+    if (session.born && this.model.unbearPageLayout()) this.block.dispatchChange({ derived: true });
+    this.cardDrawer?.refreshSchema(localizeDatabaseSchema(this.model.getSchema(), this.api.i18n));
+
+    return true;
   }
 
   /** Called by a database discarding a relation that "Add new relation" made: its mirror here goes too. */
@@ -11792,9 +11811,13 @@ export class DatabaseTool implements BlockTool {
         },
         layoutTabs: this.layoutTabsHost,
         onPageLayoutBirth: () => {
+          if (this.readOnly) return;
+          // notion-run2 case 4: Discard takes the whole session back, with no undo step.
+          this.layoutSession = { draft: this.api.history.beginDraft(), born: this.model.bearPageLayout() };
           // Derived: undoing the birth would also drop entries a peer pushed into the lists.
-          if (!this.readOnly && this.model.bearPageLayout()) this.block.dispatchChange({ derived: true });
+          if (this.layoutSession.born) this.block.dispatchChange({ derived: true });
         },
+        onCustomizeDiscard: () => this.discardLayoutSession(),
         databaseLocked: () => this.structureLocked(),
         databaseTitle: () => (this.linked ? this.title : this.titleElement?.textContent ?? this.title),
       });

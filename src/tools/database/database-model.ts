@@ -331,6 +331,17 @@ export class DatabaseModel {
     return true;
   }
 
+  /** Takes back the empty lists bearPageLayout wrote, while they are still empty. Returns whether it changed. */
+  unbearPageLayout(): boolean {
+    const title = this.schema.find((p) => p.type === 'title');
+
+    if (title?.pageLayoutPlacements?.length !== 0 || title.pageLayoutSections?.length !== 0) return false;
+    delete title.pageLayoutPlacements;
+    delete title.pageLayoutSections;
+
+    return true;
+  }
+
   // ─── Row projection ───
 
   setRows(rows: DatabaseRow[]): void {

@@ -397,6 +397,11 @@ export interface CardDrawerOptions {
   layoutTabs?: LayoutTabsHost;
   /** Customize layout opened: write the empty layout lists before any edit. */
   onPageLayoutBirth?: () => void;
+  /**
+   * Discard: the host takes back everything the session wrote, with no undo
+   * step left. Returns false when it could not, so the drawer deletes what it made.
+   */
+  onCustomizeDiscard?: () => boolean;
   /** A locked database keeps its layout. */
   databaseLocked?: () => boolean;
   /** The database's name, for the layout builder's top bar. */
@@ -589,6 +594,7 @@ export class DatabaseCardDrawer {
   private readonly uploadCover: CardDrawerOptions['uploadCover'];
   private readonly onPageLayoutChange: CardDrawerOptions['onPageLayoutChange'];
   private readonly onPageLayoutBirth: CardDrawerOptions['onPageLayoutBirth'];
+  private readonly onCustomizeDiscard: CardDrawerOptions['onCustomizeDiscard'];
   private readonly layoutTabs: CardDrawerOptions['layoutTabs'];
   /** View tab edits of the open draft. */
   private tabDraft = PageLayoutTabEdits.empty();
@@ -711,6 +717,7 @@ export class DatabaseCardDrawer {
     this.uploadCover = options.uploadCover;
     this.onPageLayoutChange = options.onPageLayoutChange;
     this.onPageLayoutBirth = options.onPageLayoutBirth;
+    this.onCustomizeDiscard = options.onCustomizeDiscard;
     this.layoutTabs = options.layoutTabs;
     this.databaseLocked = options.databaseLocked ?? ((): boolean => false);
     this.databaseTitle = options.databaseTitle ?? ((): string => '');
@@ -3671,6 +3678,7 @@ export class DatabaseCardDrawer {
     const relations = [...this.tabDraft.relations];
 
     this.finishCustomizing(false);
+    if (this.onCustomizeDiscard?.() === true) return;
     for (const id of made) this.onDeleteProperty?.(id);
     for (const id of relations) this.layoutTabs?.removeRelation(id);
   }

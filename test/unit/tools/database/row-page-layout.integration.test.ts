@@ -483,10 +483,33 @@ describe('row page layout through the database tool', () => {
     await click(document.querySelector('[data-blok-database-confirm-action="confirm"]'));
 
     expect((await editorSchema()).some((property) => property.type === 'number')).toBe(false);
-    expect(await savedTitle()).toMatchObject({ pageLayoutPlacements: [] });
+    // notion-run2 case 4: the empty layout lists the session wrote go too.
+    expect(await savedTitle()).not.toHaveProperty('pageLayoutPlacements');
     expect(q('[data-blok-database-drawer-pins]')).toBeNull();
     expect(document.querySelector(BUILDER)).toBeNull();
     expect(drawer()?.isConnected).toBe(true);
+  });
+
+  /** Saved blocks without edit stamps: undo does not restore those. */
+  const document_ = async (): Promise<unknown> => JSON.parse(JSON.stringify((await editor?.save())?.blocks ?? [],
+    (key, value: unknown) => (key === 'lastEditedAt' || key === 'lastEditedBy' || key === 'lastEditedWith' ? undefined : value)));
+
+  // notion-run2 case 4: a session that ends in Discard leaves the document as it was and no undo step.
+  it('leaves the document as it was and no undo step after Discard of a property added in the builder', async () => {
+    await make(doc());
+    await openRow('r1');
+    const before = await document_();
+
+    await click(q('[data-blok-database-drawer-customize]'));
+    await click(await addPin());
+    await click(document.querySelector('[data-blok-database-property-type-option="number"]'));
+    await click(b('[data-blok-database-layout-cancel]'));
+    await click(document.querySelector('[data-blok-database-confirm-action="confirm"]'));
+    await quiet();
+
+    expect(await document_()).toEqual(before);
+    expect(editor?.history.canUndo()).toBe(false);
+    expect(editor?.history.canRedo()).toBe(false);
   });
 
   it('closes Customize at once on Cancel with no edits', async () => {
@@ -1822,6 +1845,29 @@ describe('row page layout through the database tool', () => {
           expect((await schemaOf('db')).map((property) => property.id)).toEqual(['t', 'due', 'rel']);
           expect((await schemaOf('dbb')).map((property) => property.id)).toEqual(['bt', 'back']);
           expect(await layoutTabs()).toEqual([]);
+        });
+
+        // notion-run2 case 4: the relation, its mirror and the tab go with no undo step left.
+        it('leaves both databases as they were and no undo step after Add new relation and Discard', async () => {
+          await make(relatedDoc());
+          await openRow('r1');
+          const strip = (blocks: OutputBlockData[] | undefined): unknown => JSON.parse(JSON.stringify(blocks ?? [],
+            (key, value: unknown) => (key === 'lastEditedAt' || key === 'lastEditedBy' || key === 'lastEditedWith' ? undefined : value)));
+          const before = strip(await savedBlocks());
+
+          await click(q('[data-blok-database-drawer-customize]'));
+          await openAddTab();
+          await click(testId('database-layout-link-data-source'));
+          await click(testId('database-layout-source-dbb'));
+          await click(testId('database-layout-add-relation'));
+          await click(testId('database-layout-add-view'));
+          await click(b('[data-blok-database-layout-cancel]'));
+          await click(document.querySelector('[data-blok-database-confirm-action="confirm"]'));
+          await quiet();
+
+          expect(strip(await savedBlocks())).toEqual(before);
+          expect(editor?.history.canUndo()).toBe(false);
+          expect(editor?.history.canRedo()).toBe(false);
         });
 
         it('Discard removes the mirror even when the relation was deleted first', async () => {

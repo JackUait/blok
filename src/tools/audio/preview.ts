@@ -1,5 +1,6 @@
 import { createPreview, h } from '../../components/utils/block-preview';
 
+import { boxShownIn } from './box-shown';
 import { attachControls } from './controls';
 import { attachInkCover } from './cover-ink';
 import { renderNowPlaying } from './ui';
@@ -66,6 +67,18 @@ export const renderAudioPreview = (): HTMLElement => {
     duration: { configurable: true, get: () => DURATION },
   });
 
+  // Made before the drawings' own observers, so on reveal the card catches up before they paint.
+  const box = { shown: true };
+  const resizeObserver = typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver((entries) => {
+      const wasShown = box.shown;
+
+      box.shown = boxShownIn(entries, box.shown);
+      // The frame loop already set this frame's clock; show it before paint.
+      if (!wasShown && box.shown && !still) audio.dispatchEvent(new Event('timeupdate'));
+    });
+
   const waveform = attachWaveform({ mount: waveformMount, media: audio, peaks: PEAKS, stage: figure });
   const controls = attachControls({ media: audio, figure, data: { url: '' }, storage: NO_STORAGE, restoreLoop: false });
   const cover = ink ? attachInkCover({ canvas: ink, media: audio, peaks: PEAKS }) : null;
@@ -78,9 +91,12 @@ export const renderAudioPreview = (): HTMLElement => {
   const run = { start: -1, playing: false };
   const still = reducedMotion();
 
+  resizeObserver?.observe(block);
+
   const frame = (now: number): void => {
     // The card swaps or hides the drawing without telling it: stop with it.
     if (!block.isConnected || block.closest('[hidden]') !== null) {
+      resizeObserver?.disconnect();
       waveform.destroy();
       controls.destroy();
       cover?.destroy();
@@ -102,7 +118,8 @@ export const renderAudioPreview = (): HTMLElement => {
         audio.dispatchEvent(new Event(playing ? 'play' : 'pause'));
       }
 
-      audio.dispatchEvent(new Event('timeupdate'));
+      // Play and pause still go out, so the drawings keep their timelines while hidden.
+      if (box.shown) audio.dispatchEvent(new Event('timeupdate'));
     }
 
     requestAnimationFrame(frame);

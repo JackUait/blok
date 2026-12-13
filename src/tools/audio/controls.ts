@@ -10,6 +10,7 @@ import {
 } from '../../components/icons';
 import { createVolumeIcon } from '../../components/utils/volume-icon';
 import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { boxShownIn } from './box-shown';
 import { tr } from './i18n';
 import { SPEED_MAX, SPEED_MIN, SPEED_PEGS, SPEED_SLIDER_STEP, clampRate, rateToFraction, snapRate } from '../video/speed-scale';
 import { createSpeedEntry } from '../video/speed-entry';
@@ -175,14 +176,18 @@ export function attachControls({
 
   // `timeupdate` fires only a few times a second, so the thumb follows the
   // track on every frame while it plays.
-  const seekFollow = { raf: 0 };
+  // A slider with no box (display:none) shows nothing, so the loop sleeps until it has one.
+  const seekFollow = { raf: 0, on: false, shown: true };
 
   const stopSeekFollow = (): void => {
+    seekFollow.on = false;
     if (seekFollow.raf) globalThis.cancelAnimationFrame(seekFollow.raf);
     seekFollow.raf = 0;
   };
 
   const followSeek = (): void => {
+    seekFollow.raf = 0;
+    if (!seekFollow.shown) return;
     placeSeek();
     seekFollow.raf = globalThis.requestAnimationFrame(followSeek);
   };
@@ -190,8 +195,21 @@ export function attachControls({
   const startSeekFollow = (): void => {
     stopSeekFollow();
     if (globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    seekFollow.on = true;
     seekFollow.raf = globalThis.requestAnimationFrame(followSeek);
   };
+
+  const seekBox = typeof ResizeObserver === 'undefined'
+    ? null
+    : new ResizeObserver((entries) => {
+      const wasShown = seekFollow.shown;
+
+      seekFollow.shown = boxShownIn(entries, seekFollow.shown);
+      // Runs before paint, so the first frame shown already has the slider in place.
+      if (!wasShown && seekFollow.shown && seekFollow.on && !seekFollow.raf) followSeek();
+    });
+
+  seekBox?.observe(seekInput);
 
   const onSeekInput = (): void => {
     const length = trackLength();
@@ -621,6 +639,7 @@ export function attachControls({
   // ----- destroy -----
   const destroy = (): void => {
     stopSeekFollow();
+    seekBox?.disconnect();
     closeSpeedMenu();
 
     playToggle.removeEventListener('click', togglePlay);

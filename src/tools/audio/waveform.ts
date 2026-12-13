@@ -129,7 +129,7 @@ export function attachWaveform(opts: {
   const SETTLE_MS = 420;
   const anim = { playing: false, settling: false, settleStart: 0, rafId: 0, lastFrame: 0 };
   // From the ResizeObserver below. Starts true so a browser without it draws as before.
-  const box = { shown: true };
+  const box = { shown: true, stageShown: true, held: false, level: 0, kick: 0 };
 
   const beats = findBeats(peaks);
   // `start` is a rAF timestamp; ages are measured against the frame being drawn.
@@ -151,7 +151,12 @@ export function attachWaveform(opts: {
   const ripplesAt = (now: number): Ripple[] =>
     fx.ripples.map((r) => ({ origin: r.origin, strength: r.strength, age: (now - r.start) / 1000 }));
 
+  // A stage with no box shows nothing: keep the values and write them once it has one.
   const writeStage = (level: number, kick: number): void => {
+    box.level = level;
+    box.kick = kick;
+    box.held = !box.stageShown;
+    if (box.held) return;
     stage?.style.setProperty('--blok-audio-level', level.toFixed(3));
     stage?.style.setProperty('--blok-audio-kick', kick.toFixed(3));
   };
@@ -306,7 +311,16 @@ export function attachWaveform(opts: {
   // (editor resize, or a container going from display:none to visible).
   const resizeObserver = typeof ResizeObserver === 'undefined'
     ? null
-    : new ResizeObserver((entries) => {
+    : new ResizeObserver((all) => {
+      const stageWasShown = box.stageShown;
+
+      box.stageShown = boxShownIn(all.filter((entry) => entry.target === stage), box.stageShown);
+      if (!stageWasShown && box.stageShown && box.held) writeStage(box.level, box.kick);
+
+      const entries = all.filter((entry) => entry.target === canvas);
+
+      // A stage-only change is no reason to repaint the ridges.
+      if (entries.length === 0 && all.length > 0) return;
       const wasShown = box.shown;
 
       box.shown = boxShownIn(entries, box.shown);
@@ -316,6 +330,7 @@ export function attachWaveform(opts: {
       else if (!wasShown && box.shown) draw(anim.lastFrame);
     });
   resizeObserver?.observe(canvas);
+  if (stage) resizeObserver?.observe(stage);
 
   return {
     destroy(): void {

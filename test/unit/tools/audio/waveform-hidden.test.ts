@@ -107,6 +107,46 @@ describe('attachWaveform in a container that is not rendered', () => {
     destroy();
   });
 
+  it('writes nothing on the stage while the stage has no box, and shows what a stage never hidden shows once it has one', () => {
+    const hidden = setup();
+    const twin = setup();
+    const writes = new MutationObserver(() => undefined);
+    const stageVars = (stage: HTMLElement): string[] =>
+      [ '--blok-audio-level', '--blok-audio-kick' ].map((name) => stage.style.getPropertyValue(name));
+
+    report(hidden.stage, 0, 0);
+    writes.observe(hidden.stage, { attributes: true });
+    hidden.media.currentTime = 10;
+    twin.media.currentTime = 10;
+    hidden.media.dispatchEvent(new Event('play'));
+    twin.media.dispatchEvent(new Event('play'));
+    runFrames([ 16, 32, 48, 64 ]);
+
+    expect(writes.takeRecords()).toEqual([]);
+
+    report(hidden.stage, 300, 120);
+
+    expect(stageVars(hidden.stage)).toEqual(stageVars(twin.stage));
+    expect(Number(hidden.stage.style.getPropertyValue('--blok-audio-level'))).toBeGreaterThan(0);
+
+    runFrames([ 80, 96 ]);
+
+    expect(stageVars(hidden.stage)).toEqual(stageVars(twin.stage));
+    writes.disconnect();
+    hidden.destroy();
+    twin.destroy();
+  });
+
+  it('leaves the stage untouched on reveal when nothing was held back', () => {
+    const { stage, destroy } = setup();
+
+    report(stage, 0, 0);
+    report(stage, 300, 120);
+
+    expect(stage.getAttribute('style')).toBeNull();
+    destroy();
+  });
+
   it('keeps drawing when the observer never reports a size', () => {
     const { canvas, media, destroy } = setup();
     const readRect = vi.spyOn(canvas, 'getBoundingClientRect').mockImplementation(() => rect(200, 40));

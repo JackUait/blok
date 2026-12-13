@@ -395,6 +395,65 @@ describe('attachControls', () => {
         expect(seek.value).toBe('0');
         h.destroy();
       });
+
+      describe('in a container that is not rendered', () => {
+        const observers: Array<{ cb: ResizeObserverCallback; targets: Element[] }> = [];
+
+        class StubResizeObserver {
+          private entry: { cb: ResizeObserverCallback; targets: Element[] };
+          public constructor(cb: ResizeObserverCallback) {
+            this.entry = { cb, targets: [] };
+            observers.push(this.entry);
+          }
+          public observe(target: Element): void { this.entry.targets.push(target); }
+          public unobserve(): void {}
+          public disconnect(): void { this.entry.targets = []; }
+        }
+
+        const report = (target: Element, size: number): void => {
+          observers.filter((o) => o.targets.includes(target)).forEach((o) => o.cb([ {
+            target,
+            contentRect: { width: size, height: size },
+            borderBoxSize: [ { inlineSize: size, blockSize: size } ],
+          } as unknown as ResizeObserverEntry ], {} as ResizeObserver));
+        };
+
+        beforeEach(() => {
+          observers.length = 0;
+          vi.stubGlobal('ResizeObserver', StubResizeObserver);
+        });
+
+        it('writes nothing on its frames while the slider has no box, and catches up the moment it has one', () => {
+          const media = makeMedia();
+          const h = attachControls({ media, figure: document.createElement('figure'), data: { url: 'u' } });
+          const seek = seekOf(h.element);
+          const writes = vi.fn();
+          const watcher = new MutationObserver(writes);
+
+          report(seek, 0);
+          media.dispatchEvent(new Event('play'));
+          watcher.observe(seek, { attributes: true });
+          media.currentTime = 50;
+          runFrame();
+          runFrame();
+
+          expect(watcher.takeRecords()).toEqual([]);
+          expect(seek.value).toBe('0');
+          expect(frames.size).toBe(0);
+
+          report(seek, 100);
+
+          expect(seek.style.getPropertyValue('--blok-audio-seek-pct')).toBe('25%');
+          expect(Number(seek.value)).toBeCloseTo(0.25, 6);
+
+          media.currentTime = 100;
+          runFrame();
+
+          expect(Number(seek.value)).toBeCloseTo(0.5, 6);
+          watcher.disconnect();
+          h.destroy();
+        });
+      });
     });
 
     it('leaves the time readout alone when a time update shows the same time', () => {

@@ -58,8 +58,7 @@ const pageQuery = (search: string): string => {
  * The page is the served URL: the snapshot base (`/next/`, `/v/1.14/`), the
  * localized path, and the query minus `framework`. useLocation() drops the
  * base, so it is added back; `content_path` keeps the base-free path. Other
- * params stay: `?view=` switches the home panel, and utm/gclid in
- * page_location carry source attribution. The hash is ignored: in-page anchors
+ * params stay: utm/gclid in page_location carry source attribution. The hash is ignored: in-page anchors
  * are the same page (`docs_section_jump` records them).
  */
 export const usePageTracking = (): void => {

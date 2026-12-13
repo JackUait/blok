@@ -244,8 +244,7 @@ export const Search: React.FC<SearchProps> = ({
   // A11y: while open, hide the rest of the page from assistive tech and
   // keyboard focus so Tab can't walk out of the dialog into the sidebar/page
   // content behind it. Walks up from the dialog to <body>, inerting every
-  // sibling along the way (same `inert` mechanism used for FrameworkCards'
-  // accordion panels), and restores them on close.
+  // sibling along the way, and restores them on close.
   useEffect(() => {
     if (!open) return;
 
@@ -780,10 +779,6 @@ export const Search: React.FC<SearchProps> = ({
         aria-modal="true"
         aria-label={t("nav.searchAriaLabel")}
       >
-        {/* Header mirrors the nav pill so the morph reads as that pill growing:
-            neutral semibold prompt on the left, ⌘K hint + coral circular button on
-            the right. The coral circle is the shared anchor that holds its place
-            through the width morph. */}
         <div
           className={cn(
             "flex h-12 items-center border-b pl-5 pr-1.5 transition-colors duration-200",
@@ -854,7 +849,7 @@ export const Search: React.FC<SearchProps> = ({
               type="button"
               onClick={() => inputRef.current?.focus()}
               tabIndex={-1}
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow-[0_1px_3px_rgba(225,29,72,0.35)] transition-transform duration-200 hover:scale-105"
+              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-foreground"
               aria-label={t("nav.searchAriaLabel")}
             >
               <svg width="16" height="16" viewBox="0 0 20 20" fill="none">

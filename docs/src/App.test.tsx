@@ -18,7 +18,7 @@ import NotFoundRoute from './routes/not-found';
 // Routing here walks pages full of CodeBlocks. Stub the highlighter so the
 // oniguruma wasm and eight grammar modules stay out of the run — loading them
 // for real pushed single renders past the 5s test timeout and starved the
-// sibling workers (mirrors HomePage.test / FrameworkCards.test).
+// sibling workers.
 vi.mock('shiki/core', () => ({
   createHighlighterCore: vi.fn(() =>
     Promise.resolve({

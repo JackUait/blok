@@ -61,7 +61,7 @@ const filesUnder = (input: string): string[] => {
 };
 
 // Static imports only: code samples in template strings are not imports, and a
-// lazy import() is a panel behind ?view=, not the prerendered page.
+// lazy import() is not part of the prerendered page.
 const importsOf = (file: string): string[] => {
   if (!/\.[jt]sx?$/.test(file) || /\.test\./.test(file)) return [];
   const source = ts.createSourceFile(file, fs.readFileSync(path.join(REPO_ROOT, file), 'utf8'), ts.ScriptTarget.Latest);

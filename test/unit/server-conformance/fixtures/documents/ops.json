@@ -15,7 +15,7 @@
     "name": "manifest",
     "op": "manifest",
     "input": "{}",
-    "outputSha256": "3dba26adee6f2d20fbff3991e45eb223acee7f0412e4e3810144a6a31da3f05f"
+    "outputSha256": "733ca684ca20249a9a65a05093f17045e9e6ec9cd88596c0dfb17f37590dfc4b"
   },
   {
     "name": "article.markdown",
@@ -2411,13 +2411,13 @@
     "name": "mcp.surface.default",
     "op": "mcpSurface",
     "input": "{\"source\":true}",
-    "outputSha256": "4fd48e11ab15e615b656869a1b68634d17185bb574ab66ca5993c3868104b7fa"
+    "outputSha256": "3d9c5cb0865604239aed6c1824599c67eb5873bcc6286bc4e19e633e9e5a2126"
   },
   {
     "name": "mcp.surface.pageMap.live",
     "op": "mcpSurface",
     "input": "{\"pageTitles\":\"page-map\",\"sync\":true,\"source\":true,\"uploads\":true,\"comments\":false,\"schema\":\"full\",\"handleIdleMs\":90500}",
-    "outputSha256": "ac75986563e154be19e10e02a128de6f7373aad19ed2a31f868834ada34cad9b"
+    "outputSha256": "d4ec03e8ab30d2a9a2c1ee745870188247dac7e417f7d345b2fba2a8b3846389"
   },
   {
     "name": "mcp.prompt",

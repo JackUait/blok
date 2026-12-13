@@ -1038,16 +1038,25 @@ describe('BlockHierarchy', () => {
       expect(block.holder).toHaveAttribute('data-blok-depth', '0');
     });
 
-    it('skips visual indentation for a column_list block itself', () => {
-      const block = requireBlock('child'); // depth 1 normally → multiplier 1
+    it('nests a column_list under a paragraph like any other child, and keeps its columns flush', () => {
+      repository = createRepositoryWithBlocks([
+        { id: 'p', parentId: null, contentIds: ['list'] },
+        { id: 'list', parentId: 'p', contentIds: ['col'], name: 'column_list' },
+        { id: 'col', parentId: 'list', contentIds: ['para'], name: 'column' },
+        { id: 'para', parentId: 'col' },
+      ]);
+      hierarchy = hierarchyOf(repository);
 
-      (block as unknown as { name: string }).name = 'column_list';
+      for (const id of ['list', 'col', 'para']) {
+        hierarchy.updateBlockIndentation(requireBlock(id));
+      }
 
-      hierarchy.updateBlockIndentation(block);
-
-      expect(block.holder.style.getPropertyValue('--_blok-block-depth')).toBe('0');
-      expect(block.holder.style.marginLeft).toBe('');
-      expect(block.holder).toHaveAttribute('data-blok-depth', '0');
+      expect(requireBlock('list').holder.style.getPropertyValue('--_blok-block-depth')).toBe('1');
+      expect(requireBlock('list').holder).toHaveAttribute('data-blok-depth', '1');
+      for (const id of ['col', 'para']) {
+        expect(requireBlock(id).holder.style.getPropertyValue('--_blok-block-depth')).toBe('0');
+        expect(requireBlock(id).holder).toHaveAttribute('data-blok-depth', '0');
+      }
     });
 
     it('skips visual indentation for a block inside a column even when its holder is not yet mounted in the columns DOM', () => {

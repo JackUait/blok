@@ -1107,6 +1107,8 @@ export class BlockHierarchy {
     // layout block and every block below it are flush, not depth-indented.
     // Depth-based margin would push the column holders off their even split and
     // indent the column content. Keep them flush.
+    // A column list itself is a flow block: under a paragraph it nests like any
+    // other child. Tabs and database rows sit in their parent's slot, so they stay 0.
     //
     // The DOM check (`closest`) misses blocks reparented BEFORE their holder is
     // mounted into the columns container — e.g. a toolbox-seeded paragraph,
@@ -1114,7 +1116,7 @@ export class BlockHierarchy {
     // appends it. The column ancestry is always in the block tree, so consult
     // that too rather than relying on DOM placement timing.
     if (
-      block.tool.isLayout ||
+      (block.tool.isLayout && block.name !== 'column_list') ||
       holder.closest('[data-blok-columns]') ||
       this.hasLayoutAncestor(block)
     ) {

@@ -310,9 +310,8 @@ const openPage = async (page: Page, nodes: NestNode[]): Promise<void> => {
 
 test('a first child sits 6px closer to its parent, and each level it closes adds 6px after it', async ({ page }) => {
   test.setTimeout(90_000);
-  // A column list never indents under a parent, so it is not drawn nested. A contents block's
-  // gaps depend on the headings it lists, so it is held to a flat one on the same page.
-  const kinds = [...new Set(SEQUENCE as GapKind[])].filter((kind) => kind !== 'COL' && kind !== 'TOC');
+  // A contents block's gaps depend on the headings it lists, so it is held to a flat one on the same page.
+  const kinds = [...new Set(SEQUENCE as GapKind[])].filter((kind) => kind !== 'TOC');
 
   await openPage(page, [
     ...kinds.flatMap((kind) => [n(`a${kind}`, 'P', [n(`k${kind}`, kind)]), n(`n${kind}`, 'P')]),
@@ -320,9 +319,11 @@ test('a first child sits 6px closer to its parent, and each level it closes adds
     n('c1', 'P', [n('c2', 'P', [n('c3', 'P')])]), n('c4', 'P'),
     n('d1', 'P', [n('d2', 'P', [n('d3', 'P', [n('d4', 'P')])])]), n('d5', 'P'),
     n('e1', 'P', [n('e2', 'P', [n('e3', 'P')]), n('e4', 'P')]), n('e5', 'P'),
+    n('m1', 'P', [n('m2', 'P'), n('mCOL', 'COL'), n('m3', 'P')]), n('m4', 'P'),
   ]);
   const gaps = await measureNeighbours(page);
   const expected: Record<string, number> = {
+    'm2>mCOL': TOP['P>COL'], 'mCOL>m3': TOP['COL>P'], 'm3>m4': TOP['P>P'] + 6,
     ...Object.fromEntries(kinds.flatMap((kind) => [
       [`a${kind}>k${kind}`, TOP[`P>${kind}`] - NESTED_CLOSER],
       [`k${kind}>n${kind}`, TOP[`${kind}>P`] + NESTED_CLOSER],
@@ -334,6 +335,33 @@ test('a first child sits 6px closer to its parent, and each level it closes adds
   };
 
   expect(offBy(gaps, expected)).toEqual([]);
+});
+
+test('a column list under a paragraph starts one indent step in and ends where a nested paragraph ends', async ({ page }) => {
+  await openPage(page, [n('w1', 'P', [n('w2', 'P'), n('wCOL', 'COL')]), n('top', 'COL')]);
+  const box = (selector: string): Promise<{ left: number; right: number }> => page.locator(selector).evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+
+    return { left: rect.left, right: rect.right };
+  });
+  const columns = (id: string): string => `[data-blok-id="${id}"] [data-blok-columns]`;
+  const parent = await box('[data-blok-id="w1"] [data-blok-element-content]');
+  const nested = await box('[data-blok-id="w2"] [data-blok-element-content]');
+  const list = await box(columns('wCOL'));
+  const flat = await box(columns('top'));
+  const step = await page.locator('[data-blok-id="w2"]').evaluate((el) => parseFloat(getComputedStyle(el).marginInlineStart));
+  const gutter = (id: string): Promise<number> => page.locator(`[data-blok-id="${id}a"]`).evaluate((el) => {
+    const next = el.nextElementSibling?.getBoundingClientRect();
+
+    return next === undefined ? Number.NaN : next.left - el.getBoundingClientRect().right;
+  });
+
+  expect(step).toBeGreaterThan(0);
+  expect(list.left).toBeCloseTo(parent.left + step, 1);
+  expect(list.left).toBeCloseTo(nested.left, 1);
+  expect(list.right).toBeCloseTo(nested.right, 1);
+  expect(await gutter('wCOL')).toBeCloseTo(await gutter('top'), 1);
+  expect(flat.left).toBeCloseTo(parent.left, 1);
 });
 
 test('list items close up to their tree neighbour, not to the line just above', async ({ page }) => {

@@ -306,6 +306,22 @@ Every block's ⋮⋮ menu is the same component with the same look (USER, 2026-1
 - `test/unit/styles/database-table-menus-css.test.ts` fails if a stylesheet names `blok-database-block-menu`. `database-menus-look.spec.ts` checks the database menu matches a paragraph's menu, style for style.
 
 
+
+### Every action is instant
+A key, click or menu step must feel instant (USER, 2026-12-13). The usual cause of lag is Chrome restyling far more elements than changed. Rules:
+
+- **Measure in the user's engine too.** The user runs Arc, which is Chromium 157. E2E runs Chromium 159, where some selectors are cheap that cost a whole-page restyle in 157. Check a perf fix in Chrome for Testing 157 as well (`npx @puppeteer/browsers install chrome@157.0.8103`, Playwright `executablePath`).
+- **Count restyled elements, not milliseconds.** Use `countStyled` from `test/playwright/tests/helpers/style-trace.ts`. Milliseconds swing with machine load; element counts do not.
+- **Never flip state on `<html>`, `<body>` or a big host that many rules hang off.** `data-blok-modality` changes on every key and click. A focus rule gated on it must put `:where([data-blok-focus-mark])` on its subject; `input-modality.ts` sets that mark on the focused element only.
+- **No sibling combinators** (`A + B`, `A ~ B`) on anything whose children change. Once MathML has rendered, one child insert restyles the whole parent. Stamp an attribute instead (`data-blok-follows`, `data-blok-popover-item-after-separator`).
+- **No inherited property or custom property written on a container** to restyle its children (`pointer-events`, `color`, `--x`). Write the physical property on the element that needs it.
+- **Do not re-insert an element to move it.** `appendChild` of an attached node drops the computed style of its whole subtree. Keeping a top-layer popover in place starts its `overlay` transition, so suppress the transition around the promote (see `promote()` in `popover-desktop.ts`).
+- **Build hidden things lazily, and stop their loops.** A hidden preview keeps its rAF and `timeupdate` work running; box reads inside them force layout.
+- **No write that changes nothing.** Skip a DOM write when the value is the same.
+- **`A:hover B` needs a rare subject.** B must name a class, an id, a tag other than div/span/svg, or an attribute every row does not carry. Chrome shares one `:hover` set across rules, so a bare `B` restyles everything under a hovered menu.
+
+Guards: `test/unit/styles/modality-gate-invalidation-law.test.ts`, `test/unit/architecture/hover-ancestor-feature-law.test.ts`, and the E2E `*-restyle.spec.ts` files in `test/playwright/tests/ui/` (keyboard/mouse switch, Enter after a click, block insert, "/" menu, inline toolbar). A new menu, toolbar or per-keystroke path gets a budget in one of those specs.
+
 ## Testing
 
 ### Critical Rules (Violations = Wrong Work)

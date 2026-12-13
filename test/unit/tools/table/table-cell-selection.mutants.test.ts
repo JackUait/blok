@@ -1565,6 +1565,39 @@ describe('TableCellSelection — mutation gaps', () => {
       expect(armed.defaultPrevented).toBe(true);
     });
 
+    it('lets a held press on selected text in a cell drag the text, and ends the cell press', () => {
+      grid = createGrid(2, 2);
+      const onPointerDragActiveChange = vi.fn();
+
+      selection = makeSelection({ onPointerDragActiveChange });
+      const input = addBlockInput(cellAt(grid, 0, 0));
+
+      const text = document.createTextNode('alpha bravo');
+
+      input.appendChild(text);
+      const range = document.createRange();
+
+      range.setStart(text, 6);
+      range.setEnd(text, 11);
+      window.getSelection()?.removeAllRanges();
+      window.getSelection()?.addRange(range);
+
+      sendPointer('pointerdown', input);
+      const textDrag = new Event('dragstart', { bubbles: true, cancelable: true });
+
+      input.dispatchEvent(textDrag);
+
+      expect(textDrag.defaultPrevented).toBe(false);
+      // A drag flag left on would drop the text's Yjs writes.
+      expect(onPointerDragActiveChange).toHaveBeenLastCalledWith(false);
+
+      // The press is over, so a later move selects no cells.
+      pointerTarget = cellAt(grid, 1, 1);
+      sendPointer('pointermove', document);
+      expect(grid.querySelectorAll('[data-blok-table-cell-selected]')).toHaveLength(0);
+      window.getSelection()?.removeAllRanges();
+    });
+
     it('hands pointercancel the same cleanup as pointerup', () => {
       grid = createGrid(3, 3);
       const onPointerDragActiveChange = vi.fn();

@@ -602,9 +602,24 @@ export class TableCellSelection {
    * the cell selection.
    */
   private handleDragStart(e: Event): void {
-    if (this.anchorCell) {
-      e.preventDefault();
+    if (!this.anchorCell) {
+      return;
     }
+
+    /**
+     * A held press on selected text starts a text drag, as outside tables. The
+     * press is not a cell gesture any more, so end it now: its drag flag would
+     * drop the moved text's Yjs writes.
+     */
+    const text = window.getSelection();
+
+    if (!this.isSelecting && text !== null && !text.isCollapsed && this.grid.contains(text.anchorNode)) {
+      this.handlePointerCancel();
+
+      return;
+    }
+
+    e.preventDefault();
   }
 
   private handlePointerDown(e: PointerEvent): void {

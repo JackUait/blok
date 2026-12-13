@@ -5,9 +5,6 @@ import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  // The table cancels a native drag that starts in a cell (table-cell-selection.ts handleDragStart), so no text moves.
-  "CLIP-103 native drag of selected text into another block (table-cell)",
-  "CLIP-103 native drag of selected text later in the same block (table-cell)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');
@@ -713,7 +710,8 @@ test.describe('undo exactness, CLIP part 4: native text drag and drop (e2e)', ()
         await selectText(page, 'a', 6, 11);
         const sel = await selectionBox(page);
 
-        await nativeDrag(page, { x: sel.x + sel.width / 2, y: sel.y + sel.height / 2 }, await at(page, 'b', 0.95, 0.5), 450);
+        // The table's full screen button covers the right end of its last cell.
+        await nativeDrag(page, { x: sel.x + sel.width / 2, y: sel.y + sel.height / 2 }, await at(page, 'b', ctx === 'table-cell' ? 0.6 : 0.95, 0.5), 450);
       });
 
       expect(JSON.stringify(after.saved)).toContain('charlie');
@@ -732,6 +730,20 @@ test.describe('undo exactness, CLIP part 4: native text drag and drop (e2e)', ()
       expect(JSON.stringify(after.saved)).toMatch(/bravo ?alpha/);
     });
   }
+
+  test('CLIP-103 a quick drag from selected text in a cell selects cells and moves no text (table-cell)', async ({ page }) => {
+    await mountExact(page, textDocs['table-cell']);
+    const before = JSON.stringify((await page.evaluate(() => window.blokInstance?.save()))?.blocks);
+
+    await selectText(page, 'a', 6, 11);
+    const sel = await selectionBox(page);
+
+    await nativeDrag(page, { x: sel.x + sel.width / 2, y: sel.y + sel.height / 2 }, await at(page, 'b', 0.95, 0.5));
+    await pause(page);
+
+    await expect(page.locator('[data-blok-id="tbl"] [data-blok-table-cell-selected]')).toHaveCount(2);
+    expect(JSON.stringify((await page.evaluate(() => window.blokInstance?.save()))?.blocks)).toBe(before);
+  });
 
   test('CLIP-104 text dragged in from outside the editor dropped into a block (top)', async ({ page }) => {
     await mountExact(page, [P('a', 'alpha'), P('b', 'charlie')]);

@@ -6,9 +6,8 @@
 .t-head { grid-column: span 7; padding: 52px 48px 48px; display: flex; flex-direction: column; }
 .t-col { grid-column: span 5; display: flex; flex-direction: column; gap: 16px; }
 
-/* The tab hangs past the tile's edge while it slides, so the tile may not clip.
-   The top padding is the tab's height: the headline centers from the tab's bottom edge. */
-.hh.ends { padding-top: 40px; overflow: visible; }
+/* The top padding is the tab's height: the headline centers from the tab's bottom edge. */
+.hh.ends { padding-top: 40px; }
 
 /* The headline sits in the middle between the tab and the buttons. */
 .hh.ends h1 { margin-top: auto; margin-bottom: auto; }
@@ -36,13 +35,6 @@
 .eyebrow svg { margin-left: -4px; }
 .bento .eyebrow.tab { position: absolute; top: 0; right: 44px; margin: 0; height: 40px; padding: 0 16px 0 8px; border-radius: 0 0 16px 16px; background: var(--toy-yellow); color: var(--dark); }
 .eyebrow.tab b { background: var(--dark); color: var(--toy-yellow); }
-/* The tab slides out from under the edge. The clip moves with it, so nothing shows above the edge. */
-.eyebrow.tab.late { transform: translateY(-100%); clip-path: inset(100% 0 0 0); }
-.eyebrow.tab.late.go, .eyebrow.tab.late:focus-visible { transform: none; clip-path: none; }
-.eyebrow.tab.late.go { animation: tab-out .55s cubic-bezier(.2, .7, .2, 1) backwards; }
-@keyframes tab-out { from { transform: translateY(-100%); clip-path: inset(100% 0 0 0); } to { transform: none; clip-path: inset(0); } }
-@keyframes tab-show { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .eyebrow.tab.late.go { animation-name: tab-show; animation-duration: .01s; } }
 
 .t-inst { padding: 0 28px; height: 92px; display: flex; align-items: center; justify-content: space-between; background: #1c1c1b; }
 /* Two classes: `.bento button` resets the font, padding and background of the key. */

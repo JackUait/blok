@@ -1,16 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link } from '../common/Link';
 import { CopyKey } from '../common/CopyKey';
 import { useI18n } from '../../contexts/I18nContext';
 import { BLOK_VERSION } from '../../utils/constants';
-import { cn } from '@/lib/utils';
 import { ToyBox } from './blocks/ToyBox';
 import { heroScale, minorVersion } from './heroFit';
 
 export const INSTALL_COMMAND = 'yarn add @bloklabs/core';
-
-/** The tab comes out once the visitor has been on the site this long (ms). */
-export const TAB_WAIT = 7000;
 
 /** Must name the headline's font as blocks-hero.css sets it, or the fit runs on the fallback font. */
 const HEADLINE_FONT = '600 55px Comfortaa';
@@ -39,26 +35,12 @@ const GitHubIcon = () => (
   </svg>
 );
 
-type TabState = 'late' | 'go' | 'out';
-
 /** The yellow tab hanging from the tile's top edge. */
 const VersionTab: React.FC = () => {
   const { t } = useI18n();
-  // The server always renders it tucked away; the first client render must match.
-  const [state, setState] = useState<TabState>('late');
-
-  useLayoutEffect(() => {
-    const left = TAB_WAIT - performance.now();
-    if (left <= 0) {
-      setState('out');
-      return;
-    }
-    const timer = window.setTimeout(() => setState('go'), left);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   return (
-    <Link to="/changelog" className={cn('eyebrow tab', state !== 'out' && 'late', state === 'go' && 'go')}>
+    <Link to="/changelog" className="eyebrow tab">
       <b>{minorVersion(BLOK_VERSION)}</b>
       {t('home.hero.tab')}
       <ChevronIcon />

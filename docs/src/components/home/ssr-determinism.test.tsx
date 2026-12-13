@@ -60,7 +60,7 @@ describe('server render determinism', () => {
     const late = renderHome();
 
     expect(late).toBe(early);
-    expect(early).toContain('class="eyebrow tab late"');
+    expect(early).toContain('class="eyebrow tab"');
     expect(early).toMatch(/<h1 class="poster" data-look="bar">/);
     expect(early).not.toMatch(/<span class="hl"[^>]*style=/);
   });

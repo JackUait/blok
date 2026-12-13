@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { Hero, INSTALL_COMMAND, TAB_WAIT } from './Hero';
+import { Hero, INSTALL_COMMAND } from './Hero';
 import { I18nProvider } from '../../contexts/I18nContext';
 import rootPkg from '../../../../package.json';
 
@@ -70,33 +70,15 @@ describe('Hero', () => {
       expect(tab.querySelector('b')).toHaveTextContent(new RegExp(`^${major}\\.${minor}$`));
     });
 
-    it('stays under the edge at first and slides out after the wait', () => {
-      vi.useFakeTimers();
-      vi.spyOn(performance, 'now').mockReturnValue(1000);
-      renderHero();
-
-      const tab = within(tile()).getByRole('link', { name: /see what is new/i });
-      expect(tab).toHaveClass('eyebrow', 'tab', 'late');
-      expect(tab).not.toHaveClass('go');
-
-      act(() => {
-        vi.advanceTimersByTime(TAB_WAIT - 1000 - 1);
-      });
-      expect(tab).not.toHaveClass('go');
-
-      act(() => {
-        vi.advanceTimersByTime(1);
-      });
-      expect(tab).toHaveClass('late', 'go');
-    });
-
-    it('is out at once when the visitor has already been on the site that long', () => {
-      vi.spyOn(performance, 'now').mockReturnValue(TAB_WAIT + 1);
+    it('is shown at once, with no wait and no slide', () => {
+      vi.spyOn(performance, 'now').mockReturnValue(0);
       renderHero();
 
       const tab = within(tile()).getByRole('link', { name: /see what is new/i });
 
+      expect(tab).toHaveClass('eyebrow', 'tab');
       expect(tab).not.toHaveClass('late');
+      expect(tab).not.toHaveClass('go');
     });
   });
 

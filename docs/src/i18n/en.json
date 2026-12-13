@@ -1837,7 +1837,8 @@
       "sampleTitle": "Spring launch",
       "sampleText": "The plan for <b>Atlas 2.0</b>. Change this line and watch the right side.",
       "sampleTask1": "Book the launch call",
-      "sampleTask2": "Record the demo video"
+      "sampleTask2": "Record the demo video",
+      "more": "Try every block in the full editor"
     },
     "servicesCard": {
       "caption": "services that embed from a pasted link",

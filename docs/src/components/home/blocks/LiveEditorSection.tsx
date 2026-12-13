@@ -1,4 +1,5 @@
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from '../../common/Link';
 import { useI18n } from '../../../contexts/I18nContext';
 import { useTheme } from '../../../hooks/useTheme';
 import { PANEL_END, drawRows, isSavedData, nextPanel, type Card, type Panel, type Row } from './live-json';
@@ -461,6 +462,14 @@ export const LiveEditorSection: React.FC = () => {
           </div>
         </div>
       </div>
+      <p className="live-more">
+        <Link to="/demo">
+          {t('home.live.more')}
+          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3.5 8h9M8.75 4.25 12.5 8l-3.75 3.75" />
+          </svg>
+        </Link>
+      </p>
     </>
   );
 };

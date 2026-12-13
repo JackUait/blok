@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router';
 import { I18nProvider } from '../../../contexts/I18nContext';
 import { LiveEditorSection } from './LiveEditorSection';
 
@@ -76,7 +77,7 @@ const SAVED = {
   version: '3.0.0',
 };
 
-const section = <I18nProvider><LiveEditorSection /></I18nProvider>;
+const section = <I18nProvider><MemoryRouter><LiveEditorSection /></MemoryRouter></I18nProvider>;
 
 const comeNear = async (): Promise<void> => {
   await act(async () => {
@@ -109,6 +110,14 @@ describe('LiveEditorSection', () => {
     expect(heading.parentElement).toHaveClass('b-sec', 'live-head');
     expect(heading.querySelector('u.ub')).toHaveTextContent('Type.');
     expect(container.querySelector('.live-head p')).toBeNull();
+  });
+
+  it('sends the reader on to the full editor with every block, right under the tile', () => {
+    const { container } = render(section);
+    const link = screen.getByRole('link', { name: 'Try every block in the full editor' });
+
+    expect(link).toHaveAttribute('href', '/demo/');
+    expect(container.querySelector('.tile.live')?.nextElementSibling).toContainElement(link);
   });
 
   it('renders the tile in two parts: the sheet and the JSON panel', () => {

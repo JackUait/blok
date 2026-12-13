@@ -61,7 +61,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('inline toolbar restyle', () => {
-  test('a double-click restyles the toolbar card at most three times', async ({ page }) => {
+  test('a double-click restyles the toolbar card at most twice', async ({ page }) => {
     await createEditor(page);
     const paragraph = page.locator(PARAGRAPH_SELECTOR);
     const box = await paragraph.boundingBox();
@@ -86,9 +86,10 @@ test.describe('inline toolbar restyle', () => {
     await cdp.detach();
 
     expect(size).toBeGreaterThan(40);
-    // The size clone, the placement read and the scroll thumb each restyle the card.
-    // A direction read after the card went in, or an inherited variable set on it, adds one more.
-    expect(passes.length, `recalcs: ${counts.join(',')}, card ${size}`).toBeLessThanOrEqual(3);
+    // The size clone and the placement read each restyle the card. An inherited
+    // value (pointer-events, a custom property) changed on the card after that
+    // read restyles every row a third time.
+    expect(passes.length, `recalcs: ${counts.join(',')}, card ${size}`).toBeLessThanOrEqual(2);
   });
 
   test('Escape restyles the card once, for its fading copy', async ({ page }) => {

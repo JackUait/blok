@@ -142,6 +142,13 @@ export class PopoverInline extends PopoverDesktop {
       this.nodes.popoverContainer.style.boxShadow = 'var(--blok-inline-toolbar-shadow)';
     }
 
+    // The values show() writes when the card is not flipped. Both inherit to
+    // every row, so a change after show()'s placement read restyles the card
+    // again. top-0 pins the card and '0px' equals the base '0', so the
+    // placement read does not move.
+    this.nodes.popover.style.setProperty(CSSVariables.PopoverTop, '0px');
+    this.nodes.popover.style.setProperty(CSSVariables.PopoverLeft, '0px');
+
     // Keep configured tool order while allowing narrow screens to wrap.
     if (this.nodes.items) {
       this.nodes.items.className = twMerge(css.items, cssInline.items);
@@ -231,6 +238,10 @@ export class PopoverInline extends PopoverDesktop {
    * Open popover
    */
   public override show(): void {
+    // pointer-events inherits, so flipping it after show()'s placement read
+    // restyles every row again. It does not change layout, and nothing hit
+    // tests the card before show() returns.
+    this.nodes.popoverContainer?.classList.replace('pointer-events-none', 'pointer-events-auto');
     super.show();
 
     // Apply inline opened styles to root

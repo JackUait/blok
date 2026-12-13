@@ -98,6 +98,8 @@ export const saveListItem = (
     text,
     style: data.style,
     ...listItemSavedFlags(data.style, data.checked, data.start),
+    ...(data.textColor ? { textColor: data.textColor } : {}),
+    ...(data.backgroundColor ? { backgroundColor: data.backgroundColor } : {}),
   };
 
   const effectiveDepth = depth ?? data.depth ?? 0;

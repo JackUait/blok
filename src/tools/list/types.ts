@@ -3,6 +3,7 @@
  */
 
 import type { BlockToolData } from '../../../types';
+import type { BlockColorData } from '../../components/shared/block-color';
 
 /**
  * List item styles
@@ -12,7 +13,7 @@ export type ListItemStyle = 'unordered' | 'ordered' | 'checklist';
 /**
  * Tool's input and output data format
  */
-export interface ListItemData extends BlockToolData {
+export interface ListItemData extends BlockToolData, BlockColorData {
   /** Item text content (can include HTML) */
   text: string;
   /** List style: unordered, ordered, or checklist */

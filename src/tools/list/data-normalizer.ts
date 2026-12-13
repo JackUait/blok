@@ -173,6 +173,8 @@ export const normalizeListItemData = (
       checked,
       depth,
       ...(start !== undefined ? { start } : {}),
+      ...(typeof data.textColor === 'string' ? { textColor: data.textColor } : {}),
+      ...(typeof data.backgroundColor === 'string' ? { backgroundColor: data.backgroundColor } : {}),
     };
   }
 

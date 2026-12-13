@@ -308,13 +308,16 @@ export const SPECIMENS: Specimen[] = [
   },
   {
     title: 'Fills hug the line',
-    text: 'A background color reaches 2 past the text line on every side, with a 3 corner. It never moves a gap: two filled lines stay two plates.',
+    text: 'A background color reaches 2 past the text line on every side, with a 3 corner. It never moves a gap: two filled lines stay two plates. A list item\'s fill covers its marker or checkbox.',
     blocks: [
       p('f1', 'A plain line above.'),
       { id: 'f2', type: 'paragraph', data: { text: 'A filled paragraph.', backgroundColor: 'yellow' } },
       { id: 'f3', type: 'paragraph', data: { text: 'And the one under it.', backgroundColor: 'yellow' } },
       { id: 'f4', type: 'header', data: { text: 'A filled heading', level: 1, backgroundColor: 'blue' } },
       { id: 'f5', type: 'toggle', data: { text: 'A filled toggle', backgroundColor: 'green' } },
+      { id: 'f7', type: 'list', data: { text: 'A filled bullet', style: 'unordered', backgroundColor: 'purple' } },
+      { id: 'f8', type: 'list', data: { text: 'A filled numbered item', style: 'ordered', backgroundColor: 'purple' } },
+      { id: 'f9', type: 'list', data: { text: 'A filled to-do', style: 'checklist', checked: false, backgroundColor: 'purple' } },
       p('f6', 'A plain line below.'),
     ],
   },

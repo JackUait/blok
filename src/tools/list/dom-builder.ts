@@ -6,6 +6,7 @@
  */
 
 import { DATA_ATTR } from '../../components/constants';
+import { applyBlockColor } from '../../components/shared/block-color';
 import { getPlaceholderClasses } from '../../components/utils/placeholder';
 import { twMerge } from '../../components/utils/tw';
 
@@ -168,12 +169,26 @@ export const buildListItem = (context: DOMBuilderContext): BuildResult => {
     ? itemContent.querySelector<HTMLElement>(`[data-blok-testid="${LIST_TEST_IDS.checklistContent}"]`)
     : itemContent.querySelector<HTMLElement>(`[data-blok-testid="${LIST_TEST_IDS.contentContainer}"]`);
 
+  applyListItemColor(itemContent, contentElement ?? itemContent, data);
+
   return {
     wrapper,
     contentElement: contentElement ?? itemContent,
     markerElement,
     checkboxElement,
   };
+};
+
+/**
+ * Text color on the text; the fill on the row, so it covers the marker or checkbox as in Notion.
+ * The text color stays off the row: clearing it there would wipe the itemColor config.
+ *
+ * @param row - the item's role="listitem" row
+ * @param content - the item's text element
+ * @param data - the item's data
+ */
+export const applyListItemColor = (row: HTMLElement, content: HTMLElement, data: ListItemData): void => {
+  applyBlockColor(content, data, { shape: 'line', fill: row });
 };
 
 /**

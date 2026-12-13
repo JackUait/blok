@@ -1,5 +1,5 @@
 import type { BlockToolDescription } from '../../../types/tools/tool-description';
-import { RICH_TEXT_GUIDANCE } from './paragraph';
+import { COLOR_PRESET_NAMES, RICH_TEXT_GUIDANCE } from './paragraph';
 import { richText } from './rich-text';
 
 export const LIST_DATA = {
@@ -13,6 +13,8 @@ export const LIST_DATA = {
     checked: { type: 'boolean', description: 'Checklist state. Only emitted for style "checklist".' },
     start: { type: 'integer', description: 'Starting number of an ordered run. Omitted when 1.' },
     depth: { type: 'integer', minimum: 1, description: 'Nesting level. Omitted at root.' },
+    textColor: { type: 'string', description: 'Text color preset name, e.g. "red".' },
+    backgroundColor: { type: 'string', description: 'Background color preset name.' },
   },
 };
 
@@ -30,7 +32,7 @@ export const describeList = (config: Record<string, unknown> = {}): BlockToolDes
 
   return {
     summary: 'One list item. A list is a run of sibling list blocks.',
-    guidance: `${RICH_TEXT_GUIDANCE} Insert one list block per item. Nest an item by inserting it as a child of the item above. For rendered, structurally nested items, depth is derived from nesting on save. Set start only on the first item of an ordered run.`,
+    guidance: `${RICH_TEXT_GUIDANCE} Insert one list block per item. Nest an item by inserting it as a child of the item above. For rendered, structurally nested items, depth is derived from nesting on save. Set start only on the first item of an ordered run. textColor and backgroundColor take a preset name: ${COLOR_PRESET_NAMES}.`,
     data: styles.length === 0
       ? LIST_DATA
       : { ...LIST_DATA, properties: { ...LIST_DATA.properties, style: { type: 'string', enum: styles } } },

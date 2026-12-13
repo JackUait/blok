@@ -96,6 +96,16 @@ describe('Spacing page', () => {
       && filled.blocks[index - 1].data.backgroundColor !== undefined)).toBe(true);
   });
 
+  it('shows a filled bullet, numbered item and to-do, so the page shows a list fill covers its marker', () => {
+    const filled = SPECIMENS.find((specimen) => specimen.title === 'Fills hug the line');
+    const styles = filled?.blocks
+      .filter((block) => block.type === 'list' && typeof block.data.backgroundColor === 'string')
+      .map((block) => block.data.style) ?? [];
+
+    expect(styles).toEqual(expect.arrayContaining(['unordered', 'ordered', 'checklist']));
+    expect(filled?.text).toContain('marker');
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

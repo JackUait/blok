@@ -153,7 +153,13 @@ describe('List Tool - i18n', () => {
 
   describe('block menu', () => {
     it('has no style rows: a style change goes through Turn into', () => {
-      expect('renderSettings' in new List(createListOptions({}))).toBe(false);
+      const list = new List(createListOptions({}));
+
+      list.render();
+      const settings = list.renderSettings();
+      const names = (Array.isArray(settings) ? settings : [settings]).map((item) => ('name' in item ? item.name : undefined));
+
+      expect(names).toEqual(['block-color']);
     });
   });
 

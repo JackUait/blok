@@ -53,6 +53,8 @@
     "backgroundColor": false
   },
   "list": {
+    "textColor": false,
+    "backgroundColor": false,
     "text": {
       "br": true,
       "strong": {},

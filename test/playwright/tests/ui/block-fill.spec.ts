@@ -25,6 +25,14 @@ const blockOf = (kind: Kind, id: string, backgroundColor?: string): Record<strin
 
 const RUN: Kind[] = ['p', 'h1', 'p', 'tg', 'p', 'th', 'p'];
 
+const LIST_KINDS: Array<[string, 'unordered' | 'ordered' | 'checklist']> = [['bullet', 'unordered'], ['number', 'ordered'], ['todo', 'checklist']];
+
+const listOf = (id: string, style: string, backgroundColor?: string): Record<string, unknown> => ({
+  id,
+  type: 'list',
+  data: { text: 'A short item', style, ...(style === 'checklist' ? { checked: false } : {}), ...(backgroundColor === undefined ? {} : { backgroundColor }) },
+});
+
 const boot = async (page: Page, blocks: Array<Record<string, unknown>>): Promise<void> => {
   await gotoTestPage(page);
   await page.evaluate(async ({ list, vivid }) => {
@@ -62,6 +70,8 @@ interface Line {
   /** The block's content box, the edges a paragraph's fill keeps. */
   blockLeft: number;
   blockRight: number;
+  /** A list item's marker or checkbox box. */
+  markerLeft: number;
 }
 
 /**
@@ -76,7 +86,7 @@ const lineOf = (page: Page, id: string): Promise<Line> => page.evaluate((blockId
     const box = sample.getBoundingClientRect();
     const y = window.scrollY;
 
-    return { top: box.top + 2 + y, bottom: box.bottom - 2 + y, glyphTop: 0, glyphBottom: 0, textLeft: box.left + 2, columnRight: box.right - 2, blockLeft: box.left, blockRight: box.right };
+    return { top: box.top + 2 + y, bottom: box.bottom - 2 + y, glyphTop: 0, glyphBottom: 0, textLeft: box.left + 2, columnRight: box.right - 2, blockLeft: box.left, blockRight: box.right, markerLeft: Number.NaN };
   }
   const holder = document.querySelector(`[data-blok-element][data-blok-id="${blockId}"]`);
   const editable = holder?.querySelector('[contenteditable="true"]');
@@ -92,6 +102,7 @@ const lineOf = (page: Page, id: string): Promise<Line> => page.evaluate((blockId
   const style = getComputedStyle(editable);
   const box = editable.getBoundingClientRect();
   const block = content.getBoundingClientRect();
+  const marker = holder?.querySelector('[data-list-marker], [role="listitem"] > input[type="checkbox"]');
   // One line, so the content box is the line box. Glyph-box centring would assume equal ascent and descent.
   const top = box.top + parseFloat(style.borderTopWidth) + parseFloat(style.paddingTop);
   const y = window.scrollY;
@@ -105,6 +116,7 @@ const lineOf = (page: Page, id: string): Promise<Line> => page.evaluate((blockId
     columnRight: box.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
     blockLeft: block.left,
     blockRight: block.right,
+    markerLeft: marker?.getBoundingClientRect().left ?? Number.NaN,
   };
 }, id);
 
@@ -163,7 +175,7 @@ const fillAround = async (page: Page, line: Line): Promise<Fill> => {
     const scanX = Math.floor(l.blockRight - 20);
     const topPx = walk(scanX, midY, 0, -1);
     const bottomPx = walk(scanX, midY, 0, 1);
-    const leftPx = walk(Math.floor(l.blockLeft) + 1, rowY, -1, 0);
+    const leftPx = walk(Math.floor(Number.isNaN(l.markerLeft) ? l.blockLeft : l.markerLeft) + 1, rowY, -1, 0);
     const rightPx = walk(scanX, rowY, 1, 0);
     const top = topPx + 1 - cover(scanX, topPx);
     const bottom = bottomPx + cover(scanX, bottomPx);
@@ -262,6 +274,10 @@ test.describe('block background fill', () => {
       blockOf('p', 'filled', 'blue'),
       blockOf('h1', 'plain-h1'),
       blockOf('h1', 'filled-h1', 'blue'),
+      listOf('plain-li', 'unordered'),
+      listOf('filled-li', 'unordered', 'blue'),
+      listOf('plain-todo', 'checklist'),
+      listOf('filled-todo', 'checklist', 'blue'),
     ]);
     const plusOffset = async (id: string): Promise<number> => {
       await page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`).hover();
@@ -283,6 +299,79 @@ test.describe('block background fill', () => {
 
     expectNear(await plusOffset('filled'), await plusOffset('plain'), 'paragraph', 0.6);
     expectNear(await plusOffset('filled-h1'), await plusOffset('plain-h1'), 'heading 1', 0.6);
+    expectNear(await plusOffset('filled-li'), await plusOffset('plain-li'), 'bullet', 0.6);
+    expectNear(await plusOffset('filled-todo'), await plusOffset('plain-todo'), 'to-do', 0.6);
+  });
+
+  test('a list item\'s fill covers its marker: 2px left of the marker, the paragraph\'s right edge, 2px above and below the line, 3px corners', async ({ page }) => {
+    await boot(page, [
+      { id: 'plain', type: 'paragraph', data: { text: 'A plain line.' } },
+      ...LIST_KINDS.map(([id, style]) => listOf(id, style, 'blue')),
+      { id: 'parent', type: 'list', data: { text: 'A parent item', style: 'unordered' }, content: ['child'] },
+      { id: 'child', type: 'list', data: { text: 'A nested item', style: 'unordered', backgroundColor: 'blue' }, parent: 'parent' },
+    ]);
+    const three = await fillAround(page, await lineOf(page, '3'));
+    const four = await fillAround(page, await lineOf(page, '4'));
+    const isThree = (radius: number): boolean => Math.abs(radius - three.topLeftRadius) < Math.abs(radius - four.topLeftRadius);
+    const pageTextEdge = (await lineOf(page, 'plain')).textLeft;
+
+    for (const id of [...LIST_KINDS.map(([kind]) => kind), 'child']) {
+      const line = await lineOf(page, id);
+      const fill = await fillAround(page, line);
+
+      expectNear(fill.left, line.markerLeft - 2, `${id} left of the marker`);
+      // The paragraph's right edge, as Notion's. Blok's list text column runs to that edge, 2px past Notion's.
+      expectNear(fill.right, line.blockRight, `${id} right`);
+      expectNear(line.top - fill.top, 2, `${id} above`);
+      expectNear(fill.bottom - line.bottom, 2, `${id} below`);
+      expectNear(fill.bottom - fill.top, 28, `${id} height`);
+      // The checkbox sits inside the top-left reading square, so that corner is read from the style below.
+      const topLeft = id === 'todo' ? three.topLeftRadius : fill.topLeftRadius;
+
+      expect(isThree(topLeft), `${id} top-left corner reads ${topLeft.toFixed(2)}; 3px reads ${three.topLeftRadius.toFixed(2)}`).toBe(true);
+      expect(isThree(fill.bottomRightRadius), `${id} bottom-right corner reads ${fill.bottomRightRadius.toFixed(2)}`).toBe(true);
+    }
+    await expect(page.locator('[data-blok-id="todo"] [role="listitem"]')).toHaveCSS('border-top-left-radius', '3px');
+    for (const [id] of LIST_KINDS) {
+      // A top-level marker starts on the page's text edge, so the fill starts 2px left of it.
+      expectNear((await lineOf(page, id)).markerLeft, pageTextEdge, `${id} marker on the text edge`);
+    }
+    const parent = await lineOf(page, 'parent');
+    const child = await lineOf(page, 'child');
+
+    expect(child.markerLeft - parent.markerLeft, 'the nested fill moves in with its level').toBeGreaterThan(20);
+  });
+
+  test('a filled list item moves nothing: row gaps match an unfilled run and two filled items are two plates', async ({ page }) => {
+    await boot(page, [
+      ...LIST_KINDS.map(([id, style]) => listOf(`u-${id}`, style)),
+      { id: 'sep', type: 'paragraph', data: { text: 'Between the runs.' } },
+      ...LIST_KINDS.map(([id, style]) => listOf(id, style, 'blue')),
+    ]);
+
+    for (const [id] of LIST_KINDS) {
+      const plain = await lineOf(page, `u-${id}`);
+      const filled = await lineOf(page, id);
+
+      expect(filled.textLeft, `${id} text start`).toBeCloseTo(plain.textLeft, 2);
+      expect(filled.columnRight, `${id} text column`).toBeCloseTo(plain.columnRight, 2);
+    }
+    for (let index = 1; index < LIST_KINDS.length; index++) {
+      const [above] = LIST_KINDS[index - 1];
+      const [id] = LIST_KINDS[index];
+      const filled = await lineOf(page, id);
+      const plainGap = (await lineOf(page, `u-${id}`)).top - (await lineOf(page, `u-${above}`)).bottom;
+      const filledGap = filled.top - (await lineOf(page, above)).bottom;
+
+      expect(filledGap, `${above}>${id} filled rows`).toBeCloseTo(plainGap, 2);
+
+      const upper = await fillAround(page, await lineOf(page, above));
+      const lower = await fillAround(page, filled);
+
+      // Each fill reaches 2px past its line, so the plates keep the line gap less 4.
+      expectNear(lower.top - upper.bottom, plainGap - 4, `${above}>${id} plates apart`);
+      expect(lower.top - upper.bottom, `${above}>${id} two plates`).toBeGreaterThan(1);
+    }
   });
 
   test('a marked word is filled 1px past its letters, rounded, and moves nothing', async ({ page }) => {

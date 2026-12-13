@@ -41,6 +41,7 @@ export const headerSanitize = (): SanitizerConfig => {
 
 /** Inline marks must survive save and conversion. */
 export const listSanitize = (): ToolSanitizerConfig => ({
+  ...BLOCK_COLOR_SANITIZE,
   text: {
     ...INLINE_TEXT_SANITIZE,
   },

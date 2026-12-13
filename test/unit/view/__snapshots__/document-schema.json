@@ -1502,6 +1502,14 @@
           "type": "integer",
           "minimum": 1,
           "description": "Nesting level. Omitted at root."
+        },
+        "textColor": {
+          "type": "string",
+          "description": "Text color preset name, e.g. \"red\"."
+        },
+        "backgroundColor": {
+          "type": "string",
+          "description": "Background color preset name."
         }
       }
     },

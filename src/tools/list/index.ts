@@ -1,5 +1,6 @@
 import type {
   API,
+  BlockAPI,
   BlockTool,
   BlockToolConstructorOptions,
   PasteEvent,
@@ -8,6 +9,8 @@ import type {
   ToolSanitizerConfig,
   PasteConfig,
 } from '../../../types';
+import type { MenuConfig } from '../../../types/tools';
+import { buildBlockColorTunes } from '../../components/shared/block-color';
 import { describeList } from '../../shared/tool-descriptions/list';
 import type { MoveEvent } from '../../../types/tools/hook-events';
 import { setupPlaceholder } from '../../components/utils/placeholder';
@@ -21,7 +24,7 @@ import {
 } from './block-operations';
 import { PLACEHOLDER_KEY, TOOL_NAME } from './constants';
 import { getContentOffset } from './content-offset';
-import { applyChecklistCheckedState } from './dom-builder';
+import { applyChecklistCheckedState, applyListItemColor } from './dom-builder';
 import { parseHTML } from './content-operations';
 import { normalizeListItemData } from './data-normalizer';
 import { ListDepthValidator } from './depth-validator';
@@ -88,6 +91,7 @@ export class ListItem implements BlockTool {
   private placedParentId: string | null = null;
 
   private blockId?: string;
+  private block?: BlockAPI;
 
   constructor({ data, config, api, readOnly, block }: BlockToolConstructorOptions<ListItemData, ListItemConfig>) {
     this.api = api;
@@ -102,6 +106,7 @@ export class ListItem implements BlockTool {
 
     if (block) {
       this.blockId = block.id;
+      this.block = block;
     }
   }
 
@@ -770,7 +775,32 @@ export class ListItem implements BlockTool {
     );
 
     this._data = result.newData;
+    if (result.inPlace) {
+      this.paintColor();
+    }
+
     return result.inPlace;
+  }
+
+  private paintColor(): void {
+    const content = this.getContentElement();
+    const row = this._element?.querySelector<HTMLElement>('[role="listitem"]');
+
+    if (content && row) {
+      applyListItemColor(row, content, this._data);
+    }
+  }
+
+  public renderSettings(): MenuConfig {
+    return buildBlockColorTunes({
+      data: this._data,
+      i18n: this.api.i18n,
+      onPick: (field, value): void => {
+        this._data[field] = value;
+        this.paintColor();
+        this.block?.dispatchChange();
+      },
+    });
   }
 
   public merge(data: ListItemData): void {

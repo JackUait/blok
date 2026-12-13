@@ -397,6 +397,23 @@ describe('attachControls', () => {
       });
     });
 
+    it('leaves the time readout alone when a time update shows the same time', () => {
+      const media = makeMedia();
+      const h = attachControls({ media, figure: document.createElement('figure'), data: { url: 'u' } });
+      const watcher = new MutationObserver(() => undefined);
+
+      media.currentTime = 100;
+      media.dispatchEvent(new Event('timeupdate'));
+      watcher.observe(h.element, { subtree: true, childList: true, characterData: true, attributeFilter: [ 'aria-valuetext' ] });
+      media.currentTime = 100.2;
+      media.dispatchEvent(new Event('timeupdate'));
+
+      expect(watcher.takeRecords()).toEqual([]);
+      expect(seekOf(h.element).getAttribute('aria-valuetext')).toBe('01:40 / 03:20');
+      watcher.disconnect();
+      h.destroy();
+    });
+
     it('stays at the start and does not seek while the track has no length', () => {
       const media = makeMedia();
 

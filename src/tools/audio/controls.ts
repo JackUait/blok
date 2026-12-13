@@ -135,8 +135,11 @@ export function attachControls({
   timeEl.setAttribute('data-role', 'audio-time');
   timeEl.textContent = '0:00 / 0:00';
 
+  // Same text is no change; a write would still swap the text node and wake every DOM observer.
   const renderTime = (): void => {
-    timeEl.textContent = `${formatTime(media.currentTime)} / ${formatTime(media.duration)}`;
+    const text = `${formatTime(media.currentTime)} / ${formatTime(media.duration)}`;
+
+    if (timeEl.textContent !== text) timeEl.textContent = text;
   };
 
   // ----- seek -----
@@ -165,7 +168,9 @@ export function attachControls({
 
   const syncSeek = (): void => {
     placeSeek();
-    seekInput.setAttribute('aria-valuetext', timeEl.textContent ?? '');
+    const text = timeEl.textContent ?? '';
+
+    if (seekInput.getAttribute('aria-valuetext') !== text) seekInput.setAttribute('aria-valuetext', text);
   };
 
   // `timeupdate` fires only a few times a second, so the thumb follows the

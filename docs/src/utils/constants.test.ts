@@ -18,6 +18,10 @@ describe('constants', () => {
     });
 
     // The page keeps its /demo address; the menu calls it the editor.
+    it('orders the top bar tabs Docs, Editor, Articles, Migration, Changelog', () => {
+      expect(NAV_LINKS.map((link) => link.label)).toEqual(['Docs', 'Editor', 'Articles', 'Migration', 'Changelog']);
+    });
+
     it('should have an Editor link to the demo page', () => {
       const editorLink = NAV_LINKS.find((link) => link.label === 'Editor');
       expect(editorLink).toBeDefined();

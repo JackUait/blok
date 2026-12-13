@@ -60,14 +60,27 @@ describe('Hero', () => {
   });
 
   describe('tab', () => {
-    it('links to the changelog and shows the current minor version', () => {
+    it('links to the latest changelog and shows the full version of this build at first', () => {
+      vi.spyOn(globalThis, 'fetch').mockImplementation(() => new Promise(() => undefined));
       renderHero();
 
       const tab = within(tile()).getByRole('link', { name: /see what is new/i });
-      const [major, minor] = rootPkg.version.split('.');
 
       expect(tab).toHaveAttribute('href', '/changelog/');
-      expect(tab.querySelector('b')).toHaveTextContent(new RegExp(`^${major}\\.${minor}$`));
+      expect(tab.querySelector('b')).toHaveTextContent(new RegExp(`^${rootPkg.version.replace(/\./g, '\\.')}$`));
+    });
+
+    // An archived 3.x page must still name the newest release, so the site's manifest has the last word.
+    it('shows the latest release named by the site manifest', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ latest: '9.9', latestRelease: '9.9.1', versions: [{ id: '9.9', label: '9.9', path: '/' }] }),
+      } as Response);
+      renderHero();
+
+      const tab = within(tile()).getByRole('link', { name: /see what is new/i });
+
+      await waitFor(() => expect(tab.querySelector('b')).toHaveTextContent(/^9\.9\.1$/));
     });
 
     it('is shown at once, with no wait and no slide', () => {

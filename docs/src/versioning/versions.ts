@@ -10,6 +10,8 @@ export interface DocsVersion {
 
 export interface VersionsManifest {
   latest: string;
+  /** The newest release as x.y.z. Missing from manifests written before it existed. */
+  latestRelease?: string;
   versions: DocsVersion[];
 }
 
@@ -35,7 +37,8 @@ export const parseVersionsManifest = (json: unknown): VersionsManifest | null =>
   const record = json as Record<string, unknown>;
   if (typeof record.latest !== 'string' || !Array.isArray(record.versions)) return null;
   if (!record.versions.every(isVersion)) return null;
-  return { latest: record.latest, versions: record.versions };
+  const latestRelease = typeof record.latestRelease === 'string' && /^\d+\.\d+\.\d+$/.test(record.latestRelease) ? record.latestRelease : undefined;
+  return latestRelease ? { latest: record.latest, latestRelease, versions: record.versions } : { latest: record.latest, versions: record.versions };
 };
 
 const trimSlash = (path: string): string => (path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path);

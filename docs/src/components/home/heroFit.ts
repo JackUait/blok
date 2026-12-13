@@ -8,6 +8,3 @@ export const heroScale = (lineWidths: readonly number[], fontSize: number): numb
   if (widest <= 0 || fontSize <= 0) return null;
   return Math.floor((fontSize / widest) * 10000) / 10000;
 };
-
-/** "3.0.2" → "3.0". */
-export const minorVersion = (version: string): string => version.split('.').slice(0, 2).join('.');

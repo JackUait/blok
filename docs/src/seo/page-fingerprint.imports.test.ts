@@ -24,6 +24,7 @@ const SHARED: Record<string, string> = {
   'docs/src/utils/': 'shared helpers and constants',
   'docs/src/i18n/': 'catalogues, fingerprinted per namespace',
   'docs/src/types/': 'types only',
+  'docs/src/versioning/': 'version picker, banner and the versions.json reader; no page copy',
   'docs/src/assets/': 'images; a page is dated by its text',
   'package.json': 'only the version is read, and it is normalised out',
   'CHANGELOG.md': 'the changelog is dated by its newest release heading instead',

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { heroScale, minorVersion } from './heroFit';
+import { heroScale } from './heroFit';
 
 describe('heroScale', () => {
   it('lets the widest line decide the size', () => {
@@ -15,12 +15,5 @@ describe('heroScale', () => {
     expect(heroScale([], 55)).toBeNull();
     expect(heroScale([0, 0], 55)).toBeNull();
     expect(heroScale([500], 0)).toBeNull();
-  });
-});
-
-describe('minorVersion', () => {
-  it('keeps the major and minor parts of a package version', () => {
-    expect(minorVersion('3.0.2')).toBe('3.0');
-    expect(minorVersion('12.4.0-beta.1')).toBe('12.4');
   });
 });

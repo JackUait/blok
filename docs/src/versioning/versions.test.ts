@@ -52,6 +52,11 @@ describe('parseVersionsManifest', () => {
     expect(parseVersionsManifest(json)).toEqual(json);
   });
 
+  it('keeps the latest release number when it is a plain x.y.z', () => {
+    expect(parseVersionsManifest({ latest: '1.15', latestRelease: '1.15.2', versions: [root] })?.latestRelease).toBe('1.15.2');
+    expect(parseVersionsManifest({ latest: '1.15', latestRelease: '<b>', versions: [root] })?.latestRelease).toBeUndefined();
+  });
+
   it('rejects anything malformed instead of throwing', () => {
     expect(parseVersionsManifest(null)).toBeNull();
     expect(parseVersionsManifest({ latest: '1.15' })).toBeNull();

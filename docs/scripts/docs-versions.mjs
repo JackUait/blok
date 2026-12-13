@@ -27,6 +27,8 @@ export const selectSnapshots = (tags, { oldest = '1.7' } = {}) => {
 
 export const buildVersionsManifest = ({ root, archives }) => ({
   latest: root.minor,
+  // The full number of the newest release; the 3.0+ hero tab shows it on every version.
+  latestRelease: root.tag.replace(/^v/, ''),
   versions: [
     { id: root.minor, label: root.minor, path: '/' },
     ...archives.map(({ minor }) => ({ id: minor, label: minor, path: `/v/${minor}/` })),

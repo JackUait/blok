@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from '../common/Link';
 import { CopyKey } from '../common/CopyKey';
 import { useI18n } from '../../contexts/I18nContext';
 import { BLOK_VERSION } from '../../utils/constants';
 import { ToyBox } from './blocks/ToyBox';
-import { heroScale, minorVersion } from './heroFit';
+import { heroScale } from './heroFit';
+import { VERSIONS_URL, parseVersionsManifest } from '../../versioning/versions';
 
 export const INSTALL_COMMAND = 'yarn add @bloklabs/core';
 
@@ -35,16 +36,33 @@ const GitHubIcon = () => (
   </svg>
 );
 
-/** The yellow tab hanging from the tile's top edge. */
+/** The yellow tab hanging from the tile's top edge. It always names the newest release. */
 const VersionTab: React.FC = () => {
   const { t } = useI18n();
+  // This build's version first: on the root it is already the newest, so nothing changes.
+  const [version, setVersion] = useState(BLOK_VERSION);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch(VERSIONS_URL)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((json) => {
+        const latest = parseVersionsManifest(json)?.latestRelease;
+        if (!cancelled && latest) setVersion(latest);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
-    <Link to="/changelog" className="eyebrow tab">
-      <b>{minorVersion(BLOK_VERSION)}</b>
+    // A plain <a> to the root: an archived version's own changelog is not what is new.
+    <a href="/changelog/" className="eyebrow tab">
+      <b>{version}</b>
       {t('home.hero.tab')}
       <ChevronIcon />
-    </Link>
+    </a>
   );
 };
 

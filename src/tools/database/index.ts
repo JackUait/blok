@@ -9338,7 +9338,8 @@ export class DatabaseTool implements BlockTool {
   /** `picked`: the row pick at the gesture, for a menu that clears it before it calls here. */
   private deleteTableRows(rowIds: string[], picked = this.currentPick()): void {
     if (this.readOnly) return;
-    if (this.stepPickTimer === null) this.noteStepPick(picked);
+    // An empty pick is never read back: undo then picks the rows it restores.
+    if (this.stepPickTimer === null && picked.length > 0) this.noteStepPick(picked);
     for (const rowId of rowIds) {
       if (this.cardDrawer?.openRowId === rowId) {
         this.cardDrawer.close();

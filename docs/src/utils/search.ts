@@ -237,7 +237,7 @@ export const buildSearchIndex = (): SearchIndexItem[] => {
     },
     {
       id: 'demo',
-      title: 'Demo',
+      title: 'Editor',
       description: 'Try the Blok editor',
       category: 'page',
       module: 'Page',

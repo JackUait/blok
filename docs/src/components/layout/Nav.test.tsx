@@ -199,7 +199,7 @@ describe('Nav', () => {
     );
 
     expect(screen.getByText('Docs')).toBeInTheDocument();
-    expect(screen.getByText('Demo')).toBeInTheDocument();
+    expect(screen.getByText('Editor')).toBeInTheDocument();
     expect(screen.getByText('Migration')).toBeInTheDocument();
   });
 

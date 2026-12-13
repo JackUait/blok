@@ -17,10 +17,12 @@ describe('constants', () => {
       expect(docsLink?.href).toBe('/docs');
     });
 
-    it('should have a Demo link', () => {
-      const demoLink = NAV_LINKS.find((link) => link.label === 'Demo');
-      expect(demoLink).toBeDefined();
-      expect(demoLink?.href).toBe('/demo');
+    // The page keeps its /demo address; the menu calls it the editor.
+    it('should have an Editor link to the demo page', () => {
+      const editorLink = NAV_LINKS.find((link) => link.label === 'Editor');
+      expect(editorLink).toBeDefined();
+      expect(editorLink?.href).toBe('/demo');
+      expect(NAV_LINKS.some((link) => link.label === 'Demo')).toBe(false);
     });
 
     it('should have a Migration link', () => {

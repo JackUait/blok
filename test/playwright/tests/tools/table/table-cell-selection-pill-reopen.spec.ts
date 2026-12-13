@@ -280,7 +280,7 @@ test.describe('Pill popover reopens for different cell', () => {
     await expect(page.locator('[data-blok-table-selection-pill]')).toBeAttached();
     await openPillPopover(page);
 
-    const colorItem = page.getByText('Color');
+    const colorItem = page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color');
 
     await expect(colorItem).toBeVisible();
 
@@ -313,7 +313,7 @@ test.describe('Pill popover reopens for different cell', () => {
     await expect(page.locator('[data-blok-table-selection-pill]')).toBeAttached();
     await openPillPopover(page);
 
-    const colorItem = page.getByText('Color');
+    const colorItem = page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color');
 
     await expect(colorItem).toBeVisible();
 
@@ -380,7 +380,7 @@ test.describe('Pill popover reopens for different cell', () => {
     await expect(page.locator('[data-blok-table-selection-pill]')).toBeAttached();
     await openPillPopover(page);
 
-    const colorItem = page.getByText('Color');
+    const colorItem = page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color');
 
     await expect(colorItem).toBeVisible();
 

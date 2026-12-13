@@ -187,7 +187,7 @@ const openPillPopover = async (page: Page): Promise<void> => {
  * Helper to hover over the Color item to trigger the nested color picker popover.
  */
 const hoverColorItem = async (page: Page): Promise<void> => {
-  const colorItem = page.getByText('Color');
+  const colorItem = page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color');
 
   await expect(colorItem).toBeVisible();
 
@@ -238,7 +238,7 @@ test.describe('Color Picker Keyboard Accessibility', () => {
 
     await expect(page.getByText('Clear contents')).toBeVisible();
     await expect(page.getByText('Clear')).toBeVisible();
-    await expect(page.getByText('Color')).toBeVisible();
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color')).toBeVisible();
 
     // 4. Hover over the 'Color' menu item to trigger the nested color picker popover
     await hoverColorItem(page);
@@ -258,7 +258,7 @@ test.describe('Color Picker Keyboard Accessibility', () => {
 
     // expect: The parent pill popover is also closed (entire tree closes on one Escape)
     await expect(page.getByText('Clear contents')).not.toBeVisible();
-    await expect(page.getByText('Color')).not.toBeVisible();
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color')).not.toBeVisible();
   });
 
   test('Click outside color picker while it is open clears selection and closes all popovers', async ({ page }) => {

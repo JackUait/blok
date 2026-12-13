@@ -411,6 +411,7 @@ test.describe('ui.block-tunes', () => {
       await openBlockTunesViaToolbar(page);
 
       const convertToOption = page
+        .locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')
         .getByTestId('popover-item')
         .filter({ hasText: 'Turn into' });
 
@@ -658,6 +659,7 @@ test.describe('ui.block-tunes', () => {
       await openBlockTunesViaToolbar(page);
 
       const convertToOption = page
+        .locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')
         .getByTestId('popover-item')
         .filter({ hasText: 'Turn into' });
 
@@ -743,6 +745,7 @@ test.describe('ui.block-tunes', () => {
       await openBlockTunesViaToolbar(page);
 
       const convertToOption = page
+        .locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')
         .getByTestId('popover-item')
         .filter({ hasText: 'Turn into' });
 
@@ -785,6 +788,7 @@ test.describe('ui.block-tunes', () => {
       await openBlockTunesViaToolbar(page);
 
       const convertToOption = page
+        .locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])')
         .getByTestId('popover-item')
         .filter({ hasText: 'Turn into' });
 

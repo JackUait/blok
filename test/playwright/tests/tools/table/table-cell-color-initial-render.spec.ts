@@ -156,7 +156,7 @@ const openColorPicker = async (page: Page): Promise<void> => {
   await expect(pill).toBeVisible();
   await pill.click();
 
-  const colorItem = page.getByText('Color');
+  const colorItem = page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color');
 
   await expect(colorItem).toBeVisible();
 

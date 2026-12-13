@@ -187,7 +187,7 @@ const openPillPopover = async (page: Page): Promise<void> => {
  * Helper to hover over the Color item to trigger the nested color picker popover.
  */
 const hoverColorItem = async (page: Page): Promise<void> => {
-  const colorItem = page.getByText('Color');
+  const colorItem = page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color');
 
   await expect(colorItem).toBeVisible();
 
@@ -256,7 +256,7 @@ test.describe('Color Picker Closing Behavior', () => {
 
     // expect: Both the pill popover and color picker nested popover are visible
     await expect(page.getByText('Clear contents')).toBeVisible();
-    await expect(page.getByText('Color')).toBeVisible();
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color')).toBeVisible();
 
     await hoverColorItem(page);
 
@@ -274,7 +274,7 @@ test.describe('Color Picker Closing Behavior', () => {
     await expect(colorPicker).not.toBeVisible();
 
     // expect: The parent pill popover is also closed (entire tree closes on one Escape)
-    await expect(page.getByText('Color')).not.toBeVisible();
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color')).not.toBeVisible();
     await expect(page.getByText('Clear contents')).not.toBeVisible();
   });
 
@@ -361,7 +361,7 @@ test.describe('Color Picker Closing Behavior', () => {
     // expect: Pill popover is open with Copy, Clear, Color visible
     await expect(page.getByText('Clear contents')).toBeVisible();
     await expect(page.getByText('Clear')).toBeVisible();
-    await expect(page.getByText('Color')).toBeVisible();
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color')).toBeVisible();
 
     // 2. Drag from cell (2,0) to cell (2,2) to create a new multi-cell selection
     await selectCells(page, 2, 0, 2, 2);

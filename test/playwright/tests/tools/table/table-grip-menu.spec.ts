@@ -158,7 +158,7 @@ test.describe('Table grip menu — color, duplicate, clear', () => {
     await createTable2x2(page);
     await openRowGripMenu(page, 0);
 
-    const colorItem = page.getByText('Color', { exact: true });
+    const colorItem = page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color', { exact: true });
 
     await expect(colorItem).toBeVisible();
     await colorItem.hover();

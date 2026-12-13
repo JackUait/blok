@@ -185,14 +185,14 @@ test.describe('"@" page menu', () => {
     await expect(page.getByTestId('page-picker-new-sub-page')).toBeVisible();
     await expect(page.locator('[data-blok-page-picker-section="link"]')).toHaveCount(0);
     await expect(page.locator('[data-blok-page-picker-section="new"]')).toHaveText('New page');
-    await expect(page.getByTestId('popover-nothing-found')).toBeHidden();
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByTestId('popover-nothing-found')).toBeHidden();
   });
 
   test('says Nothing found when New page is off and no page matches', async ({ page }) => {
     await createEditor(page, false);
     await typeInParagraph(page, '@zzqx');
 
-    await expect(page.getByTestId('popover-nothing-found')).toBeVisible();
+    await expect(page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByTestId('popover-nothing-found')).toBeVisible();
     await expect(page.getByTestId('page-picker-new-sub-page')).toHaveCount(0);
   });
 

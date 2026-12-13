@@ -365,7 +365,7 @@ test.describe('link field: recent links as a list', () => {
     expect(await options.evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
 
     // No native scrollbar lane beside the list: the popover draws its own thumb.
-    const thumb = page.locator('[data-blok-popover-scrollbar]').last();
+    const thumb = page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"]) [data-blok-popover-scrollbar]').last();
     const thumbAtTop = await thumb.evaluate((element) => element.style.transform);
 
     await expect(options).toHaveCSS('scrollbar-width', 'none');
@@ -420,7 +420,7 @@ test.describe('link field: recent links as a list', () => {
     expect(await box(input)).toEqual(before);
     expect(before.y + before.height).toBeLessThanOrEqual(listBox.y + 0.5);
     expect(await thumb.evaluate((element) => element.style.transform)).not.toBe(thumbAtTop);
-    expect(await page.getByTestId('popover-items').last().evaluate((items) => items.scrollTop)).toBe(0);
+    expect(await page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByTestId('popover-items').last().evaluate((items) => items.scrollTop)).toBe(0);
   });
 
   test('shows no scrollbar once a typed link replaces the long list', async ({ page }) => {
@@ -431,7 +431,7 @@ test.describe('link field: recent links as a list', () => {
     ]);
 
     const input = await openLinkField(page, 'target');
-    const thumb = page.locator('[data-blok-popover-scrollbar]').last();
+    const thumb = page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"]) [data-blok-popover-scrollbar]').last();
 
     await expect(thumb).toBeVisible();
 

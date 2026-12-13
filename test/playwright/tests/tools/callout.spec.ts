@@ -183,7 +183,7 @@ test('applies color from block settings menu', async ({ page }) => {
   const settingsBtn = page.getByTestId('settings-toggler');
   await expect(settingsBtn).toBeVisible();
   await settingsBtn.click();
-  await page.getByText('Color').click();
+  await page.locator('[data-blok-popover]:not([data-blok-testid="toolbox-popover"])').getByText('Color').click();
   await page.getByTestId('callout-color-swatch-background-color-blue').click();
   await expect(wrapper).toHaveCSS('background-color', /rgb/);
 });

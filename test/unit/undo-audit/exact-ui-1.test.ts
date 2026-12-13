@@ -10,12 +10,21 @@ import { ALL_TOOLS, bootExact, expectExactUndo, holderOf, P, settle, type Booted
  */
 
 interface Modules {
-  blockManager: { getBlockById: (id: string) => Block | undefined };
+  blockManager: { getBlockById: (id: string) => Block | undefined; currentBlock: Block | undefined };
   blockSettings: { open: (block: Block) => Promise<void>; close: () => void };
   blockSelection: { selectBlock: (block: Block) => void; clearSelection: () => void };
 }
 
 const mod = (b: Booted): Modules => b.editor.module as unknown as Modules;
+
+type Saved = Array<{ id: string; type: string; parent?: string; data: Record<string, unknown> }>;
+const savedOf = (snap: { saved: unknown }): Saved => snap.saved as Saved;
+const typeOf = (snap: { saved: unknown }, id: string): string | undefined => savedOf(snap).find(bl => bl.id === id)?.type;
+const dataOf = (snap: { saved: unknown }, id: string): Record<string, unknown> => savedOf(snap).find(bl => bl.id === id)?.data ?? {};
+const hasId = (snap: { saved: unknown }, id: string): boolean => savedOf(snap).some(bl => bl.id === id);
+/** Blocks whose rich text is exactly `text`. */
+const withText = (snap: { saved: unknown }, text: string): number =>
+  savedOf(snap).filter(bl => JSON.stringify(bl.data.text) === JSON.stringify([{ text }])).length;
 
 const blockOf = (b: Booted, id: string): Block => {
   const found = mod(b).blockManager.getBlockById(id);
@@ -32,6 +41,7 @@ const openMenu = async (b: Booted, id: string, selectAlso: string[] = []): Promi
     mod(b).blockSelection.clearSelection();
     [id, ...selectAlso].forEach(other => mod(b).blockSelection.selectBlock(blockOf(b, other)));
   }
+  mod(b).blockManager.currentBlock = blockOf(b, id);
   await mod(b).blockSettings.open(blockOf(b, id));
   await settle();
 };
@@ -221,6 +231,16 @@ class MultiItem {
 
 const MULTI_CONFIG = { tools: { ...ALL_TOOLS, multi: MultiItem } };
 
+const TURN_INTO_TYPE: Record<string, string> = {
+  'header-2': 'header',
+  'toggle-header-2': 'header',
+  quote: 'quote',
+  'bulleted-list': 'list',
+  code: 'code',
+  callout: 'callout',
+  toggle: 'toggle',
+};
+
 // Multi-block Delete (UI-13, UI-14, UI-15) is in exact-ui-1.spec.ts, driven by a real selection.
 describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () => {
   let booted: Booted | undefined;
@@ -257,7 +277,11 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
           await openRowPage(b);
         }
 
-        await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', 'header-2']));
+        const { before, after } = await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', 'header-2']));
+
+        expect(typeOf(after, 'c1')).toBe('header');
+        expect(dataOf(after, 'c1').level).toBe(2);
+        expect(typeOf(after, 'c2')).toBe(typeOf(before, 'c2'));
       });
     }
     for (const target of ['quote', 'bulleted-list', 'code', 'callout', 'toggle']) {
@@ -265,7 +289,10 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
         it(`UI-1 turn into ${target} (${c})`, async () => {
           const b = await boot(ctx(c));
 
-          await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', target]));
+          const { after } = await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', target]));
+
+          expect(typeOf(after, 'c1')).toBe(TURN_INTO_TYPE[target]);
+          expect(typeOf(after, 'c2')).toBe('paragraph');
         });
       }
     }
@@ -282,6 +309,7 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
 
         const { after } = await expectExactUndo(b, menuAction(b, 'hx', ['convert-to', 'toggle-header-2']));
 
+        expect(dataOf(after, 'hx').isToggleable).toBe(true);
         expect(JSON.stringify(after.saved)).toContain('"isToggleable":true');
       });
     }
@@ -292,20 +320,27 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
       it(`UI-3 two blocks to heading 2 (${c})`, async () => {
         const b = await boot(ctx(c, true));
 
-        await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', 'header-2'], ['c2']));
+        const { after } = await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', 'header-2'], ['c2']));
+
+        expect([typeOf(after, 'c1'), typeOf(after, 'c2'), typeOf(after, 'c3')]).toEqual(['header', 'header', 'paragraph']);
       });
     }
     // A cell's Turn into menu lists no heading (table-restrictions.ts).
     it('UI-3 two blocks to a bulleted list (table-cell)', async () => {
       const b = await boot(ctx('table-cell', true));
 
-      await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', 'bulleted-list'], ['c2']));
+      const { after } = await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', 'bulleted-list'], ['c2']));
+
+      expect([typeOf(after, 'c1'), typeOf(after, 'c2'), typeOf(after, 'c3')]).toEqual(['list', 'list', 'paragraph']);
     });
     for (const target of ['bulleted-list', 'toggle-header-2', 'quote']) {
       it(`UI-3 three blocks to ${target} (top)`, async () => {
         const b = await boot(ctx('top', true));
 
-        await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', target], ['c2', 'c3']));
+        const { after } = await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', target], ['c2', 'c3']));
+
+        expect(['c1', 'c2', 'c3'].map(id => typeOf(after, id))).toEqual(Array(3).fill(TURN_INTO_TYPE[target]));
+        expect(typeOf(after, 'out')).toBe('paragraph');
       });
     }
   });
@@ -317,6 +352,9 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
 
         const { after } = await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', 'multi'], ['c2', 'c3']));
 
+        expect(savedOf(after).filter(bl => bl.type === 'multi').map(bl => bl.data)).toEqual([
+          { items: [{ content: 'first' }, { content: 'second' }, { content: 'third' }] },
+        ]);
         expect(JSON.stringify(after.saved)).toContain('"type":"multi"');
       });
     }
@@ -332,6 +370,7 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
 
       const { after } = await expectExactUndo(b, menuAction(b, 'm', ['convert-to', 'paragraph']));
 
+      expect(['one', 'two', 'three'].map(text => withText(after, text))).toEqual([1, 1, 1]);
       expect(JSON.stringify(after.saved)).not.toContain('"type":"multi"');
     });
   });
@@ -343,6 +382,9 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
 
         const { after } = await expectExactUndo(b, menuAction(b, 'c1', ['convert-to', 'turn-into-columns'], ['c2']));
 
+        const columnOf = (id: string): string | undefined => typeOf(after, savedOf(after).find(bl => bl.id === id)?.parent ?? '');
+
+        expect([columnOf('c1'), columnOf('c2'), columnOf('out')]).toEqual(['column', 'column', undefined]);
         expect(JSON.stringify(after.saved)).toContain('"type":"column_list"');
       });
     }
@@ -353,7 +395,9 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
       it(`UI-7 duplicate (${c})`, async () => {
         const b = await boot(ctx(c));
 
-        await expectExactUndo(b, menuAction(b, 'c1', ['duplicate']));
+        const { after } = await expectExactUndo(b, menuAction(b, 'c1', ['duplicate']));
+
+        expect([withText(after, 'first'), withText(after, 'second')]).toEqual([2, 1]);
       });
     }
   });
@@ -367,7 +411,9 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
           P('k2', 'kid two', 'tg'),
         ]));
 
-        await expectExactUndo(b, menuAction(b, 'tg', ['duplicate']));
+        const { after } = await expectExactUndo(b, menuAction(b, 'tg', ['duplicate']));
+
+        expect([withText(after, 'Inner'), withText(after, 'kid one'), withText(after, 'kid two')]).toEqual([2, 2, 2]);
       });
     }
     it('UI-8 duplicate a list item with a flat-indent follower (top)', async () => {
@@ -377,7 +423,9 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
         OUT,
       ]);
 
-      await expectExactUndo(b, menuAction(b, 'L', ['duplicate']));
+      const { after } = await expectExactUndo(b, menuAction(b, 'L', ['duplicate']));
+
+      expect([withText(after, 'parent'), withText(after, 'outside')]).toEqual([2, 1]);
     });
   });
 
@@ -387,7 +435,9 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
         it(`UI-9 ${row} (${c})`, async () => {
           const b = await boot(place(c, databaseBlocks()));
 
-          await expectExactUndo(b, menuAction(b, 'db', ['duplicate', row]));
+          const { after } = await expectExactUndo(b, menuAction(b, 'db', ['duplicate', row]));
+
+          expect(savedOf(after).filter(bl => bl.type === 'database')).toHaveLength(2);
         });
       }
     }
@@ -398,7 +448,9 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
       it(`UI-10 duplicate two selected blocks (${c})`, async () => {
         const b = await boot(ctx(c));
 
-        await expectExactUndo(b, menuAction(b, 'c1', ['duplicate'], ['c2']));
+        const { after } = await expectExactUndo(b, menuAction(b, 'c1', ['duplicate'], ['c2']));
+
+        expect([withText(after, 'first'), withText(after, 'second'), withText(after, 'outside')]).toEqual([2, 2, 1]);
       });
     }
   });
@@ -408,7 +460,9 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
       it(`UI-11 delete (${c})`, async () => {
         const b = await boot(ctx(c));
 
-        await expectExactUndo(b, menuAction(b, 'c1', ['delete']));
+        const { after } = await expectExactUndo(b, menuAction(b, 'c1', ['delete']));
+
+        expect([hasId(after, 'c1'), hasId(after, 'out')]).toEqual([false, true]);
       });
     }
     for (const c of ['toggle', 'callout', 'column', 'table-cell']) {
@@ -420,7 +474,9 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
         }));
         const b = await boot(blocks);
 
-        await expectExactUndo(b, menuAction(b, 'c1', ['delete']));
+        const { after } = await expectExactUndo(b, menuAction(b, 'c1', ['delete']));
+
+        expect([hasId(after, 'c1'), hasId(after, 'out')]).toEqual([false, true]);
       });
     }
   });
@@ -435,6 +491,7 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
           await swatch('textColor', 'red');
         });
 
+        expect([dataOf(after, 'c1').textColor, dataOf(after, 'c2').textColor]).toEqual(['red', undefined]);
         expect(JSON.stringify(after.saved)).toContain('"textColor":"red"');
       });
     }
@@ -450,6 +507,7 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
           await swatch('backgroundColor', 'blue');
         });
 
+        expect([dataOf(after, 'c1').backgroundColor, dataOf(after, 'c2').backgroundColor]).toEqual(['blue', undefined]);
         expect(JSON.stringify(after.saved)).toContain('"backgroundColor":"blue"');
       });
     }
@@ -466,6 +524,8 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
           await swatch('textColor', 'default');
         });
 
+        expect(hasId(after, 'c1')).toBe(true);
+        expect(dataOf(after, 'c1').textColor).toBeUndefined();
         expect(JSON.stringify(after.saved)).not.toContain('"textColor":"red"');
       });
     }
@@ -476,10 +536,12 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
       it(`UI-24 heading text color (${c})`, async () => {
         const b = await boot(place(c, [{ id: 'hx', type: 'header', data: { text: 'Head', level: 2 } }]));
 
-        await expectExactUndo(b, async () => {
+        const { after } = await expectExactUndo(b, async () => {
           await openMenu(b, 'hx');
           await swatch('textColor', 'green');
         });
+
+        expect(dataOf(after, 'hx').textColor).toBe('green');
       });
     }
   });
@@ -492,10 +554,12 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
           P('k1', 'kid', 'tg'),
         ]));
 
-        await expectExactUndo(b, async () => {
+        const { after } = await expectExactUndo(b, async () => {
           await openMenu(b, 'tg');
           await swatch('backgroundColor', 'yellow');
         });
+
+        expect(dataOf(after, 'tg').backgroundColor).toBe('yellow');
       });
     }
     it('UI-25 toggle heading with children text color (header-toggle)', async () => {
@@ -505,10 +569,12 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
         OUT,
       ]);
 
-      await expectExactUndo(b, async () => {
+      const { after } = await expectExactUndo(b, async () => {
         await openMenu(b, 'th');
         await swatch('textColor', 'purple');
       });
+
+      expect(dataOf(after, 'th').textColor).toBe('purple');
     });
   });
 
@@ -521,10 +587,12 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
         OUT,
       ]);
 
-      await expectExactUndo(b, async () => {
+      const { after } = await expectExactUndo(b, async () => {
         await openMenu(b, 'toc');
         await swatch('textColor', 'blue');
       });
+
+      expect(dataOf(after, 'toc').textColor).toBe('blue');
     });
   });
 
@@ -532,10 +600,12 @@ describe('UI part 1: block menu actions undo exactly', { timeout: 30_000 }, () =
     it('UI-27 page text color (top)', async () => {
       const b = await boot([{ id: 'pg', type: 'page', data: { pageId: 'sub' } }, OUT]);
 
-      await expectExactUndo(b, async () => {
+      const { after } = await expectExactUndo(b, async () => {
         await openMenu(b, 'pg');
         await swatch('textColor', 'orange');
       });
+
+      expect(dataOf(after, 'pg').textColor).toBe('orange');
     });
   });
 });

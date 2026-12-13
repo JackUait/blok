@@ -34,7 +34,7 @@ export const TrustSection: React.FC = () => {
   return (
     <>
       <div className="b-sec">
-        <h2>{t('home.trusted.title')}</h2>
+        <h2>{t('home.trusted.title')} <u className="ub">{t('home.trusted.titleMark')}</u> {t('home.trusted.titleEnd')}</h2>
       </div>
       <div className="tile tr-dodo">
         <div>
@@ -43,7 +43,9 @@ export const TrustSection: React.FC = () => {
           </blockquote>
           <div className="tr-row">
             <div className="tr-who">
-              <DodoMark />
+              <span className="tr-plate">
+                <DodoMark />
+              </span>
               <div>
                 <b>Dodo Brands</b>
                 <span>{t('home.trusted.tagline')}</span>

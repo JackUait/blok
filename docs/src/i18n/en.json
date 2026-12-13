@@ -1919,7 +1919,9 @@
       }
     },
     "trusted": {
-      "title": "Companies that trust us",
+      "title": "Companies that",
+      "titleMark": "trust",
+      "titleEnd": "us",
       "tagline": "Global QSR leader",
       "quote": "Blok powers the internal knowledge base behind one of the world’s largest pizza chains.",
       "statCountriesValue": "25+",

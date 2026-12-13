@@ -22,6 +22,22 @@ describe('TrustSection', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Companies that trust us' })).toBeInTheDocument();
   });
 
+  it('underlines "trust" in the heading', () => {
+    const { container } = renderTrust();
+
+    expect(container.querySelector('h2 u.ub')?.textContent).toBe('trust');
+  });
+
+  // On the orange card a white plate washes out the peach blades; ink keeps every blade clear.
+  it('sets the pinwheel on an ink plate, centered', () => {
+    const { container } = renderTrust();
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/blocks-lower.css'), 'utf8');
+
+    expect(container.querySelector('.tr-plate > svg.tr-logo')).not.toBeNull();
+    expect(css).toMatch(/\.tr-plate\s*\{[^}]*background:\s*#1c1c1b/);
+    expect(css).toMatch(/\.tr-plate\s*\{[^}]*place-items:\s*center/);
+  });
+
   it('quotes the one sentence, with no accent line after it', () => {
     const { container } = renderTrust();
     const quote = container.querySelector('.tr-dodo blockquote');

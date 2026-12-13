@@ -68,7 +68,8 @@
 .tr-dodo blockquote { margin: 0; font: 500 40px/1.18 var(--disp); letter-spacing: -.035em; }
 .tr-row { margin-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .tr-who { display: flex; align-items: center; gap: 14px; }
-.tr-logo { flex: none; width: 52px; height: 52px; padding: 6px 7px; border-radius: 10px; background: #fff; }
+.tr-plate { flex: none; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 12px; background: #1c1c1b; }
+.tr-logo { width: 32px; height: 34px; }
 .tr-who b { display: block; font: 500 21px var(--disp); letter-spacing: -.02em; }
 .tr-who span { font-size: 14px; color: #5c2a06; }
 .tr-dodo .btn { background: #1c1c1b; color: #fff; }

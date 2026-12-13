@@ -773,7 +773,12 @@ export class BlockSelection extends Module {
     // A cut removes every block between the ends, even one with no text of its
     // own (a table, tabs), so the copy must carry it. Parents first, for collect.
     const plan = textRangeDeletePlan(all, first, last);
-    const blocks = [...new Set([...withText, ...(plan === null || plan.mode === 'none' ? [] : plan.inside)])]
+    const removed = plan === null || plan.mode === 'none' ? [] : plan.inside;
+    // A cut copies only what it deletes: not the text of the table cells it keeps.
+    const taken = plan === null || plan.mode === 'none' || event.type !== 'cut'
+      ? withText
+      : withText.filter((block) => block === first || block === last || removed.includes(block));
+    const blocks = [...new Set([...taken, ...removed])]
       .sort((a, b) => all.indexOf(a) - all.indexOf(b));
 
     // Each block keeps its type, cut to the selected text. handleCut deletes

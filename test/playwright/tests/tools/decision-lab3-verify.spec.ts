@@ -168,5 +168,7 @@ test.describe('decisions next to lab 3', () => {
     await expect.poll(() => textOf(page, 'a')).toBe('al');
     await expect.poll(() => textOf(page, 'x1b')).toBe('wer');
     expect(await savedIds(page)).toEqual(expect.arrayContaining(['tbl', 'x2']));
+    // The range covers the cell's first line whole, so it goes.
+    expect(await savedIds(page)).not.toContain('x1');
   });
 });

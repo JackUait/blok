@@ -883,4 +883,81 @@ test.describe('drags the card 15 change must leave as they were', () => {
     expectKept(await saved(page), before, ['tbl', 'x2', 'x3', 'x4']);
     expect(await page.evaluate(() => document.body.dataset.cutPlain ?? '')).toMatch(/pha[\s\S]*ce/);
   });
+
+  test('line above a table -> the second row, cut (lab 3 card 3): the copy holds only what goes, not the cells between', async ({ page }) => {
+    await createBlok(page, [p('a', 'alpha'), ...table()]);
+    const before = await saved(page);
+
+    await dragBetweenCharacters(page, { editable: editable(page, 'a'), offset: 2 }, { editable: editable(page, 'x4'), offset: 2 });
+    await page.evaluate(() => {
+      window.addEventListener('cut', (event) => {
+        document.body.dataset.cutPlain = event.clipboardData?.getData('text/plain') ?? '';
+      }, { once: true });
+    });
+    await page.keyboard.press('ControlOrMeta+x');
+    await expect.poll(async () => Promise.all(['a', 'x4'].map(id => textOfBlock(page, id)))).toEqual(['al', 'llD']);
+    expectKept(await saved(page), before, ['tbl', 'x1', 'x2', 'x3']);
+    const plain = await page.evaluate(() => document.body.dataset.cutPlain ?? '');
+
+    expect(plain).not.toMatch(/cellA|cellB|cellC/);
+    expect(plain).toMatch(/pha[\s\S]*ce/);
+  });
+
+  const twoLineCell = (): Block[] => [
+    {
+      id: 'tbl',
+      type: 'table',
+      data: { withHeadings: false, withHeadingColumn: false, content: [[{ blocks: ['x1', 'x1b'] }, { blocks: ['x2'] }]] },
+      content: ['x1', 'x1b', 'x2'],
+    },
+    p('x1', 'cellA', 'tbl'),
+    p('x1b', 'lower', 'tbl'),
+    p('x2', 'cellB', 'tbl'),
+  ];
+
+  /** Each cell's line ids, as the table saves them. */
+  const cellLines = (page: Page): Promise<string[][][]> => page.evaluate(async () => {
+    const table = ((await window.blokInstance?.save())?.blocks ?? []).find(block => block.id === 'tbl');
+    const rows = (table?.data as { content?: Array<Array<{ blocks?: string[] }>> } | undefined)?.content ?? [];
+
+    return rows.map(row => row.map(cell => cell.blocks ?? []));
+  });
+
+  test('line above a table -> the second line of a two-line cell (lab 3 card 3): the covered first line goes, the other cell stays', async ({ page }) => {
+    await createBlok(page, [p('a', 'alpha'), ...twoLineCell()]);
+    const before = await saved(page);
+
+    await dragBetweenCharacters(page, { editable: editable(page, 'a'), offset: 2 }, { editable: editable(page, 'x1b'), offset: 2 });
+    await page.keyboard.press('Backspace');
+
+    await expect.poll(async () => Promise.all(['a', 'x1b'].map(id => textOfBlock(page, id)))).toEqual(['al', 'wer']);
+    const after = await saved(page);
+
+    expect(entryOf(after, 'x1')).toBeUndefined();
+    expectKept(after, before, ['tbl', 'x2']);
+    await expect.poll(() => cellLines(page)).toEqual([[['x1b'], ['x2']]]);
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(() => cellLines(page)).toEqual([[['x1', 'x1b'], ['x2']]]);
+    expect(await saved(page)).toEqual(before);
+  });
+
+  test('first line of a two-line cell -> the line below (lab 3 card 3): the covered second line goes, the other cell stays', async ({ page }) => {
+    await createBlok(page, [...twoLineCell(), p('z', 'zed')]);
+    const before = await saved(page);
+
+    await dragBetweenCharacters(page, { editable: editable(page, 'x1'), offset: 2 }, { editable: editable(page, 'z'), offset: 1 });
+    await page.keyboard.press('Backspace');
+
+    await expect.poll(async () => Promise.all(['x1', 'z'].map(id => textOfBlock(page, id)))).toEqual(['ce', 'ed']);
+    const after = await saved(page);
+
+    expect(entryOf(after, 'x1b')).toBeUndefined();
+    expectKept(after, before, ['tbl', 'x2']);
+    await expect.poll(() => cellLines(page)).toEqual([[['x1'], ['x2']]]);
+
+    await page.keyboard.press('ControlOrMeta+z');
+    await expect.poll(() => cellLines(page)).toEqual([[['x1', 'x1b'], ['x2']]]);
+    expect(await saved(page)).toEqual(before);
+  });
 });

@@ -1,4 +1,5 @@
 import { SELF_PLACING_PARENTS } from '../../tools/nested-blocks';
+import { CELL_ATTR } from '../../tools/table/table-core';
 import type { Block } from '../block';
 import { isHiddenInTree, isInAnnotation } from '../modules/blockManager/new-block-placement';
 
@@ -253,6 +254,13 @@ export const resolveCrossBlockTextSelection = (
   };
 };
 
+/** Cell lines all have the table as parent; only the DOM knows their cell. */
+const sameCell = (block: Block, end: Block): boolean => {
+  const cell = end.holder.closest(`[${CELL_ATTR}]`);
+
+  return cell !== null && block.parentId === end.parentId && block.holder.closest(`[${CELL_ATTR}]`) === cell;
+};
+
 /**
  * What deleting a text range from `from` to `to` does.
  * - `join`: the ends join into one line.
@@ -326,8 +334,9 @@ export const textRangeDeletePlan = (
   const between = blocks
     .slice(Math.min(fromIndex, toIndex) + 1, Math.max(fromIndex, toIndex))
     .filter((block) => !kept.has(block) && !ancestorsOf(block).includes(start) && !isInAnnotation(block, getBlock))
-    // The other cells of a table an end sits in are not part of the range.
-    .filter((block) => !ancestorsOf(block).some((ancestor) => ancestor.name === 'table' && kept.has(ancestor)));
+    // The other cells of a table an end sits in are not part of the range; the end's own cell is.
+    .filter((block) => sameCell(block, start) || sameCell(block, end)
+      || !ancestorsOf(block).some((ancestor) => ancestor.name === 'table' && kept.has(ancestor)));
   const betweenIds = new Set(between.map((block) => block.id));
   const dropped = new Set<string>();
   // Hidden by a block that stays: never deleted. A hidden line under a removed block goes with it.

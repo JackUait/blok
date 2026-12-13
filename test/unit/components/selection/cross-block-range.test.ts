@@ -394,6 +394,31 @@ describe('cross-block-range', () => {
       expect(textRangeDeletePlan(blocks, below, cells[0])).toEqual({ mode: 'split', inside: [] });
     });
 
+    it('the lines of an end\'s own cell that the range covers go; the cell\'s end line and other cells stay', () => {
+      const cellOf = (...lines: Block[]): void => {
+        const cell = document.createElement('div');
+
+        cell.setAttribute('data-blok-table-cell', '');
+        lines.forEach((line) => cell.appendChild(line.holder));
+      };
+      const top = planBlock('a', null);
+      const grid = planBlock('tbl', null, 'table');
+      const [x1, x1b, x1c, x2, x2b] = ['x1', 'x1b', 'x1c', 'x2', 'x2b'].map((id) => planBlock(id, 'tbl'));
+      const bottom = planBlock('z', null);
+      const all = [top, grid, x1, x1b, x1c, x2, x2b, bottom];
+
+      cellOf(x1, x1b, x1c);
+      cellOf(x2, x2b);
+
+      // Line above -> the third line of the first cell, and -> the second line of the second cell.
+      expect(ids(textRangeDeletePlan(all, top, x1c)?.inside)).toEqual(['x1', 'x1b']);
+      expect(ids(textRangeDeletePlan(all, top, x2b)?.inside)).toEqual(['x2']);
+      // A cell's first line -> the line below, either direction.
+      expect(ids(textRangeDeletePlan(all, x1, bottom)?.inside)).toEqual(['x1b', 'x1c']);
+      expect(ids(textRangeDeletePlan(all, bottom, x2)?.inside)).toEqual(['x2b']);
+      expect(textRangeDeletePlan(all, top, x1c)?.mode).toBe('split');
+    });
+
     it('cells of two tables, or an end under a database: the keys do nothing', () => {
       const other = planBlock('tb2', null, 'table');
       const otherCell = planBlock('y1', 'tb2');

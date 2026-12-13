@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { TrustSection } from './TrustSection';
@@ -20,14 +22,27 @@ describe('TrustSection', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Companies that trust us' })).toBeInTheDocument();
   });
 
-  it('quotes the sentence with its second half marked', () => {
+  it('quotes the one sentence, with no accent line after it', () => {
     const { container } = renderTrust();
-    const quote = container.querySelector('.tr-dark blockquote');
+    const quote = container.querySelector('.tr-dodo blockquote');
 
-    expect(quote).toHaveTextContent(
-      'Blok powers the internal knowledge base behind one of the world’s largest pizza chains. Thousands of authors, one block model.',
+    expect(quote?.textContent?.trim()).toBe(
+      'Blok powers the internal knowledge base behind one of the world’s largest pizza chains.',
     );
-    expect(quote?.querySelector('em')).toHaveTextContent('Thousands of authors, one block model.');
+    expect(quote?.querySelector('em')).toBeNull();
+  });
+
+  // The card wears the pinwheel's own colors: each token must be a color the mark draws with.
+  it('paints the card in Dodo Brands colors taken from the pinwheel', () => {
+    const { container } = renderTrust();
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/blocks-lower.css'), 'utf8');
+    const mark = container.querySelector('svg.tr-logo')?.outerHTML.toLowerCase() ?? '';
+    const token = (name: string) => new RegExp(`${name}:\\s*(#[0-9a-f]{6})`).exec(css)?.[1];
+
+    for (const name of ['--dodo-orange', '--dodo-yellow', '--dodo-peach']) {
+      expect(mark).toContain(token(name));
+    }
+    expect(css).toMatch(/\.tr-dodo\s*\{[^}]*background:\s*var\(--dodo-orange\)/);
   });
 
   it('names Dodo Brands beside its pinwheel mark', () => {
@@ -48,12 +63,12 @@ describe('TrustSection', () => {
     expect(screen.getByRole('link', { name: 'Build with Blok' })).toHaveAttribute('href', '/demo/');
   });
 
-  it('shows the two numbers in their colors', () => {
+  it('shows the two numbers in Dodo Brands colors', () => {
     const { container } = renderTrust();
     const nums = [...container.querySelectorAll<HTMLElement>('.tr-nums > div')];
 
     expect(nums.map((el) => el.textContent)).toEqual(['25+Countries served', '1,800+Stores worldwide']);
-    expect(nums.map((el) => el.style.getPropertyValue('--c'))).toEqual(['var(--toy-green)', 'var(--toy-blue)']);
+    expect(nums.map((el) => el.style.getPropertyValue('--c'))).toEqual(['var(--dodo-yellow)', 'var(--dodo-peach)']);
   });
 
   it('offers the two ways to get in touch', () => {

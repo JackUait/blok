@@ -27,7 +27,7 @@ const numColor = (token: string): React.CSSProperties => {
   return vars;
 };
 
-/** The "Companies that trust us" heading, the dark quote block and the contact strip. */
+/** The "Companies that trust us" heading, the Dodo Brands quote block and the contact strip. */
 export const TrustSection: React.FC = () => {
   const { t } = useI18n();
 
@@ -36,10 +36,10 @@ export const TrustSection: React.FC = () => {
       <div className="b-sec">
         <h2>{t('home.trusted.title')}</h2>
       </div>
-      <div className="tile tr-dark">
+      <div className="tile tr-dodo">
         <div>
           <blockquote>
-            {t('home.trusted.quote')} <em>{t('home.trusted.quoteAccent')}</em>
+            {t('home.trusted.quote')}
           </blockquote>
           <div className="tr-row">
             <div className="tr-who">
@@ -55,11 +55,11 @@ export const TrustSection: React.FC = () => {
           </div>
         </div>
         <div className="tr-nums">
-          <div style={numColor('--toy-green')}>
+          <div style={numColor('--dodo-yellow')}>
             <b>{t('home.trusted.statCountriesValue')}</b>
             <span>{t('home.trusted.statCountriesLabel')}</span>
           </div>
-          <div style={numColor('--toy-blue')}>
+          <div style={numColor('--dodo-peach')}>
             <b>{t('home.trusted.statStoresValue')}</b>
             <span>{t('home.trusted.statStoresLabel')}</span>
           </div>

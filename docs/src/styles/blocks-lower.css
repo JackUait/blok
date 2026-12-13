@@ -63,15 +63,15 @@
 
 /* ---------- Companies that trust us ---------- */
 
-.tr-dark { grid-column: 1 / -1; padding: 48px 48px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 48px; background: #1c1c1b; color: #f1f0ec; }
-.tr-dark blockquote { margin: 0; font: 500 40px/1.18 var(--disp); letter-spacing: -.035em; }
-.tr-dark em { font-style: normal; color: var(--toy-yellow); }
+/* Dodo Brands colors, taken from the pinwheel in TrustSection.tsx. They do not flip with the theme. */
+.tr-dodo { --dodo-orange: #ff7d11; --dodo-yellow: #ffb738; --dodo-peach: #ff9f6b; grid-column: 1 / -1; padding: 48px 48px 40px; display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 48px; background: var(--dodo-orange); color: #1c1c1b; }
+.tr-dodo blockquote { margin: 0; font: 500 40px/1.18 var(--disp); letter-spacing: -.035em; }
 .tr-row { margin-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .tr-who { display: flex; align-items: center; gap: 14px; }
-.tr-logo { flex: none; width: 38px; height: 40px; }
+.tr-logo { flex: none; width: 52px; height: 52px; padding: 6px 7px; border-radius: 10px; background: #fff; }
 .tr-who b { display: block; font: 500 21px var(--disp); letter-spacing: -.02em; }
-.tr-who span { font-size: 14px; color: #a8a69f; }
-.tr-dark .btn { background: var(--toy-yellow); color: #1c1c1b; }
+.tr-who span { font-size: 14px; color: #5c2a06; }
+.tr-dodo .btn { background: #1c1c1b; color: #fff; }
 .tr-nums { display: flex; flex-direction: column; gap: 16px; }
 .tr-nums > div { flex: 1; min-height: 130px; padding: 20px 22px; border-radius: 20px; background: var(--c); color: #1c1c1b; display: flex; flex-direction: column; justify-content: space-between; }
 .tr-nums b { font: 500 50px/1 var(--disp); letter-spacing: -.045em; }
@@ -98,8 +98,8 @@
 
 @media (max-width: 1000px) {
   .fwb-col, .t-fwcode.cw { grid-column: 1 / -1; }
-  .tr-dark { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 36px 32px 32px; }
-  .tr-dark blockquote { font-size: clamp(26px, 5vw, 40px); }
+  .tr-dodo { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 36px 32px 32px; }
+  .tr-dodo blockquote { font-size: clamp(26px, 5vw, 40px); }
   .tr-nums { flex-direction: row; }
   .t-mig { flex-direction: column; align-items: flex-start; gap: 28px; padding: 40px 36px; }
 }
@@ -114,7 +114,7 @@
 @media (max-width: 560px) {
   .t-fwcode.cw { padding: 16px 16px 20px 20px; }
   .cw-pre { font-size: 12.5px; }
-  .tr-dark { padding: 28px 22px 24px; }
+  .tr-dodo { padding: 28px 22px 24px; }
   .tr-nums { flex-direction: column; }
   .tr-nums > div { min-height: 110px; }
   .tr-strip { padding: 22px; }

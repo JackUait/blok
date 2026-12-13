@@ -1,5 +1,5 @@
 /**
- * Menus page coverage law: the playground's Menus page (/menus) shows every menu in every language.
+ * Menus page coverage law: the playground's Menus page (/design-system/menus) shows every menu in every language.
  *
  * It reads the menu geometry registry and the locale registry itself, so a new menu or language
  * shows up with no edit to the page. This test fails if the page stops reading either one.
@@ -50,8 +50,7 @@ describe('menus page coverage law', () => {
     const html = readFileSync(resolve(ROOT, 'index.html'), 'utf8');
     const call = /renderMenuGallery\(\{[\s\S]*?\}\)/.exec(html)?.[0] ?? '';
 
-    expect(html).toMatch(/data-tab="menus"/);
-    expect(html).toMatch(/VALID_PAGES = \[[^\]]*'menus'/);
+    expect(html).toMatch(/data-section="menus"/);
     expect(call).not.toBe('');
     expect(call).not.toMatch(/surfaces|locales/);
   });

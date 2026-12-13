@@ -333,6 +333,41 @@
       .playground-nav__pill[data-animate="true"] { transition: none !important; }
     }
 
+    /* Design System page: its sections, one row of pills on the sheet. */
+    .pg-ds-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 4px;
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 32px 20px 0;
+    }
+    .pg-ds-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-sizing: border-box;
+      height: 36px;
+      padding: 0 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--pg-tab-ink);
+      border-radius: 10px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color 0.2s ease, color 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pg-ds-tab__icon { display: inline-flex; width: 16px; height: 16px; flex-shrink: 0; }
+    .pg-ds-tab__icon svg { width: 16px; height: 16px; display: block; }
+    .pg-ds-tab:hover { background: var(--pg-tab-hover); }
+    .pg-ds-tab[aria-selected="true"] { background: var(--pg-tab-on); color: var(--pg-tab-on-ink); }
+    html[data-pg-modality="keyboard"] .pg-ds-tab:focus-visible { outline: 2px solid var(--pg-tile-ring); outline-offset: -2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .pg-ds-tab { transition: none; }
+    }
+
     /* Pages, Settings and History carry a 16px icon, as the tabs do. */
     .pg-tile__icon {
       display: inline-flex;
@@ -1654,12 +1689,7 @@
       <nav role="tablist" class="playground-nav">
         <a class="playground-tab" role="tab" aria-selected="true" href="/editor" data-tab="editor" aria-controls="tab-editor"><span class="playground-tab__icon" data-icon="IconPencil16" aria-hidden="true"></span>Editor</a>
         <a class="playground-tab" role="tab" aria-selected="false" href="/block-states" data-tab="block-states" aria-controls="tab-block-states"><span class="playground-tab__icon" data-icon="IconBoard16" aria-hidden="true"></span>Block States</a>
-        <a class="playground-tab" role="tab" aria-selected="false" href="/icons" data-tab="icons" aria-controls="tab-icons"><span class="playground-tab__icon" data-icon="IconHexagon16" aria-hidden="true"></span>Icons</a>
-        <a class="playground-tab" role="tab" aria-selected="false" href="/rounding" data-tab="rounding" aria-controls="tab-rounding"><span class="playground-tab__icon" data-icon="IconRoundedRectangle16" aria-hidden="true"></span>Rounding</a>
-        <a class="playground-tab" role="tab" aria-selected="false" href="/spacing" data-tab="spacing" aria-controls="tab-spacing"><span class="playground-tab__icon" data-icon="IconSpacer16" aria-hidden="true"></span>Spacing</a>
-        <a class="playground-tab" role="tab" aria-selected="false" href="/previews" data-tab="previews" aria-controls="tab-previews"><span class="playground-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
-        <a class="playground-tab" role="tab" aria-selected="false" href="/menus" data-tab="menus" aria-controls="tab-menus"><span class="playground-tab__icon" data-icon="IconMenu16" aria-hidden="true"></span>Menus</a>
-        <a class="playground-tab" role="tab" aria-selected="false" href="/mascots" data-tab="mascots" aria-controls="tab-mascots"><span class="playground-tab__icon" data-icon="IconEmojiSmile16" aria-hidden="true"></span>Mascots</a>
+        <a class="playground-tab" role="tab" aria-selected="false" href="/design-system" data-tab="design-system" aria-controls="tab-design-system"><span class="playground-tab__icon" data-icon="IconPaintBrush16" aria-hidden="true"></span>Design System</a>
       </nav>
       <div class="playground-header__gap"></div>
       <div id="presence-stack" class="playground-presence-stack"></div>
@@ -1696,34 +1726,46 @@
       <div class="max-w-6xl mx-auto px-[30px] max-md:px-5 block-states-gallery" id="block-states-gallery"></div>
     </div>
 
-    <!-- Icons tab -->
-    <div id="tab-icons" class="hidden" role="tabpanel">
-      <div class="pg-sheet icon-gallery" id="icon-gallery"></div>
-    </div>
+    <!-- Design System tab: the galleries, one section at a time -->
+    <div id="tab-design-system" class="hidden" role="tabpanel">
+      <nav role="tablist" class="pg-ds-nav" aria-label="Design System sections">
+        <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/icons" data-section="icons" aria-controls="tab-icons"><span class="pg-ds-tab__icon" data-icon="IconHexagon16" aria-hidden="true"></span>Icons</a>
+        <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/rounding" data-section="rounding" aria-controls="tab-rounding"><span class="pg-ds-tab__icon" data-icon="IconRoundedRectangle16" aria-hidden="true"></span>Rounding</a>
+        <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/spacing" data-section="spacing" aria-controls="tab-spacing"><span class="pg-ds-tab__icon" data-icon="IconSpacer16" aria-hidden="true"></span>Spacing</a>
+        <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/previews" data-section="previews" aria-controls="tab-previews"><span class="pg-ds-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
+        <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/menus" data-section="menus" aria-controls="tab-menus"><span class="pg-ds-tab__icon" data-icon="IconMenu16" aria-hidden="true"></span>Menus</a>
+        <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/mascots" data-section="mascots" aria-controls="tab-mascots"><span class="pg-ds-tab__icon" data-icon="IconEmojiSmile16" aria-hidden="true"></span>Mascots</a>
+      </nav>
 
-    <!-- Rounding tab -->
-    <div id="tab-rounding" class="hidden" role="tabpanel">
-      <div class="pg-sheet radius-gallery max-md:px-5" id="radius-gallery"></div>
-    </div>
+      <!-- Icons tab -->
+      <div id="tab-icons" class="hidden" role="tabpanel">
+        <div class="pg-sheet icon-gallery" id="icon-gallery"></div>
+      </div>
 
-    <!-- Spacing tab: the block gap rules on real blocks (gap-gallery.ts) -->
-    <div id="tab-spacing" class="hidden" role="tabpanel">
-      <div class="pg-sheet gap-gallery max-md:px-5" id="gap-gallery"></div>
-    </div>
+      <!-- Rounding tab -->
+      <div id="tab-rounding" class="hidden" role="tabpanel">
+        <div class="pg-sheet radius-gallery max-md:px-5" id="radius-gallery"></div>
+      </div>
 
-    <!-- Previews tab: every toolbox hover card, laid out in place -->
-    <div id="tab-previews" class="hidden" role="tabpanel">
-      <div class="pg-sheet preview-gallery max-md:px-5" id="preview-gallery"></div>
-    </div>
+      <!-- Spacing tab: the block gap rules on real blocks (gap-gallery.ts) -->
+      <div id="tab-spacing" class="hidden" role="tabpanel">
+        <div class="pg-sheet gap-gallery max-md:px-5" id="gap-gallery"></div>
+      </div>
 
-    <!-- Menus tab: every registry menu, opened live in a frame, in any language -->
-    <div id="tab-menus" class="hidden" role="tabpanel">
-      <div class="pg-sheet menu-gallery max-md:px-5" id="menu-gallery"></div>
-    </div>
+      <!-- Previews tab: every toolbox hover card, laid out in place -->
+      <div id="tab-previews" class="hidden" role="tabpanel">
+        <div class="pg-sheet preview-gallery max-md:px-5" id="preview-gallery"></div>
+      </div>
 
-    <!-- Mascots tab: the saved 3D looks of Blok, live in a frame -->
-    <div id="tab-mascots" class="hidden" role="tabpanel">
-      <div class="pg-sheet mascot-gallery max-md:px-5" id="mascot-gallery"></div>
+      <!-- Menus tab: every registry menu, opened live in a frame, in any language -->
+      <div id="tab-menus" class="hidden" role="tabpanel">
+        <div class="pg-sheet menu-gallery max-md:px-5" id="menu-gallery"></div>
+      </div>
+
+      <!-- Mascots tab: the saved 3D looks of Blok, live in a frame -->
+      <div id="tab-mascots" class="hidden" role="tabpanel">
+        <div class="pg-sheet mascot-gallery max-md:px-5" id="mascot-gallery"></div>
+      </div>
     </div>
 
   </div>
@@ -1874,6 +1916,7 @@
     import { renderPreviewGallery } from './src/playground/preview-gallery.ts';
     import { renderMenuGallery } from './src/playground/menu-gallery.ts';
     import { renderMascotGallery } from './src/playground/mascot-gallery.ts';
+    import { DESIGN_SECTIONS, parseRoute, sectionPath } from './src/playground/route.ts';
     import enMessagesModule from './src/components/i18n/locales/en.json';
     import * as BuiltInTools from './src/tools/index.ts';
     import { slowImageRetries } from './src/playground/slow-image-retry.ts';
@@ -2602,15 +2645,6 @@
       playgroundNav.querySelector('[data-tab="editor"]').click();
     });
 
-    const VALID_PAGES = ['editor', 'block-states', 'icons', 'rounding', 'spacing', 'previews', 'menus', 'mascots'];
-
-    function parseRoute(pathname) {
-      const segments = pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
-      const page = VALID_PAGES.includes(segments[0]) ? segments[0] : 'editor';
-      const subpath = segments.slice(1).join('/');
-      return { page, subpath };
-    }
-
     let blockStatesInitialized = false;
     let radiusGalleryHandle = null;
     let blockStatesHandle = null;
@@ -2618,7 +2652,19 @@
     let mascotGalleryMounted = false;
     let gapGalleryHandle = null;
 
-    function navigateTo(page, subpath) {
+    const designPage = document.getElementById('tab-design-system');
+    const sectionTabs = designPage.querySelectorAll('.pg-ds-nav [role="tab"]');
+    sectionTabs.forEach((tab) => {
+      tab.querySelector('[data-icon]').innerHTML = Icons[tab.querySelector('[data-icon]').dataset.icon];
+    });
+    // The Design System tab reopens the section seen last.
+    let lastSection = DESIGN_SECTIONS[0];
+
+    function navigateTo(page, subpath, section = null) {
+      if (page === 'design-system') {
+        lastSection = section;
+        sectionTabs.forEach((t) => t.setAttribute('aria-selected', t.dataset.section === section ? 'true' : 'false'));
+      }
       tabs.forEach(t => t.setAttribute('aria-selected', t.dataset.tab === page ? 'true' : 'false'));
       // On phones the pill scrolls; keep the active tab in view without moving the page.
       const activeTab = [...tabs].find(t => t.dataset.tab === page);
@@ -2630,12 +2676,10 @@
       document.getElementById('tab-editor').classList.toggle('hidden', page !== 'editor');
       pageTree.setAvailable(page === 'editor');
       document.getElementById('tab-block-states').classList.toggle('hidden', page !== 'block-states');
-      document.getElementById('tab-icons').classList.toggle('hidden', page !== 'icons');
-      document.getElementById('tab-rounding').classList.toggle('hidden', page !== 'rounding');
-      document.getElementById('tab-spacing').classList.toggle('hidden', page !== 'spacing');
-      document.getElementById('tab-previews').classList.toggle('hidden', page !== 'previews');
-      document.getElementById('tab-menus').classList.toggle('hidden', page !== 'menus');
-      document.getElementById('tab-mascots').classList.toggle('hidden', page !== 'mascots');
+      designPage.classList.toggle('hidden', page !== 'design-system');
+      DESIGN_SECTIONS.forEach((name) => document.getElementById(`tab-${name}`).classList.toggle('hidden', page !== 'design-system' || name !== section));
+      // From here on a section is handled as its own page.
+      if (page === 'design-system') page = section;
 
       // The frame starts WebGL, so it is made only when the page is first opened.
       if (page === 'mascots' && !mascotGalleryMounted) {
@@ -2649,7 +2693,7 @@
           menuGalleryHandle = renderMenuGallery({
             container: document.getElementById('menu-gallery'),
             subpath,
-            navigate: (next) => history.pushState(null, '', `/menus${next ? `/${next}` : ''}${window.location.search}`),
+            navigate: (next) => history.pushState(null, '', `${sectionPath('menus', next)}${window.location.search}`),
           });
         } else {
           menuGalleryHandle.setRoute(subpath);
@@ -2701,8 +2745,21 @@
           goToPage(null, { from: tab });
           return;
         }
+        if (page === 'design-system') {
+          history.pushState(null, '', `${sectionPath(lastSection, '')}${window.location.search}`);
+          navigateTo(page, '', lastSection);
+          return;
+        }
         history.pushState(null, '', `/${page}${window.location.search}`);
         navigateTo(page, '');
+      });
+    });
+
+    sectionTabs.forEach((tab) => {
+      tab.addEventListener('click', (e) => {
+        e.preventDefault();
+        history.pushState(null, '', `${sectionPath(tab.dataset.section, '')}${window.location.search}`);
+        navigateTo('design-system', '', tab.dataset.section);
       });
     });
 
@@ -2710,20 +2767,23 @@
     // scroll the page being left before the transition snapshots it.
     history.scrollRestoration = 'manual';
     window.addEventListener('popstate', () => {
-      const { page, subpath } = parseRoute(window.location.pathname);
-      navigateTo(page, subpath);
+      const { page, subpath, section, canonical } = parseRoute(window.location.pathname);
+      if (canonical) history.replaceState(null, '', `${canonical}${window.location.search}`);
+      navigateTo(page, subpath, section);
       if (page === 'editor') goToPage(pageIdFromPath(window.location.pathname), { push: false });
     });
 
     // Initial route
     const initialRoute = parseRoute(window.location.pathname);
     const rawSlug = window.location.pathname.replace(/^\//, '').split('/')[0];
-    if (!VALID_PAGES.includes(rawSlug)) {
+    if (initialRoute.canonical) {
+      history.replaceState(null, '', `${initialRoute.canonical}${window.location.search}`);
+    } else if (!['editor', 'block-states', 'design-system'].includes(rawSlug)) {
       // Keep the query: `?collab=` and `?name=` are read again on every editor
       // rebuild, and dropping them here silently switched the mode back.
       history.replaceState(null, '', `/editor${window.location.search}`);
     }
-    navigateTo(initialRoute.page, initialRoute.subpath);
+    navigateTo(initialRoute.page, initialRoute.subpath, initialRoute.section);
 
     /**
      * The sheet frame starts under the tile row, and the row wraps on narrow windows.

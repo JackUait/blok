@@ -8,7 +8,7 @@ import { localeVariants } from '../../../../src/playground/menu-locale';
 import { MENU_SURFACES } from '../../fixtures/menu-geometry-surfaces';
 
 /**
- * The playground's Menus page (/menus) opens every registry menu live in a frame, through the
+ * The playground's Menus page (/design-system/menus) opens every registry menu live in a frame, through the
  * in-browser shim for the registry's Playwright openers. Local mode only: `?collab=off`.
  */
 
@@ -68,7 +68,7 @@ test.describe('playground Menus page', () => {
   test.setTimeout(240_000);
 
   test('shows a card for every registry menu', async ({ page }) => {
-    await open(page, '/menus');
+    await open(page, '/design-system/menus');
 
     await expect(page.locator('[data-menu-card]')).toHaveCount(MENU_SURFACES.length);
     await expect(page.getByRole('tab', { name: 'Menus' })).toHaveAttribute('aria-selected', 'true');
@@ -81,7 +81,7 @@ test.describe('playground Menus page', () => {
       // One card on screen at a time: the page loads cards on screen first, so each card under
       // test is next in line once it is scrolled in, however many cards sit around it.
       await page.setViewportSize({ width: 360, height: 260 });
-      await open(page, locale === 'en' ? '/menus' : `/menus/${locale}`);
+      await open(page, locale === 'en' ? '/design-system/menus' : `/design-system/menus/${locale}`);
       for (const { id, label } of LABELS) {
         const tile = card(page, id);
 

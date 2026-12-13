@@ -15,10 +15,10 @@ const frame = readFileSync(resolve(root, 'src/playground/mascots-frame.html'), '
 const doc = new DOMParser().parseFromString(html, 'text/html');
 
 describe('playground Mascots page — shell', () => {
-  it('has a Mascots tab that leads to /mascots', () => {
-    const tab = doc.querySelector('.playground-nav [data-tab="mascots"]');
+  it('has a Mascots section tab that leads to /design-system/mascots', () => {
+    const tab = doc.querySelector('#tab-design-system .pg-ds-nav [data-section="mascots"]');
 
-    expect(tab?.getAttribute('href')).toBe('/mascots');
+    expect(tab?.getAttribute('href')).toBe('/design-system/mascots');
     expect(tab?.getAttribute('aria-controls')).toBe('tab-mascots');
     expect(tab?.textContent).toBe('Mascots');
   });
@@ -31,9 +31,8 @@ describe('playground Mascots page — shell', () => {
     expect(panel?.querySelector('#mascot-gallery.pg-sheet')).not.toBeNull();
   });
 
-  it('routes /mascots to the page and shows it only there', () => {
-    expect(html).toMatch(/const VALID_PAGES = \[[^\]]*'mascots'[^\]]*\]/);
-    expect(html).toContain("document.getElementById('tab-mascots').classList.toggle('hidden', page !== 'mascots');");
+  it('mounts the frame only when the section is first opened', () => {
+    expect(html).toMatch(/if \(page === 'mascots' && !mascotGalleryMounted\)/);
   });
 });
 

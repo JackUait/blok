@@ -224,6 +224,10 @@ export class ImageTool implements BlockTool {
     const kept = keptFailures.get(this.api)?.get(this.block.id);
 
     if (kept === undefined || kept.url !== this.data.url) return;
+    // A deleted block's preview was freed; the undone one gets a fresh one.
+    if (kept.preview === null && kept.previewFile !== null && !isSvgFile(kept.previewFile)) {
+      kept.preview = createSafeObjectUrl(kept.previewFile);
+    }
     this.state = 'ERROR';
     this.errorMessage = kept.message;
     this.lastSource = kept.source;
@@ -266,6 +270,18 @@ export class ImageTool implements BlockTool {
 
     this.revokeKeptPreview(byBlock?.get(this.block.id));
     byBlock?.delete(this.block.id);
+  }
+
+  /**
+   * The block is gone but undo can bring it back: keep the failure, free its preview.
+   * Only a mounted card holds a blob url, so deleted cards never pile them up.
+   */
+  private freeKeptPreview(): void {
+    const kept = keptFailures.get(this.api)?.get(this.block.id);
+
+    if (kept === undefined) return;
+    this.revokeKeptPreview(kept);
+    kept.preview = null;
   }
 
   /** The preview this instance still shows is freed by {@link releaseFailurePreview} instead. */
@@ -1243,12 +1259,16 @@ export class ImageTool implements BlockTool {
     // A local blob: url is never revoked here: undo can bring the block back.
     // A rebuilt block (undo, redo) still has this id once the replace settles; a deleted one does not.
     queueMicrotask(() => {
-      if (!isStillInDocument(this.api, this.block.id)) this.dropKeptFailure();
+      if (!isStillInDocument(this.api, this.block.id)) this.freeKeptPreview();
     });
   }
 
   /** Editor teardown: `removed()` only runs when the block is deleted, not on `editor.destroy()`. */
   public destroy(): void {
+    if (!this.detached) {
+      this.releaseFailurePreview();
+      this.freeKeptPreview();
+    }
     this.detachResize();
     this.altPopoverDetach?.();
     this.altPopoverDetach = null;

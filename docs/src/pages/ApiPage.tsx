@@ -27,7 +27,7 @@ export const ApiContent: React.FC = () => {
 
   return (
     <div
-      className="mx-auto grid w-full max-w-[110rem] grid-cols-1 gap-10 px-6 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_14rem] lg:gap-12 pt-24 pb-24"
+      className="mx-auto grid w-full max-w-[110rem] grid-cols-1 gap-10 px-6 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_14rem] lg:gap-12 pt-8 pb-24"
       data-blok-testid="api-docs"
     >
       <div className="hidden lg:block">
@@ -77,7 +77,7 @@ export const ApiContent: React.FC = () => {
 
 export const ApiPage: React.FC = () => (
   <>
-    <Nav links={NAV_LINKS} keepExpanded />
+    <Nav links={NAV_LINKS} />
     <PageMain>
       <ApiContent />
     </PageMain>

@@ -81,7 +81,7 @@ describe('Search', () => {
         </MemoryRouter>
       </I18nProvider>
     );
-    expect(queryByPlaceholderText('Search docs...')).not.toBeInTheDocument();
+    expect(queryByPlaceholderText('Search docs…')).not.toBeInTheDocument();
   });
 
   it('should render when open is true', () => {
@@ -92,7 +92,7 @@ describe('Search', () => {
         </MemoryRouter>
       </I18nProvider>
     );
-    expect(screen.getByPlaceholderText('Search docs...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search docs…')).toBeInTheDocument();
   });
 
   it('should render as an inline panel (no modal backdrop)', () => {
@@ -136,12 +136,12 @@ describe('Search', () => {
       </I18nProvider>
     );
 
-    const input = screen.getByPlaceholderText('Search docs...');
+    const input = screen.getByPlaceholderText('Search docs…');
     fireEvent.mouseDown(input);
 
     expect(onClose).not.toHaveBeenCalled();
     // Verify the search is still open
-    expect(screen.getByPlaceholderText('Search docs...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search docs…')).toBeInTheDocument();
   });
 
   it('should close when Escape key is pressed', async () => {
@@ -154,7 +154,7 @@ describe('Search', () => {
       </I18nProvider>
     );
 
-    expect(screen.getByPlaceholderText('Search docs...')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Search docs…')).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'Escape' });
 
@@ -171,7 +171,7 @@ describe('Search', () => {
         </MemoryRouter>
       </I18nProvider>
     );
-    const input = screen.getByPlaceholderText('Search docs...');
+    const input = screen.getByPlaceholderText('Search docs…');
     expect(input).toHaveFocus();
   });
 
@@ -199,7 +199,7 @@ describe('Search', () => {
         </I18nProvider>
       );
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
       expect(input.className).not.toMatch(/ring/);
     });
 
@@ -263,7 +263,7 @@ describe('Search', () => {
         </I18nProvider>
       );
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
       fireEvent.change(input, { target: { value: 'result' } });
 
       const resultLinks = await waitFor(() => {
@@ -311,7 +311,7 @@ describe('Search', () => {
         </I18nProvider>
       );
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
       fireEvent.change(input, { target: { value: 'result' } });
 
       const resultLink = await waitFor(() => screen.getByRole('link', { name: /Result 0/ }));
@@ -350,7 +350,7 @@ describe('Search', () => {
         </I18nProvider>
       );
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
       fireEvent.change(input, { target: { value: 'single' } });
 
       await waitFor(() => {
@@ -368,7 +368,7 @@ describe('Search', () => {
         </I18nProvider>
       );
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
 
       // Search for a broad term that should return multiple results
       fireEvent.change(input, { target: { value: 'blocks' } });
@@ -393,7 +393,7 @@ describe('Search', () => {
         </I18nProvider>
       );
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
 
       // Search for 'blocks' - should return results from different modules
       fireEvent.change(input, { target: { value: 'blocks' } });
@@ -421,7 +421,7 @@ describe('Search', () => {
         </I18nProvider>
       );
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
 
       // Search for 'api' - should return results from multiple modules
       fireEvent.change(input, { target: { value: 'api' } });
@@ -450,7 +450,7 @@ describe('Search', () => {
         </I18nProvider>
       );
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
 
       // Search for 'save' - should find results
       fireEvent.change(input, { target: { value: 'save' } });
@@ -505,7 +505,7 @@ describe('Search', () => {
 
       renderSearch();
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
       fireEvent.change(input, { target: { value: 'Re' } });
       fireEvent.change(input, { target: { value: 'Res' } });
       fireEvent.change(input, { target: { value: 'Result' } });
@@ -528,7 +528,7 @@ describe('Search', () => {
 
       renderSearch();
 
-      fireEvent.change(screen.getByPlaceholderText('Search docs...'), {
+      fireEvent.change(screen.getByPlaceholderText('Search docs…'), {
         target: { value: 'zzzznothing' },
       });
 
@@ -554,7 +554,7 @@ describe('Search', () => {
 
       renderSearch();
 
-      fireEvent.change(screen.getByPlaceholderText('Search docs...'), {
+      fireEvent.change(screen.getByPlaceholderText('Search docs…'), {
         target: { value: 'Result' },
       });
 
@@ -583,7 +583,7 @@ describe('Search', () => {
 
       renderSearch();
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
       fireEvent.change(input, { target: { value: 'Result' } });
 
       await screen.findByRole('link', { name: /Result 0/ }, { timeout: 3000 });
@@ -616,7 +616,7 @@ describe('Search', () => {
       vi.mocked(searchUtils.search).mockReturnValue(buildResults(2));
 
       renderSearch();
-      fireEvent.change(screen.getByPlaceholderText('Search docs...'), {
+      fireEvent.change(screen.getByPlaceholderText('Search docs…'), {
         target: { value: 'Result' },
       });
 
@@ -630,7 +630,7 @@ describe('Search', () => {
       ]);
 
       renderSearch();
-      fireEvent.change(screen.getByPlaceholderText('Search docs...'), {
+      fireEvent.change(screen.getByPlaceholderText('Search docs…'), {
         target: { value: 'Result' },
       });
 
@@ -670,7 +670,7 @@ describe('Search', () => {
       const chip = screen.getAllByTestId('search-suggestion')[0];
       fireEvent.click(chip);
 
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
       expect(input).toHaveValue(chip.textContent);
       await waitFor(() => expect(screen.getByTestId('search-results-count')).toBeInTheDocument());
     });
@@ -719,7 +719,7 @@ describe('Search', () => {
       const links = screen.getAllByRole('link');
       expect(links).toHaveLength(index.filter(item => item.module === module).length);
 
-      fireEvent.keyDown(screen.getByPlaceholderText('Search docs...'), { key: 'Backspace' });
+      fireEvent.keyDown(screen.getByPlaceholderText('Search docs…'), { key: 'Backspace' });
       expect(screen.queryByTestId('search-scope')).not.toBeInTheDocument();
       expect(screen.getAllByTestId('search-module-tile').length).toBeGreaterThan(0);
     });
@@ -738,7 +738,7 @@ describe('Search', () => {
       const coreTile = screen.getAllByTestId('search-module-tile').find(t => t.dataset.module === 'Core');
       if (!coreTile) throw new Error('Core tile missing');
       fireEvent.click(coreTile);
-      fireEvent.change(screen.getByPlaceholderText('Search docs...'), { target: { value: 'Result' } });
+      fireEvent.change(screen.getByPlaceholderText('Search docs…'), { target: { value: 'Result' } });
 
       await waitFor(() => expect(screen.getByTestId('search-results-count')).toHaveTextContent('2'));
       expect(screen.queryByRole('link', { name: /other/ })).not.toBeInTheDocument();
@@ -746,7 +746,7 @@ describe('Search', () => {
 
     it('starts on the first launchpad item, moves with the arrow keys, and Enter picks one', () => {
       renderSearch();
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
       const [first, second] = screen.getAllByTestId('search-suggestion');
       expect(first).toHaveAttribute('data-selected', 'true');
 
@@ -770,7 +770,7 @@ describe('Search', () => {
     it('previews the highlighted section with its real size and first entries', async () => {
       renderSearch();
       const index = await realIndex();
-      const input = screen.getByPlaceholderText('Search docs...');
+      const input = screen.getByPlaceholderText('Search docs…');
       const rows = screen.getAllByTestId('search-module-tile');
       const coreAt = screen.getAllByTestId('search-suggestion').length + rows.findIndex(r => r.dataset.module === 'Core');
       for (let i = 0; i < coreAt; i++) fireEvent.keyDown(input, { key: 'ArrowDown' });
@@ -797,7 +797,7 @@ describe('Search', () => {
         ...buildResults(2, 'more'),
       ]);
       renderSearch();
-      fireEvent.change(screen.getByPlaceholderText('Search docs...'), { target: { value: 'insert' } });
+      fireEvent.change(screen.getByPlaceholderText('Search docs…'), { target: { value: 'insert' } });
 
       const preview = await screen.findByTestId('search-preview');
       await waitFor(() => expect(preview).toHaveTextContent('blocks.insert(type?, data?)'));

@@ -760,16 +760,15 @@ export const Search: React.FC<SearchProps> = ({
 
       <div
         ref={wrapperRef}
-        className="pointer-events-none absolute left-1/2 top-0 z-50 -translate-x-1/2"
+        className="s-search-panel"
         style={{ width: expandedWidth }}
       >
       <div
-        className="pointer-events-auto mx-auto overflow-hidden border border-border bg-card"
+        className="s-search-dialog pointer-events-auto overflow-hidden border border-border bg-card"
         style={{
           width: dialogWidth,
-          // 1.5rem == half the 48px collapsed height, so it reads as a full-round pill at
-          // rest but never balloons into an ellipse as the box grows (unlike 9999px).
-          borderRadius: entered ? "0.875rem" : "1.5rem",
+          // Collapsed, it wears the bar field's corner.
+          borderRadius: entered ? "0.875rem" : "0.75rem",
           boxShadow: entered
             ? "0 0 0 0.5px rgba(17,17,17,0.04), 0 24px 60px -24px rgba(40,20,25,0.32)"
             : "0 2px 8px rgba(17,17,17,0.07)",

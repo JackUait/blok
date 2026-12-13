@@ -76,7 +76,7 @@ export const ToolsContent: React.FC<ToolsContentProps> = ({ inline = false }) =>
 
   return (
     <div
-      className={cn('bg-background', !inline && 'min-h-screen pt-16')}
+      className={cn('bg-background', !inline && 'min-h-screen')}
       data-blok-testid="tools-docs"
     >
       <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-10 lg:grid-cols-[16rem_minmax(0,1fr)] lg:py-14">

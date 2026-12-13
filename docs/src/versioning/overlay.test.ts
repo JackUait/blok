@@ -150,7 +150,8 @@ describe('applyOverlay', () => {
       applyOverlay({ tagDocsDir: dir, sourceDocsDir, tagVersion: '3.0.0' });
 
       for (const file of ['src/components/layout/Nav.tsx', 'src/components/layout/Footer.tsx']) {
-        const current = read(sourceDocsDir, file).split('\n');
+        // Today's logo is 30px; the 3.0.0 graft keeps the size it shipped with.
+        const current = read(sourceDocsDir, file).split('\n').map((l) => l.replace('<BlokLogo size={30} />', '<BlokLogo />'));
         const grafted = read(dir, file).split('\n').filter((l) => /BlokLogo|nav-brand/.test(l));
         expect(grafted.length).toBeGreaterThan(1);
         for (const line of grafted) {
@@ -187,8 +188,11 @@ describe('applyOverlay', () => {
       for (const file of readdirSync(join(sourceDocsDir, 'public', 'brand'))) {
         expect(readFileSync(join(dir, 'public/brand', file))).toEqual(readFileSync(join(sourceDocsDir, 'public/brand', file)));
       }
-      for (const file of ['src/root.tsx', 'src/components/home/Features.tsx', 'src/seo/route-metadata.ts']) {
-        const current = read(sourceDocsDir, file).split('\n');
+      // The home page of 3.0.0 has no file on today's site to compare with.
+      expect(read(dir, 'src/components/home/Features.tsx')).toContain('src="/brand/blok.png"');
+      for (const file of ['src/root.tsx', 'src/seo/route-metadata.ts']) {
+        // Today's logo is 30px; the 3.0.0 graft keeps the size it shipped with.
+        const current = read(sourceDocsDir, file).split('\n').map((l) => l.replace('<BlokLogo size={30} />', '<BlokLogo />'));
         const grafted = read(dir, file).split('\n').filter((line) => line.includes('/brand/'));
         expect(grafted.length).toBeGreaterThan(0);
         for (const line of grafted) expect(current).toContain(line);

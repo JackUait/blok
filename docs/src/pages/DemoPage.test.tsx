@@ -82,14 +82,6 @@ describe('DemoPage', () => {
       expect(screen.getByRole('navigation')).toBeInTheDocument();
     });
 
-    it('renders the header statically (not pinned to the viewport)', () => {
-      renderDemoPage();
-
-      const nav = screen.getByRole('navigation');
-      expect(nav.className).toMatch(/\bstatic\b/);
-      expect(nav.className).not.toMatch(/\bfixed\b/);
-    });
-
     it('renders a main element', () => {
       renderDemoPage();
 

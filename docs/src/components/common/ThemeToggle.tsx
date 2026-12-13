@@ -1,7 +1,6 @@
-import { MoonIcon, SunIcon } from "lucide-react";
+import { MoonIcon } from "lucide-react";
 import { useTheme } from "@/hooks/useTheme";
 import { useI18n } from "../../contexts/I18nContext";
-import { Button } from "@/components/ui/button";
 import { trackEvent, ANALYTICS_EVENTS } from "@/lib/analytics";
 
 /**
@@ -25,33 +24,26 @@ export const ThemeToggle: React.FC = () => {
     toggleTheme();
   };
 
+  const swap = "animate-in fade-in zoom-in-95 spin-in-45 fill-mode-both duration-300 ease-out motion-reduce:animate-none";
+
   return (
-    <Button
+    <button
       type="button"
-      variant="ghost"
-      size="icon-sm"
       onClick={handleClick}
-      className="rounded-full text-foreground/80 hover:text-foreground"
+      className="s-tool"
       aria-label={`${t("theme.toggleAriaPrefix")} ${label}`}
       title={label}
     >
-      <span className="relative flex size-[18px] items-center justify-center">
-        {/* `key` remounts the glyph on theme change so the enter animation
-            replays — a soft rotate-and-fade swap rather than a hard cut. */}
-        {theme === "dark" ? (
-          <MoonIcon
-            key="moon"
-            className="size-[18px] animate-in fade-in zoom-in-95 spin-in-45 fill-mode-both duration-300 ease-out motion-reduce:animate-none"
-            strokeWidth={2}
-          />
-        ) : (
-          <SunIcon
-            key="sun"
-            className="size-[18px] animate-in fade-in zoom-in-95 spin-in-45 fill-mode-both duration-300 ease-out motion-reduce:animate-none"
-            strokeWidth={2}
-          />
-        )}
-      </span>
-    </Button>
+      {/* `key` remounts the glyph on theme change so the enter animation
+          replays: a soft rotate-and-fade swap rather than a hard cut. */}
+      {theme === "dark" ? (
+        <MoonIcon key="moon" className={swap} size={19} strokeWidth={1.9} aria-hidden="true" />
+      ) : (
+        <svg key="sun" className={swap} viewBox="0 0 20 20" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+          <circle cx="10" cy="10" r="3.4" />
+          <path d="M10 2.5v1.6M10 15.9v1.6M2.5 10h1.6M15.9 10h1.6M4.7 4.7l1.1 1.1M14.2 14.2l1.1 1.1M4.7 15.3l1.1-1.1M14.2 5.8l1.1-1.1" />
+        </svg>
+      )}
+    </button>
   );
 };

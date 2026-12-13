@@ -165,7 +165,7 @@ export const ServerContent: React.FC = () => {
 export const ServerPage: React.FC = () => (
   <>
     <Nav links={NAV_LINKS} />
-    <PageMain className="min-h-screen bg-background pt-16">
+    <PageMain className="min-h-screen bg-background">
       <ServerContent />
     </PageMain>
     <Footer />

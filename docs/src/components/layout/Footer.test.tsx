@@ -30,11 +30,60 @@ describe('Footer', () => {
     expect(brand.querySelector('img')).toBeNull();
   });
 
-  it('should render the tagline', () => {
+  it('is a block in the page column', () => {
     renderFooter();
-    expect(
-      screen.getByText(/friendly block-based rich text editor for modern applications/i)
-    ).toBeInTheDocument();
+
+    const footer = screen.getByRole('contentinfo');
+    expect(footer).toHaveClass('s-wrap');
+    expect(footer.querySelector('.tile.t-foot')).not.toBeNull();
+  });
+
+  it('draws the logo with 30px letters', () => {
+    renderFooter();
+
+    expect(within(screen.getByTestId('footer-brand')).getByTestId('logo').style.fontSize).toBe('30px');
+  });
+
+  it('has no tagline under the logo', () => {
+    renderFooter();
+
+    const brand = screen.getByTestId('footer-brand');
+    expect(brand.querySelector('p')).toBeNull();
+    expect(brand).toHaveTextContent('');
+    expect(screen.queryByText(/friendly block-based rich text editor/i)).toBeNull();
+  });
+
+  it('lays out the logo, then the three link columns, then the closing lines', () => {
+    renderFooter();
+
+    const tile = screen.getByTestId('footer-brand').parentElement;
+    const parts = Array.from(tile?.children ?? []).map((part) => part.querySelector('b')?.textContent ?? part.getAttribute('data-blok-testid'));
+    expect(parts).toEqual(['footer-brand', 'Documentation', 'Resources', 'Community', 'footer-bottom']);
+  });
+
+  it('states that Blok is independent of Notion', () => {
+    renderFooter();
+
+    const legal = within(screen.getByTestId('footer-bottom')).getByText(/independent open-source project/);
+    expect(legal.tagName).toBe('P');
+    expect(legal).toHaveClass('legal');
+    expect(legal).toHaveTextContent(
+      'Blok is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by Notion Labs, Inc. Notion is a trademark of Notion Labs, Inc. and is named on this site only for comparison. Other product names and logos are trademarks of their owners and are shown only to identify the services Blok can embed.',
+    );
+  });
+
+  it('reads the copyright line as one line', () => {
+    renderFooter();
+
+    const line = screen.getByTestId('footer-copyright');
+    expect(line).toHaveTextContent('© 2026 JackUait · Licensed under Apache 2.0');
+  });
+
+  it('has no row of social icons', () => {
+    renderFooter();
+
+    expect(screen.queryByRole('link', { name: 'Telegram' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'GitHub' })).toHaveLength(1);
   });
 
   it('should render Documentation section', () => {
@@ -99,12 +148,6 @@ describe('Footer', () => {
     renderFooter();
 
     expect(screen.getByTestId('footer-brand')).toBeInTheDocument();
-  });
-
-  it('should have footer-links div', () => {
-    renderFooter();
-
-    expect(screen.getByTestId('footer-links')).toBeInTheDocument();
   });
 
   it('should have footer-bottom div', () => {

@@ -418,7 +418,7 @@ export const DemoPage: React.FC = () => {
   return (
     <>
       <div className="flex min-h-screen flex-col bg-background">
-        <Nav links={NAV_LINKS} keepExpanded staticPosition />
+        <Nav links={NAV_LINKS} />
         <PageMain className="flex min-h-0 flex-1 flex-col">
           <div className="mx-auto w-full max-w-6xl px-6 pt-10 sm:pt-12">
             <DemoIntro />

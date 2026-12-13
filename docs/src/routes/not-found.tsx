@@ -18,7 +18,7 @@ export const meta = () => [
 const NotFoundPage = () => (
   <>
     <Nav links={NAV_LINKS} />
-    <PageMain className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-32 pb-24 text-center">
+    <PageMain className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-16 pb-24 text-center">
       <p className="font-mono text-sm font-bold text-muted-foreground">
         404
       </p>

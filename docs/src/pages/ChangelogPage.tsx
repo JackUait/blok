@@ -408,7 +408,7 @@ const ChangelogContent: React.FC<ChangelogContentProps> = ({ inline = false }) =
 const ChangelogPage: React.FC = () => (
   <>
     <Nav links={NAV_LINKS} />
-    <PageMain className="min-h-screen bg-background pt-16">
+    <PageMain className="min-h-screen bg-background">
       <ChangelogContent />
     </PageMain>
     <Footer />

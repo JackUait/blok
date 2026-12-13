@@ -27,7 +27,7 @@ export const MigrationContent: React.FC<MigrationContentProps> = ({ inline = fal
 export const MigrationPage: React.FC = () => (
   <>
     <Nav links={NAV_LINKS} />
-    <PageMain className="min-h-screen bg-background pt-16">
+    <PageMain className="min-h-screen bg-background">
       <MigrationContent />
     </PageMain>
     <Footer />

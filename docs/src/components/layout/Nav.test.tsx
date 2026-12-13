@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { Nav } from './Nav';
 import { I18nProvider } from '../../contexts/I18nContext';
@@ -103,15 +103,57 @@ describe('Nav', () => {
     expect(logo.style.height).toMatch(/em$/);
   });
 
-  it('should mark the active link based on current path', () => {
+  it('draws the logo with 30px letters', () => {
+    render(
+      <TestWrapper>
+        <Nav links={mockLinks} />
+      </TestWrapper>
+    );
+
+    expect(screen.getByTestId('logo').style.fontSize).toBe('30px');
+  });
+
+  it('shows the page links in the bar, with no menu to open', () => {
+    render(
+      <TestWrapper>
+        <Nav links={mockLinks} />
+      </TestWrapper>
+    );
+
+    const bar = screen.getByRole('navigation');
+    expect(within(bar).getByRole('link', { name: 'Docs' })).toHaveAttribute('href', '/docs/');
+    expect(within(bar).getByRole('link', { name: 'Demo' })).toHaveAttribute('href', '/demo/');
+    expect(within(bar).getByRole('link', { name: 'Migration' })).toHaveAttribute('href', '/migration/');
+    expect(screen.queryByRole('menu')).toBeNull();
+  });
+
+  it('keeps the links in the order given, after the logo and before the search', () => {
+    render(
+      <TestWrapper>
+        <Nav links={mockLinks} />
+      </TestWrapper>
+    );
+
+    const bar = screen.getByRole('navigation');
+    const links = within(bar).getAllByRole('link');
+    expect(links[0]).toContainElement(screen.getByTestId('logo'));
+    expect(links.slice(1, 5).map((link) => link.textContent)).toEqual(['Docs', 'Demo', 'Migration', 'External']);
+
+    const search = screen.getByRole('button', { name: 'Search (⌘K)' });
+    const lastLink = within(bar).getByRole('link', { name: 'External' });
+    expect(lastLink.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('marks the link of the current page, and only that one', () => {
     render(
       <TestWrapper initialPath="/demo">
         <Nav links={mockLinks} />
       </TestWrapper>
     );
 
-    const demoLink = screen.getByText('Demo');
-    expect(demoLink).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Demo' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Docs' })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('link', { name: 'Migration' })).not.toHaveAttribute('aria-current');
   });
 
   it('should render external links with anchor tags', () => {
@@ -121,25 +163,10 @@ describe('Nav', () => {
       </TestWrapper>
     );
 
-    // External links live in the account menu dropdown — open it first
-    fireEvent.click(screen.getByLabelText('Toggle menu'));
-
     const externalLink = screen.getByRole('link', { name: 'External' });
     expect(externalLink).toHaveAttribute('href', 'https://example.com/external');
     expect(externalLink).toHaveAttribute('target', '_blank');
     expect(externalLink).toHaveAttribute('rel', 'noopener noreferrer');
-  });
-
-  it('should render a mobile menu toggle button', () => {
-    render(
-      <TestWrapper>
-        <Nav links={mockLinks} />
-      </TestWrapper>
-    );
-
-    const toggleButton = screen.getByLabelText('Toggle menu');
-    expect(toggleButton).toBeInTheDocument();
-    expect(toggleButton).toHaveAttribute('type', 'button');
   });
 
   it('should have data-nav attribute', () => {
@@ -153,17 +180,6 @@ describe('Nav', () => {
     expect(nav).toHaveAttribute('data-nav');
   });
 
-  it('should have data-nav-toggle attribute on toggle button', () => {
-    render(
-      <TestWrapper>
-        <Nav links={mockLinks} />
-      </TestWrapper>
-    );
-
-    const toggleButton = screen.getByLabelText('Toggle menu');
-    expect(toggleButton).toHaveAttribute('data-nav-toggle');
-  });
-
   it('should render home link with Logo', () => {
     render(
       <TestWrapper>
@@ -173,17 +189,6 @@ describe('Nav', () => {
 
     const homeLink = screen.getByRole('link', { name: /Blok/i });
     expect(homeLink).toHaveAttribute('href', '/');
-  });
-
-  it('should use link.label as fallback when i18nKey is not provided', () => {
-    render(
-      <TestWrapper>
-        <Nav links={mockLinks} />
-      </TestWrapper>
-    );
-
-    expect(screen.getByText('Docs')).toBeInTheDocument();
-    expect(screen.getByText('Demo')).toBeInTheDocument();
   });
 
   it('should render translated labels when i18nKey is provided', () => {
@@ -198,13 +203,185 @@ describe('Nav', () => {
     expect(screen.getByText('Migration')).toBeInTheDocument();
   });
 
-  it('should render search button with translated aria-label', () => {
-    render(
-      <TestWrapper>
-        <Nav links={mockLinks} />
-      </TestWrapper>
-    );
-    expect(screen.getByLabelText('Search (⌘K)')).toBeInTheDocument();
+  describe('the bar in the page', () => {
+    it('sits in the page flow: not fixed, not moved', () => {
+      render(
+        <TestWrapper>
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+
+      const nav = screen.getByRole('navigation');
+      expect(nav).toHaveClass('s-nav');
+      for (const node of [nav, nav.parentElement]) {
+        expect(node?.className).not.toMatch(/\b(fixed|sticky)\b/);
+        expect(node?.style.transform ?? '').toBe('');
+      }
+      expect(nav.parentElement).toHaveClass('s-wrap');
+    });
+
+    it('does not follow the scroll', () => {
+      const added = vi.spyOn(window, 'addEventListener');
+      render(
+        <TestWrapper>
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+
+      expect(added.mock.calls.map(([type]) => type)).not.toContain('scroll');
+
+      const nav = screen.getByRole('navigation');
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
+      fireEvent.scroll(window);
+      expect(nav.style.transform).toBe('');
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+    });
+  });
+
+  describe('search field', () => {
+    it('shows its prompt and the shortcut key', () => {
+      render(
+        <TestWrapper>
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+
+      const field = screen.getByRole('button', { name: 'Search (⌘K)' });
+      expect(field).toHaveClass('s-search');
+      expect(field).toHaveTextContent('Search docs…');
+      expect(within(field).getByText('⌘K').tagName).toBe('KBD');
+      expect(field).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('opens the search panel on click', () => {
+      render(
+        <TestWrapper>
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Search (⌘K)' }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['⌘K', { metaKey: true }],
+      ['Ctrl+K', { ctrlKey: true }],
+    ])('opens the search panel on %s', (_name, modifier) => {
+      render(
+        <TestWrapper>
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+
+      fireEvent.keyDown(window, { key: 'k', ...modifier });
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+    });
+
+    it('pins the panel to the screen when the bar is scrolled out of view', () => {
+      render(
+        <TestWrapper>
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+
+      const field = screen.getByRole('button', { name: 'Search (⌘K)' });
+      const slot = field.parentElement;
+      vi.spyOn(field, 'getBoundingClientRect').mockReturnValue(new DOMRect(900, -700, 250, 38));
+      fireEvent.keyDown(window, { key: 'k', metaKey: true });
+
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(slot).toHaveAttribute('data-float');
+    });
+
+    it('anchors the panel to the field while the bar is in view', () => {
+      render(
+        <TestWrapper>
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+
+      const field = screen.getByRole('button', { name: 'Search (⌘K)' });
+      vi.spyOn(field, 'getBoundingClientRect').mockReturnValue(new DOMRect(900, 29, 250, 38));
+      fireEvent.click(field);
+
+      expect(field.parentElement).not.toHaveAttribute('data-float');
+    });
+  });
+
+  describe('tools', () => {
+    it('shows the version, the GitHub link and the theme switch, in that order', () => {
+      render(
+        <TestWrapper>
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+
+      const version = screen.getByRole('button', { name: /^Documentation version/ });
+      const github = screen.getByRole('link', { name: 'GitHub' });
+      const theme = screen.getByRole('button', { name: /theme/i });
+      expect(version.compareDocumentPosition(github) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(github.compareDocumentPosition(theme) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(github).toHaveAttribute('href', 'https://github.com/JackUait/blok');
+    });
+  });
+
+  describe('menu for narrow screens', () => {
+    it('renders a toggle that the stylesheet shows only when the links do not fit', () => {
+      render(
+        <TestWrapper>
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+
+      const toggle = screen.getByRole('button', { name: 'Toggle menu' });
+      expect(toggle).toHaveAttribute('type', 'button');
+      expect(toggle).toHaveAttribute('data-nav-toggle');
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      expect(toggle.closest('.s-burger')).not.toBeNull();
+    });
+
+    it('lists every link once opened, and marks the current page', () => {
+      render(
+        <TestWrapper initialPath="/demo">
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle menu' }));
+
+      const menu = screen.getByRole('menu');
+      expect(within(menu).getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+        'Docs',
+        'Demo',
+        'Migration',
+        'External',
+      ]);
+      expect(within(menu).getByRole('menuitem', { name: 'Demo' })).toHaveAttribute('aria-current', 'page');
+      expect(within(menu).getByRole('menuitem', { name: 'External' })).toHaveAttribute('target', '_blank');
+    });
+
+    it('closes on Escape, on a click outside and after a link is chosen', () => {
+      render(
+        <TestWrapper>
+          <Nav links={mockLinks} />
+        </TestWrapper>
+      );
+      const toggle = screen.getByRole('button', { name: 'Toggle menu' });
+
+      fireEvent.click(toggle);
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('menu')).toBeNull();
+
+      fireEvent.click(toggle);
+      fireEvent.mouseDown(document.body);
+      expect(screen.queryByRole('menu')).toBeNull();
+
+      fireEvent.click(toggle);
+      fireEvent.click(within(screen.getByRole('menu')).getByRole('menuitem', { name: 'Docs' }));
+      expect(screen.queryByRole('menu')).toBeNull();
+    });
   });
 
   describe('analytics', () => {
@@ -216,14 +393,13 @@ describe('Nav', () => {
       return gtag.mock.calls;
     };
 
-    it('tracks a nav_link_click when an internal menu link is clicked', () => {
+    it('tracks a nav_link_click when a link in the bar is clicked', () => {
       render(
         <TestWrapper>
           <Nav links={mockLinks} />
         </TestWrapper>
       );
 
-      fireEvent.click(screen.getByLabelText('Toggle menu'));
       fireEvent.click(screen.getByRole('link', { name: 'Docs' }));
 
       expect(gtagCalls()).toContainEqual([
@@ -233,15 +409,15 @@ describe('Nav', () => {
       ]);
     });
 
-    it('reports the destination of each internal link it tracks', () => {
+    it('tracks a nav_link_click when a link in the narrow-screen menu is clicked', () => {
       render(
         <TestWrapper>
           <Nav links={mockLinks} />
         </TestWrapper>
       );
 
-      fireEvent.click(screen.getByLabelText('Toggle menu'));
-      fireEvent.click(screen.getByRole('link', { name: 'Migration' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Toggle menu' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Migration' }));
 
       expect(gtagCalls()).toContainEqual([
         'event',
@@ -257,7 +433,6 @@ describe('Nav', () => {
         </TestWrapper>
       );
 
-      fireEvent.click(screen.getByLabelText('Toggle menu'));
       fireEvent.click(screen.getByRole('link', { name: 'External' }));
 
       const navEvents = gtagCalls().filter((call) => call[1] === 'nav_link_click');
@@ -271,7 +446,6 @@ describe('Nav', () => {
         </TestWrapper>
       );
 
-      fireEvent.click(screen.getByLabelText('Toggle menu'));
       fireEvent.click(screen.getByRole('link', { name: 'Docs' }));
 
       expect(gtagCalls()).toContainEqual([
@@ -319,203 +493,5 @@ describe('Nav', () => {
         skipLink.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });
-  });
-
-  describe('staticPosition', () => {
-    it('is fixed to the viewport by default', () => {
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} />
-        </TestWrapper>
-      );
-
-      const nav = screen.getByRole('navigation');
-      expect(nav.className).toMatch(/\bfixed\b/);
-      expect(nav.className).not.toMatch(/\bstatic\b/);
-    });
-
-    it('renders in normal document flow when staticPosition is set', () => {
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} staticPosition />
-        </TestWrapper>
-      );
-
-      const nav = screen.getByRole('navigation');
-      expect(nav.className).toMatch(/\bstatic\b/);
-      expect(nav.className).not.toMatch(/\bfixed\b/);
-    });
-
-    it('never tucks away on scroll when staticPosition is set', () => {
-      Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true });
-      vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-        cb(0);
-        return 0;
-      });
-
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} staticPosition />
-        </TestWrapper>
-      );
-
-      const nav = screen.getByRole('navigation');
-      act(() => {
-        Object.defineProperty(window, 'scrollY', { value: 600, writable: true, configurable: true });
-        fireEvent.scroll(window);
-      });
-
-      expect(nav.style.transform).toBe('');
-    });
-  });
-
-  describe('scroll-linked hide/reveal', () => {
-    const setScrollY = (value: number) => {
-      Object.defineProperty(window, 'scrollY', {
-        value,
-        writable: true,
-        configurable: true,
-      });
-    };
-
-    // The header transform is driven continuously by the scroll gesture:
-    // translateY(0px) = fully visible, translateY(-120px) = fully tucked away.
-    const offsetOf = (nav: HTMLElement): number => {
-      const match = /translateY\((-?\d+(?:\.\d+)?)px\)/.exec(nav.style.transform);
-      return match ? Math.abs(parseFloat(match[1])) : 0;
-    };
-
-    beforeEach(() => {
-      setScrollY(0);
-      vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-        cb(0);
-        return 0;
-      });
-    });
-
-    it('is fully visible at the top of the page', () => {
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} />
-        </TestWrapper>
-      );
-      const nav = screen.getByRole('navigation');
-      act(() => {
-        setScrollY(40);
-        fireEvent.scroll(window);
-      });
-      expect(offsetOf(nav)).toBe(0);
-    });
-
-    it('tucks away progressively — partially hidden for a partial scroll', () => {
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} />
-        </TestWrapper>
-      );
-      const nav = screen.getByRole('navigation');
-      // Anchor just past the hide threshold (80px), then scroll down 30px more.
-      act(() => {
-        setScrollY(80);
-        fireEvent.scroll(window);
-      });
-      act(() => {
-        setScrollY(110);
-        fireEvent.scroll(window);
-      });
-      // Tucks ~2x the scrolled distance (a short scroll hides it): ~60px tucked,
-      // still partial — proving continuous tracking, not a snap.
-      expect(offsetOf(nav)).toBeGreaterThan(0);
-      expect(offsetOf(nav)).toBeLessThan(120);
-      expect(offsetOf(nav)).toBeCloseTo(60, 0);
-    });
-
-    it('is fully hidden once scrolled far enough down', () => {
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} />
-        </TestWrapper>
-      );
-      const nav = screen.getByRole('navigation');
-      act(() => {
-        setScrollY(80);
-        fireEvent.scroll(window);
-      });
-      act(() => {
-        setScrollY(600);
-        fireEvent.scroll(window);
-      });
-      expect(offsetOf(nav)).toBe(120);
-    });
-
-    it('reveals progressively when scrolling back up', () => {
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} />
-        </TestWrapper>
-      );
-      const nav = screen.getByRole('navigation');
-      act(() => {
-        setScrollY(80);
-        fireEvent.scroll(window);
-      });
-      act(() => {
-        setScrollY(600);
-        fireEvent.scroll(window);
-      });
-      expect(offsetOf(nav)).toBe(120);
-      // Scroll up 20px — header peeks back ~2x (40px), still partly tucked.
-      act(() => {
-        setScrollY(580);
-        fireEvent.scroll(window);
-      });
-      expect(offsetOf(nav)).toBeCloseTo(80, 0);
-      expect(offsetOf(nav)).toBeGreaterThan(0);
-    });
-
-    it('snaps back to fully visible when returning to the top', () => {
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} />
-        </TestWrapper>
-      );
-      const nav = screen.getByRole('navigation');
-      act(() => {
-        setScrollY(80);
-        fireEvent.scroll(window);
-      });
-      act(() => {
-        setScrollY(600);
-        fireEvent.scroll(window);
-      });
-      expect(offsetOf(nav)).toBe(120);
-      act(() => {
-        setScrollY(40);
-        fireEvent.scroll(window);
-      });
-      expect(offsetOf(nav)).toBe(0);
-    });
-  });
-  it('cancels a pending scroll frame on unmount', () => {
-    const frames = new Map<number, FrameRequestCallback>();
-    let next = 0;
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      next += 1;
-      frames.set(next, cb);
-      return next;
-    });
-    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
-      frames.delete(id);
-    });
-    const { unmount } = render(
-      <TestWrapper>
-        <Nav links={mockLinks} />
-      </TestWrapper>
-    );
-
-    fireEvent.scroll(window);
-    unmount();
-
-    expect([...frames.keys()]).toEqual([]);
   });
 });

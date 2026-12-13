@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { type DocsVersion, VERSIONS_URL, currentVersionId, parseVersionsManifest, versionHref } from './versions';
 import { stringsFor } from './strings';
@@ -66,10 +66,7 @@ export const VersionPicker = () => {
     <div className="relative hidden sm:block" ref={containerRef}>
       <button
         type="button"
-        className={cn(
-          'flex h-9 cursor-pointer items-center gap-1 rounded-full px-3 text-sm font-semibold text-foreground/80 transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-          isOpen && 'bg-secondary text-foreground',
-        )}
+        className="s-version"
         onClick={() => {
           setIsOpen(!isOpen);
           setRequested(true);
@@ -79,12 +76,14 @@ export const VersionPicker = () => {
         aria-label={`${strings.pickerLabel}: ${self.label}`}
       >
         {self.label}
-        <ChevronDown className="size-3.5" strokeWidth={2} />
+        <svg viewBox="0 0 20 20" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="m6 8 4 4 4-4" />
+        </svg>
       </button>
 
       <div
         className={cn(
-          'absolute right-0 top-[calc(100%+0.5rem)] z-50 min-w-[10rem] origin-top-right rounded-2xl border border-border bg-popover p-1.5 shadow-card transition-all duration-150',
+          's-version-menu absolute right-0 z-50 min-w-[10rem] origin-top-right border border-border bg-popover p-1.5 shadow-card transition-all duration-150',
           isOpen ? 'pointer-events-auto scale-100 opacity-100' : 'pointer-events-none scale-95 opacity-0',
         )}
         role="menu"
@@ -100,7 +99,7 @@ export const VersionPicker = () => {
               key={version.id}
               href={versionHref(version, pathname, pages[version.id] ?? null)}
               className={cn(
-                'flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-secondary',
+                'flex w-full cursor-pointer items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-sm font-semibold transition-colors hover:bg-secondary',
                 active && 'text-foreground',
               )}
               role="menuitem"

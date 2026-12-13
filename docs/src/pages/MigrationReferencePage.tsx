@@ -47,7 +47,7 @@ export const MigrationReferencePage: React.FC = () => {
   return (
     <>
       <Nav links={NAV_LINKS} />
-      <PageMain className="min-h-screen bg-background pt-16">
+      <PageMain className="min-h-screen bg-background">
         <div className="mx-auto w-full max-w-6xl px-6 pt-16 sm:pt-24">
           <h1 className="font-display text-4xl font-extrabold tracking-tight text-balance text-foreground sm:text-5xl">
             <Typo>{t("migration.referencePageTitle")}</Typo>

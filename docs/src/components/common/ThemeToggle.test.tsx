@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { ThemeToggle } from './ThemeToggle';
 import { I18nProvider } from '../../contexts/I18nContext';
 
@@ -57,8 +57,7 @@ describe('ThemeToggle', () => {
       );
 
       const button = screen.getByRole('button');
-      const iconWrapper = within(button).getByRole('generic', { name: '' });
-      expect(iconWrapper).toBeInTheDocument();
+      expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     });
 
     it('should be keyboard accessible', () => {

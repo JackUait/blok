@@ -26,10 +26,28 @@ export const createArrowTooltip = (): ArrowTooltip => ({
 });
 
 /**
+ * Whether a click on a read-only toggle's title should open or close it.
+ * A click on a link, or one that ends a text selection, should not.
+ *
+ * @param event - the click on the title
+ */
+export const isTitleToggleClick = (event: MouseEvent): boolean => {
+  const target = event.target;
+
+  if (target instanceof Element && target.closest('a, button, [role="link"], [role="button"]') !== null) {
+    return false;
+  }
+
+  const selection = window.getSelection();
+
+  return selection === null || selection.isCollapsed;
+};
+
+/**
  * Sync the wrapper's data-blok-toggle-empty attribute to reflect whether the
  * toggle's body has any visible text. Reads `textContent` off the child
  * container directly so the state updates live as the user types (or deletes).
- * The attribute drives the grayish arrow styling via the
+ * The attribute hollows the arrow's triangle via the
  * in-data-[blok-toggle-empty=true] Tailwind variant on ARROW_STYLES.
  *
  * @param wrapper - The toggle wrapper element that receives the attribute

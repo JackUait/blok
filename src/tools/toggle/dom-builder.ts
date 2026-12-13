@@ -90,7 +90,7 @@ export const buildToggleItem = (context: ToggleDOMBuilderContext): ToggleBuildRe
   /**
    * Empty state default: assume no children until the tool syncs real state
    * via updateToggleEmptyState() in its lifecycle methods. This drives the
-   * grayish arrow styling applied through the in-data-[blok-toggle-empty=true]
+   * hollow arrow styling applied through the in-data-[blok-toggle-empty=true]
    * Tailwind variant on ARROW_STYLES.
    */
   wrapper.setAttribute(TOGGLE_ATTR.toggleEmpty, 'true');
@@ -133,7 +133,7 @@ export interface BuildArrowOptions {
   contentEditableFalse?: boolean;
   /** Tooltip callbacks; only wired when the arrow is interactive (onArrowClick present) */
   tooltip?: ArrowTooltip;
-  /** Chevron size in px. Defaults to 16. */
+  /** Triangle size in px. Defaults to 16. */
   iconSize?: ArrowIconSize;
 }
 

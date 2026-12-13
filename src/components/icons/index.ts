@@ -325,6 +325,13 @@ export const IconChevronRight20 = `
 </svg>
 `;
 
+// Disclosure triangle: the toggle's arrow. An empty toggle hollows it with CSS, so fill and stroke are both ink.
+export const IconDisclosure20 = `
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M7.25 5.75L13.75 10L7.25 14.25Z" fill="currentColor" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
 // Two right chevrons: Notion's "Minimize" on the database toolbar. Each is IconChevronRight20's skeleton.
 export const IconChevronDoubleRight20 = `
 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -2401,6 +2408,13 @@ export const IconChevronLeft16 = `
 export const IconChevronRight16 = `
 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
   <path d="${/*#__PURE__*/ chevron(9.5, 8, 'right', 3)}" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+`;
+
+// Disclosure triangle: the toggle's arrow. An empty toggle hollows it with CSS, so fill and stroke are both ink.
+export const IconDisclosure16 = `
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+  <path d="M5.75 4.5L11 8L5.75 11.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
 `;
 

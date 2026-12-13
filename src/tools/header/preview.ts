@@ -1,4 +1,4 @@
-import { IconChevronRight20 } from '../../components/icons';
+import { IconDisclosure20 } from '../../components/icons';
 import { createPreview, h } from '../../components/utils/block-preview';
 
 interface HeadingSample {
@@ -52,7 +52,7 @@ export const renderHeadingPreview = (level: number): HTMLElement => {
 };
 
 /**
- * Toolbox drawing for a toggle heading level: Blok's chevron turns open and
+ * Toolbox drawing for a toggle heading level: Blok's triangle turns open and
  * the content under the heading unfolds.
  * @param level - heading level, 1-6
  */
@@ -60,7 +60,7 @@ export const renderToggleHeadingPreview = (level: number): HTMLElement => {
   const sample = TOGGLES[level] ?? TOGGLES[1];
   const arrow = h('span', { 'data-part': 'arrow', 'aria-hidden': 'true' });
 
-  arrow.innerHTML = IconChevronRight20;
+  arrow.innerHTML = IconDisclosure20;
 
   return createPreview(
     `toggle-header-${level}`,

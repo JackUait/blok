@@ -3,7 +3,7 @@
  */
 import { TOGGLE_CHILDREN_CLASSES, TOGGLE_CONTENT_CLASSES, TOGGLE_HEADER_ROW_CLASSES, TOGGLE_WRAPPER_CLASSES } from '../../shared/tool-classes/toggle';
 
-import { IconChevronRight20, IconChevronRight16 } from '../../components/icons';
+import { IconDisclosure20, IconDisclosure16 } from '../../components/icons';
 
 /**
  * Tool name used when registering this tool with Blok
@@ -78,29 +78,31 @@ export const TOGGLE_WRAPPER_STYLES = [...TOGGLE_HEADER_ROW_CLASSES, 'group/toggl
  * The 28px width and its 2px end margin put the title text 30px in, as in Notion;
  * children (ps-8) start 2px past it.
  *
- * The chevron INSIDE the pill is a fixed 16, 20 or 24 px (ARROW_ICON_SIZE_STYLES);
+ * The triangle INSIDE the pill is a fixed 16, 20 or 24 px (ARROW_ICON_SIZE_STYLES);
  * the size class is added by buildArrow, not here.
  *
  * group-hover/toggle-row tints the pill as soon as the pointer is anywhere over
  * the title row (the group class is stamped on the header row by the toggle's
- * dom-builder and the header tool) — without it users read the bare chevron as
+ * dom-builder and the header tool) — without it users read the bare triangle as
  * decoration and never discover it is clickable.
+ *
+ * An empty toggle keeps the same ink and loses only the triangle's fill.
  */
-export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 me-0.5 mt-[calc(0.75em_-_14px)] mb-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-item-hover-bg can-hover:group-hover/toggle-row:bg-item-hover-bg transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none in-data-[blok-toggle-empty=true]:text-gray-text';
+export const ARROW_STYLES = 'flex-shrink-0 w-7 h-7 me-0.5 mt-[calc(0.75em_-_14px)] mb-[calc(0.75em_-_14px)] flex items-center justify-center cursor-pointer select-none rounded-(--blok-radius-control) can-hover:hover:bg-item-hover-bg can-hover:group-hover/toggle-row:bg-item-hover-bg transition-colors duration-200 ease-in-out focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none in-data-[blok-toggle-empty=true]:[&_path]:fill-none';
 
 export type ArrowIconSize = 16 | 20 | 24;
 
 /**
- * Chevron drawing per shown size: 16 px has its own drawing.
+ * Triangle drawing per shown size: 16 px has its own drawing.
  */
 export const ARROW_ICONS: Record<ArrowIconSize, string> = {
-  16: IconChevronRight16,
-  20: IconChevronRight20,
-  24: IconChevronRight20,
+  16: IconDisclosure16,
+  20: IconDisclosure20,
+  24: IconDisclosure20,
 };
 
 /**
- * Chevron size classes. At 24 px the 20-unit line is scaled back to 1.25 px
+ * Triangle size classes. At 24 px the 20-unit line is scaled back to 1.25 px
  * (1.25 * 20 / 24).
  */
 export const ARROW_ICON_SIZE_STYLES: Record<ArrowIconSize, string> = {

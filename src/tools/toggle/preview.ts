@@ -1,4 +1,4 @@
-import { IconChevronRight20 } from '../../components/icons';
+import { IconDisclosure20 } from '../../components/icons';
 import { createPreview, h } from '../../components/utils/block-preview';
 
 /**
@@ -12,7 +12,7 @@ const bullet = (text: string): HTMLElement =>
 export const renderTogglePreview = (): HTMLElement => {
   const arrow = h('span', { 'data-arrow': '' });
 
-  arrow.innerHTML = IconChevronRight20;
+  arrow.innerHTML = IconDisclosure20;
 
   return createPreview(
     'toggle',

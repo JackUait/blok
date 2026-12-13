@@ -32,7 +32,7 @@ import { clean } from '../../components/utils/sanitizer';
 import { ARIA_LABEL_COLLAPSE_KEY, ARIA_LABEL_EXPAND_KEY, BODY_PLACEHOLDER_KEY, PLACEHOLDER_KEY, TOOL_NAME } from './constants';
 import { IconToggleList20 } from '../../components/icons';
 import { renderTogglePreview } from './preview';
-import { createArrowTooltip, renderToggleItem, updateArrowState, updateChildrenVisibility, updateBodyPlaceholderVisibility, updateToggleEmptyState } from './toggle-lifecycle';
+import { createArrowTooltip, isTitleToggleClick, renderToggleItem, updateArrowState, updateChildrenVisibility, updateBodyPlaceholderVisibility, updateToggleEmptyState } from './toggle-lifecycle';
 import { handleToggleEnter, handleToggleBackspace } from './toggle-keyboard';
 import type { ToggleItemData, ToggleItemConfig } from './types';
 import { overrideStatic } from '../../components/utils/override-static';
@@ -150,12 +150,15 @@ export class ToggleItem implements BlockTool {
 
     /**
      * Listen for input events from child blocks so the empty-state attribute
-     * (and the grayish arrow it drives) tracks what the user is typing in
+     * (and the hollow arrow it drives) tracks what the user is typing in
      * real time.
      */
     this._childContainerElement.addEventListener('input', this.handleChildContainerInput);
 
     this.followPersonalOpen();
+
+    this._contentElement.addEventListener('click', this.handleTitleClick);
+    this._contentElement.classList.toggle('cursor-pointer', this.readOnly);
 
     if (!this.readOnly) {
       this.wireEditableListeners();
@@ -178,6 +181,12 @@ export class ToggleItem implements BlockTool {
     this._contentElement?.removeEventListener('keydown', this.handleKeyDown);
     this._bodyPlaceholderElement?.removeEventListener('click', this.handleBodyPlaceholderClick);
   }
+
+  private handleTitleClick = (event: MouseEvent): void => {
+    if (this.readOnly && isTitleToggleClick(event)) {
+      this.toggleOpen();
+    }
+  };
 
   private handleChildContainerInput = (): void => {
     updateToggleEmptyState(this._element, this._childContainerElement);
@@ -316,6 +325,7 @@ export class ToggleItem implements BlockTool {
     // Toggle contentEditable on the content element
     if (this._contentElement) {
       this._contentElement.contentEditable = state ? 'false' : 'true';
+      this._contentElement.classList.toggle('cursor-pointer', state);
     }
 
     if (state) {

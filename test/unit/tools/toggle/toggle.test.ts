@@ -1195,3 +1195,96 @@ describe('ToggleItem', () => {
     });
   });
 });
+
+describe('ToggleItem read-only title click', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.getSelection()?.removeAllRanges();
+    document.body.innerHTML = '';
+  });
+
+  const renderToggle = async (readOnly: boolean, text = 'Title'): Promise<{ element: HTMLElement; title: HTMLElement }> => {
+    const { ToggleItem } = await import('../../../../src/tools/toggle');
+    const element = new ToggleItem(createToggleOptions({ text }, {}, { readOnly })).render();
+    const title = element.querySelector<HTMLElement>(`[${TOGGLE_ATTR.toggleContent}]`);
+
+    if (title === null) {
+      throw new Error('Toggle has no title');
+    }
+
+    document.body.appendChild(element);
+
+    return { element, title };
+  };
+
+  it('opens and closes when the title is clicked in read-only mode', async () => {
+    const { element, title } = await renderToggle(true);
+
+    title.click();
+    expect(element.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('true');
+
+    title.click();
+    expect(element.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('false');
+  });
+
+  it('shows a pointer over the title in read-only mode only', async () => {
+    const readOnly = await renderToggle(true);
+    const editable = await renderToggle(false);
+
+    expect(readOnly.title.classList.contains('cursor-pointer')).toBe(true);
+    expect(editable.title.classList.contains('cursor-pointer')).toBe(false);
+  });
+
+  it('does not toggle on a title click while editable', async () => {
+    const { element, title } = await renderToggle(false);
+
+    title.click();
+
+    expect(element.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('false');
+  });
+
+  it('does not toggle when a link in the title is clicked', async () => {
+    const { element, title } = await renderToggle(true, 'See <a href="https://example.com">the page</a>');
+    const link = title.querySelector('a');
+
+    link?.addEventListener('click', (event) => event.preventDefault());
+    link?.click();
+
+    expect(link).not.toBeNull();
+    expect(element.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('false');
+  });
+
+  it('does not toggle when the click ends a text selection', async () => {
+    const { element, title } = await renderToggle(true);
+    const range = document.createRange();
+
+    range.selectNodeContents(title);
+    window.getSelection()?.addRange(range);
+    title.click();
+
+    expect(element.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('false');
+  });
+
+  it('follows setReadOnly: the title toggles only while read-only', async () => {
+    const { ToggleItem } = await import('../../../../src/tools/toggle');
+    const toggle = new ToggleItem(createToggleOptions({ text: 'Title' }));
+    const element = toggle.render();
+    const title = element.querySelector<HTMLElement>(`[${TOGGLE_ATTR.toggleContent}]`);
+
+    toggle.setReadOnly(true);
+    title?.click();
+
+    expect(element.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('true');
+    expect(title?.classList.contains('cursor-pointer')).toBe(true);
+
+    toggle.setReadOnly(false);
+    title?.click();
+
+    expect(element.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('true');
+    expect(title?.classList.contains('cursor-pointer')).toBe(false);
+  });
+});

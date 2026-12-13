@@ -2,7 +2,7 @@ import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import type { Mock } from 'vitest';
 
 import { DATA_ATTR } from '../../../../src/components/constants';
-import { IconChevronRight20, IconChevronRight16 } from '../../../../src/components/icons';
+import { IconDisclosure20, IconDisclosure16 } from '../../../../src/components/icons';
 import {
   TOGGLE_ATTR,
   TOOL_NAME,
@@ -190,8 +190,8 @@ describe('Toggle DOM Builder', () => {
       });
 
       // buildArrow stamps an inline transition on the SVG, so compare geometry.
-      it('draws the house 16 px disclosure chevron, not a private copy', () => {
-        const house = new DOMParser().parseFromString(IconChevronRight16, 'image/svg+xml');
+      it('draws the house 16 px disclosure triangle, not a private copy', () => {
+        const house = new DOMParser().parseFromString(IconDisclosure16, 'image/svg+xml');
         const result = buildToggleItem(createDefaultContext());
         const svg = result.arrowElement.querySelector('svg');
 
@@ -421,11 +421,19 @@ describe('Toggle DOM Builder', () => {
         expect(result.wrapper.getAttribute(TOGGLE_ATTR.toggleEmpty)).toBe('true');
       });
 
-      it('arrow carries an empty-state Tailwind variant that grays out when ancestor is marked empty', () => {
+      it('hollows the triangle of an empty toggle and keeps its ink', () => {
         const context = createDefaultContext();
         const result = buildToggleItem(context);
 
-        expect(result.arrowElement.className).toContain('in-data-[blok-toggle-empty=true]:text-gray-text');
+        expect(result.arrowElement.className).toContain('in-data-[blok-toggle-empty=true]:[&_path]:fill-none');
+        expect(result.arrowElement.className).not.toContain('text-gray-text');
+      });
+
+      it('draws the triangle filled and stroked in the text ink', () => {
+        const path = buildToggleItem(createDefaultContext()).arrowElement.querySelector('svg path');
+
+        expect(path?.getAttribute('fill')).toBe('currentColor');
+        expect(path?.getAttribute('stroke')).toBe('currentColor');
       });
     });
   });
@@ -452,15 +460,15 @@ describe('Toggle DOM Builder', () => {
   });
 
   describe('arrow clickability affordance', () => {
-    it('shows the chevron at a fixed 16 px by default', () => {
+    it('shows the triangle at a fixed 16 px by default', () => {
       const arrow = buildArrow(false, vi.fn());
 
       expect(arrow.className).toContain('[&>svg]:size-4');
       expect(arrow.className).not.toContain('clamp(');
     });
 
-    it('shows the 20-unit chevron at a fixed 20 px when asked', () => {
-      const house = new DOMParser().parseFromString(IconChevronRight20, 'image/svg+xml');
+    it('shows the 20-unit triangle at a fixed 20 px when asked', () => {
+      const house = new DOMParser().parseFromString(IconDisclosure20, 'image/svg+xml');
       const arrow = buildArrow(false, vi.fn(), { iconSize: 20 });
       const svg = arrow.querySelector('svg');
 
@@ -470,7 +478,7 @@ describe('Toggle DOM Builder', () => {
       expect(arrow.className).not.toContain('[&>svg]:size-4');
     });
 
-    it('shows the 20-unit chevron at 24 px with its line held at 1.25 px', () => {
+    it('shows the 20-unit triangle at 24 px with its line held at 1.25 px', () => {
       const arrow = buildArrow(false, vi.fn(), { iconSize: 24 });
 
       expect(arrow.querySelector('svg')?.getAttribute('viewBox')).toBe('0 0 20 20');

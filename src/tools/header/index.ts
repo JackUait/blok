@@ -31,7 +31,7 @@ import { applyBlockColor, buildBlockColorTunes, type BlockColorData } from '../.
 import { normalizeHeadingAnchor } from '../../shared/heading-anchor';
 import { BODY_PLACEHOLDER_STYLES, TOGGLE_ATTR } from '../toggle/constants';
 import { buildArrow } from '../toggle/dom-builder';
-import { createArrowTooltip, updateArrowState, updateBodyPlaceholderVisibility, updateChildrenVisibility, updateToggleEmptyState } from '../toggle/toggle-lifecycle';
+import { createArrowTooltip, isTitleToggleClick, updateArrowState, updateBodyPlaceholderVisibility, updateChildrenVisibility, updateToggleEmptyState } from '../toggle/toggle-lifecycle';
 import { handleHeaderToggleEnter, handleHeaderToggleBackspace } from './header-toggle-keyboard';
 import { renderHeadingPreview, renderToggleHeadingPreview } from './preview';
 import { overrideStatic } from '../../components/utils/override-static';
@@ -524,6 +524,7 @@ export class Header implements BlockTool {
     const wasReadOnly = this.readOnly;
 
     this.readOnly = state;
+    this._element.classList.toggle('cursor-pointer', state && this._data.isToggleable === true);
 
     if (state) {
       this._element.contentEditable = 'false';
@@ -876,6 +877,9 @@ export class Header implements BlockTool {
       }
     }
 
+    // The className writes above drop it.
+    this._element.classList.toggle('cursor-pointer', this.readOnly && this._data.isToggleable === true);
+
     /**
      * Re-derive the anchor id: the element may have just been rebuilt (level
      * change) or its text replaced.
@@ -979,6 +983,9 @@ export class Header implements BlockTool {
       tag.addEventListener('keydown', this.handleKeyDown);
     }
 
+    tag.addEventListener('click', this.handleTitleClick);
+    tag.classList.toggle('cursor-pointer', this.readOnly && this._data.isToggleable === true);
+
     /**
      * Apply Notion-style block-level text/background color (stored as preset
      * names in data, rendered via CSS vars). Runs on every getTag() so a level
@@ -1015,7 +1022,7 @@ export class Header implements BlockTool {
    */
   private buildArrow(): HTMLElement {
     const textSizeClass = this.currentLevel.styles.match(/\btext-(?:xs|sm|base|lg|xl|\dxl)\b/)?.[0] ?? '';
-    // Chevron step nearest to the heading text: xl is 20 px, anything larger is 24 px.
+    // Triangle step nearest to the heading text: xl is 20 px, anything larger is 24 px.
     const largeIconSize = textSizeClass === 'text-xl' ? 20 : 24;
     const iconSize = /^text-(?:xl|\dxl)$/.test(textSizeClass) ? largeIconSize : 16;
     const arrow = buildArrow(this._isOpen, () => this.toggleOpen(), { tooltip: createArrowTooltip(), iconSize }, {
@@ -1076,7 +1083,7 @@ export class Header implements BlockTool {
     childContainer.setAttribute('data-blok-mutation-free', 'true');
     /**
      * Listen for typing inside child blocks so the empty-state attribute
-     * (and the grayish arrow it drives) tracks what the user types in real time.
+     * (and the hollow arrow it drives) tracks what the user types in real time.
      */
     childContainer.addEventListener('input', this.handleChildContainerInput);
     this._childContainerElement = childContainer;
@@ -1084,6 +1091,12 @@ export class Header implements BlockTool {
 
     return wrapper;
   }
+
+  private handleTitleClick = (event: MouseEvent): void => {
+    if (this.readOnly && this._data.isToggleable === true && isTitleToggleClick(event)) {
+      this.toggleOpen();
+    }
+  };
 
   private handleChildContainerInput = (): void => {
     updateToggleEmptyState(this._wrapper, this._childContainerElement);

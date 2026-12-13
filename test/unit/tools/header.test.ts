@@ -443,7 +443,7 @@ describe('Header Tool - Custom Configurations', () => {
         [4, 16, '[&>svg]:size-4', '0 0 16 16'],
         [5, 16, '[&>svg]:size-4', '0 0 16 16'],
         [6, 16, '[&>svg]:size-4', '0 0 16 16'],
-      ])('shows the level %i chevron at a fixed %i px with the matching drawing', (level, _size, sizeClass, viewBox) => {
+      ])('shows the level %i triangle at a fixed %i px with the matching drawing', (level, _size, sizeClass, viewBox) => {
         const options = createHeaderOptions({ text: 'Toggle Heading', level, isToggleable: true });
         const element = new Header(options).render();
         const arrow = element.querySelector(`[${TOGGLE_ATTR.toggleArrow}]`);
@@ -1668,5 +1668,116 @@ describe('Header Tool - Notion-matching typography', () => {
 
     expect(classes).toContain('font-semibold');
     expect(classes).not.toContain('font-bold');
+  });
+});
+
+describe('Toggle heading read-only title click', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.getSelection()?.removeAllRanges();
+    document.body.innerHTML = '';
+  });
+
+  const renderHeading = (readOnly: boolean, data: Partial<HeaderData> = {}): { header: Header; heading: HTMLElement } => {
+    const header = new Header({ ...createHeaderOptions({ text: 'Title', isToggleable: true, ...data }), readOnly });
+    const element = header.render();
+    const heading = element.querySelector<HTMLElement>('[data-blok-tool="header"]');
+
+    if (heading === null) {
+      throw new Error('No heading');
+    }
+
+    document.body.appendChild(element);
+
+    return { header, heading };
+  };
+
+  it('opens and closes when the title is clicked in read-only mode', () => {
+    const { heading } = renderHeading(true);
+
+    heading.click();
+    expect(heading.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('true');
+
+    heading.click();
+    expect(heading.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('false');
+  });
+
+  it('shows a pointer over the title in read-only mode only', () => {
+    expect(renderHeading(true).heading.classList.contains('cursor-pointer')).toBe(true);
+    expect(renderHeading(false).heading.classList.contains('cursor-pointer')).toBe(false);
+  });
+
+  it('does not toggle on a title click while editable', () => {
+    const { heading } = renderHeading(false);
+
+    heading.click();
+
+    expect(heading.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('false');
+  });
+
+  it('does not toggle when a link in the title is clicked', () => {
+    const { heading } = renderHeading(true, { text: 'See <a href="https://example.com">the page</a>' });
+    const link = heading.querySelector('a');
+
+    link?.addEventListener('click', (event) => event.preventDefault());
+    link?.click();
+
+    expect(link).not.toBeNull();
+    expect(heading.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('false');
+  });
+
+  it('does not toggle when the click ends a text selection', () => {
+    const { heading } = renderHeading(true);
+    const range = document.createRange();
+
+    range.selectNodeContents(heading);
+    window.getSelection()?.addRange(range);
+    heading.click();
+
+    expect(heading.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('false');
+  });
+
+  it('a plain heading gets no pointer and does nothing on click in read-only mode', () => {
+    const header = new Header({ ...createHeaderOptions({ text: 'Title' }), readOnly: true });
+    const heading = header.render();
+
+    heading.click();
+
+    expect(heading.classList.contains('cursor-pointer')).toBe(false);
+    expect(heading.hasAttribute(TOGGLE_ATTR.toggleOpen)).toBe(false);
+  });
+
+  it('a heading that becomes a toggle in read-only mode gets the pointer and toggles on click', () => {
+    const header = new Header({ ...createHeaderOptions({ text: 'Title' }), readOnly: true });
+
+    document.body.appendChild(header.render());
+    header.data = { text: 'Title', level: 2, isToggleable: true };
+
+    const heading = document.body.querySelector<HTMLElement>('[data-blok-tool="header"]');
+
+    heading?.click();
+
+    expect(heading?.classList.contains('cursor-pointer')).toBe(true);
+    expect(heading?.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('true');
+  });
+
+  it('follows setReadOnly: the title toggles only while read-only', () => {
+    const { header, heading } = renderHeading(false);
+
+    header.setReadOnly(true);
+    heading.click();
+
+    expect(heading.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('true');
+    expect(heading.classList.contains('cursor-pointer')).toBe(true);
+
+    header.setReadOnly(false);
+    heading.click();
+
+    expect(heading.getAttribute(TOGGLE_ATTR.toggleOpen)).toBe('true');
+    expect(heading.classList.contains('cursor-pointer')).toBe(false);
   });
 });

@@ -221,6 +221,9 @@
 /* His rig draws an outlined body. As in the logo, the body is filled and his eyes are the holes his mask cuts. */
 .dm-load-blok [data-blok-character-part="body"] rect { fill: currentColor; }
 .dm-load-blok [data-blok-character-ink] { visibility: hidden; }
+/* The logo's thinner doodle and happy eyes (BlokLogo.css): the heavy body line would fill them in. */
+.dm-load-blok [data-blok-character-part="doodle"] { stroke-width: 0.8; }
+.dm-load-blok :is(path[data-blok-character-part="joy"], path[data-blok-character-cut="joy"], path[data-blok-character-part="flat"], path[data-blok-character-cut="flat"]) { stroke-width: 0.95; }
 
 /* ---------- 404 ---------- */
 

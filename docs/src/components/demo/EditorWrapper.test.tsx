@@ -2,6 +2,8 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
 import { I18nProvider } from '../../contexts/I18nContext';
 import { EditorWrapper } from './EditorWrapper';
+import * as stage from '../../brand/stage';
+import { LOGO } from '../../brand/logo-geometry';
 
 const renderEditor = (props: Parameters<typeof EditorWrapper>[0] = {}) =>
   render(
@@ -24,6 +26,14 @@ describe('EditorWrapper', () => {
       renderEditor();
 
       expect(screen.getByText('Loading editor...')).toBeInTheDocument();
+    });
+
+    // The still picture is drawn with the logo's line; his rig must draw the same line, or he changes style when it takes over.
+    it('starts his rig with the same line as his still picture', () => {
+      const mount = vi.spyOn(stage, 'mountLogoCharacter');
+      renderEditor();
+
+      expect(mount).toHaveBeenCalledWith(screen.getByTestId('demo-loader-blok'), LOGO.lineUnits, screen.getByTestId('demo-loader-blok'));
     });
 
     it('shows Blok himself while the editor loads, not colored dots', () => {

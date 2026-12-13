@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../contexts/I18nContext";
 import { useTheme } from "../../hooks/useTheme";
 import { Typo } from "../common/Typo";
-import { characterMarkup } from "../../brand/logo-geometry";
+import { LOGO, characterMarkup } from "../../brand/logo-geometry";
 import { mountLogoCharacter } from "../../brand/stage";
 import { assertEditorModulesComplete } from "./assertEditorModules";
 import { safeObjectUrl } from "./safe-object-url";
@@ -52,8 +52,8 @@ const LoadingBlok: React.FC = () => {
 
   useEffect(() => {
     if (host.current === null) return;
-    // The rig takes a line width in drawing units: 25 / 72 keeps his line 1.25px at 72px.
-    return mountLogoCharacter(host.current, 25 / 72, host.current);
+    // The logo's line, the same as STILL_BLOK's: with any other, he changes style when the rig takes over.
+    return mountLogoCharacter(host.current, LOGO.lineUnits, host.current);
   }, []);
 
   return <span ref={host} className="dm-load-blok" aria-hidden="true" data-blok-testid="demo-loader-blok" dangerouslySetInnerHTML={STILL_BLOK} />;

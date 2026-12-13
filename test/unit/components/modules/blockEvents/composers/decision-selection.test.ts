@@ -294,4 +294,82 @@ describe('decision: selections across containers (cards 4, 15)', () => {
       expect(across('x1', 'y')).toBe(true);
     });
   });
+
+  describe('lab 3, card 3: a text range between a line outside a table and a table cell', () => {
+    const TABLE = (): OutputBlockData[] => [
+      P('a', 'alpha'),
+      {
+        id: 'tbl',
+        type: 'table',
+        data: { withHeadings: false, withHeadingColumn: false, content: [[{ blocks: ['x1'] }, { blocks: ['x2'] }], [{ blocks: ['x3'] }, { blocks: ['x4'] }]] },
+        content: ['x1', 'x2', 'x3', 'x4'],
+      },
+      P('x1', 'cellA', 'tbl'),
+      P('x2', 'cellB', 'tbl'),
+      P('x3', 'cellC', 'tbl'),
+      P('x4', 'cellD', 'tbl'),
+      P('z', 'zed'),
+    ];
+    const tableTree = (texts: Record<string, string>): string[] => [
+      `a:paragraph:${texts.a ?? 'alpha'}:`, 'tbl:table::',
+      `x1:paragraph:${texts.x1 ?? 'cellA'}:tbl`, `x2:paragraph:${texts.x2 ?? 'cellB'}:tbl`,
+      `x3:paragraph:${texts.x3 ?? 'cellC'}:tbl`, `x4:paragraph:${texts.x4 ?? 'cellD'}:tbl`,
+      `z:paragraph:${texts.z ?? 'zed'}:`,
+    ];
+
+    it('line above into a cell, Backspace: only the selected text goes in the line and in the cell, no join, one undo', async () => {
+      booted = await bootExact(TABLE());
+      const { root } = booted;
+
+      await expectExactUndo(booted, () => press(selectText(root, 'a', 2, 'x1', 2), 'Backspace'));
+
+      expect(await redone(booted)).toEqual(tableTree({ a: 'al', x1: 'llA' }));
+    });
+
+    it('line above into a cell, typing: the letter goes where the selection began', async () => {
+      booted = await bootExact(TABLE());
+      const { root } = booted;
+
+      await expectExactUndo(booted, () => press(selectText(root, 'a', 2, 'x1', 2), 'Q'));
+
+      expect(await redone(booted)).toEqual(tableTree({ a: 'alQ', x1: 'llA' }));
+    });
+
+    it('a cell to the line below, Delete: the other cells and the table stay', async () => {
+      booted = await bootExact(TABLE());
+      const { root } = booted;
+
+      await expectExactUndo(booted, () => press(selectText(root, 'x3', 2, 'z', 1), 'Delete'));
+
+      expect(await redone(booted)).toEqual(tableTree({ x3: 'ce', z: 'ed' }));
+    });
+
+    it('a line between the outside line and the table goes with its text, the cells stay', async () => {
+      booted = await bootExact([P('a', 'alpha'), P('b', 'beta'), ...TABLE().slice(1)]);
+      const { root } = booted;
+
+      await expectExactUndo(booted, () => press(selectText(root, 'a', 2, 'x4', 2), 'Backspace'));
+
+      expect(await redone(booted)).toEqual(tableTree({ a: 'al', x4: 'llD' }));
+    });
+
+    it('cut: the copy holds the selected text of both ends and both lose it', async () => {
+      booted = await bootExact(TABLE());
+      const { root, editor } = booted;
+      const written = new Map<string, string>();
+      const modules = editor.module as unknown as { blockEvents: { handleCommandX: (event: ClipboardEvent) => void } };
+
+      selectText(root, 'a', 2, 'x1', 2);
+      modules.blockEvents.handleCommandX({
+        preventDefault: () => undefined,
+        defaultPrevented: false,
+        clipboardData: { setData: (type: string, value: string): void => void written.set(type, value) },
+      } as unknown as ClipboardEvent);
+      await settle();
+
+      expect(written.get('text/plain')).toContain('pha');
+      expect(written.get('text/plain')).toContain('ce');
+      expect(await tree(booted)).toEqual(tableTree({ a: 'al', x1: 'llA' }));
+    });
+  });
 });

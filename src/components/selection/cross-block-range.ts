@@ -258,7 +258,10 @@ export const resolveCrossBlockTextSelection = (
  * - `join`: the ends join into one line.
  * - `split`: the ends cannot join (two side-by-side columns, a tab line and a
  *   line outside the tabs); each end keeps what is left of it.
- * - `none`: an end sits under a table or a database; the keys do nothing.
+ * - `split` also when one end sits in a table cell and the other outside every
+ *   table: the table and its other cells stay.
+ * - `none`: an end sits under a database, or both ends sit under a table; the
+ *   keys do nothing.
  *
  * `inside` lists the blocks the delete removes, in document order: every block
  * between the ends with what is inside it. Kept: the containers the ends sit
@@ -294,8 +297,15 @@ export const textRangeDeletePlan = (
       return 'join';
     }
 
-    if ([...startAncestors, ...endAncestors].some((block) => SELF_PLACING_PARENTS.has(block.name))) {
-      return 'none';
+    const startPlaced = startAncestors.filter((block) => SELF_PLACING_PARENTS.has(block.name));
+    const endPlaced = endAncestors.filter((block) => SELF_PLACING_PARENTS.has(block.name));
+
+    if (startPlaced.length > 0 || endPlaced.length > 0) {
+      // A line outside any table and a table cell: each end loses its text, the table stays.
+      const placed = startPlaced.length === 0 ? endPlaced : startPlaced;
+      const oneSideOnly = startPlaced.length === 0 || endPlaced.length === 0;
+
+      return oneSideOnly && placed.every((block) => block.name === 'table') ? 'split' : 'none';
     }
 
     const nested = start.parentId === null || end.parentId === null
@@ -315,7 +325,9 @@ export const textRangeDeletePlan = (
   // A comment thread is not a line: the delete keeps it.
   const between = blocks
     .slice(Math.min(fromIndex, toIndex) + 1, Math.max(fromIndex, toIndex))
-    .filter((block) => !kept.has(block) && !ancestorsOf(block).includes(start) && !isInAnnotation(block, getBlock));
+    .filter((block) => !kept.has(block) && !ancestorsOf(block).includes(start) && !isInAnnotation(block, getBlock))
+    // The other cells of a table an end sits in are not part of the range.
+    .filter((block) => !ancestorsOf(block).some((ancestor) => ancestor.name === 'table' && kept.has(ancestor)));
   const betweenIds = new Set(between.map((block) => block.id));
   const dropped = new Set<string>();
   // Hidden by a block that stays: never deleted. A hidden line under a removed block goes with it.

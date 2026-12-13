@@ -538,17 +538,6 @@ describe('sweep E: selections across containers', () => {
   });
 
   describe('text range whose ends sit in different containers', () => {
-    const unchanged = async (blocks: OutputBlockData[], from: [string, number], to: [string, number], key: string): Promise<void> => {
-      booted = await bootExact(blocks);
-      const { root, editor } = booted;
-      const before = await snapshot(editor, root);
-
-      await press(selectText(root, from[0], from[1], to[0], to[1]), key);
-
-      expect(await snapshot(editor, root)).toEqual(before);
-      expect(editor.history.canUndo()).toBe(false);
-    };
-
     it('E-ts-open-toggle-child-to-below Backspace: the selected text goes, the line below joins the child, exact undo', async () => {
       booted = await bootExact([
         { ...toggle('t', 'Title', ['k']), data: { text: 'Title', isOpen: true } },
@@ -583,8 +572,13 @@ describe('sweep E: selections across containers', () => {
       expect((await redone(booted))[0]).toBe('a:paragraph:alxft:');
     });
 
-    it('E-ts-above-to-table-cell Backspace: the table takes no text, nothing happens', async () => {
-      await unchanged(TABLE(), ['a', 2], ['x1', 1], 'Backspace');
+    it('E-ts-above-to-table-cell Backspace (lab 3 card 3): only the selected text goes, the table and its cells stay, exact undo', async () => {
+      booted = await bootExact(TABLE());
+      const { root } = booted;
+
+      await expectExactUndo(booted, () => press(selectText(root, 'a', 2, 'x1', 1), 'Backspace'));
+
+      expect(await redone(booted)).toEqual(['a:paragraph:al:', 'tbl:table::', 'x1:paragraph::tbl', 'x2:paragraph:B:tbl', 'z:paragraph:zed:']);
     });
 
     it('E-ts-tab-child-to-below Backspace (lab card 12): just the selected text goes, no join, the hidden tab stays, exact undo', async () => {

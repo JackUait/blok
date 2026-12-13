@@ -9,7 +9,8 @@ import {
   hasCrossHostSelectionWithin,
   nearestRowIndex,
   resolveCrossBlockTextSelection,
-  splitRangeByEditingHost
+  splitRangeByEditingHost,
+  textRangeDeletePlan
 } from '../../../../src/components/selection/cross-block-range';
 
 type Fixture = {
@@ -360,6 +361,48 @@ describe('cross-block-range', () => {
 
     it('is empty when the endpoints have different parents', () => {
       expect(blocksBetween(blocks, lineOne, after)).toStrictEqual([]);
+    });
+  });
+
+  describe('textRangeDeletePlan: a range between a line and a table cell (lab 3, card 3)', () => {
+    const planBlock = (id: string, parentId: string | null, name = 'paragraph'): Block => ({
+      id,
+      parentId,
+      name,
+      holder: document.createElement('div'),
+      isAnnotation: false,
+      tool: { ownsChildren: name === 'table' || name === 'database', isLayout: false },
+    }) as unknown as Block;
+    const ids = (blocks: Block[] | undefined): string[] | undefined => blocks?.map((block) => block.id);
+
+    const above = planBlock('a', null);
+    const middle = planBlock('b', null);
+    const table = planBlock('tbl', null, 'table');
+    const cells = ['x1', 'x2', 'x3'].map((id) => planBlock(id, 'tbl'));
+    const below = planBlock('z', null);
+    const blocks = [above, middle, table, ...cells, below];
+
+    it('line above into a cell: the ends keep what is left, the table and its other cells stay', () => {
+      const plan = textRangeDeletePlan(blocks, above, cells[2]);
+
+      expect(plan?.mode).toBe('split');
+      expect(ids(plan?.inside)).toEqual(['b']);
+    });
+
+    it('a cell to the line below, either direction: split, nothing between is removed', () => {
+      expect(textRangeDeletePlan(blocks, cells[0], below)).toEqual({ mode: 'split', inside: [] });
+      expect(textRangeDeletePlan(blocks, below, cells[0])).toEqual({ mode: 'split', inside: [] });
+    });
+
+    it('cells of two tables, or an end under a database: the keys do nothing', () => {
+      const other = planBlock('tb2', null, 'table');
+      const otherCell = planBlock('y1', 'tb2');
+      const database = planBlock('db', null, 'database');
+      const row = planBlock('r1', 'db');
+      const all = [...blocks, other, otherCell, database, row];
+
+      expect(textRangeDeletePlan(all, cells[0], otherCell)?.mode).toBe('none');
+      expect(textRangeDeletePlan(all, below, row)?.mode).toBe('none');
     });
   });
 });

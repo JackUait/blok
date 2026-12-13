@@ -1154,14 +1154,25 @@ describe('BlockSelectionKeys — replaceCrossBlockTextSelection', () => {
     expect(harness.mocks.clearTextSelection).not.toHaveBeenCalled();
   });
 
-  it('refuses a selection whose end sits in a table', async () => {
-    const { harness, first, selection } = replaceFixture({ secondParentId: 'tbl', secondParentName: 'table' });
+  it('refuses a selection whose end sits in a database', async () => {
+    const { harness, first, selection } = replaceFixture({ secondParentId: 'db', secondParentName: 'database' });
 
     const result = await harness.keys.replaceCrossBlockTextSelection(selection);
 
     expect(result).toBeUndefined();
     expect(first.input.textContent).toBe('Hello world');
     expect(harness.mocks.removeBlock).not.toHaveBeenCalled();
+  });
+
+  it('a selection whose end sits in a table cell takes the text of both ends and joins nothing', async () => {
+    const { harness, first, second, selection } = replaceFixture({ secondParentId: 'tbl', secondParentName: 'table' });
+
+    const result = await harness.keys.replaceCrossBlockTextSelection(selection);
+
+    expect(first.input.textContent).toBe('Hello');
+    expect(second.input.textContent).toBe('friend');
+    expect(harness.mocks.mergeBlocks).not.toHaveBeenCalled();
+    expect(result).toBe(first.block);
   });
 
   it('removes an emptied tail block that cannot be merged', async () => {

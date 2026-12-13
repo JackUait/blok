@@ -370,18 +370,24 @@ const CASES: Case[] = [
     from: ['t1q', 1], to: ['c1p', 2], texts: ['wo', 'in'],
     outcome: { kind: 'split', after: { t1q: 't', c1p: 'side' }, at: ['t1q', 1], gone: [], kept: ['tb', 't1', 't1p', 't2', 't2p', 'co'] },
   },
-  // Table
+  // Table (lab 3, card 3): only the selected text goes, the table and its other cells stay
   {
-    name: 'table cell -> line below the table: the table and its other cells stay',
-    blocks: [...table(), p('z', 'zed')],
-    from: ['x3', 2], to: ['z', 1], texts: null,
-    outcome: { kind: 'keepHidden', kept: ['tbl', 'x1', 'x2'] },
+    name: 'line above a table -> a cell (lab 3 card 3)',
+    blocks: [p('a', 'alpha'), ...table()],
+    from: ['a', 2], to: ['x1', 2], texts: ['pha', 'ce'],
+    outcome: { kind: 'split', after: { a: 'al', x1: 'llA' }, at: ['a', 2], gone: [], kept: ['tbl', 'x2', 'x3', 'x4'] },
   },
   {
-    name: 'table cell -> line above the table: the table and its other cells stay',
+    name: 'table cell -> line below the table (lab 3 card 3)',
+    blocks: [...table(), p('z', 'zed')],
+    from: ['x3', 2], to: ['z', 1], texts: null,
+    outcome: { kind: 'split', after: { x3: 'ce', z: 'ed' }, at: ['x3', 2], gone: [], kept: ['tbl', 'x1', 'x2', 'x4'] },
+  },
+  {
+    name: 'table cell -> line above the table (lab 3 card 3)',
     blocks: [p('a', 'alpha'), ...table()],
     from: ['x2', 2], to: ['a', 2], texts: null,
-    outcome: { kind: 'keepHidden', kept: ['tbl', 'x3', 'x4'] },
+    outcome: { kind: 'split', after: { a: 'al', x2: 'llB' }, at: ['a', 2], gone: [], kept: ['tbl', 'x1', 'x3', 'x4'] },
   },
   // Quote and list with nested children
   {
@@ -860,15 +866,21 @@ test.describe('drags the card 15 change must leave as they were', () => {
     })).toBe('o-build');
   });
 
-  test('line above a table -> a cell: a text selection Backspace leaves alone (pending: no rule for ranges into a table; before card 15 a block selection that Backspace deleted)', async ({ page }) => {
+  test('line above a table -> a cell, cut (lab 3 card 3): the copy holds the selected text, only that text goes', async ({ page }) => {
     await createBlok(page, [p('a', 'alpha'), ...table()]);
     const before = await saved(page);
 
     await dragBetweenCharacters(page, { editable: editable(page, 'a'), offset: 2 }, { editable: editable(page, 'x1'), offset: 2 });
-    await expect(selectedBlocks(page)).toHaveCount(0);
     await expectExactTextSelection(page, ['pha', 'ce']);
 
-    await page.keyboard.press('Backspace');
-    await expect.poll(() => saved(page)).toEqual(before);
+    await page.evaluate(() => {
+      window.addEventListener('cut', (event) => {
+        document.body.dataset.cutPlain = event.clipboardData?.getData('text/plain') ?? '';
+      }, { once: true });
+    });
+    await page.keyboard.press('ControlOrMeta+x');
+    await expect.poll(async () => Promise.all(['a', 'x1'].map(id => textOfBlock(page, id)))).toEqual(['al', 'llA']);
+    expectKept(await saved(page), before, ['tbl', 'x2', 'x3', 'x4']);
+    expect(await page.evaluate(() => document.body.dataset.cutPlain ?? '')).toMatch(/pha[\s\S]*ce/);
   });
 });

@@ -1263,6 +1263,35 @@ export class YjsManager extends Module {
     this.undoHistory.releaseCapture();
   }
 
+  /** Open {@link holdStep} sessions. */
+  private stepHolds = 0;
+
+  /** Whether a menu session holds the step; GestureController starts no gesture inside it. */
+  public get stepHeld(): boolean {
+    return this.stepHolds > 0;
+  }
+
+  /**
+   * Hold the open step for a menu session, however long it lasts: its writes
+   * join the step, and keys and presses inside its menu start no gesture.
+   * @returns the release; calling it again does nothing
+   */
+  public holdStep(): () => void {
+    const hold = { open: true };
+
+    this.stepHolds++;
+    this.holdCapture();
+
+    return (): void => {
+      if (!hold.open) {
+        return;
+      }
+      hold.open = false;
+      this.stepHolds--;
+      this.releaseCapture();
+    };
+  }
+
   /**
    * Mark the caret position before a change starts.
    * Call this before any operation that might be undoable.

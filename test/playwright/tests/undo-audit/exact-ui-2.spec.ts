@@ -7,8 +7,6 @@ import { UNDO, expectExactUndoE2E, mountExact, pause, snapshotExact } from '../h
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "UI-45 \"/\" Link to page with a search typed in the block (column)",
-  "UI-45 \"/\" Link to page with a search typed in the block (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

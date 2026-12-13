@@ -364,6 +364,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   /** Selects a block, as a whole, the way the block menu's Turn into leaves it. */
   private readonly selectBlock: ((block: BlockAPI) => void) | undefined;
 
+  /** Holds the undo step while a pick waits on its picker; returns the release. */
+  private readonly holdStep: (() => () => void) | undefined;
+
   /** Popover names of the "· Turn into" rows. */
   private turnIntoEntryNames: string[] = [];
 
@@ -379,7 +382,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * @param options.triggerElement - Element relative to which the popover should be positioned
    * @param options.leftAlignElement - Element whose left edge is used for horizontal popover alignment
    */
-  constructor({ api, tools, i18nLabels, i18n, triggerElement, leftAlignElement, listboxId, selectBlock }: {
+  constructor({ api, tools, i18nLabels, i18n, triggerElement, leftAlignElement, listboxId, selectBlock, holdStep }: {
     api: API;
     tools: ToolsCollection<BlockToolAdapter>;
     i18nLabels: Record<ToolboxTextLabelsKeys, string>;
@@ -388,10 +391,12 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     leftAlignElement?: HTMLElement;
     listboxId?: string;
     selectBlock?: (block: BlockAPI) => void;
+    holdStep?: () => () => void;
   }) {
     super();
 
     this.selectBlock = selectBlock;
+    this.holdStep = holdStep;
 
     this.api = api;
     this.tools = tools;
@@ -1501,44 +1506,51 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
       this.listeners.on(field, 'input', typed.read);
     };
 
-    this.insertPending = true;
-    this.pickAbort = abort;
-    this.close();
+    // The "/query", the search typed in the block and the pick are one undo
+    // step. Taken before close(): closing lets go of the menu's own hold.
+    const releaseStep = this.holdStep?.();
 
-    const data = await tool.pickInsert({ api: this.api, anchor, signal: abort.signal, search }, blockDataOverrides)
-      .then((answer) => answer, () => null);
+    try {
+      this.insertPending = true;
+      this.pickAbort = abort;
+      this.close();
 
-    this.insertPending = false;
-    this.pickAbort = null;
-    if (typed.on) {
-      this.listeners.off(anchor, 'input', typed.read);
-      anchor.removeAttribute(DATA_ATTR.slashSearch);
-    }
+      const data = await tool.pickInsert({ api: this.api, anchor, signal: abort.signal, search }, blockDataOverrides)
+        .then((answer) => answer, () => null);
 
-    const live = abort.signal.aborted ? null : this.api.blocks.getById(block.id);
-
-    if (live === null) {
-      return;
-    }
-    if (data === null) {
-      // A picker with its own field held focus. A search in the block left the caret where the user typed.
-      if (!typed.on) {
-        this.api.caret.setToBlock(live, 'default', offset);
+      this.insertPending = false;
+      this.pickAbort = null;
+      if (typed.on) {
+        this.listeners.off(anchor, 'input', typed.read);
+        anchor.removeAttribute(DATA_ATTR.slashSearch);
       }
 
-      return;
-    }
-    if (typed.on) {
-      this.stripSlashQuery(anchor, { start: typed.before.length, end: typed.before.length + typed.length });
-    }
-    this.api.caret.setToBlock(live, 'default', typed.on ? typed.before.length : offset);
+      const live = abort.signal.aborted ? null : this.api.blocks.getById(block.id);
 
-    // The search already took the "/query" out, so nothing is left to strip.
-    this.slashQuerySpan = typed.on ? { start: typed.before.length, end: typed.before.length } : slashQuerySpan;
-    try {
-      await this.insertBlock(toolName, { ...blockDataOverrides, ...data });
+      if (live === null) {
+        return;
+      }
+      // A picker with its own field held focus. A search in the block left the caret where the user typed.
+      if (data === null && !typed.on) {
+        this.api.caret.setToBlock(live, 'default', offset);
+      }
+      if (data === null) {
+        return;
+      }
+      if (typed.on) {
+        this.stripSlashQuery(anchor, { start: typed.before.length, end: typed.before.length + typed.length });
+      }
+      this.api.caret.setToBlock(live, 'default', typed.on ? typed.before.length : offset);
+
+      // The search already took the "/query" out, so nothing is left to strip.
+      this.slashQuerySpan = typed.on ? { start: typed.before.length, end: typed.before.length } : slashQuerySpan;
+      try {
+        await this.insertBlock(toolName, { ...blockDataOverrides, ...data });
+      } finally {
+        this.slashQuerySpan = null;
+      }
     } finally {
-      this.slashQuerySpan = null;
+      releaseStep?.();
     }
   }
 

@@ -7,7 +7,7 @@ describe('GestureController', () => {
   let wrapper: HTMLElement;
   let input: HTMLElement;
   let controller: GestureController;
-  let yjs: { beginGesture: ReturnType<typeof vi.fn>; holdCapture: ReturnType<typeof vi.fn>; releaseCapture: ReturnType<typeof vi.fn> };
+  let yjs: { beginGesture: ReturnType<typeof vi.fn>; holdCapture: ReturnType<typeof vi.fn>; releaseCapture: ReturnType<typeof vi.fn>; stepHeld: boolean };
   let selectedBlocks: boolean;
   let lineBreaks: boolean;
   let blockMenu: HTMLElement | null;
@@ -40,7 +40,7 @@ describe('GestureController', () => {
     wrapper.appendChild(input);
     document.body.appendChild(wrapper);
 
-    yjs = { beginGesture: vi.fn(), holdCapture: vi.fn(), releaseCapture: vi.fn() };
+    yjs = { beginGesture: vi.fn(), holdCapture: vi.fn(), releaseCapture: vi.fn(), stepHeld: false };
     noteUserInput = vi.fn();
     landHeldUserEdits = vi.fn();
     controller = new GestureController({ config: {}, eventsDispatcher: {} } as unknown as ModuleConfig);
@@ -330,6 +330,38 @@ describe('GestureController', () => {
 
     expect(yjs.beginGesture).not.toHaveBeenCalled();
     popover.remove();
+  });
+
+  describe('while a menu session holds the step (a "/" pick, an equation menu)', () => {
+    let popover: HTMLElement;
+    let item: HTMLElement;
+
+    beforeEach(() => {
+      popover = document.createElement('div');
+      item = document.createElement('div');
+      popover.setAttribute('data-blok-popover', '');
+      popover.appendChild(item);
+      document.body.appendChild(popover);
+      yjs.stepHeld = true;
+    });
+
+    afterEach(() => {
+      popover.remove();
+    });
+
+    it('lets typing in the block and a press in the menu continue the held step', () => {
+      key({ key: 'm' });
+      input.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, inputType: 'insertText', data: 'm' }));
+      item.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+      expect(yjs.beginGesture).not.toHaveBeenCalled();
+    });
+
+    it('still starts a gesture for a press in the editor outside the menu', () => {
+      input.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+
+      expect(yjs.beginGesture).toHaveBeenCalledWith('discrete');
+    });
   });
 
   describe('in the block menu, mounted on the body while its block is selected', () => {

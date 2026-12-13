@@ -1650,6 +1650,7 @@ export class Toolbar extends Module<ToolbarNodes> {
           this.Blok.BlockSelection.selectBlock(target);
         }
       },
+      holdStep: () => this.Blok.YjsManager.holdStep(),
     });
 
     this.toolboxInstance.on(ToolboxEvent.Opened, () => {

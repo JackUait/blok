@@ -47,7 +47,7 @@ export class GestureController extends Controller {
   private dropOpen = false;
 
   private readonly keydownHandler = (event: Event): void => {
-    if (!(event instanceof KeyboardEvent) || event.isComposing || this.isToolboxOpen() || !(this.owns(event) || this.ownsNavigationKey(event) || this.ownsMenuPick(event))) {
+    if (!(event instanceof KeyboardEvent) || event.isComposing || this.menuHoldsStep() || !(this.owns(event) || this.ownsNavigationKey(event) || this.ownsMenuPick(event))) {
       return;
     }
 
@@ -63,7 +63,7 @@ export class GestureController extends Controller {
   };
 
   private readonly beforeinputHandler = (event: Event): void => {
-    if (!(event instanceof InputEvent) || event.isComposing || IGNORED_INPUT_TYPES.has(event.inputType) || this.isToolboxOpen() || !this.owns(event)) {
+    if (!(event instanceof InputEvent) || event.isComposing || IGNORED_INPUT_TYPES.has(event.inputType) || this.menuHoldsStep() || !this.owns(event)) {
       return;
     }
 
@@ -96,9 +96,9 @@ export class GestureController extends Controller {
   };
 
   private readonly pointerdownHandler = (event: Event): void => {
-    const insideToolbox = this.isToolboxOpen() && event.target instanceof Element && event.target.closest('[data-blok-popover]') !== null;
+    const insideMenu = this.menuHoldsStep() && event.target instanceof Element && event.target.closest('[data-blok-popover]') !== null;
 
-    if (insideToolbox || !(this.owns(event) || this.inBlockMenu(event.target))) {
+    if (insideMenu || !(this.owns(event) || this.inBlockMenu(event.target))) {
       return;
     }
 
@@ -315,6 +315,15 @@ export class GestureController extends Controller {
    */
   private isToolboxOpen(): boolean {
     return this.wrapperElement?.hasAttribute(DATA_ATTR.toolboxOpened) === true;
+  }
+
+  /**
+   * The open block menu, or a menu session that holds the step
+   * (`YjsManager.holdStep`): a "/" pick still waiting on its picker, an
+   * equation menu that already made its chip.
+   */
+  private menuHoldsStep(): boolean {
+    return this.isToolboxOpen() || this.Blok.YjsManager.stepHeld;
   }
 
   /**

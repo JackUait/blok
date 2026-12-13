@@ -72,7 +72,7 @@ const place = (ctx: string, blocks: Block[]): Block[] => {
   }
 };
 
-type Extra = 'equation' | 'flaky-upload';
+type Extra = 'equation' | 'flaky-upload' | 'fail-then-ok';
 
 /**
  * mountExact passes config through page.evaluate, which drops functions and
@@ -101,10 +101,10 @@ const mountWith = async (page: Page, blocks: Block[], extra: Extra): Promise<voi
           config: {
             reloadAttempts: 0,
             uploader: {
-              // The first two uploads fail, every later one lands.
+              // flaky-upload: the first two uploads fail; fail-then-ok: only the first. Every later one lands.
               uploadByFile: async (file: File) => {
                 calls.n += 1;
-                if (calls.n <= 2) {
+                if (calls.n <= (kind === 'fail-then-ok' ? 1 : 2)) {
                   throw new Error('offline');
                 }
 
@@ -590,5 +590,32 @@ test.describe('MEDIA part 3: image failures', () => {
     await card.getByRole('button', { name: 'Retry' }).click();
     await expect(page.locator('[data-blok-id="i1"] img')).toBeVisible();
     await expect(page.locator('[data-blok-id="i2"] img')).toBeVisible();
+  });
+
+  test('MEDIA-87 delete an image showing a failed upload from the block menu (top)', async ({ page }) => {
+    await mountWith(page, [P('keep', 'keep'), { id: 'img', type: 'image', data: { url: '' } }, OUT], 'fail-then-ok');
+    const image = page.locator('[data-blok-id="img"]');
+
+    await image.getByTestId('file-input').setInputFiles(PHOTO);
+    await expect(image.locator('[data-role="error-state"]')).toBeVisible();
+    await pause(page);
+
+    await expectExactUndoE2E(page, async () => {
+      await image.hover();
+      await page.locator('[data-blok-interface=blok] [data-blok-testid="settings-toggler"]').click();
+      await page.locator('[data-blok-testid="popover-item"][data-blok-item-name="delete"]').click();
+      await expect(image).toHaveCount(0);
+    }, { via: 'api' });
+
+    await expect(image.locator('[data-role="error-state"]')).toContainText('photo.jpg');
+
+    // The restored card is a live failure: a save counts it and its Retry sends again.
+    await page.evaluate(() => window.blokInstance?.save());
+    const card = page.locator('[data-blok-testid="notification-error"][data-state="open"]');
+
+    await expect(card).toContainText("Won't be saved: 1");
+    await image.locator('[data-action="retry"]').click();
+    await expect(page.locator('[data-blok-id="img"] img')).toBeVisible();
+    await expect.poll(async () => JSON.stringify(await page.evaluate(() => window.blokInstance?.save()))).toContain(IMAGE_URL);
   });
 });

@@ -60,6 +60,14 @@ describe('Spacing page', () => {
     expect(SPACE_ROWS.some((row) => row.below === '--blok-gap-file-caption-below')).toBe(true);
   });
 
+  it('shows a column list nested under a paragraph', () => {
+    const nesting = SPECIMENS.find((specimen) => specimen.title === 'Nesting');
+    const columnList = nesting?.blocks.find((block) => block.type === 'column_list');
+    const parent = nesting?.blocks.find((block) => block.id === columnList?.parent);
+
+    expect(parent?.type).toBe('paragraph');
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

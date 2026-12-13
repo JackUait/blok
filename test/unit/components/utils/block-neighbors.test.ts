@@ -16,7 +16,7 @@ const holder = (tool: string, id: string, depth = 0): HTMLElement => {
 };
 
 const follows = (root: Element): Array<string | null> => [...root.children].map((el) => el.getAttribute('data-blok-follows'));
-const closes = (root: Element): string[] => [...root.children].map((el) => (el as HTMLElement).style.getPropertyValue('--_blok-nest-out'));
+const closes = (root: Element): string[] => [...root.children].map((el) => el.getAttribute('data-blok-nest-out') ?? '');
 
 /** Mutation records arrive in a microtask. */
 const settle = (): Promise<void> => new Promise((resolve) => {
@@ -163,4 +163,19 @@ describe('watchBlockNeighbors', () => {
     expect(follows(root)).toEqual([null, null, null, null, 'list']);
     expect(closes(root)).toEqual(['', '', '', '', '']);
   });
+
+  it('caps the closed levels at 8', () => {
+    root.append(...Array.from({ length: 11 }, (_, index) => holder('paragraph', `d${index}`, index)), holder('paragraph', 'after'));
+    stop = watchBlockNeighbors(root);
+
+    expect(root.children[10].getAttribute('data-blok-nest-out')).toBe('8');
+  });
+
+  it('writes no inline style, so nothing inherits into a container', () => {
+    root.append(holder('paragraph', 'p'), holder('callout', 'c', 1), holder('paragraph', 'after'));
+    stop = watchBlockNeighbors(root);
+
+    expect(root.children[1].getAttribute('style')).toBeNull();
+  });
 });
+

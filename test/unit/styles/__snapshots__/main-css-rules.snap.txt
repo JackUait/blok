@@ -35568,9 +35568,8 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 [data-blok-element], :where([data-blok-ai-preview]) [data-blok-component] {
   --_blok-gap-top: 0px;
   --_blok-gap-bottom: 0px;
-  --_blok-nest-out: 0;
   padding-top: var(--_blok-gap-top);
-  padding-bottom: calc(var(--_blok-gap-bottom) + var(--_blok-nest-out) * var(--blok-gap-nested));
+  padding-bottom: var(--_blok-gap-bottom);
 }
 
 [data-blok-table-cell-blocks] > [data-blok-element] {
@@ -35708,6 +35707,38 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-follows="parent-list"] {
   margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle));
+}
+
+[data-blok-nest-out="1"] {
+  padding-bottom: calc(var(--_blok-gap-bottom) + var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="2"] {
+  padding-bottom: calc(var(--_blok-gap-bottom) + 2 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="3"] {
+  padding-bottom: calc(var(--_blok-gap-bottom) + 3 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="4"] {
+  padding-bottom: calc(var(--_blok-gap-bottom) + 4 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="5"] {
+  padding-bottom: calc(var(--_blok-gap-bottom) + 5 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="6"] {
+  padding-bottom: calc(var(--_blok-gap-bottom) + 6 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="7"] {
+  padding-bottom: calc(var(--_blok-gap-bottom) + 7 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="8"] {
+  padding-bottom: calc(var(--_blok-gap-bottom) + 8 * var(--blok-gap-nested));
 }
 
 [data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children]:not([aria-hidden="true"]) {

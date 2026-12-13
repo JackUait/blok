@@ -6,7 +6,9 @@
  * - `page`: a page link under another one closes up to 5px;
  * - `parent`: a first child sits 6px closer to its parent;
  * - `parent-list`: a page link first under a list item sits 10px closer.
- * A last child also carries `--_blok-nest-out`: how many levels it closes that add 6px after it.
+ * A last child also carries `data-blok-nest-out`: how many levels it closes that add 6px after it.
+ * An attribute, not a custom property: a custom property inherits, so a change on a container
+ * (a callout that is a last child) would restyle everything in it.
  *
  * Paragraph and list item children are flat siblings marked with `data-blok-depth`, so the tree
  * neighbour is the nearest holder above at the same depth, or the parent when there is none.
@@ -25,7 +27,9 @@ const HOLDER = '[data-blok-element]';
 const BLOCK_LIST = '[data-blok-redactor], [data-blok-nested-blocks]:not([data-blok-table-cell-blocks])';
 const ATTRIBUTE = 'data-blok-follows';
 const DEPTH = 'data-blok-depth';
-const NEST_OUT = '--_blok-nest-out';
+const NEST_OUT = 'data-blok-nest-out';
+// block-gaps.css has a rule per level up to this.
+const MAX_NEST_OUT = 8;
 
 const toolOf = (holder: Element | null): string | null => holder?.getAttribute('data-blok-component') ?? null;
 
@@ -88,15 +92,15 @@ const write = (holder: HTMLElement, mark: string | null, nestOut: number): void 
     holder.setAttribute(ATTRIBUTE, mark);
   }
 
-  const value = nestOut > 0 ? String(nestOut) : '';
+  const value = nestOut > 0 ? String(Math.min(nestOut, MAX_NEST_OUT)) : null;
 
-  if (holder.style.getPropertyValue(NEST_OUT) === value) {
+  if (holder.getAttribute(NEST_OUT) === value) {
     return;
   }
-  if (value === '') {
-    holder.style.removeProperty(NEST_OUT);
+  if (value === null) {
+    holder.removeAttribute(NEST_OUT);
   } else {
-    holder.style.setProperty(NEST_OUT, value);
+    holder.setAttribute(NEST_OUT, value);
   }
 };
 

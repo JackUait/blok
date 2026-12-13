@@ -106,3 +106,40 @@ test.describe('Block insert and remove', () => {
     expect(styled).toBeLessThan(elements / 10);
   });
 });
+
+test.describe('Tab and Shift+Tab', () => {
+  const INSIDE = 300;
+
+  test('moving the last child out of a parent restyles a few blocks, not the container before it', async ({ page }) => {
+    // The callout is the paragraph's last child until "after" is indented under the paragraph.
+    const blocks: OutputBlockData[] = [
+      { id: 'parent', type: 'paragraph', data: { text: 'Parent' }, content: ['box'] },
+      { id: 'box', type: 'callout', data: { emoji: '💡' }, parent: 'parent', content: Array.from({ length: INSIDE }, (_, index) => `in${index}`) },
+      ...Array.from({ length: INSIDE }, (_, index) => ({ id: `in${index}`, type: 'paragraph', data: { text: `Line <b>${index}</b>` }, parent: 'box' })),
+      { id: 'after', type: 'paragraph', data: { text: 'After' } },
+    ];
+
+    await page.evaluate(async ({ holder, data }) => {
+      const container = document.createElement('div');
+
+      container.id = holder;
+      document.body.appendChild(container);
+      window.blokInstance = new window.Blok({ holder, data: { blocks: data } });
+      await window.blokInstance.isReady;
+    }, { holder: HOLDER_ID, data: blocks });
+    await page.locator('[data-blok-id="after"] [contenteditable="true"]').click();
+    await page.keyboard.press('End');
+    await settle(page);
+
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.press('Tab');
+      await settle(page);
+      await page.keyboard.press('Shift+Tab');
+      await settle(page);
+    });
+
+    await expect(page.locator('[data-blok-id="after"]')).not.toHaveAttribute('data-blok-depth', '1');
+    // Tab's own work is a fixed ~160 elements. The callout's subtree, about 6 per line, must not join it.
+    expect(styled).toBeLessThan(INSIDE);
+  });
+});

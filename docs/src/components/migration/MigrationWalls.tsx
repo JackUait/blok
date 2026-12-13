@@ -1,57 +1,40 @@
 import { useI18n } from "../../contexts/I18nContext";
 import { Typo } from "../common/Typo";
-import { MIGRATION_WALLS } from "./migration-data";
-import { cn } from "@/lib/utils";
+import { MIGRATION_WALLS, type MigrationWall } from "./migration-data";
+
+/** One block color per wall. Blue is the hero's. */
+const WALL_TOY: Record<MigrationWall["id"], string> = {
+  flat: "yellow",
+  plugins: "pink",
+  engine: "green",
+  framework: "orange",
+};
 
 /** The gains section: each Editor.js ceiling paired with how Blok clears it.
  *  No eyebrow/kicker — the heading stands alone (repo copy rule). */
-export const MigrationWalls: React.FC<{ className?: string }> = ({ className }) => {
+export const MigrationWalls: React.FC = () => {
   const { t } = useI18n();
   return (
-    <section id="walls" className={cn("scroll-mt-28", className)}>
-      <h2 className="font-display text-2xl font-extrabold tracking-tight text-balance text-foreground sm:text-3xl">
-        <Typo>{t("migration.wallsHeading")}</Typo>
-      </h2>
-      <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-        <Typo>{t("migration.wallsIntro")}</Typo>
-      </p>
-
-      <div className="mt-10 divide-y divide-border border-y border-border">
-        {MIGRATION_WALLS.map((wall) => (
-          <div
-            key={wall.id}
-            className="grid items-center gap-4 py-6 sm:grid-cols-[1fr_auto_1fr]"
-            data-blok-testid={`wall-${wall.id}`}
-          >
-            {/* The old world — label and title deliberately dimmed; description stays at full contrast */}
-            <div>
-              <span className="text-[0.7rem] font-bold text-destructive opacity-70">
-                {t("migration.wallOldLabel")}
-              </span>
-              <h3 className="mt-1 text-base font-semibold text-foreground opacity-70">
-                <Typo>{t(wall.oldTitleKey)}</Typo>
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                <Typo>{t(wall.oldDescKey)}</Typo>
-              </p>
-            </div>
-
-            <span aria-hidden className="hidden text-xl text-primary sm:block">→</span>
-
-            <div>
-              <span className="text-[0.7rem] font-bold text-primary">
-                {t("migration.wallNewLabel")}
-              </span>
-              <h3 className="mt-1 text-base font-semibold text-foreground">
-                <Typo>{t(wall.newTitleKey)}</Typo>
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-                <Typo>{t(wall.newDescKey)}</Typo>
-              </p>
-            </div>
-          </div>
-        ))}
+    <>
+      {/* The heading is the anchor: the first wall then lands in view under it. */}
+      <div id="walls" className="b-sec wide mr-sec">
+        <h2><Typo>{t("migration.wallsHeading")}</Typo></h2>
       </div>
-    </section>
+
+      {MIGRATION_WALLS.map((wall) => (
+        <div key={wall.id} className="mg-wall" data-blok-testid={`wall-${wall.id}`}>
+          <div className="tile mg-was">
+            <span className="mg-tag">{t("migration.wallOldLabel")}</span>
+            <h3><Typo>{t(wall.oldTitleKey)}</Typo></h3>
+            <p><Typo>{t(wall.oldDescKey)}</Typo></p>
+          </div>
+          <div className="tile mg-now" data-toy={WALL_TOY[wall.id]}>
+            <span className="mg-tag">{t("migration.wallNewLabel")}</span>
+            <h3><Typo>{t(wall.newTitleKey)}</Typo></h3>
+            <p><Typo>{t(wall.newDescKey)}</Typo></p>
+          </div>
+        </div>
+      ))}
+    </>
   );
 };

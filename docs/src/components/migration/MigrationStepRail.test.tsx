@@ -60,16 +60,10 @@ describe('MigrationStepRail', () => {
     expect(links[4]).toHaveAttribute('data-state', 'todo');
   });
 
-  it('should fill the progress spine in proportion to the active step', () => {
+  it('should mark progress on the step chips only, with no spine', () => {
     renderRail(MIGRATION_STEPS[2].id);
 
-    const progress = screen.getByTestId('step-rail-progress');
-    expect(progress).toHaveStyle({ height: '50%' });
-  });
-
-  it('should leave the progress spine empty on the first step', () => {
-    renderRail(MIGRATION_STEPS[0].id);
-
-    expect(screen.getByTestId('step-rail-progress')).toHaveStyle({ height: '0%' });
+    expect(screen.queryByTestId('step-rail-progress')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link')[2].querySelector('.pg-chip')).toHaveTextContent('3');
   });
 });

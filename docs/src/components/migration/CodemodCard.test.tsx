@@ -38,15 +38,14 @@ describe('CodemodCard', () => {
     expect(within(session).getByTestId('codemod-step-apply')).toBeInTheDocument();
   });
 
-  it('should embed the session code blocks so they do not draw their own card', () => {
+  it('should give each command its own Copy key on a dark block', () => {
     renderCard();
 
     const session = screen.getByTestId('codemod-session');
-    within(session)
-      .getAllByTestId('code-block')
-      .forEach((block) => {
-        expect(block).not.toHaveClass('border');
-      });
+    expect(session).toHaveClass('cw');
+    const keys = within(session).getAllByRole('button', { name: 'Copy' });
+    expect(keys).toHaveLength(2);
+    keys.forEach((key) => expect(key).toHaveClass('in-key'));
   });
 
   it('should not render tab buttons', () => {

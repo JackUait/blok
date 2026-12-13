@@ -20,6 +20,17 @@ describe("MigrationReferencePage", () => {
     expect(screen.getByRole("heading", { level: 1, name: en.migration.referencePageTitle })).toBeInTheDocument();
   });
 
+  it("has no subtitle under the title", () => {
+    renderRef();
+    expect(screen.queryByText(en.migration.referencePageDescription)).not.toBeInTheDocument();
+  });
+
+  it("lays the rail and the sections out as blocks on the page grid", () => {
+    const { container } = renderRef();
+    expect(container.querySelector(".bento > nav.tile.mr-rail")).not.toBeNull();
+    expect(container.querySelector(".bento > .mr-body #codemod")).not.toBeNull();
+  });
+
   it("renders the codemod section", () => {
     renderRef();
     expect(screen.getByTestId("codemod-section")).toBeInTheDocument();

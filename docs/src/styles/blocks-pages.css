@@ -1,0 +1,290 @@
+/* ============================================================
+   The pages the lab has no mock for: Migration, Migration
+   reference, Changelog, Demo and the 404 page. They are built
+   from the home page's parts. The `mg-*` and `dl-*` forms are
+   the lab's migration banner looks (round 127).
+   ============================================================ */
+
+/* ---------- Shared parts ---------- */
+
+.pg-3 { grid-column: span 3; }
+.pg-4 { grid-column: span 4; }
+.pg-5 { grid-column: span 5; }
+.pg-6 { grid-column: span 6; }
+.pg-7 { grid-column: span 7; }
+.pg-12 { grid-column: 1 / -1; }
+
+/* A page's own heading, on the gray page like a section heading. */
+.pg-head { grid-column: 1 / -1; padding: 48px 12px 12px; }
+.pg-head h1 { font-size: 40px; line-height: 1.12; }
+.pg-head.big h1 { font-size: 64px; line-height: 1.03; }
+.pg-head p { margin-top: 16px; max-width: 640px; font-size: 17px; color: var(--ink2); }
+
+/* A text block: a title and a few lines. */
+.pg-card { padding: 28px 32px; }
+.pg-card h3 { font-size: 20px; line-height: 1.25; }
+.pg-card p, .pg-card .pg-desc { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ink2); }
+.pg-card[data-toy] p, .pg-card[data-toy] .pg-desc { color: var(--dark); }
+.pg-card.cw p { color: #a8a69f; }
+.pg-card :is(p, li) code, .pg-inline-code { padding: 2px 6px; border-radius: 6px; background: var(--fill); font: .88em var(--mono); color: var(--ink); }
+
+.pg-code { display: block; margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--fill); font: 13px/1.6 var(--mono); color: var(--ink); white-space: pre; overflow-x: auto; }
+
+/* A small square label, like the number of a lab step. */
+.pg-chip { flex: none; display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 9px; background: var(--toy-yellow); color: var(--dark); font: 600 14px var(--text); font-style: normal; }
+
+/* A whole block that is a link. */
+.bento a.pg-go { grid-column: 1 / -1; padding: 30px 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; font: 500 24px/1.25 var(--disp); letter-spacing: -.03em; color: var(--dark); }
+.pg-go svg { flex: none; transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
+.pg-go:hover svg { transform: translateX(6px); }
+.bento a.pg-link { display: block; color: var(--ink); }
+.pg-link:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+.bento :is(a.pg-go, a.pg-link, .btn):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+/* `.bento a` sets `color: inherit` and would undo the dark button's ink. */
+.bento .btn-ink { color: var(--paper); }
+.bento [data-toy] .btn-ink { color: #fff; }
+
+/* ---------- Migration ---------- */
+
+.mg-hero { grid-column: span 7; min-height: 440px; padding: 52px 48px 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 48px; }
+.mg-hero h1 { font-size: 64px; line-height: 1.03; }
+.mg-hero .cta { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.mg-show { grid-column: span 5; padding: 36px; display: grid; align-items: center; }
+/* A small Blok page drawn in blocks. */
+.mg-page { padding: 24px; border-radius: 20px; background: var(--paper); color: var(--ink); font-size: 14px; line-height: 1.5; display: flex; flex-direction: column; gap: 10px; }
+.mg-page b { font: 500 20px var(--disp); letter-spacing: -.02em; }
+.mg-page small { font-size: 13px; color: var(--ink2); }
+.mg-page-in { margin-left: 8px; padding-left: 14px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+.mg-page-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mg-page-cols span, .mg-page-db { padding: 10px 12px; border-radius: 10px; background: var(--fill); }
+.mg-page-db { color: var(--ink2); }
+
+/* One ceiling: the old block beside the block that replaces it. */
+.mg-wall { grid-column: 1 / -1; display: grid; grid-template-columns: 5fr 7fr; gap: 16px; }
+.mg-wall > div { padding: 28px 32px; }
+.mg-wall h3 { margin-top: 14px; font-size: 22px; line-height: 1.2; }
+.mg-wall p { margin-top: 8px; font-size: 15px; }
+.mg-was h3, .mg-was p { color: var(--ink2); }
+.mg-tag { display: inline-grid; place-items: center; height: 26px; padding: 0 10px; border-radius: 9px; background: var(--fill); color: var(--ink2); font: 600 12.5px var(--text); }
+.mg-now .mg-tag { background: var(--dark); color: #fff; }
+
+.mg-keep { grid-column: span 7; padding: 10px 32px; }
+.mg-keep ul { list-style: none; margin: 0; padding: 0; }
+.mg-keep li { display: flex; align-items: flex-start; gap: 14px; padding: 18px 0; font-size: 15.5px; line-height: 1.55; }
+.mg-keep li + li { border-top: 1px solid var(--line); }
+.mg-keep .pg-chip { min-width: 26px; height: 26px; padding: 0; border-radius: 8px; background: var(--toy-green); }
+.mg-alias { grid-column: span 5; padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; }
+.mg-alias pre { margin: 0; font: 14px/1.8 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mg-alias p { font-size: 14.5px; color: #a8a69f; }
+
+.mg-run { grid-column: 1 / -1; gap: 16px; }
+.mg-run .in-cmd { min-width: 0; overflow-x: auto; }
+.mg-stepb { grid-column: span 4; padding: 22px 26px; display: flex; align-items: center; gap: 14px; font-weight: 600; font-size: 16px; }
+
+/* The lab's forms. */
+.mg-steps { display: flex; flex-direction: column; gap: 10px; }
+.mg-step { display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 14px; border-radius: 16px; background: rgba(255, 255, 255, .06); }
+.mg-step > div { flex: 1; min-width: 0; }
+.mg-step small { display: block; margin-bottom: 2px; font-size: 13px; color: #a8a69f; }
+.mg-step small b { font-weight: 600; color: #f1f0ec; margin-right: 8px; }
+.mg-step .in-cmd { display: block; font-size: 12.5px; overflow-x: auto; }
+/* Two classes: `.bento button` resets the font, padding and background of the key. */
+:is(.mg-step, .mg-run) .in-key { font: 600 14px var(--text); padding: 0 16px; background: var(--toy-yellow); color: #1c1c1b; }
+:is(.mg-step, .mg-run) .in-key.done { background: var(--toy-green); }
+
+.mg-code { padding: 10px 0; border-radius: 16px; overflow: hidden; background: rgba(255, 255, 255, .05); font: 13.5px/1.95 var(--mono); }
+.mg-code > div { display: flex; gap: 10px; padding: 0 22px 0 16px; }
+.mg-code code { min-width: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dl-m { color: var(--toy-pink); background: rgba(255, 134, 176, .1); }
+.dl-p { color: var(--toy-green); background: rgba(88, 213, 149, .1); }
+
+.mg-ren { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px 16px; font: 13.5px var(--mono); }
+.mg-ren code { justify-self: start; max-width: 100%; padding: 9px 13px; border-radius: 10px; font: inherit; overflow-wrap: anywhere; }
+.mg-ren .mg-o { color: var(--toy-pink); background: rgba(255, 134, 176, .1); }
+.mg-ren .mg-n { color: var(--toy-green); background: rgba(88, 213, 149, .1); }
+.mg-ren svg { color: #77756f; }
+.mg-ren-head { font: 600 14px var(--text); color: #f1f0ec; padding: 0 2px 6px; }
+
+/* ---------- Migration reference ---------- */
+
+.mr-rail { grid-column: span 3; align-self: start; position: sticky; top: 16px; padding: 12px; }
+.mr-rail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.mr-rail a { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 14px; font-size: 14.5px; font-weight: 500; line-height: 1.3; color: var(--ink2); }
+.mr-rail a:hover { background: var(--fill); color: var(--ink); }
+.mr-rail a[data-state="active"] { color: var(--ink); font-weight: 600; }
+.mr-rail a:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.mr-rail .pg-chip { min-width: 28px; height: 28px; padding: 0; font-size: 12.5px; background: var(--fill); color: var(--ink2); }
+.mr-rail a[data-state="active"] .pg-chip { background: var(--toy-yellow); color: var(--dark); }
+.mr-rail a[data-state="done"] .pg-chip { background: var(--toy-green); color: var(--dark); }
+
+.mr-body { grid-column: span 9; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+/* The top bar scrolls away, so a section lands one gap below the screen's top. */
+.mr-sec { scroll-margin-top: 16px; display: flex; flex-direction: column; gap: 16px; }
+.mr-h { padding: 40px 12px 4px; }
+.mr-sec:first-child .mr-h { padding-top: 4px; }
+.mr-h h2 { font-size: 30px; line-height: 1.15; }
+.mr-h p { margin-top: 8px; max-width: 640px; font-size: 16px; color: var(--ink2); }
+.mr-h .pg-chip { display: none; margin-bottom: 12px; }
+
+.mr-term { padding: 14px; }
+.mr-term .mg-step { padding: 14px 14px 14px 16px; }
+.mr-term .mg-step .in-cmd { font-size: 13.5px; }
+
+.mr-rows h3 { padding: 24px 32px 16px; font-size: 20px; }
+.mr-rows dl { margin: 0; }
+.mr-rows dl > div { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 4px 20px; align-items: baseline; padding: 15px 32px; border-top: 1px solid var(--line); }
+.mr-rows dt { font: 500 13.5px var(--mono); }
+.mr-rows dd { margin: 0; font-size: 15px; color: var(--ink2); }
+
+.mr-diffs { padding: 6px 28px; }
+.mr-diffs > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px 20px; align-items: center; padding: 16px 0; }
+.mr-diffs > div + div { border-top: 1px solid rgba(255, 255, 255, .1); }
+.bento .mr-diffs h3, .bento .mr-dark h3 { font: 600 15px var(--text); letter-spacing: 0; color: #f1f0ec; }
+
+.mr-map { padding: 26px 28px 28px; }
+.mr-dark { padding: 26px 28px 28px; }
+.mr-dark .mg-code { margin-top: 16px; }
+.mr-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.mr-prose { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ink2); }
+
+/* A table on a dark block, with the home page comparison table's lines. */
+.mr-table { padding: 10px 28px 12px; font-size: 14.5px; }
+.mr-table > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 20px; align-items: baseline; padding: 14px 0; color: #a8a69f; border-top: 1px solid rgba(255, 255, 255, .1); }
+.mr-table > div:first-child { border-top: 0; font-weight: 600; color: #f1f0ec; }
+.mr-table code { font: 13.5px var(--mono); color: #f1f0ec; overflow-wrap: anywhere; }
+
+.mr-compat { padding: 26px 32px 30px; }
+.mr-compat h3 { font-size: 22px; }
+.mr-compat p { margin-top: 6px; font-size: 15px; }
+.mr-compat ul { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.mr-compat code { display: block; padding: 6px 12px; border-radius: 9px; background: rgba(255, 255, 255, .5); font: 500 13px var(--mono); color: var(--dark); }
+
+/* ---------- Changelog ---------- */
+
+/* `clip`, not `hidden`: a hidden box would stop the version from sticking. */
+.cl-rel { grid-column: 1 / -1; display: grid; grid-template-columns: 250px minmax(0, 1fr); overflow: clip; }
+.cl-side { padding: 34px 24px 34px 36px; }
+.cl-side > div { position: sticky; top: 34px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.cl-rel.is-new .cl-side { background: var(--toy-yellow); color: var(--dark); }
+.bento .cl-ver { font: 500 40px/1 var(--disp); letter-spacing: -.04em; }
+.bento a.cl-ver:hover { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 7px; }
+.bento a.cl-ver:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; border-radius: 6px; }
+.cl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 14px; color: var(--ink2); }
+.cl-rel.is-new .cl-meta { color: var(--dark); }
+.cl-type { display: inline-grid; place-items: center; height: 26px; padding: 0 10px; border-radius: 9px; background: var(--fill); color: var(--ink); font: 600 12.5px var(--text); }
+.cl-rel.is-new .cl-type { background: var(--dark); color: #fff; }
+
+.cl-list { padding: 16px 40px 16px 16px; }
+.cl-rel.is-new .cl-list { padding-left: 36px; }
+.cl-item { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 8px 16px; align-items: start; padding: 18px 0; }
+.cl-item + .cl-item { border-top: 1px solid var(--line); }
+.cl-kind { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 9px; background: var(--c, var(--fill)); color: var(--ci, var(--dark)); font: 600 12.5px var(--text); white-space: nowrap; }
+.cl-kind svg { width: 12px; height: 12px; }
+.cl-kind[data-kind="added"] { --c: var(--toy-green); }
+.cl-kind[data-kind="changed"] { --c: var(--toy-blue); }
+.cl-kind[data-kind="fix"] { --c: var(--toy-yellow); }
+.cl-kind[data-kind="breaking"] { --c: var(--toy-pink); }
+.cl-kind[data-kind="removed"], .cl-kind[data-kind="deprecated"] { --c: var(--toy-orange); }
+.cl-kind[data-kind="security"] { --c: var(--dark); --ci: #fff; }
+.cl-text { min-width: 0; font-size: 15px; line-height: 1.65; color: var(--ink2); overflow-wrap: anywhere; }
+.cl-text strong, .cl-text .cl-lead { font-weight: 600; color: var(--ink); }
+.cl-text .cl-lead { font-weight: 500; }
+.cl-text code { padding: 2px 6px; border-radius: 6px; background: var(--fill); font: .88em var(--mono); color: var(--ink); }
+.cl-text ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cl-text li { position: relative; padding-left: 18px; }
+.cl-text li::before { content: ''; position: absolute; left: 2px; top: .62em; width: 6px; height: 6px; border-radius: 2px; background: var(--ink3); }
+.bento .cl-text a { margin-left: 6px; display: inline-flex; align-items: center; gap: 4px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.cl-text a svg { width: 12px; height: 12px; }
+
+/* ---------- Demo ---------- */
+
+.dm-note { grid-column: 1 / -1; }
+.dm-note a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+/* The editor's own block: the page's largest. */
+.dm-stage { grid-column: 1 / -1; min-height: 60vh; }
+.dm-tip { grid-column: span 3; min-height: 64px; padding: 14px 20px; border-radius: 22px; display: flex; align-items: center; gap: 12px; font-size: 14.5px; font-weight: 500; line-height: 1.3; }
+.dm-tip .pg-chip { min-width: 34px; }
+.dm-hint { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; min-height: 220px; }
+.dm-hint svg { width: 32px; height: 32px; }
+
+/* The settings tab and panel float over the page. */
+.dm-tab { border-radius: 16px 0 0 16px; background: var(--toy-yellow); color: var(--dark); font-family: var(--text); }
+.dm-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.dm-panel { border-radius: var(--r); border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--text); }
+.dm-panel h2 { font: 500 20px var(--disp); letter-spacing: -.03em; }
+
+.dm-load { min-height: 24rem; display: grid; place-items: center; align-content: center; gap: 18px; padding: 32px; text-align: center; color: var(--ink2); font-size: 14.5px; font-weight: 500; }
+.dm-load-blocks { display: grid; grid-template-columns: repeat(3, 22px); gap: 6px; }
+.dm-load-blocks i { height: 22px; border-radius: 7px; background: var(--c); }
+
+/* ---------- 404 ---------- */
+
+.nf { grid-column: 1 / -1; padding: 104px 48px 112px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.nf h1 { margin-top: 22px; font-size: 64px; line-height: 1.03; }
+.nf p { margin-top: 20px; max-width: 520px; font-size: 17px; color: var(--ink2); }
+.nf .cta { margin-top: 36px; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.nf .pg-chip { height: 34px; padding: 0 12px; border-radius: 10px; font: 600 15px var(--mono); }
+
+/* ---------- Narrow screens (the lab has no phone design) ---------- */
+
+@media (max-width: 1023px) {
+  /* The rail leaves; each section then carries its own number. */
+  .mr-rail { display: none; }
+  .mr-body { grid-column: 1 / -1; }
+  .mr-h .pg-chip { display: inline-grid; }
+}
+
+@media (max-width: 1000px) {
+  .mg-hero, .mg-show, .mg-keep, .mg-alias, .pg-5, .pg-7 { grid-column: 1 / -1; }
+  .mg-hero { min-height: 0; padding: 44px 36px 40px; }
+  .mg-hero h1, .pg-head.big h1, .nf h1 { font-size: clamp(38px, 8vw, 64px); }
+  .pg-3, .pg-4, .dm-tip { grid-column: span 6; }
+  .mg-stepb { grid-column: 1 / -1; }
+  .cl-rel { grid-template-columns: 200px minmax(0, 1fr); }
+  .cl-side { padding-left: 28px; }
+  .cl-list { padding-right: 28px; }
+}
+
+@media (max-width: 720px) {
+  .pg-3, .pg-4, .pg-6, .dm-tip { grid-column: 1 / -1; }
+  .mg-wall, .mr-two { grid-template-columns: minmax(0, 1fr); }
+  .mg-step { flex-wrap: wrap; }
+  .mg-step > div { flex-basis: calc(100% - 44px); }
+  .mg-step .in-key { margin-left: 44px; }
+  .mg-run .in-cmd { white-space: normal; overflow-wrap: anywhere; }
+  .mr-rows dl > div, .mr-diffs > div, .mr-table > div { grid-template-columns: minmax(0, 1fr); }
+  .mr-table > div { gap: 4px; }
+  .cl-rel { grid-template-columns: minmax(0, 1fr); }
+  .cl-side { padding: 26px 24px 22px; }
+  .cl-side > div { position: static; }
+  .cl-list, .cl-rel.is-new .cl-list { padding: 6px 24px 10px; }
+  .cl-item { grid-template-columns: minmax(0, 1fr); }
+  .bento a.pg-go { padding: 26px 24px; font-size: 20px; }
+  .dm-hint { min-height: 0; gap: 28px; }
+}
+
+@media (max-width: 560px) {
+  .pg-head { padding-top: 32px; }
+  .pg-head h1 { font-size: 32px; }
+  .pg-card, .mg-wall > div, .mg-alias, .mr-compat { padding: 24px 22px; }
+  .mg-hero { padding: 36px 24px 28px; gap: 36px; }
+  .mg-show { padding: 20px; }
+  .mg-keep { padding: 6px 22px; }
+  .mr-h { padding: 28px 8px 0; }
+  .mr-h h2 { font-size: 26px; }
+  .mr-rows h3 { padding: 22px 22px 14px; }
+  .mr-rows dl > div { padding: 14px 22px; }
+  .mr-diffs, .mr-table { padding-left: 20px; padding-right: 20px; }
+  .mr-map, .mr-dark { padding: 22px 18px; }
+  .mg-ren { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .mg-ren svg { transform: rotate(90deg); margin-left: 12px; }
+  .mg-ren .mg-n { margin-bottom: 12px; }
+  .mg-ren-head { display: none; }
+  .bento .cl-ver { font-size: 34px; }
+  .nf { padding: 64px 24px 72px; }
+}
+
+/* JetBrains Mono would join `--` and `<` into arrows inside option and token names. */
+.cl-text code, .pg-card code, .pg-code, .mr-rows dt, .mr-table code, .mg-code, .mg-ren, .mr-compat code { font-variant-ligatures: none; }
+.pg-card > p:first-child { margin-top: 0; }

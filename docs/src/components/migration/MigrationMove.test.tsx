@@ -21,6 +21,13 @@ describe("MigrationMove", () => {
     expect(screen.getByText(CODEMOD_DRY_RUN_COMMAND)).toBeInTheDocument();
   });
 
+  it("shows the command in a dark terminal with a Copy key", () => {
+    renderMove();
+    const term = screen.getByText(CODEMOD_DRY_RUN_COMMAND).closest(".t-inst");
+    expect(term).not.toBeNull();
+    expect(screen.getByRole("button", { name: en.common.copy })).toHaveClass("in-key");
+  });
+
   it("renders all three steps", () => {
     renderMove();
     for (const step of [en.migration.moveStep1, en.migration.moveStep2, en.migration.moveStep3]) {

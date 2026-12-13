@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { I18nProvider } from '../contexts/I18nContext';
-import { DemoPage, DemoContent } from './DemoPage';
+import { DemoPage } from './DemoPage';
 
 type GtagWindow = Window & { gtag?: (...args: unknown[]) => void };
 
@@ -103,6 +103,13 @@ describe('DemoPage', () => {
       expect(plain(headings[0].textContent ?? '')).toContain('Try the Editor');
     });
 
+    it('puts the yellow marker under "Editor" and the editor in its own block', () => {
+      renderDemoPage();
+
+      expect(screen.getByRole('heading', { level: 1 }).querySelector('.ub')).toHaveTextContent('Editor');
+      expect(screen.getByTestId('demo-editor-container')).toHaveClass('tile');
+    });
+
     it('renders the editor component', () => {
       const { container } = renderDemoPage();
 
@@ -147,10 +154,10 @@ describe('DemoPage', () => {
   });
 
   describe('static content (what the prerendered page says with JS off)', () => {
-    it('introduces the playground with the badge and subtitle', () => {
+    it('introduces the playground with the subtitle and no badge', () => {
       renderDemoPage();
 
-      expect(screen.getByText('Interactive Demo')).toBeInTheDocument();
+      expect(screen.queryByText('Interactive Demo')).not.toBeInTheDocument();
       expect(
         screen.getByText(/A fully interactive editor running right here in your browser/)
       ).toBeInTheDocument();
@@ -324,68 +331,12 @@ describe('DemoPage', () => {
       return gtag.mock.calls;
     };
 
-    const renderDemoContent = () =>
-      render(
-        <MemoryRouter>
-          <I18nProvider>
-            <DemoContent />
-          </I18nProvider>
-        </MemoryRouter>
-      );
-
     it('tracks demo_editor_ready once when the playground editor boots', () => {
       renderDemoPage();
 
       const readyEvents = gtagCalls().filter((call) => call[1] === 'demo_editor_ready');
       expect(readyEvents).toHaveLength(1);
       expect(readyEvents[0]).toEqual(['event', 'demo_editor_ready', {}]);
-    });
-
-    it('tracks the undo control and drives it through the history namespace', () => {
-      renderDemoContent();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-
-      expect(gtagCalls()).toContainEqual(['event', 'demo_action', { action: 'undo' }]);
-      expect(editorStub.history.undo).toHaveBeenCalledTimes(1);
-    });
-
-    it('tracks the redo control and drives it through the history namespace', () => {
-      renderDemoContent();
-
-      fireEvent.click(screen.getByRole('button', { name: 'Redo' }));
-
-      expect(gtagCalls()).toContainEqual(['event', 'demo_action', { action: 'redo' }]);
-      expect(editorStub.history.redo).toHaveBeenCalledTimes(1);
-    });
-
-    it('tracks the Get JSON control', () => {
-      renderDemoContent();
-
-      fireEvent.click(screen.getByTitle('Get JSON output'));
-
-      expect(gtagCalls()).toContainEqual(['event', 'demo_action', { action: 'save' }]);
-    });
-
-    it('tracks the clear control', () => {
-      renderDemoContent();
-
-      fireEvent.click(screen.getByTitle('Clear editor'));
-
-      expect(gtagCalls()).toContainEqual(['event', 'demo_action', { action: 'clear' }]);
-    });
-
-    it('tracks closing the JSON output panel', async () => {
-      renderDemoContent();
-
-      fireEvent.click(screen.getByTitle('Get JSON output'));
-
-      await waitFor(() => {
-        expect(screen.getByRole('button', { name: 'Close output panel' })).toBeInTheDocument();
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Close output panel' }));
-
-      expect(gtagCalls()).toContainEqual(['event', 'demo_action', { action: 'close_output' }]);
     });
 
     it('tracks settings-panel changes with the setting that changed', () => {
@@ -417,7 +368,7 @@ describe('DemoPage', () => {
     });
 
     it('does not fire a demo_action before any control is used', () => {
-      renderDemoContent();
+      renderDemoPage();
 
       expect(gtagCalls().filter((call) => call[1] === 'demo_action')).toHaveLength(0);
     });

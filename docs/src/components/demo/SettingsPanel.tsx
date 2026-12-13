@@ -55,11 +55,11 @@ const Segmented: React.FC<{
   return (
     <div>
       <p className="mb-2 text-sm font-semibold text-foreground"><Typo>{label}</Typo></p>
-      <div role="radiogroup" aria-label={label} className="relative flex rounded-full border border-border bg-muted/40 p-1">
+      <div role="radiogroup" aria-label={label} className="relative flex rounded-[12px] bg-[var(--fill)] p-1">
         <span
           aria-hidden="true"
           data-blok-testid="segmented-thumb"
-          className="absolute inset-y-1 left-1 rounded-full bg-foreground shadow-sm transition-transform duration-300 ease-out"
+          className="absolute inset-y-1 left-1 rounded-[8px] bg-foreground transition-transform duration-300 ease-out"
           style={{
             width: `calc((100% - 0.5rem) / ${options.length})`,
             transform: `translateX(${activeIndex * 100}%)`,
@@ -75,7 +75,7 @@ const Segmented: React.FC<{
               aria-checked={active}
               onClick={() => onChange(option.value)}
               className={cn(
-                'relative flex-1 cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold transition-colors duration-300',
+                'relative flex-1 cursor-pointer rounded-[8px] px-3 py-1.5 text-[13px] font-semibold transition-colors duration-300',
                 active ? 'text-background' : 'text-muted-foreground hover:text-foreground'
               )}
             >
@@ -134,7 +134,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
         inert={open}
         onClick={() => setOpen(true)}
         className={cn(
-          'fixed right-0 top-1/2 z-40 flex -translate-y-1/2 cursor-pointer flex-col items-center gap-2 rounded-l-2xl border border-r-0 border-border bg-card px-2.5 py-4 text-muted-foreground shadow-card transition-[translate,opacity,color] duration-300 ease-out hover:text-foreground',
+          'dm-tab fixed right-0 top-1/2 z-40 flex -translate-y-1/2 cursor-pointer flex-col items-center gap-2 px-2.5 py-4 transition-[translate,opacity] duration-300 ease-out',
           open ? 'translate-x-full opacity-0' : 'translate-x-0 opacity-100'
         )}
       >
@@ -142,7 +142,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
           <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
         </svg>
-        <span className="text-[0.7rem] font-bold" style={{ writingMode: 'vertical-rl' }}>
+        <span className="text-[0.8rem] font-semibold" style={{ writingMode: 'vertical-rl' }}>
           <Typo>{t('demo.settings.tabLabel')}</Typo>
         </span>
       </button>
@@ -153,12 +153,12 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
         aria-hidden={open ? undefined : true}
         inert={!open}
         className={cn(
-          'fixed inset-y-3 right-3 z-40 flex w-[21.5rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-3xl border border-border bg-card shadow-2xl transition-transform duration-300 ease-out',
+          'dm-panel fixed inset-y-3 right-3 z-40 flex w-[21.5rem] max-w-[calc(100vw-1.5rem)] flex-col overflow-hidden rounded-3xl shadow-card transition-transform duration-300 ease-out',
           open ? 'translate-x-0' : 'translate-x-[calc(100%+0.75rem)]'
         )}
       >
-      <div className="flex items-center justify-between gap-3 border-b border-border bg-muted/40 px-5 py-4">
-        <h2 className="min-w-0 text-sm font-bold text-foreground"><Typo>{t('demo.settings.title')}</Typo></h2>
+      <div className="flex items-center justify-between gap-3 px-6 pt-5 pb-2">
+        <h2 className="min-w-0"><Typo>{t('demo.settings.title')}</Typo></h2>
         <Button
           variant="ghost"
           size="icon-sm"
@@ -173,7 +173,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
         </Button>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 py-5">
+      <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-6 py-5">
         <SwitchRow
           label={t('demo.settings.readOnlyLabel')}
           checked={settings.readOnly}
@@ -241,7 +241,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
         </div>
       </div>
 
-      <div className="border-t border-border px-5 py-4">
+      <div className="px-6 pt-2 pb-6">
         <Button
           variant="outline"
           size="sm"

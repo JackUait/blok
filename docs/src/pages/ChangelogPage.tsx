@@ -10,8 +10,6 @@ import type { Release } from "@/types/changelog";
 import { NAV_LINKS } from "../utils/constants";
 import { useI18n } from "../contexts/I18nContext";
 import { Typo } from "../components/common/Typo";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { trackEvent, ANALYTICS_EVENTS } from "@/lib/analytics";
 
@@ -19,6 +17,7 @@ import { trackEvent, ANALYTICS_EVENTS } from "@/lib/analytics";
 const Icons = {
   added: () => (
     <svg
+      aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -31,6 +30,7 @@ const Icons = {
   ),
   changed: () => (
     <svg
+      aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -43,6 +43,7 @@ const Icons = {
   ),
   fix: () => (
     <svg
+      aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -55,6 +56,7 @@ const Icons = {
   ),
   breaking: () => (
     <svg
+      aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -67,6 +69,7 @@ const Icons = {
   ),
   deprecated: () => (
     <svg
+      aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -79,6 +82,7 @@ const Icons = {
   ),
   removed: () => (
     <svg
+      aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -91,6 +95,7 @@ const Icons = {
   ),
   security: () => (
     <svg
+      aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -103,6 +108,7 @@ const Icons = {
   ),
   external: () => (
     <svg
+      aria-hidden="true"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -111,19 +117,6 @@ const Icons = {
       strokeLinejoin="round"
     >
       <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14L21 3" />
-    </svg>
-  ),
-  clock: () => (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <circle cx="12" cy="12" r="10" />
-      <path d="M12 6v6l4 2" />
     </svg>
   ),
 };
@@ -181,7 +174,7 @@ const formatDescription = (text: string): React.ReactNode => {
         // A title routinely names an API, so the code spans inside the bold
         // run have to be formatted too rather than printed with their backticks
         return (
-          <strong key={`${key}-${matchIndex}`} className="font-semibold text-foreground">
+          <strong key={`${key}-${matchIndex}`}>
             {formatPart(matched.slice(2, -2), matchIndex)}
           </strong>
         );
@@ -189,10 +182,7 @@ const formatDescription = (text: string): React.ReactNode => {
 
       if (isCode) {
         return (
-          <code
-            key={`${key}-${matchIndex}`}
-            className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.85em] text-foreground"
-          >
+          <code key={`${key}-${matchIndex}`}>
             {matched.slice(1, -1)}
           </code>
         );
@@ -228,9 +218,9 @@ const formatDescription = (text: string): React.ReactNode => {
   if (hasEmDash) {
     return (
       <>
-        <span className="font-medium text-foreground">{formatPart(parts[0], 0)}</span>
-        <span className="text-muted-foreground"> — </span>
-        <span className="text-muted-foreground">{formatPart(parts.slice(1).join(" — "), 1)}</span>
+        <span className="cl-lead">{formatPart(parts[0], 0)}</span>
+        <span> — </span>
+        <span>{formatPart(parts.slice(1).join(" — "), 1)}</span>
       </>
     );
   }
@@ -238,12 +228,7 @@ const formatDescription = (text: string): React.ReactNode => {
   return formatPart(text, 0);
 };
 
-interface ChangelogContentProps {
-  /** When embedded inline (homepage tab strip), tighten the header top spacing. */
-  inline?: boolean;
-}
-
-const ChangelogContent: React.FC<ChangelogContentProps> = ({ inline = false }) => {
+const ChangelogContent: React.FC = () => {
   const { t, locale } = useI18n();
   // `t` returns the key itself when it cannot resolve it, so an unresolved key
   // has to be detected rather than treated as a falsy value.
@@ -251,70 +236,32 @@ const ChangelogContent: React.FC<ChangelogContentProps> = ({ inline = false }) =
     const translated = t(key);
     return translated !== key ? translated : fallback;
   };
-  const headerClass = cn(
-    'mx-auto max-w-3xl px-6 pb-24 text-center',
-    inline ? 'pt-10' : 'pt-16 sm:pt-24',
-  );
   // Parsed from the build-time import, not fetched: prerendering runs no
   // effects, so a runtime fetch would freeze this route's HTML at its loading
   // state and ship the site's largest prose asset to crawlers as "Loading…".
   const releases: Release[] = useMemo(() => parseChangelog(CHANGELOG_MARKDOWN), []);
-
-  const badgeVariantFor = (
-    category: string,
-  ): "default" | "secondary" | "outline" | "muted" => {
-    switch (category) {
-      case "added":
-        return "default";
-      case "fix":
-      case "security":
-        return "secondary";
-      case "removed":
-      case "deprecated":
-        return "muted";
-      default:
-        return "outline";
-    }
-  };
 
   const visibleReleases = releases.filter((release) =>
     release.changes.some((c) => c.description.trim().length > 0),
   );
 
   return (
-    <>
-      <div className={headerClass}>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-bold text-primary">
-          <span className="size-3.5 [&>svg]:size-full" aria-hidden="true">
-            <Icons.clock />
-          </span>
-          <Typo>{t('changelog.badge')}</Typo>
-        </span>
-        <h1 className="mt-6 font-display text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
-          {t('changelog.title')}
-        </h1>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-          <Typo>{t('changelog.description')}</Typo>
-        </p>
-      </div>
+    <div className="s-wrap">
+      <div className="bento">
+        <div className="pg-head">
+          <h1>{t('changelog.title')}</h1>
+        </div>
 
-      <div className="mx-auto max-w-3xl px-6 pb-24">
-        <ol className="relative space-y-12 border-l border-border pl-8 sm:pl-10">
-            {visibleReleases.map((release) => (
-              <li key={release.version} className="relative">
-                <span
-                  className={cn(
-                    "absolute -left-[2.1rem] top-1.5 size-3 rounded-full ring-4 ring-background sm:-left-[2.6rem]",
-                    release.highlight ? "bg-primary" : "bg-border",
-                  )}
-                  aria-hidden="true"
-                />
-
-                <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        {visibleReleases.map((release, releaseIndex) => (
+          // The newest release is the one in the yellow block.
+          <article key={release.version} className={cn("tile cl-rel", releaseIndex === 0 && "is-new")}>
+            <div className="cl-side">
+              <div>
+                <h2>
                   {release.releaseUrl ? (
                     <a
                       href={release.releaseUrl}
-                      className="font-display text-2xl font-extrabold tracking-tight text-foreground transition-colors hover:text-primary"
+                      className="cl-ver"
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() =>
@@ -327,88 +274,62 @@ const ChangelogContent: React.FC<ChangelogContentProps> = ({ inline = false }) =
                       v{release.version}
                     </a>
                   ) : (
-                    <span className="font-display text-2xl font-extrabold tracking-tight text-foreground">
-                      v{release.version}
-                    </span>
+                    <span className="cl-ver">v{release.version}</span>
                   )}
-                  <Badge variant="outline">
+                </h2>
+                <div className="cl-meta">
+                  <span className="cl-type">
                     {translateOr(
                       `changelog.releaseType.${release.releaseType}`,
                       release.releaseType,
                     )}
-                  </Badge>
-                  <span className="text-sm font-medium text-muted-foreground">
-                    {formatDate(release.date, locale)}
                   </span>
+                  <span>{formatDate(release.date, locale)}</span>
                 </div>
+              </div>
+            </div>
 
-                <div
-                  className={cn(
-                    "rounded-2xl border bg-card p-6 shadow-card sm:p-7",
-                    release.highlight ? "border-primary/30" : "border-border",
-                  )}
-                >
-                  <div className="flex flex-col gap-px">
-                    {release.changes
-                      .filter((change) => change.description.trim().length > 0)
-                      .map((change, index) => (
-                        <div key={index}>
-                          {index > 0 && <Separator className="my-4" />}
-                          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-4">
-                            <Badge
-                              variant={badgeVariantFor(change.category)}
-                              className="[&>span]:size-3"
-                            >
-                              <span className="[&>svg]:size-full" aria-hidden="true">
-                                <IconFor name={change.category as keyof typeof Icons} />
-                              </span>
-                              {translateOr(`changelog.category.${change.category}`, change.category)}
-                            </Badge>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm leading-relaxed text-muted-foreground">
-                                {formatDescription(change.description)}
-                                {change.link && (
-                                  <Link
-                                    to={change.link}
-                                    className="ml-1.5 inline-flex items-center gap-1 font-semibold text-primary underline-offset-4 hover:underline"
-                                  >
-                                    <Typo>{t('changelog.viewDocs')}</Typo>
-                                    <span className="size-3 [&>svg]:size-full" aria-hidden="true">
-                                      <Icons.external />
-                                    </span>
-                                  </Link>
-                                )}
-                              </p>
-                              {change.details && change.details.length > 0 && (
-                                <ul className="mt-3 space-y-2">
-                                  {change.details.map((detail, detailIndex) => (
-                                    <li
-                                      key={detailIndex}
-                                      className="relative pl-4 text-sm leading-relaxed text-muted-foreground before:absolute before:left-0 before:top-[0.6em] before:size-1.5 before:rounded-full before:bg-border"
-                                    >
-                                      {formatDescription(detail)}
-                                    </li>
-                                  ))}
-                                </ul>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
+            <div className="cl-list">
+              {release.changes
+                .filter((change) => change.description.trim().length > 0)
+                .map((change, index) => (
+                  <div key={index} className="cl-item">
+                    <span className="cl-kind" data-kind={change.category}>
+                      <IconFor name={change.category as keyof typeof Icons} />
+                      {translateOr(`changelog.category.${change.category}`, change.category)}
+                    </span>
+                    <div className="cl-text">
+                      <p>
+                        {formatDescription(change.description)}
+                        {change.link && (
+                          <Link to={change.link}>
+                            <Typo>{t('changelog.viewDocs')}</Typo>
+                            <Icons.external />
+                          </Link>
+                        )}
+                      </p>
+                      {change.details && change.details.length > 0 && (
+                        <ul>
+                          {change.details.map((detail, detailIndex) => (
+                            <li key={detailIndex}>{formatDescription(detail)}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-    </>
+                ))}
+            </div>
+          </article>
+        ))}
+      </div>
+    </div>
   );
 };
 
 const ChangelogPage: React.FC = () => (
   <>
     <Nav links={NAV_LINKS} />
-    <PageMain className="min-h-screen bg-background">
+    <PageMain>
       <ChangelogContent />
     </PageMain>
     <Footer />

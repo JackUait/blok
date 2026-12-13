@@ -47,26 +47,22 @@ export const MigrationReferencePage: React.FC = () => {
   return (
     <>
       <Nav links={NAV_LINKS} />
-      <PageMain className="min-h-screen bg-background">
-        <div className="mx-auto w-full max-w-6xl px-6 pt-16 sm:pt-24">
-          <h1 className="font-display text-4xl font-extrabold tracking-tight text-balance text-foreground sm:text-5xl">
-            <Typo>{t("migration.referencePageTitle")}</Typo>
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-            <Typo>{t("migration.referencePageDescription")}</Typo>
-          </p>
-        </div>
+      <PageMain>
+        <div className="s-wrap">
+          <div className="bento">
+            <div className="pg-head">
+              <h1><Typo>{t("migration.referencePageTitle")}</Typo></h1>
+            </div>
 
-        <div className="mx-auto mt-12 w-full max-w-6xl px-6 lg:grid lg:grid-cols-[13rem_1fr] lg:gap-x-16">
-          <div className="hidden lg:block">
-            <MigrationStepRail activeId={activeId} className="sticky top-28" />
-          </div>
-          <div className="min-w-0">
-            <section id="codemod" className="scroll-mt-28 border-t border-border pt-12 pb-16" data-blok-testid="codemod-section">
-              <MigrationSectionHeader step={1} title={t(codemodStep.titleKey)} description={t(codemodStep.descriptionKey)} />
-              <CodemodCard />
-            </section>
-            <MigrationSteps />
+            <MigrationStepRail activeId={activeId} className="tile mr-rail" />
+
+            <div className="mr-body">
+              <section id="codemod" className="mr-sec" data-blok-testid="codemod-section">
+                <MigrationSectionHeader step={1} title={t(codemodStep.titleKey)} description={t(codemodStep.descriptionKey)} />
+                <CodemodCard />
+              </section>
+              <MigrationSteps />
+            </div>
           </div>
         </div>
       </PageMain>

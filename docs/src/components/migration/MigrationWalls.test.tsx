@@ -33,6 +33,22 @@ describe("MigrationWalls", () => {
     }
   });
 
+  it("has no paragraph under the heading", () => {
+    renderWalls();
+    expect(screen.queryByText(/Not a feature list/)).not.toBeInTheDocument();
+  });
+
+  it("gives each wall a neutral old block and a colored new block", () => {
+    renderWalls();
+    const colors = ["flat", "plugins", "engine", "framework"].map((id) => {
+      const wall = screen.getByTestId(`wall-${id}`);
+      expect(wall.querySelector(".mg-was")).not.toHaveAttribute("data-toy");
+      return wall.querySelector(".mg-now")?.getAttribute("data-toy");
+    });
+    expect(new Set(colors).size).toBe(4);
+    expect(colors).not.toContain(null);
+  });
+
   it("does NOT render a kicker/eyebrow label above the heading", () => {
     renderWalls();
     // The mock's "The walls you keep hitting" eyebrow is intentionally absent.

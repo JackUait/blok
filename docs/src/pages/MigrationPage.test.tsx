@@ -44,11 +44,11 @@ describe("MigrationPage", () => {
     expect(screen.getByRole("heading", { level: 1 }).previousElementSibling).toBeNull();
   });
 
-  it("MigrationContent renders inline without a Nav (homepage embed)", () => {
+  it("MigrationContent renders the page body without a Nav", () => {
     render(
       <MemoryRouter>
         <I18nProvider>
-          <MigrationContent inline />
+          <MigrationContent />
         </I18nProvider>
       </MemoryRouter>
     );

@@ -20,9 +20,16 @@ describe("MigrationObjections", () => {
 
   it("renders all four reassurance lines", () => {
     renderObjections();
-    for (const line of [en.migration.objectionContentLoads, en.migration.objectionToolsPort, en.migration.objectionInlineWrap, en.migration.objectionWarnings]) {
-      expect(screen.getByText(line)).toBeInTheDocument();
-    }
+    const items = screen.getAllByRole("listitem").map((item) => (item.textContent ?? "").replace(/\s+/g, " "));
+    const lines = [en.migration.objectionContentLoads, en.migration.objectionToolsPort, en.migration.objectionInlineWrap, en.migration.objectionWarnings];
+    // A backticked name is drawn as code, so the backticks themselves are gone.
+    expect(items).toEqual(lines.map((line) => line.replace(/`/g, "")));
+  });
+
+  it("draws a backticked name as code, not with its backticks", () => {
+    renderObjections();
+    expect(screen.getByText("migrate()").tagName).toBe("CODE");
+    expect(screen.queryByText(/`/)).not.toBeInTheDocument();
   });
 
   it("shows the EditorJS alias code snippet", () => {

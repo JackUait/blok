@@ -114,44 +114,14 @@ export const EditorWrapper: React.FC<{
 
   if (mods === null) {
     return (
-      <div className="blok-editor min-h-[24rem]">
-        <div className="editor-placeholder flex min-h-[24rem] items-center justify-center p-8">
-          <div className="flex flex-col items-center gap-4 text-center text-muted-foreground">
-            <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-              <rect
-                width="64"
-                height="64"
-                rx="16"
-                fill="url(#placeholder-gradient)"
-                opacity="0.12"
-              />
-              <rect
-                x="14"
-                y="18"
-                width="36"
-                height="28"
-                rx="6"
-                stroke="url(#placeholder-gradient)"
-                strokeWidth="2"
-              />
-              <rect x="18" y="24" width="16" height="2" rx="1" fill="#F07B4B" />
-              <rect x="18" y="30" width="12" height="2" rx="1" fill="#D4A4B8" />
-              <rect x="18" y="36" width="20" height="2" rx="1" fill="#F89042" opacity="0.6" />
-              <defs>
-                <linearGradient
-                  id="placeholder-gradient"
-                  x1="0%"
-                  y1="0%"
-                  x2="100%"
-                  y2="100%"
-                >
-                  <stop offset="0%" stopColor="#F07B4B" />
-                  <stop offset="100%" stopColor="#D4A4B8" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <p className="text-sm font-medium"><Typo>{t("demo.editorWrapper.loading")}</Typo></p>
-          </div>
+      <div className="blok-editor">
+        <div className="editor-placeholder dm-load">
+          <span className="dm-load-blocks" aria-hidden="true">
+            <i style={{ '--c': 'var(--toy-yellow)' } as React.CSSProperties} />
+            <i style={{ '--c': 'var(--toy-pink)' } as React.CSSProperties} />
+            <i style={{ '--c': 'var(--toy-blue)' } as React.CSSProperties} />
+          </span>
+          <p><Typo>{t("demo.editorWrapper.loading")}</Typo></p>
         </div>
       </div>
     );

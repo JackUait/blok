@@ -18,30 +18,28 @@ export const meta = () => [
 const NotFoundPage = () => (
   <>
     <Nav links={NAV_LINKS} />
-    <PageMain className="mx-auto flex max-w-3xl flex-col items-center px-6 pt-16 pb-24 text-center">
-      <p className="font-mono text-sm font-bold text-muted-foreground">
-        404
-      </p>
-      <h1 className="mt-4 font-display text-4xl font-extrabold tracking-tight text-foreground sm:text-5xl">
-        Page not found
-      </h1>
-      <p className="mt-4 text-lg text-muted-foreground">
-        That URL does not exist. It may have moved, or the link that brought you here may be out of
-        date.
-      </p>
-      <div className="mt-8 flex flex-wrap justify-center gap-3">
-        <Link
-          to="/"
-          className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
-        >
-          Back to home
-        </Link>
-        <Link
-          to="/docs/quick-start"
-          className="rounded-full border border-border px-5 py-2.5 text-sm font-semibold text-foreground"
-        >
-          Read the docs
-        </Link>
+    <PageMain>
+      <div className="s-wrap">
+        <div className="bento">
+          <div className="tile nf">
+            <span className="pg-chip">404</span>
+            <h1>
+              Page <u className="ub">not found</u>
+            </h1>
+            <p>
+              That URL does not exist. It may have moved, or the link that brought you here may be
+              out of date.
+            </p>
+            <div className="cta">
+              <Link to="/" className="btn btn-ink">
+                Back to home
+              </Link>
+              <Link to="/docs/quick-start" className="btn btn-line">
+                Read the docs
+              </Link>
+            </div>
+          </div>
+        </div>
       </div>
     </PageMain>
     <Footer />

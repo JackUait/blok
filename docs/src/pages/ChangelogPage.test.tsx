@@ -110,16 +110,26 @@ describe('ChangelogPage', () => {
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(en.title);
     });
 
-    it('renders the badge in English by default', () => {
+    it('has no badge and no subtitle around the title', () => {
       renderChangelogPage();
 
-      expect(screen.getByText(en.badge)).toBeInTheDocument();
+      expect(screen.queryByText(en.badge)).not.toBeInTheDocument();
+      expect(screen.queryByText(en.description)).not.toBeInTheDocument();
     });
 
-    it('renders the description in English by default', () => {
+    it('marks each change with its kind, for the block color', () => {
       renderChangelogPage();
 
-      expect(screen.getByText(en.description)).toBeInTheDocument();
+      expect(screen.getByText(en.category.breaking).closest('.cl-kind')).toHaveAttribute('data-kind', 'breaking');
+    });
+
+    it('draws each release as a block', () => {
+      const { container } = renderChangelogPage();
+
+      const releases = container.querySelectorAll('.tile.cl-rel');
+      expect(releases.length).toBeGreaterThan(0);
+      expect(container.querySelectorAll('.cl-rel.is-new')).toHaveLength(1);
+      expect(releases[0]).toHaveClass('is-new');
     });
 
     it('labels a bare-⚠ BREAKING CHANGES entry as breaking', () => {

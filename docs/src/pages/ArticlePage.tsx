@@ -21,7 +21,7 @@ const ScoreCells: React.FC<{ text: string; bare?: boolean }> = ({ text, bare }) 
       {!bare && <b>{score.total}</b>}
       <span>
         {MEASURES.flatMap((m, i) => Array.from({ length: m.max }, (_, n) => (
-          <i key={`${i}-${n}`} data-measure={i} data-on={n < score.parts[i]} />
+          <i key={`${i}-${n}`} data-group={m.group} data-on={n < score.parts[i]} />
         )))}
       </span>
     </span>

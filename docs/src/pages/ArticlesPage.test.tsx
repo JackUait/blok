@@ -116,7 +116,7 @@ describe('the published articles', () => {
 
     expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['25', '18', '15']);
     const cards = screen.getAllByTestId('measure-card');
-    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2']);
+    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '1', '2', '1', '2', '1']);
     expect(cards[0]).toHaveTextContent('Typed blocks saved as JSON');
     expect(cards[0].querySelectorAll('[data-blok-testid=measure-level]')).toHaveLength(5);
     expect(cards[2]).toHaveTextContent('GitHub stars');
@@ -147,16 +147,16 @@ describe('the published articles', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');
     wrap(<ArticleView article={article} />);
-    const tiptap = screen.getByRole('article', { name: '2. Tiptap' });
+    const tiptap = screen.getByRole('article', { name: '4. Tiptap' });
 
     const stats = within(tiptap).getAllByTestId('entry-stat');
     expect(stats.map((s) => s.dataset.label)).toEqual(['Score', 'GitHub stars', 'License', 'Last release']);
-    expect(stats[0]).toHaveTextContent('11/13');
+    expect(stats[0]).toHaveTextContent('14/20');
     expect(stats[1]).toHaveTextContent('39.3k');
     expect(stats[2]).toHaveTextContent('MIT');
     expect(stats[3]).toHaveTextContent('Dec 7, 2026');
     expect(stats[3]).toHaveTextContent('@tiptap/core 3.35.2');
     const rows = within(tiptap).getAllByTestId('entry-fact');
-    expect(rows.map((r) => r.dataset.label)).toEqual(['Data format', 'Frameworks', 'Collaboration']);
+    expect(rows.map((r) => r.dataset.label)).toEqual(['Data format', 'Frameworks', 'Collaboration', 'What you get']);
   });
 });

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { characterMarkup } from '../brand/logo-geometry';
-import { MEASURES, OUTSIDE, entryId, scoreOf, starsOf, type Entry } from './markdown';
+import { MEASURES, MEASURE_GROUPS, OUTSIDE, entryId, scoreOf, starsOf, type Entry } from './markdown';
 
 /** The first place's crown: three points, a band, drawn like the toy blocks (ink line, yellow fill). */
 export const Crown: React.FC<{ className?: string }> = ({ className }) => (
@@ -28,6 +28,7 @@ export const ArticleCover: React.FC<{ entries: Entry[] }> = ({ entries }) => (
             href={`#${entryId(entry)}`}
             aria-label={`${entry.rank}. ${entry.name}`}
             data-name={entry.name}
+            data-face={entry.name === 'Blok' || undefined}
             className="ar-cover-block"
             data-blok-testid="cover-block"
             data-score={total}
@@ -67,8 +68,8 @@ export const ScoresChart: React.FC<{ entries: Entry[] }> = ({ entries }) => {
   return (
     <figure className="ar-chart" onMouseLeave={tip.hide}>
       <ul className="ar-legend">
-        {MEASURES.map((m, i) => (
-          <li key={m.label}><i data-measure={i} aria-hidden="true" />{m.label}</li>
+        {MEASURE_GROUPS.map((group, g) => (
+          <li key={group}><i data-group={g} aria-hidden="true" />{group}</li>
         ))}
       </ul>
       <div className="ar-bars">
@@ -79,17 +80,23 @@ export const ScoresChart: React.FC<{ entries: Entry[] }> = ({ entries }) => {
             <div key={entry.name} className="ar-bar-row" data-blok-testid="scores-row">
               <span className="ar-bar-name">{entry.rank}. {entry.name}</span>
               <span className="ar-bar-track">
-                {score.parts.map((points, i) => points > 0 && (
-                  <span
-                    key={MEASURES[i].label}
-                    className="ar-bar-part"
-                    data-blok-testid="scores-part"
-                    data-measure={i}
-                    data-points={points}
-                    style={{ width: `${(points / MAX_SCORE) * 100}%` }}
-                    onMouseEnter={tip.show(`${entry.name} · ${MEASURES[i].label}: ${points} of ${MEASURES[i].max}`)}
-                  />
-                ))}
+                {MEASURE_GROUPS.map((group, g) => {
+                  const members = MEASURES.map((m, i) => ({ ...m, points: score.parts[i] })).filter((m) => m.group === g);
+                  const points = members.reduce((sum, m) => sum + m.points, 0);
+                  const max = members.reduce((sum, m) => sum + m.max, 0);
+                  const detail = members.map((m) => `${m.label} ${m.points}`).join(', ');
+                  return points > 0 && (
+                    <span
+                      key={group}
+                      className="ar-bar-part"
+                      data-blok-testid="scores-part"
+                      data-group={g}
+                      data-points={points}
+                      style={{ width: `${(points / MAX_SCORE) * 100}%` }}
+                      onMouseEnter={tip.show(`${entry.name} · ${group}: ${points} of ${max} (${detail})`)}
+                    />
+                  );
+                })}
               </span>
               <span className="ar-bar-value">{score.total}</span>
             </div>
@@ -270,7 +277,7 @@ export const MeasureCards: React.FC<{ rows: string[][] }> = ({ rows }) => (
       const { lead, levels } = levelsOf(how ?? '');
       const max = Math.max(...levels.map((l) => l.points), 0);
       return (
-        <section key={name} className="ar-measure" data-measure={i} data-blok-testid="measure-card" data-max={max}>
+        <section key={name} className="ar-measure" data-group={MEASURES[i]?.group ?? 0} data-blok-testid="measure-card" data-max={max}>
           <header>
             <h3>{name}</h3>
             <span className="ar-measure-max">up to <b>{max}</b></span>

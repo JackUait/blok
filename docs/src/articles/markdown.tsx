@@ -129,14 +129,22 @@ export const factOf = (entry: Entry, label: string): string | undefined => {
   return undefined;
 };
 
-/** The five measures, in the order the Score fact lists them. */
+/** The ten measures, in the order the Score fact lists them. */
 export const MEASURES = [
-  { label: 'Block model', max: 4 },
-  { label: 'Maintenance', max: 2 },
-  { label: 'Adoption', max: 3 },
-  { label: 'License', max: 2 },
-  { label: 'Framework reach', max: 2 },
+  { label: 'Block model', max: 4, group: 0 },
+  { label: 'Maintenance', max: 2, group: 0 },
+  { label: 'Adoption', max: 3, group: 0 },
+  { label: 'License', max: 2, group: 0 },
+  { label: 'Framework reach', max: 2, group: 0 },
+  { label: 'Nested blocks', max: 1, group: 1 },
+  { label: 'Ready-made UI', max: 2, group: 1 },
+  { label: 'No paid parts', max: 1, group: 1 },
+  { label: 'Blocks in the package', max: 2, group: 1 },
+  { label: 'Free collaboration', max: 1, group: 1 },
 ] as const;
+
+/** The two groups the measures fall in: how the project is run, and what you get when you install it. */
+export const MEASURE_GROUPS = ['The project', 'What you get'] as const;
 
 /** "10 of 13 (block 4, maintenance 2, adoption 0, license 2, reach 2)" → its total and five parts. */
 export const scoreOf = (entry: Entry): { total: number; parts: number[] } | undefined => parseScore(factOf(entry, 'Score') ?? '');

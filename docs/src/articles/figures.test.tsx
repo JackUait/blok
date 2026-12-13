@@ -21,9 +21,9 @@ describe('article Markdown, figures and pictures', () => {
     const blok = entries.find((e) => e.name === 'Blok');
     if (!blok) throw new Error('Blok missing');
 
-    expect(scoreOf(blok)).toEqual({ total: 10, parts: [4, 2, 0, 2, 2] });
+    expect(scoreOf(blok)).toEqual({ total: 17, parts: [4, 2, 0, 2, 2, 1, 2, 1, 2, 1] });
     expect(starsOf(blok)).toBe(68);
-    expect(starsOf(entries[1])).toBe(39300);
+    expect(starsOf(entries.find((e) => e.name === 'Tiptap') ?? entries[0])).toBe(39300);
   });
 });
 
@@ -34,7 +34,7 @@ describe('the cover', () => {
 
     expect(blocks).toHaveLength(15);
     expect(blocks.map((b) => b.dataset.score)).toEqual(entries.map((e) => String(scoreOf(e)?.total)));
-    expect(blocks[2].querySelector('svg')).not.toBeNull();
+    expect(blocks[0].querySelector('.ar-cover-face svg')).not.toBeNull();
   });
 
   it('crowns the first place, and only it', () => {
@@ -47,24 +47,25 @@ describe('the cover', () => {
 });
 
 describe('the scores chart', () => {
-  it('has a bar per editor split into the five measures, with its total', () => {
+  it('has a bar per editor split into its two groups of measures, with its total', () => {
     render(<ScoresChart entries={entries} />);
     const rows = screen.getAllByTestId('scores-row');
 
     expect(rows).toHaveLength(15);
-    expect(rows[2]).toHaveTextContent('Blok');
-    expect(rows[2]).toHaveTextContent('10');
-    expect(within(rows[2]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual(['4', '2', '2', '2']);
-    for (const word of ['Block model', 'Maintenance', 'Adoption', 'License', 'Framework reach']) {
+    expect(rows[0]).toHaveTextContent('Blok');
+    expect(rows[0]).toHaveTextContent('17');
+    expect(within(rows[0]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual(['10', '7']);
+    for (const word of ['The project', 'What you get']) {
       expect(screen.getAllByText(word).length).toBeGreaterThan(0);
     }
   });
 
-  it('names the measure and its points on hover', () => {
+  it('names the group, its points and each measure in it on hover', () => {
     render(<ScoresChart entries={entries} />);
-    fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[2]).getAllByTestId('scores-part')[0]);
+    fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[0]).getAllByTestId('scores-part')[1]);
 
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Blok · Block model: 4 of 4');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Blok · What you get: 7 of 7');
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Ready-made UI 2');
   });
 });
 

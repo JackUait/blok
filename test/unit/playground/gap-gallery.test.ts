@@ -121,6 +121,18 @@ describe('Spacing page', () => {
     expect(containers?.text).toContain('A quote\'s first child sits 2.5 under the quote\'s text line');
   });
 
+  it('shows an open, empty toggle heading between paragraphs, editable so its hint shows', () => {
+    const specimen = SPECIMENS.find((item) => item.blocks.some((block) => block.type === 'header' && block.data.isToggleable === true && block.data.text === ''));
+    const index = specimen?.blocks.findIndex((block) => block.type === 'header' && block.data.text === '') ?? -1;
+
+    expect(specimen?.editable).toBe(true);
+    expect(specimen?.blocks[index]?.data.isOpen).toBe(true);
+    expect(specimen?.blocks[index]?.content ?? []).toEqual([]);
+    expect(specimen?.blocks[index - 1]?.type).toBe('paragraph');
+    expect(specimen?.blocks[index + 1]?.type).toBe('paragraph');
+    expect(specimen?.text).toContain('11 under the heading, and 28 above the next line');
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

@@ -81,6 +81,8 @@
   --_blok-gap-after-list-in-toggle: -16px;
   /* Notion: 2.5px under the quote line's glyph box, which is the 2.5px of leading at its line box bottom. */
   --_blok-gap-quote-kids-top: 0px;
+  --_blok-gap-toggle-heading-hint-top: -1.5px;
+  --_blok-gap-toggle-heading-hint-bottom: 9.5px;
 }
 
 /* Every holder starts with no space, so a block type without a rule here never
@@ -311,6 +313,13 @@
 [data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children]:not([aria-hidden="true"]) {
   margin-top: calc(-1 * var(--_blok-gap-toggle-heading-kids));
   margin-bottom: var(--_blok-gap-toggle-heading-kids);
+}
+
+/* An open, empty toggle heading's hint line sits where a lone paragraph child's line would.
+   Its bottom margin folds into the empty children box's -5.5/+5.5 margins, so it carries them too. */
+[data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-body-placeholder] {
+  margin-top: var(--_blok-gap-toggle-heading-hint-top);
+  margin-bottom: calc(var(--_blok-gap-toggle-heading-hint-bottom) + var(--_blok-gap-toggle-heading-kids));
 }
 
 /* A toggle, page link or list item first in a toggle closes up 4px more. */

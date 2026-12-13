@@ -2705,15 +2705,15 @@
         radiusGalleryHandle?.refresh();
       }
 
-      // Real read-only editors, made only when the page is first opened.
+      // Real editors, read-only unless a specimen says editable, made only when the page is first opened.
       if (page === 'spacing') {
         if (gapGalleryHandle === null) {
           // After the module body: the mount reuses mountStateSegment, defined further down.
           gapGalleryHandle = { refresh: () => {} };
           queueMicrotask(() => { gapGalleryHandle = renderGapGallery({
             container: document.getElementById('gap-gallery'),
-            mount: (holder, blocks) => {
-              mountStateSegment(holder, { blocks, readOnly: true });
+            mount: (holder, blocks, options = { readOnly: true }) => {
+              mountStateSegment(holder, { blocks, readOnly: options.readOnly });
               const instance = blockStatesInstances[blockStatesInstances.length - 1];
               // A loaded toggle starts closed; open the ones the specimen marks open.
               return instance.isReady.then(() => {

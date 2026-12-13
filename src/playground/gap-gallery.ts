@@ -1,12 +1,12 @@
 /**
  * Playground page for the block gap rules (CLAUDE.md "Block gap rules").
- * Every specimen is a real read-only Blok editor. The bands between blocks and every number
+ * Every specimen is a real Blok editor, read-only unless it says otherwise. The bands between blocks and every number
  * on them are read back from the page, so the page cannot drift from block-gaps.css.
  */
 import type { OutputBlockData } from '@/types/data-formats/output-data';
 
-/** Mounts a read-only editor with these blocks into the holder; resolves when it is ready. */
-export type MountEditor = (holder: HTMLElement, blocks: OutputBlockData[]) => Promise<void>;
+/** Mounts an editor with these blocks into the holder, read-only unless told; resolves when it is ready. */
+export type MountEditor = (holder: HTMLElement, blocks: OutputBlockData[], options?: { readOnly: boolean }) => Promise<void>;
 
 export interface GapGalleryHandle {
   /** Redraws every band, e.g. after the page became visible. */
@@ -198,6 +198,8 @@ export interface Specimen {
   blocks: OutputBlockData[];
   /** Measure side to side instead of top to bottom. */
   rulers?: boolean;
+  /** Mount it editable: a read-only editor hides an empty toggle's hint. */
+  editable?: boolean;
 }
 
 const IMAGE = 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?w=800';
@@ -288,6 +290,16 @@ export const SPECIMENS: Specimen[] = [
       p('d4a2', 'Two weeks of review.', 'd4a'),
       { id: 'd4b1', type: 'header', data: { text: 'After', level: 3 }, parent: 'd4b' },
       p('d4b2', 'Two days.', 'd4b'),
+    ],
+  },
+  {
+    title: 'An empty toggle heading',
+    text: 'Open and empty, a toggle heading shows a hint. As in Notion, the hint sits where a lone child would: 11 under the heading, and 28 above the next line.',
+    editable: true,
+    blocks: [
+      p('k1', 'The plan has one open part.'),
+      { id: 'k2', type: 'header', data: { text: '', level: 2, isToggleable: true, isOpen: true } },
+      p('k3', 'The rest is settled.'),
     ],
   },
   {
@@ -387,12 +399,12 @@ export const renderGapGallery = ({ container, mount }: { container: HTMLElement;
   container.append(root);
   root.append(el('h1', 'gg-heading', 'Spacing'));
 
-  const specimen = async (parent: HTMLElement, blocks: OutputBlockData[], draw = drawBands): Promise<HTMLElement> => {
+  const specimen = async (parent: HTMLElement, blocks: OutputBlockData[], draw = drawBands, readOnly = true): Promise<HTMLElement> => {
     const stage = el('div', 'gg-stage');
 
     parent.append(stage);
     stages.push({ stage, draw });
-    await mount(stage, blocks);
+    await mount(stage, blocks, { readOnly });
     requestAnimationFrame(() => {
       draw(stage);
       fillTable();
@@ -404,7 +416,7 @@ export const renderGapGallery = ({ container, mount }: { container: HTMLElement;
   };
 
   for (const item of SPECIMENS) {
-    void specimen(section(root, item.title, item.text), item.blocks, item.rulers === true ? drawRulers : drawBands);
+    void specimen(section(root, item.title, item.text), item.blocks, item.rulers === true ? drawRulers : drawBands, item.editable !== true);
   }
 
   // The pair builder: any two blocks, one gap.

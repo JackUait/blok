@@ -265,6 +265,7 @@ The space between blocks follows Notion (USER, 2026-12-11), measured pair by pai
    A database (USER, 2026-12-14) keeps 5.9 above its title text. Below depends on the view: an empty list's New page row sits 19.84 under the title and keeps 13.74 below its line; a board keeps 16 under its columns; a table and a timeline keep their own room.
 3. **Neighbours close up.** Two list items (bullet, numbered, to-do, toggle) sit 11px apart, at every level. Two page links sit 5px apart.
 4. **Containers.** Inside a container the pairs are the page's pairs. A toggle's first child sits 4.5px under the title line, and 6px more follows its last child. A quote's first child sits 2.5px under the quote's text line, plus its own space (USER, 2026-12-14). A heading first in a callout or a column has no extra space above.
+   An open, empty toggle heading's hint sits 11px under the heading, and 28px above the next line (USER, 2026-12-14). That is where a lone child's line would sit.
 5. **Nesting** (USER, 2026-12-14). Measured in Notion with every kind of child, one to three levels deep. It holds for any block with children: paragraph, list item, toggle, toggle heading, quote, callout.
    - A first child sits 6px closer to its parent than the same pair on the page.
    - After a last child, each level it closes adds 6px. Stepping out of three levels adds 18.

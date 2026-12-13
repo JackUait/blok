@@ -612,3 +612,51 @@ test('a numbered item starts its text 30px in, whatever its number', async ({ pa
 
   expect(insets).toEqual(['1. 30', '9. 30', '10. 30', '99. 30', '100. 30']);
 });
+
+test('an open, empty toggle heading puts its hint where a lone child\'s line would sit', async ({ page }) => {
+  const levels = [1, 2, 3];
+
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  // Each empty heading has a twin with text and one paragraph child, which already keeps Notion's gaps.
+  await mount(page, [
+    ...levels.flatMap((level): OutputData['blocks'] => [
+      { id: `hb${level}`, type: 'paragraph', data: { text: 'Before' } },
+      { id: `hh${level}`, type: 'header', data: { text: '', level, isToggleable: true, isOpen: true } },
+      { id: `ha${level}`, type: 'paragraph', data: { text: 'After' } },
+      { id: `cb${level}`, type: 'paragraph', data: { text: 'Before' } },
+      { id: `ch${level}`, type: 'header', data: { text: 'Title', level, isToggleable: true, isOpen: true }, content: [`cc${level}`] },
+      { id: `cc${level}`, type: 'paragraph', data: { text: 'Child' }, parent: `ch${level}` },
+      { id: `ca${level}`, type: 'paragraph', data: { text: 'After' } },
+    ]),
+    { id: 'tb', type: 'paragraph', data: { text: 'Before' } },
+    { id: 'tt', type: 'toggle', data: { text: '', isOpen: true } },
+    { id: 'ta', type: 'paragraph', data: { text: 'After' } },
+  ]);
+  // Each text by its whole line box, as measure.ts reads it. The hint is the empty heading's only text.
+  const lines = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-blok-id]')].flatMap((holder): Array<[string, { top: number; bottom: number }]> => {
+    const id = holder.getAttribute('data-blok-id') ?? '';
+    const el = holder.querySelector('[data-blok-toggle-body-placeholder]:not(.hidden)') ?? holder.querySelector('[contenteditable="true"]');
+    const node = el === null ? undefined : [...el.childNodes].find((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim());
+
+    if (el === null || node === undefined) {
+      return [];
+    }
+    const range = document.createRange();
+
+    range.selectNodeContents(node);
+    const rect = range.getClientRects()[0];
+    const leading = (parseFloat(getComputedStyle(el).lineHeight) - rect.height) / 2;
+
+    return [[id, { top: rect.top - leading, bottom: rect.bottom + leading }]];
+  })));
+  const gap = (above: string, below: string): number => Math.round((lines[below].top - lines[above].bottom) * 1000) / 1000;
+
+  // Notion, heading 2: 77.19 from the line above to the hint, 22 from the hint to the line below.
+  expect(levels.map((level) => [gap(`hb${level}`, `hh${level}`), gap(`hh${level}`, `ha${level}`)]))
+    .toEqual(levels.map((level) => [gap(`cb${level}`, `cc${level}`), gap(`cc${level}`, `ca${level}`)]));
+  expect(gap('cb2', 'cc2')).toBeCloseTo(77.19, 1);
+  expect(gap('cc2', 'ca2')).toBeCloseTo(TOP['P>P'] + NESTED_CLOSER, 1);
+  // The plain empty toggle already matches Notion: 120 from line top to line top.
+  expect(lines.ta.top - lines.tb.top).toBeCloseTo(120, 1);
+});

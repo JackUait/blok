@@ -26,9 +26,11 @@ permissions:
 # leaves its assets missing, and every later build fails on them. Real
 # releases arrive as a release_tag dispatch from release-server.yml, so the
 # group keys on the tag, not on the event name.
+# A run after a red CI skips every job but still joins the group, so it must
+# not cancel: it would kill a deploy a maintainer just dispatched.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.release.tag_name || inputs.release_tag || 'deploy' }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
 
 jobs:
   docs-tests:

@@ -323,10 +323,12 @@ describe('docs deployment workflow', () => {
     );
   });
 
-  it('keeps release runs out of the group a main push cancels', () => {
+  // A run after a red CI skips every job, yet it still joins the group. With
+  // cancel-in-progress it cancelled the deploy a maintainer had just dispatched.
+  it('keeps release runs out of the group a main push cancels, and lets a doomed run cancel nothing', () => {
     expect(workflow.concurrency).toEqual({
       group: `\${{ github.workflow }}-\${{ ${RELEASE_TAG} || 'deploy' }}`,
-      'cancel-in-progress': true,
+      'cancel-in-progress': "${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}",
     });
   });
 

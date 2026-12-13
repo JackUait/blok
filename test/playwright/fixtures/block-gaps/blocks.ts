@@ -7,7 +7,7 @@ import type { OutputBlockData } from '@/types';
 export type GapKind = 'P' | 'H1' | 'H2' | 'H3' | 'UL' | 'OL' | 'TD' | 'TG' | 'TH' | 'Q' | 'C' | 'CODE' | 'HR' | 'TBL' | 'IMG' | 'BM' | 'TOC' | 'PG' | 'COL';
 
 /** Where the sequence is placed. */
-export type GapContext = 'top' | 'toggle' | 'th' | 'callout' | 'column';
+export type GapContext = 'top' | 'toggle' | 'th' | 'callout' | 'quote' | 'column';
 
 /**
  * A 4800 × 3203 gray PNG. Notion loaded its test photo at that size, and the
@@ -86,6 +86,7 @@ export const buildGapDocument = (sequence: readonly GapKind[], context: GapConte
     case 'top': return { blocks: children, parentId };
     case 'toggle': return { blocks: [{ id: box, type: 'toggle', data: { text: CONTAINER_TEXT, isOpen: true }, content: ids }, ...children], parentId };
     case 'th': return { blocks: [{ id: box, type: 'header', data: { text: CONTAINER_TEXT, level: 2, isToggleable: true, isOpen: true }, content: ids }, ...children], parentId };
+    case 'quote': return { blocks: [{ id: box, type: 'quote', data: { text: CONTAINER_TEXT, size: 'default' }, content: ids }, ...children], parentId };
     case 'callout': return {
       blocks: [
         { id: box, type: 'callout', data: { emoji: '💡', textColor: null, backgroundColor: null }, content: [`${box}title`, ...ids] },

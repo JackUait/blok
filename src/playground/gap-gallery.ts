@@ -267,11 +267,14 @@ export const SPECIMENS: Specimen[] = [
   },
   {
     title: 'Containers',
-    text: 'Inside a container the pairs are the page\'s pairs. A toggle\'s first child sits 4.5 under its title; 6 more follows its last child. A heading first in a callout or a column has no extra space above.',
+    text: 'Inside a container the pairs are the page\'s pairs. A toggle\'s first child sits 4.5 under its title; 6 more follows its last child. A quote\'s first child sits 2.5 under the quote\'s text line, plus its own space. A heading first in a callout or a column has no extra space above.',
     blocks: [
       { id: 'd1', type: 'toggle', data: { text: 'Notes from the review', isOpen: true }, content: ['d1a', 'd1b'] },
       p('d1a', 'The toolbar needs one more pass.', 'd1'),
       p('d1b', 'Search ships behind a flag.', 'd1'),
+      { id: 'd5', type: 'quote', data: { text: 'From the retro:', size: 'default' }, content: ['d5a', 'd5b'] },
+      p('d5a', 'Smaller pull requests land faster.', 'd5'),
+      p('d5b', 'Review the same day.', 'd5'),
       p('d2', 'Next steps:'),
       { id: 'd3', type: 'callout', data: { emoji: '📌' }, content: ['d3a', 'd3b'] },
       { id: 'd3a', type: 'header', data: { text: 'Decision', level: 3 }, parent: 'd3' },

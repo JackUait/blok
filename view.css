@@ -1507,6 +1507,7 @@
   --_blok-gap-first-in-toggle: -4px;
   --_blok-gap-last-in-toggle: -8px;
   --_blok-gap-after-list-in-toggle: -16px;
+  --_blok-gap-quote-kids-top: 0px;
 }
 [data-blok-element], :where([data-blok-ai-preview]) [data-blok-component] {
   --_blok-gap-top: 0px;

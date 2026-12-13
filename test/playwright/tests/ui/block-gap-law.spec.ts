@@ -1,6 +1,6 @@
 /**
  * Block gap law (CLAUDE.md "Block gap rules"): the space between every two blocks matches Notion,
- * on the page and inside a toggle, a toggle heading, a callout and a column.
+ * on the page and inside a toggle, a toggle heading, a callout, a quote and a column.
  * One sequence holds every ordered pair of the 19 measured kinds once (361 pairs).
  * The oracle is Notion's own gaps, measured to 1/1000px (fixtures/block-gaps/notion-gaps.json).
  */
@@ -10,7 +10,7 @@ import type { Blok, OutputData } from '@/types';
 
 import { buildGapDocument, CONTAINER_ID, GAP_IMAGE, kindBlocks } from '../../fixtures/block-gaps/blocks';
 import type { GapContext, GapKind } from '../../fixtures/block-gaps/blocks';
-import { measureGaps, measureNeighbours, measureOwnGaps } from '../../fixtures/block-gaps/measure';
+import { measureGaps, measureLineToBlock, measureNeighbours, measureOwnGaps } from '../../fixtures/block-gaps/measure';
 import NOTION from '../../fixtures/block-gaps/notion-gaps.json';
 import SEQUENCE from '../../fixtures/block-gaps/sequence.json';
 import { BLOCK_SPACES } from '../../fixtures/block-gaps/spaces';
@@ -27,7 +27,22 @@ declare global {
 /** Chrome lays out on a 1/64px grid, so a gap can land up to one step away from Notion's. */
 const TOLERANCE = 0.02;
 
-const CONTEXTS: GapContext[] = ['top', 'toggle', 'th', 'callout', 'column'];
+const CONTEXTS: GapContext[] = ['top', 'toggle', 'th', 'callout', 'quote', 'column'];
+
+/**
+ * Notion's full matrix inside a quote was never built; its sampled pairs matched the page's.
+ * So a quote takes the callout's nested numbers (nested blocks are not rounded like top-level
+ * ones). A contents block lists no heading inside a quote, as inside a toggle (headings.ts), so
+ * its pairs take the toggle's numbers for an empty outline.
+ */
+const oracle = (context: GapContext): Record<string, number> => {
+  if (context !== 'quote') {
+    return NOTION.contexts[context];
+  }
+  const { callout, toggle } = NOTION.contexts as Record<string, Record<string, number>>;
+
+  return Object.fromEntries(Object.entries(callout).map(([pair, gap]) => [pair, pair.split('>').includes('TOC') ? toggle[pair] : gap]));
+};
 
 const mount = async (page: Page, blocks: OutputData['blocks']): Promise<void> => {
   await page.evaluate(async (data) => {
@@ -67,7 +82,7 @@ for (const context of CONTEXTS) {
 
     await mount(page, blocks);
     const gaps = await measureGaps(page, parentId, CONTAINER_ID);
-    const expected = NOTION.contexts[context] as Record<string, number>;
+    const expected = oracle(context);
     const wrong = Object.entries(expected)
       .filter(([pair, gap]) => gaps[pair] === undefined || Math.abs(gaps[pair] - gap) > TOLERANCE)
       .map(([pair, gap]) => `${pair}: ${gaps[pair]} (Notion ${gap})`);
@@ -441,6 +456,28 @@ test('nesting inside a toggle, a quote and a callout adds its 6px inside the con
   // The container's own gap to the next block does not change.
   expect(page2['q0>q3']).toBeCloseTo(page2['r0>r3'], 1);
   expect(page2['s0>s3']).toBeCloseTo(page2['u0>u3'], 1);
+});
+
+/**
+ * Notion, 2026-12-14: a quote's first child sits 2.5px under the glyph box of the quote's line,
+ * then its own space above. Every kind was measured; each sat 8px lower in Blok.
+ */
+const QUOTE_UNDER_LINE = 2.5;
+
+test('a quote\'s first child sits 2.5px under the quote\'s text line, plus its own space', async ({ page }) => {
+  test.setTimeout(90_000);
+  const kinds = [...new Set(SEQUENCE as GapKind[])];
+  const nested = oracle('quote');
+
+  await openPage(page, kinds.map((kind) => n(`q${kind}`, 'Q', [n(`k${kind}`, kind)])));
+  const gaps = await measureLineToBlock(page, kinds.map((kind) => [`q${kind}`, `k${kind}`] as const));
+
+  // The line box keeps the glyph box's leading under it. A child's own space above, to its line
+  // box, is the nested paragraph pair less the paragraph's space below.
+  expect(offBy(gaps, Object.fromEntries(kinds.map((kind) => [
+    `q${kind}>k${kind}`,
+    QUOTE_UNDER_LINE - PARAGRAPH_LEADING + nested[`P>${kind}`] - PARAGRAPH.below,
+  ])))).toEqual([]);
 });
 
 test('Tab and Shift+Tab move the gaps with the block', async ({ page }) => {

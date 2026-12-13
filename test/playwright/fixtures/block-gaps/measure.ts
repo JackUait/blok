@@ -28,16 +28,27 @@ export const measureNeighbours = (page: Page): Promise<Record<string, number>> =
 export const measureOwnGaps = (page: Page, pairs: ReadonlyArray<readonly [string, string]>): Promise<Record<string, number>> =>
   measure(page, null, '\u0000', 'id', pairs);
 
+/**
+ * From the upper block's own text line to everything the lower block shows, its children included.
+ * Keyed "idA>idB". For a container's own line to its first child: the container's other parts
+ * (a quote bar running down beside its children) would otherwise count as the upper block.
+ * @param page - a page with a mounted editor
+ * @param pairs - the block ids to measure between, upper block first
+ */
+export const measureLineToBlock = (page: Page, pairs: ReadonlyArray<readonly [string, string]>): Promise<Record<string, number>> =>
+  measure(page, null, '\u0000', 'id', pairs, true);
+
 const measure = (
   page: Page,
   parentId: string | null,
   skipIdPrefix: string,
   keyBy: 'kind' | 'id',
-  ownPairs: ReadonlyArray<readonly [string, string]> = []
+  ownPairs: ReadonlyArray<readonly [string, string]> = [],
+  lineToBlock = false
 ): Promise<Record<string, number>> =>
-  page.evaluate(({ parent, skip, byId, pairs }) => {
+  page.evaluate(({ parent, skip, byId, pairs, toBlock }) => {
     const own = pairs.length > 0;
-    const mine = (holder: Element, el: Element): boolean => !own || el.closest('[data-blok-element]') === holder;
+    const mine = (holder: Element, el: Element, ownOnly: boolean): boolean => !ownOnly || el.closest('[data-blok-element]') === holder;
     const shown = (el: Element): boolean => {
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);
@@ -65,7 +76,7 @@ const measure = (
 
       return fill || border || /^(IMG|SVG|svg|VIDEO|AUDIO|IFRAME|CANVAS|INPUT)$/.test(el.tagName);
     };
-    const extent = (holder: Element): { top: number; bottom: number } | null => {
+    const extent = (holder: Element, ownOnly = own, linesOnly = false): { top: number; bottom: number } | null => {
       const walker = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
       const texts: Text[] = [];
 
@@ -73,7 +84,7 @@ const measure = (
         texts.push(walker.currentNode as Text);
       }
       const lines = texts
-        .filter((node) => node.textContent?.trim() && node.parentElement !== null && mine(holder, node.parentElement) && shown(node.parentElement) && node.parentElement.closest('[data-list-marker]') === null)
+        .filter((node) => node.textContent?.trim() && node.parentElement !== null && mine(holder, node.parentElement, ownOnly) && shown(node.parentElement) && node.parentElement.closest('[data-list-marker]') === null)
         .flatMap((node) => {
           const range = document.createRange();
           // A text line counts as its whole line box: the glyph box depends on the font and how the browser rounds it.
@@ -89,20 +100,20 @@ const measure = (
               return new DOMRect(rect.left, rect.top - leading, rect.width, rect.height + 2 * leading);
             });
         });
-      const paints = [holder, ...holder.querySelectorAll('*')].filter((el) => mine(holder, el) && shown(el) && painted(el)).map((el) => el.getBoundingClientRect());
+      const paints = linesOnly ? [] : [holder, ...holder.querySelectorAll('*')].filter((el) => mine(holder, el, ownOnly) && shown(el) && painted(el)).map((el) => el.getBoundingClientRect());
       const rects = [...lines, ...paints];
 
       return rects.length === 0 ? null : { top: Math.min(...rects.map((rect) => rect.top)), bottom: Math.max(...rects.map((rect) => rect.bottom)) };
     };
     if (own) {
-      const byIdBox = (id: string): { top: number; bottom: number } | null => {
+      const byIdBox = (id: string, ownOnly: boolean, linesOnly: boolean): { top: number; bottom: number } | null => {
         const holder = document.querySelector(`[data-blok-element][data-blok-id="${id}"]`);
 
-        return holder === null ? null : extent(holder);
+        return holder === null ? null : extent(holder, ownOnly, linesOnly);
       };
       const entries = pairs.flatMap(([upper, lower]): Array<[string, number]> => {
-        const a = byIdBox(upper);
-        const b = byIdBox(lower);
+        const a = byIdBox(upper, true, toBlock);
+        const b = byIdBox(lower, !toBlock, false);
 
         return a === null || b === null ? [] : [[`${upper}>${lower}`, Math.round((b.top - a.bottom) * 1000) / 1000]];
       });
@@ -134,4 +145,4 @@ const measure = (
     }
 
     return gaps;
-  }, { parent: parentId, skip: skipIdPrefix, byId: keyBy === 'id', pairs: ownPairs });
+  }, { parent: parentId, skip: skipIdPrefix, byId: keyBy === 'id', pairs: ownPairs, toBlock: lineToBlock });

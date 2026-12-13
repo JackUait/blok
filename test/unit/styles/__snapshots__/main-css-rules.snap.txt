@@ -35572,6 +35572,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --_blok-gap-first-in-toggle: -4px;
   --_blok-gap-last-in-toggle: -8px;
   --_blok-gap-after-list-in-toggle: -16px;
+  --_blok-gap-quote-kids-top: 0px;
 }
 
 [data-blok-element], :where([data-blok-ai-preview]) [data-blok-component] {
@@ -35770,6 +35771,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 :is([data-blok-component="list"], [data-blok-component="toggle"])[data-blok-follows="list-tail"] {
   margin-top: var(--_blok-gap-after-list-in-toggle);
+}
+
+[data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] {
+  padding-top: var(--_blok-gap-quote-kids-top);
 }
 
 [data-blok-component="callout"] [data-blok-nested-blocks] > :is([data-blok-component="header"]:first-child, [data-blok-component="header"]:nth-child(2)):has(> [data-blok-element-content] > [data-blok-heading-level="1"], > [data-blok-element-content] > * > * > [data-blok-heading-level="1"]) {

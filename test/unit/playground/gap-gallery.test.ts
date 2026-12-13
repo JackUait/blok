@@ -106,6 +106,15 @@ describe('Spacing page', () => {
     expect(filled?.text).toContain('marker');
   });
 
+  it('shows a quote holding children among the containers, with its first-child rule', () => {
+    const containers = SPECIMENS.find((specimen) => specimen.title === 'Containers');
+    const quote = containers?.blocks.find((block) => block.type === 'quote');
+    const kids = containers?.blocks.filter((block) => block.parent !== undefined && block.parent === quote?.id) ?? [];
+
+    expect(kids.length).toBeGreaterThan(0);
+    expect(containers?.text).toContain('A quote\'s first child sits 2.5 under the quote\'s text line');
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

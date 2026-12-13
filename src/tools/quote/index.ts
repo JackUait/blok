@@ -44,12 +44,10 @@ const EDIT_CLASSES = ['outline-hidden'];
  * The slot core mounts the quote's nested lines into (resolveHomeSlot). It sits
  * inside the blockquote, so the bar runs on beside the lines; it steps back the
  * 2px a line keeps inside its holder, so their text starts on the quote's text
- * edge. Its top padding is the quote's space below, so the first line keeps its
- * distance from the text.
+ * edge. Its top edge is in block-gaps.css.
  */
 const CHILDREN_CLASSES = [
   'ms-[-2px]',
-  'not-empty:pt-[var(--blok-gap-quote-below)]',
 ];
 
 export class Quote implements BlockTool {

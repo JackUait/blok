@@ -73,6 +73,8 @@
   --_blok-gap-first-in-toggle: -4px;
   --_blok-gap-last-in-toggle: -8px;
   --_blok-gap-after-list-in-toggle: -16px;
+  /* Notion: 2.5px under the quote line's glyph box, which is the 2.5px of leading at its line box bottom. */
+  --_blok-gap-quote-kids-top: 0px;
 }
 
 /* Every holder starts with no space, so a block type without a rule here never
@@ -320,6 +322,11 @@
    to that child (11px), with no 6px. */
 :is([data-blok-component="list"], [data-blok-component="toggle"])[data-blok-follows="list-tail"] {
   margin-top: var(--_blok-gap-after-list-in-toggle);
+}
+
+/* Quote: the first child sits 2.5px under the quote's text line, plus its own space above. */
+[data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] {
+  padding-top: var(--_blok-gap-quote-kids-top);
 }
 
 /* Callout: a heading on the callout's first line, or right under it, has no extra

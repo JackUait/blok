@@ -39,7 +39,7 @@ describe('selectSnapshots', () => {
 });
 
 describe('buildVersionsManifest', () => {
-  it('lists next, then the root release, then archives', () => {
+  it('lists the root release, then archives, and no next version', () => {
     const manifest = buildVersionsManifest({
       root: { tag: 'v1.15.2', minor: '1.15' },
       archives: [{ tag: 'v1.14.0', minor: '1.14' }],
@@ -47,7 +47,6 @@ describe('buildVersionsManifest', () => {
     expect(manifest).toEqual({
       latest: '1.15',
       versions: [
-        { id: 'next', label: 'Next', path: '/next/' },
         { id: '1.15', label: '1.15', path: '/' },
         { id: '1.14', label: '1.14', path: '/v/1.14/' },
       ],
@@ -170,8 +169,6 @@ describe('assemble-site', () => {
     tgz(join(dir, 'src', 'root'), join(releases, 'v1.15.2', 'docs-root.tgz'));
     page('arch', 'v/1.14/index.html', 'OLD');
     tgz(join(dir, 'src', 'arch'), join(releases, 'v1.14.0', 'docs-v1.14.tgz'));
-    page('next', 'next/index.html', 'NEXT');
-    tgz(join(dir, 'src', 'next'), join(dir, 'next.tgz'));
     return releases;
   };
 
@@ -180,8 +177,6 @@ describe('assemble-site', () => {
       'node',
       [
         'scripts/assemble-site.mjs',
-        '--next',
-        join(dir, 'next.tgz'),
         '--out',
         out,
         '--local-dir',
@@ -193,7 +188,7 @@ describe('assemble-site', () => {
       { cwd: docsDir, encoding: 'utf8' },
     );
 
-  it('assembles root, next and archives from release tarballs', () => {
+  it('assembles the root and archives from release tarballs', () => {
     const releases = fixtures();
     const out = join(dir, 'site');
     const result = assemble(releases, out);
@@ -201,7 +196,7 @@ describe('assemble-site', () => {
     expect(result.status).toBe(0);
 
     expect(readFileSync(join(out, 'index.html'), 'utf8')).toBe('ROOT');
-    expect(readFileSync(join(out, 'next', 'index.html'), 'utf8')).toBe('NEXT');
+    expect(existsSync(join(out, 'next'))).toBe(false);
     expect(readFileSync(join(out, 'v', '1.14', 'index.html'), 'utf8')).toBe('OLD');
     expect(JSON.parse(readFileSync(join(out, 'versions.json'), 'utf8'))).toEqual(
       buildVersionsManifest(selectSnapshots(['v1.15.2', 'v1.14.0'])),
@@ -235,33 +230,6 @@ describe('assemble-site', () => {
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('v1.14.0');
     expect(readFileSync(join(out, 'index.html'), 'utf8')).toBe('ROOT');
-  });
-
-  // The next build needs the stable root's routes before assembly runs.
-  it('writes only the root snapshot pages.json with --root-pages', () => {
-    const releases = fixtures();
-    page('root', 'pages.json', '["/","/docs/table"]\n');
-    tgz(join(dir, 'src', 'root'), join(releases, 'v1.15.2', 'docs-root.tgz'));
-    const target = join(dir, 'root-pages.json');
-    const result = spawnSync(
-      'node',
-      ['scripts/assemble-site.mjs', '--root-pages', target, '--local-dir', releases, '--tags', 'v1.15.2,v1.14.0'],
-      { cwd: docsDir, encoding: 'utf8' },
-    );
-    expect(result.stderr).toBe('');
-    expect(result.status).toBe(0);
-    expect(JSON.parse(readFileSync(target, 'utf8'))).toEqual(['/', '/docs/table']);
-  });
-
-  it('fails --root-pages when the root snapshot has no pages.json', () => {
-    const releases = fixtures();
-    const result = spawnSync(
-      'node',
-      ['scripts/assemble-site.mjs', '--root-pages', join(dir, 'root-pages.json'), '--local-dir', releases, '--tags', 'v1.15.2'],
-      { cwd: docsDir, encoding: 'utf8' },
-    );
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('pages.json');
   });
 
   it('fails naming the tag whose snapshot is missing', () => {

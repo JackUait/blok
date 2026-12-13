@@ -194,51 +194,25 @@ jobs:
         with:
           install-docs: "true"
 
-      - name: Build Blok library
-        run: yarn build
-
-      # /next/ pages name their root twin only where the stable root ships the
-      # route, so the build needs the root's route list first.
-      - name: Fetch stable root routes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: node docs/scripts/assemble-site.mjs --root-pages root-pages.json
-
       # Root = latest stable release snapshot, /v/<minor>/ = archived release
-      # snapshots, both downloaded from release assets; /next/ = this commit.
-      # The library is NOT copied into the artifact: the demo's `/dist/react.mjs`
-      # and `/dist/tools.mjs` imports are resolved and bundled at build time by
-      # docs/vite.config.ts's external-dist plugin, so the deployed site never
-      # requests /dist from its own origin — the copy was 47 MB of dead weight.
-      - name: Build next snapshot
-        run: |
-          node docs/scripts/build-snapshot.mjs --version next --base /next/ --out next.tgz --root-pages root-pages.json
-
+      # snapshots, both downloaded from release assets. Nothing is built here.
       - name: Assemble versioned site
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          node docs/scripts/assemble-site.mjs --next next.tgz --out site --sources site-sources.json
+          node docs/scripts/assemble-site.mjs --out site --sources site-sources.json
           cp CHANGELOG.md site/CHANGELOG.md
 
       # Every deploy carries the IndexNow key, so it is live when a release pings.
       - name: Write IndexNow key file
         run: node scripts/indexnow.mjs --write-key site
 
-      # The release snapshot at the root was audited when it was built. This
-      # audits the /next/ build by the snapshot rules: noindex pages, a canonical
-      # only onto a root page that exists, no hreflang, no markdown mirror, and
-      # no sitemap. A failure stops the deploy.
-      - name: Audit next snapshot
-        run: node docs/scripts/audit-build-output.mjs --dir site --base /next/ --report docs-build-audit-next.json
-
       # Follows every advertised URL and #fragment across the assembled site.
       # Root and /v/ are release tarballs this commit cannot change, so their
-      # problems are warnings in the report; /next/ problems stop the deploy.
+      # problems are warnings in the report.
       - name: Audit assembled site
-        run: node docs/scripts/site-audit.mjs --dir site --enforce /next/ --report docs-site-audit.json
+        run: node docs/scripts/site-audit.mjs --dir site --report docs-site-audit.json
 
       - name: Upload assembled site audit report
         if: ${{ !cancelled() }}
@@ -246,14 +220,6 @@ jobs:
         with:
           name: docs-site-audit
           path: docs-site-audit.json
-          if-no-files-found: ignore
-
-      - name: Upload next audit report
-        if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: docs-build-audit-next
-          path: docs-build-audit-next.json
           if-no-files-found: ignore
 
       # Names the commit and a hash of every file in this artifact, at
@@ -283,8 +249,6 @@ jobs:
           test -s site/build-info.json
           test -n "$PROOF"
           test -s "site$PROOF"
-          test -f site/next/docs/quick-start/index.html
-          grep -q 'noindex' site/next/docs/quick-start/index.html
           test -s site/versions.json
           archive="$(node -p "require('./site/versions.json').versions.find(v => v.path.startsWith('/v/'))?.path ?? ''")"
           if [ -n "$archive" ]; then test -f "site${archive}index.html"; grep -q 'noindex' "site${archive}index.html"; fi
@@ -297,14 +261,13 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      # Names one content-hashed file from this exact build. The smoke test polls
-      # for it, because a 200 on `/` only proves the PREVIOUS deploy is alive.
-      # Taken from /next/: the root is a release snapshot, unchanged on a plain
-      # main push, so a root marker would match the previous deploy.
+      # Names one content-hashed file from the root snapshot. A plain main push
+      # deploys the same root, so the marker may match the previous deploy; the
+      # build-info proof path is what proves this deploy is live.
       - name: Record deploy marker
         id: marker
         run: |
-          asset="$(find site/next/assets -name 'client-*.js' -print -quit)"
+          asset="$(find site/assets -name 'client-*.js' -print -quit)"
           # Empty would silently turn the smoke test's readiness poll into a
           # no-op, and it would then pass against the previous deploy.
           if [ -z "$asset" ]; then
@@ -399,7 +362,7 @@ jobs:
           path: live-docs-report.json
           if-no-files-found: ignore
 
-  # Only a release changes the root pages; /next/ is noindex. So only a release
+  # Only a release changes the root pages. So only a release
   # pings, and only once the live check proved the new root is served.
   indexnow:
     name: Ping IndexNow

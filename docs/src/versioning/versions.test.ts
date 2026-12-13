@@ -58,7 +58,7 @@ describe('parseVersionsManifest', () => {
     expect(parseVersionsManifest({ latest: '1.15', versions: [{ id: 1 }] })).toBeNull();
   });
 
-  it.each(['/', '/next/', '/v/1.14/'])('accepts the site path %s', (path) => {
+  it.each(['/', '/v/1.14/'])('accepts the site path %s', (path) => {
     const json = { latest: '1.15', versions: [{ id: 'x', label: 'x', path }] };
     expect(parseVersionsManifest(json)).toEqual(json);
   });
@@ -75,8 +75,8 @@ describe('currentVersionId', () => {
     expect(currentVersionId()).toBe('1.14');
   });
 
-  it('is next when the build does not say', () => {
+  it('is latest when the build does not say', () => {
     vi.stubEnv('VITE_DOCS_VERSION', '');
-    expect(currentVersionId()).toBe('next');
+    expect(currentVersionId()).toBe('latest');
   });
 });

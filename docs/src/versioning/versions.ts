@@ -4,7 +4,7 @@
 export interface DocsVersion {
   id: string;
   label: string;
-  /** Site-absolute, with a trailing slash: `/`, `/next/`, `/v/1.14/`. */
+  /** Site-absolute, with a trailing slash: `/`, `/v/1.14/`. */
   path: string;
 }
 
@@ -16,7 +16,7 @@ export interface VersionsManifest {
 /** Served from the site root by every version, so old snapshots see new entries. */
 export const VERSIONS_URL = '/versions.json';
 
-export const currentVersionId = (): string => import.meta.env.VITE_DOCS_VERSION || 'next';
+export const currentVersionId = (): string => import.meta.env.VITE_DOCS_VERSION || 'latest';
 
 // The path becomes an href and a fetch URL. An allow-list, because URL parsing
 // treats "\" as "/" and drops tabs and newlines, so "/\evil.com/" leaves the site.

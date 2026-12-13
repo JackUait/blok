@@ -225,26 +225,13 @@ describe("usePageTracking", () => {
       });
     });
 
-    it("keeps the /next/ prefix in the reported URL", () => {
-      build("/next/", "next");
-      renderTracked("/next/docs/quick-start/", "/next");
+    it("reports an archive home with its trailing slash", () => {
+      build("/v/1.14/", "1.14");
+      renderTracked("/v/1.14/", "/v/1.14");
 
       expect(pageViews()[0]).toMatchObject({
-        page_location: `${window.location.origin}/next/docs/quick-start/`,
-        page_path: "/next/docs/quick-start/",
-        content_path: "/docs/quick-start/",
-        docs_channel: "next",
-        docs_version: "next",
-        locale: "en",
-      });
-    });
-
-    it("reports the /next/ home with its trailing slash", () => {
-      build("/next/", "next");
-      renderTracked("/next/", "/next");
-
-      expect(pageViews()[0]).toMatchObject({
-        page_location: `${window.location.origin}/next/`,
+        page_location: `${window.location.origin}/v/1.14/`,
+        docs_channel: "archive",
         page_section: "home",
         content_path: "/",
       });

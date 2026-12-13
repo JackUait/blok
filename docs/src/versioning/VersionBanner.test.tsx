@@ -37,11 +37,11 @@ describe('VersionBanner', () => {
     expect(screen.getByRole('status').textContent).toMatch(/[а-я]/);
   });
 
-  it('flags /next/ as unreleased', () => {
+  it('never calls a version unreleased', () => {
     vi.stubEnv('VITE_DOCS_VERSION', 'next');
-    vi.stubEnv('BASE_URL', '/next/');
+    vi.stubEnv('BASE_URL', '/v/next/');
     renderAt('/');
-    expect(screen.getByRole('status').textContent).toMatch(/unreleased/i);
+    expect(screen.getByRole('status').textContent).not.toMatch(/unreleased/i);
   });
 
   it('renders nothing on the root build', () => {

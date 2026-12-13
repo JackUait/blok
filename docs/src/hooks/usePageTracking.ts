@@ -36,7 +36,7 @@ export const getPageSection = (pathname: string): string => {
  */
 const docsBuild = () => {
   const base = import.meta.env.BASE_URL;
-  const channel = base === "/" ? "stable" : base === "/next/" ? "next" : "archive";
+  const channel = base === "/" ? "stable" : "archive";
 
   return { prefix: base.replace(/\/$/, ""), channel, version: currentVersionId() };
 };
@@ -55,7 +55,7 @@ const pageQuery = (search: string): string => {
  * is the only source of page views — client-side navigation never reloads the
  * document, and without it GA would only ever see the entry URL.
  *
- * The page is the served URL: the snapshot base (`/next/`, `/v/1.14/`), the
+ * The page is the served URL: the snapshot base (`/v/1.14/`), the
  * localized path, and the query minus `framework`. useLocation() drops the
  * base, so it is added back; `content_path` keeps the base-free path. Other
  * params stay: utm/gclid in page_location carry source attribution. The hash is ignored: in-page anchors

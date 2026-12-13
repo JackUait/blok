@@ -1,9 +1,7 @@
-// Usage: node docs/scripts/assemble-site.mjs --next <next.tgz> --out <dir> [--local-dir <dir>] [--tags a,b] [--sources <file.json>]
-//    or: node docs/scripts/assemble-site.mjs --root-pages <file> [--local-dir <dir>] [--tags a,b]
-// --root-pages only writes the stable root's pages.json, for build-snapshot.mjs --root-pages.
+// Usage: node docs/scripts/assemble-site.mjs --out <dir> [--local-dir <dir>] [--tags a,b] [--sources <file.json>]
 // --sources writes which release tags the root and archives came from, for scripts/docs-build-info.mjs.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -11,16 +9,14 @@ import { archiveEntriesConfined, buildVersionsManifest, dirBytes, pruneToBudget,
 
 const { values } = parseArgs({
   options: {
-    next: { type: 'string' },
     out: { type: 'string' },
     'local-dir': { type: 'string' },
     tags: { type: 'string' },
-    'root-pages': { type: 'string' },
     sources: { type: 'string' },
   },
 });
-if (!values['root-pages'] && (!values.next || !values.out)) {
-  console.error('Usage: assemble-site.mjs --next <next.tgz> --out <dir> [--local-dir <dir>] [--tags a,b] [--sources <file.json>]');
+if (!values.out) {
+  console.error('Usage: assemble-site.mjs --out <dir> [--local-dir <dir>] [--tags a,b] [--sources <file.json>]');
   process.exit(1);
 }
 
@@ -59,22 +55,6 @@ const fetchAsset = (tag, asset) => {
 
 const selection = selectSnapshots(listTags());
 
-if (values['root-pages']) {
-  const rootTarball = fetchAsset(selection.root.tag, snapshotAssetNames(selection.root.minor).root);
-  const extractDir = mkdtempSync(join(tmpdir(), 'docs-root-pages-'));
-  try {
-    execFileSync('tar', ['-xzf', rootTarball, '-C', extractDir, './pages.json'], { stdio: 'ignore' });
-  } catch {
-    fail(`The ${selection.root.tag} root snapshot has no pages.json.`);
-  }
-  copyFileSync(join(extractDir, 'pages.json'), resolve(values['root-pages']));
-  rmSync(extractDir, { recursive: true, force: true });
-  if (downloadDir) rmSync(downloadDir, { recursive: true, force: true });
-  process.exit(0);
-}
-const nextTarball = resolve(values.next);
-if (!existsSync(nextTarball)) fail(`Missing next snapshot ${nextTarball}.`);
-
 // Fetch everything before touching --out, so a missing asset leaves no half-built site.
 const rootTarball = fetchAsset(selection.root.tag, snapshotAssetNames(selection.root.minor).root);
 const archiveTarballs = selection.archives.map((archive) => ({
@@ -88,8 +68,7 @@ mkdirSync(out, { recursive: true });
 const unpack = (tarball) => execFileSync('tar', ['-xzf', tarball, '-C', out], { stdio: 'inherit' });
 
 unpack(rootTarball);
-unpack(nextTarball);
-// Measured before archives land: the budget counts root + next as fixed.
+// Measured before archives land: the budget counts the root as fixed.
 const fixedBytes = dirBytes(out);
 
 for (const { tag, minor, tarball } of archiveTarballs) {

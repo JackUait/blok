@@ -5,13 +5,11 @@ import { cn } from '@/lib/utils';
 import { type DocsVersion, VERSIONS_URL, currentVersionId, parseVersionsManifest, versionHref } from './versions';
 import { stringsFor } from './strings';
 
-const labelFor = (id: string, next: string) => (id === 'next' ? next : id);
-
 export const VersionPicker = () => {
   const { pathname } = useLocation();
   const strings = stringsFor(pathname);
   const currentId = currentVersionId();
-  const self: DocsVersion = { id: currentId, label: labelFor(currentId, strings.next), path: import.meta.env.BASE_URL };
+  const self: DocsVersion = { id: currentId, label: currentId, path: import.meta.env.BASE_URL };
 
   const [versions, setVersions] = useState<DocsVersion[]>([self]);
   const [pages, setPages] = useState<Record<string, string[] | null>>({});
@@ -92,7 +90,7 @@ export const VersionPicker = () => {
       >
         {versions.map((version) => {
           const active = version.id === currentId;
-          const label = labelFor(version.id, strings.next);
+          const label = version.label;
           return (
             // A plain <a>: every version is its own app.
             <a

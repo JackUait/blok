@@ -6,7 +6,6 @@ import { VersionPicker } from './VersionPicker';
 const manifest = {
   latest: '1.15',
   versions: [
-    { id: 'next', label: 'Next', path: '/next/' },
     { id: '1.15', label: '1.15', path: '/' },
     { id: '1.14', label: '1.14', path: '/v/1.14/' },
   ],

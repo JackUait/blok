@@ -189,6 +189,10 @@ const externalDistPlugin = (): Plugin => {
   };
 };
 
+// A snapshot build names its version (build-snapshot.mjs). The dev server takes the package's minor.
+process.env.VITE_DOCS_VERSION ||= JSON.parse(fs.readFileSync(resolve(__dirname, "..", "package.json"), "utf8"))
+  .version.split(".").slice(0, 2).join(".");
+
 export default defineConfig({
   // Must match react-router.config.ts `basename`, or assets 404 under a subpath.
   base: process.env.DOCS_BASE || '/',

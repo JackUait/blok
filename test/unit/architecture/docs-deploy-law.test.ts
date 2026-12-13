@@ -88,7 +88,7 @@ const RELEASE_GATED_JOBS: Record<string, string> = {
     'Builds the root and archive snapshots of a stable release and attaches them to that ' +
     'release, which is where the build job downloads them from. It runs for the release event ' +
     'and for the release_tag dispatch that release-server.yml sends. A CI run has no release to ' +
-    'attach to; it rebuilds only /next/ and reuses the published snapshots. The build job ' +
+    'attach to; it reuses the published snapshots. The build job ' +
     'accepts `skipped` so content still ships.',
 };
 
@@ -99,7 +99,7 @@ const RELEASE_GATED_JOBS: Record<string, string> = {
 const POST_DEPLOY_RELEASE_JOBS: Record<string, string> = {
   indexnow:
     'Tells IndexNow engines (Bing, Yandex and others) which root pages changed. Only a release ' +
-    'changes the root; a main push changes /next/, which is noindex. Pinging unchanged pages on ' +
+    'changes the root; a main push changes no page. Pinging unchanged pages on ' +
     'every push is what IndexNow asks sites not to do.',
 };
 
@@ -310,7 +310,7 @@ describe('docs deploy law — the live site is proven to be the build just deplo
 
   it('records which release and commit each snapshot came from', () => {
     // assemble-site.mjs knows the root and archive tags; build info records them.
-    expect(buildSteps.find((step) => step.run?.includes('assemble-site.mjs --next'))?.run).toContain('--sources site-sources.json');
+    expect(buildSteps.find((step) => step.run?.includes('assemble-site.mjs --out'))?.run).toContain('--sources site-sources.json');
     expect(buildInfoStep?.run).toBe(`node scripts/docs-build-info.mjs ${ARTIFACT_ROOT} --sources site-sources.json`);
   });
 
@@ -413,21 +413,10 @@ describe('docs deploy law — the indexed snapshot is audited before it is attac
 });
 
 describe('docs deploy law — every deploying build is audited', () => {
-  const NEXT_REPORT = 'docs-build-audit-next.json';
-
-  it('audits the /next/ snapshot by the snapshot rules before the artifact is uploaded', () => {
-    const audit = stepIndex(buildSteps, (step) => step.run?.includes('node docs/scripts/audit-build-output.mjs') ?? false);
-    const auditStep = buildSteps[audit];
-
-    expect(auditStep?.run).toContain(`node docs/scripts/audit-build-output.mjs --dir ${ARTIFACT_ROOT} --base /next/ --report ${NEXT_REPORT}`);
-    expect(auditStep, 'a failing audit must fail the build, which gates deploy').not.toHaveProperty('continue-on-error');
-    expect(audit).toBeGreaterThan(stepIndex(buildSteps, (step) => step.run?.includes('assemble-site.mjs') ?? false));
-    expect(audit).toBeLessThan(stepIndex(buildSteps, (step) => step.uses?.startsWith('actions/upload-pages-artifact') ?? false));
-
-    const upload = buildSteps.find((step) => step.uses?.startsWith('actions/upload-artifact@') && step.with?.path === NEXT_REPORT);
-
-    expect(upload?.if, 'a failed audit is exactly when the report matters').toBe('${{ !cancelled() }}');
-    expect(stepIndex(buildSteps, (step) => step === upload)).toBeGreaterThan(audit);
+  // The site holds only release snapshots, each audited where it is built.
+  it('builds and audits no /next/ snapshot', () => {
+    expect(buildSteps.some((step) => step.run?.includes('--base /next/') ?? false)).toBe(false);
+    expect(buildSteps.some((step) => step.with?.path === 'docs-build-audit-next.json')).toBe(false);
   });
 
   it('audits a backfilled root snapshot before attaching it', () => {
@@ -494,7 +483,7 @@ describe('docs deploy law — IndexNow after a release', () => {
     const writeKey = stepIndex(buildSteps, (step) => step.run?.includes(KEY_STEP) ?? false);
 
     expect(writeKey, 'the build no longer writes the IndexNow key file').toBeGreaterThan(-1);
-    expect(writeKey).toBeGreaterThan(stepIndex(buildSteps, (step) => step.run?.includes('assemble-site.mjs --next') ?? false));
+    expect(writeKey).toBeGreaterThan(stepIndex(buildSteps, (step) => step.run?.includes('assemble-site.mjs --out') ?? false));
     expect(writeKey).toBeLessThan(stepIndex(buildSteps, (step) => step.name === 'Verify deploy artifact'));
   });
 

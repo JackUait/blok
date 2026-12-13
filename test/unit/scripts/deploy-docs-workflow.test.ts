@@ -258,31 +258,36 @@ describe('docs deployment workflow', () => {
     expect(firstTruthy(RELEASE_TAG, dispatched('v1.16.0-beta.1')).includes('-')).toBe(true);
   });
 
-  it('assembles root, next and archives into one site and publishes that', () => {
-    const next = stepNamed('build', 'Build next snapshot');
+  it('assembles the root and the archives into one site and publishes that', () => {
     const assemble = stepNamed('build', 'Assemble versioned site');
     const upload = stepNamed('build', 'Upload Pages artifact');
 
     expect(stepNamed('build', 'Build docs')).toBeUndefined();
-    expect(next?.run).toBe('node docs/scripts/build-snapshot.mjs --version next --base /next/ --out next.tgz --root-pages root-pages.json\n');
     expect(assemble?.env).toEqual({
       GH_TOKEN: '${{ github.token }}',
       GH_REPO: '${{ github.repository }}',
     });
     expect(assemble?.run).toBe(
-      'node docs/scripts/assemble-site.mjs --next next.tgz --out site --sources site-sources.json\n'
+      'node docs/scripts/assemble-site.mjs --out site --sources site-sources.json\n'
       + 'cp CHANGELOG.md site/CHANGELOG.md\n',
     );
     expect(upload?.with?.path).toBe('site/');
   });
 
-  it('builds next against the stable root routes and audits the literal URLs of the assembled site', () => {
-    const steps = (workflow.jobs.build.steps ?? []).map((step) => step.name);
+  it('builds no /next/ version of the docs', () => {
+    const text = JSON.stringify(workflow.jobs.build.steps ?? []);
 
-    expect(stepNamed('build', 'Fetch stable root routes')?.run).toBe('node docs/scripts/assemble-site.mjs --root-pages root-pages.json');
-    expect(steps.indexOf('Fetch stable root routes')).toBeLessThan(steps.indexOf('Build next snapshot'));
+    expect(text).not.toContain('/next/');
+    expect(text).not.toContain('next.tgz');
+    expect(stepNamed('build', 'Build next snapshot')).toBeUndefined();
+    expect(stepNamed('build', 'Fetch stable root routes')).toBeUndefined();
+  });
+
+  it('audits the literal URLs of the assembled site', () => {
+    const steps = (workflow.jobs.build.steps ?? []).map((step) => step.name);
     const audit = (workflow.jobs.build.steps ?? []).find((step) => step.run?.includes('site-audit.mjs'));
-    expect(audit?.run).toContain('--dir site --enforce /next/');
+
+    expect(audit?.run).toContain('--dir site');
     expect(steps.indexOf(audit?.name ?? '')).toBeGreaterThan(steps.indexOf('Assemble versioned site'));
   });
 
@@ -290,8 +295,6 @@ describe('docs deployment workflow', () => {
     const run = stepNamed('build', 'Verify deploy artifact')?.run ?? '';
 
     for (const check of [
-      'test -f site/next/docs/quick-start/index.html',
-      "grep -q 'noindex' site/next/docs/quick-start/index.html",
       'test -s site/versions.json',
       'if [ -n "$archive" ]; then test -f "site${archive}index.html"; grep -q \'noindex\' "site${archive}index.html"; fi',
       'test -s site/robots.txt',
@@ -304,10 +307,10 @@ describe('docs deployment workflow', () => {
     expect(run).toContain("if grep -q 'noindex' site/docs/quick-start/index.html; then");
   });
 
-  it('takes the deploy marker from the next build, which changes on every main push', () => {
+  it('takes the deploy marker from the root build', () => {
     const run = stepNamed('build', 'Record deploy marker')?.run ?? '';
 
-    expect(run).toContain("find site/next/assets -name 'client-*.js' -print -quit");
+    expect(run).toContain("find site/assets -name 'client-*.js' -print -quit");
     expect(run).toContain('echo "path=/${asset#site/}" >> "$GITHUB_OUTPUT"');
   });
 

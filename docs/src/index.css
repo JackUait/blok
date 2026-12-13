@@ -176,6 +176,8 @@
 
   --background: #f1f0ec;
   --foreground: #1f1f1d;
+  /* Around the page sheet. */
+  --frame: #e2e0da;
 
   --card: #ffffff;
   --card-foreground: #1f1f1d;
@@ -231,6 +233,7 @@
 .dark {
   --background: #111110;
   --foreground: #f1f0ec;
+  --frame: #050505;
 
   --card: #1c1c1b;
   --card-foreground: #f1f0ec;

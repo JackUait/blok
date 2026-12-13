@@ -2,6 +2,13 @@
    The page shell: the top bar and the footer block.
    ============================================================ */
 
+/* The whole page lies on one rounded sheet, inset from the window.
+   No overflow clip on it: the search panel pins itself with position: fixed. */
+:root { --sheet-inset: 12px; --sheet-radius: 32px; }
+@media (max-width: 520px) { :root { --sheet-inset: 6px; --sheet-radius: 22px; } }
+body { background: var(--frame); }
+.s-sheet { margin: var(--sheet-inset); min-height: calc(100vh - 2 * var(--sheet-inset)); background: var(--canvas); border-radius: var(--sheet-radius); display: flow-root; }
+
 /* Full width, or a flex-column page (the demo) shrinks the column to its content. */
 .s-top, .s-foot { width: 100%; }
 /* Later blocks are positioned too, so without this they paint over the bar's menus. */

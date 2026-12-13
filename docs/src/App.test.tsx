@@ -189,6 +189,15 @@ describe('App', () => {
     expect(screen.queryByText('Selection API')).toBeNull();
   });
 
+  it('puts the whole page, bar to footer, on one sheet', () => {
+    renderAt('/');
+
+    const sheet = screen.getByTestId('page-sheet');
+    expect(sheet).toContainElement(screen.getByRole('heading', { name: /inside your own app/i }));
+    expect(sheet).toContainElement(screen.getByTestId('nav'));
+    expect(sheet).toContainElement(screen.getByRole('contentinfo'));
+  });
+
   it('should render without crashing', () => {
     renderAt('/');
 

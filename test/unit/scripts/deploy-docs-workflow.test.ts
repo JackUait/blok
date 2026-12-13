@@ -287,7 +287,7 @@ describe('docs deployment workflow', () => {
     const steps = (workflow.jobs.build.steps ?? []).map((step) => step.name);
     const audit = (workflow.jobs.build.steps ?? []).find((step) => step.run?.includes('site-audit.mjs'));
 
-    expect(audit?.run).toContain('--dir site');
+    expect(audit?.run).toContain('--dir site --warn-only');
     expect(steps.indexOf(audit?.name ?? '')).toBeGreaterThan(steps.indexOf('Assemble versioned site'));
   });
 

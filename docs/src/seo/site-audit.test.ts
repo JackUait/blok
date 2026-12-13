@@ -1,8 +1,10 @@
 // Tests for the assembled-site audit (docs/scripts/site-audit.mjs). It lives in
 // docs/scripts/ as a deploy step; vitest only collects src/**, hence here.
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { auditSite } from '../../scripts/site-audit.mjs';
 
@@ -184,6 +186,15 @@ describe('assembled site audit — enforcement scope', () => {
       'hreflang',
       'og-url',
     ]);
+  });
+
+  // The deploy holds only release snapshots, so it enforces only the checks that fail everywhere.
+  it('--warn-only on the command line fails only the always-enforced checks', () => {
+    const script = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scripts', 'site-audit.mjs');
+    const run = spawnSync('node', [script, '--dir', site, '--warn-only'], { encoding: 'utf8' });
+
+    expect(run.stdout).toContain('0 failures, 3 warnings');
+    expect(run.status).toBe(0);
   });
 
   it('still fails /next/ pointing into the removed /ru/ tree', async () => {

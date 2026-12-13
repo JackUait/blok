@@ -5,9 +5,9 @@
 // per-build audit (build-audit.mjs) sees one build and cannot tell whether a
 // root URL named by a snapshot exists.
 //
-// Usage: node docs/scripts/site-audit.mjs --dir <assembled site> [--enforce /next/]... [--report <file.json>]
+// Usage: node docs/scripts/site-audit.mjs --dir <assembled site> [--enforce <prefix>]... [--warn-only] [--report <file.json>]
 // --enforce limits failing to pages under those prefixes (canonical, hreflang and
-// og:url fail everywhere); the rest print as WARN counts.
+// og:url fail everywhere); the rest print as WARN counts. --warn-only enforces no prefix.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -154,14 +154,20 @@ export const auditSite = async ({ siteDir, siteUrl, enforce }) => {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { values } = parseArgs({
-    options: { dir: { type: 'string' }, report: { type: 'string' }, enforce: { type: 'string', multiple: true } },
+    options: {
+      dir: { type: 'string' },
+      report: { type: 'string' },
+      enforce: { type: 'string', multiple: true },
+      'warn-only': { type: 'boolean' },
+    },
   });
   if (!values.dir) {
     console.error('Usage: site-audit.mjs --dir <assembled site> [--report <file.json>]');
     process.exit(1);
   }
   const siteDir = path.resolve(values.dir);
-  const result = await auditSite({ siteDir, siteUrl: SITE_URL, enforce: values.enforce });
+  const enforce = values['warn-only'] ? [] : values.enforce;
+  const result = await auditSite({ siteDir, siteUrl: SITE_URL, enforce });
   if (values.report) {
     fs.mkdirSync(path.dirname(path.resolve(values.report)), { recursive: true });
     fs.writeFileSync(values.report, `${JSON.stringify({ generatedAt: new Date().toISOString(), siteDir, ...result }, null, 2)}\n`);

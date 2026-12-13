@@ -218,8 +218,9 @@ describe('list dom-builder mutants', () => {
       const marker = createMarker('ordered', 0);
 
       expect(marker.textContent).toBe('1.');
-      expect(marker.className).toBe('shrink-0 select-none text-end');
+      expect(marker.className).toBe('shrink-0 select-none whitespace-nowrap flex justify-end');
       expect(marker.style.paddingInlineEnd).toBe('0.6875em');
+      expect(marker.style.width).toBe('1.875em');
     });
 
     // 1.25em of the 1.5em glyph puts the text 30px in at a 16px item.

@@ -3506,7 +3506,7 @@
 
 [data-drop-indicator="top"], [data-drop-indicator="bottom"] {
   position: relative;
-  --drop-line-indent: calc(var(--drop-indicator-depth, 0) * var(--blok-space-3));
+  --drop-line-indent: calc(var(--drop-indicator-depth, 0) * var(--drop-indicator-step, var(--blok-space-3)));
   --drop-line-start: calc(var(--drop-indicator-side-left, 0px) + var(--drop-line-indent) * (1 + var(--_blok-inline-sign, 1)) / 2);
   --drop-line-end: calc(var(--drop-indicator-side-right, 0px) + var(--drop-line-indent) * (1 - var(--_blok-inline-sign, 1)) / 2);
 }

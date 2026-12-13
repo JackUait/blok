@@ -134,3 +134,41 @@ describe('drop indicator depth is limited to depths the drop can actually apply'
     expect(previewedDepth([database, trailing], 0, source, 1)).toBe(0);
   });
 });
+
+/**
+ * The depth zones are as wide as the indent the dragged block lands at: a
+ * non-list block nests by the block indent step (30px, or the host's
+ * --blok-block-indent-step), a list item by its own 32px.
+ */
+describe('sideways depth zones use the dragged block\'s own indent step', () => {
+  const depthAt = (source: Block, offset: number, indentStep?: number): number => {
+    const blocks = [listBlock('a', 0), listBlock('b', 1, 'a'), otherBlock('trailing')];
+    const blockManager: BlockManagerAdapter = {
+      blocks,
+      getBlockByIndex: (index: number) => blocks[index],
+      getBlockIndex: (block: Block) => blocks.indexOf(block),
+      getBlockById: (id: string) => blocks.find(b => b.id === id),
+    };
+    const detector = new DropTargetDetector({ contentRect: { left: CONTENT_LEFT, right: CONTENT_LEFT + 650 } }, blockManager);
+
+    detector.setSourceBlocks([source]);
+
+    if (indentStep !== undefined) {
+      detector.setBlockIndentStep(indentStep);
+    }
+
+    return detector.calculateTargetDepth(blocks[1], 'bottom', source, CONTENT_LEFT + offset);
+  };
+
+  it('nests a paragraph two levels at 46px (two 30px steps, not one 32px step)', () => {
+    expect(depthAt(otherBlock('source'), 46)).toBe(2);
+  });
+
+  it('keeps a list item on 32px steps at the same spot', () => {
+    expect(depthAt(listBlock('source', 0), 46)).toBe(1);
+  });
+
+  it('follows a host step override for a paragraph', () => {
+    expect(depthAt(otherBlock('source'), 55, 40)).toBe(1);
+  });
+});

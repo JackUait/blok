@@ -26,7 +26,7 @@ import { ToggleSpringLoader } from './utils/ToggleSpringLoader';
 import { hasPassedThreshold } from './utils/drag.constants';
 import { findScrollableAncestor } from './utils/findScrollableAncestor';
 import { ListItemDescendants } from './utils/ListItemDescendants';
-import { getListItemDepth } from './utils/depthUtils';
+import { getBlockNestingDepth, getListItemDepth, readBlockIndentStep } from './utils/depthUtils';
 import { resolveStructuralParent } from './utils/structuralParent';
 import { isChildToolAllowed } from '../../utils/child-tools';
 import { findOwn } from '../../utils/own-element';
@@ -69,6 +69,8 @@ export class DragController extends Module {
   private readonly parentTint = new DropParentTint();
   /** The dragged blocks hold a locked one: no target is offered. */
   private carriesLock = false;
+  /** Px per nesting level of the dragged block: a list item's own, else the block step. */
+  private sourceIndentStep = INDENT_PER_LEVEL;
   private listItemDescendants: ListItemDescendants | null = null;
   private boundHandlers: BoundHandlers | null = null;
   /**
@@ -358,10 +360,15 @@ export class DragController extends Module {
     const scrollContainer = findScrollableAncestor(this.Blok.UI.nodes.wrapper);
     this.autoScroll = new AutoScroll(scrollContainer);
 
+    const blockIndentStep = readBlockIndentStep(this.Blok.UI.nodes.wrapper);
+
+    this.sourceIndentStep = getListItemDepth(block) !== null ? INDENT_PER_LEVEL : blockIndentStep;
+
     // Update target detector with source blocks
     if (this.targetDetector) {
       this.targetDetector.setSourceBlocks(blocksToMove);
       this.targetDetector.setDragOriginX(e.clientX);
+      this.targetDetector.setBlockIndentStep(blockIndentStep);
     }
 
     // Bind handlers
@@ -732,9 +739,28 @@ export class DragController extends Module {
     // any dragged block — a non-list block nests into a list too, so its preview
     // must sit at the same indented slot it will land at.
     if (edge === 'top' || edge === 'bottom') {
+      this.applyBlockDepthStep(block, holderRect, contentRect);
       this.applyListItemTextOffsets(block, holderRect, depth);
       this.applyGapShift(block, holderRect, edge);
     }
+  }
+
+  /**
+   * Indents a non-list target's line by the dragged block's step per level. The
+   * CSS indent counts from depth 0, but the holder already sits at its own
+   * depth, so that much is taken back on the inline-start side. A list target
+   * overrides all of this in applyListItemTextOffsets.
+   */
+  private applyBlockDepthStep(block: Block, holderRect: DOMRect, contentRect: DOMRect): void {
+    const base = (getBlockNestingDepth(block) ?? 0) * this.sourceIndentStep;
+
+    if (getElementDirection(block.holder) === 'rtl') {
+      block.holder.style.setProperty('--drop-indicator-side-right', `${holderRect.right - contentRect.right - base}px`);
+    } else {
+      block.holder.style.setProperty('--drop-indicator-side-left', `${contentRect.left - holderRect.left - base}px`);
+    }
+
+    block.holder.style.setProperty('--drop-indicator-step', `${this.sourceIndentStep}px`);
   }
 
   /**
@@ -802,8 +828,10 @@ export class DragController extends Module {
     // a nested item) pulls it back toward the editor edge — without this, the
     // indicator would tuck under the nested item yet the block would land at root,
     // the exact indicator-vs-drop mismatch this whole path exists to prevent.
+    // The target's marker sits on 32px list steps; the dropped block lands on
+    // its own steps, so a paragraph under a nested item starts on 30 x depth.
     const targetDepth = getListItemDepth(block) ?? 0;
-    const depthShift = (predictedDepth - targetDepth) * INDENT_PER_LEVEL;
+    const depthShift = predictedDepth * this.sourceIndentStep - targetDepth * INDENT_PER_LEVEL;
 
     const textRect = this.measureTextRect(container);
     // Distances from the holder edges: `start` to where the line begins (the
@@ -943,6 +971,7 @@ export class DragController extends Module {
     block.holder.style.removeProperty('--drop-indicator-side-top');
     block.holder.style.removeProperty('--drop-indicator-side-bottom');
     block.holder.style.removeProperty('--drop-line-gap-shift');
+    block.holder.style.removeProperty('--drop-indicator-step');
     block.holder.removeAttribute('data-drop-indicator-lead');
   }
 

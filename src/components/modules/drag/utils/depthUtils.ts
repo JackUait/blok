@@ -66,3 +66,20 @@ export const getBlockNestingDepth = (block: { holder: HTMLElement }): number | n
 
   return null;
 };
+
+/** Mirrors `--_blok-indent-step-default` (main.css), for when no stylesheet is loaded. */
+export const DEFAULT_BLOCK_INDENT_STEP = 30;
+
+/**
+ * The px one nesting level indents a non-list block, read from the editor root.
+ * `--_blok-slot-indent-step` holds the resolved step (host override included)
+ * and, unlike `--blok-block-indent-step`, is never zeroed inside a child slot,
+ * where nesting still indents by it.
+ * @param root - the editor's `[data-blok-interface=blok]` wrapper
+ * @returns indent step in px
+ */
+export const readBlockIndentStep = (root: HTMLElement): number => {
+  const step = parseFloat(getComputedStyle(root).getPropertyValue('--_blok-slot-indent-step'));
+
+  return Number.isFinite(step) ? step : DEFAULT_BLOCK_INDENT_STEP;
+};

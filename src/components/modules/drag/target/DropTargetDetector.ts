@@ -6,7 +6,7 @@ import type { Block } from '../../../block';
 import { DATA_ATTR, createSelector } from '../../../constants';
 import { getElementDirection, inlineStartOffset, logicalSide } from '../../../utils/direction';
 import { DRAG_CONFIG } from '../utils/drag.constants';
-import { getBlockNestingDepth, getListItemDepth } from '../utils/depthUtils';
+import { DEFAULT_BLOCK_INDENT_STEP, getBlockNestingDepth, getListItemDepth } from '../utils/depthUtils';
 import { deepestLegalStructuralDepth } from '../utils/structuralParent';
 import { blockHasContent } from '../utils/blockHasContent';
 import { isChildToolAllowed } from '../../../utils/child-tools';
@@ -112,6 +112,7 @@ export class DropTargetDetector {
   private blockManager: BlockManagerAdapter;
   private sourceBlocks: Block[] = [];
   private dragOriginX: number | null = null;
+  private blockIndentStep = DEFAULT_BLOCK_INDENT_STEP;
   private isColumnsEnabled: () => boolean;
   private controlsOnRight: () => boolean;
 
@@ -135,6 +136,14 @@ export class DropTargetDetector {
    */
   setDragOriginX(x: number | null): void {
     this.dragOriginX = x;
+  }
+
+  /**
+   * Set the px a non-list block indents per level. Read once per drag: a
+   * computed-style read on every pointer move would force a style recalc.
+   */
+  setBlockIndentStep(step: number): void {
+    this.blockIndentStep = step;
   }
 
   /**
@@ -1010,7 +1019,8 @@ export class DropTargetDetector {
       ? selectPointerDepth(
         inlineStartOffset(clientX, this.ui.contentRect, getElementDirection(axisElement)),
         0,
-        INDENT_PER_LEVEL
+        // The zones match the indent the dragged block lands at.
+        sourceIsList ? INDENT_PER_LEVEL : this.blockIndentStep
       )
       : undefined;
 

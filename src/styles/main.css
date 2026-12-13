@@ -250,7 +250,8 @@
   /* Repeats [data-drop-indicator]: a real declaration lets the view.css
    * generator prune this rule instead of keeping it as variables-only. */
   position: relative;
-  --drop-line-indent: calc(var(--drop-indicator-depth, 0) * var(--blok-space-3));
+  /* Drag sets --drop-indicator-step to the dragged block's indent step. */
+  --drop-line-indent: calc(var(--drop-indicator-depth, 0) * var(--drop-indicator-step, var(--blok-space-3)));
   /* The side offsets are physical; only the depth indent follows the inline
    * start (left when the sign is 1, right when it is -1). */
   --drop-line-start: calc(var(--drop-indicator-side-left, 0px) + var(--drop-line-indent) * (1 + var(--_blok-inline-sign, 1)) / 2);

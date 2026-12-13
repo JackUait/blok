@@ -43,8 +43,15 @@ export const mountHeaderGaze = (svg: SVGSVGElement | null): (() => void) => {
     svg.style.setProperty('--pg-gaze-y', y.toFixed(3));
   };
 
+  // A box read in a frame callback forces layout when the page is dirty. A fresh
+  // observe() reports in this frame's pass after layout, before paint: same frame, no forced layout.
+  const afterLayout = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(paint);
+
   const schedule = (): void => {
-    if (state.frame === null) {
+    if (afterLayout !== null) {
+      afterLayout.unobserve(svg);
+      afterLayout.observe(svg);
+    } else if (state.frame === null) {
       state.frame = window.requestAnimationFrame(paint);
     }
   };
@@ -65,6 +72,7 @@ export const mountHeaderGaze = (svg: SVGSVGElement | null): (() => void) => {
   return () => {
     document.removeEventListener('pointermove', onMove);
     document.documentElement.removeEventListener('pointerleave', onLeave);
+    afterLayout?.disconnect();
     if (state.frame !== null) {
       window.cancelAnimationFrame(state.frame);
     }

@@ -26,14 +26,43 @@ describe('mountHeaderGaze', () => {
   let svg: SVGSVGElement;
   let reduced = false;
 
-  const move = (x: number, y: number): void => {
+  const observers: Array<{ cb: ResizeObserverCallback; targets: Element[] }> = [];
+
+  class StubResizeObserver {
+    private entry: { cb: ResizeObserverCallback; targets: Element[] };
+    public constructor(cb: ResizeObserverCallback) {
+      this.entry = { cb, targets: [] };
+      observers.push(this.entry);
+    }
+    public observe(target: Element): void { this.entry.targets.push(target); }
+    public unobserve(target: Element): void { this.entry.targets = this.entry.targets.filter((t) => t !== target); }
+    public disconnect(): void { this.entry.targets = []; }
+  }
+
+  /** The browser's pass after layout: every observer still watching gets its first report. */
+  const afterLayout = (): void => {
+    observers.forEach((o) => {
+      const targets = o.targets.splice(0);
+
+      if (targets.length > 0) o.cb(targets.map((target) => ({ target }) as unknown as ResizeObserverEntry), {} as ResizeObserver);
+    });
+  };
+
+  const pointAt = (x: number, y: number): void => {
     document.dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y }));
     vi.runAllTimers();
+  };
+
+  const move = (x: number, y: number): void => {
+    pointAt(x, y);
+    afterLayout();
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers();
+    observers.length = 0;
+    vi.stubGlobal('ResizeObserver', StubResizeObserver);
     reduced = false;
     Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: (query: string): MediaQueryList => ({
       matches: reduced && query.includes('reduce'),
@@ -54,6 +83,7 @@ describe('mountHeaderGaze', () => {
   afterEach(() => {
     svg.remove();
     Reflect.deleteProperty(window, 'matchMedia');
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -73,6 +103,7 @@ describe('mountHeaderGaze', () => {
     move(2000, 20);
     document.documentElement.dispatchEvent(new PointerEvent('pointerleave'));
     vi.runAllTimers();
+    afterLayout();
 
     expect(Number(svg.style.getPropertyValue('--pg-gaze-x'))).toBe(0);
     stop();
@@ -86,6 +117,33 @@ describe('mountHeaderGaze', () => {
 
     expect(svg.style.getPropertyValue('--pg-gaze-x')).toBe('');
     stop();
+  });
+
+  it('reads his box after layout, not in a frame callback where it would force one', () => {
+    const read = vi.mocked(svg.getBoundingClientRect);
+    const stop = mountHeaderGaze(svg);
+
+    pointAt(2000, 20);
+
+    expect(read).not.toHaveBeenCalled();
+
+    afterLayout();
+
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(Number(svg.style.getPropertyValue('--pg-gaze-x'))).toBeCloseTo(GAZE_REACH[0]);
+
+    move(20, 2000);
+
+    expect(Number(svg.style.getPropertyValue('--pg-gaze-y'))).toBeCloseTo(GAZE_REACH[1]);
+
+    document.documentElement.dispatchEvent(new PointerEvent('pointerleave'));
+    afterLayout();
+
+    expect(Number(svg.style.getPropertyValue('--pg-gaze-x'))).toBe(0);
+    stop();
+    move(2000, 20);
+
+    expect(Number(svg.style.getPropertyValue('--pg-gaze-x'))).toBe(0);
   });
 
   it('stops following once stopped', () => {

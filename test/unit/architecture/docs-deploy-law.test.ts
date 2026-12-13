@@ -458,7 +458,7 @@ describe('docs deploy law — every deploying build is audited', () => {
     );
   });
 
-  // The logo graft edits the home page. The tag's build refuses a page-date ledger that no longer matches.
+  // The 3.0 graft swaps the docs app. The tag's build refuses a page-date ledger that no longer matches.
   it('refreshes the tag page dates after the graft and before the snapshots', () => {
     const backfill = parse(
       readFileSync(resolve(REPO_ROOT, '.github/workflows/docs-backfill.yml'), 'utf8'),
@@ -471,6 +471,18 @@ describe('docs deploy law — every deploying build is audited', () => {
     expect(refresh).toBeGreaterThan(stepIndex(steps, (step) => step.run?.includes('apply-versioning-overlay.mjs') ?? false));
     expect(refresh).toBeGreaterThan(stepIndex(steps, (step) => step.run?.includes('yarn install --frozen-lockfile') ?? false));
     expect(refresh).toBeLessThan(stepIndex(steps, (step) => step.id === 'snapshots'));
+  });
+
+  // The 3.0 graft adds files the tag never had, and the ledger script refuses untracked page inputs.
+  it('stages the grafted docs before it refreshes the tag page dates', () => {
+    const backfill = parse(
+      readFileSync(resolve(REPO_ROOT, '.github/workflows/docs-backfill.yml'), 'utf8'),
+    ) as Workflow;
+    const steps = backfill.jobs.snapshot?.steps ?? [];
+    const run = steps.find((step) => step.run?.includes('node docs/scripts/update-lastmod-ledger.mjs'))?.run ?? '';
+
+    expect(run).toContain('git add -A docs');
+    expect(run.indexOf('git add -A docs')).toBeLessThan(run.indexOf('node docs/scripts/update-lastmod-ledger.mjs'));
   });
 });
 

@@ -512,6 +512,24 @@ describe('row page layout through the database tool', () => {
     expect(editor?.history.canRedo()).toBe(false);
   });
 
+  it('leaves the document as it was after Discard of a property added from the group in the builder', async () => {
+    await make(doc());
+    await openRow('r1');
+    const before = await document_();
+
+    await click(q('[data-blok-database-drawer-customize]'));
+    await click(b('[data-blok-database-drawer-add-prop]'));
+    await click(document.querySelector('[data-blok-database-property-type-option="text"]'));
+    await quiet();
+    expect((await editorSchema()).length, 'the builder added the property').toBe(3);
+    await click(b('[data-blok-database-layout-cancel]'));
+    await click(document.querySelector('[data-blok-database-confirm-action="confirm"]'));
+    await quiet();
+
+    expect(await document_()).toEqual(before);
+    expect(editor?.history.canUndo()).toBe(false);
+  });
+
   it('closes Customize at once on Cancel with no edits', async () => {
     await make(doc());
     await openRow('r1');

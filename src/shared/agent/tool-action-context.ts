@@ -3,6 +3,7 @@ import { AgentFailure } from './errors';
 import { splitCommandName } from './names';
 import { buildPlannedBlock, checkAgentInsert, emitMove, emitPatch } from './plan-block';
 import { PREPARE_PENDING } from './plan-state';
+import { removesWithChildren } from './placement-rules';
 import { cloneRecord } from './snapshot';
 import { linkedRowHome } from '../database/linked-source';
 
@@ -145,7 +146,7 @@ export const createActionContext = (state: PlanState, block: SnapBlock | undefin
 
       state.emit({
         op: 'remove', id: target.id,
-        withChildren: opts.withChildren ?? (entry?.children.deletedWithParent === true || entry?.selfPlacesChildren === true),
+        withChildren: opts.withChildren ?? removesWithChildren(entry, target.data),
       });
     },
     newId: () => {

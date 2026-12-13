@@ -74,11 +74,11 @@ const TOGGLE = (id: string, content: string[], parent?: string): OutputBlockData
   ...(parent !== undefined ? { parent } : {}),
 });
 
-// A toggle heading still lifts its children on delete; a toggle deletes them.
+// A plain heading lifts its children on delete; a toggle and a toggle heading delete them.
 const LIFTING = (id: string, content: string[], parent?: string): OutputBlockData => ({
   id,
   type: 'header',
-  data: { text: id, level: 2, isToggleable: true, isOpen: true },
+  data: { text: id, level: 2 },
   content,
   ...(parent !== undefined ? { parent } : {}),
 });
@@ -108,7 +108,7 @@ describe('undo and redo keep rebuilt blocks in their parent run', () => {
     vi.restoreAllMocks();
   });
 
-  it('undoing a replace after deleting a nested toggle heading puts the restored subtree back under its parent', async () => {
+  it('undoing a replace after deleting a nested plain heading puts the restored subtree back under its parent', async () => {
     const instance = await boot([
       TOGGLE('a', ['b']),
       LIFTING('b', ['b1', 'b2'], 'a'),
@@ -246,7 +246,7 @@ describe('undo and redo keep rebuilt blocks in their parent run', () => {
     expect(flat(instance)).toEqual(converted);
   }, 30_000);
 
-  it('deleting a nested toggle heading writes its lifted children to the doc', async () => {
+  it('deleting a nested plain heading writes its lifted children to the doc', async () => {
     const instance = await boot([
       TOGGLE('a', ['b']),
       LIFTING('b', ['b1'], 'a'),

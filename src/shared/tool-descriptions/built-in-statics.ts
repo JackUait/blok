@@ -52,6 +52,7 @@ export const BUILT_IN_BLOCK_STATICS: Readonly<Record<string, {
       ownsChildren: false,
       isLayout: false,
       deletesChildren: false,
+      deletesChildrenWhen: { isToggleable: true },
       selfPlacesChildren: false,
       restrictedInTableCell: true,
       conversion: { export: 'text', import: 'text' },

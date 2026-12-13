@@ -97,6 +97,7 @@ const FILE_SCHEMA: BlokSchema = {
               isLayout: BOOLEAN_SCHEMA,
               isAnnotation: BOOLEAN_SCHEMA,
               deletesChildren: BOOLEAN_SCHEMA,
+              deletesChildrenWhen: OBJECT_SCHEMA,
               selfPlacesChildren: BOOLEAN_SCHEMA,
               restrictedInTableCell: BOOLEAN_SCHEMA,
               conversion: {

@@ -52,6 +52,31 @@ export const satisfiesChildTools = (
   return !Array.isArray(allow) || allow.length === 0 || allow.includes(type);
 };
 
+/**
+ * True when deleting a block takes its subtree: its tool always does, or every
+ * field in `when` equals the block's data (a header with isToggleable: true).
+ * Core and the agent planner both ask this, so the two cannot drift.
+ */
+export const deletesSubtree = (
+  always: boolean,
+  when: Readonly<Record<string, unknown>> | undefined,
+  data: unknown
+): boolean => always || (
+  when !== undefined
+  && typeof data === 'object' && data !== null
+  && Object.entries(when).every(([key, value]) => (data as Record<string, unknown>)[key] === value)
+);
+
+/**
+ * True when an agent delete of a block takes its subtree. Self-placed children
+ * (table cells, database rows) die with the parent, as in core's removeBlock.
+ */
+export const removesWithChildren = (
+  entry: { children: { deletedWithParent: boolean; deletedWithParentWhen?: Record<string, unknown> }; selfPlacesChildren: boolean } | undefined,
+  data: unknown
+): boolean => entry !== undefined
+  && (entry.selfPlacesChildren || deletesSubtree(entry.children.deletedWithParent, entry.children.deletedWithParentWhen, data));
+
 export const checkChildType = (
   tree: PlacementTree,
   parentId: string | null,

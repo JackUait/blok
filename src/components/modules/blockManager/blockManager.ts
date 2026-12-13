@@ -23,7 +23,7 @@ import { DATA_ATTR } from '../../constants';
 import { BlockChanged, BlockRendered, BlockReplayed } from '../../events';
 import { generateBlockId, logLabeled } from '../../utils';
 import { sanitizeBlocks } from '../../utils/sanitizer';
-import { acceptsChildren, isChildToolAllowed, resolveChildTool } from '../../utils/child-tools';
+import { acceptsChildren, deletesChildren, isChildToolAllowed, resolveChildTool } from '../../utils/child-tools';
 import { assertHierarchy, validateHierarchy } from '../../utils/hierarchy-invariant';
 import { findOwn } from '../../utils/own-element';
 import { adoptsSectionOnConvert, endsSection } from '../../../shared/turn-into';
@@ -1180,7 +1180,7 @@ export class BlockManager extends Module {
     // that deletes or places its own children (table, database, columns)
     // handles them itself, so the walk stops at it.
     const managesOwnChildren = (block: Block): boolean =>
-      block.tool.deletesChildren || SELF_PLACING_PARENTS.has(block.name);
+      deletesChildren(block) || SELF_PLACING_PARENTS.has(block.name);
     const childrenOf = new Map<string, Block[]>();
 
     for (const block of all) {
@@ -1262,7 +1262,7 @@ export class BlockManager extends Module {
       if (parent === undefined || seen.has(parent)) return false;
       seen.add(parent);
 
-      return (doomed.has(parent) && parent.tool.deletesChildren) || takenByAncestor(parent, seen);
+      return (doomed.has(parent) && deletesChildren(parent)) || takenByAncestor(parent, seen);
     };
     const isGone = (block: Block): boolean => doomed.has(block) || takenByAncestor(block, new Set([block]));
     const allBlocksDeleted = this.blocks.every(isGone);

@@ -1,5 +1,5 @@
 import type { ChildToolRestrictions } from '../../../types/tools';
-import { satisfiesChildTools } from '../../shared/agent/placement-rules';
+import { deletesSubtree, satisfiesChildTools } from '../../shared/agent/placement-rules';
 import type { Block } from '../block';
 
 /**
@@ -114,3 +114,12 @@ export const restrictedChildToolNames = (
     (toolName) => !satisfiesChildToolRestrictions(restrictions, toolName)
   );
 };
+
+/**
+ * True when deleting the block deletes its whole subtree instead of lifting
+ * its children: the tool declares `deletesChildren`, or its
+ * `deletesChildrenWhen` matches this block's data (a toggle heading).
+ * @param block - the block about to be deleted
+ */
+export const deletesChildren = (block: Block): boolean =>
+  deletesSubtree(block.tool.deletesChildren, block.tool.deletesChildrenWhen, block.preservedData);

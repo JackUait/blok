@@ -235,6 +235,7 @@ const blockEntry = (
       ownedByTool: statics.ownsChildren,
       layout: statics.isLayout,
       deletedWithParent: statics.deletesChildren,
+      ...(statics.deletesChildrenWhen === undefined ? {} : { deletedWithParentWhen: statics.deletesChildrenWhen }),
       ...(statics.isAnnotation === true ? { annotation: true } : {}),
     },
     selfPlacesChildren: statics.selfPlacesChildren,

@@ -537,6 +537,16 @@ export interface BlockToolConstructable extends BaseToolConstructable {
   deletesChildren?: boolean;
 
   /**
+   * Data fields that make one block of this Tool delete its subtree, as if the
+   * Tool set `deletesChildren`. Every field must equal the block's data.
+   *
+   * Use it when only some blocks of a Tool own their children: the header sets
+   * `{ isToggleable: true }`, so a toggle heading takes its children with it
+   * and a plain heading lifts them.
+   */
+  deletesChildrenWhen?: Record<string, unknown>;
+
+  /**
    * Set to true when the block is a pure layout piece, like a column or a tab.
    *
    * A layout block never gets the hover toolbar (no drag handle, no block

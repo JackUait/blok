@@ -13,7 +13,7 @@ import { isPrintableKeyEvent } from '../utils/keyboard';
 
 import { BlockEventComposer } from './__base';
 import { adoptFollowingSiblings, canOutdent, getIndentTarget } from './structural-siblings';
-import { isChildToolAllowed } from '../../../utils/child-tools';
+import { deletesChildren, isChildToolAllowed } from '../../../utils/child-tools';
 import { resolveCaretRange } from '../../collaboration/caret-position';
 import { hiddenAncestors } from '../../blockManager/new-block-placement';
 import { carriesReadOnly } from '../../../utils/read-only-blocks';
@@ -821,7 +821,7 @@ export class BlockSelectionKeys extends BlockEventComposer {
       const parent = block.parentId === null ? undefined : BlockManager.getBlockById(block.parentId);
 
       if (parent !== undefined && doomedIds.has(parent.id)
-        && (selfRemoved.has(parent.id) || parent.tool.deletesChildren || SELF_PLACING_PARENTS.has(parent.name))) {
+        && (selfRemoved.has(parent.id) || deletesChildren(parent) || SELF_PLACING_PARENTS.has(parent.name))) {
         selfRemoved.add(block.id);
       }
     }

@@ -9,6 +9,7 @@ import { BlockToolAPI, type Block } from '../../block';
 import { moveElementBefore } from '../../utils/html';
 import { SELF_PLACING_PARENTS, withSlotlessDescendants } from '../../../tools/nested-blocks';
 import { markDeletedLocally } from '../../utils/local-delete';
+import { deletesChildren } from '../../utils/child-tools';
 import { subtreeEnd } from '../../utils/tree-order';
 import type { BlockRepository } from './repository';
 import type { BlockDidMutated, BlockOperationsDependencies, OperationsContext } from './operations-context';
@@ -111,15 +112,16 @@ export class BlockRemoval {
 
       /**
        * A Tool that declares `deletesChildren` (column, column_list, tabs,
-       * tab, database, database-row, callout, toggle) takes its whole subtree
-       * with it. The flat array is the Saver's source of truth, so the
+       * tab, database, database-row, callout, toggle) or whose
+       * `deletesChildrenWhen` matches (a toggle heading) takes its whole
+       * subtree with it. The flat array is the Saver's source of truth, so the
        * descendants are spliced out below, not just detached.
        *
-       * Other blocks (a toggle heading, a Tab-nested parent) promote their
+       * Other blocks (a plain heading, a Tab-nested parent) promote their
        * children one level. A caller that must keep a container's children
        * moves them out first (the merge in block-mutation.ts does).
        */
-      const deletesSubtree = block.tool.deletesChildren;
+      const deletesSubtree = deletesChildren(block);
       const descendants = deletesSubtree ? collectDescendants(block, this.repository) : [];
       const promotedIds: string[] = [];
 
@@ -295,8 +297,8 @@ export class BlockRemoval {
    * the grandparent's DOM level — which matches the reparent above at every depth.
    *
    * The lift is SCOPED to children whose IMMEDIATE container is a
-   * toggle-children container — the toggleable header, the one
-   * promote-and-preserve tool with that slot, mounts its direct children there.
+   * toggle-children container, the slot a toggle-style tool mounts its
+   * direct children in.
    * A table keeps its cells in its own containers and tears that subtree down
    * itself, so their holders must stay nested and are deliberately not lifted.
    * (A database declares `deletesChildren`, so it never gets here.) The match must be on the

@@ -415,4 +415,32 @@ describe('what the model is told about deleting a block is true', () => {
       await session.close();
     }
   });
+
+  // Neighbour Lab 3, answer 5 (USER, 2026-12-12).
+  it('says a toggle heading takes everything inside it too, and a plain heading lifts its children', async () => {
+    const { summary, guidance } = COMMANDS['block.delete'];
+    const told = `${summary} ${guidance ?? ''}`;
+
+    expect(told).toMatch(/toggle heading/i);
+    expect(told).toMatch(/deletedWithParentWhen/);
+
+    const session = openJsonSession({ blocks: [
+      { id: 'th', type: 'header', data: { text: [{ text: 'Toggle' }], level: 2, isToggleable: true }, content: ['tk'] },
+      { id: 'tk', type: 'paragraph', data: { text: [{ text: 'hidden kid' }] }, parent: 'th' },
+      { id: 'h', type: 'header', data: { text: [{ text: 'Plain' }], level: 2 }, content: ['k'] },
+      { id: 'k', type: 'paragraph', data: { text: [{ text: 'kid' }] }, parent: 'h' },
+    ] });
+
+    try {
+      await session.execute({ commands: [
+        { name: 'block.delete', args: { id: 'th' } },
+        { name: 'block.delete', args: { id: 'h' } },
+      ] });
+      const ids = (await session.read({ detail: 'outline' })).blocks.map(block => block.id);
+
+      expect(ids).toEqual(['k']);
+    } finally {
+      await session.close();
+    }
+  });
 });

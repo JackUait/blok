@@ -457,9 +457,25 @@ describe('container replace and Enter paths keep the tree in order', () => {
   }, 30_000);
 
   describe('known defects outside the replace paths', () => {
-    it('deleting a toggle heading keeps a grandchild under a plain heading on screen', async () => {
+    // Neighbour Lab 3, answer 5 (USER, 2026-12-12): a toggle heading goes with everything inside it.
+    it('deleting a toggle heading deletes a plain heading inside it and that heading\'s child', async () => {
       const instance = await boot([
         H('h', ['p']),
+        { id: 'p', type: 'header', data: { text: 'plain', level: 3 }, parent: 'h', content: ['k'] },
+        P('k', 'p'),
+        P('z'),
+      ]);
+
+      await instance.blocks.delete(0, false);
+      await settle(50);
+
+      expect(flat(instance)).toEqual(['z^-']);
+      await expect(instance.save()).resolves.toBeDefined();
+    }, 30_000);
+
+    it('deleting a plain heading keeps a grandchild under a plain heading on screen', async () => {
+      const instance = await boot([
+        { id: 'h', type: 'header', data: { text: 'h', level: 2 }, content: ['p'] },
         { id: 'p', type: 'header', data: { text: 'plain', level: 3 }, parent: 'h', content: ['k'] },
         P('k', 'p'),
         P('z'),

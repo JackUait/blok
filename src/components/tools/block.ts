@@ -336,6 +336,16 @@ export class BlockToolAdapter extends BaseToolAdapter<ToolType.Block, IBlockTool
   }
 
   /**
+   * Data fields that, when all match a block's data, make deleting that block
+   * delete its subtree, as if the Tool declared `deletesChildren`.
+   */
+  public get deletesChildrenWhen(): Record<string, unknown> | undefined {
+    const declared: unknown = (this.constructable as unknown as Record<string, unknown>)[InternalBlockToolSettings.DeletesChildrenWhen];
+
+    return typeof declared === 'object' && declared !== null && !Array.isArray(declared) ? declared as Record<string, unknown> : undefined;
+  }
+
+  /**
    * True when the block is a pure layout piece: no hover toolbar, never a
    * selection unit, and its descendants are laid out flush (no depth indent).
    */

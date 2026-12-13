@@ -154,6 +154,11 @@ export enum InternalBlockToolSettings {
    */
   DeletesChildren = 'deletesChildren',
   /**
+   * Data fields that, when all match a block's data, make a delete take the
+   * subtree like `deletesChildren` (a header with `isToggleable: true`)
+   */
+  DeletesChildrenWhen = 'deletesChildrenWhen',
+  /**
    * The block is a pure layout piece (a column, a tab): no hover toolbar, never
    * a selection unit, and its descendants take no depth indent
    */

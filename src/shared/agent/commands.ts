@@ -112,7 +112,8 @@ export const COMMANDS: Record<CoreCommandName, CoreCommandSpec> = {
     id, data: { type: 'object' }, tunes: { type: 'object' },
   }, ['id'])),
   'block.delete': write(
-    'Delete a block. If its tool has children.deletedWithParent (toggle, callout, tabs, columns), everything inside it goes too; '
+    'Delete a block. If its tool has children.deletedWithParent (toggle, callout, tabs, columns), or its data matches '
+      + 'children.deletedWithParentWhen (a toggle heading), everything inside it goes too; '
       + 'tell the user that before you delete one that holds content. Other blocks\' children move up.',
     obj({ id }, ['id']),
   ),

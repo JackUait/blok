@@ -93,6 +93,7 @@ export const snapshotFromTools = (
         isLayout: tool.isLayout,
         ...(tool.isAnnotation ? { isAnnotation: true } : {}),
         deletesChildren: tool.deletesChildren,
+        ...(tool.deletesChildrenWhen === undefined ? {} : { deletesChildrenWhen: tool.deletesChildrenWhen }),
         selfPlacesChildren: SELF_PLACING_PARENTS.has(tool.name),
         restrictedInTableCell: isRestrictedInTableCell(tool.name),
         conversion: {

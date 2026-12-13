@@ -3,7 +3,7 @@ import { cleanupEmptiedColumnList } from '../tool-actions/columns';
 import { forgetCellBlock } from '../tool-actions/table';
 import { carriedBlockColors } from '../turn-into';
 import { convertMissing, convertShape, emitAfterSwap, emitBeforeSwap } from './plan-convert';
-import { checkChildType, checkMove, satisfiesChildTools } from './placement-rules';
+import { checkChildType, checkMove, removesWithChildren, satisfiesChildTools } from './placement-rules';
 import { PREPARE_PENDING } from './plan-state';
 import { createActionContext } from './tool-action-context';
 import { matchVariants, titleSentence, variantSentence } from './variant-hint';
@@ -845,9 +845,7 @@ export const planConvert = (state: PlanState, args: Record<string, unknown>): un
 
 export const planDelete = (state: PlanState, args: Record<string, unknown>): unknown => {
   const block = state.requireBlock(args.id, '/id');
-  const entry = state.tool(block.type)?.entry;
-  // Self-placed children (table cells, database rows) die with the parent, as in core's removeBlock.
-  const withChildren = entry?.children.deletedWithParent === true || entry?.selfPlacesChildren === true;
+  const withChildren = removesWithChildren(state.tool(block.type)?.entry, block.data);
   const result = {
     removedIds: withChildren ? state.draft.subtree(block.id) : [block.id],
     liftedIds: withChildren ? [] : [...state.draft.childrenOf(block.id)],

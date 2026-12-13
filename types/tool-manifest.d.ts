@@ -39,6 +39,8 @@ export interface BlockToolManifestEntry {
     ownedByTool: boolean;
     layout: boolean;
     deletedWithParent: boolean;
+    /** Data fields that, all equal to a block's data, make deleting that block delete its children too (a header with isToggleable: true). */
+    deletedWithParentWhen?: Record<string, unknown>;
     /** Not page content (a comment thread): reads leave it and its subtree out. */
     annotation?: boolean;
   };
@@ -98,6 +100,8 @@ export interface SnapshotBlockStatics {
   /** Present and true only for a block that is not page content. */
   isAnnotation?: boolean;
   deletesChildren: boolean;
+  /** Data fields that, all equal to a block's data, make a delete take its subtree. */
+  deletesChildrenWhen?: Record<string, unknown>;
   selfPlacesChildren: boolean;
   restrictedInTableCell: boolean;
   /** String sides only; functions are tracked by convertible. */

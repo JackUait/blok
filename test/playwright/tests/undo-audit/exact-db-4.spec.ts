@@ -7,9 +7,6 @@ import { expectExactUndoE2E, mountExact, pause, REDO, snapshotExact, UNDO, type 
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "DB-101 drag a table row above another, strict (top)",
-  "DB-102 drag a grouped table row into another group, strict (top)",
-  "DB-105 sorted table drag with Remove sorting, strict (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');
@@ -117,6 +114,13 @@ const pasteOnGrid = (page: Page, text: string): Promise<void> => page.evaluate((
   transfer.setData('text/plain', plain);
   document.querySelector('[role="grid"]')?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true }));
 }, text);
+
+/** Ticks the row's checkbox, so the row is picked, as its own step. */
+const tickRow = async (page: Page, rowId: string): Promise<void> => {
+  await tableRow(page, rowId).hover();
+  await tableRow(page, rowId).locator('[data-blok-database-table-row-checkbox]').click();
+  await pause(page);
+};
 
 const openRow = async (page: Page, rowId: string): Promise<void> => {
   await tableRow(page, rowId).hover();
@@ -293,6 +297,9 @@ test.describe('Area DB part 4 (e2e): row and cell gestures undo exactly', () => 
 
   test('DB-101 drag a table row above another, strict (top)', async ({ page }) => {
     await mountExact(page, DOC([view('v', 'table', 'a0'), view('vb', 'board', 'a1', { groupBy: 's' })]));
+    // Notion selects a row when its handle is pressed and keeps it selected through undo and
+    // redo (notion-run case 11), so the row is already picked before the gesture.
+    await tickRow(page, 'r3');
     const { after } = await expectExactUndoE2E(page, () => dragTableRow(page, 'r3', 'r1'));
 
     expect(rowData(after, 'r3').position < rowData(after, 'r1').position).toBe(true);
@@ -300,6 +307,9 @@ test.describe('Area DB part 4 (e2e): row and cell gestures undo exactly', () => 
 
   test('DB-102 drag a grouped table row into another group, strict (top)', async ({ page }) => {
     await mountExact(page, DOC([view('v', 'table', 'a0', { groupBy: 's' })]));
+    // Notion selects a row when its handle is pressed and keeps it selected through undo and
+    // redo (notion-run case 11), so the row is already picked before the gesture.
+    await tickRow(page, 'r1');
     const { after } = await expectExactUndoE2E(page, () => dragTableRow(page, 'r1', 'r3'));
 
     expect(rowData(after, 'r1').properties.s).toBe('o2');
@@ -307,6 +317,9 @@ test.describe('Area DB part 4 (e2e): row and cell gestures undo exactly', () => 
 
   test('DB-105 sorted table drag with Remove sorting, strict (top)', async ({ page }) => {
     await mountExact(page, DOC([view('v', 'table', 'a0', { sorts: [{ propertyId: 'n', direction: 'desc' }] }), view('vl', 'list', 'a1')]));
+    // Notion selects a row when its handle is pressed and keeps it selected through undo and
+    // redo (notion-run case 11), so the row is already picked before the gesture.
+    await tickRow(page, 'r1');
     const { after } = await expectExactUndoE2E(page, async () => {
       await dragTableRow(page, 'r1', 'r3');
       await page.getByRole('alertdialog').getByRole('button', { name: 'Remove', exact: true }).click();

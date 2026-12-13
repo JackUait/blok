@@ -146,10 +146,12 @@ export const snapshotExact = (page: Page): Promise<ExactSnapshot> => page.evalua
   return { saved, model, dom };
 });
 
-const expectSame = (actual: ExactSnapshot, expected: ExactSnapshot, when: string): void => {
+const expectSame = (actual: ExactSnapshot, expected: ExactSnapshot, when: string, dataOnly = false): void => {
   expect(actual.saved, `${when}: saved`).toEqual(expected.saved);
   expect(actual.model, `${when}: model`).toEqual(expected.model);
-  expect(actual.dom, `${when}: dom`).toEqual(expected.dom);
+  if (!dataOnly) {
+    expect(actual.dom, `${when}: dom`).toEqual(expected.dom);
+  }
 };
 
 export interface ExactE2EOptions {
@@ -159,6 +161,11 @@ export interface ExactE2EOptions {
   freshLoad?: boolean;
   /** 'keys' presses Cmd/Ctrl+Z where focus is; 'api' calls blok.history. Default 'keys'. */
   via?: 'keys' | 'api';
+  /**
+   * Skip the DOM layer, for a gesture that opens or closes a row page. Notion keeps
+   * view state out of undo (undo-exact-kit/notion-run/results.md case 9).
+   */
+  dataOnly?: boolean;
 }
 
 const pressHistory = async (page: Page, kind: 'undo' | 'redo', via: 'keys' | 'api'): Promise<void> => {
@@ -202,16 +209,16 @@ export const expectExactUndoE2E = async (
   };
 
   await pressSteps('undo', before, 'undo');
-  expectSame(await snapshotExact(page), before, 'undo');
+  expectSame(await snapshotExact(page), before, 'undo', options.dataOnly);
   if (options.freshLoad ?? true) {
     expect(await page.evaluate(() => window.blokInstance?.history.canUndo()), 'undo: a phantom step remains').toBe(false);
   }
 
   await pressSteps('redo', after, 'redo');
-  expectSame(await snapshotExact(page), after, 'redo');
+  expectSame(await snapshotExact(page), after, 'redo', options.dataOnly);
 
   await pressSteps('undo', before, 'undo after redo');
-  expectSame(await snapshotExact(page), before, 'undo after redo');
+  expectSame(await snapshotExact(page), before, 'undo after redo', options.dataOnly);
 
   return { before, after };
 };

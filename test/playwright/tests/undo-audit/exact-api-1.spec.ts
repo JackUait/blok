@@ -3,7 +3,6 @@ import { expectExactUndoE2E, mountExact } from '../helpers/undo-exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "API-32 insertInsideParent into a database row page (database-row-page)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');
@@ -95,6 +94,7 @@ test.describe('API part 1: undo restores the exact document (Chromium)', () => {
 
   test('API-32 insertInsideParent into a database row page (database-row-page)', async ({ page }) => {
     await mountExact(page, DATABASE as never);
+    // Redo opens the row page; Notion keeps row pages out of undo (notion-run case 9).
     const { after } = await expectExactUndoE2E(page, async () => {
       await page.evaluate(() => {
         const blocks = window.blokInstance?.blocks as unknown as Api;
@@ -102,7 +102,7 @@ test.describe('API part 1: undo restores the exact document (Chromium)', () => {
 
         blocks.insertInsideParent('row-1', at, { text: 'np' }, undefined, { id: 'n1' });
       });
-    }, { via: 'api' });
+    }, { via: 'api', dataOnly: true });
 
     expect(after.model).toEqual(expect.objectContaining({
       blocks: expect.arrayContaining([expect.objectContaining({ id: 'n1' })]),

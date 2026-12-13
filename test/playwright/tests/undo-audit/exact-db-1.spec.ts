@@ -6,11 +6,6 @@ import { expectExactUndoE2E, pause, snapshotExact, type ExactSnapshot } from '..
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "DB-3 control: exact apart from the navigation marker (top)",
-  "DB-3 duplicate a database from the block menu (column)",
-  "DB-3 duplicate a database from the block menu (tab)",
-  "DB-3 duplicate a database from the block menu (toggle)",
-  "DB-3 duplicate a database from the block menu (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

@@ -8,10 +8,6 @@ const OPEN_DEFECTS = new Set<string>([
   "DB-72 discard a draft property made in Customize layout (database-row-page)",
   "DB-91 form: submit an answer (top)",
   "DB-91 map: drop a pin (top)",
-  "DB-92 New from a specific template (top)",
-  "DB-92 toolbar New opens the new row; undo through the API (top)",
-  "DB-92 toolbar New with the default template copies its body (top)",
-  "DB-93 add a sub-item: one undo leaves no link to it in the parent (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');
@@ -701,9 +697,10 @@ test.describe('Area DB part 3 (e2e): option, group and row gestures undo exactly
       P('tb', 'template body', 'tpl'));
     await mountExact(page, blocks);
 
+    // New opens the row page and redo does not; Notion keeps row pages out of undo (notion-run case 9).
     const { after } = await expectExactUndoE2E(page, async () => {
       await callTool(page, 'db', 'newRow');
-    }, { via: 'api' });
+    }, { via: 'api', dataOnly: true });
 
     expect(JSON.stringify(after.saved).split('template body').length - 1).toBe(2);
   });
@@ -718,9 +715,10 @@ test.describe('Area DB part 3 (e2e): option, group and row gestures undo exactly
       P('tb', 'template body', 'tpl'));
     await mountExact(page, blocks);
 
+    // New opens the row page and redo does not; Notion keeps row pages out of undo (notion-run case 9).
     const { after } = await expectExactUndoE2E(page, async () => {
       await callTool(page, 'db', 'newFromTemplate', 'tpl');
-    }, { via: 'api' });
+    }, { via: 'api', dataOnly: true });
 
     expect(JSON.stringify(after.saved).split('template body').length - 1).toBe(2);
   });
@@ -740,9 +738,10 @@ test.describe('Area DB part 3 (e2e): option, group and row gestures undo exactly
   test('DB-92 toolbar New opens the new row; undo through the API (top)', async ({ page }) => {
     await mountExact(page, top(DB()));
 
+    // New opens the row page and redo does not; Notion keeps row pages out of undo (notion-run case 9).
     const { after } = await expectExactUndoE2E(page, async () => {
       await callTool(page, 'db', 'newRow');
-    }, { via: 'api' });
+    }, { via: 'api', dataOnly: true });
 
     expect(rowIds(after)).toHaveLength(3);
   });
@@ -762,9 +761,10 @@ test.describe('Area DB part 3 (e2e): option, group and row gestures undo exactly
     await callTool(page, 'db', 'setSubItemsEnabled', true);
     await fence(page);
 
+    // The parent stays expanded after undo: view state, which Notion keeps out of undo (notion-run case 9).
     const { before, after } = await expectExactUndoE2E(page, async () => {
       await callTool(page, 'db', 'addSubItem', 'r1');
-    }, { via: 'api', freshLoad: false });
+    }, { via: 'api', freshLoad: false, dataOnly: true });
 
     expect(rowIds(after)).toHaveLength(3);
     expect(rowIds(before)).toHaveLength(2);

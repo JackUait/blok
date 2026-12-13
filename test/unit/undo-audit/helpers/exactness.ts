@@ -286,8 +286,8 @@ export interface ExactOptions {
   /** Fault injection for the harness's own negative controls. */
   afterUndo?: () => void | Promise<void>;
   /**
-   * Drops model fields a case agreed not to compare. Saved output and DOM are
-   * always compared in full; use it only for a field the saver never reads.
+   * Drops model fields a case agreed not to compare. Saved output is always
+   * compared in full; use it only for a field the saver never reads.
    */
   modelView?: (model: Snapshot['model']) => unknown;
   /**

@@ -103,7 +103,8 @@ export const Layout = ({ children }: { children: ReactNode }) => {
   const { locale } = splitLocalePath(pathname);
 
   return (
-    <html lang={HTML_LANG[locale]}>
+    // The head scripts set the theme and input modality on <html> before hydration.
+    <html lang={HTML_LANG[locale]} suppressHydrationWarning>
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />

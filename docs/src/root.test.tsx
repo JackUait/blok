@@ -9,6 +9,17 @@ const manifest = JSON.parse(
   readFileSync(resolve(process.cwd(), 'public/brand/site.webmanifest'), 'utf8')
 ) as { theme_color: string };
 
+describe('root html element', () => {
+  // THEME_FLASH and INPUT_MODALITY_SCRIPT set data-theme, the theme class and
+  // data-modality on <html> before React hydrates, so they never match the
+  // server HTML. React's escape hatch covers that one element's attributes only.
+  it('lets the inline head scripts write on <html> without a hydration error', () => {
+    const source = readFileSync(resolve(process.cwd(), 'src/root.tsx'), 'utf8');
+
+    expect(source).toMatch(/<html\b[^>]*\bsuppressHydrationWarning\b/);
+  });
+});
+
 describe('root imports', () => {
   // Vite serves public/ as is and warns on every dev start when code imports from it.
   it('imports nothing from public/', () => {

@@ -12,4 +12,7 @@ export default {
   basename: process.env.DOCS_BASE || '/',
   buildDirectory: 'dist',
   prerender: () => localizedPrerenderPaths(PRERENDER_PATHS),
+  // Gives Vite the routes as scan entries. Without it the dev server finds most
+  // dependencies only on the first page load, re-bundles and reloads the page.
+  future: { unstable_optimizeDeps: true },
 } satisfies Config;

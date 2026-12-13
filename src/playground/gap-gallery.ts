@@ -307,6 +307,18 @@ export const SPECIMENS: Specimen[] = [
     ],
   },
   {
+    title: 'Fills hug the line',
+    text: 'A background color reaches 2 past the text line on every side, with a 3 corner. It never moves a gap: two filled lines stay two plates.',
+    blocks: [
+      p('f1', 'A plain line above.'),
+      { id: 'f2', type: 'paragraph', data: { text: 'A filled paragraph.', backgroundColor: 'yellow' } },
+      { id: 'f3', type: 'paragraph', data: { text: 'And the one under it.', backgroundColor: 'yellow' } },
+      { id: 'f4', type: 'header', data: { text: 'A filled heading', level: 1, backgroundColor: 'blue' } },
+      { id: 'f5', type: 'toggle', data: { text: 'A filled toggle', backgroundColor: 'green' } },
+      p('f6', 'A plain line below.'),
+    ],
+  },
+  {
     title: 'Side to side',
     text: 'Measured from the paragraph\'s text edge. A paragraph\'s child starts 30 in per level. List text starts 30 in, whatever its number, and each level adds 32. Toggle children start 2 past the title text. The quote bar sits on the text edge, its text 22 past the bar.',
     rulers: true,

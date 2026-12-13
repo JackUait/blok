@@ -11,6 +11,7 @@
 import type { I18n } from '../../../types/api';
 import type { MenuConfig } from '../../../types/tools';
 import { PopoverItemType } from '@/types/utils/popover/popover-item-type';
+import { DATA_ATTR } from '../constants/data-attributes';
 import { IconPaintRoller20 } from '../icons';
 import { createColorPicker, formatSwatchLabel, getActivePresets } from './color-picker';
 import { lazyColorPicker } from './lazy-color-picker';
@@ -40,8 +41,14 @@ const safePresetName = (name: string | undefined): string | undefined => {
  * Options for {@link applyBlockColor}.
  */
 export interface ApplyBlockColorOptions {
-  /** Pass false for a block that shapes its own fill. Default true. */
-  hang?: boolean;
+  /**
+   * How the stylesheet shapes the fill around the text line (main.css, "Block fill"):
+   * "block" for a text tool padded by --blok-block-padding-*, "line" for an element
+   * that is its text line, "own" for a block that shapes its own fill. Default "block".
+   */
+  shape?: 'block' | 'line' | 'own';
+  /** Paint the background here instead of on the element. The text color stays on the element. */
+  fill?: HTMLElement;
 }
 
 /**
@@ -49,11 +56,13 @@ export interface ApplyBlockColorOptions {
  * Idempotent: passing data without a field removes that inline style.
  * @param element - the block's content element
  * @param data - the block's color data
- * @param options - how the fill is shaped
+ * @param options - where and how the fill is shaped
  */
 export const applyBlockColor = (element: HTMLElement, data: BlockColorData, options: ApplyBlockColorOptions = {}): void => {
   const textColor = safePresetName(data.textColor);
   const backgroundColor = safePresetName(data.backgroundColor);
+  const target = options.fill ?? element;
+  const shape = options.shape ?? 'block';
 
   if (textColor) {
     element.style.setProperty('color', colorVarName(textColor, 'text'));
@@ -62,28 +71,19 @@ export const applyBlockColor = (element: HTMLElement, data: BlockColorData, opti
   }
 
   if (!backgroundColor) {
-    element.style.removeProperty('background-color');
-    element.style.removeProperty('border-radius');
-    element.style.removeProperty('box-shadow');
+    target.style.removeProperty('background-color');
+    target.removeAttribute(DATA_ATTR.blockFill);
 
     return;
   }
 
-  const fill = colorVarName(backgroundColor, 'bg');
+  target.style.setProperty('background-color', colorVarName(backgroundColor, 'bg'));
 
-  element.style.setProperty('background-color', fill);
-
-  if (options.hang === false) {
+  if (shape === 'own') {
     return;
   }
 
-  // Shadows, not padding: the fill reaches past the block and the text does not move.
-  // Two side shadows of a rounded box make one wider rounded box.
-  element.style.setProperty('border-radius', 'var(--blok-radius-control-sm)');
-  element.style.setProperty(
-    'box-shadow',
-    `var(--blok-space-0-5) 0 0 ${fill}, calc(-1 * var(--blok-space-0-5)) 0 0 ${fill}`
-  );
+  target.setAttribute(DATA_ATTR.blockFill, shape);
 };
 
 /**

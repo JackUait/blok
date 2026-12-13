@@ -58,25 +58,45 @@ describe('block-color foundation', () => {
       expect(el.style.backgroundColor).toBe('');
     });
 
-    it('rounds a background fill and hangs it 2px past each side of the block', () => {
+    it('marks a background fill so the stylesheet shapes it around the text line', () => {
       const el = document.createElement('div');
 
       applyBlockColor(el, { backgroundColor: 'blue' });
 
-      expect(el.style.borderRadius).toBe('var(--blok-radius-control-sm)');
-      expect(el.style.boxShadow).toBe(
-        'var(--blok-space-0-5) 0 0 var(--blok-color-blue-bg), calc(-1 * var(--blok-space-0-5)) 0 0 var(--blok-color-blue-bg)'
-      );
+      expect(el.getAttribute('data-blok-block-fill')).toBe('block');
+      expect(el.style.borderRadius).toBe('');
+      expect(el.style.boxShadow).toBe('');
     });
 
-    it('takes the corners and the hang away with the background', () => {
+    it('marks an element that is its text line with the line shape', () => {
+      const el = document.createElement('div');
+
+      applyBlockColor(el, { backgroundColor: 'blue' }, { shape: 'line' });
+
+      expect(el.getAttribute('data-blok-block-fill')).toBe('line');
+    });
+
+    it('paints the fill on another element when asked, and the text color on its own', () => {
+      const el = document.createElement('div');
+      const row = document.createElement('div');
+
+      applyBlockColor(el, { textColor: 'red', backgroundColor: 'blue' }, { shape: 'line', fill: row });
+
+      expect(el.style.color).toBe('var(--blok-color-red-text)');
+      expect(el.style.backgroundColor).toBe('');
+      expect(el.hasAttribute('data-blok-block-fill')).toBe(false);
+      expect(row.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
+      expect(row.getAttribute('data-blok-block-fill')).toBe('line');
+    });
+
+    it('takes the fill shape away with the background', () => {
       const el = document.createElement('div');
 
       applyBlockColor(el, { backgroundColor: 'blue' });
       applyBlockColor(el, { textColor: 'red' });
 
-      expect(el.style.borderRadius).toBe('');
-      expect(el.style.boxShadow).toBe('');
+      expect(el.hasAttribute('data-blok-block-fill')).toBe(false);
+      expect(el.style.backgroundColor).toBe('');
     });
 
     it('ignores a color name that is not a plain word, so saved data cannot write CSS', () => {
@@ -93,11 +113,10 @@ describe('block-color foundation', () => {
     it('leaves the shape alone for a block that draws its own fill', () => {
       const el = document.createElement('div');
 
-      applyBlockColor(el, { backgroundColor: 'blue' }, { hang: false });
+      applyBlockColor(el, { backgroundColor: 'blue' }, { shape: 'own' });
 
       expect(el.style.backgroundColor).toBe('var(--blok-color-blue-bg)');
-      expect(el.style.borderRadius).toBe('');
-      expect(el.style.boxShadow).toBe('');
+      expect(el.hasAttribute('data-blok-block-fill')).toBe(false);
     });
   });
 

@@ -276,6 +276,7 @@ The space between blocks follows Notion (USER, 2026-12-11), measured pair by pai
 7. **Captions.** An empty caption takes no room until the caption button opens it. Caption text sits 7.5px under the picture.
    - Video, audio, embed and file captions follow Notion too (USER, 2026-12-14). The caption's line starts 5.95px under the frame or card. The audio caption sits under the card, not inside it.
    - From the caption's line to the next paragraph's line: video 22.255, audio and embed 22.45, file 14.45.
+8. **Fills** (USER, 2026-12-14). A block fill reaches 2px past its text line on every side; it never moves a gap. Across, it keeps a paragraph's edges, so a toggle's fill covers its arrow. Two filled blocks stay two plates. `[data-blok-block-fill]` in `main.css`; `block-fill.spec.ts` reads the pixels.
 
 - The numbers live in the `--blok-gap-*` tokens at the top of `src/styles/block-gaps.css`. The space sits in the block holder's padding. Never write a gap by hand in a tool.
 - Never pair two holders with a sibling selector (`A + B`): Chrome then restyles every following block when one is added or moved (a 40x8 table mount went from 20k to 109k styles). `src/components/utils/block-neighbors.ts` marks a holder with `data-blok-follows`; key a neighbour rule on that.
@@ -302,6 +303,7 @@ Every rounded thing in Blok, now and in future, takes its corner from these rule
 - `test/playwright/tests/ui/rounding-law.spec.ts` opens every surface in `test/playwright/fixtures/rounding-surfaces.ts` and judges every rounded element in it, at rest and with every hover, focus and selected style on. `rounding-blocks-law.spec.ts` does the same for every block tool. The rules are one pure function, `test/playwright/fixtures/rounding-rules.ts`, unit-tested in `rounding-rules.test.ts`.
 - `test/unit/architecture/rounding-coverage-law.test.ts` fails when a file that builds a floating surface is not in that registry. A new surface is not done until it is there and green.
 - The law cannot tell a button from a chip, so it accepts any pill. Rule 5 for buttons is on you.
+- One exception (USER, 2026-12-14): a block's background fill is 3 (`--blok-radius-block-fill`) at any height. Notion's is 6, but the user wants it less round. The law knows it as the `block-fill` role.
 
 ### A scrollbar never runs into a rounded corner
 A scroll area that fills a rounded card puts the ends of its scrollbar under the card's corner curves, and the curve clips them (USER, 2026-12-01). The bar stops where the straight edge stops.

@@ -13,7 +13,7 @@ export const RADIUS_PRIMITIVES: RadiusToken[] = [
   '0', '2', '4', '6', '8', '10', '12', '16', '20', 'full',
 ].map((step) => ({ token: `--blok-radius-${step}` }));
 
-type Specimen = 'dialog' | 'popover' | 'callout' | 'field' | 'button' | 'mark' | 'pill' | 'caret' | 'floor' | 'table';
+type Specimen = 'dialog' | 'popover' | 'callout' | 'field' | 'button' | 'mark' | 'fill' | 'pill' | 'caret' | 'floor' | 'table';
 
 export interface RadiusRole extends RadiusToken {
   specimen: Specimen;
@@ -35,6 +35,7 @@ export const RADIUS_ROLES: RadiusRole[] = [
   { token: '--blok-radius-control-sm', specimen: 'button', height: 20 },
   { token: '--blok-radius-mark', specimen: 'mark' },
   { token: '--blok-radius-checkbox', specimen: 'button', height: 16 },
+  { token: '--blok-radius-block-fill', specimen: 'fill' },
   { token: '--blok-radius-selection', specimen: 'callout' },
   { token: '--blok-radius-pill', specimen: 'pill' },
   { token: '--blok-radius-notch', specimen: 'caret' },
@@ -170,6 +171,8 @@ const specimen = (role: RadiusRole): HTMLElement => {
 
       return text;
     }
+    case 'fill':
+      return painted(el('div', 'rg-fill', 'A filled line'), value);
     case 'pill':
       return painted(el('div', 'rg-pill', 'Done'), value);
     case 'caret': {

@@ -149,7 +149,8 @@ test.describe('block-level color survives turn-into', () => {
     const toggleTitle = page.locator(`${BLOK_INTERFACE_SELECTOR} [data-blok-component="toggle"] [data-blok-toggle-content]`);
 
     await expect(toggleTitle).toBeVisible();
-    await expect(toggleTitle).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    // The fill sits on the title's row, so it covers the arrow too.
+    await expect(toggleTitle.locator('..')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 
     await expect.poll(async () => (await save(page))?.blocks).toEqual([
       { id: 'p', type: 'toggle', data: { text: 'Colored text', backgroundColor: 'blue' } },

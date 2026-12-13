@@ -2805,6 +2805,7 @@
   --blok-radius-control-sm: var(--blok-radius-4);
   --blok-radius-mark: var(--blok-radius-2);
   --blok-radius-checkbox: 0.09375rem;
+  --blok-radius-block-fill: 0.1875rem;
   --blok-radius-selection: var(--blok-radius-4);
   --blok-radius-floor: var(--blok-radius-4);
   --blok-radius-notch: 0.09375rem;
@@ -42015,4 +42016,26 @@ textarea[data-blok-field] {
   box-shadow: 0 0 0 1px var(--blok-image-lightbox-toolbar-ring), 0 4px 24px var(--blok-image-lightbox-toolbar-shadow-main), 0 16px 40px -8px var(--blok-image-lightbox-toolbar-shadow-ambient);
   cursor: default;
   z-index: 1;
+}
+
+[data-blok-block-fill] {
+  border-radius: var(--blok-radius-block-fill);
+}
+
+[data-blok-block-fill="block"] {
+  --_blok-fill-top: calc(var(--blok-block-padding-top, 7px) - var(--blok-space-0-5));
+  --_blok-fill-bottom: calc(var(--blok-block-padding-bottom, 7px) - var(--blok-space-0-5));
+  border-block-style: solid;
+  border-block-color: transparent;
+  border-block-width: var(--_blok-fill-top) var(--_blok-fill-bottom);
+  padding-block: var(--blok-space-0-5);
+  background-clip: padding-box;
+  border-radius: var(--blok-radius-block-fill) / calc(var(--blok-radius-block-fill) + var(--_blok-fill-top)) calc(var(--blok-radius-block-fill) + var(--_blok-fill-top)) calc(var(--blok-radius-block-fill) + var(--_blok-fill-bottom)) calc(var(--blok-radius-block-fill) + var(--_blok-fill-bottom));
+}
+
+[data-blok-block-fill="line"], [data-blok-table-cell-blocks] [data-blok-block-fill="block"] {
+  border-block-width: 0;
+  padding-block: var(--blok-space-0-5);
+  margin-block: calc(-1 * var(--blok-space-0-5));
+  border-radius: var(--blok-radius-block-fill);
 }

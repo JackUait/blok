@@ -126,7 +126,8 @@ export class ToolbarPositioner {
     const contentOffset = contentRect.top - holderRect.top;
 
     const contentStyle = window.getComputedStyle(contentElement);
-    const contentPaddingTop = parseInt(contentStyle.paddingTop, 10) || 0;
+    // A filled block turns most of its top padding into a clear border (main.css, "Block fill").
+    const contentPaddingTop = (parseInt(contentStyle.borderTopWidth, 10) || 0) + (parseInt(contentStyle.paddingTop, 10) || 0);
     const lineHeight = parseFloat(contentStyle.lineHeight) || 24;
     const toolbarHeight = parseInt(window.getComputedStyle(plusButton).height, 10);
 

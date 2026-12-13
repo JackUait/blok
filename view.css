@@ -803,6 +803,7 @@
   --blok-radius-control-sm: var(--blok-radius-4);
   --blok-radius-mark: var(--blok-radius-2);
   --blok-radius-checkbox: 0.09375rem;
+  --blok-radius-block-fill: 0.1875rem;
   --blok-radius-selection: var(--blok-radius-4);
   --blok-radius-floor: var(--blok-radius-4);
   --blok-radius-notch: 0.09375rem;
@@ -1487,6 +1488,7 @@
   --blok-gap-media-below: 8px;
   --blok-gap-file-above: 9px;
   --blok-gap-file-below: 9px;
+  --blok-gap-file-caption-below: 6.45px;
   --blok-gap-card-above: 8px;
   --blok-gap-card-below: 8px;
   --blok-gap-bookmark-above: 8px;
@@ -1562,6 +1564,9 @@
 [data-blok-component="file"] {
   --_blok-gap-top: var(--blok-gap-file-above);
   --_blok-gap-bottom: var(--blok-gap-file-below);
+}
+[data-blok-component="file"]:has([data-role="file-caption"]) {
+  --_blok-gap-bottom: calc(var(--blok-gap-file-caption-below) - 0.4px);
 }
 [data-blok-component="tabs"] {
   --_blok-gap-top: calc(var(--blok-gap-card-above) - 0.5px);

@@ -1,6 +1,7 @@
 /**
  * A toggle carries Notion-style block colour like a paragraph or heading:
- * kept in data, painted on its title, offered in its settings menu.
+ * kept in data, offered in its settings menu. The text color goes on its title;
+ * the fill goes on the title's row, so it covers the arrow like Notion's bullet fill covers the marker.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -67,11 +68,14 @@ describe('toggle block colour', () => {
     expect(toggle.save()).toEqual({ text: 'Title' });
   });
 
-  it('paints the colour on its title', () => {
+  it('paints the text colour on its title and the fill on the row that holds the arrow', () => {
     const title = titleOf(createToggle({ textColor: 'red', backgroundColor: 'blue' }).render());
+    const row = title.parentElement;
 
     expect(title.style.getPropertyValue('color')).toBe(colorVarName('red', 'text'));
-    expect(title.style.getPropertyValue('background-color')).toBe(colorVarName('blue', 'bg'));
+    expect(title.style.getPropertyValue('background-color')).toBe('');
+    expect(row?.style.getPropertyValue('background-color')).toBe(colorVarName('blue', 'bg'));
+    expect(row?.getAttribute('data-blok-block-fill')).toBe('line');
   });
 
   it('declares the colour fields in its sanitize config', () => {
@@ -93,7 +97,8 @@ describe('toggle block colour', () => {
     toggle.setData({ text: 'Title', textColor: 'green' });
 
     expect(title.style.getPropertyValue('color')).toBe(colorVarName('green', 'text'));
-    expect(title.style.getPropertyValue('background-color')).toBe('');
+    expect(title.parentElement?.style.getPropertyValue('background-color')).toBe('');
+    expect(title.parentElement?.hasAttribute('data-blok-block-fill')).toBe(false);
     expect(toggle.save()).toEqual({ text: 'Title', textColor: 'green' });
   });
 });

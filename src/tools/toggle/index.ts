@@ -146,7 +146,7 @@ export class ToggleItem implements BlockTool {
     this._bodyPlaceholderElement = result.bodyPlaceholderElement;
     this._childContainerElement = result.childContainerElement;
 
-    applyBlockColor(result.contentElement, this._data);
+    this.paintColor(result.contentElement);
 
     /**
      * Listen for input events from child blocks so the empty-state attribute
@@ -257,7 +257,7 @@ export class ToggleItem implements BlockTool {
     this._isOpen = this.readPersonalOpen();
 
     if (this._contentElement) {
-      applyBlockColor(this._contentElement, this._data);
+      this.paintColor(this._contentElement);
     }
 
     if (this._arrowElement && this._element) {
@@ -273,6 +273,14 @@ export class ToggleItem implements BlockTool {
     return result.inPlace;
   }
 
+  /**
+   * Text color on the title; the fill on its row, so it covers the arrow as Notion's covers a bullet.
+   * @param title - the toggle's title element
+   */
+  private paintColor(title: HTMLElement): void {
+    applyBlockColor(title, this._data, { shape: 'line', fill: title.parentElement ?? title });
+  }
+
   public renderSettings(): MenuConfig {
     return buildBlockColorTunes({
       data: this._data,
@@ -281,7 +289,7 @@ export class ToggleItem implements BlockTool {
         this._data[field] = value;
 
         if (this._contentElement) {
-          applyBlockColor(this._contentElement, this._data);
+          this.paintColor(this._contentElement);
         }
 
         this.block?.dispatchChange();

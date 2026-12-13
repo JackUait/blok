@@ -86,6 +86,16 @@ describe('Spacing page', () => {
     expect(side?.text).toContain('whatever its number');
   });
 
+  it('shows filled blocks next to each other, so the page shows a fill never moves a gap', () => {
+    const filled = SPECIMENS.find((specimen) => specimen.blocks.filter((block) => typeof block.data.backgroundColor === 'string').length >= 2);
+    const types = filled?.blocks.filter((block) => typeof block.data.backgroundColor === 'string').map((block) => block.type) ?? [];
+
+    expect(types).toEqual(expect.arrayContaining(['paragraph', 'header', 'toggle']));
+    expect(filled?.blocks.some((block, index) => index > 0
+      && block.data.backgroundColor !== undefined
+      && filled.blocks[index - 1].data.backgroundColor !== undefined)).toBe(true);
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

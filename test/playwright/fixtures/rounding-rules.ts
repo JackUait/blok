@@ -4,7 +4,7 @@
  * so this function may not use imports, closures or helpers defined outside it.
  */
 
-export type RoundRole = 'card' | 'inline-card' | 'dialog' | 'tabs' | 'selection' | 'row' | 'field' | 'checkbox' | 'mark' | 'other';
+export type RoundRole = 'card' | 'inline-card' | 'dialog' | 'tabs' | 'selection' | 'row' | 'field' | 'checkbox' | 'mark' | 'block-fill' | 'other';
 
 export interface RoundBox {
   /** Border-box size in CSS px. */
@@ -81,6 +81,10 @@ export const expectedRadius = (box: RoundBox, parent: RoundParent | null): Round
     // A marked word is filled 1px past its letters with a 4 corner (468bea55). Its height is the font's own box.
     own = 4;
     why = 'marked text';
+  } else if (box.role === 'block-fill') {
+    // A block's background fill (USER, 2026-12-14): less round than Notion's 6, whatever its height.
+    own = 3;
+    why = 'block fill';
   } else if (h <= 20) {
     own = 4;
     why = `${h}px tall`;

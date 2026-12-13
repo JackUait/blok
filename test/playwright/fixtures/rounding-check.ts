@@ -125,6 +125,9 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
     if (el.matches(':where([data-blok-interface], [data-blok-popover]) mark')) {
       return 'mark';
     }
+    if (el.matches('[data-blok-block-fill]')) {
+      return 'block-fill';
+    }
     // A toolbox preview draws its checkboxes as plain spans.
     if (el.matches('input[type=checkbox], [role=checkbox], [data-blok-database-checkbox], [data-blok-preview] [data-checkbox]')) {
       return 'checkbox';

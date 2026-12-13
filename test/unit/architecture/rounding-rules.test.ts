@@ -76,6 +76,11 @@ describe('expectedRadius', () => {
     expect(expectedRadius(box(height, 4, { width: 40, role: 'mark' }), null).expected).toBe(4);
   });
 
+  // USER, 2026-12-14: less round than Notion's 6, which rule 3 would give a 28px plate.
+  it.each([28, 39, 44])('gives a %ipx block fill a flat 3', (height) => {
+    expect(expectedRadius(box(height, 3, { width: 600, role: 'block-fill' }), null).expected).toBe(3);
+  });
+
   it('leaves a mark that touches the next one alone', () => {
     expect(expectedRadius({ ...box(21, 0, { role: 'mark' }), radii: [4, 0, 0, 4] }, null).expected).toBeNull();
   });

@@ -98,6 +98,8 @@ export const DATA_ATTR = {
   keyboardNavigated: 'data-blok-keyboard-navigated',
   /** Block is selected */
   selected: 'data-blok-selected',
+  /** On the element painting a block's background color: "block" (a padded text tool) or "line" (the element is its text line). Shapes the fill. */
+  blockFill: 'data-blok-block-fill',
   /** On a block's spotlight target while it is being pointed out (Show in the failed-image notice) */
   spotlight: 'data-blok-spotlight',
   /** Marks the element inside a block that Show points at, e.g. the image's error card */

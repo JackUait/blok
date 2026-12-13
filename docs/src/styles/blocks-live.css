@@ -1,0 +1,79 @@
+/* ============================================================
+   The live editor section of the home page: a real editor on the
+   left, the JSON it saves on the right.
+   ============================================================ */
+
+/* The lab's own -.04em loses to its page-wide heading rule, so the heading keeps the shared -.03em. */
+.live-head h2 { font-size: 64px; line-height: 1.03; max-width: none; }
+
+.live { grid-column: 1 / -1; min-height: 640px; display: grid; grid-template-columns: 1.12fr 1fr; transition: grid-template-columns .4s cubic-bezier(.22, 1, .36, 1); }
+.live.shut { grid-template-columns: 1.12fr 0fr; }
+.live-l { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 22px 0 0; }
+.live-sheet { position: relative; flex: 1; padding: 6px 20px 30px 0; }
+/* The lab's page-wide heading rule reaches into the editor: its headings are medium, not semibold. */
+.live-sheet :is(h1, h2, h3) { font-weight: 500; }
+.live-wait { position: absolute; left: 28px; top: 10px; color: var(--ink2); font-size: 14.5px; }
+/* contain: size keeps a long JSON list from making the tile taller than the editor needs. */
+.live-r { background: var(--dark); color: #f1f0ec; display: flex; flex-direction: column; min-width: 44px; min-height: 0; contain: size; position: relative; box-shadow: inset 1px 0 0 rgba(255, 255, 255, .08); }
+/* Folded, the strip says what it holds and opens on a click anywhere. */
+.live-r::after { content: 'JSON'; position: absolute; left: 0; top: 64px; width: 44px; display: grid; place-items: center; writing-mode: vertical-rl; font: 500 13px var(--mono); letter-spacing: .04em; color: #a9a8a3; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.live.shut .live-r { cursor: pointer; }
+.live.shut .live-r::after { opacity: 1; transition: opacity .25s .2s; }
+.live-clip { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.live-r pre { position: relative; flex: none; width: 100%; min-height: 0; overflow: auto; margin: 0; padding: 20px; display: flex; flex-direction: column; gap: 8px; white-space: normal; font: 12.5px/1.55 var(--mono); scrollbar-width: none; transition: opacity .18s; }
+.live.shut .live-r pre { opacity: 0; visibility: hidden; transition: opacity .22s .16s, visibility 0s .4s; }
+.live-fold { position: absolute; z-index: 2; left: -16px; top: 18px; width: 32px; height: 32px; border-radius: 11px; display: grid; place-items: center; background: var(--toy-yellow); color: #1c1c1c; box-shadow: 0 0 0 3px var(--dark); transition: left .4s cubic-bezier(.22, 1, .36, 1); }
+.live-fold:active { transform: translateY(1px); }
+.live-fold svg { transition: transform .3s cubic-bezier(.22, 1, .36, 1); }
+.live.shut .live-fold { left: 6px; }
+.live.shut .live-fold svg { transform: scaleX(-1); }
+.live-fold:focus-visible { outline: 2px solid #2f7de1; outline-offset: 2px; }
+
+/* One saved block. */
+.jb { flex: none; display: block; padding: 12px 16px 13px; border-radius: 18px; color: var(--dark); background: var(--toy-yellow); transform-origin: 50% 0; transition: box-shadow .18s; }
+.jb[data-c="pink"] { background: var(--toy-pink); }
+.jb[data-c="blue"] { background: var(--toy-blue); }
+.jb[data-c="green"] { background: var(--toy-green); }
+.jb[data-c="orange"] { background: var(--toy-orange); }
+.jb[data-c="paper"] { background: #f1f0ec; }
+.jb-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font: 500 20px/1.2 var(--disp); letter-spacing: -.025em; }
+.jb-h b { font-weight: 500; display: flex; align-items: center; gap: 8px; }
+/* The block changed last carries a dot. */
+.jb.on .jb-h b::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dark); }
+.jb code { display: block; margin-top: 7px; font: inherit; }
+.jr { display: block; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* What was just typed shows where it landed, then dries. */
+.jn { color: inherit; background: transparent; border-radius: 3px; animation: jn 1.6s ease-out; }
+@keyframes jn { from { background: rgba(255, 255, 255, .85); box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); } to { background: transparent; box-shadow: 0 0 0 2px transparent; } }
+.jb[data-c="paper"] .jn { animation-name: jn-ink; }
+@keyframes jn-ink { from { background: var(--toy-yellow); box-shadow: 0 0 0 2px var(--toy-yellow); } to { background: transparent; box-shadow: 0 0 0 2px transparent; } }
+.jrail { position: absolute; left: 0; top: 0; width: 20px; overflow: visible; pointer-events: none; fill: none; stroke: #f1f0ec; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .6; }
+.jx { flex: none; display: block; position: relative; padding: 0 16px; font: inherit; color: #f1f0ec; }
+.jx code { font: inherit; }
+.jx .jk { opacity: .6; }
+.jb.new { animation: jb-in .45s ease-out; }
+@keyframes jb-in { from { opacity: 0; } to { opacity: 1; } }
+/* Pointing at a block in the editor rings its stored twin. */
+.jb.link { box-shadow: 0 0 0 3px #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+  .live, .live-fold, .live-fold svg, .live-r pre, .live-r::after { transition: none !important; }
+  .jb.new, .jn { animation: none !important; }
+  .jb { transition: none; }
+}
+
+/* Below the lab's width the two parts stack: the editor above, the JSON under it. */
+@media (max-width: 1099px) {
+  .live-head h2 { font-size: clamp(34px, 6.4vw, 64px); }
+}
+@media (max-width: 900px) {
+  .live { min-height: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 420px; transition: grid-template-rows .4s cubic-bezier(.22, 1, .36, 1); }
+  .live.shut { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 44px; }
+  .live-l { min-height: 360px; }
+  .live-r { min-height: 44px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+  .live-r::after { left: 20px; top: 0; width: auto; height: 44px; writing-mode: horizontal-tb; }
+  .live-fold { left: auto; right: 18px; top: -16px; transition: top .4s cubic-bezier(.22, 1, .36, 1); }
+  .live-fold svg { transform: rotate(90deg); }
+  .live.shut .live-fold { left: auto; top: 6px; }
+  .live.shut .live-fold svg { transform: rotate(-90deg); }
+}

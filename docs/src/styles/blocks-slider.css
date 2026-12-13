@@ -1,0 +1,98 @@
+/* ============================================================
+   The slider of big-number cards on the home page, and its first card, Languages.
+   Class names are the lab's.
+   ============================================================ */
+
+/* A number card. */
+.nc { position: relative; color: var(--dark); padding: 30px 32px; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  --num: 120px; --cap: 21px; --chip-h: 32px; --chip-f: 13px; --app: 26px; --app-gap: 5px; --hello: 76px; }
+.nc-head b { display: block; font: 500 var(--num)/.9 var(--disp); letter-spacing: -.06em; margin-left: -.06em; }
+.nc-head h3 { font-size: var(--cap); margin-top: 14px; line-height: 1.25; }
+.nc-body { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; margin-top: 20px; }
+
+/* The frame. The view is a real scroll area: a swipe moves it and it snaps to a card. */
+.sl { grid-column: 1 / -1; min-width: 0; }
+/* A container, so a slide can be sized from the view's width (cqw). */
+.sl-view { overflow-x: auto; overflow-y: hidden; border-radius: var(--r, 28px); scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; container-type: inline-size; }
+.sl-view::-webkit-scrollbar { display: none; }
+/* While the mouse drags, the view must follow the pointer, not jump to a card. */
+.sl-view.drag { scroll-snap-type: none; cursor: grabbing; }
+.sl-track { display: flex; gap: 16px; width: max-content; min-width: 100%; }
+
+/* One slot per card. A filled slot has no box, so the card itself is the flex item and the snap point.
+   An empty slot stands in for a card that is not there, at a slide's size. */
+.sl-slot { display: contents; }
+.sl-slot:empty { display: block; background: var(--paper); }
+/* 1100px of view shows a 988px card, the 16px gap and 96px of the next card. */
+.nc.slide, .sl-slot:empty { flex: none; width: calc(100cqw - 112px); height: 540px; border-radius: var(--r, 28px); scroll-snap-align: start; }
+.sl-slot:last-child > .nc.slide, .sl-slot:last-child:empty { scroll-snap-align: end; }
+.nc.slide { --num: 210px; --cap: 27px; --chip-h: 44px; --chip-f: 16px; --app: 40px; --app-gap: 8px; --hello: 140px;
+  display: grid; grid-template-columns: 330px 1fr; column-gap: 44px; padding: 38px 44px; }
+.nc.slide .nc-body { margin-top: 0; }
+
+.sl-bar { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; padding: 0 6px; }
+.sl-dots { position: relative; display: flex; gap: 8px; }
+/* The pin slides one dot and one gap (42px) per card: PosterSlider.tsx moves it by that step. */
+.sl-pin { position: absolute; left: 0; top: 0; width: 34px; height: 10px; border-radius: 5px; background: var(--ink); pointer-events: none; will-change: transform; }
+.sl-dots button { width: 34px; height: 10px; border-radius: 5px; background: var(--line); }
+.sl-arrows { display: flex; gap: 8px; }
+.sl-arrows button { width: 46px; height: 46px; border-radius: 50%; background: var(--paper); color: var(--ink); display: grid; place-items: center; }
+.sl-arrows button:disabled { color: var(--ink3); cursor: default; }
+.sl-arrows button:not(:disabled):active { transform: translateY(2px); }
+.sl-arrows svg { width: 20px; height: 20px; }
+.sl button:focus-visible { outline: 2px solid #2f7de1; outline-offset: 2px; }
+
+/* The Languages card: the caption in the corner, the greeting written across the whole card. */
+.hello-box { flex: none; min-height: calc(var(--hello) * 2.4); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
+.hw { display: block; font-size: var(--hello); line-height: 1; white-space: nowrap; color: inherit; cursor: pointer; transition: opacity .35s ease; }
+.hw canvas { display: block; }
+.hw.out { opacity: 0; }
+.hc { --cap: 30px; }
+.hc .hello-box { min-height: 0; }
+.nc.slide.hc-big { display: block; }
+.hc-big .nc-head h3 { position: absolute; left: 44px; top: 36px; margin: 0; font-size: 34px; }
+.hc-big .hello-box { position: absolute; left: 44px; right: 44px; top: 44px; bottom: 44px; align-items: center; --hello: 176px; }
+
+/* The face each greeting is written in, and how large it runs next to the others.
+   The pen reads these off the element; the font files are fetched by hello/faces.ts, one per greeting. */
+.hw[data-f="lat"], .hw[data-f="cyr"] { font-family: 'Great Vibes', cursive; font-size: calc(var(--hello) * 1.3); }
+.hw[data-f="el"] { font-family: 'Alegreya', serif; font-weight: 700; font-style: italic; font-size: calc(var(--hello) * 1.05); }
+.hw[data-f="hy"] { font-family: 'Noto Serif Armenian', serif; font-weight: 700; font-size: calc(var(--hello) * 1.05); }
+.hw[data-f="ka"] { font-family: 'Noto Serif Georgian', serif; font-weight: 700; }
+.hw[data-f="am"] { font-family: 'Abyssinica SIL', serif; font-size: calc(var(--hello) * 1.2); }
+.hw[data-f="bn"] { font-family: 'Galada', cursive; font-size: calc(var(--hello) * 1.15); }
+.hw[data-f="gu"] { font-family: 'Kumar One', cursive; }
+.hw[data-f="pa"] { font-family: 'Noto Serif Gurmukhi', serif; font-weight: 700; font-size: calc(var(--hello) * 1.05); }
+.hw[data-f="kn"] { font-family: 'Akaya Kanadaka', cursive; font-size: calc(var(--hello) * 1.1); }
+.hw[data-f="ml"] { font-family: 'Noto Serif Malayalam', serif; font-weight: 700; font-size: calc(var(--hello) * 0.95); }
+.hw[data-f="ta"] { font-family: 'Kavivanar', cursive; font-size: calc(var(--hello) * 1.05); }
+.hw[data-f="te"] { font-family: 'Sree Krushnadevaraya', serif; font-size: calc(var(--hello) * 1.15); }
+.hw[data-f="si"] { font-family: 'Noto Serif Sinhala', serif; font-weight: 700; }
+.hw[data-f="km"] { font-family: 'Moul', serif; }
+.hw[data-f="lo"] { font-family: 'Noto Serif Lao', serif; font-weight: 700; font-size: calc(var(--hello) * 1.05); }
+.hw[data-f="my"] { font-family: 'Noto Serif Myanmar', serif; font-weight: 700; }
+.hw[data-f="dv"] { font-family: 'Noto Sans Thaana', sans-serif; font-weight: 700; font-size: calc(var(--hello) * 1.2); }
+.hw[data-f="nas"] { font-family: 'Noto Nastaliq Urdu', serif; font-weight: 700; font-size: calc(var(--hello) * 0.95); }
+.hw[data-f="arx"] { font-family: 'Amiri', serif; font-weight: 700; font-size: calc(var(--hello) * 1.25); }
+.hw[data-f="ja"] { font-family: 'Yuji Syuku', serif; font-size: calc(var(--hello) * 1.1); }
+.hw[data-f="zh"] { font-family: 'Ma Shan Zheng', cursive; font-size: calc(var(--hello) * 1.3); }
+.hw[data-f="ko"] { font-family: 'Nanum Brush Script', cursive; font-size: calc(var(--hello) * 1.5); }
+.hw[data-f="ar"] { font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: calc(var(--hello) * 1.3); }
+.hw[data-f="he"] { font-family: 'Frank Ruhl Libre', serif; font-weight: 700; font-size: calc(var(--hello) * 1.15); }
+.hw[data-f="hi"] { font-family: 'Yatra One', cursive; font-size: calc(var(--hello) * 1.1); }
+.hw[data-f="th"] { font-family: 'Srisakdi', cursive; font-weight: 700; font-size: calc(var(--hello) * 1.25); }
+
+/* Narrower than the lab's 1100px column: a card keeps a peek of the next one, then stacks its two columns. */
+@media (max-width: 1000px) {
+  .nc.slide, .sl-slot:empty { width: calc(100cqw - 72px); }
+  .nc.slide { grid-template-columns: minmax(0, 1fr); row-gap: 24px; padding: 32px; --num: 150px; --cap: 24px; }
+  .hc-big .nc-head h3 { left: 32px; top: 28px; font-size: 28px; }
+  .hc-big .hello-box { left: 32px; right: 32px; --hello: 140px; }
+}
+@media (max-width: 640px) {
+  .sl-track { gap: 12px; }
+  .nc.slide, .sl-slot:empty { width: calc(100cqw - 36px); height: 440px; }
+  .nc.slide { padding: 24px 20px; --num: 110px; --cap: 21px; --chip-h: 36px; --chip-f: 14px; --app: 32px; --app-gap: 6px; }
+  .hc-big .nc-head h3 { left: 20px; top: 20px; font-size: 22px; }
+  .hc-big .hello-box { left: 20px; right: 20px; top: 64px; bottom: 24px; --hello: 96px; }
+}

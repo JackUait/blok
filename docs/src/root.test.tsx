@@ -13,7 +13,7 @@ describe('root links', () => {
   // Without this the chain is HTML -> CSS -> woff2 and the first face landed
   // over a second in. Only the upright latin subset is preloaded: the other
   // seven faces are unicode-range gated and mostly never fetched.
-  it('preloads exactly the one font face used above the fold', () => {
+  it('preloads exactly the two font faces used above the fold', () => {
     const fontPreloads = links().filter((l) => 'as' in l && l.as === 'font');
 
     expect(fontPreloads).toEqual([
@@ -24,6 +24,13 @@ describe('root links', () => {
         href: '/fonts/plus-jakarta-sans-latin.woff2',
         // Fonts are always fetched in CORS mode; without this the preload
         // misses and the browser downloads the file a second time.
+        crossOrigin: 'anonymous',
+      },
+      {
+        rel: 'preload',
+        as: 'font',
+        type: 'font/woff2',
+        href: '/fonts/comfortaa-latin.woff2',
         crossOrigin: 'anonymous',
       },
     ]);

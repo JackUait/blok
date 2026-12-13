@@ -66,6 +66,14 @@ export const links = () => [
     href: '/fonts/plus-jakarta-sans-latin.woff2',
     crossOrigin: 'anonymous',
   },
+  // The headline is set in Comfortaa; without this it first paints in the body font.
+  {
+    rel: 'preload',
+    as: 'font',
+    type: 'font/woff2',
+    href: '/fonts/comfortaa-latin.woff2',
+    crossOrigin: 'anonymous',
+  },
   // Under /brand/: archived docs load the root's old icons under the old names.
   { rel: 'icon', type: 'image/x-icon', href: '/brand/favicon.ico' },
   { rel: 'icon', type: 'image/png', sizes: '16x16', href: '/brand/favicon-16x16.png' },

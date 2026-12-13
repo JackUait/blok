@@ -1,0 +1,120 @@
+/* The "Blocks" card of the home page slider: a chip per built-in block, and
+   the sheet a chip opens into. */
+
+/* The card's frame (.nc, .nc.slide) is the slider's: blocks-slider.css. */
+/* The lab's heading reset beats the frame's 14px here: the caption sits right under the number. */
+.bx .nc-head h3 { margin-top: 0; }
+.bx .nc-head p { margin: 12px 0 0; font-size: 14.5px; line-height: 1.5; max-width: 250px; color: color-mix(in srgb, var(--dark) 76%, transparent); }
+
+/* The chips. */
+.bx .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 16px; }
+.bx .chips svg { flex: none; width: 20px; height: 20px; }
+.bx .chips button { display: inline-flex; align-items: center; gap: 7px; height: var(--chip-h); padding: 0 calc(var(--chip-h) * .36) 0 calc(var(--chip-h) * .28);
+  border-radius: calc(var(--chip-h) * .34); background: #fff; color: #1f1f1d; font: 500 var(--chip-f) var(--text); white-space: nowrap; cursor: pointer;
+  transition: transform .16s cubic-bezier(.22,1,.36,1); }
+/* The icon's wrapper takes no box, so the gap sits between the drawing and the name. */
+.bx-i, .bx-ico { display: contents; }
+@media (hover: hover) { .bx .chips button:hover { transform: translateY(-1.5px); } }
+.bx .chips button:active { transform: translateY(1.5px); }
+.bx .chips button:focus-visible, .bx-sheet :is(.bx-nav button, .bx-x):focus-visible { outline: 2px solid #2f7de1; outline-offset: 2px; }
+
+/* The sheet grows out of the pressed chip and goes back into it. */
+.bx-sheet { --bx-line: #e6e5e1; --bx-2: #6b6a65; --bx-h: #f1f0ec; --sr: 16px; position: absolute; inset: 12px; z-index: 2; background: #fff; color: #1f1f1d;
+  border-radius: var(--sr); overflow: hidden; display: grid; grid-template-columns: 304px minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) auto;
+  grid-template-areas: "top stage" "what stage" "nav stage"; visibility: hidden; opacity: 0;
+  transition: clip-path .3s cubic-bezier(.3,.7,.2,1), opacity .08s linear .22s, visibility 0s .3s; }
+html[data-theme="dark"] .bx-sheet { --bx-line: #30302e; --bx-2: #a3a29c; --bx-h: #2a2a29; background: #191919; color: #f1f0ec; }
+.bx-sheet:not(.on) { clip-path: inset(var(--ct, 0px) var(--cr, 0px) var(--cb, 0px) var(--cl, 0px) round var(--crad, 15px)); }
+.bx-sheet.on { visibility: visible; opacity: 1; clip-path: inset(0px 0px 0px 0px round var(--sr)); transition: clip-path .52s cubic-bezier(.22,1,.36,1); }
+.bx-sheet.opening > :not(.bx-veil) { animation: bx-content .22s ease-out .17s backwards; }
+@keyframes bx-content { from { opacity: 0; } }
+
+/* The veil is the chip's white face. It hides the sheet while the sheet is chip-sized. */
+.bx-veil { display: block; position: absolute; inset: 0; z-index: 3; background: #fff; pointer-events: none; opacity: 1; transition: opacity .15s linear .03s; }
+.bx-sheet.on .bx-veil { opacity: 0; transition: opacity .16s linear .02s; }
+.bx .bx-veil .chips { position: absolute; left: var(--cl, 0px); top: var(--ct, 0px); margin: 0; display: block; }
+.bx .bx-veil .chips button { transition: none; transform: none !important; }
+
+.bx-top { grid-area: top; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 30px 24px 0 30px; min-width: 0; }
+.bx-top .bx-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--toy-pink); color: #1f1f1d; }
+.bx-top svg { width: 20px; height: 20px; flex: none; }
+.bx-top b { font: 500 32px/1.08 var(--disp); letter-spacing: -.03em; text-wrap: balance; }
+.bx-what { grid-area: what; margin: 0; padding: 12px 28px 0 30px; font-size: 16px; line-height: 1.55; color: var(--bx-2); text-wrap: pretty; }
+.bx-nav { grid-area: nav; display: flex; align-items: center; gap: 6px; padding: 0 24px 26px 30px; }
+.bx-nav i { font-style: normal; font-size: 13.5px; color: var(--bx-2); margin: 0 0 0 8px; font-variant-numeric: tabular-nums; min-width: 62px; }
+.bx-nav button { order: -1; }
+.bx-sheet :is(.bx-nav button, .bx-x) { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: inherit; background: var(--bx-h); cursor: pointer; }
+.bx-sheet :is(.bx-nav button, .bx-x):hover { background: var(--bx-line); }
+.bx-sheet :is(.bx-nav button, .bx-x):active { transform: translateY(1px); }
+.bx-sheet :is(.bx-nav button, .bx-x) svg { width: 20px; height: 20px; }
+.bx-x { position: absolute; top: 14px; right: 14px; z-index: 1; }
+
+/* The stage holds the real block. */
+.bx-stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; display: flex; align-items: center; margin: 0;
+  border-left: 1px solid var(--bx-line); padding: 58px 0; }
+.bx-hold { width: 100%; flex: none; opacity: 0; transform: translateX(calc(var(--dir, 0) * 18px)); transition: opacity .26s, transform .36s cubic-bezier(.22,1,.36,1); }
+.bx-hold.rdy { opacity: 1; transform: none; }
+/* The block opens out of the tile Blok waited in. */
+.bx-hold.open { transition: clip-path .55s cubic-bezier(.22,1,.36,1), opacity .12s; }
+.bx-hold [data-blok-interface] { --blok-editor-gutter-start: 62px; --blok-editor-gutter-end: 30px; }
+.bx-hold [data-blok-testid="plus-button"], .bx-hold [data-blok-bottom-zone] { display: none !important; }
+.bx-hold [data-blok-selected="true"] [data-blok-spacer] { outline: 1px dashed var(--blok-color-accent); }
+.bx-hold [data-blok-selected="true"] :is([data-blok-spacer-grip], [data-blok-spacer-readout]) { opacity: 1; }
+/* Editors that are built but not on the stage wait here, laid out and unseen. */
+.bx-lot { position: fixed; left: 0; top: 0; width: 700px; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+
+/* Blok waits in the block's place while it loads. */
+.bx-wait { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 16px; opacity: 0;
+  animation: bx-wait .3s .22s forwards; transition: opacity .22s; }
+@keyframes bx-wait { to { opacity: 1; } }
+.bx-wait.shown { animation: none; opacity: 1; }
+.bx-wait.out { animation: none; opacity: 0; }
+.bx-wait p { margin: 0; font-size: 14.5px; color: var(--bx-2); }
+.bx-loader { width: 112px; height: 112px; border-radius: 28px; background: #1f1f1d; display: grid; place-items: center; }
+html[data-theme="dark"] .bx-loader { background: #2c2c2a; }
+.bx-loader .bk { display: block; position: relative; flex: none; width: 70px; height: 70px; color: var(--toy-yellow); }
+.bx-loader .bk svg { display: block; width: 100%; height: 100%; overflow: visible; }
+/* His rig draws an outlined body with ink eyes. Here the body is filled, so the
+   eyes are the holes his mask cuts and the ink face steps aside. */
+.bx-loader .bk [data-blok-character-part="body"] rect { fill: currentColor; }
+.bx-loader .bk [data-blok-character-ink] { visibility: hidden; }
+.bx-loader .bk [data-blok-character-part="doodle"] { stroke-width: .8; }
+.bx-loader .bk path:is([data-blok-character-part="joy"], [data-blok-character-cut="joy"], [data-blok-character-part="flat"], [data-blok-character-cut="flat"]) { stroke-width: .95; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bx-sheet, .bx-sheet.on, .bx-sheet .bx-veil, .bx-hold, .bx-hold.open, .bx .chips button { transition: none; }
+  .bx-sheet.opening > :not(.bx-veil) { animation: none; }
+  .bx-wait { animation: none; opacity: 1; transition: none; }
+}
+
+/* Narrower than the lab, the slider stacks the card's two columns (blocks-slider.css).
+   The number then sits beside its caption, so the chips keep the room. */
+@media (max-width: 1000px) {
+  .nc.slide.bx { --num: 96px; --chip-h: 36px; --chip-f: 14px; row-gap: 18px; grid-template-rows: auto minmax(0, 1fr); }
+  .bx .nc-head { display: flex; align-items: flex-end; gap: 14px; }
+  .bx .nc-head h3 { margin: 0 0 4px; }
+  .bx .nc-head p { display: none; }
+  .bx .nc-body { justify-content: flex-start; overflow-y: auto; scrollbar-width: none; }
+  .bx .chips { gap: 6px; margin: 0; }
+  .bx-sheet { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "top" "what" "stage" "nav"; }
+  .bx-top { flex-direction: row; align-items: center; gap: 12px; padding: 18px 60px 0 20px; }
+  .bx-top b { font-size: 24px; }
+  .bx-what { padding: 10px 20px 14px; font-size: 14.5px; line-height: 1.5; }
+  .bx-stage { border-left: 0; border-top: 1px solid var(--bx-line); border-bottom: 1px solid var(--bx-line); padding: 16px 0; }
+  .bx-nav { padding: 12px 20px 14px; }
+  .bx-hold [data-blok-interface] { --blok-editor-gutter-start: 44px; --blok-editor-gutter-end: 20px; }
+}
+@media (max-width: 640px) {
+  .bx-hold [data-blok-interface] { --blok-editor-gutter-start: 16px; --blok-editor-gutter-end: 16px; }
+  .nc.slide.bx { --num: 72px; --cap: 19px; --chip-h: 30px; --chip-f: 12.5px; row-gap: 14px; }
+  .bx .chips { gap: 5px; }
+  .bx .chips button { gap: 5px; }
+  .bx .chips svg { width: 16px; height: 16px; }
+  .bx-sheet { inset: 8px; }
+  .bx-top { padding: 14px 56px 0 16px; }
+  .bx-top .bx-ico { width: 32px; height: 32px; border-radius: 6px; }
+  .bx-top b { font-size: 20px; }
+  .bx-what { padding: 8px 16px 12px; font-size: 13.5px; }
+  .bx-x { top: 10px; right: 10px; }
+  .bx-nav { padding: 10px 16px 12px; }
+}

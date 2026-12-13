@@ -158,7 +158,7 @@ describe('App', () => {
     renderAt('/');
 
     // HomePage renders Hero component with specific text content
-    const heading = screen.getByRole('heading', { name: /block-based editors/i });
+    const heading = screen.getByRole('heading', { name: /inside your own app/i });
     expect(heading).toBeInTheDocument();
   });
 
@@ -193,7 +193,7 @@ describe('App', () => {
     renderAt('/');
 
     // App should render children - verify by checking HomePage content is present
-    const heading = screen.getByRole('heading', { name: /block-based editors/i });
+    const heading = screen.getByRole('heading', { name: /inside your own app/i });
     expect(heading).toBeInTheDocument();
   });
 

@@ -1,211 +1,164 @@
-import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { Hero, SLOT_KINDS } from './Hero';
-import { LAYOUTS, CARD_KEYS } from './heroFormations';
+import { Hero, INSTALL_COMMAND, TAB_WAIT } from './Hero';
 import { I18nProvider } from '../../contexts/I18nContext';
+import rootPkg from '../../../../package.json';
+
+const renderHero = () =>
+  render(
+    <I18nProvider>
+      <MemoryRouter>
+        <Hero />
+      </MemoryRouter>
+    </I18nProvider>,
+  );
+
+const tile = (): HTMLElement => screen.getByTestId('hero-content');
 
 describe('Hero', () => {
-  it('should not render an eyebrow kicker', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
-
-    expect(screen.queryByText('Open-Source Editor')).not.toBeInTheDocument();
+  beforeEach(() => {
+    vi.clearAllMocks();
   });
 
-  it('should render the main title', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
-
-    expect(screen.getByText('Build beautiful')).toBeInTheDocument();
-    expect(screen.getByText('block-based editors')).toBeInTheDocument();
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
-  it('should render the description', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
+  describe('headline', () => {
+    it('reads as one sentence with no period', () => {
+      renderHero();
 
-    expect(screen.getByText(/A production-ready, extensible rich text editor/)).toBeInTheDocument();
-    expect(screen.getByText(/Notion-like block-based editing/)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+        /^Editor people know from Notion, inside your own app$/,
+      );
+    });
+
+    it('sets three lines and keeps "own app" on the last one with "inside your"', () => {
+      renderHero();
+
+      const lines = [...screen.getByRole('heading', { level: 1 }).querySelectorAll('.hl')].map((line) => line.textContent);
+
+      expect(lines).toEqual(['Editor people', 'know from Notion,', 'inside your own app']);
+    });
+
+    it('marks "own app" with the yellow underline', () => {
+      renderHero();
+
+      const mark = screen.getByRole('heading', { level: 1 }).querySelector('u.ub');
+
+      expect(mark).toHaveTextContent(/^own app$/);
+    });
+
+    it('carries the lab classes the stylesheet sizes it by', () => {
+      renderHero();
+
+      expect(tile()).toHaveClass('tile', 't-head', 'hh', 'ends');
+      expect(screen.getByRole('heading', { level: 1 })).toHaveClass('poster');
+    });
   });
 
-  it('should render the Get Started button with correct link', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
+  describe('tab', () => {
+    it('links to the changelog and shows the current minor version', () => {
+      renderHero();
 
-    const getStartedLink = screen.getByRole('link', { name: 'Get Started' });
-    expect(getStartedLink).toBeInTheDocument();
-    expect(getStartedLink).toHaveAttribute('href', '/docs/');
+      const tab = within(tile()).getByRole('link', { name: /see what is new/i });
+      const [major, minor] = rootPkg.version.split('.');
+
+      expect(tab).toHaveAttribute('href', '/changelog/');
+      expect(tab.querySelector('b')).toHaveTextContent(new RegExp(`^${major}\\.${minor}$`));
+    });
+
+    it('stays under the edge at first and slides out after the wait', () => {
+      vi.useFakeTimers();
+      vi.spyOn(performance, 'now').mockReturnValue(1000);
+      renderHero();
+
+      const tab = within(tile()).getByRole('link', { name: /see what is new/i });
+      expect(tab).toHaveClass('eyebrow', 'tab', 'late');
+      expect(tab).not.toHaveClass('go');
+
+      act(() => {
+        vi.advanceTimersByTime(TAB_WAIT - 1000 - 1);
+      });
+      expect(tab).not.toHaveClass('go');
+
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(tab).toHaveClass('late', 'go');
+    });
+
+    it('is out at once when the visitor has already been on the site that long', () => {
+      vi.spyOn(performance, 'now').mockReturnValue(TAB_WAIT + 1);
+      renderHero();
+
+      const tab = within(tile()).getByRole('link', { name: /see what is new/i });
+
+      expect(tab).not.toHaveClass('late');
+    });
   });
 
-  it('should render the Try it out button with correct link', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
+  describe('buttons', () => {
+    it('sends "Get started" to the quick start', () => {
+      renderHero();
 
-    // Typo inserts a non-breaking space (U+00A0) into the prose ("it" binds
-    // forward), so the accessible name reads "Try it out". \s matches NBSP.
-    const tryItOutLink = screen.getByRole('link', { name: /Try\s+it\s+out/ });
-    expect(tryItOutLink).toBeInTheDocument();
-    expect(tryItOutLink).toHaveAttribute('href', '/demo/');
+      const link = within(tile()).getByRole('link', { name: 'Get started' });
+
+      expect(link).toHaveAttribute('href', '/docs/quick-start/');
+      expect(link).toHaveClass('btn', 'btn-ink');
+    });
+
+    it('sends "Try it out" to the demo', () => {
+      renderHero();
+
+      const link = within(tile()).getByRole('link', { name: 'Try it out' });
+
+      expect(link).toHaveAttribute('href', '/demo/');
+      expect(link).toHaveClass('btn', 'btn-line');
+    });
+
+    it('notes the license beside the buttons', () => {
+      renderHero();
+
+      expect(within(tile()).getByText('Open source · Apache 2.0')).toHaveClass('hh-note');
+    });
   });
 
-  it('should have data-hero-content attribute', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
+  describe('right column', () => {
+    it('holds the toy box slot above the install tile', () => {
+      renderHero();
 
-    expect(screen.getByTestId('hero-content')).toBeInTheDocument();
-  });
+      const column = screen.getByTestId('hero-column');
 
-  it('should have data-hero-demo attribute', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
+      expect(column).toHaveClass('t-col');
+      expect([...column.children].map((child) => child.getAttribute('data-blok-testid'))).toEqual([
+        'hero-toybox-slot',
+        'hero-install',
+      ]);
+    });
 
-    expect(screen.getByTestId('hero-demo')).toBeInTheDocument();
-  });
+    it('shows the install command with its prompt and caret', () => {
+      renderHero();
 
-  it('never pins a single block kind to an always-present slot', () => {
-    // The slots present in EVERY formation (the intersection across all variants) show on
-    // every loop. If such a slot had a single-kind pool, that block would appear literally
-    // every loop — give those slots a varied pool so no one block type ever dominates.
-    const alwaysPresent = CARD_KEYS.filter((slot) =>
-      Object.values(LAYOUTS).every((counts) =>
-        Object.values(counts).every((variants) =>
-          variants.every((variant) => variant.some((entry) => entry.slot === slot))
-        )
-      )
-    );
-    expect(alwaysPresent.length).toBeGreaterThan(0);
-    for (const slot of alwaysPresent) {
-      expect(SLOT_KINDS[slot].length, `slot ${slot} is always on screen`).toBeGreaterThan(1);
-    }
-  });
+      const install = screen.getByTestId('hero-install');
 
-  it('should render four hero block cards', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
+      expect(install).toHaveClass('tile', 't-inst');
+      expect(install.querySelector('.in-cmd')).toHaveTextContent(`$ ${INSTALL_COMMAND}`);
+      expect(install.querySelector('.in-cmd .p')).toHaveTextContent('$');
+      expect(install.querySelector('.tcar')).toHaveAttribute('aria-hidden', 'true');
+    });
 
-    expect(screen.getAllByTestId('hero-card')).toHaveLength(4);
-  });
+    it('copies the command without the prompt', async () => {
+      const writeText = vi.fn(() => Promise.resolve());
+      vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
+      renderHero();
 
-  it('opens on the full four-card formation', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
+      fireEvent.click(within(screen.getByTestId('hero-install')).getByRole('button', { name: 'Copy' }));
 
-    // The opening pose is stack@4, so all four cards are on screen from the first paint.
-    const visible = screen
-      .getAllByTestId('hero-card')
-      .filter((card) => card.style.opacity !== '0');
-    expect(visible).toHaveLength(4);
-  });
-
-  // The card stack is a decorative animation whose textContent ("H1", "1234",
-  // "1.2.3.") is not content. It sits inside the /demo link, so an extractor
-  // that reads textContent made "H1 1 2 3 4" the anchor text of that link in
-  // the generated markdown mirror. The `aria-hidden` on the wrapper is what
-  // `CHROME_SELECTOR` in scripts/seo-artifacts.mjs strips on, so it has to be
-  // on the card itself, not on individual glyph spans — the slot kinds shuffle
-  // at runtime and three different kinds emit text.
-  it('hides the decorative card stack from text extraction', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
-
-    const cards = screen.getAllByTestId('hero-card');
-
-    expect(cards.length).toBeGreaterThan(0);
-    for (const card of cards) {
-      expect(card.getAttribute('aria-hidden')).toBe('true');
-    }
-  });
-
-  // Never on the <a> itself: an aria-hidden focusable element is a WCAG
-  // violation. The link keeps its own accessible name.
-  it('keeps the demo link itself focusable and named', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
-
-    const link = screen.getByRole('link', { name: 'Try the demo' });
-
-    expect(link.getAttribute('aria-hidden')).toBeNull();
-  });
-  it('keeps the full title as the heading name', () => {
-    render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Build beautiful block-based editors' })).toBeInTheDocument();
-  });
-
-  it('hides the light backdrop from assistive tech', () => {
-    const { container } = render(
-      <I18nProvider>
-        <MemoryRouter>
-          <Hero />
-        </MemoryRouter>
-      </I18nProvider>
-    );
-
-    const backdrop = container.querySelector('[data-blok-testid="hero-backdrop"]');
-
-    expect(backdrop).not.toBeNull();
-    expect(backdrop?.getAttribute('aria-hidden')).toBe('true');
+      await waitFor(() => expect(writeText).toHaveBeenCalledWith('yarn add @bloklabs/core'));
+      vi.unstubAllGlobals();
+    });
   });
 });

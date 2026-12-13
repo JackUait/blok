@@ -1,27 +1,25 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, waitForElementToBeRemoved, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
 import { renderToPipeableStream } from 'react-dom/server';
 import { PassThrough } from 'node:stream';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { HomePage } from './HomePage';
 import { I18nProvider } from '../contexts/I18nContext';
 
-// This page renders CodeBlock several times over; stub the highlighter so the
-// oniguruma wasm and eight grammar modules stay out of the run.
-vi.mock('shiki/core', () => ({
-  createHighlighterCore: vi.fn(() =>
-    Promise.resolve({
-      getLoadedLanguages: () => ['bash', 'typescript', 'tsx', 'vue', 'html'],
-      codeToHtml: (code: string) => `<pre class="shiki"><code>${code}</code></pre>`,
-    })
-  ),
+// The sections are other files' business. A marker each shows where the page puts them.
+vi.mock('../components/home/blocks/ToyBox', () => ({ ToyBox: () => <div data-blok-testid="toy-box" /> }));
+vi.mock('../components/home/blocks/LiveEditorSection', () => ({
+  LiveEditorSection: () => <div data-blok-testid="live-editor-section" />,
 }));
-
-vi.mock('shiki/engine/oniguruma', () => ({
-  createOnigurumaEngine: vi.fn(() => Promise.resolve({})),
+vi.mock('../components/home/blocks/PosterSlider', () => ({ PosterSlider: () => <div data-blok-testid="poster-slider" /> }));
+vi.mock('../components/home/blocks/StackSection', () => ({ StackSection: () => <div data-blok-testid="stack-section" /> }));
+vi.mock('../components/home/blocks/CompareSection', () => ({
+  CompareSection: () => <div data-blok-testid="compare-section" />,
 }));
-
-vi.mock('shiki/wasm', () => ({ default: {} }));
+vi.mock('../components/home/blocks/TrustSection', () => ({ TrustSection: () => <div data-blok-testid="trust-section" /> }));
+vi.mock('../components/home/blocks/MigrationBanner', () => ({
+  MigrationBanner: () => <div data-blok-testid="migration-banner" />,
+}));
 
 /** The whole streamed document, deferred Suspense segments included. */
 const renderToStream = (element: React.ReactElement): Promise<string> =>
@@ -38,181 +36,111 @@ const renderToStream = (element: React.ReactElement): Promise<string> =>
     });
   });
 
+const Address: React.FC = () => {
+  const { pathname, search } = useLocation();
+  return <output data-blok-testid="address">{`${pathname}${search}`}</output>;
+};
+
+const renderHome = (entry = '/') =>
+  render(
+    <MemoryRouter initialEntries={[entry]}>
+      <I18nProvider>
+        <HomePage />
+        <Address />
+      </I18nProvider>
+    </MemoryRouter>,
+  );
+
 describe('HomePage', () => {
-  it('should render the Nav component', () => {
-    render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
-
-    const nav = screen.getByTestId('nav');
-    expect(nav).toBeInTheDocument();
+  beforeEach(() => {
+    vi.clearAllMocks();
   });
 
-  it('should render the Footer component', () => {
-    render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
-
-    const footer = screen.getByTestId('footer-brand');
-    expect(footer).toBeInTheDocument();
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
-  it('should render the Hero section', () => {
-    render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
+  it('frames the page with the nav, one main and the footer', () => {
+    renderHome();
 
-    const heroContent = screen.getByTestId('hero-content');
-    expect(heroContent).toBeInTheDocument();
+    expect(screen.getAllByRole('navigation').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByRole('contentinfo')).toBeInTheDocument();
   });
 
-  it('should render the Features section', () => {
-    render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
+  it('lays the blocks out in the lab order inside one grid', () => {
+    renderHome();
 
-    const main = screen.getByRole('main');
-    const features = within(main).getByText(/built for developers/i);
-    expect(features).toBeInTheDocument();
+    const wrap = screen.getByRole('main').firstElementChild;
+    expect(wrap).toHaveClass('s-wrap');
+    const bento = wrap?.firstElementChild;
+    expect(bento).toHaveClass('bento');
+
+    expect([...(bento?.children ?? [])].map((child) => child.getAttribute('data-blok-testid'))).toEqual([
+      'hero-content',
+      'hero-column',
+      'live-editor-section',
+      'poster-slider',
+      'stack-section',
+      'compare-section',
+      'trust-section',
+      'migration-banner',
+    ]);
   });
 
-  it('should render the framework integration cards', () => {
-    render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
+  it('puts the toy box in the hero column, above the install tile', () => {
+    renderHome();
 
-    const main = screen.getByRole('main');
-    expect(within(main).getByTestId('frameworks-section')).toBeInTheDocument();
-    expect(within(main).getAllByTestId('framework-card')).toHaveLength(5);
+    const slot = screen.getByTestId('hero-toybox-slot');
+
+    expect(within(slot).getByTestId('toy-box')).toBeInTheDocument();
+    expect(slot.nextElementSibling).toBe(screen.getByTestId('hero-install'));
   });
 
-  it('should render the "Why Blok" comparison table', () => {
-    render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
+  it('has no category bar', () => {
+    renderHome();
 
-    const main = screen.getByRole('main');
-    expect(within(main).getByTestId('why-blok-section')).toBeInTheDocument();
-    expect(within(main).getByRole('table')).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: /browse the documentation/i })).not.toBeInTheDocument();
   });
 
-  it('should render the MigrationCard section', () => {
-    render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
+  it.each([
+    ['docs', '/docs/'],
+    ['playground', '/demo/'],
+    ['demo', '/demo/'],
+    ['migration', '/migration/'],
+    ['changelog', '/changelog/'],
+  ])('sends the old /?view=%s address to %s', (view, page) => {
+    renderHome(`/?view=${view}`);
 
-    const migration = screen.getByTestId('migration-section');
-    expect(migration).toBeInTheDocument();
+    expect(screen.getByTestId('address')).toHaveTextContent(new RegExp(`^${page}$`));
   });
 
-  it('should render a main element', () => {
-    render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
+  it('keeps the other query params when it leaves an old panel address', () => {
+    renderHome('/?utm_source=x&view=changelog');
 
-    const main = screen.getByRole('main');
-    expect(main).toBeInTheDocument();
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/changelog\/\?utm_source=x$/);
   });
 
-  it('should have navigation links', () => {
-    render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
+  it('stays on the home page for an unknown view', () => {
+    renderHome('/?view=tools');
 
-    // Primary site nav plus the Airbnb-style category bar are both landmarks
-    const navs = screen.getAllByRole('navigation');
-    expect(navs.length).toBeGreaterThanOrEqual(2);
-    expect(
-      screen.getByRole('navigation', { name: /browse the documentation/i })
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('address')).toHaveTextContent(/^\/\?view=tools$/);
   });
 
-  it('should render the landing view without a panel placeholder', () => {
-    render(
-      <MemoryRouter>
-        <I18nProvider>
-          <HomePage />
-        </I18nProvider>
-      </MemoryRouter>
-    );
-
-    expect(screen.queryByTestId('home-panel-loading')).not.toBeInTheDocument();
-  });
-
-  // The prerender is the whole point of this page: `/` is the highest-value
-  // URL, and a Suspense boundary around the landing content
-  // pushed all of it into a `<div hidden>` that only JavaScript un-hides —
-  // React defers any boundary larger than progressiveChunkSize (12.8 KB) into a
-  // late segment, whether or not it ever suspends. `renderToString` cannot see
-  // this (it renders in one chunk); the prerender streams, so the test must too.
-  it('renders the landing view into the streamed HTML, not behind a Suspense boundary', async () => {
+  // `/` is prerendered. A Suspense boundary around the content once pushed all
+  // of it into a `<div hidden>` that only JavaScript un-hides.
+  it('prerenders the hero inline, with nothing deferred', async () => {
     const html = await renderToStream(
       <MemoryRouter>
         <I18nProvider>
           <HomePage />
         </I18nProvider>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
 
-    expect(html).toContain('id="features"');
-    expect(html).not.toContain('home-panel-loading');
+    expect(html).toContain('own app');
+    expect(html).toContain('yarn add @bloklabs/core');
     expect(html).not.toContain('<div hidden');
     expect(html).not.toContain('<template id="B:0"');
   });
-
-  it.each(['playground', 'migration', 'changelog'])(
-    'should load the %s panel lazily instead of bundling it with the landing view',
-    async (view) => {
-      render(
-        <MemoryRouter initialEntries={[`/?view=${view}`]}>
-          <I18nProvider>
-            <HomePage />
-          </I18nProvider>
-        </MemoryRouter>
-      );
-
-      expect(screen.getByTestId('home-panel-loading')).toBeInTheDocument();
-      await waitForElementToBeRemoved(
-        () => screen.queryByTestId('home-panel-loading'),
-        // Coverage transforms the editor bundle on a cold module graph.
-        { timeout: 15000 }
-      );
-    }
-  );
 });

@@ -113,7 +113,7 @@ const LOGO_PATCHES = [
 
 // The new pictures live in public/brand/. Old versions load the root's pictures under
 // the old names, so a 3.0.0 build must point at /brand/ and never overwrite the root ones.
-// Must stay in step with the current root.tsx, Features.tsx and route-metadata.ts (overlay.test.ts checks).
+// Must stay in step with the current root.tsx and route-metadata.ts (overlay.test.ts checks).
 const ROOT_ICONS = [
   "favicon.ico",
   "favicon-16x16.png",

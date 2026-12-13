@@ -1,19 +1,19 @@
 {
   "/": {
-    "hash": "36bfc4f635f961ef",
-    "date": "2026-12-05"
+    "hash": "1875a7ee6016e802",
+    "date": "2026-12-13"
   },
   "/404": {
-    "hash": "f3db65958b9202f0",
-    "date": "2026-11-25"
+    "hash": "e137913c997fc3be",
+    "date": "2026-12-13"
   },
   "/changelog": {
-    "hash": "036b5e265ee0d8a5",
-    "date": "2026-11-25"
+    "hash": "81a251fe7697bfd6",
+    "date": "2026-12-13"
   },
   "/demo": {
-    "hash": "247e37f1a7837987",
-    "date": "2026-11-25"
+    "hash": "d3cbd5316d7ce814",
+    "date": "2026-12-13"
   },
   "/docs": {
     "hash": "341d9e8fe7f1d0bd",
@@ -332,20 +332,20 @@
     "date": "2026-09-08"
   },
   "/migration": {
-    "hash": "6629b748d8c393d1",
-    "date": "2026-11-25"
+    "hash": "5836ed4b3b474f26",
+    "date": "2026-12-13"
   },
   "/migration/reference": {
-    "hash": "a853aad25d26964b",
-    "date": "2026-11-25"
+    "hash": "7b08d5fa3199c8e4",
+    "date": "2026-12-13"
   },
   "/presets": {
-    "hash": "fb2b3caa099947cd",
-    "date": "2026-11-25"
+    "hash": "7a005b5f601ba980",
+    "date": "2026-12-13"
   },
   "/server": {
-    "hash": "4bddcd3c68a0d2fd",
-    "date": "2026-12-04"
+    "hash": "b6c24980d274ccd5",
+    "date": "2026-12-13"
   },
   "/tools": {
     "hash": "2bdb6bf10b5a65b4",

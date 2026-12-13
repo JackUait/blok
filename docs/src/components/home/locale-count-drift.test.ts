@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { LANGUAGE_COUNT } from './Features';
+import { LANGUAGE_COUNT } from './blocks/cards/hello/greetings';
 
 /**
  * Every "N locales" claim on the site must be the editor's real count.
@@ -67,7 +67,7 @@ describe('locale count', () => {
     expect(stale, `stale locale counts: ${stale.join(' | ')}`).toEqual([]);
   });
 
-  it('rolls a greeting through every locale the editor ships', () => {
+  it('writes a greeting for every locale the editor ships', () => {
     expect(LANGUAGE_COUNT).toBe(shippedLocales);
   });
 });

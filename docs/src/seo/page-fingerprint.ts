@@ -18,7 +18,8 @@ import { getRouteMetadata } from './route-metadata';
  * changes no page's content.
  */
 export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }> = {
-  '/': { files: ['docs/src/pages/HomePage.tsx', 'docs/src/components/home'], catalog: ['home'] },
+  // The mascot and the logo letters are drawn by the home page's cards.
+  '/': { files: ['docs/src/pages/HomePage.tsx', 'docs/src/components/home', 'docs/src/brand'], catalog: ['home'] },
   '/demo': {
     files: ['docs/src/pages/DemoPage.tsx', 'docs/src/components/demo'],
     // The "next steps" cards borrow these docs link labels.

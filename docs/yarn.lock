@@ -1885,6 +1885,7 @@ __metadata:
     jpeg-js: "npm:^0.4.4"
     jsdom: "npm:^31.0.1"
     lucide-react: "npm:^1.84.0"
+    matter-js: "npm:0.19.0"
     pngjs: "npm:^7.0.0"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
@@ -1893,6 +1894,7 @@ __metadata:
     simple-icons: "npm:^16.39.0"
     tailwind-merge: "npm:^3.7.1"
     tailwindcss: "npm:^4.3.5"
+    three: "npm:0.160.0"
     tw-animate-css: "npm:^1.4.0"
     typescript: "npm:6.0.3"
     vite: "npm:^8.4.0"
@@ -2625,6 +2627,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"matter-js@npm:0.19.0":
+  version: 0.19.0
+  resolution: "matter-js@npm:0.19.0"
+  checksum: 10c0/8b35d7838a608b02005016862eeb78f061fce5a4c156d1801e9d52c4b6e2a1c328b09c3a6e74fb3df5d13be08940083e5c3e519a4258e0aeb30079231994bb55
+  languageName: node
+  linkType: hard
+
 "mdast-util-to-hast@npm:^13.0.0":
   version: 13.2.1
   resolution: "mdast-util-to-hast@npm:13.2.1"
@@ -3266,6 +3275,13 @@ __metadata:
     minizlib: "npm:^3.1.0"
     yallist: "npm:^5.0.0"
   checksum: 10c0/6e9b955e6af05fdabf0400cd166f45795c7595657906a9afb1a86fe94a491936e1a7c1d068ec9ab8145db0fea66f0294db0a23f2e0183124d110df450f154275
+  languageName: node
+  linkType: hard
+
+"three@npm:0.160.0":
+  version: 0.160.0
+  resolution: "three@npm:0.160.0"
+  checksum: 10c0/d78e9605de6f8072e7fbebe36db7741c13f2ae89be15b4421d2fc7d549e216f53cb3e136d98e9424648f19a42345f47f8186478e038f0046655475166c156b0b
   languageName: node
   linkType: hard
 

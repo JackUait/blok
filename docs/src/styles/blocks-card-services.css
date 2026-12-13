@@ -1,0 +1,137 @@
+/* The "Services" card of the home page slider: a wall of the services Blok
+   embeds from a pasted link, a row of kinds, and the sheet a service opens into. */
+
+/* The slider's card frame. :where() keeps these at zero weight, so the frame's
+   own rules for the same classes always win. */
+:where(.nc) { position: relative; color: var(--dark); padding: 30px 32px; display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+  --num: 120px; --cap: 21px; --app: 26px; --app-gap: 5px; }
+:where(.nc.slide) { flex: none; width: 988px; height: 540px; --num: 210px; --cap: 27px; --app: 40px; --app-gap: 8px;
+  display: grid; grid-template-columns: 330px 1fr; column-gap: 44px; padding: 38px 44px; border-radius: var(--r, 28px); }
+:where(.nc-head) b { display: block; font: 500 var(--num)/.9 var(--disp); letter-spacing: -.06em; margin-left: -.06em; }
+:where(.nc-head) h3 { font-family: var(--disp); font-weight: 500; letter-spacing: -.03em; margin: 0; font-size: var(--cap); margin-top: 14px; line-height: 1.25; }
+:where(.nc-body) { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; margin-top: 20px; }
+:where(.nc.slide) :where(.nc-body) { margin-top: 0; }
+:where(.ec) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* A service as an app icon: its mark on a tile of its color. */
+.ec .app { width: var(--app); height: var(--app); border-radius: 23%; overflow: hidden; display: grid; place-items: center; background: #fff; }
+.ec .app svg { width: 58%; height: 58%; }
+.ec .app img { width: 100%; height: 100%; max-width: none; object-fit: cover; display: block; }
+.ec .app img.pad { width: 72%; height: 72%; object-fit: contain; }
+/* A service whose mark is not shown: the first letter of its name. */
+.ec .app svg.ec-letter text { font: 500 20px var(--disp); fill: #1f1f1d; }
+
+.nc.slide.ec-kind { --num: 132px; }
+.ec .nc-head { display: flex; flex-direction: column; min-height: 0; }
+/* The caption sits right under the number's line, as measured in the lab. */
+.ec .nc-head h3 { margin-top: 0; }
+.ec .nc-body { justify-content: flex-start; }
+
+/* The big number swaps to the count of the chosen kind, inside its own line. */
+.ec-top { display: flex; align-items: baseline; }
+.ec-num { position: relative; flex: none; white-space: nowrap; overflow: clip; overflow-clip-margin: .05em; transition: width .42s cubic-bezier(.22,1,.36,1); }
+.ec-strut { display: inline-block; width: 0; visibility: hidden; }
+.ec-n { position: absolute; left: 0; top: 0; color: var(--dark) !important; }
+/* Until the script has measured the number, it takes its own room. */
+.ec-num:not(.wired) .ec-n { position: static; }
+.ec-kw { margin-left: 14px; font: 500 34px/1 var(--disp); letter-spacing: -.03em; color: var(--dark) !important; white-space: nowrap; transition: opacity .25s, transform .45s cubic-bezier(.22,1,.36,1); }
+.ec-kw.out { opacity: 0; transform: translateX(-10px); transition: opacity .1s; }
+
+.ec-kinds { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+.ec-kinds button { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 11px; background: #fff; color: #1f1f1d; font: 500 14px var(--text); white-space: nowrap; transition: transform .12s cubic-bezier(.22,1,.36,1); }
+.ec-kinds button i { font-style: normal; color: #6b6a65; font-variant-numeric: tabular-nums; }
+.ec-kinds button:active { transform: translateY(1.5px); }
+.ec-kinds button[aria-pressed="true"] { background: var(--dark); color: #fff; }
+.ec-kinds button[aria-pressed="true"] i { color: #c9c8c3; }
+.ec-kinds button:focus-visible { outline: 2px solid #2f7de1; outline-offset: 2px; }
+.ec-kind .ec-kinds { gap: 5px; margin-top: 16px; }
+.ec-kind .ec-kinds button { height: 30px; padding: 0 10px 0 7px; gap: 6px; border-radius: 10px; font-size: 13.5px; }
+.ec-kind .ec-kinds button[data-k=""] { padding-left: 10px; }
+.ec-kinds .ec-ki { display: contents; }
+.ec-kinds button svg { flex: none; width: 20px; height: 20px; }
+.ec-kinds button i { margin-left: -1px; }
+
+/* The icons are placed by the script, so they can slide and grow when the kind changes. */
+.ec-wall { position: relative; flex: 1; min-height: 0; }
+.ec-t { position: absolute; left: 0; top: 0; width: var(--s, 40px); transform: translate(var(--x, 0px), var(--y, 0px)); transition: transform .5s cubic-bezier(.22,1,.36,1), width .5s cubic-bezier(.22,1,.36,1), opacity .2s; }
+.ec-wall.still .ec-t { transition: none; }
+.ec-t.off { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .16s, visibility 0s .16s; }
+.ec-t .app { width: 100%; height: auto; aspect-ratio: 1; transition: transform .16s cubic-bezier(.22,1,.36,1); }
+@media (hover: hover) { .ec-t:hover .app { transform: translateY(-1.5px); } }
+.ec-t:active .app { transform: translateY(1.5px); }
+.ec-t:focus-visible { outline: none; }
+.ec-t:focus-visible .app { outline: 2px solid #2f7de1; outline-offset: 2px; }
+.ec-l { display: block; height: var(--lh, 26px); padding-top: calc(var(--lh, 26px) * .23); font: 500 var(--lf, 13px)/1.54 var(--text); color: var(--dark) !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; opacity: 0; transition: opacity .2s; }
+.ec-wall:not(.named) .ec-l { display: none; }
+.ec-wall.named .ec-l { opacity: 1; }
+/* Each icon keeps its own layer: a flight, or an icon hiding, never makes the card repaint its drawings. */
+.ec-kind .ec-t { transform-origin: 0 0; will-change: transform, opacity; }
+.ec-kind .ec-t.off .app { transform: scale(.5); }
+.ec-kind .ec-t .app { transition: transform .26s cubic-bezier(.22,1,.36,1); }
+/* Nothing eases while a new layout is set. */
+.ec-t.jump, .ec-t.jump .app { transition: none !important; }
+/* An icon on its way out carries no name. */
+.ec-t[data-leaving] .ec-l { display: none !important; }
+.ec-t.gone .app { visibility: hidden; }
+
+.ec-say { flex: none; display: flex; align-items: center; gap: 12px; height: 40px; min-width: 0; }
+.ec-idle { font-size: 14px; line-height: 1.45; color: var(--dark) !important; }
+.ec-name { font: 500 15px var(--text); color: var(--dark) !important; }
+
+/* The sheet: the color of a pressed service pours over the card. */
+.es { position: absolute; inset: 12px; z-index: 3; border-radius: 16px; overflow: hidden; visibility: hidden; color: #1f1f1d; --es-plate: #f1f0ec; --es-2: #6b6a65; --es-line: #e6e5e1; }
+.es.on { visibility: visible; }
+.es :is(.es-x, .es-nav button) { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: inherit; background: var(--es-plate); }
+.es :is(.es-x, .es-nav button):active { transform: translateY(1px); }
+.es :is(.es-x, .es-nav button):focus-visible { outline: 2px solid #2f7de1; outline-offset: 2px; }
+.es :is(.es-x, .es-nav button) svg { width: 20px; height: 20px; }
+.es-x { position: absolute; top: 14px; right: 14px; z-index: 2; }
+.es-nav { display: flex; align-items: center; gap: 6px; }
+.es-nav i { font-style: normal; font-size: 13.5px; margin-left: 8px; font-variant-numeric: tabular-nums; }
+.es code { font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; background: none; padding: 0; color: inherit; }
+.es-k { display: flex; align-items: center; gap: 7px; font: 500 15px var(--text); }
+.es-k svg { flex: none; width: 20px; height: 20px; }
+.es-g .app { width: 100%; height: auto; aspect-ratio: 1; }
+.es-flood { --ink: #fff; color: var(--ink); --es-plate: color-mix(in srgb, var(--ink) 16%, transparent); }
+.es-bg, .es-bg i { position: absolute; inset: 0; }
+.es-in { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0,1fr) 300px; column-gap: 36px; padding: 30px 44px 30px 34px; }
+.es-l { display: flex; flex-direction: column; min-width: 0; opacity: 0; transition: opacity .12s; }
+.es-flood.on .es-l { opacity: 1; transition: opacity .3s .22s; }
+.es-flood.sw .es-l { opacity: 0; transition: opacity .1s; }
+.es-flood .es-x { transition: opacity .2s .25s; }
+.es-flood:not(.on) .es-x, .es-flood.sw .es-x { opacity: 0; transition: opacity .08s; }
+.es-flood .es-nm { display: block; margin-top: auto; font: 500 104px/1 var(--disp); letter-spacing: -.05em; white-space: nowrap; padding-bottom: .06em; }
+.es-facts { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: baseline; gap: 6px 14px; margin-top: 20px; }
+.es-facts small { font: 500 13px/1.45 var(--text); }
+.es-flood .es-nav { margin-top: 24px; }
+.es-flood .es-g { align-self: center; width: 300px; transform-origin: 0 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ec-t, .ec-t .app, .ec-l, .ec-num, .ec-kw, .ec-kinds button { transition: none; }
+  .es, .es * { transition: none !important; }
+}
+
+/* Below the lab's width the card stacks: the number and the kinds on top, the wall under them. */
+@media (max-width: 1099px) {
+  .nc.slide.ec { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); row-gap: 18px; }
+  .nc.slide.ec-kind { --num: 84px; --cap: 20px; }
+  .ec-kw { font-size: 26px; }
+  .ec-kind .ec-kinds { margin-top: 12px; }
+  .ec .nc-body { min-height: 180px; }
+  .es-in { grid-template-columns: minmax(0, 1fr) clamp(96px, 26%, 200px); column-gap: 20px; padding: 24px 28px 24px 24px; }
+  .es-flood .es-g { width: 100%; }
+  .es-flood .es-nm { font-size: 64px; }
+}
+@media (max-width: 640px) {
+  .nc.slide.ec { padding: 24px 20px; }
+  .nc.slide.ec-kind { --num: 64px; --cap: 17px; }
+  .ec-kw { font-size: 20px; margin-left: 10px; }
+  /* One line of kinds that scrolls sideways, so the wall keeps its height. */
+  .ec-kind .ec-kinds { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; margin-inline: -20px; padding: 2px 20px; }
+  .ec-kind .ec-kinds button { flex: none; height: 28px; font-size: 12.5px; }
+  .es-in { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .es-flood .es-g { position: absolute; left: 20px; top: 20px; width: 72px; }
+  .es-flood .es-nm { font-size: 44px; }
+  .es-facts { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .es-facts code { margin-bottom: 6px; }
+}

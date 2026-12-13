@@ -129,7 +129,6 @@ describe('the pictures older docs load from the site root', () => {
     const hrefs = [...root.matchAll(/href: '(\/[^']+\.(?:png|ico|svg|webmanifest))'/g)].map((match) => match[1]);
     expect(hrefs.length).toBeGreaterThan(5);
     for (const href of hrefs) expect(href).toMatch(/^\/brand\//);
-    expect(readFileSync(join(repoRoot, 'docs', 'src', 'components', 'home', 'Features.tsx'), 'utf8')).toContain('src="/brand/blok.png"');
     expect(readFileSync(join(repoRoot, 'docs', 'src', 'seo', 'route-metadata.ts'), 'utf8')).toContain('/brand/og.png');
     const manifest = JSON.parse(readFileSync(join(repoRoot, 'docs', 'public', 'brand', 'site.webmanifest'), 'utf8')) as { icons: Array<{ src: string }> };
     for (const icon of manifest.icons) expect(icon.src).toMatch(/^\/brand\//);

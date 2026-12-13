@@ -52,7 +52,7 @@ const HOME: Copy = {
   title: 'Blok — Headless Block-Based Rich Text Editor',
   description:
     'Blok is a headless block-based rich text editor for React, Vue, and Angular that stores content as typed JSON instead of HTML.',
-  h1: 'Build beautiful block-based editors',
+  h1: 'Editor people know from Notion, inside your own app',
 };
 
 const STATIC_COPY: Record<string, Copy> = {

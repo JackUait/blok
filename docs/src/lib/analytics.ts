@@ -111,7 +111,6 @@ export const ANALYTICS_EVENTS = {
 
   // Home page engagement — neither of these changes the route, so no page view
   // would otherwise record them.
-  featureModalOpen: "feature_modal_open",
   frameworkCardExpand: "framework_card_expand",
 
   // Demo playground

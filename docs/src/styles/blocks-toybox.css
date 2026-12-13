@@ -1,0 +1,10 @@
+/* The toy box: a dark tile that a WebGL canvas fills. It stays dark in both themes. */
+.t-blok { flex: 1; min-height: 300px; background: var(--dark); display: grid; place-items: center; }
+/* touch-action: a finger on the box grabs a block instead of scrolling the page. */
+.t-box { min-height: 440px; display: block; touch-action: none; }
+.t-box:active { transform: none; }
+.box3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+/* On a touch screen a swipe up or down over the box still scrolls the page; a block is thrown sideways. */
+@media (pointer: coarse) { .t-box, .box3d { touch-action: pan-y; } }
+/* A narrow box holds fewer blocks per row: at 440px tall the pile reaches the top and blocks are left outside. */
+@media (max-width: 640px) { .t-box { min-height: 560px; } }

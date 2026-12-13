@@ -12,21 +12,25 @@
   --line: var(--border);
   --canvas: var(--background);
   --r: var(--tile-radius);
-  --disp: var(--font-display);
-  --text: var(--font-sans);
-  --mono: var(--font-mono);
+  /* Written out: the @theme inline font tokens in index.css are not real variables. */
+  --disp: "Comfortaa", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --text: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
   /* The ink of a colored or dark block. It does not flip with the theme. */
   --dark: #1f1f1d;
 }
 
-/* The page column: 1100px of blocks inside 40px gutters. */
+/* The page column: 1100px of blocks inside 40px gutters.
+   The resets below sit in :where() so any class rule beats them. */
 .s-wrap { max-width: 1180px; margin: 0 auto; padding: 0 40px; position: relative; }
+@media (max-width: 900px) { .s-wrap { padding: 0 20px; } }
+@media (max-width: 520px) { .s-wrap { padding: 0 12px; } }
 
 .bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 16px; padding: 16px 0; font: 16px/1.6 var(--text); color: var(--ink); }
-.bento :is(h1, h2, h3) { font-family: var(--disp); font-weight: 500; letter-spacing: -.03em; margin: 0; }
-.bento p { margin: 0; }
-.bento a { color: inherit; text-decoration: none; }
-.bento button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+:where(.bento) :is(h1, h2, h3) { font-family: var(--disp); font-weight: 500; letter-spacing: -.03em; margin: 0; }
+:where(.bento) p { margin: 0; }
+:where(.bento a) { color: inherit; text-decoration: none; }
+:where(.bento button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 
 .tile { border-radius: var(--r); background: var(--paper); overflow: hidden; position: relative; }
 

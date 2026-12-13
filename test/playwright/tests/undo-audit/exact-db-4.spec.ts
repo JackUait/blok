@@ -6,7 +6,7 @@ import { expect, test } from '../helpers/shared-page';
 import { expectExactUndoE2E, mountExact, pause, REDO, snapshotExact, UNDO, type ExactSnapshot } from '../helpers/undo-exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
-const OPEN_DEFECTS = new Set([
+const OPEN_DEFECTS = new Set<string>([
   "DB-101 drag a table row above another, strict (top)",
   "DB-102 drag a grouped table row into another group, strict (top)",
   "DB-105 sorted table drag with Remove sorting, strict (top)",

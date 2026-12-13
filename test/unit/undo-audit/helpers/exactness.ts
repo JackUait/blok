@@ -79,7 +79,7 @@ export interface ExactEditor {
     getById: (id: string) => unknown;
   } & Record<string, unknown>;
   module: {
-    blockManager: { blocks: Block[]; getBlockById: (id: string) => Block | undefined };
+    blockManager: { blocks: Block[]; getBlockById: (id: string) => Block | undefined; currentBlock?: Block };
     yjsManager: {
       stopCapturing: () => void;
       toJSON: () => OutputBlockData[];
@@ -307,7 +307,7 @@ const expectSame = (actual: Snapshot, expected: Snapshot, when: string, options:
  */
 export const expectExactUndo = async (
   booted: Booted,
-  action: () => void | Promise<void>,
+  action: () => unknown,
   options: ExactOptions = {}
 ): Promise<{ before: Snapshot; after: Snapshot }> => {
   const { editor, root } = booted;

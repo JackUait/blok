@@ -6,7 +6,7 @@ import { addColumnToList, wrapBlocksInColumns, wrapInNewColumnList } from '../..
 import { bootExact, expectExactUndo, holderOf, P, settle, snapshot, type Booted } from './helpers/exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
-const OPEN_DEFECTS = new Set([
+const OPEN_DEFECTS = new Set<string>([
   "CONT-72 Add tab button adds a tab [callout]",
   "CONT-72 Add tab button adds a tab [column]",
   "CONT-72 Add tab button adds a tab [toggle]",

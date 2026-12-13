@@ -6,7 +6,7 @@ import type { OutputBlockData } from '../../../types';
 import { ALL_TOOLS, bootExact, expectExactUndo, holderOf, P, settle, snapshot, type Booted, type Snapshot } from './helpers/exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
-const OPEN_DEFECTS = new Set([
+const OPEN_DEFECTS = new Set<string>([
   "DB-97 delete one row from the row menu (top)",
   "DB-97 delete the open row from its page ⋯ menu (database-row-page)",
   "DB-98 delete a parent row with a sub-item and a two-way relation (top)",

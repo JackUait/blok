@@ -7,7 +7,7 @@ import { openFixtureToggles } from '../helpers/toggle-open';
 import { expectExactUndoE2E, pause, snapshotExact, UNDO, type ExactSnapshot } from '../helpers/undo-exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
-const OPEN_DEFECTS = new Set([
+const OPEN_DEFECTS = new Set<string>([
   "MEDIA-54 paste a YouTube link into an empty paragraph, pick Embed [top]",
   "MEDIA-54 paste link into an empty paragraph, pick Bookmark: one undo brings the link back [column]",
   "MEDIA-54 paste link into an empty paragraph, pick Bookmark: one undo brings the link back [toggle]",

@@ -4,7 +4,7 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, test } from '../helpers/shared-page';
 import { expectExactUndoE2E, mountExact } from '../helpers/undo-exactness';
 
-const P = (id: string, text: string, parent?: string): Record<string, unknown> & { id: string } =>
+const P = (id: string, text: string, parent?: string): { id: string; type: string; data: Record<string, unknown>; parent?: string } =>
   ({ id, type: 'paragraph', data: { text }, ...(parent === undefined ? {} : { parent }) });
 
 const HANDLE = '[data-blok-interface=blok] [data-blok-testid="settings-toggler"]';

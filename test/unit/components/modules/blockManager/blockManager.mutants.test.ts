@@ -2028,7 +2028,7 @@ describe('BlockManager.indentation, history replay, teardown and binding', () =>
     harness.blockManager.reparentFromHistoryReplay(block, null);
 
     expect(harness.hierarchy.reindentSubtree).toHaveBeenCalledWith(block);
-    expect(vi.mocked(harness.hierarchy.reindentSubtree).mock.invocationCallOrder[0])
+    expect((harness.hierarchy.reindentSubtree as Mock).mock.invocationCallOrder[0])
       .toBeGreaterThan(vi.mocked(block.call).mock.invocationCallOrder[0]);
   });
 

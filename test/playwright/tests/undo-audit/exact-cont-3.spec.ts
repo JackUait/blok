@@ -6,7 +6,7 @@ import { expect, test } from '../helpers/shared-page';
 import { expectExactUndoE2E, mountExact, pause, snapshotExact } from '../helpers/undo-exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
-const OPEN_DEFECTS = new Set([
+const OPEN_DEFECTS = new Set<string>([
   "CONT-72 Add tab button adds a tab (Chromium) [callout]",
   "CONT-72 Add tab button adds a tab (Chromium) [column]",
   "CONT-72 Add tab button adds a tab (Chromium) [toggle]",
@@ -21,7 +21,7 @@ test.beforeEach(({}, testInfo) => {
  * layout or pointers, and the Chromium repros of the jsdom reds.
  */
 
-type Block = Record<string, unknown> & { id: string; parent?: string };
+type Block = { id: string; type: string; data: Record<string, unknown>; parent?: string; content?: string[] };
 type Saved = Array<{ id: string; type: string; parent?: string; content?: string[]; data: Record<string, unknown> }>;
 
 const P = (id: string, text: string, parent?: string): Block =>

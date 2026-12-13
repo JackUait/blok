@@ -6,7 +6,7 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
 import { expectExactUndoE2E, pause, snapshotExact } from '../helpers/undo-exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
-const OPEN_DEFECTS = new Set([
+const OPEN_DEFECTS = new Set<string>([
 ]);
 /**
  * Area DB, part 5, real gestures: timeline and calendar drags, the row page

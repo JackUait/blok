@@ -618,4 +618,29 @@ test.describe('MEDIA part 3: image failures', () => {
     await expect(page.locator('[data-blok-id="img"] img')).toBeVisible();
     await expect.poll(async () => JSON.stringify(await page.evaluate(() => window.blokInstance?.save()))).toContain(IMAGE_URL);
   });
+
+  for (const key of ['Backspace', 'Delete']) {
+    test(`MEDIA-87 delete a selected image showing a failed upload with ${key} (top)`, async ({ page }) => {
+      await mountWith(page, [P('keep', 'keep'), { id: 'img', type: 'image', data: { url: '' } }, OUT], 'fail-then-ok');
+      const image = page.locator('[data-blok-id="img"]');
+
+      await image.getByTestId('file-input').setInputFiles(PHOTO);
+      await expect(image.locator('[data-role="error-state"]')).toBeVisible();
+      await pause(page);
+
+      await expectExactUndoE2E(page, async () => {
+        await image.hover();
+        await page.locator('[data-blok-interface=blok] [data-blok-testid="settings-toggler"]').click();
+        // Escape closes the menu and leaves the block selected.
+        await page.keyboard.press('Escape');
+        await expect(image).toHaveAttribute('data-blok-selected', 'true');
+        await page.keyboard.press(key);
+        await expect(image).toHaveCount(0);
+      }, { via: 'api' });
+
+      await expect(image.locator('[data-role="error-state"]')).toContainText('photo.jpg');
+      await image.locator('[data-action="retry"]').click();
+      await expect(page.locator('[data-blok-id="img"] img')).toBeVisible();
+    });
+  }
 });

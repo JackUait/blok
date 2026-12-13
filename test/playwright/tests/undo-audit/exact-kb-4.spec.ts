@@ -249,13 +249,13 @@ test.describe('undo exactness, KB part 4 (Chromium)', () => {
     });
   }
 
-  // "/" after a non-letter opens the "/" menu (blockEvents slashPressed): typing, "/", "/x.io)", the link.
+  // "/" after a non-letter opens the "/" menu, and later slashes join its search: typing, "//x.io)", the link.
   test('KB-103 typing [a](https://x.io) makes a link (top)', async ({ page }) => {
     await mountExact(page, CONTAINERS.top([P('c1', ''), P('c2', 'two')]));
     await caretIn(page, 'c1');
     const { after } = await expectExactUndoE2E(page, async () => {
       await page.keyboard.type('see [a](https://x.io)');
-    }, { steps: 4 });
+    }, { steps: 3 });
 
     expect(savedText(after)).toContain('"href":"https://x.io"');
   });

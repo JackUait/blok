@@ -181,11 +181,13 @@ for (const view of VIEWS) {
   });
 }
 
-test('an empty list view puts its New page row 19.84px under the title and 24.24px over the next paragraph', async ({ page }) => {
+// Measured with the list loaded: an earlier 19.84 / 24.24 was read off Notion's loading placeholder.
+// Notion's paragraph text box was 18px there (3px leading), so 21.5 to D1's text is 18.5 to its line.
+test('an empty list view puts its New page row 17.11px under the title and 21.5px over the next paragraph', async ({ page }) => {
   const gaps = await measure(page, 'list');
 
-  expect(gaps.rowAbove).toBeCloseTo(19.84, 1);
-  expect(gaps.rowBelow).toBeCloseTo(24.24 - PARAGRAPH_LEADING, 1);
+  expect(gaps.rowAbove).toBeCloseTo(17.11, 1);
+  expect(gaps.rowBelow).toBeCloseTo(21.5 - 3, 1);
 });
 
 test('a board view\'s columns end 26.5px over the next paragraph', async ({ page }) => {

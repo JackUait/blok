@@ -1492,6 +1492,10 @@
   --blok-gap-file-caption-below: 6.45px;
   --blok-gap-card-above: 8px;
   --blok-gap-card-below: 8px;
+  --blok-gap-database-above: 5.9px;
+  --blok-gap-database-list-top: 17.11px;
+  --blok-gap-database-list-below: 10.5px;
+  --blok-gap-database-board-below: 16px;
   --blok-gap-bookmark-above: 8px;
   --blok-gap-bookmark-below: 8px;
   --blok-gap-contents-above: 14.5px;
@@ -1579,7 +1583,7 @@
   --_blok-gap-bottom: var(--blok-gap-card-below);
 }
 [data-blok-component="database"] {
-  --_blok-gap-top: calc(var(--blok-gap-card-above) - 3.806px);
+  --_blok-gap-top: calc(var(--blok-gap-database-above) - 5.406px);
 }
 [data-blok-component="bookmark"] {
   --_blok-gap-top: var(--blok-gap-bookmark-above);

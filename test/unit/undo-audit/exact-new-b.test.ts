@@ -60,7 +60,9 @@ const placeCaret = (b: Booted, id: string, selector: string, atEnd: boolean): HT
   if (block === undefined || el === null) {
     throw new Error(`no editable in ${id}`);
   }
-  b.editor.module.blockManager.currentBlock = block;
+  const { blockManager } = b.editor.module;
+
+  blockManager.currentBlock = block;
   el.focus();
   const range = document.createRange();
 

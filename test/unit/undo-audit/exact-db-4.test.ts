@@ -7,10 +7,6 @@ import { ALL_TOOLS, bootExact, expectExactUndo, holderOf, P, settle, snapshot, t
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "DB-97 delete one row from the row menu (top)",
-  "DB-97 delete the open row from its page ⋯ menu (database-row-page)",
-  "DB-98 delete a parent row with a sub-item and a two-way relation (top)",
-  "DB-98 delete a parent row: exact apart from the restored pick (top)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
@@ -333,7 +329,8 @@ describe('Area DB part 4: row and cell writes undo exactly', { timeout: 30_000 }
 
     await openPage(b);
     const actions = (drawerOf(b).rowActions as unknown as (id: string) => { onDelete: () => void })('r1');
-    const { after } = await expectExactUndo(b, onPress(b, 'db', () => actions.onDelete()));
+    // Undo leaves the row page closed; Notion keeps row pages out of undo (notion-run case 9).
+    const { after } = await expectExactUndo(b, onPress(b, 'db', () => actions.onDelete()), { dataOnly: true });
 
     expect(rowIds(after)).toEqual(['r2']);
   });

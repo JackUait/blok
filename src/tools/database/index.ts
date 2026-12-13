@@ -3704,8 +3704,10 @@ export class DatabaseTool implements BlockTool {
       detail.detail?.origin !== 'local' || detail.detail.replaySource !== undefined ||
       target?.name !== 'database-row' || target.parentId !== this.dataId
     ) return;
-    const recorded = this.currentPick();
+    this.noteStepPick(this.currentPick());
+  };
 
+  private noteStepPick(recorded: string[]): void {
     // Later: the write lands in the history after this event, and one look covers a burst.
     this.stepPickTimer = setTimeout(() => {
       this.stepPickTimer = null;
@@ -3713,7 +3715,7 @@ export class DatabaseTool implements BlockTool {
 
       if (!this.destroyed && step !== undefined && !this.stepPicks.has(step)) this.stepPicks.set(step, { recorded });
     }, 0);
-  };
+  }
 
   /** The picked rows of the shown view: a table's row selection (not its cells), or the other views' picks. */
   private currentPick(): string[] {
@@ -3770,7 +3772,10 @@ export class DatabaseTool implements BlockTool {
     const restored = live(pick.restored);
 
     if (restored.length > 0) {
-      this.landPick(restored, true);
+      // Notion (notion-run case 10): undo brings back the pick held at the gesture, not every restored row.
+      const held = pick.step === undefined ? undefined : this.stepPicks.get(pick.step)?.recorded;
+
+      this.landPick(held === undefined ? restored : live(held), true);
 
       return;
     }
@@ -9331,6 +9336,8 @@ export class DatabaseTool implements BlockTool {
 
   private deleteTableRows(rowIds: string[]): void {
     if (this.readOnly) return;
+    // Read before the delete prunes the pick.
+    if (this.stepPickTimer === null) this.noteStepPick(this.currentPick());
     for (const rowId of rowIds) {
       if (this.cardDrawer?.openRowId === rowId) {
         this.cardDrawer.close();

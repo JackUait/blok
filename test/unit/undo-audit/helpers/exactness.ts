@@ -290,6 +290,11 @@ export interface ExactOptions {
    * always compared in full; use it only for a field the saver never reads.
    */
   modelView?: (model: Snapshot['model']) => unknown;
+  /**
+   * Skip the DOM layer, for a gesture that opens or closes a row page. Notion keeps
+   * view state out of undo (undo-exact-kit/notion-run/results.md case 9).
+   */
+  dataOnly?: boolean;
 }
 
 const expectSame = (actual: Snapshot, expected: Snapshot, when: string, options: ExactOptions = {}): void => {
@@ -297,7 +302,9 @@ const expectSame = (actual: Snapshot, expected: Snapshot, when: string, options:
 
   expect(actual.saved, `${when}: saved`).toEqual(expected.saved);
   expect(view(actual.model), `${when}: model`).toEqual(view(expected.model));
-  expect(actual.dom, `${when}: dom`).toEqual(expected.dom);
+  if (options.dataOnly !== true) {
+    expect(actual.dom, `${when}: dom`).toEqual(expected.dom);
+  }
 };
 
 /**

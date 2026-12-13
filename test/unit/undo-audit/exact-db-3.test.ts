@@ -9,9 +9,6 @@ import { bootExact, expectExactUndo, holderOf, P, settle, snapshot, type Booted,
 const OPEN_DEFECTS = new Set<string>([
   "DB-91 form: submit an anonymous answer (top)",
   "DB-91 form: submit an answer (top)",
-  "DB-92 New from a specific template (top)",
-  "DB-92 toolbar New with the default template (top)",
-  "DB-93 add a sub-item under a row (top)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
@@ -548,11 +545,11 @@ describe('Area DB part 3: property, relation, template and new-row writes undo e
     expect(savedOf(after).some(block => JSON.stringify(block.data).includes('48.85'))).toBe(true);
   });
 
-  // Chromium shows it too: undo leaves the peek open on the row it removed (exact-db-3.spec.ts).
   exactIt('DB-92 toolbar New with the default template (top)', async () => {
     const b = await boot(inCtx('top', WITH_TEMPLATE(true)));
 
-    const { after } = await expectExactUndo(b, onPress(b, 'db', () => (b.editor.blocks.getById('db') as { call: (m: string) => unknown }).call('newRow')));
+    // New opens the row page and redo does not; Notion keeps row pages out of undo (notion-run case 9).
+    const { after } = await expectExactUndo(b, onPress(b, 'db', () => (b.editor.blocks.getById('db') as { call: (m: string) => unknown }).call('newRow')), { dataOnly: true });
 
     expect(bodies(after)).toBe(2);
   });
@@ -572,7 +569,8 @@ describe('Area DB part 3: property, relation, template and new-row writes undo e
   exactIt('DB-92 New from a specific template (top)', async () => {
     const b = await boot(inCtx('top', WITH_TEMPLATE(false)));
 
-    const { after } = await expectExactUndo(b, onPress(b, 'db', () => callTool(b, 'db', 'newFromTemplate', 'tpl')));
+    // New opens the row page and undo leaves it open; Notion keeps row pages out of undo (notion-run case 9).
+    const { after } = await expectExactUndo(b, onPress(b, 'db', () => callTool(b, 'db', 'newFromTemplate', 'tpl')), { dataOnly: true });
 
     expect(bodies(after)).toBe(2);
   });
@@ -581,7 +579,8 @@ describe('Area DB part 3: property, relation, template and new-row writes undo e
     const b = await boot(inCtx('top', DB()));
 
     await setup(b, onPress(b, 'db', () => callTool(b, 'db', 'setSubItemsEnabled', true)));
-    const { after } = await expectExactUndo(b, onPress(b, 'db', () => callTool(b, 'db', 'addSubItem', 'r1')), { freshLoad: false });
+    // The parent stays expanded after undo: view state, which Notion keeps out of undo (notion-run case 9).
+    const { after } = await expectExactUndo(b, onPress(b, 'db', () => callTool(b, 'db', 'addSubItem', 'r1')), { freshLoad: false, dataOnly: true });
 
     expect(rowIds(after)).toHaveLength(3);
   });

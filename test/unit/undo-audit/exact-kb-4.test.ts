@@ -6,7 +6,6 @@ import { bootExact, expectExactUndo, holderOf, P, settle, snapshot, type Booted 
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "KB-87 Cmd+D on a selected database copies it titled \" (1)\" (top)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);

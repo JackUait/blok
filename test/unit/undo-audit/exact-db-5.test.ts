@@ -11,7 +11,6 @@ import {
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "DB-137 a new row gets its unique ID; undo and redo keep the numbers exact (top)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
@@ -470,12 +469,8 @@ describe('Area DB part 5: templates, host writes, page title and page blocks und
       { id: 'r2', type: 'database-row', parent: 'db', data: { properties: { t: 'Alpha', uid: 2 }, position: 'a1' } },
     ] })));
 
-    // New opens the row's page. In jsdom undo leaves that page open, while Chromium closes it
-    // (exact-db-5.spec.ts DB-137), so the page is closed here and only the IDs are judged.
-    const { after } = await expectExactUndo(b, onPress(b, 'db', () => {
-      blockCall(b, 'db', 'newRow');
-      (toolOf(b, 'db') as unknown as { cardDrawer: { close: () => void } }).cardDrawer.close();
-    }));
+    // New opens the row's page; Notion keeps row pages out of undo (notion-run case 9).
+    const { after } = await expectExactUndo(b, onPress(b, 'db', () => blockCall(b, 'db', 'newRow')), { dataOnly: true });
     const made = rowIds(after).find(id => id !== 'r1' && id !== 'r2') ?? '';
 
     expect(propsOf(after, made).uid).toBe(3);

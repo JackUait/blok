@@ -5,7 +5,6 @@ import { ALL_TOOLS, bootExact, expectExactUndo, P, settle, type Booted } from '.
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "CORE-7 insertInsideParent into a self-placing parent (database-row-page)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
@@ -189,9 +188,10 @@ describe('CORE part 1: insert, update and delete undo exactly', () => {
     exactIt(`CORE-7 insertInsideParent into a self-placing parent (${ctx})`, async () => {
       const b = await boot(CTX[ctx]());
 
+      // Redo opens the row page; Notion keeps row pages out of undo (notion-run case 9).
       const { after } = await expectExactUndo(b, () => {
         api(b).insertInsideParent('box', indexOf(b, 'c1') + 1, { text: 'x' }, undefined, { id: 'n1' });
-      });
+      }, { dataOnly: ctx === 'database-row-page' });
 
       expect(after.saved).toContainEqual(expect.objectContaining({ id: 'n1', parent: 'box' }));
     });

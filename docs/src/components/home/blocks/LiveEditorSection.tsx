@@ -21,8 +21,32 @@ interface LiveModule {
   allTools: Record<string, unknown>;
 }
 
-/** The block tools of the live editor. The inline tools all come along. */
-const LIVE_BLOCKS = ['paragraph', 'header', 'list', 'quote', 'callout', 'code', 'toggle'];
+/**
+ * The tools of the live editor, by their export name in tools.mjs: seven block
+ * tools and every inline tool. The set and the settings are those of `allTools`
+ * in Blok's full bundle.
+ */
+const LIVE_BLOCKS: Record<string, string> = {
+  paragraph: 'Paragraph',
+  header: 'Header',
+  list: 'List',
+  quote: 'Quote',
+  callout: 'Callout',
+  code: 'Code',
+  toggle: 'Toggle',
+};
+const LIVE_INLINE: Record<string, string> = {
+  bold: 'Bold',
+  italic: 'Italic',
+  underline: 'Underline',
+  strikethrough: 'Strikethrough',
+  inlineCode: 'InlineCode',
+  equation: 'Equation',
+  supSub: 'SupSub',
+  link: 'Link',
+  marker: 'Marker',
+  clearFormat: 'ClearFormat',
+};
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -37,16 +61,21 @@ const loadLive = async (): Promise<LiveModule> => {
     // @ts-expect-error - /dist/tools.mjs is served by Vite, not resolvable at compile time
     import('/dist/tools.mjs'),
   ]);
+  const names = [...Object.values(LIVE_BLOCKS), ...Object.values(LIVE_INLINE)];
 
-  if (!isRecord(core) || typeof core.Blok !== 'function' || !isRecord(tools) || !isRecord(tools.defaultBlockTools) || !isRecord(tools.defaultInlineTools)) {
+  if (!isRecord(core) || typeof core.Blok !== 'function' || !isRecord(tools) || names.some((name) => typeof tools[name] !== 'function')) {
     throw new Error('The editor bundle is stale.');
   }
 
-  const blocks = tools.defaultBlockTools;
-  const allTools: Record<string, unknown> = { ...tools.defaultInlineTools };
+  const allTools: Record<string, unknown> = {};
 
-  LIVE_BLOCKS.forEach((name) => {
-    allTools[name] = blocks[name];
+  Object.entries(LIVE_BLOCKS).forEach(([key, name]) => {
+    allTools[key] = { class: tools[name], inlineToolbar: key !== 'code' };
+  });
+  // Without this an empty line between two paragraphs is dropped on save.
+  allTools.paragraph = { class: tools.Paragraph, inlineToolbar: true, config: { preserveBlank: true } };
+  Object.entries(LIVE_INLINE).forEach(([key, name]) => {
+    allTools[key] = { class: tools[name] };
   });
 
   return { Blok: core.Blok as LiveModule['Blok'], allTools };

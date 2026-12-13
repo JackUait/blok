@@ -39,10 +39,12 @@ vi.mock('/dist/blok.mjs', () => {
   return { Blok: MockBlok };
 });
 
-vi.mock('/dist/tools.mjs', () => ({
-  defaultBlockTools: { paragraph: 'P', header: 'H', list: 'L', quote: 'Q', callout: 'C', code: 'K', toggle: 'T', table: 'no', database: 'no' },
-  defaultInlineTools: { bold: 'B', link: 'A' },
-}));
+vi.mock('/dist/tools.mjs', () => {
+  const names = ['Paragraph', 'Header', 'List', 'Quote', 'Callout', 'Code', 'Toggle', 'Bold', 'Italic', 'Underline', 'Strikethrough', 'InlineCode', 'Equation', 'SupSub', 'Link', 'Marker', 'ClearFormat', 'Table'];
+
+  // defaultInlineTools holds empty settings, not classes: a tool built from it does not start.
+  return { ...Object.fromEntries(names.map((name) => [name, class {}])), defaultInlineTools: { marker: {} } };
+});
 
 type Notice = Pick<IntersectionObserverEntry, 'isIntersecting'>;
 
@@ -159,7 +161,13 @@ describe('LiveEditorSection', () => {
     const config = configOf();
 
     expect(config.holder.parentElement).toBe(container.querySelector('.live-sheet'));
-    expect(config.tools).toEqual({ paragraph: 'P', header: 'H', list: 'L', quote: 'Q', callout: 'C', code: 'K', toggle: 'T', bold: 'B', link: 'A' });
+    const tools = config.tools as Record<string, { class?: unknown; inlineToolbar?: boolean; config?: unknown }>;
+
+    expect(Object.keys(tools).sort()).toEqual(['bold', 'callout', 'clearFormat', 'code', 'equation', 'header', 'inlineCode', 'italic', 'link', 'list', 'marker', 'paragraph', 'quote', 'strikethrough', 'supSub', 'toggle', 'underline']);
+    Object.values(tools).forEach((tool) => expect(typeof tool.class).toBe('function'));
+    expect(tools.code.inlineToolbar).toBe(false);
+    expect(tools.header.inlineToolbar).toBe(true);
+    expect(tools.paragraph.config).toEqual({ preserveBlank: true });
     expect(config.minHeight).toBe(0);
     expect(config.theme).toBe('light');
     expect(config.data.blocks).toEqual([

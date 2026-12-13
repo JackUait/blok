@@ -480,6 +480,7 @@
     color: var(--blok-inline-code-text);
     padding: var(--blok-space-0-5) var(--blok-space-1);
     font-size: 0.875em;
+    line-height: 0;
   }
   :where([data-blok-interface], [data-blok-popover]) code:not(pre code) {
     border-radius: var(--blok-radius-control);
@@ -1512,6 +1513,8 @@
   --_blok-gap-last-in-toggle: -8px;
   --_blok-gap-after-list-in-toggle: -16px;
   --_blok-gap-quote-kids-top: 0px;
+  --_blok-gap-toggle-heading-hint-top: -1.5px;
+  --_blok-gap-toggle-heading-hint-bottom: 9.5px;
 }
 [data-blok-element], :where([data-blok-ai-preview]) [data-blok-component] {
   --_blok-gap-top: 0px;

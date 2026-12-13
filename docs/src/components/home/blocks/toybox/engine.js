@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import Matter from 'matter-js';
 import { LINE, LOOPS, TANGLE, ZZZ } from '../../../../brand/character/drawing';
-import { centerOf, clamp, ease, h3, hullOf, outlineOf as roundedOutline, parsePath, rect, sized } from './geometry';
+import { boxOf, centerOf, clamp, ease, h3, hullOf, outlineOf as roundedOutline, parsePath, rect, sized } from './geometry';
 import { PAPER, PHYS, SHAPE, TRAIT } from './shapes';
 
 /* What three.js asks of a canvas. The probe must ask the same, or the renderer gets a second, different context. */
@@ -764,11 +764,15 @@ export function createToyBox(box, canvas, cfg) {
     const p = { inertia0, locked: true, dent: 0, sqn: Math.PI / 2, cool: 0, right: !!cfg.upright, squash: 0, air: trait.frictionAir, label, hit, grip: trait.grip || 0.18, grabs: 0, wob: 0, ps: 0, mesh, body, rx: tilt(i, 1), ry: tilt(i, 2), sx: new Spring(0, 9), sy: new Spring(0, 9), i, eye: { ch, grp: ey.grp, lids: ey.lids, at: spec.eye, z: spec.eyez || 0, ids: face.userData.ids || {}, turn: 0, open: new Spring(ch.lid, 26), lx: new Spring(0, 14), ly: new Spring(0, 14), next: 1 + Math.random() * 3, blink: 0, rest: 0, g: [0, 0], gT: 1 + Math.random() * 3 } };
     hit.forEach((m) => { m.userData.p = p; }); body.plugin.p = p; pieces.push(p);
   });
-  /* Blok: he never turns over. His doodle is not part of his body for the physics. */
+  /* Blok: he never turns over. His doodle is solid too, so thrown blocks bounce off it, not through it. */
   const meRect = { left: 0, top: 0, width: 96, height: 96 };
   const me = new Blok({ getContext: () => null, getBoundingClientRect: () => meRect }, { drag: false, shadow: false, over: { look: 'stickers', color: 'blue', eyes: 'raised' } });
   me.root.scale.setScalar(48 * SC); sc.add(me.root);
-  const meBody = Bodies.rectangle(0, TH / 2 + 290 + cfg.pieces.length * 120, 96 * SC, 96 * SC, Object.assign({ chamfer: { radius: 30 * SC } }, PHYS));
+  /* One drawing unit is S in the world and the world is scaled by 48 * SC. The box is the resting loops; pad covers the pen's width. */
+  const meCore = Bodies.rectangle(0, 0, 96 * SC, 96 * SC, { chamfer: { radius: 30 * SC } });
+  const dd = boxOf(LOOPS, 0.4), DU = S * 48 * SC;
+  const meDoodle = Bodies.rectangle((dd.cx - 10) * DU, (12.3 - dd.cy) * DU, dd.w * DU, dd.h * DU);
+  const meBody = Body.create(Object.assign({ parts: [meCore, meDoodle] }, PHYS));
   Body.setInertia(meBody, Infinity);
   /* Blok waits until every block has landed, so he always ends up on top. He waits above all of them, or they would land on him. */
   Body.setPosition(meBody, { x: 0, y: TH / 2 + 400 + cfg.pieces.length * 130 }); Body.setStatic(meBody, true);
@@ -928,7 +932,7 @@ export function createToyBox(box, canvas, cfg) {
       if (steady >= 12 || now - born > 2500) go = true;
       /* While it waits, each mesh sits on its body above the tile. Left at the middle, they all show there in one heap. */
       pieces.forEach((p) => p.mesh.position.set(p.body.position.x, p.body.position.y, 0));
-      me.root.position.set(meBody.position.x, meBody.position.y, 0);
+      me.root.position.set(meCore.position.x, meCore.position.y, 0);
       renderer.render(sc, cam); return;
     }
     Engine.update(engine, 1000 / 60);
@@ -952,7 +956,7 @@ export function createToyBox(box, canvas, cfg) {
       { const along = p.sqn - b.angle, cx = Math.abs(Math.cos(along)), sy = Math.abs(Math.sin(along)); p.mesh.scale.set(1 - p.squash * cx + p.squash * 0.55 * sy, 1 - p.squash * sy + p.squash * 0.55 * cx, 1); }
       p.dent *= Math.exp(-dt * 7.5); p.hit.forEach((m) => { m.material.userData.dent.uAmt.value = RM ? 0 : p.dent; });
     });
-    me.root.position.set(meBody.position.x, meBody.position.y, 0);
+    me.root.position.set(meCore.position.x, meCore.position.y, 0);
     v3.copy(me.root.position).project(cam);
     const r = cv.getBoundingClientRect(), z = r.width / TW;
     meRect.width = meRect.height = 96 * SC * z; meRect.left = r.left + ((v3.x + 1) / 2) * r.width - 48 * SC * z; meRect.top = r.top + ((1 - v3.y) / 2) * r.height - 48 * SC * z;

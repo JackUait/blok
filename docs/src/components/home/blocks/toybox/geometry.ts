@@ -4,6 +4,14 @@ export const ease = (u: number): number => (u < 0.5 ? 4 * u * u * u : 1 - Math.p
 /** One unbroken run of a pen path, as points. */
 export interface SubPath { pts: number[][]; curved: boolean }
 
+/** The box around a pen path's points, grown by pad on every side. */
+export function boxOf(d: string, pad: number): { cx: number; cy: number; w: number; h: number } {
+  const pts = parsePath(d).flatMap((sub) => sub.pts);
+  const xs = pts.map(([x]) => x), ys = pts.map(([, y]) => y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad };
+}
+
 /** Reads the path commands his doodles use (M m h l c s) into runs of points. */
 export function parsePath(d: string): SubPath[] {
   const tok = d.match(/[a-zA-Z]|-?(?:\d+\.?\d*|\.\d+)/g) ?? [];

@@ -1,8 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { centerOf, clamp, ease, h3, hullOf, outlineOf, parsePath, rect, sized } from './geometry';
-import { ZZZ } from '../../../../brand/character/drawing';
+import { boxOf, centerOf, clamp, ease, h3, hullOf, outlineOf, parsePath, rect, sized } from './geometry';
+import { LOOPS, ZZZ } from '../../../../brand/character/drawing';
 
 describe('toy box geometry', () => {
+  // The doodle's hit box: every point of the drawn line inside it, with the pen's width around it.
+  it('boxes a pen path tightly, padded on every side', () => {
+    const pts = parsePath(LOOPS).flatMap((sub) => sub.pts);
+    const xs = pts.map(([x]) => x), ys = pts.map(([, y]) => y);
+    const box = boxOf(LOOPS, 0.5);
+
+    expect(box.w).toBeCloseTo(Math.max(...xs) - Math.min(...xs) + 1);
+    expect(box.h).toBeCloseTo(Math.max(...ys) - Math.min(...ys) + 1);
+    expect(box.cx).toBeCloseTo((Math.max(...xs) + Math.min(...xs)) / 2);
+    expect(box.cy).toBeCloseTo((Math.max(...ys) + Math.min(...ys)) / 2);
+  });
+
   it('reads straight path commands into one run of points', () => {
     expect(parsePath('M0 0h2l1 1')).toEqual([{ pts: [[0, 0], [2, 0], [3, 1]], curved: false }]);
   });

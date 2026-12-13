@@ -30,13 +30,12 @@ const writeSite = (root: string, overrides: Record<string, string> = {}): void =
   const files: Record<string, string> = {
     'index.html': page('/'),
     'docs/quick-start/index.html': page('/docs/quick-start/'),
-    'next/index.html': page('/', '<meta name="robots" content="noindex, follow">'),
     '404.html': '<h1>Not found</h1>',
     'assets/client-abc123.js': 'export {};',
     'sitemap.xml': `<urlset><url><loc>${SITE}/</loc><lastmod>2026-10-01</lastmod></url>`
       + `<url><loc>${SITE}/docs/quick-start/</loc><lastmod>2026-09-20</lastmod></url></urlset>`,
     'robots.txt': `User-agent: *\nSitemap: ${SITE}/sitemap.xml\n`,
-    'versions.json': JSON.stringify({ latest: '1.15', versions: [{ id: 'next', label: 'Next', path: '/next/' }, { id: '1.15', label: '1.15', path: '/' }] }),
+    'versions.json': JSON.stringify({ latest: '1.15', versions: [{ id: '1.15', label: '1.15', path: '/' }] }),
     ...overrides,
   };
   for (const [path, content] of Object.entries(files)) {
@@ -212,6 +211,17 @@ describe('verify-live-docs CLI, end to end', () => {
     expect(run.code).toBe(1);
     expect(run.ms).toBeLessThan(RUN_LIMIT_MS);
     expect(readReport().failures).toEqual([expect.stringContaining('live build info matches the artifact just built')]);
+  }, 30_000);
+
+  // The Next version was removed; a /next/ that still answers is a stale deploy.
+  it('fails when /next/ is still served', async () => {
+    writeSite(root, { 'next/index.html': page('/', '<meta name="robots" content="noindex, follow">') });
+    const outputs = recordBuildInfo(root, scratch);
+
+    const run = await verify([...mapped(), '--require-build-info'], expectedEnv(outputs));
+
+    expect(run.stdout).toContain('FAIL  /next/ is gone');
+    expect(run.code).toBe(1);
   }, 30_000);
 
   it('fails when the live root snapshot is not the release this build put there', async () => {

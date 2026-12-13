@@ -263,8 +263,9 @@ const checks = async (report) => {
   const hasVersions = Array.isArray(manifest?.versions);
   check('versions.json parses to a versions list', hasVersions, 'not JSON with a versions array');
 
+  // The Next version was removed. A /next/ that still answers is a stale deploy.
   const next = await get(`${SITE}/next/`);
-  check('/next/ answers 200', next.status === 200, got(next));
+  check('/next/ is gone', next.status === 404, got(next));
 
   const archive = hasVersions ? firstArchivePath(manifest) : null;
   if (archive) {

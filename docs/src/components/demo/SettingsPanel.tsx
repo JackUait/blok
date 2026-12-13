@@ -134,7 +134,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
         inert={open}
         onClick={() => setOpen(true)}
         className={cn(
-          'dm-tab fixed right-0 top-1/2 z-40 flex -translate-y-1/2 cursor-pointer flex-col items-center gap-2 px-2.5 py-4 transition-[translate,opacity] duration-300 ease-out',
+          'dm-tab fixed right-3 top-1/2 z-40 flex -translate-y-1/2 cursor-pointer flex-col items-center gap-2 px-2.5 py-4 transition-[translate,opacity] duration-300 ease-out',
           open ? 'translate-x-full opacity-0' : 'translate-x-0 opacity-100'
         )}
       >

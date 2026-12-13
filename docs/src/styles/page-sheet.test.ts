@@ -20,6 +20,23 @@ describe('the page sheet', () => {
     expect(sheet).toMatch(/margin:\s*var\(--sheet-inset\)/);
   });
 
+  // The frame stays put while the page scrolls under it: a window onto the site.
+  it('is seen through a fixed rounded window that never moves', () => {
+    const frame = rule(SHELL, '.s-frame');
+    expect(frame).toMatch(/position:\s*fixed/);
+    expect(frame).toMatch(/inset:\s*var\(--sheet-inset\)/);
+    expect(frame).toMatch(/border-radius:\s*var\(--sheet-radius\)/);
+    expect(frame).toMatch(/box-shadow:\s*0 0 0 100vmax var\(--frame\)/);
+    expect(frame).toMatch(/pointer-events:\s*none/);
+  });
+
+  // Above the scrolling bar, below the demo's settings tab and every dialog.
+  it('paints the frame over the page bar and under the overlays', () => {
+    const z = (selector: string) => Number(/z-index:\s*(\d+)/.exec(rule(SHELL, selector))?.[1]);
+    expect(z('.s-frame')).toBeGreaterThan(z('.s-top'));
+    expect(z('.s-frame')).toBeLessThan(40);
+  });
+
   it('sits on a frame color of its own in both themes', () => {
     expect(rule(SHELL, 'body')).toMatch(/background:\s*var\(--frame\)/);
     expect(rule(INDEX, '  :root') + rule(INDEX, ':root')).toMatch(/--frame:\s*#/);

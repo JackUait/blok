@@ -157,6 +157,7 @@ const App = ({ children }: { children: ReactNode }) => {
   return (
     <>
       <ScrollHandler />
+      <div className="s-frame" aria-hidden="true" data-blok-testid="page-frame" />
       <div className="s-sheet" data-blok-testid="page-sheet">
         <AnimatePresence mode="wait">
           <PageTransition key={routeKey}>{children}</PageTransition>

@@ -145,6 +145,15 @@ describe('SettingsPanel', () => {
       expect(panel.className).not.toContain('right-0');
     });
 
+    // The page is seen through a window inset 12px from the screen; the tab hangs on its edge.
+    it('hangs the edge tab on the window edge, not the screen edge', () => {
+      renderPanel();
+
+      const tab = screen.getByTestId('demo-settings-tab');
+      expect(tab.className).toContain('right-3');
+      expect(tab.className).not.toContain('right-0');
+    });
+
     it('slides the edge tab out while the panel is open', () => {
       renderPanel();
 

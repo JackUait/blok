@@ -32,4 +32,10 @@ describe('the demo editor card', () => {
     expect(CSS).toMatch(/\.dm-stage \{[^}]*min-height: max\(60vh, var\(--dm-stage-h\)\)/);
     expect(CSS).toMatch(/\.dm-load \{[^}]*min-height: calc\(var\(--dm-stage-h\) - 72px\)/);
   });
+
+  // His rig draws an outlined body. Like the logo, the loader fills it, so he stays solid as he moves.
+  it('keeps the loading Blok filled, with his eyes cut out of the body', () => {
+    expect(CSS).toMatch(/\.dm-load-blok \[data-blok-character-part="body"\] rect \{[^}]*fill: currentColor/);
+    expect(CSS).toMatch(/\.dm-load-blok \[data-blok-character-ink\] \{[^}]*visibility: hidden/);
+  });
 });

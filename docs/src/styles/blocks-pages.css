@@ -218,6 +218,9 @@
 .dm-load { min-height: calc(var(--dm-stage-h) - 72px); display: grid; place-items: center; align-content: center; gap: 18px; padding: 32px; text-align: center; color: var(--ink2); font-size: 14.5px; font-weight: 500; }
 .dm-load-blok { display: block; width: 72px; height: 72px; color: var(--ink); }
 .dm-load-blok svg { width: 100%; height: 100%; }
+/* His rig draws an outlined body. As in the logo, the body is filled and his eyes are the holes his mask cuts. */
+.dm-load-blok [data-blok-character-part="body"] rect { fill: currentColor; }
+.dm-load-blok [data-blok-character-ink] { visibility: hidden; }
 
 /* ---------- 404 ---------- */
 

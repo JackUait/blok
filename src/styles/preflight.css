@@ -136,6 +136,9 @@
     color: var(--blok-inline-code-text);
     padding: var(--blok-space-0-5) var(--blok-space-1);
     font-size: 0.875em;
+    /* The mono font sits on the baseline differently, so its own line box can poke out of
+       the line and make it taller. With no height it never does, as in Notion. */
+    line-height: 0;
   }
 
   /* The equation chip the equation menu is editing. Same token as the text

@@ -261,7 +261,7 @@ The space between blocks follows Notion (USER, 2026-12-11), measured pair by pai
 
 1. **Spaces add up.** Every block keeps a space above and a space below what it shows (its text line, a card's edge, a line, a picture). The gap between two blocks is the first one's space below plus the next one's space above. Never a margin on a tool's root: margins collapse.
 2. **The spaces**, above / below: paragraph, list items, toggle 10.5 / 10.5; heading 1 33.5 / 10; heading 2 and toggle heading 29.5 / 9.7; heading 3 25 / 9.5; quote, callout, code, image, video, audio, bookmark, embed 8 / 8; file 9 / 9; divider 6 / 6; table 16 / 32; contents 14.5 / 15.4; page link 9.1 / 6; a column list has 12px padding.
-   An inline equation never makes its line taller (USER, 2026-12-14). A tall one overhangs the line, as in Notion.
+   An inline equation or inline code never makes its line taller (USER, 2026-12-14). A tall one overhangs the line, as in Notion.
    A database (USER, 2026-12-14) keeps 5.9 above its title text. Below depends on the view: an empty list's New page row sits 19.84 under the title and keeps 13.74 below its line; a board keeps 16 under its columns; a table and a timeline keep their own room.
 3. **Neighbours close up.** Two list items (bullet, numbered, to-do, toggle) sit 11px apart, at every level. Two page links sit 5px apart.
 4. **Containers.** Inside a container the pairs are the page's pairs. A toggle's first child sits 4.5px under the title line, and 6px more follows its last child. A quote's first child sits 2.5px under the quote's text line, plus its own space (USER, 2026-12-14). A heading first in a callout or a column has no extra space above.

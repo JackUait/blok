@@ -211,10 +211,10 @@ const li = (id: string, style: string, text: string): OutputBlockData => ({ id, 
 export const SPECIMENS: Specimen[] = [
   {
     title: 'Spaces add up',
-    text: 'Every block keeps a space above and below what it shows. Between two blocks the two spaces add: 10.5 under a paragraph and 33.5 over a heading 1 make 44. Margins would have kept only the larger one. An inline equation never makes its line taller; a tall one overhangs it.',
+    text: 'Every block keeps a space above and below what it shows. Between two blocks the two spaces add: 10.5 under a paragraph and 33.5 over a heading 1 make 44. Margins would have kept only the larger one. An inline equation or inline code never makes its line taller; a tall one overhangs it.',
     blocks: [
       p('a1', 'Plans for the spring release are in.'),
-      h('a2', 1, 'Release plan'),
+      h('a2', 1, 'Release plan for <code>v3.1</code>'),
       p('a3', 'Three teams own the work this time.'),
       p('a3e', 'The load grows as <span data-latex="\\sum_{i=1}^{n} x_i^2">\\sum_{i=1}^{n} x_i^2</span> with team size.'),
       p('a3f', 'Each team plans its own share.'),

@@ -2305,6 +2305,7 @@
   color: var(--blok-inline-code-text);
   padding: var(--blok-space-0-5) var(--blok-space-1);
   font-size: 0.875em;
+  line-height: 0;
 }
 
 [@layer base] :where([data-blok-interface]) span[data-latex] {

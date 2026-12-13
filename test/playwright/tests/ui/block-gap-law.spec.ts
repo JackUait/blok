@@ -660,3 +660,34 @@ test('an open, empty toggle heading puts its hint where a lone child\'s line wou
   // The plain empty toggle already matches Notion: 120 from line top to line top.
   expect(lines.ta.top - lines.tb.top).toBeCloseTo(120, 1);
 });
+
+test('inline code never makes its line taller', async ({ page }) => {
+  const kinds: Array<[string, (text: string) => Pick<OutputData['blocks'][number], 'type' | 'data'>]> = [
+    ['h1', (text) => ({ type: 'header', data: { text, level: 1 } })],
+    ['h2', (text) => ({ type: 'header', data: { text, level: 2 } })],
+    ['h3', (text) => ({ type: 'header', data: { text, level: 3 } })],
+    ['p', (text) => ({ type: 'paragraph', data: { text } })],
+    ['li', (text) => ({ type: 'list', data: { text, style: 'unordered' } })],
+  ];
+
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  // A paragraph after each one starts a fresh pair, so a list item is never followed by another.
+  await mount(page, kinds.flatMap(([kind, make]) => [
+    { id: `${kind}-plain`, ...make('Run the build') },
+    { id: `${kind}-plain-next`, type: 'paragraph', data: { text: 'Next line' } },
+    { id: `${kind}-code`, ...make('Run <code>yarn build</code> now') },
+    { id: `${kind}-code-next`, type: 'paragraph', data: { text: 'Next line' } },
+  ]));
+  const box = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-blok-id]')].map((el): [string, { top: number; height: number }] => {
+    const rect = el.getBoundingClientRect();
+
+    return [el.getAttribute('data-blok-id') ?? '', { top: rect.top, height: rect.height }];
+  })));
+  const step = (id: string): number => box[`${id}-next`].top - box[id].top;
+
+  expect(Object.fromEntries(kinds.map(([kind]) => [kind, {
+    height: box[`${kind}-code`].height - box[`${kind}-plain`].height,
+    step: step(`${kind}-code`) - step(`${kind}-plain`),
+  }]))).toEqual(Object.fromEntries(kinds.map(([kind]) => [kind, { height: 0, step: 0 }])));
+});

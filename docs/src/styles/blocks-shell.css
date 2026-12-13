@@ -87,7 +87,6 @@ html[data-theme="dark"] .s-tool .s-moon { display: block; }
 .t-foot-logo { display: inline-block; color: var(--ink); }
 .t-foot b { display: block; font-weight: 600; margin-bottom: 10px; }
 .t-foot > div:not(.end) > a:not(.t-foot-logo) { display: block; color: var(--ink2); padding: 4px 0; }
-.t-foot > div:not(.end) > a:not(.t-foot-logo):hover { color: var(--ink); }
 .t-foot .end { grid-column: 1 / -1; border-top: 1px solid var(--line); padding-top: 20px; margin-top: 12px; color: var(--ink2); font-size: 13.5px; }
 .t-foot .end a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .t-foot .end .legal { max-width: 820px; margin: 10px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--ink2); }

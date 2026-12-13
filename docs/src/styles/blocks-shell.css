@@ -39,6 +39,9 @@
 /* The icon is the lab's 19px box. The pseudo-element widens what a finger can hit. */
 .s-tool { position: relative; display: grid; place-items: center; width: 19px; height: 19px; }
 .s-tool::after { content: ""; position: absolute; inset: -8px; }
+/* Both theme icons are in the markup; the attribute on <html> shows one. */
+.s-tool .s-moon, html[data-theme="dark"] .s-tool .s-sun { display: none; }
+html[data-theme="dark"] .s-tool .s-moon { display: block; }
 
 .s-burger { display: none; position: relative; }
 .s-menu { position: absolute; right: -8px; top: calc(100% + 20px); z-index: 50; min-width: 14rem; display: flex; flex-direction: column; gap: 1px; padding: 8px; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow-card); animation: s-menu-in .15s ease-out; }

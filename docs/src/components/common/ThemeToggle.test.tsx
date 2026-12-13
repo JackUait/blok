@@ -1,3 +1,4 @@
+import { renderToString } from 'react-dom/server';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { ThemeToggle } from './ThemeToggle';
@@ -199,5 +200,20 @@ describe('ThemeToggle', () => {
 
       expect(button).toHaveAttribute('title', 'Dark theme');
     });
+  });
+
+  // The server cannot know the reader's theme. A toggle drawn from it fails hydration in the dark theme.
+  it('renders the same markup on the server whatever the theme is', () => {
+    const markup = (theme: 'light' | 'dark') => {
+      vi.mocked(useTheme).mockReturnValue({ theme, resolvedTheme: theme, setTheme: vi.fn(), toggleTheme: vi.fn() });
+
+      return renderToString(
+        <I18nProvider>
+          <ThemeToggle />
+        </I18nProvider>,
+      );
+    };
+
+    expect(markup('dark')).toBe(markup('light'));
   });
 });

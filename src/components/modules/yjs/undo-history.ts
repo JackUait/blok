@@ -4,7 +4,7 @@ import { getCaretOffset } from '../../../components/utils/caret/index';
 import { resolveCaretRange } from '../collaboration/caret-position';
 import { applyDirectedSpanningSelection } from '../../selection/cross-block-range';
 import { DATA_ATTR } from '../../constants/data-attributes';
-import { hiddenAncestors } from '../blockManager/new-block-placement';
+import { hiddenAncestors, isCollapsedContainer } from '../blockManager/new-block-placement';
 import { isOpenToggleBlock } from '../drag/utils/toggleState';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
@@ -224,6 +224,18 @@ export class UndoHistory {
    * {@link scanTopEntry}. Empty outside an in-flight undo or redo.
    */
   private blocksReplacedInPoppedEntry = new Set<string>();
+
+  /**
+   * The blocks the last replay moved back or rewrote, to show (lab 3 answer 4).
+   * A block it brought back from a delete, or reparented by a yjs write, is
+   * not here: it returns hidden where it was (sweep F).
+   */
+  private replayedBlocks: Set<string> | null = null;
+
+  /**
+   * True when `replayedBlocks` came from a move group.
+   */
+  private replayedByMove = false;
 
   /**
    * What the stack item being replayed inserted. Null outside a replay.
@@ -2023,6 +2035,7 @@ export class UndoHistory {
       return false;
     }
 
+    this.replayedBlocks = null;
     // Before the replay moves it.
     this.selectionAtUndoPress = this.liveCaretSnapshot();
     this.undoIsKeyPress = keyPress;
@@ -2136,6 +2149,8 @@ export class UndoHistory {
     [...group].reverse().forEach((move) => {
       this.placementCallback(move.blockId, move.from, 'move-undo');
     });
+    this.replayedBlocks = new Set(group.map((move) => move.blockId));
+    this.replayedByMove = true;
 
     // The group now waits on the redo stack: its next displacement test reads
     // placement over the blocks that exist AFTER this replay.
@@ -2179,6 +2194,8 @@ export class UndoHistory {
 
     this.blocksBornInPoppedEntry = scan.born;
     this.blocksReplacedInPoppedEntry = scan.replaced;
+    this.replayedBlocks = new Set([...scan.dataWritten].filter((id) => !scan.born.has(id) && !scan.resurrected.has(id)));
+    this.replayedByMove = false;
     this.poppedInsertions = item?.insertions ?? null;
     this.sparesTextOfBornBlocks = direction === 'redo';
     const insertions = item?.insertions;
@@ -2401,6 +2418,7 @@ export class UndoHistory {
       return false;
     }
 
+    this.replayedBlocks = null;
     // Before the replay: a text rewrite moves the caret.
     const live = this.liveCaretSnapshot();
 
@@ -2454,6 +2472,8 @@ export class UndoHistory {
       for (const move of lastMoveGroup) {
         this.placementCallback(move.blockId, move.to, 'move-redo');
       }
+      this.replayedBlocks = new Set(lastMoveGroup.map((move) => move.blockId));
+      this.replayedByMove = true;
 
       this.stampReplayAnchor(lastMoveGroup);
 
@@ -2527,6 +2547,7 @@ export class UndoHistory {
     // The pending snapshot of the undo key press must not outlive the replay.
     this.resetPendingCaretState();
     this.openEntry = null;
+    this.revealReplayedBlocks();
 
     if (entry === undefined) {
       return;
@@ -2596,6 +2617,39 @@ export class UndoHistory {
 
     this.caretJustRestored = this.restoreCaretSnapshot(snapshot, !guessed);
     this.restoredCaret = this.caretJustRestored ? snapshot : null;
+  }
+
+  /**
+   * Open the collapsed toggles and inactive tabs that hide a block the last
+   * replay changed, so the user sees what undo or redo did (lab 3 answer 4).
+   * Open state is view state: this writes no history.
+   */
+  private revealReplayedBlocks(): void {
+    const replayed = this.replayedBlocks;
+    const BlockManager = this.blok?.BlockManager;
+
+    this.replayedBlocks = null;
+    if (replayed === null || replayed.size === 0 || BlockManager === undefined) {
+      return;
+    }
+
+    // Holders of replayed moves must sit at their places before ancestors are read.
+    this.settleReplayedMoves();
+
+    replayed.forEach((id) => {
+      const block = BlockManager.getBlockById(id);
+      const hidden = block === undefined ? [] : hiddenAncestors(block, (parentId) => BlockManager.getBlockById(parentId));
+
+      // A closed parent that moved with the block carried it along: inside the parent nothing changed (sweep G5-19).
+      if (this.replayedByMove && hidden.some((parent) => replayed.has(parent.id))) {
+        return;
+      }
+
+      // Only toggles and tabs open. A closed row page stays closed: opening it writes to the doc.
+      if (hidden.every((parent) => isCollapsedContainer(parent) || parent.name === 'tab')) {
+        hidden.reverse().forEach((parent) => parent.call('expand'));
+      }
+    });
   }
 
   /**

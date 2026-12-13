@@ -333,17 +333,18 @@ describe('public blocks.move keeps tree order', () => {
     await expectMove(TOGGLE_DOC, apiMove('tc', 3), ['a^-', 't^-', 'b^-', 'tc^-']);
   }, 60_000);
 
-  it('a move out of a collapsed toggle shows the block again', async () => {
-    // No caret before the move: undo has no place of the user's to reach, so t stays closed.
+  it('a move out of a collapsed toggle shows the block again; undo opens the toggle (lab 3 answer 4)', async () => {
+    // Lab 3 answer 4 (USER, 2026-12-12): undo of an API change opens the toggle so tc shows.
     await expectMove(
       [P('a'), T('t', ['tc'], false), P('tc', 't'), P('b')],
       apiMove('tc', 3),
-      ['a^-', 't^-', 'b^-', 'tc^-']
+      ['a^-', 't^-', 'b^-', 'tc^-'],
+      ['a^-', 't^-', 'tc^t', 'b^-']
     );
-    expect(JSON.parse(localStorage.getItem('blok:view:doc:t:open') ?? 'null')).toMatchObject({ v: false });
+    expect(JSON.parse(localStorage.getItem('blok:view:doc:t:open') ?? 'null')).toMatchObject({ v: true });
   }, 60_000);
 
-  it('undo of a move out of a collapsed toggle hides the block again when the caret was elsewhere', async () => {
+  it('undo of a move out of a collapsed toggle opens the toggle even when the caret was elsewhere (lab 3 answer 4)', async () => {
     const caretInA = (editor: Runtime): void => {
       const holder = editor.module.blockManager.blocks[indexOf(editor, 'a')].holder;
       // jsdom does not reflect the contentEditable property to the attribute.
@@ -367,7 +368,7 @@ describe('public blocks.move keeps tree order', () => {
       [P('a'), T('t', ['tc'], false), P('tc', 't'), P('b')],
       caretInA,
       ['a^-', 't^-', 'b^-', 'tc^-'],
-      ['a^-', 't^-', 'tc^t hidden', 'b^-']
+      ['a^-', 't^-', 'tc^t', 'b^-']
     );
   }, 60_000);
 

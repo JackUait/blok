@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OutputBlockData } from '../../../types';
-import { bootExact, expectExactUndo, holderOf, P, settle, type Booted } from './helpers/exactness';
+import { bootExact, holderOf, P, settle, type Booted } from './helpers/exactness';
 
 /**
- * A child of a collapsed toggle stays hidden through every change to it:
- * an update, its undo and redo, and a split. Only opening the toggle shows it.
+ * A child of a collapsed toggle stays hidden through a change to it: an
+ * update or a split. Undo and redo of an API change open the toggle (lab 3
+ * answer 4).
  */
 
 const COLLAPSED_TOGGLE: OutputBlockData[] = [
@@ -39,16 +40,33 @@ describe('a child of a collapsed toggle stays hidden', () => {
     vi.restoreAllMocks();
   });
 
-  it('through an update, its undo and redo', async () => {
+  // Lab 3 answer 4 (USER, 2026-12-12): undo of a change not made with the keyboard opens the toggle that holds it.
+  it('through an update; undo and redo of that API update open the toggle so the change shows (lab 3 answer 4)', async () => {
     booted = await bootExact(structuredClone(COLLAPSED_TOGGLE));
     const b = booted;
+    const open = (): string | null | undefined =>
+      b.root.querySelector('[data-blok-id="box"] [data-blok-toggle-open]')?.getAttribute('data-blok-toggle-open');
 
     expect(hidden(b, 'c1')).toBe(true);
-    const { after } = await expectExactUndo(b, async () => {
-      await (b.editor.blocks as unknown as Api).update('c1', { text: 'edited' });
-    });
+    await (b.editor.blocks as unknown as Api).update('c1', { text: 'edited' });
+    await settle();
+    b.editor.module.yjsManager.stopCapturing();
 
-    expect(after.dom).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'c1', hidden: true })]));
+    expect(hidden(b, 'c1'), 'the update keeps the child hidden').toBe(true);
+
+    b.editor.history.undo();
+    await settle();
+
+    expect(open(), 'undo opens the toggle').toBe('true');
+    expect(hidden(b, 'c1')).toBe(false);
+    expect(holderOf(b.root, 'c1').textContent).toContain('first');
+
+    b.editor.history.redo();
+    await settle();
+
+    expect(open(), 'redo keeps it open').toBe('true');
+    expect(hidden(b, 'c1')).toBe(false);
+    expect(holderOf(b.root, 'c1').textContent).toContain('edited');
   });
 
   it('through a split under a collapsed toggle heading; redo opens the heading with its children', async () => {

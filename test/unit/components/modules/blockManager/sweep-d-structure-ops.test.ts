@@ -437,14 +437,14 @@ describe('sweep D: structure operations next to containers', () => {
       expect(ids(after.saved)).toEqual(['x']);
     });
 
-    it('D-delete-collapsed-heading-root: deleting a collapsed toggle heading shows its promoted children at root', async () => {
+    // Neighbour Lab 3, answer 5 (USER, 2026-12-12): a toggle heading goes with everything inside it.
+    it('D-delete-collapsed-heading-root: deleting a collapsed toggle heading deletes its children too', async () => {
       booted = await bootExact([...COLLAPSED_HEADING(), P('x', 'x')]);
       const b = booted;
 
       const { after } = await exactWithLook(b, () => del(b, 'h'));
 
-      expect(ids(after.saved)).toEqual(['hk', 'x']);
-      expect(hiddenIn(after, 'hk')).toBe(false);
+      expect(ids(after.saved)).toEqual(['x']);
     });
 
     it('D-delete-collapsed-toggle-in-open-toggle: its children go with it, the outer toggle stays open', async () => {
@@ -1049,25 +1049,59 @@ describe('sweep D: structure operations next to containers', () => {
       expect(contentOf(after.saved, 't')).toEqual(['tk', 'x']);
     });
 
-    it('D-api-moveTo-out-of-collapsed-toggle: a child moved out of a collapsed toggle to root shows', async () => {
+    it('D-api-moveTo-out-of-collapsed-toggle: a child moved out of a collapsed toggle to root shows; undo opens the toggle (lab 3 answer 4)', async () => {
       booted = await bootExact([...COLLAPSED_TOGGLE(), P('x', 'x')]);
       const b = booted;
+      const before = await snapshot(b.editor, b.root);
 
-      const { after } = await exactWithLook(b, async () => {
-        api(b).moveTo('tk', { parentId: null, position: 'end' });
-      });
+      api(b).moveTo('tk', { parentId: null, position: 'end' });
+      await settle();
+      b.editor.module.yjsManager.stopCapturing();
+      const after = await snapshot(b.editor, b.root);
 
       expect(ids(after.saved)).toEqual(['t', 'x', 'tk']);
       expect(hiddenIn(after, 'tk')).toBe(false);
+      b.editor.history.undo();
+      await settle();
+      const undone = await snapshot(b.editor, b.root);
+
+      // Lab 3 answer 4 (USER, 2026-12-12): undo of an API change opens the toggle so tk shows.
+      expect(openState(b.root, 't')).toBe('true');
+      expect(hiddenIn(undone, 'tk')).toBe(false);
+      expect(undone.saved).toEqual(before.saved);
+      expect(undone.model).toEqual(before.model);
     });
 
-    it('D-api-moveTo-from-collapsed-to-collapsed: a child moved between two collapsed toggles stays hidden; redo opens the target', async () => {
+    it('D-api-moveTo-from-collapsed-to-collapsed: a child moved between two collapsed toggles stays hidden; undo opens the source, redo opens the target (lab 3 answer 4)', async () => {
       booted = await bootExact([...COLLAPSED_TOGGLE('t'), ...COLLAPSED_TOGGLE('u')]);
       const b = booted;
+      const before = await snapshot(b.editor, b.root);
 
-      const after = await expectRedoOpens(b, () => api(b).moveTo('tk', { parentId: 'u', position: 'end' }), 'u', 'tk');
+      api(b).moveTo('tk', { parentId: 'u', position: 'end' });
+      await settle();
+      b.editor.module.yjsManager.stopCapturing();
+      const after = await snapshot(b.editor, b.root);
 
       expect(contentOf(after.saved, 'u')).toEqual(['uk', 'tk']);
+      expect(openState(b.root, 'u')).toBe('false');
+      expect(hiddenIn(after, 'tk')).toBe(true);
+      b.editor.history.undo();
+      await settle();
+      const undone = await snapshot(b.editor, b.root);
+
+      // Lab 3 answer 4 (USER, 2026-12-12): undo of an API change opens the toggle that holds tk again.
+      expect(openState(b.root, 't')).toBe('true');
+      expect(hiddenIn(undone, 'tk')).toBe(false);
+      expect(undone.saved).toEqual(before.saved);
+      expect(undone.model).toEqual(before.model);
+      b.editor.history.redo();
+      await settle();
+      const redone = await snapshot(b.editor, b.root);
+
+      expect(openState(b.root, 'u')).toBe('true');
+      expect(hiddenIn(redone, 'tk')).toBe(false);
+      expect(redone.saved).toEqual(after.saved);
+      expect(redone.model).toEqual(after.model);
     });
 
     it('D-api-flat-move-into-collapsed-toggle-slot: blocks.move to the flat slot right after a collapsed toggle does not hide the block', async () => {

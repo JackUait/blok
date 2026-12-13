@@ -416,7 +416,7 @@ test.describe('GAP part 1: undo restores the exact document (Chromium)', () => {
     });
 
     for (const name of ['toggle-collapsed']) {
-      test(`GAP-38 update of a hidden child keeps it hidden (${name})`, async ({ page }) => {
+      test(`GAP-38 update of a hidden child keeps it hidden; undo opens the toggle (lab 3 answer 4) (${name})`, async ({ page }) => {
         await mountExact(page, ctxOf(name) as never);
         const hidden = (): Promise<boolean> => page.evaluate(() => {
           const holder = document.querySelector<HTMLElement>('[data-blok-id="c1"]');
@@ -425,13 +425,31 @@ test.describe('GAP part 1: undo restores the exact document (Chromium)', () => {
         });
 
         expect(await hidden(), 'the fixture child starts hidden').toBe(true);
-        await expectExactUndoE2E(page, async () => {
-          await page.evaluate(async () => {
-            await (window.blokInstance?.blocks as unknown as Api).update('c1', { text: 'x' });
-          });
-          await pause(page);
-          expect(await hidden(), 'the update showed a child of a closed toggle').toBe(true);
-        }, { via: 'api' });
+        const before = await snapshotExact(page);
+
+        await page.evaluate(async () => {
+          await (window.blokInstance?.blocks as unknown as Api).update('c1', { text: 'x' });
+        });
+        await pause(page);
+        expect(await hidden(), 'the update showed a child of a closed toggle').toBe(true);
+        const after = await snapshotExact(page);
+
+        await page.evaluate(() => window.blokInstance?.history.undo());
+        await pause(page);
+        // Lab 3 answer 4 (USER, 2026-12-12): undo of an API change opens the toggle so the change shows.
+        expect(await hidden(), 'undo left the changed child hidden').toBe(false);
+        const undone = await snapshotExact(page);
+
+        expect(undone.saved).toEqual(before.saved);
+        expect(undone.model).toEqual(before.model);
+        expect(await page.evaluate(() => window.blokInstance?.history.canUndo()), 'undo: a phantom step remains').toBe(false);
+
+        await page.evaluate(() => window.blokInstance?.history.redo());
+        await pause(page);
+        const redone = await snapshotExact(page);
+
+        expect(redone.saved).toEqual(after.saved);
+        expect(redone.model).toEqual(after.model);
       });
     }
 

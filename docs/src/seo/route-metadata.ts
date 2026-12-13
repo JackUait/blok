@@ -9,6 +9,7 @@ import {
 import { DOCUMENTED_TOOL_ROUTE_PATHS, TOOL_SECTIONS } from '../components/tools/tools-data';
 import type { Locale } from '../i18n';
 import { STATIC_PATHS } from '../prerender-paths';
+import { ARTICLES } from '../articles';
 import { BLOK_VERSION } from '../utils/constants';
 import {
   LOCALES,
@@ -109,6 +110,11 @@ const STATIC_COPY: Record<string, Copy> = {
     title: 'Blok Changelog — Release Notes & Versions',
     description: `Every Blok release with its features, fixes, and breaking changes. Currently on ${BLOK_VERSION}.`,
     h1: 'Changelog',
+  },
+  '/articles': {
+    title: 'Blok Articles — Comparisons and Guides for Block Editors',
+    description: 'Long reads on block-based rich text editors: honest comparisons, with every fact sourced.',
+    h1: 'Articles',
   },
   '/404': {
     title: 'Page Not Found — Blok Documentation',
@@ -731,6 +737,21 @@ const buildRouteMetadata = (locale: Locale): Record<string, RouteMetadata> => {
         TOOL_GROUP_TITLES[tool.type],
         `/docs/${firstToolOfType[tool.type]}`,
       ),
+    };
+  }
+
+  for (const { meta } of ARTICLES) {
+    const path = `/articles/${meta.slug}`;
+    map[path] = {
+      title: meta.title,
+      description: meta.description,
+      h1: meta.title,
+      canonical: canonicalFor(path, locale),
+      ogImage: OG_IMAGE,
+      breadcrumbs: [
+        { name: BREADCRUMB_ROOTS[locale].home, path: localizedPath('/', locale) },
+        { name: 'Articles', path: localizedPath('/articles', locale) },
+      ],
     };
   }
 

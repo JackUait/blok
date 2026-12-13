@@ -1,5 +1,6 @@
 import { MODULE_ORDER, STORAGE_PAGE_IDS } from './components/api/api-nav';
 import { TOOL_SECTIONS } from './components/tools/tools-data';
+import { ARTICLES } from './articles';
 
 /** Routes that exist independently of the docs content data. */
 export const STATIC_PATHS: string[] = [
@@ -13,6 +14,7 @@ export const STATIC_PATHS: string[] = [
   '/migration',
   '/migration/reference',
   '/changelog',
+  '/articles',
   '/404',
 ];
 
@@ -24,6 +26,7 @@ export const STATIC_PATHS: string[] = [
  */
 export const PRERENDER_PATHS: string[] = [
   ...STATIC_PATHS,
+  ...ARTICLES.map(({ meta }) => `/articles/${meta.slug}`),
   ...[...new Set([...MODULE_ORDER, ...TOOL_SECTIONS.map((tool) => tool.id), ...STORAGE_PAGE_IDS])].map(
     (id) => `/docs/${id}`,
   ),

@@ -1,6 +1,7 @@
 // Pure: file access and hashing come in through `FingerprintSources`, with the
 // Node implementations in docs/scripts/source-digest.mjs.
 import { API_SECTIONS, type ApiSection } from '../components/api/api-data';
+import { ARTICLES } from '../articles';
 import { MODULE_ORDER } from '../components/api/api-nav';
 import { DOCS_HUB_SUMMARIES } from '../components/api/docs-hub-summaries';
 import { TOOL_SECTIONS, type ToolSection } from '../components/tools/tools-data';
@@ -74,6 +75,18 @@ export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }
   // CHANGELOG.md is left out: the release heading dates it (release-lastmod.ts), so a
   // release needs no ledger update.
   '/changelog': { files: ['docs/src/pages/ChangelogPage.tsx'], catalog: ['changelog'] },
+  // The list shows every article's title, description and date.
+  '/articles': { files: ['docs/src/pages/ArticlesPage.tsx', 'docs/src/articles'], catalog: ['articles'] },
+  // An article is its Markdown file, named by its slug, read by the shared parser.
+  ...Object.fromEntries(
+    ARTICLES.map(({ meta }) => [
+      `/articles/${meta.slug}`,
+      {
+        files: ['docs/src/pages/ArticlePage.tsx', 'docs/src/articles/markdown.tsx', `docs/src/articles/${meta.slug}.md`],
+        catalog: ['articles'],
+      },
+    ]),
+  ),
   '/404': { files: ['docs/src/routes/not-found.tsx'], catalog: [] },
 };
 

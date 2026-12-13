@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ARTICLES } from './articles';
 import { PRERENDER_PATHS, STATIC_PATHS } from './prerender-paths';
 import { MODULE_ORDER } from './components/api/api-nav';
 import { TOOL_SECTIONS } from './components/tools/tools-data';
@@ -18,6 +19,7 @@ describe('PRERENDER_PATHS', () => {
       '/migration',
       '/migration/reference',
       '/changelog',
+      '/articles',
       '/404',
     ]);
   });
@@ -50,7 +52,7 @@ describe('PRERENDER_PATHS', () => {
     }
   });
 
-  it('contains nothing beyond the statics, the modules, the tools and the storage pages', () => {
+  it('contains nothing beyond the statics, the modules, the tools, the storage pages and the articles', () => {
     const toolIds = new Set(TOOL_SECTIONS.map((tool) => tool.id));
     const expected = new Set<string>([
       ...STATIC_PATHS,
@@ -58,6 +60,7 @@ describe('PRERENDER_PATHS', () => {
       ...[...toolIds].map((id) => `/docs/${id}`),
       '/docs/presets',
       '/docs/server',
+      ...ARTICLES.map(({ meta }) => `/articles/${meta.slug}`),
     ]);
     expect(new Set(PRERENDER_PATHS)).toEqual(expected);
   });

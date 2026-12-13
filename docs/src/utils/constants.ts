@@ -14,4 +14,5 @@ export const NAV_LINKS: NavLink[] = [
   { href: '/demo', label: 'Editor', i18nKey: 'nav.demo' },
   { href: '/migration', label: 'Migration', i18nKey: 'nav.migration' },
   { href: '/changelog', label: 'Changelog', i18nKey: 'nav.changelog' },
+  { href: '/articles', label: 'Articles', i18nKey: 'nav.articles' },
 ];

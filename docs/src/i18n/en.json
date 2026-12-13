@@ -2,6 +2,7 @@
   "nav": {
     "search": "Search",
     "demo": "Editor",
+    "articles": "Articles",
     "docs": "Docs",
     "tools": "Tools",
     "migration": "Migration",
@@ -1954,6 +1955,13 @@
     "author": "JackUait",
     "licensedUnder": "Licensed under",
     "legal": "Blok is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by Notion Labs, Inc. Notion is a trademark of Notion Labs, Inc. and is named on this site only for comparison. Other product names and logos are trademarks of their owners and are shown only to identify the services Blok can embed."
+  },
+  "articles": {
+    "title": "Articles",
+    "minRead": "min read",
+    "pickIf": "Pick it if",
+    "sources": "Sources",
+    "read": "read"
   },
   "search": {
     "placeholder": "Search docs…",

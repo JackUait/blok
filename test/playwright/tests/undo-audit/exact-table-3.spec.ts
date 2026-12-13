@@ -5,7 +5,6 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact, type ExactSnapsho
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "TABLE-83 paste a Markdown pipe table as text (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

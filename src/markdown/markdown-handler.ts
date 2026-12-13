@@ -186,26 +186,29 @@ export class MarkdownHandler extends BasePasteHandler implements PasteHandler {
     }));
     const blocksToInsert = composed.map(({ block }) => block);
 
-    // yjsSync 'add': markdown lands in a LIVE document, and the default
-    // 'replace' reloads the doc from this batch alone, dropping every block
-    // around it from Yjs while the in-memory store still reads correctly.
-    BlockManager.insertMany(blocksToInsert, insertIndex, { yjsSync: 'add' });
+    // One undo step: insert, reparent and the removal of the replaced empty block.
+    await this.inOneUndoGroup(async () => {
+      // yjsSync 'add': markdown lands in a LIVE document, and the default
+      // 'replace' reloads the doc from this batch alone, dropping every block
+      // around it from Yjs while the in-memory store still reads correctly.
+      BlockManager.insertMany(blocksToInsert, insertIndex, { yjsSync: 'add' });
 
-    // Reparent every top-level produced block into the surrounding container so
-    // the paste stays nested (hierarchical children like table cells already
-    // carry their own parent and are left untouched).
-    for (const { block, hasParent } of composed) {
-      if (contextParentId === null || hasParent) {
-        continue;
+      // Reparent every top-level produced block into the surrounding container so
+      // the paste stays nested (hierarchical children like table cells already
+      // carry their own parent and are left untouched).
+      for (const { block, hasParent } of composed) {
+        if (contextParentId === null || hasParent) {
+          continue;
+        }
+
+        BlockManager.setBlockParent(block, contextParentId);
       }
 
-      BlockManager.setBlockParent(block, contextParentId);
-    }
-
-    // Remove the replaced empty block
-    if (shouldReplace && currentBlock !== undefined) {
-      await BlockManager.removeBlock(currentBlock, false);
-    }
+      // Remove the replaced empty block
+      if (shouldReplace && currentBlock !== undefined) {
+        await BlockManager.removeBlock(currentBlock, false);
+      }
+    });
 
     // Set caret to end of last inserted block
     const lastBlock = blocksToInsert[blocksToInsert.length - 1];

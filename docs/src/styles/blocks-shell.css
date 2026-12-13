@@ -111,3 +111,54 @@ html[data-theme="dark"] .s-tool .s-moon { display: block; }
 @media (max-width: 559px) {
   .t-foot { grid-template-columns: repeat(2, 1fr); padding: 28px 24px 24px; }
 }
+
+/* ---------- the search panel (Search Lab, "Keys"): one wide list and keycaps that press ---------- */
+/* Under .s-search-dialog: the panel sits in .s-nav, whose button reset would win over a bare class. */
+/* Rows: 28px plates 4px in from the card, icon box at 12, label at 40, 1px apart. */
+.s-search-dialog .sk-top { display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 12px; border-bottom: 1px solid var(--line); transition: border-color .2s; }
+/* Still the bar's field while the panel grows out of it: no line yet. */
+.s-search-dialog .sk-top.sk-flat { border-bottom-color: transparent; }
+.s-search-dialog .sk-q { flex: 1; min-width: 0; background: transparent; outline: none; font: 500 16px var(--text); color: var(--ink); }
+.s-search-dialog .sk-q::placeholder { color: var(--ink2); opacity: 1; }
+.s-search-dialog .sk-clear { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; color: var(--ink2); cursor: pointer; }
+.s-search-dialog .sk-clear:hover { background: var(--fill); color: var(--ink); }
+.s-search-dialog .sk-scope { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 26px; padding: 0 4px 0 8px; border-radius: 999px; background: var(--fill); font: 600 12.5px var(--text); color: var(--ink); white-space: nowrap; }
+.s-search-dialog .sk-scope button { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 999px; color: var(--ink2); cursor: pointer; }
+.s-search-dialog .sk-lst { height: min(64vh, 420px); padding: 4px 0; overflow-y: auto; overscroll-behavior: contain; }
+.s-search-dialog .sk-row { display: flex; align-items: center; gap: 8px; width: calc(100% - 8px); min-height: 28px; margin: 0 4px 1px; padding: 0 8px; border-radius: 6px; font: 14px var(--text); color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; }
+/* A selected row is primary ink on a neutral plate, never blue. */
+.s-search-dialog .sk-row[data-selected="true"] { background: rgba(55, 53, 47, .075); }
+.dark .s-search-dialog .sk-row[data-selected="true"] { background: rgba(255, 255, 255, .08); }
+.s-search-dialog .sk-ic { width: 20px; height: 20px; flex: none; display: grid; place-items: center; color: var(--ink); }
+.s-search-dialog .sk-ic svg { width: 16px; height: 16px; }
+.s-search-dialog .sk-tx { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.s-search-dialog .sk-code { font: 13px var(--mono); }
+.s-search-dialog .sk-end { margin-left: auto; flex: none; font-size: 12.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
+.s-search-dialog .sk-two { min-height: 46px; align-items: flex-start; padding-top: 6px; padding-bottom: 6px; }
+.s-search-dialog .sk-two .sk-ic { margin-top: 1px; }
+.s-search-dialog .sk-two .sk-tx { display: flex; flex-direction: column; white-space: normal; }
+.s-search-dialog .sk-two .sk-tx > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.s-search-dialog .sk-two .sk-t1 { line-height: 20px; }
+.s-search-dialog .sk-two .sk-t1.sk-code { font: 13px/20px var(--mono); }
+.s-search-dialog .sk-two small { font: 12.5px/1.45 var(--text); color: var(--ink2); }
+.s-search-dialog .sk-two .sk-end { align-self: center; }
+.s-search-dialog .sk-row mark { background: none; color: inherit; font-weight: 700; }
+.s-search-dialog .sk-lbl { padding: 6px 12px 5px; font: 600 12.5px var(--text); color: var(--ink2); }
+.s-search-dialog .sk-sep { height: 1px; margin: 8px 12px 4px; background: var(--line); }
+.s-search-dialog .sk-empty { padding: 28px 16px; text-align: center; }
+.s-search-dialog .sk-empty b { display: block; font: 600 15px var(--text); color: var(--ink); }
+.s-search-dialog .sk-empty > span { display: block; margin-top: 4px; font-size: 13.5px; color: var(--ink2); }
+.s-search-dialog .sk-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 14px; }
+.s-search-dialog .sk-chip { height: 28px; padding: 0 10px; border-radius: 8px; background: var(--fill); font: 13px var(--mono); color: var(--ink); cursor: pointer; }
+.s-search-dialog .sk-foot { display: flex; align-items: center; gap: 16px; height: 48px; padding: 0 12px; background: var(--fill); font: 12.5px var(--text); color: var(--ink2); }
+.s-search-dialog .sk-count { margin-right: auto; font-variant-numeric: tabular-nums; }
+.s-search-dialog .sk-grp { display: flex; align-items: center; gap: 6px; }
+/* A keycap: a thick bottom edge that shrinks while the key is held. */
+.s-search-dialog .sk-cap { --edge: #d9d7d0; display: inline-grid; place-items: center; height: 26px; min-width: 28px; padding: 0 7px 2px; border-radius: 7px; background: var(--paper); color: var(--ink); font: 600 12px var(--mono); cursor: pointer; user-select: none;
+  box-shadow: inset 0 -3px 0 var(--edge), 0 0 0 1.25px var(--ink); transition: transform 70ms ease-out, box-shadow 70ms ease-out; }
+.dark .s-search-dialog .sk-cap { --edge: #3a3a38; }
+.s-search-dialog .sk-cap[data-down="true"] { transform: translateY(2px); box-shadow: inset 0 -1px 0 var(--edge), 0 0 0 1.25px var(--ink); }
+.s-search-dialog .sk-cap-sm { height: 22px; min-width: 24px; font-size: 11px; cursor: inherit; }
+@media (prefers-reduced-motion: reduce) { .s-search-dialog .sk-cap { transition: none; } }
+@media (max-width: 640px) { .s-search-dialog .sk-opt { display: none; } }
+.s-search-dialog .sk-two small code { padding: 0 4px; border-radius: 4px; background: var(--fill); font: .92em var(--mono); color: var(--ink); }

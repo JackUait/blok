@@ -17,16 +17,13 @@ import { useI18n, useLocalizedHref } from "../../contexts/I18nContext";
 import { ANALYTICS_EVENTS, trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import {
-  GROUP_LABEL_CLASS,
   LaunchpadList,
-  ROW_CLASS,
-  SearchPreview,
+  SearchGlass,
   isCodeKind,
   moduleIcon,
   shortTitle,
   useModuleTitle,
   type LaunchpadItem,
-  type PreviewTarget,
 } from "./SearchLaunchpad";
 
 interface SearchProps {
@@ -68,9 +65,17 @@ const moduleRank = (module: string): number => {
 const resultHref = (result: SearchResult): string =>
   result.hash ? `${result.path}#${result.hash}` : result.path;
 
-// Keycap chip — mirrors the ⌘K kbd in the search input.
-const KEYCAP_CLASS =
-  "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-[5px] border border-b-2 border-border bg-secondary px-1 font-mono text-[10.5px] leading-none text-muted-foreground";
+/** A result's description, with its `code` spans set as code. */
+const describe = (text: string): React.ReactNode =>
+  text.split(/`([^`]+)`/).map((part, i) => (i % 2 === 1 ? <code key={i}>{part}</code> : part));
+
+/** The keys the footer's keycaps stand for. Each cap presses down while its key is held. */
+const CAP_KEYS = ["ArrowUp", "ArrowDown", "Enter", "Escape"] as const;
+type CapKey = (typeof CAP_KEYS)[number];
+const isCapKey = (key: string): key is CapKey => (CAP_KEYS as readonly string[]).includes(key);
+
+/** How long a clicked keycap stays pressed, so the click reads as a key press. */
+const CAP_CLICK_MS = 120;
 
 // Highlight matching text in search results
 // Matches the query term OR words that share a common prefix with it
@@ -195,8 +200,9 @@ export const Search: React.FC<SearchProps> = ({
   const [targetWidth, setTargetWidth] = useState<number | null>(null);
   // Module picked from a launchpad tile: lists its entries and scopes typing.
   const [scope, setScope] = useState<string | null>(null);
-  // Starts on the first item so the preview pane is never empty.
   const [launchpadIndex, setLaunchpadIndex] = useState(0);
+  // Keys held right now: their keycaps in the footer are pressed down.
+  const [downKeys, setDownKeys] = useState<ReadonlySet<CapKey>>(() => new Set());
   const inputRef = useRef<HTMLInputElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -382,6 +388,32 @@ export const Search: React.FC<SearchProps> = ({
       onClose();
     }, CLOSE_ANIMATION_MS);
   }, [isClosing, onClose]);
+
+  // The footer's keycaps press with the real keys, from anywhere while the panel is open.
+  useEffect(() => {
+    if (!open) return;
+    const press = (key: string, down: boolean) => {
+      if (!isCapKey(key)) return;
+      setDownKeys((was) => {
+        if (was.has(key) === down) return was;
+        const next = new Set(was);
+        if (down) next.add(key);
+        else next.delete(key);
+        return next;
+      });
+    };
+    const onDown = (e: KeyboardEvent) => press(e.key, true);
+    const onUp = (e: KeyboardEvent) => press(e.key, false);
+    const onBlur = () => setDownKeys(new Set());
+    window.addEventListener("keydown", onDown);
+    window.addEventListener("keyup", onUp);
+    window.addEventListener("blur", onBlur);
+    return () => {
+      window.removeEventListener("keydown", onDown);
+      window.removeEventListener("keyup", onUp);
+      window.removeEventListener("blur", onBlur);
+    };
+  }, [open]);
 
   // Close when clicking anywhere outside the inline panel.
   useEffect(() => {
@@ -688,35 +720,40 @@ export const Search: React.FC<SearchProps> = ({
     scrollSelectedIntoView();
   }, [scrollSelectedIntoView, isKeyboardNavMode]);
 
-  const previewTarget = ((): PreviewTarget | null => {
-    if (showLaunchpad) {
-      const item = launchpadItems[launchpadIndex];
-      if (!item) return null;
-      if (item.kind === "query") {
-        return { kind: "query", value: item.value, top: search(item.value, getSearchIndex()).slice(0, 4) };
+  // A clicked keycap does what its key does, and stays pressed for a moment.
+  const pressCap = useCallback(
+    (key: CapKey) => {
+      setDownKeys((was) => new Set(was).add(key));
+      setTimeout(() => setDownKeys((was) => {
+        const next = new Set(was);
+        next.delete(key);
+        return next;
+      }), CAP_CLICK_MS);
+      if (key === "Escape") {
+        handleClose();
+        return;
       }
-      const index = getSearchIndex();
-      return {
-        kind: "module",
-        module: item.module,
-        count: item.count,
-        total: index.length,
-        entries: index.filter((entry) => entry.module === item.module).slice(0, 4),
-      };
-    }
-    const result = results[selectedIndex];
-    if (!result) return null;
-    return {
-      kind: "result",
-      result,
-      related: results
-        .filter((other) => other.id !== result.id && other.module === result.module && other.section === result.section)
-        .slice(0, 2),
-    };
-  })();
+      handleKeyDown({ key, preventDefault: () => undefined } as React.KeyboardEvent);
+      inputRef.current?.focus();
+    },
+    [handleClose, handleKeyDown],
+  );
 
-  const countLabel = (count: number) =>
-    t(`search.entry_${getResultsPluralForm(count)}`);
+  const cap = (key: CapKey, label: string) => (
+    <kbd
+      className="sk-cap"
+      data-down={downKeys.has(key)}
+      data-blok-testid={`search-key-${key}`}
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => pressCap(key)}
+    >
+      {label}
+    </kbd>
+  );
+
+  const footerCount = showLaunchpad
+    ? `${getSearchIndex().length} ${t(`search.entry_${getResultsPluralForm(getSearchIndex().length)}`)}`
+    : `${results.length} ${t(`search.result_${getResultsPluralForm(results.length)}`)}`;
 
   if (!open) return null;
 
@@ -767,9 +804,9 @@ export const Search: React.FC<SearchProps> = ({
         style={{
           width: dialogWidth,
           // Collapsed, it wears the bar field's corner.
-          borderRadius: entered ? "0.875rem" : "0.75rem",
+          borderRadius: entered ? "16px" : "0.75rem",
           boxShadow: entered
-            ? "0 0 0 0.5px rgba(17,17,17,0.04), 0 24px 60px -24px rgba(40,20,25,0.32)"
+            ? "0 1px 2px rgba(31,31,29,0.06), 0 12px 32px -12px rgba(31,31,29,0.16)"
             : "0 2px 8px rgba(17,17,17,0.07)",
           transition: `width ${MORPH_MS}ms ${MORPH_EASE}, border-radius ${MORPH_MS}ms ${MORPH_EASE}, box-shadow ${MORPH_MS}ms ${MORPH_EASE}`,
         }}
@@ -779,29 +816,21 @@ export const Search: React.FC<SearchProps> = ({
         aria-modal="true"
         aria-label={t("nav.searchAriaLabel")}
       >
-        <div
-          className={cn(
-            "flex h-12 items-center border-b pl-5 pr-1.5 transition-colors duration-200",
-            entered ? "border-border" : "border-transparent",
-          )}
-        >
+        <div className={cn("sk-top", !entered && "sk-flat")}>
+          <span className="sk-ic"><SearchGlass /></span>
           {scope && (
-            <span
-              className="mr-2 inline-flex shrink-0 items-center gap-1.5 rounded-full bg-secondary py-1 pl-2 pr-1 text-xs font-semibold text-foreground"
-              data-blok-testid="search-scope"
-            >
+            <span className="sk-scope" data-blok-testid="search-scope">
               <span className="flex [&_svg]:size-3.5">{moduleIcon(scope)}</span>
               {moduleTitle(scope)}
               <button
                 type="button"
-                className="flex size-4 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-background hover:text-foreground"
                 onClick={() => {
                   setScope(null);
                   inputRef.current?.focus();
                 }}
                 aria-label={t("search.clearScope")}
               >
-                <svg width="10" height="10" viewBox="0 0 16 16" fill="none">
+                <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                   <path d="M12 4L4 12M4 4l8 8" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
                 </svg>
               </button>
@@ -810,7 +839,7 @@ export const Search: React.FC<SearchProps> = ({
           <input
             ref={inputRef}
             type="text"
-            className="min-w-0 flex-1 rounded-md bg-transparent text-[15px] font-semibold tracking-[-0.01em] text-foreground caret-primary placeholder:font-semibold placeholder:text-foreground/55 outline-none"
+            className="sk-q"
             placeholder={t("search.placeholder")}
             value={query}
             onChange={(e) => {
@@ -819,56 +848,23 @@ export const Search: React.FC<SearchProps> = ({
             }}
             onKeyDown={handleKeyDown}
             autoComplete="off"
+            spellCheck={false}
           />
-          <div className="ml-3 flex shrink-0 items-center gap-2.5">
-            {query ? (
-              <button
-                className="flex size-7 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                onClick={() => {
-                  setQuery("");
-                  inputRef.current?.focus();
-                }}
-                type="button"
-                aria-label={t("search.clearSearch")}
-              >
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path
-                    d="M12 4L4 12M4 4l8 8"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            ) : (
-              <kbd className="hidden items-center gap-0.5 rounded-md bg-secondary px-1.5 py-1 font-mono text-[10px] font-semibold leading-none text-muted-foreground/70 sm:inline-flex">
-                <span className="text-[12px] leading-none">⌘</span>K
-              </kbd>
-            )}
+          {query && (
             <button
+              className="sk-clear"
+              onClick={() => {
+                setQuery("");
+                inputRef.current?.focus();
+              }}
               type="button"
-              onClick={() => inputRef.current?.focus()}
-              tabIndex={-1}
-              className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-foreground"
-              aria-label={t("nav.searchAriaLabel")}
+              aria-label={t("search.clearSearch")}
             >
-              <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
-                <circle
-                  cx="9"
-                  cy="9"
-                  r="6.25"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                />
-                <path
-                  d="M17.5 17.5l-4-4"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                />
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M12 4L4 12M4 4l8 8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
             </button>
-          </div>
+          )}
         </div>
 
         <div
@@ -891,14 +887,7 @@ export const Search: React.FC<SearchProps> = ({
                 : `opacity ${Math.round(MORPH_MS * 0.5)}ms ease-out, transform ${MORPH_MS}ms ${MORPH_EASE}`,
             }}
           >
-            <div className="flex sm:h-[min(64vh,440px)]">
-            <div
-              ref={resultsRef}
-              className={cn(
-                "max-h-[64vh] w-full min-w-0 overflow-y-auto p-1.5",
-                previewTarget && "sm:w-[248px] sm:shrink-0 sm:border-r sm:border-border",
-              )}
-            >
+            <div ref={resultsRef} className="sk-lst">
               {showLaunchpad ? (
                 <LaunchpadList
                   items={launchpadItems}
@@ -907,114 +896,92 @@ export const Search: React.FC<SearchProps> = ({
                   onHover={setLaunchpadIndex}
                 />
               ) : results.length === 0 ? (
-                <div className="flex flex-col items-center px-6 py-12 text-center">
-                  {query.trim() ? (
-                    <>
-                      {/* Same doc page, greyed — no coral title — giving a resigned
-                          head-shake because nothing matched. */}
-                      <div className="mb-4" aria-hidden="true">
-                        <svg width="72" height="82" viewBox="0 0 56 64" fill="none">
-                          <g>
-                            <path
-                              d="M12 7H36L48 19V54a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V11a4 4 0 0 1 4-4Z"
-                              className="fill-card stroke-muted-foreground/40"
-                              strokeWidth="1.6"
-                              strokeLinejoin="round"
-                            />
-                            <path
-                              d="M36 7v8a4 4 0 0 0 4 4h8"
-                              className="fill-secondary stroke-muted-foreground/40"
-                              strokeWidth="1.6"
-                              strokeLinejoin="round"
-                            />
-                            {/* Blank, greyed content — nothing matched */}
-                            <rect x="16" y="23" width="22" height="4.5" rx="2.25" className="fill-muted-foreground/30" />
-                            <rect x="16" y="33" width="24" height="3" rx="1.5" className="fill-muted-foreground/20" />
-                            <rect x="16" y="39" width="19" height="3" rx="1.5" className="fill-muted-foreground/20" />
-                            <rect x="16" y="45" width="22" height="3" rx="1.5" className="fill-muted-foreground/20" />
-                          </g>
-                        </svg>
-                      </div>
-                      <p className="text-base font-semibold text-foreground">
-                        <Typo>{t("search.noResultsFor")}</Typo>{" "}
-                        <span className="text-primary">
-                          &ldquo;{query.trim()}&rdquo;
-                        </span>
-                      </p>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        <Typo>{t("search.noResultsDescription")}</Typo>
-                      </p>
-                    </>
-                  ) : null}
-                </div>
+                query.trim() ? (
+                  <div className="sk-empty">
+                    <b>
+                      <Typo>{t("search.noResultsFor")}</Typo> &ldquo;{query.trim()}&rdquo;
+                    </b>
+                    <span><Typo>{t("search.noResultsDescription")}</Typo></span>
+                    <div className="sk-chips">
+                      {SUGGESTED_QUERIES.map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          className="sk-chip"
+                          onClick={() => {
+                            setQuery(value);
+                            inputRef.current?.focus();
+                          }}
+                        >
+                          {value}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null
               ) : (
-                <div>
-                  {results.map((result, index) => {
-                    const showModuleHeader =
-                      index === 0 ||
-                      result.module !== results[index - 1].module;
-                    const isSelected = index === selectedIndex;
-                    const code = isCodeKind(result.kind);
+                results.map((result, index) => {
+                  const showModuleHeader = index === 0 || result.module !== results[index - 1].module;
+                  const isSelected = index === selectedIndex;
+                  const code = isCodeKind(result.kind);
 
-                    return (
-                      <div key={result.id}>
-                        {showModuleHeader && (
-                          <div className={GROUP_LABEL_CLASS} data-blok-testid="search-module-header">
+                  return (
+                    <div key={result.id}>
+                      {showModuleHeader && (
+                        <>
+                          {index > 0 && <div className="sk-sep" aria-hidden="true" />}
+                          <div className="sk-lbl" data-blok-testid="search-module-header">
                             {moduleTitle(result.module)}
                           </div>
-                        )}
-                        <Link
-                          to={resultHref(result)}
-                          className={ROW_CLASS}
-                          data-selected={isSelected}
-                          onClick={() => trackResultSelect(result, index)}
-                          onMouseEnter={() => {
-                            if (!isKeyboardNavMode) {
-                              setSelectedIndex(index);
-                            }
-                          }}
-                          data-search-result-index={index}
-                          data-keyboard-nav={isKeyboardNavMode}
-                        >
-                          <span className="flex shrink-0 text-muted-foreground" data-kind={result.kind}>
-                            <KindIcon kind={result.kind} size={14} />
-                          </span>
-                          <span className={cn("min-w-0 truncate", code && "font-mono text-[12px]")}>
+                        </>
+                      )}
+                      <Link
+                        to={resultHref(result)}
+                        className="sk-row sk-two"
+                        data-selected={isSelected}
+                        onClick={() => trackResultSelect(result, index)}
+                        onMouseEnter={() => {
+                          if (!isKeyboardNavMode) {
+                            setSelectedIndex(index);
+                          }
+                        }}
+                        data-search-result-index={index}
+                        data-keyboard-nav={isKeyboardNavMode}
+                      >
+                        <span className="sk-ic" data-kind={result.kind}>
+                          <KindIcon kind={result.kind} size={16} />
+                        </span>
+                        <span className="sk-tx">
+                          <span className={cn("sk-t1", code && "sk-code")}>
                             {highlightMatch(code ? shortTitle(result.title) : result.title, query)}
                           </span>
-                        </Link>
-                      </div>
-                    );
-                  })}
-                </div>
+                          <small>{describe(result.description || result.section || "")}</small>
+                        </span>
+                        {isSelected && (
+                          <span className="sk-end" aria-hidden="true">
+                            <kbd className="sk-cap sk-cap-sm">↵</kbd>
+                          </span>
+                        )}
+                      </Link>
+                    </div>
+                  );
+                })
               )}
-            </div>
-            <SearchPreview
-              target={previewTarget}
-              countLabel={countLabel}
-              className="hidden sm:flex"
-            />
             </div>
 
-            <div className="flex h-[34px] items-center gap-3.5 border-t border-border px-3.5 text-[11.5px] text-muted-foreground/80">
-              {results.length > 0 && (
-                <span className="tabular-nums" data-blok-testid="search-results-count">
-                  {results.length}{" "}
-                  {t(`search.result_${getResultsPluralForm(results.length)}`)}
-                </span>
-              )}
-              <span className="flex-1" />
-              <span className="flex items-center gap-1.5">
-                <kbd className={KEYCAP_CLASS}>↑</kbd>
-                <kbd className={KEYCAP_CLASS}>↓</kbd>
+            <div className="sk-foot">
+              <span className="sk-count" data-blok-testid="search-results-count">{footerCount}</span>
+              <span className="sk-grp">
+                {cap("ArrowUp", "↑")}
+                {cap("ArrowDown", "↓")}
                 {t("search.navigate")}
               </span>
-              <span className="flex items-center gap-1.5">
-                <kbd className={KEYCAP_CLASS}>↵</kbd>
+              <span className="sk-grp">
+                {cap("Enter", "↵")}
                 {t("search.select")}
               </span>
-              <span className="hidden items-center gap-1.5 sm:flex">
-                <kbd className={KEYCAP_CLASS}>{t("search.escKey")}</kbd>
+              <span className="sk-grp sk-opt">
+                {cap("Escape", t("search.escKey"))}
                 {t("search.close")}
               </span>
             </div>

@@ -1958,31 +1958,19 @@
   "search": {
     "placeholder": "Search docs…",
     "clearSearch": "Clear search",
-    "escKey": "ESC",
-    "noResultsTitle": "No results found",
+    "escKey": "esc",
     "noResultsDescription": "Try different keywords or browse the documentation sections",
     "suggested": "Suggested",
     "sections": "Sections",
-    "browseSection": "Browse section",
-    "searchAction": "Search",
-    "open": "Open",
-    "also": "Also",
     "close": "close",
     "clearScope": "Clear section filter",
     "entry_one": "entry",
     "entry_many": "entries",
     "noResultsFor": "No matches for",
-    "navigate": "navigate",
-    "select": "select",
+    "navigate": "move",
+    "select": "open",
     "result_one": "result",
-    "result_many": "results",
-    "kind": {
-      "method": "Method",
-      "property": "Property",
-      "option": "Option",
-      "section": "Section",
-      "page": "Page"
-    }
+    "result_many": "results"
   },
   "theme": {
     "light": "Light theme",

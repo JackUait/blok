@@ -401,23 +401,6 @@
   }
 }
 
-/* Search palette: the preview pane crossfades as the selection moves. */
-.search-fade {
-  animation: search-fade 120ms ease-out both;
-}
-
-@keyframes search-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .search-fade {
-    animation: none;
-  }
-}
-
 /* /demo settings panel: hide the block toolbar (+ button and drag handle)
    without moving the text — the core's hideToolbar also collapses the gutter,
    which would shift the document sideways on every toggle. */

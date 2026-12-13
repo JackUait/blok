@@ -757,65 +757,86 @@ describe('Search', () => {
       expect(input).toHaveValue(second.textContent);
     });
 
-    it('paints the selected launchpad item gray, not coloured', () => {
+    it('paints the selected launchpad item on a neutral plate, never in color', () => {
       renderSearch();
       const selected = screen.getAllByTestId('search-suggestion')[0];
       const other = screen.getAllByTestId('search-suggestion')[1];
       expect(selected).toHaveAttribute('data-selected', 'true');
-      expect(selected.className).toMatch(/\bbg-secondary\b/);
-      expect(selected.className).not.toMatch(/bg-(primary|blue)/);
-      expect(selected.className.match(/\btext-\S+/g)).toEqual(other.className.match(/\btext-\S+/g));
+      expect(selected).toHaveClass('sk-row');
+      expect(selected.className).toBe(other.className);
+      expect(selected.className).not.toMatch(/primary|blue/);
     });
 
-    it('previews the highlighted section with its real size and first entries', async () => {
+    // The Search Lab's "Keys" palette: one list, no preview pane and no detail strip.
+    it('shows one list and no preview pane', () => {
+      renderSearch();
+      expect(screen.queryByTestId('search-preview')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('search-detail')).not.toBeInTheDocument();
+    });
+
+    it('keeps a section count on its row while it is selected', () => {
+      renderSearch();
+      const row = screen.getAllByTestId('search-module-tile').find(r => r.dataset.module === 'Editing');
+      if (!row) throw new Error('Editing row missing');
+      const count = row.textContent;
+      fireEvent.mouseEnter(row);
+
+      expect(row).toHaveAttribute('data-selected', 'true');
+      expect(row.textContent).toBe(count);
+    });
+
+    it('counts every entry in the footer before anything is typed', async () => {
       renderSearch();
       const index = await realIndex();
-      const input = screen.getByPlaceholderText('Search docs…');
-      const rows = screen.getAllByTestId('search-module-tile');
-      const coreAt = screen.getAllByTestId('search-suggestion').length + rows.findIndex(r => r.dataset.module === 'Core');
-      for (let i = 0; i < coreAt; i++) fireEvent.keyDown(input, { key: 'ArrowDown' });
 
-      const preview = screen.getByTestId('search-preview');
-      const core = index.filter(item => item.module === 'Core');
-      expect(preview).toHaveTextContent('Core');
-      expect(preview).toHaveTextContent(`${core.length} entries`);
-      expect(preview).toHaveTextContent(core[0].title);
+      expect(screen.getByTestId('search-results-count')).toHaveTextContent(`${index.length} entries`);
     });
 
-    it('previews a suggestion with the top results it would find', async () => {
-      renderSearch();
-      const actual = await vi.importActual<typeof import('@/utils/search')>('@/utils/search');
-      const value = screen.getAllByTestId('search-suggestion')[0].textContent ?? '';
-      const top = actual.search(value, actual.getSearchIndex())[0];
-
-      expect(screen.getByTestId('search-preview')).toHaveTextContent(top.title.split('(')[0]);
-    });
-
-    it('previews the highlighted result with its breadcrumb and full description', async () => {
+    it('puts each result\'s description on a second line under its title', async () => {
       vi.mocked(searchUtils.search).mockReturnValue([
-        { ...buildResults(1)[0], title: 'blocks.insert(type?, data?)', description: 'Insert a new block with full control.', section: 'Blocks API' },
+        { ...buildResults(1)[0], title: 'blocks.insert(type?, data?)', description: 'Insert a new block with full control.' },
         ...buildResults(2, 'more'),
       ]);
       renderSearch();
       fireEvent.change(screen.getByPlaceholderText('Search docs…'), { target: { value: 'insert' } });
 
-      const preview = await screen.findByTestId('search-preview');
-      await waitFor(() => expect(preview).toHaveTextContent('blocks.insert(type?, data?)'));
-      expect(preview).toHaveTextContent('Insert a new block with full control.');
-      expect(preview).toHaveTextContent('Blocks API');
-
-      fireEvent.mouseEnter(screen.getByRole('link', { name: /Result 0/ }));
-      expect(screen.getByTestId('search-preview')).toHaveTextContent('Result 0');
+      const row = await screen.findByRole('link', { name: /blocks\.insert\(\)/ });
+      expect(row.querySelector('small')).toHaveTextContent('Insert a new block with full control.');
     });
 
-    it('follows the pointer: hovering a launchpad row previews it', () => {
+    it('presses a keycap down while its key is held', () => {
       renderSearch();
-      const row = screen.getAllByTestId('search-module-tile').find(r => r.dataset.module === 'Editing');
-      if (!row) throw new Error('Editing row missing');
-      fireEvent.mouseEnter(row);
+      const input = screen.getByPlaceholderText('Search docs…');
+      const cap = screen.getByTestId('search-key-ArrowDown');
 
-      expect(row).toHaveAttribute('data-selected', 'true');
-      expect(screen.getByTestId('search-preview')).toHaveTextContent('Editing');
+      fireEvent.keyDown(input, { key: 'ArrowDown' });
+      expect(cap).toHaveAttribute('data-down', 'true');
+      fireEvent.keyUp(window, { key: 'ArrowDown' });
+      expect(cap).toHaveAttribute('data-down', 'false');
+    });
+
+    it('moves the selection when the down keycap is clicked', () => {
+      renderSearch();
+      const [, second] = screen.getAllByTestId('search-suggestion');
+      fireEvent.click(screen.getByTestId('search-key-ArrowDown'));
+
+      expect(second).toHaveAttribute('data-selected', 'true');
+    });
+
+    it('offers the suggestions when nothing matches, and one click searches it', async () => {
+      vi.mocked(searchUtils.search).mockReturnValue([]);
+      renderSearch();
+      const input = screen.getByPlaceholderText('Search docs…');
+      fireEvent.change(input, { target: { value: 'zzzz' } });
+
+      const chip = await screen.findByRole('button', { name: 'toolbox' });
+      fireEvent.click(chip);
+      expect(input).toHaveValue('toolbox');
+    });
+
+    it('labels the footer keys move, open and close, in lower case', () => {
+      renderSearch();
+      for (const word of ['move', 'open', 'close', 'esc']) expect(screen.getByText(word)).toBeInTheDocument();
     });
 
     it('shows an Escape hint in the footer', () => {

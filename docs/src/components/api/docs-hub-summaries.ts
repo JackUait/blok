@@ -87,5 +87,7 @@ export const DOCS_HUB_SUMMARIES: Record<Locale, Record<string, string>> = {
     annotation: 'Add a note to a phrase, shown in a card on hover.',
     clearFormat: 'Remove inline formatting from selected text and keep links.',
     supSub: 'Turn selected text into superscript or subscript.',
+    presets: 'Ready-made uploaders for Supabase, S3, Cloudinary, and IndexedDB, with no backend to write.',
+    server: 'Where uploads and link previews run: your storage, a container beside your app, or its own host.',
   },
 };

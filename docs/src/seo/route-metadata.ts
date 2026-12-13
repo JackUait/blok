@@ -1,5 +1,11 @@
 // docs/src/seo/route-metadata.ts
-import { GROUP_TITLES_EN, MODULE_ORDER, SIDEBAR_GROUPS } from '../components/api/api-nav';
+import {
+  GROUP_TITLES_EN,
+  MODULE_ORDER,
+  SIDEBAR_GROUPS,
+  STORAGE_GROUP_TITLE_EN,
+  STORAGE_PAGE_IDS,
+} from '../components/api/api-nav';
 import { DOCUMENTED_TOOL_ROUTE_PATHS, TOOL_SECTIONS } from '../components/tools/tools-data';
 import type { Locale } from '../i18n';
 import { STATIC_PATHS } from '../prerender-paths';
@@ -76,15 +82,15 @@ const STATIC_COPY: Record<string, Copy> = {
     h1: 'Blok tools',
   },
   '/presets': {
-    title: 'Blok Storage Presets — Supabase, S3, Cloudinary',
+    title: 'Blok Storage Presets — Moved Into the Docs',
     description:
-      'Ready-made uploaders for Blok: Supabase, S3-compatible storage, Cloudinary, and IndexedDB — no backend to write for file uploads.',
+      'The old storage presets address. The page now lives in the Blok documentation, under Storage & server.',
     h1: 'Storage presets',
   },
   '/server': {
-    title: 'Blok Uploads & Link Previews — Three Deployment Paths',
+    title: 'Blok Server Setup — Now Part of the Docs',
     description:
-      'Three ways to give Blok file uploads and link previews: storage you already have, a container beside your app, or the service on its own host.',
+      'The old server address. The uploads and link previews page now lives in the Blok documentation, under Storage & server.',
     h1: 'Uploads and link previews',
   },
   '/migration': {
@@ -110,6 +116,29 @@ const STATIC_COPY: Record<string, Copy> = {
       'That URL does not exist on blokeditor.com. Jump back to the homepage or straight into the Blok documentation.',
     h1: 'Page not found',
   },
+};
+
+/** Copy for the docs pages that are not API sections, keyed by id. */
+const STORAGE_PAGE_COPY: Record<string, Copy> = {
+  presets: {
+    title: 'Blok Storage Presets — Supabase, S3, Cloudinary',
+    description:
+      'Ready-made uploaders for Blok: Supabase, S3-compatible storage, Cloudinary, and IndexedDB — no backend to write for file uploads.',
+    h1: 'Storage presets',
+  },
+  server: {
+    title: 'Blok Uploads & Link Previews — Three Deployment Paths',
+    description:
+      'Three ways to give Blok file uploads and link previews: storage you already have, a container beside your app, or the service on its own host.',
+    h1: 'Uploads and link previews',
+  },
+};
+
+/** Client-side redirects: each is noindex and canonicalises to its target. */
+const REDIRECT_TARGETS: Record<string, string> = {
+  '/tools': '/docs/paragraph',
+  '/presets': '/docs/presets',
+  '/server': '/docs/server',
 };
 
 /**
@@ -605,7 +634,7 @@ const byPath = (copy: Record<string, Copy>): Record<string, Copy> =>
   Object.fromEntries(Object.entries(copy).map(([id, value]) => [`/docs/${id}`, value]));
 
 const COPY_BY_LOCALE: Record<Locale, Record<string, Copy>> = {
-  en: { ...STATIC_COPY, ...byPath(TOOL_COPY), ...byPath(MODULE_COPY) },
+  en: { ...STATIC_COPY, ...byPath(STORAGE_PAGE_COPY), ...byPath(TOOL_COPY), ...byPath(MODULE_COPY) },
 };
 
 const canonicalFor = (path: string, locale: Locale): string =>
@@ -647,12 +676,13 @@ const buildRouteMetadata = (locale: Locale): Record<string, RouteMetadata> => {
   for (const path of STATIC_PATHS) {
     const copy = copyTable[path];
     if (!copy) continue;
-    const noindex = path === '/tools' || path === '/404';
+    const redirectTo = REDIRECT_TARGETS[path];
+    const noindex = redirectTo !== undefined || path === '/404';
     map[path] = {
       ...copy,
       // A client-side redirect and the error page must not compete for the
       // destinations they point at, so both consolidate onto those.
-      canonical: canonicalFor(path === '/tools' ? '/docs/paragraph' : path, locale),
+      canonical: canonicalFor(redirectTo ?? path, locale),
       ogImage: OG_IMAGE,
       ...(noindex && { noindex: true }),
     };
@@ -701,6 +731,18 @@ const buildRouteMetadata = (locale: Locale): Record<string, RouteMetadata> => {
         TOOL_GROUP_TITLES[tool.type],
         `/docs/${firstToolOfType[tool.type]}`,
       ),
+    };
+  }
+
+  for (const id of STORAGE_PAGE_IDS) {
+    const path = `/docs/${id}`;
+    const copy = copyTable[path];
+    if (!copy) continue;
+    map[path] = {
+      ...copy,
+      canonical: canonicalFor(path, locale),
+      ogImage: OG_IMAGE,
+      breadcrumbs: docsBreadcrumbs(locale, STORAGE_GROUP_TITLE_EN, `/docs/${STORAGE_PAGE_IDS[0]}`),
     };
   }
 

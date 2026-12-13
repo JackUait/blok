@@ -12,6 +12,14 @@ export const SIDEBAR_GROUPS: ReadonlyArray<{ key: string; moduleIds: string[] }>
 
 export const MODULE_ORDER: string[] = SIDEBAR_GROUPS.flatMap((g) => g.moduleIds);
 
+/**
+ * Docs pages that are not API sections: each renders its own body. Kept out of
+ * MODULE_ORDER, which must match API_SECTIONS one to one.
+ */
+export const STORAGE_PAGE_IDS: readonly string[] = ['presets', 'server'];
+
+export const STORAGE_GROUP_TITLE_EN = 'Storage & server';
+
 export const GROUP_TITLES_EN: Record<string, string> = {
   gettingStarted: 'Getting started',
   core: 'Core',

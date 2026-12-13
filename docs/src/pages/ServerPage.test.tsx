@@ -1,27 +1,50 @@
 // docs/src/pages/ServerPage.test.tsx
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { ServerPage } from './ServerPage';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { ApiPage } from './ApiPage';
+import ServerRedirect from '../routes/server';
+import { FrameworkProvider } from '../contexts/FrameworkContext';
 import { I18nProvider } from '../contexts/I18nContext';
 import { serverLimits, serverMcpBuilds, serverPaths } from '../components/server/server-data';
 import { getRouteMetadata } from '../seo/route-metadata';
 import { applyTypography } from '../utils/typography';
 
-const renderPage = () =>
+const Location = () => {
+  const { pathname, hash } = useLocation();
+  return <output data-blok-testid="location">{pathname + hash}</output>;
+};
+
+// The page lives inside the docs page now, so it renders through ApiPage.
+const renderPage = (entry = '/docs/server') =>
   render(
-    <MemoryRouter initialEntries={['/server']}>
+    <MemoryRouter initialEntries={[entry]}>
       <I18nProvider>
-        <ServerPage />
+        <FrameworkProvider>
+          <Routes>
+            <Route path="/docs/*" element={<ApiPage />} />
+            <Route path="/server" element={<ServerRedirect />} />
+          </Routes>
+          <Location />
+        </FrameworkProvider>
       </I18nProvider>
     </MemoryRouter>,
   );
 
 describe('ServerPage', () => {
-  it('renders the Nav and main landmark', () => {
+  it('renders inside the docs page, with its sidebar link current', () => {
     renderPage();
     expect(screen.getByTestId('nav')).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByTestId('api-docs')).toBeInTheDocument();
+    expect(screen.getByTestId('api-sidebar-link-server')).toHaveClass('cur');
+    expect(screen.getByTestId('page-toc')).toBeInTheDocument();
+  });
+
+  it('sends the old /server address to /docs/server, keeping the hash', () => {
+    renderPage('/server#limits');
+    expect(screen.getByTestId('location')).toHaveTextContent('/docs/server/#limits');
+    expect(screen.getByTestId('server-docs')).toBeInTheDocument();
   });
 
   it('states the 70% link-preview limit on the first screen, above the three paths', () => {
@@ -98,10 +121,10 @@ describe('ServerPage', () => {
   });
 
   it('heads the page with the route-metadata H1', () => {
-    const metadata = getRouteMetadata('/server');
+    const metadata = getRouteMetadata('/docs/server');
 
     if (metadata === undefined) {
-      throw new Error('metadata for /server is missing — this test would prove nothing');
+      throw new Error('metadata for /docs/server is missing — this test would prove nothing');
     }
 
     renderPage();

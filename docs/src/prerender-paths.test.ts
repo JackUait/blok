@@ -34,6 +34,11 @@ describe('PRERENDER_PATHS', () => {
     }
   });
 
+  it('covers the presets and server pages inside the docs', () => {
+    expect(PRERENDER_PATHS).toContain('/docs/presets');
+    expect(PRERENDER_PATHS).toContain('/docs/server');
+  });
+
   it('has no duplicates', () => {
     expect(new Set(PRERENDER_PATHS).size).toBe(PRERENDER_PATHS.length);
   });
@@ -45,12 +50,14 @@ describe('PRERENDER_PATHS', () => {
     }
   });
 
-  it('contains nothing beyond the statics, the modules and the tools', () => {
+  it('contains nothing beyond the statics, the modules, the tools and the storage pages', () => {
     const toolIds = new Set(TOOL_SECTIONS.map((tool) => tool.id));
     const expected = new Set<string>([
       ...STATIC_PATHS,
       ...MODULE_ORDER.map((id) => `/docs/${id}`),
       ...[...toolIds].map((id) => `/docs/${id}`),
+      '/docs/presets',
+      '/docs/server',
     ]);
     expect(new Set(PRERENDER_PATHS)).toEqual(expected);
   });

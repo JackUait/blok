@@ -3,8 +3,6 @@
     "search": "Search",
     "demo": "Editor",
     "docs": "Docs",
-    "presets": "Presets",
-    "server": "Server",
     "tools": "Tools",
     "migration": "Migration",
     "changelog": "Changelog",
@@ -66,7 +64,8 @@
       "interface": "Interface",
       "extending": "Extending & system",
       "dataTypes": "Data types",
-      "adapters": "Framework adapters"
+      "adapters": "Framework adapters",
+      "storage": "Storage & server"
     },
     "links": {
       "quickStart": "Quick Start",
@@ -109,7 +108,9 @@
       "blokEditor": "BlokEditor component",
       "useBlocks": "useBlocks",
       "useBlokReady": "useBlokReady",
-      "viewApi": "View renderer"
+      "viewApi": "View renderer",
+      "presets": "Storage presets",
+      "server": "Server"
     },
     "quickStart": {
       "title": "Quick Start",

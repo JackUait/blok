@@ -32,7 +32,7 @@ export interface ServerPath {
   appRoute: ServerCodeSample[];
   editorConfig: ServerCodeSample;
   /**
-   * Set only on own-storage: that path is fully documented on /presets, and the
+   * Set only on own-storage: that path is fully documented on /docs/presets, and the
    * page links there rather than restating it. Locale-neutral — the page
    * prefixes it for the tree it is rendering in.
    */
@@ -92,7 +92,7 @@ new Blok({
   // and keep this uploader as it is.
 });`,
     },
-    presetsPath: '/presets',
+    presetsPath: '/docs/presets',
     failureModes: [
       {
         symptom: 'A pasted link stays a plain link instead of becoming a preview card.',

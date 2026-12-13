@@ -31,18 +31,10 @@ describe('constants', () => {
       expect(migrationLink?.href).toBe('/migration');
     });
 
-    it('should have a Presets link with an i18nKey, so the page is reachable from the nav', () => {
-      const presetsLink = NAV_LINKS.find((link) => link.label === 'Presets');
-      expect(presetsLink).toBeDefined();
-      expect(presetsLink?.href).toBe('/presets');
-      expect(presetsLink?.i18nKey).toBe('nav.presets');
-    });
-
-    it('should have a Server link with an i18nKey, so the page is reachable from the nav', () => {
-      const serverLink = NAV_LINKS.find((link) => link.label === 'Server');
-      expect(serverLink).toBeDefined();
-      expect(serverLink?.href).toBe('/server');
-      expect(serverLink?.i18nKey).toBe('nav.server');
+    // Presets and Server are pages of the docs now, reached from its sidebar.
+    it('should not list Presets or Server in the header', () => {
+      expect(NAV_LINKS.some((link) => link.label === 'Presets' || link.href === '/presets')).toBe(false);
+      expect(NAV_LINKS.some((link) => link.label === 'Server' || link.href === '/server')).toBe(false);
     });
 
     it('should not include a GitHub link (lives as a nav icon instead)', () => {

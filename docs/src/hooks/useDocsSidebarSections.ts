@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useI18n } from '../contexts/I18nContext';
 import type { SidebarSection } from '../components/common/Sidebar';
-import { SIDEBAR_GROUPS, MODULE_LABELS_EN } from '../components/api/api-nav';
+import { SIDEBAR_GROUPS, MODULE_LABELS_EN, STORAGE_PAGE_IDS } from '../components/api/api-nav';
 import { SECTION_ICONS } from '../components/api/section-icons';
 import { TOOL_SECTIONS, type ToolSection } from '../components/tools/tools-data';
 
@@ -104,6 +104,12 @@ export const buildDocsSidebarSections = (
       icon: SECTION_ICONS.inlineTools,
       iconAnimation: 'inlineTools',
       links: inlineLinks,
+    },
+    {
+      title: t('api.sections.storage'),
+      icon: SECTION_ICONS.storage,
+      iconAnimation: 'storage',
+      links: STORAGE_PAGE_IDS.map((id) => ({ id, label: t(`api.links.${id}`) })),
     },
   ];
 };

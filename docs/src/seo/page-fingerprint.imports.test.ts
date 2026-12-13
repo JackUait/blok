@@ -187,9 +187,12 @@ describe('page fingerprint inputs', () => {
   });
 
   it('sees a hook that another hook calls', () => {
+    // ApiModuleBody also renders the presets and server pages.
     expect(translationHooks(['docs/src/components/api/ApiModuleBody.tsx'])).toEqual([
       'docs/src/hooks/useApiTranslations.ts',
       'docs/src/hooks/useDocsSidebarSections.ts',
+      'docs/src/hooks/usePresetsTranslations.ts',
+      'docs/src/hooks/useServerTranslations.ts',
       'docs/src/hooks/useToolsTranslations.ts',
     ]);
   });

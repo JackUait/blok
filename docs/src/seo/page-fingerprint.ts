@@ -30,9 +30,11 @@ export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }
     files: ['docs/src/components/api/DocsHub.tsx'],
     catalog: ['api.hub', 'api.sections', 'api.links', 'tools.sections', 'tools.links'],
   },
-  // Only a redirect into /docs renders here.
+  // Only a redirect into /docs renders on these three.
   '/tools': { files: ['docs/src/routes/tools.tsx'], catalog: [] },
-  '/presets': {
+  '/presets': { files: ['docs/src/routes/presets.tsx'], catalog: [] },
+  '/server': { files: ['docs/src/routes/server.tsx'], catalog: [] },
+  '/docs/presets': {
     // The "On this page" block is the docs pages' own.
     files: ['docs/src/pages/PresetsPage.tsx', 'docs/src/components/presets', 'docs/src/components/api/OnThisPage.tsx', 'docs/src/components/api/api-anchors.ts'],
     // Table headings shared with the tool pages.
@@ -48,7 +50,7 @@ export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }
       'api.quickStartSteps',
     ],
   },
-  '/server': {
+  '/docs/server': {
     files: ['docs/src/pages/ServerPage.tsx', 'docs/src/components/server', 'docs/src/components/api/OnThisPage.tsx', 'docs/src/components/api/api-anchors.ts'],
     catalog: ['server', 'api.onThisPage', 'api.quickStartSteps'],
   },

@@ -15,7 +15,7 @@ export const PresetSection: React.FC<PresetSectionProps> = ({ section }) => {
   return (
     <section
       id={section.id}
-      className="d-art"
+      className="d-sec"
       data-blok-testid={`presets-section-${section.id}`}
       aria-label={section.title}
     >

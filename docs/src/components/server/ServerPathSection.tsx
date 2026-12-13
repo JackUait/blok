@@ -39,7 +39,7 @@ export const ServerPathSection: React.FC<ServerPathSectionProps> = ({ section })
   return (
     <section
       id={section.id}
-      className="d-art"
+      className="d-sec"
       data-blok-testid={`server-section-${section.id}`}
       aria-label={section.title}
     >

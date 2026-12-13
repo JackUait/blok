@@ -1,4 +1,4 @@
-import { MODULE_ORDER } from './components/api/api-nav';
+import { MODULE_ORDER, STORAGE_PAGE_IDS } from './components/api/api-nav';
 import { TOOL_SECTIONS } from './components/tools/tools-data';
 
 /** Routes that exist independently of the docs content data. */
@@ -7,6 +7,7 @@ export const STATIC_PATHS: string[] = [
   '/demo',
   '/docs',
   '/tools',
+  // Redirect shells: the pages moved to /docs/presets and /docs/server.
   '/presets',
   '/server',
   '/migration',
@@ -23,7 +24,7 @@ export const STATIC_PATHS: string[] = [
  */
 export const PRERENDER_PATHS: string[] = [
   ...STATIC_PATHS,
-  ...[...new Set([...MODULE_ORDER, ...TOOL_SECTIONS.map((tool) => tool.id)])].map(
+  ...[...new Set([...MODULE_ORDER, ...TOOL_SECTIONS.map((tool) => tool.id), ...STORAGE_PAGE_IDS])].map(
     (id) => `/docs/${id}`,
   ),
 ];

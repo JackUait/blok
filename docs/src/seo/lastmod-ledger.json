@@ -1,6 +1,6 @@
 {
   "/": {
-    "hash": "3aa1e66237ada480",
+    "hash": "dda0cb2588f5c1af",
     "date": "2026-12-13"
   },
   "/404": {
@@ -16,7 +16,7 @@
     "date": "2026-12-13"
   },
   "/docs": {
-    "hash": "ecf9febfc77eeaf8",
+    "hash": "f45f9a285b18d85d",
     "date": "2026-12-13"
   },
   "/docs/agent-api": {
@@ -207,6 +207,10 @@
     "hash": "b85675e8c13ef6e0",
     "date": "2026-09-08"
   },
+  "/docs/presets": {
+    "hash": "62bf9157840e1e6a",
+    "date": "2026-12-13"
+  },
   "/docs/quick-start": {
     "hash": "b9b8250bf0814ead",
     "date": "2026-09-08"
@@ -230,6 +234,10 @@
   "/docs/selection-api": {
     "hash": "e571695f40eaf315",
     "date": "2026-09-08"
+  },
+  "/docs/server": {
+    "hash": "20e3991ca3def95d",
+    "date": "2026-12-13"
   },
   "/docs/spacer": {
     "hash": "de60790901c074d1",
@@ -340,11 +348,11 @@
     "date": "2026-12-13"
   },
   "/presets": {
-    "hash": "946945db7437899c",
+    "hash": "6b40043f0332a06e",
     "date": "2026-12-13"
   },
   "/server": {
-    "hash": "6056bea0bdfa28bd",
+    "hash": "14055e0d07c0606f",
     "date": "2026-12-13"
   },
   "/tools": {

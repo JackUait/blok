@@ -5,6 +5,8 @@ import { ApiSection } from './ApiSection';
 import { ApiPagination } from './ApiPagination';
 import { Breadcrumbs } from './Breadcrumbs';
 import { ToolSection } from '../tools/ToolSection';
+import { PresetsContent } from '../../pages/PresetsPage';
+import { ServerContent } from '../../pages/ServerPage';
 import { useApiTranslations } from '../../hooks/useApiTranslations';
 import { useToolsTranslations } from '../../hooks/useToolsTranslations';
 import { useLocalizedHref } from '../../contexts/I18nContext';
@@ -38,19 +40,21 @@ export const ApiModuleBody: React.FC = () => {
     return () => cancelAnimationFrame(raf);
   }, [moduleId, hash]);
 
-  if (!section && !tool) {
-    return <Navigate to={localizedHref('/docs/quick-start')} replace />;
-  }
-
-  const current = (section ?? tool)!;
-
   // Translated labels, keyed by id across every group, so the pagination
   // component can look up a neighbor's label regardless of which group it's in.
   const labels: Record<string, string> = {};
   for (const group of sidebarSections) {
     for (const link of group.links) labels[link.id] = link.label;
   }
-  const currentId = current.id;
+
+  const page = moduleId === 'presets' ? <PresetsContent /> : moduleId === 'server' ? <ServerContent /> : null;
+
+  if (!section && !tool && !page) {
+    return <Navigate to={localizedHref('/docs/quick-start')} replace />;
+  }
+
+  const currentId = section?.id ?? tool?.id ?? moduleId ?? '';
+  const pageTitle = section?.title ?? tool?.title ?? labels[currentId];
 
   // Prev/Next is scoped to the current sidebar GROUP, not the full flattened
   // list — otherwise the chain silently threads Tutorial -> Concepts -> How-to
@@ -65,8 +69,8 @@ export const ApiModuleBody: React.FC = () => {
       {/* One trail per PAGE, so it covers tool pages too. It cannot live inside
           ToolSection: the /tools index and the homepage tab strip render thirty
           of those on a single page. */}
-      <Breadcrumbs currentId={current.id} pageTitle={current.title} />
-      {section ? <ApiSection section={section} /> : <ToolSection section={tool!} />}
+      <Breadcrumbs currentId={currentId} pageTitle={pageTitle} />
+      {section ? <ApiSection section={section} /> : tool ? <ToolSection section={tool} /> : page}
       <ApiPagination currentId={currentId} labels={labels} order={order} />
     </div>
   );

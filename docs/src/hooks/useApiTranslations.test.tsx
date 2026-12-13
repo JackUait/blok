@@ -50,7 +50,7 @@ describe('useApiTranslations', () => {
     const sectionTitles = result.current.sidebarSections.map(s => s.title);
     expect(sectionTitles).toEqual([
       'Getting started', 'Core', 'Editing', 'Interface', 'Extending & system', 'Data types',
-      'Framework adapters', 'Block Tools', 'Inline Tools',
+      'Framework adapters', 'Block Tools', 'Inline Tools', 'Storage & server',
     ]);
   });
 
@@ -131,15 +131,24 @@ describe('useApiTranslations', () => {
 });
 
 describe('useApiTranslations sidebar groups', () => {
-  it('produces the API buckets followed by the two tool groups', () => {
+  it('produces the API buckets, the two tool groups, then storage and server', () => {
     const { result } = renderHook(() => useApiTranslations(), { wrapper });
     const titles = result.current.sidebarSections.map((s) => s.title);
     expect(titles).toEqual([
       'Getting started', 'Core', 'Editing', 'Interface', 'Extending & system', 'Data types',
-      'Framework adapters', 'Block Tools', 'Inline Tools',
+      'Framework adapters', 'Block Tools', 'Inline Tools', 'Storage & server',
     ]);
     expect(result.current.sidebarSections[2].links.map((l) => l.id))
       .toEqual(['caret-api', 'selection-api', 'marks-api', 'styles-api', 'history-api']);
+  });
+
+  it('lists the presets and server pages in their own group', () => {
+    const { result } = renderHook(() => useApiTranslations(), { wrapper });
+    const group = result.current.sidebarSections.find((s) => s.title === 'Storage & server');
+    expect(group?.links).toEqual([
+      { id: 'presets', label: 'Storage presets' },
+      { id: 'server', label: 'Server' },
+    ]);
   });
 
   it('lists built-in tools under the tool groups (deduped, routable)', () => {

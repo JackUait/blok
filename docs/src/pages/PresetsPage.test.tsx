@@ -1,26 +1,49 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
-import { PresetsPage } from './PresetsPage';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
+import { ApiPage } from './ApiPage';
+import PresetsRedirect from '../routes/presets';
+import { FrameworkProvider } from '../contexts/FrameworkContext';
 import { I18nProvider } from '../contexts/I18nContext';
 import { presets } from '../components/presets/presets-data';
 import { getRouteMetadata } from '../seo/route-metadata';
 import { applyTypography } from '../utils/typography';
 
-const renderPage = () =>
+const Location = () => {
+  const { pathname, hash } = useLocation();
+  return <output data-blok-testid="location">{pathname + hash}</output>;
+};
+
+// The page lives inside the docs page now, so it renders through ApiPage.
+const renderPage = (entry = '/docs/presets') =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[entry]}>
       <I18nProvider>
-        <PresetsPage />
+        <FrameworkProvider>
+          <Routes>
+            <Route path="/docs/*" element={<ApiPage />} />
+            <Route path="/presets" element={<PresetsRedirect />} />
+          </Routes>
+          <Location />
+        </FrameworkProvider>
       </I18nProvider>
-    </MemoryRouter>
+    </MemoryRouter>,
   );
 
 describe('PresetsPage', () => {
-  it('renders the Nav and main landmark', () => {
+  it('renders inside the docs page, with its sidebar link current', () => {
     renderPage();
     expect(screen.getByTestId('nav')).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(screen.getByTestId('api-docs')).toBeInTheDocument();
+    expect(screen.getByTestId('api-sidebar-link-presets')).toHaveClass('cur');
+    expect(screen.getByTestId('page-toc')).toBeInTheDocument();
+  });
+
+  it('sends the old /presets address to /docs/presets, keeping the hash', () => {
+    renderPage('/presets#supabase');
+    expect(screen.getByTestId('location')).toHaveTextContent('/docs/presets/#supabase');
+    expect(screen.getByTestId('presets-docs')).toBeInTheDocument();
   });
 
   it('lists every shipped preset in the summary table', () => {
@@ -69,10 +92,10 @@ describe('PresetsPage', () => {
   });
 
   it('heads the page with the route-metadata H1', () => {
-    const metadata = getRouteMetadata('/presets');
+    const metadata = getRouteMetadata('/docs/presets');
 
     if (metadata === undefined) {
-      throw new Error('metadata for /presets is missing — this test would prove nothing');
+      throw new Error('metadata for /docs/presets is missing — this test would prove nothing');
     }
 
     renderPage();

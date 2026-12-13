@@ -123,7 +123,8 @@ describe('DocsHub', () => {
 
         expect(summaries[id], `summary for "${id}"`).toBeDefined();
         expect(plain(label?.nextElementSibling?.textContent), `card "${id}"`).toBe(summaries[id]);
-        if (description.trim() !== summaries[id]) {
+        // The presets and server cards have no API or tool description to leak.
+        if (description !== '' && description.trim() !== summaries[id]) {
           expect(plain(card.textContent)).not.toContain(plain(description));
         }
       }

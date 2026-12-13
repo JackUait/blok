@@ -29,13 +29,13 @@ const withoutService: ServerPath = {
   whatToRun: [],
   appRoute: [],
   editorConfig: { label: 'Point at storage', language: 'typescript', code: 'new Blok({});' },
-  presetsPath: '/presets',
+  presetsPath: '/docs/presets',
   failureModes: [{ symptom: 'No preview.', cause: 'No server.', fix: 'Run one.' }],
 };
 
 const renderSection = (section: ServerPath) =>
   render(
-    <MemoryRouter initialEntries={['/server']}>
+    <MemoryRouter initialEntries={['/docs/server']}>
       <I18nProvider>
         <ServerPathSection section={section} />
       </I18nProvider>
@@ -63,13 +63,13 @@ describe('ServerPathSection', () => {
     expect(within(section).getByText('Point at storage')).toBeInTheDocument();
   });
 
-  it('links the storage-only path to /presets rather than restating it', () => {
+  it('links the storage-only path to /docs/presets rather than restating it', () => {
     renderSection(withoutService);
     const link = within(screen.getByTestId('server-section-own-storage')).getByRole('link', {
       name: /presets/i,
     });
 
-    expect(link).toHaveAttribute('href', '/presets/');
+    expect(link).toHaveAttribute('href', '/docs/presets/');
   });
 
   it('names its own headings from the server namespace', () => {

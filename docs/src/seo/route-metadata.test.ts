@@ -138,7 +138,23 @@ describe('canonical URLs', () => {
 
   it('marks the redirect and error routes noindex', () => {
     expect(ROUTE_METADATA['/tools'].noindex).toBe(true);
+    expect(ROUTE_METADATA['/presets'].noindex).toBe(true);
+    expect(ROUTE_METADATA['/server'].noindex).toBe(true);
     expect(ROUTE_METADATA['/404'].noindex).toBe(true);
+  });
+});
+
+// The old addresses redirect into the docs, so they point search engines there.
+describe('moved pages', () => {
+  it('canonicalises /presets and /server to their docs pages', () => {
+    expect(ROUTE_METADATA['/presets'].canonical).toBe(absoluteUrl('/docs/presets'));
+    expect(ROUTE_METADATA['/server'].canonical).toBe(absoluteUrl('/docs/server'));
+  });
+
+  it('keeps the page copy on the new addresses', () => {
+    expect(ROUTE_METADATA['/docs/presets'].h1).toBe('Storage presets');
+    expect(ROUTE_METADATA['/docs/server'].h1).toBe('Uploads and link previews');
+    expect(ROUTE_METADATA['/docs/presets'].noindex).toBeUndefined();
   });
 });
 
@@ -175,6 +191,16 @@ describe('breadcrumbs', () => {
       { name: 'Docs', path: '/docs' },
       { name: 'Block Tools', path: '/docs/paragraph' },
     ]);
+  });
+
+  it('trails through the storage group on the presets and server pages', () => {
+    for (const path of ['/docs/presets', '/docs/server']) {
+      expect(ROUTE_METADATA[path].breadcrumbs).toEqual([
+        { name: 'Home', path: '/' },
+        { name: 'Docs', path: '/docs' },
+        { name: 'Storage & server', path: '/docs/presets' },
+      ]);
+    }
   });
 
   it('leaves top-level routes without a trail', () => {

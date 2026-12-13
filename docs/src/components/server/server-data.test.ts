@@ -404,7 +404,7 @@ describe('server docs data', () => {
   });
 
   it('sends the storage-only path to the presets page instead of restating it', () => {
-    expect(serverPaths[0].presetsPath).toBe('/presets');
+    expect(serverPaths[0].presetsPath).toBe('/docs/presets');
     expect(serverPaths.slice(1).every((p) => p.presetsPath === undefined)).toBe(true);
   });
 

@@ -12,6 +12,8 @@ import { useApiTranslations } from '../hooks/useApiTranslations';
 import { useI18n } from '../contexts/I18nContext';
 import { splitLocalePath } from '../seo/locales';
 import { NAV_LINKS } from '../utils/constants';
+import { PresetsToc } from './PresetsPage';
+import { ServerToc } from './ServerPage';
 
 /** The API documentation body — sidebar + per-module content — without page chrome. */
 export const ApiContent: React.FC = () => {
@@ -24,6 +26,8 @@ export const ApiContent: React.FC = () => {
   // Split the locale-stripped path, so a prefixed tree still finds its module.
   const activeModule = splitLocalePath(location.pathname).path.split('/')[2] ?? '';
   const activeSection = apiSections.find((s) => s.id === activeModule);
+  // These pages build their own "On this page" list from their sections.
+  const pageToc = activeModule === 'presets' ? <PresetsToc /> : activeModule === 'server' ? <ServerToc /> : null;
 
   const sidebar = (
     <Sidebar
@@ -87,6 +91,7 @@ export const ApiContent: React.FC = () => {
         </article>
       </div>
       {activeSection && <OnThisPage key={activeModule} section={activeSection} />}
+      {pageToc}
     </div>
   );
 };

@@ -15,8 +15,9 @@ export const isToggleHeadingData = (type: string, data?: Data): boolean =>
 /**
  * Whether turning a block into `targetType` moves its children up to its own
  * level instead of keeping them nested (Notion). A toggle heading does, unless
- * it stays a toggle heading; a toggle list keeps them. A callout does, unless
- * it becomes a toggle: its lines are its content, and only a toggle shows them nested.
+ * it stays a toggle heading or becomes a toggle list (user decision); a toggle
+ * list keeps them. A callout does, unless it becomes a toggle: its lines are
+ * its content, and only a toggle shows them nested.
  */
 export const releasesChildrenOnConvert = (
   source: { type: string; isToggleHeading: boolean },
@@ -25,11 +26,13 @@ export const releasesChildrenOnConvert = (
 ): boolean => {
   const targetIsToggleHeading = isToggleHeadingData(targetType, targetData);
 
+  const targetIsToggle = targetType === 'toggle' || targetIsToggleHeading;
+
   if (textLivesInFirstChild(source.type)) {
-    return targetType !== 'toggle' && !targetIsToggleHeading;
+    return !targetIsToggle;
   }
 
-  return source.isToggleHeading && !targetIsToggleHeading;
+  return source.isToggleHeading && !targetIsToggle;
 };
 
 /**

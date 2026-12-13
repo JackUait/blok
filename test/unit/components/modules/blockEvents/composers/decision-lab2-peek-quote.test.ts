@@ -184,9 +184,8 @@ describe('lab 2: side peek ArrowDown, quote children, peers under an open peek',
   });
 
   describe('cards 18 and 19: a peer acts under my open side peek', () => {
-    // The lab offered "stays open, as now", but the database closes the page of a row that is gone
-    // (database index.ts, the open row sync). Pinned as it is until the user decides again.
-    it('card 18 (actual, conflicts with the lab answer): a peer deletes the row whose page I have open; the panel closes, nothing to undo', async () => {
+    // User decision (lab 3, card 1): the page of a row a peer deleted closes.
+    it('card 18 (user decision, lab 3): a peer deletes the row whose page I have open; the panel closes, nothing to undo', async () => {
       const b = await boot(rowPage('side', [P('b1', 'first', 'r1')]));
       const { peer, push } = withPeer(b);
 

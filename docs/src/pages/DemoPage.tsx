@@ -30,10 +30,10 @@ const TRY_ITEMS = [
 
 /** Link labels come from the docs nav dictionary, so they can never drift. */
 const NEXT_LINKS = [
-  { to: '/docs/quick-start', labelKey: 'api.links.quickStart', descKey: 'demo.nextQuickStartDesc' },
-  { to: '/docs/config', labelKey: 'api.links.configuration', descKey: 'demo.nextConfigDesc' },
-  { to: '/docs/output-data', labelKey: 'api.links.outputData', descKey: 'demo.nextOutputDataDesc' },
-  { to: '/docs/blok-editor', labelKey: 'api.sections.adapters', descKey: 'demo.nextAdaptersDesc' },
+  { to: '/docs/quick-start', labelKey: 'api.links.quickStart', descKey: 'demo.nextQuickStartDesc', flood: 'yellow' },
+  { to: '/docs/config', labelKey: 'api.links.configuration', descKey: 'demo.nextConfigDesc', flood: 'blue' },
+  { to: '/docs/output-data', labelKey: 'api.links.outputData', descKey: 'demo.nextOutputDataDesc', flood: 'orange' },
+  { to: '/docs/blok-editor', labelKey: 'api.sections.adapters', descKey: 'demo.nextAdaptersDesc', flood: 'pink' },
 ];
 
 /** Prose the standalone /demo page carries even with JavaScript disabled. */
@@ -54,12 +54,21 @@ const DemoGuide: React.FC = () => {
 
       <section aria-labelledby="demo-next-heading" className="contents">
         <div className="b-sec wide">
-          <h2 id="demo-next-heading"><Typo>{t('demo.nextTitle')}</Typo></h2>
+          <h2 id="demo-next-heading">
+            {t('demo.nextTitleLead')} <u className="ub">{t('demo.nextTitleMark')}</u>
+          </h2>
         </div>
-        {NEXT_LINKS.map(({ to, labelKey, descKey }) => (
-          <Link key={to} to={to} className="tile pg-card pg-6 pg-link">
-            <h3><Typo>{t(labelKey)}</Typo></h3>
-            <span className="pg-desc block"><Typo>{t(descKey)}</Typo></span>
+        {NEXT_LINKS.map(({ to, labelKey, descKey, flood }) => (
+          <Link key={to} to={to} className="tile fl" data-flood={flood}>
+            <span className="fl-ar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4.5 12h15M13.5 6l6 6-6 6" />
+              </svg>
+            </span>
+            <div>
+              <h3><Typo>{t(labelKey)}</Typo></h3>
+              <span className="pg-desc block"><Typo>{t(descKey)}</Typo></span>
+            </div>
           </Link>
         ))}
       </section>

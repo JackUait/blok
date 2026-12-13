@@ -36,9 +36,7 @@
 .bento a.pg-go { grid-column: 1 / -1; padding: 30px 40px; display: flex; align-items: center; justify-content: space-between; gap: 24px; font: 500 24px/1.25 var(--disp); letter-spacing: -.03em; color: var(--dark); }
 .pg-go svg { flex: none; transition: transform .2s cubic-bezier(.22, 1, .36, 1); }
 .pg-go:hover svg { transform: translateX(6px); }
-.bento a.pg-link { display: block; color: var(--ink); }
-.pg-link:hover { box-shadow: inset 0 0 0 2px var(--ink); }
-.bento :is(a.pg-go, a.pg-link, .btn):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.bento :is(a.pg-go, a.fl, .btn):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 /* `.bento a` sets `color: inherit` and would undo the dark button's ink. */
 .bento .btn-ink { color: var(--paper); }
 .bento [data-toy] .btn-ink { color: #fff; }
@@ -325,3 +323,26 @@
   .ty-art { padding: 18px 0; }
   .ty-key { width: 64px; height: 64px; font-size: 34px; border-radius: 16px; }
 }
+
+/* ---------- demo: "Where to go next" as flood blocks (Demo Next Lab, "Flood") ---------- */
+/* Hover or keyboard focus pours the block's toy color out of the arrow's corner. Not [data-toy]: that paints the block at rest. */
+[data-flood="yellow"] { --tc: var(--toy-yellow); }
+[data-flood="blue"] { --tc: var(--toy-blue); }
+[data-flood="orange"] { --tc: var(--toy-orange); }
+[data-flood="pink"] { --tc: var(--toy-pink); }
+.bento a.fl { grid-column: span 3; min-height: 290px; padding: 24px 26px 26px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; color: var(--ink); transition: color .3s; }
+/* The circle's center is the arrow's center: 26px padding + 20px half box from the right, 24px + 20px from the top. */
+.fl::before { content: ""; position: absolute; inset: 0; background: var(--tc); clip-path: circle(0 at calc(100% - 46px) 44px); transition: clip-path .7s cubic-bezier(.22, 1, .36, 1); }
+.fl > * { position: relative; }
+.fl-ar { align-self: flex-end; flex: none; width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; background: var(--fill); color: var(--ink); transition: background .3s, color .3s; }
+.fl-ar svg { width: 20px; height: 20px; transform: rotate(-45deg); transition: transform .5s cubic-bezier(.22, 1, .36, 1); }
+.fl h3 { font-size: 24px; line-height: 1.2; }
+.fl .pg-desc { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ink2); transition: color .3s; }
+.bento a.fl:is(:hover, :focus-visible) { color: var(--dark); }
+.fl:is(:hover, :focus-visible)::before { clip-path: circle(150% at calc(100% - 46px) 44px); }
+.fl:is(:hover, :focus-visible) .pg-desc { color: var(--dark); }
+.fl:is(:hover, :focus-visible) .fl-ar { background: var(--dark); color: #fffdf5; }
+.fl:is(:hover, :focus-visible) .fl-ar svg { transform: none; }
+@media (prefers-reduced-motion: reduce) { .fl, .fl::before, .fl-ar, .fl-ar svg, .fl .pg-desc { transition: none; } }
+@media (max-width: 980px) { .bento a.fl { grid-column: span 6; } }
+@media (max-width: 720px) { .bento a.fl { grid-column: 1 / -1; min-height: 0; gap: 28px; } }

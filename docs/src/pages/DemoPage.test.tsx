@@ -182,6 +182,20 @@ describe('DemoPage', () => {
       expect(container.querySelector('[data-hint-card], .dm-hint')).toBeNull();
     });
 
+    it('shows the next pages as four flood blocks, each with its toy color and an arrow', () => {
+      renderDemoPage();
+
+      const region = screen.getByRole('region', { name: named('Where to go next') });
+      expect(region.querySelector('h2 .ub')).toHaveTextContent(/^next$/);
+      const links = [...region.querySelectorAll<HTMLAnchorElement>('a.fl')];
+      expect(links.map((a) => a.dataset.flood)).toEqual(['yellow', 'blue', 'orange', 'pink']);
+      for (const link of links) {
+        expect(link).toHaveClass('tile');
+        expect(link.querySelector('.fl-ar svg')).toHaveAttribute('aria-hidden', 'true');
+        expect(link.querySelector('h3')).not.toBeNull();
+      }
+    });
+
     it('links onward to the docs pages a reader needs next', () => {
       renderDemoPage();
 

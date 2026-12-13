@@ -8,7 +8,7 @@
 
 .live { grid-column: 1 / -1; min-height: 640px; display: grid; grid-template-columns: 1.12fr 1fr; transition: grid-template-columns .4s cubic-bezier(.22, 1, .36, 1); }
 /* The line under the tile that leads on to the full editor. */
-.live-more { grid-column: 1 / -1; margin: 0; padding: 0 4px; font: 500 18px/1.4 var(--text); color: var(--ink); }
+.live-more { grid-column: 1 / -1; margin: 0 0 32px; padding: 0 4px; text-align: right; font: 500 18px/1.4 var(--text); color: var(--ink); }
 .live-more a { display: inline-flex; align-items: center; gap: 8px; text-decoration: underline; text-decoration-color: var(--toy-yellow); text-decoration-thickness: 3px; text-underline-offset: 6px; }
 .live-more a:hover { text-decoration-color: currentColor; }
 .live.shut { grid-template-columns: 1.12fr 0fr; }

@@ -6,8 +6,8 @@
    cover sits beside the title and artist; under them the ridgeline draws the
    track as a landscape, then a transport bar with the seek slider. Compact
    mode (data-compact="on") is one row: cover, play, title, the wire (a seek
-   line that hums with the track), time and buttons. The caption spans the full
-   width beneath, separated by a hairline. Airbnb-neutral surfaces, black
+   line that hums with the track), time and buttons. The caption sits under
+   the card, as in Notion. Airbnb-neutral surfaces, black
    active states, restrained shadows — palette mirrors the image/video tools.
    ================================================= */
 
@@ -55,6 +55,9 @@
   --blok-audio-kick: 0;
   /* cover overlay button — a near-black scrim, thin enough that the art shows through */
   --blok-audio-cover-scrim: color-mix(in srgb, var(--blok-overlay-dark) 50%, transparent);
+  /* the caption, measured against Notion (see the caption row) */
+  --_blok-audio-caption-over: 6.3875px;
+  --_blok-audio-caption-under: 6.044px;
 
   position: relative;
   font-family: var(--blok-font-family, var(--blok-font-sans));
@@ -67,7 +70,7 @@
 
 /* ----- card wrapper (figure) -------------------------------
    CSS grid. Rows: 1 title, 2 artist (the cover spans both), 3 ridgeline,
-   4 controls, 5 caption. The body is display:contents, so its children are
+   4 controls. The body is display:contents, so its children are
    the grid items. The <audio> media element is display:none and claims no cell. */
 [data-blok-tool="audio"] .blok-audio-inner {
   display: grid;
@@ -928,18 +931,19 @@
   box-shadow: inset 0 0 0 1.5px var(--blok-focus-ring);
 }
 
-/* ----- caption row (full-width footer) --------------------
+/* ----- caption row (under the card) ----------------------
+   Notion: the caption's line starts 5.95px under the card and ends 22.45px above the
+   next paragraph's line (8px of that is the block's own space, block-gaps.css).
+   Measured to line boxes.
    The row claims its full height in a single layout step; the visible reveal
    rides transform + opacity on the inner, keeping the whole animation on the
    compositor. This is deliberate: animating the row's *height* would resize the
    card every frame, forcing a re-raster of its 24px-blur box-shadow and the
    high-DPI waveform canvas each frame — which is what made the toggle lag.
-   overflow:hidden clips the inner as it slides; padding/border live on the
-   caption child below so they're clipped too. */
+   overflow:hidden clips the inner as it slides. */
 [data-blok-tool="audio"] .blok-audio-caption-row {
-  grid-column: 1 / -1;
-  grid-row: 5;
-  margin-top: var(--blok-space-2-5);
+  margin-top: var(--_blok-audio-caption-over);
+  padding-bottom: var(--_blok-audio-caption-under);
   overflow: hidden;
 }
 [data-blok-tool="audio"] .blok-audio-caption-row__inner {
@@ -958,8 +962,6 @@
   flex: 1 1 auto;
   min-width: 0;
   display: block;
-  padding-top: var(--blok-space-2-5);
-  border-top: 1px solid var(--blok-border-subtle);
   font-size: var(--blok-audio-caption-font-size, var(--blok-font-size-ui-label));
   color: var(--blok-text-secondary);
   line-height: var(--blok-line-height-body);
@@ -1121,8 +1123,7 @@
   grid-template-columns: auto auto fit-content(38%) minmax(60px, 1fr) auto auto auto auto;
   grid-template-areas:
     "cover play title  wire time volume speed loop"
-    "cover play artist wire time volume speed loop"
-    "caption caption caption caption caption caption caption caption";
+    "cover play artist wire time volume speed loop";
   padding: var(--blok-space-3) var(--blok-space-3-5);
 }
 [data-blok-tool="audio"][data-compact="on"] .blok-audio-controls {
@@ -1203,9 +1204,6 @@
   align-self: center;
   margin-inline-start: calc(-1 * var(--blok-space-3));
 }
-[data-blok-tool="audio"][data-compact="on"] .blok-audio-caption-row {
-  grid-area: caption;
-}
 /* a narrow card: the wire drops to its own line, so the title keeps its room */
 @container (max-width: 460px) {
   [data-blok-tool="audio"][data-compact="on"] .blok-audio-inner {
@@ -1213,8 +1211,7 @@
     grid-template-areas:
       "cover play title  time volume speed loop"
       "cover play artist time volume speed loop"
-      "wire wire wire wire wire wire wire"
-      "caption caption caption caption caption caption caption";
+      "wire wire wire wire wire wire wire";
   }
 }
 

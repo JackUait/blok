@@ -48,6 +48,18 @@ describe('Spacing page', () => {
     expect(side?.text).toContain('A paragraph\'s child starts 30 in per level.');
   });
 
+  it('shows a caption under a video, an audio, an embed and a file', () => {
+    const captioned = SPECIMENS.flatMap((specimen) => specimen.blocks)
+      .filter((block) => typeof block.data.caption === 'string' && block.data.caption !== '')
+      .map((block) => block.type);
+
+    expect(captioned).toEqual(expect.arrayContaining(['video', 'audio', 'embed', 'file']));
+  });
+
+  it('lists the file caption space', () => {
+    expect(SPACE_ROWS.some((row) => row.below === '--blok-gap-file-caption-below')).toBe(true);
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

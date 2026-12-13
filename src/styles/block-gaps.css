@@ -47,6 +47,8 @@
   --blok-gap-media-below: 8px;
   --blok-gap-file-above: 9px;
   --blok-gap-file-below: 9px;
+  /* a file's caption line to the next block's own space */
+  --blok-gap-file-caption-below: 6.45px;
   /* blocks Notion has no match for, or that were not measured: database, tabs,
      the unknown-block card. Framed cards, like a callout. */
   --blok-gap-card-above: 8px;
@@ -166,14 +168,15 @@
   --_blok-gap-bottom: var(--blok-gap-media-below);
 }
 
-/* The caption's line ends 0.125px under the point the media space runs to. */
-[data-blok-component="video"]:has(.blok-video-caption:not(:empty)) {
-  --_blok-gap-bottom: calc(var(--blok-gap-media-below) - 0.125px);
-}
-
 [data-blok-component="file"] {
   --_blok-gap-top: var(--blok-gap-file-above);
   --_blok-gap-bottom: var(--blok-gap-file-below);
+}
+
+/* Notion ends a file's caption line 6.45px before the next block's own space. The row's
+   presence, not its text, is the key: a rule keyed on :empty would flip on every keystroke. */
+[data-blok-component="file"]:has([data-role="file-caption"]) {
+  --_blok-gap-bottom: calc(var(--blok-gap-file-caption-below) - 0.4px);
 }
 
 /* The tab strip's first line sits 0.5px in. */

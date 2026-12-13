@@ -6,6 +6,10 @@
    drawn as Blok menu cards. A player below 400px uses a glass capsule instead.
    ================================================= */
 [data-blok-tool="video"] {
+  /* the caption, measured against Notion (see the caption rule) */
+  --_blok-video-caption-over: 6.075px;
+  --_blok-video-caption-under: 6.13px;
+
   position: relative;
 }
 [data-blok-tool="video"][data-align="left"]   { text-align: left; }
@@ -52,17 +56,23 @@
 }
 
 
-/* ----- caption ----- */
+/* ----- caption -----
+   Notion: the caption's line starts 5.95px under the frame and ends 22.255px above the
+   next paragraph's line (8px of that is the block's own space, block-gaps.css).
+   Measured to line boxes; the offsets carry Chrome's rounding of the 20.25px line. */
 [data-blok-tool="video"] .blok-video-caption-row {
   display: flex;
   align-items: flex-start;
   gap: var(--blok-space-2);
+  padding-bottom: var(--_blok-video-caption-under);
 }
+/* As in Notion, an empty caption takes no room until the Caption item opens it. */
+[data-blok-tool="video"] .blok-video-caption-row:not([data-caption-open]):has(> .blok-video-caption:empty) { display: none; }
 [data-blok-tool="video"] .blok-video-caption {
   flex: 1 1 auto;
   min-width: 0;
   display: block;
-  margin-top: var(--blok-space-2);
+  margin-top: var(--_blok-video-caption-over);
   font-size: var(--blok-video-caption-font-size, 13.5px);
   color: var(--blok-text-secondary);
   line-height: 1.5;

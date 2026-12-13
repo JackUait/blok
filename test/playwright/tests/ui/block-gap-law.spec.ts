@@ -102,7 +102,8 @@ test('every built-in block keeps its stated spaces between two paragraphs', asyn
   const trailing: OutputData['blocks'] = [];
 
   for (const leaf of leaves) {
-    const own = leaf.blocks(null, `x${leaf.tool}`);
+    // A caption adds its own room; the caption tests below measure it.
+    const own = leaf.blocks(null, `x${leaf.tool}`).map((block) => (block.id === `x${leaf.tool}` && 'caption' in block.data ? { ...block, data: { ...block.data, caption: '' } } : block));
 
     blocks.push({ id: `pa${leaf.tool}`, type: 'paragraph', data: { text: 'Above' } });
     blocks.push(...own.filter((block) => block.id === `x${leaf.tool}` || block.parent !== undefined));
@@ -170,6 +171,104 @@ test('an image with a caption keeps Notion\'s spaces around the caption', async 
   expect(caption?.left).toBeCloseTo(2, 1);
   expect(gaps['pa>im']).toBeCloseTo(PARAGRAPH.below + BLOCK_SPACES.image.above, 1);
   expect(gaps['im>pb']).toBeCloseTo(14.044 + PARAGRAPH.above, 1);
+});
+
+/**
+ * Notion, 2026-12-14: a media caption's line starts 5.95px under the frame or card. From the
+ * caption's line to the next paragraph's line: `next` (the paragraph's own space included).
+ */
+const MEDIA_CAPTIONS = [
+  { tool: 'video', media: '[data-role="video-media"]', caption: '[data-role="video-caption"]', next: 22.255 },
+  { tool: 'audio', media: '[data-role="audio-figure"]', caption: '[data-role="audio-caption"]', next: 22.45 },
+  { tool: 'embed', media: '[data-role="embed-aspect"]', caption: '[data-role="embed-caption"]', next: 22.45 },
+  { tool: 'file', media: '[data-role="file-card"]', caption: '[data-role="file-caption"]', next: 14.45 },
+] as const;
+
+const mediaCaptionBlocks = (withCaption: boolean): OutputData['blocks'] => MEDIA_CAPTIONS.flatMap(({ tool }) => {
+  const leaf = LEAF_FIXTURES.find((fixture) => fixture.tool === tool);
+  const own = leaf?.blocks(null, `m${tool}`).find((block) => block.id === `m${tool}`);
+
+  if (own === undefined) {
+    throw new Error(`no fixture for ${tool}`);
+  }
+  const caption = withCaption ? { caption: `A caption under the ${tool}`, captionVisible: true } : { caption: '' };
+
+  return [
+    { id: `pa${tool}`, type: 'paragraph', data: { text: 'Above' } },
+    { ...own, data: { ...own.data, ...caption } },
+    { id: `pb${tool}`, type: 'paragraph', data: { text: 'Below' } },
+  ];
+});
+
+const measureMediaCaptions = (page: Page): Promise<Record<string, { top: number; next: number } | null>> => page.evaluate((specs) => {
+  const lineBox = (element: Element): { top: number; bottom: number } | null => {
+    const range = document.createRange();
+
+    range.selectNodeContents(element);
+    const lines = range.getClientRects();
+
+    if (lines.length === 0) {
+      return null;
+    }
+    const lineHeight = parseFloat(getComputedStyle(element).lineHeight);
+    const first = lines[0];
+    const last = lines[lines.length - 1];
+
+    return { top: first.top - (lineHeight - first.height) / 2, bottom: last.bottom + (lineHeight - last.height) / 2 };
+  };
+
+  return Object.fromEntries(specs.map(({ tool, media, caption }) => {
+    const holder = document.querySelector(`[data-blok-id="m${tool}"]`);
+    const frame = holder?.querySelector(media)?.getBoundingClientRect();
+    const text = holder?.querySelector(caption);
+    const next = document.querySelector(`[data-blok-id="pb${tool}"] [contenteditable]`);
+    const own = text ? lineBox(text) : null;
+    const below = next ? lineBox(next) : null;
+
+    if (frame === undefined || own === null || below === null) {
+      return [tool, null];
+    }
+
+    return [tool, { top: own.top - frame.bottom, next: below.top - own.bottom }];
+  }));
+}, MEDIA_CAPTIONS.map(({ tool, media, caption }) => ({ tool, media, caption })));
+
+test('a video, audio, embed or file caption keeps Notion\'s spaces around it', async ({ page }) => {
+  await page.route('https://codepen.io/**', (route) => route.abort());
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  await mount(page, mediaCaptionBlocks(true));
+  const measured = await measureMediaCaptions(page);
+  const wrong = MEDIA_CAPTIONS.flatMap(({ tool, next }) => {
+    const got = measured[tool];
+
+    if (got === null || got === undefined || !Number.isFinite(got.top) || !Number.isFinite(got.next)) {
+      return [`${tool}: no caption line (${JSON.stringify(got)})`];
+    }
+
+    return [
+      ...(Math.abs(got.top - 5.95) > TOLERANCE ? [`${tool} caption under the media: ${got.top} (Notion 5.95)`] : []),
+      ...(Math.abs(got.next - next) > TOLERANCE ? [`${tool} caption to the next line: ${got.next} (Notion ${next})`] : []),
+    ];
+  });
+
+  expect(wrong).toEqual([]);
+});
+
+test('an empty video, audio, embed or file caption takes no room', async ({ page }) => {
+  await page.route('https://codepen.io/**', (route) => route.abort());
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  await mount(page, mediaCaptionBlocks(false));
+  const gaps = await measureNeighbours(page);
+  const wrong = MEDIA_CAPTIONS.flatMap(({ tool }) => {
+    const below = gaps[`m${tool}>pb${tool}`];
+    const rule = BLOCK_SPACES[tool].below + PARAGRAPH.above;
+
+    return below !== undefined && Math.abs(below - rule) <= TOLERANCE ? [] : [`${tool} > paragraph: ${below} (rules ${rule})`];
+  });
+
+  expect(wrong).toEqual([]);
 });
 
 /**

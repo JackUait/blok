@@ -602,6 +602,24 @@ describe('AudioTool', () => {
     expect(tool.save().captionVisible).toBe(true);
   });
 
+  it('the caption sits under the card, not inside it, as in Notion', () => {
+    const below = (root: HTMLElement): boolean => {
+      const row = root.querySelector('[data-role="audio-caption-row"]');
+
+      return row?.parentElement === root && row.previousElementSibling?.getAttribute('data-role') === 'audio-figure';
+    };
+    const saved = new AudioTool(opts({ url: 'https://x/y.mp3', caption: 'Words' }));
+
+    expect(below(saved.render())).toBe(true);
+
+    setReducedMotion(false);
+    const opened = new AudioTool(opts({ url: 'https://x/y.mp3' }));
+    const root = opened.render();
+
+    activateSetting(opened, 'audio-caption');
+    expect(below(root)).toBe(true);
+  });
+
   it('keeps a caption saved before the opt-in switch visible without a flag', () => {
     setReducedMotion(true);
     const tool = new AudioTool(opts({ url: 'https://x/y.mp3', caption: 'Legacy words' }));

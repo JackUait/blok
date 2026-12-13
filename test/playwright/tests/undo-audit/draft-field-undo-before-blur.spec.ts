@@ -15,7 +15,7 @@ const OUT: Block = { id: 'out', type: 'paragraph', data: { text: 'outside' } };
 const SAMPLES = 'http://localhost:4444/public/samples';
 
 const FIELDS: Array<{ name: string; block: Block; sel: string; key: string }> = [
-  { name: 'video caption', block: { id: 'm', type: 'video', data: { url: `${SAMPLES}/big-buck-bunny.mp4`, captionVisible: true } }, sel: '[data-role="video-caption"]', key: 'caption' },
+  { name: 'video caption', block: { id: 'm', type: 'video', data: { url: `${SAMPLES}/big-buck-bunny.mp4`, caption: 'Old' } }, sel: '[data-role="video-caption"]', key: 'caption' },
   { name: 'audio title', block: { id: 'm', type: 'audio', data: { url: `${SAMPLES}/soundhelix-song-1.mp3` } }, sel: '[data-role="audio-title"]', key: 'title' },
   { name: 'audio caption', block: { id: 'm', type: 'audio', data: { url: `${SAMPLES}/soundhelix-song-1.mp3`, captionVisible: true } }, sel: '[data-role="audio-caption"]', key: 'caption' },
   { name: 'file caption', block: { id: 'm', type: 'file', data: { url: `${SAMPLES}/release-notes.txt`, fileName: 'release-notes.txt', captionVisible: true } }, sel: '[data-role="file-caption"]', key: 'caption' },

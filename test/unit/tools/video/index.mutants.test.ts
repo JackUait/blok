@@ -464,7 +464,7 @@ describe('VideoTool — block settings state', () => {
 
   it('mirrors caption visibility in all three stored states', () => {
     const activeFor = (data: Partial<VideoData>): boolean | undefined => {
-      const tool = new VideoTool(createOptions({ url: 'u', ...data }));
+      const tool = new VideoTool(createOptions({ url: 'u', caption: 'hi', ...data }));
 
       tool.render();
 
@@ -1126,7 +1126,7 @@ describe('VideoTool — tunes and lifecycle', () => {
   });
 
   it('turning the caption off from an explicit true stores false', () => {
-    const tool = new VideoTool(createOptions({ url: 'u', captionVisible: true }));
+    const tool = new VideoTool(createOptions({ url: 'u', caption: 'hi', captionVisible: true }));
 
     tool.render();
     findItem(tool, 'video-caption')?.onActivate?.();

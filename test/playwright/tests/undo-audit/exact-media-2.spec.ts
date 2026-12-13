@@ -145,21 +145,23 @@ test.describe('undo exactness: MEDIA part 2 (e2e)', () => {
 
   for (const ctx of ['top', 'table-cell']) {
     test(`MEDIA-32 video caption typed and committed on blur [${ctx}]`, async ({ page }) => {
-      await mount(page, place(ctx, [{ id: 'm', type: 'video', data: { url: VIDEO_URL, captionVisible: true } }]));
+      // An empty caption stays closed until opened, as in Notion: start from text.
+      await mount(page, place(ctx, [{ id: 'm', type: 'video', data: { url: VIDEO_URL, caption: 'Old' } }]));
       const caption = own(page, 'm', '[data-role="video-caption"]');
 
       const { after } = await expectExactUndoE2E(page, async () => {
         await caption.click();
-        await page.keyboard.type('Big bunny');
+        await page.keyboard.press('End');
+        await page.keyboard.type(' Big bunny');
         await page.getByText('outside', { exact: true }).click();
       });
 
-      expect((after.saved as Block[]).find(b => b.id === 'm')?.data.caption).toBe('Big bunny');
+      expect((after.saved as Block[]).find(b => b.id === 'm')?.data.caption).toBe('Old Big bunny');
     });
   }
 
   test('MEDIA-32 video caption: Cmd+Z before blur takes back the typing, not an older edit', async ({ page }) => {
-    await mount(page, place('top', [{ id: 'm', type: 'video', data: { url: VIDEO_URL, captionVisible: true } }]));
+    await mount(page, place('top', [{ id: 'm', type: 'video', data: { url: VIDEO_URL, caption: 'Old' } }]));
     await page.getByText('outside', { exact: true }).click();
     await page.keyboard.press('End');
     await page.keyboard.type('X');
@@ -167,7 +169,8 @@ test.describe('undo exactness: MEDIA part 2 (e2e)', () => {
     const before = await snapshotExact(page);
 
     await own(page, 'm', '[data-role="video-caption"]').click();
-    await page.keyboard.type('Big bunny');
+    await page.keyboard.press('End');
+    await page.keyboard.type(' Big bunny');
     await page.keyboard.press(UNDO);
     await pause(page, 300);
     // Blur the caption without depending on the paragraph's text.

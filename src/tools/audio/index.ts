@@ -773,11 +773,6 @@ export class AudioTool implements BlockTool {
     });
     body.appendChild(this.controlsHandle.element);
 
-    // Caption row — outside body, below the card
-    if (this.isCaptionVisible()) {
-      figure.appendChild(this.createCaptionRow());
-    }
-
     // Wire title/artist blur handlers
     title.addEventListener('blur', () => {
       const next = title.textContent ?? '';
@@ -797,6 +792,10 @@ export class AudioTool implements BlockTool {
     coverButton?.addEventListener('click', () => this.openCoverPicker());
 
     this.root.appendChild(figure);
+    // Under the card, not in it: Notion measures the caption from the card's edge.
+    if (this.isCaptionVisible()) {
+      this.root.appendChild(this.createCaptionRow());
+    }
   }
 
   /** Build a caption row (with its blur handler wired) ready to mount. */
@@ -857,11 +856,11 @@ export class AudioTool implements BlockTool {
     }
     this.syncRootAttributes();
     if (enabling) this.animateCaptionIn(figure);
-    else this.animateCaptionOut(figure);
+    else this.animateCaptionOut();
   }
 
   private animateCaptionIn(figure: HTMLElement): void {
-    const existing = figure.querySelector<HTMLElement>('[data-role="audio-caption-row"]');
+    const existing = this.root?.querySelector<HTMLElement>('[data-role="audio-caption-row"]');
     if (existing) {
       // A collapse-out was mid-flight — cancel it and re-open in place.
       if (this.captionExitTimer) { clearTimeout(this.captionExitTimer); this.captionExitTimer = null; }
@@ -872,14 +871,14 @@ export class AudioTool implements BlockTool {
     // Appended at full height immediately (a single layout step); is-collapsed
     // only offsets/fades the inner, so the reveal animates on the compositor.
     row.classList.add('is-collapsed');
-    figure.appendChild(row);
+    figure.after(row);
     // Commit the collapsed start frame, then settle the inner into place.
     row.offsetHeight;
     row.classList.remove('is-collapsed');
   }
 
-  private animateCaptionOut(figure: HTMLElement): void {
-    const row = figure.querySelector<HTMLElement>('[data-role="audio-caption-row"]');
+  private animateCaptionOut(): void {
+    const row = this.root?.querySelector<HTMLElement>('[data-role="audio-caption-row"]');
     if (!row) return;
     row.classList.add('is-collapsed');
     const finish = (): void => {

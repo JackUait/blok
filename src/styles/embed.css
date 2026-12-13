@@ -9,6 +9,10 @@
    is unchanged: 0.5rem = 8px). */
 /* block-gaps.css keeps the space around the block; the token adds to it. */
 [data-blok-tool="embed"] {
+  /* the caption, measured against Notion (see the caption rule) */
+  --_blok-embed-caption-over: 5.95px;
+  --_blok-embed-caption-under: 6.45px;
+
   margin-top: var(--blok-embed-margin-top, 0px);
 }
 
@@ -548,9 +552,14 @@
   .blok-embed-empty__submit { padding: 0 var(--blok-space-1-5); }
 }
 
-/* caption — editable line under the embed */
+/* caption — editable line under the embed.
+   Notion: the caption's line starts 5.95px under the frame and ends 22.45px above the
+   next paragraph's line (8px of that is the block's own space, block-gaps.css).
+   Measured to line boxes, so the line height must be set, not "normal". */
 [data-blok-tool="embed"] [data-role="embed-caption"] {
-  margin-top: var(--blok-space-2);
+  margin-top: var(--_blok-embed-caption-over);
+  padding-bottom: var(--_blok-embed-caption-under);
+  line-height: 1.5;
   outline: none;
   text-align: start;
   color: var(--blok-text-secondary, inherit);

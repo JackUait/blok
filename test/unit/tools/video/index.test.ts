@@ -491,12 +491,48 @@ describe('VideoTool — editor actions (block settings)', () => {
   });
 
   it('block-settings caption item flips captionVisible and updates data-caption', () => {
-    const tool = new VideoTool(createOptions({ url: 'u' }));
+    const tool = new VideoTool(createOptions({ url: 'u', caption: 'hi' }));
     const root = tool.render();
     expect(root.getAttribute('data-caption')).toBe('on');
     find(settings(tool), 'video-caption')?.onActivate?.();
     expect(root.getAttribute('data-caption')).toBe('off');
     expect(tool.save().captionVisible).toBe(false);
+  });
+
+  it('an empty caption stays closed and its menu item is not active, as in Notion', () => {
+    const tool = new VideoTool(createOptions({ url: 'u' }));
+    const root = tool.render();
+
+    expect(root.querySelector('[data-role="video-caption-row"]')?.hasAttribute('data-caption-open')).toBe(false);
+    expect(find(settings(tool), 'video-caption')?.isActive).toBe(false);
+  });
+
+  it('the caption item opens an empty caption and puts the caret in it', () => {
+    const tool = new VideoTool(createOptions({ url: 'u' }));
+    const root = tool.render();
+
+    document.body.appendChild(root);
+    find(settings(tool), 'video-caption')?.onActivate?.();
+    const caption = root.querySelector<HTMLElement>('[data-role="video-caption"]');
+
+    expect(caption?.closest('[data-role="video-caption-row"]')?.hasAttribute('data-caption-open')).toBe(true);
+    expect(caption).toHaveFocus();
+    expect(tool.save().captionVisible).not.toBe(false);
+    root.remove();
+  });
+
+  it('an opened caption left empty closes again', () => {
+    const tool = new VideoTool(createOptions({ url: 'u' }));
+    const root = tool.render();
+
+    document.body.appendChild(root);
+    find(settings(tool), 'video-caption')?.onActivate?.();
+    const caption = root.querySelector<HTMLElement>('[data-role="video-caption"]');
+
+    caption?.blur();
+
+    expect(caption?.closest('[data-role="video-caption-row"]')?.hasAttribute('data-caption-open')).toBe(false);
+    root.remove();
   });
 
   it('draws no ambient glow behind the player', () => {

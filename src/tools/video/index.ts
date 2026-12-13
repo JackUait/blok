@@ -233,7 +233,7 @@ export class VideoTool implements BlockTool {
   public renderSettings(): MenuConfig {
     const i18n = this.api.i18n;
     const current: VideoAlignment = this.data.alignment ?? 'center';
-    const captionVisible = this.data.captionVisible !== false;
+    const captionVisible = this.captionShown();
     const alignments: { value: VideoAlignment; title: string; icon: string }[] = [
       { value: 'left', title: tr(i18n, 'tools.video.alignmentLeft', 'Align left'), icon: IconAlignLeft20 },
       { value: 'center', title: tr(i18n, 'tools.video.alignmentCenter', 'Align center'), icon: IconAlignCenter20 },
@@ -916,6 +916,13 @@ export class VideoTool implements BlockTool {
         placeholder,
         readOnly: this.readOnly,
         onChange: (next) => {
+          // As in Notion, a caption left empty closes. An emptied one may still hold a <br>.
+          if (next === '') {
+            const row = this.root?.querySelector<HTMLElement>('[data-role="video-caption-row"]');
+
+            row?.querySelector('[data-role="video-caption"]')?.replaceChildren();
+            row?.removeAttribute('data-caption-open');
+          }
           // A caption never set reads '' here; that is not a change.
           if (next !== (this.data.caption ?? '')) {
             this.data.caption = next;
@@ -966,10 +973,34 @@ export class VideoTool implements BlockTool {
     this.renderState();
   }
 
+  /** The live caption text, which may run ahead of saved data while typed. */
+  private liveCaption(): string {
+    return this.root?.querySelector('[data-role="video-caption"]')?.textContent ?? this.data.caption ?? '';
+  }
+
+  /** A caption shows when it is on and has text, or was opened to be written. */
+  private captionShown(): boolean {
+    return this.data.captionVisible !== false && this.liveCaption() !== '';
+  }
+
+  /**
+   * As in Notion, an empty caption takes no room (video.css) until this opens it.
+   * A caption with text is hidden and shown again by the same item.
+   */
   private toggleCaption(): void {
-    this.data.captionVisible = this.data.captionVisible === false;
-    this.block.dispatchChange();
-    this.renderState();
+    const empty = this.liveCaption() === '';
+
+    if (this.data.captionVisible === false || !empty) {
+      this.data.captionVisible = this.data.captionVisible === false;
+      this.block.dispatchChange();
+      this.renderState();
+    }
+    const caption = this.root?.querySelector<HTMLElement>('[data-role="video-caption"]');
+
+    if (empty && this.data.captionVisible !== false && caption) {
+      caption.closest('[data-role="video-caption-row"]')?.setAttribute('data-caption-open', '');
+      caption.focus();
+    }
   }
 
   private toggleAutoplay(): void {

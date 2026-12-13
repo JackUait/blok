@@ -960,8 +960,11 @@
 
 /* ─── Caption ─────────────────────────────────────────────────────── */
 
+/* Notion: the caption's line starts 5.95px under the card and ends 14.45px above the
+   next paragraph's line (block-gaps.css shortens the block's space below to fit).
+   Measured to line boxes. */
 [data-blok-tool="file"] .blok-file-caption-row {
-  margin-top: var(--blok-space-2);
+  margin-top: 5.375px;
   padding-inline: var(--blok-space-1);
 }
 [data-blok-tool="file"] .blok-file-caption {

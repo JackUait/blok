@@ -5,7 +5,7 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact, type ExactSnapsho
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "DB-72 discard a draft property made in Customize layout (database-row-page)",
+  "DB-72 Discard in Customize layout leaves no undo step (database-row-page)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');
@@ -264,71 +264,37 @@ test.describe('Area DB part 3 (e2e): option, group and row gestures undo exactly
 
   // ─── DB-72 draft property ───
 
-  test('DB-72 discard a draft property made in Customize layout (database-row-page)', async ({ page }) => {
+  // Notion (notion-run2 case 4): a Customize layout session that ends in Discard leaves no undo step.
+  test('DB-72 Discard in Customize layout leaves no undo step (database-row-page)', async ({ page }) => {
     await mountExact(page, top(DB([TABLE({ openPagesIn: 'side' }), BOARD({ position: 'a1' })])));
     await openRowPage(page, 'r1');
-    await peek(page).hover();
-    await peek(page).getByRole('button', { name: 'Customize layout' }).click();
-    const builder = page.getByRole('dialog', { name: 'Customize page layout' });
-
-    await expect(builder).toBeVisible();
-    await builder.locator('[data-blok-database-drawer-add-prop]').first().click();
-    await page.locator('[data-blok-database-property-type-popover]').getByText('Text', { exact: true }).first().click();
-    await pause(page, 300);
     await fence(page);
-    const made = await page.evaluate(async () => {
-      const db = (await window.blokInstance?.save())?.blocks.find(b => b.id === 'db');
-
-      return (db?.data.schema as Array<{ type: string }>).some(p => p.type === 'text');
-    });
-
-    expect(made, 'the builder wrote the draft property').toBe(true);
-
-    const { after } = await expectExactUndoE2E(page, async () => {
-      await builder.getByRole('button', { name: 'Cancel', exact: true }).click();
-      await page.getByRole('alertdialog', { name: 'Discard all layout changes?' }).getByRole('button', { name: 'Discard' }).click();
-      await expect(builder).toBeHidden();
-    }, { via: 'api', freshLoad: false });
-
-    expect(schemaOf(after).map(p => p.type)).not.toContain('text');
-  });
-
-  // The builder is open before the discard and closed after it; undo does not reopen it. This checks the data layers only.
-  test('DB-72 discard a draft property: saved and model layers (database-row-page)', async ({ page }) => {
-    await mountExact(page, top(DB([TABLE({ openPagesIn: 'side' }), BOARD({ position: 'a1' })])));
-    await openRowPage(page, 'r1');
-    await peek(page).hover();
-    await peek(page).getByRole('button', { name: 'Customize layout' }).click();
-    const builder = page.getByRole('dialog', { name: 'Customize page layout' });
-
-    await expect(builder).toBeVisible();
-    await builder.locator('[data-blok-database-drawer-add-prop]').first().click();
-    await page.locator('[data-blok-database-property-type-popover]').getByText('Text', { exact: true }).first().click();
-    await pause(page, 300);
-    await fence(page);
-    const data = (snap: ExactSnapshot): unknown => ({ saved: snap.saved, model: snap.model });
-    const history = async (kind: 'undo' | 'redo'): Promise<void> => {
-      await page.evaluate(k => window.blokInstance?.history[k](), kind);
-      await pause(page, 300);
-    };
     const before = await snapshotExact(page);
 
+    await peek(page).hover();
+    await peek(page).getByRole('button', { name: 'Customize layout' }).click();
+    const builder = page.getByRole('dialog', { name: 'Customize page layout' });
+
+    await expect(builder).toBeVisible();
+    await builder.locator('[data-blok-database-drawer-add-prop]').first().click();
+    await page.locator('[data-blok-database-property-type-popover]').getByText('Text', { exact: true }).first().click();
+    await pause(page, 300);
     await builder.getByRole('button', { name: 'Cancel', exact: true }).click();
     await page.getByRole('alertdialog', { name: 'Discard all layout changes?' }).getByRole('button', { name: 'Discard' }).click();
     await expect(builder).toBeHidden();
     await pause(page);
     const after = await snapshotExact(page);
 
-    expect(schemaOf(after).map(p => p.type)).not.toContain('text');
-    await history('undo');
-    expect(data(await snapshotExact(page)), 'undo').toEqual(data(before));
-    await history('redo');
-    expect(data(await snapshotExact(page)), 'redo').toEqual(data(after));
-    await history('undo');
-    expect(data(await snapshotExact(page)), 'undo after redo').toEqual(data(before));
-  });
+    expect(after.saved, 'discarded: saved').toEqual(before.saved);
+    expect(after.model, 'discarded: model').toEqual(before.model);
+    expect(await page.evaluate(() => window.blokInstance?.history.canUndo()), 'the session left an undo step').toBe(false);
+    await page.evaluate(() => window.blokInstance?.history.undo());
+    await pause(page, 300);
+    const undone = await snapshotExact(page);
 
-  // ─── DB-73..75 options ───
+    expect(undone.saved, 'undo: saved').toEqual(before.saved);
+    expect(undone.model, 'undo: model').toEqual(before.model);
+  });
 
   test('DB-73 create an option from a select cell (top)', async ({ page }) => {
     await mountExact(page, top(DB()));

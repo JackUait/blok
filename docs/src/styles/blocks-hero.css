@@ -6,8 +6,9 @@
 .t-head { grid-column: span 7; padding: 52px 48px 48px; display: flex; flex-direction: column; }
 .t-col { grid-column: span 5; display: flex; flex-direction: column; gap: 16px; }
 
-/* The tab hangs past the tile's edge while it slides, so the tile may not clip. */
-.hh.ends { padding-top: 70px; overflow: visible; }
+/* The tab hangs past the tile's edge while it slides, so the tile may not clip.
+   The top padding is the tab's height: the headline centers from the tab's bottom edge. */
+.hh.ends { padding-top: 40px; overflow: visible; }
 
 /* The headline sits in the middle between the tab and the buttons. */
 .hh.ends h1 { margin-top: auto; margin-bottom: auto; }

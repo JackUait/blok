@@ -18,7 +18,7 @@ const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]):
  */
 
 interface Modules {
-  blockManager: { getBlockById: (id: string) => Block | undefined };
+  blockManager: { getBlockById: (id: string) => Block | undefined; currentBlock: Block | undefined };
   blockSettings: { open: (block: Block) => Promise<void>; close: () => void };
   blockSelection: { selectBlock: (block: Block) => void; adoptSelectionIntoNavigationMode: () => boolean };
 }
@@ -60,6 +60,7 @@ const pick = async (name: string): Promise<void> => {
 };
 
 const openMenu = async (b: Booted, id: string): Promise<void> => {
+  mod(b).blockManager.currentBlock = blockOf(b, id);
   await mod(b).blockSettings.open(blockOf(b, id));
   await settle();
 };
@@ -368,12 +369,14 @@ describe('undo exactness: MEDIA part 2 (jsdom)', () => {
         const b = await boot(place(ctx, [{ id: 'm', type: 'video', data: { url: VIDEO_URL, ...tune.data } }]));
 
         await escapeSelect(b, 'm');
-        await expectExactUndo(b, async () => {
+        const { before, after } = await expectExactUndo(b, async () => {
           await openMenu(b, 'm');
           for (const row of tune.rows) {
             await pick(row);
           }
         });
+
+        expect(savedOf(after).find(bl => bl.id === 'm')).not.toEqual(savedOf(before).find(bl => bl.id === 'm'));
       });
     }
   }
@@ -393,10 +396,12 @@ describe('undo exactness: MEDIA part 2 (jsdom)', () => {
       const b = await boot(place(ctx, [{ id: 'm', type: 'video', data: { url: VIDEO_URL, fileName: 'clip.mp4', caption: 'Cap' } }]));
 
       await escapeSelect(b, 'm');
-      await expectExactUndo(b, async () => {
+      const { before, after } = await expectExactUndo(b, async () => {
         await openMenu(b, 'm');
         await pick('video-replace');
       });
+
+      expect(savedOf(after).find(bl => bl.id === 'm')).not.toEqual(savedOf(before).find(bl => bl.id === 'm'));
     });
   }
 
@@ -535,12 +540,14 @@ describe('undo exactness: MEDIA part 2 (jsdom)', () => {
         const b = await boot(place(ctx, [{ id: 'm', type: 'audio', data: { url: AUDIO_URL, ...tune.data } }]));
 
         await escapeSelect(b, 'm');
-        await expectExactUndo(b, async () => {
+        const { before, after } = await expectExactUndo(b, async () => {
           await openMenu(b, 'm');
           for (const row of tune.rows) {
             await pick(row);
           }
         });
+
+        expect(savedOf(after).find(bl => bl.id === 'm')).not.toEqual(savedOf(before).find(bl => bl.id === 'm'));
       });
     }
   }
@@ -640,20 +647,24 @@ describe('undo exactness: MEDIA part 2 (jsdom)', () => {
       const b = await boot(place(ctx, [{ id: 'm', type: 'file', data: { url: FILE_URL, fileName: 'report.pdf' } }]));
 
       await escapeSelect(b, 'm');
-      await expectExactUndo(b, async () => {
+      const { before, after } = await expectExactUndo(b, async () => {
         await openMenu(b, 'm');
         await pick('file-caption');
       });
+
+      expect(savedOf(after).find(bl => bl.id === 'm')).not.toEqual(savedOf(before).find(bl => bl.id === 'm'));
     });
 
     exactIt(`MEDIA-49 file Replace empties the block [${ctx}]`, async () => {
       const b = await boot(place(ctx, [{ id: 'm', type: 'file', data: { url: FILE_URL, fileName: 'report.pdf', caption: 'Cap' } }]));
 
       await escapeSelect(b, 'm');
-      await expectExactUndo(b, async () => {
+      const { before, after } = await expectExactUndo(b, async () => {
         await openMenu(b, 'm');
         await pick('file-replace');
       });
+
+      expect(savedOf(after).find(bl => bl.id === 'm')).not.toEqual(savedOf(before).find(bl => bl.id === 'm'));
     });
   }
 

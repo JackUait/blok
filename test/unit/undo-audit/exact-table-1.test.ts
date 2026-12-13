@@ -12,11 +12,14 @@ import { bootExact, expectExactUndo, holderOf, P, settle, snapshot, type Booted 
  */
 
 interface Modules {
-  blockManager: { getBlockById: (id: string) => Block | undefined };
+  blockManager: { getBlockById: (id: string) => Block | undefined; currentBlock: Block | undefined };
   blockSettings: { open: (block: Block) => Promise<void>; close: () => void };
 }
 
 const mod = (b: Booted): Modules => b.editor.module as unknown as Modules;
+
+const tableData = (snap: { saved: unknown }): Record<string, unknown> =>
+  (snap.saved as Array<{ id: string; data: Record<string, unknown> }>).find(bl => bl.id === 'tbl')?.data ?? {};
 
 type Api = Record<string, (...args: unknown[]) => unknown>;
 const api = (b: Booted): Api => b.editor.blocks as unknown as Api;
@@ -51,6 +54,7 @@ const blockMenu = (b: Booted, rows: string[]) => async (): Promise<void> => {
   if (block === undefined) {
     throw new Error('no table block');
   }
+  mod(b).blockManager.currentBlock = block;
   await mod(b).blockSettings.open(block);
   await settle();
   for (const row of rows) {
@@ -236,19 +240,25 @@ describe('TABLE part 1: table edits undo exactly', { timeout: 30_000 }, () => {
     it(`TABLE-4 block menu Header row switch (${ctx})`, async () => {
       const b = await boot(tableDoc(ctx));
 
-      await expectExactUndo(b, blockMenu(b, ['table-heading-row']));
+      const { after } = await expectExactUndo(b, blockMenu(b, ['table-heading-row']));
+
+      expect(tableData(after).withHeadings).toBe(true);
     });
 
     it(`TABLE-5 block menu Header column switch (${ctx})`, async () => {
       const b = await boot(tableDoc(ctx));
 
-      await expectExactUndo(b, blockMenu(b, ['table-heading-column']));
+      const { after } = await expectExactUndo(b, blockMenu(b, ['table-heading-column']));
+
+      expect(tableData(after).withHeadingColumn).toBe(true);
     });
 
     it(`TABLE-8 block menu Full width (${ctx})`, async () => {
       const b = await boot(tableDoc(ctx));
 
-      await expectExactUndo(b, blockMenu(b, ['table-full-width']));
+      const { after } = await expectExactUndo(b, blockMenu(b, ['table-full-width']));
+
+      expect(tableData(after).stretched).toBe(true);
     });
   }
 
@@ -256,13 +266,17 @@ describe('TABLE part 1: table edits undo exactly', { timeout: 30_000 }, () => {
     it(`TABLE-6 text size to Comfortable from the default (${ctx})`, async () => {
       const b = await boot(tableDoc(ctx));
 
-      await expectExactUndo(b, blockMenu(b, ['table-text-size', 'table-text-comfortable']));
+      const { after } = await expectExactUndo(b, blockMenu(b, ['table-text-size', 'table-text-comfortable']));
+
+      expect(tableData(after).textSize).toBe('comfortable');
     });
 
     it(`TABLE-6 text size back to Compact (${ctx})`, async () => {
       const b = await boot(tableDoc(ctx, { textSize: 'comfortable' }));
 
-      await expectExactUndo(b, blockMenu(b, ['table-text-size', 'table-text-compact']));
+      const { after } = await expectExactUndo(b, blockMenu(b, ['table-text-size', 'table-text-compact']));
+
+      expect(tableData(after).textSize).not.toBe('comfortable');
     });
   }
 
@@ -276,7 +290,9 @@ describe('TABLE part 1: table edits undo exactly', { timeout: 30_000 }, () => {
     it(`TABLE-9 Fit to page width drops pixel widths (${ctx})`, async () => {
       const b = await boot(tableDoc(ctx, PX));
 
-      await expectExactUndo(b, blockMenu(b, ['table-fit-to-page-width']));
+      const { after } = await expectExactUndo(b, blockMenu(b, ['table-fit-to-page-width']));
+
+      expect(tableData(after).colWidths).toBeUndefined();
     });
   }
 

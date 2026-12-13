@@ -10,7 +10,7 @@ import { bootExact, expectExactUndo, P, settle, type Booted } from './helpers/ex
  */
 
 interface Modules {
-  blockManager: { getBlockById: (id: string) => Block | undefined };
+  blockManager: { getBlockById: (id: string) => Block | undefined; currentBlock: Block | undefined };
   blockSettings: { open: (block: Block) => Promise<void>; close: () => void };
 }
 
@@ -51,6 +51,7 @@ const pick = async (name: string): Promise<void> => {
 };
 
 const turnInto = (b: Booted, id: string, target: string) => async (): Promise<void> => {
+  mod(b).blockManager.currentBlock = blockOf(b, id);
   await mod(b).blockSettings.open(blockOf(b, id));
   await settle();
   await pick('convert-to');
@@ -131,7 +132,9 @@ describe('UI part 3: Turn into on a block with children undoes exactly', () => {
     it(`UI-89 list item with a nested follower to paragraph (${c})`, async () => {
       const b = await boot(UI89[c]);
       const { after } = await expectExactUndo(b, turnInto(b, 'x', 'paragraph'));
-      const saved = after.saved as Array<{ type: string; data: { text?: unknown } }>;
+      const saved = after.saved as Array<{ id: string; type: string; data: { text?: unknown } }>;
+
+      expect(saved.find(bl => bl.id === 'x')?.type).toBe('paragraph');
 
       expect(saved.some(bl => bl.type === 'paragraph' && JSON.stringify(bl.data.text).includes('Parent item'))).toBe(true);
     });
@@ -141,7 +144,9 @@ describe('UI part 3: Turn into on a block with children undoes exactly', () => {
     it(`UI-90 toggle with children to paragraph (${c})`, async () => {
       const b = await boot(UI90[c]);
       const { after } = await expectExactUndo(b, turnInto(b, 'x', 'paragraph'));
-      const saved = after.saved as Array<{ type: string; data: { text?: unknown } }>;
+      const saved = after.saved as Array<{ id: string; type: string; data: { text?: unknown } }>;
+
+      expect(saved.find(bl => bl.id === 'x')?.type).toBe('paragraph');
       const title = c === 'header-toggle' ? 'Section' : 'Toggle';
 
       expect(saved.some(bl => bl.type === 'paragraph' && JSON.stringify(bl.data.text).includes(title))).toBe(true);

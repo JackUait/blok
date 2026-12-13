@@ -348,12 +348,14 @@ describe('TABLE part 3: block API on tables and cells (jsdom)', { timeout: 30_00
     exactIt(`TABLE-77 block menu Duplicate on the table (${ctx})`, async () => {
       const b = await boot(table(ctx, 2, 2));
       const { before, after } = await expectExactUndo(b, async () => {
+        b.editor.module.blockManager.currentBlock = blockOf(b, 'tbl');
         await mod(b).blockSettings.open(blockOf(b, 'tbl'));
         await settle();
         await pick('duplicate');
         await settle();
       });
 
+      expect((after.saved as Array<{ type: string }>).filter(bl => bl.type === 'table')).toHaveLength(2);
       expect((after.saved).length).toBeGreaterThan((before.saved).length);
     });
   }

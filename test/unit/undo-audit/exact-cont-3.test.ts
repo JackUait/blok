@@ -22,7 +22,7 @@ const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]):
  */
 
 interface Modules {
-  blockManager: { getBlockById: (id: string) => Block | undefined };
+  blockManager: { getBlockById: (id: string) => Block | undefined; currentBlock: Block | undefined };
   blockSettings: { open: (block: Block) => Promise<void>; close: () => void };
   blockSelection: { selectBlock: (block: Block) => void; adoptSelectionIntoNavigationMode: () => boolean };
 }
@@ -229,6 +229,7 @@ describe('undo exactness: CONT part 3 (jsdom)', () => {
 
       await escapeSelect(b, 'co');
       const { after } = await expectExactUndo(b, async () => {
+        mod(b).blockManager.currentBlock = blockOf(b, 'co');
         await mod(b).blockSettings.open(blockOf(b, 'co'));
         await settle();
         await pick('duplicate');
@@ -305,6 +306,7 @@ describe('undo exactness: CONT part 3 (jsdom)', () => {
 
       await escapeSelect(b, 'tb');
       const { after } = await expectExactUndo(b, async () => {
+        mod(b).blockManager.currentBlock = blockOf(b, 'tb');
         await mod(b).blockSettings.open(blockOf(b, 'tb'));
         await settle();
         await pick('tabs-layout-side');
@@ -320,6 +322,7 @@ describe('undo exactness: CONT part 3 (jsdom)', () => {
 
     await escapeSelect(b, 'tb');
     const { after } = await expectExactUndo(b, async () => {
+      mod(b).blockManager.currentBlock = blockOf(b, 'tb');
       await mod(b).blockSettings.open(blockOf(b, 'tb'));
       await settle();
       await pick('tabs-layout-top');

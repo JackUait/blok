@@ -18,7 +18,7 @@ const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]):
  */
 
 interface Modules {
-  blockManager: { getBlockById: (id: string) => Block | undefined };
+  blockManager: { getBlockById: (id: string) => Block | undefined; currentBlock: Block | undefined };
   blockSettings: { open: (block: Block) => Promise<void>; close: () => void };
   blockSelection: { selectBlock: (block: Block) => void; adoptSelectionIntoNavigationMode: () => boolean };
 }
@@ -63,6 +63,7 @@ const pick = async (name: string): Promise<void> => {
 };
 
 const openMenu = async (b: Booted, id: string): Promise<void> => {
+  mod(b).blockManager.currentBlock = blockOf(b, id);
   await mod(b).blockSettings.open(blockOf(b, id));
   await settle();
 };
@@ -354,7 +355,7 @@ describe('CONT part 1: toggle and heading containers undo exactly (jsdom)', () =
       // Convert re-creates the block unselected; redo selects it (focus only).
       await escapeSelect(b, 'th');
     });
-    const head = (after.saved as Array<{ id: string; type: string; data: Record<string, unknown>; content?: string[] }>).find(bl => bl.type === 'header');
+    const head = (after.saved as Array<{ id: string; type: string; data: Record<string, unknown>; content?: string[] }>).find(bl => bl.id === 'th');
 
     expect(head?.data).toMatchObject({ level: 3, isToggleable: true });
     expect(head?.content).toEqual(['k1']);

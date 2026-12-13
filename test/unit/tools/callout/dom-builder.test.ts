@@ -84,14 +84,12 @@ describe('buildCalloutDOM', () => {
     expect(emojiButton.getAttribute('aria-label')).toBe('Add emoji 💡');
   });
 
-  it('emoji button sizes the emoji relative to the callout text, not at a fixed 24px', async () => {
+  it('emoji sizes relative to the callout text: Notion\'s 16.8px at a 16px callout', async () => {
     const { buildCalloutDOM } = await import('../../../../src/tools/callout/dom-builder');
-    const { emojiButton } = buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' });
+    const { emojiFace } = buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' });
 
-    // 1.5em of a 16px callout is the historical 24px. As `1.5rem` the emoji
-    // ignored `style.fontSize.callout` entirely and sat 16.5px above the centre
-    // of its text line at 1.5x.
-    expect(emojiButton.className).toContain('text-[1.5em]');
+    // em, not rem: as `rem` the emoji ignored `style.fontSize.callout`.
+    expect(emojiFace.className).toContain('text-[1.05em]');
   });
 
   it('emoji button aligns to start of first line', async () => {
@@ -111,17 +109,13 @@ describe('buildCalloutDOM', () => {
     expect(emojiButton.className).toContain('flex-shrink-0');
   });
 
-  it('sizes the emoji button as its own glyph plus that padding, so nothing is pinned to one font size', async () => {
+  it('sizes the emoji button as one text line plus that padding, so nothing is pinned to one font size', async () => {
     const { buildCalloutDOM } = await import('../../../../src/tools/callout/dom-builder');
     const { emojiButton } = buildCalloutDOM({ emoji: '💡', readOnly: false, addEmojiLabel: 'Add emoji' });
 
-    /**
-     * `1em` of the button — whose font `text-[1.5em]` has already scaled — plus
-     * the padding: the historical 38px at a 16px callout. `1.5em` here would
-     * apply the 1.5 a second time, boxing a 24px emoji in a 36px line.
-     */
+    // The button keeps the text's font, so 1.5em is the text's line box: 38px at 16px.
     expect(emojiButton.className).toContain(
-      'h-[calc(1em+var(--blok-block-padding-top,7px)+var(--blok-block-padding-bottom,7px))]'
+      'h-[calc(1.5em+var(--blok-block-padding-top,7px)+var(--blok-block-padding-bottom,7px))]'
     );
   });
 

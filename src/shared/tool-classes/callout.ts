@@ -24,6 +24,8 @@ export const CALLOUT_WRAPPER_CLASSES: readonly string[] = [
    */
   'text-[length:var(--blok-callout-font-size,var(--blok-paragraph-font-size,inherit))]',
   'rounded-(--blok-radius-block)',
+  /** Notion's card starts on the page text's edge, not the block's. */
+  'mx-[var(--blok-block-padding-inline,2px)]',
   /**
    * Notion's card: 12px inside a 1px border on every side. The border is
    * painted by the tool (clear on a filled card), so every card is the same size.

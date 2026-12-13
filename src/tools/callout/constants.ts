@@ -45,35 +45,37 @@ export const FIRST_CALLOUT_BACKGROUND = 'gray';
  */
 export const WRAPPER_STYLES = CALLOUT_WRAPPER_CLASSES.join(' ');
 /**
- * The emoji has to stay centred on the FIRST line of the body text at every size
- * the host asks for via `config.style.fontSize.callout`, which splits the button's
- * metrics in two:
- *
- * - The GLYPH scales with the text: `text-[1.5em]` is the historical 24px emoji
- *   at a 16px callout. As `1.5rem` it ignored the config outright and sat 16.5px
- *   above the centre of its text line at 1.5x.
- * - The PADDING must NOT scale. The emoji's centre lands at `padding-top + 0.75em`
- *   and the text's first line centre at `--blok-block-padding-top + 0.75em` (the
- *   `blok-block` rhythm plus its `leading-[1.5]` line box), so the em halves cancel
- *   and only equal padding aligns them. Reusing the block-rhythm token also keeps
- *   the two together when a host retunes it. The WRAPPER deliberately does not
- *   share this token — its inset is `--blok-callout-padding-block` — so don't
- *   "unify" them: the button must follow the text's rhythm, the panel must not.
- *
- * The height is therefore glyph + padding (38px at the defaults), still explicit so
- * platform-specific emoji font metrics can't inflate the button. It says `1em`, not
- * `1.5em`: em resolves against the element's OWN font-size, which `text-[1.5em]` has
- * already scaled. Writing the glyph's height as `1.5em` here applied the 1.5 twice —
- * a 36px line box around a 24px emoji, which then slid off the text as it scaled.
+ * Notion's emoji: a 16.8px glyph in a 20x26 box, 16.59px in from the card at a
+ * 16px callout. Written in the glyph's own em (`/ 16.8`) so it scales with
+ * `config.style.fontSize.callout`. The face and the swap ghost share it.
+ */
+const EMOJI_BOX_STYLES = 'text-[1.05em] w-[calc(20em/16.8)] h-[calc(26em/16.8)] leading-[calc(26em/16.8)]';
+/**
+ * Centres the 26px box on the button's 24px (1.5em) content box, then 0.09px
+ * lower: centred it sits 1px above the text's line centre (the child holder's
+ * 1px padding), Notion's sits 0.91px above. A margin, not flex centring: the
+ * button's height calc is invalid when a host sets a unitless padding token.
+ */
+const EMOJI_CENTRE_STYLES = 'mt-[calc(0.09px_-_1em/16.8)]';
+/**
+ * The button is 1.5em (24px) wide: the face plus its margins, so the text starts
+ * 45px in. Its padding must NOT scale: the face centres on a 1.5em box under the
+ * padding, the text's first line centres in its 1.5em line box under
+ * `--blok-block-padding-top`, so equal padding keeps them together at any size.
+ * The WRAPPER deliberately does not share this token (its inset is
+ * `--blok-callout-padding-block`): the button follows the text's rhythm, the
+ * panel must not.
  *
  * `relative` anchors the absolutely-positioned knock-out ghost during the swap animation.
  */
-export const EMOJI_BUTTON_STYLES = 'relative text-[1.5em] leading-[1] cursor-pointer bg-transparent border-0 px-0 pt-[var(--blok-block-padding-top,7px)] pb-[var(--blok-block-padding-bottom,7px)] h-[calc(1em+var(--blok-block-padding-top,7px)+var(--blok-block-padding-bottom,7px))] flex-shrink-0 select-none';
-// inline-flex: transforms don't apply to non-replaced inline elements.
-// A 1em box keeps the text put: emoji fonts differ in width (Apple 24px, Noto 30px
-// at 24px), and justify-center centers a wider glyph. Empty, it takes no room.
-export const EMOJI_FACE_STYLES = 'inline-flex justify-center w-[1em] empty:w-auto origin-bottom';
+export const EMOJI_BUTTON_STYLES = 'relative flex items-start cursor-pointer bg-transparent border-0 px-0 pt-[var(--blok-block-padding-top,7px)] pb-[var(--blok-block-padding-bottom,7px)] h-[calc(1.5em+var(--blok-block-padding-top,7px)+var(--blok-block-padding-bottom,7px))] flex-shrink-0 select-none';
+/**
+ * inline-flex: transforms don't apply to non-replaced inline elements.
+ * A fixed box keeps the text put: emoji fonts differ in width (Apple vs Noto).
+ * Empty, it takes no room.
+ */
+export const EMOJI_FACE_STYLES = `inline-flex justify-center ${EMOJI_BOX_STYLES} ${EMOJI_CENTRE_STYLES} ms-[calc(3.59em/16.8)] me-[calc(0.41em/16.8)] empty:w-auto empty:m-0 origin-bottom`;
 export const EMOJI_JUMP_IN_ANIMATION = 'animate-[blok-callout-emoji-jump-in_420ms_ease-out_both]';
-// top mirrors the button's padding-top so the ghost sits exactly on the face
-export const EMOJI_GHOST_STYLES = 'absolute left-0 flex justify-center w-[1em] top-[var(--blok-block-padding-top,7px)] origin-bottom pointer-events-none select-none animate-[blok-callout-emoji-knock-out_250ms_ease-in_both]';
+// Sits exactly on the face.
+export const EMOJI_GHOST_STYLES = `absolute start-[calc(3.59em/16.8)] top-[var(--blok-block-padding-top,7px)] ${EMOJI_CENTRE_STYLES} flex justify-center ${EMOJI_BOX_STYLES} origin-bottom pointer-events-none select-none animate-[blok-callout-emoji-knock-out_250ms_ease-in_both]`;
 export const CHILDREN_STYLES = CALLOUT_CHILDREN_CLASSES.join(' ');

@@ -3784,7 +3784,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child :is(h1, h2, h3)) {
-  --_blok-callout-emoji-line: 1em;
+  --_blok-callout-emoji-line: 1.5em;
   margin-top: calc((var(--_blok-callout-heading-size) * var(--blok-heading-line-height, 1.3) - var(--_blok-callout-emoji-line)) / 2 + 1px);
 }
 

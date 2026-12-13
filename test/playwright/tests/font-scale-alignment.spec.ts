@@ -206,7 +206,8 @@ test('callout emoji holds its place on the text line as the callout scale change
   const readings = await measureAcrossScales(page, CALLOUT_EMOJI, CALLOUT_TEXT);
 
   for (const reading of readings) {
-    expect(reading.ornamentFontSize).toBeCloseTo(reading.textFontSize * 1.5, 0);
+    // Notion's 16.8px emoji at a 16px callout.
+    expect(reading.ornamentFontSize).toBeCloseTo(reading.textFontSize * 1.05, 1);
   }
   expect(drift(readings)).toBeLessThanOrEqual(DRIFT_TOLERANCE_PX);
 });

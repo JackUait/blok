@@ -180,6 +180,18 @@ describe('CalloutTool icon landing', () => {
     expect(tool.save().emoji).toBe('😀');
   });
 
+  it('flies a ghost as big as the callout\'s own emoji, so it lands without a jump in size', async () => {
+    const { button, face } = await renderCallout();
+
+    face.style.fontSize = '16.8px';
+    await open(button);
+    pick('😀');
+
+    const ghost = [...overlays()[0].querySelectorAll<HTMLElement>(':scope > span')].find((span) => span.textContent === '😀');
+
+    expect(ghost?.style.width).toBe('16.8px');
+  });
+
   it('picks a different landing than the last one', async () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const { button } = await renderCallout();

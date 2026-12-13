@@ -92,6 +92,15 @@ describe('Spacing page', () => {
     expect(side?.text).toContain('whatever its number');
   });
 
+  it('rules a callout\'s emoji and text side to side', () => {
+    const side = SPECIMENS.find((specimen) => specimen.title === 'Side to side');
+    const callout = side?.blocks.find((block) => block.type === 'callout');
+
+    expect(callout?.data.emoji).not.toBe('');
+    expect(side?.blocks.some((block) => block.parent === callout?.id)).toBe(true);
+    expect(side?.text).toContain('A callout\'s text starts 45 in; its emoji is 16.8px.');
+  });
+
   it('shows filled blocks next to each other, so the page shows a fill never moves a gap', () => {
     const filled = SPECIMENS.find((specimen) => specimen.blocks.filter((block) => typeof block.data.backgroundColor === 'string').length >= 2);
     const types = filled?.blocks.filter((block) => typeof block.data.backgroundColor === 'string').map((block) => block.type) ?? [];

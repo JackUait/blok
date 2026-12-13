@@ -340,7 +340,7 @@ export const SPECIMENS: Specimen[] = [
   },
   {
     title: 'Side to side',
-    text: 'Measured from the paragraph\'s text edge. A paragraph\'s child starts 30 in per level. List text starts 30 in, whatever its number, and each level adds 32. Toggle children start 2 past the title text. The quote bar sits on the text edge, its text 22 past the bar.',
+    text: 'Measured from the paragraph\'s text edge. A paragraph\'s child starts 30 in per level. List text starts 30 in, whatever its number, and each level adds 32. Toggle children start 2 past the title text. The quote bar sits on the text edge, its text 22 past the bar. A callout\'s card starts on the text edge. A callout\'s text starts 45 in; its emoji is 16.8px.',
     rulers: true,
     blocks: [
       { ...p('e1', 'The text edge.'), content: ['e1a'] },
@@ -357,6 +357,8 @@ export const SPECIMENS: Specimen[] = [
       p('e7a', 'Its child', 'e7'),
       { id: 'e8', type: 'quote', data: { text: 'A quote', size: 'default' } },
       { id: 'e9', type: 'page', data: { pageId: 'gap-3', cache: { title: 'A page link' } } },
+      { id: 'e10', type: 'callout', data: { emoji: '💡' }, content: ['e10a'] },
+      p('e10a', 'A callout', 'e10'),
     ],
   },
 ];

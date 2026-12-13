@@ -43,6 +43,7 @@ describe('shared tool classes mutants', () => {
       expect(CALLOUT_WRAPPER_CLASSES).toStrictEqual([
         'text-[length:var(--blok-callout-font-size,var(--blok-paragraph-font-size,inherit))]',
         'rounded-(--blok-radius-block)',
+        'mx-[var(--blok-block-padding-inline,2px)]',
         'px-3',
         'pt-[var(--blok-callout-padding-block,12px)]',
         'pb-[var(--blok-callout-padding-block,12px)]',
@@ -68,10 +69,16 @@ describe('shared tool classes mutants', () => {
     // The panel inset is deliberately its own token, not the block rhythm one,
     // so a compact read-only render cannot collapse the card onto its text.
     it('keeps its own padding token rather than the block rhythm one', () => {
-      expect(CALLOUT_WRAPPER_CLASSES.filter((name) => name.includes('padding'))).toStrictEqual([
+      expect(CALLOUT_WRAPPER_CLASSES.filter((name) => /^p[tb]-/.test(name))).toStrictEqual([
         'pt-[var(--blok-callout-padding-block,12px)]',
         'pb-[var(--blok-callout-padding-block,12px)]',
       ]);
+    });
+
+    // The card's side inset follows the paragraph's text inset, so the card
+    // starts where page text starts, like Notion's.
+    it('insets the card by the paragraph text inset', () => {
+      expect(CALLOUT_WRAPPER_CLASSES).toContain('mx-[var(--blok-block-padding-inline,2px)]');
     });
   });
 

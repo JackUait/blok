@@ -1,8 +1,10 @@
 // test/playwright/tests/tools/callout-notion-look.spec.ts
 //
-// The callout card measured against Notion's (live, 2026-12-10): a 704px card,
-// 12px padding inside a 1px border on every side, the emoji box 13px in and the
-// text 45px in (21px with no emoji), 13px from the last child to the bottom.
+// The callout card measured against Notion's (live, 2026-12-10 and 2026-12-14):
+// a 704px card whose left edge is the page text's edge, 12px padding inside a
+// 1px border on every side, the text 45px in (21px with no emoji), 13px from the
+// last child to the bottom. The emoji is a 16.8px glyph in a 20x26 box, 16.59px
+// in, its top 1.91px above the text's line box.
 
 import type { Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
@@ -44,6 +46,7 @@ const createBlok = async (page: Page, data: OutputData): Promise<void> => {
 
 const callout = (emoji: string, backgroundColor: string | null, text = 'One line of callout text'): OutputData => ({
   blocks: [
+    { id: 'p', type: 'paragraph', data: { text: 'Page text' } },
     { id: 'c', type: 'callout', data: { emoji, textColor: null, backgroundColor }, content: ['k'] },
     { id: 'k', type: 'paragraph', data: { text }, parent: 'c' },
   ],
@@ -56,11 +59,18 @@ interface CardGeometry {
   borderColor: string;
   fill: string;
   emojiX: number | null;
+  emojiFontSize: string | null;
+  emojiWidth: number | null;
+  emojiHeight: number | null;
+  /** Emoji box top minus the text's first line box top. */
+  emojiTopToLineBox: number | null;
   textX: number;
+  /** Card left minus the page paragraph's text left. */
+  cardToPageText: number;
   bottomGap: number;
 }
 
-const measure = async (page: Page): Promise<CardGeometry> => page.locator(CARD).first().evaluate((card) => {
+const measure = async (page: Page): Promise<CardGeometry> => page.locator(CARD).first().evaluate((card, pageTextSelector) => {
   const box = card.getBoundingClientRect();
   const style = getComputedStyle(card);
   const face = card.querySelector('[data-blok-testid="callout-emoji-face"]');
@@ -74,6 +84,18 @@ const measure = async (page: Page): Promise<CardGeometry> => page.locator(CARD).
 
   range.selectNodeContents(editable);
   const firstLine = range.getClientRects()[0] ?? editable.getBoundingClientRect();
+  const editableStyle = getComputedStyle(editable);
+  // The line box, not the glyph rect: it does not depend on the font's metrics.
+  const lineBoxTop = editable.getBoundingClientRect().top + parseFloat(editableStyle.paddingTop);
+  const pageEditable = document.querySelector(pageTextSelector);
+
+  if (pageEditable === null) {
+    throw new Error('no page paragraph');
+  }
+  const pageRange = document.createRange();
+
+  pageRange.selectNodeContents(pageEditable);
+  const pageTextLeft = pageRange.getClientRects()[0].left;
   // The children column, like Notion's: a child's own margins sit inside it.
   const children = card.querySelector('[data-blok-toggle-children]');
 
@@ -88,10 +110,15 @@ const measure = async (page: Page): Promise<CardGeometry> => page.locator(CARD).
     borderColor: style.borderTopColor,
     fill: style.backgroundColor,
     emojiX: faceBox === null ? null : faceBox.left - box.left,
+    emojiFontSize: face === null || faceBox === null ? null : getComputedStyle(face).fontSize,
+    emojiWidth: faceBox === null ? null : faceBox.width,
+    emojiHeight: faceBox === null ? null : faceBox.height,
+    emojiTopToLineBox: faceBox === null ? null : faceBox.top - lineBoxTop,
     textX: firstLine.left - box.left,
+    cardToPageText: box.left - pageTextLeft,
     bottomGap: box.bottom - children.getBoundingClientRect().bottom,
   };
-});
+}, `${BLOK_INTERFACE_SELECTOR} [data-blok-id="p"] [contenteditable="true"]`);
 
 /** Size the editor so the card is Notion's 704px wide. */
 const sizeCardTo704 = async (page: Page): Promise<void> => {
@@ -124,12 +151,25 @@ test.describe('callout card matches Notion', () => {
     expect(card.bottomGap).toBeCloseTo(13, 0);
   });
 
-  test('the emoji sits 13px in and the text 45px in', async ({ page }) => {
+  test('the card starts on the page text edge and its text 45px in', async ({ page }) => {
     await createBlok(page, callout('💡', 'gray'));
     const card = await measure(page);
 
-    expect(card.emojiX).toBeCloseTo(13, 0);
-    expect(card.textX).toBeCloseTo(45, 0);
+    expect(card.cardToPageText).toBeCloseTo(0, 1);
+    expect(card.textX).toBeCloseTo(45, 1);
+  });
+
+  test('the emoji is a 16.8px glyph in a 20x26 box, 16.59px in and 1.91px above the text line', async ({ page }) => {
+    await createBlok(page, callout('💡', 'gray'));
+    const card = await measure(page);
+
+    // Computed size and box, not painted glyph height: emoji fonts draw differently.
+    expect(card.emojiFontSize).toBe('16.8px');
+    expect(card.emojiWidth).toBeCloseTo(20, 1);
+    expect(card.emojiHeight).toBeCloseTo(26, 1);
+    expect(card.emojiX).toBeCloseTo(16.59, 1);
+    // Notion: 4.91 above an 18px glyph rect centred in a 24px line box.
+    expect(card.emojiTopToLineBox).toBeCloseTo(-1.91, 1);
   });
 
   test('a wider emoji font does not move the text', async ({ page }) => {
@@ -139,16 +179,17 @@ test.describe('callout card matches Notion', () => {
     const card = await measure(page);
     const faceWidth = await page.getByTestId('callout-emoji-face').evaluate((face) => face.getBoundingClientRect().width);
 
-    expect(card.textX).toBeCloseTo(45, 0);
-    expect(faceWidth).toBeCloseTo(24, 0);
-    expect(card.emojiX).toBeCloseTo(13, 0);
+    expect(card.textX).toBeCloseTo(45, 1);
+    expect(faceWidth).toBeCloseTo(20, 1);
+    expect(card.emojiX).toBeCloseTo(16.59, 1);
   });
 
   test('with no emoji the text starts 21px in', async ({ page }) => {
     await createBlok(page, callout('', 'gray'));
     const card = await measure(page);
 
-    expect(card.textX).toBeCloseTo(21, 0);
+    expect(card.textX).toBeCloseTo(21, 1);
+    expect(card.cardToPageText).toBeCloseTo(0, 1);
   });
 
   test('an uncolored callout keeps the same size and draws Notion\'s warm line', async ({ page }) => {

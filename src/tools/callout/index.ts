@@ -644,6 +644,7 @@ export class CalloutTool implements BlockTool {
         surface: this._dom.wrapper,
         previous,
         next: native,
+        size: parseFloat(getComputedStyle(this._dom.emojiFace).fontSize) || undefined,
       });
     } else if (native !== previous) {
       this.animateEmojiSwap(previous, native);

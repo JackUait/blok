@@ -470,7 +470,8 @@ describe('Host customization tokens (public --blok-* contract)', () => {
       // one token — they genuinely need different values.
       expect(CALLOUT_WRAPPER_STYLES).toContain('pt-[var(--blok-callout-padding-block,12px)]');
       expect(CALLOUT_WRAPPER_STYLES).toContain('pb-[var(--blok-callout-padding-block,12px)]');
-      expect(CALLOUT_WRAPPER_STYLES).not.toContain('--blok-block-padding-');
+      expect(CALLOUT_WRAPPER_STYLES).not.toContain('--blok-block-padding-top');
+      expect(CALLOUT_WRAPPER_STYLES).not.toContain('--blok-block-padding-bottom');
       expect(CALLOUT_WRAPPER_STYLES).not.toContain('py-[5px]');
     });
 

@@ -4465,4 +4465,88 @@ describe('PopoverDesktop — size cache across searches and reopens', () => {
 
     expect(document.body.lastElementChild).toBe(popover.getElement());
   });
+
+  describe('a top-layer menu with something after it', () => {
+    /** Inline transition-property of each element when it entered the top layer. */
+    const promotedWith = new Map<Element, string>();
+
+    /** jsdom has no Popover API or getAnimations: stub what top-layer.ts and the menu use. */
+    const stubBrowser = (animationsOf: (el: Element) => unknown[] = () => []): void => {
+      const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+
+      promotedWith.clear();
+      Object.defineProperty(proto, 'popover', { configurable: true, value: null, writable: true });
+      Object.defineProperty(proto, 'showPopover', { configurable: true, value(this: HTMLElement) { promotedWith.set(this, this.style.transitionProperty); }, writable: true });
+      Object.defineProperty(proto, 'hidePopover', { configurable: true, value: () => undefined, writable: true });
+      Object.defineProperty(proto, 'getAnimations', { configurable: true, value(this: Element) { return animationsOf(this); }, writable: true });
+      onTestFinished(() => {
+        for (const key of ['popover', 'showPopover', 'hidePopover', 'getAnimations']) {
+          Reflect.deleteProperty(proto, key);
+        }
+      });
+    };
+
+    /** Opens and closes a menu, then puts an element after it in the body. */
+    const closedMenuWithFollower = (): { popover: PopoverDesktop; follower: HTMLElement } => {
+      const trigger = document.createElement('button');
+
+      document.body.appendChild(trigger);
+
+      const popover = createPopover({ trigger });
+
+      popover.show();
+      popover.hide();
+
+      const follower = document.createElement('div');
+
+      document.body.appendChild(follower);
+
+      return { popover, follower };
+    };
+
+    it('stays in place on reopen', () => {
+      stubBrowser();
+
+      const { popover, follower } = closedMenuWithFollower();
+      const append = vi.spyOn(document.body, 'appendChild');
+
+      popover.show();
+
+      expect(append).not.toHaveBeenCalledWith(popover.getElement());
+      expect(document.body.lastElementChild).toBe(follower);
+      expect(popover.getElement().getAttribute('data-blok-top-layer')).toBe('true');
+    });
+
+    it('enters the top layer with transitions off, as a re-inserted menu starts none', () => {
+      stubBrowser();
+
+      const { popover } = closedMenuWithFollower();
+
+      popover.show();
+
+      expect(promotedWith.get(popover.getElement())).toBe('none');
+      expect(popover.getElement().style.transitionProperty).toBe('');
+    });
+
+    it('is still re-inserted while something in it animates, which restarts it', () => {
+      const { popover } = closedMenuWithFollower();
+
+      stubBrowser(el => (el === popover.getElement() ? [{ animationName: 'spin' }] : []));
+      popover.show();
+
+      expect(document.body.lastElementChild).toBe(popover.getElement());
+      expect(promotedWith.get(popover.getElement())).toBe('');
+    });
+
+    it('keeps its transitions when it already sits last', () => {
+      stubBrowser();
+
+      const { popover, follower } = closedMenuWithFollower();
+
+      follower.remove();
+      popover.show();
+
+      expect(promotedWith.get(popover.getElement())).toBe('');
+    });
+  });
 });

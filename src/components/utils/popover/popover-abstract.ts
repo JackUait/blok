@@ -280,11 +280,8 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
     //   - the popover has no `trigger` (inline-toolbar popovers mount
     //     inside their owning wrapper rather than `<body>`; promotion
     //     would leave that wrapper empty and zero-sized).
-    const isRoot = (this.params.nestingLevel ?? 0) === 0;
-    const isBodyMounted = this.params.trigger !== undefined || this.params.position !== undefined;
-
-    if (mountTarget !== null && isRoot && isBodyMounted && supportsPopoverAPI()) {
-      promoteToTopLayer(mountTarget);
+    if (mountTarget !== null && this.entersTopLayer()) {
+      this.promote(mountTarget);
     }
 
     // Update DOM state
@@ -323,6 +320,19 @@ export abstract class PopoverAbstract<Nodes extends PopoverNodes = PopoverNodes>
     }
 
     this.onShow();
+  }
+
+  /** Whether {@link openSynced} puts this popover in the top layer. */
+  protected entersTopLayer(): boolean {
+    const isRoot = (this.params.nestingLevel ?? 0) === 0;
+    const isBodyMounted = this.params.trigger !== undefined || this.params.position !== undefined;
+
+    return isRoot && isBodyMounted && supportsPopoverAPI();
+  }
+
+  /** Puts the popover in the top layer for {@link openSynced}. */
+  protected promote(mountTarget: HTMLElement): void {
+    promoteToTopLayer(mountTarget);
   }
 
   /**

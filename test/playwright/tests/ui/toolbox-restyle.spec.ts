@@ -66,6 +66,26 @@ const openMenu = async (page: Page): Promise<void> => {
   await settle(page);
 };
 
+/** Hovers a row so the preview card mounts in the body after the menu, then closes the menu. */
+const showPreviewCardThenClose = async (page: Page): Promise<void> => {
+  const card = await page.locator(TOOLBOX_CARD_SELECTOR).boundingBox();
+
+  if (card === null) {
+    throw new Error('the menu card has no box');
+  }
+
+  await page.mouse.move(card.x + card.width + 40, card.y + 40);
+  await page.mouse.move(card.x + card.width / 2, card.y + 40);
+  await expect(page.getByTestId('toolbox-preview')).toBeAttached();
+  await page.mouse.move(card.x + card.width + 40, card.y + 40);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Backspace');
+  // A menu still fading out is re-inserted on reopen, as that cuts its fade.
+  await expect.poll(() => page.locator(TOOLBOX_SELECTOR).evaluate(menu => menu.getAnimations({ subtree: true }).length)).toBe(0);
+
+  expect(await page.evaluate(() => document.body.lastElementChild?.getAttribute('data-blok-testid'))).toBe('toolbox-preview');
+};
+
 test.beforeAll(ensureBlokBundleBuilt);
 
 test.beforeEach(async ({ page }) => {
@@ -315,6 +335,49 @@ test.describe('"/" menu restyle', () => {
     });
 
     expect(styled).toBeLessThan(pass * 0.5);
+  });
+
+  test('reopening after the preview card showed restyles well under one menu pass', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+
+    const pass = await fullPass(page);
+
+    await showPreviewCardThenClose(page);
+
+    const styled = await countStyled(page, async () => {
+      await openMenu(page);
+    });
+
+    // Moving the menu back to the end of the body styles every row anew.
+    expect(styled).toBeLessThan(pass * 0.5);
+  });
+
+  test('reopening after the preview card showed runs no transition on the menu root', async ({ page }) => {
+    await createEditor(page);
+    await page.locator(PARAGRAPH_SELECTOR).click();
+    await openMenu(page);
+    await showPreviewCardThenClose(page);
+
+    // Read on the first frame after the key, before a 120ms transition could end.
+    await page.evaluate((selector) => {
+      const w = window as unknown as { firstFrame?: Promise<string[]> };
+
+      w.firstFrame = new Promise((resolve) => {
+        window.addEventListener('keydown', () => {
+          requestAnimationFrame(() => {
+            const root = document.querySelector(selector);
+
+            resolve(root === null ? ['no menu'] : root.getAnimations().map(a => a instanceof CSSTransition ? a.transitionProperty : 'other'));
+          });
+        }, { capture: true, once: true });
+      });
+    }, TOOLBOX_SELECTOR);
+    await openMenu(page);
+
+    // A re-inserted menu starts with no transition. One kept in place must match it.
+    expect(await page.evaluate(() => (window as unknown as { firstFrame?: Promise<string[]> }).firstFrame)).toEqual([]);
   });
 
   test('the pointer entering or leaving the menu restyles a few elements', async ({ page }) => {

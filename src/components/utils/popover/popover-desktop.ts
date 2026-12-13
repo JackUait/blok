@@ -739,12 +739,22 @@ export class PopoverDesktop extends PopoverAbstract {
 
     const geometry = hasAnchor ? this.readAnchorGeometry() : undefined;
 
-    // Re-inserting a menu that already sits last throws away the style of
-    // every row, so its first style read restyles the whole menu. A scrolled
-    // menu is still re-inserted: that resets its scroll, and setting
-    // scrollTop instead would flash the scroll thumb.
-    const insert = hasAnchor && mountTarget !== null
-      && (document.body.lastElementChild !== mountTarget || PopoverDesktop.isScrolled(mountTarget));
+    // Re-inserting a menu throws away the style of every row, so its first
+    // style read restyles the whole menu. The top layer paints in show order,
+    // so a top-layer menu need not sit last in the body. A scrolled menu is
+    // still re-inserted: that resets its scroll, and setting scrollTop
+    // instead would flash the scroll thumb. So is an animating one, since
+    // re-inserting restarts its animations.
+    const outOfOrder = document.body.lastElementChild !== mountTarget;
+    const staysOutOfOrder = hasAnchor && mountTarget !== null && outOfOrder
+      && mountTarget.parentElement === document.body
+      && this.entersTopLayer()
+      && !PopoverDesktop.isAnimating(mountTarget)
+      && !PopoverDesktop.isScrolled(mountTarget);
+    const insert = hasAnchor && mountTarget !== null && !staysOutOfOrder
+      && (outOfOrder || PopoverDesktop.isScrolled(mountTarget));
+
+    this.promotesWithoutTransition = staysOutOfOrder;
 
     const synced = this.syncDirection(direction, hasAnchor);
 
@@ -2434,6 +2444,34 @@ export class PopoverDesktop extends PopoverAbstract {
     document.body.appendChild(popover);
     // Style it here, at idle, not at the first keydown.
     popover.getBoundingClientRect();
+  }
+
+  /** Whether anything in `root` runs or holds a CSS animation or transition. */
+  private static isAnimating(root: HTMLElement): boolean {
+    return typeof root.getAnimations === 'function' && root.getAnimations({ subtree: true }).length > 0;
+  }
+
+  /**
+   * Set by {@link show} for a menu it keeps out of order. A re-inserted menu
+   * has no old style, so entering the top layer starts no transition. A kept
+   * one would run the popover's `overlay` transition, so it enters with
+   * transitions off.
+   */
+  private promotesWithoutTransition = false;
+
+  protected override promote(mountTarget: HTMLElement): void {
+    if (!this.promotesWithoutTransition) {
+      super.promote(mountTarget);
+
+      return;
+    }
+    this.promotesWithoutTransition = false;
+
+    mountTarget.style.setProperty('transition-property', 'none');
+    super.promote(mountTarget);
+    // The style read settles the top-layer style while transitions are off.
+    getComputedStyle(mountTarget).getPropertyValue('overlay');
+    mountTarget.style.removeProperty('transition-property');
   }
 
   /**

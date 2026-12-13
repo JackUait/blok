@@ -36231,8 +36231,8 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-interface='block-preview'] [data-blok-preview='callout'] [data-emoji] {
   flex-shrink: 0;
-  font-size: 1.5em;
-  line-height: 1;
+  font-size: 1.05em;
+  line-height: calc(1.5 / 1.05);
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='callout'] [data-after] {

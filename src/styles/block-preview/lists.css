@@ -244,11 +244,12 @@
   line-height: 1.5;
 }
 
-/* 1.5em emoji on a 1.5 line box: its line lands on the text's first line. */
+/* The real callout's emoji is 16.8px on 16px text. Its box is one text line tall,
+   so it sits on the text's first line. */
 [data-blok-interface='block-preview'] [data-blok-preview='callout'] [data-emoji] {
   flex-shrink: 0;
-  font-size: 1.5em;
-  line-height: 1;
+  font-size: 1.05em;
+  line-height: calc(1.5 / 1.05);
 }
 
 [data-blok-interface='block-preview'] [data-blok-preview='callout'] [data-after] {

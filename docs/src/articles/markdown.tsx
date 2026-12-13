@@ -19,6 +19,8 @@ export type ArticleBlock =
   | { t: 'p'; text: string }
   | { t: 'ul'; items: string[] }
   | { t: 'table'; head: string[]; rows: string[][] }
+  | { t: 'figure'; name: string }
+  | { t: 'img'; alt: string; src: string; caption: string }
   | { t: 'entry'; rank: number; name: string; url: string; body: ArticleBlock[] };
 
 export interface Article {
@@ -57,6 +59,16 @@ export const parseArticle = (source: string): Article => {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('# ')) continue;
 
+    const figure = /^::figure\s+(\S+)$/.exec(trimmed);
+    if (figure) {
+      push({ t: 'figure', name: figure[1] });
+      continue;
+    }
+    const picture = /^!\[([^\]]*)\]\((\S+)(?:\s+"([^"]*)")?\)$/.exec(trimmed);
+    if (picture) {
+      push({ t: 'img', alt: picture[1], src: picture[2], caption: picture[3] ?? '' });
+      continue;
+    }
     const ranked = ENTRY.exec(trimmed);
     if (ranked) {
       entry = { t: 'entry', rank: Number(ranked[1]), name: ranked[2], url: ranked[3], body: [] };
@@ -97,6 +109,50 @@ export const parseArticle = (source: string): Article => {
   }
 
   return { meta, blocks };
+};
+
+export type Entry = Extract<ArticleBlock, { t: 'entry' }>;
+
+/** The anchor of an entry: "CKEditor 5" → "ckeditor-5". */
+export const entryId = (entry: Pick<Entry, 'name'>): string =>
+  entry.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** The value of an entry's "**Label:** value" fact. */
+export const factOf = (entry: Entry, label: string): string | undefined => {
+  for (const block of entry.body) {
+    if (block.t !== 'ul') continue;
+    for (const item of block.items) {
+      const fact = /^\*\*(.+?):\*\*\s*(.*)$/.exec(item);
+      if (fact?.[1] === label) return fact[2];
+    }
+  }
+  return undefined;
+};
+
+/** The five measures, in the order the Score fact lists them. */
+export const MEASURES = [
+  { label: 'Block model', max: 4 },
+  { label: 'Maintenance', max: 2 },
+  { label: 'Adoption', max: 3 },
+  { label: 'License', max: 2 },
+  { label: 'Framework reach', max: 2 },
+] as const;
+
+/** "10 of 13 (block 4, maintenance 2, adoption 0, license 2, reach 2)" → its total and five parts. */
+export const scoreOf = (entry: Entry): { total: number; parts: number[] } | undefined => parseScore(factOf(entry, 'Score') ?? '');
+
+export const parseScore = (text: string): { total: number; parts: number[] } | undefined => {
+  const score = /^(\d+) of \d+ \((.*)\)/.exec(text);
+  if (!score) return undefined;
+  const parts = [...score[2].matchAll(/\d+/g)].map((m) => Number(m[0]));
+  return parts.length === MEASURES.length ? { total: Number(score[1]), parts } : undefined;
+};
+
+/** "≈39.3k as of …" → 39300; "68 as of …" → 68. */
+export const starsOf = (entry: Entry): number | undefined => {
+  const stars = /([\d.]+)(k?)/.exec(factOf(entry, 'GitHub stars') ?? '');
+  if (!stars) return undefined;
+  return Math.round(Number(stars[1]) * (stars[2] ? 1000 : 1));
 };
 
 // Rivals' sites: a new tab, no referrer, and no endorsement passed on to search engines.

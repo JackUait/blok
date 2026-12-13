@@ -68,7 +68,7 @@ describe('Footer', () => {
     expect(legal.tagName).toBe('P');
     expect(legal).toHaveClass('legal');
     expect(legal).toHaveTextContent(
-      'Blok is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by Notion Labs, Inc. Notion is a trademark of Notion Labs, Inc. and is named on this site only for comparison. Other product names and logos are trademarks of their owners and are shown only to identify the services Blok can embed.',
+      'Blok is an independent open-source project. It is not affiliated with, endorsed by, or sponsored by Notion Labs, Inc. Notion is a trademark of Notion Labs, Inc. and is named on this site only for comparison. Other product names and logos are trademarks of their owners. They are shown only to identify the services Blok can embed, or to compare other editors with Blok. Blok is not affiliated with, endorsed by, or sponsored by any of them.',
     );
   });
 

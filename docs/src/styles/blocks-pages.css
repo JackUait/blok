@@ -382,12 +382,126 @@
 /* Long facts wrap; names and short columns stay on one line. */
 .ar-table td { white-space: normal; min-width: 96px; max-width: 320px; }
 .ar-table tbody tr:last-child :is(th, td) { border-bottom: 0; }
-.ar-sources { padding: 32px 36px; }
-.ar-sources h2 { font-size: 22px; margin-bottom: 12px; }
-.ar-sources ol { display: grid; gap: 6px; padding-left: 20px; font-size: 13.5px; color: var(--ink2); }
-.bento .ar-sources a { color: var(--ink); word-break: break-all; }
+
+/* Chart inks: the toy hues stepped darker so each reads on white and on the dark tile.
+   Checked with the dataviz palette validator, light and dark. Order = the Score fact's order. */
+.ar-page { --ar-m0: #c99400; --ar-m1: #e0457f; --ar-m2: #2f86e0; --ar-m3: #1f9e5f; --ar-m4: #e06a1f; }
+.ar-page [data-measure="0"] { --m: var(--ar-m0); }
+.ar-page [data-measure="1"] { --m: var(--ar-m1); }
+.ar-page [data-measure="2"] { --m: var(--ar-m2); }
+.ar-page [data-measure="3"] { --m: var(--ar-m3); }
+.ar-page [data-measure="4"] { --m: var(--ar-m4); }
+
+/* Method: three number blocks standing on one line, each as tall as its count. */
+.ar-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 6px 0 26px; }
+.ar-steps li { display: flex; flex-direction: column; }
+/* The blocks stand on one line; the words under them start on one line too. */
+.ar-step-stage { display: flex; align-items: flex-end; height: 170px; }
+.ar-step-block { width: 100%; }
+.ar-step-block { display: flex; align-items: flex-start; padding: 14px 18px; border-radius: 18px; box-shadow: inset 0 0 0 2px var(--toy-ink); color: var(--toy-ink); }
+.ar-step-block b { font: 500 52px/1 var(--disp); }
+.ar-step-title { margin-top: 12px; font: 600 16px var(--text); color: var(--ink); }
+.ar-step-note { margin-top: 2px; font-size: 13.5px; line-height: 1.45; color: var(--ink2); }
+
+/* Measures: one card each, in its chart color, with what earns each point. */
+.ar-measures { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 22px 0 26px; }
+.ar-measure { padding: 18px 20px; border-radius: 16px; background: var(--fill); box-shadow: inset 4px 0 0 var(--m); }
+.ar-measure header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ar-measure h3 { font: 600 17px var(--text); color: var(--ink); }
+.ar-measure-max { font-size: 13px; color: var(--ink2); white-space: nowrap; }
+.ar-measure-max b { font: 500 22px var(--disp); color: var(--ink); }
+.ar-measure-lead { margin-top: 2px; font-size: 13.5px; color: var(--ink2); }
+.ar-measure ul { display: grid; gap: 8px; margin-top: 14px; }
+.ar-measure li { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 10px; font-size: 14px; line-height: 1.4; color: var(--ink); }
+.ar-pips { display: inline-flex; gap: 3px; }
+.ar-pips i { width: 9px; height: 16px; border-radius: 3px; background: var(--line); }
+.ar-pips i[data-on="true"] { background: var(--m); }
+
+/* The cover: the ranking as toy blocks standing on one line. */
+.ar-cover { margin: 0; padding: 40px 36px 0; overflow: hidden; }
+.ar-cover-row { display: flex; align-items: flex-end; gap: 10px; height: 340px; border-bottom: 2px solid var(--ink); }
+.ar-cover-block { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 12px;
+  border-radius: 14px 14px 0 0; box-shadow: inset 0 0 0 2px var(--toy-ink); color: var(--toy-ink); }
+.ar-cover-block b { font: 500 22px var(--disp); }
+/* Each block jumps to its entry. Under the pointer its ink line thickens; it never lifts. */
+.bento a.ar-cover-block { text-decoration: none; }
+.bento a.ar-cover-block:hover { box-shadow: inset 0 0 0 3.5px var(--toy-ink); }
+/* Lands below the floating top bar. */
+.ar-entry { scroll-margin-top: 110px; }
+.ar-cover-name { writing-mode: vertical-rl; transform: rotate(180deg); font: 600 14px var(--text); white-space: nowrap; overflow: hidden; }
+/* Blok sits on top of its own block. */
+.ar-cover-face { position: absolute; bottom: calc(100% - 4px); left: 50%; width: 46px; transform: translateX(-50%); color: var(--ink); }
+.ar-cover-face svg { display: block; width: 100%; height: auto; }
+/* The crown sits on the first block, tilted a little, like it was set there by hand. */
+.ar-cover-crown { position: absolute; bottom: calc(100% - 6px); left: 50%; width: 44px; transform: translateX(-50%) rotate(-8deg); }
+.ar-rank { position: relative; }
+.ar-rank-crown { position: absolute; top: -22px; left: 50%; width: 38px; transform: translateX(-50%) rotate(-8deg); }
+
+/* Bar charts: name, a track out of the max, the value in text ink. */
+.ar-chart { position: relative; margin: 20px 0 0; }
+.ar-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 18px; font-size: 13.5px; color: var(--ink2); }
+.ar-legend li { display: flex; align-items: center; gap: 7px; }
+.ar-legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--m); }
+.ar-bars { display: grid; gap: 6px; }
+.ar-bar-row { display: grid; grid-template-columns: 150px 1fr 44px; align-items: center; gap: 14px; font-size: 14px; }
+.ar-bar-name { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-bar-track { display: flex; height: 22px; }
+.ar-bar-part { height: 100%; background: var(--m); margin-right: 2px; }
+.ar-bar-part:last-child { border-radius: 0 4px 4px 0; margin-right: 0; }
+.ar-bar-part:hover { filter: brightness(1.08); }
+.ar-bar-stars { --m: var(--ar-m2); }
+.ar-bar-value { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
+.ar-tip { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 8px)); padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--paper);
+  font-size: 12.5px; white-space: nowrap; pointer-events: none; }
+
+/* An entry's score: its total, then 13 cells colored by the measure each point came from. */
+.ar-cells { display: inline-flex; align-items: center; gap: 10px; }
+.ar-cells b { font-size: 15px; }
+.ar-cells > span { display: inline-flex; gap: 2px; }
+.ar-cells i { width: 8px; height: 14px; border-radius: 2px; background: var(--line); }
+.ar-cells i[data-on="true"] { background: var(--m); }
+
+/* Screenshots: the real demo, framed like a block. */
+.ar-shot { margin: 20px 0 4px; }
+.ar-shot img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); background: var(--fill); }
+.ar-shot figcaption { margin-top: 8px; font-size: 13px; color: var(--ink2); }
+.bento .ar-shot figcaption a { color: inherit; }
+
+/* Sources: one card per repo, package or docs page. */
+.ar-sources { display: grid; gap: 26px; margin-top: 18px; }
+.ar-sources h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font: 600 15px var(--text); color: var(--ink); }
+.ar-sources h3 span { padding: 1px 8px; border-radius: 999px; background: var(--fill); font-size: 12.5px; color: var(--ink2); }
+.ar-source-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.ar-source { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 12px; background: var(--fill); }
+.ar-source-key { font: 13px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+/* A docs page is one link: its title, its site, an arrow. */
+.bento a.ar-source-page { position: relative; gap: 2px; padding-right: 36px; color: var(--ink); text-decoration: none; box-shadow: inset 0 0 0 1px transparent; transition: box-shadow .12s; }
+.bento a.ar-source-page:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+.ar-source-title { font: 600 14.5px var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-source-host { font-size: 12.5px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-source-arrow { position: absolute; top: 12px; right: 14px; font-size: 14px; color: var(--ink); }
+.ar-source-links { display: flex; flex-wrap: wrap; gap: 6px; }
+.bento .ar-source-links a { height: 24px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 6px; background: var(--paper);
+  box-shadow: 0 0 0 1px var(--line); font-size: 12.5px; color: var(--ink); text-decoration: none; }
+.bento .ar-source-links a:hover { box-shadow: 0 0 0 1px var(--ink); }
+.ar-source-links em { height: 24px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 6px; font: 600 12.5px var(--text); font-style: normal; color: var(--ink2); box-shadow: inset 0 0 0 1px var(--line); }
 @media (max-width: 720px) {
   .ar-entry { flex-direction: column; gap: 16px; padding: 24px 22px; }
   .ar-rank { width: 52px; height: 52px; font-size: 24px; border-radius: 14px; }
-  .ar-prose, .ar-sources, .bento a.ar-card { padding: 24px 22px; }
+  .ar-prose, .bento a.ar-card { padding: 24px 22px; }
+  .ar-cover { padding: 28px 16px 0; }
+  .ar-cover-row { height: 220px; gap: 4px; }
+  .ar-cover-block { border-radius: 8px 8px 0 0; padding-top: 6px; }
+  .ar-cover-block b { font-size: 11px; letter-spacing: -.04em; }
+  .ar-cover-row { gap: 3px; }
+  .ar-cover-name { display: none; }
+  .ar-steps { gap: 8px; }
+  .ar-step-stage { height: 130px; }
+  .ar-step-block { padding: 10px 12px; border-radius: 12px; }
+  .ar-step-block b { font-size: 32px; }
+  .ar-step-title { font-size: 14px; }
+  .ar-step-note { display: none; }
+  .ar-cover-face { width: 26px; }
+  .ar-cover-crown { width: 24px; }
+  .ar-bar-row { grid-template-columns: 96px 1fr 36px; gap: 8px; font-size: 13px; }
 }

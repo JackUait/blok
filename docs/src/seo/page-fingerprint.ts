@@ -76,13 +76,13 @@ export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }
   // release needs no ledger update.
   '/changelog': { files: ['docs/src/pages/ChangelogPage.tsx'], catalog: ['changelog'] },
   // The list shows every article's title, description and date.
-  '/articles': { files: ['docs/src/pages/ArticlesPage.tsx', 'docs/src/articles'], catalog: ['articles'] },
+  '/articles': { files: ['docs/src/pages/ArticlesPage.tsx', 'docs/src/articles', 'docs/src/brand'], catalog: ['articles'] },
   // An article is its Markdown file, named by its slug, read by the shared parser.
   ...Object.fromEntries(
     ARTICLES.map(({ meta }) => [
       `/articles/${meta.slug}`,
       {
-        files: ['docs/src/pages/ArticlePage.tsx', 'docs/src/articles/markdown.tsx', `docs/src/articles/${meta.slug}.md`],
+        files: ['docs/src/pages/ArticlePage.tsx', 'docs/src/articles/markdown.tsx', 'docs/src/articles/figures.tsx', 'docs/src/brand', `docs/src/articles/${meta.slug}.md`],
         catalog: ['articles'],
       },
     ]),

@@ -1,0 +1,293 @@
+import { useState } from 'react';
+import { characterMarkup } from '../brand/logo-geometry';
+import { MEASURES, OUTSIDE, entryId, scoreOf, starsOf, type Entry } from './markdown';
+
+/** The first place's crown: three points, a band, drawn like the toy blocks (ink line, yellow fill). */
+export const Crown: React.FC<{ className?: string }> = ({ className }) => (
+  <svg className={className} data-blok-testid="crown" viewBox="0 0 40 30" aria-hidden="true">
+    <path d="M4 10l8 8 8-14 8 14 8-8-3 16H7z" fill="var(--toy-yellow)" stroke="var(--toy-ink)" strokeWidth="2.2" strokeLinejoin="round" />
+    <circle cx="4" cy="9" r="2.6" fill="var(--toy-pink)" stroke="var(--toy-ink)" strokeWidth="1.8" />
+    <circle cx="20" cy="3.6" r="2.6" fill="var(--toy-pink)" stroke="var(--toy-ink)" strokeWidth="1.8" />
+    <circle cx="36" cy="9" r="2.6" fill="var(--toy-pink)" stroke="var(--toy-ink)" strokeWidth="1.8" />
+  </svg>
+);
+
+const COVER_TOYS = ['yellow', 'pink', 'blue', 'green', 'orange'] as const;
+const BLOK_FACE = { __html: characterMarkup() };
+const MAX_SCORE = MEASURES.reduce((sum, m) => sum + m.max, 0);
+
+/** The ranking as a row of toy blocks, each as tall as its score. Blok wears its face. */
+export const ArticleCover: React.FC<{ entries: Entry[] }> = ({ entries }) => (
+  <figure className="tile ar-cover ar-wide" aria-label="Every ranked editor as a block as tall as its score">
+    <div className="ar-cover-row">
+      {entries.map((entry) => {
+        const total = scoreOf(entry)?.total ?? 0;
+        return (
+          <a
+            key={entry.name}
+            href={`#${entryId(entry)}`}
+            aria-label={`${entry.rank}. ${entry.name}`}
+            data-name={entry.name}
+            className="ar-cover-block"
+            data-blok-testid="cover-block"
+            data-score={total}
+            data-toy={COVER_TOYS[(entry.rank - 1) % COVER_TOYS.length]}
+            style={{ height: `${(total / MAX_SCORE) * 100}%` }}
+          >
+            {entry.rank === 1 && <Crown className="ar-cover-crown" />}
+            {entry.name === 'Blok' && <span className="ar-cover-face" aria-hidden="true" dangerouslySetInnerHTML={BLOK_FACE} />}
+            <b>{entry.rank}</b>
+            <span className="ar-cover-name">{entry.name}</span>
+          </a>
+        );
+      })}
+    </div>
+  </figure>
+);
+
+interface Tip { text: string; x: number; y: number }
+
+/** A hover note that follows the pointer inside its chart. */
+const useTip = () => {
+  const [tip, setTip] = useState<Tip | null>(null);
+  const show = (text: string) => (e: React.MouseEvent<HTMLElement>) => {
+    const box = e.currentTarget.closest('.ar-chart')?.getBoundingClientRect();
+    const own = e.currentTarget.getBoundingClientRect();
+    setTip({ text, x: own.left + own.width / 2 - (box?.left ?? 0), y: own.top - (box?.top ?? 0) });
+  };
+  const node = tip && (
+    <span role="tooltip" className="ar-tip" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>
+  );
+  return { show, hide: () => setTip(null), node };
+};
+
+/** Each editor's score, split into the five measures. */
+export const ScoresChart: React.FC<{ entries: Entry[] }> = ({ entries }) => {
+  const tip = useTip();
+  return (
+    <figure className="ar-chart" onMouseLeave={tip.hide}>
+      <ul className="ar-legend">
+        {MEASURES.map((m, i) => (
+          <li key={m.label}><i data-measure={i} aria-hidden="true" />{m.label}</li>
+        ))}
+      </ul>
+      <div className="ar-bars">
+        {entries.map((entry) => {
+          const score = scoreOf(entry);
+          if (!score) return null;
+          return (
+            <div key={entry.name} className="ar-bar-row" data-blok-testid="scores-row">
+              <span className="ar-bar-name">{entry.rank}. {entry.name}</span>
+              <span className="ar-bar-track">
+                {score.parts.map((points, i) => points > 0 && (
+                  <span
+                    key={MEASURES[i].label}
+                    className="ar-bar-part"
+                    data-blok-testid="scores-part"
+                    data-measure={i}
+                    data-points={points}
+                    style={{ width: `${(points / MAX_SCORE) * 100}%` }}
+                    onMouseEnter={tip.show(`${entry.name} · ${MEASURES[i].label}: ${points} of ${MEASURES[i].max}`)}
+                  />
+                ))}
+              </span>
+              <span className="ar-bar-value">{score.total}</span>
+            </div>
+          );
+        })}
+      </div>
+      {tip.node}
+    </figure>
+  );
+};
+
+const starsLabel = (stars: number): string => (stars >= 1000 ? `${(stars / 1000).toFixed(1)}k` : String(stars));
+
+/** GitHub stars per editor, most first, on a plain linear scale. */
+export const StarsChart: React.FC<{ entries: Entry[] }> = ({ entries }) => {
+  const tip = useTip();
+  const rows = entries
+    .map((entry) => ({ entry, stars: starsOf(entry) ?? 0 }))
+    .sort((a, b) => b.stars - a.stars);
+  const max = rows[0]?.stars || 1;
+  return (
+    <figure className="ar-chart" onMouseLeave={tip.hide}>
+      <div className="ar-bars">
+        {rows.map(({ entry, stars }) => (
+          <div key={entry.name} className="ar-bar-row" data-blok-testid="stars-row">
+            <span className="ar-bar-name">{entry.name}</span>
+            <span className="ar-bar-track">
+              <span
+                className="ar-bar-part ar-bar-stars"
+                style={{ width: `max(4px, ${(stars / max) * 100}%)` }}
+                onMouseEnter={tip.show(`${entry.name}: ${stars.toLocaleString('en-US')} stars`)}
+              />
+            </span>
+            <span className="ar-bar-value">{starsLabel(stars)}</span>
+          </div>
+        ))}
+      </div>
+      {tip.node}
+    </figure>
+  );
+};
+
+interface SourceCard { key: string; kind: 'repo' | 'npm' | 'docs'; links: { label: string; url: string }[]; missing: boolean }
+
+const GITHUB_LINK: [RegExp, string][] = [
+  [/^https:\/\/api\.github\.com\/repos\//, 'API'],
+  [/#readme$/, 'README'],
+  [/\/blob\/[^/]+\/.*license[^/]*$/i, 'License'],
+  [/\/blob\//, 'File'],
+];
+
+/** A source line, "<url> (note)", as the card it belongs to and the link it adds. */
+const classify = (item: string): { key: string; kind: SourceCard['kind']; label: string; url: string; missing: boolean } | null => {
+  const found = /^<(https?:\/\/[^>]+)>\s*(.*)$/.exec(item);
+  if (!found) return null;
+  const [, url, note] = found;
+  const missing = /\b404\b/.test(note);
+  const repo = /^https:\/\/(?:api\.github\.com\/repos|github\.com)\/([^/#]+\/[^/#]+)/.exec(url);
+  if (repo) {
+    const label = GITHUB_LINK.find(([pattern]) => pattern.test(url))?.[1] ?? 'Repo';
+    return { key: repo[1], kind: 'repo', label, url, missing };
+  }
+  const npm = /^https:\/\/registry\.npmjs\.org\/(.+)$/.exec(url);
+  if (npm) return { key: decodeURIComponent(npm[1]), kind: 'npm', label: 'Registry', url, missing };
+  const { host, pathname } = new URL(url);
+  return { key: `${host}${pathname}`.replace(/\/$/, ''), kind: 'docs', label: 'Open', url, missing };
+};
+
+/** ".../concepts/02-nodes" → "Nodes"; ".../module_core_editor-Editor.html" → "Module core editor". */
+const pageTitle = (url: string): string => {
+  const last = new URL(url).pathname.split('/').filter(Boolean).pop() ?? '';
+  const words = last.replace(/\.html?$/, '').split(/[-_.]+/).filter((w) => w && !/^\d+$/.test(w));
+  const kept = words.filter((w, i) => i === 0 || w.toLowerCase() !== words[i - 1].toLowerCase());
+  const title = kept.join(' ').toLowerCase();
+  return title.charAt(0).toUpperCase() + title.slice(1);
+};
+
+const KIND_TITLE: Record<SourceCard['kind'], string> = { repo: 'GitHub repos', npm: 'npm packages', docs: 'Docs pages' };
+
+/** The sources, one card per repo, package or docs page, grouped by kind. */
+export const SourceList: React.FC<{ items: string[] }> = ({ items }) => {
+  const cards = new Map<string, SourceCard>();
+  for (const item of items) {
+    const source = classify(item);
+    if (!source) continue;
+    const id = `${source.kind}:${source.key.toLowerCase()}`;
+    const card = cards.get(id) ?? { key: source.key, kind: source.kind, links: [], missing: false };
+    card.links.push({ label: source.label, url: source.url });
+    card.missing ||= source.missing;
+    cards.set(id, card);
+  }
+  const groups = (['repo', 'npm', 'docs'] as const)
+    .map((kind) => ({ kind, cards: [...cards.values()].filter((card) => card.kind === kind) }))
+    .filter((group) => group.cards.length > 0);
+
+  return (
+    <div className="ar-sources">
+      {groups.map((group) => (
+        <section key={group.kind} aria-label={KIND_TITLE[group.kind]}>
+          <h3>{KIND_TITLE[group.kind]} <span>{group.cards.length}</span></h3>
+          <div className="ar-source-grid">
+            {group.cards.map((card) => card.kind === 'docs' ? (
+              <a
+                key={card.key}
+                href={card.links[0].url}
+                {...OUTSIDE}
+                className="ar-source ar-source-page"
+                data-blok-testid="source-card"
+                data-key={card.key}
+                data-kind={card.kind}
+              >
+                <span className="ar-source-title">{pageTitle(card.links[0].url)}</span>
+                <span className="ar-source-host">{new URL(card.links[0].url).host.replace(/^www\./, '')}</span>
+                <span className="ar-source-arrow" aria-hidden="true">↗</span>
+              </a>
+            ) : (
+              <div key={card.key} className="ar-source" data-blok-testid="source-card" data-key={card.key} data-kind={card.kind}>
+                <span className="ar-source-key">{card.key}</span>
+                <span className="ar-source-links">
+                  {card.missing && <em>Not on npm</em>}
+                  {card.links.map((link) => (
+                    <a key={link.url} href={link.url} {...OUTSIDE}>{link.label}</a>
+                  ))}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+};
+
+const STEP_TOYS = ['yellow', 'pink', 'blue'] as const;
+
+/** "**25** editors checked: …" lines as a row of number blocks, each as tall as its count. */
+export const NumberSteps: React.FC<{ items: string[] }> = ({ items }) => {
+  const steps = items.map((item) => {
+    const [, value = '0', rest = ''] = /^\*\*(\d+)\*\*\s*(.*)$/.exec(item) ?? [];
+    const [title, ...note] = rest.split(': ');
+    return { value: Number(value), title, note: note.join(': ') };
+  });
+  const max = Math.max(...steps.map((s) => s.value), 1);
+  return (
+    <ol className="ar-steps">
+      {steps.map((step, i) => (
+        <li key={step.title} data-blok-testid="method-step" data-value={step.value}>
+          <span className="ar-step-stage">
+            <span className="ar-step-block" data-toy={STEP_TOYS[i % STEP_TOYS.length]} style={{ height: `${40 + (step.value / max) * 60}%` }}>
+              <b>{step.value}</b>
+            </span>
+          </span>
+          <span className="ar-step-title">{step.title.charAt(0).toUpperCase() + step.title.slice(1)}</span>
+          {step.note && <span className="ar-step-note">{step.note}</span>}
+        </li>
+      ))}
+    </ol>
+  );
+};
+
+/** "4: typed blocks. 3: …" → the lead before the first level, and each level, highest first. */
+const levelsOf = (text: string): { lead: string; levels: { points: number; text: string }[] } => {
+  const first = text.search(/\b\d: /);
+  const lead = first > 0 ? text.slice(0, first).trim().replace(/\.$/, '') : '';
+  const levels = [...text.slice(Math.max(first, 0)).matchAll(/(\d): (.*?)(?=\s\d: |$)/g)].map((m) => {
+    const body = m[2].trim().replace(/\.$/, '');
+    // "npm" is a name and keeps its lower case.
+    const text = body.startsWith('npm') ? body : body.charAt(0).toUpperCase() + body.slice(1);
+    return { points: Number(m[1]), text };
+  });
+  return { lead, levels };
+};
+
+/** The scoring table as one card per measure: its color, its top score, and what earns each point. */
+export const MeasureCards: React.FC<{ rows: string[][] }> = ({ rows }) => (
+  <div className="ar-measures">
+    {rows.map(([name, , how], i) => {
+      const { lead, levels } = levelsOf(how ?? '');
+      const max = Math.max(...levels.map((l) => l.points), 0);
+      return (
+        <section key={name} className="ar-measure" data-measure={i} data-blok-testid="measure-card" data-max={max}>
+          <header>
+            <h3>{name}</h3>
+            <span className="ar-measure-max">up to <b>{max}</b></span>
+          </header>
+          {lead && <p className="ar-measure-lead">{lead}</p>}
+          <ul>
+            {levels.map((level) => (
+              <li key={level.points} data-blok-testid="measure-level">
+                <span className="ar-pips" aria-label={`${level.points} of ${max}`}>
+                  {Array.from({ length: max }, (_, n) => <i key={n} data-on={n < level.points} />)}
+                </span>
+                <span>{level.text}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      );
+    })}
+  </div>
+);

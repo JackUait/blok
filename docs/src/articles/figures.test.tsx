@@ -1,0 +1,110 @@
+import { describe, it, expect } from 'vitest';
+import { render, screen, fireEvent, within } from '@testing-library/react';
+import { parseArticle, scoreOf, starsOf } from './markdown';
+import { ArticleCover, ScoresChart, StarsChart, SourceList } from './figures';
+import { ARTICLES } from '.';
+
+const article = ARTICLES[0];
+const entries = article.blocks.flatMap((b) => (b.t === 'entry' ? [b] : []));
+
+describe('article Markdown, figures and pictures', () => {
+  it('reads a figure line and a picture with its caption', () => {
+    const { blocks } = parseArticle('---\ntitle: "T"\n---\n\n::figure scores\n\n![Alt text](/a/b.webp "The caption")\n');
+
+    expect(blocks).toEqual([
+      { t: 'figure', name: 'scores' },
+      { t: 'img', alt: 'Alt text', src: '/a/b.webp', caption: 'The caption' },
+    ]);
+  });
+
+  it('reads each entry\'s score and stars from its own facts', () => {
+    const blok = entries.find((e) => e.name === 'Blok');
+    if (!blok) throw new Error('Blok missing');
+
+    expect(scoreOf(blok)).toEqual({ total: 10, parts: [4, 2, 0, 2, 2] });
+    expect(starsOf(blok)).toBe(68);
+    expect(starsOf(entries[1])).toBe(39300);
+  });
+});
+
+describe('the cover', () => {
+  it('stands every ranked editor as a block as tall as its score, Blok wearing its face', () => {
+    render(<ArticleCover entries={entries} />);
+    const blocks = screen.getAllByTestId('cover-block');
+
+    expect(blocks).toHaveLength(15);
+    expect(blocks.map((b) => b.dataset.score)).toEqual(entries.map((e) => String(scoreOf(e)?.total)));
+    expect(blocks[2].querySelector('svg')).not.toBeNull();
+  });
+
+  it('crowns the first place, and only it', () => {
+    render(<ArticleCover entries={entries} />);
+    const crowns = screen.getAllByTestId('crown');
+
+    expect(crowns).toHaveLength(1);
+    expect(screen.getAllByTestId('cover-block')[0]).toContainElement(crowns[0]);
+  });
+});
+
+describe('the scores chart', () => {
+  it('has a bar per editor split into the five measures, with its total', () => {
+    render(<ScoresChart entries={entries} />);
+    const rows = screen.getAllByTestId('scores-row');
+
+    expect(rows).toHaveLength(15);
+    expect(rows[2]).toHaveTextContent('Blok');
+    expect(rows[2]).toHaveTextContent('10');
+    expect(within(rows[2]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual(['4', '2', '2', '2']);
+    for (const word of ['Block model', 'Maintenance', 'Adoption', 'License', 'Framework reach']) {
+      expect(screen.getAllByText(word).length).toBeGreaterThan(0);
+    }
+  });
+
+  it('names the measure and its points on hover', () => {
+    render(<ScoresChart entries={entries} />);
+    fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[2]).getAllByTestId('scores-part')[0]);
+
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Blok · Block model: 4 of 4');
+  });
+});
+
+describe('the stars chart', () => {
+  it('sorts the editors by stars and labels each bar', () => {
+    render(<StarsChart entries={entries} />);
+    const rows = screen.getAllByTestId('stars-row');
+
+    expect(rows[0]).toHaveTextContent('Tiptap');
+    expect(rows[0]).toHaveTextContent('39.3k');
+    expect(rows[rows.length - 1]).toHaveTextContent('Blok');
+    expect(rows[rows.length - 1]).toHaveTextContent('68');
+  });
+});
+
+describe('the sources', () => {
+  const items = [
+    '<https://api.github.com/repos/codex-team/editor.js>',
+    '<https://github.com/codex-team/editor.js#readme>',
+    '<https://registry.npmjs.org/@editorjs%2Freact> (404: checked that this package does not exist)',
+    '<https://prosemirror.net/docs/guide/>',
+  ];
+
+  it('groups links by repo, package and docs page', () => {
+    render(<SourceList items={items} />);
+    const cards = screen.getAllByTestId('source-card');
+
+    expect(cards.map((c) => c.dataset.key)).toEqual(['codex-team/editor.js', '@editorjs/react', 'prosemirror.net/docs/guide']);
+    expect(within(cards[0]).getAllByRole('link').map((a) => a.textContent)).toEqual(['API', 'README']);
+    expect(cards[1]).toHaveTextContent('Not on npm');
+  });
+
+  it('shows a docs page as one link with a readable title and its site', () => {
+    render(<SourceList items={['<https://docs.slatejs.org/concepts/02-nodes>', '<https://ckeditor.com/docs/ckeditor5/latest/api/module_core_editor-Editor.html>']} />);
+    const [slate, ck] = screen.getAllByTestId('source-card');
+
+    expect(slate.tagName).toBe('A');
+    expect(slate).toHaveAttribute('href', 'https://docs.slatejs.org/concepts/02-nodes');
+    expect(slate).toHaveTextContent('Nodes');
+    expect(slate).toHaveTextContent('docs.slatejs.org');
+    expect(ck).toHaveTextContent('Module core editor');
+  });
+});

@@ -96,4 +96,50 @@ describe('the published articles', () => {
     expect(article?.meta.description.length).toBeLessThanOrEqual(160);
     expect(article?.blocks.some((b) => b.t === 'h2' && b.text === 'Sources')).toBe(true);
   });
+
+  it('shows the cover, both charts, a score bar per entry and the sources as cards', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    if (!article) throw new Error('article missing');
+    const { container } = wrap(<ArticleView article={article} />);
+
+    expect(screen.getAllByTestId('cover-block')).toHaveLength(15);
+    expect(screen.getAllByTestId('scores-row')).toHaveLength(15);
+    expect(screen.getAllByTestId('stars-row')).toHaveLength(15);
+    expect(container.querySelectorAll('.ar-cells')).toHaveLength(15);
+    expect(screen.getAllByTestId('source-card').length).toBeGreaterThan(20);
+  });
+
+  it('shows the method as number steps and one card per measure with its point levels', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    if (!article) throw new Error('article missing');
+    wrap(<ArticleView article={article} />);
+
+    expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['25', '18', '15']);
+    const cards = screen.getAllByTestId('measure-card');
+    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2']);
+    expect(cards[0]).toHaveTextContent('Typed blocks saved as JSON');
+    expect(cards[0].querySelectorAll('[data-blok-testid=measure-level]')).toHaveLength(5);
+    expect(cards[2]).toHaveTextContent('GitHub stars');
+  });
+
+  it('crowns the first entry\'s rank', () => {
+    wrap(<ArticleView article={ARTICLE} />);
+    const [first, second] = screen.getAllByRole('article');
+
+    expect(first.querySelector('[data-blok-testid=crown]')).not.toBeNull();
+    expect(second.querySelector('[data-blok-testid=crown]')).toBeNull();
+  });
+
+  it('links each cover block to its editor\'s entry', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    if (!article) throw new Error('article missing');
+    wrap(<ArticleView article={article} />);
+    const blocks = screen.getAllByTestId('cover-block');
+
+    for (const block of blocks) {
+      const id = block.getAttribute('href')?.slice(1) ?? '';
+      expect(block.tagName).toBe('A');
+      expect(document.getElementById(id)).toHaveAttribute('aria-label', expect.stringContaining(block.dataset.name ?? '?'));
+    }
+  });
 });

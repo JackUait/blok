@@ -7,10 +7,6 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact } from '../helpers
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "CONT-72 Add tab button adds a tab (Chromium) [callout]",
-  "CONT-72 Add tab button adds a tab (Chromium) [column]",
-  "CONT-72 Add tab button adds a tab (Chromium) [toggle]",
-  "CONT-72 Add tab button adds a tab (Chromium) [top]",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

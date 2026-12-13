@@ -7,10 +7,6 @@ import { bootExact, expectExactUndo, holderOf, P, settle, snapshot, type Booted 
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "CONT-72 Add tab button adds a tab [callout]",
-  "CONT-72 Add tab button adds a tab [column]",
-  "CONT-72 Add tab button adds a tab [toggle]",
-  "CONT-72 Add tab button adds a tab [top]",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);

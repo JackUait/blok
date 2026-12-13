@@ -94,19 +94,19 @@ describe('DemoPage', () => {
       expect(screen.getByTestId('footer-brand')).toBeInTheDocument();
     });
 
-    it('names the page with exactly one visible h1', () => {
+    // The editor opens the page; the build audit still needs exactly one h1.
+    it('names the page with one h1 that only screen readers and crawlers see', () => {
       renderDemoPage();
 
       const headings = screen.getAllByRole('heading', { level: 1 });
       expect(headings).toHaveLength(1);
-      expect(headings[0].className).not.toMatch(/\bsr-only\b/);
-      expect(plain(headings[0].textContent ?? '')).toContain('Try the Editor');
+      expect(headings[0]).toHaveClass('sr-only');
+      expect(plain(headings[0].textContent ?? '')).toBe('Try the Editor');
     });
 
-    it('puts the yellow marker under "Editor" and the editor in its own block', () => {
+    it('puts the editor in its own block', () => {
       renderDemoPage();
 
-      expect(screen.getByRole('heading', { level: 1 }).querySelector('.ub')).toHaveTextContent('Editor');
       expect(screen.getByTestId('demo-editor-container')).toHaveClass('tile');
     });
 
@@ -154,13 +154,11 @@ describe('DemoPage', () => {
   });
 
   describe('static content (what the prerendered page says with JS off)', () => {
-    it('introduces the playground with the subtitle and no badge', () => {
+    it('opens with the editor: no badge and no subtitle', () => {
       renderDemoPage();
 
       expect(screen.queryByText('Interactive Demo')).not.toBeInTheDocument();
-      expect(
-        screen.getByText(/A fully interactive editor running right here in your browser/)
-      ).toBeInTheDocument();
+      expect(screen.queryByText(/A fully interactive editor running right here in your browser/)).not.toBeInTheDocument();
     });
 
     it('lists what a reader can try here', () => {
@@ -197,10 +195,11 @@ describe('DemoPage', () => {
       );
     });
 
-    it('carries the shortcut tips through to the standalone page', () => {
-      renderDemoPage();
+    it('shows the guide but no row of shortcut tips', () => {
+      const { container } = renderDemoPage();
 
-      expect(screen.getByText('Open command menu')).toBeInTheDocument();
+      expect(screen.queryByText('Open command menu')).toBeNull();
+      expect(container.querySelector('.dm-tip')).toBeNull();
       expect(screen.getByText('Instant Feedback')).toBeInTheDocument();
     });
 

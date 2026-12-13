@@ -17,7 +17,6 @@
 /* A page's own heading, on the gray page like a section heading. */
 .pg-head { grid-column: 1 / -1; padding: 48px 12px 12px; }
 .pg-head h1 { font-size: 40px; line-height: 1.12; }
-.pg-head.big h1 { font-size: 64px; line-height: 1.03; }
 .pg-head p { margin-top: 16px; max-width: 640px; font-size: 17px; color: var(--ink2); }
 
 /* A text block: a title and a few lines. */
@@ -26,7 +25,7 @@
 .pg-card p, .pg-card .pg-desc { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--ink2); }
 .pg-card[data-toy] p, .pg-card[data-toy] .pg-desc { color: var(--dark); }
 .pg-card.cw p { color: #a8a69f; }
-.pg-card :is(p, li) code, .pg-inline-code { padding: 2px 6px; border-radius: 6px; background: var(--fill); font: .88em var(--mono); color: var(--ink); }
+.pg-card :is(p, li) code { padding: 2px 6px; border-radius: 6px; background: var(--fill); font: .88em var(--mono); color: var(--ink); }
 
 .pg-code { display: block; margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--fill); font: 13px/1.6 var(--mono); color: var(--ink); white-space: pre; overflow-x: auto; }
 
@@ -203,8 +202,6 @@
 .dm-note a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 /* The editor's own block: the page's largest. */
 .dm-stage { grid-column: 1 / -1; min-height: 60vh; }
-.dm-tip { grid-column: span 3; min-height: 64px; padding: 14px 20px; border-radius: 22px; display: flex; align-items: center; gap: 12px; font-size: 14.5px; font-weight: 500; line-height: 1.3; }
-.dm-tip .pg-chip { min-width: 34px; }
 .dm-hint { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; min-height: 220px; }
 .dm-hint svg { width: 32px; height: 32px; }
 
@@ -238,8 +235,8 @@
 @media (max-width: 1000px) {
   .mg-hero, .mg-show, .mg-keep, .mg-alias, .pg-5, .pg-7 { grid-column: 1 / -1; }
   .mg-hero { min-height: 0; padding: 44px 36px 40px; }
-  .mg-hero h1, .pg-head.big h1, .nf h1 { font-size: clamp(38px, 8vw, 64px); }
-  .pg-3, .pg-4, .dm-tip { grid-column: span 6; }
+  .mg-hero h1, .nf h1 { font-size: clamp(38px, 8vw, 64px); }
+  .pg-3, .pg-4 { grid-column: span 6; }
   .mg-stepb { grid-column: 1 / -1; }
   .cl-rel { grid-template-columns: 200px minmax(0, 1fr); }
   .cl-side { padding-left: 28px; }
@@ -247,7 +244,7 @@
 }
 
 @media (max-width: 720px) {
-  .pg-3, .pg-4, .pg-6, .dm-tip { grid-column: 1 / -1; }
+  .pg-3, .pg-4, .pg-6 { grid-column: 1 / -1; }
   .mg-wall, .mr-two { grid-template-columns: minmax(0, 1fr); }
   .mg-step { flex-wrap: wrap; }
   .mg-step > div { flex-basis: calc(100% - 44px); }

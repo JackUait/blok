@@ -7,51 +7,16 @@ import { SettingsPanel } from '../components/demo/SettingsPanel';
 import { loadEditorSettings, saveEditorSettings, type EditorSettings } from '../components/demo/editor-settings';
 import { NAV_LINKS } from '../utils/constants';
 import { useI18n } from '../contexts/I18nContext';
-import { ShortcutKeys } from '../components/common/KeyIcon';
 import { Link } from '../components/common/Link';
 import { Typo } from '../components/common/Typo';
 import { cn } from '@/lib/utils';
 import { trackEvent, ANALYTICS_EVENTS } from '@/lib/analytics';
 
-/** The page's single h1 and how to use the editor below it. */
+/** The page's single h1. The editor opens the page, so it is for screen readers and crawlers only. */
 const DemoIntro: React.FC = () => {
   const { t } = useI18n();
 
-  return (
-    <div className="pg-head big">
-      <h1>
-        <Typo>{t('demo.title')}</Typo> <u className="ub">{t('demo.titleGradient')}</u>
-      </h1>
-      <p>
-        <Typo>{t('demo.subtitle')}</Typo>
-        <code className="pg-inline-code mx-1">{t('demo.subtitleCommand')}</code>
-        <Typo>{t('demo.subtitleRest')}</Typo>
-      </p>
-    </div>
-  );
-};
-
-const TIPS: { keys: string[]; labelKey: string }[] = [
-  { keys: ['/'], labelKey: 'demo.tipOpenMenu' },
-  { keys: ['Tab'], labelKey: 'demo.tipIndentList' },
-  { keys: ['Ctrl', 'Z'], labelKey: 'demo.tipUndo' },
-  { keys: ['Ctrl', 'B'], labelKey: 'demo.tipBoldText' },
-];
-
-/** The four keyboard shortcuts worth knowing before you start typing. */
-const DemoTips: React.FC = () => {
-  const { t } = useI18n();
-
-  return (
-    <>
-      {TIPS.map(({ keys, labelKey }) => (
-        <div key={labelKey} className="tile dm-tip">
-          <span className="pg-chip"><ShortcutKeys keys={keys} /></span>
-          <span><Typo>{t(labelKey)}</Typo></span>
-        </div>
-      ))}
-    </>
-  );
+  return <h1 className="sr-only">{`${t('demo.title')} ${t('demo.titleGradient')}`}</h1>;
 };
 
 const HINTS = [
@@ -225,7 +190,6 @@ export const DemoPage: React.FC = () => {
                 <EditorWrapper settings={editorSettings} onEditorReady={handleEditorReady} />
               </div>
             </div>
-            <DemoTips />
             <DemoGuide />
           </div>
         </div>

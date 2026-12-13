@@ -152,7 +152,7 @@
   ],
   "scripts": {
     "serve": "node scripts/dev.mjs",
-    "serve:docs": "cd docs && vite --port 8080",
+    "serve:docs": "cd docs && yarn serve --port 8080",
     "build": "node scripts/build-all.mjs",
     "build:angular": "node scripts/build-angular.mjs",
     "build:cli": "node scripts/build-cli.mjs",

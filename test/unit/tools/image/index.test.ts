@@ -3118,8 +3118,42 @@ describe('ImageTool — failure reporting', () => {
     pasteFile(tool);
     await new Promise((r) => setTimeout(r, 0));
     tool.removed();
+    await Promise.resolve();
 
     expect(revoke).toHaveBeenCalledWith('blob:preview');
+  });
+
+  it('shows the failed upload again on a rebuilt block (undo), with its preview and a live Retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:preview');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    const uploadByFile = vi.fn().mockRejectedValueOnce(new Error('boom')).mockResolvedValue({ url: 'https://x/ok.png' });
+    const options = createOptions({}, { uploader: { uploadByFile } });
+    const block = options.block;
+
+    options.api.blocks = { ...options.api.blocks, getBlocksCount: () => 1, getBlockByIndex: () => block };
+    const first = new ImageTool(options);
+
+    first.render();
+    pasteFile(first);
+    await new Promise((r) => setTimeout(r, 0));
+
+    // Undo rebuilds the block: a new instance with the same id and data.
+    const rebuilt = new ImageTool({ ...options, data: { url: '' } });
+    const root = rebuilt.render();
+
+    first.removed();
+    await Promise.resolve();
+    vi.mocked(options.api.media.reportFailure).mockClear();
+    rebuilt.rendered();
+
+    expect(revoke).not.toHaveBeenCalled();
+    expect(root.getAttribute('data-state')).toBe('error');
+    expect(root.textContent).toContain('p.png');
+    expect(options.api.media.reportFailure).toHaveBeenCalledWith(expect.objectContaining({ blockId: 'b1', kind: 'upload', preview: 'blob:preview' }));
+    root.querySelector<HTMLElement>('[data-action="retry"]')?.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(uploadByFile).toHaveBeenCalledTimes(2);
   });
 
   it('keeps the same preview when the same file fails again, so the thumbnail never blinks', async () => {

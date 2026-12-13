@@ -8,8 +8,6 @@ import {
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set([
-  "MEDIA-24 image Retry after a failed upload (toggle)",
-  "MEDIA-24 image Retry after a failed upload (top)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
@@ -516,6 +514,14 @@ describe('undo exactness: MEDIA part 1 (jsdom)', () => {
         toolRoot(b, 'img').querySelector<HTMLElement>('[data-action="retry"]')?.click();
         await until(async () => (await blockData(b, 'img'))?.url === URL_A, 'retry upload');
       });
+
+      // The card undo put back is a live failure: the save notice counts it and its Retry sends again.
+      const failures = (b.editor.module as unknown as { mediaFailures: { list: () => Array<{ blockId: string }> } }).mediaFailures;
+
+      expect(failures.list().map(f => f.blockId)).toEqual(['img']);
+      toolRoot(b, 'img').querySelector<HTMLElement>('[data-action="retry"]')?.click();
+      await until(async () => (await blockData(b, 'img'))?.url === URL_A, 'retry after undo');
+      expect(calls.n).toBe(3);
     });
   }
 

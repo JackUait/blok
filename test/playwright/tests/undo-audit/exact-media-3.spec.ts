@@ -9,7 +9,6 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact, UNDO } from '../h
 const OPEN_DEFECTS = new Set([
   "MEDIA-59 paste a YouTube URL, pick Embed (top)",
   "MEDIA-59 the Embed pick alone is one step (top)",
-  "MEDIA-86 Retry on the save notice re-sends two failed uploads (top)",
 ]);
 /**
  * Area MEDIA, part 3 (e2e half): gestures jsdom cannot drive. Embed paste,
@@ -584,5 +583,12 @@ test.describe('MEDIA part 3: image failures', () => {
     }, { via: 'api' });
 
     expect(savedOf(after).filter(b => b.type === 'image' && b.data.url === IMAGE_URL)).toHaveLength(2);
+
+    // Undo put both failures back, so a save counts them again and its Retry re-sends both.
+    await page.evaluate(() => window.blokInstance?.save());
+    await expect(card).toContainText("Won't be saved: 2");
+    await card.getByRole('button', { name: 'Retry' }).click();
+    await expect(page.locator('[data-blok-id="i1"] img')).toBeVisible();
+    await expect(page.locator('[data-blok-id="i2"] img')).toBeVisible();
   });
 });

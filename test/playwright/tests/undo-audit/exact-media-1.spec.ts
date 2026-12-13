@@ -9,7 +9,6 @@ import { expectExactUndoE2E, pause, snapshotExact } from '../helpers/undo-exactn
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set([
-  "MEDIA-24 image Retry after a failed upload (top)",
   "MEDIA-29 video URL pasted, Embed picked (column)",
   "MEDIA-29 video URL pasted, Embed picked (top)",
   "MEDIA-7 image URL pasted, Embed picked (column)",

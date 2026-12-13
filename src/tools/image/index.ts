@@ -97,6 +97,23 @@ function prefersReducedMotion(): boolean {
     && !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 }
 
+/** A failed upload the card showed, kept so a rebuilt block (undo, redo) shows it again. */
+interface KeptFailure {
+  source: { kind: 'file'; file: File } | UrlSource;
+  message: string;
+  preview: string | null;
+  previewFile: File | null;
+  tries: number;
+  /** `data.url` while the card is up; a rebuilt block with another url shows that instead. */
+  url: string;
+}
+
+/**
+ * Keyed by the tool's api object (one per tool per editor), then by block id. Memory only:
+ * the File must never reach saved data.
+ */
+const keptFailures = new WeakMap<API, Map<string, KeptFailure>>();
+
 const isSvgFile = (file: File): boolean => file.type.split(';')[0].trim().toLowerCase() === 'image/svg+xml';
 
 const mergeToolActionHandlers = () => ({ ...MEDIA_ACTION_HANDLERS.image, ...IMAGE_ACTION_HANDLERS });
@@ -183,6 +200,8 @@ export class ImageTool implements BlockTool {
   /** Object URL of the picked file shown in the failure notice; freed when the failure ends. */
   private failurePreview: string | null = null;
   private failurePreviewFile: File | null = null;
+  /** A kept failure was restored; `rendered()` reports it to the save notice. */
+  private reportOnRendered = false;
   /** Put back with the old `url` when an entered link fails. */
   private variantsBeforeLink: ImageData['variants'];
 
@@ -198,6 +217,60 @@ export class ImageTool implements BlockTool {
     this.data = { ...rest, url: rest.url ?? '', variants: readVariants(rest.variants), ...markupFields(readMarkup(markup)) };
     this.state = this.data.url ? 'RENDERED' : 'EMPTY';
     this.uploader = new Uploader(this.config, this.api.uploader, () => this.api.config?.media);
+    this.restoreKeptFailure();
+  }
+
+  private restoreKeptFailure(): void {
+    const kept = keptFailures.get(this.api)?.get(this.block.id);
+
+    if (kept === undefined || kept.url !== this.data.url) return;
+    this.state = 'ERROR';
+    this.errorMessage = kept.message;
+    this.lastSource = kept.source;
+    this.lastFileName = kept.source.kind === 'file' ? kept.source.file.name : null;
+    this.failurePreview = kept.preview;
+    this.failurePreviewFile = kept.previewFile;
+    this.uploadTries = kept.tries;
+    this.reportOnRendered = true;
+  }
+
+  /** Reported here, not on construction: replacing a block runs the old one's `removed()`, which clears it. */
+  public rendered(): void {
+    if (!this.reportOnRendered) return;
+    this.reportOnRendered = false;
+    if (this.state !== 'ERROR' || this.lastSource === null) return;
+    this.reportUploadFailure(this.lastSource.kind === 'url' ? this.lastSource.url : undefined);
+  }
+
+  private keepFailure(url: string): void {
+    const source = this.lastSource;
+
+    if (source === null || this.errorMessage === null) return;
+    const byBlock = keptFailures.get(this.api) ?? new Map<string, KeptFailure>();
+
+    this.revokeKeptPreview(byBlock.get(this.block.id));
+    byBlock.set(this.block.id, {
+      source,
+      message: this.errorMessage,
+      preview: this.failurePreview,
+      previewFile: this.failurePreviewFile,
+      tries: this.uploadTries,
+      url,
+    });
+    keptFailures.set(this.api, byBlock);
+  }
+
+  /** The user left the card (Replace, Cancel): a rebuilt block must not bring it back. */
+  private dropKeptFailure(): void {
+    const byBlock = keptFailures.get(this.api);
+
+    this.revokeKeptPreview(byBlock?.get(this.block.id));
+    byBlock?.delete(this.block.id);
+  }
+
+  /** The preview this instance still shows is freed by {@link releaseFailurePreview} instead. */
+  private revokeKeptPreview(kept: KeptFailure | undefined): void {
+    if (kept?.preview != null && kept.preview !== this.failurePreview) URL.revokeObjectURL(kept.preview);
   }
 
   /**
@@ -411,7 +484,7 @@ export class ImageTool implements BlockTool {
       return;
     }
     if (this.lastSource !== source) return;
-    this.applyError(err, { file: source.file });
+    this.applyError(err, { file: source.file }, this.data.url);
     if (this.data.fileName !== source.file.name) return;
     this.data = { ...this.data, fileName: before };
     this.block.dispatchChange({ derived: true, from: ['fileName'] });
@@ -566,7 +639,7 @@ export class ImageTool implements BlockTool {
       return;
     }
     if (this.lastSource !== source) return;
-    this.applyError(err, { url: source.url });
+    this.applyError(err, { url: source.url }, before);
     if (this.data.url !== source.url) return;
     this.data = { ...this.data, url: before, variants: this.variantsBeforeLink };
     this.block.dispatchChange({ derived: true, from: ['url'] });
@@ -705,8 +778,13 @@ export class ImageTool implements BlockTool {
     this.renderState();
   }
 
-  private applyError(err: unknown, source: { file?: File; url?: string }): void {
-    if (this.holdForStage(() => this.applyError(err, source))) return;
+  /**
+   * @param err - why the upload failed
+   * @param source - what was being uploaded
+   * @param restingUrl - `data.url` once the failed edit is put back
+   */
+  private applyError(err: unknown, source: { file?: File; url?: string }, restingUrl: string): void {
+    if (this.holdForStage(() => this.applyError(err, source, restingUrl))) return;
     // Read before the render below replaces the sending card.
     if (this.resentFailure) this.drainFrom = this.fillReach();
     const own = err instanceof ImageError ? err : null;
@@ -739,20 +817,26 @@ export class ImageTool implements BlockTool {
     }
     this.renderState();
     if (outcome.kind === 'message') {
-      this.api.media.reportFailure({
-        blockId: this.block.id,
-        tool: 'image',
-        kind: 'upload',
-        url: source.url,
-        retry: () => this.retryLastSource(),
-        ...(this.failurePreview === null ? {} : { preview: this.failurePreview }),
-      });
+      this.keepFailure(restingUrl);
+      this.reportUploadFailure(source.url);
     } else {
+      this.dropKeptFailure();
       this.clearFailure();
     }
     if (!(err instanceof ImageError)) {
       console.error('[image] upload failed', err);
     }
+  }
+
+  private reportUploadFailure(url: string | undefined): void {
+    this.api.media.reportFailure({
+      blockId: this.block.id,
+      tool: 'image',
+      kind: 'upload',
+      url,
+      retry: () => this.retryLastSource(),
+      ...(this.failurePreview === null ? {} : { preview: this.failurePreview }),
+    });
   }
 
   /**
@@ -891,7 +975,8 @@ export class ImageTool implements BlockTool {
 
   private releaseFailurePreview(): void {
     if (this.failurePreview !== null) {
-      URL.revokeObjectURL(this.failurePreview);
+      // A kept failure still needs it; dropping that failure frees it.
+      if (keptFailures.get(this.api)?.get(this.block.id)?.preview !== this.failurePreview) URL.revokeObjectURL(this.failurePreview);
       this.failurePreview = null;
       this.failurePreviewFile = null;
     }
@@ -1156,6 +1241,10 @@ export class ImageTool implements BlockTool {
     this.altPopoverDetach?.();
     this.altPopoverDetach = null;
     // A local blob: url is never revoked here: undo can bring the block back.
+    // A rebuilt block (undo, redo) still has this id once the replace settles; a deleted one does not.
+    queueMicrotask(() => {
+      if (!isStillInDocument(this.api, this.block.id)) this.dropKeptFailure();
+    });
   }
 
   /** Editor teardown: `removed()` only runs when the block is deleted, not on `editor.destroy()`. */
@@ -1645,6 +1734,7 @@ export class ImageTool implements BlockTool {
     if (this.heldFailure !== null) clearTimeout(this.heldFailure);
     this.heldFailure = null;
     this.endSend();
+    this.dropKeptFailure();
     this.clearFailure();
     this.swapToEmptyAnimated(outgoing);
     this.block.dispatchChange();

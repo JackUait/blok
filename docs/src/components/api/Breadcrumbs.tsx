@@ -34,22 +34,18 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({ currentId, pageTitle }
   }
 
   return (
-    <nav
-      aria-label={t('api.breadcrumbsLabel')}
-      data-blok-testid="api-breadcrumbs"
-      className="mb-4 flex flex-wrap items-center gap-1.5 text-xs font-medium text-muted-foreground"
-    >
+    <nav aria-label={t('api.breadcrumbsLabel')} data-blok-testid="api-breadcrumbs" className="d-crumbs">
       {trail.map((crumb) => (
         <Fragment key={crumb.path}>
-          <Link to={crumb.path} className="transition-colors hover:text-foreground">
+          <Link to={crumb.path}>
             <Typo>{crumb.name}</Typo>
           </Link>
           <span aria-hidden="true">/</span>
         </Fragment>
       ))}
-      <span className="text-foreground" aria-current="page">
+      <b aria-current="page">
         <Typo>{pageTitle}</Typo>
-      </span>
+      </b>
     </nav>
   );
 };

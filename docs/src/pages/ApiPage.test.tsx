@@ -44,7 +44,7 @@ describe('ApiPage routing', () => {
 
   it('sidebar marks the active module', () => {
     renderAt('/docs/caret-api');
-    expect(screen.getByTestId('api-sidebar-link-caret-api')).toHaveClass('active');
+    expect(screen.getByTestId('api-sidebar-link-caret-api')).toHaveClass('cur');
   });
 
   it('renders a built-in tool page at /docs/paragraph', () => {
@@ -138,10 +138,7 @@ describe('ApiPage on-this-page fallback', () => {
     const dropdown = screen.getByTestId('on-this-page-dropdown');
     expect(dropdown).toBeInTheDocument();
 
-    // Scoped to the lg-only range — visible at lg, hidden again once the
-    // persistent xl+ sidebar TOC takes over.
-    const wrapper = dropdown.parentElement;
-    expect(wrapper?.className).toMatch(/\blg:block\b/);
-    expect(wrapper?.className).toMatch(/\bxl:hidden\b/);
+    // CSS shows it only while the "On this page" block has no column.
+    expect(dropdown).toHaveClass('d-drop', 'd-drop-toc');
   });
 });

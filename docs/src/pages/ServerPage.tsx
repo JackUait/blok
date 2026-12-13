@@ -4,6 +4,7 @@ import { PageMain } from '../components/layout/PageMain';
 import { Footer } from '../components/layout/Footer';
 import { Typo } from '../components/common/Typo';
 import { Prose } from '../components/common/Prose';
+import { PageToc } from '../components/api/OnThisPage';
 import { ServerPathSection } from '../components/server/ServerPathSection';
 import { CodeBlock } from '../components/common/CodeBlock';
 import { useServerTranslations } from '../hooks/useServerTranslations';
@@ -26,85 +27,62 @@ export const ServerContent: React.FC = () => {
   const heading = getRouteMetadata(localizedPath('/server', locale))?.h1 ?? ENGLISH_H1;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-6 py-10 lg:py-14" data-blok-testid="server-docs">
-      <div className="mb-10">
-        <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-          <Typo>{heading}</Typo>
-        </h1>
-        <div className="mt-3 max-w-2xl">
-          <Prose text={t('server.intro')} className="text-base leading-relaxed text-muted-foreground" />
-        </div>
-      </div>
+    <div className="s-wrap d-grid d-solo" data-blok-testid="server-docs">
+      <div className="d-main">
+        <article className="d-art">
+          <h1>
+            <Typo>{heading}</Typo>
+          </h1>
+          <div className="d-lead">
+            <Prose text={t('server.intro')} />
+          </div>
 
-      <div
-        className="mb-12 rounded-2xl border border-border bg-secondary/40 p-5"
-        data-blok-testid="server-coverage-note"
-      >
-        <p className="text-sm font-bold text-foreground">
-          {t('server.coverageLabel')}
-        </p>
-        <div className="mt-2">
-          <Prose text={coverageNote} className="text-base leading-relaxed text-muted-foreground" />
-        </div>
-      </div>
+          <div className="d-call d-sec" data-blok-testid="server-coverage-note">
+            <p><b>{t('server.coverageLabel')}</b></p>
+            <div>
+              <Prose text={coverageNote} />
+            </div>
+          </div>
 
-      <div className="mb-12 overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-        <table className="w-full border-collapse text-left text-sm" data-blok-testid="server-table">
-          <thead>
-            <tr className="border-b border-border bg-secondary/60">
-              <th className="px-4 py-3 font-semibold text-foreground">{t('server.tablePath')}</th>
-              <th className="px-4 py-3 font-semibold text-foreground">
-                {t('server.tableAppRoute')}
-              </th>
-              <th className="px-4 py-3 font-semibold text-foreground">
-                {t('server.tableRunsService')}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {serverPaths.map((path) => (
-              <tr
-                key={path.id}
-                className="border-b border-border last:border-0"
-                data-blok-testid={`server-summary-${path.id}`}
-              >
-                <td className="px-4 py-3 align-top">
-                  <a href={`#${path.id}`} className="font-semibold text-foreground hover:underline">
-                    <Typo>{path.title}</Typo>
-                  </a>
-                </td>
-                <td className="px-4 py-3 align-top text-muted-foreground">
-                  {path.appRoute.length > 0 ? t('server.yes') : t('server.none')}
-                </td>
-                <td className="px-4 py-3 align-top text-muted-foreground">
-                  {path.runsService ? t('server.yes') : t('server.no')}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          <div className="d-table">
+            <table data-blok-testid="server-table">
+              <thead>
+                <tr>
+                  <th>{t('server.tablePath')}</th>
+                  <th>{t('server.tableAppRoute')}</th>
+                  <th>{t('server.tableRunsService')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {serverPaths.map((path) => (
+                  <tr key={path.id} data-blok-testid={`server-summary-${path.id}`}>
+                    <td className="ink">
+                      <a href={`#${path.id}`}>
+                        <Typo>{path.title}</Typo>
+                      </a>
+                    </td>
+                    <td>{path.appRoute.length > 0 ? t('server.yes') : t('server.none')}</td>
+                    <td>{path.runsService ? t('server.yes') : t('server.no')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </article>
 
-      <div className="mb-14" data-blok-testid="server-limits">
-        <h2 className="mb-4 text-2xl font-extrabold tracking-tight text-foreground">
-          {t('server.limitsHeading')}
-        </h2>
-        <div className="flex flex-col gap-4">
+        <article id="limits" className="d-art" data-blok-testid="server-limits">
+          <h2 className="d-h">{t('server.limitsHeading')}</h2>
           {serverLimits.map((limit) => (
-            <div
-              key={limit.id}
-              className="rounded-2xl border border-border bg-card p-5 shadow-sm"
-              data-blok-testid={`server-limit-${limit.id}`}
-            >
-              <p className="text-base font-bold text-foreground">
+            <div key={limit.id} className="d-sub" data-blok-testid={`server-limit-${limit.id}`}>
+              <h3>
                 <Typo>{limit.title}</Typo>
-              </p>
-              <div className="mt-2">
-                <Prose text={limit.body} className="text-sm leading-relaxed text-muted-foreground" />
+              </h3>
+              <div className="d-prose">
+                <Prose text={limit.body} />
               </div>
               {limit.samples?.map((sample) => (
-                <div key={sample.label} className="mt-4">
-                  <p className="mb-2 text-sm text-muted-foreground">
+                <div key={sample.label} className="d-sample">
+                  <p className="d-lbl">
                     <Typo>{sample.label}</Typo>
                   </p>
                   <CodeBlock code={sample.code} language={sample.language} />
@@ -112,52 +90,55 @@ export const ServerContent: React.FC = () => {
               ))}
             </div>
           ))}
-        </div>
-      </div>
+        </article>
 
-      <div className="flex flex-col gap-16" data-blok-testid="server-paths">
-        {serverPaths.map((path) => (
-          <ServerPathSection key={path.id} section={path} />
-        ))}
-      </div>
-
-      <section id="mcp" className="mt-16 scroll-mt-24" data-blok-testid="server-mcp" aria-label={t('server.mcpHeading')}>
-        <h2 className="text-2xl font-extrabold tracking-tight text-foreground">
-          <Typo>{t('server.mcpHeading')}</Typo>
-        </h2>
-        <div className="mt-3 max-w-2xl">
-          <Prose text={mcpIntro} className="text-base leading-relaxed text-muted-foreground" />
-        </div>
-        <div className="mt-8 flex flex-col gap-12">
-          {mcpBuilds.map((build) => (
-            <div key={build.id} id={`mcp-${build.id}`} className="scroll-mt-24" data-blok-testid={`server-mcp-${build.id}`}>
-              <h3 className="text-xl font-bold tracking-tight text-foreground">
-                <Typo>{build.title}</Typo>
-              </h3>
-              <div className="mt-2 max-w-2xl">
-                <Prose text={build.description} className="text-base leading-relaxed text-muted-foreground" />
-              </div>
-              <div className="mt-5 flex flex-col gap-4">
-                {build.samples.map((sample) => (
-                  <div key={sample.label}>
-                    <p className="mb-2 text-sm text-muted-foreground">
-                      <Typo>{sample.label}</Typo>
-                    </p>
-                    <CodeBlock
-                      code={sample.code}
-                      language={sample.language}
-                      copyKind={sample.install ? 'install' : undefined}
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
+        <div className="d-main" data-blok-testid="server-paths">
+          {serverPaths.map((path) => (
+            <ServerPathSection key={path.id} section={path} />
           ))}
         </div>
-        <div className="mt-10 max-w-2xl" data-blok-testid="server-mcp-differences">
-          <Prose text={mcpDifferences} className="text-base leading-relaxed text-muted-foreground" />
-        </div>
-      </section>
+
+        <section id="mcp" className="d-art" data-blok-testid="server-mcp" aria-label={t('server.mcpHeading')}>
+          <h2 className="d-h">
+            <Typo>{t('server.mcpHeading')}</Typo>
+          </h2>
+          <div className="d-prose d-h-lead">
+            <Prose text={mcpIntro} />
+          </div>
+          {mcpBuilds.map((build) => (
+            <div key={build.id} id={`mcp-${build.id}`} className="d-sec" data-blok-testid={`server-mcp-${build.id}`}>
+              <h3 className="d-h3">
+                <Typo>{build.title}</Typo>
+              </h3>
+              <div className="d-prose">
+                <Prose text={build.description} />
+              </div>
+              {build.samples.map((sample) => (
+                <div key={sample.label} className="d-sample">
+                  <p className="d-lbl">
+                    <Typo>{sample.label}</Typo>
+                  </p>
+                  <CodeBlock
+                    code={sample.code}
+                    language={sample.language}
+                    copyKind={sample.install ? 'install' : undefined}
+                  />
+                </div>
+              ))}
+            </div>
+          ))}
+          <div className="d-prose d-sec" data-blok-testid="server-mcp-differences">
+            <Prose text={mcpDifferences} />
+          </div>
+        </section>
+      </div>
+      <PageToc
+        items={[
+          { id: 'limits', label: t('server.limitsHeading') },
+          ...serverPaths.map((path) => ({ id: path.id, label: path.title })),
+          { id: 'mcp', label: t('server.mcpHeading') },
+        ]}
+      />
     </div>
   );
 };
@@ -165,7 +146,7 @@ export const ServerContent: React.FC = () => {
 export const ServerPage: React.FC = () => (
   <>
     <Nav links={NAV_LINKS} />
-    <PageMain className="min-h-screen bg-background">
+    <PageMain>
       <ServerContent />
     </PageMain>
     <Footer />

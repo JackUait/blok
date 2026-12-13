@@ -9,7 +9,7 @@ interface ProseProps {
 }
 
 const codeClass =
-  'rounded-md bg-secondary px-1.5 py-0.5 font-mono text-[0.8125rem] text-foreground';
+  'rounded-[5px] bg-[var(--fill)] px-[5px] py-px font-mono text-[0.88em] text-foreground';
 
 /** Stacked blocks need air between them; the first one must not push the heading. */
 const blockClass = 'mt-3 first:mt-0';

@@ -72,12 +72,12 @@ describe('CodeBlock', () => {
   });
 
   // This test must run first - before the highlighter singleton is populated
-  it('creates the highlighter with two themes and one grammar per supported language', async () => {
+  it('creates the highlighter with one theme and one grammar per supported language', async () => {
     renderWithI18n(<CodeBlock code="hello" language="bash" />);
     await waitFor(() => {
       expect(mockCreateHighlighter).toHaveBeenCalledWith(
         expect.objectContaining({
-          themes: expect.arrayContaining([expect.anything(), expect.anything()]),
+          themes: [expect.anything()],
           langs: expect.arrayContaining([expect.anything()]),
         })
       );
@@ -87,7 +87,7 @@ describe('CodeBlock', () => {
       themes: unknown[];
       langs: unknown[];
     };
-    expect(options.themes).toHaveLength(2);
+    expect(options.themes).toHaveLength(1);
     expect(options.langs).toHaveLength(SUPPORTED_LANGUAGES.length);
   });
 
@@ -137,49 +137,40 @@ describe('CodeBlock', () => {
     });
   });
 
-  it('uses light theme when not in dark mode', async () => {
-    document.documentElement.classList.remove('dark');
-    renderWithI18n(<CodeBlock code="const x = 1;" language="typescript" />);
-    await waitFor(() => {
-      expect(mockCodeToHtml).toHaveBeenCalledWith(
-        expect.any(String),
-        expect.objectContaining({ theme: 'one-light' })
-      );
-    });
-  });
-
-  it('uses dark theme when dark class is set on html element', async () => {
+  it('highlights with the one theme whose colors are CSS variables, in both page themes', async () => {
     document.documentElement.classList.add('dark');
     renderWithI18n(<CodeBlock code="const x = 1;" language="typescript" />);
     await waitFor(() => {
       expect(mockCodeToHtml).toHaveBeenCalledWith(
         expect.any(String),
-        expect.objectContaining({ theme: 'vitesse-dark' })
+        expect.objectContaining({ theme: 'blocks' })
       );
     });
     document.documentElement.classList.remove('dark');
   });
 
-  it('does not force the syntax-highlighted background to transparent', () => {
-    const { container } = renderWithI18n(
-      <CodeBlock code="const x = 1;" language="typescript" />
-    );
-    const codeWrapper = container.querySelector('.font-mono');
-    expect(codeWrapper).not.toBeNull();
-    expect(codeWrapper?.className).not.toMatch(/bg-transparent/);
+  it('is the soft panel of the lab: a top bar that names the language, then the code', () => {
+    renderWithI18n(<CodeBlock code="const x = 1;" language="typescript" />);
+    const block = screen.getByTestId('code-block');
+    expect(block).toHaveClass('d-code');
+    expect(block.querySelector('.d-code-top')).toHaveTextContent('TypeScript');
+    expect(screen.getByTestId('code-copy-button')).toHaveClass('icon-btn');
   });
 
-  it("keeps the theme's own calibrated background behind the tokens", async () => {
-    mockCodeToHtml.mockReturnValue(
-      '<pre class="shiki vitesse-dark" style="background-color:#121212;color:#dbd7caee" tabindex="0"><code>const x = 1;</code></pre>'
+  it('shows the package manager tabs in the top bar in place of the language', () => {
+    renderWithI18n(
+      <CodeBlock code="irrelevant" language="bash" showPackageManagerToggle packageName="@bloklabs/core" />
     );
-    const { container } = renderWithI18n(
-      <CodeBlock code="const x = 1;" language="typescript" />
-    );
-    await waitFor(() => {
-      const codeWrapper = container.querySelector('.font-mono') as HTMLElement | null;
-      expect(codeWrapper?.style.backgroundColor).toBe('rgb(18, 18, 18)');
-    });
+    const top = screen.getByTestId('code-block').querySelector('.d-code-top');
+    expect(top?.querySelector('.d-pm')).not.toBeNull();
+    expect(top).not.toHaveTextContent('Terminal');
+  });
+
+  it('draws no panel when a host embeds it', () => {
+    renderWithI18n(<CodeBlock code="echo hi" language="bash" embedded />);
+    const block = screen.getByTestId('code-block');
+    expect(block).toHaveClass('d-code', 'embedded');
+    expect(block).not.toHaveTextContent('Terminal');
   });
 
   it('shows yarn install command when package manager is yarn', async () => {

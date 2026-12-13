@@ -6,6 +6,9 @@ import { localizedPath } from '../../seo/locales';
 import { getRouteMetadata } from '../../seo/route-metadata';
 import { DOCS_HUB_SUMMARIES } from './docs-hub-summaries';
 
+/** The square before a group's name takes the block colors in turn. */
+const GROUP_COLORS = ['yellow', 'blue', 'green', 'pink', 'orange'] as const;
+
 /**
  * The `/docs` landing page. It used to be a client-side redirect, which left
  * every one of the ~57 reference pages without a crawlable parent — the only
@@ -35,12 +38,12 @@ export const DocsHub: React.FC = () => {
   const summaries = DOCS_HUB_SUMMARIES[locale];
 
   return (
-    <div className="flex flex-col gap-12" data-blok-testid="docs-hub">
-      <div className="flex flex-col gap-3">
-        <h1 className="font-display text-3xl font-extrabold tracking-tight text-foreground">
+    <div className="hub-main" data-blok-testid="docs-hub">
+      <div className="tile hub-top" data-toy="yellow">
+        <h1>
           <Typo>{heading}</Typo>
         </h1>
-        <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
+        <p>
           <Typo>
             {copy(
               'api.hub.intro',
@@ -50,23 +53,20 @@ export const DocsHub: React.FC = () => {
         </p>
       </div>
 
-      {sidebarSections.map((group) => (
-        <section key={group.title} className="flex flex-col gap-4">
-          <h2 className="font-display text-xs font-bold text-muted-foreground">
+      {sidebarSections.map((group, index) => (
+        <section key={group.title}>
+          <h2 className="hub-lbl" data-dot={GROUP_COLORS[index % GROUP_COLORS.length]}>
             <Typo>{group.title}</Typo>
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul>
             {group.links.map((link) => (
               <li key={link.id} data-blok-testid={`docs-hub-entry-${link.id}`}>
-                <Link
-                  to={`/docs/${link.id}`}
-                  className="flex h-full flex-col gap-1 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:border-foreground/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <span className="text-sm font-semibold text-foreground">
+                <Link to={`/docs/${link.id}`} className="tile hub-card">
+                  <b>
                     <Typo>{link.label}</Typo>
-                  </span>
+                  </b>
                   {summaries[link.id] && (
-                    <span className="text-sm leading-relaxed text-muted-foreground">
+                    <span>
                       <Typo>{summaries[link.id]}</Typo>
                     </span>
                   )}

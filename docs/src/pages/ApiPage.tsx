@@ -25,52 +25,68 @@ export const ApiContent: React.FC = () => {
   const activeModule = splitLocalePath(location.pathname).path.split('/')[2] ?? '';
   const activeSection = apiSections.find((s) => s.id === activeModule);
 
-  return (
-    <div
-      className="mx-auto grid w-full max-w-[110rem] grid-cols-1 gap-10 px-6 lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)_14rem] lg:gap-12 pt-8 pb-24"
-      data-blok-testid="api-docs"
-    >
-      <div className="hidden lg:block">
-        <Sidebar
-          key={`sidebar-${locale}`}
-          sections={sidebarSections}
-          activeSection={activeModule}
-          variant="api"
-          linkMode="route"
-          buildHref={(id) => `/docs/${id}`}
-          header={<FrameworkToggle />}
-        />
+  const sidebar = (
+    <Sidebar
+      key={`sidebar-${locale}`}
+      sections={sidebarSections}
+      activeSection={activeModule}
+      variant="api"
+      linkMode="route"
+      buildHref={(id) => `/docs/${id}`}
+      header={<FrameworkToggle />}
+    />
+  );
+
+  // Shown by CSS only when the sidebar has no column.
+  const narrowNav = (
+    <div className="d-narrow d-main">
+      <div className="d-fw-block">
+        <FrameworkToggle />
       </div>
-      <div className="min-w-0">
-        <div className="lg:hidden">
-          <div className="mb-4">
-            <FrameworkToggle />
+      <MobileSectionNav
+        key={`mobile-nav-${locale}`}
+        sections={sidebarSections}
+        activeSection={activeModule}
+        buildHref={(id) => `/docs/${id}`}
+      />
+    </div>
+  );
+
+  const routes = (
+    <Routes>
+      <Route index element={<ApiIndexRedirect />} />
+      <Route path=":moduleId" element={<ApiModuleBody />} />
+    </Routes>
+  );
+
+  // The hub is not an article: its blocks sit on the page beside the sidebar.
+  if (activeModule === '') {
+    return (
+      <div className="s-wrap" data-blok-testid="api-docs">
+        <div className="hub">
+          {sidebar}
+          <div className="d-main" data-blok-testid="api-main">
+            {narrowNav}
+            {routes}
           </div>
-          <MobileSectionNav
-            key={`mobile-nav-${locale}`}
-            sections={sidebarSections}
-            activeSection={activeModule}
-            buildHref={(id) => `/docs/${id}`}
-          />
-        </div>
-        {/* Between lg and xl (1024–1279px) there's no room for the persistent
-            sidebar TOC, but it shouldn't just disappear — show a compact
-            dropdown instead, mirroring MobileSectionNav's fallback below lg. */}
-        <div className="hidden lg:block xl:hidden">
-          {activeSection && (
-            <OnThisPageDropdown key={`toc-dropdown-${activeModule}`} section={activeSection} />
-          )}
-        </div>
-        <div className="mx-auto max-w-3xl" data-blok-testid="api-main">
-          <Routes>
-            <Route index element={<ApiIndexRedirect />} />
-            <Route path=":moduleId" element={<ApiModuleBody />} />
-          </Routes>
         </div>
       </div>
-      <div className="hidden xl:block">
-        {activeSection && <OnThisPage key={activeModule} section={activeSection} />}
+    );
+  }
+
+  return (
+    <div className="s-wrap d-grid" data-blok-testid="api-docs">
+      {sidebar}
+      <div className="d-main">
+        {narrowNav}
+        {activeSection && (
+          <OnThisPageDropdown key={`toc-dropdown-${activeModule}`} section={activeSection} />
+        )}
+        <article className="d-art" data-blok-testid="api-main">
+          {routes}
+        </article>
       </div>
+      {activeSection && <OnThisPage key={activeModule} section={activeSection} />}
     </div>
   );
 };

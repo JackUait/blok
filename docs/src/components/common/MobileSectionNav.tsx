@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link } from './Link';
 import { useI18n } from '../../contexts/I18nContext';
-import { cn } from '@/lib/utils';
 import { trackEvent, ANALYTICS_EVENTS } from '@/lib/analytics';
 import type { SidebarSection } from '../common/Sidebar';
+import { DropChevron } from '../api/OnThisPage';
 
 interface MobileSectionNavProps {
   sections: SidebarSection[];
@@ -87,81 +87,36 @@ export const MobileSectionNav: React.FC<MobileSectionNavProps> = ({
   };
 
   return (
-    <div
-      ref={containerRef}
-      className="relative"
-      data-blok-testid="mobile-section-nav"
-    >
+    <div ref={containerRef} className="d-drop d-drop-nav" data-blok-testid="mobile-section-nav">
       <button
-        className={cn(
-          "flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 text-left shadow-sm transition-all hover:shadow-card-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-          isOpen && "open border-foreground/20 shadow-card-hover",
-        )}
+        className="d-drop-btn"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup="listbox"
         type="button"
         data-blok-testid="mobile-section-nav-trigger"
       >
-        <div className="flex min-w-0 flex-col">
-          {currentSectionTitle && (
-            <span className="text-xs font-bold text-primary">
-              {currentSectionTitle}
-            </span>
-          )}
-          <span className="truncate text-sm font-semibold text-foreground">
-            {currentLabel}
-          </span>
-        </div>
-        <svg
-          className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
-            isOpen && "rotate-180",
-          )}
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
+        <span>
+          {currentSectionTitle && <small>{currentSectionTitle}</small>}
+          <span>{currentLabel}</span>
+        </span>
+        <DropChevron />
       </button>
 
       {isOpen && (
         <div
           ref={dropdownRef}
-          className="absolute left-0 right-0 top-[calc(100%+0.5rem)] z-50 max-h-[60vh] overflow-y-auto rounded-2xl border border-border bg-popover p-2 shadow-card"
+          className="d-drop-list"
           role="listbox"
           data-blok-testid="mobile-section-nav-dropdown"
         >
           {sections.map((section) => (
-            <div key={section.title} className="px-1 py-1.5">
-              <div className="px-3 py-1.5 text-xs font-bold text-muted-foreground">
-                {section.title}
-              </div>
+            <div key={section.title}>
+              <div className="d-drop-group">{section.title}</div>
               {section.links.map((link) => {
                 const isActive = activeSection === link.id;
-                const itemClass = cn(
-                  "flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-secondary",
-                  isActive ? "active bg-secondary text-foreground" : "text-muted-foreground",
-                );
-                const itemContent = (
-                  <>
-                    <span
-                      className={cn(
-                        "size-1.5 shrink-0 rounded-full",
-                        isActive ? "bg-primary" : "bg-border",
-                      )}
-                    />
-                    {link.label}
-                  </>
-                );
                 const itemProps = {
-                  className: itemClass,
+                  className: isActive ? 'cur' : undefined,
                   onClick: (event: React.MouseEvent<HTMLAnchorElement>) =>
                     handleLinkClick(event, link.id),
                   role: 'option',
@@ -170,11 +125,11 @@ export const MobileSectionNav: React.FC<MobileSectionNavProps> = ({
                 };
                 return buildHref ? (
                   <Link key={link.id} to={buildHref(link.id)} {...itemProps}>
-                    {itemContent}
+                    {link.label}
                   </Link>
                 ) : (
                   <a key={link.id} href={`#${link.id}`} {...itemProps}>
-                    {itemContent}
+                    {link.label}
                   </a>
                 );
               })}

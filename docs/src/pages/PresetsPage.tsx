@@ -3,6 +3,7 @@ import { Nav } from '../components/layout/Nav';
 import { PageMain } from '../components/layout/PageMain';
 import { Footer } from '../components/layout/Footer';
 import { Typo } from '../components/common/Typo';
+import { PageToc } from '../components/api/OnThisPage';
 import { PresetSection } from '../components/presets/PresetSection';
 import { usePresetsTranslations } from '../hooks/usePresetsTranslations';
 import { NAV_LINKS } from '../utils/constants';
@@ -20,54 +21,45 @@ export const PresetsContent: React.FC = () => {
   const heading = getRouteMetadata(localizedPath('/presets', locale))?.h1 ?? ENGLISH_H1;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-6 py-10 lg:py-14" data-blok-testid="presets-docs">
-      <div className="mb-10">
-        <h1 className="text-3xl font-extrabold tracking-tight text-foreground sm:text-4xl">
-          <Typo>{heading}</Typo>
-        </h1>
-        <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-          <Typo>{t('presets.intro')}</Typo>
-        </p>
-      </div>
+    <div className="s-wrap d-grid d-solo" data-blok-testid="presets-docs">
+      <div className="d-main">
+        <article className="d-art">
+          <h1>
+            <Typo>{heading}</Typo>
+          </h1>
+          <p className="d-lead">
+            <Typo>{t('presets.intro')}</Typo>
+          </p>
 
-      <div className="mb-12 overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <table className="w-full border-collapse text-left text-sm" data-blok-testid="presets-table">
-          <thead>
-            <tr className="border-b border-border bg-secondary/60">
-              <th className="px-4 py-3 font-semibold text-foreground">{t('presets.tablePreset')}</th>
-              <th className="px-4 py-3 font-semibold text-foreground">{t('presets.tableRehosts')}</th>
-              <th className="px-4 py-3 font-semibold text-foreground">{t('presets.tableProduction')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {presets.map((preset) => (
-              <tr
-                key={preset.id}
-                className="border-b border-border last:border-0"
-                data-blok-testid={`presets-summary-${preset.id}`}
-              >
-                <td className="px-4 py-3 align-top">
-                  <a href={`#${preset.id}`} className="font-semibold text-foreground hover:underline">
-                    {preset.title}
-                  </a>
-                </td>
-                <td className="px-4 py-3 align-top text-muted-foreground">
-                  {preset.supportsUploadByUrl ? t('presets.yes') : t('presets.no')}
-                </td>
-                <td className="px-4 py-3 align-top text-muted-foreground">
-                  {preset.productionReady ? t('presets.yes') : t('presets.no')}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          <div className="d-table d-sec">
+            <table data-blok-testid="presets-table">
+              <thead>
+                <tr>
+                  <th>{t('presets.tablePreset')}</th>
+                  <th>{t('presets.tableRehosts')}</th>
+                  <th>{t('presets.tableProduction')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {presets.map((preset) => (
+                  <tr key={preset.id} data-blok-testid={`presets-summary-${preset.id}`}>
+                    <td className="ink">
+                      <a href={`#${preset.id}`}>{preset.title}</a>
+                    </td>
+                    <td>{preset.supportsUploadByUrl ? t('presets.yes') : t('presets.no')}</td>
+                    <td>{preset.productionReady ? t('presets.yes') : t('presets.no')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </article>
 
-      <div className="flex flex-col gap-16">
         {presets.map((preset) => (
           <PresetSection key={preset.id} section={preset} />
         ))}
       </div>
+      <PageToc items={presets.map((preset) => ({ id: preset.id, label: preset.title }))} />
     </div>
   );
 };
@@ -75,7 +67,7 @@ export const PresetsContent: React.FC = () => {
 export const PresetsPage: React.FC = () => (
   <>
     <Nav links={NAV_LINKS} />
-    <PageMain className="min-h-screen bg-background">
+    <PageMain>
       <PresetsContent />
     </PageMain>
     <Footer />

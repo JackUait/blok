@@ -11,13 +11,8 @@ export interface SidebarLink {
 export interface SidebarSection {
   title: string;
   links: SidebarLink[];
-  /** Optional leading icon shown beside the group title. */
+  /** Not drawn by the sidebar. Search uses it for its own groups. */
   icon?: ReactNode;
-  /**
-   * Token picking the icon's contextual entrance animation (e.g. 'gettingStarted'
-   * launches the rocket, 'extending' plugs the plug in). Maps to a
-   * `sidebar-icon-anim-<token>` CSS class. Falls back to a generic pop.
-   */
   iconAnimation?: string;
 }
 
@@ -42,14 +37,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   header,
 }) => {
   const { t } = useI18n();
-  const asideRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
 
   // Fade the scroll container's content toward the page background at whichever
   // edge has more menu off-screen — a small "haze" that signals scrollability.
   const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
 
   const updateScrollEdges = useCallback(() => {
-    const el = asideRef.current;
+    const el = navRef.current;
     if (!el) return;
     const top = el.scrollTop > 1;
     const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
@@ -70,18 +65,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
   useEffect(() => {
     if (!activeTitle) return;
     setOpenGroups((prev) => (prev.has(activeTitle) ? prev : new Set(prev).add(activeTitle)));
-  }, [activeTitle]);
-
-  // Each time the reader arrives at a different section, bump a token so the
-  // newly-active group's icon remounts and replays its little entrance
-  // animation. Keyed off this token, the icon plays the pop once per arrival
-  // rather than looping forever.
-  const [enterToken, setEnterToken] = useState(0);
-  const prevActiveTitle = useRef(activeTitle);
-  useEffect(() => {
-    if (prevActiveTitle.current === activeTitle) return;
-    prevActiveTitle.current = activeTitle;
-    setEnterToken((token) => token + 1);
   }, [activeTitle]);
 
   const toggleGroup = useCallback((title: string) => {
@@ -121,121 +104,54 @@ export const Sidebar: React.FC<SidebarProps> = ({
     scrollEdges.bottom ? 'transparent' : '#000'
   } 100%)`;
 
-  const linkClass = (id: string) =>
-    cn(
-      'block rounded-lg py-1.5 pl-2.5 pr-3 text-sm text-muted-foreground transition-[color,background-color] duration-200 ease-out',
-      'hover:text-foreground focus-visible:text-foreground',
-      // Inset ring so it isn't clipped by the scroll container's left edge.
-      // Full opacity (not a faded tint) so the indicator clears the 3:1 contrast
-      // minimum for UI focus indicators (WCAG 2.4.11 / 1.4.11).
-      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-      activeSection === id
-        ? 'active font-semibold text-foreground bg-primary/[0.07] dark:bg-primary/15'
-        : 'hover:bg-secondary/70',
-    );
+  const linkClass = (id: string) => (activeSection === id ? 'cur' : undefined);
 
   return (
-    <aside
-      ref={asideRef}
-      onScroll={updateScrollEdges}
-      className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto overscroll-contain pr-2"
-      style={{ maskImage: hazeMask, WebkitMaskImage: hazeMask }}
-      data-blok-testid={`${variant}-sidebar`}
-      data-blok-haze-top={scrollEdges.top}
-      data-blok-haze-bottom={scrollEdges.bottom}
-    >
+    <aside className="d-side" data-blok-testid={`${variant}-sidebar`}>
       {header && (
-        <div
-          className="mb-7 border-b border-border/60 pb-6"
-          data-blok-testid={`${variant}-sidebar-header`}
-        >
+        <div className="d-side-head" data-blok-testid={`${variant}-sidebar-header`}>
           {header}
         </div>
       )}
       <nav
-        className="flex flex-col gap-2"
+        ref={navRef}
+        onScroll={updateScrollEdges}
+        className="d-side-scroll"
+        style={{ maskImage: hazeMask, WebkitMaskImage: hazeMask }}
         aria-label={t('common.docsSections')}
         data-blok-testid={`${variant}-sidebar-nav`}
+        data-blok-haze-top={scrollEdges.top}
+        data-blok-haze-bottom={scrollEdges.bottom}
       >
         {sections.map((section, idx) => {
           const isOpen = openGroups.has(section.title);
-          const isActive = section.title === activeTitle;
           const regionId = `${variant}-sidebar-group-${idx}`;
           return (
-            <div
-              key={section.title}
-              className="flex flex-col gap-0.5"
-              data-blok-testid={`${variant}-sidebar-section`}
-            >
+            <div key={section.title} data-blok-testid={`${variant}-sidebar-section`}>
               <button
                 type="button"
                 onClick={() => toggleGroup(section.title)}
                 aria-expanded={isOpen}
                 aria-controls={regionId}
-                className={cn(
-                  'flex w-full items-center justify-between gap-2 rounded-md py-2.5 pl-4 pr-2.5 text-[13px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-                  // Only space the header off from its links when the group is
-                  // actually open; collapsed, it sits tight against the next one.
-                  isOpen ? 'mb-2' : 'mb-0',
-                  isActive
-                    ? 'font-bold text-foreground'
-                    : 'text-muted-foreground/60 hover:text-muted-foreground',
-                )}
+                className={cn('d-group', isOpen && 'open')}
                 data-blok-testid={`${variant}-sidebar-section-toggle-${idx}`}
               >
-                <span className="flex min-w-0 items-center gap-2">
-                  {section.icon && (
-                    <span
-                      // Remounting on each arrival (new token) restarts the CSS
-                      // entrance animation; inactive icons share a stable key so
-                      // they don't animate.
-                      key={isActive ? `icon-active-${enterToken}` : 'icon'}
-                      className={cn(
-                        // The glyph itself changes when selected — its stroke
-                        // takes the brand colour and the shape fills in, the way
-                        // the framework marks read as picked. No backing chip.
-                        'shrink-0 [&_svg]:transition-[fill,stroke,color] [&_svg]:duration-200',
-                        isActive
-                          ? cn(
-                              'sidebar-section-icon-active text-primary [&_svg]:fill-primary/20',
-                              // Each icon enters in a way that fits its meaning.
-                              section.iconAnimation &&
-                                `sidebar-icon-anim-${section.iconAnimation}`,
-                            )
-                          : 'text-muted-foreground',
-                      )}
-                      data-blok-animate-token={isActive ? enterToken : undefined}
-                      aria-hidden="true"
-                    >
-                      {section.icon}
-                    </span>
-                  )}
-                  {/* Wrap rather than ellipsize: long titles (esp. other
-                      locales) stay fully readable instead of being cut off. */}
-                  <span className="min-w-0 text-left leading-tight">{section.title}</span>
-                </span>
+                {section.title}
                 <svg
+                  viewBox="0 0 20 20"
                   width="14"
                   height="14"
-                  viewBox="0 0 24 24"
                   fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   aria-hidden="true"
-                  className={cn(
-                    'shrink-0 transition-transform duration-200 ease-out',
-                    isOpen ? 'rotate-0' : '-rotate-90',
-                  )}
                 >
-                  <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d={isOpen ? 'm6 8 4 4 4-4' : 'm8 6 4 4-4 4'} />
                 </svg>
               </button>
-              <div
-                id={regionId}
-                hidden={!isOpen}
-                // Nested links sit on a vertical rail anchored under the group's
-                // icon, and indent past the header title, so it's obvious they
-                // belong to (and sit a level below) the section above them.
-                className="ml-[1.55rem] flex flex-col gap-0.5 border-l border-border/80 pl-2"
-              >
+              <div id={regionId} hidden={!isOpen} className="d-items">
                 {section.links.map((link) =>
                   linkMode === 'route' && buildHref ? (
                     <Link

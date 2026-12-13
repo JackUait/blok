@@ -4,20 +4,20 @@
     "date": "2026-12-13"
   },
   "/404": {
-    "hash": "e137913c997fc3be",
+    "hash": "9fd0cfe88182a0d1",
     "date": "2026-12-13"
   },
   "/changelog": {
-    "hash": "81a251fe7697bfd6",
+    "hash": "2c5029ed46bdaf8f",
     "date": "2026-12-13"
   },
   "/demo": {
-    "hash": "d3cbd5316d7ce814",
+    "hash": "fcf2f40a91dc456d",
     "date": "2026-12-13"
   },
   "/docs": {
-    "hash": "341d9e8fe7f1d0bd",
-    "date": "2026-11-25"
+    "hash": "ecf9febfc77eeaf8",
+    "date": "2026-12-13"
   },
   "/docs/agent-api": {
     "hash": "e0c74d5aa95ad766",
@@ -80,8 +80,8 @@
     "date": "2026-09-08"
   },
   "/docs/concepts": {
-    "hash": "f8095f5470d680ec",
-    "date": "2026-11-25"
+    "hash": "82862db0316e86c3",
+    "date": "2026-12-13"
   },
   "/docs/config": {
     "hash": "d6144111d3b8cac1",
@@ -92,8 +92,8 @@
     "date": "2026-12-02"
   },
   "/docs/custom-block-tool": {
-    "hash": "2e8e2d8e51837a88",
-    "date": "2026-11-25"
+    "hash": "654895d98d666cc0",
+    "date": "2026-12-13"
   },
   "/docs/database": {
     "hash": "063f33a2d1bb1a82",
@@ -108,8 +108,8 @@
     "date": "2026-11-12"
   },
   "/docs/dev-override-seam": {
-    "hash": "bf95aeb17bd158ef",
-    "date": "2026-09-08"
+    "hash": "8ec813bcff68f31b",
+    "date": "2026-12-13"
   },
   "/docs/divider": {
     "hash": "f0390aa3d5133dd9",
@@ -120,8 +120,8 @@
     "date": "2026-11-05"
   },
   "/docs/embed-safety": {
-    "hash": "f99ecad386706cb7",
-    "date": "2026-11-05"
+    "hash": "9bfab6e1e943d89c",
+    "date": "2026-12-13"
   },
   "/docs/equation": {
     "hash": "1041724da77fd051",
@@ -292,8 +292,8 @@
     "date": "2026-10-22"
   },
   "/docs/tutorial": {
-    "hash": "1f34f3870bf247f1",
-    "date": "2026-10-07"
+    "hash": "bdc4eebef4b243ae",
+    "date": "2026-12-13"
   },
   "/docs/ui-api": {
     "hash": "ca032a6baf9e75fe",
@@ -332,19 +332,19 @@
     "date": "2026-09-08"
   },
   "/migration": {
-    "hash": "5836ed4b3b474f26",
+    "hash": "3ebcf3664b3a5ee4",
     "date": "2026-12-13"
   },
   "/migration/reference": {
-    "hash": "7b08d5fa3199c8e4",
+    "hash": "dd08362ad076f78f",
     "date": "2026-12-13"
   },
   "/presets": {
-    "hash": "7a005b5f601ba980",
+    "hash": "946945db7437899c",
     "date": "2026-12-13"
   },
   "/server": {
-    "hash": "b6c24980d274ccd5",
+    "hash": "6056bea0bdfa28bd",
     "date": "2026-12-13"
   },
   "/tools": {

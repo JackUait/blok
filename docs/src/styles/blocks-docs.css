@@ -1,0 +1,271 @@
+/* ============================================================
+   The documentation pages: the sidebar, the article and
+   "On this page" as three blocks on the gray page, and the hub.
+   Class names from the lab are the lab's rules. The rest extend them.
+   ============================================================ */
+
+.d-grid, .hub { font: 16px/1.6 var(--text); color: var(--ink); }
+:where(.d-grid, .hub) :is(h1, h2, h3) { font-family: var(--disp); font-weight: 500; letter-spacing: -.03em; }
+:where(.d-grid a, .hub a) { color: inherit; text-decoration: none; }
+:where(.d-grid button, .hub button) { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.d-grid :is(a, button):focus-visible, .hub :is(a, button):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Two columns. A page with "On this page" gets the third. */
+.d-grid { display: grid; grid-template-columns: 262px minmax(0, 1fr); gap: 16px; padding-top: 16px; padding-bottom: 16px; align-items: start; }
+.d-grid:has(> .d-toc) { grid-template-columns: 262px minmax(0, 1fr) 206px; }
+/* A page with no sidebar: the presets and the server pages. */
+.d-grid.d-solo { grid-template-columns: minmax(0, 1fr); }
+.d-grid.d-solo:has(> .d-toc) { grid-template-columns: minmax(0, 1fr) 206px; }
+
+.d-side, .d-art, .d-toc { background: var(--paper); border-radius: var(--r); }
+.d-main { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+
+/* ---- Sidebar ---- */
+.d-side { font-size: 14.5px; padding: 18px 16px; position: sticky; top: 16px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+.d-side-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.d-side-scroll::-webkit-scrollbar { display: none; }
+.d-side-head { flex: none; margin-bottom: 14px; }
+.d-group { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 36px; font-weight: 600; color: var(--ink2); text-align: left; border-radius: 9px; }
+.d-group.open { color: var(--ink); }
+.d-group:hover { color: var(--ink); }
+.d-group svg { flex: none; }
+.d-items { position: relative; margin: 2px 0 10px; }
+.d-items a { display: flex; align-items: center; width: 100%; text-align: left; min-height: 34px; padding: 0 12px; border-radius: 9px; color: var(--ink2); }
+.d-items a:hover { color: var(--ink); }
+.d-items a.cur { color: var(--dark); font-weight: 600; background: var(--toy-yellow); }
+.d-items a:focus-visible, .d-group:focus-visible { outline-offset: -2px; }
+
+/* The framework switch above the groups. Same parts as the package manager tabs. */
+.d-fw-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 500; color: var(--ink2); }
+.d-fw-top b { font-weight: 600; color: var(--ink); }
+.d-fw { margin-top: 8px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; border-radius: 12px; background: var(--fill); }
+.d-fw button { display: grid; place-items: center; height: 32px; border-radius: 9px; color: var(--ink2); }
+.d-fw button:hover { color: var(--ink); }
+.d-fw button.on { background: var(--paper); color: var(--ink); }
+
+/* ---- Article ---- */
+.d-art { padding: 40px 34px 44px; min-width: 0; container: art / inline-size; }
+.d-art [id] { scroll-margin-top: 16px; }
+.d-crumbs { font-size: 13.5px; color: var(--ink2); display: flex; flex-wrap: wrap; gap: 0 8px; }
+.d-crumbs a:hover { color: var(--ink); }
+.d-crumbs b { color: var(--ink); font-weight: 500; }
+.d-art h1 { font-size: 42px; line-height: 1.12; overflow-wrap: break-word; }
+.d-lead { font-size: 18px; color: var(--ink2); margin-top: 12px; }
+.d-lead p { color: inherit; }
+.d-meta { font-size: 13px; color: var(--ink2); margin-top: 10px; display: flex; flex-wrap: wrap; gap: 4px 18px; align-items: center; }
+.d-meta a { display: inline-flex; gap: 6px; align-items: center; }
+.d-meta a:hover { color: var(--ink); }
+.d-intro { margin-top: 36px; color: var(--ink2); max-width: 720px; }
+.d-step { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 18px; margin-top: 44px; }
+.d-num { width: 36px; height: 36px; display: grid; place-items: center; font: 600 15px var(--disp); border-radius: 11px; color: var(--dark); background: var(--toy-yellow); }
+.d-num[data-n="2"] { background: var(--toy-pink); }
+.d-num[data-n="3"] { background: var(--toy-blue); }
+.d-num[data-n="4"] { background: var(--toy-green); }
+.d-num[data-n="0"] { background: var(--toy-orange); }
+.d-art h2 { font-size: 22px; line-height: 36px; }
+.d-step :is(p, ul) { color: var(--ink2); }
+.d-step h2 + * { margin-top: 0; }
+.d-after { margin-top: 40px; color: var(--ink2); max-width: 720px; }
+.d-call { margin-top: 20px; padding: 18px 20px; border-radius: 16px; background: var(--fill); color: var(--ink2); max-width: 720px; position: relative; }
+.d-call b { color: var(--ink); font-weight: 600; }
+.d-call :is(h2, h3) { color: var(--ink); }
+.d-art code:not(pre code) { font: .88em var(--mono); color: var(--ink); background: var(--fill); padding: 1px 5px; border-radius: 5px; overflow-wrap: anywhere; }
+.d-art :is(.d-call, .d-table) code:not(pre code) { background: var(--paper); }
+
+/* A part of a page under its own heading. */
+.d-art .d-sec { margin-top: 44px; }
+.d-sec > h2 + *, .d-sec > h3 + * { margin-top: 0; }
+.d-sec > h2 + :is(.d-code, .d-table, .d-call, .d-cards), .d-sec > h3 + :is(.d-code, .d-table, .d-call, .d-cards) { margin-top: 12px; }
+.d-prose { color: var(--ink2); max-width: 720px; }
+.d-prose + .d-prose { margin-top: 12px; }
+.d-art .d-code + .d-prose, .d-art .d-table + .d-prose, .d-sec > .d-cards, .d-sec > .d-list { margin-top: 16px; }
+.d-art h3 { font-size: 17px; line-height: 28px; letter-spacing: -.02em; }
+.d-sub { margin-top: 28px; }
+.d-sub > h3 + * { margin-top: 4px; }
+.d-sub > h3 + :is(.d-code, .d-table, .d-call) { margin-top: 10px; }
+/* The small label over a table, a code panel or a note. */
+.d-lbl { font-size: 12.5px; font-weight: 500; color: var(--ink2); }
+.d-art .d-lbl + :is(.d-code, .d-table, .d-call, .d-errs) { margin-top: 8px; }
+.d-art .d-code + .d-lbl, .d-art .d-table + .d-lbl, .d-art .d-prose + .d-lbl, .d-lbl-gap { margin-top: 16px; }
+.d-call > .d-lbl + * { margin-top: 4px; }
+.d-call[data-c="warn"] { box-shadow: inset 0 0 0 1.5px var(--toy-orange); }
+.d-link { color: var(--ink); font-weight: 500; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.d-link:hover { text-decoration-thickness: 2px; }
+.d-art .btn { height: 42px; padding: 0 18px; font-size: 14.5px; margin-top: 16px; }
+.d-list { color: var(--ink2); max-width: 720px; list-style: disc; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+/* The heading of a block that is one part of a long page. */
+.d-art h2.d-h { font-size: 30px; line-height: 1.15; }
+.d-h-lead, .d-situation { margin-top: 10px; }
+.d-situation { font-weight: 600; max-width: 720px; }
+.d-art h3.d-h3 { font-size: 22px; line-height: 36px; letter-spacing: -.03em; }
+.d-sample { margin-top: 16px; }
+.d-sub > h3 + div:not(.d-prose, .d-code, .d-table) { margin-top: 0; }
+.d-sub > h3 + div > .d-sample:first-child { margin-top: 8px; }
+
+/* A method of an API module. */
+.d-method { margin-top: 44px; }
+.d-sec > h2 + .d-method { margin-top: 16px; }
+.d-method-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.d-art .d-method h3 { font: 600 16px/28px var(--mono); letter-spacing: 0; overflow-wrap: anywhere; }
+.d-tag { font: 12px/1.7 var(--mono); padding: 1px 8px; border-radius: 7px; background: var(--fill); color: var(--ink2); overflow-wrap: anywhere; }
+.d-method-top + * { margin-top: 6px; }
+.d-dep { margin-top: 6px; font-size: 13px; color: var(--ink2); }
+.d-errs { display: flex; flex-direction: column; gap: 8px; }
+.d-errs .d-call { margin-top: 0; padding: 14px 18px; }
+.d-err-msg { margin-top: 4px; font: 12px/1.7 var(--mono); word-break: break-all; }
+.d-err-msg + * { margin-top: 4px; }
+
+/* Cards inside the article: a soft panel each. */
+.d-cards { display: grid; gap: 12px; }
+.d-cards[data-cols="2"] { grid-template-columns: 1fr 1fr; }
+.d-cards .d-call { margin-top: 0; max-width: none; }
+.d-cards a.d-call:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.d-call b.d-call-title { display: block; font: 500 16px var(--disp); letter-spacing: -.02em; margin-bottom: 4px; }
+
+/* ---- Code panel ---- */
+.d-code { margin-top: 16px; border-radius: 16px; background: var(--fill); color: var(--ink); overflow: hidden; position: relative; --code-soft: var(--ink2); --code-quiet: var(--ink3); }
+.d-step h2 + .d-code, .d-code:first-child { margin-top: 16px; }
+.d-code-top { display: flex; align-items: center; justify-content: space-between; height: 42px; padding: 0 8px 0 16px; font-size: 12.5px; font-weight: 500; color: var(--ink2); line-height: 1.6; }
+.d-pm { display: flex; gap: 2px; }
+.d-pm button { padding: 3px 10px; border-radius: 7px; font: inherit; color: inherit; cursor: pointer; }
+.d-pm button:hover { color: var(--ink); }
+.d-pm button.on { background: var(--paper); color: var(--ink); }
+.icon-btn { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; color: var(--ink); cursor: pointer; flex: none; }
+.icon-btn:hover { background: var(--fill); }
+.d-code .icon-btn:hover { background: var(--paper); }
+.icon-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.d-code-body { position: relative; }
+.d-code pre { margin: 0; padding: 4px 18px 18px; font: 12px/1.7 var(--mono); overflow-x: auto; background: none !important; color: inherit !important; }
+.d-code pre code { font: inherit; }
+.d-code pre:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; border-radius: 0 0 16px 16px; }
+.d-code-edge { position: absolute; top: 0; bottom: 0; width: 32px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.d-code-edge.on { opacity: 1; }
+.d-code-edge.l { left: 0; background: linear-gradient(to right, var(--fill), transparent); }
+.d-code-edge.r { right: 0; background: linear-gradient(to left, var(--fill), transparent); }
+
+/* Inside a host that draws its own window: no panel, the copy button in the corner. */
+.d-code.embedded { margin-top: 0; border-radius: 0; background: none; color: inherit; --code-soft: color-mix(in srgb, currentColor 68%, transparent); --code-quiet: color-mix(in srgb, currentColor 48%, transparent); }
+.d-code.embedded .d-code-top { position: absolute; top: 6px; right: 6px; z-index: 1; height: auto; padding: 0; }
+.d-code.embedded pre { padding: 12px 48px 12px 16px; font-size: 13px; }
+.d-code.embedded .icon-btn { color: inherit; }
+.d-code.embedded .icon-btn:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.d-code.embedded .d-code-edge { display: none; }
+
+/* The highlighter writes these variables. Keywords are bold ink, strings step back. */
+.d-code { --shiki-foreground: currentColor; --shiki-background: transparent; --shiki-token-keyword: currentColor; --shiki-token-string: var(--code-soft); --shiki-token-comment: var(--code-quiet); }
+.d-code pre span[style*="--shiki-token-keyword"] { font-weight: 600; }
+
+/* ---- Tables ---- */
+.d-table { margin-top: 16px; border-radius: 16px; background: var(--fill); overflow-x: auto; }
+.d-table table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14.5px; line-height: 1.5; }
+.d-table th { height: 42px; padding: 0 16px; font-size: 12.5px; font-weight: 500; color: var(--ink2); white-space: nowrap; }
+.d-table td { padding: 12px 16px; vertical-align: top; color: var(--ink2); border-top: 1px solid var(--line); }
+.d-table td.ink, .d-table td.ink a { color: var(--ink); font-weight: 500; }
+.d-table td a:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* A name or a type breaks at its spaces only. The table scrolls instead. */
+.d-art .d-table code:not(pre code) { overflow-wrap: normal; }
+/* The last column holds the prose: keep it readable when the table scrolls. */
+.d-table.wide td:last-child { min-width: 240px; }
+
+/* In the narrow article a wide table has no room for its prose column: each row
+   becomes a stack, and a cell names itself with the column's heading. */
+@container art (max-width: 640px) {
+  .d-table.wide { overflow-x: visible; }
+  .d-table.wide :is(table, tbody, tr, td) { display: block; }
+  .d-table.wide thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .d-table.wide tr { padding: 14px 16px; }
+  .d-table.wide tr + tr { border-top: 1px solid var(--line); }
+  .d-table.wide td { padding: 0; border: 0; min-width: 0; }
+  .d-table.wide td + td { margin-top: 6px; }
+  .d-table.wide td:first-child code { font-weight: 600; }
+  .d-table.wide td:last-child { min-width: 0; margin-top: 8px; }
+  .d-table.wide td[data-l]::before { content: attr(data-l); margin-right: 8px; font-size: 12.5px; font-weight: 500; color: var(--ink2); }
+  .d-table.wide td[data-l] > :is(p, ul) { display: inline; }
+  .d-art .d-table.wide code:not(pre code) { overflow-wrap: anywhere; }
+}
+
+/* ---- Previous and next ---- */
+.d-next { margin-top: 44px; display: flex; justify-content: space-between; gap: 16px; }
+.d-next a { display: block; padding: 14px 20px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); text-align: right; min-width: 260px; margin-left: auto; }
+.d-next a.prev { text-align: left; margin-left: 0; }
+.d-next a:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.d-next a:first-child:not(:last-child), .d-next a:first-child:not(:last-child) + a { flex: 1; min-width: 0; }
+.d-next small { display: block; font-size: 12.5px; color: var(--ink2); }
+.d-next span { font: 500 16px var(--disp); letter-spacing: -.02em; }
+
+/* ---- On this page ---- */
+.d-toc { font-size: 13.5px; padding: 24px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.d-toc::-webkit-scrollbar { display: none; }
+.d-toc b { display: block; font-weight: 600; margin-bottom: 8px; }
+.d-toc a { display: block; padding: 4px 0; color: var(--ink2); overflow-wrap: anywhere; }
+.d-toc a:hover, .d-toc a.cur { color: var(--ink); }
+
+/* ---- The drop-down that stands in for a column on a narrow screen ---- */
+.d-drop { position: relative; display: none; }
+.d-drop-btn { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; border-radius: 18px; background: var(--paper); text-align: left; }
+.d-drop-btn small { display: block; font-size: 12.5px; font-weight: 500; color: var(--ink2); }
+.d-drop-btn span span { display: block; font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-drop-btn > span { min-width: 0; }
+.d-drop-btn svg { flex: none; transition: transform .2s ease-out; }
+.d-drop-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+.d-drop-list { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 30; max-height: 60vh; overflow-y: auto; padding: 8px; border-radius: 16px; border: 1px solid var(--line); background: var(--paper); box-shadow: var(--shadow-card); scrollbar-width: none; }
+.d-drop-list::-webkit-scrollbar { display: none; }
+.d-drop-group { padding: 10px 12px 4px; font-size: 12.5px; font-weight: 500; color: var(--ink2); }
+.d-drop-list a { display: flex; align-items: center; min-height: 38px; padding: 6px 12px; border-radius: 10px; font-size: 14.5px; color: var(--ink2); }
+.d-drop-list a:hover { background: var(--fill); color: var(--ink); }
+.d-drop-list a[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+.d-drop-list a.cur { background: var(--toy-yellow); color: var(--dark); font-weight: 600; }
+.d-narrow { display: none; }
+
+/* ---- Hub ---- */
+.hub { display: grid; grid-template-columns: 262px minmax(0, 1fr); gap: 16px; padding-top: 16px; padding-bottom: 16px; align-items: start; }
+.hub-main { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; min-width: 0; }
+.hub-main :is(section, ul, li) { display: contents; }
+.hub-top { grid-column: 1 / -1; padding: 40px 44px; }
+.hub-top h1 { font-size: 42px; line-height: 1.6; }
+.hub-top p { color: color-mix(in srgb, var(--dark) 76%, transparent); font-size: 18px; max-width: 640px; }
+.hub h2.hub-lbl { grid-column: 1 / -1; padding: 28px 12px 0; font: 500 22px var(--disp); letter-spacing: -.02em; }
+.hub-lbl[data-dot]::before { content: ''; display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 10px; }
+.hub-lbl[data-dot="yellow"]::before { background: var(--toy-yellow); }
+.hub-lbl[data-dot="blue"]::before { background: var(--toy-blue); }
+.hub-lbl[data-dot="green"]::before { background: var(--toy-green); }
+.hub-lbl[data-dot="pink"]::before { background: var(--toy-pink); }
+.hub-lbl[data-dot="orange"]::before { background: var(--toy-orange); }
+.hub-card { padding: 22px 24px; min-height: 128px; display: block; }
+.hub-card b { display: block; font: 500 17px var(--disp); letter-spacing: -.02em; }
+.hub-card span { display: block; margin-top: 8px; color: var(--ink2); font-size: 14.5px; line-height: 1.5; }
+.hub-card:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.hub-card:focus-visible { outline-offset: -2px; }
+
+/* ---- Narrower than the lab's column ---- */
+/* "On this page" becomes a drop-down above the article. */
+@media (max-width: 1099px) {
+  .d-grid:has(> .d-toc) { grid-template-columns: 262px minmax(0, 1fr); }
+  .d-grid.d-solo:has(> .d-toc) { grid-template-columns: minmax(0, 1fr); }
+  .d-grid > .d-toc { display: none; }
+  .d-drop.d-drop-toc { display: block; }
+  .hub-main { grid-template-columns: 1fr 1fr; }
+  .hub-top h1 { line-height: 1.12; }
+  .hub-top p { margin-top: 12px; }
+}
+/* The sidebar becomes a drop-down too. */
+@media (max-width: 899px) {
+  .d-grid, .d-grid:has(> .d-toc), .hub { grid-template-columns: minmax(0, 1fr); }
+  .d-grid > .d-side, .hub > .d-side { display: none; }
+  .d-drop.d-drop-nav { display: block; }
+  .d-narrow { display: flex; }
+  .d-fw-block { padding: 14px 18px; border-radius: 18px; background: var(--paper); }
+}
+@media (max-width: 640px) {
+  .d-art { padding: 28px 20px 32px; border-radius: 22px; }
+  .d-art h1, .hub-top h1 { font-size: 30px; }
+  .d-lead, .hub-top p { font-size: 16.5px; }
+  .d-step { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 36px; }
+  .d-next { flex-direction: column; }
+  .d-next a, .d-next a.prev { min-width: 0; margin-left: 0; }
+  .d-cards[data-cols="2"] { grid-template-columns: 1fr; }
+  .hub-main { grid-template-columns: 1fr; }
+  .hub-top { padding: 28px 24px; }
+  .hub-card { min-height: 0; }
+}

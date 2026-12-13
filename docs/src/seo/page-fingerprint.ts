@@ -33,7 +33,8 @@ export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }
   // Only a redirect into /docs renders here.
   '/tools': { files: ['docs/src/routes/tools.tsx'], catalog: [] },
   '/presets': {
-    files: ['docs/src/pages/PresetsPage.tsx', 'docs/src/components/presets'],
+    // The "On this page" block is the docs pages' own.
+    files: ['docs/src/pages/PresetsPage.tsx', 'docs/src/components/presets', 'docs/src/components/api/OnThisPage.tsx', 'docs/src/components/api/api-anchors.ts'],
     // Table headings shared with the tool pages.
     catalog: [
       'presets',
@@ -43,9 +44,14 @@ export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }
       'tools.default',
       'tools.description',
       'tools.usageExample',
+      'api.onThisPage',
+      'api.quickStartSteps',
     ],
   },
-  '/server': { files: ['docs/src/pages/ServerPage.tsx', 'docs/src/components/server'], catalog: ['server'] },
+  '/server': {
+    files: ['docs/src/pages/ServerPage.tsx', 'docs/src/components/server', 'docs/src/components/api/OnThisPage.tsx', 'docs/src/components/api/api-anchors.ts'],
+    catalog: ['server', 'api.onThisPage', 'api.quickStartSteps'],
+  },
   '/migration': {
     files: ['docs/src/pages/MigrationPage.tsx', 'docs/src/components/migration'],
     catalog: ['migration'],
@@ -75,7 +81,7 @@ export const API_PAGE_FILES: Record<string, string[]> = {
   tutorial: ['docs/src/components/api/TutorialContent.tsx', 'docs/src/components/common/framework-snippets.ts'],
   'quick-start': ['docs/src/components/common/framework-snippets.ts'],
   config: ['docs/src/components/common/framework-snippets.ts'],
-  concepts: ['docs/src/components/api/ConceptsContent.tsx'],
+  concepts: ['docs/src/components/api/ConceptsContent.tsx', 'docs/src/components/api/inline-code.tsx'],
   'custom-block-tool': ['docs/src/components/api/HowToCustomToolContent.tsx'],
   'embed-safety': ['docs/src/components/api/EmbedSafetyContent.tsx'],
   'dev-override-seam': ['docs/src/components/api/DevOverrideSeamContent.tsx'],

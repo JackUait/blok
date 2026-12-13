@@ -148,4 +148,14 @@ describe('DocsHub', () => {
       }
     });
   });
+
+  it('is built from the lab blocks: a yellow top block, labels with a colored square, a block per page', () => {
+    renderHub();
+    const hub = screen.getByTestId('docs-hub');
+    expect(hub).toHaveClass('hub-main');
+    expect(screen.getByRole('heading', { level: 1 }).parentElement).toHaveAttribute('data-toy', 'yellow');
+    const labels = screen.getAllByRole('heading', { level: 2 });
+    expect(labels.slice(0, 3).map((label) => label.getAttribute('data-dot'))).toEqual(['yellow', 'blue', 'green']);
+    expect(within(screen.getByTestId('docs-hub-entry-quick-start')).getByRole('link')).toHaveClass('tile', 'hub-card');
+  });
 });

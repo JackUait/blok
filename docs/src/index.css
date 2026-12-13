@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./styles/blocks.css";
+@import "./styles/blocks-pages.css";
+@import "./styles/blocks-docs.css";
 @import "./styles/blocks-slider.css";
 @import "./styles/blocks-card-services.css";
 @import "./styles/blocks-live.css";

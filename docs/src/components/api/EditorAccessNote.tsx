@@ -17,11 +17,11 @@ export const EditorAccessNote: React.FC = () => {
   const snippet = EDITOR_ACCESS_SNIPPETS[framework];
 
   return (
-    <div data-blok-testid="editor-access-note">
-      <h3 className="font-display text-sm font-bold tracking-tight text-foreground">
+    <div className="d-sec" data-blok-testid="editor-access-note">
+      <h3>
         <Typo>{t('frameworkToggle.editorAccess.heading')}</Typo>
       </h3>
-      <p className="mt-1 mb-4 text-sm leading-relaxed text-muted-foreground">
+      <p className="d-prose">
         <Typo>{t(`frameworkToggle.editorAccess.${framework}`)}</Typo>
       </p>
       <CodeBlock code={snippet.code} language={snippet.language} />

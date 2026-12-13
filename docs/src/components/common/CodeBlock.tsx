@@ -3,7 +3,7 @@ import { useCopyToClipboard } from "@/hooks/useCopyToClipboard";
 import { ANALYTICS_EVENTS, trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/utils";
 import { useI18n } from '../../contexts/I18nContext';
-import { createHighlighterCore, type HighlighterCore } from "shiki/core";
+import { createHighlighterCore, type HighlighterCore, type ThemeRegistration } from "shiki/core";
 import { createOnigurumaEngine } from "shiki/engine/oniguruma";
 import {
   PackageManagerToggle,
@@ -19,9 +19,8 @@ interface CodeBlockProps {
   onPackageManagerChange?: (manager: PackageManager) => void;
   /**
    * When embedded inside a parent surface (e.g. a window frame), drop the
-   * block's own border / radius / background / language label so it blends into
-   * the host shell instead of drawing a second card outline. The host is
-   * expected to label the block itself.
+   * block's own panel and language label so it blends into the host shell.
+   * The code takes the host's text color. The host labels the block itself.
    */
   embedded?: boolean;
   /**
@@ -97,6 +96,45 @@ const languageDisplayNames: Record<string, string> = {
   vue: "Vue",
 };
 
+// One theme for both page themes: its colors are the `--shiki-*` variables
+// that blocks-docs.css sets on `.d-code`. Three inks, as in the lab: keywords
+// and tag names (bold there), quoted strings, comments. The rest is plain ink.
+const CODE_THEME_NAME = "blocks";
+const CODE_THEME: ThemeRegistration = {
+  name: CODE_THEME_NAME,
+  type: "light",
+  colors: {
+    "editor.foreground": "var(--shiki-foreground)",
+    "editor.background": "var(--shiki-background)",
+  },
+  tokenColors: [
+    {
+      scope: [
+        "keyword",
+        "storage",
+        "keyword.operator.new",
+        "keyword.operator.expression",
+        "entity.name.tag",
+        "entity.name.command",
+        "support.function.builtin.shell",
+      ],
+      settings: { foreground: "var(--shiki-token-keyword)" },
+    },
+    {
+      scope: ["keyword.operator", "storage.type.function.arrow"],
+      settings: { foreground: "var(--shiki-foreground)" },
+    },
+    {
+      scope: ["string.quoted", "string.template", "string.regexp", "punctuation.definition.string"],
+      settings: { foreground: "var(--shiki-token-string)" },
+    },
+    {
+      scope: ["comment", "punctuation.definition.comment"],
+      settings: { foreground: "var(--shiki-token-comment)" },
+    },
+  ],
+};
+
 export const getHighlighter = async (): Promise<HighlighterCore> => {
   const highlighterInstance = getHighlighterInstance();
 
@@ -106,12 +144,8 @@ export const getHighlighter = async (): Promise<HighlighterCore> => {
 
   const initPromise = getInitPromise();
   if (!initPromise) {
-    // Using vitesse-dark for dark mode (excellent property highlighting) and one-light for light mode
     const newInitPromise = createHighlighterCore({
-      themes: [
-        () => import("shiki/themes/vitesse-dark.mjs"),
-        () => import("shiki/themes/one-light.mjs"),
-      ],
+      themes: [CODE_THEME],
       // Listed one by one on purpose: a templated specifier is not statically
       // analysable, so the bundler would fall back to shipping every grammar.
       // Wrapped in thunks so the grammar modules are pulled in by shiki itself
@@ -140,16 +174,6 @@ export const getHighlighter = async (): Promise<HighlighterCore> => {
   return initPromise;
 };
 
-// Shiki's codeToHtml emits the theme's calibrated background as an inline
-// style on the <pre> (e.g. style="background-color:#121212;..."). Pull it out
-// so the surrounding card can match it exactly instead of forcing a generic
-// `--card` background behind the tokens (which breaks the contrast ratios the
-// theme was calibrated for).
-const extractBackgroundColor = (html: string): string | undefined => {
-  const match = /background-color:\s*([^;"]+)/i.exec(html);
-  return match?.[1];
-};
-
 // Helper to create plain text HTML fallback (matches Shiki structure)
 const createPlainTextHtml = (text: string): string => {
   const escaped = text
@@ -176,9 +200,8 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
   const { t } = useI18n();
   const actualCopyLabel = copyLabel ?? t('codeBlock.copy');
   const [copied, setCopied] = useState(false);
-  const [isDark, setIsDark] = useState(false);
   const [packageManager, setPackageManager] = useState<PackageManager>("yarn");
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [edges, setEdges] = useState({ left: false, right: false });
 
   const hasPackageManagerToggle = Boolean(showPackageManagerToggle && packageName);
@@ -197,30 +220,6 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
     onPackageManagerChange?.(manager);
   };
 
-  // Detect dark mode from the document theme class (set by the site's theme toggle)
-  useEffect(() => {
-    const checkDarkMode = () => {
-      // Check for dark class on html element (common pattern for theme toggles)
-      const isDarkMode = document.documentElement.classList.contains("dark");
-      setIsDark(isDarkMode);
-    };
-
-    // Initial check
-    checkDarkMode();
-
-    // Watch for class changes on the html element
-    const observer = new MutationObserver(checkDarkMode);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class"],
-    });
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  // Highlight code - match theme to content background
   useEffect(() => {
     const highlight = async () => {
       try {
@@ -232,7 +231,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
 
         const html = highlighter.codeToHtml(displayCode, {
           lang,
-          theme: isDark ? "vitesse-dark" : "one-light",
+          theme: CODE_THEME_NAME,
         });
 
         setHighlightedCode(html);
@@ -243,11 +242,12 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
     };
 
     void highlight();
-  }, [displayCode, language, isDark]);
+  }, [displayCode, language]);
 
   // Track horizontal overflow to fade the scroll edges
   useEffect(() => {
-    const el = scrollRef.current;
+    // The highlighted <pre> is the scroller.
+    const el = bodyRef.current?.querySelector("pre");
     if (!el) {
       return;
     }
@@ -296,42 +296,20 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
       ? t('codeBlock.terminal')
       : languageDisplayNames[language.toLowerCase()] || language;
 
-  // The theme's own calibrated background — kept (not stripped to transparent)
-  // so token colors retain the contrast ratios the theme was designed for.
-  const codeBg = extractBackgroundColor(highlightedCode);
-
   return (
     <div
-      className={cn(
-        "code-block group relative overflow-hidden",
-        !embedded && "rounded-2xl border border-border bg-card",
-      )}
+      className={cn("code-block d-code", embedded && "embedded")}
       data-code-block
       data-blok-testid="code-block"
     >
-      {/* Embedded: the host already labels the block, so the copy button is all
-          that's left — pin it to the code's top-right instead of letting it
-          float on a row of its own. */}
-      <div
-        className={cn(
-          "flex items-center gap-3",
-          embedded ? "absolute top-1.5 right-1.5 z-10" : "px-3 pt-3 pb-1.5",
-        )}
-      >
-        {showPackageManagerToggle && packageName ? (
+      <div className="d-code-top">
+        {hasPackageManagerToggle ? (
           <PackageManagerToggle onChange={handlePackageManagerChange} />
         ) : (
-          !embedded && (
-            <span className="pl-1 text-[11px] font-semibold text-muted-foreground">
-              {displayLanguage}
-            </span>
-          )
+          !embedded && <span>{displayLanguage}</span>
         )}
         <button
-          className={cn(
-            "ml-auto inline-flex size-8 cursor-pointer items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-            copied && "text-primary",
-          )}
+          className="icon-btn"
           data-copy
           data-code={displayCode}
           data-blok-testid="code-copy-button"
@@ -340,84 +318,21 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
           aria-label={copied ? t('codeBlock.copied') : actualCopyLabel}
         >
           {copied ? (
-            <svg
-              className="size-4"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-            >
-              <polyline
-                points="20 6 9 17 4 12"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="m4.5 10.5 3.5 3.5 7.5-8" />
             </svg>
           ) : (
-            <svg
-              className="size-4"
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-            >
-              <rect
-                x="9"
-                y="9"
-                width="13"
-                height="13"
-                rx="2"
-                ry="2"
-                strokeWidth="2"
-              />
-              <path
-                d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
+            <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" aria-hidden="true">
+              <rect x="7" y="7" width="9.5" height="9.5" rx="2.2" />
+              <path d="M4.6 12.5h-.4A1.7 1.7 0 0 1 2.5 10.8V4.2A1.7 1.7 0 0 1 4.2 2.5h6.6a1.7 1.7 0 0 1 1.7 1.7v.4" />
             </svg>
           )}
         </button>
       </div>
-      <div className={cn("relative", !embedded && "mx-3 mb-3")}>
-        <div
-          ref={scrollRef}
-          className={cn(
-            "overflow-x-auto rounded-xl pt-3 pb-3 pl-4 font-mono text-sm leading-relaxed [&_pre]:!m-0 [&_code]:font-mono",
-            embedded ? "pr-12" : "pr-8",
-          )}
-          style={{ backgroundColor: codeBg }}
-        >
-          <div dangerouslySetInnerHTML={{ __html: highlightedCode }} />
-        </div>
-        <div
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-y-0 left-0 w-8 rounded-l-xl transition-opacity duration-200",
-            edges.left ? "opacity-100" : "opacity-0",
-          )}
-          style={{
-            backgroundImage: codeBg
-              ? `linear-gradient(to right, ${codeBg}, transparent)`
-              : undefined,
-          }}
-        />
-        <div
-          aria-hidden
-          className={cn(
-            "pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-xl transition-opacity duration-200",
-            edges.right ? "opacity-100" : "opacity-0",
-          )}
-          style={{
-            backgroundImage: codeBg
-              ? `linear-gradient(to left, ${codeBg}, transparent)`
-              : undefined,
-          }}
-        />
+      <div className="d-code-body">
+        <div ref={bodyRef} dangerouslySetInnerHTML={{ __html: highlightedCode }} />
+        <div aria-hidden className={cn("d-code-edge l", edges.left && "on")} />
+        <div aria-hidden className={cn("d-code-edge r", edges.right && "on")} />
       </div>
     </div>
   );

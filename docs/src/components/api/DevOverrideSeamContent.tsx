@@ -2,9 +2,6 @@ import { Typo } from "../common/Typo";
 import { useI18n } from "../../contexts/I18nContext";
 import { Prose } from "../common/Prose";
 
-const headingClass =
-  "font-display text-lg font-bold tracking-tight text-foreground";
-const proseClass = "text-base leading-relaxed text-muted-foreground";
 
 /**
  * The audit-optics threat-model disclosure for the dev override seam every
@@ -18,13 +15,13 @@ export const DevOverrideSeamContent: React.FC = () => {
   const sections = ["whatItIs", "whySafe", "optOut"] as const;
 
   return (
-    <div className="flex flex-col gap-12">
+    <div>
       {sections.map((section) => (
-        <div key={section} className="flex flex-col gap-4">
-          <h2 className={headingClass}>
+        <div key={section} className="d-sec">
+          <h2>
             <Typo>{t(`api.devOverrideSeam.${section}.title`)}</Typo>
           </h2>
-          <Prose text={t(`api.devOverrideSeam.${section}.body`)} className={proseClass} />
+          <Prose text={t(`api.devOverrideSeam.${section}.body`)} className="d-prose" />
         </div>
       ))}
     </div>

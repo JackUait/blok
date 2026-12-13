@@ -1,10 +1,5 @@
 import { useI18n } from '../../contexts/I18nContext';
-import {
-  useFramework,
-  FRAMEWORK_IDS,
-  type Framework,
-} from '../../contexts/FrameworkContext';
-import { cn } from '@/lib/utils';
+import { useFramework, type Framework } from '../../contexts/FrameworkContext';
 import { trackEvent, ANALYTICS_EVENTS } from '@/lib/analytics';
 
 /** Monochrome brand marks (simple-icons), drawn in `currentColor`. */
@@ -45,15 +40,13 @@ interface FrameworkMeta {
   /** Human label — also the button's accessible name. */
   label: string;
   mark: React.ReactNode;
-  /** Brand accent painted on the active mark. */
-  color: string;
 }
 
 const FRAMEWORKS: FrameworkMeta[] = [
-  { id: 'vanilla', label: 'JavaScript', mark: <TsMark />, color: '#3178c6' },
-  { id: 'react', label: 'React', mark: <ReactMark />, color: '#149eca' },
-  { id: 'vue', label: 'Vue', mark: <VueMark />, color: '#41b883' },
-  { id: 'angular', label: 'Angular', mark: <AngularMark />, color: '#dd0031' },
+  { id: 'vanilla', label: 'JavaScript', mark: <TsMark /> },
+  { id: 'react', label: 'React', mark: <ReactMark /> },
+  { id: 'vue', label: 'Vue', mark: <VueMark /> },
+  { id: 'angular', label: 'Angular', mark: <AngularMark /> },
 ];
 
 const FRAMEWORK_META: Record<Framework, FrameworkMeta> = FRAMEWORKS.reduce(
@@ -66,14 +59,13 @@ const FRAMEWORK_META: Record<Framework, FrameworkMeta> = FRAMEWORKS.reduce(
 
 /**
  * Segmented control that selects the framework whose code examples the docs
- * show. Shares the pill / sliding-indicator language of `PackageManagerToggle`
- * but is brand-icon led so it stays compact in the sidebar column. Selection is
+ * show. Same look as `PackageManagerToggle`, with brand marks for labels so it
+ * stays compact in the sidebar column. Selection is
  * global (FrameworkContext) and persisted, so it follows the reader page to page.
  */
 export const FrameworkToggle: React.FC = () => {
   const { framework, setFramework } = useFramework();
   const { t } = useI18n();
-  const selectedIndex = FRAMEWORK_IDS.indexOf(framework);
 
   const handleSelect = (next: Framework) => {
     // Clicking the active segment is a no-op, so it is not a selection.
@@ -85,40 +77,18 @@ export const FrameworkToggle: React.FC = () => {
 
   return (
     <div data-blok-testid="framework-toggle">
-      <div className="mb-2 flex items-baseline justify-between gap-2 px-4">
-        <span className="text-[11px] font-semibold text-muted-foreground/70">
-          {t('frameworkToggle.label')}
-        </span>
-        <span className="text-[11px] font-semibold text-foreground">
-          {FRAMEWORK_META[framework].label}
-        </span>
+      <div className="d-fw-top">
+        <span>{t('frameworkToggle.label')}</span>
+        <b>{FRAMEWORK_META[framework].label}</b>
       </div>
-      <div
-        className="relative grid grid-cols-4 items-center rounded-full bg-secondary p-0.5"
-        role="group"
-        aria-label={t('frameworkToggle.label')}
-      >
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0.5 bottom-0.5 left-0.5 rounded-full bg-background shadow-[0_1px_2px_rgba(0,0,0,0.08)] transition-transform duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]"
-          style={{
-            width: 'calc((100% - 0.25rem) / 4)',
-            transform: `translateX(${selectedIndex * 100}%)`,
-          }}
-        />
+      <div className="d-fw" role="group" aria-label={t('frameworkToggle.label')}>
         {FRAMEWORKS.map((meta) => {
           const isActive = framework === meta.id;
           return (
             <button
               key={meta.id}
               type="button"
-              className={cn(
-                'relative z-10 flex h-8 cursor-pointer items-center justify-center rounded-full transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
-                isActive
-                  ? 'text-foreground'
-                  : 'text-muted-foreground hover:text-foreground',
-              )}
-              style={isActive ? { color: meta.color } : undefined}
+              className={isActive ? 'on' : undefined}
               onClick={() => handleSelect(meta.id)}
               aria-pressed={isActive}
               aria-label={`${t('frameworkToggle.switchAriaPrefix')} ${meta.label}`}

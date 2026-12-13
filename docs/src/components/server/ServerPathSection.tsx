@@ -14,12 +14,12 @@ const SampleGroup: React.FC<{ heading: string; samples: ServerCodeSample[] }> = 
   heading,
   samples,
 }) => (
-  <div className="mt-8">
-    <h3 className="mb-3 text-sm font-bold text-foreground">{heading}</h3>
-    <div className="flex flex-col gap-4">
+  <div className="d-sub">
+    <h3>{heading}</h3>
+    <div>
       {samples.map((sample) => (
-        <div key={sample.label}>
-          <p className="mb-2 text-sm text-muted-foreground">
+        <div key={sample.label} className="d-sample">
+          <p className="d-lbl">
             <Typo>{sample.label}</Typo>
           </p>
           <CodeBlock
@@ -39,26 +39,24 @@ export const ServerPathSection: React.FC<ServerPathSectionProps> = ({ section })
   return (
     <section
       id={section.id}
-      className="scroll-mt-24"
+      className="d-art"
       data-blok-testid={`server-section-${section.id}`}
       aria-label={section.title}
     >
-      <div className="mb-6">
-        <h2 className="scroll-mt-24 text-2xl font-extrabold tracking-tight text-foreground">
-          <Typo>{section.title}</Typo>
-        </h2>
-        <p className="mt-2 max-w-2xl text-base font-semibold leading-relaxed text-foreground">
-          <Typo>{section.situation}</Typo>
-        </p>
-        <div className="mt-3 max-w-2xl">
-          <Prose text={section.description} className="text-base leading-relaxed text-muted-foreground" />
-        </div>
+      <h2 className="d-h">
+        <Typo>{section.title}</Typo>
+      </h2>
+      <p className="d-situation">
+        <Typo>{section.situation}</Typo>
+      </p>
+      <div className="d-prose d-h-lead">
+        <Prose text={section.description} />
       </div>
 
       {section.presetsPath !== undefined && (
         <Link
           to={section.presetsPath}
-          className="inline-flex items-center gap-1 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-secondary/60"
+          className="btn btn-line"
         >
           {t('server.presetsLink')}
         </Link>
@@ -74,33 +72,33 @@ export const ServerPathSection: React.FC<ServerPathSectionProps> = ({ section })
 
       <SampleGroup heading={t('server.editorConfig')} samples={[section.editorConfig]} />
 
-      <div className="mt-8">
-        <h3 className="mb-3 text-sm font-bold text-foreground">
+      <div className="d-sub">
+        <h3>
           {t('server.failureModes')}
         </h3>
-        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-          <table className="w-full border-collapse text-left text-sm">
+        <div className="d-table wide">
+          <table>
             <thead>
-              <tr className="border-b border-border bg-secondary/60">
-                <th className="px-4 py-3 font-semibold text-foreground">
+              <tr>
+                <th>
                   {t('server.failureSymptom')}
                 </th>
-                <th className="px-4 py-3 font-semibold text-foreground">
+                <th>
                   {t('server.failureCause')}
                 </th>
-                <th className="px-4 py-3 font-semibold text-foreground">{t('server.failureFix')}</th>
+                <th>{t('server.failureFix')}</th>
               </tr>
             </thead>
             <tbody>
               {section.failureModes.map((mode) => (
-                <tr key={mode.symptom} className="border-b border-border last:border-0">
-                  <td className="px-4 py-3 align-top font-medium text-foreground">
+                <tr key={mode.symptom}>
+                  <td className="ink">
                     <Typo>{mode.symptom}</Typo>
                   </td>
-                  <td className="px-4 py-3 align-top text-muted-foreground">
+                  <td data-l={t('server.failureCause')}>
                     <Prose text={mode.cause} />
                   </td>
-                  <td className="px-4 py-3 align-top text-muted-foreground">
+                  <td data-l={t('server.failureFix')}>
                     <Typo>{mode.fix}</Typo>
                   </td>
                 </tr>

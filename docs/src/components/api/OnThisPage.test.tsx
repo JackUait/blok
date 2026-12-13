@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { I18nProvider } from '../../contexts/I18nContext';
-import { OnThisPage, OnThisPageDropdown, getOnThisPageItems } from './OnThisPage';
+import { OnThisPage, OnThisPageDropdown, PageToc, getOnThisPageItems } from './OnThisPage';
 import type { ApiSection } from './api-data';
 
 type GtagWindow = Window & { gtag?: (...args: unknown[]) => void };
@@ -51,9 +51,22 @@ describe('OnThisPage', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('contains scroll within the panel so it does not chain to the page', () => {
+  it('is the lab block, with the first heading as the current one', () => {
     render(<I18nProvider><OnThisPage section={section} /></I18nProvider>);
-    expect(screen.getByTestId('on-this-page')).toHaveClass('overscroll-contain');
+    expect(screen.getByTestId('on-this-page')).toHaveClass('d-toc');
+    expect(screen.getByRole('link', { name: 'focus(atEnd?)' })).toHaveClass('cur');
+    expect(screen.getByRole('link', { name: 'setToBlock(index)' })).not.toHaveClass('cur');
+  });
+
+  it('lists the steps of the quick start', () => {
+    render(
+      <I18nProvider>
+        <OnThisPage section={{ id: 'quick-start', title: 'Quick Start', customType: 'quick-start' } as ApiSection} />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole('link', { name: 'Install Blok' })).toHaveAttribute('href', '#quick-start-install');
+    expect(screen.getByRole('link', { name: 'Import and configure' })).toHaveAttribute('href', '#quick-start-configure');
+    expect(screen.getByRole('link', { name: 'Save content' })).toHaveAttribute('href', '#quick-start-save');
   });
 
   it('tracks a section jump with the raw anchor id when a rail link is clicked', () => {
@@ -114,5 +127,18 @@ describe('OnThisPageDropdown', () => {
       section_id: 'caret-api-settoblock',
       surface: 'dropdown',
     });
+  });
+});
+
+describe('PageToc', () => {
+  it('lists the sections of a page as anchors in the same block, with no current item', () => {
+    render(
+      <I18nProvider>
+        <PageToc items={[{ id: 'fetch', label: 'Fetch endpoint' }, { id: 'supabase', label: 'Supabase' }]} />
+      </I18nProvider>,
+    );
+    expect(screen.getByTestId('page-toc')).toHaveClass('d-toc');
+    expect(screen.getByRole('link', { name: 'Fetch endpoint' })).toHaveAttribute('href', '#fetch');
+    expect(screen.getByRole('link', { name: 'Supabase' })).not.toHaveClass('cur');
   });
 });

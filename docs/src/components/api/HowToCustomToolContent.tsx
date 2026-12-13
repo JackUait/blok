@@ -490,44 +490,29 @@ const STEPS: HowToStep[] = [
   { key: "use", code: OUTPUT_CODE },
 ];
 
-const headingClass =
-  "font-display text-lg font-bold tracking-tight text-foreground";
-const proseClass = "text-sm leading-relaxed text-muted-foreground";
 
 export const HowToCustomToolContent: React.FC = () => {
   const { t } = useI18n();
   const { framework } = useFramework();
 
   return (
-    <div className="flex flex-col gap-12">
-      <div className="max-w-2xl">
-        <Prose text={t("api.howToCustomTool.lead")} className="text-lg leading-relaxed text-foreground/90" />
+    <div>
+      <div className="d-intro">
+        <Prose text={t("api.howToCustomTool.lead")} />
       </div>
 
-      <div className="flex flex-col gap-10">
+      <div>
         {STEPS.map((step, index) => {
-          const isLast = index === STEPS.length - 1;
           const snippet = adaptExample(step.code, framework);
           return (
-            <div
-              key={step.key}
-              className="relative flex flex-col gap-3 sm:flex-row sm:gap-5"
-            >
-              {!isLast && (
-                <span
-                  aria-hidden
-                  className="absolute top-10 -bottom-10 left-[1.125rem] hidden w-px -translate-x-1/2 bg-gradient-to-b from-border to-border/30 sm:block"
-                />
-              )}
-              <span className="relative z-10 flex size-9 shrink-0 items-center justify-center rounded-full border border-border bg-card font-display text-sm font-bold text-primary shadow-sm">
-                {index + 1}
-              </span>
-              <div className="min-w-0 flex-1 pb-1">
-                <h2 className={headingClass}>
+            <div key={step.key} className="d-step">
+              <div className="d-num" data-n={(index + 1) % 5}>{index + 1}</div>
+              <div>
+                <h2>
                   <Typo>{t(`api.howToCustomTool.steps.${step.key}.title`)}</Typo>
                 </h2>
-                <div className="mt-1 mb-4">
-                  <Prose text={t(`api.howToCustomTool.steps.${step.key}.body`)} className="text-sm leading-relaxed text-muted-foreground" />
+                <div>
+                  <Prose text={t(`api.howToCustomTool.steps.${step.key}.body`)} />
                 </div>
                 <CodeBlock code={snippet.code} language={snippet.language} />
               </div>
@@ -543,13 +528,13 @@ export const HowToCustomToolContent: React.FC = () => {
           return null;
         }
         return (
-          <div className="flex flex-col gap-4 border-t border-border pt-8">
-            <h2 className={headingClass}>
+          <div className="d-sec">
+            <h2>
               <Typo>{t('api.howToCustomTool.component.title')}</Typo>
             </h2>
-            <Prose text={t(`api.howToCustomTool.component.body.${framework}`)} className={proseClass} />
+            <Prose text={t(`api.howToCustomTool.component.body.${framework}`)} className="d-prose" />
             <CodeBlock code={snippet.code} language={snippet.language} />
-            <Prose text={t('api.howToCustomTool.component.registerNote')} className={proseClass} />
+            <Prose text={t('api.howToCustomTool.component.registerNote')} className="d-prose" />
           </div>
         );
       })()}
@@ -561,34 +546,34 @@ export const HowToCustomToolContent: React.FC = () => {
           return null;
         }
         return (
-          <div className="flex flex-col gap-4 border-t border-border pt-8">
-            <h2 className={headingClass}>
+          <div className="d-sec">
+            <h2>
               <Typo>{t('api.howToCustomTool.container.title')}</Typo>
             </h2>
-            <Prose text={t(`api.howToCustomTool.container.body.${framework}`)} className={proseClass} />
+            <Prose text={t(`api.howToCustomTool.container.body.${framework}`)} className="d-prose" />
             <CodeBlock code={snippet.code} language={snippet.language} />
-            <Prose text={t('api.howToCustomTool.container.holderNote')} className={proseClass} />
+            <Prose text={t('api.howToCustomTool.container.holderNote')} className="d-prose" />
           </div>
         );
       })()}
 
       {/* Inline tool authoring — react only */}
       {framework === 'react' && (
-        <div className="flex flex-col gap-4 border-t border-border pt-8">
-          <h2 className={headingClass}>
+        <div className="d-sec">
+          <h2>
             <Typo>{t('api.howToCustomTool.inlineTool.title')}</Typo>
           </h2>
-          <Prose text={t('api.howToCustomTool.inlineTool.body')} className={proseClass} />
+          <Prose text={t('api.howToCustomTool.inlineTool.body')} className="d-prose" />
           <CodeBlock code={INLINE_TOOL_AUTHORING_CODE} language="tsx" />
         </div>
       )}
 
       {/* Going further */}
-      <div className="flex flex-col gap-4 border-t border-border pt-8">
-        <h2 className={headingClass}>
+      <div className="d-sec">
+        <h2>
           <Typo>{t("api.howToCustomTool.further.title")}</Typo>
         </h2>
-        <Prose text={t("api.howToCustomTool.further.body")} className={proseClass} />
+        <Prose text={t("api.howToCustomTool.further.body")} className="d-prose" />
         <CodeBlock code={VALIDATE_AND_TUNE_CODE} language="typescript" />
         {(() => {
           const registerSnippet = adaptExample(TUNES_REGISTER_CODE, framework);
@@ -599,17 +584,17 @@ export const HowToCustomToolContent: React.FC = () => {
             />
           );
         })()}
-        <Prose text={t("api.howToCustomTool.further.exampleNote")} className={proseClass} />
+        <Prose text={t("api.howToCustomTool.further.exampleNote")} className="d-prose" />
       </div>
 
       {/* Where to go next */}
-      <p className="text-base leading-relaxed text-muted-foreground">
+      <p className="d-after">
         {t("api.howToCustomTool.next.intro")}{" "}
-        <Link to="/docs/tools-api" className="font-medium text-primary hover:underline">
+        <Link to="/docs/tools-api" className="d-link">
           {t("api.howToCustomTool.next.toolsLink")}
         </Link>{" "}
         {t("api.howToCustomTool.next.middle")}{" "}
-        <Link to="/docs/block-data" className="font-medium text-primary hover:underline">
+        <Link to="/docs/block-data" className="d-link">
           {t("api.howToCustomTool.next.blockDataLink")}
         </Link>{" "}
         {t("api.howToCustomTool.next.suffix")}

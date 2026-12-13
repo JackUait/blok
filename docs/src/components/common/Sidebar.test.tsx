@@ -60,14 +60,14 @@ describe('Sidebar', () => {
       renderWithI18n(<Sidebar sections={MOCK_SECTIONS} activeSection="core" variant="api" />);
 
       const coreLink = screen.getByTestId('api-sidebar-link-core');
-      expect(coreLink).toHaveClass('active');
+      expect(coreLink).toHaveClass('cur');
     });
 
     it('should not apply active class to inactive sections', () => {
       renderWithI18n(<Sidebar sections={MOCK_SECTIONS} activeSection="core" variant="api" />);
 
       const configLink = screen.getByTestId('api-sidebar-link-config');
-      expect(configLink).not.toHaveClass('active');
+      expect(configLink).not.toHaveClass('cur');
     });
   });
 
@@ -132,7 +132,7 @@ describe('Sidebar', () => {
       );
       const link = screen.getByTestId('api-sidebar-link-caret-api');
       expect(link).toHaveAttribute('href', '/docs/caret-api/');
-      expect(link).toHaveClass('active');
+      expect(link).toHaveClass('cur');
     });
   });
 
@@ -230,22 +230,6 @@ describe('Sidebar', () => {
     });
   });
 
-  describe('section icons', () => {
-    it('renders a section icon when provided', () => {
-      const withIcon: SidebarSection[] = [
-        {
-          title: 'Core',
-          icon: <svg data-blok-testid="core-icon" />,
-          links: [{ id: 'core', label: 'Blok Class' }],
-        },
-      ];
-      renderWithI18n(<Sidebar sections={withIcon} activeSection="core" variant="api" />);
-
-      const toggle = screen.getByRole('button', { name: /Core/i });
-      expect(toggle).toContainElement(screen.getByTestId('core-icon'));
-    });
-  });
-
   describe('active section header', () => {
     const withIcons: SidebarSection[] = [
       {
@@ -264,97 +248,21 @@ describe('Sidebar', () => {
       renderWithI18n(<Sidebar sections={withIcons} activeSection="core" variant="api" />);
 
       const coreToggle = screen.getByRole('button', { name: /Core/i });
-      expect(coreToggle).toHaveClass('font-bold', 'text-foreground');
+      expect(coreToggle).toHaveClass('open');
     });
 
     it('does not bold the headers of inactive groups', () => {
       renderWithI18n(<Sidebar sections={withIcons} activeSection="core" variant="api" />);
 
       const guideToggle = screen.getByRole('button', { name: /Guide/i });
-      expect(guideToggle).not.toHaveClass('font-bold');
+      expect(guideToggle).not.toHaveClass('open');
     });
 
-    it('animates the icon of the active group only', () => {
+    it('draws no group icons: a group is its title and a chevron', () => {
       renderWithI18n(<Sidebar sections={withIcons} activeSection="core" variant="api" />);
 
-      // The icon's wrapper carries the entrance-animation class for the active group.
-      const activeIconWrapper = screen.getByTestId('core-icon').parentElement;
-      expect(activeIconWrapper).toHaveClass('sidebar-section-icon-active');
-
-      const inactiveIconWrapper = screen.getByTestId('guide-icon').parentElement;
-      expect(inactiveIconWrapper).not.toHaveClass('sidebar-section-icon-active');
-    });
-
-    it('replays the icon entrance animation each time the reader enters a new section', () => {
-      const { rerender } = renderWithI18n(
-        <Sidebar sections={withIcons} activeSection="quick-start" variant="api" />,
-      );
-
-      // On load the Guide group is active and carries an animation token.
-      const firstToken = screen
-        .getByTestId('guide-icon')
-        .parentElement?.getAttribute('data-blok-animate-token');
-      expect(firstToken).not.toBeNull();
-
-      // Navigate away to Core, then back to Guide — re-arriving must restart the
-      // animation, which we observe as a fresh token on the active icon.
-      rerender(<Sidebar sections={withIcons} activeSection="core" variant="api" />);
-      rerender(<Sidebar sections={withIcons} activeSection="quick-start" variant="api" />);
-
-      const secondToken = screen
-        .getByTestId('guide-icon')
-        .parentElement?.getAttribute('data-blok-animate-token');
-      expect(secondToken).not.toBeNull();
-      expect(secondToken).not.toEqual(firstToken);
-    });
-
-    it('does not put an animation token on inactive group icons', () => {
-      renderWithI18n(<Sidebar sections={withIcons} activeSection="core" variant="api" />);
-
-      const inactiveIconWrapper = screen.getByTestId('guide-icon').parentElement;
-      expect(inactiveIconWrapper).not.toHaveAttribute('data-blok-animate-token');
-    });
-
-    it('applies the context-specific icon animation class to the active group only', () => {
-      const withContextIcons: SidebarSection[] = [
-        {
-          title: 'Getting started',
-          icon: <svg data-blok-testid="rocket-icon" />,
-          iconAnimation: 'gettingStarted',
-          links: [{ id: 'quick-start', label: 'Quick Start' }],
-        },
-        {
-          title: 'Core',
-          icon: <svg data-blok-testid="cube-icon" />,
-          iconAnimation: 'core',
-          links: [{ id: 'core', label: 'Blok Class' }],
-        },
-      ];
-      renderWithI18n(<Sidebar sections={withContextIcons} activeSection="core" variant="api" />);
-
-      // The active group's icon animates with its own contextual keyframes.
-      const activeIcon = screen.getByTestId('cube-icon').parentElement;
-      expect(activeIcon).toHaveClass('sidebar-section-icon-active', 'sidebar-icon-anim-core');
-
-      // Inactive groups carry no animation class at all — not the shared one,
-      // nor any context-specific one.
-      const inactiveIcon = screen.getByTestId('rocket-icon').parentElement;
-      expect(inactiveIcon).not.toHaveClass('sidebar-section-icon-active');
-      expect(inactiveIcon).not.toHaveClass('sidebar-icon-anim-gettingStarted');
-    });
-
-    it('fills and brand-colours the active icon glyph itself, with no backing chip', () => {
-      renderWithI18n(<Sidebar sections={withIcons} activeSection="core" variant="api" />);
-
-      // The icon's own wrapper recolours and fills the glyph — there is no
-      // separate container element styled as a chip.
-      const activeIcon = screen.getByTestId('core-icon').parentElement;
-      expect(activeIcon).toHaveClass('text-primary', '[&_svg]:fill-primary/20');
-      expect(activeIcon).not.toHaveClass('bg-primary/10');
-
-      const inactiveIcon = screen.getByTestId('guide-icon').parentElement;
-      expect(inactiveIcon).toHaveClass('text-muted-foreground');
-      expect(inactiveIcon).not.toHaveClass('[&_svg]:fill-primary/20');
+      expect(screen.queryByTestId('core-icon')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('guide-icon')).not.toBeInTheDocument();
     });
   });
 
@@ -383,7 +291,7 @@ describe('Sidebar', () => {
 
       // Without this, scrolling past the sidebar's own top/bottom bounces the
       // scroll onto the page behind it instead of just stopping.
-      expect(screen.getByTestId('api-sidebar')).toHaveClass('overscroll-contain');
+      expect(screen.getByTestId('api-sidebar-nav')).toHaveClass('d-side-scroll');
     });
   });
 
@@ -410,7 +318,7 @@ describe('Sidebar', () => {
 
     it('hides the top haze and shows the bottom haze at the very top of an overflowing menu', () => {
       renderWithI18n(<Sidebar sections={MOCK_SECTIONS} activeSection="core" variant="api" />);
-      const aside = screen.getByTestId('api-sidebar');
+      const aside = screen.getByTestId('api-sidebar-nav');
       mockOverflow(aside, { scrollTop: 0 });
       fireEvent.scroll(aside);
 
@@ -420,7 +328,7 @@ describe('Sidebar', () => {
 
     it('shows the top haze once scrolled past the boundary, instead of a hard cut', () => {
       renderWithI18n(<Sidebar sections={MOCK_SECTIONS} activeSection="core" variant="api" />);
-      const aside = screen.getByTestId('api-sidebar');
+      const aside = screen.getByTestId('api-sidebar-nav');
       mockOverflow(aside, { scrollTop: 150, scrollHeight: 400, clientHeight: 200 });
       fireEvent.scroll(aside);
 
@@ -430,7 +338,7 @@ describe('Sidebar', () => {
 
     it('hides both hazes when the menu does not overflow at all', () => {
       renderWithI18n(<Sidebar sections={MOCK_SECTIONS} activeSection="core" variant="api" />);
-      const aside = screen.getByTestId('api-sidebar');
+      const aside = screen.getByTestId('api-sidebar-nav');
       mockOverflow(aside, { scrollTop: 0, clientHeight: 400, scrollHeight: 400 });
       fireEvent.scroll(aside);
 
@@ -443,6 +351,16 @@ describe('Sidebar', () => {
 
       expect(screen.queryByTestId('api-sidebar-haze-top')).not.toBeInTheDocument();
       expect(screen.queryByTestId('api-sidebar-haze-bottom')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('the block', () => {
+    it('is a block that sticks under the top of the screen, with the lab classes', () => {
+      renderWithI18n(<Sidebar sections={MOCK_SECTIONS} activeSection="core" variant="api" />);
+
+      expect(screen.getByTestId('api-sidebar')).toHaveClass('d-side');
+      expect(screen.getByTestId('api-sidebar-link-core').parentElement).toHaveClass('d-items');
+      expect(screen.getByRole('button', { name: /Core/i })).toHaveClass('d-group');
     });
   });
 });

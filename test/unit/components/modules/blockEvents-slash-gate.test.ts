@@ -22,6 +22,7 @@ const createBlockEvents = (currentBlock: Block | undefined, overrides: {
   toolboxOpen?: ReturnType<typeof vi.fn>;
   moveAndOpen?: ReturnType<typeof vi.fn>;
   wrapper?: HTMLElement;
+  openedBySlash?: boolean;
 } = {}): BlockEvents => {
   const blockEvents = new BlockEvents({
     config: {},
@@ -39,7 +40,8 @@ const createBlockEvents = (currentBlock: Block | undefined, overrides: {
       discardPlusContext: vi.fn(),
       toolbox: {
         open: overrides.toolboxOpen ?? vi.fn(),
-        opened: false,
+        opened: overrides.openedBySlash ?? false,
+        openedBySlash: overrides.openedBySlash ?? false,
       },
     } as unknown as BlokModules['Toolbar'],
     BlockSelection: {
@@ -162,6 +164,30 @@ describe('BlockEvents slash gate (Notion parity)', () => {
     expect(event.preventDefault).toHaveBeenCalledTimes(1);
     expect(insertContentAtCaretPosition).toHaveBeenCalledWith('/');
     expect(toolboxOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it('types "/" into the open toolbox search like any other character', () => {
+    const wrapper = document.createElement('div');
+    const target = document.createElement('div');
+
+    wrapper.appendChild(target);
+    document.body.appendChild(wrapper);
+
+    const insertContentAtCaretPosition = vi.fn();
+    const toolboxOpen = vi.fn();
+    const moveAndOpen = vi.fn();
+    const blockEvents = createBlockEvents(
+      createBlock({ isDefault: true, isLineBreaksEnabled: false, enabledInlineTools: true }),
+      { insertContentAtCaretPosition, toolboxOpen, moveAndOpen, wrapper, openedBySlash: true }
+    );
+    const event = createSlashEvent(target);
+
+    blockEvents.keydown(event);
+
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(insertContentAtCaretPosition).not.toHaveBeenCalled();
+    expect(toolboxOpen).not.toHaveBeenCalled();
+    expect(moveAndOpen).not.toHaveBeenCalled();
   });
 
   it('opens the toolbox in a header/list block (inline toolbar, no line breaks)', () => {

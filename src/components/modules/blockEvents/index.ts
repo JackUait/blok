@@ -543,7 +543,8 @@ export class BlockEvents extends Module {
   private slashPressed(event: KeyboardEvent): void {
     const wasEventTriggeredInsideBlok = this.Blok.UI.nodes.wrapper.contains(event.target as Node);
 
-    if (!wasEventTriggeredInsideBlok) {
+    // With a "/" search already open, more slashes are just part of the query.
+    if (!wasEventTriggeredInsideBlok || this.Blok.Toolbar.toolbox.openedBySlash) {
       return;
     }
 

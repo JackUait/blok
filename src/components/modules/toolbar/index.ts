@@ -314,6 +314,7 @@ export class Toolbar extends Module<ToolbarNodes> {
 
   public get toolbox(): {
     opened: boolean | undefined; // undefined is for the case when Toolbox is not initialized yet
+    openedBySlash: boolean;
     close: () => void;
     open: () => void;
     openWithoutSlash: () => void;
@@ -322,6 +323,7 @@ export class Toolbar extends Module<ToolbarNodes> {
     } {
     return {
       opened: this.toolboxInstance?.opened,
+      openedBySlash: this.toolboxInstance?.openedBySlash ?? false,
       close: () => {
         this.toolboxInstance?.close();
       },

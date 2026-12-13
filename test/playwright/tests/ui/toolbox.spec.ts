@@ -735,6 +735,29 @@ test.describe('toolbox sections', () => {
     expect(new Set(await titles.evaluateAll(els => els.map(el => getComputedStyle(el).fontWeight)))).toEqual(new Set(['400']));
   });
 
+  test('more slashes typed after the first one go into the search query', async ({ page }) => {
+    await createDefaultBlok(page);
+    await openToolbox(page);
+
+    await page.keyboard.type('//');
+
+    const input = page.locator(`${PARAGRAPH_BLOCK_SELECTOR} [contenteditable]`);
+
+    await expect(input).toHaveText('///');
+    await expect(page.locator(POPOVER_SELECTOR)).toHaveAttribute('data-blok-popover-opened', 'true');
+    // An empty query shows the placeholder; "//" is a query, so it is gone.
+    const searchHost = page.locator(`${PARAGRAPH_BLOCK_SELECTOR} [data-blok-slash-search]`);
+
+    await expect(searchHost).toHaveCount(1);
+    await expect(searchHost).toHaveAttribute('data-blok-slash-search', '');
+
+    await page.keyboard.type('a/b');
+
+    await expect(input).toHaveText('///a/b');
+    await expect(searchHost).toHaveCount(1);
+    await expect(searchHost).toHaveAttribute('data-blok-slash-search', '');
+  });
+
   test('hides section headers while searching and restores them when the query is cleared', async ({ page }) => {
     await createDefaultBlok(page);
     await openToolbox(page);

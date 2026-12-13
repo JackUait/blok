@@ -310,6 +310,13 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
   private openedWithSlash = true;
 
   /**
+   * Whether the menu is open for a "/" search (not opened by the + button).
+   */
+  public get openedBySlash(): boolean {
+    return this.opened && this.openedWithSlash;
+  }
+
+  /**
    * Plain-text offsets of the most recently typed "/query" within the searched
    * block (slash mode only): `start` is the slash position, `end` is the caret.
    * Tracked on every input so that — when a tool is picked, even via a mouse
@@ -318,6 +325,12 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
    * first slash-mode input event after opening.
    */
   private slashQuerySpan: { start: number; end: number } | null = null;
+
+  /**
+   * Plain-text offset of the "/" that opened the menu. Later slashes are part
+   * of the query, so the query starts here, not at the last "/".
+   */
+  private openingSlashIndex: number | null = null;
 
   /**
    * Inline span around the typed "/query" when the block has other text.
@@ -1828,6 +1841,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
 
     if (this.currentContentEditable instanceof HTMLElement) {
       this.slashPill = withSlash ? this.wrapSlashBeforeCaret(this.currentContentEditable) : null;
+      this.openingSlashIndex = withSlash ? this.getCaretOffsetWithinSearchBlock(0) - 1 : null;
       (this.slashPill ?? this.currentContentEditable).setAttribute(DATA_ATTR.slashSearch, this.i18nLabels.slashSearchPlaceholder);
       this.applyComboboxRoles(this.currentContentEditable);
       this.setPopoverActiveDescendantHost(this.currentContentEditable);
@@ -1909,6 +1923,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     }
 
     this.slashQuerySpan = null;
+    this.openingSlashIndex = null;
 
     if (deferFilterReset) {
       this.scheduleFilterReset();
@@ -1981,8 +1996,9 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
      */
     const caretOffset = this.getCaretOffsetWithinSearchBlock(text.length);
 
+    const slashIndex = this.openedWithSlash ? this.findOpeningSlash(text, caretOffset) : -1;
+
     if (this.openedWithSlash) {
-      const slashIndex = text.lastIndexOf('/', Math.max(0, caretOffset - 1));
 
       if (slashIndex === -1) {
         this.close();
@@ -2014,7 +2030,7 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
     }
 
     const query = this.openedWithSlash
-      ? text.slice(text.lastIndexOf('/', Math.max(0, caretOffset - 1)) + 1, caretOffset)
+      ? text.slice(slashIndex + 1, caretOffset)
       : text;
 
     const pillHost = this.slashPill ?? this.currentContentEditable;
@@ -2175,10 +2191,26 @@ export class Toolbox extends EventsDispatcher<ToolboxEventMap> {
 
     const text = contentEditable.textContent ?? '';
     const end = this.getCaretOffsetWithinSearchBlock(text.length);
-    const start = text.lastIndexOf('/', Math.max(0, end - 1));
+    const start = this.findOpeningSlash(text, end);
 
     return { start: start === -1 ? text.length : start,
       end };
+  }
+
+  /**
+   * Offset of the "/" that starts the query: the one that opened the menu while
+   * it is still there before the caret, else the last "/" before the caret.
+   * @param text - the block's plain text
+   * @param caretOffset - plain-text caret offset
+   */
+  private findOpeningSlash(text: string, caretOffset: number): number {
+    const opening = this.openingSlashIndex;
+
+    if (opening !== null && opening >= 0 && opening < caretOffset && text.charAt(opening) === '/') {
+      return opening;
+    }
+
+    return text.lastIndexOf('/', Math.max(0, caretOffset - 1));
   }
 
   /**

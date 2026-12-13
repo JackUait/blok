@@ -2818,6 +2818,12 @@ export class UndoHistory {
       return;
     }
 
+    // The entry was already on the stack when the current gesture began, so the
+    // block was a state of its own (a paste, then a toast's Convert).
+    if (newestEntry === this.lastClosedStep?.top) {
+      return;
+    }
+
     this.undoManager.lastChange = Date.now();
   }
 

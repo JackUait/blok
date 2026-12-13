@@ -6,8 +6,6 @@ import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "CLIP-26 CSV toast converts the pasted lines to a database (callout)",
-  "CLIP-26 CSV toast converts the pasted lines to a database (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

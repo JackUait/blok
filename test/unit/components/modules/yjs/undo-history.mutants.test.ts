@@ -916,6 +916,25 @@ describe('UndoHistory — mutation coverage', () => {
       expect(h.history.undoManager.undoStack).toHaveLength(3);
     });
 
+    it('leaves history alone when a later gesture closed the entry that created the block', () => {
+      const creationId = idOfStructsWrittenBy(() => {
+        h.ydoc.transact(() => {
+          const yblock = new Y.Map<unknown>();
+
+          yblock.set('id', 'slot');
+          yblock.set('text', '');
+          h.yblocks.push([yblock]);
+        }, 'local');
+      });
+
+      // A paste made the block; a later click (a toast's button) replaces it.
+      h.history.beginGesture('discrete');
+      h.history.continueEntryThatCreated(creationId);
+      editText(h, 'slot', 'chosen');
+
+      expect(h.history.undoManager.undoStack).toHaveLength(2);
+    });
+
     it('does nothing for a block that is not in the document', () => {
       seedBlocks(h, ['b1']);
       editText(h, 'b1', 'one');

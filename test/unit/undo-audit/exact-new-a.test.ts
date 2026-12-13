@@ -6,8 +6,10 @@ import { bootExact, expectExactUndo, P, settle, type Booted } from './helpers/ex
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 // Needs a decision: undo of a Turn into on a collapsed toggle heading brings it
-// back open. decision-lab2-state.test.ts says open state is view state and undo
-// may leave a toggle open; the exactness goal says undo restores it collapsed.
+// back open. NA-8/9: the convert opens it (block-mutation.ts replace) and the
+// open view state outlives undo. NA-10: undo reveals the children it moved back
+// (undo-history.ts revealReplayedBlocks); the carrier exception does not cover a
+// type change. decision-lab2-state.test.ts lets undo leave it open.
 const OPEN_DEFECTS = new Set<string>([
   ...['top', 'toggle', 'callout', 'column', 'tab'].flatMap(ctx => [
     `NA-8 Turn into Toggle list keeps a collapsed toggle heading's children (${ctx})`,

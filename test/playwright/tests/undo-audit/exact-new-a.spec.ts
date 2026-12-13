@@ -233,6 +233,16 @@ test.describe('new features after the scenario map, part A (e2e)', () => {
       });
     }
 
+    test('NA-26 cut of a selected collapsed toggle takes its hidden lines (top)', async ({ page }) => {
+      await mountExact(page, [P('a', 'above'), toggle('tg', 'Title', ['k1'], false), P('k1', 'kid', 'tg'), OUT] as never);
+      const { after } = await expectExactUndoE2E(page, async () => {
+        await selectBlock(page, 'tg', 'top');
+        await page.keyboard.press('ControlOrMeta+x');
+      });
+
+      expect(idsOf(after)).toEqual(['a', 'out']);
+    });
+
     test('NA-23 block menu Delete on a collapsed toggle heading takes its children (top)', async ({ page }) => {
       await mountExact(page, [P('a', 'above'), toggleHeading('th', 'Heading', ['k1'], false), P('k1', 'kid', 'th'), OUT] as never);
       const { after } = await expectExactUndoE2E(page, async () => {
@@ -499,10 +509,32 @@ test.describe('new features after the scenario map, part A (e2e)', () => {
 
       expect(idsOf(after)).toEqual(['a']);
     });
+
+    test('NA-64 Shift+ArrowDown from a column line out of the row, then Backspace', async ({ page }) => {
+      await mountExact(page, [...columns(), P('zz', 'zed')] as never);
+      const { after } = await expectExactUndoE2E(page, async () => {
+        await caretIn(page, 'l2', 1);
+        await page.keyboard.press('Shift+ArrowDown');
+        await page.keyboard.press('Backspace');
+      });
+
+      expect(idsOf(after)).toContain('l1');
+    });
+
+    test('NA-65 Shift+ArrowDown from the last line of the active tab out of the tabs, then Backspace: the hidden tab stays', async ({ page }) => {
+      await mountExact(page, [...tabs(), P('zz', 'zed')] as never);
+      const { after } = await expectExactUndoE2E(page, async () => {
+        await caretIn(page, 't1q', 1);
+        await page.keyboard.press('Shift+ArrowDown');
+        await page.keyboard.press('Backspace');
+      });
+
+      expect(textOf(after, 't2p')).toBe('secret');
+    });
   });
 
   test.describe('fba4c938 and 46cdf6fd: keys on the visible neighbour and at container edges', () => {
-    for (const ctx of ['top', 'callout']) {
+    for (const ctx of HEADING_CTX) {
       test(`NA-50 Delete at the end of a line before a collapsed toggle joins its title (${ctx})`, async ({ page }) => {
         await mountExact(page, place(ctx, [
           P('cur', 'para'),
@@ -521,23 +553,26 @@ test.describe('new features after the scenario map, part A (e2e)', () => {
       });
     }
 
-    for (const [name, title] of [
-      ['a collapsed toggle', toggle('t', 'Title', ['k'], false)],
-      ['an open toggle', toggle('t', 'Title', ['k'], true)],
-      ['a collapsed toggle heading', toggleHeading('t', 'Title', ['k'], false)],
-    ] as Array<[string, Block]>) {
-      test(`NA-51 Delete on an empty line before ${name} removes the line (top)`, async ({ page }) => {
-        await mountExact(page, [P('cur', ''), title, P('k', 'kid', 't'), OUT] as never);
-        const { after } = await expectExactUndoE2E(page, async () => {
-          await caretIn(page, 'cur');
-          await page.keyboard.press('Delete');
-        });
+    for (const ctx of HEADING_CTX) {
+      for (const [name, title] of [
+        ['a collapsed toggle', toggle('t', 'Title', ['k'], false)],
+        ['an open toggle', toggle('t', 'Title', ['k'], true)],
+        ['a collapsed toggle heading', toggleHeading('t', 'Title', ['k'], false)],
+      ] as Array<[string, Block]>) {
+        test(`NA-51 Delete on an empty line before ${name} removes the line (${ctx})`, async ({ page }) => {
+          await mountExact(page, place(ctx, [P('cur', ''), title, P('k', 'kid', 't')]) as never);
+          const { after } = await expectExactUndoE2E(page, async () => {
+            await caretIn(page, 'cur');
+            await page.keyboard.press('Delete');
+          });
 
-        expect(idsOf(after)).toEqual(['t', 'k', 'out']);
-      });
+          expect(idsOf(after)).not.toContain('cur');
+          expect(byId(after, 'k')?.parent).toBe('t');
+        });
+      }
     }
 
-    for (const ctx of ['top', 'column']) {
+    for (const ctx of HEADING_CTX) {
       test(`NA-52 Delete on an empty first line of a callout removes it (${ctx})`, async ({ page }) => {
         await mountExact(page, place(ctx, [callout('co', ['e', 'c']), P('e', '', 'co'), P('c', 'second', 'co')]) as never);
         const { after } = await expectExactUndoE2E(page, async () => {
@@ -569,7 +604,7 @@ test.describe('new features after the scenario map, part A (e2e)', () => {
       expect(byId(after, 'co')?.content).toEqual(['t']);
     });
 
-    for (const ctx of ['top', 'callout']) {
+    for (const ctx of HEADING_CTX) {
       test(`NA-55 Backspace at the start of a collapsed toggle heading makes a plain heading (${ctx})`, async ({ page }) => {
         await mountExact(page, place(ctx, [P('xx', 'Text'), { ...toggleHeading('h', 'Details', ['k'], false), data: { text: 'Details', level: 3, isToggleable: true } }, P('k', 'milk', 'h')]) as never);
         const { after } = await expectExactUndoE2E(page, async () => {
@@ -592,27 +627,31 @@ test.describe('new features after the scenario map, part A (e2e)', () => {
       });
     }
 
-    test('NA-57 Delete at the end of an open toggle title joins its first line (top)', async ({ page }) => {
-      await mountExact(page, [toggle('t', 'Details', ['k', 'k2'], true), P('k', 'first', 't', ['kk']), P('kk', 'deep', 'k'), P('k2', 'second', 't'), OUT] as never);
-      const { after } = await expectExactUndoE2E(page, async () => {
-        await caretIn(page, 't');
-        await page.keyboard.press('Delete');
+    for (const ctx of HEADING_CTX) {
+      test(`NA-57 Delete at the end of an open toggle title joins its first line (${ctx})`, async ({ page }) => {
+        await mountExact(page, place(ctx, [toggle('t', 'Details', ['k', 'k2'], true), P('k', 'first', 't', ['kk']), P('kk', 'deep', 'k'), P('k2', 'second', 't')]) as never);
+        const { after } = await expectExactUndoE2E(page, async () => {
+          await caretIn(page, 't');
+          await page.keyboard.press('Delete');
+        });
+
+        expect(textOf(after, 't')).toBe('Detailsfirst');
       });
+    }
 
-      expect(textOf(after, 't')).toBe('Detailsfirst');
-    });
+    for (const ctx of HEADING_CTX) {
+      test(`NA-58 Delete at the end of a line joins its nested line (${ctx})`, async ({ page }) => {
+        await mountExact(page, place(ctx, [P('p', 'Parent', undefined, ['n', 'n2']), P('n', 'nested', 'p'), P('n2', 'more', 'p')]) as never);
+        const { after } = await expectExactUndoE2E(page, async () => {
+          await caretIn(page, 'p');
+          await page.keyboard.press('Delete');
+        });
 
-    test('NA-58 Delete at the end of a line joins its nested line (top)', async ({ page }) => {
-      await mountExact(page, [P('p', 'Parent', undefined, ['n', 'n2']), P('n', 'nested', 'p'), P('n2', 'more', 'p'), OUT] as never);
-      const { after } = await expectExactUndoE2E(page, async () => {
-        await caretIn(page, 'p');
-        await page.keyboard.press('Delete');
+        expect(textOf(after, 'p')).toBe('Parentnested');
       });
+    }
 
-      expect(textOf(after, 'p')).toBe('Parentnested');
-    });
-
-    for (const ctx of ['top', 'callout']) {
+    for (const ctx of HEADING_CTX) {
       test(`NA-59 Backspace on an empty line below an image removes the line (${ctx})`, async ({ page }) => {
         await mountExact(page, place(ctx, [P('a', 'above'), { id: 'im', type: 'image', data: { url: PNG, caption: '' } }, P('e', '')]) as never);
         const { after } = await expectExactUndoE2E(page, async () => {
@@ -634,15 +673,17 @@ test.describe('new features after the scenario map, part A (e2e)', () => {
       expect(byId(after, 't')?.parent).toBeUndefined();
     });
 
-    test('NA-61 Backspace at the start of the first line nested in a quote joins it to the quote (top)', async ({ page }) => {
-      await mountExact(page, [{ id: 'q', type: 'quote', data: { text: 'said', size: 'default' }, content: ['n', 'm'] }, P('n', 'nested', 'q'), P('m', 'more', 'q'), OUT] as never);
-      const { after } = await expectExactUndoE2E(page, async () => {
-        await caretIn(page, 'n', 0);
-        await page.keyboard.press('Backspace');
-      });
+    for (const ctx of HEADING_CTX) {
+      test(`NA-61 Backspace at the start of the first line nested in a quote joins it to the quote (${ctx})`, async ({ page }) => {
+        await mountExact(page, place(ctx, [{ id: 'q', type: 'quote', data: { text: 'said', size: 'default' }, content: ['n', 'm'] }, P('n', 'nested', 'q'), P('m', 'more', 'q')]) as never);
+        const { after } = await expectExactUndoE2E(page, async () => {
+          await caretIn(page, 'n', 0);
+          await page.keyboard.press('Backspace');
+        });
 
-      expect(textOf(after, 'q')).toBe('saidnested');
-    });
+        expect(textOf(after, 'q')).toBe('saidnested');
+      });
+    }
 
     test('NA-62 Tab nests the line below into the quote (top)', async ({ page }) => {
       await mountExact(page, [{ id: 'q', type: 'quote', data: { text: 'said', size: 'default' }, content: ['n'] }, P('n', 'nested', 'q'), P('zz', 'zed'), OUT] as never);

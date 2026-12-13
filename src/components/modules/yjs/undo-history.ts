@@ -1881,6 +1881,10 @@ export class UndoHistory {
     return this.caretRedoStack.at(-1);
   }
 
+  public hasUndoToken(token: CaretHistoryEntry): boolean {
+    return this.caretUndoStack.includes(token);
+  }
+
   public tagTopUndo(tag: { actorId: string; sessionId: string }): void {
     const token = this.topUndoToken();
 

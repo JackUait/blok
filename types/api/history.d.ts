@@ -7,6 +7,15 @@ export interface HistoryStep {
   readonly [historyStepBrand]: true;
 }
 
+declare const historyDraftBrand: unique symbol;
+
+/**
+ * A draft from `history.beginDraft()`. Opaque.
+ */
+export interface HistoryDraft {
+  readonly [historyDraftBrand]: true;
+}
+
 /**
  * Describes Blok's history API
  */
@@ -54,6 +63,20 @@ export interface History {
    * @returns true when the step was undone
    */
   undoStep(step: HistoryStep): boolean;
+
+  /**
+   * Start a draft the user may still throw away, such as a layout editor with
+   * Apply and Discard. Changes made after this call open their own undo steps.
+   */
+  beginDraft(): HistoryDraft;
+
+  /**
+   * Throw a draft away: undo every step made since `beginDraft`, newest first,
+   * and forget them, so redo cannot bring them back. Steps made before the
+   * draft stay. Does nothing while read-only, or once the step the draft began
+   * on has left the undo stack (it was undone or cleared).
+   */
+  discardDraft(draft: HistoryDraft): void;
 
   /**
    * Keep a value the host owns, like a page title outside the editor, in the

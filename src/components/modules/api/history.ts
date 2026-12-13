@@ -4,7 +4,7 @@
  *
  * Provides public methods for undo/redo operations
  */
-import type { History, HistoryStep, HistoryValue, HistoryValueChange, HistoryValueData } from '../../../../types/api';
+import type { History, HistoryDraft, HistoryStep, HistoryValue, HistoryValueChange, HistoryValueData } from '../../../../types/api';
 import { Module } from '../../__module';
 import { HistoryDraftsCommit } from '../../events/HistoryDraftsCommit';
 import { announceHistoryPress } from '../../utils/history-announcement';
@@ -17,6 +17,8 @@ export class HistoryAPI extends Module {
   /** One handle per entry, so a step taken twice compares equal. */
   private readonly handles = new WeakMap<CaretHistoryEntry, HistoryStep>();
   private readonly entries = new WeakMap<HistoryStep, CaretHistoryEntry>();
+  /** The step each draft began on; null when nothing was undoable then. */
+  private readonly drafts = new WeakMap<HistoryDraft, CaretHistoryEntry | null>();
   /** Walks waiting for a committed draft's save to land, oldest first. */
   private readonly waitingWalks: Array<'undo' | 'redo'> = [];
 
@@ -33,6 +35,8 @@ export class HistoryAPI extends Module {
       clear: (): void => this.clear(),
       latestStep: (): HistoryStep | undefined => this.latestStep(),
       undoStep: (step: HistoryStep): boolean => this.undoStep(step),
+      beginDraft: (): HistoryDraft => this.beginDraft(),
+      discardDraft: (draft: HistoryDraft): void => this.discardDraft(draft),
       track: <T extends HistoryValueData>(key: string, onChange: (value: T | undefined, change: HistoryValueChange) => void): HistoryValue<T> =>
         this.track(key, onChange),
     };
@@ -228,5 +232,49 @@ export class HistoryAPI extends Module {
     this.Blok.YjsManager.flushPendingBlockWrites();
 
     return this.Blok.YjsManager.undoStep(entry, userPress);
+  }
+  /**
+   * @returns a handle on the draft; later changes open their own steps
+   */
+  public beginDraft(): HistoryDraft {
+    const { YjsManager } = this.Blok;
+
+    YjsManager.flushPendingBlockWrites();
+    // Nothing made in the draft may merge into the step it began on.
+    YjsManager.stopCapturing();
+    // The brand exists only in the published type; the handle is an empty object.
+    const draft = Object.freeze({}) as HistoryDraft;
+
+    this.drafts.set(draft, YjsManager.topUndoToken() ?? null);
+
+    return draft;
+  }
+
+  /**
+   * Undoes and forgets every step made since the draft began.
+   * @param draft - a handle from {@link beginDraft}
+   */
+  public discardDraft(draft: HistoryDraft): void {
+    const { YjsManager } = this.Blok;
+    const base = this.drafts.get(draft);
+
+    this.drafts.delete(draft);
+    if (base === undefined || this.Blok.ReadOnly.isEnabled || (base !== null && !YjsManager.hasUndoToken(base))) {
+      return;
+    }
+    this.commitDrafts('undo');
+    YjsManager.flushPendingBlockWrites();
+    const takeBackTop = (): boolean => {
+      const top = YjsManager.topUndoToken();
+
+      if (top === undefined || top === base || !YjsManager.undoStep(top)) return false;
+      YjsManager.discardRedoTop(top);
+
+      return true;
+    };
+
+    while (takeBackTop()) {
+      // Each pass takes back the newest step of the draft.
+    }
   }
 }

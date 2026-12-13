@@ -1001,6 +1001,10 @@ export class YjsManager extends Module {
     return this.undoHistory.topRedoToken();
   }
 
+  public hasUndoToken(token: CaretHistoryEntry): boolean {
+    return this.undoHistory.hasUndoToken(token);
+  }
+
   public tagTopUndoStep(tag: { actorId: string; sessionId: string }): void {
     this.undoHistory.tagTopUndo(tag);
   }

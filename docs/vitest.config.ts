@@ -120,7 +120,7 @@ export default defineConfig({
             'Paragraph', 'Header', 'List', 'Table', 'Toggle', 'Callout',
             'Database', 'DatabaseRow', 'Divider', 'Quote', 'Code',
             'Image', 'File', 'Audio', 'Video', 'ColumnList', 'Column',
-            'Embed', 'Bookmark',
+            'Embed', 'Bookmark', 'Spacer', 'TableOfContents', 'TabsTool', 'TabTool',
             'Bold', 'Italic', 'Underline', 'Strikethrough',
             'InlineCode', 'Equation', 'Link', 'Marker', 'ClearFormat',
           ];

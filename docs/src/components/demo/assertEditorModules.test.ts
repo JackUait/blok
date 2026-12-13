@@ -27,7 +27,7 @@ describe('assertEditorModulesComplete', () => {
     // The demo must expose ALL editor features; a bundle lacking e.g. Table or
     // Image must be reported as stale rather than silently rendering a
     // reduced-feature demo.
-    for (const tool of ['Table', 'Image', 'Video', 'Audio', 'Database', 'ColumnList', 'Embed', 'Bookmark', 'Marker', 'Equation']) {
+    for (const tool of ['Table', 'Image', 'Video', 'Audio', 'Database', 'ColumnList', 'Embed', 'Bookmark', 'Spacer', 'TableOfContents', 'TabsTool', 'TabTool', 'Marker', 'Equation']) {
       expect(REQUIRED_TOOL_EXPORTS).toContain(tool);
       expect(() =>
         assertEditorModulesComplete(validReact, { ...validTools, [tool]: undefined }),

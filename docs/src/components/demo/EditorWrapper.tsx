@@ -132,7 +132,7 @@ export const EditorWrapper: React.FC<{
     Paragraph, Header, List, Table, Toggle, Callout,
     Database, DatabaseRow, Divider, Quote, Code,
     Image, File: FileTool, Audio, Video, ColumnList, Column,
-    Embed, Bookmark,
+    Embed, Bookmark, Spacer, TableOfContents, TabsTool, TabTool,
     Bold, Italic, Underline, Strikethrough,
     InlineCode, Equation, Link, Marker, ClearFormat, SupSub,
   } = mods.tools;
@@ -152,6 +152,7 @@ export const EditorWrapper: React.FC<{
       tools={{
         // Block tools — the editor's full feature surface, mirroring the dev
         // playground (index.html) configuration.
+        // No page or page-link: they need a page host (index.html's page-host.ts).
         paragraph: { class: Paragraph, inlineToolbar: true, config: { preserveBlank: true, placeholder: t("demo.paragraphPlaceholder") } },
         header: { class: Header, inlineToolbar: true, config: { placeholder: t("demo.headerPlaceholder"), levels: [1, 2, 3, 4], defaultLevel: 2 } },
         list: { class: List, inlineToolbar: true, config: { defaultStyle: "unordered" } },
@@ -173,6 +174,10 @@ export const EditorWrapper: React.FC<{
         // and needs a metadata backend at `endpoint`.
         embed: Embed,
         bookmark: { class: Bookmark, config: { endpoint: "/unfurl" } },
+        spacer: Spacer,
+        table_of_contents: TableOfContents,
+        tabs: TabsTool,
+        tab: TabTool,
         // Inline tools
         marker: Marker,
         bold: Bold,

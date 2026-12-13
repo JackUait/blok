@@ -99,7 +99,7 @@ describe('EditorWrapper', () => {
         'paragraph', 'header', 'list', 'table', 'toggle', 'callout',
         'database', 'database-row', 'divider', 'quote', 'code',
         'image', 'file', 'video', 'audio', 'column_list', 'column',
-        'embed', 'bookmark',
+        'embed', 'bookmark', 'spacer', 'table_of_contents', 'tabs', 'tab',
       ];
       const expectedInlineTools = [
         'bold', 'italic', 'underline', 'strikethrough',

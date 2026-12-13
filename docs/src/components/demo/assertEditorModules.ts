@@ -17,7 +17,7 @@ export const REQUIRED_TOOL_EXPORTS = [
   'Paragraph', 'Header', 'List', 'Table', 'Toggle', 'Callout',
   'Database', 'DatabaseRow', 'Divider', 'Quote', 'Code',
   'Image', 'File', 'Audio', 'Video', 'ColumnList', 'Column',
-  'Embed', 'Bookmark',
+  'Embed', 'Bookmark', 'Spacer', 'TableOfContents', 'TabsTool', 'TabTool',
   // Inline tools
   'Bold', 'Italic', 'Underline', 'Strikethrough',
   'InlineCode', 'Equation', 'Link', 'Marker', 'ClearFormat',

@@ -15,7 +15,7 @@ const HOLDER_ID = 'blok';
 const UNDO = process.platform === 'darwin' ? 'Meta+z' : 'Control+z';
 const REDO = process.platform === 'darwin' ? 'Meta+Shift+z' : 'Control+Shift+z';
 // Default --blok-block-indent-step.
-const STEP = 24;
+const STEP = 30;
 // Past the 500ms Yjs capture window.
 const CAPTURE_GAP = 800;
 const SETTINGS_BUTTON = '[data-blok-interface=blok] [data-blok-testid="settings-toggler"]';

@@ -3625,7 +3625,7 @@
 }
 
 [data-blok-content-align="center"]:not([data-blok-width="full"]) [data-blok-element][data-blok-depth]:not([data-blok-depth="0"]):not([data-blok-stretched="true"]) > [data-blok-element-content], [data-blok-content-align="right"]:not([data-blok-width="full"]) [data-blok-element][data-blok-depth]:not([data-blok-depth="0"]):not([data-blok-stretched="true"]) > [data-blok-element-content] {
-  --_blok-indent: calc(var(--_blok-block-depth, 0) * var(--blok-block-indent-step, 24px) + var(--_blok-slot-depth, 0) * var(--_blok-slot-indent-step, 0px));
+  --_blok-indent: calc(var(--_blok-block-depth, 0) * var(--blok-block-indent-step, 30px) + var(--_blok-slot-depth, 0) * var(--_blok-slot-indent-step, 0px));
   max-width: calc(min(var(--blok-content-max-width, var(--max-width-content)), 100% + var(--_blok-indent)) - var(--_blok-indent));
 }
 
@@ -3719,11 +3719,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 :where([data-blok-interface=blok]) {
-  --_blok-slot-indent-step: var(--blok-block-indent-step, 24px);
+  --_blok-slot-indent-step: var(--blok-block-indent-step, 30px);
 }
 
 :where([data-blok-element]) {
-  margin-inline-start: calc(var(--_blok-block-depth, 0) * var(--blok-block-indent-step, 24px) + var(--_blok-slot-depth, 0) * var(--_blok-slot-indent-step, 0px));
+  margin-inline-start: calc(var(--_blok-block-depth, 0) * var(--blok-block-indent-step, 30px) + var(--_blok-slot-depth, 0) * var(--_blok-slot-indent-step, 0px));
 }
 
 :where([data-blok-nested-blocks]) {

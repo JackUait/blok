@@ -270,7 +270,7 @@ The space between blocks follows Notion (USER, 2026-12-11), measured pair by pai
    - Under a list item or a toggle, a list item or toggle child closes up like rule 3 (11px). A page link first child sits 10px closer. A last child that is a list item, toggle or page link adds nothing.
    - Under a paragraph or toggle heading a first child never closes up, even a list item.
    - A list item pairs with its tree neighbour: the sibling above it, or its parent if it is the first child. Not with the last line of that sibling's children.
-6. **Side to side.** List text starts 30px in, and each nested level adds 32. Toggle children start 2px past the title text. The quote bar sits on the text edge, with the text 22px past it. A picture is 704px wide.
+6. **Side to side.** List text starts 30px in, and each nested level adds 32. Toggle children start 2px past the title text. The quote bar sits on the text edge, with the text 22px past it. A picture is 704px wide. A paragraph's child starts 30px in per level (USER, 2026-12-14), set by `--blok-block-indent-step`.
 7. **Captions.** An empty caption takes no room until the caption button opens it. Caption text sits 7.5px under the picture.
 
 - The numbers live in the `--blok-gap-*` tokens at the top of `src/styles/block-gaps.css`. The space sits in the block holder's padding. Never write a gap by hand in a tool.

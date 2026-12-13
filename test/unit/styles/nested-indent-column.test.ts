@@ -34,7 +34,7 @@ describe('nested indent in a centred or right-aligned column', () => {
     const bodies = rulesFor('[data-blok-content-align="center"]').join('\n');
 
     expect(bodies).toMatch(
-      /--_blok-indent:\s*calc\(var\(--_blok-block-depth,\s*0\)\s*\*\s*var\(--blok-block-indent-step,\s*24px\)\s*\+\s*var\(--_blok-slot-depth,\s*0\)\s*\*\s*var\(--_blok-slot-indent-step,\s*0px\)\)/
+      /--_blok-indent:\s*calc\(var\(--_blok-block-depth,\s*0\)\s*\*\s*var\(--blok-block-indent-step,\s*30px\)\s*\+\s*var\(--_blok-slot-depth,\s*0\)\s*\*\s*var\(--_blok-slot-indent-step,\s*0px\)\)/
     );
   });
 

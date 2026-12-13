@@ -33,6 +33,21 @@ describe('Spacing page', () => {
     expect(parentTypes).toEqual(expect.arrayContaining(['paragraph', 'list']));
   });
 
+  it('shows a paragraph nested two levels deep side to side, with its 30px step', () => {
+    const side = SPECIMENS.find((specimen) => specimen.rulers === true);
+    const blocks = side?.blocks ?? [];
+    const byId = new Map(blocks.map((block) => [block.id, block]));
+    const depthUnderParagraphs = (id: string | undefined): number => {
+      const parent = id === undefined ? undefined : byId.get(byId.get(id)?.parent ?? '');
+
+      return parent?.type === 'paragraph' ? 1 + depthUnderParagraphs(parent.id) : 0;
+    };
+    const deepest = Math.max(0, ...blocks.filter((block) => block.type === 'paragraph').map((block) => depthUnderParagraphs(block.id)));
+
+    expect(deepest).toBe(2);
+    expect(side?.text).toContain('A paragraph\'s child starts 30 in per level.');
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

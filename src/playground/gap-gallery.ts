@@ -284,10 +284,12 @@ export const SPECIMENS: Specimen[] = [
   },
   {
     title: 'Side to side',
-    text: 'Measured from the paragraph\'s text edge. List text starts 30 in and each level adds 32. Toggle children start 2 past the title text. The quote bar sits on the text edge, its text 22 past the bar.',
+    text: 'Measured from the paragraph\'s text edge. A paragraph\'s child starts 30 in per level. List text starts 30 in and each level adds 32. Toggle children start 2 past the title text. The quote bar sits on the text edge, its text 22 past the bar.',
     rulers: true,
     blocks: [
-      p('e1', 'The text edge.'),
+      { ...p('e1', 'The text edge.'), content: ['e1a'] },
+      { ...p('e1a', 'A child paragraph', 'e1'), content: ['e1a1'] },
+      p('e1a1', 'Its own child', 'e1a'),
       li('e2', 'unordered', 'A bullet'),
       { id: 'e3', type: 'list', data: { text: 'One level in', style: 'unordered', depth: 1 } },
       { id: 'e4', type: 'list', data: { text: 'Two levels in', style: 'unordered', depth: 2 } },

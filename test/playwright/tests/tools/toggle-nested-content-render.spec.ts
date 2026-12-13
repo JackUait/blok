@@ -113,7 +113,7 @@ test.describe('Toggle: content nested under a toggle child renders inside the to
     const parentBox = await editableOf(page, 'c1').boundingBox();
     const childBox = await editableOf(page, 'c2').boundingBox();
 
-    expect((childBox?.x ?? 0) - (parentBox?.x ?? 0)).toBeCloseTo(24, 0);
+    expect((childBox?.x ?? 0) - (parentBox?.x ?? 0)).toBeCloseTo(30, 0);
   });
 
   test('a collapsed toggle loaded with toggle > paragraph > paragraph hides the grandchild until expanded', async ({ page }) => {

@@ -1306,7 +1306,7 @@ export interface BlokMountOptions {
      *   layout and by a resizer drag (default `0`: a column can be dragged all
      *   the way to collapse).
      * - `--blok-block-indent-step` — the indent a nested block gets per level
-     *   of nesting (default `24px`; `0px` switches nesting indentation off).
+     *   of nesting (default `30px`; `0px` switches nesting indentation off).
      *   Blok zeroes it inside every `[data-blok-nested-blocks]` child slot, so
      *   a container tool's own children are never indented on top of the
      *   layout it already gives them; declare it on your slot to opt back in.

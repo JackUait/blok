@@ -327,3 +327,37 @@ test('Tab and Shift+Tab move the gaps with the block', async ({ page }) => {
   await expect.poll(async () => (await measureNeighbours(page))['t1>t2']).toBeCloseTo(TOP['P>P'], 1);
   expect((await measureNeighbours(page))['t2>t3']).toBeCloseTo(TOP['P>P'], 1);
 });
+
+/** Left edge of a block's text line, in CSS px. */
+const textLeft = async (page: Page, id: string): Promise<number> => page.evaluate((blockId) => {
+  const editable = document.querySelector(`[data-blok-id="${blockId}"] [contenteditable]`);
+
+  if (editable === null) {
+    throw new Error(`no editable in ${blockId}`);
+  }
+  const range = document.createRange();
+
+  range.selectNodeContents(editable);
+
+  return range.getClientRects()[0]?.left ?? editable.getBoundingClientRect().left;
+}, id);
+
+test('a paragraph\'s child text starts 30px right of its parent per level, like Notion', async ({ page }) => {
+  await openPage(page, [
+    n('w1', 'P', [n('w2', 'P', [n('w3', 'P')])]),
+    n('x0', 'TG', [n('x1', 'P', [n('x2', 'P', [n('x3', 'P')])])]),
+    n('y1', 'P'), n('y2', 'P'),
+  ]);
+  const left = async (id: string): Promise<number> => textLeft(page, id);
+
+  expect(await left('w2') - await left('w1')).toBeCloseTo(30, 1);
+  expect(await left('w3') - await left('w1')).toBeCloseTo(60, 1);
+  // Inside a toggle the slot positions the first level; nesting below it takes the same step.
+  expect(await left('x2') - await left('x1')).toBeCloseTo(30, 1);
+  expect(await left('x3') - await left('x1')).toBeCloseTo(60, 1);
+
+  await page.locator('[data-blok-id="y2"] [contenteditable="true"]').click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Tab');
+  await expect.poll(async () => await left('y2') - await left('y1')).toBeCloseTo(30, 1);
+});

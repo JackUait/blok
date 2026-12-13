@@ -203,7 +203,7 @@ describe('Host customization tokens (public --blok-* contract)', () => {
 
       expect(body).not.toBeNull();
       expect(body).toMatch(
-        /margin-inline-start:\s*calc\(var\(--_blok-block-depth,\s*0\)\s*\*\s*var\(--blok-block-indent-step,\s*24px\)/
+        /margin-inline-start:\s*calc\(var\(--_blok-block-depth,\s*0\)\s*\*\s*var\(--blok-block-indent-step,\s*30px\)/
       );
     });
 
@@ -218,7 +218,7 @@ describe('Host customization tokens (public --blok-* contract)', () => {
         /\+\s*var\(--_blok-slot-depth,\s*0\)\s*\*\s*var\(--_blok-slot-indent-step,\s*0px\)\)/
       );
       expect(findRuleBody(css, ':where([data-blok-interface=blok])')).toMatch(
-        /--_blok-slot-indent-step:\s*var\(--blok-block-indent-step,\s*24px\)/
+        /--_blok-slot-indent-step:\s*var\(--blok-block-indent-step,\s*30px\)/
       );
     });
 

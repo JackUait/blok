@@ -1341,6 +1341,7 @@
 [data-blok-database-board] {
   /* board.png: Notion's columns start 8px under the 40px title row. */
   padding-top: var(--blok-space-2);
+  padding-bottom: var(--blok-gap-database-board-below);
   margin-inline: calc(-1 * var(--_blok-database-bleed-start, 0px)) calc(-1 * var(--_blok-database-bleed-end, 0px));
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--_blok-database-bleed-start, 0px));
   padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--_blok-database-bleed-end, 0px));
@@ -4721,6 +4722,8 @@ button[data-blok-database-board-lane-count]:hover {
   display: flex;
   flex-direction: column;
   padding-block-start: var(--blok-space-1);
+  /* The last row's line ends 4.5px above the row's bottom. */
+  padding-block-end: calc(var(--blok-gap-database-list-below) - 4.5px);
   padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
   padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
 }
@@ -5323,6 +5326,12 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-list-rows] {
   display: flex;
   flex-direction: column;
+}
+
+/* With no rows, the New page row sits lower. Notion was measured empty only, so rows keep their place.
+   Today the row's line is 15.094px under the title text: 6.594 of title row, the list's 4, the row's 4.5. */
+[data-blok-database-list] > [data-blok-database-list-rows]:empty {
+  padding-top: calc(var(--blok-gap-database-list-top) - 15.094px);
 }
 
 

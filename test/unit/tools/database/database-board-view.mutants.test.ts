@@ -173,7 +173,7 @@ describe('DatabaseBoardView — mutation coverage', () => {
         overflowX: 'auto',
         alignItems: 'flex-start',
         gap: '12px',
-        paddingBottom: '24px',
+        paddingBottom: '',
         flex: '1 1 0%',
         minWidth: '0px',
       });

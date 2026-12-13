@@ -1100,15 +1100,6 @@ describe('DatabaseBoardView', () => {
       expect(boardArea.style.gap).toBeTruthy();
     });
 
-    it('board area has padding', () => {
-      const view = new DatabaseBoardView({ readOnly: false, i18n, options: [], getRows: () => [], titlePropertyId: 'title' });
-      const board = view.createView();
-
-      const boardArea = board.querySelector('[data-blok-database-board]') as HTMLElement;
-
-      expect(boardArea.style.paddingBottom).toBeTruthy();
-    });
-
     it('board area has data-blok-database-board attribute for CSS alignment', () => {
       const view = new DatabaseBoardView({ readOnly: false, i18n, options: [], getRows: () => [], titlePropertyId: 'title' });
       const board = view.createView();
@@ -1218,14 +1209,14 @@ describe('DatabaseBoardView', () => {
       expect(header.style.gap).toBe('3px');
     });
 
-    it('board area has vertical padding set inline', () => {
+    it('leaves the board area\'s vertical padding to the stylesheet\'s gap tokens', () => {
       const view = new DatabaseBoardView({ readOnly: false, i18n, options: [], getRows: () => [], titlePropertyId: 'title' });
       const board = view.createView();
 
       const boardArea = board.querySelector('[data-blok-database-board]') as HTMLElement;
 
       expect(boardArea.style.paddingTop).toBe('');
-      expect(boardArea.style.paddingBottom).toBe('24px');
+      expect(boardArea.style.paddingBottom).toBe('');
     });
 
     it('board area has updated gap of 12px', () => {

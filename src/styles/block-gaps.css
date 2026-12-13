@@ -49,10 +49,16 @@
   --blok-gap-file-below: 9px;
   /* a file's caption line to the next block's own space */
   --blok-gap-file-caption-below: 6.45px;
-  /* blocks Notion has no match for, or that were not measured: database, tabs,
-     the unknown-block card. Framed cards, like a callout. */
+  /* blocks Notion has no match for: tabs, the unknown-block card. Framed cards, like a callout. */
   --blok-gap-card-above: 8px;
   --blok-gap-card-below: 8px;
+  /* A database: above runs to its title's 28px text box. Below depends on the view
+     (database.css); a table or timeline keeps its own room. */
+  --blok-gap-database-above: 5.9px;
+  /* An empty list view: title text to the New page row's line. */
+  --blok-gap-database-list-top: 19.84px;
+  --blok-gap-database-list-below: 13.74px;
+  --blok-gap-database-board-below: 16px;
   --blok-gap-bookmark-above: 8px;
   --blok-gap-bookmark-below: 8px;
   --blok-gap-contents-above: 14.5px;
@@ -192,10 +198,10 @@
   --_blok-gap-bottom: var(--blok-gap-card-below);
 }
 
-/* The title's line sits 3.8px into its 40px row. Below, the database keeps its own
-   21px: the hidden "New" row and the scroll track. Not measured in Notion. */
+/* The title's text box sits 5.406px into its 40px row. Below, each view keeps its
+   own room in database.css. */
 [data-blok-component="database"] {
-  --_blok-gap-top: calc(var(--blok-gap-card-above) - 3.806px);
+  --_blok-gap-top: calc(var(--blok-gap-database-above) - 5.406px);
 }
 
 [data-blok-component="bookmark"] {

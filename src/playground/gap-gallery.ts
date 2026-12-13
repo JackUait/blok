@@ -38,7 +38,9 @@ export const SPACE_ROWS: SpaceRow[] = [
   { label: 'Bookmark', above: '--blok-gap-bookmark-above', below: '--blok-gap-bookmark-below' },
   { label: 'Table of contents', above: '--blok-gap-contents-above', below: '--blok-gap-contents-below' },
   { label: 'Page link', above: '--blok-gap-page-link-above', below: '--blok-gap-page-link-below', note: 'Two of them sit --blok-gap-page-link-row apart' },
-  { label: 'Database, tabs, unknown block', above: '--blok-gap-card-above', below: '--blok-gap-card-below', note: 'Not in Notion: framed cards' },
+  { label: 'Database, list view', above: '--blok-gap-database-above', below: '--blok-gap-database-list-below', note: 'Above runs to the title; below from the New page row\'s line' },
+  { label: 'Database, board view', above: '--blok-gap-database-above', below: '--blok-gap-database-board-below', note: 'Below runs from the columns; a table or timeline keeps its own room' },
+  { label: 'Tabs, unknown block', above: '--blok-gap-card-above', below: '--blok-gap-card-below', note: 'Not in Notion: framed cards' },
   { label: 'Nesting', above: '--blok-gap-nested', below: '--blok-gap-nested', note: 'A first child sits this much closer; each level a last child closes adds it after' },
 ];
 

@@ -6332,6 +6332,7 @@ span[data-blok-slash-search] {
 
 [data-blok-database-board] {
   padding-top: var(--blok-space-2);
+  padding-bottom: var(--blok-gap-database-board-below);
   margin-inline: calc(-1 * var(--_blok-database-bleed-start, 0px)) calc(-1 * var(--_blok-database-bleed-end, 0px));
   padding-inline-start: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5))) + var(--_blok-database-bleed-start, 0px));
   padding-inline-end: calc(max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5))) + var(--_blok-database-bleed-end, 0px));
@@ -9112,6 +9113,7 @@ button[data-blok-database-board-lane-count]:hover {
   display: flex;
   flex-direction: column;
   padding-block-start: var(--blok-space-1);
+  padding-block-end: calc(var(--blok-gap-database-list-below) - 4.5px);
   padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
   padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
 }
@@ -9619,6 +9621,10 @@ button[data-blok-database-board-lane-count]:hover {
 [data-blok-database-list-rows] {
   display: flex;
   flex-direction: column;
+}
+
+[data-blok-database-list] > [data-blok-database-list-rows]:empty {
+  padding-top: calc(var(--blok-gap-database-list-top) - 15.094px);
 }
 
 [data-blok-database-drawer-add-prop] {
@@ -35557,6 +35563,10 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-gap-file-caption-below: 6.45px;
   --blok-gap-card-above: 8px;
   --blok-gap-card-below: 8px;
+  --blok-gap-database-above: 5.9px;
+  --blok-gap-database-list-top: 19.84px;
+  --blok-gap-database-list-below: 13.74px;
+  --blok-gap-database-board-below: 16px;
   --blok-gap-bookmark-above: 8px;
   --blok-gap-bookmark-below: 8px;
   --blok-gap-contents-above: 14.5px;
@@ -35671,7 +35681,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-component="database"] {
-  --_blok-gap-top: calc(var(--blok-gap-card-above) - 3.806px);
+  --_blok-gap-top: calc(var(--blok-gap-database-above) - 5.406px);
 }
 
 [data-blok-component="bookmark"] {

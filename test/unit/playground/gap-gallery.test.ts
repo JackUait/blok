@@ -56,6 +56,12 @@ describe('Spacing page', () => {
     expect(captioned).toEqual(expect.arrayContaining(['video', 'audio', 'embed', 'file']));
   });
 
+  it('lists the database spaces for its list and board views', () => {
+    const database = SPACE_ROWS.filter((row) => row.above === '--blok-gap-database-above').map((row) => row.below);
+
+    expect(database).toEqual(expect.arrayContaining(['--blok-gap-database-list-below', '--blok-gap-database-board-below']));
+  });
+
   it('lists the file caption space', () => {
     expect(SPACE_ROWS.some((row) => row.below === '--blok-gap-file-caption-below')).toBe(true);
   });

@@ -2196,6 +2196,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const DROP_LINE_STEP_BYTES = 104;
     // block-gaps.css: a quote's first child sits right under the quote's line (2026-12-14, measured growth).
     const QUOTE_KIDS_EDGE_BYTES = 408;
+    // block-gaps.css + database.css: database spaces as Notion, by view (2026-12-14, measured growth).
+    const DATABASE_GAPS_BYTES = 832;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2911,7 +2913,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + BLOCK_FILL_TIGHT_BYTES
       + INDENT_STEP_DEFAULT_BYTES
       + DROP_LINE_STEP_BYTES
-      + QUOTE_KIDS_EDGE_BYTES;
+      + QUOTE_KIDS_EDGE_BYTES
+      + DATABASE_GAPS_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

@@ -32,7 +32,10 @@ export const BLOCK_SPACES: Record<string, BlockSpaces> = {
   audio: { above: 8, below: 8, source: 'measured' },
   file: { above: 9, below: 9, source: 'measured' },
   embed: { above: 8, below: 8, source: 'assumed', reason: 'Notion never loaded the sample embed. Media blocks keep 8.' },
-  database: { above: 8, below: 21, source: 'assumed', reason: 'Not measured in Notion. 8 above, like a framed card; below it keeps its own room for the hidden New row and the scroll track.' },
+  // Notion (2026-12-14): 5.9 above the title's 28px text box (--blok-gap-database-above). This fixture reads
+  // the title's 31.2px line box, 1.6 higher. Below is the table view's own room; Notion's empty table
+  // matched it, this two-row one was not measured. database-gap.spec.ts checks every view.
+  database: { above: 4.3, below: 21, source: 'measured' },
   tabs: { above: 8, below: 8, source: 'assumed', reason: 'Notion has no tabs block. A framed card, like a callout.' },
   stub: { above: 8, below: 8, source: 'assumed', reason: 'The placeholder for an unknown block is a framed card, like a callout.' },
   spacer: { above: 0, below: 0, source: 'assumed', reason: 'A spacer is empty room: its own height is the space between its neighbours.' },

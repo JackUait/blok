@@ -182,7 +182,6 @@ export class DatabaseBoardView implements DatabaseViewRenderer {
     boardArea.style.overflowX = 'auto';
     boardArea.style.alignItems = 'flex-start';
     boardArea.style.gap = '12px';
-    boardArea.style.paddingBottom = '24px';
     boardArea.style.flex = '1';
     boardArea.style.minWidth = '0';
 

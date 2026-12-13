@@ -3,7 +3,6 @@ import { render, screen, waitFor, within, fireEvent } from '@testing-library/rea
 import { renderToString } from 'react-dom/server';
 import { BlocksCard } from './BlocksCard';
 import { I18nProvider } from '../../../../contexts/I18nContext';
-import { defaultBlockTools } from '../../../../../../src/tools/index';
 
 interface MockConfig {
   holder: HTMLElement;
@@ -46,13 +45,14 @@ vi.mock('/dist/tools.mjs', () => {
 
   const names = [
     'Paragraph', 'Header', 'List', 'Table', 'Toggle', 'Callout', 'Database', 'DatabaseRow', 'DatabaseComment', 'Divider', 'Spacer',
-    'TableOfContents', 'Quote', 'Code', 'Image', 'ColumnList', 'Column', 'TabsTool', 'TabTool', 'Embed', 'Bookmark', 'File', 'Audio', 'Video',
+    'TableOfContents', 'Quote', 'Code', 'Image', 'ColumnList', 'Column', 'TabsTool', 'TabTool', 'Embed', 'Bookmark', 'Page', 'PageLink',
+    'File', 'Audio', 'Video',
   ];
 
   return Object.fromEntries(names.map((name) => [name, class {}]));
 });
 
-const COUNT = Object.keys(defaultBlockTools).length;
+const COUNT = 22;
 
 const renderCard = () =>
   render(
@@ -84,7 +84,7 @@ describe('BlocksCard', () => {
     expect(root).toHaveAttribute('data-toy', 'pink');
   });
 
-  it('shows how many blocks Blok really ships, and a chip for each', () => {
+  it('shows how many blocks there are, and a chip for each', () => {
     const { container } = renderCard();
 
     expect(container.querySelector('.nc-head b')).toHaveTextContent(String(COUNT));
@@ -158,8 +158,39 @@ describe('BlocksCard', () => {
 
     expect(config.theme).toBe('light');
     expect(config.minHeight).toBe(0);
-    expect(Object.keys(config.tools).sort()).toEqual(Object.keys(defaultBlockTools).sort());
+    // The chips' own tools, and the parts Database, Columns and Tabs are made of.
+    expect(Object.keys(config.tools).sort()).toEqual(
+      [
+        'audio', 'bookmark', 'callout', 'code', 'column', 'column_list', 'database', 'database-comment', 'database-row', 'divider', 'embed', 'file',
+        'header', 'image', 'list', 'page', 'page-link', 'paragraph', 'quote', 'spacer', 'tab', 'table', 'table_of_contents', 'tabs', 'toggle', 'video',
+      ],
+    );
     await waitFor(() => expect(within(sheet()).queryByRole('status')).toBeNull());
+  });
+
+  it('opens Page and Page link as real blocks that know their pages', async () => {
+    const { container } = renderCard();
+
+    fireEvent.click(chip('Page'));
+    expect(within(sheet()).getByText('18 of 22')).toBeInTheDocument();
+    expect(within(sheet()).getByText(/^A page inside the page\./)).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector('.bx-stage .bx-hold.rdy')).toHaveTextContent('real page'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next block' }));
+    expect(within(sheet()).getByText('19 of 22')).toBeInTheDocument();
+    expect(within(sheet()).getByText(/^A link to a page that already exists\./)).toBeInTheDocument();
+    await waitFor(() => expect(container.querySelector('.bx-stage .bx-hold.rdy')).toHaveTextContent('real page-link'));
+
+    const { tools, data } = configs()[0] as MockConfig & { data: { blocks: { type: string; data: { pageId: string } }[] } };
+
+    for (const key of ['page', 'page-link']) {
+      const tool = tools[key] as { config: { resolve: (id: string) => unknown; href?: unknown; open?: unknown } };
+
+      expect(tool.config.resolve(data.blocks[0].data.pageId), key).toEqual({ title: 'Launch plan', icon: { type: 'emoji', value: '🚀' } });
+      // The site has no such pages: with no href and no open, a press goes nowhere.
+      expect(tool.config.href, key).toBeUndefined();
+      expect(tool.config.open, key).toBeUndefined();
+    }
   });
 
   it('builds the block for the dark theme when the site is dark', async () => {

@@ -1,3 +1,4 @@
+import { BUILT_IN_BLOCKS, CHILD_TOOLS } from './blocks-data';
 import type { SampleBlock } from './samples';
 
 export type PoolTheme = 'light' | 'dark';
@@ -36,33 +37,8 @@ export interface EditorPool {
   destroy: () => void;
 }
 
-/** The tool exports the card registers, by tool key. A stale build misses some. */
-const TOOL_EXPORTS: Record<string, string> = {
-  paragraph: 'Paragraph',
-  header: 'Header',
-  list: 'List',
-  table: 'Table',
-  toggle: 'Toggle',
-  callout: 'Callout',
-  database: 'Database',
-  'database-row': 'DatabaseRow',
-  'database-comment': 'DatabaseComment',
-  divider: 'Divider',
-  spacer: 'Spacer',
-  table_of_contents: 'TableOfContents',
-  quote: 'Quote',
-  code: 'Code',
-  image: 'Image',
-  column_list: 'ColumnList',
-  column: 'Column',
-  tabs: 'TabsTool',
-  tab: 'TabTool',
-  embed: 'Embed',
-  bookmark: 'Bookmark',
-  file: 'File',
-  audio: 'Audio',
-  video: 'Video',
-};
+/** Every tool the card registers. A stale build misses some. */
+const REGISTERED = [...BUILT_IN_BLOCKS, ...CHILD_TOOLS];
 
 const kit: { promise: Promise<EditorKit> | null } = { promise: null };
 
@@ -75,7 +51,7 @@ const loadKit = (): Promise<EditorKit> => {
     import('/dist/tools.mjs') as Promise<Record<string, unknown>>,
     import('./samples'),
   ]).then(([core, toolModule, sampleModule]) => {
-    const missing = Object.values(TOOL_EXPORTS).filter((name) => toolModule[name] === undefined);
+    const missing = REGISTERED.map((ref) => ref.exportName).filter((name) => toolModule[name] === undefined);
 
     if (typeof core.Blok !== 'function' || missing.length > 0) {
       throw new Error(`The editor bundle is missing: ${['Blok', ...missing].join(', ')}`);
@@ -83,11 +59,17 @@ const loadKit = (): Promise<EditorKit> => {
 
     const tools: Record<string, unknown> = {};
 
-    Object.entries(TOOL_EXPORTS).forEach(([key, name]) => {
-      tools[key] = toolModule[name];
+    REGISTERED.forEach(({ tool, exportName }) => {
+      tools[tool] = toolModule[exportName];
     });
     tools.paragraph = { class: toolModule.Paragraph, inlineToolbar: true };
     tools.database = { class: toolModule.Database, config: { people: { list: async () => sampleModule.SAMPLE_PEOPLE } } };
+
+    // No `href` and no `open`: the site has no such pages, so a press must go nowhere.
+    const page = { resolve: (id: string) => sampleModule.SAMPLE_PAGES[id] };
+
+    tools.page = { class: toolModule.Page, config: page };
+    tools['page-link'] = { class: toolModule.PageLink, config: page };
 
     return { Blok: core.Blok as EditorKit['Blok'], tools, samples: sampleModule.SAMPLES };
   });

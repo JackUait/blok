@@ -1,16 +1,36 @@
 import { describe, it, expect } from 'vitest';
-import { BUILT_IN_BLOCKS } from './blocks-data';
+import { BUILT_IN_BLOCKS, CHILD_TOOLS } from './blocks-data';
 import { BLOCK_ICONS } from './block-icons';
 import { SAMPLES } from './samples';
 import en from '../../../../../i18n/en.json';
-import { defaultBlockTools } from '../../../../../../../src/tools/index';
+import * as bundle from '../../../../../../../src/tools/index';
 import * as icons from '../../../../../../../src/components/icons/index';
 
 const oneLine = (svg: string): string => svg.replace(/\s+/g, ' ').trim();
 
 describe('the built-in blocks the card lists', () => {
-  it('are exactly the blocks Blok ships by default', () => {
-    expect(BUILT_IN_BLOCKS.map((block) => block.tool).sort()).toEqual(Object.keys(defaultBlockTools).sort());
+  it('are the blocks a writer can add, in the design’s order', () => {
+    const strings: Record<string, { name: string }> = en.home.blocksCard.blocks;
+
+    expect(BUILT_IN_BLOCKS.map((block) => strings[block.tool]?.name)).toEqual([
+      'Paragraph', 'Header', 'List', 'Table', 'Toggle', 'Callout', 'Database', 'Divider', 'Spacer', 'Table of contents', 'Quote',
+      'Code', 'Image', 'Columns', 'Tabs', 'Embed', 'Bookmark', 'Page', 'Page link', 'File', 'Audio', 'Video',
+    ]);
+  });
+
+  it('are all tools the bundle exports, and so are the parts they are made of', () => {
+    const exported: Record<string, unknown> = bundle;
+
+    for (const { tool, exportName } of [...BUILT_IN_BLOCKS, ...CHILD_TOOLS]) {
+      expect(typeof exported[exportName], `${tool}: ${exportName}`).toBe('function');
+    }
+  });
+
+  it('does not list a part of another block as a block', () => {
+    const listed = BUILT_IN_BLOCKS.map((block) => block.tool);
+
+    expect(CHILD_TOOLS.map((part) => part.tool).sort()).toEqual(['column', 'database-comment', 'database-row', 'tab']);
+    for (const { tool } of CHILD_TOOLS) expect(listed).not.toContain(tool);
   });
 
   it('lists no block twice', () => {

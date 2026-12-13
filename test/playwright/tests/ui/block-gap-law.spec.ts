@@ -537,3 +537,41 @@ test('an inline equation never makes its line taller', async ({ page }) => {
   expect({ math: box.math.height - box.plain.height, small: box.small.height - box.plain.height }).toEqual({ math: 0, small: 0 });
   expect({ math: step('math', 'after2') - step('plain', 'after1'), small: step('small', 'after3') - step('plain', 'after1') }).toEqual({ math: 0, small: 0 });
 });
+
+test('a numbered item starts its text 30px in, whatever its number', async ({ page }) => {
+  const starts = [1, 9, 10, 99, 100];
+
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  // A paragraph between items keeps each one first in its group, so it shows its own start.
+  await mount(page, starts.flatMap((start) => [
+    { id: `p${start}`, type: 'paragraph', data: { text: 'Edge' } },
+    { id: `n${start}`, type: 'list', data: { text: `Item ${start}`, style: 'ordered', start } },
+  ]));
+  const insets = await page.evaluate((ids) => {
+    // Where the first letter is drawn, not the box: a box may carry its own padding.
+    const textLeft = (el: Element | null | undefined): number => {
+      const node = el?.firstChild;
+      const range = document.createRange();
+
+      if (node === null || node === undefined) {
+        return NaN;
+      }
+      range.setStart(node, 0);
+      range.setEnd(node, 1);
+
+      return range.getBoundingClientRect().left;
+    };
+    const edge = textLeft(document.querySelector('[data-blok-id="p1"] [contenteditable="true"]'));
+
+    return ids.map((id) => {
+      const holder = document.querySelector(`[data-blok-id="${id}"]`);
+      const marker = holder?.querySelector('[data-list-marker]')?.textContent;
+      const text = textLeft(holder?.querySelector('[contenteditable="true"]'));
+
+      return `${marker} ${Math.round((text - edge) * 100) / 100}`;
+    });
+  }, starts.map((start) => `n${start}`));
+
+  expect(insets).toEqual(['1. 30', '9. 30', '10. 30', '99. 30', '100. 30']);
+});

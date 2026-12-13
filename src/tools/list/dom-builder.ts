@@ -461,12 +461,14 @@ export const createMarker = (style: ListItemStyle, depth: number): HTMLElement =
   if (style === 'ordered') {
     // Placeholder marker - will be updated by OrderedMarkerManager
     marker.textContent = '1.';
-    marker.className = twMerge(marker.className, 'text-end');
+    // flex-end, not text-end: an overflowing flex item hangs out to the start side,
+    // while overflowing text would push into the item's text.
+    marker.className = twMerge(marker.className, 'flex justify-end whitespace-nowrap');
     // The number inherits the item's font size, so its gutter is expressed in
     // the same em: 0.6875em is the historical 11px at a 16px item.
     marker.style.paddingInlineEnd = '0.6875em';
-    // 1.875em = 30px at a 16px item: the text starts there, as in Notion. A long number grows past it.
-    marker.style.minWidth = '1.875em';
+    // 1.875em = 30px at a 16px item: the text starts there for every number, as in Notion.
+    marker.style.width = '1.875em';
     marker.style.boxSizing = 'border-box';
   } else {
     const bulletChar = getBulletCharacter(depth);

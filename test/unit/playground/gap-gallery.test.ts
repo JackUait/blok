@@ -77,6 +77,15 @@ describe('Spacing page', () => {
     expect(spaces?.text).toContain('inline equation');
   });
 
+  it('rules a numbered item past 9 beside a single-digit one', () => {
+    const side = SPECIMENS.find((specimen) => specimen.title === 'Side to side');
+    const starts = side?.blocks.filter((block) => block.type === 'list' && block.data.style === 'ordered').map((block) => Number(block.data.start ?? 1));
+
+    expect(side?.rulers).toBe(true);
+    expect(starts).toEqual(expect.arrayContaining([1, 10]));
+    expect(side?.text).toContain('whatever its number');
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

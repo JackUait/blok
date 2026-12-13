@@ -306,7 +306,7 @@ describe('dom-builder', () => {
       expect(marker).toHaveTextContent('1.');
       expect(marker).toHaveAttribute('aria-hidden', 'true');
       expect(marker.style.paddingInlineEnd).toBe('0.6875em');
-      expect(marker.style.minWidth).toBe('1.875em');
+      expect(marker.style.width).toBe('1.875em');
     });
 
     it('uses different bullets at different depths', () => {
@@ -356,10 +356,12 @@ describe('dom-builder', () => {
       // 0.6875em is the historical 11px gutter, expressed against the item's
       // font size so it stays 11px at the default and grows with the text.
       expect(marker.style.paddingInlineEnd).toBe('0.6875em');
-      // 1.875em = 30px at a 16px item, where Notion starts the text. border-box
-      // keeps the gutter inside that width; a long number still grows past it.
-      expect(marker.style.minWidth).toBe('1.875em');
+      // 1.875em = 30px at a 16px item, where Notion starts the text, for every number:
+      // the width is fixed, and a long number hangs out to the left.
+      expect(marker.style.width).toBe('1.875em');
+      expect(marker.style.minWidth).toBe('');
       expect(marker.style.boxSizing).toBe('border-box');
+      expect(marker).toHaveClass('justify-end');
     });
 
     it('applies unordered list marker styles', () => {

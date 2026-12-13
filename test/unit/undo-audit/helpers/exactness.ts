@@ -295,15 +295,51 @@ export interface ExactOptions {
    * view state out of undo (undo-exact-kit/notion-run/results.md case 9).
    */
   dataOnly?: boolean;
+  /**
+   * Toggles the gesture opened. Undo never closes a toggle, as in Notion, so the
+   * undo checks skip `hidden` below them and require their children shown.
+   */
+  keepsOpen?: string[];
 }
 
-const expectSame = (actual: Snapshot, expected: Snapshot, when: string, options: ExactOptions = {}): void => {
+interface DomEntry { id: string | null; parent: string | null; hidden: boolean }
+
+/** Holders below one of `toggles`, by the parent chain in the snapshot. */
+const belowToggles = (dom: unknown[], toggles: readonly string[]): Set<string | null> => {
+  const entries = dom as DomEntry[];
+  const parentOf = new Map(entries.map(entry => [entry.id, entry.parent]));
+  const below = (id: string | null): boolean => {
+    for (let parent = parentOf.get(id) ?? null; parent !== null; parent = parentOf.get(parent) ?? null) {
+      if (toggles.includes(parent)) {
+        return true;
+      }
+    }
+
+    return false;
+  };
+
+  return new Set(entries.filter(entry => below(entry.id)).map(entry => entry.id));
+};
+
+const expectSame = (actual: Snapshot, expected: Snapshot, when: string, options: ExactOptions = {}, undo = false): void => {
   const view = options.modelView ?? ((model: Snapshot['model']): unknown => model);
+  const toggles = undo ? options.keepsOpen ?? [] : [];
+  const domView = (dom: unknown[]): unknown[] => {
+    const skip = belowToggles(dom, toggles);
+
+    return (dom as DomEntry[]).map(entry => (skip.has(entry.id) ? { ...entry, hidden: 'not compared' } : entry));
+  };
 
   expect(actual.saved, `${when}: saved`).toEqual(expected.saved);
   expect(view(actual.model), `${when}: model`).toEqual(view(expected.model));
-  if (options.dataOnly !== true) {
-    expect(actual.dom, `${when}: dom`).toEqual(expected.dom);
+  if (options.dataOnly === true) {
+    return;
+  }
+  expect(domView(actual.dom), `${when}: dom`).toEqual(domView(expected.dom));
+  for (const entry of actual.dom as DomEntry[]) {
+    if (entry.parent !== null && toggles.includes(entry.parent)) {
+      expect(entry.hidden, `${when}: ${entry.id} hidden, but undo leaves toggle ${entry.parent} open`).toBe(false);
+    }
   }
 };
 
@@ -341,7 +377,7 @@ export const expectExactUndo = async (
 
   await press(() => editor.history.undo(), before, 'undo');
   await options.afterUndo?.();
-  expectSame(await snapshot(editor, root), before, 'undo', options);
+  expectSame(await snapshot(editor, root), before, 'undo', options, true);
   if (options.freshLoad ?? true) {
     expect(editor.history.canUndo(), 'undo: a phantom step remains below the action').toBe(false);
   }
@@ -350,7 +386,7 @@ export const expectExactUndo = async (
   expectSame(await snapshot(editor, root), after, 'redo', options);
 
   await press(() => editor.history.undo(), before, 'undo after redo');
-  expectSame(await snapshot(editor, root), before, 'undo after redo', options);
+  expectSame(await snapshot(editor, root), before, 'undo after redo', options, true);
 
   return { before, after };
 };

@@ -8,13 +8,6 @@ import { expectExactUndoE2E, pause, snapshotExact, UNDO, type ExactSnapshot } fr
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "MEDIA-54 paste a YouTube link into an empty paragraph, pick Embed [top]",
-  "MEDIA-54 paste link into an empty paragraph, pick Bookmark: one undo brings the link back [column]",
-  "MEDIA-54 paste link into an empty paragraph, pick Bookmark: one undo brings the link back [toggle]",
-  "MEDIA-54 paste link into an empty paragraph, pick Bookmark: one undo brings the link back [top]",
-  "MEDIA-54 paste link into an empty paragraph, pick Bookmark: undo from before the paste [column]",
-  "MEDIA-54 paste link into an empty paragraph, pick Bookmark: undo from before the paste [toggle]",
-  "MEDIA-54 paste link into an empty paragraph, pick Bookmark: undo from before the paste [top]",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

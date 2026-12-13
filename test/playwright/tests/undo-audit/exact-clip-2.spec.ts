@@ -6,13 +6,6 @@ import { expectExactUndoE2E, pause } from '../helpers/undo-exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "CLIP-42 link menu Bookmark pick after pasting into an empty paragraph (callout)",
-  "CLIP-42 link menu Bookmark pick after pasting into an empty paragraph (column)",
-  "CLIP-42 link menu Bookmark pick after pasting into an empty paragraph (toggle)",
-  "CLIP-42 link menu Bookmark pick after pasting into an empty paragraph (top)",
-  "CLIP-44 link menu Embed refused by the host check after 1s falls back to Bookmark (top)",
-  "CLIP-45 link menu Embed on an image URL inserts an image block (callout)",
-  "CLIP-45 link menu Embed on an image URL inserts an image block (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

@@ -7,8 +7,6 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact, UNDO } from '../h
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "MEDIA-59 paste a YouTube URL, pick Embed (top)",
-  "MEDIA-59 the Embed pick alone is one step (top)",
 ]);
 /**
  * Area MEDIA, part 3 (e2e half): gestures jsdom cannot drive. Embed paste,

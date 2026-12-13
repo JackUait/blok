@@ -10,6 +10,7 @@ import { isOwnHostLink, type PasteMenuActionType, type PasteMenuMedia } from '..
 import { genericEmbedPolicy } from '../../../../tools/link/generic-embed-policy';
 import { PAGE_REFERENCE_ATTR, PAGE_REFERENCE_FALLBACK } from '../../../../shared/page-reference';
 import type { BlokModules } from '../../../../types-internal/blok-modules';
+import type { PasteOptions } from '../../blockManager/block-insertion';
 import { pastedPageId } from '../pasted-page-id';
 import { applyResolvedLinkAttributes, resolveLinkAttributes } from '../../../utils/resolve-link-attributes';
 import { ownClone } from '../../../utils/own-element';
@@ -132,10 +133,10 @@ export class PatternHandler extends BasePasteHandler implements PasteHandler {
    * Insert pattern block.
    * Public method for other handlers to call.
    */
-  async insertPatternBlock(match: PatternMatch, canReplace: boolean): Promise<void> {
+  async insertPatternBlock(match: PatternMatch, canReplace: boolean, options?: PasteOptions): Promise<void> {
     const { BlockManager, Caret } = this.Blok;
 
-    const insertedBlock = await BlockManager.paste(match.tool, match.event, canReplace);
+    const insertedBlock = await BlockManager.paste(match.tool, match.event, canReplace, undefined, options);
 
     Caret.setToBlock(insertedBlock, Caret.positions.END);
   }
@@ -451,7 +452,8 @@ export class PatternHandler extends BasePasteHandler implements PasteHandler {
   private async insertForcedPatternBlock({ tool, key }: { tool: string; key: string }, url: string, canReplace: boolean): Promise<void> {
     const event = this.composePasteEvent('pattern', { key, data: url });
 
-    await this.insertPatternBlock({ key, data: url, tool, event }, canReplace);
+    // The pick is its own undo step, apart from the paste that made the link.
+    await this.insertPatternBlock({ key, data: url, tool, event }, canReplace, { ownStep: true });
   }
 
   private insertPlainLink(url: string, targetBlock: TargetBlock): TargetBlock {

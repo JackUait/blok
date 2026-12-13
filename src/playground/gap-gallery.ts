@@ -38,6 +38,7 @@ export const SPACE_ROWS: SpaceRow[] = [
   { label: 'Table of contents', above: '--blok-gap-contents-above', below: '--blok-gap-contents-below' },
   { label: 'Page link', above: '--blok-gap-page-link-above', below: '--blok-gap-page-link-below', note: 'Two of them sit --blok-gap-page-link-row apart' },
   { label: 'Database, tabs, unknown block', above: '--blok-gap-card-above', below: '--blok-gap-card-below', note: 'Not in Notion: framed cards' },
+  { label: 'Nesting', above: '--blok-gap-nested', below: '--blok-gap-nested', note: 'A first child sits this much closer; each level a last child closes adds it after' },
 ];
 
 /** Formats a px value the way the bands show it: at most two decimals, no trailing zeros. */
@@ -67,7 +68,8 @@ const painted = (node: Element): boolean => {
   const style = getComputedStyle(node);
   const fill = style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent';
   const border = ['top', 'bottom', 'left', 'right'].some((side) => parseFloat(style.getPropertyValue(`border-${side}-width`)) > 0
-    && !/, 0\)$|transparent/.test(style.getPropertyValue(`border-${side}-color`)));
+    // Only a zero alpha is clear: rgb(0, 0, 0) is a black line, like the quote bar.
+    && !/^rgba\(.*, 0\)$|transparent/.test(style.getPropertyValue(`border-${side}-color`)));
 
   return fill || border || /^(IMG|svg|VIDEO|AUDIO|IFRAME|CANVAS|INPUT)$/.test(node.tagName);
 };
@@ -187,7 +189,7 @@ const drawRulers = (stage: HTMLElement): void => {
   stage.append(layer);
 };
 
-interface Specimen {
+export interface Specimen {
   title: string;
   text: string;
   blocks: OutputBlockData[];
@@ -201,7 +203,7 @@ const p = (id: string, text: string, parent?: string): OutputBlockData => ({ id,
 const h = (id: string, level: number, text: string): OutputBlockData => ({ id, type: 'header', data: { text, level } });
 const li = (id: string, style: string, text: string): OutputBlockData => ({ id, type: 'list', data: { text, style, checked: false } });
 
-const SPECIMENS: Specimen[] = [
+export const SPECIMENS: Specimen[] = [
   {
     title: 'Spaces add up',
     text: 'Every block keeps a space above and below what it shows. Between two blocks the two spaces add: 10.5 under a paragraph and 33.5 over a heading 1 make 44. Margins would have kept only the larger one.',
@@ -263,6 +265,21 @@ const SPECIMENS: Specimen[] = [
       p('d4a2', 'Two weeks of review.', 'd4a'),
       { id: 'd4b1', type: 'header', data: { text: 'After', level: 3 }, parent: 'd4b' },
       p('d4b2', 'Two days.', 'd4b'),
+    ],
+  },
+  {
+    title: 'Nesting',
+    text: 'Press Tab to put a block under the one above. A first child sits 6 closer to its parent. After the last child, each level it closes adds 6. Under a list item, list items keep closing up to 11.',
+    blocks: [
+      { ...p('n1', 'Agenda for Monday'), content: ['n1a', 'n1b'] },
+      p('n1a', 'Review the launch notes.', 'n1'),
+      { ...p('n1b', 'Pick the release date.', 'n1'), content: ['n1b1'] },
+      p('n1b1', 'The 14th works for every team.', 'n1b'),
+      p('n2', 'Owners:'),
+      { ...li('n3', 'unordered', 'Search'), content: ['n3a'] },
+      p('n3a', 'Ana leads, Leo reviews.', 'n3'),
+      li('n4', 'unordered', 'Sharing'),
+      p('n5', 'That is the whole list.'),
     ],
   },
   {

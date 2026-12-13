@@ -8,9 +8,9 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Blok, OutputData } from '@/types';
 
-import { buildGapDocument, CONTAINER_ID, GAP_IMAGE } from '../../fixtures/block-gaps/blocks';
+import { buildGapDocument, CONTAINER_ID, GAP_IMAGE, kindBlocks } from '../../fixtures/block-gaps/blocks';
 import type { GapContext, GapKind } from '../../fixtures/block-gaps/blocks';
-import { measureGaps, measureNeighbours } from '../../fixtures/block-gaps/measure';
+import { measureGaps, measureNeighbours, measureOwnGaps } from '../../fixtures/block-gaps/measure';
 import NOTION from '../../fixtures/block-gaps/notion-gaps.json';
 import SEQUENCE from '../../fixtures/block-gaps/sequence.json';
 import { BLOCK_SPACES } from '../../fixtures/block-gaps/spaces';
@@ -170,4 +170,160 @@ test('an image with a caption keeps Notion\'s spaces around the caption', async 
   expect(caption?.left).toBeCloseTo(2, 1);
   expect(gaps['pa>im']).toBeCloseTo(PARAGRAPH.below + BLOCK_SPACES.image.above, 1);
   expect(gaps['im>pb']).toBeCloseTo(14.044 + PARAGRAPH.above, 1);
+});
+
+/**
+ * Nesting (CLAUDE.md "Block gap rules", rule 5). Measured in Notion 2026-12-13 by nesting each kind
+ * under a paragraph, a list item, a toggle, a toggle heading, a quote and a callout, one to three levels deep.
+ */
+type NestNode = { id: string; kind: GapKind; kids?: NestNode[] };
+
+const NESTED_CLOSER = 6;
+const LIST_CLOSE_UP = 10;
+const TOP = NOTION.contexts.top as Record<string, number>;
+const LIST_PARENTS: GapKind[] = ['UL', 'OL', 'TD'];
+
+const nestBlocks = (nodes: NestNode[], parent?: string): OutputData['blocks'] => nodes.flatMap((node) => {
+  const own = kindBlocks(node.kind, node.id, parent);
+  const kids = node.kids ?? [];
+
+  if (kids.length > 0) {
+    // A toggle with children is measured open.
+    const open = node.kind === 'TG' || node.kind === 'TH' ? { isOpen: true } : {};
+
+    own[0] = { ...own[0], data: { ...own[0].data, ...open }, content: [...(own[0].content ?? []), ...kids.map((kid) => kid.id)] };
+  }
+
+  return [...own, ...nestBlocks(kids, node.id)];
+});
+
+const n = (id: string, kind: GapKind, kids?: NestNode[]): NestNode => ({ id, kind, ...(kids === undefined ? {} : { kids }) });
+
+const offBy = (gaps: Record<string, number>, expected: Record<string, number>): string[] => Object.entries(expected)
+  .filter(([pair, gap]) => gaps[pair] === undefined || Math.abs(gaps[pair] - gap) > TOLERANCE)
+  .map(([pair, gap]) => `${pair}: ${gaps[pair]} (Notion ${gap})`);
+
+const openPage = async (page: Page, nodes: NestNode[]): Promise<void> => {
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  await mount(page, nestBlocks(nodes));
+};
+
+test('a first child sits 6px closer to its parent, and each level it closes adds 6px after it', async ({ page }) => {
+  test.setTimeout(90_000);
+  // A column list never indents under a parent, so it is not drawn nested. A contents block's
+  // gaps depend on the headings it lists, so it is held to a flat one on the same page.
+  const kinds = [...new Set(SEQUENCE as GapKind[])].filter((kind) => kind !== 'COL' && kind !== 'TOC');
+
+  await openPage(page, [
+    ...kinds.flatMap((kind) => [n(`a${kind}`, 'P', [n(`k${kind}`, kind)]), n(`n${kind}`, 'P')]),
+    n('aTOC', 'P', [n('kTOC', 'TOC')]), n('nTOC', 'P'), n('fa', 'P'), n('fTOC', 'TOC'), n('fn', 'P'),
+    n('c1', 'P', [n('c2', 'P', [n('c3', 'P')])]), n('c4', 'P'),
+    n('d1', 'P', [n('d2', 'P', [n('d3', 'P', [n('d4', 'P')])])]), n('d5', 'P'),
+    n('e1', 'P', [n('e2', 'P', [n('e3', 'P')]), n('e4', 'P')]), n('e5', 'P'),
+  ]);
+  const gaps = await measureNeighbours(page);
+  const expected: Record<string, number> = {
+    ...Object.fromEntries(kinds.flatMap((kind) => [
+      [`a${kind}>k${kind}`, TOP[`P>${kind}`] - NESTED_CLOSER],
+      [`k${kind}>n${kind}`, TOP[`${kind}>P`] + NESTED_CLOSER],
+    ])),
+    'aTOC>kTOC': gaps['fa>fTOC'] - NESTED_CLOSER, 'kTOC>nTOC': gaps['fTOC>fn'] + NESTED_CLOSER,
+    'c1>c2': TOP['P>P'] - 6, 'c2>c3': TOP['P>P'] - 6, 'c3>c4': TOP['P>P'] + 12,
+    'd3>d4': TOP['P>P'] - 6, 'd4>d5': TOP['P>P'] + 18,
+    'e2>e3': TOP['P>P'] - 6, 'e3>e4': TOP['P>P'] + 6, 'e4>e5': TOP['P>P'] + 6,
+  };
+
+  expect(offBy(gaps, expected)).toEqual([]);
+});
+
+test('list items close up to their tree neighbour, not to the line just above', async ({ page }) => {
+  await openPage(page, [
+    n('f1', 'P', [n('f2', 'UL')]), n('f3', 'UL'),
+    n('g1', 'UL', [n('g2', 'P')]), n('g3', 'UL'),
+    n('h1', 'UL', [n('h2', 'UL', [n('h3', 'UL')])]), n('h4', 'UL'),
+    n('i1', 'UL', [n('i2', 'UL')]), n('i3', 'P'),
+    n('j1', 'UL', [n('j2', 'UL', [n('j3', 'P')])]), n('j4', 'P'),
+    n('k1', 'P', [n('k2', 'UL', [n('k3', 'P')])]), n('k4', 'P'),
+    n('l1', 'UL', [n('l2', 'P', [n('l3', 'P')])]), n('l4', 'P'),
+  ]);
+  const gaps = await measureNeighbours(page);
+
+  expect(offBy(gaps, {
+    'f1>f2': TOP['P>UL'] - 6, 'f2>f3': TOP['P>UL'] + 6,
+    'g1>g2': TOP['UL>P'] - 6, 'g2>g3': TOP['UL>UL'] + 6,
+    'h1>h2': TOP['UL>UL'], 'h2>h3': TOP['UL>UL'], 'h3>h4': TOP['UL>UL'],
+    'i2>i3': TOP['UL>P'],
+    'j2>j3': TOP['UL>P'] - 6, 'j3>j4': TOP['P>P'] + 6,
+    'k1>k2': TOP['P>UL'] - 6, 'k2>k3': TOP['UL>P'] - 6, 'k3>k4': TOP['P>P'] + 12,
+    'l1>l2': TOP['UL>P'] - 6, 'l2>l3': TOP['P>P'] - 6, 'l3>l4': TOP['P>P'] + 12,
+  })).toEqual([]);
+});
+
+test('under a list item a toggle or page link closes up 4px more and adds nothing after it', async ({ page }) => {
+  await openPage(page, LIST_PARENTS.flatMap((parent) => {
+    const id = parent.toLowerCase();
+
+    return [
+      n(`${id}t`, parent, [n(`${id}tg`, 'TG')]), n(`${id}tn`, 'P'),
+      n(`${id}p`, parent, [n(`${id}pg`, 'PG')]), n(`${id}pn`, 'P'),
+    ];
+  }));
+  const gaps = await measureNeighbours(page);
+
+  expect(offBy(gaps, Object.fromEntries(LIST_PARENTS.flatMap((parent) => {
+    const id = parent.toLowerCase();
+
+    return [
+      [`${id}t>${id}tg`, TOP[`${parent}>TG`]],
+      [`${id}tg>${id}tn`, TOP['TG>P']],
+      [`${id}p>${id}pg`, TOP[`${parent}>PG`] - LIST_CLOSE_UP],
+      [`${id}pg>${id}pn`, TOP['PG>P']],
+    ];
+  })))).toEqual([]);
+});
+
+test('a toggle heading keeps a toggle or page link first child at the plain nested gap', async ({ page }) => {
+  await openPage(page, [n('th1', 'TH', [n('th1c', 'TG')]), n('th2', 'TH', [n('th2c', 'PG')]), n('th3', 'TH', [n('th3c', 'P')])]);
+  const gaps = await measureOwnGaps(page, [['th1', 'th1c'], ['th2', 'th2c'], ['th3', 'th3c']]);
+  const paragraph = gaps['th3>th3c'];
+
+  // Notion: the title line to a first toggle and to a first paragraph are the same 14.195px glyph gap.
+  expect(gaps['th1>th1c']).toBeCloseTo(paragraph + TOP['P>TG'] - TOP['P>P'], 1);
+  expect(gaps['th2>th2c']).toBeCloseTo(paragraph + TOP['P>PG'] - TOP['P>P'], 1);
+});
+
+test('nesting inside a toggle, a quote and a callout adds its 6px inside the container', async ({ page }) => {
+  await openPage(page, [
+    n('o0', 'TG', [n('o1', 'P', [n('o2', 'P')])]), n('o3', 'P'),
+    n('q0', 'Q', [n('q1', 'P', [n('q2', 'P')])]), n('q3', 'P'),
+    n('r0', 'Q', [n('r1', 'P')]), n('r3', 'P'),
+    n('s0', 'C', [n('s1', 'P', [n('s2', 'P')])]), n('s3', 'P'),
+    n('u0', 'C', [n('u1', 'P')]), n('u3', 'P'),
+  ]);
+  const gaps = await measureOwnGaps(page, [['o1', 'o2'], ['o2', 'o3'], ['q1', 'q2'], ['q2', 'q3'], ['r1', 'r3'], ['s1', 's2'], ['s2', 's3'], ['u1', 'u3'], ['q0', 'q3'], ['s0', 's3']]);
+  const page2 = await measureNeighbours(page);
+
+  expect(gaps['o1>o2']).toBeCloseTo(TOP['P>P'] - 6, 1);
+  // The paragraph's level, then the toggle's own 6px.
+  expect(gaps['o2>o3']).toBeCloseTo(TOP['P>P'] + 12, 1);
+  expect(gaps['q1>q2']).toBeCloseTo(TOP['P>P'] - 6, 1);
+  expect(gaps['q2>q3'] - gaps['r1>r3']).toBeCloseTo(6, 1);
+  expect(gaps['s1>s2']).toBeCloseTo(TOP['P>P'] - 6, 1);
+  expect(gaps['s2>s3'] - gaps['u1>u3']).toBeCloseTo(6, 1);
+  // The container's own gap to the next block does not change.
+  expect(page2['q0>q3']).toBeCloseTo(page2['r0>r3'], 1);
+  expect(page2['s0>s3']).toBeCloseTo(page2['u0>u3'], 1);
+});
+
+test('Tab and Shift+Tab move the gaps with the block', async ({ page }) => {
+  await openPage(page, [n('t1', 'P'), n('t2', 'P'), n('t3', 'P')]);
+  await page.locator('[data-blok-id="t2"] [contenteditable="true"]').click();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Tab');
+  await expect.poll(async () => (await measureNeighbours(page))['t1>t2']).toBeCloseTo(TOP['P>P'] - 6, 1);
+  expect((await measureNeighbours(page))['t2>t3']).toBeCloseTo(TOP['P>P'] + 6, 1);
+  await page.keyboard.press('Shift+Tab');
+  await expect.poll(async () => (await measureNeighbours(page))['t1>t2']).toBeCloseTo(TOP['P>P'], 1);
+  expect((await measureNeighbours(page))['t2>t3']).toBeCloseTo(TOP['P>P'], 1);
 });

@@ -2,15 +2,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { watchBlockNeighbors } from '../../../../src/components/utils/block-neighbors';
 
-const holder = (tool: string, id: string): HTMLElement => {
+const holder = (tool: string, id: string, depth = 0): HTMLElement => {
   const el = document.createElement('div');
 
   el.setAttribute('data-blok-element', '');
   el.setAttribute('data-blok-component', tool);
   el.setAttribute('data-blok-id', id);
+  if (depth > 0) {
+    el.setAttribute('data-blok-depth', String(depth));
+  }
 
   return el;
 };
+
+const follows = (root: Element): Array<string | null> => [...root.children].map((el) => el.getAttribute('data-blok-follows'));
+const closes = (root: Element): string[] => [...root.children].map((el) => (el as HTMLElement).style.getPropertyValue('--_blok-nest-out'));
 
 /** Mutation records arrive in a microtask. */
 const settle = (): Promise<void> => new Promise((resolve) => {
@@ -83,5 +89,78 @@ describe('watchBlockNeighbors', () => {
     await settle();
 
     expect(moved.hasAttribute('data-blok-follows')).toBe(false);
+  });
+
+  it('marks a first child by its parent: a page link under a list item closes up more', () => {
+    root.append(
+      holder('paragraph', 'p'), holder('paragraph', 'pc', 1),
+      holder('list', 'l'), holder('list', 'lc', 1),
+      holder('list', 'm'), holder('page', 'mc', 1),
+      holder('paragraph', 'q'), holder('list', 'qc', 1)
+    );
+    stop = watchBlockNeighbors(root);
+
+    expect(follows(root)).toEqual([null, 'parent', null, 'list', 'list', 'parent-list', null, 'parent']);
+  });
+
+  it('pairs a block with its tree sibling, skipping the sibling\'s children', () => {
+    root.append(holder('paragraph', 'p'), holder('list', 'pc', 1), holder('list', 'after'), holder('list', 'l'), holder('paragraph', 'lc', 1), holder('list', 'after2'));
+    stop = watchBlockNeighbors(root);
+
+    expect(follows(root)).toEqual([null, 'parent', null, 'list', 'parent', 'list']);
+  });
+
+  it('counts the levels a last child closes, except a list item\'s list, toggle or page link', () => {
+    root.append(
+      holder('paragraph', 'a'), holder('paragraph', 'b', 1), holder('paragraph', 'c', 2), holder('paragraph', 'd', 3),
+      holder('list', 'e'), holder('list', 'f', 1), holder('paragraph', 'g', 2),
+      holder('list', 'h'), holder('toggle', 'i', 1),
+      holder('list', 'j'), holder('page', 'k', 1),
+      holder('paragraph', 'm'), holder('page', 'n', 1)
+    );
+    stop = watchBlockNeighbors(root);
+
+    expect(closes(root)).toEqual(['', '', '', '3', '', '', '1', '', '', '', '', '', '1']);
+  });
+
+  it('counts down to the first block of a nested list', () => {
+    const toggle = holder('toggle', 't');
+    const children = document.createElement('div');
+
+    children.setAttribute('data-blok-nested-blocks', '');
+    children.append(holder('paragraph', 'x', 1), holder('paragraph', 'y', 2));
+    toggle.append(children);
+    root.append(toggle);
+    stop = watchBlockNeighbors(root);
+
+    expect(closes(children)).toEqual(['', '1']);
+    expect(follows(children)).toEqual([null, 'parent']);
+  });
+
+  it('re-marks when Tab or Shift+Tab changes a block\'s depth', async () => {
+    const second = holder('paragraph', 'b');
+
+    root.append(holder('paragraph', 'a'), second, holder('paragraph', 'c'));
+    stop = watchBlockNeighbors(root);
+
+    second.setAttribute('data-blok-depth', '1');
+    await settle();
+
+    expect(follows(root)).toEqual([null, 'parent', null]);
+    expect(closes(root)).toEqual(['', '1', '']);
+
+    second.setAttribute('data-blok-depth', '0');
+    await settle();
+
+    expect(follows(root)).toEqual([null, null, null]);
+    expect(closes(root)).toEqual(['', '', '']);
+  });
+
+  it('reads a list as flat when its depths cannot be a tree, as under columns', () => {
+    root.append(holder('paragraph', 'p'), holder('list', 'a', 2), holder('paragraph', 'q'), holder('list', 'b', 2), holder('list', 'c', 2));
+    stop = watchBlockNeighbors(root);
+
+    expect(follows(root)).toEqual([null, null, null, null, 'list']);
+    expect(closes(root)).toEqual(['', '', '', '', '']);
   });
 });

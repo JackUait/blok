@@ -19,8 +19,25 @@ export const measureGaps = (page: Page, parentId: string | null, skipIdPrefix: s
  */
 export const measureNeighbours = (page: Page): Promise<Record<string, number>> => measure(page, null, '\u0000', 'id');
 
-const measure = (page: Page, parentId: string | null, skipIdPrefix: string, keyBy: 'kind' | 'id'): Promise<Record<string, number>> =>
-  page.evaluate(({ parent, skip, byId }) => {
+/**
+ * The gap between named blocks, each read by its own text lines and painted boxes only:
+ * a parent's children do not count as part of it. Keyed "idA>idB".
+ * @param page - a page with a mounted editor
+ * @param pairs - the block ids to measure between, upper block first
+ */
+export const measureOwnGaps = (page: Page, pairs: ReadonlyArray<readonly [string, string]>): Promise<Record<string, number>> =>
+  measure(page, null, '\u0000', 'id', pairs);
+
+const measure = (
+  page: Page,
+  parentId: string | null,
+  skipIdPrefix: string,
+  keyBy: 'kind' | 'id',
+  ownPairs: ReadonlyArray<readonly [string, string]> = []
+): Promise<Record<string, number>> =>
+  page.evaluate(({ parent, skip, byId, pairs }) => {
+    const own = pairs.length > 0;
+    const mine = (holder: Element, el: Element): boolean => !own || el.closest('[data-blok-element]') === holder;
     const shown = (el: Element): boolean => {
       const rect = el.getBoundingClientRect();
       const style = getComputedStyle(el);
@@ -43,7 +60,8 @@ const measure = (page: Page, parentId: string | null, skipIdPrefix: string, keyB
       const fill = style.backgroundColor !== 'rgba(0, 0, 0, 0)' && style.backgroundColor !== 'transparent';
       const border = (['Top', 'Bottom', 'Left', 'Right'] as const).some((side) =>
         parseFloat(style.getPropertyValue(`border-${side.toLowerCase()}-width`)) > 0
-        && !/, 0\)$|transparent/.test(style.getPropertyValue(`border-${side.toLowerCase()}-color`)));
+        // Only a zero alpha is clear: rgb(0, 0, 0) is a black line, like the quote bar.
+        && !/^rgba\(.*, 0\)$|transparent/.test(style.getPropertyValue(`border-${side.toLowerCase()}-color`)));
 
       return fill || border || /^(IMG|SVG|svg|VIDEO|AUDIO|IFRAME|CANVAS|INPUT)$/.test(el.tagName);
     };
@@ -55,7 +73,7 @@ const measure = (page: Page, parentId: string | null, skipIdPrefix: string, keyB
         texts.push(walker.currentNode as Text);
       }
       const lines = texts
-        .filter((node) => node.textContent?.trim() && node.parentElement !== null && shown(node.parentElement) && node.parentElement.closest('[data-list-marker]') === null)
+        .filter((node) => node.textContent?.trim() && node.parentElement !== null && mine(holder, node.parentElement) && shown(node.parentElement) && node.parentElement.closest('[data-list-marker]') === null)
         .flatMap((node) => {
           const range = document.createRange();
           // A text line counts as its whole line box: the glyph box depends on the font and how the browser rounds it.
@@ -71,11 +89,26 @@ const measure = (page: Page, parentId: string | null, skipIdPrefix: string, keyB
               return new DOMRect(rect.left, rect.top - leading, rect.width, rect.height + 2 * leading);
             });
         });
-      const paints = [holder, ...holder.querySelectorAll('*')].filter((el) => shown(el) && painted(el)).map((el) => el.getBoundingClientRect());
+      const paints = [holder, ...holder.querySelectorAll('*')].filter((el) => mine(holder, el) && shown(el) && painted(el)).map((el) => el.getBoundingClientRect());
       const rects = [...lines, ...paints];
 
       return rects.length === 0 ? null : { top: Math.min(...rects.map((rect) => rect.top)), bottom: Math.max(...rects.map((rect) => rect.bottom)) };
     };
+    if (own) {
+      const byIdBox = (id: string): { top: number; bottom: number } | null => {
+        const holder = document.querySelector(`[data-blok-element][data-blok-id="${id}"]`);
+
+        return holder === null ? null : extent(holder);
+      };
+      const entries = pairs.flatMap(([upper, lower]): Array<[string, number]> => {
+        const a = byIdBox(upper);
+        const b = byIdBox(lower);
+
+        return a === null || b === null ? [] : [[`${upper}>${lower}`, Math.round((b.top - a.bottom) * 1000) / 1000]];
+      });
+
+      return Object.fromEntries(entries);
+    }
     const holders = parent === null
       ? [...document.querySelectorAll('[data-blok-editor] [data-blok-element]')].filter((el) => el.parentElement?.closest('[data-blok-element]') === null)
       : [...document.querySelectorAll(`[data-blok-element][data-blok-id="${parent}"] [data-blok-element]`)]
@@ -101,4 +134,4 @@ const measure = (page: Page, parentId: string | null, skipIdPrefix: string, keyB
     }
 
     return gaps;
-  }, { parent: parentId, skip: skipIdPrefix, byId: keyBy === 'id' });
+  }, { parent: parentId, skip: skipIdPrefix, byId: keyBy === 'id', pairs: ownPairs });

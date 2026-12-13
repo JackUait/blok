@@ -263,12 +263,20 @@ The space between blocks follows Notion (USER, 2026-12-11), measured pair by pai
 2. **The spaces**, above / below: paragraph, list items, toggle 10.5 / 10.5; heading 1 33.5 / 10; heading 2 and toggle heading 29.5 / 9.7; heading 3 25 / 9.5; quote, callout, code, image, video, audio, bookmark, embed 8 / 8; file 9 / 9; divider 6 / 6; table 16 / 32; contents 14.5 / 15.4; page link 9.1 / 6; a column list has 12px padding.
 3. **Neighbours close up.** Two list items (bullet, numbered, to-do, toggle) sit 11px apart, at every level. Two page links sit 5px apart.
 4. **Containers.** Inside a container the pairs are the page's pairs. A toggle's first child sits 4.5px under the title line, and 6px more follows its last child. A heading first in a callout or a column has no extra space above.
-5. **Side to side.** List text starts 30px in, and each nested level adds 32. Toggle children start 2px past the title text. The quote bar sits on the text edge, with the text 22px past it. A picture is 704px wide.
-6. **Captions.** An empty caption takes no room until the caption button opens it. Caption text sits 7.5px under the picture.
+5. **Nesting** (USER, 2026-12-14). Measured in Notion with every kind of child, one to three levels deep. It holds for any block with children: paragraph, list item, toggle, toggle heading, quote, callout.
+   - A first child sits 6px closer to its parent than the same pair on the page.
+   - After a last child, each level it closes adds 6px. Stepping out of three levels adds 18.
+   - The 6px sits inside the parent's box. A quote bar or callout card grows by it; the gap after the container stays the same.
+   - Under a list item or a toggle, a list item or toggle child closes up like rule 3 (11px). A page link first child sits 10px closer. A last child that is a list item, toggle or page link adds nothing.
+   - Under a paragraph or toggle heading a first child never closes up, even a list item.
+   - A list item pairs with its tree neighbour: the sibling above it, or its parent if it is the first child. Not with the last line of that sibling's children.
+6. **Side to side.** List text starts 30px in, and each nested level adds 32. Toggle children start 2px past the title text. The quote bar sits on the text edge, with the text 22px past it. A picture is 704px wide.
+7. **Captions.** An empty caption takes no room until the caption button opens it. Caption text sits 7.5px under the picture.
 
 - The numbers live in the `--blok-gap-*` tokens at the top of `src/styles/block-gaps.css`. The space sits in the block holder's padding. Never write a gap by hand in a tool.
 - Never pair two holders with a sibling selector (`A + B`): Chrome then restyles every following block when one is added or moved (a 40x8 table mount went from 20k to 109k styles). `src/components/utils/block-neighbors.ts` marks a holder with `data-blok-follows`; key a neighbour rule on that.
-- `test/playwright/tests/ui/block-gap-law.spec.ts` checks every one of the 361 pairs against Notion's measurement within 0.02px (Chrome's 1/64px step), on the page and inside a toggle, a toggle heading, a callout and a column. Text counts as its whole line box, so the check holds in any font and browser. It also checks every other block between two paragraphs, and the image caption.
+- `test/playwright/tests/ui/block-gap-law.spec.ts` checks every one of the 361 pairs against Notion's measurement within 0.02px (Chrome's 1/64px step), on the page and inside a toggle, a toggle heading, a callout and a column. Text counts as its whole line box, so the check holds in any font and browser. It also checks every other block between two paragraphs, the image caption, and the nesting rule: every kind as a first and last child, three levels deep, list items under each parent, and Tab/Shift+Tab.
+- Paragraph and list item children are flat holders with a `data-blok-depth`. `src/components/utils/block-neighbors.ts` reads the tree from those depths and marks each holder (`data-blok-follows`, `--_blok-nest-out`). Under columns and tabs the depths are not a tree, so nesting gaps are left out there, as Blok draws no nesting there.
 - `test/unit/architecture/block-gap-law.test.ts` fails when a tool root gets a vertical margin, or when a block tool has no entry in `test/playwright/fixtures/block-gaps/spaces.ts`. A new block is not done until it has its spaces there and the spec is green.
 - The playground's Spacing page shows every rule on real blocks.
 - Notes and the measuring harness: `~/Packages/.blok-undo/gap2/` (`gap-rules.md`).

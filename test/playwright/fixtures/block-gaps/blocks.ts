@@ -23,7 +23,7 @@ export const CONTAINER_ID = 'box';
 
 type Block = OutputBlockData;
 
-const kindBlocks = (kind: GapKind, id: string, parent: string | undefined): Block[] => {
+export const kindBlocks = (kind: GapKind, id: string, parent: string | undefined): Block[] => {
   const block = (type: string, data: Record<string, unknown>, content?: string[]): Block => ({
     id,
     type,

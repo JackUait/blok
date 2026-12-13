@@ -61,6 +61,8 @@
   --blok-gap-page-link-row: 5.1px;
   /* a column list's own padding; its blocks keep their spaces inside it */
   --blok-gap-columns-padding: 12px;
+  /* a parent's line to its first child is this much closer; each level a last child closes adds it after */
+  --blok-gap-nested: 6px;
 
   /* Container edges, measured against Notion (the Containers rules below). */
   --_blok-gap-toggle-kids-top: 2px;
@@ -78,9 +80,11 @@
 :where([data-blok-ai-preview]) [data-blok-component] {
   --_blok-gap-top: 0px;
   --_blok-gap-bottom: 0px;
+  /* block-neighbors.ts writes it inline on a last child. Set here so a nested holder never inherits it. */
+  --_blok-nest-out: 0;
 
   padding-top: var(--_blok-gap-top);
-  padding-bottom: var(--_blok-gap-bottom);
+  padding-bottom: calc(var(--_blok-gap-bottom) + var(--_blok-nest-out) * var(--blok-gap-nested));
 }
 
 /* A table cell has its own fixed look (tables.css). */
@@ -233,6 +237,20 @@
 
 [data-blok-component="page"][data-blok-follows="page"] {
   margin-top: calc(var(--blok-gap-page-link-row) - var(--blok-gap-page-link-below) - var(--blok-gap-page-link-above));
+}
+
+/* ─── Nesting ───
+   Paragraph and list item children are flat holders with a depth (block-neighbors.ts).
+   A first child sits 6px closer to its parent's line. A page link first under a list item
+   closes up 4px more; a list item or toggle there closes up like rule 3. After a last child,
+   each level it closes adds 6px, in the child's own space below, so it stays inside a container.
+   A list item adds nothing after a last list item, toggle or page link. */
+[data-blok-follows="parent"] {
+  margin-top: calc(-1 * var(--blok-gap-nested));
+}
+
+[data-blok-follows="parent-list"] {
+  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle));
 }
 
 /* ─── Containers ───

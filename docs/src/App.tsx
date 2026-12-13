@@ -1,7 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { useLocation } from "react-router";
-import { AnimatePresence } from "framer-motion";
-import { PageTransition } from "./components/common/PageTransition";
 import { usePageTracking } from "./hooks/usePageTracking";
 import { useOutboundLinkTracking } from "./hooks/useOutboundLinkTracking";
 
@@ -39,7 +37,7 @@ const ScrollHandler = () => {
 
   // On the first render after a (re)load, restore where the user left off.
   // Native scrollRestoration is unreliable here because content renders
-  // progressively (page transition, lazy sections), so the document isn't tall
+  // progressively (lazy sections), so the document isn't tall
   // enough to reach the saved offset at restore time and the browser clamps it.
   useLayoutEffect(() => {
     const saved = sessionStorage.getItem(SCROLL_STORAGE_PREFIX + pathname);
@@ -130,13 +128,11 @@ const ScrollHandler = () => {
 };
 
 /**
- * Chrome shared by every route: analytics, scroll handling and the page
- * transition. The route element itself arrives as `children` — root.tsx passes
- * the router's <Outlet />, so the route table lives in src/routes.ts.
+ * Chrome shared by every route: analytics and scroll handling. The route
+ * element itself arrives as `children` — root.tsx passes the router's
+ * <Outlet />, so the route table lives in src/routes.ts.
  */
 const App = ({ children }: { children: ReactNode }) => {
-  const location = useLocation();
-
   // Analytics: gtag is loaded in root.tsx with automatic page views off, so
   // these two hooks are the site's only sources of page views and outbound
   // link clicks.
@@ -152,16 +148,12 @@ const App = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  const routeKey = location.pathname.split('/')[1] || 'home';
-
   return (
     <>
       <ScrollHandler />
       <div className="s-frame" aria-hidden="true" data-blok-testid="page-frame" />
       <div className="s-sheet" data-blok-testid="page-sheet">
-        <AnimatePresence mode="wait">
-          <PageTransition key={routeKey}>{children}</PageTransition>
-        </AnimatePresence>
+        {children}
       </div>
     </>
   );

@@ -5,7 +5,6 @@ import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "NEWB-13b Cmd/Ctrl+Enter after Escape and Shift+ArrowDown checks each selected to-do (top)",
 ]);
 // Not undo defects: the gesture changes nothing or is not offered on current main.
 const GESTURE_GAPS = new Set<string>([

@@ -668,21 +668,22 @@ export class KeyboardController extends Controller {
       return;
     }
 
+    // Must run before the selection is cleared below, and before navigation mode
+    // (Escape, then Shift+Arrow) takes Enter. Stopping the event keeps
+    // the list tool's own Cmd/Ctrl+Enter from toggling the caret's item again.
+    if (BlockEvents.toggleSelectedCheckboxes(event)) {
+      event.stopImmediatePropagation();
+      event.stopPropagation();
+
+      return;
+    }
+
     /**
      * If navigation mode is enabled, delegate to BlockEvents to handle Enter.
      * This will set the caret at the end of the current block.
      */
     if (BlockSelection.navigationModeEnabled) {
       BlockEvents.keydown(event);
-
-      return;
-    }
-
-    // Must run before the selection is cleared below. Stopping the event keeps
-    // the list tool's own Cmd/Ctrl+Enter from toggling the caret's item again.
-    if (BlockEvents.toggleSelectedCheckboxes(event)) {
-      event.stopImmediatePropagation();
-      event.stopPropagation();
 
       return;
     }

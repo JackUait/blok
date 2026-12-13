@@ -2186,6 +2186,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const NEST_OUT_ATTRIBUTE_BYTES = 827;
     // video/audio/embed/file captions: Notion's space around the caption, empty video caption closed (2026-12-14, measured growth).
     const MEDIA_CAPTION_GAPS_BYTES = 1_477;
+    // block-gaps.css: an inline equation never makes its line taller (2026-12-14, measured growth).
+    const INLINE_EQUATION_LINE_BYTES = 613;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2896,7 +2898,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + HOVER_SUBJECT_FEATURE_BYTES
       + NESTED_GAPS_BYTES
       + NEST_OUT_ATTRIBUTE_BYTES
-      + MEDIA_CAPTION_GAPS_BYTES;
+      + MEDIA_CAPTION_GAPS_BYTES
+      + INLINE_EQUATION_LINE_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

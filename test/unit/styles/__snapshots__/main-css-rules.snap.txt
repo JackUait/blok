@@ -35794,6 +35794,15 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --_blok-gap-top: 1.25px;
 }
 
+[data-blok-interface] span[data-latex] .katex {
+  line-height: 0;
+}
+
+[data-blok-interface] span[data-latex] .katex-base {
+  line-height: 1.2;
+  margin-block: -10em;
+}
+
 [data-blok-interface='block-preview'] [data-blok-preview='text'] {
   display: flex;
   flex-direction: column;

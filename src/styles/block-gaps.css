@@ -348,3 +348,17 @@
 [data-blok-column] [data-blok-nested-blocks] > [data-blok-component="header"]:first-child:has(> [data-blok-element-content] > [data-blok-heading-level="3"], > [data-blok-element-content] > * > * > [data-blok-heading-level="3"]) {
   --_blok-gap-top: 1.25px;
 }
+
+/* An inline equation never makes its line taller, as in Notion: a tall one overhangs it.
+   Unlayered, to beat KaTeX's own unlayered `.katex { line-height: 1.2 }`.
+   The .katex inline box gets no height; .katex-base gets its line-height back, so KaTeX lays
+   out inside it as before. .katex-base is an inline-block, and only its margin box counts
+   toward the line, so the negative margin moves nothing. KaTeX before 0.18 named it .base. */
+[data-blok-interface] span[data-latex] .katex {
+  line-height: 0;
+}
+
+[data-blok-interface] span[data-latex] .katex-base {
+  line-height: 1.2;
+  margin-block: -10em;
+}

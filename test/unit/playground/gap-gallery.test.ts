@@ -68,6 +68,15 @@ describe('Spacing page', () => {
     expect(parent?.type).toBe('paragraph');
   });
 
+  it('shows a tall inline equation in a paragraph between paragraphs', () => {
+    const spaces = SPECIMENS.find((specimen) => specimen.title === 'Spaces add up');
+    const index = spaces?.blocks.findIndex((block) => block.type === 'paragraph' && String(block.data.text).includes('data-latex="\\sum')) ?? -1;
+
+    expect(index).toBeGreaterThan(0);
+    expect(spaces?.blocks[index + 1]?.type).toBe('paragraph');
+    expect(spaces?.text).toContain('inline equation');
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

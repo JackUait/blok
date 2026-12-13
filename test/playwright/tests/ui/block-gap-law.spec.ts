@@ -488,3 +488,52 @@ test('a paragraph\'s child text starts 30px right of its parent per level, like 
   await page.keyboard.press('Tab');
   await expect.poll(async () => await left('y2') - await left('y1')).toBeCloseTo(30, 1);
 });
+
+test('an inline equation never makes its line taller', async ({ page }) => {
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  await page.evaluate(async () => {
+    const host = document.createElement('div');
+
+    host.id = 'blok';
+    document.body.appendChild(host);
+    const toolsUrl = '/dist/tools.mjs';
+    const { Equation } = (await import(toolsUrl)) as { Equation: unknown };
+    const blok = new window.Blok({
+      holder: 'blok',
+      tools: { equation: { class: Equation } },
+      data: {
+        blocks: [
+          { id: 'plain', type: 'paragraph', data: { text: 'Sum of squares' } },
+          { id: 'after1', type: 'paragraph', data: { text: 'Next line' } },
+          { id: 'math', type: 'paragraph', data: { text: 'Sum of <span data-latex="\\sum_{i=1}^{n} x_i^2">\\sum_{i=1}^{n} x_i^2</span> squares' } },
+          { id: 'after2', type: 'paragraph', data: { text: 'Next line' } },
+          { id: 'small', type: 'paragraph', data: { text: 'Area <span data-latex="x^2">x^2</span> here' } },
+          { id: 'after3', type: 'paragraph', data: { text: 'Next line' } },
+        ],
+      },
+    });
+
+    window.blokInstance = blok;
+    await blok.isReady;
+  });
+  // KaTeX renders and loads its stylesheet on its own; until both are done, the equation is not laid out yet.
+  await page.waitForFunction(() => document.querySelectorAll('span[data-latex] .katex-html').length === 2
+    && document.querySelector<HTMLLinkElement>('link[data-katex-css]')?.sheet != null);
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    });
+  });
+  const box = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-blok-id]')].map((el): [string, { top: number; height: number }] => {
+    const rect = el.getBoundingClientRect();
+
+    return [el.getAttribute('data-blok-id') ?? '', { top: rect.top, height: rect.height }];
+  })));
+  // The equation's own glyphs overhang the line, so the next line is read from its block, not from the glyphs.
+  const step = (from: string, to: string): number => box[to].top - box[from].top;
+
+  expect({ math: box.math.height - box.plain.height, small: box.small.height - box.plain.height }).toEqual({ math: 0, small: 0 });
+  expect({ math: step('math', 'after2') - step('plain', 'after1'), small: step('small', 'after3') - step('plain', 'after1') }).toEqual({ math: 0, small: 0 });
+});

@@ -6,8 +6,6 @@ import { expectExactUndoE2E, mountExact, pause, snapshotExact, type ExactSnapsho
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
   "DB-72 discard a draft property made in Customize layout (database-row-page)",
-  "DB-91 form: submit an answer (top)",
-  "DB-91 map: drop a pin (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');
@@ -728,9 +726,10 @@ test.describe('Area DB part 3 (e2e): option, group and row gestures undo exactly
 
     await mountExact(page, top(DB([view('mp', 'map', 'a0', { mapBy: 'pl' }), TABLE({ position: 'a1' })], schema)));
 
+    // The pin opens the row page; Notion keeps row pages out of undo (notion-run case 9).
     const { after } = await expectExactUndoE2E(page, async () => {
       await callTool(page, 'db', 'addMapPin', 'mp', { lng: 2.35, lat: 48.85 });
-    }, { via: 'api' });
+    }, { via: 'api', dataOnly: true });
 
     expect(JSON.stringify(after.saved)).toContain('48.85');
   });
@@ -746,15 +745,25 @@ test.describe('Area DB part 3 (e2e): option, group and row gestures undo exactly
     expect(rowIds(after)).toHaveLength(3);
   });
 
-  test('DB-91 form: submit an answer (top)', async ({ page }) => {
-    await mountExact(page, top(DB([view('f', 'form', 'a0', { form: {} }), TABLE({ position: 'a1' })])));
+  // Notion (notion-run2 case 5): a submitted answer is not an undo step; Cmd+Z leaves it.
+  for (const anonymous of [false, true]) {
+    test(`DB-91 form: a submitted${anonymous ? ' anonymous' : ''} answer is not an undo step (top)`, async ({ page }) => {
+      await mountExact(page, top(DB([view('f', 'form', 'a0', { form: anonymous ? { anonymous: true } : {} }), TABLE({ position: 'a1' })])));
 
-    const { after } = await expectExactUndoE2E(page, async () => {
       await callTool(page, 'db', 'submitForm', 'f', { t: 'Answer' });
-    }, { via: 'api' });
+      await pause(page);
+      const after = await snapshotExact(page);
 
-    expect(rowIds(after)).toHaveLength(3);
-  });
+      expect(rowIds(after)).toHaveLength(3);
+      expect(await page.evaluate(() => window.blokInstance?.history.canUndo()), 'the submit left an undo step').toBe(false);
+      await page.evaluate(() => window.blokInstance?.history.undo());
+      await pause(page, 300);
+      const undone = await snapshotExact(page);
+
+      expect(undone.saved, 'undo: saved').toEqual(after.saved);
+      expect(undone.model, 'undo: model').toEqual(after.model);
+    });
+  }
 
   test('DB-93 add a sub-item: one undo leaves no link to it in the parent (top)', async ({ page }) => {
     await mountExact(page, top(DB()));

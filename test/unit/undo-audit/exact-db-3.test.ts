@@ -7,8 +7,6 @@ import { bootExact, expectExactUndo, holderOf, P, settle, snapshot, type Booted,
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "DB-91 form: submit an anonymous answer (top)",
-  "DB-91 form: submit an answer (top)",
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
@@ -516,18 +514,34 @@ describe('Area DB part 3: property, relation, template and new-row writes undo e
     expect(savedOf(after).some(block => JSON.stringify(block.data).includes('2031-01-15'))).toBe(true);
   });
 
-  exactIt('DB-91 form: submit an answer (top)', async () => {
-    const b = await boot(inCtx('top', DB({ views: [view('f', 'form', 'a0', { form: {} }), TABLE({ position: 'a1' })] })));
-
-    const { after } = await expectExactUndo(b, onPress(b, 'db', () => callTool(b, 'db', 'submitForm', 'f', { t: 'Answer', n: 7 })));
+  /** Notion (notion-run2 case 5): a submitted answer is not an undo step; Cmd+Z leaves it. */
+  const expectSubmitStays = async (b: Booted, submit: () => Promise<void>): Promise<Snapshot> => {
+    await submit();
+    await settle();
+    b.editor.module.yjsManager.stopCapturing();
+    const after = await snapshot(b.editor, b.root);
 
     expect(rowIds(after)).toHaveLength(3);
+    expect(b.editor.history.canUndo(), 'the submit left an undo step').toBe(false);
+    b.editor.history.undo();
+    const undone = await snapshot(b.editor, b.root);
+
+    expect(undone.saved, 'undo: saved').toEqual(after.saved);
+    expect(undone.model, 'undo: model').toEqual(after.model);
+
+    return after;
+  };
+
+  exactIt('DB-91 form: a submitted answer is not an undo step (top)', async () => {
+    const b = await boot(inCtx('top', DB({ views: [view('f', 'form', 'a0', { form: {} }), TABLE({ position: 'a1' })] })));
+
+    await expectSubmitStays(b, onPress(b, 'db', () => callTool(b, 'db', 'submitForm', 'f', { t: 'Answer', n: 7 })));
   });
 
-  exactIt('DB-91 form: submit an anonymous answer (top)', async () => {
+  exactIt('DB-91 form: a submitted anonymous answer is not an undo step (top)', async () => {
     const b = await boot(inCtx('top', DB({ views: [view('f', 'form', 'a0', { form: { anonymous: true } }), TABLE({ position: 'a1' })] })));
 
-    const { after } = await expectExactUndo(b, onPress(b, 'db', () => callTool(b, 'db', 'submitForm', 'f', { t: 'Answer' })));
+    const after = await expectSubmitStays(b, onPress(b, 'db', () => callTool(b, 'db', 'submitForm', 'f', { t: 'Answer' })));
 
     expect(savedOf(after).some(block => (block.data as { anonymous?: boolean }).anonymous === true)).toBe(true);
   });
@@ -569,7 +583,8 @@ describe('Area DB part 3: property, relation, template and new-row writes undo e
   exactIt('DB-92 New from a specific template (top)', async () => {
     const b = await boot(inCtx('top', WITH_TEMPLATE(false)));
 
-    // New opens the row page and undo leaves it open; Notion keeps row pages out of undo (notion-run case 9).
+    // New opens the row page. Undo closes it in Chromium; in jsdom the peek slides out only after a
+    // 300ms fallback. Notion keeps row pages out of undo (notion-run case 9).
     const { after } = await expectExactUndo(b, onPress(b, 'db', () => callTool(b, 'db', 'newFromTemplate', 'tpl')), { dataOnly: true });
 
     expect(bodies(after)).toBe(2);

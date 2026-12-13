@@ -6342,7 +6342,15 @@ export class DatabaseTool implements BlockTool {
     const view = this.viewOf(viewId);
 
     if (this.destroyed || !this.shows(viewId) || view?.type !== 'form' || view.form?.closed === true) return undefined;
-    const rowId = this.readOnly ? undefined : this.insertRow(values, { rerender: false, anonymous: view.form?.anonymous === true });
+    const made: { rowId?: string } = {};
+    const insert = (): void => {
+      if (!this.readOnly) made.rowId = this.insertRow(values, { rerender: false, anonymous: view.form?.anonymous === true });
+    };
+
+    // Notion (notion-run2 case 5): a submitted answer is not an undo step.
+    if (this.api.blocks.transactWithoutCapture !== undefined) this.api.blocks.transactWithoutCapture(insert);
+    else insert();
+    const { rowId } = made;
     const submission: DatabaseFormSubmission = {
       databaseId: this.viewOwner().block.id,
       viewId,

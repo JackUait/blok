@@ -6,9 +6,6 @@ import { expectExactUndoE2E, pause } from '../helpers/undo-exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
-  "UI-75 equation from a selection, new formula, Done (column)",
-  "UI-75 equation from a selection, new formula, Done (table-cell)",
-  "UI-75 equation from a selection, new formula, Done (top)",
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');

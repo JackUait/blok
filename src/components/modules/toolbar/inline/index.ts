@@ -157,6 +157,9 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     width?: string;
   } | null = null;
 
+  /** Releases the undo step a `replacesToolbar` menu holds while it is open. */
+  private releaseDirectMenuStep: (() => void) | null = null;
+
   /**
    * How the next direct menu is being opened, for its entrance animation:
    * from the toolbar's button (it grows from `originX`, a viewport x) or from
@@ -460,6 +463,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       this.directMenuChildren.onClose?.();
       this.directMenuChildren = null;
     }
+    this.releaseDirectMenuStep?.();
+    this.releaseDirectMenuStep = null;
     this.directToolName = null;
     this.restoredRange = null;
 
@@ -533,6 +538,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     // Destroy tool instances still alive (toolbar destroyed while open):
     // close() empties this.tools after destroying, so this never double-fires.
     this.destroyToolsInstances();
+    this.releaseDirectMenuStep?.();
+    this.releaseDirectMenuStep = null;
 
     // Detach the reference before hiding: hide() emits Closed synchronously and
     // the handler subscribed in open() calls close() on identity match, which
@@ -689,6 +696,13 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
     }
 
     if (directName !== null) {
+      // The menu is one undo step with what it writes on open (the equation
+      // chip made from the selection) and on confirm.
+      if (this.Blok.Tools.inlineTools.get(directName)?.replacesToolbar === true) {
+        this.releaseDirectMenuStep?.();
+        this.releaseDirectMenuStep = this.Blok.YjsManager.holdStep();
+      }
+
       const tethered = this.Blok.Tools.inlineTools.get(directName)?.tetheredMenu ?? false;
       // Read before onOpen: the tool moves focus into its menu, and the selection goes with it.
       const tetherTo = tethered ? SelectionUtils.rect : null;
@@ -953,6 +967,8 @@ export class InlineToolbar extends Module<InlineToolbarNodes> {
       this.opened = false;
       this.directToolName = null;
       this.directMenuChildren = null;
+      this.releaseDirectMenuStep?.();
+      this.releaseDirectMenuStep = null;
 
       if (this.popover) {
         this.popover.hide?.();

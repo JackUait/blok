@@ -60,8 +60,22 @@ export const relocateBuild = (clientDir, base) => {
   rmSync(join(clientDir, 'index.html'), { force: true });
   for (const entry of readdirSync(clientDir)) {
     if (entry === segments[0]) continue;
-    renameSync(join(clientDir, entry), join(target, entry));
+    moveInto(join(clientDir, entry), join(target, entry));
   }
+};
+
+// A public/ folder can share its name with a prerendered route (public/articles
+// and /articles): the route's pages already sit at the target, so merge.
+const moveInto = (from, to) => {
+  if (!existsSync(to)) {
+    renameSync(from, to);
+    return;
+  }
+  if (!statSync(from).isDirectory() || !statSync(to).isDirectory()) {
+    throw new Error(`relocateBuild: ${from} and ${to} both exist and cannot be merged`);
+  }
+  for (const entry of readdirSync(from)) moveInto(join(from, entry), join(to, entry));
+  rmSync(from, { recursive: true, force: true });
 };
 
 const walk = (dir) =>

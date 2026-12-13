@@ -90,6 +90,18 @@ describe('file steps', () => {
     expect(existsSync(join(dir, 'assets'))).toBe(false);
   });
 
+  // public/articles (pictures) and the prerendered /articles route share a name.
+  it('merges a public folder into the page folder of the same name', () => {
+    file('articles/guide/shot.webp');
+    file('v/1.14/articles/index.html');
+    file('v/1.14/articles/guide/index.html');
+    relocateBuild(dir, '/v/1.14/');
+    expect(existsSync(join(dir, 'v/1.14/articles/guide/shot.webp'))).toBe(true);
+    expect(existsSync(join(dir, 'v/1.14/articles/guide/index.html'))).toBe(true);
+    expect(existsSync(join(dir, 'v/1.14/articles/index.html'))).toBe(true);
+    expect(existsSync(join(dir, 'articles'))).toBe(false);
+  });
+
   it('lists served pages without the 404 page', () => {
     file('index.html');
     file('docs/table/index.html');

@@ -26,6 +26,14 @@ describe('EditorWrapper', () => {
       expect(screen.getByText('Loading editor...')).toBeInTheDocument();
     });
 
+    it('shows Blok himself while the editor loads, not colored dots', () => {
+      const { container } = renderEditor();
+
+      const loader = screen.getByTestId('demo-loader-blok');
+      expect(loader.querySelector('svg[data-blok-character]')).not.toBeNull();
+      expect(container.querySelector('.dm-load-blocks')).toBeNull();
+    });
+
     it('renders the editor container with blok-editor class', () => {
       const { container } = renderEditor();
 

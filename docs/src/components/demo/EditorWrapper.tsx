@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useI18n } from "../../contexts/I18nContext";
 import { useTheme } from "../../hooks/useTheme";
 import { Typo } from "../common/Typo";
+import { characterMarkup } from "../../brand/logo-geometry";
+import { mountLogoCharacter } from "../../brand/stage";
 import { assertEditorModulesComplete } from "./assertEditorModules";
 import { safeObjectUrl } from "./safe-object-url";
 import {
@@ -39,6 +41,22 @@ const objectUrlUploader = {
       mimeType: file.type,
     }),
   },
+};
+
+// Set as HTML so React never touches what is inside: the rig swaps it for his live drawing.
+const STILL_BLOK = { __html: characterMarkup() };
+
+/** Blok, alive, while the editor loads. */
+const LoadingBlok: React.FC = () => {
+  const host = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (host.current === null) return;
+    // The rig takes a line width in drawing units: 25 / 72 keeps his line 1.25px at 72px.
+    return mountLogoCharacter(host.current, 25 / 72, host.current);
+  }, []);
+
+  return <span ref={host} className="dm-load-blok" aria-hidden="true" data-blok-testid="demo-loader-blok" dangerouslySetInnerHTML={STILL_BLOK} />;
 };
 
 export const EditorWrapper: React.FC<{
@@ -116,11 +134,7 @@ export const EditorWrapper: React.FC<{
     return (
       <div className="blok-editor">
         <div className="editor-placeholder dm-load">
-          <span className="dm-load-blocks" aria-hidden="true">
-            <i style={{ '--c': 'var(--toy-yellow)' } as React.CSSProperties} />
-            <i style={{ '--c': 'var(--toy-pink)' } as React.CSSProperties} />
-            <i style={{ '--c': 'var(--toy-blue)' } as React.CSSProperties} />
-          </span>
+          <LoadingBlok />
           <p><Typo>{t("demo.editorWrapper.loading")}</Typo></p>
         </div>
       </div>

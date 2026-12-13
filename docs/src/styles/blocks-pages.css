@@ -201,7 +201,13 @@
 .dm-note { grid-column: 1 / -1; }
 .dm-note a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 /* The editor's own block: the page's largest. */
-.dm-stage { grid-column: 1 / -1; min-height: 60vh; }
+/* --dm-stage-h: the card's height once the welcome document has loaded (demo-stage.test.ts holds the
+   measurements). Loading or loaded, the card is this tall, so the page does not jump when the editor arrives. */
+.dm-stage { --dm-stage-h: 640px; grid-column: 1 / -1; min-height: max(60vh, var(--dm-stage-h)); }
+@media (max-width: 599px) { .dm-stage { --dm-stage-h: 664px; } }
+@media (max-width: 479px) { .dm-stage { --dm-stage-h: 688px; } }
+@media (max-width: 419px) { .dm-stage { --dm-stage-h: 736px; } }
+@media (max-width: 359px) { .dm-stage { --dm-stage-h: 816px; } }
 
 /* The settings tab and panel float over the page. */
 .dm-tab { border-radius: 16px 0 0 16px; background: var(--toy-yellow); color: var(--dark); font-family: var(--text); }
@@ -209,9 +215,9 @@
 .dm-panel { border-radius: var(--r); border: 1px solid var(--line); background: var(--paper); color: var(--ink); font-family: var(--text); }
 .dm-panel h2 { font: 500 20px var(--disp); letter-spacing: -.03em; }
 
-.dm-load { min-height: 24rem; display: grid; place-items: center; align-content: center; gap: 18px; padding: 32px; text-align: center; color: var(--ink2); font-size: 14.5px; font-weight: 500; }
-.dm-load-blocks { display: grid; grid-template-columns: repeat(3, 22px); gap: 6px; }
-.dm-load-blocks i { height: 22px; border-radius: 7px; background: var(--c); }
+.dm-load { min-height: calc(var(--dm-stage-h) - 72px); display: grid; place-items: center; align-content: center; gap: 18px; padding: 32px; text-align: center; color: var(--ink2); font-size: 14.5px; font-weight: 500; }
+.dm-load-blok { display: block; width: 72px; height: 72px; color: var(--ink); }
+.dm-load-blok svg { width: 100%; height: 100%; }
 
 /* ---------- 404 ---------- */
 

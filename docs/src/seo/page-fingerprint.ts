@@ -20,8 +20,9 @@ import { getRouteMetadata } from './route-metadata';
 export const STATIC_PAGES: Record<string, { files: string[]; catalog: string[] }> = {
   // The mascot and the logo letters are drawn by the home page's cards.
   '/': { files: ['docs/src/pages/HomePage.tsx', 'docs/src/components/home', 'docs/src/brand'], catalog: ['home'] },
+  // Blok is drawn while the editor loads.
   '/demo': {
-    files: ['docs/src/pages/DemoPage.tsx', 'docs/src/components/demo'],
+    files: ['docs/src/pages/DemoPage.tsx', 'docs/src/components/demo', 'docs/src/brand'],
     // The "next steps" cards borrow these docs link labels.
     catalog: ['demo', 'api.links.quickStart', 'api.links.configuration', 'api.links.outputData', 'api.sections.adapters'],
   },

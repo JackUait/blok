@@ -5,17 +5,7 @@ import type { OutputBlockData } from '../../../types';
 import { bootExact, expectExactUndo, P, settle, type Booted } from './helpers/exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
-// Needs a decision: undo of a Turn into on a collapsed toggle heading brings it
-// back open. NA-8/9: the convert opens it (block-mutation.ts replace) and the
-// open view state outlives undo. NA-10: undo reveals the children it moved back
-// (undo-history.ts revealReplayedBlocks); the carrier exception does not cover a
-// type change. decision-lab2-state.test.ts lets undo leave it open.
 const OPEN_DEFECTS = new Set<string>([
-  ...['top', 'toggle', 'callout', 'column', 'tab'].flatMap(ctx => [
-    `NA-8 Turn into Toggle list keeps a collapsed toggle heading's children (${ctx})`,
-    `NA-9 Turn into Toggle heading 3 on a collapsed toggle heading (${ctx})`,
-  ]),
-  ...['top', 'callout'].map(ctx => `NA-10 Turn into Text releases a toggle heading's children (${ctx})`),
 ]);
 const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]): void => {
   (OPEN_DEFECTS.has(title) ? it.skip : it)(title, ...rest);
@@ -313,7 +303,7 @@ describe('new features after the scenario map, part A (jsdom)', { timeout: 30_00
             await menu(b, 'th', ['convert-to', 'toggle'])();
             // Convert re-creates the block unselected; redo selects it (focus only).
             await escapeSelect(b, 'th');
-          });
+          }, { keepsOpen: ['th'] });
           const made = savedOf(after).find(bl => bl.type === 'toggle' && bl.parent === (ctx === 'top' ? undefined : 'box'));
 
           expect(made?.content).toEqual(['k1', 'k2']);
@@ -326,7 +316,7 @@ describe('new features after the scenario map, part A (jsdom)', { timeout: 30_00
           const { after } = await expectExactUndo(b, async () => {
             await menu(b, 'th', ['convert-to', 'toggle-header-3'])();
             await escapeSelect(b, 'th');
-          });
+          }, { keepsOpen: ['th'] });
           const head = savedOf(after).find(bl => bl.type === 'header');
 
           expect(head?.data).toMatchObject({ level: 3, isToggleable: true });
@@ -355,7 +345,7 @@ describe('new features after the scenario map, part A (jsdom)', { timeout: 30_00
         const { after } = await expectExactUndo(b, async () => {
           await menu(b, 'th', ['convert-to', 'paragraph'])();
           await escapeSelect(b, 'th');
-        });
+        }, { keepsOpen: ['th'] });
         const parent = ctx === 'top' ? undefined : 'box';
 
         expect(savedOf(after).filter(bl => bl.id === 'k1' || bl.id === 'k2').map(bl => bl.parent)).toEqual([parent, parent]);

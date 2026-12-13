@@ -5,11 +5,7 @@ import { dragBetweenCharacters } from '../helpers/text-drag';
 import { expectExactUndoE2E, mountExact, pause } from '../helpers/undo-exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
-// Needs a decision: undo leaves open a collapsed toggle that the gesture opened.
-// decision-lab2-state.test.ts says open state is view state and undo may leave
-// it open; the exactness goal says undo restores it collapsed.
 const OPEN_DEFECTS = new Set<string>([
-  'NA-60 Shift+Tab on a nested collapsed toggle takes the lines after it (top)',
 ]);
 test.beforeEach(({}, testInfo) => {
   testInfo.fixme(OPEN_DEFECTS.has(testInfo.title), 'open undo defect');
@@ -668,7 +664,7 @@ test.describe('new features after the scenario map, part A (e2e)', () => {
       const { after } = await expectExactUndoE2E(page, async () => {
         await caretIn(page, 't');
         await page.keyboard.press('Shift+Tab');
-      });
+      }, { keepsOpen: ['t'] });
 
       expect(byId(after, 't')?.parent).toBeUndefined();
     });

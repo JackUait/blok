@@ -100,7 +100,7 @@ describe('blocksToHtml — output-exact renderer contracts', () => {
        */
       expect(html).toBe(scaffolded('callout', 
         '<aside class="text-[length:var(--blok-callout-font-size,var(--blok-paragraph-font-size,inherit))] '
-        + 'rounded-(--blok-radius-block) px-3 pt-[var(--blok-callout-padding-block,12px)] pb-[var(--blok-callout-padding-block,12px)] '
+        + 'rounded-(--blok-radius-block) mx-[var(--blok-block-padding-inline,2px)] px-3 pt-[var(--blok-callout-padding-block,12px)] pb-[var(--blok-callout-padding-block,12px)] '
         + 'flex items-start gap-1.5 relative">'
         + '<div class="flex-1 min-w-0" data-blok-toggle-children></div></aside>'
       ));

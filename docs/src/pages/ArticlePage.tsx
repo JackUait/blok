@@ -13,18 +13,79 @@ const RANK_TOYS = ['yellow', 'pink', 'blue', 'green', 'orange'] as const;
 const FACT = /^\*\*(.+?):\*\*\s*(.*)$/;
 
 /** A score as 13 cells, colored by the measure each point came from. */
-const ScoreCells: React.FC<{ text: string }> = ({ text }) => {
+const ScoreCells: React.FC<{ text: string; bare?: boolean }> = ({ text, bare }) => {
   const score = parseScore(text);
   if (!score) return <Inline text={text} />;
   return (
     <span className="ar-cells" role="img" aria-label={text}>
-      <b>{score.total}</b>
+      {!bare && <b>{score.total}</b>}
       <span>
         {MEASURES.flatMap((m, i) => Array.from({ length: m.max }, (_, n) => (
           <i key={`${i}-${n}`} data-measure={i} data-on={n < score.parts[i]} />
         )))}
       </span>
     </span>
+  );
+};
+
+/** "≈39.3k as of 2026-12-14" → "39.3k". */
+const shortStars = (value: string): string => /([\d.]+k?)/.exec(value)?.[1] ?? value;
+
+/** "yes. Last npm release `@tiptap/core` 3.35.2 on 2026-12-07." → its date and its package line. */
+const releaseOf = (value: string): { date: string; what: string } | null => {
+  const found = /release\s+(.+?)\s+on\s+(\d{4}-\d{2}-\d{2})/.exec(value);
+  return found ? { date: articleDate(found[2]), what: found[1].replace(/`/g, '') } : null;
+};
+
+/** An entry's facts: four big stats on top, then the longer facts as labeled rows. */
+const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ facts }) => {
+  const get = (label: string) => facts.find((fact) => fact.label === label)?.value;
+  const score = parseScore(get('Score') ?? '');
+  const stars = get('GitHub stars');
+  const license = get('License');
+  const release = releaseOf(get('Maintained') ?? '');
+  const rest = facts.filter((fact) => !['Score', 'GitHub stars', 'License', 'Maintained'].includes(fact.label));
+
+  return (
+    <div className="ar-facts">
+      <div className="ar-stats">
+        {score && (
+          <div className="ar-stat ar-stat-score" data-blok-testid="entry-stat" data-label="Score">
+            <span className="ar-stat-label">Score</span>
+            <span className="ar-stat-value">{score.total}<small>/{/ of (\d+)/.exec(get('Score') ?? '')?.[1]}</small></span>
+            <ScoreCells text={get('Score') ?? ''} bare />
+          </div>
+        )}
+        {stars && (
+          <div className="ar-stat" data-blok-testid="entry-stat" data-label="GitHub stars">
+            <span className="ar-stat-label">GitHub stars</span>
+            <span className="ar-stat-value">{shortStars(stars)}</span>
+            <span className="ar-stat-note">on Dec 14, 2026</span>
+          </div>
+        )}
+        {license && (
+          <div className="ar-stat" data-blok-testid="entry-stat" data-label="License">
+            <span className="ar-stat-label">License</span>
+            <span className="ar-stat-value ar-stat-text"><Inline text={license} /></span>
+          </div>
+        )}
+        {release && (
+          <div className="ar-stat" data-blok-testid="entry-stat" data-label="Last release">
+            <span className="ar-stat-label">Last release</span>
+            <span className="ar-stat-value ar-stat-text">{release.date}</span>
+            <span className="ar-stat-note ar-stat-code">{release.what}</span>
+          </div>
+        )}
+      </div>
+      <dl className="ar-rows">
+        {rest.map((fact) => (
+          <div key={fact.label} data-blok-testid="entry-fact" data-label={fact.label}>
+            <dt>{fact.label}</dt>
+            <dd><Inline text={fact.value} /></dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 };
 
@@ -49,14 +110,7 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, ent
       const facts = block.items.map((item) => FACT.exec(item));
       if (facts.every(Boolean)) {
         return (
-          <dl className="ar-facts">
-            {facts.map((fact) => fact && (
-              <div key={fact[1]}>
-                <dt>{fact[1]}</dt>
-                <dd>{fact[1] === 'Score' ? <ScoreCells text={fact[2]} /> : <Inline text={fact[2]} />}</dd>
-              </div>
-            ))}
-          </dl>
+          <EntryFacts facts={facts.flatMap((fact) => (fact ? [{ label: fact[1], value: fact[2] }] : []))} />
         );
       }
       return <ul>{block.items.map((item) => <li key={item}><Inline text={item} /></li>)}</ul>;

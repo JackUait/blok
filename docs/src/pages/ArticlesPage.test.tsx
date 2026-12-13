@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { I18nProvider } from '../contexts/I18nContext';
 import { ArticlesList } from './ArticlesPage';
@@ -72,7 +72,7 @@ describe('an article', () => {
     expect(screen.getByRole('heading', { level: 2, name: named('How we ranked them') })).toBeInTheDocument();
     expect(screen.getAllByRole('article').map((e) => e.getAttribute('aria-label'))).toEqual(['1. Alpha', '2. Beta']);
     expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute('href', 'https://example.com/alpha');
-    expect(container.querySelector('.ar-facts dt')).toHaveTextContent('License');
+    expect(screen.getByTestId('entry-stat')).toHaveTextContent('LicenseMIT');
     expect(container.querySelector('.ar-pick')).toHaveTextContent('Pick it if you need things.');
     expect(screen.getByRole('table')).toHaveTextContent('Apache-2.0');
   });
@@ -141,5 +141,22 @@ describe('the published articles', () => {
       expect(block.tagName).toBe('A');
       expect(document.getElementById(id)).toHaveAttribute('aria-label', expect.stringContaining(block.dataset.name ?? '?'));
     }
+  });
+
+  it('leads each entry with big stats, then the longer facts as rows', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    if (!article) throw new Error('article missing');
+    wrap(<ArticleView article={article} />);
+    const tiptap = screen.getByRole('article', { name: '2. Tiptap' });
+
+    const stats = within(tiptap).getAllByTestId('entry-stat');
+    expect(stats.map((s) => s.dataset.label)).toEqual(['Score', 'GitHub stars', 'License', 'Last release']);
+    expect(stats[0]).toHaveTextContent('11/13');
+    expect(stats[1]).toHaveTextContent('39.3k');
+    expect(stats[2]).toHaveTextContent('MIT');
+    expect(stats[3]).toHaveTextContent('Dec 7, 2026');
+    expect(stats[3]).toHaveTextContent('@tiptap/core 3.35.2');
+    const rows = within(tiptap).getAllByTestId('entry-fact');
+    expect(rows.map((r) => r.dataset.label)).toEqual(['Data format', 'Frameworks', 'Collaboration']);
   });
 });

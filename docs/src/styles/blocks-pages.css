@@ -202,8 +202,6 @@
 .dm-note a { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 /* The editor's own block: the page's largest. */
 .dm-stage { grid-column: 1 / -1; min-height: 60vh; }
-.dm-hint { display: flex; flex-direction: column; justify-content: space-between; gap: 40px; min-height: 220px; }
-.dm-hint svg { width: 32px; height: 32px; }
 
 /* The settings tab and panel float over the page. */
 .dm-tab { border-radius: 16px 0 0 16px; background: var(--toy-yellow); color: var(--dark); font-family: var(--text); }
@@ -258,7 +256,6 @@
   .cl-list, .cl-rel.is-new .cl-list { padding: 6px 24px 10px; }
   .cl-item { grid-template-columns: minmax(0, 1fr); }
   .bento a.pg-go { padding: 26px 24px; font-size: 20px; }
-  .dm-hint { min-height: 0; gap: 28px; }
 }
 
 @media (max-width: 560px) {
@@ -285,3 +282,34 @@
 /* JetBrains Mono would join `--` and `<` into arrows inside option and token names. */
 .cl-text code, .pg-card code, .pg-code, .mr-rows dt, .mr-table code, .mg-code, .mg-ren, .mr-compat code { font-variant-ligatures: none; }
 .pg-card > p:first-child { margin-top: 0; }
+
+/* ---------- demo: the jobs as toy blocks (Demo Try Lab, "Toy blocks") ---------- */
+/* Six columns: the first two places are wide (3), the rest 2. ToyTray.tsx moves the wide class with the place. */
+.ty-tray { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; touch-action: pan-y; }
+.ty { grid-column: span 2; min-height: 300px; padding: 26px 28px 28px; display: flex; flex-direction: column; color: var(--dark); cursor: grab; user-select: none; will-change: transform; touch-action: none; }
+.ty.wide { grid-column: span 3; }
+.ty.held { z-index: 5; cursor: grabbing; box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .35); }
+.ty-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.ty-grip { width: 22px; height: 22px; flex: none; color: var(--dark); }
+.ty-art { flex: 1; display: flex; align-items: center; padding: 22px 0; }
+.ty h3 { font-size: 24px; line-height: 1.2; }
+.ty p { margin-top: 8px; font-size: 15px; line-height: 1.55; color: var(--dark); max-width: 440px; }
+.ty-key { display: inline-grid; place-items: center; width: 84px; height: 84px; padding-bottom: 6px; border-radius: 20px; background: #fffdf5; box-shadow: inset 0 -6px 0 rgba(31, 31, 29, .14), 0 0 0 1.5px var(--dark); font: 500 46px var(--disp); color: var(--dark); }
+.ty-dots { display: grid; grid-template-columns: repeat(2, 14px); gap: 10px; }
+.ty-dots i { width: 14px; height: 14px; border-radius: 7px; background: var(--dark); }
+.ty-table { display: grid; grid-template-columns: repeat(3, 46px); grid-auto-rows: 26px; border: 1.5px solid var(--dark); border-radius: 8px; overflow: hidden; }
+.ty-table i { border-right: 1.5px solid var(--dark); border-bottom: 1.5px solid var(--dark); }
+.ty-table i:nth-child(3n) { border-right: 0; }
+.ty-table i:nth-last-child(-n+3) { border-bottom: 0; }
+.ty-table i:nth-child(-n+3) { background: rgba(31, 31, 29, .12); }
+.ty-cols { display: grid; grid-template-columns: 40px 40px; gap: 8px; margin-left: 18px; }
+.ty-cols i { height: 80px; border-radius: 8px; border: 1.5px solid var(--dark); }
+.ty-brace { font: 500 64px/1 var(--mono); color: var(--dark); letter-spacing: -.05em; }
+.ty-lock { width: 72px; height: 72px; color: var(--dark); }
+@media (max-width: 980px) { .ty, .ty.wide { grid-column: span 3; } }
+@media (max-width: 720px) {
+  .ty-tray { grid-template-columns: minmax(0, 1fr); }
+  .ty, .ty.wide { grid-column: 1 / -1; min-height: 0; }
+  .ty-art { padding: 18px 0; }
+  .ty-key { width: 64px; height: 64px; font-size: 34px; border-radius: 16px; }
+}

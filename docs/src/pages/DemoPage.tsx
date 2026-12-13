@@ -2,6 +2,7 @@ import { useState, useCallback, useRef } from 'react';
 import { Nav } from '../components/layout/Nav';
 import { PageMain } from '../components/layout/PageMain';
 import { Footer } from '../components/layout/Footer';
+import { ToyTray } from '../components/demo/ToyTray';
 import { EditorWrapper } from '../components/demo/EditorWrapper';
 import { SettingsPanel } from '../components/demo/SettingsPanel';
 import { loadEditorSettings, saveEditorSettings, type EditorSettings } from '../components/demo/editor-settings';
@@ -9,7 +10,6 @@ import { NAV_LINKS } from '../utils/constants';
 import { useI18n } from '../contexts/I18nContext';
 import { Link } from '../components/common/Link';
 import { Typo } from '../components/common/Typo';
-import { cn } from '@/lib/utils';
 import { trackEvent, ANALYTICS_EVENTS } from '@/lib/analytics';
 
 /** The page's single h1. The editor opens the page, so it is for screen readers and crawlers only. */
@@ -17,60 +17,6 @@ const DemoIntro: React.FC = () => {
   const { t } = useI18n();
 
   return <h1 className="sr-only">{`${t('demo.title')} ${t('demo.titleGradient')}`}</h1>;
-};
-
-const HINTS = [
-  {
-    toy: 'yellow',
-    titleKey: 'demo.hintInstantFeedbackTitle',
-    descKey: 'demo.hintInstantFeedbackDesc',
-    icon: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
-  },
-  {
-    toy: 'pink',
-    titleKey: 'demo.hintCleanJsonTitle',
-    descKey: 'demo.hintCleanJsonDesc',
-    icon: (
-      <>
-        <polyline points="16 18 22 12 16 6" />
-        <polyline points="8 6 2 12 8 18" />
-      </>
-    ),
-  },
-  {
-    toy: 'green',
-    titleKey: 'demo.hintBlockArchTitle',
-    descKey: 'demo.hintBlockArchDesc',
-    icon: (
-      <>
-        <rect x="3" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="3" width="7" height="7" rx="1.5" />
-        <rect x="14" y="14" width="7" height="7" rx="1.5" />
-        <rect x="3" y="14" width="7" height="7" rx="1.5" />
-      </>
-    ),
-  },
-];
-
-/** Three blocks on what the editor is, below the playground. */
-const DemoHints: React.FC = () => {
-  const { t } = useI18n();
-
-  return (
-    <>
-      {HINTS.map(({ toy, titleKey, descKey, icon }) => (
-        <div key={titleKey} className="tile pg-card pg-4 dm-hint" data-toy={toy} data-hint-card>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            {icon}
-          </svg>
-          <div>
-            <h3><Typo>{t(titleKey)}</Typo></h3>
-            <p><Typo>{t(descKey)}</Typo></p>
-          </div>
-        </div>
-      ))}
-    </>
-  );
 };
 
 /** The five things the playground is actually for. */
@@ -99,17 +45,12 @@ const DemoGuide: React.FC = () => {
       {/* `display: contents`: the region's parts sit on the page grid themselves. */}
       <section aria-labelledby="demo-try-heading" className="contents">
         <div className="b-sec wide">
-          <h2 id="demo-try-heading"><Typo>{t('demo.tryTitle')}</Typo></h2>
+          <h2 id="demo-try-heading">
+            {t('demo.tryTitleLead')} <u className="ub">{t('demo.tryTitleMark')}</u> {t('demo.tryTitleRest')}
+          </h2>
         </div>
-        {TRY_ITEMS.map(({ titleKey, descKey }, index) => (
-          <div key={titleKey} className={cn('tile pg-card', index < 3 ? 'pg-4' : 'pg-6')}>
-            <h3><Typo>{t(titleKey)}</Typo></h3>
-            <p><Typo>{t(descKey)}</Typo></p>
-          </div>
-        ))}
+        <ToyTray items={TRY_ITEMS.map(({ titleKey, descKey }) => ({ title: t(titleKey), desc: t(descKey) }))} />
       </section>
-
-      <DemoHints />
 
       <section aria-labelledby="demo-next-heading" className="contents">
         <div className="b-sec wide">

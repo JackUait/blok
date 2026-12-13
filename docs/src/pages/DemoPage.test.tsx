@@ -173,6 +173,15 @@ describe('DemoPage', () => {
       expect(section.getByText(/open the command menu/)).toBeInTheDocument();
     });
 
+    it('shows the five jobs as toy blocks under a heading that marks "you"', () => {
+      const { container } = renderDemoPage();
+
+      const region = screen.getByRole('region', { name: named('What you can try here') });
+      expect(region.querySelector('h2 .ub')).toHaveTextContent(/^you$/);
+      expect([...region.querySelectorAll<HTMLElement>('.ty-tray > .ty')].map((b) => b.dataset.toy)).toEqual(['yellow', 'pink', 'blue', 'green', 'orange']);
+      expect(container.querySelector('[data-hint-card], .dm-hint')).toBeNull();
+    });
+
     it('links onward to the docs pages a reader needs next', () => {
       renderDemoPage();
 
@@ -200,7 +209,7 @@ describe('DemoPage', () => {
 
       expect(screen.queryByText('Open command menu')).toBeNull();
       expect(container.querySelector('.dm-tip')).toBeNull();
-      expect(screen.getByText('Instant Feedback')).toBeInTheDocument();
+      expect(screen.queryByText('Instant Feedback')).toBeNull();
     });
 
     // React never reconciles <noscript> children on the client

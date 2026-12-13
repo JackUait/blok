@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { OutputBlockData } from '../../../types';
-import { bootExact, expectExactUndo, P, settle, type Booted, type Snapshot } from './helpers/exactness';
+import { loadPasteEngine } from '../helpers/paste-engine';
+import { bootExact, expectExactUndo, holderOf, P, settle, type Booted, type Snapshot } from './helpers/exactness';
 
 // Open undo defects. Each runs again once its fix lands and its title leaves this list.
 const OPEN_DEFECTS = new Set<string>([
@@ -13,7 +14,8 @@ const exactIt = (title: string, ...rest: [() => Promise<void> | void, number?]):
 /**
  * Undo exactness for key gestures that landed after the scenario map:
  * Shift+Enter out of a code block (b0c75b63) and Cmd/Ctrl+Enter on a to-do
- * (2d74e52e), in the containers their own tests did not cover.
+ * (2d74e52e), in the containers their own tests did not cover, and a block
+ * run pasted in a later table cell (2967ce78).
  */
 
 type Holders = Array<{ id: string; parent: string | null }>;
@@ -90,6 +92,44 @@ const pressCheckShortcut = async (b: Booted, id: string): Promise<void> => {
   await settle();
 };
 
+const TABLE_DOC: OutputBlockData[] = [
+  P('before', 'before'),
+  {
+    id: 'tbl',
+    type: 'table',
+    data: { withHeadings: false, withHeadingColumn: false, content: [[{ blocks: ['c00'] }, { blocks: ['c01'] }], [{ blocks: ['c10'] }, { blocks: ['c11'] }]] },
+    content: ['c00', 'c01', 'c10', 'c11'],
+  },
+  P('c00', 'T00', 'tbl'), P('c01', 'T01', 'tbl'), P('c10', 'T10', 'tbl'), P('c11', 'hello', 'tbl'),
+  P('out', 'outside'),
+];
+
+const pasteAt = async (b: Booted, id: string, offset: number, data: Record<string, string>): Promise<void> => {
+  const el = holderOf(b.root, id).querySelector<HTMLElement>('[contenteditable="true"]');
+  const text = el?.firstChild;
+
+  if (el === null || el === undefined || text === null || text === undefined) {
+    throw new Error(`no text in ${id}`);
+  }
+  el.focus();
+  el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+  el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  window.getSelection()?.collapse(text, offset);
+  document.dispatchEvent(new Event('selectionchange'));
+  el.dispatchEvent(Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+    clipboardData: { getData: (type: string): string => data[type] ?? '', types: Object.keys(data) },
+  }));
+  await settle();
+  await settle();
+};
+
+const HTML_RUN = { 'text/html': '<p>First</p><p>Middle</p><p>Second</p>', 'text/plain': 'First\n\nMiddle\n\nSecond' };
+const blokRun = (): Record<string, string> => ({
+  'application/x-blok': JSON.stringify(['First', 'Middle', 'Second'].map((text, i) => ({ id: `p${i}`, tool: 'paragraph', data: { text }, parentId: null, contentIds: [], tunes: {} }))),
+  ...HTML_RUN,
+});
+
 /** Holders, not saved data: save() drops a new empty paragraph. */
 const addedBy = (before: Snapshot, after: Snapshot): Holders => {
   const was = (before.dom as Holders).map(bl => bl.id);
@@ -133,5 +173,20 @@ describe('undo exactness, new gestures part B (jsdom)', { timeout: 30_000 }, () 
       expect(saved.find(bl => bl.id === 'l')?.data.checked).toBe(true);
       expect(saved.find(bl => bl.id === 'l2')?.data.checked).not.toBe(true);
     });
+  }
+
+  for (const [cell, offset] of [['c11', 2], ['c01', 1]] as const) {
+    for (const [kind, data] of [['html', (): Record<string, string> => HTML_RUN], ['Blok copy', blokRun]] as const) {
+      exactIt(`NEWB-14 a ${kind} run of paragraphs pasted in cell ${cell} stays in that cell`, async () => {
+        booted = await bootExact(structuredClone(TABLE_DOC));
+        await loadPasteEngine();
+        const b = booted;
+        const { after } = await expectExactUndo(b, () => pasteAt(b, cell, offset, data()));
+        const table = (after.saved as Array<{ id: string; data: { content?: Array<Array<{ blocks: string[] }>> } }>).find(bl => bl.id === 'tbl');
+        const blocksIn = table?.data.content?.flat().map(c => c.blocks.length);
+
+        expect(blocksIn).toEqual(cell === 'c11' ? [1, 1, 1, 3] : [1, 3, 1, 1]);
+      });
+    }
   }
 });

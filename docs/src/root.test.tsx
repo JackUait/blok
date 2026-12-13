@@ -3,11 +3,20 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { links, meta } from './root';
 
-// Read from disk, not imported: the manifest lives in public/ and is the one
-// place the brand colour is declared. A copy here could drift from it.
+// Read from disk: the page links /brand/site.webmanifest, and its theme colour
+// must match the meta tag. Vite refuses an import from public/.
 const manifest = JSON.parse(
-  readFileSync(resolve(process.cwd(), 'public/site.webmanifest'), 'utf8')
+  readFileSync(resolve(process.cwd(), 'public/brand/site.webmanifest'), 'utf8')
 ) as { theme_color: string };
+
+describe('root imports', () => {
+  // Vite serves public/ as is and warns on every dev start when code imports from it.
+  it('imports nothing from public/', () => {
+    const source = readFileSync(resolve(process.cwd(), 'src/root.tsx'), 'utf8');
+
+    expect(source).not.toMatch(/from\s+['"][./]*public\//);
+  });
+});
 
 describe('root links', () => {
   // Without this the chain is HTML -> CSS -> woff2 and the first face landed

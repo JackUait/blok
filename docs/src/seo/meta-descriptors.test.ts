@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToString } from 'react-dom/server';
+import { describe, expect, it, vi } from 'vitest';
 import { ROUTE_METADATA, SITE_URL } from './route-metadata';
 import { lastModified } from './lastmod';
 import { buildMetaDescriptors } from './meta-descriptors';
@@ -165,8 +167,8 @@ describe('JSON-LD', () => {
 // the subset that carries an hreflang.
 const alternates = (descriptors: Descriptor[]): { hreflang: unknown; href: unknown }[] =>
   descriptors
-    .filter((d) => d.tagName === 'link' && d.rel === 'alternate' && d.hreflang !== undefined)
-    .map((d) => ({ hreflang: d.hreflang, href: d.href }));
+    .filter((d) => d.tagName === 'link' && d.rel === 'alternate' && d.hrefLang !== undefined)
+    .map((d) => ({ hreflang: d.hrefLang, href: d.href }));
 
 const graphNode = (descriptors: Descriptor[], type: string): Record<string, unknown> | undefined =>
   jsonLd(descriptors)
@@ -177,6 +179,17 @@ const graphNode = (descriptors: Descriptor[], type: string): Record<string, unkn
     });
 
 describe('hreflang', () => {
+  // React Router's <Meta> renders a descriptor with createElement(tagName, rest).
+  it('renders through React without an invalid DOM property warning', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const links = buildMetaDescriptors('/docs/table').filter((d) => d.tagName === 'link' && d.rel === 'alternate');
+    const html = links.map(({ tagName, ...props }) => renderToString(createElement(String(tagName), props))).join('');
+
+    expect(error).not.toHaveBeenCalled();
+    expect(new DOMParser().parseFromString(html, 'text/html').querySelectorAll('link[hreflang]')).toHaveLength(2);
+    error.mockRestore();
+  });
+
   it('emits English plus x-default at the served address', () => {
     expect(alternates(buildMetaDescriptors('/docs/table'))).toEqual([
       { hreflang: 'en', href: `${SITE_URL}/docs/table/` },

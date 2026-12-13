@@ -92,15 +92,15 @@ describe('absoluteUrl', () => {
 describe('alternateUrls', () => {
   it('emits the absolute English URL plus x-default pointing at it', () => {
     expect(alternateUrls('/docs/table')).toEqual([
-      { hreflang: 'en', href: `${SITE_URL}/docs/table/` },
-      { hreflang: 'x-default', href: `${SITE_URL}/docs/table/` },
+      { hrefLang: 'en', href: `${SITE_URL}/docs/table/` },
+      { hrefLang: 'x-default', href: `${SITE_URL}/docs/table/` },
     ]);
   });
 
   it('names the served address of the site root', () => {
     expect(alternateUrls('/')).toEqual([
-      { hreflang: 'en', href: `${SITE_URL}/` },
-      { hreflang: 'x-default', href: `${SITE_URL}/` },
+      { hrefLang: 'en', href: `${SITE_URL}/` },
+      { hrefLang: 'x-default', href: `${SITE_URL}/` },
     ]);
   });
 });

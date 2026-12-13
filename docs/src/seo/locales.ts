@@ -154,12 +154,11 @@ export const hasMarkdownMirror = (metadata: { noindex?: boolean } | undefined): 
 
 export interface AlternateUrl {
   /**
-   * Lower-case on purpose. These go through `createElement('link', props)`, and
-   * React 19 emits the prop name verbatim there — a camelCase `hrefLang` still
-   * parses (HTML attribute names are case-insensitive) but no audit tool, and no
-   * grep of the built file, would ever find it.
+   * React's name: a lower-case `hreflang` prop draws an "Invalid DOM property"
+   * error. The prerendered HTML then says `hrefLang`, which every HTML parser
+   * reads as `hreflang`: attribute names are case-insensitive. Grep it with -i.
    */
-  hreflang: string;
+  hrefLang: string;
   href: string;
 }
 
@@ -169,8 +168,8 @@ export interface AlternateUrl {
  */
 export const alternateUrls = (path: string): AlternateUrl[] => [
   ...LOCALES.map((locale) => ({
-    hreflang: locale,
+    hrefLang: locale,
     href: absoluteUrl(localizedPath(path, locale)),
   })),
-  { hreflang: 'x-default', href: absoluteUrl(localizedPath(path, DEFAULT_LOCALE)) },
+  { hrefLang: 'x-default', href: absoluteUrl(localizedPath(path, DEFAULT_LOCALE)) },
 ];

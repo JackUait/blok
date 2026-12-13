@@ -8,13 +8,11 @@ import { MarkdownPointer } from './seo/MarkdownPointer';
 import { HTML_LANG, splitLocalePath } from './seo/locales';
 import { INPUT_MODALITY_SCRIPT } from './lib/input-modality';
 import stylesheet from './index.css?url';
-// The manifest is the single declaration of the brand colour. Imported raw
-// (not re-typed here) so the tag and the manifest cannot drift apart.
-import siteManifest from '../public/brand/site.webmanifest?raw';
 
 const GA_MEASUREMENT_ID = 'G-P4F8SK0C03';
 
-const THEME_COLOR = (JSON.parse(siteManifest) as { theme_color: string }).theme_color;
+// Must equal theme_color in public/brand/site.webmanifest (root.test.tsx checks).
+const THEME_COLOR = '#e14b6e';
 
 // Keep local development out of the production property. This is gtag's
 // official opt-out flag, so it must be set BEFORE the loader below runs; the

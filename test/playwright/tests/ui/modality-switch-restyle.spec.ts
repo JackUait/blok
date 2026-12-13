@@ -104,6 +104,26 @@ test.describe('Keyboard and mouse switch', () => {
     expect(styled).toBeLessThan(SWITCH_BUDGET);
   });
 
+  test('Enter right after a click restyles a few blocks, not the page', async ({ page }) => {
+    await createControlHeavyPage(page);
+    const line = page.locator('[data-blok-element] [contenteditable]').nth(31);
+
+    await line.click();
+    await page.keyboard.press('End');
+    await line.click();
+    await settle(page);
+    await expect.poll(() => modality(page)).toBe('pointer');
+    const elements = await page.evaluate(() => document.querySelectorAll('*').length);
+
+    const styled = await countStyled(page, async () => {
+      await page.keyboard.press('Enter');
+      await settle(page);
+    });
+
+    await expect(page.locator('[data-blok-element]')).toHaveCount(PARAGRAPHS + 1);
+    expect(styled).toBeLessThan(elements / 10);
+  });
+
   test('a click after a key restyles only a handful of elements', async ({ page }) => {
     await createControlHeavyPage(page);
     const line = page.locator('[data-blok-element] [contenteditable]').nth(31);

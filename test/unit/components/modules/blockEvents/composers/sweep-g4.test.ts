@@ -715,31 +715,62 @@ describe('sweep G4: turn into, duplicate, delete and API ops on containers', () 
       expect(contentOf(after.saved, 'tbb')).toEqual(['b1', 'n']);
     });
 
-    it('G4-19 update of a line in the hidden tab: it changes there, stays hidden, the caret stays put', async () => {
+    /**
+     * Lab 3 answer 4 (USER, 2026-12-12): undo and redo of an API change show the
+     * changed line, so they switch to its tab. Data and model still undo exactly.
+     */
+    const expectUndoShowsHiddenTab = async (b: Booted, action: () => unknown): Promise<Snapshot> => {
+      const before = await snapshot(b.editor, b.root);
+
+      await action();
+      await settle();
+      b.editor.module.yjsManager.stopCapturing();
+      expect(caretBlockId()).toBe('a1');
+      expect(concealed(b, 'b1')).toBe(true);
+      expect(concealed(b, 'a1')).toBe(false);
+      const after = await snapshot(b.editor, b.root);
+
+      b.editor.history.undo();
+      await settle();
+      const undone = await snapshot(b.editor, b.root);
+
+      expect(undone.saved, 'undo: saved').toEqual(before.saved);
+      expect(undone.model, 'undo: model').toEqual(before.model);
+      expect(b.editor.history.canUndo(), 'undo: a phantom step remains').toBe(false);
+      expect(concealed(b, 'b1'), 'undo: the changed line shows').toBe(false);
+      expect(concealed(b, 'a1')).toBe(true);
+      const caret = caretBlockId();
+
+      expect(caret === null ? false : concealed(b, caret), `undo: the caret stayed in hidden ${caret}`).toBe(false);
+
+      b.editor.history.redo();
+      await settle();
+      const redone = await snapshot(b.editor, b.root);
+
+      expect(redone.saved, 'redo: saved').toEqual(after.saved);
+      expect(redone.model, 'redo: model').toEqual(after.model);
+      expect(concealed(b, 'b1'), 'redo: the changed line shows').toBe(false);
+
+      return after;
+    };
+
+    it('G4-19 update of a line in the hidden tab: it changes there, stays hidden, the caret stays put; undo shows that tab (lab 3 answer 4)', async () => {
       booted = await bootExact([...TABS(), P('x', 'after')]);
       const b = booted;
 
       caretIn(b, 'a1');
-      const { after } = await exact(b, () => api(b).update('b1', { text: 'changed' }), () => {
-        expect(caretBlockId()).toBe('a1');
-        expect(concealed(b, 'b1')).toBe(true);
-        expect(concealed(b, 'a1')).toBe(false);
-      });
+      const after = await expectUndoShowsHiddenTab(b, () => api(b).update('b1', { text: 'changed' }));
 
       expect(JSON.stringify(find(after.saved, 'b1')?.data)).toContain('changed');
       expect(parentOf(after.saved, 'b1')).toBe('tbb');
     });
 
-    it('G4-20 convert of a line in the hidden tab: it changes there, stays hidden, the caret stays put', async () => {
+    it('G4-20 convert of a line in the hidden tab: it changes there, stays hidden, the caret stays put; undo shows that tab (lab 3 answer 4)', async () => {
       booted = await bootExact([...TABS(), P('x', 'after')]);
       const b = booted;
 
       caretIn(b, 'a1');
-      const { after } = await exact(b, () => api(b).convert('b1', 'quote'), () => {
-        expect(caretBlockId()).toBe('a1');
-        expect(concealed(b, 'b1')).toBe(true);
-        expect(concealed(b, 'a1')).toBe(false);
-      });
+      const after = await expectUndoShowsHiddenTab(b, () => api(b).convert('b1', 'quote'));
 
       expect(typeOf(after.saved, 'b1')).toBe('quote');
       expect(parentOf(after.saved, 'b1')).toBe('tbb');

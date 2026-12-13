@@ -8,6 +8,7 @@ import { hiddenAncestors, isCollapsedContainer } from '../blockManager/new-block
 import { isOpenToggleBlock } from '../drag/utils/toggleState';
 import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import type { BlokModules } from '../../../types-internal/blok-modules';
+import type { Block } from '../../block';
 
 import {
   blocksListedBy,
@@ -227,15 +228,16 @@ export class UndoHistory {
 
   /**
    * The blocks the last replay moved back or rewrote, to show (lab 3 answer 4).
-   * A block it brought back from a delete, or reparented by a yjs write, is
-   * not here: it returns hidden where it was (sweep F).
+   * A block it brought back from a delete is not here: it returns hidden
+   * where it was (sweep F).
    */
   private replayedBlocks: Set<string> | null = null;
 
   /**
-   * True when `replayedBlocks` came from a move group.
+   * Blocks the last replay moved or brought back. A child hidden under one
+   * came along with it, so it does not open them.
    */
-  private replayedByMove = false;
+  private replayCarriers = new Set<string>();
 
   /**
    * What the stack item being replayed inserted. Null outside a replay.
@@ -2150,7 +2152,7 @@ export class UndoHistory {
       this.placementCallback(move.blockId, move.from, 'move-undo');
     });
     this.replayedBlocks = new Set(group.map((move) => move.blockId));
-    this.replayedByMove = true;
+    this.replayCarriers = this.replayedBlocks;
 
     // The group now waits on the redo stack: its next displacement test reads
     // placement over the blocks that exist AFTER this replay.
@@ -2194,8 +2196,8 @@ export class UndoHistory {
 
     this.blocksBornInPoppedEntry = scan.born;
     this.blocksReplacedInPoppedEntry = scan.replaced;
-    this.replayedBlocks = new Set([...scan.dataWritten].filter((id) => !scan.born.has(id) && !scan.resurrected.has(id)));
-    this.replayedByMove = false;
+    this.replayedBlocks = new Set([...scan.dataWritten, ...scan.replaced].filter((id) => !scan.born.has(id) && !scan.resurrected.has(id)));
+    this.replayCarriers = new Set([...scan.replaced, ...scan.resurrected]);
     this.poppedInsertions = item?.insertions ?? null;
     this.sparesTextOfBornBlocks = direction === 'redo';
     const insertions = item?.insertions;
@@ -2473,7 +2475,7 @@ export class UndoHistory {
         this.placementCallback(move.blockId, move.to, 'move-redo');
       }
       this.replayedBlocks = new Set(lastMoveGroup.map((move) => move.blockId));
-      this.replayedByMove = true;
+      this.replayCarriers = this.replayedBlocks;
 
       this.stampReplayAnchor(lastMoveGroup);
 
@@ -2547,7 +2549,8 @@ export class UndoHistory {
     // The pending snapshot of the undo key press must not outlive the replay.
     this.resetPendingCaretState();
     this.openEntry = null;
-    this.revealReplayedBlocks();
+    // Opening a tab hides its siblings: the caret must not switch away from the changed block's tab.
+    const revealed = this.revealReplayedBlocks();
 
     if (entry === undefined) {
       return;
@@ -2588,7 +2591,7 @@ export class UndoHistory {
       return;
     }
 
-    if (atUndo !== null && this.restoreCaretSnapshot(atUndo)) {
+    if (atUndo !== null && this.restoreCaretSnapshot(atUndo, !revealed)) {
       this.caretJustRestored = true;
       this.restoredCaret = atUndo;
 
@@ -2615,7 +2618,7 @@ export class UndoHistory {
     // The other end was never the user's place: a closed toggle or tab must not open for it.
     const guessed = (position === 'before' ? entry.before : entry.after) === null;
 
-    this.caretJustRestored = this.restoreCaretSnapshot(snapshot, !guessed);
+    this.caretJustRestored = this.restoreCaretSnapshot(snapshot, !guessed && !revealed);
     this.restoredCaret = this.caretJustRestored ? snapshot : null;
   }
 
@@ -2623,32 +2626,46 @@ export class UndoHistory {
    * Open the collapsed toggles and inactive tabs that hide a block the last
    * replay changed, so the user sees what undo or redo did (lab 3 answer 4).
    * Open state is view state: this writes no history.
+   * @returns whether a changed block now shows inside a tab, which the caret must not switch away from
    */
-  private revealReplayedBlocks(): void {
+  private revealReplayedBlocks(): boolean {
     const replayed = this.replayedBlocks;
     const BlockManager = this.blok?.BlockManager;
 
     this.replayedBlocks = null;
     if (replayed === null || replayed.size === 0 || BlockManager === undefined) {
-      return;
+      return false;
     }
 
     // Holders of replayed moves must sit at their places before ancestors are read.
     this.settleReplayedMoves();
 
-    replayed.forEach((id) => {
+    [...replayed].forEach((id) => {
       const block = BlockManager.getBlockById(id);
       const hidden = block === undefined ? [] : hiddenAncestors(block, (parentId) => BlockManager.getBlockById(parentId));
 
-      // A closed parent that moved with the block carried it along: inside the parent nothing changed (sweep G5-19).
-      if (this.replayedByMove && hidden.some((parent) => replayed.has(parent.id))) {
+      // A closed parent that moved or came back with the block carried it along: inside it nothing changed (sweep G5-19).
+      if (hidden.some((parent) => this.replayCarriers.has(parent.id))) {
         return;
       }
 
       // Only toggles and tabs open. A closed row page stays closed: opening it writes to the doc.
-      if (hidden.every((parent) => isCollapsedContainer(parent) || parent.name === 'tab')) {
+      if (hidden.length > 0 && hidden.every((parent) => isCollapsedContainer(parent) || parent.name === 'tab')) {
         hidden.reverse().forEach((parent) => parent.call('expand'));
       }
+    });
+
+    const inTab = (block: Block | undefined, seen: Set<string>): boolean => {
+      const parent = block === undefined || block.parentId === null || seen.has(block.parentId) ? undefined : BlockManager.getBlockById(block.parentId);
+
+      return parent !== undefined && (parent.name === 'tab' || inTab(parent, seen.add(parent.id)));
+    };
+
+    return [...replayed].some((id) => {
+      const block = BlockManager.getBlockById(id);
+
+      return block !== undefined && inTab(block, new Set())
+        && hiddenAncestors(block, (parentId) => BlockManager.getBlockById(parentId)).length === 0;
     });
   }
 

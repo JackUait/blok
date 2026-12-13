@@ -36,6 +36,15 @@ const COLLAPSED_TOGGLE: Fixture = [
   P('below'),
 ];
 
+const TABS: Fixture = [
+  P('above'),
+  { id: 'tb', type: 'tabs', data: {}, content: ['t1', 't2'] },
+  { id: 't1', type: 'tab', data: { title: 'Alpha' }, parent: 'tb', content: ['a1'] },
+  P('a1', 't1'),
+  { id: 't2', type: 'tab', data: { title: 'Beta' }, parent: 'tb', content: ['b1'] },
+  P('b1', 't2'),
+];
+
 const createBlok = async (page: Page, blocks: Fixture): Promise<void> => {
   await page.evaluate(async ({ holder, blokBlocks }) => {
     if (window.blokInstance) {
@@ -112,5 +121,36 @@ test.describe('decisions: undo shows what it changed (lab 3, answer 4)', () => {
 
     await expect(page.getByText('Line k1', { exact: true })).toBeVisible();
     expect(await openState(page, 't')).toBe('true');
+  });
+
+  test('undo of an API edit of a line in an inactive tab switches to that tab', async ({ page }) => {
+    await createBlok(page, TABS);
+    await expect(page.getByText('Line b1', { exact: true })).toBeHidden();
+    await clickEnd(page, 'Line above');
+
+    await page.evaluate(async () => {
+      await window.blokInstance?.blocks.update('b1', { text: 'Edited b1' });
+    });
+    await expect(page.getByText('Edited b1', { exact: true })).toBeHidden();
+
+    await page.keyboard.press('ControlOrMeta+z');
+
+    await expect(page.getByText('Line b1', { exact: true })).toBeVisible();
+    await expect(page.getByText('Line a1', { exact: true })).toBeHidden();
+  });
+
+  test('with the caret in the open tab, undo of an API edit in the inactive tab still shows that tab', async ({ page }) => {
+    await createBlok(page, TABS);
+    await clickEnd(page, 'Line a1');
+
+    await page.evaluate(async () => {
+      await window.blokInstance?.blocks.update('b1', { text: 'Edited b1' });
+    });
+    await expect(page.getByText('Edited b1', { exact: true })).toBeHidden();
+
+    await page.keyboard.press('ControlOrMeta+z');
+
+    await expect(page.getByText('Line b1', { exact: true })).toBeVisible();
+    await expect(page.getByText('Line a1', { exact: true })).toBeHidden();
   });
 });

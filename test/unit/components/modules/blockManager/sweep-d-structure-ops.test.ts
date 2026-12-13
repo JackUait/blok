@@ -627,16 +627,37 @@ describe('sweep D: structure operations next to containers', () => {
       expect(hiddenIn(after, 'tk')).toBe(false);
     });
 
-    it('D-convert-collapsed-heading-to-paragraph: the children show', async () => {
+    it('D-convert-collapsed-heading-to-paragraph: the children show; undo puts them back and opens the heading (lab 3 answer 4)', async () => {
       booted = await bootExact([...COLLAPSED_HEADING(), P('x', 'x')]);
       const b = booted;
+      const before = await snapshot(b.editor, b.root);
 
-      const { after } = await exactWithLook(b, async () => {
-        await api(b).convert('h', 'paragraph');
-      });
+      await api(b).convert('h', 'paragraph');
+      await settle();
+      b.editor.module.yjsManager.stopCapturing();
+      const after = await snapshot(b.editor, b.root);
 
       expect(ids(after.saved)).toContain('hk');
       expect(hiddenIn(after, 'hk')).toBe(false);
+
+      b.editor.history.undo();
+      await settle();
+      const undone = await snapshot(b.editor, b.root);
+
+      expect(undone.saved, 'undo: saved').toEqual(before.saved);
+      expect(undone.model, 'undo: model').toEqual(before.model);
+      expect(b.editor.history.canUndo(), 'undo: a phantom step remains').toBe(false);
+      // Lab 3 answer 4 (USER, 2026-12-12): undo of an API change opens the heading so hk shows.
+      expect(openState(b.root, 'h')).toBe('true');
+      expect(hiddenIn(undone, 'hk')).toBe(false);
+
+      b.editor.history.redo();
+      await settle();
+      const redone = await snapshot(b.editor, b.root);
+
+      expect(redone.saved, 'redo: saved').toEqual(after.saved);
+      expect(redone.model, 'redo: model').toEqual(after.model);
+      expect(hiddenIn(redone, 'hk')).toBe(false);
     });
 
     it('D-convert-collapsed-toggle-to-list: the children show', async () => {

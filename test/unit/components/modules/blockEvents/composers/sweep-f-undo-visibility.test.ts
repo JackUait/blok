@@ -416,17 +416,22 @@ describe('sweep F: undo, redo and visibility', () => {
       expect(concealed(b, 'k1')).toBe(false);
     });
 
-    it('F-setparent-child-out: setBlockParent(null) on a hidden child shows it; undo hides it again', async () => {
+    it('F-setparent-child-out: setBlockParent(null) on a hidden child shows it; undo puts it back and opens the toggle (lab 3 answer 4)', async () => {
       booted = await bootExact(COLLAPSED_TOGGLE());
       const b = booted;
 
-      const { after } = await cycle(b, () => api(b).setBlockParent('k2', null), EXACT);
+      const { after } = await cycle(b, () => api(b).setBlockParent('k2', null), DATA_EXACT);
 
       expect(modelParent(after, 'k2')).toBeUndefined();
       expect(after.dom).toEqual(expect.arrayContaining([
         expect.objectContaining({ id: 'k2', hidden: false }),
         expect.objectContaining({ id: 'k1', hidden: true }),
       ]));
+      // Lab 3 answer 4 (USER, 2026-12-12): undo of an API change opens the toggle so k2 shows.
+      b.editor.history.undo();
+      await settle();
+      expect(openState(b, 't')).toBe('true');
+      expect(concealed(b, 'k2')).toBe(false);
     });
 
     it('F-move-into-collapsed: moving a line into a collapsed toggle hides it there; redo opens the toggle', async () => {
@@ -715,6 +720,44 @@ describe('sweep F: undo, redo and visibility', () => {
       // Lab 3 answer 4 (USER, 2026-12-12): undo of an API change switches to Beta so b1 shows.
       expect(concealed(b, 'b1')).toBe(false);
       expect(concealed(b, 'a1')).toBe(true);
+    });
+
+    it('F-tabs-update-in-inactive: an API edit of a line in a hidden tab; undo reverts it and switches to that tab (lab 3 answer 4)', async () => {
+      booted = await bootExact(TABS());
+      const b = booted;
+
+      await cycle(b, () => api(b).update('b1', { text: 'edited' }), DATA_EXACT);
+      b.editor.history.undo();
+      await settle();
+
+      expect(textOf(await snapshot(b.editor, b.root), 'b1')).toBe('beta body');
+      // Lab 3 answer 4 (USER, 2026-12-12): undo of an API change switches to Beta so b1 shows.
+      expect(concealed(b, 'b1')).toBe(false);
+      expect(concealed(b, 'a1')).toBe(true);
+      expectConsistent(b, 'undo');
+    });
+
+    it('F-tabs-update-in-inactive-caret-in-open-tab: with the caret in the open tab, undo of an API edit in the hidden tab still shows that tab (lab 3 answer 4)', async () => {
+      booted = await bootExact(TABS());
+      const b = booted;
+
+      caretIn(b.root, 'a1', 'end');
+      rich(b).module.blockManager.setCurrentBlockByChildNode(ownEditable(b.root, 'a1'));
+      await api(b).update('b1', { text: 'edited' });
+      await settle();
+      b.editor.module.yjsManager.stopCapturing();
+      expect(concealed(b, 'b1')).toBe(true);
+
+      b.editor.history.undo();
+      await settle();
+
+      expect(textOf(await snapshot(b.editor, b.root), 'b1')).toBe('beta body');
+      expect(concealed(b, 'b1')).toBe(false);
+      expect(concealed(b, 'a1')).toBe(true);
+      const caret = caretBlock();
+
+      expect(caret === null ? false : concealed(b, caret), `the caret stayed in hidden ${caret}`).toBe(false);
+      expectConsistent(b, 'undo');
     });
 
     it('F-tabs-delete-inactive-child: deleting a block in a hidden tab undoes back hidden', async () => {

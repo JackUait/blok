@@ -451,29 +451,41 @@ describe('core structural writes undo exactly (part 2)', () => {
     ];
 
     for (const [name, blocks] of cases) {
-      it(`CORE-46 nest under a closed container hides the block: ${name}`, async () => {
+      it(`CORE-46 nest under a closed container hides the block; redo opens it (lab 3 answer 4): ${name}`, async () => {
         const b = await boot(blocks);
 
         // Collapsed-parent hiding is the `hidden` class (hierarchy.ts hideUnderCollapsedParent); the harness DOM layer does not read classes.
         const hidden = (): boolean => holderOf(b.root, 'b').classList.contains('hidden');
-        const seen: Record<string, boolean> = {};
+        const before = await snapshot(b.editor, b.root);
 
-        const { after } = await expectExactUndo(b, async () => {
-          api(b).setBlockParent('b', 't');
-          await settle();
-          seen.after = hidden();
-        }, { afterUndo: () => {
-          seen.undo = hidden();
-        } });
-
-        b.editor.history.redo();
+        api(b).setBlockParent('b', 't');
         await settle();
-        seen.redo = hidden();
+        b.editor.module.yjsManager.stopCapturing();
+        const after = await snapshot(b.editor, b.root);
+
+        expect(hidden(), 'after').toBe(true);
+
         b.editor.history.undo();
         await settle();
-        seen.undoAgain = hidden();
+        expect(await snapshot(b.editor, b.root), 'undo').toEqual(before);
+        expect(b.editor.history.canUndo(), 'undo: a phantom step remains').toBe(false);
 
-        expect(seen).toEqual({ after: true, undo: false, redo: true, undoAgain: false });
+        // Lab 3 answer 4 (USER, 2026-12-12): redo of an API change opens the container so b shows.
+        b.editor.history.redo();
+        await settle();
+        const redone = await snapshot(b.editor, b.root);
+
+        expect(redone.saved, 'redo: saved').toEqual(after.saved);
+        expect(redone.model, 'redo: model').toEqual(after.model);
+        expect(hidden(), 'redo').toBe(false);
+
+        b.editor.history.undo();
+        await settle();
+        const undoneAgain = await snapshot(b.editor, b.root);
+
+        expect(undoneAgain.saved, 'undo again: saved').toEqual(before.saved);
+        expect(undoneAgain.model, 'undo again: model').toEqual(before.model);
+        expect(hidden(), 'undo again').toBe(false);
         expect(after.saved).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'b', parent: 't' })]));
       });
     }

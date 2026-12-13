@@ -46,6 +46,8 @@ Each bar is one editor's total out of 13, split into the five measures. Hover a 
 
 A block-style editor that saves clean JSON instead of HTML.
 
+![Editor.js demo](/articles/open-source-block-editors-compared/editorjs.webp "The official demo at [editorjs.io](https://editorjs.io/), with sample text typed in, captured on Dec 14, 2026.")
+
 - **License:** Apache-2.0
 - **GitHub stars:** ≈32.0k as of 2026-12-14
 - **Data format:** JSON (blocks)
@@ -61,6 +63,8 @@ Editor.js outputs JSON, and its README says that JSON can feed web, mobile and o
 ### 2. [Tiptap](https://tiptap.dev)
 
 A headless, framework-agnostic editor built on ProseMirror and extended through extensions.
+
+![Tiptap demo](/articles/open-source-block-editors-compared/tiptap.webp "The official demo at [tiptap.dev](https://tiptap.dev/), captured on Dec 14, 2026.")
 
 - **License:** MIT
 - **GitHub stars:** ≈39.3k as of 2026-12-14
@@ -78,6 +82,8 @@ Tiptap ships no UI, so you design every control yourself. The README counts over
 
 A headless block editor in the style of Notion that saves typed JSON blocks.
 
+![Blok demo](/articles/open-source-block-editors-compared/blok.webp "The official demo at [blokeditor.com/demo](https://blokeditor.com/demo/), with sample content pasted in, captured on Dec 14, 2026.")
+
 - **License:** Apache-2.0
 - **GitHub stars:** 68 as of 2026-12-14
 - **Data format:** JSON (blocks)
@@ -93,6 +99,8 @@ Blok is the editor this site documents, so read this entry with that in mind. It
 ### 4. [Slate](https://docs.slatejs.org)
 
 A customizable framework for building rich text editors, with all logic in plugins.
+
+![Slate demo](/articles/open-source-block-editors-compared/slate.webp "The official demo at [slatejs.org/examples/richtext](https://www.slatejs.org/examples/richtext), captured on Dec 14, 2026.")
 
 - **License:** MIT
 - **GitHub stars:** ≈31.8k as of 2026-12-14
@@ -110,6 +118,8 @@ A Slate document is a nested, recursive tree of plain JSON objects. You define y
 
 An extensible text editor framework from Meta.
 
+![Lexical demo](/articles/open-source-block-editors-compared/lexical.webp "The official demo at [playground.lexical.dev/?showTreeView=false](https://playground.lexical.dev/?showTreeView=false), captured on Dec 14, 2026.")
+
 - **License:** MIT
 - **GitHub stars:** ≈24.1k as of 2026-12-14
 - **Data format:** JSON, Markdown or HTML
@@ -125,6 +135,8 @@ The README stresses reliability, accessibility and performance. It imports and e
 ### 6. [Trix](https://trix-editor.org)
 
 A WYSIWYG editor from Basecamp for messages, comments, articles and lists.
+
+![Trix demo](/articles/open-source-block-editors-compared/trix.webp "The official demo at [trix-editor.org](https://trix-editor.org/), captured on Dec 14, 2026.")
 
 - **License:** MIT
 - **GitHub stars:** ≈20.0k as of 2026-12-14
@@ -142,6 +154,8 @@ You drop in one `<trix-editor>` tag and it fills a hidden form input with HTML. 
 
 A block-based React editor in the style of Notion, built on ProseMirror and Tiptap.
 
+![BlockNote demo](/articles/open-source-block-editors-compared/blocknote.webp "The official demo at [blocknotejs.org/examples/basic/default-blocks](https://www.blocknotejs.org/examples/basic/default-blocks), captured on Dec 14, 2026.")
+
 - **License:** MPL-2.0, except the `@blocknote/xl-*` packages (GPL-3.0 or commercial)
 - **GitHub stars:** ≈10.4k as of 2026-12-14
 - **Data format:** JSON (blocks with nested children)
@@ -157,6 +171,8 @@ A BlockNote document is a JSON array of blocks, each with an id, type, props, co
 ### 8. [Plate](https://platejs.org)
 
 A plugin system and component kit for building editors on Slate.
+
+![Plate demo](/articles/open-source-block-editors-compared/plate.webp "The official demo at [platejs.org](https://platejs.org/), captured on Dec 14, 2026.")
 
 - **License:** MIT for the open-source packages. `@plate-pro/*` and some templates are commercial.
 - **GitHub stars:** ≈16.8k as of 2026-12-14
@@ -174,6 +190,8 @@ Plate adds plugins and copy-in UI kits on top of Slate. Its README shows starter
 
 A toolkit for building schema-based rich text editors, and the base under Tiptap, BlockNote and Milkdown.
 
+![ProseMirror demo](/articles/open-source-block-editors-compared/prosemirror.webp "The official demo at [prosemirror.net/examples/basic](https://prosemirror.net/examples/basic/), captured on Dec 14, 2026.")
+
 - **License:** MIT
 - **GitHub stars:** ≈8.7k as of 2026-12-14 (frozen on the archived GitHub mirror; the project moved to code.haverbeke.berlin)
 - **Data format:** JSON (node tree, via `toJSON`)
@@ -189,6 +207,8 @@ You define a document schema, and the guide documents a built-in JSON format thr
 ### 10. [Milkdown](https://milkdown.dev)
 
 A plugin-driven WYSIWYG Markdown editor inspired by Typora, built on ProseMirror and remark.
+
+![Milkdown demo](/articles/open-source-block-editors-compared/milkdown.webp "The official demo at [milkdown.dev/playground?expand=true](https://milkdown.dev/playground?expand=true), captured on Dec 14, 2026.")
 
 - **License:** MIT
 - **GitHub stars:** ≈12.1k as of 2026-12-14
@@ -222,6 +242,8 @@ The README lists a headless core, 20+ ready plugins and pre-built UI parts such 
 
 The WordPress block editor, also published as standalone npm packages.
 
+![Gutenberg demo](/articles/open-source-block-editors-compared/gutenberg.webp "The official demo at [wordpress.org/gutenberg](https://wordpress.org/gutenberg/), captured on Dec 14, 2026.")
+
 - **License:** GPL-2.0-or-later (contributions since 2021 also MPL-2.0)
 - **GitHub stars:** ≈11.8k as of 2026-12-14
 - **Data format:** Block tree, saved as HTML with block comment delimiters
@@ -237,6 +259,8 @@ Every piece of content is a block, and the in-memory form is a tree of block obj
 ### 13. [TinyMCE](https://www.tiny.cloud)
 
 An HTML WYSIWYG editor with official components for the major frameworks.
+
+![TinyMCE demo](/articles/open-source-block-editors-compared/tinymce.webp "The official demo at [tiny.cloud/docs/tinymce/latest/basic-example](https://www.tiny.cloud/docs/tinymce/latest/basic-example/), captured on Dec 14, 2026.")
 
 - **License:** GPL-2.0-or-later
 - **GitHub stars:** ≈16.3k as of 2026-12-14
@@ -254,6 +278,8 @@ TinyMCE has official React, Vue and Angular components and an API for custom UI 
 
 A React component for rich text Markdown editing, built on Lexical.
 
+![MDXEditor demo](/articles/open-source-block-editors-compared/mdxeditor.webp "The official demo at [mdxeditor.dev/editor/demo](https://mdxeditor.dev/editor/demo), captured on Dec 14, 2026.")
+
 - **License:** MIT
 - **GitHub stars:** ≈3.7k as of 2026-12-14
 - **Data format:** Markdown (with JSX components)
@@ -269,6 +295,8 @@ MDXEditor edits Markdown with tables, images and code blocks, and can edit JSX c
 ### 15. [CKEditor 5](https://ckeditor.com/ckeditor-5/)
 
 A TypeScript rich text editor with a custom data model and virtual DOM.
+
+![CKEditor 5 demo](/articles/open-source-block-editors-compared/ckeditor5.webp "The official demo at [ckeditor.com/ckeditor-5/demo/feature-rich](https://ckeditor.com/ckeditor-5/demo/feature-rich/), captured on Dec 14, 2026.")
 
 - **License:** GPL-2.0-or-later or commercial
 - **GitHub stars:** ≈10.5k as of 2026-12-14

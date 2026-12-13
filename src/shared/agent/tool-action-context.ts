@@ -146,7 +146,7 @@ export const createActionContext = (state: PlanState, block: SnapBlock | undefin
 
       state.emit({
         op: 'remove', id: target.id,
-        withChildren: opts.withChildren ?? removesWithChildren(entry, target.data),
+        withChildren: opts.withChildren ?? removesWithChildren(entry, target.data, target.parent === null ? undefined : state.draft.get(target.parent)?.type),
       });
     },
     newId: () => {

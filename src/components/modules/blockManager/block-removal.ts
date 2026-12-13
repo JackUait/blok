@@ -117,11 +117,13 @@ export class BlockRemoval {
        * subtree with it. The flat array is the Saver's source of truth, so the
        * descendants are spliced out below, not just detached.
        *
+       * So does any block in a column (USER 2026-12-14).
+       *
        * Other blocks (a plain heading, a Tab-nested parent) promote their
        * children one level. A caller that must keep a container's children
        * moves them out first (the merge in block-mutation.ts does).
        */
-      const deletesSubtree = deletesChildren(block);
+      const deletesSubtree = deletesChildren(block, parentBlock);
       const descendants = deletesSubtree ? collectDescendants(block, this.repository) : [];
       const promotedIds: string[] = [];
 

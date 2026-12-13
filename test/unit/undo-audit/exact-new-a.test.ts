@@ -233,15 +233,46 @@ describe('new features after the scenario map, part A (jsdom)', { timeout: 30_00
 
         expect(idsOf(after).filter(id => ['th', 'k1', 'k2'].includes(id))).toEqual([]);
       });
+    }
 
+    for (const ctx of ['top', 'callout']) {
       exactIt(`NA-4 block menu Delete on a plain heading lifts its children (${ctx})`, async () => {
         const b = await boot(place(ctx, PLAIN_HEADING));
         const { after } = await expectExactUndo(b, menu(b, 'th', ['delete']));
-        // In a column the lifted children land at the root, not in the column: not decided.
         const parent = ctx === 'callout' ? 'box' : undefined;
 
         expect(idsOf(after)).not.toContain('th');
         expect(savedOf(after).filter(bl => bl.id === 'k1' || bl.id === 'k2').map(bl => bl.parent)).toEqual([parent, parent]);
+      });
+    }
+
+    // USER 2026-12-14: in a column a plain heading takes its children.
+    const WITH_LINE_ABOVE = place('column', [P('a', 'line above'), ...PLAIN_HEADING]);
+    const deletes: Array<[string, (b: Booted, id: string) => () => Promise<void>]> = [
+      ['block menu Delete', (b, id) => menu(b, id, ['delete'])],
+      ['blocks.delete', apiDelete],
+      ['agent block.delete', agentDelete],
+    ];
+
+    for (const [how, run] of deletes) {
+      exactIt(`NA-4 ${how} on a plain heading takes its children; the column keeps its other line (column)`, async () => {
+        const b = await boot(WITH_LINE_ABOVE);
+        const { after } = await expectExactUndo(b, run(b, 'th'));
+
+        expect(idsOf(after).filter(id => ['th', 'k1', 'k2'].includes(id))).toEqual([]);
+        expect(savedOf(after).find(bl => bl.id === 'box')).toMatchObject({ type: 'column', parent: 'row', content: ['a'] });
+        expect(savedOf(after).find(bl => bl.id === 'row')?.content).toEqual(['box', 'col2']);
+      });
+
+      // As for a toggle heading (NA-1): the emptied column goes, then the one-column list unwraps.
+      exactIt(`NA-4 ${how} on a plain heading alone in a column removes the column (column)`, async () => {
+        const b = await boot(place('column', PLAIN_HEADING));
+        const { after } = await expectExactUndo(b, run(b, 'th'));
+
+        expect(savedOf(after).map(bl => [bl.id, bl.type, bl.parent ?? null])).toEqual([
+          ['x', 'paragraph', null],
+          ['out', 'paragraph', null],
+        ]);
       });
     }
   });

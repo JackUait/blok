@@ -443,4 +443,32 @@ describe('what the model is told about deleting a block is true', () => {
       await session.close();
     }
   });
+
+  // USER, 2026-12-14.
+  it('says a block in a column takes everything inside it too, and it does', async () => {
+    const { summary, guidance } = COMMANDS['block.delete'];
+    const told = `${summary} ${guidance ?? ''}`;
+
+    expect(told).toMatch(/in a column/i);
+
+    const session = openJsonSession({ blocks: [
+      { id: 'row', type: 'column_list', data: {}, content: ['c1', 'c2'] },
+      { id: 'c1', type: 'column', data: {}, parent: 'row', content: ['a', 'h'] },
+      { id: 'a', type: 'paragraph', data: { text: [{ text: 'above' }] }, parent: 'c1' },
+      { id: 'h', type: 'header', data: { text: [{ text: 'Plain' }], level: 2 }, parent: 'c1', content: ['k'] },
+      { id: 'k', type: 'paragraph', data: { text: [{ text: 'kid' }] }, parent: 'h' },
+      { id: 'c2', type: 'column', data: {}, parent: 'row', content: ['x'] },
+      { id: 'x', type: 'paragraph', data: { text: [{ text: 'right' }] }, parent: 'c2' },
+    ] });
+
+    try {
+      await session.execute({ commands: [{ name: 'block.delete', args: { id: 'h' } }] });
+      const ids = (await session.read({ detail: 'outline' })).blocks.map(block => block.id);
+
+      expect(ids).not.toContain('k');
+      expect(ids).toContain('a');
+    } finally {
+      await session.close();
+    }
+  });
 });

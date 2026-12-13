@@ -845,7 +845,9 @@ export const planConvert = (state: PlanState, args: Record<string, unknown>): un
 
 export const planDelete = (state: PlanState, args: Record<string, unknown>): unknown => {
   const block = state.requireBlock(args.id, '/id');
-  const withChildren = removesWithChildren(state.tool(block.type)?.entry, block.data);
+  // Read before the remove: the draft forgets the block's parent once it is gone.
+  const parent = block.parent === null ? undefined : state.draft.get(block.parent);
+  const withChildren = removesWithChildren(state.tool(block.type)?.entry, block.data, parent?.type);
   const result = {
     removedIds: withChildren ? state.draft.subtree(block.id) : [block.id],
     liftedIds: withChildren ? [] : [...state.draft.childrenOf(block.id)],
@@ -856,8 +858,6 @@ export const planDelete = (state: PlanState, args: Record<string, unknown>): unk
 
     return child;
   }, block.id);
-  const parent = block.parent === null ? undefined : state.draft.get(block.parent);
-  // Read before the remove: the draft forgets the block's parent once it is gone.
   const table = parent !== undefined && state.draft.cellOf(block.id)?.tableId === parent.id ? parent : undefined;
 
   state.emit({ op: 'remove', id: block.id, withChildren });

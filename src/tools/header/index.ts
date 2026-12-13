@@ -750,7 +750,7 @@ export class Header implements BlockTool {
     return ['text'];
   }
 
-  /** A toggle heading is deleted with everything inside it; a plain heading lifts its children. */
+  /** A toggle heading is deleted with everything inside it; a plain heading lifts its children, except in a column. */
   public static get deletesChildrenWhen(): Record<string, unknown> {
     return { isToggleable: true };
   }

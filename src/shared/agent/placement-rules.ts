@@ -53,19 +53,25 @@ export const satisfiesChildTools = (
 };
 
 /**
- * True when deleting a block takes its subtree: its tool always does, or every
- * field in `when` equals the block's data (a header with isToggleable: true).
+ * True when deleting a block takes its subtree: its tool always does, every
+ * field in `when` equals the block's data (a header with isToggleable: true),
+ * or the block sits in a column.
  * Core and the agent planner both ask this, so the two cannot drift.
  */
 export const deletesSubtree = (
   always: boolean,
   when: Readonly<Record<string, unknown>> | undefined,
-  data: unknown
-): boolean => always || (
-  when !== undefined
-  && typeof data === 'object' && data !== null
-  && Object.entries(when).every(([key, value]) => (data as Record<string, unknown>)[key] === value)
-);
+  data: unknown,
+  parentType?: string
+): boolean => always
+  // USER 2026-12-14: a block deleted in a column takes its children; lifting
+  // them would carry them out of the column. By name: a `tab` is layout too and keeps the lift.
+  || parentType === 'column'
+  || (
+    when !== undefined
+    && typeof data === 'object' && data !== null
+    && Object.entries(when).every(([key, value]) => (data as Record<string, unknown>)[key] === value)
+  );
 
 /**
  * True when an agent delete of a block takes its subtree. Self-placed children
@@ -73,9 +79,10 @@ export const deletesSubtree = (
  */
 export const removesWithChildren = (
   entry: { children: { deletedWithParent: boolean; deletedWithParentWhen?: Record<string, unknown> }; selfPlacesChildren: boolean } | undefined,
-  data: unknown
+  data: unknown,
+  parentType?: string
 ): boolean => entry !== undefined
-  && (entry.selfPlacesChildren || deletesSubtree(entry.children.deletedWithParent, entry.children.deletedWithParentWhen, data));
+  && (entry.selfPlacesChildren || deletesSubtree(entry.children.deletedWithParent, entry.children.deletedWithParentWhen, data, parentType));
 
 export const checkChildType = (
   tree: PlacementTree,

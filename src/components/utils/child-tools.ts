@@ -118,8 +118,10 @@ export const restrictedChildToolNames = (
 /**
  * True when deleting the block deletes its whole subtree instead of lifting
  * its children: the tool declares `deletesChildren`, or its
- * `deletesChildrenWhen` matches this block's data (a toggle heading).
+ * `deletesChildrenWhen` matches this block's data (a toggle heading), or its
+ * parent is a column.
  * @param block - the block about to be deleted
+ * @param parent - the block's parent, if the caller has it
  */
-export const deletesChildren = (block: Block): boolean =>
-  deletesSubtree(block.tool.deletesChildren, block.tool.deletesChildrenWhen, block.preservedData);
+export const deletesChildren = (block: Block, parent?: Block): boolean =>
+  deletesSubtree(block.tool.deletesChildren, block.tool.deletesChildrenWhen, block.preservedData, parent?.name);

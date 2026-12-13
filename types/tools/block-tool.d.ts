@@ -532,7 +532,8 @@ export interface BlockToolConstructable extends BaseToolConstructable {
    * level into the container's slot (a toggle, a callout). A container whose
    * children only make sense inside it — a column, a tab, a database and its
    * rows — declares this so its children are removed with it instead of
-   * leaking out.
+   * leaking out. A block that sits directly in a column always takes its
+   * children, whatever it declares.
    */
   deletesChildren?: boolean;
 
@@ -542,7 +543,7 @@ export interface BlockToolConstructable extends BaseToolConstructable {
    *
    * Use it when only some blocks of a Tool own their children: the header sets
    * `{ isToggleable: true }`, so a toggle heading takes its children with it
-   * and a plain heading lifts them.
+   * and a plain heading lifts them (except in a column).
    */
   deletesChildrenWhen?: Record<string, unknown>;
 

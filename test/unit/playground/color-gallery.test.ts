@@ -81,12 +81,18 @@ describe('Colors page', () => {
     expect(shadow?.style.boxShadow).toContain('rgb(56, 56, 54) 0px 0px 0px 1px');
   });
 
-  it('says "none" where a theme has no value', () => {
-    const missing = manifest.find((token) => token.hcLight === null);
+  it('draws the normal value in a high-contrast column that has none, labeled "same as normal"', () => {
+    const missing = manifest.find((token) => token.hcLight === null && token.hcDark === null && token.light !== null && token.dark !== null && !isShadow(token.light));
 
     renderColorGallery({ container, tokens: manifest, ramps });
+    const hcLight = container.querySelector<HTMLElement>(`[data-token="${missing?.name}"] [data-theme-swatch="hcLight"]`);
+    const hcDark = container.querySelector<HTMLElement>(`[data-token="${missing?.name}"] [data-theme-swatch="hcDark"]`);
 
-    expect(container.querySelector(`[data-token="${missing?.name}"] [data-theme-swatch="hcLight"]`)?.textContent).toBe('none');
+    expect(hcLight?.textContent).toBe(`${missing?.light}same as normal`);
+    expect(hcDark?.textContent).toBe(`${missing?.dark}same as normal`);
+    expect(hcLight?.querySelector('[data-swatch-paint]')).not.toBeNull();
+    expect(hcLight?.hasAttribute('data-same-as-normal')).toBe(true);
+    expect(container.querySelector('[data-token="--blok-blue-text"] [data-theme-swatch="hcLight"]')?.hasAttribute('data-same-as-normal')).toBe(false);
   });
 
   it('filters by name, by group and by use in Blok', () => {

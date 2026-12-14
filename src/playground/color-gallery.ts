@@ -80,7 +80,7 @@ const valueOf = (tokens: DesignToken[], name: string, theme: ThemeKey, fallback:
 
 interface ThemeLook { page: string; raised: string; ink: string }
 
-const swatch = (value: string | null, theme: ThemeKey, look: ThemeLook): HTMLElement => {
+const swatch = (value: string | null, theme: ThemeKey, look: ThemeLook, sameAsNormal = false): HTMLElement => {
   const cell = el('div', 'cg-swatch');
 
   cell.setAttribute('data-theme-swatch', theme);
@@ -109,6 +109,10 @@ const swatch = (value: string | null, theme: ThemeKey, look: ThemeLook): HTMLEle
   }
 
   cell.append(paint, el('span', 'cg-swatch__value', value));
+  if (sameAsNormal) {
+    cell.setAttribute('data-same-as-normal', '');
+    cell.append(el('span', 'cg-swatch__note', 'same as normal'));
+  }
 
   return cell;
 };
@@ -135,7 +139,12 @@ const tokenRow = (token: DesignToken, looks: Record<ThemeKey, ThemeLook>): HTMLE
   const swatches = el('div', 'cg-row__swatches');
 
   for (const { key } of THEMES) {
-    swatches.append(swatch(token[key], key, looks[key]));
+    // High contrast overrides only some tokens; the rest keep their normal value.
+    const normal = key === 'hcLight' ? token.light : token.dark;
+    const own = token[key];
+    const fallsBack = (key === 'hcLight' || key === 'hcDark') && own === null && normal !== null;
+
+    swatches.append(swatch(fallsBack ? normal : own, key, looks[key], fallsBack));
   }
   row.append(about, swatches);
 

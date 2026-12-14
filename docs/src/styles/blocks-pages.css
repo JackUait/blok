@@ -355,7 +355,8 @@
 .ar-meta { font-size: 13.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
 .ar-head h1.ar-title { max-width: none; font-size: clamp(34px, 6vw, 70px); line-height: 1.04; letter-spacing: -0.02em; text-wrap: balance; }
 /* The number sits on a toy block, like the cover's: ink edge, flat color. */
-.ar-title-num { display: inline-block; padding: 0 .2em; margin-right: .04em; border: 3px solid var(--ink); border-radius: .2em; color: #1c1c1b; line-height: 1.08; vertical-align: .04em; }
+/* text-box trims the line box to the digits' height, so even padding centers them. */
+.ar-title-num { display: inline-block; padding: .17em .2em; margin-right: .04em; border: 3px solid var(--ink); border-radius: .2em; color: #1c1c1b; line-height: 1; text-box: trim-both cap alphabetic; vertical-align: .04em; }
 .ar-nowrap { white-space: nowrap; }
 .ar-title-tail { display: block; margin-top: .3em; font-size: .56em; line-height: 1.15; color: var(--ink2); }
 .ar-head .ar-lead { margin-top: 22px; max-width: 700px; font-size: 19px; line-height: 1.5; color: var(--ink2); text-wrap: pretty; }
@@ -365,6 +366,8 @@
 .ar-prose h2 { font-size: 28px; line-height: 1.2; margin-bottom: 14px; }
 .ar-prose p { max-width: 760px; font-size: 16.5px; line-height: 1.7; color: var(--ink); }
 .ar-prose p + p { margin-top: 14px; }
+.ar-intro p { max-width: 720px; font-size: 19px; line-height: 1.6; text-wrap: pretty; }
+.ar-intro p + p { margin-top: 16px; }
 .ar-entry { grid-column: 1 / -1; display: flex; gap: 28px; padding: 32px 36px; }
 .ar-rank { flex: none; width: 64px; height: 64px; border-radius: 18px; display: grid; place-items: center; font: 500 30px var(--disp); color: var(--dark); }
 .ar-body { flex: 1; min-width: 0; }
@@ -433,8 +436,11 @@
 /* The crown sits on the first block, tilted a little, like it was set there by hand. */
 .ar-cover-crown { position: absolute; bottom: calc(100% - 6px); left: 50%; width: 44px; transform: translateX(-50%) rotate(-8deg); }
 .ar-rank { position: relative; }
-/* Blok's block: the crown sits on Blok's head, not under it. */
-.ar-cover-block[data-face] .ar-cover-crown { bottom: calc(100% + 30px); z-index: 1; }
+/* Blok's block: the crown sits on Blok's head, as wide as the head, its base a hair into it.
+   The head's top is 28px above the block (face box 46px, head drawn from 14 to 43 of it). */
+/* The tuft is the mascot drawing's first path; it would peek between the crown's points. */
+.ar-cover-block[data-face] .ar-cover-face svg > path:first-child { display: none; }
+.ar-cover-block[data-face] .ar-cover-crown { bottom: calc(100% + 23px); width: 34px; z-index: 1; transform: translateX(-50%) rotate(-6deg); }
 .ar-rank-crown { position: absolute; top: -22px; left: 50%; width: 38px; transform: translateX(-50%) rotate(-8deg); }
 
 /* Bar charts: name, a track out of the max, the value in text ink. */
@@ -524,7 +530,7 @@
   .ar-step-note { display: none; }
   .ar-cover-face { width: 26px; }
   .ar-cover-crown { width: 24px; }
-  .ar-cover-block[data-face] .ar-cover-crown { bottom: calc(100% + 16px); }
+  .ar-cover-block[data-face] .ar-cover-crown { bottom: calc(100% + 13px); width: 19px; }
   .ar-bar-row { grid-template-columns: 96px 1fr 36px; gap: 8px; font-size: 13px; }
 }
 

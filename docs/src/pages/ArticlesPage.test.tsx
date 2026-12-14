@@ -70,7 +70,7 @@ describe('the articles list', () => {
     expect(link).toHaveAttribute('href', '/articles/sample/');
     expect(link).toHaveTextContent('What the sample says.');
     expect(link).toHaveTextContent('Dec 14, 2026');
-    expect(link).toHaveTextContent('9 min read');
+    expect(link).toHaveTextContent('9-minute read');
   });
 });
 
@@ -96,6 +96,13 @@ describe('an article', () => {
     expect(title.textContent?.replace(/\u00a0/g, ' ')).toBe('15 editors. One crown.');
     expect(within(title).getByTestId('title-number')).toHaveTextContent('15');
     expect(screen.getByTestId('article-lead')).toHaveTextContent('What the sample says.');
+  });
+
+  it('sets the text before the first section as the intro', () => {
+    wrap(<ArticleView article={ARTICLE} />);
+
+    expect(screen.getByTestId('article-intro')).toHaveTextContent('First paragraph.');
+    expect(screen.getByTestId('article-intro')).not.toHaveTextContent('By facts.');
   });
 
   it('marks every outside link as external and unendorsed', () => {

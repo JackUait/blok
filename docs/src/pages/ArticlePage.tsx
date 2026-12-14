@@ -169,11 +169,17 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
   const entries = article.blocks.flatMap((block) => (block.t === 'entry' ? [block] : []));
   const out: React.ReactNode[] = [];
   let tile: ArticleBlock[] = [];
+  let seenSection = false;
   const flush = () => {
     if (tile.length === 0) return;
     const blocks = tile;
+    const intro = !seenSection;
     out.push(
-      <section key={`tile-${out.length}`} className="tile pg-card ar-prose ar-wide">
+      <section
+        key={`tile-${out.length}`}
+        className={intro ? 'tile pg-card ar-prose ar-intro ar-wide' : 'tile pg-card ar-prose ar-wide'}
+        data-blok-testid={intro ? 'article-intro' : undefined}
+      >
         {blocks.map((block, index) => <Block key={index} block={block} entries={entries} />)}
       </section>,
     );
@@ -186,6 +192,7 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
       out.push(<ArticleCover key="cover" entries={entries} />);
     } else if (block.t === 'h2') {
       flush();
+      seenSection = true;
       out.push(<div key={`h-${out.length}`} className="b-sec wide"><h2><Inline text={block.text} /></h2></div>);
     } else if (block.t === 'entry') {
       flush();
@@ -214,7 +221,7 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
           <h1 className="ar-title">{titleParts(article.meta.title)}</h1>
           <p className="ar-lead" data-blok-testid="article-lead">{article.meta.description}</p>
           <p className="ar-meta">
-            {articleDate(article.meta.date)} · {article.meta.readingMinutes} {t('articles.minRead')}
+            {articleDate(article.meta.date)} · {article.meta.readingMinutes}-{t('articles.minuteRead')}
           </p>
         </header>
         {out}

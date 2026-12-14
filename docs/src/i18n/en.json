@@ -1958,7 +1958,7 @@
   },
   "articles": {
     "title": "Articles",
-    "minRead": "min read",
+    "minuteRead": "minute read",
     "pickIf": "Pick it if",
     "sources": "Sources",
     "read": "read"

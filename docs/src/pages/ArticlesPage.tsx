@@ -21,7 +21,7 @@ export const ArticlesList: React.FC<{ articles: Article[] }> = ({ articles }) =>
         </div>
         {newestFirst.map(({ meta }) => (
           <Link key={meta.slug} to={`/articles/${meta.slug}`} className="tile ar-card">
-            <span className="ar-meta">{articleDate(meta.date)} · {meta.readingMinutes} {t('articles.minRead')}</span>
+            <span className="ar-meta">{articleDate(meta.date)} · {meta.readingMinutes}-{t('articles.minuteRead')}</span>
             <h2><Typo>{meta.title}</Typo></h2>
             <p><Typo>{meta.description}</Typo></p>
           </Link>

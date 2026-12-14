@@ -3,16 +3,18 @@ title: "15 best open-source rich text editors for JavaScript"
 slug: open-source-block-editors-compared
 description: "Fifteen maintained open-source rich text and block editors ranked on ten measures: how the project is run and what you get, with every fact sourced."
 date: 2026-12-14
-readingTime: "15 min"
+readingTime: "10 min"
 ---
 
 # 15 best open-source rich text editors for JavaScript
 
 ::figure cover
 
-Picking an editor is a long-term choice. Your saved content takes its shape, and moving off it later means a data migration. This article compares fifteen open-source editors that teams weigh against each other today.
+Your editor decides the format every document is saved in. Switch later, and all of that content has to be migrated. So it pays to pick well the first time.
 
-Every fact below comes from the project's GitHub repo, its npm package or its official docs. We read all of them on 2026-12-14. Star counts change daily, so treat them as a snapshot.
+We compared fifteen open-source editors that teams weigh against each other today, from Editor.js and Tiptap to ProseMirror and CKEditor 5.
+
+Every fact comes from the project's own GitHub repo, npm package or docs, read on Dec 14, 2026. Star counts move daily, so take them as a snapshot.
 
 ## How we ranked them
 

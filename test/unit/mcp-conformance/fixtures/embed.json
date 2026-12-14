@@ -1004,7 +1004,7 @@
                                     "type": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "description": "A block tool: paragraph, header, list, table, toggle, callout, database, database-row, divider, spacer, table_of_contents, quote, code, image, file, audio, video, column_list, column, tabs, tab, embed, bookmark, page-link. A variant sets these data fields; the tool's other required fields still go in data: header {level: 1|2|3|4|5|6, isToggleable: true}, list {style: \"unordered\"|\"ordered\"|\"checklist\"}."
+                                      "description": "A block tool: paragraph, header, list, table, toggle, callout, database, database-row, divider, spacer, table_of_contents, quote, code, image, file, audio, video, column_list, column, tabs, tab, embed, bookmark, page-link, breadcrumb. A variant sets these data fields; the tool's other required fields still go in data: header {level: 1|2|3|4|5|6, isToggleable: true}, list {style: \"unordered\"|\"ordered\"|\"checklist\"}."
                                     },
                                     "data": {
                                       "type": "object",
@@ -2888,7 +2888,7 @@
                                     "type": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "description": "A block tool: paragraph, header, list, table, toggle, callout, database, database-row, divider, spacer, table_of_contents, quote, code, image, file, audio, video, column_list, column, tabs, tab, embed, bookmark, page-link. A variant sets these data fields; the tool's other required fields still go in data: header {level: 1|2|3|4|5|6, isToggleable: true}, list {style: \"unordered\"|\"ordered\"|\"checklist\"}."
+                                      "description": "A block tool: paragraph, header, list, table, toggle, callout, database, database-row, divider, spacer, table_of_contents, quote, code, image, file, audio, video, column_list, column, tabs, tab, embed, bookmark, page-link, breadcrumb. A variant sets these data fields; the tool's other required fields still go in data: header {level: 1|2|3|4|5|6, isToggleable: true}, list {style: \"unordered\"|\"ordered\"|\"checklist\"}."
                                     },
                                     "data": {
                                       "type": "object",

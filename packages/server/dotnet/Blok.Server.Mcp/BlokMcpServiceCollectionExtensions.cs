@@ -277,6 +277,7 @@ public static class BlokMcpServiceCollectionExtensions
       RichTextFields = options.RichTextFields is { } fields
           ? new JsonObject(fields.Select(pair => KeyValuePair.Create(pair.Key, (JsonNode?)new JsonArray([.. pair.Value.Select(name => (JsonNode)name)]))))
           : null,
+      MediaOrigins = MediaOriginsOf(options),
       Authorize = hook,
       PageCreator = options.PageCreator,
       HandleStore = options.HandleStore,
@@ -287,6 +288,11 @@ public static class BlokMcpServiceCollectionExtensions
   private static bool HasSource(BlokMcpOptions options)
   {
     return options.FilesDirectory is not null || options.DocumentEndpoint is not null || options.DocumentSource is not null;
+  }
+
+  private static JsonArray? MediaOriginsOf(BlokMcpOptions options)
+  {
+    return options.MediaOrigins is { } origins ? new JsonArray([.. origins.Select(origin => (JsonNode?)origin)]) : null;
   }
 
   private static McpTickets? TicketsOf(BlokMcpOptions options)
@@ -358,6 +364,10 @@ public static class BlokMcpServiceCollectionExtensions
     if (options.PageTitles is { } pageTitles)
     {
       check["pageTitles"] = pageTitles;
+    }
+    if (MediaOriginsOf(options) is { } mediaOrigins)
+    {
+      check["mediaOrigins"] = mediaOrigins;
     }
     if (options.HandleIdleTimeout is { } idle)
     {

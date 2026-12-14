@@ -72,6 +72,12 @@ public sealed class BlokMcpOptions
   public IDictionary<string, string[]>? RichTextFields { get; set; }
 
   /// <summary>
+  /// Where agent-written media may load from, as <c>--media-origins</c>: origins like <c>https://cdn.example.com</c>,
+  /// or schemes like <c>https:</c>. A URL elsewhere is refused with DATA_REJECTED, reason <c>media-url</c>. Unset or empty: every URL loads.
+  /// </summary>
+  public IList<string>? MediaOrigins { get; set; }
+
+  /// <summary>
   /// The per-document check (blok-mcp <c>--authorize</c>). When unset, a registered
   /// <c>IBlokAuthorization</c> decides. With neither, <c>MapBlokMcp</c> refuses to start
   /// unless <see cref="AllowEveryCallerEveryDocument"/> is set. OAuth alone is not enough:

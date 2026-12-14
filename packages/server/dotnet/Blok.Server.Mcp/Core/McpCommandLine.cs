@@ -106,6 +106,7 @@ internal static partial class McpCommandLine
       Source = config.Source,
       PageTitles = config.PageTitles,
       RichTextFields = config.RichTextFields,
+      MediaOrigins = config.MediaOrigins,
       Schema = config.Schema,
       HandleIdleMs = config.HandleIdleMs,
       MaxHandlesPerPrincipal = config.MaxHandlesPerPrincipal,

@@ -52,6 +52,8 @@ internal sealed class McpConfig
 
   internal JsonObject? RichTextFields { get; init; }
 
+  internal JsonArray? MediaOrigins { get; init; }
+
   internal string? Schema { get; init; }
 
   internal double? HandleIdleMs { get; init; }
@@ -136,6 +138,7 @@ internal sealed class McpConfig
       },
       PageTitles = McpJson.String(options["pageTitles"]),
       RichTextFields = options["richTextFields"]?.DeepClone() as JsonObject,
+      MediaOrigins = options["mediaOrigins"]?.DeepClone() as JsonArray,
       Schema = McpJson.String(options["schema"]),
       HandleIdleMs = McpJson.Number(options["handleIdleMs"]),
       MaxHandlesPerPrincipal = McpJson.Number(options["maxHandlesPerPrincipal"]),
@@ -171,6 +174,10 @@ internal sealed class McpConfig
     if (RichTextFields is not null)
     {
       flags["richTextFields"] = RichTextFields.DeepClone();
+    }
+    if (MediaOrigins is not null)
+    {
+      flags["mediaOrigins"] = MediaOrigins.DeepClone();
     }
     if (Schema is not null)
     {

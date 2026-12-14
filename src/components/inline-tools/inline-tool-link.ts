@@ -496,12 +496,12 @@ export class LinkInlineTool implements InlineTool {
     const button = document.createElement('button');
 
     button.type = 'button';
-    button.className = 'hidden group/remove w-full flex items-center gap-(--blok-menu-icon-gap) min-h-(--blok-menu-row) px-(--blok-menu-plate-pad) py-1 mobile:gap-2.5 mobile:min-h-0 mobile:px-2 mobile:py-1.5 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-left text-sm font-medium text-text-primary cursor-pointer can-hover:hover:bg-red-500/10 can-hover:hover:text-red-500 focus-visible:bg-red-500/10 focus-visible:text-red-500 outline-hidden transition-colors appearance-none border-0 bg-transparent font-[inherit]';
+    button.className = 'hidden group/remove w-full flex items-center gap-(--blok-menu-icon-gap) min-h-(--blok-menu-row) px-(--blok-menu-plate-pad) py-1 mobile:gap-2.5 mobile:min-h-0 mobile:px-2 mobile:py-1.5 rounded-(--blok-radius-inner,var(--blok-radius-control)) text-left text-sm font-medium text-text-primary cursor-pointer can-hover:hover:bg-item-destructive-hover-bg can-hover:hover:text-item-destructive-text focus-visible:bg-item-destructive-hover-bg focus-visible:text-item-destructive-text outline-hidden transition-colors appearance-none border-0 bg-transparent font-[inherit]';
     button.setAttribute('data-blok-testid', 'inline-tool-remove-link');
 
     const iconEl = document.createElement('span');
 
-    iconEl.className = 'shrink-0 flex items-center justify-center size-(--blok-menu-icon-box) mobile:size-auto text-gray-text transition-colors can-hover:group-hover/remove:text-red-500 in-focus-visible:text-red-500 [&>svg]:size-5';
+    iconEl.className = 'shrink-0 flex items-center justify-center size-(--blok-menu-icon-box) mobile:size-auto text-gray-text transition-colors can-hover:group-hover/remove:text-item-destructive-text in-focus-visible:text-item-destructive-text [&>svg]:size-5';
     iconEl.innerHTML = IconTrash20;
 
     const label = document.createElement('span');

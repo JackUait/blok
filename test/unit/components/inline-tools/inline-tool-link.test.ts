@@ -1236,6 +1236,25 @@ describe('LinkInlineTool', () => {
       expect(titleLabel?.classList.contains('hidden')).toBe(true);
     });
 
+    it('tints the Remove row with the destructive row tokens on hover and focus, not a palette red', () => {
+      const { itemWrapper } = openEditing();
+      const button = getRemoveButton(itemWrapper);
+      const classes = button.className.split(' ');
+      const iconClasses = button.querySelector('span')?.className.split(' ') ?? [];
+
+      expect([...classes, ...iconClasses].filter((c) => c.includes('red-'))).toEqual([]);
+      expect(classes).toEqual(expect.arrayContaining([
+        'can-hover:hover:bg-item-destructive-hover-bg',
+        'can-hover:hover:text-item-destructive-text',
+        'focus-visible:bg-item-destructive-hover-bg',
+        'focus-visible:text-item-destructive-text',
+      ]));
+      expect(iconClasses).toEqual(expect.arrayContaining([
+        'can-hover:group-hover/remove:text-item-destructive-text',
+        'in-focus-visible:text-item-destructive-text',
+      ]));
+    });
+
     it('orders the URL field above the title field', () => {
       const { itemWrapper } = openEditing();
       const url = getInputFromWrapper(itemWrapper);

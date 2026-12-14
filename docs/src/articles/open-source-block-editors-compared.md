@@ -261,12 +261,6 @@ You drop in one `<trix-editor>` tag and it fills a hidden form input with HTML. 
 
 **Pick it if** you need a simple, dependable editor for comments or posts in a server-rendered app.
 
-## GitHub stars
-
-Adoption is only one of the five measures. Here it is on its own, most stars first, on a plain linear scale.
-
-::figure stars
-
 ## Who did not make the list
 
 None of the reasons below is about quality. Most of these editors are maintained and scored lower. The rest stopped releasing.
@@ -352,24 +346,6 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 | [quasar-tiptap](https://github.com/donotebase/quasar-tiptap) | 320 | Last npm release 1.9.1 on 2021-01-17. |
 | [nextlint](https://github.com/lynhan318/nextlint) | 205 | Last npm release 3.1.0 on 2024-04-21. |
 | [tiny-editor](https://github.com/fvilers/tiny-editor) | 132 | Last npm release 0.5.0 on 2024-05-20. |
-
-## Blok, Editor.js and Tiptap
-
-Readers often weigh these three against each other. They placed first, second and fourth. Blok started as a fork of Editor.js in November 2025, so the two share a lineage. Its README says so and credits CodeX, the team behind Editor.js.
-
-| | Blok | Editor.js | Tiptap |
-| --- | --- | --- | --- |
-| Saved data | Typed JSON blocks | JSON blocks | ProseMirror JSON or HTML |
-| Blocks inside blocks | Yes. Each block names its `parent` and its `content`, and a container declares which tools it accepts | No. Saved `blocks` is a flat list of `id`, `type`, `data` and `tunes` | Nodes nest as the ProseMirror schema allows |
-| Comes with a UI | Yes: toolbox, block menu, inline toolbar, drag handle | Yes: toolbox and inline toolbar | No. Its README calls it headless and links UI templates |
-| Blocks | In the core package: tables, toggles, callouts, columns, tabs, databases, embeds, media and more | Each block is a separate plugin | Over 100 extensions you pick from |
-| Block drag and drop | Built in | An open item on its README roadmap | Through an extension |
-| Official framework packages | React, Vue, Angular | None found | React, Vue 2, Vue 3 |
-| Live collaboration | Built in on Yjs, with servers in Node, Go, Rust and .NET | In progress on its roadmap | Yes, on Yjs, with the Hocuspocus backend |
-| Paid parts | None: the whole repo is Apache-2.0 | None: its README says free and open source | Pro Extensions, which need a subscription |
-| Last npm release | 3.0.2 on 2026-12-09 | 2.31.7 on 2026-09-17 | 3.35.2 on 2026-12-07 |
-
-Where Tiptap and Editor.js lead is adoption. They have about 39k and 32k GitHub stars, and years of production use behind them.
 
 ## Sources
 All read on 2026-12-14. `api.github.com` pages give stars, license and push dates. `registry.npmjs.org` pages give versions, release dates, licenses and dependencies.

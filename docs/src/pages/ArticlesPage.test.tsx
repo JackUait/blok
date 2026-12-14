@@ -1,7 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { I18nProvider } from '../contexts/I18nContext';
 import { ArticlesList } from './ArticlesPage';
@@ -150,6 +150,8 @@ describe('the published articles', () => {
     const sections = article?.blocks.flatMap((b) => (b.t === 'h2' ? [b.text] : [])) ?? [];
 
     expect(sections).not.toContain('All ten side by side');
+    expect(sections).not.toContain('GitHub stars');
+    expect(sections).not.toContain('Blok, Editor.js and Tiptap');
     for (const entry of article?.blocks.flatMap((b) => (b.t === 'entry' ? [b] : [])) ?? []) {
       expect(entry.body.some((b) => b.t === 'ul' && b.items.some((i) => i.startsWith('**Saves as:**')))).toBe(true);
       expect(entry.body.some((b) => b.t === 'ul' && b.items.some((i) => i.startsWith('**Works with:**')))).toBe(true);
@@ -170,7 +172,7 @@ describe('the published articles', () => {
 
     expect(screen.getAllByTestId('cover-block')).toHaveLength(10);
     expect(screen.getAllByTestId('scores-row')).toHaveLength(10);
-    expect(screen.getAllByTestId('stars-row')).toHaveLength(10);
+    expect(screen.queryAllByTestId('stars-row')).toHaveLength(0);
     expect(container.querySelectorAll('.ar-cells')).toHaveLength(10);
     expect(screen.getAllByTestId('source-card').length).toBeGreaterThan(20);
   });
@@ -314,5 +316,32 @@ describe('the published articles', () => {
         Number(img.getAttribute('height')),
       ]);
     }
+  });
+});
+
+describe('the scroll-to-top button', () => {
+  const scrollTo = (y: number) => {
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+    fireEvent.scroll(window);
+  };
+
+  afterEach(() => {
+    scrollTo(0);
+    vi.restoreAllMocks();
+  });
+
+  it('shows once the reader is a screen down, and takes them back to the title', () => {
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    wrap(<ArticleView article={ARTICLE} />);
+    // Hidden, it is out of reach: no screen reader, no Tab stop.
+    expect(screen.queryByRole('button', { name: 'Scroll to top' })).toBeNull();
+
+    scrollTo(2000);
+    const button = screen.getByRole('button', { name: 'Scroll to top' });
+    expect(button).toHaveAttribute('data-shown', 'true');
+
+    fireEvent.click(button);
+    expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
   });
 });

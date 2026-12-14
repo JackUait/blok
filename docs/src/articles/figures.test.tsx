@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { parseArticle, scoreOf, starsOf } from './markdown';
-import { ArticleCover, ScoresChart, StarsChart, SourceList } from './figures';
+import { parseArticle, scoreOf } from './markdown';
+import { ArticleCover, ScoresChart, SourceList } from './figures';
 import { ARTICLES } from '.';
 
 const article = ARTICLES[0];
@@ -17,13 +17,11 @@ describe('article Markdown, figures and pictures', () => {
     ]);
   });
 
-  it('reads each entry\'s score and stars from its own facts', () => {
+  it('reads each entry\'s score from its own facts', () => {
     const blok = entries.find((e) => e.name === 'Blok');
     if (!blok) throw new Error('Blok missing');
 
     expect(scoreOf(blok)).toEqual({ total: 17, parts: [4, 2, 0, 2, 2, 1, 2, 1, 2, 1] });
-    expect(starsOf(blok)).toBe(68);
-    expect(starsOf(entries.find((e) => e.name === 'Tiptap') ?? entries[0])).toBe(39300);
   });
 });
 
@@ -89,25 +87,6 @@ describe('the scores chart', () => {
 
     expect(screen.getByRole('tooltip')).toHaveTextContent('Blok · What you get: 7 of 7');
     expect(screen.getByRole('tooltip')).toHaveTextContent('Ready-made UI 2');
-  });
-});
-
-describe('the stars chart', () => {
-  it('sorts the editors by stars and labels each bar', () => {
-    render(<StarsChart entries={entries} />);
-    const rows = screen.getAllByTestId('stars-row');
-
-    expect(rows[0]).toHaveTextContent('Tiptap');
-    expect(rows[0]).toHaveTextContent('39.3k');
-    expect(rows[rows.length - 1]).toHaveTextContent('Blok');
-    expect(rows[rows.length - 1]).toHaveTextContent('68');
-  });
-
-  it('links each editor name to its place in the ranking', () => {
-    render(<StarsChart entries={entries} />);
-    const rows = screen.getAllByTestId('stars-row');
-
-    expect(within(rows[rows.length - 1]).getByRole('link', { name: 'Blok' })).toHaveAttribute('href', '#blok');
   });
 });
 

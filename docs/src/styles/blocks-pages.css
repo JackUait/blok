@@ -505,7 +505,6 @@
 .ar-bar-part { height: 100%; background: var(--m); margin-right: 2px; }
 .ar-bar-part:last-child { border-radius: 0 4px 4px 0; margin-right: 0; }
 .ar-bar-part:hover { filter: brightness(1.08); }
-.ar-bar-stars { --m: var(--ink); }
 .ar-bar-value { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
 .ar-tip { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 8px)); padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--paper);
   font-size: 12.5px; white-space: nowrap; pointer-events: none; }
@@ -600,3 +599,13 @@
 .mr-rail, .cl-side > div { transition: top .22s ease; }
 :root[data-nav-shown] .mr-rail { top: calc(var(--nav-room) + 16px); }
 :root[data-nav-shown] .cl-side > div { top: calc(var(--nav-room) + 34px); }
+
+/* Scroll to top: fixed in the bottom-right corner, inside the rounded frame. It fades in; it never moves or lifts. */
+.ar-top { position: fixed; right: calc(var(--sheet-inset) + 20px); bottom: calc(var(--sheet-inset) + 20px); z-index: 34;
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; cursor: pointer;
+  background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--line), 0 6px 18px -8px rgb(0 0 0 / .25);
+  transition: opacity .18s ease; }
+.ar-top[data-shown="false"] { opacity: 0; pointer-events: none; }
+.ar-top:hover { box-shadow: 0 0 0 1.5px var(--ink), 0 6px 18px -8px rgb(0 0 0 / .25); }
+.ar-top:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .ar-top { transition: none; } }

@@ -156,13 +156,6 @@ export const parseScore = (text: string): { total: number; parts: number[] } | u
   return parts.length === MEASURES.length ? { total: Number(score[1]), parts } : undefined;
 };
 
-/** "≈39.3k as of …" → 39300; "68 as of …" → 68. */
-export const starsOf = (entry: Entry): number | undefined => {
-  const stars = /([\d.]+)(k?)/.exec(factOf(entry, 'GitHub stars') ?? '');
-  if (!stars) return undefined;
-  return Math.round(Number(stars[1]) * (stars[2] ? 1000 : 1));
-};
-
 // Rivals' sites: a new tab, no referrer, and no endorsement passed on to search engines.
 export const OUTSIDE = { target: '_blank', rel: 'noopener noreferrer nofollow' } as const;
 

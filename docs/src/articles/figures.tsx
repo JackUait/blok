@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { characterMarkup } from '../brand/logo-geometry';
-import { MEASURES, MEASURE_GROUPS, OUTSIDE, entryId, scoreOf, starsOf, type Entry } from './markdown';
+import { MEASURES, MEASURE_GROUPS, OUTSIDE, entryId, scoreOf, type Entry } from './markdown';
 
 /** The first place's crown: three points, a band, drawn like the toy blocks (ink line, yellow fill). */
 export const Crown: React.FC<{ className?: string }> = ({ className }) => (
@@ -141,36 +141,6 @@ export const ScoresChart: React.FC<{ entries: Entry[] }> = ({ entries }) => {
   );
 };
 
-const starsLabel = (stars: number): string => (stars >= 1000 ? `${(stars / 1000).toFixed(1)}k` : String(stars));
-
-/** GitHub stars per editor, most first, on a plain linear scale. */
-export const StarsChart: React.FC<{ entries: Entry[] }> = ({ entries }) => {
-  const tip = useTip();
-  const rows = entries
-    .map((entry) => ({ entry, stars: starsOf(entry) ?? 0 }))
-    .sort((a, b) => b.stars - a.stars);
-  const max = rows[0]?.stars || 1;
-  return (
-    <figure className="ar-chart" onMouseLeave={tip.hide}>
-      <div className="ar-bars">
-        {rows.map(({ entry, stars }) => (
-          <div key={entry.name} className="ar-bar-row" data-blok-testid="stars-row">
-            <a className="ar-bar-name" href={`#${entryId(entry)}`}>{entry.name}</a>
-            <span className="ar-bar-track">
-              <span
-                className="ar-bar-part ar-bar-stars"
-                style={{ width: `max(4px, ${(stars / max) * 100}%)` }}
-                onMouseEnter={tip.show(`${entry.name}: ${stars.toLocaleString('en-US')} stars`)}
-              />
-            </span>
-            <span className="ar-bar-value">{starsLabel(stars)}</span>
-          </div>
-        ))}
-      </div>
-      {tip.node}
-    </figure>
-  );
-};
 
 interface SourceCard { key: string; kind: 'repo' | 'npm' | 'docs'; links: { label: string; url: string }[]; missing: boolean }
 

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Nav } from '../components/layout/Nav';
 import { PageMain } from '../components/layout/PageMain';
 import { Footer } from '../components/layout/Footer';
@@ -5,7 +6,7 @@ import { NAV_LINKS } from '../utils/constants';
 import { useI18n } from '../contexts/I18nContext';
 import { Inline, MEASURES, OUTSIDE, articleDate, entryId, parseScore, type Article, type ArticleBlock, type Entry } from '../articles/markdown';
 import { markSvg } from '../brand/logo-geometry';
-import { ArticleCover, Crown, logoOf, MeasureCards, NumberSteps, ScoresChart, SourceList, StarsChart } from '../articles/figures';
+import { ArticleCover, Crown, logoOf, MeasureCards, NumberSteps, ScoresChart, SourceList } from '../articles/figures';
 
 /** The ranks cycle through the toy colors, top to bottom. */
 // A fixed ink: the tile is light in both themes. Body only: the crown sits where the tuft would be.
@@ -124,7 +125,6 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, ent
   switch (block.t) {
     case 'figure':
       if (block.name === 'scores') return <ScoresChart entries={entries} />;
-      if (block.name === 'stars') return <StarsChart entries={entries} />;
       return null;
     case 'img':
       return (
@@ -184,6 +184,37 @@ const titleParts = (title: string): React.ReactNode => {
       {keepHyphenated(head)}
       {rest.length > 0 && <> <span className="ar-title-tail">{rest.join(' ')}</span></>}
     </>
+  );
+};
+
+/** Back to the title, once the reader is a screen down. Hidden, it is inert: no Tab stop, no screen reader. */
+const ScrollTop: React.FC<{ label: string }> = ({ label }) => {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setShown(window.scrollY > window.innerHeight);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+  const toTop = () => {
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' });
+    document.querySelector<HTMLElement>('.ar-head h1')?.focus({ preventScroll: true });
+  };
+  return (
+    <button
+      type="button"
+      className="ar-top"
+      aria-label={label}
+      data-shown={shown}
+      inert={!shown}
+      aria-hidden={shown ? undefined : true}
+      onClick={toTop}
+    >
+      <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M10 15.5v-11M5 9l5-5 5 5" />
+      </svg>
+    </button>
   );
 };
 
@@ -252,7 +283,7 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
     <div className="s-wrap">
       <div className="bento ar-page">
         <header className="pg-head ar-head">
-          <h1 className="ar-title">{titleParts(article.meta.title)}</h1>
+          <h1 className="ar-title" tabIndex={-1}>{titleParts(article.meta.title)}</h1>
           <p className="ar-lead" data-blok-testid="article-lead">{article.meta.description}</p>
           <p className="ar-meta">
             {articleDate(article.meta.date)} · {article.meta.readingMinutes}-{t('articles.minuteRead')}
@@ -260,6 +291,7 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
         </header>
         {out}
       </div>
+      <ScrollTop label={t('articles.toTop')} />
     </div>
   );
 };

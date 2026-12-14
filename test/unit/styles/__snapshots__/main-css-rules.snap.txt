@@ -2953,7 +2953,7 @@
   --blok-find-match-active-tint: rgba(255, 138, 0, 0.5);
   --blok-find-match-seam: rgba(232, 160, 0, 0.6);
   --blok-find-primary-bg: #2383e2;
-  --blok-find-primary-bg-hover: #1f76cc;
+  --blok-find-primary-bg-hover: hsl(from var(--blok-find-primary-bg) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
   --blok-find-primary-text: #ffffff;
   --blok-find-bar-width: 362px;
   --blok-find-offset-x: 16px;
@@ -44912,7 +44912,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-find-primary]:hover:not(:disabled) {
-  background: hsl(from var(--blok-find-primary-bg) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  background: var(--blok-find-primary-bg-hover);
 }
 
 [data-blok-find-primary]:active:not(:disabled) {

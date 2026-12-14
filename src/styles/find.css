@@ -518,9 +518,9 @@
   color: var(--blok-find-primary-text);
 }
 
-/* Notion's hover function. --blok-find-primary-bg-hover stays defined but is no longer read. */
+/* The hover token defaults to Notion's hover function (colors.css). */
 [data-blok-find-primary]:hover:not(:disabled) {
-  background: hsl(from var(--blok-find-primary-bg) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+  background: var(--blok-find-primary-bg-hover);
 }
 
 [data-blok-find-primary]:active:not(:disabled) {

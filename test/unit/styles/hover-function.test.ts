@@ -23,7 +23,11 @@ describe('hover function: a control with its own solid fill', () => {
   const find = read('find.css');
 
   it('moves the find bar primary button 5 lightness steps on hover, from its own fill', () => {
-    expect(rule(find, '[data-blok-find-primary]:hover:not(:disabled)')).toContain(`background: ${solid('--blok-find-primary-bg', 5)};`);
+    expect(read('colors.css')).toContain(`--blok-find-primary-bg-hover: ${solid('--blok-find-primary-bg', 5)};`);
+  });
+
+  it('still reads the shipped hover token, so a host override keeps working', () => {
+    expect(rule(find, '[data-blok-find-primary]:hover:not(:disabled)')).toContain('background: var(--blok-find-primary-bg-hover);');
   });
 
   it('moves it 10 steps on press', () => {

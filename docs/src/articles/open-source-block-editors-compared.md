@@ -568,7 +568,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://api.github.com/repos/yoopta-editor/Yoopta-Editor> (read 2026-12-14)
 - <https://appleple.github.io/lite-editor/methods.html> (read 2026-12-14)
 - <https://appleple.github.io/lite-editor/options.html> (read 2026-12-14)
-- <https://blokeditor.com/docs/accessibility> (read 2026-12-14)
+- <https://blokeditor.com/docs/accessibility/> (read 2026-12-14)
 - <https://ckeditor.com/docs/ckeditor5/latest/api/module_core_editor_editor-Editor.html> (read 2026-12-14)
 - <https://ckeditor.com/docs/ckeditor5/latest/features/accessibility.html> (read 2026-12-14)
 - <https://ckeditor.com/docs/ckeditor5/latest/features/basic-styles.html> (read 2026-12-14)

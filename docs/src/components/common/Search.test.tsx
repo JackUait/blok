@@ -823,6 +823,20 @@ describe('Search', () => {
       expect(second).toHaveAttribute('data-selected', 'true');
     });
 
+    // A keycap's release timer firing after the panel is gone sets state on a dead tree.
+    it('leaves no keycap timer behind when the panel goes away', () => {
+      const { unmount } = renderSearch();
+      const started = vi.spyOn(globalThis, 'setTimeout');
+      fireEvent.click(screen.getByTestId('search-key-ArrowDown'));
+      const timers = started.mock.results.map((r) => r.value);
+      started.mockRestore();
+      const cleared = vi.spyOn(globalThis, 'clearTimeout');
+      unmount();
+
+      expect(timers.length).toBeGreaterThan(0);
+      for (const timer of timers) expect(cleared).toHaveBeenCalledWith(timer);
+    });
+
     it('offers the suggestions when nothing matches, and one click searches it', async () => {
       vi.mocked(searchUtils.search).mockReturnValue([]);
       renderSearch();

@@ -721,14 +721,27 @@ export const Search: React.FC<SearchProps> = ({
   }, [scrollSelectedIntoView, isKeyboardNavMode]);
 
   // A clicked keycap does what its key does, and stays pressed for a moment.
+  // The release timers die with the panel, or they set state on a gone tree.
+  const capTimers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  useEffect(() => {
+    const timers = capTimers.current;
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
   const pressCap = useCallback(
     (key: CapKey) => {
       setDownKeys((was) => new Set(was).add(key));
-      setTimeout(() => setDownKeys((was) => {
-        const next = new Set(was);
-        next.delete(key);
-        return next;
-      }), CAP_CLICK_MS);
+      const timer = setTimeout(() => {
+        capTimers.current.delete(timer);
+        setDownKeys((was) => {
+          const next = new Set(was);
+          next.delete(key);
+          return next;
+        });
+      }, CAP_CLICK_MS);
+      capTimers.current.add(timer);
       if (key === "Escape") {
         handleClose();
         return;

@@ -1,0 +1,273 @@
+/*
+  Breadcrumbs: the Breadcrumb block (src/tools/breadcrumb) and the standalone
+  Breadcrumbs bar (src/components/breadcrumbs). Measured from Notion, 2026-12-14
+  (~/Packages/.blok-undo/breadcrumb/spec.md).
+*/
+[data-blok-breadcrumb] {
+  --_blok-crumb-title-max: 200px;
+  /* A crumb's plate: 2 over and under its text, 6 beside it; an icon takes 3 of the 6 before it and 1 after. */
+  --_blok-crumb-pad-block: 2px;
+  --_blok-crumb-pad: 6px;
+  --_blok-crumb-pad-icon-start: 3px;
+  --_blok-crumb-pad-icon-end: 5px;
+  --_blok-crumb-height: 24px;
+  /* The block's current page: 28 tall, its text 6 further in (3 with an icon). */
+  --_blok-crumb-current-height: 28px;
+  --_blok-crumb-icon: 18px;
+  --_blok-crumb-icon-gap: 5px;
+  --_blok-crumb-separator: 6px;
+
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  line-height: 1.2;
+}
+
+/* The bar is Notion's top bar: smaller text, shorter titles, the current one longer. */
+[data-blok-breadcrumb='bar'] {
+  --_blok-crumb-title-max: 160px;
+
+  font-size: 0.875rem;
+}
+
+/* Under the row, not bare: a block's content wrapper paints every link inside it blue and
+   underlined ([&_a]:text-link, one class and one tag), and a crumb is a link. */
+[data-blok-breadcrumb] :is([data-blok-crumb], [data-blok-crumb-more]) {
+  display: flex;
+  flex-shrink: 1;
+  align-items: center;
+  min-width: 0;
+  height: var(--_blok-crumb-height);
+  padding: var(--_blok-crumb-pad-block) var(--_blok-crumb-pad);
+  border: 0;
+  border-radius: var(--blok-radius-control);
+  background: none;
+  color: var(--blok-text-primary);
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.1s ease-in-out;
+}
+
+[data-blok-breadcrumb] [data-blok-crumb-more] {
+  flex-shrink: 0;
+  padding-block: 0;
+}
+
+/* Inside a tab, the panel's nested corner (Corner rule 2): the first crumb sits at the panel's
+   edge, and the other 24px crumbs share its corner (rule 9). The taller current page keeps its own. */
+[data-blok-breadcrumb] :is([data-blok-crumb]:not([data-blok-crumb-current]), [data-blok-crumb-more], [data-blok-crumb-current]:first-child) {
+  border-radius: min(var(--blok-radius-control), var(--blok-radius-in-tab, var(--blok-radius-control)));
+}
+
+/* An icon takes the room the padding gave the text. */
+[data-blok-crumb][data-icon] {
+  padding-inline: var(--_blok-crumb-pad-icon-start) var(--_blok-crumb-pad-icon-end);
+}
+
+[data-blok-crumb]:hover,
+[data-blok-crumb-more]:hover,
+[data-blok-crumb-more][aria-expanded='true'] {
+  background-color: var(--blok-item-hover-bg);
+}
+
+[data-blok-crumb]:focus-visible,
+[data-blok-crumb-more]:focus-visible {
+  outline: 2px solid var(--blok-focus-ring);
+  outline-offset: -2px;
+}
+
+/* In the block, the current page is 28 tall and its text starts 6px further in. */
+[data-blok-breadcrumb='block'] [data-blok-crumb-current] {
+  height: var(--_blok-crumb-current-height);
+  padding-inline-start: calc(2 * var(--_blok-crumb-pad));
+}
+
+[data-blok-breadcrumb='block'] [data-blok-crumb-current][data-icon] {
+  padding-inline-start: calc(2 * var(--_blok-crumb-pad-icon-start));
+}
+
+[data-blok-breadcrumb='bar'] [data-blok-crumb-current] {
+  --_blok-crumb-title-max: 240px;
+}
+
+[data-blok-crumb-title] {
+  overflow: hidden;
+  max-width: var(--_blok-crumb-title-max);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+[data-blok-crumb-icon] {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--_blok-crumb-icon);
+  height: var(--_blok-crumb-icon);
+  margin-inline-end: var(--_blok-crumb-icon-gap);
+  font-size: 12.6px;
+  line-height: 1;
+}
+
+[data-blok-crumb-icon] > img {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--blok-radius-checkbox);
+  object-fit: cover;
+}
+
+[data-blok-crumb-separator] {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--_blok-crumb-separator);
+  color: var(--blok-breadcrumb-separator);
+  font-size: 13px;
+}
+
+/* ─── Page menu: the "…" list and the navigator's cards ─── */
+
+/* Two attributes: the top-layer reset in main.css zeroes width and padding at that weight. */
+[data-blok-page-menu][data-blok-top-layer] {
+  /* Notion's "↳" is 14px, 4 in and 8 before the page icon, so the label lands on 66 (USER kept it,
+     2026-12-14). Blok draws arrows at 16, so the slot keeps its 26px with 3 before and 7 after. */
+  --_blok-page-menu-arrow-start: 3px;
+  --_blok-page-menu-arrow-end: 7px;
+  --_blok-page-menu-glyph: 16px;
+  --_blok-page-menu-page-icon: 18px;
+
+  position: fixed;
+  z-index: var(--blok-z-popover);
+  box-sizing: border-box;
+  width: 240px;
+  margin: 0;
+  padding: var(--blok-menu-plate-inset);
+  border: 0;
+  border-radius: var(--blok-radius-surface);
+  background: var(--blok-popover-bg);
+  box-shadow: var(--blok-popover-box-shadow);
+  color: var(--blok-text-primary);
+  font-size: 0.875rem;
+  line-height: 1.2;
+
+  --blok-radius-inner: max(var(--blok-radius-floor), calc(var(--blok-radius-surface) - var(--blok-menu-plate-inset)));
+}
+
+/* Rows sit 1px apart. A gap, not a sibling rule: "N more" re-renders the list. */
+[data-blok-page-menu-list] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--blok-menu-row-gap);
+}
+
+/* Rule 3 and 4 of the menu gaps: 10 down to the label's text, 9 from it to the first row. */
+[data-blok-page-menu-label] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* The card's padding is above the label; nothing is between it and the first row. */
+  padding: calc(var(--blok-menu-label-top) - var(--blok-menu-plate-inset)) calc(var(--blok-menu-edge) - var(--blok-menu-plate-inset)) var(--blok-menu-label-gap);
+  color: var(--blok-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: normal;
+  cursor: default;
+  user-select: none;
+}
+
+[data-blok-page-menu-spinner] {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-top-color: transparent;
+  border-radius: var(--blok-radius-pill);
+  animation: blok-image-retry-spin 0.8s linear infinite;
+}
+
+[data-blok-page-menu-row],
+[data-blok-page-menu-more] {
+  display: flex;
+  align-items: center;
+  gap: var(--blok-menu-icon-gap);
+  box-sizing: border-box;
+  height: var(--blok-menu-row);
+  padding-inline: var(--blok-menu-plate-pad);
+  border-radius: var(--blok-radius-inner);
+  color: var(--blok-text-primary);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+[data-blok-page-menu-more] {
+  color: var(--blok-text-secondary);
+}
+
+[data-blok-page-menu-row]:hover,
+[data-blok-page-menu-row]:focus-visible,
+[data-blok-page-menu-row][data-open],
+[data-blok-page-menu-more]:hover,
+[data-blok-page-menu-more]:focus-visible {
+  background-color: var(--blok-item-hover-bg);
+}
+
+/* The page being shown: a neutral plate, never blue (CLAUDE.md "No blue selected states"). */
+[data-blok-page-menu-row][aria-current='page'] {
+  background-color: var(--blok-icon-active-bg);
+}
+
+[data-blok-page-menu-icon] {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: var(--blok-menu-icon-box);
+  height: var(--blok-menu-icon-box);
+  color: var(--blok-text-primary);
+  font-size: 14px;
+  line-height: 1;
+}
+
+[data-blok-page-menu-icon] > :is(img, svg) {
+  width: var(--_blok-page-menu-page-icon);
+  height: var(--_blok-page-menu-page-icon);
+}
+
+[data-blok-page-menu-icon] > img {
+  border-radius: var(--blok-radius-checkbox);
+  object-fit: cover;
+}
+
+[data-blok-page-menu-title] {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+[data-blok-page-menu-arrow] {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline: var(--_blok-page-menu-arrow-start) calc(var(--_blok-page-menu-arrow-end) - var(--blok-menu-icon-gap));
+  color: var(--blok-text-secondary);
+}
+
+[data-blok-page-menu-arrow] > svg,
+[data-blok-page-menu-chevron] > svg {
+  width: var(--_blok-page-menu-glyph);
+  height: var(--_blok-page-menu-glyph);
+}
+
+[data-blok-page-menu-chevron] {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--blok-text-secondary);
+}

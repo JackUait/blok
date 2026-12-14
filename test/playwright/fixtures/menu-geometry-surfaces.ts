@@ -5,10 +5,11 @@
  */
 import { CORE } from './menu-geometry/core';
 import { CORE_REST } from './menu-geometry/core-rest';
+import { BREADCRUMB } from './menu-geometry/breadcrumb';
 import { DATABASE_EDITORS } from './menu-geometry/database-editors';
 import { DATABASE_MENUS } from './menu-geometry/database-menus';
 import type { MenuSurface } from './menu-geometry/helpers';
 
 export type { MenuSurface } from './menu-geometry/helpers';
 
-export const MENU_SURFACES: MenuSurface[] = [...CORE, ...CORE_REST, ...DATABASE_MENUS, ...DATABASE_EDITORS];
+export const MENU_SURFACES: MenuSurface[] = [...CORE, ...CORE_REST, ...BREADCRUMB, ...DATABASE_MENUS, ...DATABASE_EDITORS];

@@ -1,6 +1,7 @@
 import type { BlockToolDescription } from '../../../types/tools/tool-description';
 import { describeAudio } from './audio';
 import { describeBookmark } from './bookmark';
+import { describeBreadcrumb } from './breadcrumb';
 import { describeCallout } from './callout';
 import { describeCode } from './code';
 import { describeColumnList } from './column-list';
@@ -51,6 +52,7 @@ export const BUILT_IN_BLOCK_DESCRIPTIONS: Readonly<Record<string, (config?: Reco
   bookmark: describeBookmark,
   page: describePage,
   'page-link': describePageLink,
+  breadcrumb: describeBreadcrumb,
   table: describeTable,
   database: describeDatabase,
   'database-row': describeDatabaseRow,

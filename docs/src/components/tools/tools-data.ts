@@ -1311,6 +1311,51 @@ const editor = new Blok({
 });`,
   },
   {
+    id: 'breadcrumb',
+    exportName: 'Breadcrumb',
+    type: 'block',
+    title: 'Breadcrumb',
+    description:
+      'Shows where the page sits: the pages above it, top first, then the page itself, as in Notion. It saves nothing. The pages come from the `trail` hook each time, so a move or a rename shows at once.\n\nPast 4 pages it folds into "…". Clicking "…" lists the hidden pages, the nested ones after a ↳. A plain click on a crumb calls `open`; Cmd or Ctrl click follows `href`.\n\nRegister it with the same `PageConfig` as `Page`. Without `trail` it stays out of the "/" menu.\n\nThe same trail is available outside the editor: `new Breadcrumbs({ holder, trail, pages })` from `@bloklabs/core` draws Notion\'s top bar. With `pages.children`, hovering a crumb lists its sibling pages, and hovering a page with `hasChildren` lists the pages under it. React, Vue and Angular export it as `Breadcrumbs`.',
+    importExample: `import { Breadcrumb } from '@bloklabs/core/tools';`,
+    configOptions: [
+      {
+        option: 'trail',
+        type: '() => readonly PageSearchResult[] | Promise<readonly PageSearchResult[]>',
+        default: 'undefined',
+        description:
+          'The pages from the top down to the page this editor shows, that page last. Called again when `subscribe` reports a change to one of them. Without it, Breadcrumb is not offered.',
+      },
+    ],
+    saveDataShape: `interface BreadcrumbData {}`,
+    saveDataExample: `{
+  "id": "crumbs1",
+  "type": "breadcrumb",
+  "data": {}
+}`,
+    usageExample: `import { Blok, Breadcrumbs } from '@bloklabs/core';
+import { Breadcrumb, Page } from '@bloklabs/core/tools';
+
+const pages = {
+  trail: () => myApi.trail(currentPageId),
+  children: (pageId) => myApi.children(pageId),
+  href: (pageId) => \`/pages/\${pageId}\`,
+  open: (pageId) => router.push(\`/pages/\${pageId}\`),
+  subscribe: (pageId, onChange) => myApi.subscribePage(pageId, onChange),
+};
+
+const editor = new Blok({
+  holder: 'editor',
+  tools: {
+    page: { class: Page, config: pages },
+    breadcrumb: { class: Breadcrumb, config: pages },
+  },
+});
+
+// The same trail in your own top bar, with Notion's hover menus.
+new Breadcrumbs({ holder: document.getElementById('topbar'), trail: pages.trail, pages, label: 'Workspace' });`,
+  },
+  {
     id: 'file',
     exportName: 'File',
     type: 'block',

@@ -238,6 +238,8 @@ const deriveLifecycle = (): {
   addDynamic('toolNames.database');
   // The page picker calls tools.page.moreResults with a count; the plural rule adds the suffix.
   for (const category of ['one', 'other']) addDynamic(`tools.page.moreResults_${category}`);
+  // The breadcrumb's page menus call tools.breadcrumb.more with a count.
+  for (const category of ['one', 'other']) addDynamic(`tools.breadcrumb.more_${category}`);
   // A multi-block Turn into calls a11y.blocksConvertedTo with a count.
   for (const category of ['one', 'other']) addDynamic(`a11y.blocksConvertedTo_${category}`);
   // Deleting selected blocks calls a11y.blocksDeleted with a count.
@@ -305,7 +307,7 @@ const getLifecycle = (): ReturnType<typeof deriveLifecycle> => {
 };
 
 describe('current English catalog lifecycle coverage', () => {
-  it('rebuilds a disjoint 2267 + 141 + 633 + 13 closure for all 3054 keys', () => {
+  it('rebuilds a disjoint 2271 + 143 + 633 + 13 closure for all 3060 keys', () => {
     const { lifecycle } = getLifecycle();
     const counts = Object.fromEntries(
       ([
@@ -319,7 +321,7 @@ describe('current English catalog lifecycle coverage', () => {
       ])
     );
 
-    expect(lifecycle.size).toBe(3054);
+    expect(lifecycle.size).toBe(3060);
     expect(counts).toEqual({
       // tools.callout.editIcon moved finite-dynamic -> executable-literal when
       // the callout emoji button stopped being named by the emoji glyph and
@@ -609,7 +611,8 @@ describe('current English catalog lifecycle coverage', () => {
       // resetStraighten, resetBrightness, resetContrast, resetSaturation, resetFilter) lost their callers.
       // +1: the markup width row reads "Size" for text, by literal (tools.image.size).
       // +2: the tabs block menu names its two view rows with tools.tabs.layoutTop and layoutSide by literal.
-      'executable-literal': 2267,
+      // +4: the breadcrumb's name, preview caption, "…" label and loading label, by literal.
+      'executable-literal': 2271,
       // +10: the tabs block calls its 9 tools.tabs.* keys and toolbox.preview.tabs by literal.
       // toolNames.page moved here from finite-dynamic when the page-reference picker called it directly.
       // -5: tools.video.back/on/off/speedDecrease/speedIncrease left i18nLabel
@@ -629,7 +632,8 @@ describe('current English catalog lifecycle coverage', () => {
       // -1: tools.video.ctxCopyUrl left the read-only video menu (catalog-only below).
       // -4: the paper player dropped the speed submenu, so tools.video.back, speedDecrease,
       // speedIncrease and speedNormal lost their i18nLabel calls (registered-namespace below).
-      'finite-dynamic': 141,
+      // +2: the breadcrumb menus' tools.breadcrumb.more_one/_other, via a count.
+      'finite-dynamic': 143,
       // 12 of the 20 image darkroom keys are called by literal. The 8 filter
       // names stay here: filter-strip.ts builds them from the preset name.
       // +9: the markup tool names; markup-panel.ts builds them from a short key.

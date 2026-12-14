@@ -81,6 +81,7 @@ export const LEAF_FIXTURES: LeafFixture[] = [
   },
   leaf('divider', {}),
   leaf('spacer', { height: 40 }),
+  leaf('breadcrumb', {}),
   {
     // Alone, the outline shows only its empty text. Its heading stays at the root:
     // a heading inside a toggle, toggle heading or tab is folded and left out (OUTLINE_CONTAINERS).

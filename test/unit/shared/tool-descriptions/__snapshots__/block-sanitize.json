@@ -178,6 +178,7 @@
   "page-link": {
     "pageId": "plaintext"
   },
+  "breadcrumb": {},
   "database": {
     "title": "plaintext",
     "description": {

@@ -213,10 +213,15 @@ export class PageRegistry {
       .flatMap((pageId) => {
         const info = this.info(pageId);
 
-        return info === null ? [] : [{ pageId, ...info }];
+        return info === null ? [] : [{ pageId, ...info, hasChildren: this.hasChildren(pageId) }];
       });
 
     return Promise.resolve(hits);
+  }
+
+  /** Whether a page outside Trash sits under `pageId`: the breadcrumb navigator gives its row a "›". */
+  public hasChildren(pageId: string): boolean {
+    return Object.values(this.pages).some((page) => page.parentId === pageId && page.trashed !== true);
   }
 
   /** `document`: the starting content the page tool sent, e.g. a full-page database. */

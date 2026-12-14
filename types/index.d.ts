@@ -152,6 +152,7 @@ export * from './utils/popover';
 export * from './rich-text';
 export * from './tool-manifest';
 export * from './agent';
+export { Breadcrumbs, BreadcrumbsOptions, BreadcrumbTrail } from './breadcrumbs';
 
 export { OutputData, OutputBlockData, LooseOutputData, LooseOutputBlockData, BlokData} from './data-formats/output-data';
 export { flattenTree, BlockTreeSpec, BlockRunSpec, BlockTreeNode, FlattenTreeOptions } from './data-formats/block-tree';

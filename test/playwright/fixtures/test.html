@@ -12,8 +12,8 @@
 </head>
 <body>
   <script type="module">
-    import { Blok, DATA_ATTR, version } from '/dist/blok.mjs?_v=1';
-    import { Header, Paragraph, List, Table, Toggle, Callout, Quote, Code, Bold, Italic, Link, Convert, Marker, Underline, Strikethrough, InlineCode, Database, DatabaseRow, DatabaseComment, Image, Video, Audio, File, Divider, Spacer, TableOfContents, ColumnList, Column, Columns, TabsTool, TabTool, Tabs, Embed, Bookmark, Page, PageLink, SupSub, Annotation } from '/dist/tools.mjs?_v=1';
+    import { Blok, Breadcrumbs, DATA_ATTR, version } from '/dist/blok.mjs?_v=1';
+    import { Header, Paragraph, List, Table, Toggle, Callout, Quote, Code, Bold, Italic, Link, Convert, Marker, Underline, Strikethrough, InlineCode, Database, DatabaseRow, DatabaseComment, Image, Video, Audio, File, Divider, Spacer, TableOfContents, ColumnList, Column, Columns, TabsTool, TabTool, Tabs, Embed, Bookmark, Page, PageLink, Breadcrumb, SupSub, Annotation } from '/dist/tools.mjs?_v=1';
 
     // Create default tools configuration (mimics pre-modular behavior)
     // Block tools with inlineToolbar enabled
@@ -101,6 +101,18 @@
       page: {
         class: Page,
       },
+      // Out of the "/" menu, so no other spec's menu changes. Specs that insert one build their own editor.
+      breadcrumb: {
+        class: Breadcrumb,
+        toolbox: false,
+        config: {
+          trail: () => [
+            { pageId: 'bc-home', title: 'Home', icon: { type: 'emoji', value: '🏠' } },
+            { pageId: 'bc-here', title: 'This page' },
+          ],
+          href: (pageId) => `#${pageId}`,
+        },
+      },
     };
 
     // Inline tools (these become part of the tools config)
@@ -168,6 +180,8 @@
     window.BlokStrikethrough = Strikethrough;
     window.BlokImage = Image;
     window.BlokPageLink = PageLink;
+    window.BlokBreadcrumb = Breadcrumb;
+    window.BlokBreadcrumbs = Breadcrumbs;
     window.BlokDatabase = Database;
     window.BlokDatabaseRow = DatabaseRow;
     window.BlokDatabaseComment = DatabaseComment;

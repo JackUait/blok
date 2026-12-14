@@ -87,7 +87,8 @@
     "IconReturn20",
     "IconUndo20",
     "IconUpload20",
-    "IconUTurnLeft20"
+    "IconUTurnLeft20",
+    "IconArrowTurnDownRight20"
    ]
   },
   {
@@ -114,7 +115,8 @@
     "IconReturn16",
     "IconUndo16",
     "IconUpload16",
-    "IconUTurnLeft16"
+    "IconUTurnLeft16",
+    "IconArrowTurnDownRight16"
    ]
   },
   {
@@ -862,7 +864,8 @@
    "reference": "IconMoveTo16",
    "part": "<path d=\"M2.5 13 L2.5 8 A2 2 0 0 1 4.5 6 L13.5 6\"/>",
    "members": [
-    "IconReturn16"
+    "IconReturn16",
+    "IconArrowTurnDownRight16"
    ],
    "unrelated": {
     "IconTabsSide16": "Only looks alike"
@@ -875,7 +878,8 @@
    "reference": "IconMoveTo20",
    "part": "<path d=\"M3.5 16 L3.5 10 A2.5 2.5 0 0 1 5.75 7.5 L16.5 7.5\"/>",
    "members": [
-    "IconReturn20"
+    "IconReturn20",
+    "IconArrowTurnDownRight20"
    ]
   },
   {
@@ -885,7 +889,8 @@
    "reference": "IconPage16",
    "part": "<rect x=\"3.5\" y=\"2\" width=\"9\" height=\"12\" rx=\"1.5\"></rect>",
    "members": [
-    "IconPageEmpty16"
+    "IconPageEmpty16",
+    "IconBreadcrumb16"
    ]
   },
   {
@@ -895,7 +900,8 @@
    "reference": "IconPage20",
    "part": "<rect x=\"4.5\" y=\"3\" width=\"11\" height=\"14\" rx=\"2\"></rect>",
    "members": [
-    "IconPageEmpty20"
+    "IconPageEmpty20",
+    "IconBreadcrumb20"
    ]
   },
   {
@@ -1873,7 +1879,8 @@
    "RotateLeft",
    "ExpandDiagonal",
    "LinkExternal",
-   "FlipHorizontal"
+   "FlipHorizontal",
+   "ArrowTurnDownRight"
   ],
   "Chevrons": [
    "ChevronDoubleRight",
@@ -1944,7 +1951,8 @@
    "Templates",
    "Copy",
    "Bookmark",
-   "FolderQuestion"
+   "FolderQuestion",
+   "Breadcrumb"
   ],
   "Databases": [
    "Database",

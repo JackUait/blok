@@ -36,6 +36,7 @@ const BLANK_IS_CONTENT: Record<string, string> = {
   divider: 'Has no fields.',
   spacer: 'Has no fields.',
   table_of_contents: 'Reads sibling headings; has nothing to fill.',
+  breadcrumb: 'Reads the page trail from the host; saves nothing, so blank is its only data.',
   column_list: 'Columns are seeded as child blocks.',
   column: 'Its content is child blocks.',
   tabs: 'Tabs are seeded as child blocks.',

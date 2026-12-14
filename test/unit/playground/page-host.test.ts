@@ -95,10 +95,12 @@ describe('PageRegistry', () => {
     });
 
     await expect(pages.children(null)).resolves.toEqual([
-      { pageId: 'guide', title: 'Guide', icon: { type: 'emoji', value: '📘' }, path: ['Blok'] },
+      { pageId: 'guide', title: 'Guide', icon: { type: 'emoji', value: '📘' }, path: ['Blok'], hasChildren: true },
     ]);
     expect((await pages.children('guide')).map((page) => page.pageId)).toEqual(['keys', 'plan']);
     await expect(pages.children('keys')).resolves.toEqual([]);
+    // The breadcrumb navigator draws "›" only on a page with pages under it.
+    expect((await pages.children('guide')).map((page) => page.hasChildren)).toEqual([false, false]);
   });
 
   it('keeps edits in localStorage, so a new registry sees them', () => {

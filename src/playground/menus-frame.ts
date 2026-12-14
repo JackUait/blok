@@ -7,10 +7,10 @@
  */
 import type { Page } from '@playwright/test';
 
-import { Blok } from '../blok';
+import { Blok, Breadcrumbs } from '../blok';
 import { enLocale, loadLocale } from '../components/i18n/locales';
 import type { SupportedLocale } from '../../types/configs/i18n-config';
-import { Audio, Bold, Bookmark, Callout, Code, Column, ColumnList, Convert, Database, DatabaseComment, DatabaseRow, Divider, Embed, File, Header, Image, InlineCode, Italic, Link, List, Marker, Page as PageTool, PageLink, Paragraph, Quote, Spacer, Strikethrough, Table, TableOfContents, TabTool, TabsTool, Toggle, Underline, Video } from '../tools';
+import { Audio, Bold, Bookmark, Breadcrumb, Callout, Code, Column, ColumnList, Convert, Database, DatabaseComment, DatabaseRow, Divider, Embed, File, Header, Image, InlineCode, Italic, Link, List, Marker, Page as PageTool, PageLink, Paragraph, Quote, Spacer, Strikethrough, Table, TableOfContents, TabTool, TabsTool, Toggle, Underline, Video } from '../tools';
 import { MENU_SURFACES } from '../../test/playwright/fixtures/menu-geometry-surfaces';
 
 import { MENU_FRAME_EVENT } from './menu-gallery';
@@ -91,6 +91,8 @@ const installGlobals = (locale: string): void => {
     BlokDatabase: Database,
     BlokDatabaseRow: DatabaseRow,
     BlokPageLink: PageLink,
+    BlokBreadcrumb: Breadcrumb,
+    BlokBreadcrumbs: Breadcrumbs,
   });
 };
 

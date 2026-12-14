@@ -874,6 +874,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 @import './spotlight.css';
 @import './loading.css';
 @import './table-of-contents.css';
+@import './breadcrumb.css';
 
 /*
   Callout body type scale.

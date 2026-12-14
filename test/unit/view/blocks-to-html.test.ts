@@ -838,6 +838,19 @@ describe('blocksToHtml', () => {
     });
   });
 
+  describe('breadcrumb', () => {
+    it('renders nothing: the trail lives in the host, not the document', () => {
+      expect(blocksToHtml(doc([
+        { type: 'paragraph', data: { text: 'A' } },
+        { type: 'breadcrumb', data: {} },
+      ]))).toBe('<p>A</p>');
+    });
+
+    it('is a known block, so the unknown-block comment never stands in for it', () => {
+      expect(blocksToHtml(doc([{ type: 'breadcrumb', data: {} }]), { onUnknownBlock: 'comment' })).toBe('');
+    });
+  });
+
   describe('spacer', () => {
     it('renders an empty aria-hidden div', () => {
       expect(blocksToHtml(doc([{ type: 'spacer', data: { height: 40 } }]))).toBe('<div aria-hidden="true"></div>');

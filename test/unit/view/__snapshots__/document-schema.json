@@ -619,6 +619,25 @@
                 }
               }
             }
+          },
+          {
+            "if": {
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "const": "breadcrumb"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "data": {
+                  "$ref": "#/$defs/breadcrumb"
+                }
+              }
+            }
           }
         ]
       }
@@ -6651,6 +6670,12 @@
           "description": "Id of the referenced page."
         }
       }
+    },
+    "breadcrumb": {
+      "type": "object",
+      "description": "The path from the top page down to this one. The path is read from the host each time and never saved.",
+      "additionalProperties": false,
+      "properties": {}
     }
   }
 }

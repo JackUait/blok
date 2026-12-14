@@ -984,6 +984,7 @@ export {
  * (columns, tables, whole documents) needs no hand-wired id arrays.
  */
 export { flattenTree } from './shared/flatten-tree';
+export { Breadcrumbs } from './components/breadcrumbs';
 
 /**
  * Single source of truth for the sanitize-allowlist composition. Editors and

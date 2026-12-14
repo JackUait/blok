@@ -50,7 +50,7 @@ interface NotionValue {
 }
 
 /** Opt-in block tools the mapping falls back from when the host lacks them. */
-type NotionHostTool = 'page' | 'page-link' | 'bookmark' | 'table_of_contents' | 'tabs';
+type NotionHostTool = 'page' | 'page-link' | 'bookmark' | 'table_of_contents' | 'tabs' | 'breadcrumb';
 
 /** Result of mapping one Notion value: tool + data, or `null` to skip-promote. */
 interface Mapped {
@@ -386,6 +386,8 @@ function mapValue(
     case 'table_of_contents':
       return hasTool?.('table_of_contents') === false ? null : mapTableOfContents(value.format);
     case 'breadcrumb':
+      // Saves nothing: the trail is the page's place in the host.
+      return hasTool?.('breadcrumb') === false ? null : { tool: 'breadcrumb', data: {} };
     case 'copy_indicator':
     case 'link_to_page':
       return null;

@@ -97,6 +97,7 @@ const ROOT_MOUNT_CLASSIFICATIONS: Record<string, string> = {
   'components/utils/leave-banner.ts': 'Modal banner pinned to the top centre of the viewport by fixed CSS classes; no live element anchor, JS coordinates or collision calculation.',
   'components/utils/annotation-card.ts': 'Tracked fixed root surface registered in ROOT_SURFACE_CONTRACTS.',
   'components/utils/link-hover-card.ts': 'Tracked fixed root surface registered in ROOT_SURFACE_CONTRACTS.',
+  'components/breadcrumbs/page-menu.ts': 'Breadcrumb page menus: shared root surface registered in ROOT_SURFACE_CONTRACTS.',
   'components/utils/notifier/index.ts': 'Viewport toast region with no live element anchor or collision calculation.',
   'components/utils/overflow-list.ts': 'Shared anchored "N more…" list registered in ROOT_SURFACE_CONTRACTS.',
   'components/utils/popover/popover-abstract.ts': 'Root mount primitive whose desktop subclass owns positioning and tracking.',
@@ -228,6 +229,7 @@ const SHARED_POSITION_CALL_CLASSIFICATIONS: Record<string, string> = {
   'tools/database/database-property-type-popover.ts': 'Uses shared fixed anchored placement and continuous position tracking.',
   'tools/image/darkroom/markup-panel.ts': 'Shape picker uses shared fixed placement above its rail button and a position tracker while open.',
   'tools/page/hover-preview.ts': 'Uses shared fixed anchored placement and continuous position tracking.',
+  'components/breadcrumbs/page-menu.ts': 'Uses shared fixed anchored placement and continuous position tracking.',
   'components/ui/date-mention-card.ts': 'Uses shared fixed anchored placement and continuous position tracking.',
   'tools/table/table-operations.ts': 'Uses the shared pure resolver for a locally-contained table operation surface.',
 };
@@ -262,6 +264,7 @@ const ROOT_SURFACE_CONTRACTS: Record<string, SurfaceContract> = {
   'tools/image/alt-popover.ts': 'tracked-manual',
   'tools/page/hover-preview.ts': 'shared',
   'components/ui/date-mention-card.ts': 'shared',
+  'components/breadcrumbs/page-menu.ts': 'shared',
 };
 
 const POPOVER_DESKTOP_CONSUMERS = [

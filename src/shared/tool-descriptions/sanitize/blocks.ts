@@ -263,6 +263,7 @@ export const BUILT_IN_BLOCK_SANITIZE: Readonly<Record<string, () => SanitizerCon
   bookmark: bookmarkSanitize,
   page: pageSanitize,
   'page-link': pageLinkSanitize,
+  breadcrumb: none,
   database: databaseSanitize as () => SanitizerConfig,
   'database-row': databaseRowSanitize,
   'database-comment': databaseCommentSanitize,

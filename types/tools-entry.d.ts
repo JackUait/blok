@@ -103,6 +103,7 @@ export { Embed, EmbedConstructorOptions } from './tools/embed';
 export { Bookmark, BookmarkConstructorOptions } from './tools/bookmark';
 export { Page, PageConstructorOptions } from './tools/page';
 export { PageLink, PageLinkConstructorOptions } from './tools/page-link';
+export { Breadcrumb, BreadcrumbConstructorOptions } from './tools/breadcrumb';
 /**
  * Columns group manifest: a single registration handle that expands to the
  * `column_list` and `column` block tools. Register as `tools: { columns: Columns }`.
@@ -141,6 +142,7 @@ export { matchEmbedService, buildEmbedUrl } from './tools/embed';
 export { BookmarkData, BookmarkConfig, BookmarkMeta } from './tools/bookmark';
 export { PageData, PageConfig, PageCreateInit, PageCreateResult, PageInfo, PageIcon, PageCover, PageCache, PageSearchResult, PageTrashed } from './tools/page';
 export { PageLinkData } from './tools/page-link';
+export { BreadcrumbData } from './tools/breadcrumb';
 export { MediaSource } from './tools/media-source';
 export { MediaUploadError, MediaUploadErrorCode, UploadErrorHandler } from './tools/upload-error';
 export { ColumnListData } from './tools/column-list';
@@ -178,6 +180,7 @@ import { EmbedData as _EmbedData } from './tools/embed';
 import { BookmarkData as _BookmarkData } from './tools/bookmark';
 import { PageData as _PageData } from './tools/page';
 import { PageLinkData as _PageLinkData } from './tools/page-link';
+import { BreadcrumbData as _BreadcrumbData } from './tools/breadcrumb';
 
 /**
  * Registry mapping a block's saved `type` string to the shape of its `data`.
@@ -228,6 +231,7 @@ export interface BlokBlockDataMap {
   bookmark: _BookmarkData;
   page: _PageData;
   'page-link': _PageLinkData;
+  breadcrumb: _BreadcrumbData;
 }
 
 /**

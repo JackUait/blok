@@ -103,6 +103,11 @@ export interface PageSearchResult {
    * set, its `status` wins.
    */
   status?: 'draft' | 'published';
+  /**
+   * True when the page has pages under it. The breadcrumb navigator shows a
+   * "›" on the row and opens `children(pageId)` beside it on hover.
+   */
+  hasChildren?: boolean;
 }
 
 /** What `PageConfig.create` gets. */
@@ -164,6 +169,12 @@ export interface PageConfig {
    * children under it. Filter results by the current user, as for `search`.
    */
   children?(pageId: string | null): Promise<readonly PageSearchResult[]>;
+  /**
+   * The pages from the top down to the page this editor shows, that page
+   * last. The Breadcrumb block draws them, and is offered only with this.
+   * Called again when `subscribe` reports a change to one of them.
+   */
+  trail?(): readonly PageSearchResult[] | Promise<readonly PageSearchResult[]>;
   /**
    * The page's URL. Used for the link, middle click and Cmd/Ctrl click.
    * Without it the link has no href. Unsafe schemes (`javascript:` and the like) are dropped.

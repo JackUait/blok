@@ -23,6 +23,11 @@
     "data": {}
   },
   {
+    "id": "breadcrumb-example",
+    "type": "breadcrumb",
+    "data": {}
+  },
+  {
     "id": "pages-section-header",
     "type": "header",
     "data": {

@@ -76,6 +76,8 @@ export interface PageSearchResult {
   path?: string[];
   /** `'draft'` shows a "Draft" badge in the picker. */
   status?: 'draft' | 'published';
+  /** True when pages sit under it: the breadcrumb navigator gives the row a "›" and a submenu. */
+  hasChildren?: boolean;
 }
 
 /** Page tool config. Every hook is optional. */
@@ -88,6 +90,8 @@ export interface PageConfig {
   search?(query: string): Promise<readonly PageSearchResult[]>;
   /** The pages directly under a page; `null` asks for the top-level pages. Gives Move to its Workspace tree. */
   children?(pageId: string | null): Promise<readonly PageSearchResult[]>;
+  /** The pages from the top down to the page this editor shows, that page last. The Breadcrumb block needs it. */
+  trail?(): readonly PageSearchResult[] | Promise<readonly PageSearchResult[]>;
   /** The page's URL. Without it the link has no href. */
   href?(pageId: string): string;
   /** The reverse of `href`: the page an absolute URL points at, or `null`. */

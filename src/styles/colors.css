@@ -131,6 +131,8 @@
   /* The one keyboard focus ring. Every :focus-visible ring reads it (focus-ring-token.test.ts). */
   --blok-focus-ring: #2383e2;
   --blok-item-hover-bg: rgba(55, 53, 47, 0.055);
+  /* The "/" between breadcrumbs (Notion's --c-borPri). */
+  --blok-breadcrumb-separator: #e6e5e3;
   /* Block menu: soft label, solid gray icons and hints. The gray stays above the 4.5:1 floor on the popover. */
   --blok-block-menu-label: #37352f;
   --blok-block-menu-hint: #6f6e69;
@@ -699,6 +701,7 @@
     --blok-item-focus-shadow: rgba(255, 255, 255, 0.055);
     --blok-focus-ring: #4c9fff;
     --blok-item-hover-bg: rgba(255, 255, 255, 0.055);
+    --blok-breadcrumb-separator: #383836;
     --blok-block-menu-label: #d6d4cf;
     --blok-block-menu-hint: #9a9893;
     --blok-block-menu-field-bg: rgba(255, 255, 255, 0.04);
@@ -936,6 +939,7 @@
   --blok-item-focus-shadow: rgba(255, 255, 255, 0.055);
   --blok-focus-ring: #4c9fff;
   --blok-item-hover-bg: rgba(255, 255, 255, 0.055);
+  --blok-breadcrumb-separator: #383836;
   --blok-block-menu-label: #d6d4cf;
   --blok-block-menu-hint: #9a9893;
   --blok-block-menu-field-bg: rgba(255, 255, 255, 0.04);

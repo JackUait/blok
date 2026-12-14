@@ -64,6 +64,8 @@
   --blok-gap-bookmark-below: 8px;
   --blok-gap-contents-above: 14.5px;
   --blok-gap-contents-below: 15.4px;
+  --blok-gap-breadcrumb-above: 12.398px;
+  --blok-gap-breadcrumb-below: 12.602px;
   --blok-gap-page-link-above: 9.1px;
   --blok-gap-page-link-below: 6px;
   /* line to line between two page links */
@@ -230,6 +232,13 @@
 [data-blok-component="table_of_contents"]:has(> [data-blok-element-content] > [data-empty]) {
   --_blok-gap-top: calc(var(--blok-gap-contents-above) - 3px - 10.25px);
   --_blok-gap-bottom: calc(var(--blok-gap-contents-below) - 3px - 11.635px);
+}
+
+/* The crumbs' 19.2px line box, centred on the glyph as the gap law reads it, starts 3.805px into
+   the 28px row (measured) and ends 4.995px above its bottom; the glyph box is 0.1px inside it. */
+[data-blok-component="breadcrumb"] {
+  --_blok-gap-top: calc(var(--blok-gap-breadcrumb-above) - 3.905px);
+  --_blok-gap-bottom: calc(var(--blok-gap-breadcrumb-below) - 5.095px);
 }
 
 [data-blok-component="page"] {

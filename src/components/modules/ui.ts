@@ -4,7 +4,6 @@
  * @type {UI}
  */
 import type { EditorWidth } from '../../../types/api/width';
-import styles from '../../styles/main.css?inline';
 import { Module } from '../__module';
 import {
   DATA_ATTR,
@@ -17,8 +16,7 @@ import { SelectionUtils as Selection } from '../selection/index';
 import { debounce, getBlokVersion, getValidUrl, isEmpty, openSameWindow, openTab, mobileScreenBreakpoint } from '../utils';
 import { destroyAnnouncer, registerAnnouncer } from '../utils/announcer';
 import { buildFontSizeVarLines } from '../utils/font-size-tokens';
-import { withHighlightFallback } from '../utils/highlight-inheritance';
-import { mountStyles } from '../utils/lazy-styles';
+import { ensureBlokStyles } from '../utils/blok-styles';
 import { AnnotationCard } from '../utils/annotation-card';
 import { LinkHoverCard } from '../utils/link-hover-card';
 import { resolveLoaderConfig } from '../utils/loader-config';
@@ -915,47 +913,12 @@ export class UI extends Module<UINodes> {
    */
   private loadStyles(): void {
     /**
-     * Load CSS
-     */
-
-    const styleTagId = 'blok-styles';
-
-    /**
-     * Do not append styles again if they are already on the page
-     */
-    if ($.get(styleTagId)) {
-      return;
-    }
-
-    /**
-     * Declare the canonical Tailwind cascade-layer order up front.
-     *
-     * This stylesheet imports Tailwind utilities into `@layer utilities` (see
-     * src/styles/main.css) and is PREPENDED as the first <style> in <head>, so
-     * it is what first REGISTERS the `utilities` layer. CSS fixes layer order by
-     * first declaration, so without this statement a host Tailwind app's own
-     * `@layer theme, base, components, utilities;` (running later) would append
-     * `base` AFTER the already-registered `utilities` — inverting the order and
-     * letting the host's preflight `base` resets (h1{font-size:inherit}, list
-     * resets, …) beat every utility class the moment the editor mounts.
-     *
-     * Declaring the full canonical order here, before any `@layer` block, pins
-     * `base` before `utilities` so a host Tailwind app keeps its intended
-     * cascade. Inert for non-Tailwind hosts and for Blok used standalone.
-     */
-    const layerOrder =
-      '@layer properties;\n@layer theme, base, components, utilities;\n';
-
-    /**
      * If user enabled Content Security Policy, he can pass nonce through the config
      * @see https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/nonce
      */
     const nonce = this.config.style && !isEmpty(this.config.style) ? this.config.style.nonce : undefined;
 
-    /**
-     * Append styles at the top of HEAD tag
-     */
-    mountStyles(layerOrder + withHighlightFallback(styles.toString(), nonce), nonce);
+    ensureBlokStyles(nonce);
   }
 
   /**

@@ -66,6 +66,7 @@ const MINIMAL: Record<string, CorpusCommand[]> = {
   embed: [{ name: 'embed.create', args: { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', position: 'end' } }],
   bookmark: [insert('bookmark', { url: 'https://example.com' })],
   'page-link': [insert('page-link', { pageId: 'pg1' })],
+  breadcrumb: [insert('breadcrumb')],
 };
 
 /** Tools with no case, and why. */

@@ -188,6 +188,12 @@ describe('the published articles', () => {
     }
   });
 
+  it('goes from the cover straight to how we ranked them, with no intro text', () => {
+    const blocks = published().blocks;
+    const firstHeading = blocks.findIndex((b) => b.t === 'h2');
+    expect(blocks.slice(0, firstHeading).filter((b) => b.t === 'p')).toEqual([]);
+  });
+
   it('has no note on where the facts come from under the intro', () => {
     const text = published().blocks.flatMap((b) => (b.t === 'p' ? [b.text] : [])).join(' ');
     expect(text).not.toContain('Every fact comes from');

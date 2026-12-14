@@ -1,7 +1,7 @@
 ---
 title: "10 best open-source rich text editors for JavaScript"
 slug: open-source-block-editors-compared
-description: "The ten best of 62 maintained open-source rich text and block editors, ranked on twelve measures: how the project is run and what you get, every fact sourced."
+description: "The ten best of 62 maintained open-source rich text and block editors, ranked on fourteen measures: how the project is run and what you get, every fact sourced."
 date: 2026-12-14
 readingTime: "10 min"
 ---
@@ -9,10 +9,6 @@ readingTime: "10 min"
 # 10 best open-source rich text editors for JavaScript
 
 ::figure cover
-
-Your editor decides the format every document is saved in. Switch later, and all of that content has to be migrated. So it pays to pick well the first time.
-
-We checked 80 open-source editors and ranked the 10 that score highest, from Blok and Tiptap to BlockNote and Plate.
 
 ## How we ranked them
 

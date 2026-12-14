@@ -117,7 +117,7 @@ test.describe('caret restoration regressions', () => {
     await expect(getBlockWrapper(page, 0).locator('[contenteditable="true"]')).toHaveText('Hello');
   });
 
-  test('Cmd/Ctrl+D puts the caret in the copy with no pulse or flash', async ({ page }) => {
+  test('Cmd/Ctrl+D puts the caret in the copy and flashes the plate on it', async ({ page }) => {
     await createParagraphBlok(page, ['Hello']);
 
     const firstInput = getBlockWrapper(page, 0).locator('[contenteditable="true"]');
@@ -134,13 +134,13 @@ test.describe('caret restoration regressions', () => {
         for (const mutation of mutations) {
           const element = mutation.target;
 
-          if (element instanceof Element && (element.classList.contains('blok-block--target') || element.hasAttribute('data-blok-flash'))) {
-            seen.push(element.textContent ?? '');
+          if (element instanceof Element && element.hasAttribute('data-blok-flash')) {
+            seen.push(element.closest('[data-blok-id]')?.getAttribute('data-blok-id') ?? '');
           }
         }
       });
 
-      observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'data-blok-flash'] });
+      observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-blok-flash'] });
     });
 
     await page.keyboard.press(`${MODIFIER_KEY}+d`);
@@ -149,7 +149,10 @@ test.describe('caret restoration regressions', () => {
 
     const cueSeen = await page.evaluate(() => (window as unknown as { __cueSeen: string[] }).__cueSeen);
 
-    expect(cueSeen).toEqual([]);
+    const copyId = await getBlockWrapper(page, 1).getAttribute('data-blok-id');
+
+    // The copy is not selected, so the plate shows on it for a moment (BUG #2), and only on it.
+    expect(cueSeen).toEqual([copyId]);
     expect(await caretIsInEditor(page)).toBe(true);
   });
 

@@ -262,15 +262,31 @@ describe('duplicateBlocksInPlace caret placement (BUG #9)', () => {
     expect(copied).toEqual([dup]);
   });
 
-  it('adds no pulse or flash to the copy', async () => {
+  it('flashes the plate on the copy when the caret lands in it, so the user sees what appeared', async () => {
     const dup = createBlockStub('dup-1');
-    const { dragManager, blocks } = createSetup(dup);
+    const { dragManager, blocks, caret } = createSetup(dup);
 
     await dragManager.duplicateBlocksInPlace(blocks[0]);
 
-    // Notion marks a copy by selecting it, never with a flash.
-    expect(dup.holder.hasAttribute('data-blok-flash')).toBe(false);
+    expect(dup.holder.hasAttribute('data-blok-flash')).toBe(true);
+    expect(caret.setToBlock).toHaveBeenCalled();
     expect(dup.holder.classList.contains('blok-block--target')).toBe(false);
+  });
+
+  it('does not flash copies that stay selected: the selection is the cue', async () => {
+    const dup1 = createBlockStub('dup-1');
+    const dup2 = createBlockStub('dup-2');
+    const { dragManager, blocks, blockSelection } = createSetup([dup1, dup2]);
+
+    for (const block of blocks) {
+      block.selected = true;
+    }
+    blockSelection.selectedBlocks = blocks;
+
+    await dragManager.duplicateBlocksInPlace(blocks[0]);
+
+    expect(dup1.holder.hasAttribute('data-blok-flash')).toBe(false);
+    expect(dup2.holder.hasAttribute('data-blok-flash')).toBe(false);
   });
 
   it('keeps the duplicated blocks block-selected when the source was a block selection', async () => {

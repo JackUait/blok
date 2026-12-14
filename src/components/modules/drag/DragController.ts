@@ -4,6 +4,7 @@ import type { Block } from '../../block';
 import { DATA_ATTR } from '../../constants';
 import { announce } from '../../utils/announcer';
 import { getElementDirection, logicalSide } from '../../utils/direction';
+import { flashBlock } from '../../utils/flash-block';
 import { hide as hideTooltip } from '../../utils/tooltip';
 
 import { addColumnToList, wrapInNewColumnList } from '../../../tools/column-drop';
@@ -2093,6 +2094,8 @@ export class DragController extends Module {
          */
         this.Blok.BlockSelection.clearSelection();
         this.Blok.Caret.setToBlock(firstCopy, this.Blok.Caret.positions.END);
+        // The copy is not selected, so the plate shows for a moment to mark what appeared.
+        flashBlock(firstCopy.holder);
       }
 
       this.Blok.Toolbar.moveAndOpen(firstCopy);

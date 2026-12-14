@@ -34,6 +34,8 @@ export interface DatabaseMapViewOptions {
   addPin?: (lngLat: DatabaseMapLngLat) => void;
   /** Whether a row's page has a body: it picks the row's page glyph in the "No place" list. */
   rowHasBody?: (rowId: string) => boolean;
+  /** Adds a Place property. With `writable`, a map with none shows a pin button for it. */
+  addPlace?: () => void;
 }
 
 export const MAP_HEIGHTS: readonly MapHeight[] = ['small', 'medium', 'large', 'extraLarge'];
@@ -74,13 +76,10 @@ export class DatabaseMapView implements DatabaseViewRenderer {
     const render = this.drawer();
 
     root.setAttribute('data-blok-database-map', '');
-    if (placeBy === undefined) {
-      root.appendChild(this.empty('no-place', 'tools.database.mapNoPlace'));
-
-      return root;
-    }
     if (render === undefined) {
-      root.appendChild(this.empty('no-style', 'tools.database.mapNoStyle'));
+      root.appendChild(placeBy === undefined
+        ? this.empty('no-place', 'tools.database.mapNoPlace')
+        : this.empty('no-style', 'tools.database.mapNoStyle'));
 
       return root;
     }
@@ -93,9 +92,9 @@ export class DatabaseMapView implements DatabaseViewRenderer {
     canvas.setAttribute('data-blok-database-map-canvas', '');
     canvas.style.height = `${height}px`;
     frame.appendChild(canvas);
-    if (this.options.writable === true && this.options.addPin !== undefined) {
-      frame.appendChild(this.addPinPill(canvas));
-    }
+    const pill = placeBy === undefined ? this.addPlacePill() : this.addPinPill(canvas);
+
+    if (this.options.writable === true && pill !== undefined) frame.appendChild(pill);
     root.appendChild(frame);
     const ctx: DatabaseMapContext = {
       open: (rowId) => {
@@ -115,7 +114,8 @@ export class DatabaseMapView implements DatabaseViewRenderer {
     queueMicrotask(() => {
       if (this.destroyed) return;
       try {
-        this.handle = render(canvas, this.items(placeBy), ctx) ?? null;
+        // Notion draws the map even with no Place property: an empty map.
+        this.handle = render(canvas, placeBy === undefined ? [] : this.items(placeBy), ctx) ?? null;
       } catch {
         frame.replaceWith(this.empty('no-provider', 'tools.database.mapNoProvider'));
       }
@@ -195,8 +195,37 @@ export class DatabaseMapView implements DatabaseViewRenderer {
   }
 
   /** Top-right of the map: a white pill holding the button (notion-motion.md Round 31 §2). */
-  private addPinPill(canvas: HTMLElement): HTMLElement {
+  private pill(button: HTMLButtonElement): HTMLElement {
     const pill = document.createElement('div');
+
+    pill.setAttribute('data-blok-database-map-add-pin-pill', '');
+    pill.appendChild(button);
+
+    return pill;
+  }
+
+  /** The map's pin button when there is no Place property: it adds one. */
+  private addPlacePill(): HTMLElement | undefined {
+    const { addPlace } = this.options;
+
+    if (addPlace === undefined) return undefined;
+    const button = document.createElement('button');
+    const label = this.options.i18n.t('tools.database.mapNoPlace');
+
+    button.type = 'button';
+    // The add-pin attribute gives it the add-pin button's look.
+    button.setAttribute('data-blok-database-map-add-pin', '');
+    button.setAttribute('data-blok-database-map-add-place', '');
+    button.setAttribute('aria-label', label);
+    button.innerHTML = IconEmojiMap16;
+    onHover(button, label);
+    button.addEventListener('click', () => addPlace());
+
+    return this.pill(button);
+  }
+
+  private addPinPill(canvas: HTMLElement): HTMLElement | undefined {
+    if (this.options.addPin === undefined) return undefined;
     const button = document.createElement('button');
     const t = (key: string): string => this.options.i18n.t(key);
 
@@ -212,10 +241,8 @@ export class DatabaseMapView implements DatabaseViewRenderer {
     };
     this.syncAddPin();
     button.addEventListener('click', () => this.setAddingPin(!this.addingPin));
-    pill.setAttribute('data-blok-database-map-add-pin-pill', '');
-    pill.appendChild(button);
 
-    return pill;
+    return this.pill(button);
   }
 
   /**

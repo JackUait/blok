@@ -139,10 +139,45 @@ describe('DatabaseMapView', () => {
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 
-  it('without a place property says a Place property is needed', () => {
-    const { root } = mount({ schema: [schema[0]], render: vi.fn() });
+  it('without a place property and no map to draw says a Place property is needed', () => {
+    const { root } = mount({ schema: [schema[0]] });
 
     expect(root.querySelector('[data-blok-database-map-empty]')?.getAttribute('data-blok-database-map-empty')).toBe('no-place');
+  });
+
+  it('without a place property still draws the empty map, as tall as a map with places, like Notion', async () => {
+    const render = vi.fn();
+    const { root } = mount({ schema: [schema[0]], render });
+
+    await flush();
+
+    expect(root.querySelector('[data-blok-database-map-empty]')).toBeNull();
+    expect(root.querySelector<HTMLElement>('[data-blok-database-map-canvas]')?.style.height).toBe('400px');
+    expect(render).toHaveBeenCalledTimes(1);
+    expect(render.mock.calls[0][1]).toEqual([]);
+  });
+
+  it('without a place property the map\'s pin button adds one', async () => {
+    const addPlace = vi.fn();
+    const { root } = mount({ schema: [schema[0]], render: vi.fn(), writable: true, addPin: vi.fn(), addPlace });
+
+    await flush();
+    const button = root.querySelector<HTMLButtonElement>('[data-blok-database-map-add-pin-pill] button');
+
+    expect(button?.getAttribute('aria-label')).toBe('tools.database.mapNoPlace');
+    expect(button?.innerHTML).toBe(asHtml(IconEmojiMap16));
+    button?.click();
+
+    expect(addPlace).toHaveBeenCalledTimes(1);
+    expect(root.querySelector('[data-blok-database-map-canvas]')?.hasAttribute('data-blok-database-map-adding-pin')).toBe(false);
+  });
+
+  it('without a place property a read-only map has no pin button', async () => {
+    const { root } = mount({ schema: [schema[0]], render: vi.fn(), addPlace: vi.fn() });
+
+    await flush();
+
+    expect(root.querySelector('[data-blok-database-map-add-pin-pill]')).toBeNull();
   });
 
   it('hands the host the rows that have a place, by the first place property, once attached', async () => {

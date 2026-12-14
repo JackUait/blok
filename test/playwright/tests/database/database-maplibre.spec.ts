@@ -287,6 +287,26 @@ test.describe('Blok\'s own map', () => {
     expect((await page.locator('[data-blok-database-map-canvas]').boundingBox())?.height).toBe(600);
   });
 
+  test('no Place property: the empty map at full size, and its pin button adds a Place property', async ({ page }) => {
+    const noPlace = blocks({ type: 'map' }).map((block) => (block.type === 'database'
+      ? { ...block, data: { ...block.data, schema: [SCHEMA[0]] } }
+      : { ...block, data: { ...block.data, properties: { 'p-title': (block.data as { properties: Record<string, unknown> }).properties['p-title'] } } }));
+
+    await mount(page, noPlace);
+    await expect(mapRegion(page)).toBeVisible();
+    await expect(page.locator('[data-blok-database-map-empty]')).toHaveCount(0);
+    expect((await page.locator('[data-blok-database-map-canvas]').boundingBox())?.height).toBe(400);
+
+    await page.getByRole('button', { name: 'Add a Place property to show pages on a map.' }).click();
+
+    await expect.poll(async () => page.evaluate(async () => {
+      const db = (await window.blokInstance?.save())?.blocks.find((block) => block.type === 'database');
+
+      return (db?.data as { schema: Array<{ type: string }> }).schema.map((p) => p.type);
+    })).toEqual(['title', 'place']);
+    await expect(page.getByRole('button', { name: 'Enable add pin mode' })).toBeVisible();
+  });
+
   test('without WebGL it says so and never throws', async ({ page }) => {
     const errors: string[] = [];
 

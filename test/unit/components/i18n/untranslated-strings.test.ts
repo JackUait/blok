@@ -309,6 +309,8 @@ const COGNATE_RETENTIONS: Record<string, Set<string>> = {
     'tools.database.defaultStatusProperty',
     // "Media" is the standard Indonesian loanword for media content.
     'toolbox.sectionMedia',
+    // Notion's Indonesian app keeps the block name "Breadcrumb".
+    'toolNames.breadcrumb',
   ]),
   it: new Set([
     // "Web" is a dictionary-listed noun; see the ledger's retention row.
@@ -326,6 +328,8 @@ const COGNATE_RETENTIONS: Record<string, Set<string>> = {
     'toolbox.sectionDatabase',
     'tools.audio.coverLink',
     'tools.link.webLink',
+    // Notion's Italian app keeps the block name "Breadcrumb".
+    'toolNames.breadcrumb',
   ]),
   // "OK" is the conventional compact confirmation label in Japanese UIs.
   ja: new Set(['notifier.ok']),

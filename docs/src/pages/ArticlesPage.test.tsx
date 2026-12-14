@@ -166,6 +166,11 @@ describe('the published articles', () => {
     expect(maintained + stopped.length + notEditors).toBe(checked);
   });
 
+  it('has no note on where the facts come from under the intro', () => {
+    const text = published().blocks.flatMap((b) => (b.t === 'p' ? [b.text] : [])).join(' ');
+    expect(text).not.toContain('Every fact comes from');
+  });
+
   it('ends every entry with a verdict: when to pick it, when to skip it, and what to know', () => {
     wrap(<ArticleView article={published()} />);
     for (const entry of published().blocks.filter((b): b is Extract<typeof b, { t: 'entry' }> => b.t === 'entry')) {
@@ -218,7 +223,7 @@ describe('the published articles', () => {
 
     expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['80', '62', '10']);
     const cards = screen.getAllByTestId('measure-card');
-    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '6', '3', '2', '1', '10', '14', '1']);
+    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '6', '3', '8', '1', '10', '14', '8']);
     expect(cards[0]).toHaveTextContent('Typed blocks saved as JSON');
     expect(cards[0].querySelectorAll('[data-blok-testid=measure-level]')).toHaveLength(5);
     expect(cards[2]).toHaveTextContent('GitHub stars');
@@ -244,7 +249,7 @@ describe('the published articles', () => {
     wrap(<ArticleView article={article} />);
 
     expect(screen.queryByTestId('measure-budget')).toBeNull();
-    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['19', '31']);
+    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['19', '44']);
 
     const [block] = screen.getAllByTestId('measure-card');
     const top = block.querySelectorAll('[data-blok-testid=measure-level]')[0];
@@ -333,11 +338,11 @@ describe('the published articles', () => {
     const gets = within(tiptap).getAllByTestId('entry-get');
     expect(gets.map((g) => [g.dataset.label, g.dataset.level])).toEqual([
       ['Nested blocks', 'part'],
-      ['Ready-made UI', 'none'],
+      ['Ready-made UI', 'part'],
       ['No paid parts', 'none'],
       ['Block types', partsOf('Tiptap').parts[9] === 10 ? 'full' : 'part'],
       ['Inline tools', partsOf('Tiptap').parts[10] === 14 ? 'full' : 'part'],
-      ['Free collaboration', 'full'],
+      ['Collaboration', 'part'],
     ]);
     // A missed measure is marked with a drawn cross, not a dash.
     for (const get of gets.filter((g) => g.dataset.level === 'none')) {
@@ -354,30 +359,43 @@ describe('the published articles', () => {
   });
 
   // A lazy image with no size takes no room until it loads, so a jump to an entry lands short.
-  it('shows the screenshots without captions, and keeps their disclosures in the entries', () => {
+  it('shows the screenshots without captions, and says in each entry what its screenshot shows', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');
     const { container } = wrap(<ArticleView article={article} />);
 
     expect(container.querySelectorAll('.ar-shot figcaption')).toHaveLength(0);
-    expect(articleOf('Tiptap')).toHaveTextContent('mark as paid');
-    expect(articleOf('Univer')).toHaveTextContent('commercial features');
+    // Every screenshot is the editor's richest document from its free packages, and its entry says what it shows.
+    for (const entry of published().blocks.filter((b): b is Extract<typeof b, { t: 'entry' }> => b.t === 'entry')) {
+      expect(articleOf(entry.name), entry.name).toHaveTextContent(/The screenshot shows .*free/);
+    }
   });
 
-  it('reserves each screenshot\'s room before it loads, at the files\' real size', () => {
+  it('serves each screenshot at 1080p, 2K or 4K by screen density, in AVIF, WebP or JPEG', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');
     const { container } = wrap(<ArticleView article={article} />);
-    const shots = [...container.querySelectorAll<HTMLImageElement>('.ar-shot img')];
+    const pictures = [...container.querySelectorAll('.ar-shot picture')];
 
-    // Yoopta-Editor has no screenshot: its demo site is down.
-    expect(shots.length).toBe(9);
-    for (const img of shots) {
-      const file = readFileSync(join(__dirname, '../../public', img.getAttribute('src') ?? ''));
-      expect(webpSize(file)).toEqual([
-        Number(img.getAttribute('width')),
-        Number(img.getAttribute('height')),
+    expect(pictures.length).toBe(10);
+    for (const picture of pictures) {
+      const img = picture.querySelector('img');
+      const base = (img?.getAttribute('src') ?? '').replace(/-1920\.jpg$/, '');
+      const set = (ext: string) => `${base}-1920.${ext} 1x, ${base}-2560.${ext} 2x, ${base}-3840.${ext} 3x`;
+      // AVIF first: the browser takes the first source type it can decode.
+      expect([...picture.querySelectorAll('source')].map((s) => [s.getAttribute('type'), s.getAttribute('srcset')])).toEqual([
+        ['image/avif', set('avif')],
+        ['image/webp', set('webp')],
       ]);
+      expect(img?.getAttribute('srcset')).toBe(set('jpg'));
+      // Room is reserved at the files' 16:10 shape, so a jump to an entry lands where it should.
+      expect([img?.getAttribute('width'), img?.getAttribute('height')]).toEqual(['1920', '1200']);
+      for (const width of [1920, 2560, 3840]) {
+        for (const ext of ['avif', 'webp', 'jpg']) {
+          expect(() => readFileSync(join(__dirname, '../../public', `${base}-${width}.${ext}`)), `${base}-${width}.${ext}`).not.toThrow();
+        }
+        expect(webpSize(readFileSync(join(__dirname, '../../public', `${base}-${width}.webp`)))).toEqual([width, (width * 10) / 16]);
+      }
     }
   });
 });

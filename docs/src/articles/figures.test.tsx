@@ -37,6 +37,18 @@ describe('article Markdown, figures and pictures', () => {
     }
   });
 
+  it('scores ready-made UI and collaboration out of 8 each', () => {
+    const blok = entries.find((e) => e.name === 'Blok');
+    const parts = (blok && scoreOf(blok)?.parts) ?? [];
+    // Blok ships all 16 of Notion's controls ready to use.
+    expect(parts[7]).toBe(8);
+    for (const entry of entries) {
+      const each = scoreOf(entry)?.parts ?? [];
+      expect(each[7], entry.name).toBeLessThanOrEqual(8);
+      expect(each[11], entry.name).toBeLessThanOrEqual(8);
+    }
+  });
+
   it('gives full nesting points only where any block can hold any block', () => {
     // Only Blok and BlockNote let any block hold any other block, as in Notion.
     const full = entries.filter((e) => scoreOf(e)?.parts[6] === 3).map((e) => e.name);
@@ -74,7 +86,7 @@ describe('the cover', () => {
     expect(tiptap).toHaveTextContent(String(tiptapEntry.rank));
     expect(tiptap).toHaveTextContent('Tiptap');
     // No logo of its own: its initial.
-    expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['40', '30', '20', '10']);
+    expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['50', '40', '30', '20', '10']);
     expect(screen.getByTestId('cover-shelf')).toBeInTheDocument();
   });
 
@@ -157,8 +169,8 @@ describe('the scores chart', () => {
     render(<ScoresChart entries={entries} />);
     fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[0]).getAllByTestId('scores-part')[1]);
 
-    expect(screen.getByRole('tooltip')).toHaveTextContent(`Blok · What you get: ${(scoreOf(entries[0])?.parts ?? []).slice(6).reduce((a, b) => a + b, 0)} of 31`);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Ready-made UI 2');
+    expect(screen.getByRole('tooltip')).toHaveTextContent(`Blok · What you get: ${(scoreOf(entries[0])?.parts ?? []).slice(6).reduce((a, b) => a + b, 0)} of 44`);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(`Ready-made UI ${scoreOf(entries[0])?.parts[7]}`);
   });
 });
 

@@ -27,6 +27,17 @@ Nothing else renders. `**bold**`, `# heading`, `1. ` and `> ` reach the reader a
 
 **Do not relax a threshold to make the guard pass.** Raising a number hides the debt across every value at once. Either fix the prose, or add a `LONG_SENTENCE_EXEMPT` entry whose value states what makes that one value an exception — an entry with no reason is a suppressed failure.
 
+## Images
+
+Every raster picture on the docs site (screenshots, article figures) ships at three sizes and three formats (USER, 2026-12-14):
+
+- **Sizes by screen density:** 1920 wide (1080p) for 1x screens, 2560 (2K) for 2x, 3840 (4K) for 3x and up.
+- **Formats:** AVIF first, then WebP, then JPEG as the fallback. The browser takes the first type it can decode.
+- **Markup:** a `<picture>` with `<source type="image/avif">` and `<source type="image/webp">`, each with a `1x, 2x, 3x` `srcset`, around an `<img>` with the JPEG `srcset`. Give the `<img>` `width`/`height` so its room is reserved before it loads. `ShotPicture` in `docs/src/pages/ArticlePage.tsx` is the pattern to copy.
+- **Making them:** capture a lossless PNG at least 3840 wide (a 4x capture of a 960 CSS px crop), then run `node docs/scripts/article-images.mjs <source.png> <out-base>`. It writes `<out-base>-{1920,2560,3840}.{avif,webp,jpg}` and refuses a source under 3840 wide: 4K must be real pixels, never an upscale.
+- **Never** commit a single-size image, a raster without AVIF and WebP, or an upscaled 4K file. SVG logos and icons are exempt.
+- `docs/src/pages/ArticlesPage.test.tsx` checks every article screenshot's markup and files.
+
 ## Page dates (lastmod ledger)
 
 After changing page content (data modules, locale strings, route copy, page components), run `node docs/scripts/update-lastmod-ledger.mjs` and commit `docs/src/seo/lastmod-ledger.json`. `docs/src/seo/lastmod-ledger.test.ts` fails until you do. Run it after rebasing, not before.

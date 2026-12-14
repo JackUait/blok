@@ -19,7 +19,7 @@ const MAX_SCORE = MEASURES.reduce((sum, m) => sum + m.max, 0);
 /** Official logo files, by entry id, each from the project's own repo or site. An editor without one shows its initial. */
 const LOGOS: Record<string, string> = {
   blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', yiitap: 'yiitap.svg', univer: 'univer.svg',
-  'yoopta-editor': 'yoopta-editor.png', plate: 'plate.svg', 'umo-editor': 'umo-editor.svg', 'wangeditor-next': 'wangeditor-next.png', prosekit: 'prosekit.svg',
+  'yoopta-editor': 'yoopta-editor.png', plate: 'plate.svg', 'umo-editor': 'umo-editor.svg', domternal: 'domternal.svg', prosekit: 'prosekit.svg',
 };
 
 /** An editor's logo file under its article, or undefined when it has none. */
@@ -68,7 +68,7 @@ export const ArticleCover: React.FC<{ entries: Entry[]; slug?: string }> = ({ en
   <figure className="tile ar-cover ar-wide" aria-label="Every ranked editor as a block as tall as its score">
     <div className="ar-shelf" style={{ '--max': MAX_SCORE } as React.CSSProperties}>
       <div className="ar-shelf-guides" aria-hidden="true">
-        {[40, 30, 20, 10].map((at) => (
+        {Array.from({ length: Math.floor(Math.max(...entries.map((e) => scoreOf(e)?.total ?? 0)) / 10) }, (_, i) => (i + 1) * 10).reverse().map((at) => (
           <span key={at} className="ar-shelf-guide" data-blok-testid="cover-guide" data-at={at} style={{ '--at': at } as React.CSSProperties}>
             <b>{at}</b>
           </span>

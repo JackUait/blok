@@ -167,6 +167,21 @@ const Verdict: React.FC<{ items: string[] }> = ({ items }) => {
   );
 };
 
+const SHOT_WIDTHS = [1920, 2560, 3840] as const;
+
+/** A screenshot sized by screen density (1080p at 1x, 2K at 2x, 4K at 3x), in the best format the browser decodes. */
+const ShotPicture: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
+  const base = src.replace(/\.(webp|avif|jpe?g|png)$/, '');
+  const set = (ext: string) => SHOT_WIDTHS.map((w, i) => `${base}-${w}.${ext} ${i + 1}x`).join(', ');
+  return (
+    <picture>
+      <source type="image/avif" srcSet={set('avif')} />
+      <source type="image/webp" srcSet={set('webp')} />
+      <img src={`${base}-1920.jpg`} srcSet={set('jpg')} alt={alt} width={1920} height={1200} loading="lazy" decoding="async" />
+    </picture>
+  );
+};
+
 const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, entries }) => {
   switch (block.t) {
     case 'figure':
@@ -175,8 +190,9 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, ent
     case 'img':
       return (
         <figure className="ar-shot">
-          {/* Every article screenshot is 2000×1250, retina at its 936px column; ArticlesPage.test.tsx checks the files. */}
-          <img src={block.src} alt={block.alt} width={2000} height={1250} loading="lazy" decoding="async" />
+          {/* Each screenshot ships at 1920, 2560 and 3840 wide (16:10) in AVIF, WebP and JPEG; docs/scripts/article-images.mjs
+              makes them, and ArticlesPage.test.tsx checks the files. */}
+          <ShotPicture src={block.src} alt={block.alt} />
           {block.caption && <figcaption><Inline text={block.caption} /></figcaption>}
         </figure>
       );

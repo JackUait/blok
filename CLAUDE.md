@@ -225,6 +225,15 @@ An icon is NEVER faded (USER, 2026-12-01). It is drawn in solid, full ink, in ev
 - Text next to an icon may be secondary. The icon is not.
 - One exception (USER, 2026-12-04): the find bar's icons are one solid gray, `--blok-find-icon`, the same in both themes. It is a solid colour, never an alpha. A disabled one is `--blok-text-tertiary`.
 
+### Hover
+A block never takes a hover fill, shadow or outline (Notion). Hovering a block shows only its gutter (+ and ⋮⋮) and its own controls.
+
+- A part that acts like a row or button takes `--blok-item-hover-bg`: a page or page-link row, a file row, a contents row, a breadcrumb crumb, the toggle arrow, an unchecked to-do box.
+- A page mention takes `--blok-mention-hover-bg` plus a 3px spread of it. Date mentions, equations, inline code, list markers and plain links take no fill.
+- No focus ring on a block. An empty line shows its placeholder only while focused.
+- `test/playwright/tests/ui/hover-paint-law.spec.ts` hovers every tool. `test/unit/architecture/hover-paint-coverage-law.test.ts` fails when a block tool is missing from its registry (`test/playwright/fixtures/hover-paint-fixtures.ts`).
+- Kept on purpose: the toggle arrow tints when the pointer is anywhere on the title row (USER, 2026-08-19), and the spacer's dashed outline (exempt in the law).
+
 ### Hints show on hover only, after a delay
 A hint (tooltip) NEVER shows instantly. It shows only when the pointer hovers its trigger, and only after a delay. Focus never shows a hint, because a click focuses its target and the hint would pop up at once.
 

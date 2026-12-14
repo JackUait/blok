@@ -171,6 +171,32 @@ describe('the published articles', () => {
     }
   });
 
+  it('shows each editor\'s logo in its tile and its rank before its name', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    if (!article) throw new Error('article missing');
+    wrap(<ArticleView article={article} />);
+    const tiptap = screen.getByRole('article', { name: '4. Tiptap' });
+
+    expect(within(tiptap).getByTestId('entry-logo').querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/tiptap.svg');
+    expect(within(tiptap).getByTestId('entry-rank')).toHaveTextContent('4');
+    expect(within(tiptap).getByRole('heading', { level: 3 })).toContainElement(within(tiptap).getByTestId('entry-rank'));
+    expect(within(screen.getByRole('article', { name: '1. Blok' })).getByTestId('entry-logo').querySelector('svg')).not.toBeNull();
+    // HugeRTE has no logo of its own: its tile shows its initial.
+    expect(within(screen.getByRole('article', { name: '15. HugeRTE' })).getByTestId('entry-logo')).toHaveTextContent(/^H$/);
+  });
+
+  it('points every logo at a file that exists', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    if (!article) throw new Error('article missing');
+    const { container } = wrap(<ArticleView article={article} />);
+    const logos = [...container.querySelectorAll<HTMLImageElement>('[data-blok-testid=entry-logo] img')];
+
+    expect(logos.length).toBe(13);
+    for (const img of logos) {
+      expect(() => readFileSync(join(__dirname, '../../public', img.getAttribute('src') ?? ''))).not.toThrow();
+    }
+  });
+
   it('leads each entry with big stats, then the longer facts as rows', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');

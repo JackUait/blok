@@ -4,10 +4,20 @@ import { Footer } from '../components/layout/Footer';
 import { NAV_LINKS } from '../utils/constants';
 import { useI18n } from '../contexts/I18nContext';
 import { Inline, MEASURES, OUTSIDE, articleDate, entryId, parseScore, type Article, type ArticleBlock, type Entry } from '../articles/markdown';
+import { markSvg } from '../brand/logo-geometry';
 import { ArticleCover, Crown, MeasureCards, NumberSteps, ScoresChart, SourceList, StarsChart } from '../articles/figures';
 
 /** The ranks cycle through the toy colors, top to bottom. */
 const RANK_TOYS = ['yellow', 'pink', 'blue', 'green', 'orange'] as const;
+
+/** Official logo files, by entry id, each from the project's own repo or site. HugeRTE has no logo. */
+const LOGOS: Record<string, string> = {
+  'editor-js': 'editor-js.svg', blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', milkdown: 'milkdown.svg',
+  gutenberg: 'gutenberg.svg', trix: 'trix.svg', 'yoopta-editor': 'yoopta-editor.png', lexical: 'lexical.svg',
+  prosemirror: 'prosemirror.svg', slate: 'slate.png', plate: 'plate.svg', tinymce: 'tinymce.svg', 'ckeditor-5': 'ckeditor-5.svg',
+};
+// A fixed ink: the tile is light in both themes.
+const BLOK_MARK = { __html: markSvg('#1f2328') };
 
 /** "**License:** MIT" — a list made only of these reads as facts. */
 const FACT = /^\*\*(.+?):\*\*\s*(.*)$/;
@@ -198,12 +208,19 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
       flush();
       out.push(
         <article key={`e-${block.rank}`} id={entryId(block)} className="tile ar-entry" aria-label={`${block.rank}. ${block.name}`}>
-          <span className="ar-rank" data-toy={RANK_TOYS[(block.rank - 1) % RANK_TOYS.length]} aria-hidden="true">
+          <span className="ar-rank ar-logo" data-blok-testid="entry-logo" aria-hidden="true">
             {block.rank === 1 && <Crown className="ar-rank-crown" />}
-            {block.rank}
+            {entryId(block) === 'blok'
+              ? <span className="ar-logo-mark" dangerouslySetInnerHTML={BLOK_MARK} />
+              : LOGOS[entryId(block)]
+                ? <img src={`/articles/${article.meta.slug}/logos/${LOGOS[entryId(block)]}`} alt="" loading="lazy" decoding="async" />
+                : block.name.charAt(0)}
           </span>
           <div className="ar-body">
-            <h3><a href={block.url} {...OUTSIDE}>{block.name}</a></h3>
+            <h3>
+              <span className="ar-h3-rank" data-toy={RANK_TOYS[(block.rank - 1) % RANK_TOYS.length]} data-blok-testid="entry-rank">{block.rank}</span>
+              <a href={block.url} {...OUTSIDE}>{block.name}</a>
+            </h3>
             {block.body.map((child, index) => <Block key={index} block={child} entries={entries} />)}
           </div>
         </article>,

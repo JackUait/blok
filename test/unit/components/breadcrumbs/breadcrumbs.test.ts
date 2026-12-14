@@ -134,6 +134,21 @@ describe('Breadcrumbs', () => {
     crumbs.destroy();
   });
 
+  it('closes its cards when the page scrolls, not when a card\'s own list scrolls', async () => {
+    const crumbs = new Breadcrumbs({ holder, trail: [page('Home'), page('Plans')], pages: { children } });
+
+    crumb(holder, 'Home').dispatchEvent(new PointerEvent('pointerenter'));
+    await settle(120);
+    menus()[0].querySelector('[data-blok-page-menu-list]')?.dispatchEvent(new Event('scroll'));
+
+    expect(menus()).toHaveLength(1);
+
+    document.dispatchEvent(new Event('scroll'));
+
+    expect(menus()).toEqual([]);
+    crumbs.destroy();
+  });
+
   it('closes every card 200ms after the pointer leaves, and keeps them while it comes back', async () => {
     const crumbs = new Breadcrumbs({ holder, trail: [page('Home'), page('Plans')], pages: { children } });
     const home = crumb(holder, 'Home');

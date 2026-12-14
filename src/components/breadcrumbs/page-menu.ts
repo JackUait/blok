@@ -116,6 +116,8 @@ export class PageMenu {
     this.place();
     this.tracker = createPositionTracker(this.element, this.place, this.options.anchor);
     this.tracker.attach();
+    // Scroll does not bubble: capture sees every scroller's.
+    document.addEventListener('scroll', this.onScroll, true);
 
     const { rows } = this.options;
 
@@ -167,6 +169,7 @@ export class PageMenu {
       return;
     }
     this.closed = true;
+    document.removeEventListener('scroll', this.onScroll, true);
     this.tracker?.detach();
     this.tracker = null;
     removeFromTopLayer(this.element);
@@ -176,6 +179,14 @@ export class PageMenu {
     }
     this.options.onClose?.();
   }
+
+  /** The page scrolled: the card closes. Its own long list may scroll. */
+  private readonly onScroll = (event: Event): void => {
+    if (event.target instanceof Node && this.element.contains(event.target)) {
+      return;
+    }
+    this.close();
+  };
 
   /** Notion: a submenu's top meets its row's top, and the card's own edge meets the parent card's. */
   private readonly place = (): void => {

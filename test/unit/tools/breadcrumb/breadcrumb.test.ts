@@ -150,6 +150,22 @@ describe('BreadcrumbTool', () => {
     expect(document.querySelector('[data-blok-page-menu-chevron]')).toBeNull();
   });
 
+  it('closes the "…" list when the page scrolls', async () => {
+    const tool = make({ trail: () => trail(6) });
+    const root = tool.render();
+
+    document.body.append(root);
+    tool.rendered();
+    await flush();
+    root.querySelector<HTMLElement>('[data-blok-crumb-more]')?.click();
+
+    expect(document.querySelector('[data-blok-page-menu]')).not.toBeNull();
+
+    document.dispatchEvent(new Event('scroll'));
+
+    expect(document.querySelector('[data-blok-page-menu]')).toBeNull();
+  });
+
   it('closes the "…" list on a press outside it', async () => {
     const tool = make({ trail: () => trail(6) });
     const root = tool.render();

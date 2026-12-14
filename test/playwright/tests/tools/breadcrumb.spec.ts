@@ -253,6 +253,31 @@ test.describe('Breadcrumbs, outside the editor', () => {
     await gotoTestPage(page);
   });
 
+  test('a page scroll closes the open cards', async ({ page }) => {
+    await page.evaluate(() => {
+      const win = window as unknown as { BlokBreadcrumbs: new (options: unknown) => unknown };
+      const holder = document.createElement('div');
+
+      holder.setAttribute('data-blok-testid', 'scroll-bar');
+      holder.style.cssText = 'margin:20px 42px';
+      document.body.prepend(holder);
+      document.body.style.minHeight = '3000px';
+      new win.BlokBreadcrumbs({
+        holder,
+        trail: [{ pageId: 'notes', title: 'Notes' }, { pageId: 'leaf', title: 'Leaf' }],
+        pages: { children: async () => [{ pageId: 'notes', title: 'Notes' }, { pageId: 'more', title: 'More' }] },
+      });
+    });
+    await page.getByTestId('scroll-bar').locator('[data-blok-crumb]').first().hover();
+    const menus = page.locator('[data-blok-page-menu]');
+
+    await expect(menus).toHaveCount(1);
+    await page.mouse.move(600, 600);
+    await page.mouse.wheel(0, 400);
+
+    await expect(menus).toHaveCount(0);
+  });
+
   test('a database page lists its views under "Views" and opens the picked one', async ({ page }) => {
     await page.evaluate(() => {
       const win = window as unknown as { BlokBreadcrumbs: new (options: unknown) => unknown; opened: Array<[string, string | undefined]> };

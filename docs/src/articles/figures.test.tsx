@@ -64,8 +64,8 @@ describe('the scores chart', () => {
     render(<ScoresChart entries={entries} />);
     const link = within(screen.getAllByTestId('scores-row')[13]).getByRole('link');
 
-    expect(link).toHaveTextContent('14. CKEditor 5');
-    expect(link).toHaveAttribute('href', '#ckeditor-5');
+    expect(link).toHaveTextContent('14. Lexical');
+    expect(link).toHaveAttribute('href', '#lexical');
   });
 
   it('names the group, its points and each measure in it on hover', () => {

@@ -10,11 +10,11 @@ import { ArticleCover, Crown, MeasureCards, NumberSteps, ScoresChart, SourceList
 /** The ranks cycle through the toy colors, top to bottom. */
 const RANK_TOYS = ['yellow', 'pink', 'blue', 'green', 'orange'] as const;
 
-/** Official logo files, by entry id, each from the project's own repo or site. HugeRTE has no logo. */
+/** Official logo files, by entry id, each from the project's own repo or site. Mina Rich Editor has no logo. */
 const LOGOS: Record<string, string> = {
   'editor-js': 'editor-js.svg', blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', milkdown: 'milkdown.svg',
   gutenberg: 'gutenberg.svg', trix: 'trix.svg', 'yoopta-editor': 'yoopta-editor.png', lexical: 'lexical.svg',
-  prosemirror: 'prosemirror.svg', slate: 'slate.png', plate: 'plate.svg', tinymce: 'tinymce.svg', 'ckeditor-5': 'ckeditor-5.svg',
+  prosemirror: 'prosemirror.svg', univer: 'univer.svg', notectl: 'notectl.svg', 'wangeditor-next': 'wangeditor-next.png', yiitap: 'yiitap.svg',
 };
 // A fixed ink: the tile is light in both themes.
 const BLOK_MARK = { __html: markSvg('#1f2328') };

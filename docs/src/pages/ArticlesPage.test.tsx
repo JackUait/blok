@@ -142,7 +142,7 @@ describe('the published articles', () => {
     if (!article) throw new Error('article missing');
     wrap(<ArticleView article={article} />);
 
-    expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['25', '18', '15']);
+    expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['80', '63', '15']);
     const cards = screen.getAllByTestId('measure-card');
     expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '1', '2', '1', '2', '1']);
     expect(cards[0]).toHaveTextContent('Typed blocks saved as JSON');
@@ -181,8 +181,9 @@ describe('the published articles', () => {
     expect(within(tiptap).getByTestId('entry-rank')).toHaveTextContent('4');
     expect(within(tiptap).getByRole('heading', { level: 3 })).toContainElement(within(tiptap).getByTestId('entry-rank'));
     expect(within(screen.getByRole('article', { name: '1. Blok' })).getByTestId('entry-logo').querySelector('svg')).not.toBeNull();
-    // HugeRTE has no logo of its own: its tile shows its initial.
-    expect(within(screen.getByRole('article', { name: '15. HugeRTE' })).getByTestId('entry-logo')).toHaveTextContent(/^H$/);
+    // Mina Rich Editor has no logo of its own: its tile shows its initial.
+    expect(within(screen.getByRole('article', { name: '6. Mina Rich Editor' })).getByTestId('entry-logo')).toHaveTextContent(/^M$/);
+    expect(within(screen.getByRole('article', { name: '9. Univer' })).getByTestId('entry-logo').querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/univer.svg');
   });
 
   it('points every logo at a file that exists', () => {

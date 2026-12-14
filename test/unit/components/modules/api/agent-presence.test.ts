@@ -36,6 +36,9 @@ const holderOf = (id: string): HTMLElement => {
   return block.holder;
 };
 
+/** flashBlock marks the content element, where the plate marks live. */
+const flashed = (id: string): boolean => (holderOf(id).querySelector(':scope > [data-blok-element-content]') ?? holderOf(id)).hasAttribute('data-blok-flash');
+
 const stubRangeRect = (left: number): void => {
   vi.spyOn(Range.prototype, 'getBoundingClientRect').mockReturnValue({
     left, top: 0, height: 18, right: left, bottom: 18, width: 0, x: left, y: 0, toJSON: () => ({}),
@@ -231,8 +234,8 @@ describe('agent presence — pulse', () => {
     presence.start(AGENT, { follow: false });
     presence.show({ changed: { created: ['a'], updated: ['b', 'a'], moved: ['c'], removed: ['d'] } });
 
-    expect(['a', 'b', 'c'].filter((id) => holderOf(id).hasAttribute('data-blok-flash'))).toEqual(['a', 'b', 'c']);
-    expect(holderOf('d').hasAttribute('data-blok-flash')).toBe(false);
+    expect(['a', 'b', 'c'].filter((id) => flashed(id))).toEqual(['a', 'b', 'c']);
+    expect(flashed('d')).toBe(false);
     presence.stop();
   });
 
@@ -249,7 +252,7 @@ describe('agent presence — pulse', () => {
     expect(() => presence.show({ changed: { ...NONE, created: ['missing', ...ids] } })).not.toThrow();
     expect(document.querySelectorAll('[data-blok-flash]')).toHaveLength(50);
     expect(MAX_PULSES).toBe(50);
-    expect(holderOf('b0').hasAttribute('data-blok-flash')).toBe(true);
+    expect(flashed('b0')).toBe(true);
     presence.stop();
   });
 

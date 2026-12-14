@@ -19,11 +19,14 @@ export const FLASH_REDUCED_MS = 750;
  * @param holder - the block's holder element
  */
 export function flashBlock(holder: Element): void {
-  if (holder.hasAttribute(FLASH_ATTR)) {
+  // On the content element, like the plate marks: a holder key would restyle every block inside a container.
+  const target = holder.querySelector(':scope > [data-blok-element-content]') ?? holder;
+
+  if (target.hasAttribute(FLASH_ATTR)) {
     return;
   }
 
-  holder.setAttribute(FLASH_ATTR, '');
+  target.setAttribute(FLASH_ATTR, '');
 
-  window.setTimeout(() => holder.removeAttribute(FLASH_ATTR), prefersReducedMotion() ? FLASH_REDUCED_MS : FLASH_MS);
+  window.setTimeout(() => target.removeAttribute(FLASH_ATTR), prefersReducedMotion() ? FLASH_REDUCED_MS : FLASH_MS);
 }

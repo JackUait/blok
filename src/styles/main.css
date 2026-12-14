@@ -724,9 +724,11 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  * selection plate, as in Notion. Hides the plate drawn by the "Block
  * selection" rules below: if that plate leaves ::after, update this.
  * Keyed on the dragged holders, not the wrapper: a wrapper key restyles
- * every block when a drag starts and ends.
+ * every block when a drag starts and ends. The subject names only the plate
+ * marks, so a container's mark never restyles the blocks inside it. A single
+ * drag deselects, and the plate's fade-out ("out") must hide too.
  */
-[data-blok-selected="true"][data-blok-drag-source] > [data-blok-element-content]::after {
+[data-blok-drag-source] > :is([data-blok-plate], [data-blok-plate-cover], [data-blok-flash])::after {
   display: none;
 }
 
@@ -826,7 +828,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]),
-[data-blok-flash] > [data-blok-element-content] {
+[data-blok-element-content][data-blok-flash] {
   --_blok-plate-top: inherit;
   --_blok-plate-bottom: inherit;
   --_blok-plate-pull-top: inherit;
@@ -850,7 +852,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  * The flat corner is CLAUDE.md corner rule 7, set here so it lasts through the fade-out.
  */
 [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after,
-[data-blok-flash] > [data-blok-element-content]::after {
+[data-blok-element-content][data-blok-flash]::after {
   --_blok-plate-top: inherit;
   --_blok-plate-bottom: inherit;
   --_blok-plate-pull-top: inherit;
@@ -902,9 +904,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 /* The subject names only the plate marks: Chrome then restyles just the marked blocks
    inside when a container's mark changes, not every block in it. */
 [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) :is([data-blok-plate], [data-blok-plate-cover])::after,
-[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) [data-blok-flash] > [data-blok-element-content]::after,
-[data-blok-flash] [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after,
-[data-blok-flash] [data-blok-flash] > [data-blok-element-content]::after {
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) [data-blok-flash]::after,
+[data-blok-flash] :is([data-blok-plate], [data-blok-plate-cover], [data-blok-flash])::after {
   display: none;
 }
 
@@ -1105,7 +1106,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  * As a piece of a joined plate it keeps the column, or the plate would break around it.
  */
 [data-blok-component="table"]:not([data-blok-plate-join]) > [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after,
-[data-blok-component="table"][data-blok-flash] > [data-blok-element-content]::after {
+[data-blok-component="table"] > [data-blok-element-content][data-blok-flash]::after {
   --_blok-selection-top: inherit;
   --_blok-selection-right: inherit;
   --_blok-selection-bottom: inherit;
@@ -1121,12 +1122,12 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 /* A flash (flash-block.ts) is the plate above, shown for a moment on a block that is not selected.
    It never fades a real plate: a selected block keeps its own animation. */
-[data-blok-flash] > [data-blok-element-content]:not([data-blok-plate])::after {
+[data-blok-element-content][data-blok-flash]:not([data-blok-plate])::after {
   animation: blok-flash 950ms ease both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-blok-flash] > [data-blok-element-content]:not([data-blok-plate])::after {
+  [data-blok-element-content][data-blok-flash]:not([data-blok-plate])::after {
     animation: none;
   }
 }

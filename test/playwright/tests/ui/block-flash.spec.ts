@@ -145,13 +145,13 @@ test.describe('a flash is the selection plate for a moment', () => {
 
       const holder = page.locator('[data-blok-id="opaque"]');
 
-      await expect(holder).toHaveAttribute('data-blok-flash', '');
+      await expect(holder.locator(':scope > [data-blok-element-content]')).toHaveAttribute('data-blok-flash', '');
       await expect(holder).not.toHaveAttribute('data-blok-selected', 'true');
 
       expectOneTint(await compare(page, before, await shot(page), box, color), tool);
 
       await page.clock.runFor(750);
-      await expect(holder).not.toHaveAttribute('data-blok-flash');
+      await expect(holder.locator(':scope > [data-blok-element-content]')).not.toHaveAttribute('data-blok-flash');
 
       const after = await compare(page, before, await shot(page), box, color);
 
@@ -190,14 +190,14 @@ test.describe('a flash is the selection plate for a moment', () => {
     await page.clock.runFor(500);
     const toggle = page.locator('[data-blok-id="tog"]');
 
-    await expect(toggle).toHaveAttribute('data-blok-flash', '');
+    await expect(toggle.locator(':scope > [data-blok-element-content]')).toHaveAttribute('data-blok-flash', '');
     await expect(page.locator('[data-blok-id="tog-child"]')).toBeVisible();
 
     const child = await contentBox(page, 'tog-child');
     const during = await shot(page);
 
     await page.clock.runFor(750);
-    await expect(toggle).not.toHaveAttribute('data-blok-flash');
+    await expect(toggle.locator(':scope > [data-blok-element-content]')).not.toHaveAttribute('data-blok-flash');
     const after = await shot(page);
 
     // `after` is the open toggle with no tint; the child must carry exactly one tint during the flash.

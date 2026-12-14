@@ -640,7 +640,7 @@ export const surfaces: Surface[] = [
       await page.evaluate(() => (window as unknown as { blokInstance: { blocks: { scrollToBlock(id: string, o: unknown): void } } }).blokInstance.blocks.scrollToBlock('p2', { select: false }));
       const target = page.locator('[data-blok-id="p2"]');
 
-      await target.and(page.locator('[data-blok-flash]')).waitFor({ state: 'attached' });
+      await target.locator(':scope > [data-blok-element-content]').and(page.locator('[data-blok-flash]')).waitFor({ state: 'attached' });
 
       return target;
     },

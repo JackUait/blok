@@ -41,7 +41,7 @@ const inReducedMotion = (rule: postcss.Rule): boolean => rule.parent?.type === '
 
 describe('a flash is the selection plate shown for a moment', () => {
   const PLATE = `${CONTENT}:is([data-blok-plate], [data-blok-plate-cover])`;
-  const FLASHING = `${FLASH} > ${CONTENT}`;
+  const FLASHING = `${CONTENT}${FLASH}`;
 
   it('draws with the plate\'s own ::after rule, so it shares its box, corner and colour', () => {
     const [ plate ] = rulesWith(main, `${PLATE}::after`);
@@ -60,9 +60,8 @@ describe('a flash is the selection plate shown for a moment', () => {
 
   it('draws one tint: no plate for a block inside a flashing or selected block', () => {
     [
-      `${FLASH} ${FLASHING}::after`,
-      `${FLASH} ${PLATE}::after`,
-      `${PLATE} ${FLASHING}::after`,
+      `${FLASH} :is([data-blok-plate], [data-blok-plate-cover], ${FLASH})::after`,
+      `${PLATE} ${FLASH}::after`,
     ].forEach((selector) => {
       expect(decl(rulesWith(main, selector)[0], 'display'), selector).toBe('none');
     });

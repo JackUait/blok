@@ -118,7 +118,7 @@ export const checkRounding = (card: Element, options: RoundOptions): RoundBreak[
   };
   const roleOf = (el: Element): RoundRole => {
     // Rule 7: a selected or flashing block (and the block navigation has focused) is tinted with a flat 4, whatever its size.
-    if (el.matches('[data-blok-navigation-focused="true"], :is([data-blok-selected="true"], [data-blok-flash]) > [data-blok-element-content]')) {
+    if (el.matches('[data-blok-navigation-focused="true"], [data-blok-selected="true"] > [data-blok-element-content], [data-blok-element-content][data-blok-flash]')) {
       return 'selection';
     }
     // Same scope as preflight's mark rule.

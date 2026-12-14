@@ -68,7 +68,7 @@ describe('block highlights', () => {
 
   // Its own corner, not the content wrapper's: the wrapper's class goes on deselect, the plate fades out after.
   it('the selection plate takes the selection role, squared only where a joined plate meets the next piece', () => {
-    const radius = radiusOf(main, '[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after,\n[data-blok-flash] > [data-blok-element-content]::after') ?? '';
+    const radius = radiusOf(main, '[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after,\n[data-blok-element-content][data-blok-flash]::after') ?? '';
 
     expect(radius.match(/var\(--blok-radius-selection\)/g)).toHaveLength(4);
     expect(radius).not.toContain('inherit');

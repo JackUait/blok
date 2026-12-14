@@ -26,6 +26,22 @@ describe('flashBlock', () => {
     expect(FLASH_REDUCED_MS).toBe(750);
   });
 
+  it('marks the content element, where the plate marks live, and leaves the holder bare', () => {
+    const holder = document.createElement('div');
+    const content = document.createElement('div');
+
+    content.setAttribute('data-blok-element-content', '');
+    holder.append(content);
+
+    flashBlock(holder);
+
+    expect(content.hasAttribute(FLASH_ATTR)).toBe(true);
+    expect(holder.hasAttribute(FLASH_ATTR)).toBe(false);
+
+    vi.advanceTimersByTime(FLASH_MS);
+    expect(content.hasAttribute(FLASH_ATTR)).toBe(false);
+  });
+
   it('marks the holder, then clears the mark once the flash is over', () => {
     const holder = document.createElement('div');
 

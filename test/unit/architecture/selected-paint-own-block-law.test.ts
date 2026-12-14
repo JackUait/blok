@@ -31,10 +31,9 @@ const listCss = (dir: string): string[] => readdirSync(dir, { withFileTypes: tru
 
 type Node = selectorParser.Node;
 
-// A flash is the plate for a moment, so it obeys the same one-tint law.
-const isSelectedHolder = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-selected' || node.attribute === 'data-blok-flash');
-/** The plate's own marks on the content wrapper (selection-manager.ts, block-neighbors.ts). */
-const isPlateContent = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-plate' || node.attribute === 'data-blok-plate-cover');
+const isSelectedHolder = (node: Node): boolean => node.type === 'attribute' && node.attribute === 'data-blok-selected';
+/** The plate's own marks on the content wrapper (selection-manager.ts, block-neighbors.ts, flash-block.ts). */
+const isPlateContent = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-plate' || node.attribute === 'data-blok-plate-cover' || node.attribute === 'data-blok-flash');
 const isSelectedContent = (node: Node): boolean => (node.type === 'class' && node.value === 'bg-selection') || isPlateContent(node);
 const isContent = (node: Node): boolean => node.type === 'attribute' && node.attribute === 'data-blok-element-content';
 const isToolRoot = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-tool' || node.attribute === 'data-list-style');

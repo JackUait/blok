@@ -10,7 +10,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: avatarBorder; not seen live)"
  },
  {
   "name": "--blok-palette-ui-blue-75",
@@ -23,7 +23,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: ghostPageModule, avatarBorder; not seen live)"
  },
  {
   "name": "--blok-palette-ui-blue-100",
@@ -36,7 +36,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: suggestionBadgeBacking, button, label; not seen live)"
  },
  {
   "name": "--blok-palette-ui-blue-150",
@@ -49,7 +49,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 150 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: avatarBorder; not seen live)"
  },
  {
   "name": "--blok-palette-ui-blue-200",
@@ -62,7 +62,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: buttonHovered, hoveredButton, button; not seen live)"
  },
  {
   "name": "--blok-palette-ui-blue-300",
@@ -75,7 +75,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: buttonPressed, pressedButton, buttonHovered; seen live as fill)"
  },
  {
   "name": "--blok-palette-ui-blue-400",
@@ -88,7 +88,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: buttonPressed, avatarBorder; not seen live)"
  },
  {
   "name": "--blok-palette-ui-blue-500",
@@ -101,7 +101,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: avatarBorder; not seen live)"
  },
  {
   "name": "--blok-palette-ui-blue-600",
@@ -114,7 +114,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: numberCircleBase, avatarBorder, noteIcon; seen live as fill)"
  },
  {
   "name": "--blok-palette-ui-blue-700",
@@ -127,7 +127,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older ui blue scale; a new part takes a role token instead. (Notion code: avatarBorder; not seen live)"
  },
  {
   "name": "--blok-palette-pink-30",
@@ -140,7 +140,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-pink-50",
@@ -153,7 +153,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-pink-75",
@@ -166,7 +166,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-pink-100",
@@ -179,7 +179,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older pink scale; a new part takes a role token instead. (Notion code: icon; not seen live)"
  },
  {
   "name": "--blok-palette-pink-200",
@@ -192,7 +192,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-pink-300",
@@ -205,7 +205,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-pink-400",
@@ -218,7 +218,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-pink-500",
@@ -231,7 +231,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-pink-600",
@@ -244,7 +244,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-pink-700",
@@ -257,7 +257,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-pink-800",
@@ -270,7 +270,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 800 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-pink-900",
@@ -283,7 +283,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 900 of Notion's older pink scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-purple-30",
@@ -296,7 +296,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older purple scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-purple-50",
@@ -309,7 +309,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older purple scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-purple-75",
@@ -322,7 +322,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older purple scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-purple-100",
@@ -335,7 +335,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older purple scale; a new part takes a role token instead. (Notion code: icon; not seen live)"
  },
  {
   "name": "--blok-palette-purple-200",
@@ -348,7 +348,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older purple scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-purple-300",
@@ -361,7 +361,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older purple scale; a new part takes a role token instead. (Notion code: haloContent; not seen live)"
  },
  {
   "name": "--blok-palette-purple-400",
@@ -374,7 +374,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older purple scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-purple-500",
@@ -387,7 +387,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older purple scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-purple-600",
@@ -400,7 +400,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older purple scale; a new part takes a role token instead. (Notion code: collectionIcon; not seen live)"
  },
  {
   "name": "--blok-palette-purple-700",
@@ -413,7 +413,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older purple scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-purple-800",
@@ -426,7 +426,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 800 of Notion's older purple scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-purple-900",
@@ -439,7 +439,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 900 of Notion's older purple scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-green-30",
@@ -452,7 +452,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older green scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-green-50",
@@ -465,7 +465,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older green scale; a new part takes a role token instead. (Notion code: success; not seen live)"
  },
  {
   "name": "--blok-palette-green-75",
@@ -478,7 +478,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older green scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-green-100",
@@ -491,7 +491,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older green scale; a new part takes a role token instead. (Notion code: typePill, onfirmation, icon; seen live as fill)"
  },
  {
   "name": "--blok-palette-green-200",
@@ -504,7 +504,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older green scale; a new part takes a role token instead. (Notion code: success; not seen live)"
  },
  {
   "name": "--blok-palette-green-300",
@@ -517,7 +517,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older green scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-green-400",
@@ -530,7 +530,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older green scale; a new part takes a role token instead. (Notion code: activeDot; not seen live)"
  },
  {
   "name": "--blok-palette-green-500",
@@ -543,7 +543,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older green scale; a new part takes a role token instead. (Notion code: discountText, text; seen live as fill)"
  },
  {
   "name": "--blok-palette-green-600",
@@ -556,7 +556,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older green scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-green-700",
@@ -569,7 +569,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older green scale; a new part takes a role token instead. (Notion code: success, copyConfirmation, statusOnline; not seen live)"
  },
  {
   "name": "--blok-palette-green-800",
@@ -582,7 +582,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 800 of Notion's older green scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-green-900",
@@ -595,7 +595,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 900 of Notion's older green scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-gray-0",
@@ -608,7 +608,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 0 of Notion's older gray scale; a new part takes a role token instead. (Notion code: card, filePreview, icons; not seen live)"
  },
  {
   "name": "--blok-palette-gray-30",
@@ -621,7 +621,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older gray scale; a new part takes a role token instead. (Notion code: inputOuter, container, moveToAnotherSpaceMessage; seen live as fill)"
  },
  {
   "name": "--blok-palette-gray-50",
@@ -634,7 +634,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older gray scale; a new part takes a role token instead. (Notion code: banner; not seen live)"
  },
  {
   "name": "--blok-palette-gray-75",
@@ -647,7 +647,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older gray scale; a new part takes a role token instead. (Notion code: container, icon, avatar; seen live as fill)"
  },
  {
   "name": "--blok-palette-gray-90",
@@ -660,7 +660,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 90 of Notion's older gray scale; a new part takes a role token instead. (Notion code: halo; not seen live)"
  },
  {
   "name": "--blok-palette-gray-100",
@@ -673,7 +673,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older gray scale; a new part takes a role token instead. (Notion code: icon, iconButton, hovered; seen live as fill)"
  },
  {
   "name": "--blok-palette-gray-200",
@@ -686,7 +686,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older gray scale; a new part takes a role token instead. (Notion code: card, filePreview, container; seen live as fill)"
  },
  {
   "name": "--blok-palette-gray-300",
@@ -699,7 +699,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older gray scale; a new part takes a role token instead. (Notion code: text, invitedIcon; seen live as fill)"
  },
  {
   "name": "--blok-palette-gray-400",
@@ -712,7 +712,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older gray scale; a new part takes a role token instead. (Notion code: tryItHovered, allPlansLink, disabledInput; not seen live)"
  },
  {
   "name": "--blok-palette-gray-500",
@@ -725,7 +725,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older gray scale; a new part takes a role token instead. (Notion code: tryIt, sectionHeading, subSectionHeading; seen live as fill)"
  },
  {
   "name": "--blok-palette-gray-600",
@@ -738,7 +738,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older gray scale; a new part takes a role token instead. (Notion code: tryItHovered, noteIcon, ctaHovered; seen live as ink)"
  },
  {
   "name": "--blok-palette-gray-700",
@@ -751,7 +751,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older gray scale; a new part takes a role token instead. (Notion code: tryIt, gotItButton, text; not seen live)"
  },
  {
   "name": "--blok-palette-gray-800",
@@ -764,7 +764,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 800 of Notion's older gray scale; a new part takes a role token instead. (Notion code: tryItHovered, button, icon; seen live as fill, shadow)"
  },
  {
   "name": "--blok-palette-gray-850",
@@ -777,7 +777,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 850 of Notion's older gray scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-gray-900",
@@ -790,7 +790,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 900 of Notion's older gray scale; a new part takes a role token instead. (Notion code: cardLabelSelected, mainText, allPlansLink; seen live as ink)"
  },
  {
   "name": "--blok-palette-translucent-gray-30",
@@ -803,7 +803,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older translucent gray scale; a new part takes a role token instead. (Notion code: containerDark; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-50",
@@ -816,7 +816,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older translucent gray scale; a new part takes a role token instead. (Notion code: copyLinkInput, shareItem; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-75",
@@ -829,7 +829,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older translucent gray scale; a new part takes a role token instead. (Notion code: betaBadge, badge, closeButton; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-100",
@@ -842,7 +842,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older translucent gray scale; a new part takes a role token instead. (Notion code: icon, container, hovered; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-200",
@@ -855,7 +855,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older translucent gray scale; a new part takes a role token instead. (Notion code: buttonHovered, closeButtonHovered, shimmerText; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-300",
@@ -868,7 +868,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older translucent gray scale; a new part takes a role token instead. (Notion code: betaBadge, removeButtonHovered, badge; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-400",
@@ -881,7 +881,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older translucent gray scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-500",
@@ -894,7 +894,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older translucent gray scale; a new part takes a role token instead. (Notion code: list; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-600",
@@ -907,7 +907,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older translucent gray scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-700",
@@ -920,7 +920,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older translucent gray scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-800",
@@ -933,7 +933,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 800 of Notion's older translucent gray scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-850",
@@ -946,7 +946,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 850 of Notion's older translucent gray scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-translucent-gray-900",
@@ -959,7 +959,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 900 of Notion's older translucent gray scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-orange-30",
@@ -972,7 +972,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older orange scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-orange-50",
@@ -985,7 +985,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older orange scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-orange-75",
@@ -998,7 +998,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older orange scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-orange-100",
@@ -1011,7 +1011,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older orange scale; a new part takes a role token instead. (Notion code: autosyncTypeFrecent, icon; not seen live)"
  },
  {
   "name": "--blok-palette-orange-200",
@@ -1024,7 +1024,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older orange scale; a new part takes a role token instead. (Notion code: autosyncTypeFrecent; not seen live)"
  },
  {
   "name": "--blok-palette-orange-300",
@@ -1037,7 +1037,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older orange scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-orange-400",
@@ -1050,7 +1050,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older orange scale; a new part takes a role token instead. (Notion code: moveToAnotherSpaceIcon, badge, pinnedIcon; not seen live)"
  },
  {
   "name": "--blok-palette-orange-500",
@@ -1063,7 +1063,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older orange scale; a new part takes a role token instead. (Notion code: errorIcon, warningIcon; not seen live)"
  },
  {
   "name": "--blok-palette-orange-600",
@@ -1076,7 +1076,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older orange scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-orange-700",
@@ -1089,7 +1089,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older orange scale; a new part takes a role token instead. (Notion code: autosyncTypeFrecent; not seen live)"
  },
  {
   "name": "--blok-palette-orange-800",
@@ -1102,7 +1102,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 800 of Notion's older orange scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-orange-900",
@@ -1115,7 +1115,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 900 of Notion's older orange scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-30",
@@ -1128,7 +1128,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-50",
@@ -1141,7 +1141,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-75",
@@ -1154,7 +1154,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-100",
@@ -1167,7 +1167,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older brown scale; a new part takes a role token instead. (Notion code: icon; not seen live)"
  },
  {
   "name": "--blok-palette-brown-200",
@@ -1180,7 +1180,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-300",
@@ -1193,7 +1193,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-400",
@@ -1206,7 +1206,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-500",
@@ -1219,7 +1219,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-600",
@@ -1232,7 +1232,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-700",
@@ -1245,7 +1245,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-800",
@@ -1258,7 +1258,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 800 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-brown-900",
@@ -1271,7 +1271,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 900 of Notion's older brown scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-red-30",
@@ -1284,7 +1284,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older red scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-red-50",
@@ -1297,7 +1297,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older red scale; a new part takes a role token instead. (Notion code: light, failed; not seen live)"
  },
  {
   "name": "--blok-palette-red-75",
@@ -1310,7 +1310,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older red scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-red-100",
@@ -1323,7 +1323,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older red scale; a new part takes a role token instead. (Notion code: container, icon, confirmationContainer; not seen live)"
  },
  {
   "name": "--blok-palette-red-200",
@@ -1336,7 +1336,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older red scale; a new part takes a role token instead. (Notion code: dark, failed; not seen live)"
  },
  {
   "name": "--blok-palette-red-300",
@@ -1349,7 +1349,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older red scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-red-400",
@@ -1362,7 +1362,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older red scale; a new part takes a role token instead. (Notion code: deleteIcon; not seen live)"
  },
  {
   "name": "--blok-palette-red-500",
@@ -1375,7 +1375,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older red scale; a new part takes a role token instead. (Notion code: errorText, creationError, deletedHeader; not seen live)"
  },
  {
   "name": "--blok-palette-red-600",
@@ -1388,7 +1388,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older red scale; a new part takes a role token instead. (Notion code: dark; not seen live)"
  },
  {
   "name": "--blok-palette-red-700",
@@ -1401,7 +1401,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older red scale; a new part takes a role token instead. (Notion code: propertyType, propertyName, expiredText; not seen live)"
  },
  {
   "name": "--blok-palette-red-800",
@@ -1414,7 +1414,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 800 of Notion's older red scale; a new part takes a role token instead. (Notion code: docs, confirmationDescription; not seen live)"
  },
  {
   "name": "--blok-palette-red-900",
@@ -1427,7 +1427,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 900 of Notion's older red scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-30",
@@ -1440,7 +1440,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-50",
@@ -1453,7 +1453,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap, banner; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-75",
@@ -1466,7 +1466,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-100",
@@ -1479,7 +1479,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap, banner; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-200",
@@ -1492,7 +1492,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap, yellowBadge; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-300",
@@ -1505,7 +1505,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap, externalUser; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-400",
@@ -1518,7 +1518,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-500",
@@ -1531,7 +1531,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: noAccessHeader, token, textWrap; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-600",
@@ -1544,7 +1544,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap, banner; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-700",
@@ -1557,7 +1557,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap, expiresSoonText; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-800",
@@ -1570,7 +1570,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 800 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap, survey; not seen live)"
  },
  {
   "name": "--blok-palette-yellow-900",
@@ -1583,7 +1583,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 900 of Notion's older yellow scale; a new part takes a role token instead. (Notion code: token, textWrap; not seen live)"
  },
  {
   "name": "--blok-palette-blue-30",
@@ -1596,7 +1596,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older blue scale; a new part takes a role token instead. (Notion code: badge, tasksIcon; not seen live)"
  },
  {
   "name": "--blok-palette-blue-50",
@@ -1609,7 +1609,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older blue scale; a new part takes a role token instead. (Notion code: githubTask, downloading; not seen live)"
  },
  {
   "name": "--blok-palette-blue-75",
@@ -1622,7 +1622,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 75 of Notion's older blue scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-blue-100",
@@ -1635,7 +1635,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older blue scale; a new part takes a role token instead. (Notion code: typePill, autosyncTypeNotAutosynced, icon; not seen live)"
  },
  {
   "name": "--blok-palette-blue-200",
@@ -1648,7 +1648,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older blue scale; a new part takes a role token instead. (Notion code: badge, downloading, autosyncTypeNotAutosynced; not seen live)"
  },
  {
   "name": "--blok-palette-blue-300",
@@ -1661,7 +1661,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older blue scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-blue-400",
@@ -1674,7 +1674,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older blue scale; a new part takes a role token instead. (Notion code: githubTask; not seen live)"
  },
  {
   "name": "--blok-palette-blue-500",
@@ -1687,7 +1687,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older blue scale; a new part takes a role token instead. (Notion code: container, todos; not seen live)"
  },
  {
   "name": "--blok-palette-blue-600",
@@ -1700,7 +1700,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 600 of Notion's older blue scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-blue-700",
@@ -1713,7 +1713,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older blue scale; a new part takes a role token instead. (Notion code: downloading, autosyncTypeNotAutosynced; not seen live)"
  },
  {
   "name": "--blok-palette-blue-800",
@@ -1726,7 +1726,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 800 of Notion's older blue scale; a new part takes a role token instead. (Notion code: todos; not seen live)"
  },
  {
   "name": "--blok-palette-blue-900",
@@ -1739,7 +1739,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 900 of Notion's older blue scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-page-glass-0",
@@ -1752,7 +1752,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 0 of Notion's older page glass scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-palette-wash-glass-0",
@@ -1765,7 +1765,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 0 of Notion's older wash glass scale; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-blue-text",
@@ -1780,7 +1780,7 @@
   "mappedBlok": [
    "--blok-database-option-blue-text"
   ],
-  "use": null
+  "use": "Tag text in a blue tag or option; main text inside any blue part. (by role; seen live)"
  },
  {
   "name": "--blok-blue-text-soft",
@@ -1793,7 +1793,7 @@
   "hcLight": "#195ea7",
   "hcDark": "#aad4ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Supporting text in blue parts. (by role; seen live)"
  },
  {
   "name": "--blok-blue-text-faint",
@@ -1806,7 +1806,7 @@
   "hcLight": "#195ea7",
   "hcDark": "#aad4ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Quiet text (metadata, captions) in blue parts. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-text-off",
@@ -1819,7 +1819,7 @@
   "hcLight": "#83abe1",
   "hcDark": "#387dc9",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled text in blue parts. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-text-accent",
@@ -1832,7 +1832,7 @@
   "hcLight": "#195ea7",
   "hcDark": "#65a7ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Link, primary action, selection, focus; strong blue accent text. In Blok, a selected or current item is never blue; links and focus stay blue (user decision)."
  },
  {
   "name": "--blok-blue-text-on-accent",
@@ -1845,7 +1845,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Text on a solid blue accent fill. (by role; seen live)"
  },
  {
   "name": "--blok-blue-text-on-accent-soft",
@@ -1858,7 +1858,7 @@
   "hcLight": "#e2f2ff",
   "hcDark": "#e2f2ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or hint on a solid blue accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-text-off-overlay",
@@ -1871,7 +1871,7 @@
   "hcLight": "#83abe1",
   "hcDark": "#387dc9",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder in an editable blue field; see-through, so it works on any blue fill. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-icon",
@@ -1884,7 +1884,7 @@
   "hcLight": "#16202b",
   "hcDark": "#f1f9ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong icons in blue parts (same value as blue main text). (by role; not seen live)"
  },
  {
   "name": "--blok-blue-icon-soft",
@@ -1897,7 +1897,7 @@
   "hcLight": "#195ea7",
   "hcDark": "#aad4ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Most icons in blue parts. (by role; seen live)"
  },
  {
   "name": "--blok-blue-icon-faint",
@@ -1910,7 +1910,7 @@
   "hcLight": "#195ea7",
   "hcDark": "#aad4ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons in blue parts. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-icon-off",
@@ -1923,7 +1923,7 @@
   "hcLight": "#83abe1",
   "hcDark": "#355f8b",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons in blue parts. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-icon-accent",
@@ -1938,7 +1938,7 @@
   "mappedBlok": [
    "--blok-database-comment-send-on"
   ],
-  "use": null
+  "use": "Number bar and ring, status dots and accent icons in blue. Blue means link, primary action, selection, focus. (by role; seen live)"
  },
  {
   "name": "--blok-blue-icon-on-accent",
@@ -1951,7 +1951,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Icons on a solid blue accent fill. (by role; seen live)"
  },
  {
   "name": "--blok-blue-icon-on-accent-soft",
@@ -1964,7 +1964,7 @@
   "hcLight": "#e2f2ff",
   "hcDark": "#e2f2ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid blue accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-line",
@@ -1977,7 +1977,7 @@
   "hcLight": "#172f4b",
   "hcDark": "#f1f9ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outlines of blue cards and fields. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-line-soft",
@@ -1990,7 +1990,7 @@
   "hcLight": "#195ea7",
   "hcDark": "#aad4ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft dividers inside blue parts. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-line-on-accent",
@@ -2003,7 +2003,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid blue accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-line-accent",
@@ -2016,7 +2016,7 @@
   "hcLight": "#195ea7",
   "hcDark": "#65a7ff",
   "mappedBlok": [],
-  "use": null
+  "use": "Selected option, active chip or filter: blue line. In Blok, a selected or current item is never blue: mark it neutral (user decision)."
  },
  {
   "name": "--blok-blue-line-strong",
@@ -2031,7 +2031,7 @@
   "mappedBlok": [
    "--blok-database-form-question-ring"
   ],
-  "use": null
+  "use": "Strong dividers in blue parts. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-line-overlay",
@@ -2044,7 +2044,7 @@
   "hcLight": "#001b3ae8",
   "hcDark": "#e2f3fffe",
   "mappedBlok": [],
-  "use": null
+  "use": "Control outlines over blue surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-blue-line-soft-overlay",
@@ -2059,7 +2059,7 @@
   "mappedBlok": [
    "--blok-database-column-blue-ring"
   ],
-  "use": null
+  "use": "Cell and divider lines over blue surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-blue-line-strong-overlay",
@@ -2072,7 +2072,7 @@
   "hcLight": "#001b3ae8",
   "hcDark": "#f1fafffe",
   "mappedBlok": [],
-  "use": null
+  "use": "Scrollbar thumb or strong line over blue surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-blue-fill-page",
@@ -2085,7 +2085,7 @@
   "hcLight": "#f1f9ff",
   "hcDark": "#16202b",
   "mappedBlok": [],
-  "use": null
+  "use": "Page-level blue fill: a blue surface or banner. (by role; seen live)"
  },
  {
   "name": "--blok-blue-fill-soft",
@@ -2100,7 +2100,7 @@
   "mappedBlok": [
    "--blok-database-starter-tile-blue-bg"
   ],
-  "use": null
+  "use": "Soft blue surface fill, stronger than the blue page fill. (by role; seen live)"
  },
  {
   "name": "--blok-blue-fill-strong",
@@ -2113,7 +2113,7 @@
   "hcLight": "#c6e3ff",
   "hcDark": "#195ea7",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong blue fill: blue badges and pills. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-fill-raised",
@@ -2126,7 +2126,7 @@
   "hcLight": "#fff",
   "hcDark": "#172f4b",
   "mappedBlok": [],
-  "use": null
+  "use": "Board card on a blue column; any raised blue surface. (by role; seen live)"
  },
  {
   "name": "--blok-blue-fill-accent",
@@ -2142,7 +2142,7 @@
    "--blok-database-checkbox-checked-bg",
    "--blok-database-status-dot-blue"
   ],
-  "use": null
+  "use": "Solid blue accent fill: a blue primary button or dot. Blue means link, primary action, selection, focus. (by role; seen live)"
  },
  {
   "name": "--blok-blue-fill-accent-soft",
@@ -2155,7 +2155,7 @@
   "hcLight": "#195ea7",
   "hcDark": "#195ea7",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid blue accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-blue-fill-page-overlay",
@@ -2170,7 +2170,7 @@
   "mappedBlok": [
    "--blok-database-column-blue-bg"
   ],
-  "use": null
+  "use": "Board column fill in blue; a see-through blue wash. (by role; seen live)"
  },
  {
   "name": "--blok-blue-fill-soft-overlay",
@@ -2183,7 +2183,7 @@
   "hcLight": "#0093ff1c",
   "hcDark": "#0a7dff4d",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a blue button. (by role; seen live)"
  },
  {
   "name": "--blok-blue-fill-strong-overlay",
@@ -2198,7 +2198,7 @@
   "mappedBlok": [
    "--blok-database-option-blue-bg"
   ],
-  "use": null
+  "use": "Tag fill in blue; press on a blue button. (by role; seen live)"
  },
  {
   "name": "--blok-blue-fill-hover-overlay",
@@ -2211,7 +2211,7 @@
   "hcLight": "#0087ff15",
   "hcDark": "#0b7aff26",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a row or item inside a blue surface. (by role; seen live)"
  },
  {
   "name": "--blok-blue-fill-hover",
@@ -2224,7 +2224,7 @@
   "hcLight": "#eaf5ff",
   "hcDark": "#17273b",
   "mappedBlok": [],
-  "use": null
+  "use": "Opaque hover fill on a blue surface; prefer the -overlay twin. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-text",
@@ -2239,7 +2239,7 @@
   "mappedBlok": [
    "--blok-database-option-brown-text"
   ],
-  "use": null
+  "use": "Tag text in a brown tag or option; main text inside any brown part. (by role; seen live)"
  },
  {
   "name": "--blok-brown-text-soft",
@@ -2252,7 +2252,7 @@
   "hcLight": "#7c5131",
   "hcDark": "#eacbb6",
   "mappedBlok": [],
-  "use": null
+  "use": "Supporting text in brown parts. (by role; seen live)"
  },
  {
   "name": "--blok-brown-text-faint",
@@ -2265,7 +2265,7 @@
   "hcLight": "#7c5131",
   "hcDark": "#eacbb6",
   "mappedBlok": [],
-  "use": null
+  "use": "Quiet text (metadata, captions) in brown parts. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-text-off",
@@ -2278,7 +2278,7 @@
   "hcLight": "#bca290",
   "hcDark": "#9f765a",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled text in brown parts. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-text-accent",
@@ -2291,7 +2291,7 @@
   "hcLight": "#7c5131",
   "hcDark": "#ca9f82",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong brown accent text. (by role; seen live)"
  },
  {
   "name": "--blok-brown-text-on-accent",
@@ -2304,7 +2304,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Text on a solid brown accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-text-on-accent-soft",
@@ -2317,7 +2317,7 @@
   "hcLight": "#f9ece5",
   "hcDark": "#f9ece5",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or hint on a solid brown accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-text-off-overlay",
@@ -2330,7 +2330,7 @@
   "hcLight": "#bca290",
   "hcDark": "#6d5340",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder in an editable brown field; see-through, so it works on any brown fill. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-icon",
@@ -2343,7 +2343,7 @@
   "hcLight": "#281f1a",
   "hcDark": "#fbf8f5",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong icons in brown parts (same value as brown main text). (by role; not seen live)"
  },
  {
   "name": "--blok-brown-icon-soft",
@@ -2356,7 +2356,7 @@
   "hcLight": "#7c5131",
   "hcDark": "#eacbb6",
   "mappedBlok": [],
-  "use": null
+  "use": "Most icons in brown parts. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-icon-faint",
@@ -2369,7 +2369,7 @@
   "hcLight": "#7c5131",
   "hcDark": "#eacbb6",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons in brown parts. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-icon-off",
@@ -2382,7 +2382,7 @@
   "hcLight": "#bca290",
   "hcDark": "#6d5340",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons in brown parts. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-icon-accent",
@@ -2395,7 +2395,7 @@
   "hcLight": "#7c5131",
   "hcDark": "#ca9f82",
   "mappedBlok": [],
-  "use": null
+  "use": "Number bar and ring, status dots and accent icons in brown. (by role; seen live)"
  },
  {
   "name": "--blok-brown-icon-on-accent",
@@ -2408,7 +2408,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Icons on a solid brown accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-icon-on-accent-soft",
@@ -2421,7 +2421,7 @@
   "hcLight": "#f9ece5",
   "hcDark": "#f9ece5",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid brown accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-line",
@@ -2434,7 +2434,7 @@
   "hcLight": "#3e2c20",
   "hcDark": "#fbf8f5",
   "mappedBlok": [],
-  "use": null
+  "use": "Outlines of brown cards and fields. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-line-soft",
@@ -2447,7 +2447,7 @@
   "hcLight": "#7c5131",
   "hcDark": "#eacbb6",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft dividers inside brown parts. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-line-on-accent",
@@ -2460,7 +2460,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid brown accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-line-accent",
@@ -2473,7 +2473,7 @@
   "hcLight": "#7c5131",
   "hcDark": "#ca9f82",
   "mappedBlok": [],
-  "use": null
+  "use": "Brown accent line: an active brown chip or filter outline. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-line-strong",
@@ -2486,7 +2486,7 @@
   "hcLight": "#3e2c20",
   "hcDark": "#fbf8f5",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong dividers in brown parts. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-line-overlay",
@@ -2499,7 +2499,7 @@
   "hcLight": "#220d00df",
   "hcDark": "#fff1ebf8",
   "mappedBlok": [],
-  "use": null
+  "use": "Control outlines over brown surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-brown-line-soft-overlay",
@@ -2514,7 +2514,7 @@
   "mappedBlok": [
    "--blok-database-column-brown-ring"
   ],
-  "use": null
+  "use": "Cell and divider lines over brown surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-brown-line-strong-overlay",
@@ -2527,7 +2527,7 @@
   "hcLight": "#220d00df",
   "hcDark": "#fffcf8fb",
   "mappedBlok": [],
-  "use": null
+  "use": "Scrollbar thumb or strong line over brown surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-fill-page",
@@ -2540,7 +2540,7 @@
   "hcLight": "#fbf8f5",
   "hcDark": "#281f1a",
   "mappedBlok": [],
-  "use": null
+  "use": "Page-level brown fill: a brown surface or banner. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-fill-soft",
@@ -2553,7 +2553,7 @@
   "hcLight": "#f9ece5",
   "hcDark": "#4d3425",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft brown surface fill, stronger than the brown page fill. (by role; seen live)"
  },
  {
   "name": "--blok-brown-fill-strong",
@@ -2566,7 +2566,7 @@
   "hcLight": "#f1ded1",
   "hcDark": "#7c5131",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong brown fill: brown badges and pills. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-fill-raised",
@@ -2579,7 +2579,7 @@
   "hcLight": "#fff",
   "hcDark": "#3e2c20",
   "mappedBlok": [],
-  "use": null
+  "use": "Board card on a brown column; any raised brown surface. (by role; seen live)"
  },
  {
   "name": "--blok-brown-fill-accent",
@@ -2594,7 +2594,7 @@
   "mappedBlok": [
    "--blok-database-status-dot-brown"
   ],
-  "use": null
+  "use": "Solid brown accent fill: a brown primary button or dot. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-fill-accent-soft",
@@ -2607,7 +2607,7 @@
   "hcLight": "#7c5131",
   "hcDark": "#7c5131",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid brown accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-fill-page-overlay",
@@ -2622,7 +2622,7 @@
   "mappedBlok": [
    "--blok-database-column-brown-bg"
   ],
-  "use": null
+  "use": "Board column fill in brown; a see-through brown wash. (by role; seen live)"
  },
  {
   "name": "--blok-brown-fill-soft-overlay",
@@ -2635,7 +2635,7 @@
   "hcLight": "#c340001a",
   "hcDark": "#ff924f39",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a brown button. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-fill-strong-overlay",
@@ -2650,7 +2650,7 @@
   "mappedBlok": [
    "--blok-database-option-brown-bg"
   ],
-  "use": null
+  "use": "Tag fill in brown; press on a brown button. (by role; seen live)"
  },
  {
   "name": "--blok-brown-fill-hover-overlay",
@@ -2663,7 +2663,7 @@
   "hcLight": "#aa310011",
   "hcDark": "#ff8b431d",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a row or item inside a brown surface. (by role; not seen live)"
  },
  {
   "name": "--blok-brown-fill-hover",
@@ -2676,7 +2676,7 @@
   "hcLight": "#f9f1ee",
   "hcDark": "#33261e",
   "mappedBlok": [],
-  "use": null
+  "use": "Opaque hover fill on a brown surface; prefer the -overlay twin. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-text-main",
@@ -2689,7 +2689,7 @@
   "hcLight": "#383836",
   "hcDark": "#f0efed",
   "mappedBlok": [],
-  "use": null
+  "use": "Tag text in a gray tag or option; main text inside any gray part. (by role; seen live)"
  },
  {
   "name": "--blok-gray-text-soft",
@@ -2702,7 +2702,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "mappedBlok": [],
-  "use": null
+  "use": "Supporting text in gray parts. (by role; seen live)"
  },
  {
   "name": "--blok-gray-text-faint",
@@ -2715,7 +2715,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "mappedBlok": [],
-  "use": null
+  "use": "Quiet text (metadata, captions) in gray parts. (by role; seen live)"
  },
  {
   "name": "--blok-gray-text-off",
@@ -2728,7 +2728,7 @@
   "hcLight": "#ada9a3",
   "hcDark": "#7d7a75",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled text in gray parts. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-text-accent",
@@ -2741,7 +2741,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#ada9a3",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong gray accent text. (by role; seen live)"
  },
  {
   "name": "--blok-gray-text-on-accent",
@@ -2754,7 +2754,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Text on a solid gray accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-text-on-accent-soft",
@@ -2767,7 +2767,7 @@
   "hcLight": "#f0efed",
   "hcDark": "#f0efed",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or hint on a solid gray accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-text-off-overlay",
@@ -2780,7 +2780,7 @@
   "hcLight": "#ada9a3",
   "hcDark": "#7d7a75",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder in an editable gray field; see-through, so it works on any gray fill. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-icon",
@@ -2793,7 +2793,7 @@
   "hcLight": "#202020",
   "hcDark": "#f9f8f7",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong icons in gray parts (same value as gray main text). (by role; seen live)"
  },
  {
   "name": "--blok-gray-icon-soft",
@@ -2806,7 +2806,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "mappedBlok": [],
-  "use": null
+  "use": "Most icons in gray parts. (by role; seen live)"
  },
  {
   "name": "--blok-gray-icon-faint",
@@ -2819,7 +2819,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons in gray parts. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-icon-off",
@@ -2832,7 +2832,7 @@
   "hcLight": "#ada9a3",
   "hcDark": "#5f5e59",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons in gray parts. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-icon-accent",
@@ -2848,7 +2848,7 @@
    "--blok-database-csv-help-icon",
    "--blok-database-timeline-zoom-chevron"
   ],
-  "use": null
+  "use": "Number bar and ring, status dots and accent icons in gray. (by role; seen live)"
  },
  {
   "name": "--blok-gray-icon-on-accent",
@@ -2861,7 +2861,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Icons on a solid gray accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-icon-on-accent-soft",
@@ -2874,7 +2874,7 @@
   "hcLight": "#f0efed",
   "hcDark": "#f0efed",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid gray accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-line",
@@ -2887,7 +2887,7 @@
   "hcLight": "#2c2c2b",
   "hcDark": "#f9f8f7",
   "mappedBlok": [],
-  "use": null
+  "use": "Outlines of gray cards and fields. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-line-soft",
@@ -2900,7 +2900,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft dividers inside gray parts. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-line-on-accent",
@@ -2913,7 +2913,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid gray accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-line-accent",
@@ -2926,7 +2926,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#ada9a3",
   "mappedBlok": [],
-  "use": null
+  "use": "Gray accent line: an active gray chip or filter outline. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-line-strong",
@@ -2939,7 +2939,7 @@
   "hcLight": "#2c2c2b",
   "hcDark": "#f9f8f7",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong dividers in gray parts. (by role; seen live)"
  },
  {
   "name": "--blok-gray-line-overlay",
@@ -2952,7 +2952,7 @@
   "hcLight": "#010100d4",
   "hcDark": "#fffefcee",
   "mappedBlok": [],
-  "use": null
+  "use": "Control outlines over gray surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-gray-line-soft-overlay",
@@ -2965,7 +2965,7 @@
   "hcLight": "#090800a6",
   "hcDark": "#fffcf7b5",
   "mappedBlok": [],
-  "use": null
+  "use": "Cell and divider lines over gray surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-gray-line-strong-overlay",
@@ -2978,7 +2978,7 @@
   "hcLight": "#010100d4",
   "hcDark": "#fffefdf8",
   "mappedBlok": [],
-  "use": null
+  "use": "Scrollbar thumb or strong line over gray surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-fill-page",
@@ -2991,7 +2991,7 @@
   "hcLight": "#f9f8f7",
   "hcDark": "#202020",
   "mappedBlok": [],
-  "use": null
+  "use": "Page-level gray fill: a gray surface or banner. (by role; seen live)"
  },
  {
   "name": "--blok-gray-fill-soft",
@@ -3004,7 +3004,7 @@
   "hcLight": "#f0efed",
   "hcDark": "#383836",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft gray surface fill, stronger than the gray page fill. (by role; seen live)"
  },
  {
   "name": "--blok-gray-fill-strong",
@@ -3017,7 +3017,7 @@
   "hcLight": "#e6e5e3",
   "hcDark": "#5f5e59",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong gray fill: gray badges and pills. (by role; seen live)"
  },
  {
   "name": "--blok-gray-fill-raised",
@@ -3032,7 +3032,7 @@
   "mappedBlok": [
    "--blok-overlay-surface"
   ],
-  "use": null
+  "use": "Board card on a gray column; any raised gray surface. (by role; seen live)"
  },
  {
   "name": "--blok-gray-fill-accent",
@@ -3047,7 +3047,7 @@
   "mappedBlok": [
    "--blok-database-status-dot-gray"
   ],
-  "use": null
+  "use": "Solid gray accent fill: a gray primary button or dot. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-fill-accent-soft",
@@ -3060,7 +3060,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#5f5e59",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid gray accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-gray-fill-page-overlay",
@@ -3073,7 +3073,7 @@
   "hcLight": "#42230308",
   "hcDark": "#fcfcfc07",
   "mappedBlok": [],
-  "use": null
+  "use": "Board column fill in gray; a see-through gray wash. (by role; seen live)"
  },
  {
   "name": "--blok-gray-fill-soft-overlay",
@@ -3089,7 +3089,7 @@
    "--blok-database-number-track",
    "--blok-database-panel-close-bg"
   ],
-  "use": null
+  "use": "Hover on a gray button. (by role; seen live)"
  },
  {
   "name": "--blok-gray-fill-strong-overlay",
@@ -3104,7 +3104,7 @@
   "mappedBlok": [
    "--blok-database-option-gray-bg"
   ],
-  "use": null
+  "use": "Tag fill in gray; press on a gray button. (by role; seen live)"
  },
  {
   "name": "--blok-gray-fill-hover-overlay",
@@ -3120,7 +3120,7 @@
    "--blok-database-date-today-hover-bg",
    "--blok-database-peek-hover-bg"
   ],
-  "use": null
+  "use": "Hover on a row or item inside a gray surface. (by role; seen live)"
  },
  {
   "name": "--blok-gray-fill-hover",
@@ -3133,7 +3133,7 @@
   "hcLight": "#f5f3f2",
   "hcDark": "#262626",
   "mappedBlok": [],
-  "use": null
+  "use": "Opaque hover fill on a gray surface; prefer the -overlay twin. (by role; not seen live)"
  },
  {
   "name": "--blok-green-text",
@@ -3148,7 +3148,7 @@
   "mappedBlok": [
    "--blok-database-option-green-text"
   ],
-  "use": null
+  "use": "Tag text in a green tag or option; main text inside any green part. (by role; seen live)"
  },
  {
   "name": "--blok-green-text-soft",
@@ -3161,7 +3161,7 @@
   "hcLight": "#27774a",
   "hcDark": "#b5e2c7",
   "mappedBlok": [],
-  "use": null
+  "use": "Supporting text in green parts. (by role; seen live)"
  },
  {
   "name": "--blok-green-text-faint",
@@ -3174,7 +3174,7 @@
   "hcLight": "#27774a",
   "hcDark": "#b5e2c7",
   "mappedBlok": [],
-  "use": null
+  "use": "Quiet text (metadata, captions) in green parts. (by role; not seen live)"
  },
  {
   "name": "--blok-green-text-off",
@@ -3187,7 +3187,7 @@
   "hcLight": "#8bb79d",
   "hcDark": "#50946e",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled text in green parts. (by role; not seen live)"
  },
  {
   "name": "--blok-green-text-accent",
@@ -3200,7 +3200,7 @@
   "hcLight": "#27774a",
   "hcDark": "#7dc59a",
   "mappedBlok": [],
-  "use": null
+  "use": "Success, connected; strong green accent text."
  },
  {
   "name": "--blok-green-text-on-accent",
@@ -3213,7 +3213,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Text on a solid green accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-green-text-on-accent-soft",
@@ -3226,7 +3226,7 @@
   "hcLight": "#e5f4ec",
   "hcDark": "#e5f4ec",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or hint on a solid green accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-green-text-off-overlay",
@@ -3239,7 +3239,7 @@
   "hcLight": "#8bb79d",
   "hcDark": "#50946e",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder in an editable green field; see-through, so it works on any green fill. (by role; not seen live)"
  },
  {
   "name": "--blok-green-icon",
@@ -3252,7 +3252,7 @@
   "hcLight": "#19231c",
   "hcDark": "#f5faf7",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong icons in green parts (same value as green main text). (by role; not seen live)"
  },
  {
   "name": "--blok-green-icon-soft",
@@ -3265,7 +3265,7 @@
   "hcLight": "#27774a",
   "hcDark": "#b5e2c7",
   "mappedBlok": [],
-  "use": null
+  "use": "Most icons in green parts. (by role; not seen live)"
  },
  {
   "name": "--blok-green-icon-faint",
@@ -3278,7 +3278,7 @@
   "hcLight": "#27774a",
   "hcDark": "#b5e2c7",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons in green parts. (by role; not seen live)"
  },
  {
   "name": "--blok-green-icon-off",
@@ -3291,7 +3291,7 @@
   "hcLight": "#8bb79d",
   "hcDark": "#37674c",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons in green parts. (by role; not seen live)"
  },
  {
   "name": "--blok-green-icon-accent",
@@ -3304,7 +3304,7 @@
   "hcLight": "#27774a",
   "hcDark": "#7dc59a",
   "mappedBlok": [],
-  "use": null
+  "use": "Number bar and ring, status dots and accent icons in green. Green means success, connected. (by role; seen live)"
  },
  {
   "name": "--blok-green-icon-on-accent",
@@ -3317,7 +3317,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Icons on a solid green accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-green-icon-on-accent-soft",
@@ -3330,7 +3330,7 @@
   "hcLight": "#e5f4ec",
   "hcDark": "#e5f4ec",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid green accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-green-line",
@@ -3343,7 +3343,7 @@
   "hcLight": "#1f392a",
   "hcDark": "#f5faf7",
   "mappedBlok": [],
-  "use": null
+  "use": "Outlines of green cards and fields. (by role; not seen live)"
  },
  {
   "name": "--blok-green-line-soft",
@@ -3356,7 +3356,7 @@
   "hcLight": "#27774a",
   "hcDark": "#b5e2c7",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft dividers inside green parts. (by role; not seen live)"
  },
  {
   "name": "--blok-green-line-on-accent",
@@ -3369,7 +3369,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid green accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-green-line-accent",
@@ -3382,7 +3382,7 @@
   "hcLight": "#27774a",
   "hcDark": "#7dc59a",
   "mappedBlok": [],
-  "use": null
+  "use": "Green accent line: an active green chip or filter outline. Green means success, connected. (by role; not seen live)"
  },
  {
   "name": "--blok-green-line-strong",
@@ -3395,7 +3395,7 @@
   "hcLight": "#1f392a",
   "hcDark": "#f5faf7",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong dividers in green parts. (by role; not seen live)"
  },
  {
   "name": "--blok-green-line-overlay",
@@ -3408,7 +3408,7 @@
   "hcLight": "#001e0de0",
   "hcDark": "#effff6f3",
   "mappedBlok": [],
-  "use": null
+  "use": "Control outlines over green surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-green-line-soft-overlay",
@@ -3423,7 +3423,7 @@
   "mappedBlok": [
    "--blok-database-column-green-ring"
   ],
-  "use": null
+  "use": "Cell and divider lines over green surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-green-line-strong-overlay",
@@ -3436,7 +3436,7 @@
   "hcLight": "#001e0de0",
   "hcDark": "#fafffcf9",
   "mappedBlok": [],
-  "use": null
+  "use": "Scrollbar thumb or strong line over green surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-green-fill-page",
@@ -3449,7 +3449,7 @@
   "hcLight": "#f5faf7",
   "hcDark": "#19231c",
   "mappedBlok": [],
-  "use": null
+  "use": "Page-level green fill: a green surface or banner. (by role; not seen live)"
  },
  {
   "name": "--blok-green-fill-soft",
@@ -3464,7 +3464,7 @@
   "mappedBlok": [
    "--blok-database-starter-tile-green-bg"
   ],
-  "use": null
+  "use": "Soft green surface fill, stronger than the green page fill. (by role; seen live)"
  },
  {
   "name": "--blok-green-fill-strong",
@@ -3477,7 +3477,7 @@
   "hcLight": "#d2ebdc",
   "hcDark": "#27774a",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong green fill: green badges and pills. (by role; not seen live)"
  },
  {
   "name": "--blok-green-fill-raised",
@@ -3490,7 +3490,7 @@
   "hcLight": "#fff",
   "hcDark": "#1f392a",
   "mappedBlok": [],
-  "use": null
+  "use": "Board card on a green column; any raised green surface. (by role; seen live)"
  },
  {
   "name": "--blok-green-fill-accent",
@@ -3505,7 +3505,7 @@
   "mappedBlok": [
    "--blok-database-status-dot-green"
   ],
-  "use": null
+  "use": "Solid green accent fill: a green primary button or dot. Green means success, connected. (by role; not seen live)"
  },
  {
   "name": "--blok-green-fill-accent-soft",
@@ -3518,7 +3518,7 @@
   "hcLight": "#27774a",
   "hcDark": "#27774a",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid green accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-green-fill-page-overlay",
@@ -3533,7 +3533,7 @@
   "mappedBlok": [
    "--blok-database-column-green-bg"
   ],
-  "use": null
+  "use": "Board column fill in green; a see-through green wash. (by role; seen live)"
  },
  {
   "name": "--blok-green-fill-soft-overlay",
@@ -3546,7 +3546,7 @@
   "hcLight": "#0092421a",
   "hcDark": "#36ff8e30",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a green button. (by role; not seen live)"
  },
  {
   "name": "--blok-green-fill-strong-overlay",
@@ -3561,7 +3561,7 @@
   "mappedBlok": [
    "--blok-database-option-green-bg"
   ],
-  "use": null
+  "use": "Tag fill in green; press on a green button. (by role; seen live)"
  },
  {
   "name": "--blok-green-fill-hover-overlay",
@@ -3574,7 +3574,7 @@
   "hcLight": "#008d2f12",
   "hcDark": "#3eff8418",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a row or item inside a green surface. (by role; not seen live)"
  },
  {
   "name": "--blok-green-fill-hover",
@@ -3587,7 +3587,7 @@
   "hcLight": "#edf7f0",
   "hcDark": "#1c2f23",
   "mappedBlok": [],
-  "use": null
+  "use": "Opaque hover fill on a green surface; prefer the -overlay twin. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-text",
@@ -3602,7 +3602,7 @@
   "mappedBlok": [
    "--blok-database-option-orange-text"
   ],
-  "use": null
+  "use": "Tag text in a orange tag or option; main text inside any orange part. (by role; seen live)"
  },
  {
   "name": "--blok-orange-text-soft",
@@ -3615,7 +3615,7 @@
   "hcLight": "#a54c12",
   "hcDark": "#fccba0",
   "mappedBlok": [],
-  "use": null
+  "use": "Light warning, type error, temporary filter; supporting text in orange parts."
  },
  {
   "name": "--blok-orange-text-faint",
@@ -3628,7 +3628,7 @@
   "hcLight": "#a54c12",
   "hcDark": "#fccba0",
   "mappedBlok": [],
-  "use": null
+  "use": "Quiet text (metadata, captions) in orange parts. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-text-off",
@@ -3641,7 +3641,7 @@
   "hcLight": "#cba27d",
   "hcDark": "#d27b2d",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled text in orange parts. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-text-accent",
@@ -3654,7 +3654,7 @@
   "hcLight": "#a54c12",
   "hcDark": "#e4a164",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong orange accent text. Orange means light warning, type error, temporary filter. (by role; seen live)"
  },
  {
   "name": "--blok-orange-text-on-accent",
@@ -3667,7 +3667,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Text on a solid orange accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-text-on-accent-soft",
@@ -3680,7 +3680,7 @@
   "hcLight": "#ffebda",
   "hcDark": "#ffebda",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or hint on a solid orange accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-text-off-overlay",
@@ -3693,7 +3693,7 @@
   "hcLight": "#cba27d",
   "hcDark": "#d27b2d",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder in an editable orange field; see-through, so it works on any orange fill. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-icon",
@@ -3706,7 +3706,7 @@
   "hcLight": "#261d18",
   "hcDark": "#fff6f1",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong icons in orange parts (same value as orange main text). (by role; not seen live)"
  },
  {
   "name": "--blok-orange-icon-soft",
@@ -3719,7 +3719,7 @@
   "hcLight": "#a54c12",
   "hcDark": "#fccba0",
   "mappedBlok": [],
-  "use": null
+  "use": "Most icons in orange parts. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-icon-faint",
@@ -3732,7 +3732,7 @@
   "hcLight": "#a54c12",
   "hcDark": "#fccba0",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons in orange parts. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-icon-off",
@@ -3745,7 +3745,7 @@
   "hcLight": "#cba27d",
   "hcDark": "#88522f",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons in orange parts. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-icon-accent",
@@ -3758,7 +3758,7 @@
   "hcLight": "#a54c12",
   "hcDark": "#e4a164",
   "mappedBlok": [],
-  "use": null
+  "use": "Number bar and ring, status dots and accent icons in orange. Orange means light warning, type error, temporary filter. (by role; seen live)"
  },
  {
   "name": "--blok-orange-icon-on-accent",
@@ -3771,7 +3771,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Icons on a solid orange accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-icon-on-accent-soft",
@@ -3784,7 +3784,7 @@
   "hcLight": "#ffebda",
   "hcDark": "#ffebda",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid orange accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-line",
@@ -3797,7 +3797,7 @@
   "hcLight": "#472813",
   "hcDark": "#fff6f1",
   "mappedBlok": [],
-  "use": null
+  "use": "Outlines of orange cards and fields. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-line-soft",
@@ -3810,7 +3810,7 @@
   "hcLight": "#a54c12",
   "hcDark": "#fccba0",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft dividers inside orange parts. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-line-on-accent",
@@ -3823,7 +3823,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid orange accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-line-accent",
@@ -3836,7 +3836,7 @@
   "hcLight": "#a54c12",
   "hcDark": "#e4a164",
   "mappedBlok": [],
-  "use": null
+  "use": "Orange accent line: an active orange chip or filter outline. Orange means light warning, type error, temporary filter. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-line-strong",
@@ -3849,7 +3849,7 @@
   "hcLight": "#472813",
   "hcDark": "#fff6f1",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong dividers in orange parts. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-line-overlay",
@@ -3862,7 +3862,7 @@
   "hcLight": "#391700ec",
   "hcDark": "#ffebdafe",
   "mappedBlok": [],
-  "use": null
+  "use": "Control outlines over orange surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-orange-line-soft-overlay",
@@ -3877,7 +3877,7 @@
   "mappedBlok": [
    "--blok-database-column-orange-ring"
   ],
-  "use": null
+  "use": "Cell and divider lines over orange surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-orange-line-strong-overlay",
@@ -3890,7 +3890,7 @@
   "hcLight": "#391700ec",
   "hcDark": "#fff7f2fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Scrollbar thumb or strong line over orange surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-fill-page",
@@ -3903,7 +3903,7 @@
   "hcLight": "#fff6f1",
   "hcDark": "#261d18",
   "mappedBlok": [],
-  "use": null
+  "use": "Page-level orange fill: a orange surface or banner. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-fill-soft",
@@ -3916,7 +3916,7 @@
   "hcLight": "#ffebda",
   "hcDark": "#64340e",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft orange surface fill, stronger than the orange page fill. (by role; seen live)"
  },
  {
   "name": "--blok-orange-fill-strong",
@@ -3929,7 +3929,7 @@
   "hcLight": "#ffdcbf",
   "hcDark": "#a54c12",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong orange fill: orange badges and pills. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-fill-raised",
@@ -3942,7 +3942,7 @@
   "hcLight": "#fff",
   "hcDark": "#472813",
   "mappedBlok": [],
-  "use": null
+  "use": "Board card on a orange column; any raised orange surface. (by role; seen live)"
  },
  {
   "name": "--blok-orange-fill-accent",
@@ -3957,7 +3957,7 @@
   "mappedBlok": [
    "--blok-database-status-dot-orange"
   ],
-  "use": null
+  "use": "Solid orange accent fill: a orange primary button or dot. Orange means light warning, type error, temporary filter. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-fill-accent-soft",
@@ -3970,7 +3970,7 @@
   "hcLight": "#a54c12",
   "hcDark": "#a54c12",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid orange accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-fill-page-overlay",
@@ -3985,7 +3985,7 @@
   "mappedBlok": [
    "--blok-database-column-orange-bg"
   ],
-  "use": null
+  "use": "Board column fill in orange; a see-through orange wash. (by role; seen live)"
  },
  {
   "name": "--blok-orange-fill-soft-overlay",
@@ -3998,7 +3998,7 @@
   "hcLight": "#ff720025",
   "hcDark": "#ff711259",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a orange button. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-fill-strong-overlay",
@@ -4013,7 +4013,7 @@
   "mappedBlok": [
    "--blok-database-option-orange-bg"
   ],
-  "use": null
+  "use": "Tag fill in orange; press on a orange button. (by role; seen live)"
  },
  {
   "name": "--blok-orange-fill-hover-overlay",
@@ -4026,7 +4026,7 @@
   "hcLight": "#ff6d0019",
   "hcDark": "#ec5e0023",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a row or item inside a orange surface. (by role; not seen live)"
  },
  {
   "name": "--blok-orange-fill-hover",
@@ -4039,7 +4039,7 @@
   "hcLight": "#fff1e6",
   "hcDark": "#372316",
   "mappedBlok": [],
-  "use": null
+  "use": "Opaque hover fill on a orange surface; prefer the -overlay twin. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-text",
@@ -4054,7 +4054,7 @@
   "mappedBlok": [
    "--blok-database-option-pink-text"
   ],
-  "use": null
+  "use": "Tag text in a pink tag or option; main text inside any pink part. (by role; seen live)"
  },
  {
   "name": "--blok-pink-text-soft",
@@ -4067,7 +4067,7 @@
   "hcLight": "#8c365f",
   "hcDark": "#f6b8d4",
   "mappedBlok": [],
-  "use": null
+  "use": "Supporting text in pink parts. (by role; seen live)"
  },
  {
   "name": "--blok-pink-text-faint",
@@ -4080,7 +4080,7 @@
   "hcLight": "#8c365f",
   "hcDark": "#f6b8d4",
   "mappedBlok": [],
-  "use": null
+  "use": "Quiet text (metadata, captions) in pink parts. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-text-off",
@@ -4093,7 +4093,7 @@
   "hcLight": "#c897ad",
   "hcDark": "#c14c8a",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled text in pink parts. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-text-accent",
@@ -4106,7 +4106,7 @@
   "hcLight": "#8c365f",
   "hcDark": "#d887ab",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong pink accent text. (by role; seen live)"
  },
  {
   "name": "--blok-pink-text-on-accent",
@@ -4119,7 +4119,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Text on a solid pink accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-text-on-accent-soft",
@@ -4132,7 +4132,7 @@
   "hcLight": "#ffe4f1",
   "hcDark": "#ffe4f1",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or hint on a solid pink accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-text-off-overlay",
@@ -4145,7 +4145,7 @@
   "hcLight": "#c897ad",
   "hcDark": "#7b4760",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder in an editable pink field; see-through, so it works on any pink fill. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-icon",
@@ -4158,7 +4158,7 @@
   "hcLight": "#29191f",
   "hcDark": "#fef5f9",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong icons in pink parts (same value as pink main text). (by role; not seen live)"
  },
  {
   "name": "--blok-pink-icon-soft",
@@ -4171,7 +4171,7 @@
   "hcLight": "#8c365f",
   "hcDark": "#f6b8d4",
   "mappedBlok": [],
-  "use": null
+  "use": "Most icons in pink parts. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-icon-faint",
@@ -4184,7 +4184,7 @@
   "hcLight": "#8c365f",
   "hcDark": "#f6b8d4",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons in pink parts. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-icon-off",
@@ -4197,7 +4197,7 @@
   "hcLight": "#c897ad",
   "hcDark": "#7b4760",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons in pink parts. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-icon-accent",
@@ -4210,7 +4210,7 @@
   "hcLight": "#8c365f",
   "hcDark": "#d887ab",
   "mappedBlok": [],
-  "use": null
+  "use": "Number bar and ring, status dots and accent icons in pink. (by role; seen live)"
  },
  {
   "name": "--blok-pink-icon-on-accent",
@@ -4223,7 +4223,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Icons on a solid pink accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-icon-on-accent-soft",
@@ -4236,7 +4236,7 @@
   "hcLight": "#ffe4f1",
   "hcDark": "#ffe4f1",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid pink accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-line",
@@ -4249,7 +4249,7 @@
   "hcLight": "#471e30",
   "hcDark": "#fef5f9",
   "mappedBlok": [],
-  "use": null
+  "use": "Outlines of pink cards and fields. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-line-soft",
@@ -4262,7 +4262,7 @@
   "hcLight": "#8c365f",
   "hcDark": "#f6b8d4",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft dividers inside pink parts. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-line-on-accent",
@@ -4275,7 +4275,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid pink accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-line-accent",
@@ -4288,7 +4288,7 @@
   "hcLight": "#8c365f",
   "hcDark": "#d887ab",
   "mappedBlok": [],
-  "use": null
+  "use": "Pink accent line: an active pink chip or filter outline. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-line-strong",
@@ -4301,7 +4301,7 @@
   "hcLight": "#471e30",
   "hcDark": "#fef5f9",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong dividers in pink parts. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-line-overlay",
@@ -4314,7 +4314,7 @@
   "hcLight": "#2f0015e1",
   "hcDark": "#ffe4f1fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Control outlines over pink surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-pink-line-soft-overlay",
@@ -4327,7 +4327,7 @@
   "hcLight": "#6d0034c9",
   "hcDark": "#ffb3d4e2",
   "mappedBlok": [],
-  "use": null
+  "use": "Cell and divider lines over pink surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-pink-line-strong-overlay",
@@ -4340,7 +4340,7 @@
   "hcLight": "#2f0015e1",
   "hcDark": "#fff7fafd",
   "mappedBlok": [],
-  "use": null
+  "use": "Scrollbar thumb or strong line over pink surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-fill-page",
@@ -4353,7 +4353,7 @@
   "hcLight": "#fef5f9",
   "hcDark": "#29191f",
   "mappedBlok": [],
-  "use": null
+  "use": "Page-level pink fill: a pink surface or banner. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-fill-soft",
@@ -4366,7 +4366,7 @@
   "hcLight": "#ffe4f1",
   "hcDark": "#59203c",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft pink surface fill, stronger than the pink page fill. (by role; seen live)"
  },
  {
   "name": "--blok-pink-fill-strong",
@@ -4379,7 +4379,7 @@
   "hcLight": "#fdcfe3",
   "hcDark": "#8c365f",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong pink fill: pink badges and pills. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-fill-raised",
@@ -4392,7 +4392,7 @@
   "hcLight": "#fff",
   "hcDark": "#471e30",
   "mappedBlok": [],
-  "use": null
+  "use": "Board card on a pink column; any raised pink surface. (by role; seen live)"
  },
  {
   "name": "--blok-pink-fill-accent",
@@ -4407,7 +4407,7 @@
   "mappedBlok": [
    "--blok-database-status-dot-pink"
   ],
-  "use": null
+  "use": "Solid pink accent fill: a pink primary button or dot. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-fill-accent-soft",
@@ -4420,7 +4420,7 @@
   "hcLight": "#8c365f",
   "hcDark": "#8c365f",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid pink accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-fill-page-overlay",
@@ -4433,7 +4433,7 @@
   "hcLight": "#db005709",
   "hcDark": "#ff157312",
   "mappedBlok": [],
-  "use": null
+  "use": "Board column fill in pink; a see-through pink wash. (by role; seen live)"
  },
  {
   "name": "--blok-pink-fill-soft-overlay",
@@ -4446,7 +4446,7 @@
   "hcLight": "#ff00781b",
   "hcDark": "#ff319547",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a pink button. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-fill-strong-overlay",
@@ -4461,7 +4461,7 @@
   "mappedBlok": [
    "--blok-database-option-pink-bg"
   ],
-  "use": null
+  "use": "Tag fill in pink; press on a pink button. (by role; seen live)"
  },
  {
   "name": "--blok-pink-fill-hover-overlay",
@@ -4474,7 +4474,7 @@
   "hcLight": "#fe007f14",
   "hcDark": "#ff298823",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a row or item inside a pink surface. (by role; not seen live)"
  },
  {
   "name": "--blok-pink-fill-hover",
@@ -4487,7 +4487,7 @@
   "hcLight": "#ffebf5",
   "hcDark": "#391b28",
   "mappedBlok": [],
-  "use": null
+  "use": "Opaque hover fill on a pink surface; prefer the -overlay twin. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-text",
@@ -4502,7 +4502,7 @@
   "mappedBlok": [
    "--blok-database-option-purple-text"
   ],
-  "use": null
+  "use": "Tag text in a purple tag or option; main text inside any purple part. (by role; seen live)"
  },
  {
   "name": "--blok-purple-text-soft",
@@ -4515,7 +4515,7 @@
   "hcLight": "#693e8a",
   "hcDark": "#ddbef2",
   "mappedBlok": [],
-  "use": null
+  "use": "Automation, code, paused; supporting text in purple parts."
  },
  {
   "name": "--blok-purple-text-faint",
@@ -4528,7 +4528,7 @@
   "hcLight": "#693e8a",
   "hcDark": "#ddbef2",
   "mappedBlok": [],
-  "use": null
+  "use": "Quiet text (metadata, captions) in purple parts. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-text-off",
@@ -4541,7 +4541,7 @@
   "hcLight": "#b49cc6",
   "hcDark": "#9a6bb4",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled text in purple parts. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-text-accent",
@@ -4554,7 +4554,7 @@
   "hcLight": "#693e8a",
   "hcDark": "#b68ed4",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong purple accent text. Purple means automation, code, paused. (by role; seen live)"
  },
  {
   "name": "--blok-purple-text-on-accent",
@@ -4567,7 +4567,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Text on a solid purple accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-text-on-accent-soft",
@@ -4580,7 +4580,7 @@
   "hcLight": "#f4e6fe",
   "hcDark": "#f4e6fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or hint on a solid purple accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-text-off-overlay",
@@ -4593,7 +4593,7 @@
   "hcLight": "#b49cc6",
   "hcDark": "#674d7b",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder in an editable purple field; see-through, so it works on any purple fill. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-icon",
@@ -4606,7 +4606,7 @@
   "hcLight": "#231a28",
   "hcDark": "#faf5fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong icons in purple parts (same value as purple main text). (by role; not seen live)"
  },
  {
   "name": "--blok-purple-icon-soft",
@@ -4619,7 +4619,7 @@
   "hcLight": "#693e8a",
   "hcDark": "#ddbef2",
   "mappedBlok": [],
-  "use": null
+  "use": "Most icons in purple parts. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-icon-faint",
@@ -4632,7 +4632,7 @@
   "hcLight": "#693e8a",
   "hcDark": "#ddbef2",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons in purple parts. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-icon-off",
@@ -4645,7 +4645,7 @@
   "hcLight": "#b49cc6",
   "hcDark": "#674d7b",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons in purple parts. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-icon-accent",
@@ -4658,7 +4658,7 @@
   "hcLight": "#693e8a",
   "hcDark": "#b68ed4",
   "mappedBlok": [],
-  "use": null
+  "use": "Number bar and ring, status dots and accent icons in purple. Purple means automation, code, paused. (by role; seen live)"
  },
  {
   "name": "--blok-purple-icon-on-accent",
@@ -4671,7 +4671,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Icons on a solid purple accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-icon-on-accent-soft",
@@ -4684,7 +4684,7 @@
   "hcLight": "#f4e6fe",
   "hcDark": "#f4e6fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid purple accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-line",
@@ -4697,7 +4697,7 @@
   "hcLight": "#372246",
   "hcDark": "#faf5fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Outlines of purple cards and fields. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-line-soft",
@@ -4710,7 +4710,7 @@
   "hcLight": "#693e8a",
   "hcDark": "#ddbef2",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft dividers inside purple parts. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-line-on-accent",
@@ -4723,7 +4723,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid purple accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-line-accent",
@@ -4736,7 +4736,7 @@
   "hcLight": "#693e8a",
   "hcDark": "#b68ed4",
   "mappedBlok": [],
-  "use": null
+  "use": "Purple accent line: an active purple chip or filter outline. Purple means automation, code, paused. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-line-strong",
@@ -4749,7 +4749,7 @@
   "hcLight": "#372246",
   "hcDark": "#faf5fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong dividers in purple parts. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-line-overlay",
@@ -4762,7 +4762,7 @@
   "hcLight": "#19002add",
   "hcDark": "#f5e8fffd",
   "mappedBlok": [],
-  "use": null
+  "use": "Control outlines over purple surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-purple-line-soft-overlay",
@@ -4775,7 +4775,7 @@
   "hcLight": "#390064c1",
   "hcDark": "#e4beffdd",
   "mappedBlok": [],
-  "use": null
+  "use": "Cell and divider lines over purple surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-purple-line-strong-overlay",
@@ -4788,7 +4788,7 @@
   "hcLight": "#19002add",
   "hcDark": "#fcf7fffd",
   "mappedBlok": [],
-  "use": null
+  "use": "Scrollbar thumb or strong line over purple surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-fill-page",
@@ -4801,7 +4801,7 @@
   "hcLight": "#faf5fe",
   "hcDark": "#231a28",
   "mappedBlok": [],
-  "use": null
+  "use": "Page-level purple fill: a purple surface or banner. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-fill-soft",
@@ -4814,7 +4814,7 @@
   "hcLight": "#f4e6fe",
   "hcDark": "#3d254f",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft purple surface fill, stronger than the purple page fill. (by role; seen live)"
  },
  {
   "name": "--blok-purple-fill-strong",
@@ -4827,7 +4827,7 @@
   "hcLight": "#e9d4f9",
   "hcDark": "#693e8a",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong purple fill: purple badges and pills. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-fill-raised",
@@ -4840,7 +4840,7 @@
   "hcLight": "#fff",
   "hcDark": "#372246",
   "mappedBlok": [],
-  "use": null
+  "use": "Board card on a purple column; any raised purple surface. (by role; seen live)"
  },
  {
   "name": "--blok-purple-fill-accent",
@@ -4855,7 +4855,7 @@
   "mappedBlok": [
    "--blok-database-status-dot-purple"
   ],
-  "use": null
+  "use": "Solid purple accent fill: a purple primary button or dot. Purple means automation, code, paused. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-fill-accent-soft",
@@ -4868,7 +4868,7 @@
   "hcLight": "#693e8a",
   "hcDark": "#693e8a",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid purple accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-fill-page-overlay",
@@ -4883,7 +4883,7 @@
   "mappedBlok": [
    "--blok-database-column-purple-bg"
   ],
-  "use": null
+  "use": "Board column fill in purple; a see-through purple wash. (by role; seen live)"
  },
  {
   "name": "--blok-purple-fill-soft-overlay",
@@ -4896,7 +4896,7 @@
   "hcLight": "#8900ef18",
   "hcDark": "#b24aff3c",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a purple button. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-fill-strong-overlay",
@@ -4911,7 +4911,7 @@
   "mappedBlok": [
    "--blok-database-option-purple-bg"
   ],
-  "use": null
+  "use": "Tag fill in purple; press on a purple button. (by role; seen live)"
  },
  {
   "name": "--blok-purple-fill-hover-overlay",
@@ -4924,7 +4924,7 @@
   "hcLight": "#8800f912",
   "hcDark": "#b340ff21",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a row or item inside a purple surface. (by role; not seen live)"
  },
  {
   "name": "--blok-purple-fill-hover",
@@ -4937,7 +4937,7 @@
   "hcLight": "#f6ecff",
   "hcDark": "#2d1e37",
   "mappedBlok": [],
-  "use": null
+  "use": "Opaque hover fill on a purple surface; prefer the -overlay twin. (by role; not seen live)"
  },
  {
   "name": "--blok-red-text",
@@ -4952,7 +4952,7 @@
   "mappedBlok": [
    "--blok-database-option-red-text"
   ],
-  "use": null
+  "use": "Tag text in a red tag or option; main text inside any red part. (by role; seen live)"
  },
  {
   "name": "--blok-red-text-soft",
@@ -4965,7 +4965,7 @@
   "hcLight": "#ac3329",
   "hcDark": "#ffbaaf",
   "mappedBlok": [],
-  "use": null
+  "use": "Supporting text in red parts. (by role; seen live)"
  },
  {
   "name": "--blok-red-text-faint",
@@ -4978,7 +4978,7 @@
   "hcLight": "#ac3329",
   "hcDark": "#ffbaaf",
   "mappedBlok": [],
-  "use": null
+  "use": "Quiet text (metadata, captions) in red parts. (by role; not seen live)"
  },
  {
   "name": "--blok-red-text-off",
@@ -4991,7 +4991,7 @@
   "hcLight": "#d0988d",
   "hcDark": "#cf5148",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled text in red parts. (by role; not seen live)"
  },
  {
   "name": "--blok-red-text-accent",
@@ -5006,7 +5006,7 @@
   "mappedBlok": [
    "--blok-item-destructive-text"
   ],
-  "use": null
+  "use": "Error, destructive action, stop; strong red accent text."
  },
  {
   "name": "--blok-red-text-on-accent",
@@ -5019,7 +5019,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Text on a solid red accent fill. (by role; seen live)"
  },
  {
   "name": "--blok-red-text-on-accent-soft",
@@ -5032,7 +5032,7 @@
   "hcLight": "#ffe7e4",
   "hcDark": "#ffe7e4",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or hint on a solid red accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-red-text-off-overlay",
@@ -5045,7 +5045,7 @@
   "hcLight": "#d0988d",
   "hcDark": "#cf5148",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder in an editable red field; see-through, so it works on any red fill. (by role; not seen live)"
  },
  {
   "name": "--blok-red-icon",
@@ -5058,7 +5058,7 @@
   "hcLight": "#261b1b",
   "hcDark": "#fff4f4",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong icons in red parts (same value as red main text). (by role; not seen live)"
  },
  {
   "name": "--blok-red-icon-soft",
@@ -5071,7 +5071,7 @@
   "hcLight": "#ac3329",
   "hcDark": "#ffbaaf",
   "mappedBlok": [],
-  "use": null
+  "use": "Most icons in red parts. (by role; seen live)"
  },
  {
   "name": "--blok-red-icon-faint",
@@ -5084,7 +5084,7 @@
   "hcLight": "#ac3329",
   "hcDark": "#ffbaaf",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons in red parts. (by role; not seen live)"
  },
  {
   "name": "--blok-red-icon-off",
@@ -5097,7 +5097,7 @@
   "hcLight": "#d0988d",
   "hcDark": "#924943",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons in red parts. (by role; not seen live)"
  },
  {
   "name": "--blok-red-icon-accent",
@@ -5110,7 +5110,7 @@
   "hcLight": "#ac3329",
   "hcDark": "#e68977",
   "mappedBlok": [],
-  "use": null
+  "use": "Number bar and ring, status dots and accent icons in red. Red means error, destructive action, stop. (by role; seen live)"
  },
  {
   "name": "--blok-red-icon-on-accent",
@@ -5123,7 +5123,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Icons on a solid red accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-red-icon-on-accent-soft",
@@ -5136,7 +5136,7 @@
   "hcLight": "#ffe7e4",
   "hcDark": "#ffe7e4",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid red accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-red-line",
@@ -5149,7 +5149,7 @@
   "hcLight": "#4a1f1c",
   "hcDark": "#fff4f4",
   "mappedBlok": [],
-  "use": null
+  "use": "Outlines of red cards and fields. (by role; not seen live)"
  },
  {
   "name": "--blok-red-line-soft",
@@ -5162,7 +5162,7 @@
   "hcLight": "#ac3329",
   "hcDark": "#ffbaaf",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft dividers inside red parts. (by role; not seen live)"
  },
  {
   "name": "--blok-red-line-on-accent",
@@ -5175,7 +5175,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid red accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-red-line-accent",
@@ -5188,7 +5188,7 @@
   "hcLight": "#ac3329",
   "hcDark": "#e68977",
   "mappedBlok": [],
-  "use": null
+  "use": "Red accent line: an active red chip or filter outline. Red means error, destructive action, stop. (by role; seen live)"
  },
  {
   "name": "--blok-red-line-strong",
@@ -5201,7 +5201,7 @@
   "hcLight": "#4a1f1c",
   "hcDark": "#fff4f4",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong dividers in red parts. (by role; not seen live)"
  },
  {
   "name": "--blok-red-line-overlay",
@@ -5214,7 +5214,7 @@
   "hcLight": "#340400e3",
   "hcDark": "#ffe7e4fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Control outlines over red surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-red-line-soft-overlay",
@@ -5229,7 +5229,7 @@
   "mappedBlok": [
    "--blok-database-column-red-ring"
   ],
-  "use": null
+  "use": "Cell and divider lines over red surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-red-line-strong-overlay",
@@ -5242,7 +5242,7 @@
   "hcLight": "#340400e3",
   "hcDark": "#fff4f4fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Scrollbar thumb or strong line over red surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-red-fill-page",
@@ -5255,7 +5255,7 @@
   "hcLight": "#fff4f4",
   "hcDark": "#261b1b",
   "mappedBlok": [],
-  "use": null
+  "use": "Page-level red fill: a red surface or banner. (by role; seen live)"
  },
  {
   "name": "--blok-red-fill-soft",
@@ -5268,7 +5268,7 @@
   "hcLight": "#ffe7e4",
   "hcDark": "#5d211c",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft red surface fill, stronger than the red page fill. (by role; seen live)"
  },
  {
   "name": "--blok-red-fill-strong",
@@ -5281,7 +5281,7 @@
   "hcLight": "#ffd3cd",
   "hcDark": "#ac3329",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong red fill: red badges and pills. (by role; not seen live)"
  },
  {
   "name": "--blok-red-fill-raised",
@@ -5294,7 +5294,7 @@
   "hcLight": "#fff",
   "hcDark": "#4a1f1c",
   "mappedBlok": [],
-  "use": null
+  "use": "Board card on a red column; any raised red surface. (by role; seen live)"
  },
  {
   "name": "--blok-red-fill-accent",
@@ -5311,7 +5311,7 @@
    "--blok-database-status-dot-red",
    "--blok-database-today"
   ],
-  "use": null
+  "use": "Solid red accent fill: a red primary button or dot. Red means error, destructive action, stop. (by role; seen live)"
  },
  {
   "name": "--blok-red-fill-accent-soft",
@@ -5324,7 +5324,7 @@
   "hcLight": "#ac3329",
   "hcDark": "#ac3329",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid red accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-red-fill-page-overlay",
@@ -5339,7 +5339,7 @@
   "mappedBlok": [
    "--blok-database-column-red-bg"
   ],
-  "use": null
+  "use": "Board column fill in red; a see-through red wash. (by role; seen live)"
  },
  {
   "name": "--blok-red-fill-soft-overlay",
@@ -5352,7 +5352,7 @@
   "hcLight": "#ff19001b",
   "hcDark": "#ff34244b",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a red button. (by role; seen live)"
  },
  {
   "name": "--blok-red-fill-strong-overlay",
@@ -5367,7 +5367,7 @@
   "mappedBlok": [
    "--blok-database-option-red-bg"
   ],
-  "use": null
+  "use": "Tag fill in red; press on a red button. (by role; seen live)"
  },
  {
   "name": "--blok-red-fill-hover-overlay",
@@ -5380,7 +5380,7 @@
   "hcLight": "#ff120012",
   "hcDark": "#ff342923",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a row or item inside a red surface. (by role; not seen live)"
  },
  {
   "name": "--blok-red-fill-hover",
@@ -5393,7 +5393,7 @@
   "hcLight": "#ffeeed",
   "hcDark": "#391d1b",
   "mappedBlok": [],
-  "use": null
+  "use": "Opaque hover fill on a red surface; prefer the -overlay twin. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-text",
@@ -5406,7 +5406,7 @@
   "hcLight": "#044855",
   "hcDark": "#d9f8fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Tag text in a teal tag or option; main text inside any teal part. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-text-soft",
@@ -5419,7 +5419,7 @@
   "hcLight": "#08758b",
   "hcDark": "#9fe6f5",
   "mappedBlok": [],
-  "use": null
+  "use": "Supporting text in teal parts. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-text-faint",
@@ -5432,7 +5432,7 @@
   "hcLight": "#08758b",
   "hcDark": "#9fe6f5",
   "mappedBlok": [],
-  "use": null
+  "use": "Quiet text (metadata, captions) in teal parts. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-text-off",
@@ -5445,7 +5445,7 @@
   "hcLight": "#7eb6c2",
   "hcDark": "#2c8b9e",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled text in teal parts. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-text-accent",
@@ -5458,7 +5458,7 @@
   "hcLight": "#08758b",
   "hcDark": "#68c4d8",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong teal accent text. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-text-on-accent",
@@ -5471,7 +5471,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Text on a solid teal accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-text-on-accent-soft",
@@ -5484,7 +5484,7 @@
   "hcLight": "#d9f8fe",
   "hcDark": "#d9f8fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or hint on a solid teal accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-text-off-overlay",
@@ -5497,7 +5497,7 @@
   "hcLight": "#7eb6c2",
   "hcDark": "#2c8b9e",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder in an editable teal field; see-through, so it works on any teal fill. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-icon",
@@ -5510,7 +5510,7 @@
   "hcLight": "#132328",
   "hcDark": "#f0fcfe",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong icons in teal parts (same value as teal main text). (by role; not seen live)"
  },
  {
   "name": "--blok-teal-icon-soft",
@@ -5523,7 +5523,7 @@
   "hcLight": "#08758b",
   "hcDark": "#9fe6f5",
   "mappedBlok": [],
-  "use": null
+  "use": "Most icons in teal parts. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-icon-faint",
@@ -5536,7 +5536,7 @@
   "hcLight": "#08758b",
   "hcDark": "#9fe6f5",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons in teal parts. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-icon-off",
@@ -5549,7 +5549,7 @@
   "hcLight": "#7eb6c2",
   "hcDark": "#226471",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons in teal parts. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-icon-accent",
@@ -5562,7 +5562,7 @@
   "hcLight": "#08758b",
   "hcDark": "#68c4d8",
   "mappedBlok": [],
-  "use": null
+  "use": "Number bar and ring, status dots and accent icons in teal. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-icon-on-accent",
@@ -5575,7 +5575,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Icons on a solid teal accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-icon-on-accent-soft",
@@ -5588,7 +5588,7 @@
   "hcLight": "#d9f8fe",
   "hcDark": "#d9f8fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid teal accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-line",
@@ -5601,7 +5601,7 @@
   "hcLight": "#0f3b43",
   "hcDark": "#f0fcfe",
   "mappedBlok": [],
-  "use": null
+  "use": "Outlines of teal cards and fields. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-line-soft",
@@ -5614,7 +5614,7 @@
   "hcLight": "#08758b",
   "hcDark": "#9fe6f5",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft dividers inside teal parts. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-line-on-accent",
@@ -5627,7 +5627,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid teal accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-line-accent",
@@ -5640,7 +5640,7 @@
   "hcLight": "#08758b",
   "hcDark": "#68c4d8",
   "mappedBlok": [],
-  "use": null
+  "use": "Teal accent line: an active teal chip or filter outline. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-line-strong",
@@ -5653,7 +5653,7 @@
   "hcLight": "#0f3b43",
   "hcDark": "#f0fcfe",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong dividers in teal parts. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-line-overlay",
@@ -5666,7 +5666,7 @@
   "hcLight": "#002f38f0",
   "hcDark": "#d9f8fffe",
   "mappedBlok": [],
-  "use": null
+  "use": "Control outlines over teal surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-line-soft-overlay",
@@ -5679,7 +5679,7 @@
   "hcLight": "#007187f7",
   "hcDark": "#94ebffe3",
   "mappedBlok": [],
-  "use": null
+  "use": "Cell and divider lines over teal surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-line-strong-overlay",
@@ -5692,7 +5692,7 @@
   "hcLight": "#002f38f0",
   "hcDark": "#f2fdfffd",
   "mappedBlok": [],
-  "use": null
+  "use": "Scrollbar thumb or strong line over teal surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-page",
@@ -5705,7 +5705,7 @@
   "hcLight": "#f0fcfe",
   "hcDark": "#132328",
   "mappedBlok": [],
-  "use": null
+  "use": "Page-level teal fill: a teal surface or banner. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-soft",
@@ -5718,7 +5718,7 @@
   "hcLight": "#d9f8fe",
   "hcDark": "#044855",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft teal surface fill, stronger than the teal page fill. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-strong",
@@ -5731,7 +5731,7 @@
   "hcLight": "#bef1fc",
   "hcDark": "#08758b",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong teal fill: teal badges and pills. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-raised",
@@ -5744,7 +5744,7 @@
   "hcLight": "#fff",
   "hcDark": "#0f3b43",
   "mappedBlok": [],
-  "use": null
+  "use": "Board card on a teal column; any raised teal surface. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-accent",
@@ -5757,7 +5757,7 @@
   "hcLight": "#08758b",
   "hcDark": "#08758b",
   "mappedBlok": [],
-  "use": null
+  "use": "Solid teal accent fill: a teal primary button or dot. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-accent-soft",
@@ -5770,7 +5770,7 @@
   "hcLight": "#08758b",
   "hcDark": "#08758b",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid teal accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-page-overlay",
@@ -5783,7 +5783,7 @@
   "hcLight": "#00cae70f",
   "hcDark": "#0042563f",
   "mappedBlok": [],
-  "use": null
+  "use": "Board column fill in teal; a see-through teal wash. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-soft-overlay",
@@ -5796,7 +5796,7 @@
   "hcLight": "#00d0fb26",
   "hcDark": "#005161d5",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a teal button. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-strong-overlay",
@@ -5809,7 +5809,7 @@
   "hcLight": "#00c7f541",
   "hcDark": "#00a5c6a8",
   "mappedBlok": [],
-  "use": null
+  "use": "Tag fill in teal; press on a teal button. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-hover-overlay",
@@ -5822,7 +5822,7 @@
   "hcLight": "#00cffb1c",
   "hcDark": "#005c7056",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a row or item inside a teal surface. (by role; not seen live)"
  },
  {
   "name": "--blok-teal-fill-hover",
@@ -5835,7 +5835,7 @@
   "hcLight": "#e2faff",
   "hcDark": "#113036",
   "mappedBlok": [],
-  "use": null
+  "use": "Opaque hover fill on a teal surface; prefer the -overlay twin. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-text",
@@ -5850,7 +5850,7 @@
   "mappedBlok": [
    "--blok-database-option-yellow-text"
   ],
-  "use": null
+  "use": "Tag text in a yellow tag or option; main text inside any yellow part. (by role; seen live)"
  },
  {
   "name": "--blok-yellow-text-soft",
@@ -5863,7 +5863,7 @@
   "hcLight": "#956300",
   "hcDark": "#ffe080",
   "mappedBlok": [],
-  "use": null
+  "use": "Supporting text in yellow parts. (by role; seen live)"
  },
  {
   "name": "--blok-yellow-text-faint",
@@ -5876,7 +5876,7 @@
   "hcLight": "#956300",
   "hcDark": "#ffe080",
   "mappedBlok": [],
-  "use": null
+  "use": "Quiet text (metadata, captions) in yellow parts. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-text-off",
@@ -5889,7 +5889,7 @@
   "hcLight": "#d8c283",
   "hcDark": "#cb9434",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled text in yellow parts. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-text-accent",
@@ -5902,7 +5902,7 @@
   "hcLight": "#956300",
   "hcDark": "#f4cf67",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong yellow accent text. Yellow means warning, pending. (by role; seen live)"
  },
  {
   "name": "--blok-yellow-text-on-accent",
@@ -5915,7 +5915,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Text on a solid yellow accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-text-on-accent-soft",
@@ -5928,7 +5928,7 @@
   "hcLight": "#fff7d6",
   "hcDark": "#fff7d6",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or hint on a solid yellow accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-text-off-overlay",
@@ -5941,7 +5941,7 @@
   "hcLight": "#d8c283",
   "hcDark": "#cb9434",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder in an editable yellow field; see-through, so it works on any yellow fill. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-icon",
@@ -5954,7 +5954,7 @@
   "hcLight": "#262417",
   "hcDark": "#fffcec",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong icons in yellow parts (same value as yellow main text). (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-icon-soft",
@@ -5967,7 +5967,7 @@
   "hcLight": "#956300",
   "hcDark": "#ffe080",
   "mappedBlok": [],
-  "use": null
+  "use": "Most icons in yellow parts. (by role; seen live)"
  },
  {
   "name": "--blok-yellow-icon-faint",
@@ -5980,7 +5980,7 @@
   "hcLight": "#956300",
   "hcDark": "#ffe080",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons in yellow parts. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-icon-off",
@@ -5993,7 +5993,7 @@
   "hcLight": "#d8c283",
   "hcDark": "#836426",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons in yellow parts. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-icon-accent",
@@ -6006,7 +6006,7 @@
   "hcLight": "#956300",
   "hcDark": "#f4cf67",
   "mappedBlok": [],
-  "use": null
+  "use": "Number bar and ring, status dots and accent icons in yellow. Yellow means warning, pending. (by role; seen live)"
  },
  {
   "name": "--blok-yellow-icon-on-accent",
@@ -6019,7 +6019,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Icons on a solid yellow accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-icon-on-accent-soft",
@@ -6032,7 +6032,7 @@
   "hcLight": "#fff7d6",
   "hcDark": "#fff7d6",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid yellow accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-line",
@@ -6045,7 +6045,7 @@
   "hcLight": "#3d361f",
   "hcDark": "#fffcec",
   "mappedBlok": [],
-  "use": null
+  "use": "Outlines of yellow cards and fields. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-line-soft",
@@ -6058,7 +6058,7 @@
   "hcLight": "#956300",
   "hcDark": "#ffe080",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft dividers inside yellow parts. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-line-on-accent",
@@ -6071,7 +6071,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid yellow accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-line-accent",
@@ -6084,7 +6084,7 @@
   "hcLight": "#956300",
   "hcDark": "#f4cf67",
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow accent line: an active yellow chip or filter outline. Yellow means warning, pending. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-line-strong",
@@ -6097,7 +6097,7 @@
   "hcLight": "#3d361f",
   "hcDark": "#fffcec",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong dividers in yellow parts. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-line-overlay",
@@ -6110,7 +6110,7 @@
   "hcLight": "#221a00e0",
   "hcDark": "#fff2d7fe",
   "mappedBlok": [],
-  "use": null
+  "use": "Control outlines over yellow surfaces; see-through. (by role; seen live)"
  },
  {
   "name": "--blok-yellow-line-soft-overlay",
@@ -6125,7 +6125,7 @@
   "mappedBlok": [
    "--blok-database-column-yellow-ring"
   ],
-  "use": null
+  "use": "Cell and divider lines over yellow surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-line-strong-overlay",
@@ -6138,7 +6138,7 @@
   "hcLight": "#221a00e0",
   "hcDark": "#fffaeffe",
   "mappedBlok": [],
-  "use": null
+  "use": "Scrollbar thumb or strong line over yellow surfaces; see-through. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-fill-page",
@@ -6151,7 +6151,7 @@
   "hcLight": "#fffcec",
   "hcDark": "#262417",
   "mappedBlok": [],
-  "use": null
+  "use": "Warning, pending; page-level yellow fill: a yellow surface or banner."
  },
  {
   "name": "--blok-yellow-fill-soft",
@@ -6164,7 +6164,7 @@
   "hcLight": "#fff7d6",
   "hcDark": "#5e4a17",
   "mappedBlok": [],
-  "use": null
+  "use": "Soft yellow surface fill, stronger than the yellow page fill. (by role; seen live)"
  },
  {
   "name": "--blok-yellow-fill-strong",
@@ -6177,7 +6177,7 @@
   "hcLight": "#ffe9aa",
   "hcDark": "#956300",
   "mappedBlok": [],
-  "use": null
+  "use": "Strong yellow fill: yellow badges and pills. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-fill-raised",
@@ -6190,7 +6190,7 @@
   "hcLight": "#fff",
   "hcDark": "#3d361f",
   "mappedBlok": [],
-  "use": null
+  "use": "Board card on a yellow column; any raised yellow surface. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-fill-accent",
@@ -6205,7 +6205,7 @@
   "mappedBlok": [
    "--blok-database-status-dot-yellow"
   ],
-  "use": null
+  "use": "Solid yellow accent fill: a yellow primary button or dot. Yellow means warning, pending. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-fill-accent-soft",
@@ -6218,7 +6218,7 @@
   "hcLight": "#956300",
   "hcDark": "#956300",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid yellow accent fill. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-fill-page-overlay",
@@ -6233,7 +6233,7 @@
   "mappedBlok": [
    "--blok-database-column-yellow-bg"
   ],
-  "use": null
+  "use": "Board column fill in yellow; a see-through yellow wash. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-fill-soft-overlay",
@@ -6246,7 +6246,7 @@
   "hcLight": "#ffcb0029",
   "hcDark": "#ffbd124c",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a yellow button. (by role; seen live)"
  },
  {
   "name": "--blok-yellow-fill-strong-overlay",
@@ -6261,7 +6261,7 @@
   "mappedBlok": [
    "--blok-database-option-yellow-bg"
   ],
-  "use": null
+  "use": "Tag fill in yellow; press on a yellow button. (by role; seen live)"
  },
  {
   "name": "--blok-yellow-fill-hover-overlay",
@@ -6274,7 +6274,7 @@
   "hcLight": "#ffb1001b",
   "hcDark": "#ffe0331b",
   "mappedBlok": [],
-  "use": null
+  "use": "Hover on a row or item inside a yellow surface. (by role; not seen live)"
  },
  {
   "name": "--blok-yellow-fill-hover",
@@ -6287,7 +6287,7 @@
   "hcLight": "#fff7e4",
   "hcDark": "#312e1c",
   "mappedBlok": [],
-  "use": null
+  "use": "Opaque hover fill on a yellow surface; prefer the -overlay twin. (by role; not seen live)"
  },
  {
   "name": "--blok-text",
@@ -6308,7 +6308,7 @@
    "--blok-database-table-cell-text",
    "--blok-database-timeline-text"
   ],
-  "use": null
+  "use": "Main text: content, titles, selected tab, current item."
  },
  {
   "name": "--blok-text-soft",
@@ -6321,7 +6321,7 @@
   "hcLight": "#5f5e59",
   "hcDark": "#d4d3cf",
   "mappedBlok": [],
-  "use": null
+  "use": "Supporting text: descriptions, sidebar labels, text beside an icon. In Blok, supporting text uses --blok-text-secondary (#6b6a65 warm gray, user decision)."
  },
  {
   "name": "--blok-text-faint",
@@ -6337,7 +6337,7 @@
    "--blok-popover-search-suffix-text",
    "--blok-text-tertiary"
   ],
-  "use": null
+  "use": "Quiet text: metadata, captions, section labels, search placeholder."
  },
  {
   "name": "--blok-text-off",
@@ -6350,7 +6350,7 @@
   "hcLight": "#8e8b86",
   "hcDark": "#a19e99",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled controls, the “—” between a day and its date, separators."
  },
  {
   "name": "--blok-text-accent",
@@ -6365,7 +6365,7 @@
   "mappedBlok": [
    "--blok-database-column-accent"
   ],
-  "use": null
+  "use": "Accent text (links in labels, active titles)."
  },
  {
   "name": "--blok-text-on-accent",
@@ -6382,7 +6382,7 @@
    "--blok-image-embed-submit-fg",
    "--blok-tooltip-font"
   ],
-  "use": null
+  "use": "Text on a solid dark or accent fill (tooltip first line, primary button)."
  },
  {
   "name": "--blok-text-on-accent-soft",
@@ -6395,7 +6395,7 @@
   "hcLight": "#d4d3cf",
   "hcDark": "#d4d3cf",
   "mappedBlok": [],
-  "use": null
+  "use": "Second line or shortcut hint inside a tooltip."
  },
  {
   "name": "--blok-text-off-overlay",
@@ -6408,7 +6408,7 @@
   "hcLight": "#8e8b86",
   "hcDark": "#a19e99",
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder inside an editable field (empty toggle, “Add a comment…”)."
  },
  {
   "name": "--blok-icon",
@@ -6424,7 +6424,7 @@
    "--blok-database-number-default",
    "--blok-database-peek-glyph-strong"
   ],
-  "use": null
+  "use": "Strong icons: property icons, logo."
  },
  {
   "name": "--blok-icon-soft",
@@ -6445,7 +6445,7 @@
    "--blok-database-place-map-link-icon",
    "--blok-database-table-open-icon"
   ],
-  "use": null
+  "use": "Most icons: chevrons, page icons, close, toolbar icons."
  },
  {
   "name": "--blok-icon-faint",
@@ -6460,7 +6460,7 @@
   "mappedBlok": [
    "--blok-database-table-gutter-icon"
   ],
-  "use": null
+  "use": "Quieter icons: toggles, option icons, expand arrows."
  },
  {
   "name": "--blok-icon-off",
@@ -6473,7 +6473,7 @@
   "hcLight": "#ada9a3",
   "hcDark": "#5f5e59",
   "mappedBlok": [],
-  "use": null
+  "use": "Disabled icons."
  },
  {
   "name": "--blok-icon-accent",
@@ -6486,7 +6486,7 @@
   "hcLight": "#202020",
   "hcDark": "#f9f8f7",
   "mappedBlok": [],
-  "use": null
+  "use": "Accent icons: toggle arrows in headings, status dots."
  },
  {
   "name": "--blok-icon-on-accent",
@@ -6501,7 +6501,7 @@
   "mappedBlok": [
    "--blok-database-confirm-choice-dot"
   ],
-  "use": null
+  "use": "Icons on a solid dark or accent fill (tooltip, primary button). (Notion code: iconButtonIcon, icon, pencil; not seen live)"
  },
  {
   "name": "--blok-icon-on-accent-soft",
@@ -6514,7 +6514,7 @@
   "hcLight": "#f0efed",
   "hcDark": "#f0efed",
   "mappedBlok": [],
-  "use": null
+  "use": "Quieter icons on a solid dark or accent fill. (Notion code: iconButtonIcon, icon, iconMask; not seen live)"
  },
  {
   "name": "--blok-line",
@@ -6533,7 +6533,7 @@
    "--blok-database-timeline-header-line",
    "--blok-table-border"
   ],
-  "use": null
+  "use": "Card and input outlines, database grid."
  },
  {
   "name": "--blok-line-soft",
@@ -6551,7 +6551,7 @@
    "--blok-database-form-answer-border",
    "--blok-database-formula-example-border"
   ],
-  "use": null
+  "use": "Section dividers, sidebar edge, table header row."
  },
  {
   "name": "--blok-line-on-accent",
@@ -6564,7 +6564,7 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [],
-  "use": null
+  "use": "Outline on a solid dark or accent fill. (Notion code: outlineNextButton; not seen live)"
  },
  {
   "name": "--blok-line-accent",
@@ -6577,7 +6577,7 @@
   "hcLight": "#202020",
   "hcDark": "#f9f8f7",
   "mappedBlok": [],
-  "use": null
+  "use": "Neutral accent line: an active chip or filter pill outline. (Notion code: activeChip, officialTtfeChip, filterPillActive; not seen live)"
  },
  {
   "name": "--blok-line-strong",
@@ -6592,7 +6592,7 @@
   "mappedBlok": [
    "--blok-border-strong"
   ],
-  "use": null
+  "use": "Breadcrumb separator, quote bar, strong dividers."
  },
  {
   "name": "--blok-line-overlay",
@@ -6612,7 +6612,7 @@
    "--blok-database-table-control-border",
    "--blok-search-input-border"
   ],
-  "use": null
+  "use": "Control outlines: buttons, search field, select."
  },
  {
   "name": "--blok-line-soft-overlay",
@@ -6629,7 +6629,7 @@
    "--blok-database-table-border",
    "--blok-database-timeline-grid-line"
   ],
-  "use": null
+  "use": "Table cell lines."
  },
  {
   "name": "--blok-line-strong-overlay",
@@ -6644,7 +6644,7 @@
   "mappedBlok": [
    "--blok-database-confirm-radio-border"
   ],
-  "use": null
+  "use": "Scrollbar thumb, track, radio circle."
  },
  {
   "name": "--blok-fill-page",
@@ -6665,7 +6665,7 @@
    "--blok-database-sort-button-bg",
    "--blok-database-timeline-panel-bg"
   ],
-  "use": null
+  "use": "Page and app canvas, inputs, cards on a gray area."
  },
  {
   "name": "--blok-fill-soft",
@@ -6683,7 +6683,7 @@
    "--blok-database-place-view-head-bg",
    "--blok-database-property-icon-button-hover-bg"
   ],
-  "use": null
+  "use": "Sidebar, database surface, popover paper, headers."
  },
  {
   "name": "--blok-fill-strong",
@@ -6698,7 +6698,7 @@
   "mappedBlok": [
    "--blok-database-starter-tile-gray-bg"
   ],
-  "use": null
+  "use": "Badges, pills, skeleton loaders, drag handle, disabled select."
  },
  {
   "name": "--blok-fill-raised",
@@ -6716,7 +6716,7 @@
    "--blok-database-feed-card-bg",
    "--blok-database-table-open-bg"
   ],
-  "use": null
+  "use": "Raised surfaces: cards, popups, buttons."
  },
  {
   "name": "--blok-fill-accent",
@@ -6731,7 +6731,7 @@
   "mappedBlok": [
    "--blok-tooltip-bg"
   ],
-  "use": null
+  "use": "Tooltips and other dark surfaces."
  },
  {
   "name": "--blok-fill-accent-soft",
@@ -6744,7 +6744,7 @@
   "hcLight": "#a19e99",
   "hcDark": "#a19e99",
   "mappedBlok": [],
-  "use": null
+  "use": "Softer solid gray accent fill: pills. (Notion code: pill; not seen live)"
  },
  {
   "name": "--blok-fill-page-overlay",
@@ -6757,7 +6757,7 @@
   "hcLight": "#fff0",
   "hcDark": "#19191900",
   "mappedBlok": [],
-  "use": null
+  "use": "Clear page fill for fades and pills that must show what is under them. (Notion code: pill, defaultBehaviorSubsection, overlay; not seen live)"
  },
  {
   "name": "--blok-fill-soft-overlay",
@@ -6774,7 +6774,7 @@
    "--blok-database-panel-input-bg",
    "--blok-database-property-menu-name-bg"
   ],
-  "use": null
+  "use": "Hover on a neutral button or card."
  },
  {
   "name": "--blok-fill-strong-overlay",
@@ -6790,7 +6790,7 @@
    "--blok-database-confirm-close-bg",
    "--blok-database-option-default-bg"
   ],
-  "use": null
+  "use": "Press on a neutral button, skeleton shimmer."
  },
  {
   "name": "--blok-fill-hover-overlay",
@@ -6805,7 +6805,7 @@
   "mappedBlok": [
    "--blok-database-hover-bg"
   ],
-  "use": null
+  "use": "Hover on a row, menu item, sidebar item, tab (most hovers); current sidebar item (same fill as hover). In Blok, a row hover uses --blok-item-hover-bg (warm gray, user decision)."
  },
  {
   "name": "--blok-fill-hover",
@@ -6821,7 +6821,7 @@
    "--blok-database-place-map-link-hover-bg",
    "--blok-database-sort-button-hover-bg"
   ],
-  "use": null
+  "use": "Opaque hover fill; prefer --blok-fill-hover-overlay, which works over any surface. (Notion code: pill, container, addressBar; not seen live)"
  },
  {
   "name": "--blok-primary-black",
@@ -6834,7 +6834,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Black in light, white in dark: strongest ink, or a black button. (Notion code: blackButtonDefault, darkBackground, scrollToBottomButton; not seen live)"
  },
  {
   "name": "--blok-page-title-placeholder-text-color",
@@ -6847,7 +6847,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Placeholder of an empty page title. (Notion code: placeholder; seen live as ink)"
  },
  {
   "name": "--blok-table-frozen-filter-divider-color",
@@ -6860,7 +6860,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Divider after frozen table columns while a filter is on. (Notion code: border; not seen live)"
  },
  {
   "name": "--blok-table-frozen-selected-divider-color",
@@ -6873,7 +6873,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Divider after frozen table columns while they are selected. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-link-decoration-color",
@@ -6886,7 +6886,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Underline of a link. (Notion code: selectionLinkSpan; not seen live)"
  },
  {
   "name": "--blok-opacity-link-decoration-color",
@@ -6899,7 +6899,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Faint underline of a link. (no Notion code key; seen live as ink)"
  },
  {
   "name": "--blok-regular-emoji-color",
@@ -6912,7 +6912,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Ink for emoji drawn as text. Same value as --blok-primary-black. (Notion code: emoji; seen live as ink)"
  },
  {
   "name": "--blok-sidebar-secondary-color",
@@ -6925,7 +6925,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Section labels and page icons in the sidebar. (Notion code: customizationIconVisible, pageIcon, sidebarSectionLabelColor; seen live as icon, ink)"
  },
  {
   "name": "--blok-sidebar-item-selected-fill",
@@ -6938,7 +6938,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of the current sidebar item. (Notion code: buttonHovered, linkHovered, sidebarItemHovered; not seen live)"
  },
  {
   "name": "--blok-sidebar-secondary-fill",
@@ -6951,7 +6951,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a secondary sidebar. (Notion code: sidebar, label, permissionsMenuItem; not seen live)"
  },
  {
   "name": "--blok-content-fill-clear",
@@ -6966,7 +6966,7 @@
   "mappedBlok": [
    "--blok-database-timeline-fade-end"
   ],
-  "use": null
+  "use": "Clear end of a fade over page content. (Notion code: fade, urlInputGradient, mobileGradient; seen live as fill)"
  },
  {
   "name": "--blok-card-content-fill-clear",
@@ -6979,7 +6979,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Clear end of a fade over card content. (no Notion code key; seen live as fill)"
  },
  {
   "name": "--blok-overlay-smokescreen",
@@ -6992,7 +6992,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Dim layer behind an overlay. Same value as --blok-modal-underlay-fill. (Notion code: backdrop, overlay, tooltip; not seen live)"
  },
  {
   "name": "--blok-calendar-item-fill",
@@ -7005,7 +7005,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a calendar item. Same value as --blok-button-group-fill. (Notion code: linkBox; seen live as fill)"
  },
  {
   "name": "--blok-calendar-item-hover-fill",
@@ -7018,7 +7018,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a hovered calendar item. (Notion code: linkBoxHovered; not seen live)"
  },
  {
   "name": "--blok-popover-fill",
@@ -7034,7 +7034,7 @@
    "--blok-database-popover-bg",
    "--blok-popover-bg"
   ],
-  "use": null
+  "use": "Fill of a popover card. Same value as --blok-home-scroll-button-fill-base. (Notion code: container, inner, hideButton; seen live as fill)"
  },
  {
   "name": "--blok-popover-wax-paper-fill",
@@ -7047,7 +7047,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Frosted fill of a preview popover or shimmer. Same value as --blok-home-tile-fill. (Notion code: browserPreviewWatch, dialog, shimmer; seen live as fill)"
  },
  {
   "name": "--blok-board-item-default-fill",
@@ -7062,7 +7062,7 @@
   "mappedBlok": [
    "--blok-database-gallery-card-bg"
   ],
-  "use": null
+  "use": "Fill of a board card on an uncolored column. (Notion code: container; not seen live)"
  },
  {
   "name": "--blok-collection-gallery-preview-card-fill",
@@ -7075,7 +7075,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a gallery card preview. Same value as --blok-board-item-default-fill. (Notion code: containerCollection; not seen live)"
  },
  {
   "name": "--blok-modal-underlay-fill",
@@ -7091,7 +7091,7 @@
    "--blok-database-confirm-backdrop",
    "--blok-database-peek-backdrop"
   ],
-  "use": null
+  "use": "Dim layer under a modal. (Notion code: spinner; seen live as fill)"
  },
  {
   "name": "--blok-beige-banner-fill",
@@ -7104,7 +7104,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a beige promo banner. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-dark-banner-fill",
@@ -7117,7 +7117,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a dark promo banner. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-keyboard-done-bar-fill",
@@ -7130,7 +7130,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of the phone keyboard done bar. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-keyboard-action-bar-fill",
@@ -7143,7 +7143,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of the phone keyboard action bar. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-ui-user-avatar-inner-outline",
@@ -7156,7 +7156,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Inner outline of a user avatar. (Notion code: avatarInnerOutline; not seen live)"
  },
  {
   "name": "--blok-ui-user-avatar-idle-outline",
@@ -7169,7 +7169,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Outer outline of an idle user avatar. (Notion code: avatarOuterOutline; not seen live)"
  },
  {
   "name": "--blok-suspended-ui-user-avatar-fill",
@@ -7182,7 +7182,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a suspended user avatar. Same value as --blok-calendar-item-hover-fill. (Notion code: suspendedUser; not seen live)"
  },
  {
   "name": "--blok-code-block-fill",
@@ -7195,7 +7195,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a code block. (Notion code: codeBlock, codeInner, rawEventDetailLoadingFrame; not seen live)"
  },
  {
   "name": "--blok-code-sticky-block-fill",
@@ -7208,7 +7208,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a code block's sticky header. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-table-header-row-column-fill",
@@ -7223,7 +7223,7 @@
   "mappedBlok": [
    "--blok-table-heading-bg"
   ],
-  "use": null
+  "use": "Fill of a table header row or column. Same value as --blok-code-block-fill. (Notion code: tableHeaderCell; seen live as fill)"
  },
  {
   "name": "--blok-embed-placeholder-fill",
@@ -7236,7 +7236,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of an empty embed placeholder. (Notion code: linkBox; not seen live)"
  },
  {
   "name": "--blok-token-input-menu-item-fill",
@@ -7249,7 +7249,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a token (chip) in a token input. (Notion code: inputOuter, header, icon; seen live as fill)"
  },
  {
   "name": "--blok-hovered-discussion-fill",
@@ -7262,7 +7262,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Highlight of commented text on hover. (Notion code: hovered; not seen live)"
  },
  {
   "name": "--blok-hovered-margin-discussion-fill",
@@ -7275,7 +7275,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a margin comment on hover. (Notion code: leftArrow, rightArrow, discussion; not seen live)"
  },
  {
   "name": "--blok-selected-margin-discussion-fill",
@@ -7288,7 +7288,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of the selected margin comment. Same value as --blok-home-scroll-button-fill-base. (Notion code: leftArrow; not seen live)"
  },
  {
   "name": "--blok-button-hover-fill",
@@ -7301,7 +7301,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Hover fill of a plain button. (Notion code: buttonHovered, hovered, closeButton; seen live as fill)"
  },
  {
   "name": "--blok-table-row-hover-fill",
@@ -7316,7 +7316,7 @@
   "mappedBlok": [
    "--blok-database-table-load-more-hover-bg"
   ],
-  "use": null
+  "use": "Hover fill of a table row or header cell. (Notion code: loadMoreButtonHovered, triggerHovered, headerCellClickableInnerHovered; not seen live)"
  },
  {
   "name": "--blok-outline-button-hover-fill",
@@ -7329,7 +7329,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Hover fill of an outline button. Same value as --blok-button-hover-fill. (Notion code: buttonHovered, item, uploadButtonPressed; not seen live)"
  },
  {
   "name": "--blok-outline-button-pressed-fill",
@@ -7342,7 +7342,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Press fill of an outline button. (Notion code: closeButton, closeButtonHovered; not seen live)"
  },
  {
   "name": "--blok-button-pressed-fill",
@@ -7355,7 +7355,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Press fill of a plain button. (Notion code: closeButtonHover, pressed, buttonMenuItemPressed; not seen live)"
  },
  {
   "name": "--blok-button-pressed-fill-light",
@@ -7368,7 +7368,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Lighter press fill of a plain button. (Notion code: pressedButton; not seen live)"
  },
  {
   "name": "--blok-card-hover-fill",
@@ -7383,7 +7383,7 @@
   "mappedBlok": [
    "--blok-database-gallery-card-hover-bg"
   ],
-  "use": null
+  "use": "Hover fill of a card; also badges. (Notion code: badge, circle, banner; not seen live)"
  },
  {
   "name": "--blok-card-pressed-fill",
@@ -7398,7 +7398,7 @@
   "mappedBlok": [
    "--blok-database-gallery-card-active-bg"
   ],
-  "use": null
+  "use": "Press fill of a card; also small icon plates. (Notion code: githubPrInfoMain, sidebarPageIconBg, topbarButtonBg; not seen live)"
  },
  {
   "name": "--blok-blue-button-hover-fill",
@@ -7411,7 +7411,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Hover fill of the blue primary button. (Notion code: primaryButtonHovered, buttonHovered, hovered; not seen live)"
  },
  {
   "name": "--blok-blue-button-pressed-fill",
@@ -7424,7 +7424,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Press fill of the blue primary button. (Notion code: primaryButtonPressed, buttonPressed, pressed; not seen live)"
  },
  {
   "name": "--blok-white",
@@ -7437,7 +7437,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White in light, black in dark: the page-color extreme. Same value as --blok-palette-gray-0. (Notion code: icon, opacity, viewButton; seen live as ink)"
  },
  {
   "name": "--blok-white-button-fill",
@@ -7450,7 +7450,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a white (outline) button. Same value as --blok-home-scroll-button-fill-base. (Notion code: radioButton, background, roundButton; seen live as fill)"
  },
  {
   "name": "--blok-assistant-corner-button-fill",
@@ -7463,7 +7463,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of the AI assistant corner button. (Notion code: disc, faceImg, faceImgWrap; seen live as fill)"
  },
  {
   "name": "--blok-assistant-corner-button-fill-hover",
@@ -7476,7 +7476,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Hover fill of the AI assistant corner button. (Notion code: hoveredButton; not seen live)"
  },
  {
   "name": "--blok-assistant-corner-button-fill-pressed",
@@ -7489,7 +7489,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Press fill of the AI assistant corner button. (Notion code: pressedButton; not seen live)"
  },
  {
   "name": "--blok-light-gray-button-hover-fill",
@@ -7502,7 +7502,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Hover fill of a light gray button. (Notion code: buttonHovered, domainButtonHover, code; not seen live)"
  },
  {
   "name": "--blok-light-gray-button-pressed-fill",
@@ -7515,7 +7515,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Press fill of a light gray button. (Notion code: buttonPressed, domainButtonPressed; not seen live)"
  },
  {
   "name": "--blok-button-group-fill",
@@ -7528,7 +7528,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill behind a group of buttons. (Notion code: container; not seen live)"
  },
  {
   "name": "--blok-white-button-hover-fill",
@@ -7541,7 +7541,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Hover fill of a white button or card. (Notion code: hoveredCard, plainButtonHovered, outlineButtonHovered; not seen live)"
  },
  {
   "name": "--blok-white-button-pressed-fill",
@@ -7554,7 +7554,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Press fill of a white button or card. (Notion code: pressedCard, plainButtonPressed, outlineButtonPressed; not seen live)"
  },
  {
   "name": "--blok-timeline-fill",
@@ -7569,7 +7569,7 @@
   "mappedBlok": [
    "--blok-database-timeline-canvas-bg"
   ],
-  "use": null
+  "use": "Fill of the timeline view. (Notion code: dateRange, container, timelineBackground; seen live as fill)"
  },
  {
   "name": "--blok-peek-timeline-fill",
@@ -7582,7 +7582,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of the timeline view in a peek. (Notion code: dateRange, container, timelineBackground; seen live as fill)"
  },
  {
   "name": "--blok-timeline-darker-fill",
@@ -7597,7 +7597,7 @@
   "mappedBlok": [
    "--blok-database-timeline-weekend-bg"
   ],
-  "use": null
+  "use": "Weekend and darker bands in the timeline view. (Notion code: weekendIndicator; seen live as fill)"
  },
  {
   "name": "--blok-topbar-favorite",
@@ -7610,7 +7610,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Star icon of a favorite page in the top bar. (Notion code: icon, favoriteIcon; not seen live)"
  },
  {
   "name": "--blok-home-empty-state-preview-join-button-fill",
@@ -7623,7 +7623,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home empty state preview join button fill; app-only, no editor job. (Notion code: container; seen live as fill)"
  },
  {
   "name": "--blok-home-empty-state-preview-calendar-indicator",
@@ -7636,7 +7636,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home empty state preview calendar indicator; app-only, no editor job. (Notion code: calendarIndicator; seen live as fill)"
  },
  {
   "name": "--blok-home-scroll-button-fill-base",
@@ -7649,7 +7649,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home scroll button fill base; app-only, no editor job. (Notion code: container; not seen live)"
  },
  {
   "name": "--blok-home-scroll-button-fill-pressed",
@@ -7662,7 +7662,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home scroll button fill pressed; app-only, no editor job. (Notion code: pressed; not seen live)"
  },
  {
   "name": "--blok-home-tile-fill",
@@ -7675,7 +7675,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home tile fill; app-only, no editor job. (Notion code: card; seen live as fill)"
  },
  {
   "name": "--blok-home-cards-cover-photo-base",
@@ -7688,7 +7688,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home cards cover photo base; app-only, no editor job. (Notion code: emptyGalleryCover, cover, image; seen live as fill)"
  },
  {
   "name": "--blok-home-cards-fill-base",
@@ -7701,7 +7701,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home cards fill base; app-only, no editor job. (Notion code: linkBox, pill, card; seen live as fill)"
  },
  {
   "name": "--blok-home-cards-fill-hovered",
@@ -7714,7 +7714,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home cards fill hover; app-only, no editor job. (Notion code: hovered, cardHovered; not seen live)"
  },
  {
   "name": "--blok-home-cards-fill-pressed",
@@ -7727,7 +7727,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home cards fill pressed; app-only, no editor job. (Notion code: cardPressed, pressed, hovered; not seen live)"
  },
  {
   "name": "--blok-home-cards-template-card-fill-base",
@@ -7740,7 +7740,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home cards template card fill base; app-only, no editor job. (no Notion code key; seen live as fill)"
  },
  {
   "name": "--blok-home-cards-template-card-fill-hovered",
@@ -7753,7 +7753,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home cards template card fill hover; app-only, no editor job. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-home-cards-template-card-fill-pressed",
@@ -7766,7 +7766,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home cards template card fill pressed; app-only, no editor job. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-personal-home-fill-phone",
@@ -7779,7 +7779,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of the home page on a phone. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-sites-page-preview-windows-chrome-bar",
@@ -7792,7 +7792,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Window bar of a page preview. (Notion code: container; not seen live)"
  },
  {
   "name": "--blok-seo-preview-title",
@@ -7805,7 +7805,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Title in a search result preview. (Notion code: title; not seen live)"
  },
  {
   "name": "--blok-sites-builder-fill",
@@ -7818,7 +7818,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of the site builder canvas. (Notion code: container; not seen live)"
  },
  {
   "name": "--blok-sites-instruction-step",
@@ -7831,7 +7831,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Number of an instruction step. Same value as --blok-calendar-item-hover-fill. (Notion code: instructionNumber; not seen live)"
  },
  {
   "name": "--blok-select-light-gray-30",
@@ -7844,7 +7844,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 30 of Notion's older light gray scale for selects; a new part takes a role token instead. (Notion code: shimmerDiv, container; not seen live)"
  },
  {
   "name": "--blok-select-light-gray-50",
@@ -7857,7 +7857,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 50 of Notion's older light gray scale for selects; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-select-light-gray-100",
@@ -7870,7 +7870,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 100 of Notion's older light gray scale for selects; a new part takes a role token instead. (Notion code: linkButtonHover; not seen live)"
  },
  {
   "name": "--blok-select-light-gray-200",
@@ -7883,7 +7883,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 200 of Notion's older light gray scale for selects; a new part takes a role token instead. (Notion code: linkButtonPressed, inputOuter, text; not seen live)"
  },
  {
   "name": "--blok-select-light-gray-300",
@@ -7896,7 +7896,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 300 of Notion's older light gray scale for selects; a new part takes a role token instead. (Notion code: multiselectCheckbox; not seen live)"
  },
  {
   "name": "--blok-select-light-gray-400",
@@ -7909,7 +7909,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 400 of Notion's older light gray scale for selects; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-select-light-gray-500",
@@ -7922,7 +7922,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 500 of Notion's older light gray scale for selects; a new part takes a role token instead. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-select-light-gray-700",
@@ -7935,7 +7935,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Step 700 of Notion's older light gray scale for selects; a new part takes a role token instead. (Notion code: copy, arrowIcon, loadMoreLabel; not seen live)"
  },
  {
   "name": "--blok-equation-temporary-placeholder-fill",
@@ -7948,7 +7948,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of an equation while it is being typed. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-find-highlight-match-selected-fill",
@@ -7961,7 +7961,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Highlight of the current find match. (Notion code: styleOverride; not seen live)"
  },
  {
   "name": "--blok-find-highlight-match-unselected-fill",
@@ -7974,7 +7974,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Highlight of the other find matches. (Notion code: styleOverride; not seen live)"
  },
  {
   "name": "--blok-marketplace-star-default",
@@ -7987,7 +7987,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Empty rating star. (Notion code: star; not seen live)"
  },
  {
   "name": "--blok-marketplace-star-selected",
@@ -8000,7 +8000,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Filled rating star. Same value as --blok-marketplace-editorial-yellow-icon. (Notion code: highlighted; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-fill",
@@ -8013,7 +8013,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill fill, rest state (Notion's own pill, not a 10-color tag). (Notion code: mobilePill, pill; seen live as fill)"
  },
  {
   "name": "--blok-pill-blue-fill",
@@ -8026,7 +8026,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill fill, rest state (Notion's own pill, not a 10-color tag). (Notion code: mobilePill, pill; seen live as fill)"
  },
  {
   "name": "--blok-pill-red-fill",
@@ -8039,7 +8039,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill fill, rest state (Notion's own pill, not a 10-color tag). (Notion code: mobilePill, pill; seen live as fill)"
  },
  {
   "name": "--blok-pill-white-fill",
@@ -8052,7 +8052,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill fill, rest state (Notion's own pill, not a 10-color tag). (Notion code: mobilePill, pill; seen live as fill)"
  },
  {
   "name": "--blok-pill-yellow-line",
@@ -8065,7 +8065,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill line, rest state (Notion's own pill, not a 10-color tag). (Notion code: pill; seen live as line)"
  },
  {
   "name": "--blok-pill-blue-line",
@@ -8078,7 +8078,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill line, rest state (Notion's own pill, not a 10-color tag). (Notion code: pill; seen live as line)"
  },
  {
   "name": "--blok-pill-red-line",
@@ -8091,7 +8091,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill line, rest state (Notion's own pill, not a 10-color tag). (Notion code: pill; seen live as line)"
  },
  {
   "name": "--blok-pill-white-line",
@@ -8104,7 +8104,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill line, rest state (Notion's own pill, not a 10-color tag). (Notion code: pill; seen live as line)"
  },
  {
   "name": "--blok-pill-yellow-icon",
@@ -8117,7 +8117,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill icon, rest state (Notion's own pill, not a 10-color tag). (Notion code: icon, attributes, fill; seen live as fill)"
  },
  {
   "name": "--blok-pill-blue-icon",
@@ -8130,7 +8130,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill icon, rest state (Notion's own pill, not a 10-color tag). (Notion code: icon, attributes, iconMask; seen live as fill, icon)"
  },
  {
   "name": "--blok-pill-red-icon",
@@ -8143,7 +8143,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill icon, rest state (Notion's own pill, not a 10-color tag). (Notion code: icon, attributes, iconMask; seen live as fill)"
  },
  {
   "name": "--blok-pill-white-icon",
@@ -8156,7 +8156,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill icon, rest state (Notion's own pill, not a 10-color tag). (Notion code: icon, iconMask; seen live as fill)"
  },
  {
   "name": "--blok-pill-yellow-outline",
@@ -8169,7 +8169,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill focus outline, rest state (Notion's own pill, not a 10-color tag). (Notion code: title; not seen live)"
  },
  {
   "name": "--blok-pill-blue-outline",
@@ -8182,7 +8182,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill focus outline, rest state (Notion's own pill, not a 10-color tag). (Notion code: title; not seen live)"
  },
  {
   "name": "--blok-pill-red-outline",
@@ -8195,7 +8195,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill focus outline, rest state (Notion's own pill, not a 10-color tag). (Notion code: title; not seen live)"
  },
  {
   "name": "--blok-pill-white-outline",
@@ -8208,7 +8208,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill focus outline, rest state (Notion's own pill, not a 10-color tag). (Notion code: title; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-fill-hover",
@@ -8221,7 +8221,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill fill, hover state (Notion's own pill, not a 10-color tag). (Notion code: hoveredPill; not seen live)"
  },
  {
   "name": "--blok-pill-blue-fill-hover",
@@ -8234,7 +8234,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill fill, hover state (Notion's own pill, not a 10-color tag). (Notion code: hoveredPill; not seen live)"
  },
  {
   "name": "--blok-pill-red-fill-hover",
@@ -8247,7 +8247,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill fill, hover state (Notion's own pill, not a 10-color tag). (Notion code: hoveredPill; not seen live)"
  },
  {
   "name": "--blok-pill-white-fill-hover",
@@ -8260,7 +8260,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill fill, hover state (Notion's own pill, not a 10-color tag). (Notion code: hoveredPill; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-line-hover",
@@ -8273,7 +8273,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill line, hover state (Notion's own pill, not a 10-color tag). (Notion code: hoveredPill; not seen live)"
  },
  {
   "name": "--blok-pill-blue-line-hover",
@@ -8286,7 +8286,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill line, hover state (Notion's own pill, not a 10-color tag). (Notion code: hoveredPill; not seen live)"
  },
  {
   "name": "--blok-pill-red-line-hover",
@@ -8299,7 +8299,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill line, hover state (Notion's own pill, not a 10-color tag). (Notion code: hoveredPill; not seen live)"
  },
  {
   "name": "--blok-pill-white-line-hover",
@@ -8312,7 +8312,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill line, hover state (Notion's own pill, not a 10-color tag). (Notion code: hoveredPill, connectorInfo; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-text-hover",
@@ -8325,7 +8325,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill text, hover state (Notion's own pill, not a 10-color tag). (Notion code: subtitle; not seen live)"
  },
  {
   "name": "--blok-pill-blue-text-hover",
@@ -8338,7 +8338,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill text, hover state (Notion's own pill, not a 10-color tag). (Notion code: subtitle; not seen live)"
  },
  {
   "name": "--blok-pill-red-text-hover",
@@ -8351,7 +8351,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill text, hover state (Notion's own pill, not a 10-color tag). (Notion code: subtitle; not seen live)"
  },
  {
   "name": "--blok-pill-white-text-hover",
@@ -8364,7 +8364,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill text, hover state (Notion's own pill, not a 10-color tag). (Notion code: subtitle; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-fill-pressed",
@@ -8377,7 +8377,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill fill, pressed state (Notion's own pill, not a 10-color tag). (Notion code: pressedPill, mobilePillPressed; not seen live)"
  },
  {
   "name": "--blok-pill-blue-fill-pressed",
@@ -8390,7 +8390,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill fill, pressed state (Notion's own pill, not a 10-color tag). (Notion code: pressedPill, mobilePillPressed; not seen live)"
  },
  {
   "name": "--blok-pill-red-fill-pressed",
@@ -8403,7 +8403,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill fill, pressed state (Notion's own pill, not a 10-color tag). (Notion code: pressedPill, mobilePillPressed; not seen live)"
  },
  {
   "name": "--blok-pill-white-fill-pressed",
@@ -8416,7 +8416,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill fill, pressed state (Notion's own pill, not a 10-color tag). (Notion code: pressedPill, mobilePillPressed; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-line-pressed",
@@ -8429,7 +8429,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill line, pressed state (Notion's own pill, not a 10-color tag). (Notion code: pressedPill; not seen live)"
  },
  {
   "name": "--blok-pill-blue-line-pressed",
@@ -8442,7 +8442,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill line, pressed state (Notion's own pill, not a 10-color tag). (Notion code: pressedPill; not seen live)"
  },
  {
   "name": "--blok-pill-red-line-pressed",
@@ -8455,7 +8455,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill line, pressed state (Notion's own pill, not a 10-color tag). (Notion code: pressedPill; not seen live)"
  },
  {
   "name": "--blok-pill-white-line-pressed",
@@ -8468,7 +8468,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill line, pressed state (Notion's own pill, not a 10-color tag). (Notion code: pressedPill; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-fill-selected",
@@ -8481,7 +8481,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill fill, selected state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-blue-fill-selected",
@@ -8494,7 +8494,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill fill, selected state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-red-fill-selected",
@@ -8507,7 +8507,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill fill, selected state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-white-fill-selected",
@@ -8520,7 +8520,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill fill, selected state (Notion's own pill, not a 10-color tag). (Notion code: categoryButtonActive; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-line-selected",
@@ -8533,7 +8533,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill line, selected state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-blue-line-selected",
@@ -8546,7 +8546,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill line, selected state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-red-line-selected",
@@ -8559,7 +8559,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill line, selected state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-white-line-selected",
@@ -8572,7 +8572,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill line, selected state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-fill-selected-hover",
@@ -8585,7 +8585,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill fill, selected + hover state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-blue-fill-selected-hover",
@@ -8598,7 +8598,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill fill, selected + hover state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-red-fill-selected-hover",
@@ -8611,7 +8611,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill fill, selected + hover state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-white-fill-selected-hover",
@@ -8624,7 +8624,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill fill, selected + hover state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-line-selected-hover",
@@ -8637,7 +8637,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill line, selected + hover state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-blue-line-selected-hover",
@@ -8650,7 +8650,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill line, selected + hover state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-red-line-selected-hover",
@@ -8663,7 +8663,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill line, selected + hover state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-white-line-selected-hover",
@@ -8676,7 +8676,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill line, selected + hover state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-fill-selected-pressed",
@@ -8689,7 +8689,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill fill, selected + pressed state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-blue-fill-selected-pressed",
@@ -8702,7 +8702,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill fill, selected + pressed state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-red-fill-selected-pressed",
@@ -8715,7 +8715,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill fill, selected + pressed state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-white-fill-selected-pressed",
@@ -8728,7 +8728,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill fill, selected + pressed state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-yellow-line-selected-pressed",
@@ -8741,7 +8741,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Yellow pill line, selected + pressed state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-blue-line-selected-pressed",
@@ -8754,7 +8754,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Blue pill line, selected + pressed state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-red-line-selected-pressed",
@@ -8767,7 +8767,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Red pill line, selected + pressed state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-pill-white-line-selected-pressed",
@@ -8780,7 +8780,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "White pill line, selected + pressed state (Notion's own pill, not a 10-color tag). (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-red-text-hover",
@@ -8793,7 +8793,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text on hover, red look; app-only. (Notion code: link, linkIcon; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-yellow-text-hover",
@@ -8806,7 +8806,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text on hover, yellow look; app-only. (Notion code: link, linkIcon; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-blue-text-hover",
@@ -8819,7 +8819,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text on hover, blue look; app-only. (Notion code: link, linkIcon; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-white-text-hover",
@@ -8832,7 +8832,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text on hover, white look; app-only. (Notion code: link, linkIcon; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-red-text-pressed",
@@ -8845,7 +8845,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text on press, red look; app-only. (Notion code: linkIcon; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-yellow-text-pressed",
@@ -8858,7 +8858,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text on press, yellow look; app-only. (Notion code: linkIcon; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-blue-text-pressed",
@@ -8871,7 +8871,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text on press, blue look; app-only. (Notion code: linkIcon; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-white-text-pressed",
@@ -8884,7 +8884,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text on press, white look; app-only. (Notion code: linkIcon; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-red-text-dropdown-view-all",
@@ -8897,7 +8897,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text in the view-all menu, red look; app-only. (Notion code: viewAllText; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-yellow-text-dropdown-view-all",
@@ -8910,7 +8910,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text in the view-all menu, yellow look; app-only. (Notion code: viewAllText; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-blue-text-dropdown-view-all",
@@ -8923,7 +8923,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text in the view-all menu, blue look; app-only. (Notion code: viewAllText; not seen live)"
  },
  {
   "name": "--blok-marketplace-topic-white-text-dropdown-view-all",
@@ -8936,7 +8936,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace topic link text in the view-all menu, white look; app-only. (Notion code: viewAllText; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-illustration-red",
@@ -8949,7 +8949,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial illustration drawing, red look; app-only. (Notion code: icon; seen live as fill)"
  },
  {
   "name": "--blok-marketplace-editorial-illustration-yellow",
@@ -8962,7 +8962,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial illustration drawing, yellow look; app-only. (Notion code: icon; seen live as fill)"
  },
  {
   "name": "--blok-marketplace-editorial-illustration-blue",
@@ -8975,7 +8975,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial illustration drawing, blue look; app-only. (Notion code: icon; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-illustration-white",
@@ -8988,7 +8988,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial illustration drawing, white look; app-only. (Notion code: icon; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-red-icon",
@@ -9001,7 +9001,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card icon, red look; app-only. (Notion code: categoryIcon, iconMask; seen live as fill, icon)"
  },
  {
   "name": "--blok-marketplace-editorial-yellow-icon",
@@ -9014,7 +9014,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card icon, yellow look; app-only. (Notion code: categoryIcon, iconMask; seen live as fill)"
  },
  {
   "name": "--blok-marketplace-editorial-blue-icon",
@@ -9027,7 +9027,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card icon, blue look; app-only. (Notion code: categoryIcon, iconMask; seen live as fill, icon)"
  },
  {
   "name": "--blok-marketplace-editorial-white-icon",
@@ -9040,7 +9040,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card icon, white look; app-only. (Notion code: categoryIcon, iconMask; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-red-line",
@@ -9053,7 +9053,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line, red look; app-only. (no Notion code key; seen live as line)"
  },
  {
   "name": "--blok-marketplace-editorial-yellow-line",
@@ -9066,7 +9066,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line, yellow look; app-only. (no Notion code key; seen live as line)"
  },
  {
   "name": "--blok-marketplace-editorial-blue-line",
@@ -9079,7 +9079,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line, blue look; app-only. (no Notion code key; seen live as line)"
  },
  {
   "name": "--blok-marketplace-editorial-white-line",
@@ -9092,7 +9092,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line, white look; app-only. (no Notion code key; seen live as line)"
  },
  {
   "name": "--blok-marketplace-editorial-red-line-hover",
@@ -9105,7 +9105,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line on hover, red look; app-only. (Notion code: hovered; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-yellow-line-hover",
@@ -9118,7 +9118,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line on hover, yellow look; app-only. (Notion code: hovered; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-blue-line-hover",
@@ -9131,7 +9131,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line on hover, blue look; app-only. (Notion code: hovered; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-white-line-hover",
@@ -9144,7 +9144,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line on hover, white look; app-only. (Notion code: hovered; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-red-line-pressed",
@@ -9157,7 +9157,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line on press, red look; app-only. (Notion code: pressed; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-yellow-line-pressed",
@@ -9170,7 +9170,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line on press, yellow look; app-only. (Notion code: pressed; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-blue-line-pressed",
@@ -9183,7 +9183,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line on press, blue look; app-only. (Notion code: pressed; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-white-line-pressed",
@@ -9196,7 +9196,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card line on press, white look; app-only. (Notion code: pressed; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-red-fill",
@@ -9209,7 +9209,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill, red look; app-only. (no Notion code key; seen live as fill)"
  },
  {
   "name": "--blok-marketplace-editorial-yellow-fill",
@@ -9222,7 +9222,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill, yellow look; app-only. (no Notion code key; seen live as fill)"
  },
  {
   "name": "--blok-marketplace-editorial-blue-fill",
@@ -9235,7 +9235,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill, blue look; app-only. (no Notion code key; seen live as fill)"
  },
  {
   "name": "--blok-marketplace-editorial-white-fill",
@@ -9248,7 +9248,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill, white look; app-only. (no Notion code key; seen live as fill)"
  },
  {
   "name": "--blok-marketplace-editorial-red-fill-hover",
@@ -9261,7 +9261,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill on hover, red look; app-only. (Notion code: hovered; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-yellow-fill-hover",
@@ -9274,7 +9274,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill on hover, yellow look; app-only. (Notion code: hovered; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-blue-fill-hover",
@@ -9287,7 +9287,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill on hover, blue look; app-only. (Notion code: hovered; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-white-fill-hover",
@@ -9300,7 +9300,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill on hover, white look; app-only. (Notion code: hovered; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-red-fill-pressed",
@@ -9313,7 +9313,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill on press, red look; app-only. (Notion code: pressed; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-yellow-fill-pressed",
@@ -9326,7 +9326,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill on press, yellow look; app-only. (Notion code: pressed; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-blue-fill-pressed",
@@ -9339,7 +9339,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill on press, blue look; app-only. (Notion code: pressed; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-white-fill-pressed",
@@ -9352,7 +9352,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card fill on press, white look; app-only. (Notion code: pressed; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-red-illustration",
@@ -9365,7 +9365,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card drawing, red look; app-only. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-yellow-illustration",
@@ -9378,7 +9378,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card drawing, yellow look; app-only. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-blue-illustration",
@@ -9391,7 +9391,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card drawing, blue look; app-only. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-marketplace-editorial-white-illustration",
@@ -9404,7 +9404,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Marketplace editorial card drawing, white look; app-only. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-creator-profile-in-review-text",
@@ -9417,7 +9417,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Text of an \"in review\" badge. (Notion code: inReviewIcon; not seen live)"
  },
  {
   "name": "--blok-creator-profile-in-review-hover-text",
@@ -9430,7 +9430,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Text of a hovered \"in review\" badge. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-creator-profile-in-review-fill",
@@ -9443,7 +9443,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of an \"in review\" badge. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-shadow-color",
@@ -9456,7 +9456,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Base color for a hand-built shadow. (Notion code: container, mockAgentChatInputWrap, previewShadow; not seen live)"
  },
  {
   "name": "--blok-bottom-action-bar-shadow",
@@ -9469,7 +9469,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow of a bottom action bar. (Notion code: actionButton; not seen live)"
  },
  {
   "name": "--blok-button-box-shadow",
@@ -9482,7 +9482,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow of a raised button. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-avatar-box-shadow",
@@ -9495,7 +9495,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Ring around an avatar. (Notion code: avatar, icon, avatarWrap; seen live as shadow)"
  },
  {
   "name": "--blok-button-blue-focus-ring",
@@ -9508,7 +9508,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Keyboard focus ring on a button. In Blok, every keyboard focus ring reads --blok-focus-ring (user decision)."
  },
  {
   "name": "--blok-input-red-focus-ring",
@@ -9521,7 +9521,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Focus ring on a field with an error. (Notion code: invalidInput, errorOutline, inputError; not seen live)"
  },
  {
   "name": "--blok-input-blue-focus-ring",
@@ -9534,7 +9534,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Keyboard focus ring on a field. In Blok, every keyboard focus ring reads --blok-focus-ring (user decision)."
  },
  {
   "name": "--blok-topbar-android-shadow",
@@ -9547,7 +9547,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow under the Android top bar. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-topbar-android-shadow-collapsed",
@@ -9560,7 +9560,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow under the collapsed Android top bar. (Notion code: topbar; not seen live)"
  },
  {
   "name": "--blok-home-scroll-button-shadow",
@@ -9573,7 +9573,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home scroll button shadow; app-only, no editor job. (Notion code: container; not seen live)"
  },
  {
   "name": "--blok-home-shadow-card-base",
@@ -9586,7 +9586,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home shadow card base; app-only, no editor job. (Notion code: card; not seen live)"
  },
  {
   "name": "--blok-home-shadow-card-hovered",
@@ -9599,7 +9599,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home shadow card hover; app-only, no editor job. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-home-shadow-template-card-base",
@@ -9612,7 +9612,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home shadow template card base; app-only, no editor job. (Notion code: container; not seen live)"
  },
  {
   "name": "--blok-home-shadow-template-card-hovered",
@@ -9625,7 +9625,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app home shadow template card hover; app-only, no editor job. (Notion code: containerHovered, containerPressed; not seen live)"
  },
  {
   "name": "--blok-focused-shadow",
@@ -9638,7 +9638,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow of a focused card or container. (Notion code: focusedShadow, container; not seen live)"
  },
  {
   "name": "--blok-shadow-sm-thicker-outline",
@@ -9651,7 +9651,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Small shadow with a thicker outline ring. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-shadow-md-primary-outline",
@@ -9664,7 +9664,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Medium shadow with a primary outline ring. (Notion code: wrapper; seen live as shadow)"
  },
  {
   "name": "--blok-shadow-md-thicker-outline",
@@ -9677,7 +9677,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Medium shadow with a thicker outline ring. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-shadow-outline-md",
@@ -9690,7 +9690,7 @@
   "hcLight": "0px 8px 12px 0px #19191907, 0px 2px 6px 0px #19191907, 0px 0px 0px 1px #2c2c2b",
   "hcDark": "0px 4px 12px -2px #00000080, 0px 0px 0px 1px #f9f8f7",
   "mappedBlok": [],
-  "use": null
+  "use": "Tooltips, page cards (outline ring + medium shadow)."
  },
  {
   "name": "--blok-shadow-outline-sm",
@@ -9705,7 +9705,7 @@
   "mappedBlok": [
    "--blok-database-calendar-event-shadow"
   ],
-  "use": null
+  "use": "Small cards, grouped buttons, text inputs."
  },
  {
   "name": "--blok-shadow-outline-lg",
@@ -9723,7 +9723,7 @@
    "--blok-inline-toolbar-shadow",
    "--blok-popover-box-shadow"
   ],
-  "use": null
+  "use": "Popups and menus (outline ring + large shadow)."
  },
  {
   "name": "--blok-shadow-outline-diffuse",
@@ -9736,7 +9736,7 @@
   "hcLight": "0px 12px 32px 0px #19191907, 0px 0px 0px 1px #2c2c2b",
   "hcDark": "0px 12px 32px 0px #000000b2, 0px 0px 0px 1px #f9f8f7",
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow with a 1px outline ring for a soft, wide glow under preview cards. (Notion code: inner, card, tile; not seen live)"
  },
  {
   "name": "--blok-shadow-outline-scrim",
@@ -9751,7 +9751,7 @@
   "mappedBlok": [
    "--blok-database-confirm-shadow"
   ],
-  "use": null
+  "use": "Modal dialogs (ring + full-screen dim)."
  },
  {
   "name": "--blok-shadow-base-lg",
@@ -9764,7 +9764,7 @@
   "hcLight": "0px 20px 24px 0px #1919190d, 0px 5px 8px 0px #19191907",
   "hcDark": "0px 14px 28px -6px #0009, 0px 2px 4px -1px #0006",
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow without an outline ring for popups and menus. (Notion code: popup, followUpCardButtonHovered, questCardButtonM3Hovered; seen live as shadow)"
  },
  {
   "name": "--blok-shadow-base-md",
@@ -9777,7 +9777,7 @@
   "hcLight": "0px 8px 12px 0px #19191907, 0px 2px 6px 0px #19191907",
   "hcDark": "0px 4px 12px -2px #00000080",
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow without an outline ring for tooltips and page cards. (Notion code: card, macAgentTile, hovered; not seen live)"
  },
  {
   "name": "--blok-shadow-base-sm",
@@ -9790,7 +9790,7 @@
   "hcLight": "0px 4px 12px 0px #19191907, 0px 1px 2px 0px #19191905",
   "hcDark": "0px 2px 4px 0px #00000080",
   "mappedBlok": [],
-  "use": null
+  "use": "Selected or raised item without a ring."
  },
  {
   "name": "--blok-shadow-base-scrim",
@@ -9803,7 +9803,7 @@
   "hcLight": "0px 24px 48px 0px #1919193d, 0px 4px 12px 0px #19191924",
   "hcDark": "0px 24px 48px 0px #000000d9, 0px 4px 12px 0px #000000b2",
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow without an outline ring for modal dialogs. (Notion code: card; not seen live)"
  },
  {
   "name": "--blok-shadow-base-diffuse",
@@ -9816,7 +9816,7 @@
   "hcLight": "0px 12px 32px 0px #19191907",
   "hcDark": "0px 12px 32px 0px #000000b2",
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow without an outline ring for a soft, wide glow under preview cards. (Notion code: highlightContent, previewCard, questCardButtonM3Pressed; not seen live)"
  },
  {
   "name": "--blok-ai-chat-button-unselected",
@@ -9829,7 +9829,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app ai chat button unselected; app-only, no editor job. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-ai-chat-button-unselected-hover",
@@ -9842,7 +9842,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app ai chat button unselected hover; app-only, no editor job. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-ai-chat-button-selected",
@@ -9855,7 +9855,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app ai chat button selected; app-only, no editor job. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-ai-chat-button-selected-hover",
@@ -9868,7 +9868,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app ai chat button selected hover; app-only, no editor job. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-ai-chat-button-pressed",
@@ -9881,7 +9881,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Notion app ai chat button pressed; app-only, no editor job. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-state-hover",
@@ -9894,7 +9894,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Generic hover layer for pills and filled controls. (Notion code: actionPillHovered, filledHovered, linkIconHover; not seen live)"
  },
  {
   "name": "--blok-state-pressed",
@@ -9907,7 +9907,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Generic press layer for pills and filled controls. (Notion code: actionPillPressed, filledPressed, linkIconPressed; not seen live)"
  },
  {
   "name": "--blok-glass-page",
@@ -9920,7 +9920,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Frosted glass over the page. Same value as --blok-palette-page-glass-0. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-glass-wash",
@@ -9933,7 +9933,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Frosted glass wash behind a modal or field. Same value as --blok-palette-wash-glass-0. (Notion code: modal, input; not seen live)"
  },
  {
   "name": "--blok-popup-overlay-fill",
@@ -9946,7 +9946,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a popup overlay. Same value as --blok-embed-block-resizer-inner-bg. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-frozen-column-divider-shadow-fill-filtered",
@@ -9959,7 +9959,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow after frozen table columns while a filter is on. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-frozen-column-divider-shadow-fill",
@@ -9972,7 +9972,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Shadow after frozen table columns. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-switcher-button-teack-bg",
@@ -9985,7 +9985,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Track of a switcher button. (no Notion code key; seen live as fill)"
  },
  {
   "name": "--blok-switcher-toggle-desktop-track-bg",
@@ -9998,7 +9998,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Track of a desktop toggle switch. (no Notion code key; not seen live)"
  },
  {
   "name": "--blok-switcher-toggle-desktop-track-bg-variant",
@@ -10011,7 +10011,7 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Track of a desktop toggle switch, second style. (no Notion code key; seen live as fill)"
  },
  {
   "name": "--blok-embed-block-resizer-inner-bg",
@@ -10026,7 +10026,7 @@
   "mappedBlok": [
    "--blok-handle-bg-default"
   ],
-  "use": null
+  "use": "Inner grip of an embed resize handle. (Notion code: handleInner; not seen live)"
  },
  {
   "name": "--blok-calendar-event-hover-fill",
@@ -10039,6 +10039,6 @@
   "hcLight": null,
   "hcDark": null,
   "mappedBlok": [],
-  "use": null
+  "use": "Fill of a hovered calendar event. (Notion code: hovered; not seen live)"
  }
 ]

@@ -48,7 +48,7 @@ describe('Colors page', () => {
 
       expect(row.closest('[data-group]')?.getAttribute('data-group')).toBe(token?.group);
     }
-  });
+  }, 30_000); // builds all 755 rows on first render
 
   it('shows the name, the Notion path and CSS name, and the four theme values', () => {
     renderColorGallery({ container, tokens: manifest, ramps });

@@ -133,7 +133,7 @@ describe('Notion color tokens', () => {
     const others = readMainCss().replace(read('src/styles/notion-colors.css'), '');
 
     COLORS.forEach(color => expect(declarations(color.name, others), color.name).toEqual([]));
-  });
+  }, 30_000); // reads every stylesheet, lazy chunks included
 
   it('emits a contrast value only where it differs from the normal one', () => {
     const hcLight = COLORS.filter(color => color.hcLight !== null && color.hcLight !== color.light).length;

@@ -174,7 +174,9 @@ describe('Color token use law: every color token says when to use it', () => {
     const uses = readUses();
     const colors = ['gray', 'brown', 'orange', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink', 'red'];
     const missing = colors
-      .map((color) => [`--blok-${color}-text`, uses[`--blok-${color}-text`]] as const)
+      // Shipped --blok-gray-text keeps its own job, so gray's main text is --blok-gray-text-main.
+      .map((color) => (color === 'gray' ? '--blok-gray-text-main' : `--blok-${color}-text`))
+      .map((name) => [name, uses[name]] as const)
       .filter(([, text]) => typeof text !== 'string' || !text.includes('Tag text'))
       .map(([name]) => name);
 

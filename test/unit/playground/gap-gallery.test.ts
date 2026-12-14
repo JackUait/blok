@@ -173,6 +173,22 @@ describe('Spacing page', () => {
     expect(containers?.text).toContain('page link first child');
   });
 
+  it('shows live databases in list, table, calendar and gallery views, with rows', () => {
+    const blocks = SPECIMENS.flatMap((specimen) => specimen.blocks);
+    const views = blocks.filter((block) => block.type === 'database').map((block) => {
+      const data = block.data as { views: Array<{ type: string }> };
+      const rows = blocks.filter((row) => row.type === 'database-row' && (block.content ?? []).includes(row.id ?? ''));
+
+      return `${data.views[0].type}:${rows.length > 0}`;
+    });
+
+    expect(views).toEqual(expect.arrayContaining(['list:true', 'table:true', 'calendar:true', 'gallery:true']));
+  });
+
+  it('says the gallery card preview is 16:9', () => {
+    expect(SPECIMENS.some((specimen) => specimen.text.includes('16:9'))).toBe(true);
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

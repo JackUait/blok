@@ -208,6 +208,28 @@ const p = (id: string, text: string, parent?: string): OutputBlockData => ({ id,
 const h = (id: string, level: number, text: string): OutputBlockData => ({ id, type: 'header', data: { text, level } });
 const li = (id: string, style: string, text: string): OutputBlockData => ({ id, type: 'list', data: { text, style, checked: false } });
 
+const TODAY = new Date().toISOString().slice(0, 10);
+
+/** A database with one view and two rows, as Notion builds one from "/<view> view". */
+const db = (id: string, view: string, title: string): OutputBlockData[] => [
+  {
+    id,
+    type: 'database',
+    data: {
+      title,
+      schema: [
+        { id: 'name', name: 'Name', type: 'title', position: 'a0' },
+        { id: 'due', name: 'Due', type: 'date', position: 'a1' },
+      ],
+      views: [{ id: `${id}-v`, name: view, type: view, position: 'a0', dateProperty: 'due', sorts: [], filters: [], visibleProperties: ['name'] }],
+      activeViewId: `${id}-v`,
+    },
+    content: [`${id}-r1`, `${id}-r2`],
+  },
+  { id: `${id}-r1`, type: 'database-row', data: { position: 'a0', properties: { name: 'Draft the brief', due: TODAY } } },
+  { id: `${id}-r2`, type: 'database-row', data: { position: 'a1', properties: { name: 'Book the room', due: TODAY } } },
+];
+
 export const SPECIMENS: Specimen[] = [
   {
     title: 'Spaces add up',
@@ -292,6 +314,23 @@ export const SPECIMENS: Specimen[] = [
       p('d4a2', 'Two weeks of review.', 'd4a'),
       { id: 'd4b1', type: 'header', data: { text: 'After', level: 3 }, parent: 'd4b' },
       p('d4b2', 'Two days.', 'd4b'),
+    ],
+  },
+  {
+    title: 'Databases',
+    // Editable: a read-only database hides its New page row, which the list rule runs from.
+    editable: true,
+    text: 'A database keeps 5.9 above its title. Below it, numbers run text to text. A list puts its first row 18.11 under the title and its New page row 21.5 over the next line. A table\'s rows are 38 apart. A calendar keeps no room under its last week: 11 to the next line. A gallery card\'s preview is 16:9 of its width, and its name starts 11 in.',
+    blocks: [
+      p('db0', 'The team keeps its work in four views.'),
+      ...db('dbl', 'list', 'Tasks as a list'),
+      p('db1', 'The same tasks as a table:'),
+      ...db('dbt', 'table', 'Tasks as a table'),
+      p('db2', 'As a gallery:'),
+      ...db('dbg', 'gallery', 'Tasks as a gallery'),
+      p('db3', 'And on a calendar:'),
+      ...db('dbc', 'calendar', 'Tasks on a calendar'),
+      p('db4', 'Each view keeps its own room below.'),
     ],
   },
   {

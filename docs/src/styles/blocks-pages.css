@@ -458,7 +458,7 @@
 .ar-measure-points b { text-align: right; font-variant-numeric: tabular-nums; }
 .ar-level-who { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; }
 .bento .ar-level-who a { padding: 2px 9px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; color: var(--ink); text-decoration: none; }
-.bento .ar-level-who a:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.bento .ar-level-who a:hover { background: color-mix(in srgb, var(--paper) 90%, #000); }
 @media (max-width: 900px) {
   .ar-measures { grid-template-columns: minmax(0, 1fr); }
   .ar-measure, .ar-measure[data-wide] { grid-column: auto; }

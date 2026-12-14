@@ -112,6 +112,9 @@ func buildServer(options, checked Options, runtime invoker) (*Server, error) {
 	if options.RichTextFields != nil {
 		s.flags["richTextFields"] = options.RichTextFields
 	}
+	if len(options.MediaOrigins) > 0 {
+		s.flags["mediaOrigins"] = options.MediaOrigins
+	}
 	if options.Schema != "" {
 		s.flags["schema"] = options.Schema
 	}

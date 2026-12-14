@@ -43,6 +43,9 @@ log.Fatal(http.ListenAndServe("127.0.0.1:3001", handler))
 - `Uploads` turns on `<tool>.uploadFile` through your own `Uploader`.
   - When your uploader returns an error, the agent sees `TOOL_ACTION_FAILED` with "The upload failed." Your error's text never reaches the agent, because it may name hosts, paths or credentials. The server logs the full error to stderr.
   - To tell the agent something, return a `*blokmcp.UploadError` (wrapped is fine). The agent sees its `AgentMessage`: `&blokmcp.UploadError{Err: err, AgentMessage: "The storage is full."}`.
+- `MediaOrigins` (flag `--media-origins`, env `BLOK_MCP_MEDIA_ORIGINS`) limits where agent-written media may load from. Give origins (`https://cdn.example.com`) or schemes (`https:`).
+  - A block or inline HTML that would load a URL from elsewhere fails with `DATA_REJECTED`, reason `media-url`. Copying a file by URL from elsewhere is refused before your uploader is asked.
+  - `data:`, `blob:` and relative URLs are not checked. Empty or unset: every URL loads.
 - Set `Rooms` to `AgentExecutor()` of a `blokserver.Server` with collaboration on. Live handles then open on that process's own rooms.
 
 ## On your own MCP server

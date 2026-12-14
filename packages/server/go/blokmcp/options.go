@@ -28,6 +28,9 @@ type Options struct {
 	Principal *string `json:"principal,omitempty"`
 	// Comments false turns the agent's comment commands off.
 	Comments *bool `json:"comments,omitempty"`
+	// MediaOrigins limits where agent-written media may load from: origins
+	// (https://cdn.example.com) or schemes (https:). Empty: anywhere.
+	MediaOrigins []string `json:"mediaOrigins,omitempty"`
 	// Manifest and Overrides are validated custom-tools and overrides files.
 	Manifest  json.RawMessage `json:"manifest,omitempty"`
 	Overrides json.RawMessage `json:"overrides,omitempty"`

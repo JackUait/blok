@@ -249,6 +249,16 @@ describe('the published articles', () => {
   });
 
   // A lazy image with no size takes no room until it loads, so a jump to an entry lands short.
+  it('shows the screenshots without captions, and keeps their disclosures in the entries', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    if (!article) throw new Error('article missing');
+    const { container } = wrap(<ArticleView article={article} />);
+
+    expect(container.querySelectorAll('.ar-shot figcaption')).toHaveLength(0);
+    expect(screen.getByRole('article', { name: '4. Tiptap' })).toHaveTextContent('mark as paid');
+    expect(screen.getByRole('article', { name: '9. Univer' })).toHaveTextContent('commercial features');
+  });
+
   it('reserves each screenshot\'s room before it loads, at the files\' real size', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');

@@ -55,7 +55,7 @@ Each bar is one editor's total out of 20, split into the project's measures and 
 
 A headless block editor in the style of Notion that saves typed JSON blocks.
 
-![Blok demo](/articles/open-source-block-editors-compared/blok.webp "The official demo at [blokeditor.com/demo](https://blokeditor.com/demo/), with a short sample added, captured on Dec 14, 2026.")
+![Blok demo](/articles/open-source-block-editors-compared/blok.webp)
 
 - **License:** Apache-2.0
 - **GitHub stars:** 68 as of 2026-12-14
@@ -74,7 +74,7 @@ Blok is the editor this site documents, so read this entry with that in mind. It
 
 A block-style editor that saves clean JSON instead of HTML.
 
-![Editor.js demo](/articles/open-source-block-editors-compared/editorjs.webp "The official demo at [editorjs.io](https://editorjs.io/), with a short sample added, captured on Dec 14, 2026.")
+![Editor.js demo](/articles/open-source-block-editors-compared/editorjs.webp)
 
 - **License:** Apache-2.0
 - **GitHub stars:** ≈32.0k as of 2026-12-14
@@ -93,7 +93,7 @@ Editor.js outputs JSON, and its README says that JSON can feed web, mobile and o
 
 A block-based React editor in the style of Notion, built on ProseMirror and Tiptap.
 
-![BlockNote demo](/articles/open-source-block-editors-compared/blocknote.webp "The official demo at [blocknotejs.org/demo](https://www.blocknotejs.org/demo), with a short sample added, captured on Dec 14, 2026.")
+![BlockNote demo](/articles/open-source-block-editors-compared/blocknote.webp)
 
 - **License:** MPL-2.0, except the `@blocknote/xl-*` packages (GPL-3.0 or commercial)
 - **GitHub stars:** ≈10.4k as of 2026-12-14
@@ -112,7 +112,7 @@ A BlockNote document is a JSON array of blocks, each with an id, type, props, co
 
 A headless, framework-agnostic editor built on ProseMirror and extended through extensions.
 
-![Tiptap demo](/articles/open-source-block-editors-compared/tiptap.webp "The Notion-like template on [tiptap.dev](https://tiptap.dev/), captured on Dec 14, 2026. Tiptap's docs mark this template as paid.")
+![Tiptap demo](/articles/open-source-block-editors-compared/tiptap.webp)
 
 - **License:** MIT
 - **GitHub stars:** ≈39.3k as of 2026-12-14
@@ -123,7 +123,7 @@ A headless, framework-agnostic editor built on ProseMirror and extended through 
 - **What you get:** Nested blocks: yes. Ready-made UI: none, you build the controls. Paid parts: yes. Blocks in the package: 3 to 7. Free live collaboration: yes.
 - **Score:** 14 of 20 (block 2, maintenance 2, adoption 3, license 2, reach 2, nesting 1, ui 0, free 0, blocks 1, collab 1)
 
-Tiptap ships no UI, so you design every control yourself. The README counts over 100 extensions, and `getJSON()` and `getHTML()` give you either format. The document is a ProseMirror node tree, not a list of blocks. The README lists Pro Extensions for commenting, versioning, document conversion and AI.
+Tiptap ships no UI, so you design every control yourself. The README counts over 100 extensions, and `getJSON()` and `getHTML()` give you either format. The document is a ProseMirror node tree, not a list of blocks. The README lists Pro Extensions for commenting, versioning, document conversion and AI. The screenshot shows the Notion-like template on tiptap.dev, which Tiptap's docs mark as paid.
 
 **Pick it if** you want a widely used headless core with first-party React and Vue packages.
 
@@ -131,7 +131,7 @@ Tiptap ships no UI, so you design every control yourself. The README counts over
 
 A plugin-driven WYSIWYG Markdown editor inspired by Typora, built on ProseMirror and remark.
 
-![Milkdown demo](/articles/open-source-block-editors-compared/milkdown.webp "The official demo at [milkdown.dev/playground](https://milkdown.dev/playground?expand=true), captured on Dec 14, 2026.")
+![Milkdown demo](/articles/open-source-block-editors-compared/milkdown.webp)
 
 - **License:** MIT
 - **GitHub stars:** ≈12.1k as of 2026-12-14
@@ -150,7 +150,7 @@ Milkdown reads and writes Markdown, so stored content stays readable as plain te
 
 A block-based React editor in the style of Notion, with AI generation and collaboration built in.
 
-![Mina Rich Editor demo](/articles/open-source-block-editors-compared/mina.webp "The official demo at [editor.mina-massoud.com/demo](https://editor.mina-massoud.com/demo), with a short sample added, captured on Dec 14, 2026.")
+![Mina Rich Editor demo](/articles/open-source-block-editors-compared/mina.webp)
 
 - **License:** MIT
 - **GitHub stars:** 356 as of 2026-12-14
@@ -169,7 +169,7 @@ A document is a tree of nodes, each with an id, a type and attributes, and a con
 
 A rich text editor shipped as a Web Component, the `<notectl-editor>` element.
 
-![notectl demo](/articles/open-source-block-editors-compared/notectl.webp "The official demo at [samyssmile.github.io/notectl/playground](https://samyssmile.github.io/notectl/playground/), with a short sample added, captured on Dec 14, 2026.")
+![notectl demo](/articles/open-source-block-editors-compared/notectl.webp)
 
 - **License:** MIT
 - **GitHub stars:** 214 as of 2026-12-14
@@ -188,7 +188,7 @@ A rich text editor shipped as a Web Component, the `<notectl-editor>` element.
 
 The WordPress block editor, also published as standalone npm packages.
 
-![Gutenberg demo](/articles/open-source-block-editors-compared/gutenberg.webp "The official demo at [wordpress.org/gutenberg](https://wordpress.org/gutenberg/), captured on Dec 14, 2026.")
+![Gutenberg demo](/articles/open-source-block-editors-compared/gutenberg.webp)
 
 - **License:** GPL-2.0-or-later (contributions since 2021 also MPL-2.0)
 - **GitHub stars:** ≈11.8k as of 2026-12-14
@@ -207,7 +207,7 @@ Every piece of content is a block, and the in-memory form is a tree of block obj
 
 An Office SDK from DreamNum. Next to its better-known spreadsheet, it has an open-source Docs editor that draws pages on a canvas.
 
-![Univer demo](/articles/open-source-block-editors-compared/univer.webp "The official demo at [univer.ai/demo/docs](https://univer.ai/demo/docs), captured on Dec 14, 2026. Univer's README says its demos include commercial features.")
+![Univer demo](/articles/open-source-block-editors-compared/univer.webp)
 
 - **License:** Apache-2.0 for the open-source packages. Collaboration, file conversion and other commercial plugins are licensed separately.
 - **GitHub stars:** ≈32.6k as of 2026-12-14 (one repo for Sheets and Docs)
@@ -218,7 +218,7 @@ An Office SDK from DreamNum. Next to its better-known spreadsheet, it has an ope
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Blocks in the package: 2 or fewer. Free live collaboration: no.
 - **Score:** 13 of 20 (block 2, maintenance 2, adoption 3, license 2, reach 1, nesting 1, ui 2, free 0, blocks 0, collab 0)
 
-Univer is best known as a spreadsheet, and its star count covers the whole repo, Sheets included. The Docs editor lays text out in pages, with headers, footers and section breaks. It saves one text stream with ranges for paragraphs, styles and tables, not a list of blocks. The core preset ships a ribbon toolbar and a paragraph handle you can drag, with a menu that inserts lists, tables and lines. The demo's callouts, quotes and code blocks are not in the open-source repo, and collaboration needs a commercial license.
+Univer is best known as a spreadsheet, and its star count covers the whole repo, Sheets included. The Docs editor lays text out in pages, with headers, footers and section breaks. It saves one text stream with ranges for paragraphs, styles and tables, not a list of blocks. The core preset ships a ribbon toolbar and a paragraph handle you can drag, with a menu that inserts lists, tables and lines. The screenshot shows the official demo, which Univer's README says includes commercial features. Its callouts, quotes and code blocks are not in the open-source repo, and collaboration needs a commercial license.
 
 **Pick it if** you want a page-based document editor next to an open-source spreadsheet, and can pay for collaboration.
 
@@ -226,7 +226,7 @@ Univer is best known as a spreadsheet, and its star count covers the whole repo,
 
 A WYSIWYG editor from Basecamp for messages, comments, articles and lists.
 
-![Trix demo](/articles/open-source-block-editors-compared/trix.webp "The official demo at [trix-editor.org](https://trix-editor.org/), captured on Dec 14, 2026.")
+![Trix demo](/articles/open-source-block-editors-compared/trix.webp)
 
 - **License:** MIT
 - **GitHub stars:** ≈20.0k as of 2026-12-14

@@ -1319,6 +1319,9 @@ export class CrossBlockSelection extends Module {
    * the previous one. By the first mousemove it is correct, and caching it there
    * also survives our own spanning range replacing the selection (for a backwards
    * drag the range's START is the focus, not the anchor).
+   *
+   * A press on a control (a tab, a button) leaves the old caret where it was,
+   * so a caret outside the pressed block is stale and is not the anchor.
    */
   private resolveTextDragAnchor(): { node: Node; offset: number } | null {
     if (this.textDragAnchor !== null) {
@@ -1330,8 +1333,9 @@ export class CrossBlockSelection extends Module {
     const anchorHost = getEditingHost(anchorNode);
 
     const insideRedactor = anchorHost !== null && this.Blok.UI.nodes.redactor?.contains(anchorHost);
+    const inPressedBlock = anchorHost !== null && this.Blok.BlockManager.getBlockByChildNode(anchorHost) === this.dragPressBlock;
 
-    if (anchorNode !== null && anchorHost !== null && insideRedactor) {
+    if (anchorNode !== null && anchorHost !== null && insideRedactor && inPressedBlock) {
       this.textDragAnchor = { node: anchorNode,
         offset: selection?.anchorOffset ?? 0 };
 

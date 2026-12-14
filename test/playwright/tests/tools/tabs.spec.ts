@@ -124,6 +124,63 @@ test.describe('Tabs tool', () => {
     await expect(panel(page, 'Gamma')).toBeHidden();
   });
 
+  /** Whether the page holds a text range, hidden or not. toString() reads '' over a hidden pane. */
+  const holdsRange = (page: Page): Promise<boolean> =>
+    page.evaluate(() => {
+      const selection = window.getSelection();
+
+      return selection !== null && selection.rangeCount > 0 && !selection.isCollapsed;
+    });
+
+  const twoLineTabs: Blocks = [
+    { id: 'above', type: 'paragraph', data: { text: 'Above the tabs' } },
+    { id: 'tabs1', type: 'tabs', data: {}, content: ['t1', 't2'] },
+    { id: 't1', type: 'tab', data: { title: 'Alpha' }, parent: 'tabs1', content: ['p0', 'p1'] },
+    { id: 'p0', type: 'paragraph', data: { text: 'Alpha intro' }, parent: 't1' },
+    { id: 'p1', type: 'paragraph', data: { text: 'Alpha body' }, parent: 't1' },
+    { id: 't2', type: 'tab', data: { title: 'Beta' }, parent: 'tabs1', content: ['p2'] },
+    { id: 'p2', type: 'paragraph', data: { text: 'Beta body' }, parent: 't2' },
+    { id: 'below', type: 'paragraph', data: { text: 'Below the tabs' } },
+  ];
+
+  for (const { caretIn, wiggle } of [
+    { caretIn: 'Alpha body', wiggle: 0 },
+    { caretIn: 'Alpha body', wiggle: 2 },
+    { caretIn: 'Above the tabs', wiggle: 2 },
+    { caretIn: 'Below the tabs', wiggle: 2 },
+  ]) {
+    test(`a tab click (moved ${wiggle}px) with the caret in "${caretIn}" selects no text`, async ({ page }) => {
+      await createBlok(page, twoLineTabs);
+
+      await page.getByText(caretIn).click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(' more');
+
+      const box = await tab(page, 'Beta').boundingBox();
+
+      if (box === null) {
+        throw new Error('Beta tab has no box');
+      }
+
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      for (let step = 1; step <= wiggle; step++) {
+        await page.mouse.move(x + step, y + 1);
+      }
+
+      expect(await holdsRange(page)).toBe(false);
+
+      await page.mouse.up();
+
+      await expect(page.getByText('Beta body')).toBeVisible();
+      expect(await holdsRange(page)).toBe(false);
+      await expect(page.getByTestId('inline-toolbar').filter({ visible: true })).toHaveCount(0);
+    });
+  }
+
   test('arrow keys, Home and End move the selection along the strip', async ({ page }) => {
     await createBlok(page, threeTabs);
     await tab(page, 'Alpha').focus();

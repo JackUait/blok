@@ -855,6 +855,16 @@ describe('PagePicker sections', () => {
       expect(onActiveTitle).toHaveBeenLastCalledWith('Today');
     });
 
+    it('paints the dash before a day\'s date with Notion\'s disabled text', () => {
+      picker.open('to', anchor, onPick, { dates: dates(vi.fn()) });
+      picker.startSearch('to');
+      picker.setResults([]);
+
+      const dash = [...rows()[0]?.querySelectorAll('span') ?? []].find((span) => span.textContent === '—');
+
+      expect(dash?.className).toContain('text-[color:var(--blok-text-disabled)]');
+    });
+
     it('does not say nothing found while a day matches', () => {
       picker.open('to', anchor, onPick, { dates: dates(vi.fn()) });
       picker.startSearch('to');

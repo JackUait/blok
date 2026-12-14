@@ -272,6 +272,15 @@
   box-shadow: calc(-2px * var(--_blok-inline-sign, 1)) 0 0 0 var(--blok-bg-primary);
 }
 
+/* A drop into a block: a square fill over the whole block, no line. */
+[data-drop-indicator="into"]::before {
+  top: 0;
+  bottom: 0;
+  left: var(--drop-indicator-side-left, 0px);
+  right: var(--drop-indicator-side-right, 0px);
+  background-color: var(--blok-dnd-drop-into-bg);
+}
+
 /* `--drop-line-gap-shift` (half the gap to the next block, set by DragController)
  * moves the line off the block's edge into the middle of the gap, as in Notion. */
 [data-drop-indicator="bottom"]::before {

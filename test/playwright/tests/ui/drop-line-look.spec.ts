@@ -16,11 +16,14 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
  * - inside a container, a side bar keeps clear of the container's border and
  *   of its icon.
  * - a side drop (new column) needs a block that already has content.
+ * - a drop into a block (an empty tab) fills the whole block,
+ *   rgba(35, 131, 226, 0.14), square, instead of drawing a line.
  */
 
 const SETTINGS_BUTTON = '[data-blok-interface=blok] [data-blok-testid="settings-toggler"]';
 const LINE_BG = 'rgba(35, 131, 226, 0.43)';
 const TINT_BG = 'rgba(35, 131, 226, 0.07)';
+const INTO_BG = 'rgba(35, 131, 226, 0.14)';
 const PAGE_BG = 'rgb(255, 255, 255)';
 
 declare global {
@@ -45,7 +48,7 @@ const FIXTURE: OutputData = {
   ],
 };
 
-const createBlok = async (page: Page): Promise<void> => {
+const createBlok = async (page: Page, data: OutputData = FIXTURE): Promise<void> => {
   await page.evaluate(async (initialData) => {
     if (window.blokInstance) {
       await window.blokInstance.destroy?.();
@@ -63,7 +66,7 @@ const createBlok = async (page: Page): Promise<void> => {
 
     window.blokInstance = blok;
     await blok.isReady;
-  }, FIXTURE);
+  }, data);
 };
 
 const startDrag = async (page: Page): Promise<void> => {
@@ -332,8 +335,7 @@ test.describe('drop line look', () => {
 
     expect(bar.left).toBeGreaterThanOrEqual(innerRight - 0.5);
     expect(bar.right).toBeLessThanOrEqual(calloutRight + 0.5);
-    // The room is wide enough for the bar's own 6px offset, so it keeps it.
-    expect((bar.left + bar.right) / 2).toBeCloseTo(Math.min(innerRight + 6, (innerRight + calloutRight) / 2), 1);
+    expect((bar.left + bar.right) / 2).toBeCloseTo((innerRight + calloutRight) / 2, 1);
 
     await page.mouse.up();
   });
@@ -386,5 +388,60 @@ test.describe('drop line look', () => {
     await page.mouse.up();
 
     await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
+  });
+});
+
+test.describe('drop into a block', () => {
+  test.beforeAll(async () => {
+    await ensureBlokBundleBuilt();
+  });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1200, height: 900 });
+    await gotoTestPage(page);
+    await createBlok(page, {
+      blocks: [
+        { id: 'src', type: 'paragraph', data: { text: 'Dragged' } },
+        { id: 'tabs1', type: 'tabs', data: {}, content: ['t1'] },
+        { id: 't1', type: 'tab', data: { title: 'Alpha' }, parent: 'tabs1', content: [] },
+      ],
+    });
+  });
+
+  test('a drop into an empty tab fills the whole tab, square, with no line', async ({ page }) => {
+    const empty = page.getByText('Empty tab. Click or drop blocks inside.');
+    const emptyBox = await empty.boundingBox();
+
+    if (!emptyBox) {
+      throw new Error('missing empty tab box');
+    }
+
+    await startDrag(page);
+    await page.mouse.move(emptyBox.x + emptyBox.width / 2, emptyBox.y + emptyBox.height / 2, { steps: 15 });
+
+    const tab = page.locator('[data-blok-id="t1"]');
+
+    await expect(tab).toHaveAttribute('data-drop-indicator', 'into');
+
+    const holder = await tab.boundingBox();
+    const content = await contentBox(page, 't1');
+    const fill = await pseudoBox(page, '[data-blok-id="t1"]', '::before');
+
+    if (!holder) {
+      throw new Error('missing tab holder box');
+    }
+
+    expect(fill.background).toBe(INTO_BG);
+    expect(fill.radius).toBe('0px');
+    expect(fill.top).toBeCloseTo(holder.y, 1);
+    expect(fill.bottom).toBeCloseTo(holder.y + holder.height, 1);
+    expect(fill.left).toBeCloseTo(content.x, 1);
+    expect(fill.right).toBeCloseTo(content.x + content.width, 1);
+
+    await page.mouse.up();
+
+    const saved = await page.evaluate(async () => window.blokInstance?.save());
+
+    expect(saved?.blocks.find(block => block.id === 'src')?.parent).toBe('t1');
   });
 });

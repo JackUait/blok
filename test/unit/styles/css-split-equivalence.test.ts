@@ -2210,8 +2210,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const BREADCRUMB_BYTES = 8_977;
     // main.css + colors.css: the selection plate's Notion box, joins and fade, less the database's own fade (2026-12-15, measured growth).
     const SELECTION_PLATE_BYTES = 9_711;
-    // main.css + colors.css: drop-line notch and the drag rule that hides the dragged blocks' plates (highlight rules, measured growth).
-    const DRAG_HIGHLIGHT_BYTES = 562;
+    // main.css + colors.css: drop-line notch, drop-into fill and the drag rule that hides the dragged blocks' plates (highlight rules, measured growth).
+    const DRAG_HIGHLIGHT_BYTES = 1_086;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES

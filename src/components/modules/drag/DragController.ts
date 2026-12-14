@@ -36,6 +36,7 @@ import { carriesReadOnly, isBlockReadOnly } from '../../utils/read-only-blocks';
 import { overlayMountFor } from '../../utils/top-layer';
 import {
   areSourceRootsChildrenOf,
+  hasOwnDropIntoZone,
   isCollapsedToggleBlock,
   takesDropAsFirstChild,
 } from './utils/toggleState';
@@ -559,8 +560,10 @@ export class DragController extends Module {
       return;
     }
 
-    // Show drop indicator
-    dropTarget.block.holder.setAttribute('data-drop-indicator', dropTarget.edge);
+    // Show drop indicator. A drop into an empty container fills it, as Notion's drop onto a block does.
+    const dropsInto = dropTarget.edge === 'bottom' && dropTarget.parentId === dropTarget.block.id && hasOwnDropIntoZone(dropTarget.block);
+
+    dropTarget.block.holder.setAttribute('data-drop-indicator', dropsInto ? 'into' : dropTarget.edge);
     dropTarget.block.holder.style.setProperty('--drop-indicator-depth', String(dropTarget.depth));
 
     // Confine the indicator to the visible content box. The holder spans the
@@ -656,11 +659,7 @@ export class DragController extends Module {
     const room = Math.abs(blockEdge - obstacle);
     const sideOffset = parseFloat(getComputedStyle(block.holder).getPropertyValue('--blok-dnd-drop-indicator-side-offset')) || 0;
 
-    if (room / 2 >= sideOffset) {
-      return;
-    }
-
-    // The CSS pulls the bar out by the side offset; push it back so it lands at room / 2.
+    // The CSS pulls the bar out by the side offset; shift it so it lands at room / 2.
     const pushBack = sideOffset - room / 2;
 
     if (isLeft) {

@@ -203,7 +203,7 @@ describe('the published articles', () => {
 
     expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['80', '63', '10']);
     const cards = screen.getAllByTestId('measure-card');
-    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '1', '2', '1', '10', '1']);
+    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '1', '2', '1', '10', '14', '1']);
     expect(cards[0]).toHaveTextContent('Typed blocks saved as JSON');
     expect(cards[0].querySelectorAll('[data-blok-testid=measure-level]')).toHaveLength(5);
     expect(cards[2]).toHaveTextContent('GitHub stars');
@@ -229,8 +229,8 @@ describe('the published articles', () => {
     wrap(<ArticleView article={article} />);
 
     const strip = screen.getByTestId('measure-budget');
-    expect(strip.querySelectorAll('[data-blok-testid=budget-point]')).toHaveLength(28);
-    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['13', '15']);
+    expect(strip.querySelectorAll('[data-blok-testid=budget-point]')).toHaveLength(42);
+    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['13', '29']);
 
     const [block] = screen.getAllByTestId('measure-card');
     const top = block.querySelectorAll('[data-blok-testid=measure-level]')[0];
@@ -301,7 +301,7 @@ describe('the published articles', () => {
 
     const stats = within(tiptap).getAllByTestId('entry-stat');
     expect(stats.map((s) => s.dataset.label)).toEqual(['Score', 'Saves as', 'Works with', 'Free to use']);
-    expect(stats[0]).toHaveTextContent(`${partsOf('Tiptap').total}/28`);
+    expect(stats[0]).toHaveTextContent(`${partsOf('Tiptap').total}/42`);
     expect(stats[1]).toHaveTextContent('JSON or HTML');
     expect(stats[2]).toHaveTextContent('Plain JS, React, Vue 2, Vue 3');
     expect(stats[3]).toHaveTextContent('Has paid parts');
@@ -314,6 +314,7 @@ describe('the published articles', () => {
       ['Ready-made UI', 'none'],
       ['No paid parts', 'none'],
       ['Block types', partsOf('Tiptap').parts[8] === 10 ? 'full' : 'part'],
+      ['Inline tools', partsOf('Tiptap').parts[9] === 14 ? 'full' : 'part'],
       ['Free collaboration', 'full'],
     ]);
 

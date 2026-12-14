@@ -22,7 +22,7 @@ describe('article Markdown, figures and pictures', () => {
     if (!blok) throw new Error('Blok missing');
 
     const score = scoreOf(blok);
-    expect(score?.parts).toHaveLength(10);
+    expect(score?.parts).toHaveLength(11);
     // The parts add up to the total the article states.
     for (const entry of entries) {
       const each = scoreOf(entry);
@@ -54,7 +54,7 @@ describe('the cover', () => {
     expect(tiptap).toHaveTextContent(String(tiptapEntry.rank));
     expect(tiptap).toHaveTextContent('Tiptap');
     // No logo of its own: its initial.
-    expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['20', '10']);
+    expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['40', '30', '20', '10']);
     expect(screen.getByTestId('cover-shelf')).toBeInTheDocument();
   });
 
@@ -74,7 +74,7 @@ describe('the cover', () => {
     const card = within(tiptap).getByTestId('cover-card');
     expect(card).toHaveTextContent('What you get');
     expect(card).toHaveTextContent('The project');
-    expect(card.querySelectorAll('[data-blok-testid=cover-card-row]')).toHaveLength(10);
+    expect(card.querySelectorAll('[data-blok-testid=cover-card-row]')).toHaveLength(11);
     // Cards open toward the middle: right of the first seven blocks, left of the last three.
     expect(card.dataset.side).toBe('right');
     expect(within(blocks[8]).getByTestId('cover-card').dataset.side).toBe('left');
@@ -117,7 +117,7 @@ describe('the scores chart', () => {
     expect(rows[0]).toHaveTextContent(String(scoreOf(entries[0])?.total));
     const blokParts = scoreOf(entries[0])?.parts ?? [];
     const sum = (from: number, to: number) => String(blokParts.slice(from, to).reduce((a, b) => a + b, 0));
-    expect(within(rows[0]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual([sum(0, 5), sum(5, 10)]);
+    expect(within(rows[0]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual([sum(0, 5), sum(5, 11)]);
     for (const word of ['The project', 'What you get']) {
       expect(screen.getAllByText(word).length).toBeGreaterThan(0);
     }
@@ -137,7 +137,7 @@ describe('the scores chart', () => {
     render(<ScoresChart entries={entries} />);
     fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[0]).getAllByTestId('scores-part')[1]);
 
-    expect(screen.getByRole('tooltip')).toHaveTextContent(`Blok · What you get: ${(scoreOf(entries[0])?.parts ?? []).slice(5).reduce((a, b) => a + b, 0)} of 15`);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(`Blok · What you get: ${(scoreOf(entries[0])?.parts ?? []).slice(5).reduce((a, b) => a + b, 0)} of 29`);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Ready-made UI 2');
   });
 });

@@ -140,6 +140,7 @@ export const MEASURES = [
   { label: 'Ready-made UI', max: 2, group: 1 },
   { label: 'No paid parts', max: 1, group: 1 },
   { label: 'Block types', max: 10, group: 1 },
+  { label: 'Inline tools', max: 14, group: 1 },
   { label: 'Free collaboration', max: 1, group: 1 },
 ] as const;
 

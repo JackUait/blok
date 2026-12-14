@@ -18,8 +18,8 @@ const MAX_SCORE = MEASURES.reduce((sum, m) => sum + m.max, 0);
 
 /** Official logo files, by entry id, each from the project's own repo or site. An editor without one shows its initial. */
 const LOGOS: Record<string, string> = {
-  'editor-js': 'editor-js.svg', blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', yiitap: 'yiitap.svg',
-  gutenberg: 'gutenberg.svg', univer: 'univer.svg', notectl: 'notectl.svg', 'yoopta-editor': 'yoopta-editor.png', plate: 'plate.svg',
+  blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', yiitap: 'yiitap.svg', gutenberg: 'gutenberg.svg', univer: 'univer.svg',
+  'yoopta-editor': 'yoopta-editor.png', plate: 'plate.svg', 'umo-editor': 'umo-editor.svg', 'wangeditor-next': 'wangeditor-next.png',
 };
 
 /** An editor's logo file under its article, or undefined when it has none. */
@@ -61,14 +61,14 @@ const ScoreCard: React.FC<{ entry: Entry; parts: number[]; total: number; side: 
 );
 
 /**
- * The ranking as toy blocks standing on a shelf, each as tall as its score, with guides at 10 and 20.
+ * The ranking as toy blocks standing on a shelf, each as tall as its score, with a guide every 10 points.
  * Each block wears its editor's logo; Blok wears his own face and the crown.
  */
 export const ArticleCover: React.FC<{ entries: Entry[]; slug?: string }> = ({ entries, slug = '' }) => (
   <figure className="tile ar-cover ar-wide" aria-label="Every ranked editor as a block as tall as its score">
     <div className="ar-shelf" style={{ '--max': MAX_SCORE } as React.CSSProperties}>
       <div className="ar-shelf-guides" aria-hidden="true">
-        {[20, 10].map((at) => (
+        {[40, 30, 20, 10].map((at) => (
           <span key={at} className="ar-shelf-guide" data-blok-testid="cover-guide" data-at={at} style={{ '--at': at } as React.CSSProperties}>
             <b>{at}</b>
           </span>
@@ -334,7 +334,7 @@ const levelsOf = (text: string): { lead: string; levels: { points: number; text:
 };
 
 /** Each measure's short name, as the score lines in the article spell it. */
-const SHORT = ['Block', 'Maintenance', 'Adoption', 'License', 'Reach', 'Nesting', 'UI', 'Free', 'Blocks', 'Collab'];
+const SHORT = ['Block', 'Maintenance', 'Adoption', 'License', 'Reach', 'Nesting', 'UI', 'Free', 'Blocks', 'Inline', 'Collab'];
 
 /** The 20 points in one strip, cut into the ten measures and tinted by group. */
 const Budget: React.FC = () => (

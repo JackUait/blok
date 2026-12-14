@@ -12,6 +12,7 @@ interface MockInstance {
   readOnly: { set: ReturnType<typeof vi.fn> };
   focus: ReturnType<typeof vi.fn>;
   theme: { set: ReturnType<typeof vi.fn> };
+  contrast: { set: ReturnType<typeof vi.fn> };
   width: { set: ReturnType<typeof vi.fn> };
   placeholder: { set: ReturnType<typeof vi.fn> };
   render: ReturnType<typeof vi.fn>;
@@ -33,6 +34,7 @@ vi.mock('../../../src/blok', () => ({
     public readOnly = { set: vi.fn().mockResolvedValue(true) };
     public focus = vi.fn();
     public theme = { set: vi.fn() };
+    public contrast = { set: vi.fn() };
     public width = { set: vi.fn() };
     public placeholder = { set: vi.fn() };
     public tools = { update: vi.fn() };
@@ -80,6 +82,18 @@ describe('useBlok reactive theme/width', () => {
 
     expect(instances).toHaveLength(1); // no recreate
     expect(instances[0].theme.set).toHaveBeenLastCalledWith('dark');
+  });
+
+  it('syncs contrast via editor.contrast.set without recreating', async () => {
+    const { rerender } = render(<Harness config={{}} />);
+    await act(async () => { await Promise.resolve(); });
+    expect(instances[0].contrast.set).not.toHaveBeenCalled();
+
+    rerender(<Harness config={{ contrast: 'high' }} />);
+    await act(async () => { await Promise.resolve(); });
+
+    expect(instances).toHaveLength(1);
+    expect(instances[0].contrast.set).toHaveBeenLastCalledWith('high');
   });
 
   it('passes the object readOnly form through readOnly.set with hideControls options', async () => {

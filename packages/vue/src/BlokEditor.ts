@@ -8,7 +8,9 @@ import type {
   BlockMutationEvent,
   BlokConfig,
   EditorWidth,
+  ContrastMode,
   OutputData,
+  ResolvedContrast,
   ResolvedTheme,
   ThemeMode,
 } from '@/types';
@@ -77,6 +79,7 @@ export const BlokEditor = defineComponent({
     tunes: { type: Array as PropType<string[]>, default: undefined },
     style: { type: Object as PropType<BlokConfig['style']>, default: undefined },
     theme: { type: String as PropType<ThemeMode>, default: undefined },
+    contrast: { type: String as PropType<ContrastMode>, default: undefined },
     scrollToBlock: { type: Object as PropType<BlokConfig['scrollToBlock']>, default: undefined },
     user: { type: Object as PropType<BlokConfig['user']>, default: undefined },
     resolveUser: { type: Function as PropType<BlokConfig['resolveUser']>, default: undefined },
@@ -128,6 +131,7 @@ export const BlokEditor = defineComponent({
     'update:data': (_data: OutputData): boolean => true,
     'after-render': (_api: API): boolean => true,
     'theme-change': (_theme: ResolvedTheme): boolean => true,
+    'contrast-change': (_contrast: ResolvedContrast): boolean => true,
     'blocks-rendered': (_payload: unknown): boolean => true,
     'block-rendered': (_payload: unknown): boolean => true,
   },
@@ -233,6 +237,12 @@ export const BlokEditor = defineComponent({
       if (hasListener('onThemeChange')) {
         config.onThemeChange = (resolved: ResolvedTheme): void => {
           emit('theme-change', resolved);
+        };
+      }
+
+      if (hasListener('onContrastChange')) {
+        config.onContrastChange = (resolved: ResolvedContrast): void => {
+          emit('contrast-change', resolved);
         };
       }
 

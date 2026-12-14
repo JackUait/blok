@@ -54,6 +54,20 @@ describe('BlokEditor callbacks + gating', () => {
     expect(wrapper.emitted('change')?.[0]?.[0]).toEqual({ api, event });
   });
 
+  it('emits contrast-change from core onContrastChange only when listened', async () => {
+    await mountEditor();
+    expect(coreConfig().onContrastChange).toBeUndefined();
+
+    const wrapper = mount(BlokEditor, { attrs: { onContrastChange: (): void => undefined } });
+
+    blokRegistry.last?.resolveReady();
+    await flushPromises();
+
+    (coreConfig().onContrastChange as (resolved: string) => void)('high');
+
+    expect(wrapper.emitted('contrast-change')?.[0]?.[0]).toBe('high');
+  });
+
   it('wires core onSave when a v-model:data (update:data) listener exists', async () => {
     await mountEditor({ attrs: { 'onUpdate:data': (): void => undefined } });
 

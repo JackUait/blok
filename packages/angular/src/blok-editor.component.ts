@@ -30,11 +30,13 @@ import type {
   BlockRenderedPayload,
   BlocksRenderedPayload,
   BlokConfig,
+  ContrastMode,
   EditorWidth,
   LiveHandlers,
   LooseOutputData,
   OutputBlockData,
   OutputData,
+  ResolvedContrast,
   ResolvedTheme,
   ThemeMode,
   TitleConfig,
@@ -92,7 +94,7 @@ class SaveEmitter<T> extends EventEmitter<T> {
  * and layers the typed reactive input/output API on top.
  *
  * Reactive inputs (`readOnly`, `hideToolbar`, `toolbarPosition`,
- * `inlineToolbar`, `theme`, `width`, `placeholder`, `autofocus`, `styleTokens`,
+ * `inlineToolbar`, `theme`, `contrast`, `width`, `placeholder`, `autofocus`, `styleTokens`,
  * `i18n`, `data`) are synced in place after mount via effects — `hideToolbar`
  * through `editor.toolbar.setHidden()`, `toolbarPosition` through
  * `editor.toolbar.setPosition()`, `inlineToolbar` through
@@ -157,6 +159,9 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
   /** Fires with the resolved theme whenever it changes (core `onThemeChange`). */
   @Output() readonly themeChange = new EventEmitter<ResolvedTheme>();
 
+  /** Fires with the resolved contrast whenever it changes (core `onContrastChange`). */
+  @Output() readonly contrastChange = new EventEmitter<ResolvedContrast>();
+
   /** Fires after a batch render completes (core `blocks:rendered` event). */
   @Output() readonly blocksRendered = new EventEmitter<BlocksRenderedPayload>();
 
@@ -216,6 +221,11 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
   private readonly theme$ = signal<ThemeMode | undefined>(undefined);
   @Input() set theme(value: ThemeMode | undefined) {
     this.theme$.set(value);
+  }
+
+  private readonly contrast$ = signal<ContrastMode | undefined>(undefined);
+  @Input() set contrast(value: ContrastMode | undefined) {
+    this.contrast$.set(value);
   }
 
   private readonly width$ = signal<EditorWidth | undefined>(undefined);
@@ -524,6 +534,12 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
       cfg.theme = theme;
     }
 
+    const contrast = this.contrast$();
+
+    if (contrast !== undefined) {
+      cfg.contrast = contrast;
+    }
+
     const width = this.width$();
 
     if (width !== undefined) {
@@ -592,6 +608,11 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
     if (this.themeChange.observed) {
       cfg.onThemeChange = (resolved: ResolvedTheme): void =>
         this.ngZone.run(() => this.themeChange.emit(resolved));
+    }
+
+    if (this.contrastChange.observed) {
+      cfg.onContrastChange = (resolved: ResolvedContrast): void =>
+        this.ngZone.run(() => this.contrastChange.emit(resolved));
     }
 
     // Transforms run synchronously inside core's paste pipeline and must return a
@@ -813,6 +834,15 @@ export class BlokEditorComponent implements AfterViewInit, DoCheck, OnDestroy, C
 
       if (editor && theme !== undefined) {
         editor.theme.set(theme);
+      }
+    });
+
+    effect(() => {
+      const editor = this.instance();
+      const contrast = this.contrast$();
+
+      if (editor && contrast !== undefined) {
+        editor.contrast.set(contrast);
       }
     });
 

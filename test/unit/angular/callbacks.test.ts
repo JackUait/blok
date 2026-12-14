@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import type { API, OutputBlockData, ResolvedTheme } from '@/types';
+import type { API, OutputBlockData, ResolvedContrast, ResolvedTheme } from '@/types';
 
 vi.mock('@bloklabs/core', async () => ({ Blok: (await import('./_mock-blok')).MockBlok }));
 
@@ -16,6 +16,7 @@ import { BlokEditorComponent } from '../../../packages/angular/src/blok-editor.c
     (change)="changes.push($event)"
     (afterRender)="afters.push($event)"
     (themeChange)="themeChanges.push($event)"
+    (contrastChange)="contrastChanges.push($event)"
     [onBeforeRender]="beforeRender"
     [onBeforePaste]="beforePaste"
     [onError]="error"
@@ -26,6 +27,7 @@ class WiredHost {
   changes: unknown[] = [];
   afters: unknown[] = [];
   themeChanges: ResolvedTheme[] = [];
+  contrastChanges: ResolvedContrast[] = [];
   errors: Error[] = [];
   beforeRender = (blocks: OutputBlockData[]): OutputBlockData[] => [
     ...blocks,
@@ -119,6 +121,15 @@ describe('BlokEditorComponent opt-in callbacks', () => {
     expect(fixture.componentInstance.themeChanges).toEqual(['dark']);
   });
 
+  it('emits the contrastChange output from core onContrastChange when observed', async () => {
+    const fixture = await mountReady(WiredHost);
+
+    (blokRegistry.last.config.onContrastChange as (c: ResolvedContrast) => void)('high');
+    await fixture.whenStable();
+
+    expect(fixture.componentInstance.contrastChanges).toEqual(['high']);
+  });
+
   it('threads the onBeforeRender transform return value into core config', async () => {
     await mountReady(WiredHost);
     const transform = blokRegistry.last.config.onBeforeRender as (
@@ -167,6 +178,7 @@ describe('BlokEditorComponent opt-in callbacks', () => {
     expect(config.onChange).toBeUndefined();
     expect(config.onAfterRender).toBeUndefined();
     expect(config.onThemeChange).toBeUndefined();
+    expect(config.onContrastChange).toBeUndefined();
     expect(config.onBeforeRender).toBeUndefined();
     expect(config.onBeforePaste).toBeUndefined();
     expect(config.onError).toBeUndefined();

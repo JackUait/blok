@@ -10,6 +10,7 @@ interface MockInstance {
   readOnly: { set: ReturnType<typeof vi.fn> };
   focus: ReturnType<typeof vi.fn>;
   theme: { set: ReturnType<typeof vi.fn> };
+  contrast: { set: ReturnType<typeof vi.fn> };
   width: { set: ReturnType<typeof vi.fn> };
   placeholder: { set: ReturnType<typeof vi.fn> };
   render: ReturnType<typeof vi.fn>;
@@ -28,6 +29,7 @@ vi.mock('../../../src/blok', () => ({
     public readOnly = { set: vi.fn().mockResolvedValue(true) };
     public focus = vi.fn();
     public theme = { set: vi.fn() };
+    public contrast = { set: vi.fn() };
     public width = { set: vi.fn() };
     public placeholder = { set: vi.fn() };
     public render = vi.fn();
@@ -161,12 +163,13 @@ describe('BlokEditor', () => {
   });
 
   it('does NOT leak editor-config props onto the container as attributes', async () => {
-    render(<BlokEditor data-testid="host" readOnly theme="dark" placeholder="Type…" />);
+    render(<BlokEditor data-testid="host" readOnly theme="dark" contrast="high" placeholder="Type…" />);
     await act(async () => { await Promise.resolve(); });
 
     const host = screen.getByTestId('host');
     expect(host.hasAttribute('readonly')).toBe(false);
     expect(host.hasAttribute('theme')).toBe(false);
+    expect(host.hasAttribute('contrast')).toBe(false);
     expect(host.hasAttribute('placeholder')).toBe(false);
   });
 

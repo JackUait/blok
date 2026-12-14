@@ -422,6 +422,16 @@ export function useBlok(
   );
 
   watch(
+    [editor, () => mergedConfig().contrast],
+    ([ed, contrast]) => {
+      if (ed && contrast !== undefined) {
+        ed.contrast.set(contrast);
+      }
+    },
+    { immediate: true }
+  );
+
+  watch(
     [editor, () => mergedConfig().width],
     ([ed, width]) => {
       if (ed && width !== undefined) {

@@ -177,6 +177,17 @@ describe('useBlok reactive props', () => {
     expect(instance.theme.set).toHaveBeenCalledWith('dark');
   });
 
+  it('syncs contrast only when defined', async () => {
+    const { config } = await mountReady({});
+    const instance = blokRegistry.last!;
+
+    expect(instance.contrast.set).not.toHaveBeenCalled();
+
+    config.contrast = 'high';
+    await nextTick();
+    expect(instance.contrast.set).toHaveBeenCalledWith('high');
+  });
+
   it('syncs width only when defined', async () => {
     const { config } = await mountReady({});
     const instance = blokRegistry.last!;

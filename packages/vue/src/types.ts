@@ -15,6 +15,7 @@ import type { BlokConfig, Blok, EditorWidth } from '@/types';
  *   (content-compared, so a fresh array with the same names is a no-op)
  * - `autofocus` — calls `editor.focus()` when changed to true
  * - `theme` — calls `editor.theme.set(value)`
+ * - `contrast` — calls `editor.contrast.set(value)`
  * - `width` — calls `editor.width.set(value)`
  * - `placeholder` — calls `editor.placeholder.set(value)`
  * - `data` — re-renders via `editor.render(value)` when content changes

@@ -166,6 +166,28 @@ describe('the published articles', () => {
     expect(maintained + stopped.length + notEditors).toBe(checked);
   });
 
+  it('draws a measure worth more than 16 points as a bar, not a row of pips that cannot fit', () => {
+    wrap(<ArticleView article={published()} />);
+    const card = screen.getAllByTestId('measure-card').find((c) => c.dataset.max === '32');
+    if (!card) throw new Error('Block types card missing');
+    expect(card.querySelectorAll('.ar-pips i, .ar-measure-max i')).toHaveLength(0);
+    const blok = within(card).getAllByTestId('measure-points').find((r) => r.textContent?.startsWith('Blok'));
+    const fill = blok?.querySelector<HTMLElement>('[data-blok-testid=measure-bar]')?.style.getPropertyValue('--fill');
+    expect(fill).toBe(`${(partsOf('Blok').parts[9] / 32) * 100}%`);
+  });
+
+  it('ranks by total, breaks a tie by what you get, and no two of the top 10 share a total', () => {
+    const entries = published().blocks.filter((b): b is Extract<typeof b, { t: 'entry' }> => b.t === 'entry');
+    const totals = entries.map((e) => partsOf(e.name).total);
+    expect(new Set(totals).size).toBe(totals.length);
+    const getsOf = (name: string) => partsOf(name).parts.reduce((sum, p, i) => sum + (MEASURES[i].group === 1 ? p : 0), 0);
+    for (let i = 1; i < entries.length; i++) {
+      const [a, b] = [entries[i - 1].name, entries[i].name];
+      const ahead = partsOf(a).total > partsOf(b).total || (partsOf(a).total === partsOf(b).total && getsOf(a) >= getsOf(b));
+      expect(ahead, `${a} before ${b}`).toBe(true);
+    }
+  });
+
   it('has no note on where the facts come from under the intro', () => {
     const text = published().blocks.flatMap((b) => (b.t === 'p' ? [b.text] : [])).join(' ');
     expect(text).not.toContain('Every fact comes from');
@@ -223,7 +245,7 @@ describe('the published articles', () => {
 
     expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['80', '62', '10']);
     const cards = screen.getAllByTestId('measure-card');
-    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '6', '3', '8', '1', '10', '14', '8']);
+    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '4', '3', '16', '1', '32', '14', '8', '7', '2']);
     expect(cards[0]).toHaveTextContent('Typed blocks saved as JSON');
     expect(cards[0].querySelectorAll('[data-blok-testid=measure-level]')).toHaveLength(5);
     expect(cards[2]).toHaveTextContent('GitHub stars');
@@ -249,7 +271,7 @@ describe('the published articles', () => {
     wrap(<ArticleView article={article} />);
 
     expect(screen.queryByTestId('measure-budget')).toBeNull();
-    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['19', '44']);
+    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['17', '83']);
 
     const [block] = screen.getAllByTestId('measure-card');
     const top = block.querySelectorAll('[data-blok-testid=measure-level]')[0];
@@ -340,9 +362,11 @@ describe('the published articles', () => {
       ['Nested blocks', 'part'],
       ['Ready-made UI', 'part'],
       ['No paid parts', 'none'],
-      ['Block types', partsOf('Tiptap').parts[9] === 10 ? 'full' : 'part'],
+      ['Block types', partsOf('Tiptap').parts[9] === 32 ? 'full' : 'part'],
       ['Inline tools', partsOf('Tiptap').parts[10] === 14 ? 'full' : 'part'],
       ['Collaboration', 'part'],
+      ['Import and export', partsOf('Tiptap').parts[12] === 7 ? 'full' : 'part'],
+      ['Rendering and accessibility', 'full'],
     ]);
     // A missed measure is marked with a drawn cross, not a dash.
     for (const get of gets.filter((g) => g.dataset.level === 'none')) {

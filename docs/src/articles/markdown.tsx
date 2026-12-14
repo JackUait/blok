@@ -129,20 +129,22 @@ export const factOf = (entry: Entry, label: string): string | undefined => {
   return undefined;
 };
 
-/** The ten measures, in the order the Score fact lists them. */
+/** The measures, in the order the Score fact lists them. */
 export const MEASURES = [
   { label: 'Block model', max: 4, group: 0 },
   { label: 'Maintenance', max: 2, group: 0 },
   { label: 'Adoption', max: 3, group: 0 },
   { label: 'License', max: 2, group: 0 },
   { label: 'Framework reach', max: 2, group: 0 },
-  { label: 'Activity', max: 6, group: 0 },
+  { label: 'Activity', max: 4, group: 0 },
   { label: 'Nested blocks', max: 3, group: 1 },
-  { label: 'Ready-made UI', max: 8, group: 1 },
+  { label: 'Ready-made UI', max: 16, group: 1 },
   { label: 'No paid parts', max: 1, group: 1 },
-  { label: 'Block types', max: 10, group: 1 },
+  { label: 'Block types', max: 32, group: 1 },
   { label: 'Inline tools', max: 14, group: 1 },
   { label: 'Collaboration', max: 8, group: 1 },
+  { label: 'Import and export', max: 7, group: 1 },
+  { label: 'Rendering and accessibility', max: 2, group: 1 },
 ] as const;
 
 /** The two groups the measures fall in: how the project is run, and what you get when you install it. */

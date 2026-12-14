@@ -12,6 +12,9 @@ export const Crown: React.FC<{ className?: string }> = ({ className }) => (
   </svg>
 );
 
+/** Past this many points, one pip a point no longer fits a card: the measure draws a filled bar. */
+const BAR_OVER = 16;
+
 const COVER_TOYS = ['yellow', 'pink', 'blue', 'green', 'orange'] as const;
 const BLOK_FACE = { __html: characterMarkup() };
 const MAX_SCORE = MEASURES.reduce((sum, m) => sum + m.max, 0);
@@ -19,7 +22,7 @@ const MAX_SCORE = MEASURES.reduce((sum, m) => sum + m.max, 0);
 /** Official logo files, by entry id, each from the project's own repo or site. An editor without one shows its initial. */
 const LOGOS: Record<string, string> = {
   blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', yiitap: 'yiitap.svg', univer: 'univer.svg',
-  'yoopta-editor': 'yoopta-editor.png', plate: 'plate.svg', 'umo-editor': 'umo-editor.svg', domternal: 'domternal.svg', prosekit: 'prosekit.svg',
+  'yoopta-editor': 'yoopta-editor.png', plate: 'plate.svg', 'umo-editor': 'umo-editor.svg', domternal: 'domternal.svg', 'reactjs-tiptap-editor': 'reactjs-tiptap-editor.png',
 };
 
 /** An editor's logo file under its article, or undefined when it has none. */
@@ -365,7 +368,7 @@ export const MeasureCards: React.FC<{ rows: string[][]; entries?: Entry[] }> = (
                   <header>
                     <h4>{card.name}</h4>
                     <span className="ar-measure-max" aria-label={`up to ${card.max} points`}>
-                      {Array.from({ length: card.max }, (_, k) => <i key={k} />)}
+                      {card.max > BAR_OVER ? <span className="ar-measure-bar" style={{ '--fill': '100%' } as React.CSSProperties} /> : Array.from({ length: card.max }, (_, k) => <i key={k} />)}
                     </span>
                   </header>
                   {card.lead && <p className="ar-measure-lead">{card.lead}</p>}
@@ -378,9 +381,14 @@ export const MeasureCards: React.FC<{ rows: string[][]; entries?: Entry[] }> = (
                         .map(({ entry, points }) => (
                           <li key={entry.name} data-blok-testid="measure-points" data-points={points}>
                             <a href={`#${entryId(entry)}`}>{entry.name}</a>
-                            <span className="ar-pips" aria-label={`${points} of ${card.max}`}>
-                              {Array.from({ length: card.max }, (_, k) => <i key={k} data-on={k < points} />)}
-                            </span>
+                            {card.max > BAR_OVER ? (
+                              <span className="ar-measure-bar" data-blok-testid="measure-bar" aria-label={`${points} of ${card.max}`}
+                                style={{ '--fill': `${(points / card.max) * 100}%` } as React.CSSProperties} />
+                            ) : (
+                              <span className="ar-pips" aria-label={`${points} of ${card.max}`}>
+                                {Array.from({ length: card.max }, (_, k) => <i key={k} data-on={k < points} />)}
+                              </span>
+                            )}
                             <b>{points}</b>
                           </li>
                         ))}

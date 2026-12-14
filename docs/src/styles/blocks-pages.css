@@ -465,6 +465,8 @@
   /* Too narrow for names under one-point segments: the groups below name every measure. */
 }
 .ar-pips { display: inline-flex; gap: 3px; }
+.ar-measure-bar { display: block; width: 132px; height: 16px; border-radius: 4px; background: linear-gradient(to right, var(--m) var(--fill), var(--line) var(--fill)); }
+.ar-measure-max .ar-measure-bar { height: 20px; }
 .ar-pips i { width: 9px; height: 16px; border-radius: 3px; background: var(--line); }
 .ar-pips i[data-on="true"] { background: var(--m); }
 

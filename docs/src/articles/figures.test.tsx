@@ -22,7 +22,7 @@ describe('article Markdown, figures and pictures', () => {
     if (!blok) throw new Error('Blok missing');
 
     const score = scoreOf(blok);
-    expect(score?.parts).toHaveLength(12);
+    expect(score?.parts).toHaveLength(14);
     // The parts add up to the total the article states.
     for (const entry of entries) {
       const each = scoreOf(entry);
@@ -37,14 +37,14 @@ describe('article Markdown, figures and pictures', () => {
     }
   });
 
-  it('scores ready-made UI and collaboration out of 8 each', () => {
+  it('scores ready-made UI out of 16 and collaboration out of 8', () => {
     const blok = entries.find((e) => e.name === 'Blok');
     const parts = (blok && scoreOf(blok)?.parts) ?? [];
     // Blok ships all 16 of Notion's controls ready to use.
-    expect(parts[7]).toBe(8);
+    expect(parts[7]).toBe(16);
     for (const entry of entries) {
       const each = scoreOf(entry)?.parts ?? [];
-      expect(each[7], entry.name).toBeLessThanOrEqual(8);
+      expect(each[7], entry.name).toBeLessThanOrEqual(16);
       expect(each[11], entry.name).toBeLessThanOrEqual(8);
     }
   });
@@ -86,7 +86,7 @@ describe('the cover', () => {
     expect(tiptap).toHaveTextContent(String(tiptapEntry.rank));
     expect(tiptap).toHaveTextContent('Tiptap');
     // No logo of its own: its initial.
-    expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['50', '40', '30', '20', '10']);
+    expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['80', '70', '60', '50', '40', '30', '20', '10']);
     expect(screen.getByTestId('cover-shelf')).toBeInTheDocument();
   });
 
@@ -106,7 +106,7 @@ describe('the cover', () => {
     const card = within(tiptap).getByTestId('cover-card');
     expect(card).toHaveTextContent('What you get');
     expect(card).toHaveTextContent('The project');
-    expect(card.querySelectorAll('[data-blok-testid=cover-card-row]')).toHaveLength(12);
+    expect(card.querySelectorAll('[data-blok-testid=cover-card-row]')).toHaveLength(14);
     // Cards open toward the middle: right of the first seven blocks, left of the last three.
     expect(card.dataset.side).toBe('right');
     expect(within(blocks[8]).getByTestId('cover-card').dataset.side).toBe('left');
@@ -120,7 +120,7 @@ describe('the cover', () => {
     if (!row) throw new Error('block types row missing');
 
     expect(row.querySelector('.ar-shelf-card-pips i')).toBeNull();
-    expect(row.querySelector<HTMLElement>('[data-blok-testid=cover-card-bar]')?.style.getPropertyValue('--fill')).toBe(`${((scoreOf(entries[0])?.parts[9] ?? 0) / 10) * 100}%`);
+    expect(row.querySelector<HTMLElement>('[data-blok-testid=cover-card-bar]')?.style.getPropertyValue('--fill')).toBe(`${((scoreOf(entries[0])?.parts[9] ?? 0) / 32) * 100}%`);
   });
 
   it('shows an editor with no logo of its own by its initial', () => {
@@ -149,7 +149,7 @@ describe('the scores chart', () => {
     expect(rows[0]).toHaveTextContent(String(scoreOf(entries[0])?.total));
     const blokParts = scoreOf(entries[0])?.parts ?? [];
     const sum = (from: number, to: number) => String(blokParts.slice(from, to).reduce((a, b) => a + b, 0));
-    expect(within(rows[0]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual([sum(0, 6), sum(6, 12)]);
+    expect(within(rows[0]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual([sum(0, 6), sum(6, 14)]);
     for (const word of ['The project', 'What you get']) {
       expect(screen.getAllByText(word).length).toBeGreaterThan(0);
     }
@@ -169,7 +169,7 @@ describe('the scores chart', () => {
     render(<ScoresChart entries={entries} />);
     fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[0]).getAllByTestId('scores-part')[1]);
 
-    expect(screen.getByRole('tooltip')).toHaveTextContent(`Blok · What you get: ${(scoreOf(entries[0])?.parts ?? []).slice(6).reduce((a, b) => a + b, 0)} of 44`);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(`Blok · What you get: ${(scoreOf(entries[0])?.parts ?? []).slice(6).reduce((a, b) => a + b, 0)} of 83`);
     expect(screen.getByRole('tooltip')).toHaveTextContent(`Ready-made UI ${scoreOf(entries[0])?.parts[7]}`);
   });
 });

@@ -184,14 +184,15 @@ test('a plain click on a file chip opens the files box and no new page; Cmd/Ctrl
   }
 });
 
-test('rows stay 37px with Status, Person, Created by, Last edited by and Relation columns, filled or empty (§18, recon §0)', async ({ page }) => {
+test('rows stay 38px with Status, Person, Created by, Last edited by and Relation columns, filled or empty (§18, recon §0)', async ({ page }) => {
   for (const rowId of ['r1', 'r2']) {
-    expect((await page.locator(`[data-blok-database-table-row][data-row-id="${rowId}"]`).boundingBox())?.height).toBe(37);
+    expect((await page.locator(`[data-blok-database-table-row][data-row-id="${rowId}"]`).boundingBox())?.height).toBe(38);
   }
 });
 
 // notion-motion.md Round 47 §B7: a loaded Notion table's wrapped rows are 37, 57 and 78 for 1, 2 and 3 lines.
-test('wrapped title rows are 37, 57 and 78px for one, two and three lines (Round 47 §B7)', async ({ page }) => {
+// A one-line row is 38: Notion's body rows sat 38 apart, text to text (2026-12-14).
+test('wrapped title rows are 38, 57 and 78px for one, two and three lines (Round 47 §B7)', async ({ page }) => {
   const words = (n: number): string => Array.from({ length: n }, () => 'word').join(' ');
 
   await mount(page, [
@@ -202,7 +203,7 @@ test('wrapped title rows are 37, 57 and 78px for one, two and three lines (Round
   const lines = async (rowId: string): Promise<number> => Math.round(((await cell(page, rowId, 'p-title').locator('[data-blok-database-cell]').boundingBox())?.height ?? 0) / 21);
   const height = async (rowId: string): Promise<number | undefined> => (await page.locator(`[data-blok-database-table-row][data-row-id="${rowId}"]`).boundingBox())?.height;
 
-  expect([await height('w1'), await height('w2'), await height('w3')]).toEqual([37, 57, 78]);
+  expect([await height('w1'), await height('w2'), await height('w3')]).toEqual([38, 57, 78]);
   expect([await lines('w1'), await lines('w2'), await lines('w3')]).toEqual([1, 2, 3]);
 });
 

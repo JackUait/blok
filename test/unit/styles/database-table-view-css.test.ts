@@ -79,9 +79,10 @@ describe('database table view styles', () => {
   });
 
   // notion-motion.md Round 11 (r11-gap-withcalc.raw): the footer row is 36 tall with its 1px top border.
-  it('uses the measured Notion sizes: 36px header, 37px rows, 36px footer, 5px resize handle', () => {
+  // Body rows: Notion's are 38 apart, text top to text top (2026-12-14).
+  it('uses the measured Notion sizes: 36px header, 38px rows, 36px footer, 5px resize handle', () => {
     expect(ruleBody('[data-blok-database-table-header]')).toMatch(/height:\s*36px/);
-    expect(ruleBody('[data-blok-database-table-cell]')).toMatch(/min-height:\s*37px/);
+    expect(ruleBody('[data-blok-database-table-cell]')).toMatch(/min-height:\s*38px/);
     expect(ruleBody('[data-blok-database-table-footer]')).toMatch(/min-height:\s*36px/);
     expect(ruleBody('[data-blok-database-table-resize]')).toMatch(/width:\s*5px/);
   });

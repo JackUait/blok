@@ -9114,7 +9114,7 @@ button[data-blok-database-board-lane-count]:hover {
   display: flex;
   flex-direction: column;
   padding-block-start: var(--blok-space-1);
-  padding-block-end: calc(var(--blok-gap-database-list-below) - 4.5px);
+  padding-block-end: calc(var(--blok-gap-database-list-below) - var(--blok-space-1));
   padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
   padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
 }
@@ -9625,7 +9625,7 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 [data-blok-database-list] > [data-blok-database-list-rows]:empty {
-  padding-top: calc(var(--blok-gap-database-list-top) - 15.094px);
+  padding-top: calc(var(--blok-gap-database-list-top) - 17.094px);
 }
 
 [data-blok-database-drawer-add-prop] {
@@ -14606,7 +14606,7 @@ textarea[data-blok-database-cell-input] {
   position: relative;
   flex: none;
   box-sizing: border-box;
-  min-height: 37px;
+  min-height: 38px;
   padding: 7.5px var(--blok-space-2) 6.5px;
   overflow: hidden;
   white-space: nowrap;
@@ -19799,7 +19799,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   --blok-database-calendar-span: 1;
   display: flex;
   flex-direction: column;
-  padding-block-end: var(--blok-space-4);
   padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
   padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
 }
@@ -35565,7 +35564,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   --blok-gap-card-below: 8px;
   --blok-gap-database-above: 5.9px;
   --blok-gap-database-list-top: 17.11px;
-  --blok-gap-database-list-below: 10.5px;
+  --blok-gap-database-list-below: 8px;
   --blok-gap-database-board-below: 16px;
   --blok-gap-bookmark-above: 8px;
   --blok-gap-bookmark-below: 8px;

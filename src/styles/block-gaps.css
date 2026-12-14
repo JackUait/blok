@@ -55,9 +55,10 @@
   /* A database: above runs to its title's 28px text box. Below depends on the view
      (database.css); a table or timeline keeps its own room. */
   --blok-gap-database-above: 5.9px;
-  /* An empty list view: title text to the New page row's line. */
+  /* A list view, text box to text box: an empty list's title to its New page text,
+     and the New page text to the next block's own space (Notion's 21.5 to a paragraph's text). */
   --blok-gap-database-list-top: 17.11px;
-  --blok-gap-database-list-below: 10.5px;
+  --blok-gap-database-list-below: 8px;
   --blok-gap-database-board-below: 16px;
   --blok-gap-bookmark-above: 8px;
   --blok-gap-bookmark-below: 8px;

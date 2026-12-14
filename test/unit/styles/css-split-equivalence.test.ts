@@ -2198,6 +2198,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const QUOTE_KIDS_EDGE_BYTES = 408;
     // block-gaps.css + database.css: database spaces as Notion, by view (2026-12-14, measured growth).
     const DATABASE_GAPS_BYTES = 832;
+    // block-gaps.css + database.css: database list, calendar and table rows text to text as Notion (2026-12-14, measured growth).
+    const DATABASE_TEXT_GAPS_BYTES = 228;
     // block-gaps.css: an open, empty toggle heading's hint sits where a lone child would (2026-12-14, measured growth).
     const EMPTY_TOGGLE_HEADING_HINT_BYTES = 563;
     // preflight.css: inline code never makes its line taller (2026-12-14, measured growth).
@@ -2919,6 +2921,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + DROP_LINE_STEP_BYTES
       + QUOTE_KIDS_EDGE_BYTES
       + DATABASE_GAPS_BYTES
+      + DATABASE_TEXT_GAPS_BYTES
       + EMPTY_TOGGLE_HEADING_HINT_BYTES
       + INLINE_CODE_LINE_BYTES;
     const counted = new Set<string>();

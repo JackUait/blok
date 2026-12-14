@@ -260,9 +260,9 @@ test('the sort picker stops 8 from the window bottom and scrolls as one surface 
   expect(read?.listScrolls).toBe(false);
 });
 
-test('rows stay 37px with Files and Button columns and a long URL (research/07:70, 08:380)', async ({ page }) => {
+test('rows stay 38px with Files and Button columns and a long URL (research/07:70, 08:380)', async ({ page }) => {
   for (const rowId of ['r1', 'r2']) {
-    expect((await page.locator(`[data-blok-database-table-row][data-row-id="${rowId}"]`).boundingBox())?.height).toBe(37);
+    expect((await page.locator(`[data-blok-database-table-row][data-row-id="${rowId}"]`).boundingBox())?.height).toBe(38);
   }
 });
 

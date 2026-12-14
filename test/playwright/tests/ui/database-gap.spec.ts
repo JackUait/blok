@@ -21,7 +21,9 @@ const PARAGRAPH_LEADING = 2.5;
 
 const VIEWS = ['table', 'board', 'list', 'gallery', 'calendar', 'timeline'] as const;
 
-const blocks = (view: string): OutputData['blocks'] => [
+const ROWS = ['R1', 'R2'];
+
+const blocks = (view: string, withRows = false): OutputData['blocks'] => [
   { id: 'd0', type: 'paragraph', data: { text: 'D0' } },
   {
     id: 'db',
@@ -43,22 +45,39 @@ const blocks = (view: string): OutputData['blocks'] => [
             ],
           },
         },
+        // The calendar needs a date property to draw its grid; Notion's had one.
+        ...(view === 'calendar' ? [{ id: 'p-d', name: 'Date', type: 'date', position: 'a2' }] : []),
       ],
       views: [{ id: 'v', name: 'x', type: view, position: 'a0', ...(view === 'board' ? { groupBy: 'p-s' } : {}), sorts: [], filters: [], visibleProperties: ['p-t'] }],
       activeViewId: 'v',
     },
+    ...(withRows ? { content: ROWS.map((name) => `row-${name}`) } : {}),
   },
+  ...(withRows
+    ? ROWS.map((name, index) => ({ id: `row-${name}`, type: 'database-row', data: { position: `a${index}`, properties: { 'p-t': name } } }))
+    : []),
   { id: 'd1', type: 'paragraph', data: { text: 'D1' } },
 ];
 
-interface DatabaseGaps {
-  titleAbove: number;
-  rowAbove: number | null;
-  rowBelow: number | null;
-  lastPaintBelow: number;
+interface Box {
+  top: number;
+  bottom: number;
 }
 
-const measure = async (page: Page, view: string): Promise<DatabaseGaps> => {
+interface DatabaseGaps {
+  titleAbove: number;
+  lastPaintBelow: number;
+  /** Text boxes (a Range over the text), as Notion was measured. Null when not shown. */
+  title: Box;
+  text: Record<string, Box | null>;
+  /** The next paragraph's text top, taken as Notion's: its line top plus Notion's 3px leading. */
+  d1TextTop: number;
+  calendar: { title: Box; weekdays: Box; weeks: Box[] } | null;
+}
+
+const NOTION_PARAGRAPH_LEADING = 3;
+
+const measure = async (page: Page, view: string, withRows = false): Promise<DatabaseGaps> => {
   await page.goto(TEST_PAGE_URL);
   await page.waitForFunction(() => typeof window.Blok === 'function');
   await page.evaluate(async (data) => {
@@ -77,10 +96,10 @@ const measure = async (page: Page, view: string): Promise<DatabaseGaps> => {
     await new Promise((resolve) => {
       requestAnimationFrame(() => requestAnimationFrame(resolve));
     });
-  }, blocks(view));
+  }, blocks(view, withRows));
   await expect(page.locator('[data-blok-database-board-container]')).toBeVisible();
 
-  return page.evaluate(() => {
+  return page.evaluate(({ labels, leading }) => {
     const holder = document.querySelector('[data-blok-element][data-blok-id="db"]');
 
     if (holder === null) {
@@ -143,8 +162,34 @@ const measure = async (page: Page, view: string): Promise<DatabaseGaps> => {
     }
     // The title counts as its 28px text box, as measured in Notion: its own line is 31.2 tall.
     const title = textRect(titleEl);
-    const rowText = [...holder.querySelectorAll('[data-blok-database-list] > [data-blok-database-add-row] > span')].find((span) => span.textContent?.trim());
-    const row = rowText === undefined ? null : lineBox(rowText);
+    const textOf = (label: string): { top: number; bottom: number } | null => {
+      const finder = document.createTreeWalker(holder, NodeFilter.SHOW_TEXT);
+
+      while (finder.nextNode() !== null) {
+        const node = finder.currentNode;
+
+        if (node.textContent?.trim() === label && node.parentElement !== null && shown(node.parentElement)) {
+          const range = document.createRange();
+
+          range.selectNodeContents(node);
+          const rect = range.getBoundingClientRect();
+
+          return { top: rect.top, bottom: rect.bottom };
+        }
+      }
+
+      return null;
+    };
+    const box = (el: Element): { top: number; bottom: number } => {
+      const rect = el.getBoundingClientRect();
+
+      return { top: rect.top, bottom: rect.bottom };
+    };
+    const monthTitle = holder.querySelector('[data-blok-database-calendar-title]');
+    const weekdays = holder.querySelector('[data-blok-database-calendar-weekdays]');
+    const calendar = monthTitle === null || weekdays === null
+      ? null
+      : { title: textRect(monthTitle), weekdays: box(weekdays), weeks: [...holder.querySelectorAll('[data-blok-database-calendar-week]')].map(box) };
 
     // The last thing the database shows: the lowest painted box or text line box.
     const bottoms = [...holder.querySelectorAll('*')].filter((el) => shown(el) && painted(el)).map((el) => el.getBoundingClientRect().bottom);
@@ -160,11 +205,13 @@ const measure = async (page: Page, view: string): Promise<DatabaseGaps> => {
 
     return {
       titleAbove: title.top - d0.bottom,
-      rowAbove: row === null ? null : row.top - title.bottom,
-      rowBelow: row === null ? null : d1.top - row.bottom,
       lastPaintBelow: d1.top - Math.max(...bottoms),
+      title: { top: title.top, bottom: title.bottom },
+      text: Object.fromEntries(labels.map((label) => [label, textOf(label)])),
+      d1TextTop: d1.top + leading,
+      calendar: calendar === null ? null : { title: { top: calendar.title.top, bottom: calendar.title.bottom }, weekdays: calendar.weekdays, weeks: calendar.weeks },
     };
-  });
+  }, { labels: ['New page', 'Name', ...ROWS], leading: NOTION_PARAGRAPH_LEADING });
 };
 
 test.use({ viewport: { width: 1400, height: 1000 } });
@@ -181,13 +228,43 @@ for (const view of VIEWS) {
   });
 }
 
-// Measured with the list loaded: an earlier 19.84 / 24.24 was read off Notion's loading placeholder.
-// Notion's paragraph text box was 18px there (3px leading), so 21.5 to D1's text is 18.5 to its line.
-test('an empty list view puts its New page row 17.11px under the title and 21.5px over the next paragraph', async ({ page }) => {
+// Notion, 2026-12-14, list loaded, text box to text box (its row text is 17px in a 21px line).
+test('an empty list view puts its New page text 17.11px under the title and 21.5px over the next paragraph', async ({ page }) => {
   const gaps = await measure(page, 'list');
+  const newPage = gaps.text['New page'];
 
-  expect(gaps.rowAbove).toBeCloseTo(17.11, 1);
-  expect(gaps.rowBelow).toBeCloseTo(21.5 - 3, 1);
+  expect(newPage).not.toBeNull();
+  expect((newPage?.top ?? 0) - gaps.title.bottom).toBeCloseTo(17.11, 1);
+  expect(gaps.d1TextTop - (newPage?.bottom ?? 0)).toBeCloseTo(21.5, 1);
+});
+
+test('a list view with rows keeps Notion\'s row pitch and ends 21.5px over the next paragraph', async ({ page }) => {
+  const gaps = await measure(page, 'list', true);
+  const { R1: r1, R2: r2, 'New page': newPage } = gaps.text;
+
+  expect(gaps.d1TextTop - (newPage?.bottom ?? 0)).toBeCloseTo(21.5, 1);
+  expect((r1?.top ?? 0) - gaps.title.bottom).toBeCloseTo(18.11, 1);
+  expect((r2?.top ?? 0) - (r1?.bottom ?? 0)).toBeCloseTo(15, 1);
+  expect((newPage?.top ?? 0) - (r2?.bottom ?? 0)).toBeCloseTo(14, 1);
+});
+
+test('a calendar view ends 11px over the next paragraph\'s text', async ({ page }) => {
+  const gaps = await measure(page, 'calendar');
+  const weeks = gaps.calendar?.weeks ?? [];
+
+  expect(gaps.d1TextTop - (weeks.at(-1)?.bottom ?? 0)).toBeCloseTo(11, 1);
+  expect((weeks[1]?.top ?? 0) - (weeks[0]?.top ?? 0)).toBeCloseTo(124, 1);
+});
+
+// Notion: body rows 38px apart, text top to text top; the header to the first row stays 36.91.
+test('a table view with rows spaces its rows 38px apart, like Notion', async ({ page }) => {
+  const gaps = await measure(page, 'table', true);
+  const { Name: name, R1: r1, R2: r2, 'New page': newPage } = gaps.text;
+
+  expect((r2?.top ?? 0) - (r1?.top ?? 0)).toBeCloseTo(38, 1);
+  expect((newPage?.top ?? 0) - (r2?.top ?? 0)).toBeCloseTo(38, 1);
+  expect((r1?.top ?? 0) - (name?.top ?? 0)).toBeCloseTo(36.91, 1);
+  expect(gaps.d1TextTop - (newPage?.bottom ?? 0)).toBeCloseTo(33.5, 1);
 });
 
 test('a board view\'s columns end 26.5px over the next paragraph', async ({ page }) => {

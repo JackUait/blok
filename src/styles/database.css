@@ -4722,8 +4722,8 @@ button[data-blok-database-board-lane-count]:hover {
   display: flex;
   flex-direction: column;
   padding-block-start: var(--blok-space-1);
-  /* The last row's line ends 4.5px above the row's bottom. */
-  padding-block-end: calc(var(--blok-gap-database-list-below) - 4.5px);
+  /* The New page text ends 4px above the list's padding. */
+  padding-block-end: calc(var(--blok-gap-database-list-below) - var(--blok-space-1));
   padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
   padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));
 }
@@ -5329,9 +5329,9 @@ button[data-blok-database-board-lane-count]:hover {
 }
 
 /* With no rows, the New page row sits lower. Notion was measured empty only, so rows keep their place.
-   Today the row's line is 15.094px under the title text: 6.594 of title row, the list's 4, the row's 4.5. */
+   Today the row's text is 17.094px under the title text: 6.594 of title row, the list's 4, the row's 4.5, its 2px leading. */
 [data-blok-database-list] > [data-blok-database-list-rows]:empty {
-  padding-top: calc(var(--blok-gap-database-list-top) - 15.094px);
+  padding-top: calc(var(--blok-gap-database-list-top) - 17.094px);
 }
 
 
@@ -10958,8 +10958,8 @@ textarea[data-blok-database-cell-input] {
   position: relative;
   flex: none;
   box-sizing: border-box;
-  min-height: 37px;
-  /* notion-motion.md Round 47 §B7: wrapped rows are 21 per line + 15, the border inside. min-height keeps one line 37. */
+  min-height: 38px;
+  /* notion-motion.md Round 47 §B7: wrapped rows are 21 per line + 15, the border inside. min-height keeps one line 38, as Notion's body rows are. */
   padding: 7.5px var(--blok-space-2) 6.5px;
   overflow: hidden;
   white-space: nowrap;
@@ -11042,7 +11042,7 @@ textarea[data-blok-database-cell-input] {
   padding: var(--blok-space-2);
 }
 
-/* A 24px file chip or button keeps the 37px row (research/08:380). */
+/* A 24px file chip or button keeps the one-line row (research/08:380). */
 [data-blok-database-table-cell]:is([data-type="files"], [data-type="button"]) {
   padding-block: var(--blok-space-1-5);
 }
@@ -11051,7 +11051,7 @@ textarea[data-blok-database-cell-input] {
   padding: var(--blok-space-2-5) var(--blok-space-2);
 }
 
-/* Block-level, so an inline-flex baseline does not grow the 37px row. */
+/* Block-level, so an inline-flex baseline does not grow the one-line row. */
 [data-blok-database-table-cell] > [data-blok-database-cell] {
   display: flex;
   flex-wrap: nowrap;
@@ -16808,7 +16808,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   --blok-database-calendar-span: 1;
   display: flex;
   flex-direction: column;
-  padding-block-end: var(--blok-space-4);
+  /* No bottom padding: Notion's next block starts its own space at the last week's edge. */
   /* The grid and its nav keep to the text column, as the toolbar does (side-by-side-4 #2, notion-motion.md Round 41 Part B). */
   padding-inline-start: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-lead, 0.5)));
   padding-inline-end: max(0px, calc((100% - var(--blok-content-max-width, var(--max-width-content))) * var(--_blok-database-trail, 0.5)));

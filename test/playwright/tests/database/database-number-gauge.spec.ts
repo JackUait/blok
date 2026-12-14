@@ -237,8 +237,8 @@ for (const theme of THEMES) {
       expect(ring).toMatchObject({ width: 21, height: 21, gap: 8 });
       // The ring sits at the cell's end.
       expect(Math.abs(ring.toEnd)).toBeLessThanOrEqual(0.5);
-      // The gauge must not grow the 37px row.
-      expect(Math.round((await row.boundingBox())?.height ?? 0)).toBe(37);
+      // The gauge must not grow the 38px row.
+      expect(Math.round((await row.boundingBox())?.height ?? 0)).toBe(38);
     });
 
     test('the gauges use Notion\'s fill and track colours', async ({ page }) => {

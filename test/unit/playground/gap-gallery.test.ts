@@ -62,6 +62,13 @@ describe('Spacing page', () => {
     expect(database).toEqual(expect.arrayContaining(['--blok-gap-database-list-below', '--blok-gap-database-board-below']));
   });
 
+  it('says the list space runs from the New page text and that a calendar ends at its last week', () => {
+    const notes = SPACE_ROWS.filter((row) => row.above === '--blok-gap-database-above').map((row) => row.note ?? '').join(' ');
+
+    expect(notes).toContain('New page text');
+    expect(notes).toContain('calendar');
+  });
+
   it('lists the file caption space', () => {
     expect(SPACE_ROWS.some((row) => row.below === '--blok-gap-file-caption-below')).toBe(true);
   });

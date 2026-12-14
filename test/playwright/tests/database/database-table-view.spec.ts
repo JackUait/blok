@@ -126,13 +126,13 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('layout', () => {
-  test('draws a 36px header and 37px rows, title first', async ({ page }) => {
+  test('draws a 36px header and 38px rows, title first', async ({ page }) => {
     await mount(page, blocks());
 
     await expect(page.getByRole('columnheader')).toHaveCount(SCHEMA.length);
     await expect(page.getByRole('columnheader').first()).toHaveAttribute('data-property-id', 'p-title');
     expect((await page.locator('[data-blok-database-table-header]').boundingBox())?.height).toBe(36);
-    expect((await row(page, 'r3').boundingBox())?.height).toBe(37);
+    expect((await row(page, 'r3').boundingBox())?.height).toBe(38);
     await expect(page.locator('[data-blok-database-table-grid]')).toHaveAttribute('data-blok-keyboard-owner', 'select-all');
   });
   // notion-motion.md Round 59 §8: Notion's row page glyph inks 14x18. The glyph grows to 24 inside the same 22 box, so the name stays put.

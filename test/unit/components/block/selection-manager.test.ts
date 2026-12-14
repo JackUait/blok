@@ -112,6 +112,19 @@ describe('SelectionManager', () => {
       expect(contentElement.hasAttribute('data-blok-plate')).toBe(false);
     });
 
+    it('lets a fade finish when the block is cleared again mid-fade', () => {
+      selectionManager.selected = true;
+      selectionManager.selected = false;
+      vi.advanceTimersByTime(100);
+      selectionManager.selected = false;
+
+      expect(contentElement.getAttribute('data-blok-plate')).toBe('out');
+      expect(holder.hasAttribute(LEAVING)).toBe(true);
+      vi.advanceTimersByTime(100);
+      expect(contentElement.hasAttribute('data-blok-plate')).toBe(false);
+      expect(holder.hasAttribute(LEAVING)).toBe(false);
+    });
+
     it('does not mark a block that was never selected', () => {
       selectionManager.selected = false;
 

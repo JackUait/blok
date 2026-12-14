@@ -136,6 +136,21 @@ test.describe('drag highlights', () => {
     await page.mouse.up();
   });
 
+  test('a ghost copied from selected blocks carries no plate', async ({ page }) => {
+    await selectFirstTwo(page);
+    await startDrag(page, 'p1');
+
+    const plates = await page.getByTestId('drag-preview').locator('[data-blok-element-content]').evaluateAll((clones) => clones.map((clone) => {
+      const after = getComputedStyle(clone, '::after');
+
+      return after.display !== 'none' && after.content !== 'none' && after.content !== 'normal';
+    }));
+
+    expect(plates).toEqual([ false, false ]);
+
+    await page.mouse.up();
+  });
+
   test('several dragged blocks stay at full opacity and show no plate, one ghost each', async ({ page }) => {
     await selectFirstTwo(page);
     await startDrag(page, 'p1');

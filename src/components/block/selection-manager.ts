@@ -92,6 +92,11 @@ export class SelectionManager {
   private markPlate(selected: boolean, leaving: boolean): void {
     const content = this.getContentElement();
 
+    // A second clear during the fade lets the fade finish.
+    if (!selected && !leaving && this.leavingTimer !== null) {
+      return;
+    }
+
     if (this.leavingTimer !== null) {
       clearTimeout(this.leavingTimer);
       this.leavingTimer = null;
@@ -100,9 +105,11 @@ export class SelectionManager {
 
     const fades = leaving && !prefersReducedMotion();
 
-    if (selected || fades) {
-      content?.setAttribute(PLATE, selected ? 'in' : 'out');
-    } else {
+    const mark = selected ? 'in' : 'out';
+
+    if ((selected || fades) && content?.getAttribute(PLATE) !== mark) {
+      content?.setAttribute(PLATE, mark);
+    } else if (!selected && !fades) {
       content?.removeAttribute(PLATE);
     }
 

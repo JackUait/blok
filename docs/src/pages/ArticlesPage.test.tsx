@@ -238,7 +238,9 @@ describe('the published articles', () => {
     const { container } = wrap(<ArticleView article={article} />);
 
     expect(screen.getAllByTestId('cover-block')).toHaveLength(10);
-    expect(screen.getAllByTestId('scores-row')).toHaveLength(10);
+    // The scores-at-a-glance chart is gone: the cover already ranks them.
+    expect(screen.queryAllByTestId('scores-row')).toHaveLength(0);
+    expect(screen.queryByRole('heading', { name: 'The scores at a glance' })).toBeNull();
     expect(screen.queryAllByTestId('stars-row')).toHaveLength(0);
     expect(screen.getAllByTestId('score-bar')).toHaveLength(10);
     expect(screen.getAllByTestId('source-card').length).toBeGreaterThan(20);

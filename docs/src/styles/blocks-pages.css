@@ -549,21 +549,6 @@
 .ar-rank-crown { position: absolute; top: -22px; left: 50%; width: 38px; transform: translateX(-50%) rotate(-8deg); }
 
 /* Bar charts: name, a track out of the max, the value in text ink. */
-.ar-chart { position: relative; margin: 20px 0 0; }
-.ar-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-bottom: 18px; font-size: 13.5px; color: var(--ink2); }
-.ar-legend li { display: flex; align-items: center; gap: 7px; }
-.ar-legend i { width: 12px; height: 12px; border-radius: 3px; background: var(--m); }
-.ar-bars { display: grid; gap: 6px; }
-.ar-bar-row { display: grid; grid-template-columns: 150px 1fr 44px; align-items: center; gap: 14px; font-size: 14px; }
-.ar-bar-name { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.bento a.ar-bar-name { justify-self: start; max-width: 100%; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
-.bento a.ar-bar-name:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
-.ar-bar-track { display: flex; height: 22px; }
-.ar-bar-part { height: 100%; background: var(--m); margin-right: 2px; }
-.ar-bar-part:last-child { border-radius: 0 4px 4px 0; margin-right: 0; }
-.ar-bar-part:hover { filter: brightness(1.08); }
-.ar-bar-value { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--ink); }
-.ar-tip { position: absolute; z-index: 2; transform: translate(-50%, calc(-100% - 8px)); padding: 6px 10px; border-radius: 8px; background: var(--ink); color: var(--paper);
   font-size: 12.5px; white-space: nowrap; pointer-events: none; }
 
 /* An entry's facts: four stats in a row, then labeled rows split by hairlines. */
@@ -660,7 +645,6 @@
   .ar-step-block b { font-size: 32px; }
   .ar-step-title { font-size: 14px; }
   .ar-step-note { display: none; }
-  .ar-bar-row { grid-template-columns: 96px 1fr 36px; gap: 8px; font-size: 13px; }
 }
 
 /* While the top bar is back over the page, the sticky rails sit below it. */

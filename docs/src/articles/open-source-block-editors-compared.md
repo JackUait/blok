@@ -51,12 +51,6 @@ Activity counts commits across a whole repository. Blok's repository also holds 
 
 Block types weighs most, up to 10 points, because the blocks an editor offers are what you can build with it. Notion sets the list of types, and a database is worth far more than a divider, so each type counts by what it lets you build. Block model comes next, because this is a comparison of editors for structured content. If your content is classic HTML pages, weigh it less and read the facts directly.
 
-## The scores at a glance
-
-Each bar is one editor's total out of 100, split into the project's measures and what you get. Hover a part to see the points behind it.
-
-::figure scores
-
 ## The ranking
 
 ### 1. [Blok](https://blokeditor.com)

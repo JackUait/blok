@@ -6,7 +6,7 @@ import { NAV_LINKS } from '../utils/constants';
 import { useI18n } from '../contexts/I18nContext';
 import { Inline, MEASURES, OUTSIDE, articleDate, entryId, parseScore, type Article, type ArticleBlock, type Entry } from '../articles/markdown';
 import { markSvg } from '../brand/logo-geometry';
-import { ArticleCover, Crown, logoOf, MeasureCards, NumberSteps, ScoresChart, SourceList } from '../articles/figures';
+import { ArticleCover, Crown, logoOf, MeasureCards, NumberSteps, SourceList } from '../articles/figures';
 
 /** The ranks cycle through the toy colors, top to bottom. */
 // A fixed ink: the tile is light in both themes. Body only: the crown sits where the tuft would be.
@@ -185,7 +185,6 @@ const ShotPicture: React.FC<{ src: string; alt: string }> = ({ src, alt }) => {
 const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, entries }) => {
   switch (block.t) {
     case 'figure':
-      if (block.name === 'scores') return <ScoresChart entries={entries} />;
       return null;
     case 'img':
       return (

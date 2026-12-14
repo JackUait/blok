@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { factOf, parseArticle, scoreOf } from './markdown';
-import { ArticleCover, ScoresChart, SourceList } from './figures';
+import { ArticleCover, SourceList } from './figures';
 import { ARTICLES } from '.';
 
 const article = ARTICLES[0];
@@ -136,41 +136,6 @@ describe('the cover', () => {
 
     expect(crowns).toHaveLength(1);
     expect(screen.getAllByTestId('cover-block')[0]).toContainElement(crowns[0]);
-  });
-});
-
-describe('the scores chart', () => {
-  it('has a bar per editor split into its two groups of measures, with its total', () => {
-    render(<ScoresChart entries={entries} />);
-    const rows = screen.getAllByTestId('scores-row');
-
-    expect(rows).toHaveLength(10);
-    expect(rows[0]).toHaveTextContent('Blok');
-    expect(rows[0]).toHaveTextContent(String(scoreOf(entries[0])?.total));
-    const blokParts = scoreOf(entries[0])?.parts ?? [];
-    const sum = (from: number, to: number) => String(blokParts.slice(from, to).reduce((a, b) => a + b, 0));
-    expect(within(rows[0]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual([sum(0, 6), sum(6, 14)]);
-    for (const word of ['The project', 'What you get']) {
-      expect(screen.getAllByText(word).length).toBeGreaterThan(0);
-    }
-  });
-
-  it('links each editor name to its place in the ranking', () => {
-    render(<ScoresChart entries={entries} />);
-    const univer = entries.find((e) => e.name === 'Univer');
-    if (!univer) throw new Error('Univer missing');
-    const link = within(screen.getAllByTestId('scores-row')[univer.rank - 1]).getByRole('link');
-
-    expect(link).toHaveTextContent(`${univer.rank}. Univer`);
-    expect(link).toHaveAttribute('href', '#univer');
-  });
-
-  it('names the group, its points and each measure in it on hover', () => {
-    render(<ScoresChart entries={entries} />);
-    fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[0]).getAllByTestId('scores-part')[1]);
-
-    expect(screen.getByRole('tooltip')).toHaveTextContent(`Blok · What you get: ${(scoreOf(entries[0])?.parts ?? []).slice(6).reduce((a, b) => a + b, 0)} of 83`);
-    expect(screen.getByRole('tooltip')).toHaveTextContent(`Ready-made UI ${scoreOf(entries[0])?.parts[7]}`);
   });
 });
 

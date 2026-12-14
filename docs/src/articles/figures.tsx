@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { characterMarkup } from '../brand/logo-geometry';
 import { MEASURES, MEASURE_GROUPS, OUTSIDE, entryId, scoreOf, type Entry } from './markdown';
 
@@ -115,69 +114,6 @@ export const ArticleCover: React.FC<{ entries: Entry[]; slug?: string }> = ({ en
     </div>
   </figure>
 );
-
-interface Tip { text: string; x: number; y: number }
-
-/** A hover note that follows the pointer inside its chart. */
-const useTip = () => {
-  const [tip, setTip] = useState<Tip | null>(null);
-  const show = (text: string) => (e: React.MouseEvent<HTMLElement>) => {
-    const box = e.currentTarget.closest('.ar-chart')?.getBoundingClientRect();
-    const own = e.currentTarget.getBoundingClientRect();
-    setTip({ text, x: own.left + own.width / 2 - (box?.left ?? 0), y: own.top - (box?.top ?? 0) });
-  };
-  const node = tip && (
-    <span role="tooltip" className="ar-tip" style={{ left: tip.x, top: tip.y }}>{tip.text}</span>
-  );
-  return { show, hide: () => setTip(null), node };
-};
-
-/** Each editor's score, split into the five measures. */
-export const ScoresChart: React.FC<{ entries: Entry[] }> = ({ entries }) => {
-  const tip = useTip();
-  return (
-    <figure className="ar-chart" onMouseLeave={tip.hide}>
-      <ul className="ar-legend">
-        {MEASURE_GROUPS.map((group, g) => (
-          <li key={group}><i data-group={g} aria-hidden="true" />{group}</li>
-        ))}
-      </ul>
-      <div className="ar-bars">
-        {entries.map((entry) => {
-          const score = scoreOf(entry);
-          if (!score) return null;
-          return (
-            <div key={entry.name} className="ar-bar-row" data-blok-testid="scores-row">
-              <a className="ar-bar-name" href={`#${entryId(entry)}`}>{entry.rank}. {entry.name}</a>
-              <span className="ar-bar-track">
-                {MEASURE_GROUPS.map((group, g) => {
-                  const members = MEASURES.map((m, i) => ({ ...m, points: score.parts[i] })).filter((m) => m.group === g);
-                  const points = members.reduce((sum, m) => sum + m.points, 0);
-                  const max = members.reduce((sum, m) => sum + m.max, 0);
-                  const detail = members.map((m) => `${m.label} ${m.points}`).join(', ');
-                  return points > 0 && (
-                    <span
-                      key={group}
-                      className="ar-bar-part"
-                      data-blok-testid="scores-part"
-                      data-group={g}
-                      data-points={points}
-                      style={{ width: `${(points / MAX_SCORE) * 100}%` }}
-                      onMouseEnter={tip.show(`${entry.name} · ${group}: ${points} of ${max} (${detail})`)}
-                    />
-                  );
-                })}
-              </span>
-              <span className="ar-bar-value">{score.total}</span>
-            </div>
-          );
-        })}
-      </div>
-      {tip.node}
-    </figure>
-  );
-};
-
 
 interface SourceCard { key: string; kind: 'repo' | 'npm' | 'docs'; links: { label: string; url: string }[]; missing: boolean }
 

@@ -369,6 +369,55 @@ const dropVideoPlayerTokens = (root) => {
 };
 
 /**
+ * notion-colors.css declares all 755 Notion tokens, with high-contrast blocks.
+ * A view reads only a few, so keep a Notion token only when something kept in
+ * the sheet reads it, directly or through another token.
+ * @param root - the pruned postcss root
+ */
+const dropUnreadNotionTokens = (root) => {
+  const notion = new Set(JSON.parse(readFileSync(resolve(REPO_ROOT, 'scripts/design-tokens.json'), 'utf-8')).map((token) => token.name));
+  const reads = (value) => [...value.matchAll(/var\((--blok-[\w-]+)/g)].map(([, name]) => name);
+  const declared = new Map();
+  const read = new Set();
+
+  root.walkDecls((decl) => {
+    if (notion.has(decl.prop)) {
+      declared.set(decl.prop, [...(declared.get(decl.prop) ?? []), decl.value]);
+    } else {
+      reads(decl.value).forEach((name) => read.add(name));
+    }
+  });
+
+  const queue = [...read];
+
+  while (queue.length > 0) {
+    for (const next of (declared.get(queue.pop()) ?? []).flatMap(reads)) {
+      if (!read.has(next)) {
+        read.add(next);
+        queue.push(next);
+      }
+    }
+  }
+
+  root.walkDecls((decl) => {
+    if (!notion.has(decl.prop) || read.has(decl.prop)) {
+      return;
+    }
+
+    let parent = decl.parent;
+
+    decl.remove();
+
+    while (parent && parent.type !== 'root' && (parent.nodes?.length ?? 0) === 0) {
+      const next = parent.parent;
+
+      parent.remove();
+      parent = next;
+    }
+  });
+};
+
+/**
  * Relocate the Tailwind-v4 border-colour compat rules into `@layer base`.
  *
  * main.css authors these UNLAYERED (`:where([data-blok-interface]) * {
@@ -619,6 +668,7 @@ const main = async () => {
   dropUnusedKeyframes(parsed);
   dropPageTitleRules(parsed);
   dropVideoPlayerTokens(parsed);
+  dropUnreadNotionTokens(parsed);
   layerizeBorderCompat(parsed);
 
   writeFileSync(OUTPUT, `${HEADER}${LAYER_ORDER}${parsed.toString().trim()}\n${LEGACY_BASELINE}${LIST_MARKERS}`);

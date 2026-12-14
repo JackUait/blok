@@ -63,6 +63,71 @@ describe('SelectionManager', () => {
     });
   });
 
+  describe('plate fade-out', () => {
+    const LEAVING = 'data-blok-plate-leaving';
+    const motion = (reduce: boolean): void => {
+      vi.stubGlobal('matchMedia', vi.fn((query: string) => ({ matches: reduce && query.includes('reduce'), media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      motion(false);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it('keeps a just-deselected block marked for 200ms while its plate fades out', () => {
+      selectionManager.selected = true;
+      selectionManager.selected = false;
+
+      expect(holder.hasAttribute(LEAVING)).toBe(true);
+      vi.advanceTimersByTime(199);
+      expect(holder.hasAttribute(LEAVING)).toBe(true);
+      vi.advanceTimersByTime(1);
+      expect(holder.hasAttribute(LEAVING)).toBe(false);
+    });
+
+    it('drops the mark at once when the block is selected again', () => {
+      selectionManager.selected = true;
+      selectionManager.selected = false;
+      selectionManager.selected = true;
+
+      expect(holder.hasAttribute(LEAVING)).toBe(false);
+      vi.advanceTimersByTime(300);
+      expect(holder.getAttribute(DATA_ATTR.selected)).toBe('true');
+      expect(holder.hasAttribute(LEAVING)).toBe(false);
+    });
+
+    it('marks the content element "in" while selected and "out" while fading, then clears it', () => {
+      selectionManager.selected = true;
+      expect(contentElement.getAttribute('data-blok-plate')).toBe('in');
+
+      selectionManager.selected = false;
+      expect(contentElement.getAttribute('data-blok-plate')).toBe('out');
+
+      vi.advanceTimersByTime(200);
+      expect(contentElement.hasAttribute('data-blok-plate')).toBe(false);
+    });
+
+    it('does not mark a block that was never selected', () => {
+      selectionManager.selected = false;
+
+      expect(holder.hasAttribute(LEAVING)).toBe(false);
+    });
+
+    it('does not mark anything under reduced motion', () => {
+      motion(true);
+      selectionManager.selected = true;
+      selectionManager.selected = false;
+
+      expect(holder.hasAttribute(LEAVING)).toBe(false);
+      expect(contentElement.hasAttribute('data-blok-plate')).toBe(false);
+    });
+  });
+
   describe('selected setter', () => {
     it('sets data-blok-selected attribute when state is true', () => {
       selectionManager.selected = true;

@@ -755,41 +755,326 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 /**
- * Block selection: ONE translucent layer over the whole selected block.
+ * Block selection: ONE translucent plate over the whole selected block (Notion's halo).
  * - Over, not under: a tool's own opaque surface (code card, callout fill,
  *   bookmark card) would hide a fill painted beneath it.
- * - isolate: the layer's z-index stays inside this block, above everything the
+ * - isolate: the plate's z-index stays inside this block, above everything the
  *   tool draws and below whatever sits outside the block.
- * - A block inside a selected block is already under that layer; a second one
+ * - A block inside a selected block is already under that plate; a second one
  *   would show as a darker tint.
+ *
+ * Painted from the content element's own marks: data-blok-plate ("in" while selected,
+ * "out" for the 200ms fade after; selection-manager.ts) and data-blok-plate-cover (a flat
+ * child under a selected parent; block-neighbors.ts). A rule keyed on the holder with a
+ * `> [data-blok-element-content]` subject would restyle every block inside a container
+ * whenever the holder's mark changed.
+ *
+ * The holder's marks set the values below on the holder itself. They do not inherit, so a
+ * change restyles that holder only; the painted content and its plate pull them in.
  */
-[data-blok-selected="true"] > [data-blok-element-content] {
+@property --_blok-plate-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 2px;
+}
+
+@property --_blok-plate-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 2px;
+}
+
+@property --_blok-plate-pull-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_blok-plate-pull-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_blok-plate-nest {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_blok-plate-reach {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --_blok-plate-square-top {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_blok-plate-square-bottom {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --_blok-plate-seam {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) {
+  --_blok-plate-top: inherit;
+  --_blok-plate-bottom: inherit;
+  --_blok-plate-pull-top: inherit;
+  --_blok-plate-pull-bottom: inherit;
+  --_blok-plate-nest: inherit;
+  --_blok-plate-reach: inherit;
+  --_blok-plate-square-top: inherit;
+  --_blok-plate-square-bottom: inherit;
+  --_blok-plate-seam: inherit;
+
   isolation: isolate;
 }
 
 /*
- * A tool whose drawing leaves the content box (a table scrolling across the
- * editor) moves the layer's edges with the --_blok-selection-* vars, written on
- * the content element. They are registered without inheritance so a write
- * restyles only this layer, not the whole tool; `inherit` pulls them in here.
+ * The box: the holder 2px in on top and bottom, the text column 6px out on each side.
+ * The holder's padding is the block's own space (block-gaps.css), so the plate reads
+ * --_blok-gap-top/bottom to reach past the content box to the holder's edges.
+ * Where the holder below pulls up over this one (a negative margin from its
+ * data-blok-follows mark), each plate stops at the middle of the overlap: the seam.
+ * The flat corner is CLAUDE.md corner rule 7, set here so it lasts through the fade-out.
  */
-[data-blok-selected="true"] > [data-blok-element-content]::after {
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
+  --_blok-plate-top: inherit;
+  --_blok-plate-bottom: inherit;
+  --_blok-plate-pull-top: inherit;
+  --_blok-plate-pull-bottom: inherit;
+  --_blok-plate-nest: inherit;
+  --_blok-plate-reach: inherit;
+  --_blok-plate-square-top: inherit;
+  --_blok-plate-square-bottom: inherit;
+  --_blok-plate-seam: inherit;
+
+  content: '';
+  position: absolute;
+  top: calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top) - var(--_blok-gap-top, 0px));
+  /* Past the seam only when joined: the space a last child adds after its parents
+     (data-blok-nest-out) belongs to the parents' plate. */
+  bottom: calc(var(--_blok-plate-bottom) - var(--_blok-gap-bottom, 0px) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)));
+  inset-inline-start: calc(-6px - var(--_blok-plate-reach));
+  inset-inline-end: -6px;
+  z-index: 2147483647;
+  border-radius:
+    calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-top)))
+    calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-top)))
+    calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-bottom)))
+    calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-bottom)));
+  background-color: var(--blok-selection);
+  pointer-events: none;
+  animation: blok-plate-in 200ms ease;
+}
+
+[data-blok-element-content]:is([data-blok-plate="out"], [data-blok-plate-cover="out"])::after {
+  animation: blok-plate-out 200ms ease forwards;
+}
+
+@keyframes blok-plate-in {
+  from { opacity: 0; }
+}
+
+@keyframes blok-plate-out {
+  to { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
+    animation: none;
+  }
+}
+
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
+  display: none;
+}
+
+/* A toggle heading's children box ends with a margin (block-gaps.css). Kept inside the
+   content box, the plate's reach to the holder's bottom stays the holder's padding.
+   The holder's own padding already held that margin, so nothing moves. */
+[data-blok-component="header"] > [data-blok-element-content] {
+  display: flow-root;
+}
+
+/* List items and toggles (block-neighbors.ts): 1px by a list sibling, 0px on a list parent's edge. */
+[data-blok-plate-top="1"] {
+  --_blok-plate-top: 1px;
+}
+
+[data-blok-plate-top="0"] {
+  --_blok-plate-top: 0px;
+}
+
+[data-blok-plate-bottom="1"] {
+  --_blok-plate-bottom: 1px;
+}
+
+[data-blok-plate-bottom="0"] {
+  --_blok-plate-bottom: 0px;
+}
+
+/* Half of each overlap. The margins themselves live in block-gaps.css (rule 3 and Nesting). */
+[data-blok-follows="list"] {
+  --_blok-plate-pull-top: calc((var(--blok-gap-list-above) + var(--blok-gap-list-below) - var(--blok-gap-list-row)) / 2);
+}
+
+[data-blok-follows="list-tail"] {
+  --_blok-plate-pull-top: calc(-0.5 * var(--_blok-gap-after-list-in-toggle));
+}
+
+[data-blok-follows="page"] {
+  --_blok-plate-pull-top: calc((var(--blok-gap-page-link-above) + var(--blok-gap-page-link-below) - var(--blok-gap-page-link-row)) / 2);
+}
+
+[data-blok-follows="parent"] {
+  --_blok-plate-pull-top: calc(var(--blok-gap-nested) / 2);
+}
+
+[data-blok-component="page"][data-blok-follows="parent"] {
+  --_blok-plate-pull-top: calc((var(--blok-gap-nested) - var(--_blok-gap-page-link-first-child)) / 2);
+}
+
+[data-blok-follows="parent-list"] {
+  --_blok-plate-pull-top: calc((var(--blok-gap-nested) - var(--_blok-gap-first-in-toggle) - var(--_blok-gap-page-link-first-child)) / 2);
+}
+
+[data-blok-precedes="list"] {
+  --_blok-plate-pull-bottom: calc((var(--blok-gap-list-above) + var(--blok-gap-list-below) - var(--blok-gap-list-row)) / 2);
+}
+
+[data-blok-precedes="list-tail"] {
+  --_blok-plate-pull-bottom: calc(-0.5 * var(--_blok-gap-after-list-in-toggle));
+}
+
+[data-blok-precedes="page"] {
+  --_blok-plate-pull-bottom: calc((var(--blok-gap-page-link-above) + var(--blok-gap-page-link-below) - var(--blok-gap-page-link-row)) / 2);
+}
+
+[data-blok-precedes="parent"] {
+  --_blok-plate-pull-bottom: calc(var(--blok-gap-nested) / 2);
+}
+
+[data-blok-precedes="parent-page"] {
+  --_blok-plate-pull-bottom: calc((var(--blok-gap-nested) - var(--_blok-gap-page-link-first-child)) / 2);
+}
+
+[data-blok-precedes="parent-list"] {
+  --_blok-plate-pull-bottom: calc((var(--blok-gap-nested) - var(--_blok-gap-first-in-toggle) - var(--_blok-gap-page-link-first-child)) / 2);
+}
+
+[data-blok-nest-out="1"] {
+  --_blok-plate-nest: calc(1 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="2"] {
+  --_blok-plate-nest: calc(2 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="3"] {
+  --_blok-plate-nest: calc(3 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="4"] {
+  --_blok-plate-nest: calc(4 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="5"] {
+  --_blok-plate-nest: calc(5 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="6"] {
+  --_blok-plate-nest: calc(6 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="7"] {
+  --_blok-plate-nest: calc(7 * var(--blok-gap-nested));
+}
+
+[data-blok-nest-out="8"] {
+  --_blok-plate-nest: calc(8 * var(--blok-gap-nested));
+}
+
+/*
+ * A selected parent and its flat children (data-blok-depth) read as one plate:
+ * each piece meets the next at the seam, with square corners there, and reaches
+ * back to the parent's left edge. The last piece ends with the parent's bottom edge.
+ */
+:is([data-blok-plate-join="start"], [data-blok-plate-join="middle"]) {
+  --_blok-plate-bottom: 0px;
+  --_blok-plate-square-bottom: 1;
+  --_blok-plate-seam: 1;
+}
+
+:is([data-blok-plate-join="middle"], [data-blok-plate-join="end"]) {
+  --_blok-plate-top: 0px;
+  --_blok-plate-square-top: 1;
+}
+
+[data-blok-plate-join="end"] {
+  --_blok-plate-seam: 1;
+}
+
+[data-blok-plate-reach="1"] {
+  --_blok-plate-reach: calc(1 * var(--_blok-slot-indent-step, 30px));
+}
+
+[data-blok-plate-reach="2"] {
+  --_blok-plate-reach: calc(2 * var(--_blok-slot-indent-step, 30px));
+}
+
+[data-blok-plate-reach="3"] {
+  --_blok-plate-reach: calc(3 * var(--_blok-slot-indent-step, 30px));
+}
+
+[data-blok-plate-reach="4"] {
+  --_blok-plate-reach: calc(4 * var(--_blok-slot-indent-step, 30px));
+}
+
+[data-blok-plate-reach="5"] {
+  --_blok-plate-reach: calc(5 * var(--_blok-slot-indent-step, 30px));
+}
+
+[data-blok-plate-reach="6"] {
+  --_blok-plate-reach: calc(6 * var(--_blok-slot-indent-step, 30px));
+}
+
+[data-blok-plate-reach="7"] {
+  --_blok-plate-reach: calc(7 * var(--_blok-slot-indent-step, 30px));
+}
+
+[data-blok-plate-reach="8"] {
+  --_blok-plate-reach: calc(8 * var(--_blok-slot-indent-step, 30px));
+}
+
+/*
+ * A table's plate fits the grid a user sees (table-selection-tint.ts writes the
+ * --_blok-selection-* insets on the content element). They are registered without
+ * inheritance so a write on scroll restyles only this plate; `inherit` pulls them in.
+ * As a piece of a joined plate it keeps the column, or the plate would break around it.
+ */
+[data-blok-component="table"]:not([data-blok-plate-join]) > [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
   --_blok-selection-top: inherit;
   --_blok-selection-right: inherit;
   --_blok-selection-bottom: inherit;
   --_blok-selection-left: inherit;
 
-  content: '';
-  position: absolute;
   inset: var(--_blok-selection-top, 0px) var(--_blok-selection-right, 0px) var(--_blok-selection-bottom, 0px) var(--_blok-selection-left, 0px);
-  z-index: 2147483647;
-  border-radius: inherit;
-  background-color: var(--blok-selection);
-  pointer-events: none;
 }
 
-[data-blok-selected="true"] [data-blok-selected="true"] > [data-blok-element-content]::after {
-  display: none;
+/* A line in a table cell keeps the cell's own look (tables.css): the plate is its box. */
+[data-blok-table-cell-blocks] > * > [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
+  inset: 0;
 }
 
 /**

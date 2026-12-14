@@ -124,8 +124,9 @@ type Shot = { image: string; boxes: Box[]; pageWidth: number };
 type Counts = { ok: number; untinted: number; double: number; other: number; centre: string };
 
 /**
- * ONE full-page screenshot plus each block's content box in page coordinates.
- * A shot per block (scroll, wait, capture) is too slow for a hundred blocks.
+ * ONE full-page screenshot plus each block's sampled box in page coordinates:
+ * its plate where it draws one (the plate reaches past the content box, and a list
+ * item's starts inside it), else its content box. A shot per block is too slow.
  */
 const shootAll = async (page: Page, ids: string[]): Promise<Shot> => {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -134,19 +135,11 @@ const shootAll = async (page: Page, ids: string[]): Promise<Shot> => {
     pageWidth: document.documentElement.scrollWidth,
     boxes: list.flatMap((id) => {
       const content = document.querySelector(`[data-blok-id="${id}"] > [data-blok-element-content]`);
-      // A table's tint covers only the grid a user sees, not the blank room around it.
-      const scroller = content?.querySelector(':scope > [data-blok-table-root] > [data-blok-table-scroll]');
-      const grid = scroller?.querySelector(':scope > table');
       const own = content?.getBoundingClientRect();
-      const rect = scroller instanceof HTMLElement && grid instanceof HTMLElement
-        ? (() => {
-          const s = scroller.getBoundingClientRect();
-          const g = grid.getBoundingClientRect();
-          const left = Math.max(g.left, s.left + scroller.clientLeft);
-          const top = Math.max(g.top, s.top + scroller.clientTop);
-
-          return new DOMRect(left, top, Math.min(g.right, s.left + scroller.clientLeft + scroller.clientWidth) - left, Math.min(g.bottom, s.top + scroller.clientTop + scroller.clientHeight) - top);
-        })()
+      const after = content === null || content === undefined ? null : getComputedStyle(content, '::after');
+      const px = (value: string): number => parseFloat(value) || 0;
+      const rect = own !== undefined && after !== null && after.content !== 'none' && after.display !== 'none'
+        ? new DOMRect(own.left + px(after.left), own.top + px(after.top), own.width - px(after.left) - px(after.right), own.height - px(after.top) - px(after.bottom))
         : own;
 
       return rect === undefined || rect.width < 4 || rect.height < 4
@@ -192,7 +185,8 @@ const compare = (page: Page, before: Shot, after: Shot, sel: Rgba): Promise<Reco
   const result: Record<string, { ok: number; untinted: number; double: number; other: number; centre: string }> = {};
   const rgb = (context: CanvasRenderingContext2D, x: number, y: number): number[] => Array.from(context.getImageData(x, y, 1, 1).data.slice(0, 3));
 
-  for (const box of a.boxes) {
+  // The boxes from the selected shot: the plate exists only there.
+  for (const box of b.boxes) {
     const counts = { ok: 0, untinted: 0, double: 0, other: 0 };
 
     for (let k = 0; k < columns * rows; k++) {

@@ -179,3 +179,149 @@ describe('watchBlockNeighbors', () => {
   });
 });
 
+
+/**
+ * The selection plate (main.css, CLAUDE.md "Block selection paint law") reads these marks:
+ * a list item's edge insets, the mark of the holder below, and how flat children join
+ * their selected parent's plate.
+ */
+describe('watchBlockNeighbors: plate marks', () => {
+  let root: HTMLElement;
+  let stop: () => void;
+
+  const attr = (name: string): Array<string | null> => [...root.children].map((el) => el.getAttribute(name));
+  const select = (el: Element | undefined, on = true): void => {
+    if (on) {
+      el?.setAttribute('data-blok-selected', 'true');
+    } else {
+      el?.removeAttribute('data-blok-selected');
+    }
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    root = document.createElement('div');
+    root.setAttribute('data-blok-redactor', '');
+    document.body.append(root);
+  });
+
+  afterEach(() => {
+    stop();
+    root.remove();
+    vi.restoreAllMocks();
+  });
+
+  it('insets a list edge 1px next to a list sibling and leaves other blocks alone', () => {
+    root.append(holder('header', 'h'), holder('list', 'a'), holder('list', 'b'), holder('toggle', 't'), holder('paragraph', 'p'));
+    stop = watchBlockNeighbors(root);
+
+    expect(attr('data-blok-plate-top')).toEqual([null, null, '1', '1', null]);
+    expect(attr('data-blok-plate-bottom')).toEqual([null, '1', '1', null, null]);
+  });
+
+  it('insets a list edge 0px under a list parent where no list sibling touches it', () => {
+    const toggle = holder('toggle', 't');
+    const children = document.createElement('div');
+
+    children.setAttribute('data-blok-nested-blocks', '');
+    children.append(holder('header', 'h'), holder('list', 'a'), holder('list', 'b'));
+    toggle.append(children);
+    root.append(toggle, holder('list', 'x'), holder('list', 'x1', 1));
+    stop = watchBlockNeighbors(root);
+
+    const kids = [...children.children];
+
+    expect(kids.map((el) => el.getAttribute('data-blok-plate-top'))).toEqual([null, '0', '1']);
+    expect(kids.map((el) => el.getAttribute('data-blok-plate-bottom'))).toEqual([null, '1', '0']);
+    // A flat child under a list item: no siblings, so both edges sit on the parent.
+    expect(root.children[2].getAttribute('data-blok-plate-top')).toBe('0');
+    expect(root.children[2].getAttribute('data-blok-plate-bottom')).toBe('0');
+  });
+
+  it('marks a holder with the mark of the holder right below it', () => {
+    root.append(holder('list', 'a'), holder('list', 'b'), holder('paragraph', 'p'), holder('paragraph', 'c', 1), holder('page', 'g', 1));
+    stop = watchBlockNeighbors(root);
+
+    expect(attr('data-blok-precedes')).toEqual(['list', null, 'parent', null, null]);
+  });
+
+  it('tells a page link first child apart from other first children', () => {
+    root.append(holder('paragraph', 'p'), holder('page', 'g', 1));
+    stop = watchBlockNeighbors(root);
+
+    expect(attr('data-blok-precedes')).toEqual(['parent-page', null]);
+  });
+
+  it('joins a selected parent with its flat children into one plate, children reaching back to the parent', async () => {
+    root.append(holder('paragraph', 'p'), holder('paragraph', 'c', 1), holder('paragraph', 'g', 2), holder('list', 'l', 1), holder('paragraph', 'after'));
+    stop = watchBlockNeighbors(root);
+
+    select(root.children[0]);
+    await settle();
+
+    expect(attr('data-blok-plate-join')).toEqual(['start', 'middle', 'middle', 'end', null]);
+    // Covered, not selected themselves: they paint because the parent is selected.
+    expect(attr('data-blok-plate-cover')).toEqual([null, 'in', 'in', 'in', null]);
+    // A list holder is flush, so it needs no reach; the others reach back by their indent levels.
+    expect(attr('data-blok-plate-reach')).toEqual([null, '1', '2', null, null]);
+
+    select(root.children[0], false);
+    await settle();
+
+    expect(attr('data-blok-plate-join')).toEqual([null, null, null, null, null]);
+    expect(attr('data-blok-plate-cover')).toEqual([null, null, null, null, null]);
+  });
+
+  it('ends a joined plate with the parent\'s own bottom edge', async () => {
+    root.append(holder('list', 'a'), holder('list', 'a1', 1), holder('list', 'b'));
+    stop = watchBlockNeighbors(root);
+
+    expect(root.children[1].getAttribute('data-blok-plate-bottom')).toBe('0');
+
+    select(root.children[0]);
+    await settle();
+
+    expect(attr('data-blok-plate-join')).toEqual(['start', 'end', null]);
+    expect(root.children[1].getAttribute('data-blok-plate-bottom')).toBe('1');
+  });
+
+  it('keeps two selected siblings as two plates', async () => {
+    root.append(holder('paragraph', 'a'), holder('paragraph', 'b'));
+    stop = watchBlockNeighbors(root);
+
+    select(root.children[0]);
+    select(root.children[1]);
+    await settle();
+
+    expect(attr('data-blok-plate-join')).toEqual([null, null]);
+  });
+
+  it('fades covered children out with a leaving parent', async () => {
+    root.append(holder('paragraph', 'p'), holder('paragraph', 'c', 1));
+    stop = watchBlockNeighbors(root);
+
+    root.children[0].setAttribute('data-blok-plate-leaving', '');
+    await settle();
+
+    expect(attr('data-blok-plate-cover')).toEqual([null, 'out']);
+    expect(attr('data-blok-plate-join')).toEqual(['start', 'end']);
+  });
+
+  it('mirrors the cover onto the content element the plate is drawn on', async () => {
+    const child = holder('paragraph', 'c', 1);
+    const content = document.createElement('div');
+
+    content.setAttribute('data-blok-element-content', '');
+    child.append(content);
+    root.append(holder('paragraph', 'p'), child);
+    stop = watchBlockNeighbors(root);
+
+    select(root.children[0]);
+    await settle();
+    expect(content.getAttribute('data-blok-plate-cover')).toBe('in');
+
+    select(root.children[0], false);
+    await settle();
+    expect(content.hasAttribute('data-blok-plate-cover')).toBe(false);
+  });
+});

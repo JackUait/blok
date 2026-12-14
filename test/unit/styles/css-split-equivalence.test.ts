@@ -2208,6 +2208,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const PAGE_LINK_FIRST_CHILD_BYTES = 780;
     // breadcrumb.css + its gap, separator token and tab corner: the Breadcrumb block and its page menus (2026-12-14, measured growth).
     const BREADCRUMB_BYTES = 8_977;
+    // main.css + colors.css: the selection plate's Notion box, joins and fade, less the database's own fade (2026-12-15, measured growth).
+    const SELECTION_PLATE_BYTES = 8_705;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2929,7 +2931,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + EMPTY_TOGGLE_HEADING_HINT_BYTES
       + INLINE_CODE_LINE_BYTES
       + PAGE_LINK_FIRST_CHILD_BYTES
-      + BREADCRUMB_BYTES;
+      + BREADCRUMB_BYTES
+      + SELECTION_PLATE_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

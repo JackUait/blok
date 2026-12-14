@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveThemed } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -17,6 +19,10 @@ const ruleBody = (selector: string): string => {
 
   return match?.[1] ?? '';
 };
+
+/** A color with its alpha as the 0-255 byte, since Notion stores 8-digit hex. */
+const alphaByte = (color: string): string =>
+  color.replace(/^rgba\((.+),\s*([\d.]+)\)$/, (_match: string, rgb: string, alpha: string) => `rgba(${rgb}, ${Math.round(Number(alpha) * 255)}/255)`);
 
 describe('side peek close glyph size', () => {
   // Keyline's » is 8.75 x 8.25 units of ink; 24px draws it 10.5 x 9.9.
@@ -48,8 +54,9 @@ describe('peek header rules', () => {
 
   // notion-motion.md Round 81 §1 (r81-n-peek-header.raw): light rule ink. Dark is unmeasured and keeps its value.
   it('inks the light rule as Notion\'s', () => {
-    const values = [...database.matchAll(/--blok-database-peek-separator: ([^;]+);/g)].map((m) => m[1]);
+    const values = [...database.matchAll(/--blok-database-peek-separator: ([^;]+);/g)].map((m) => m[1].trim());
 
-    expect(values).toEqual(['rgba(28, 19, 1, 0.11)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)']);
+    expect(resolveThemed(values).map(alphaByte))
+      .toEqual(['rgba(28, 19, 1, 0.11)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)'].map(alphaByte));
   });
 });

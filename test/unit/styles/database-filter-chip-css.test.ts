@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor } from './helpers/notion-color';
+
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
 const database = strip(readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8'));
 
@@ -389,6 +391,8 @@ describe('filter token ×', () => {
     expect(declared(REMOVE, 'height')).toEqual(['18px']);
     expect(declared(REMOVE, 'transition')).toEqual(['background-color 100ms ease-in-out']);
     expect(declared(`${REMOVE}:hover`, 'background-color')).toEqual(['var(--blok-database-hover-bg)']);
-    expect(database).toContain('--blok-database-hover-bg: rgba(33, 27, 23, 0.051);');
+    const hover = /--blok-database-hover-bg: ([^;]+);/.exec(database)?.[1].trim() ?? '';
+
+    expect(resolveColor(hover, 'light')).toBe('rgba(33, 27, 23, 0.051)');
   });
 });

@@ -243,3 +243,41 @@ describe('Blok parts that paint the same element as Notion', () => {
     expect(new Set(declarations(`--blok-database-option-${hue}-bg`, read('src/styles/database.css')))).toEqual(new Set([`var(--blok-${hue}-fill-strong-overlay)`]));
   });
 });
+
+describe('Blok tokens kept off Notion tokens by user decisions', () => {
+  const blok = `${read('src/styles/colors.css')}\n${read('src/styles/database.css')}`;
+  const NAMES = new Set(COLORS.map(color => color.name));
+  const followsNotion = (token: string): boolean =>
+    declarations(token, blok).some(value => NAMES.has(value.match(/^var\((--blok-[\w-]+)\)$/)?.[1] ?? ''));
+
+  it.each([
+    '--blok-toggle-on-bg',
+    '--blok-focus-ring',
+    '--blok-find-icon',
+    '--blok-toolbar-icon',
+    '--blok-toolbar-hover-bg',
+    '--blok-gray-text',
+    '--blok-text-secondary',
+    '--blok-item-hover-bg',
+    '--blok-icon-active-bg',
+    '--blok-popover-icon-active-bg',
+    ...['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'].flatMap(hue => [`--blok-color-${hue}-text`, `--blok-color-${hue}-bg`, `--blok-color-${hue}-text-on-fill`, `--blok-callout-${hue}-bg`]),
+  ])('%s keeps its own value', (token) => {
+    expect(declarations(token, blok).length, token).toBeGreaterThan(0);
+    expect(followsNotion(token)).toBe(false);
+  });
+
+  it('never points an icon token at a see-through Notion color', () => {
+    const translucent = (value: string | null): boolean => value !== null && /^#(?:[0-9a-f]{4}|[0-9a-f]{8})$/i.test(value) && !/f{1,2}$/i.test(value.slice(value.length === 5 ? 4 : 7));
+    const byName = new Map(COLORS.map(color => [color.name, color]));
+    const wrong = [...blok.matchAll(/(--blok-[\w-]*icon[\w-]*):\s*var\((--blok-[\w-]+)\);/g)]
+      .filter(([, , target]) => {
+        const color = byName.get(target);
+
+        return color !== undefined && [color.light, color.dark, color.hcLight, color.hcDark].some(translucent);
+      })
+      .map(([, token, target]) => `${token} -> ${target}`);
+
+    expect(wrong).toEqual([]);
+  });
+});

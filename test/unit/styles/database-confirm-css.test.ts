@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { normalizeColor, resolveColor, resolveThemed } from './helpers/notion-color';
+
 const read = (file: string): string => readFileSync(resolve(__dirname, '../../../src/styles', file), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -24,10 +26,38 @@ const ruleBody = (css: string, selector: string): string => {
 const tokenValues = (name: string): string[] =>
   [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
 
+/** A color with its alpha as the byte CSS stores: Notion's 8-digit hex can't hold 0.1, so 0.1 and #…1a compare equal. */
+const byteColor = (color: string): string => {
+  const [r, g, b, a = '1'] = normalizeColor(color).match(/[\d.]+/g) ?? [];
+
+  return `${r}, ${g}, ${b}, ${Math.round(Number(a) * 255)}`;
+};
+
+const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\s+/g, ' ');
+
+/** A shadow's layers as color byte and four lengths; a var(--blok-...) is looked up in notion-colors.css for `theme`. */
+const shadowLayers = (value: string, theme: number): string[] => {
+  const reference = /^var\((--blok-[\w-]+)\)$/.exec(value);
+  // Light, system dark, forced dark come first; the high-contrast copies follow.
+  const shadow = reference === null
+    ? value
+    : [ ...notion.matchAll(new RegExp(`${reference[1]}: ([^;]+);`, 'g')) ].map((m) => m[1].trim())[theme] ?? '';
+
+  return shadow.split(/,(?![^(]*\))/).map((layer) => {
+    const color = /rgba?\([^)]*\)|#[0-9a-f]+/i.exec(layer)?.[0] ?? '';
+    const parts = layer.replace(color, '').trim().split(/\s+/);
+    const lengths = [ ...parts.filter((part) => part !== 'inset').map((part) => part.replace(/^0px$/, '0')), '0', '0', '0', '0' ].slice(0, 4);
+
+    return `${byteColor(color)} ${lengths.join(' ')}${parts.includes('inset') ? ' inset' : ''}`;
+  });
+};
+
 describe('database confirm dialog css', () => {
   it('dims the page behind with the measured backdrop', () => {
     expect(ruleBody(database, '[data-blok-database-confirm]')).toContain('background-color: var(--blok-database-confirm-backdrop)');
-    expect(tokenValues('--blok-database-confirm-backdrop')[0]).toBe('rgba(15, 15, 15, 0.6)');
+    expect(resolveColor(tokenValues('--blok-database-confirm-backdrop')[0], 'light')).toBe('rgba(15, 15, 15, 0.6)');
   });
 
   it('draws a 324px panel with 20px padding, the dialog radius and the three-layer shadow', () => {
@@ -37,8 +67,8 @@ describe('database confirm dialog css', () => {
     expect(body).toContain('padding: 20px');
     expect(body).toContain('border-radius: var(--blok-radius-dialog)');
     expect(body).toContain('box-shadow: var(--blok-database-confirm-shadow)');
-    expect(tokenValues('--blok-database-confirm-shadow')[0])
-      .toBe('rgba(25, 25, 25, 0.24) 0 24px 48px, rgba(25, 25, 25, 0.14) 0 4px 12px, rgba(42, 28, 0, 0.07) 0 0 0 1px');
+    expect(shadowLayers(tokenValues('--blok-database-confirm-shadow')[0], 0))
+      .toEqual(shadowLayers('rgba(25, 25, 25, 0.24) 0 24px 48px, rgba(25, 25, 25, 0.14) 0 4px 12px, rgba(42, 28, 0, 0.07) 0 0 0 1px', 0));
   });
 
   // notion-motion.md Round 14: the wrapper alone fades, so the panel only scales; its own fade would square the backdrop's.
@@ -182,7 +212,7 @@ describe('database confirm dialog css', () => {
 
   // research/35 §1.7: dark dims harder (0.8), light stays 0.6.
   it('dims the page 0.8 in dark', () => {
-    expect(tokenValues('--blok-database-confirm-backdrop')).toEqual(['rgba(15, 15, 15, 0.6)', 'rgba(15, 15, 15, 0.8)', 'rgba(15, 15, 15, 0.8)']);
+    expect(resolveThemed(tokenValues('--blok-database-confirm-backdrop'))).toEqual(['rgba(15, 15, 15, 0.6)', 'rgba(15, 15, 15, 0.8)', 'rgba(15, 15, 15, 0.8)']);
   });
 
   // research/35 §1.7 (dark) and 36 §8.1 (light) "Undo Task Database?". Light is Notion's 16/255 alpha written out:
@@ -246,8 +276,8 @@ describe('database confirm dialog css', () => {
 
   // research/35 §10: a filled circle, 10px from the box's top and right.
   it('draws the last-view × as a filled circle 10px in from the corner', () => {
-    expect(tokenValues('--blok-database-confirm-close-bg'))
-      .toEqual(['rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)']);
+    expect(resolveThemed(tokenValues('--blok-database-confirm-close-bg')).map(byteColor))
+      .toEqual(['rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)'].map(byteColor));
     const body = ruleBody(database, '[data-blok-database-confirm-dialog][data-wide] [data-blok-database-confirm-close]');
 
     expect(body).toContain('inset-block-start: var(--blok-space-2-5)');
@@ -294,16 +324,17 @@ describe('database confirm dialog css', () => {
   it('draws the unpicked card and both radios with the measured colours', () => {
     expect(ruleBody(database, '[data-blok-database-confirm-choice]'))
       .toContain('box-shadow: inset 0 0 0 1px var(--blok-database-confirm-choice-border)');
-    expect(tokenValues('--blok-database-confirm-choice-border')).toEqual(['rgb(230, 229, 227)', 'rgb(56, 56, 54)', 'rgb(56, 56, 54)']);
+    expect(resolveThemed(tokenValues('--blok-database-confirm-choice-border'))).toEqual(['rgb(230, 229, 227)', 'rgb(56, 56, 54)', 'rgb(56, 56, 54)']);
     const dot = ruleBody(database, '[data-blok-database-confirm-choice-dot]');
 
     expect(dot).toContain('border: 1px solid var(--blok-database-confirm-radio-border)');
     expect(dot).toContain('background-color: var(--blok-database-confirm-radio-bg)');
-    expect(tokenValues('--blok-database-confirm-radio-border')).toEqual(['rgba(27, 21, 0, 0.19)', 'rgba(255, 252, 235, 0.306)', 'rgba(255, 252, 235, 0.306)']);
+    expect(resolveThemed(tokenValues('--blok-database-confirm-radio-border')).map(byteColor))
+      .toEqual(['rgba(27, 21, 0, 0.19)', 'rgba(255, 252, 235, 0.306)', 'rgba(255, 252, 235, 0.306)'].map(byteColor));
     expect(tokenValues('--blok-database-confirm-radio-bg')).toEqual(['rgb(255, 255, 255)', 'rgb(37, 37, 37)', 'rgb(37, 37, 37)']);
     expect(ruleBody(database, '[data-blok-database-confirm-choice][aria-checked="true"] [data-blok-database-confirm-choice-dot]'))
       .toContain('background-color: var(--blok-database-confirm-choice-dot)');
-    expect(tokenValues('--blok-database-confirm-choice-dot')).toEqual(['rgb(240, 239, 237)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
+    expect(resolveThemed(tokenValues('--blok-database-confirm-choice-dot'))).toEqual(['rgb(240, 239, 237)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
   });
 
   // research/37 §4.1 (dark Reset, after Tab): page bg 2px, blue 4px, page bg 6px. Light is not read; its page bg stands in.

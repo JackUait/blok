@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveThemed } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -40,8 +42,8 @@ describe('database comment badge css', () => {
       [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
 
     expect(rulesFor('[data-blok-database-comment-badge] svg')).toContain('color: var(--blok-database-comment-badge-icon)');
-    expect(tokenValues('--blok-database-comment-badge-text')).toEqual(['rgb(44, 44, 43)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
-    expect(tokenValues('--blok-database-comment-badge-icon')).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
+    expect(resolveThemed(tokenValues('--blok-database-comment-badge-text'))).toEqual(['rgb(44, 44, 43)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
+    expect(resolveThemed(tokenValues('--blok-database-comment-badge-icon'))).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
   });
 
   it('hovers with the neutral item fill, never blue', () => {

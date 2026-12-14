@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 
+import { resolveColor, THEMES as NOTION_THEMES } from './helpers/notion-color';
+
 const DATABASE_CSS = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8');
 const COLORS_CSS = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
@@ -40,14 +42,28 @@ const perTheme = (css: string, name: string): Array<string | undefined> => {
 };
 
 /** database.css loads after colors.css, so its value wins. */
+const rawToken = (name: string, theme: number): string | undefined =>
+  perTheme(DATABASE_CSS, name)[theme] ?? perTheme(COLORS_CSS, name)[theme];
+
+/** Follows `var(--x)` through database.css and colors.css, then through notion-colors.css. */
 const token = (name: string, theme: number): Rgba => {
-  const value = perTheme(DATABASE_CSS, name)[theme] ?? perTheme(COLORS_CSS, name)[theme];
+  const value = rawToken(name, theme);
 
   if (value === undefined) {
     throw new Error(`--${name} is not set for theme ${theme}`);
   }
 
-  return parseColor(value);
+  const reference = /^var\(--([\w-]+)\)$/.exec(value);
+
+  if (reference === null) {
+    return parseColor(value);
+  }
+
+  if (rawToken(reference[1], theme) !== undefined) {
+    return token(reference[1], theme);
+  }
+
+  return parseColor(resolveColor(value, NOTION_THEMES[theme] ?? 'light'));
 };
 
 const over = (surface: Rgba, [r, g, b, a]: Rgba): Rgba =>

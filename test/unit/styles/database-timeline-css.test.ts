@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { normalizeColor, resolveColor, resolveThemed, type NotionTheme } from './helpers/notion-color';
+
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
@@ -17,6 +19,26 @@ const ruleBody = (selector: string): string =>
     .filter((match) => (match[1] ?? '').split(/,(?![^(]*\))/).map((part) => part.trim()).includes(selector))
     .map((match) => match[2] ?? '')
     .join(';');
+
+/** The token's light value (the first declaration), with a Notion token reference resolved. */
+const lightResolved = (name: string): string =>
+  resolveColor((css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1] ?? '').trim(), 'light');
+
+const DARK_THEMES: NotionTheme[] = ['system-dark', 'dark'];
+
+/** Notion stores 8-digit hex, so alpha is compared as its byte. */
+const colorByte = (color: string): string => {
+  const rgba = normalizeColor(color).match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+
+  return rgba === null ? color : `${rgba[1]}, ${rgba[2]}, ${rgba[3]}, ${Math.round(Number(rgba[4] ?? 1) * 255)}`;
+};
+
+/** The media-query dark value, then the theme-attribute copy, each resolved in its theme. */
+const darkResolved = (name: string): string[] =>
+  Array.from(css.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g')))
+    .map((m) => (m[1] ?? '').trim())
+    .slice(1)
+    .map((value, index) => resolveColor(value, DARK_THEMES[index] ?? 'dark'));
 
 const timelineStart = css.indexOf('[data-blok-database-timeline] {');
 const timelineCss = css.slice(timelineStart, css.indexOf('[data-blok-database-card]:focus-visible', timelineStart));
@@ -48,7 +70,7 @@ describe('database timeline styles', () => {
 
   it('uses the measured light values', () => {
     expect(css).toContain('--blok-database-timeline-bar-shadow: rgba(0, 0, 0, 0.04) 0 2px 4px 0, rgba(42, 28, 0, 0.07) 0 0 0 1px;');
-    expect(css).toContain('--blok-database-timeline-weekend-bg: rgb(247, 247, 247);');
+    expect(lightResolved('--blok-database-timeline-weekend-bg')).toBe('rgb(247, 247, 247)');
     expect(css).toContain('--blok-database-timeline-arrow-bg: rgb(142, 139, 134);');
     expect(css).toContain('--blok-database-timeline-arrow-hover-bg: rgb(56, 56, 54);');
   });
@@ -105,7 +127,7 @@ describe('database timeline styles', () => {
 
   // motion-r6-timelinepanel.json: the panel is a white card with a soft shadow, over the chart, under the toolbar.
   it('draws the table panel as a card above the chart and below the toolbar', () => {
-    expect(css).toContain('--blok-database-timeline-panel-bg: rgb(255, 255, 255)');
+    expect(lightResolved('--blok-database-timeline-panel-bg')).toBe('rgb(255, 255, 255)');
     expect(css).toContain('--blok-database-timeline-panel-shadow: rgba(25, 25, 25, 0.027) 0 4px 12px 0, rgba(25, 25, 25, 0.02) 0 1px 2px 0');
     expect(ruleBody('[data-blok-database-timeline-table]')).toContain('background-color: var(--blok-database-timeline-panel-bg)');
     expect(ruleBody('[data-blok-database-timeline-table]')).toContain('box-shadow: var(--blok-database-timeline-panel-shadow)');
@@ -155,8 +177,8 @@ describe('database timeline styles', () => {
     expect(ruleBody('[data-blok-database-timeline-body]')).not.toContain('border-block-start');
     expect(ruleBody('[data-blok-database-timeline-scroller]')).toContain('var(--blok-database-timeline-canvas-bg) 0)');
     expect(ruleBody('[data-blok-database-timeline-scroller]')).toContain('border-block-end: 1px solid var(--blok-database-calendar-border)');
-    expect(css).toContain('--blok-database-timeline-canvas-bg: rgb(253, 253, 253);');
-    expect(darkValues('--blok-database-timeline-canvas-bg')).toEqual(['rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
+    expect(lightResolved('--blok-database-timeline-canvas-bg')).toBe('rgb(253, 253, 253)');
+    expect(darkResolved('--blok-database-timeline-canvas-bg')).toEqual(['rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
   });
 
   // findings C21: a 7px red dot where the today line meets the header.
@@ -381,7 +403,7 @@ describe('database timeline styles', () => {
     expect(layer).toMatch(/transition:\s*background-color 20ms ease-in/);
     expect(ruleBody('[data-blok-database-timeline-bar]:hover::before')).toContain('background-color: var(--blok-database-table-header-hover-bg)');
     expect(ruleBody('[data-blok-database-timeline-bar]:hover')).not.toContain('background-image');
-    expect(css).toContain('--blok-database-hover-bg: rgba(33, 27, 23, 0.051);');
+    expect(lightResolved('--blok-database-hover-bg')).toBe('rgba(33, 27, 23, 0.051)');
     expect(darkValues('--blok-database-table-header-hover-bg')).toEqual(['rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)']);
     expect(css).toContain('--blok-database-timeline-bar-bg: #ffffff;');
   });
@@ -414,8 +436,6 @@ const darkValues = (name: string): string[] =>
 
 describe('timeline in dark (research/21 §1i)', () => {
   it.each([
-    ['--blok-database-timeline-header-line', 'rgb(56, 56, 54)'],
-    ['--blok-database-timeline-weekend-bg', 'rgba(255, 255, 255, 0.03)'],
     // Notion's rgb(125, 122, 117) fails AA in dark; the tertiary ink is the AA step rgb(143, 140, 135).
     ['--blok-database-timeline-muted-text', 'var(--blok-database-ink-tertiary)'],
     ['--blok-database-timeline-bar-bg', 'rgb(37, 37, 37)'],
@@ -424,6 +444,13 @@ describe('timeline in dark (research/21 §1i)', () => {
     ['--blok-database-timeline-arrow-hover-bg', 'rgb(230, 229, 227)'],
   ])('%s is %s in both dark blocks', (token, value) => {
     expect(darkValues(token)).toEqual([value, value]);
+  });
+
+  it.each([
+    ['--blok-database-timeline-header-line', 'rgb(56, 56, 54)'],
+    ['--blok-database-timeline-weekend-bg', 'rgba(255, 255, 255, 0.03)'],
+  ])('%s is %s in both dark blocks', (token, value) => {
+    expect(darkResolved(token).map(colorByte)).toEqual([colorByte(value), colorByte(value)]);
   });
 
   // r9-timeline-dark.raw: the panel shadow and the "Name" header ink.
@@ -716,7 +743,7 @@ describe('Hours zoom 15-minute lines and day period (Round 35)', () => {
     // notion-motion.md Round 81 dark (r81-n-tl-month-dark.raw): in dark the ⌄ stays 142 while ‹ › go 173.
     it('inks the zoom chevron 142, 139, 134 in light and dark, not like its label', () => {
       expect(ruleBody('[data-blok-database-timeline-toolbar] [data-blok-database-timeline-zoom] svg')).toContain('color: var(--blok-database-timeline-zoom-chevron)');
-      expect([...css.matchAll(/--blok-database-timeline-zoom-chevron:\s*([^;]+);/g)].map((m) => m[1].trim())).toEqual(Array(3).fill('rgb(142, 139, 134)'));
+      expect(resolveThemed([...css.matchAll(/--blok-database-timeline-zoom-chevron:\s*([^;]+);/g)].map((m) => m[1].trim()))).toEqual(Array(3).fill('rgb(142, 139, 134)'));
     });
 
     it('draws ‹ and › at 24 in their 24 buttons, like the calendar', () => {
@@ -929,8 +956,8 @@ describe('timeline Week and Bi-week weekday letters (Round 48 A4)', () => {
     });
 
     it('ends on the measured clear colour in light and dark', () => {
-      expect(css).toContain('--blok-database-timeline-fade-end: rgba(255, 255, 255, 0);');
-      expect(darkValues('--blok-database-timeline-fade-end')).toEqual(['rgba(241, 241, 239, 0)', 'rgba(241, 241, 239, 0)']);
+      expect(lightResolved('--blok-database-timeline-fade-end')).toBe('rgba(255, 255, 255, 0)');
+      expect(darkResolved('--blok-database-timeline-fade-end')).toEqual(['rgba(241, 241, 239, 0)', 'rgba(241, 241, 239, 0)']);
     });
 
     it('mirrors both fades in RTL', () => {

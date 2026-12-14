@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveThemed } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -68,10 +70,11 @@ describe('card page glyph', () => {
     ]) {
       expect(ruleBody(selector)).toContain('color: var(--blok-database-card-glyph)');
     }
-    expect(tokenValues('--blok-database-card-glyph')).toEqual([
+    // Dark is the card actions ink, rgb(173, 169, 163).
+    expect(resolveThemed(tokenValues('--blok-database-card-glyph'))).toEqual([
       'rgb(142, 139, 134)',
-      'var(--blok-database-card-actions-icon)',
-      'var(--blok-database-card-actions-icon)',
+      'rgb(173, 169, 163)',
+      'rgb(173, 169, 163)',
     ]);
   });
 });
@@ -80,10 +83,11 @@ describe('table OPEN pill', () => {
   // L7549: the open glyph is rgb(142, 139, 134); the OPEN label keeps its AA ink.
   it('draws the glyph in Notion\'s gray, dark unchanged', () => {
     expect(ruleBody('[data-blok-database-table-open] svg')).toContain('color: var(--blok-database-table-open-icon)');
-    expect(tokenValues('--blok-database-table-open-icon')).toEqual([
+    // Dark is the table header ink, rgb(173, 169, 163).
+    expect(resolveThemed(tokenValues('--blok-database-table-open-icon'))).toEqual([
       'rgb(142, 139, 134)',
-      'var(--blok-database-table-header-text)',
-      'var(--blok-database-table-header-text)',
+      'rgb(173, 169, 163)',
+      'rgb(173, 169, 163)',
     ]);
   });
 });

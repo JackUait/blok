@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { normalizeColor, resolveColor, type NotionTheme } from './helpers/notion-color';
+
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
@@ -478,20 +480,56 @@ describe('gallery drop into an empty group', () => {
 const darkValues = (name: string): string[] =>
   Array.from(css.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))).map((m) => (m[1] ?? '').trim()).slice(1);
 
+const DARK_THEMES: NotionTheme[] = ['system-dark', 'dark'];
+
+/** The dark values with any Notion token reference resolved per theme. */
+const darkResolved = (name: string): string[] =>
+  darkValues(name).map((value, index) => resolveColor(value, DARK_THEMES[index] ?? 'dark'));
+
+const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const forcedDarkStart = notion.indexOf(':where([data-blok-theme="dark"]');
+const notionBlocks: Record<string, string> = {
+  'system-dark': notion.slice(notion.indexOf('@media (prefers-color-scheme: dark)'), forcedDarkStart),
+  dark: notion.slice(forcedDarkStart, notion.indexOf(':where(:root[data-blok-theme="light"][data-blok-contrast="high"]')),
+};
+
+/** A `var(--blok-...)` replaced by its raw notion-colors.css value in the theme, so shadows resolve too. */
+const resolveRaw = (value: string, theme: NotionTheme): string => {
+  const reference = value.match(/^var\((--blok-[\w-]+)\)$/);
+
+  if (reference === null) return value;
+
+  return (notionBlocks[theme]?.match(new RegExp(`${reference[1]}:\\s*([^;]+);`))?.[1] ?? value).trim();
+};
+
+/** Notion stores 8-digit hex, so alpha is compared as its byte. */
+const colorByte = (color: string): string => {
+  const rgba = normalizeColor(color).match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+
+  return rgba === null ? color : `${rgba[1]}, ${rgba[2]}, ${rgba[3]}, ${Math.round(Number(rgba[4] ?? 1) * 255)}`;
+};
+
+/** A color or shadow, layer by layer: alpha byte, then four lengths with a missing spread as 0. */
+const canonical = (value: string): string =>
+  value.split(/,(?![^(]*\))/).map((layer) => {
+    const color = layer.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b/i)?.[0] ?? '';
+    const lengths = layer.replace(color, '').trim().split(/\s+/).filter(Boolean).map((length) => length.replace(/px$/, ''));
+
+    while (lengths.length > 0 && lengths.length < 4) lengths.push('0');
+
+    return [colorByte(color), ...lengths].join(' ');
+  }).join(', ');
+
+const darkCanonical = (name: string): string[] =>
+  darkValues(name).map((value, index) => canonical(resolveRaw(value, DARK_THEMES[index] ?? 'dark')));
+
 describe('gallery and calendar in dark (research/21 §1g, §1h)', () => {
   it.each([
-    ['--blok-database-gallery-card-bg', 'rgba(255, 255, 255, 0.055)'],
     ['--blok-database-gallery-card-shadow', 'rgba(25, 25, 25, 0.08) 0 2px 4px, rgba(255, 255, 243, 0.082) 0 0 0 1px'],
-    ['--blok-database-gallery-card-hover-bg', 'rgb(47, 47, 47)'],
-    ['--blok-database-gallery-preview-bg', 'rgba(252, 252, 252, 0.03)'],
     ['--blok-database-gallery-preview-border', 'transparent'],
-    ['--blok-database-calendar-border', 'rgb(56, 56, 54)'],
-    ['--blok-database-calendar-weekend-bg', 'rgb(32, 32, 32)'],
     // Notion's rgb(125, 122, 117) fails AA in dark; the tertiary ink is the AA step rgb(143, 140, 135).
     ['--blok-database-calendar-muted-text', 'var(--blok-database-ink-tertiary)'],
-    ['--blok-database-calendar-nav-icon', 'rgb(173, 169, 163)'],
     ['--blok-database-calendar-event-bg', 'rgb(47, 47, 47)'],
-    ['--blok-database-calendar-event-shadow', 'rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 2px 4px'],
     ['--blok-database-calendar-event-hover-bg', 'rgb(55, 55, 55)'],
     // notion-motion.md Round 76 §7 (r76-b-calendar-dayplus.raw): Notion's dark day "+" is rgb(37, 37, 37), darker than an event.
     ['--blok-database-calendar-add-bg', 'rgb(37, 37, 37)'],
@@ -499,10 +537,22 @@ describe('gallery and calendar in dark (research/21 §1g, §1h)', () => {
     expect(darkValues(token)).toEqual([value, value]);
   });
 
+  it.each([
+    ['--blok-database-gallery-card-bg', 'rgba(255, 255, 255, 0.055)'],
+    ['--blok-database-gallery-card-hover-bg', 'rgb(47, 47, 47)'],
+    ['--blok-database-calendar-border', 'rgb(56, 56, 54)'],
+    ['--blok-database-calendar-weekend-bg', 'rgb(32, 32, 32)'],
+    ['--blok-database-calendar-nav-icon', 'rgb(173, 169, 163)'],
+    ['--blok-database-gallery-preview-bg', 'rgba(252, 252, 252, 0.03)'],
+    ['--blok-database-calendar-event-shadow', 'rgb(56, 56, 54) 0 0 0 1px, rgba(25, 25, 25, 0.08) 0 2px 4px'],
+  ])('%s is %s in both dark blocks', (token, value) => {
+    expect(darkCanonical(token)).toEqual([canonical(value), canonical(value)]);
+  });
+
   // Divergence: Notion's dark today digit computes black on red (its white var does not resolve). Blok keeps it white.
   it('keeps the today digit white on red in dark, as in light', () => {
     expect(darkValues('--blok-database-calendar-today-text')).toEqual(['#ffffff', '#ffffff']);
-    expect(darkValues('--blok-database-today')).toEqual(['rgb(229, 100, 88)', 'rgb(229, 100, 88)']);
+    expect(darkResolved('--blok-database-today')).toEqual(['rgb(229, 100, 88)', 'rgb(229, 100, 88)']);
   });
 
   it('notion-spec-2 §19.17: a card file chip is 20 tall, at most 200 wide, text 12/20 cut with "…", in a 28px row with 4px padding', () => {
@@ -669,7 +719,9 @@ describe('Round 60 small look gaps', () => {
   });
 
   it('fills the cover group divider rgb(240, 239, 237)', () => {
+    const light = css.match(/--blok-database-feed-actions-border:\s*([^;]+);/)?.[1] ?? '';
+
     expect(ruleBody('[data-blok-database-drawer-cover-controls] > button + button::before')).toContain('background: var(--blok-database-feed-actions-border)');
-    expect(css).toContain('--blok-database-feed-actions-border: rgb(240, 239, 237);');
+    expect(resolveColor(light.trim(), 'light')).toBe('rgb(240, 239, 237)');
   });
 });

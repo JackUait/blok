@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveThemed } from './helpers/notion-color';
+
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 const chartSource = readFileSync(resolve(__dirname, '../../../src/tools/database/database-chart-view.ts'), 'utf8');
@@ -287,16 +289,23 @@ describe('database chart and feed styles', () => {
 });
 
 /** The token's value in the media-query dark block, then the theme-attribute copy. */
-const darkValues = (name: string): string[] =>
-  Array.from(css.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))).map((m) => (m[1] ?? '').trim()).slice(1);
+const allValues = (name: string): string[] =>
+  Array.from(css.matchAll(new RegExp(`${name}:\\s*([^;]+);`, 'g'))).map((m) => (m[1] ?? '').trim());
+
+const darkValues = (name: string): string[] => allValues(name).slice(1);
 
 describe('feed in dark (research/21 §1j)', () => {
+  it('--blok-database-feed-card-shadow is rgba(255, 255, 255, 0.05) 0 0 0 1px inset in both dark blocks', () => {
+    const value = 'rgba(255, 255, 255, 0.05) 0 0 0 1px inset';
+
+    expect(darkValues('--blok-database-feed-card-shadow')).toEqual([value, value]);
+  });
+
   it.each([
     ['--blok-database-feed-card-bg', 'rgb(32, 32, 32)'],
-    ['--blok-database-feed-card-shadow', 'rgba(255, 255, 255, 0.05) 0 0 0 1px inset'],
     ['--blok-database-feed-reaction-bg', 'rgb(32, 32, 32)'],
   ])('%s is %s in both dark blocks', (token, value) => {
-    expect(darkValues(token)).toEqual([value, value]);
+    expect(resolveThemed(allValues(token)).slice(1)).toEqual([value, value]);
   });
 
   it('sets the time stamp in tertiary ink, measured rgb(161, 158, 153) light and rgb(125, 122, 117) dark', () => {

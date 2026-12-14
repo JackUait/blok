@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -137,6 +139,6 @@ describe('database date reminder css', () => {
   it('"Learn about imports" keeps Notion\'s gray glyph in both themes and an AA label in dark', () => {
     expect(tokenValues('--blok-database-csv-help-text'))
       .toEqual(['rgb(142, 139, 134)', 'rgb(150, 147, 142)', 'rgb(150, 147, 142)']);
-    expect(tokenValues('--blok-database-csv-help-icon')).toEqual(['rgb(142, 139, 134)']);
+    expect(tokenValues('--blok-database-csv-help-icon').map((value) => resolveColor(value, 'light'))).toEqual(['rgb(142, 139, 134)']);
   });
 });

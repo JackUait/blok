@@ -152,7 +152,7 @@ describe('table cells (research/07:69-75, 98; 08:279-280, 380)', () => {
     expect(body).toContain('background-size: 100% 1px');
     expect(body).toContain('background-position: 0 100%');
     expect(body).toContain('background-repeat: no-repeat');
-    expect(tokenValues('--blok-database-cell-link-underline')[0]).toBe('rgba(28, 19, 1, 0.11)');
+    expect(resolveThemed(tokenValues('--blok-database-cell-link-underline'))[0]).toBe('rgba(28, 19, 1, 0.11)');
     expect(tokenValues('--blok-database-cell-link-underline')).toHaveLength(3);
   });
 
@@ -243,7 +243,7 @@ describe('row page peek in dark (research/21 §1m)', () => {
 
   it('darkens the center peek backdrop to 0.8 in dark (light 0.6, research/08)', () => {
     expect(ruleBody('[data-blok-database-peek-backdrop]')).toContain('background-color: var(--blok-database-peek-backdrop)');
-    expect(tokenValues('--blok-database-peek-backdrop')).toEqual(['rgba(15, 15, 15, 0.6)', 'rgba(15, 15, 15, 0.8)', 'rgba(15, 15, 15, 0.8)']);
+    expect(resolveThemed(tokenValues('--blok-database-peek-backdrop'))).toEqual(['rgba(15, 15, 15, 0.6)', 'rgba(15, 15, 15, 0.8)', 'rgba(15, 15, 15, 0.8)']);
   });
 
   // notion-motion.md Round 33 §3: Notion's first label is at 133.4 with up to 4 properties and 141.4 with 5 or more,
@@ -462,7 +462,7 @@ describe('list rows and form in dark (research/21 §1g, §1k)', () => {
 describe('map pins (research/23 §5b)', () => {
   it('paint a green rule\'s pin rgb(70, 161, 113) in both themes, and keep the rest Notion blue', () => {
     expect(ruleBody('[data-blok-database-map-pin][data-color="green"]')).toContain('--_blok-database-map-pin: var(--blok-database-status-dot-green)');
-    expect(tokenValues('--blok-database-status-dot-green')).toStrictEqual(['rgb(70, 161, 113)', 'rgb(70, 161, 113)', 'rgb(70, 161, 113)']);
+    expect(resolveThemed(tokenValues('--blok-database-status-dot-green'))).toStrictEqual(['rgb(70, 161, 113)', 'rgb(70, 161, 113)', 'rgb(70, 161, 113)']);
     expect(ruleBody('[data-blok-database-map-pin]')).toContain('--_blok-database-map-pin: var(--blok-database-map-pin-fill)');
     // research/35 B21 and 37 §4.2: #2383E2 in dark too, not the lighter dark accent.
     expect(tokenValues('--blok-database-map-pin-fill')).toStrictEqual(['rgb(35, 131, 226)']);
@@ -540,7 +540,7 @@ describe('row page label cell', () => {
 
   // Light: Notion's rgb(142, 139, 134), 3.39:1 on white and 3.07:1 on the hover fill. Dark: research/21 §1m.
   it('inks the icon rgb(142, 139, 134) in light and rgb(173, 169, 163) in dark, apart from the label', () => {
-    expect(tokenValues('--blok-database-peek-label-icon')).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
+    expect(resolveThemed(tokenValues('--blok-database-peek-label-icon'))).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
     expect(tokenValues('--blok-database-peek-label')[0]).toBe('var(--blok-database-ink-secondary)');
   });
 

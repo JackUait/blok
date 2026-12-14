@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveThemed } from './helpers/notion-color';
+import { normalizeColor, resolveColor, resolveThemed } from './helpers/notion-color';
 
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -23,6 +23,34 @@ const ruleBody = (selector: string): string =>
 /** A token's values in source order: light, system dark, forced dark. */
 const tokenValues = (name: string): string[] =>
   [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
+
+/** A color with its alpha as the byte CSS stores: Notion's 8-digit hex can't hold 0.1, so 0.1 and #…1a compare equal. */
+const byteColor = (color: string): string => {
+  const [r, g, b, a = '1'] = normalizeColor(color).match(/[\d.]+/g) ?? [];
+
+  return `${r}, ${g}, ${b}, ${Math.round(Number(a) * 255)}`;
+};
+
+const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8')
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\s+/g, ' ');
+
+/** A shadow's layers as color byte and four lengths; a var(--blok-...) is looked up in notion-colors.css for `theme`. */
+const shadowLayers = (value: string, theme: number): string[] => {
+  const reference = /^var\((--blok-[\w-]+)\)$/.exec(value);
+  // Light, system dark, forced dark come first; the high-contrast copies follow.
+  const shadow = reference === null
+    ? value
+    : [ ...notion.matchAll(new RegExp(`${reference[1]}: ([^;]+);`, 'g')) ].map((m) => m[1].trim())[theme] ?? '';
+
+  return shadow.split(/,(?![^(]*\))/).map((layer) => {
+    const color = /rgba?\([^)]*\)|#[0-9a-f]+/i.exec(layer)?.[0] ?? '';
+    const parts = layer.replace(color, '').trim().split(/\s+/);
+    const lengths = [ ...parts.filter((part) => part !== 'inset').map((part) => part.replace(/^0px$/, '0')), '0', '0', '0', '0' ].slice(0, 4);
+
+    return `${byteColor(color)} ${lengths.join(' ')}${parts.includes('inset') ? ' inset' : ''}`;
+  });
+};
 
 /** The declarations of the first block whose selector starts with `prefix`. */
 const declarations = (prefix: string): Map<string, string> => {
@@ -91,13 +119,15 @@ describe('"New" split button in dark (research/21 §1b)', () => {
   });
 
   it('splits the chevron with the dark button border', () => {
-    expect(tokenValues('--blok-database-new-divider')).toEqual(['rgba(28, 19, 1, 0.11)', BUTTON_BORDER_DARK, BUTTON_BORDER_DARK]);
+    expect(resolveThemed(tokenValues('--blok-database-new-divider')).map(byteColor))
+      .toEqual(['rgba(28, 19, 1, 0.11)', BUTTON_BORDER_DARK, BUTTON_BORDER_DARK].map(byteColor));
   });
 });
 
 describe('outline controls in dark (research/21 §1a)', () => {
   it('use Notion\'s dark button border', () => {
-    expect(tokenValues('--blok-database-table-control-border')).toEqual(['rgba(28, 19, 1, 0.11)', BUTTON_BORDER_DARK, BUTTON_BORDER_DARK]);
+    expect(resolveThemed(tokenValues('--blok-database-table-control-border')).map(byteColor))
+      .toEqual(['rgba(28, 19, 1, 0.11)', BUTTON_BORDER_DARK, BUTTON_BORDER_DARK].map(byteColor));
   });
 });
 
@@ -112,8 +142,12 @@ describe('selection bar in dark (research/21 §1e)', () => {
 
 describe('database menus in dark (research/21 §1a, §1l)', () => {
   it('re-set the menu fill and shadow in both dark blocks', () => {
-    expect(tokenValues('--blok-database-popover-bg')).toEqual([MENU_BG_DARK, MENU_BG_DARK]);
-    expect(tokenValues('--blok-database-popover-shadow')).toEqual([MENU_SHADOW_LIGHT, MENU_SHADOW_DARK, MENU_SHADOW_DARK]);
+    const popoverBg = tokenValues('--blok-database-popover-bg')
+      .map((value, index) => resolveColor(value, index === 0 ? 'system-dark' : 'dark'));
+
+    expect(popoverBg).toEqual([MENU_BG_DARK, MENU_BG_DARK]);
+    expect(tokenValues('--blok-database-popover-shadow').map(shadowLayers))
+      .toEqual([MENU_SHADOW_LIGHT, MENU_SHADOW_DARK, MENU_SHADOW_DARK].map(shadowLayers));
   });
 });
 
@@ -123,7 +157,7 @@ describe('OPEN button in dark (research/22 §12)', () => {
 
     expect(tokenValues('--blok-database-table-open-shadow').slice(1)).toEqual([shadow, shadow]);
     // findings K06 (live): the pill is rgb(32, 32, 32), darker than the menus.
-    expect(tokenValues('--blok-database-table-open-bg').slice(1)).toEqual(['rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
+    expect(resolveThemed(tokenValues('--blok-database-table-open-bg')).slice(1)).toEqual(['rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
   });
 });
 
@@ -138,7 +172,7 @@ describe('"+ New page" in dark (research/22 §12)', () => {
 
   it('greys its words to the dark tertiary AA step and its plus to the measured dark ink', () => {
     expect(tokenValues('--blok-database-table-muted-text').slice(1)).toEqual([TERTIARY_TOKEN, TERTIARY_TOKEN]);
-    expect(tokenValues('--blok-database-table-gutter-icon').slice(1)).toEqual(['rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
+    expect(resolveThemed(tokenValues('--blok-database-table-gutter-icon')).slice(1)).toEqual(['rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
   });
 });
 
@@ -204,7 +238,8 @@ describe('panels in dark (research/21 §1c, §1l)', () => {
 
   it('fills a panel field with Notion\'s dark menu field fill', () => {
     expect(ruleBody('[data-blok-database-panel-input]')).toContain('background-color: var(--blok-database-panel-input-bg)');
-    expect(tokenValues('--blok-database-panel-input-bg')).toEqual(['rgba(66, 35, 3, 0.03)', 'rgba(252, 252, 252, 0.03)', 'rgba(252, 252, 252, 0.03)']);
+    expect(resolveThemed(tokenValues('--blok-database-panel-input-bg')).map(byteColor))
+      .toEqual(['rgba(66, 35, 3, 0.03)', 'rgba(252, 252, 252, 0.03)', 'rgba(252, 252, 252, 0.03)'].map(byteColor));
   });
 
   it('inks "Add sort" and "Delete sort" secondary, the measured dark value in dark', () => {
@@ -231,7 +266,7 @@ describe('form answer field in dark (research/21 §1k)', () => {
   it('rings the field with the measured value in both themes', () => {
     expect(ruleBody('[data-blok-database-form-question] :is(input:not([type="checkbox"], [type="radio"], [data-blok-database-form-question-name], [data-blok-database-form-option-name]), textarea, select, [data-blok-database-form-provider-answer]):not([data-blok-database-form-checkbox-label])'))
       .toContain('border: 1px solid var(--blok-database-form-answer-border)');
-    expect(tokenValues('--blok-database-form-answer-border')).toEqual(['rgb(240, 239, 237)', 'rgb(44, 44, 43)', 'rgb(44, 44, 43)']);
+    expect(resolveThemed(tokenValues('--blok-database-form-answer-border'))).toEqual(['rgb(240, 239, 237)', 'rgb(44, 44, 43)', 'rgb(44, 44, 43)']);
   });
 });
 

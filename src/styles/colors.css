@@ -103,7 +103,7 @@
   /* Link text needs 4.5:1 on white; --blok-active-icon uses the 3:1 icon bar. */
   --blok-link: #1b6fc2;
   --blok-line-gray: #eff0f1;
-  --blok-tooltip-bg: rgb(44, 44, 43);
+  --blok-tooltip-bg: var(--blok-fill-accent);
   --blok-tooltip-font: var(--blok-text-on-accent);
   /* Selected is gray, never blue (CLAUDE.md). */
   --blok-icon-active-bg: rgba(55, 53, 47, 0.1);
@@ -120,9 +120,9 @@
   --blok-popover-shadow: rgba(13, 20, 33, 0.1);
   /* The pressed-in shade of the tray that lifted tabs are put down in. */
   --blok-tabs-tray-shade: rgba(55, 53, 47, 0.16);
-  --blok-popover-bg: #ffffff;
-  --blok-popover-box-shadow: 0 0 0 1px rgba(55, 53, 47, 0.08), 0 4px 8px -2px rgba(55, 53, 47, 0.06), 0 12px 32px -8px rgba(55, 53, 47, 0.16);
-  --blok-inline-toolbar-shadow: 0 20px 24px rgba(25, 25, 25, 0.05), 0 5px 8px rgba(25, 25, 25, 0.027), 0 0 0 1px rgba(42, 28, 0, 0.07);
+  --blok-popover-bg: var(--blok-popover-fill);
+  --blok-popover-box-shadow: var(--blok-shadow-outline-lg);
+  --blok-inline-toolbar-shadow: var(--blok-shadow-outline-lg);
   --blok-popover-border-icon: rgb(201 201 204 / 48%);
   --blok-popover-border-icon-disabled: #eff0f1;
   /* The keyboard cursor is a selected state, so it is gray too (CLAUDE.md). */
@@ -157,7 +157,7 @@
   /* Tokens extracted from TS files */
   --blok-mobile-border: #e8e8eb;
   --blok-search-input-bg: #fafafa;
-  --blok-search-input-border: rgba(226, 226, 229, 0.2);
+  --blok-search-input-border: var(--blok-line-overlay);
   --blok-search-input-focus-border: rgba(35, 131, 226, 0.5);
   /* Tracks the cascaded --blok-gray-text, so dark themes inherit it. */
   --blok-search-input-placeholder: var(--blok-gray-text);
@@ -168,7 +168,7 @@
   --blok-popover-icon-active-bg: rgba(55, 53, 47, 0.08);
 
   /* Table */
-  --blok-table-border: #e6e5e3;
+  --blok-table-border: var(--blok-line);
   --blok-table-heading-bg: var(--blok-table-header-row-column-fill);
   --blok-table-text: #2c2c2b;
   /* Page-colored ring around an idle grip, so it reads as cut out of the line. */
@@ -201,8 +201,8 @@
   --blok-database-tab-bg-hover: rgba(0, 0, 0, 0.04);
   --blok-database-tab-text: rgba(55, 53, 47, 0.7);
   --blok-database-tab-text-active: #37352f;
-  --blok-database-popover-bg: #fff;
-  --blok-database-popover-shadow: 0 4px 24px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.04);
+  --blok-database-popover-bg: var(--blok-popover-fill);
+  --blok-database-popover-shadow: var(--blok-shadow-outline-lg);
   --blok-database-popover-hover: rgba(0, 0, 0, 0.04);
 
 
@@ -235,14 +235,14 @@
   --blok-code-bg: #fbfaf9;
 
   /* Generic surface / text / accent tokens (image tool + reusable). */
-  --blok-bg-primary: #ffffff;
+  --blok-bg-primary: var(--blok-fill-page);
   --blok-bg-hover: rgba(15, 15, 14, 0.04);
-  --blok-border-subtle: #eceae6;
-  --blok-border-primary: #e0ddd6;
-  --blok-border-strong: #c9c5bc;
-  --blok-text-tertiary: #a3a39e;
+  --blok-border-subtle: var(--blok-line-soft);
+  --blok-border-primary: var(--blok-line);
+  --blok-border-strong: var(--blok-line-strong);
+  --blok-text-tertiary: var(--blok-text-faint);
   /* "· Database" after a "/" search result (research/28 §1b, research/30 B4). */
-  --blok-popover-search-suffix-text: rgb(161, 158, 153);
+  --blok-popover-search-suffix-text: var(--blok-text-faint);
   --blok-color-accent: #2383e2;
   --blok-color-danger: #e24a4a;
 
@@ -275,7 +275,7 @@
 
   /* Floating media toolbar chrome (image + embed). Theme-aware: light surface
      with dark glyphs in light theme; dark blocks below override to the inverse. */
-  --blok-overlay-surface: #ffffff;
+  --blok-overlay-surface: var(--blok-gray-fill-raised);
   --blok-overlay-ring: rgba(15, 15, 14, 0.08);
   --blok-image-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
   --blok-overlay-fg: rgba(15, 15, 14, 0.62);
@@ -289,7 +289,7 @@
   /* Image-tool composite shadow tokens. */
   --blok-image-shadow-resting: 0 8px 24px -10px rgba(15, 15, 14, 0.25), 0 0 0 1px rgba(15, 15, 14, 0.04);
   --blok-image-shadow-toolbar: 0 1px 3px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.08);
-  --blok-image-shadow-popover: 0 20px 40px -12px rgba(15, 15, 14, 0.22), 0 0 0 1px rgba(15, 15, 14, 0.06);
+  --blok-image-shadow-popover: var(--blok-shadow-outline-lg);
 
   /* Marker colors — light theme */
   --blok-color-gray-text: #787774;
@@ -443,7 +443,7 @@
   --blok-radius-table: var(--blok-radius-0);
 
   /* Image resize-handle surface colors (Notion-style dark pill + white rim). */
-  --blok-handle-bg-default: rgba(15, 15, 15, 0.6);
+  --blok-handle-bg-default: var(--blok-embed-block-resizer-inner-bg);
   --blok-handle-bg-hover: rgba(15, 15, 15, 0.85);
   --blok-handle-bg-active: rgba(15, 15, 15, 1);
   --blok-handle-fg-default: rgba(255, 255, 255, 0.85);
@@ -561,7 +561,7 @@
   --blok-image-lightbox-shortcut-fg: rgb(173, 169, 163);
 
   /* Image empty-state embed submit (high-contrast fg on accent). */
-  --blok-image-embed-submit-fg: #fff;
+  --blok-image-embed-submit-fg: var(--blok-text-on-accent);
 
   /* Crop editor composite-shadow leaf literals. */
   --blok-crop-rect-drop-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.8);
@@ -649,7 +649,7 @@
   /* The Replace button's fill. The same in both themes: white text needs the deeper blue. */
   --blok-find-primary-bg: #2383e2;
   --blok-find-primary-bg-hover: #1f76cc;
-  --blok-find-primary-text: #ffffff;
+  --blok-find-primary-text: var(--blok-text-on-accent);
   --blok-find-bar-width: 362px;
   /* Distance from the window edges named by the find.placement config; find.offset overrides per editor. */
   --blok-find-offset-x: 16px;
@@ -678,7 +678,7 @@
     --blok-active-icon: #529cca;
     --blok-link: #529cca;
     --blok-line-gray: #37352f;
-    --blok-tooltip-bg: rgb(44, 44, 43);
+    --blok-tooltip-bg: var(--blok-fill-accent);
     --blok-icon-active-bg: rgba(255, 255, 255, 0.09);
     --blok-icon-active-text: var(--blok-text-primary);
     --blok-text-primary: #e2e0dc;
@@ -689,9 +689,9 @@
     --blok-popover-border: rgba(255, 255, 255, 0.14);
     --blok-popover-shadow: rgba(0, 0, 0, 0.6);
     --blok-tabs-tray-shade: rgba(0, 0, 0, 0.5);
-    --blok-popover-bg: #252525;
-    --blok-popover-box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 8px -2px rgba(0, 0, 0, 0.3), 0 12px 32px -8px rgba(0, 0, 0, 0.5);
-    --blok-inline-toolbar-shadow: 0 20px 24px rgba(0, 0, 0, 0.35), 0 5px 8px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    --blok-popover-bg: var(--blok-popover-fill);
+    --blok-popover-box-shadow: var(--blok-shadow-outline-lg);
+    --blok-inline-toolbar-shadow: var(--blok-shadow-outline-lg);
     --blok-popover-border-icon: #37352f;
     --blok-popover-border-icon-disabled: #2f2d29;
     --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
@@ -719,7 +719,7 @@
     --blok-notify-btn-confirm-bg: #34c992;
     --blok-mobile-border: rgba(255, 255, 255, 0.07);
     --blok-search-input-bg: #363636;
-    --blok-search-input-border: rgba(255, 255, 255, 0.2);
+    --blok-search-input-border: var(--blok-line-overlay);
     --blok-search-input-focus-border: rgba(35, 131, 226, 0.5);
     --blok-link-input-border: #37352f;
     --blok-link-picker-ink: #e2e0dc;
@@ -728,7 +728,7 @@
     --blok-popover-icon-active-bg: rgba(255, 255, 255, 0.08);
 
     /* Table */
-    --blok-table-border: #3e3e3d;
+    --blok-table-border: var(--blok-line);
     --blok-table-text: var(--blok-text-primary);
     --blok-table-grip-outline: rgba(255, 255, 255, 0.12);
     --blok-table-grip-hover-border: transparent;
@@ -758,8 +758,8 @@
     --blok-database-tab-bg-hover: rgba(255, 255, 255, 0.04);
     --blok-database-tab-text: rgba(255, 255, 255, 0.6);
     --blok-database-tab-text-active: rgba(255, 255, 255, 0.9);
-    --blok-database-popover-bg: #2d2d2c;
-    --blok-database-popover-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+    --blok-database-popover-bg: var(--blok-popover-fill);
+    --blok-database-popover-shadow: var(--blok-shadow-outline-lg);
     --blok-database-popover-hover: rgba(255, 255, 255, 0.06);
 
 
@@ -789,15 +789,15 @@
     --blok-code-bg: #222221;
 
     /* Generic surface / text / accent tokens (image tool + reusable). */
-    --blok-bg-primary: #191919;
+    --blok-bg-primary: var(--blok-fill-page);
     --blok-table-fullscreen-backdrop: rgba(0, 0, 0, 0.6);
     --blok-table-fullscreen-shadow: rgba(0, 0, 0, 0.7);
     --blok-bg-hover: rgba(255, 255, 255, 0.04);
-    --blok-border-subtle: #2a2a28;
-    --blok-border-primary: #333331;
-    --blok-border-strong: #474744;
-    --blok-text-tertiary: #6e6e68;
-    --blok-popover-search-suffix-text: rgb(125, 122, 117);
+    --blok-border-subtle: var(--blok-line-soft);
+    --blok-border-primary: var(--blok-line);
+    --blok-border-strong: var(--blok-line-strong);
+    --blok-text-tertiary: var(--blok-text-faint);
+    --blok-popover-search-suffix-text: var(--blok-text-faint);
     --blok-color-accent: #4c9fff;
     --blok-color-danger: #ff6b6b;
 
@@ -807,9 +807,9 @@
     /* Image-tool — dark elevation + denser overlay chrome with hairline ring. */
     --blok-image-shadow-resting: 0 10px 28px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05);
     --blok-image-shadow-toolbar: 0 1px 3px rgba(0, 0, 0, 0.3), 0 6px 16px rgba(0, 0, 0, 0.35);
-    --blok-image-shadow-popover: 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --blok-image-shadow-popover: var(--blok-shadow-outline-lg);
     --blok-overlay-dark: rgba(44, 44, 42, 0.92);
-    --blok-overlay-surface: #2c2c2a;
+    --blok-overlay-surface: var(--blok-gray-fill-raised);
     --blok-overlay-ring: rgba(255, 255, 255, 0.1);
     --blok-image-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
     --blok-overlay-fg: rgba(255, 255, 255, 0.86);
@@ -912,7 +912,7 @@
   --blok-active-icon: #529cca;
   --blok-link: #529cca;
   --blok-line-gray: #37352f;
-  --blok-tooltip-bg: rgb(44, 44, 43);
+  --blok-tooltip-bg: var(--blok-fill-accent);
   --blok-icon-active-bg: rgba(255, 255, 255, 0.09);
   --blok-icon-active-text: var(--blok-text-primary);
   --blok-text-primary: #e2e0dc;
@@ -923,9 +923,9 @@
   --blok-popover-border: rgba(255, 255, 255, 0.14);
   --blok-popover-shadow: rgba(0, 0, 0, 0.6);
   --blok-tabs-tray-shade: rgba(0, 0, 0, 0.5);
-  --blok-popover-bg: #252525;
-  --blok-popover-box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 4px 8px -2px rgba(0, 0, 0, 0.3), 0 12px 32px -8px rgba(0, 0, 0, 0.5);
-  --blok-inline-toolbar-shadow: 0 20px 24px rgba(0, 0, 0, 0.35), 0 5px 8px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  --blok-popover-bg: var(--blok-popover-fill);
+  --blok-popover-box-shadow: var(--blok-shadow-outline-lg);
+  --blok-inline-toolbar-shadow: var(--blok-shadow-outline-lg);
   --blok-popover-border-icon: #37352f;
   --blok-popover-border-icon-disabled: #2f2d29;
   --blok-item-focus-bg: rgba(255, 255, 255, 0.055);
@@ -953,7 +953,7 @@
   --blok-notify-btn-confirm-bg: #34c992;
   --blok-mobile-border: rgba(255, 255, 255, 0.07);
   --blok-search-input-bg: #363636;
-  --blok-search-input-border: rgba(255, 255, 255, 0.2);
+  --blok-search-input-border: var(--blok-line-overlay);
   --blok-search-input-focus-border: rgba(35, 131, 226, 0.5);
   --blok-link-input-border: #37352f;
   --blok-link-picker-ink: #e2e0dc;
@@ -962,7 +962,7 @@
   --blok-popover-icon-active-bg: rgba(255, 255, 255, 0.08);
 
   /* Table */
-  --blok-table-border: #3e3e3d;
+  --blok-table-border: var(--blok-line);
   --blok-table-text: var(--blok-text-primary);
   --blok-table-grip-outline: rgba(255, 255, 255, 0.12);
   --blok-table-grip-hover-border: transparent;
@@ -992,8 +992,8 @@
   --blok-database-tab-bg-hover: rgba(255, 255, 255, 0.04);
   --blok-database-tab-text: rgba(255, 255, 255, 0.6);
   --blok-database-tab-text-active: rgba(255, 255, 255, 0.9);
-  --blok-database-popover-bg: #2d2d2c;
-  --blok-database-popover-shadow: 0 4px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --blok-database-popover-bg: var(--blok-popover-fill);
+  --blok-database-popover-shadow: var(--blok-shadow-outline-lg);
   --blok-database-popover-hover: rgba(255, 255, 255, 0.06);
 
 
@@ -1023,15 +1023,15 @@
   --blok-code-bg: #222221;
 
   /* Generic surface / text / accent tokens (image tool + reusable). */
-  --blok-bg-primary: #191919;
+  --blok-bg-primary: var(--blok-fill-page);
   --blok-table-fullscreen-backdrop: rgba(0, 0, 0, 0.6);
   --blok-table-fullscreen-shadow: rgba(0, 0, 0, 0.7);
   --blok-bg-hover: rgba(255, 255, 255, 0.04);
-  --blok-border-subtle: #2a2a28;
-  --blok-border-primary: #333331;
-  --blok-border-strong: #474744;
-  --blok-text-tertiary: #6e6e68;
-  --blok-popover-search-suffix-text: rgb(125, 122, 117);
+  --blok-border-subtle: var(--blok-line-soft);
+  --blok-border-primary: var(--blok-line);
+  --blok-border-strong: var(--blok-line-strong);
+  --blok-text-tertiary: var(--blok-text-faint);
+  --blok-popover-search-suffix-text: var(--blok-text-faint);
   --blok-color-accent: #4c9fff;
   --blok-color-danger: #ff6b6b;
 
@@ -1041,9 +1041,9 @@
   /* Image-tool — dark elevation + denser overlay chrome with hairline ring. */
   --blok-image-shadow-resting: 0 10px 28px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.05);
   --blok-image-shadow-toolbar: 0 1px 3px rgba(0, 0, 0, 0.3), 0 6px 16px rgba(0, 0, 0, 0.35);
-  --blok-image-shadow-popover: 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --blok-image-shadow-popover: var(--blok-shadow-outline-lg);
   --blok-overlay-dark: rgba(44, 44, 42, 0.92);
-  --blok-overlay-surface: #2c2c2a;
+  --blok-overlay-surface: var(--blok-gray-fill-raised);
   --blok-overlay-ring: rgba(255, 255, 255, 0.1);
   --blok-image-handle-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   --blok-overlay-fg: rgba(255, 255, 255, 0.86);

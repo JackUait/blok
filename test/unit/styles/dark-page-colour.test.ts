@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveThemed } from './helpers/notion-color';
+
 const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '');
 
@@ -14,6 +16,6 @@ describe('page colour', () => {
   it('is white in light and Notion\'s #191919 in system dark and forced dark', () => {
     const values = [ ...colors.matchAll(/--blok-bg-primary:\s*([^;]+);/g) ].map((m) => m[1].trim());
 
-    expect(values).toEqual(['#ffffff', '#191919', '#191919']);
+    expect(resolveThemed(values)).toEqual(['rgb(255, 255, 255)', 'rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
   });
 });

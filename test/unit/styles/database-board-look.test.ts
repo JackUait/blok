@@ -7,7 +7,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveThemed } from './helpers/notion-color';
+import { normalizeColor, resolveThemed } from './helpers/notion-color';
 
 const read = (file: string): string => readFileSync(resolve(__dirname, '../../../src/styles', file), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -67,9 +67,9 @@ describe('board column header actions', () => {
     expect(database).toMatch(/--blok-database-column-glyph-off: var\(--blok-popover-search-suffix-text\)/);
     // notion-motion.md Round 44 §7: Gray falls to its status dot, rgb(142,139,134); Default stays rgb(95,94,89).
     expect(database).not.toMatch(/--blok-database-column-gray-glyph:/);
-    expect(database).toMatch(/--blok-database-status-dot-gray: rgb\(142, 139, 134\)/);
+    expect(resolveThemed(tokenValues('--blok-database-status-dot-gray'))[0]).toBe('rgb(142, 139, 134)');
     expect(database).toMatch(/--blok-database-column-default-glyph: var\(--blok-database-column-accent\)/);
-    expect(database).toMatch(/--blok-database-column-accent: rgb\(95, 94, 89\)/);
+    expect(resolveThemed(tokenValues('--blok-database-column-accent'))[0]).toBe('rgb(95, 94, 89)');
     expect(ruleBody(database, '[data-blok-database-column-actions] button:hover')).toContain('background-color: var(--blok-database-hover-bg)');
   });
 
@@ -95,6 +95,13 @@ describe('board column header actions', () => {
 const tokenValues = (name: string): string[] =>
   [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
 
+/** A color with its alpha as the byte CSS stores: Notion's 8-digit hex can't hold 0.1, so 0.1 and #…1a compare equal. */
+const byteColor = (color: string): string => {
+  const [r, g, b, a = '1'] = normalizeColor(color).match(/[\d.]+/g) ?? [];
+
+  return `${r}, ${g}, ${b}, ${Math.round(Number(a) * 255)}`;
+};
+
 describe('board column, card and header look (research/08)', () => {
   it('tints the column body, rounds it with the block radius and pads it 0 8px 8px', () => {
     const body = ruleBody(database, '[data-blok-database-column]');
@@ -112,11 +119,12 @@ describe('board column, card and header look (research/08)', () => {
   it('uses the measured tints, rings and accents, light and dark', () => {
     expect(tokenValues('--blok-database-column-bg')).toEqual(['rgba(66, 35, 3, 0.03)', 'rgba(252, 252, 252, 0.03)', 'rgba(252, 252, 252, 0.03)']);
     expect(tokenValues('--blok-database-card-bg')).toEqual(['rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
-    expect(tokenValues('--blok-database-column-yellow-bg')).toEqual(['rgba(207, 175, 0, 0.063)', 'rgba(255, 232, 48, 0.043)', 'rgba(255, 232, 48, 0.043)']);
-    expect(tokenValues('--blok-database-column-brown-bg')[0]).toBe('rgba(115, 59, 3, 0.035)');
+    expect(resolveThemed(tokenValues('--blok-database-column-yellow-bg'))).toEqual(['rgba(207, 175, 0, 0.063)', 'rgba(255, 232, 48, 0.043)', 'rgba(255, 232, 48, 0.043)']);
+    expect(resolveThemed(tokenValues('--blok-database-column-brown-bg'))[0]).toBe('rgba(115, 59, 3, 0.035)');
     expect(tokenValues('--blok-database-column-pink-bg').slice(-2)).toEqual(['rgba(255, 78, 149, 0.055)', 'rgba(255, 78, 149, 0.055)']);
-    expect(tokenValues('--blok-database-column-yellow-ring')).toEqual(['rgba(211, 168, 0, 0.137)', 'rgba(255, 225, 117, 0.13)', 'rgba(255, 225, 117, 0.13)']);
-    expect(tokenValues('--blok-database-column-accent')).toEqual(['rgb(95, 94, 89)', 'rgb(188, 186, 182)', 'rgb(188, 186, 182)']);
+    expect(resolveThemed(tokenValues('--blok-database-column-yellow-ring')).map(byteColor))
+      .toEqual(['rgba(211, 168, 0, 0.137)', 'rgba(255, 225, 117, 0.13)', 'rgba(255, 225, 117, 0.13)'].map(byteColor));
+    expect(resolveThemed(tokenValues('--blok-database-column-accent'))).toEqual(['rgb(95, 94, 89)', 'rgb(188, 186, 182)', 'rgb(188, 186, 182)']);
     // Divergence: Notion's light yellow (2.2:1) and brown (2.9:1) accents fail AA on their tint, so they take the measured pill text (7.3:1, 8.6:1).
     expect(tokenValues('--blok-database-column-yellow-accent')[0]).toBe('var(--blok-database-option-yellow-text)');
     expect(tokenValues('--blok-database-column-brown-accent')[0]).toBe('var(--blok-database-option-brown-text)');
@@ -139,7 +147,7 @@ describe('board column, card and header look (research/08)', () => {
     expect(body).toContain('box-shadow: var(--blok-database-card-lift), var(--_blok-group-ring, var(--blok-database-card-ring)) 0 0 0 1px');
     expect(body).toContain('margin-bottom: var(--blok-space-2)');
     expect(tokenValues('--blok-database-card-lift')[0]).toBe('rgba(25, 25, 25, 0.027) 0 4px 12px, rgba(25, 25, 25, 0.02) 0 1px 2px');
-    expect(tokenValues('--blok-database-card-ring')[0]).toBe('rgba(42, 28, 0, 0.07)');
+    expect(byteColor(resolveThemed(tokenValues('--blok-database-card-ring'))[0])).toBe(byteColor('rgba(42, 28, 0, 0.07)'));
   });
 
   it('sets the card title at 15px/22.5px, weight 500', () => {
@@ -298,12 +306,14 @@ describe('board column "Load more"', () => {
 describe('board in dark (research/21 §1f)', () => {
   /** The token's value in the media-query dark block, then the theme-attribute copy. */
   const dark = (name: string): string[] => tokenValues(name).slice(-2);
+  /** The same, for a token declared in all three blocks, resolved through notion-colors.css. */
+  const darkResolved = (name: string): string[] => resolveThemed(tokenValues(name)).slice(-2);
 
   it('tints blue and green columns, their card rings, counts and cards as measured', () => {
-    expect(dark('--blok-database-column-blue-bg')).toEqual(Array(2).fill('rgba(41, 139, 253, 0.063)'));
-    expect(dark('--blok-database-column-green-bg')).toEqual(Array(2).fill('rgba(83, 255, 140, 0.035)'));
-    expect(dark('--blok-database-column-blue-ring')).toEqual(Array(2).fill('rgba(71, 157, 255, 0.173)'));
-    expect(dark('--blok-database-column-green-ring')).toEqual(Array(2).fill('rgba(119, 255, 179, 0.118)'));
+    expect(darkResolved('--blok-database-column-blue-bg')).toEqual(Array(2).fill('rgba(41, 139, 253, 0.063)'));
+    expect(darkResolved('--blok-database-column-green-bg')).toEqual(Array(2).fill('rgba(83, 255, 140, 0.035)'));
+    expect(darkResolved('--blok-database-column-blue-ring')).toEqual(Array(2).fill('rgba(71, 157, 255, 0.173)'));
+    expect(darkResolved('--blok-database-column-green-ring')).toEqual(Array(2).fill('rgba(119, 255, 179, 0.118)'));
     // Notion's dot inks fail AA on the hovered "+ New" row; these are the nearest passing steps (research/33 §4.4).
     expect(dark('--blok-database-column-blue-accent')).toEqual(Array(2).fill('rgb(62, 154, 245)'));
     expect(dark('--blok-database-column-green-accent')).toEqual(Array(2).fill('rgb(77, 168, 120)'));
@@ -324,8 +334,8 @@ describe('board in dark (research/21 §1f)', () => {
     expect(dark('--blok-database-column-bg')).toEqual(Array(2).fill('rgba(252, 252, 252, 0.03)'));
     expect(dark('--blok-database-card-bg')).toEqual(Array(2).fill('rgb(32, 32, 32)'));
     expect(dark('--blok-database-card-lift')).toEqual(Array(2).fill('rgba(25, 25, 25, 0.08) 0 2px 4px'));
-    expect(dark('--blok-database-card-ring')).toEqual(Array(2).fill('rgba(255, 255, 243, 0.082)'));
-    expect(dark('--blok-database-column-accent')).toEqual(Array(2).fill('rgb(188, 186, 182)'));
+    expect(darkResolved('--blok-database-card-ring')).toEqual(Array(2).fill('rgba(255, 255, 243, 0.082)'));
+    expect(darkResolved('--blok-database-column-accent')).toEqual(Array(2).fill('rgb(188, 186, 182)'));
   });
 
   // research/21's "Not started" was a Default column; research/35 §1.1 measured Gray: plain tint and ring, its own count.

@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveThemed } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -21,9 +23,13 @@ const ruleBody = (selector: string): string =>
 const tokenValues = (name: string): string[] =>
   [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
 
+/** A color with its alpha as the 0-255 byte, since Notion stores 8-digit hex. */
+const alphaByte = (color: string): string =>
+  color.replace(/^rgba\((.+),\s*([\d.]+)\)$/, (_match: string, rgb: string, alpha: string) => `rgba(${rgb}, ${Math.round(Number(alpha) * 255)}/255)`);
+
 describe('OPEN pill in dark (findings K06, live)', () => {
   it('fills with Notion\'s rgb(32, 32, 32)', () => {
-    expect(tokenValues('--blok-database-table-open-bg')).toEqual(['#ffffff', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
+    expect(resolveThemed(tokenValues('--blok-database-table-open-bg'))).toEqual(['rgb(255, 255, 255)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
   });
 
   it('leaves the card hover pill and the selection bar on the menu fill, rgb(37, 37, 37) in dark, as measured', () => {
@@ -83,8 +89,11 @@ describe('property menu name field (findings K04)', () => {
 
     expect(rest).toContain('background-color: var(--blok-database-property-menu-name-bg)');
     expect(rest).toContain('border-color: var(--blok-database-property-menu-name-ring)');
-    expect(tokenValues('--blok-database-property-menu-name-bg')).toEqual(['rgba(66, 35, 3, 0.03)', 'var(--blok-database-name-field-bg)', 'var(--blok-database-name-field-bg)']);
-    expect(tokenValues('--blok-database-property-menu-name-ring')).toEqual(['rgba(28, 19, 1, 0.11)', 'var(--blok-database-name-field-ring)', 'var(--blok-database-name-field-ring)']);
+    // Dark is K04's name field fill and ring.
+    expect(resolveThemed(tokenValues('--blok-database-property-menu-name-bg')).map(alphaByte))
+      .toEqual(['rgba(66, 35, 3, 0.03)', 'rgba(252, 252, 252, 0.03)', 'rgba(252, 252, 252, 0.03)'].map(alphaByte));
+    expect(resolveThemed(tokenValues('--blok-database-property-menu-name-ring')).map(alphaByte))
+      .toEqual(['rgba(28, 19, 1, 0.11)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)'].map(alphaByte));
   });
 
   it('is no longer reset to a bare input', () => {

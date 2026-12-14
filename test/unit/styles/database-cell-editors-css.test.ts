@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { resolveColor } from './helpers/notion-color';
+import { resolveColor, resolveThemed } from './helpers/notion-color';
 
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
 const database = strip(readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8'));
@@ -86,7 +86,7 @@ describe('cell editor CSS', () => {
       expect(declared('[data-blok-database-formula-help-example]', 'border')).toEqual(['1px solid var(--blok-database-formula-example-border)']);
       expect(declared('[data-blok-database-formula-help-example] [data-blok-database-formula-token]', 'height')).toEqual(['16.5px']);
       expect(declared('[data-blok-database-formula-help-example] [data-blok-database-formula-token]', 'vertical-align')).toEqual(['top']);
-      expect(database).toContain('--blok-database-formula-example-border: rgb(240, 239, 237);');
+      expect(resolveThemed(themed('--blok-database-formula-example-border'))[0]).toBe('rgb(240, 239, 237)');
       // Notion's copy button is 22x22 (formula-typed.txt) and does not make a one-line box taller than 30.5.
       expect(declared('[data-blok-database-formula-help-copy]', 'width')).toEqual(['22px']);
       expect(declared('[data-blok-database-formula-help-copy]', 'margin-block')).toEqual(['calc(-1 * var(--blok-space-0-75))']);
@@ -118,7 +118,7 @@ describe('cell editor CSS', () => {
       expect(themed('--blok-database-formula-function').slice(1)).toEqual(['rgb(236, 236, 147)', 'rgb(236, 236, 147)']);
       expect(themed('--blok-database-formula-string').slice(1)).toEqual(['rgb(189, 224, 82)', 'rgb(189, 224, 82)']);
       expect(themed('--blok-database-formula-punctuation').slice(1)).toEqual(['rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
-      expect(themed('--blok-database-formula-example-border')).toEqual(['rgb(240, 239, 237)', 'rgb(44, 44, 43)', 'rgb(44, 44, 43)']);
+      expect(resolveThemed(themed('--blok-database-formula-example-border'))).toEqual(['rgb(240, 239, 237)', 'rgb(44, 44, 43)', 'rgb(44, 44, 43)']);
       expect(themed('--blok-database-formula-return-ink').slice(1)).toEqual(['var(--blok-database-ink-secondary)', 'var(--blok-database-ink-secondary)']);
       expect(themed('--blok-database-formula-token-bg').slice(1)).toEqual(['transparent', 'transparent']);
     });
@@ -1289,7 +1289,9 @@ describe('cell editor CSS', () => {
     it('fills on hover as Notion', () => {
       expect(declared(`${REMOVE}:hover`, 'background-color')).toEqual(['var(--blok-database-hover-bg)']);
       expect(declared(REMOVE, 'transition')).toEqual(['background-color 100ms ease-in-out']);
-      expect(database).toContain('--blok-database-hover-bg: rgba(33, 27, 23, 0.051);');
+      const hover = /--blok-database-hover-bg: ([^;]+);/.exec(database)?.[1] ?? '';
+
+      expect(resolveColor(hover.trim(), 'light')).toBe('rgba(33, 27, 23, 0.051)');
     });
   });
 

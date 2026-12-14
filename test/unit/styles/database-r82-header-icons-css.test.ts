@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -65,7 +67,7 @@ describe('database Round 41 menu icon inks', () => {
   // Notion's filter and sort picker icons are rgb(56, 56, 54) (Round 41; Round 42 §3).
   it('draws the filter and sort picker icons in the strong ink', () => {
     expect(ruleBody('[data-blok-database-picker-list="filter"] [data-blok-database-panel-icon], [data-blok-database-picker-list="sort"] [data-blok-database-panel-icon]')).toContain('color: var(--blok-database-peek-glyph-strong)');
-    expect(tokenValues('--blok-database-peek-glyph-strong')[0]).toBe('rgb(56, 56, 54)');
+    expect(resolveColor(tokenValues('--blok-database-peek-glyph-strong')[0], 'light')).toBe('rgb(56, 56, 54)');
   });
 
   // notion-motion.md Round 110 §1 #6 (r110-n-sortpicker-end.raw): the sort picker's surface is its one scroller,

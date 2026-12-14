@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor } from './helpers/notion-color';
 import { readMainCss } from './helpers/read-main-css';
 
 const css = readMainCss();
@@ -98,7 +99,9 @@ describe('table card look', () => {
   });
 
   it('draws grid lines in the warm light gray', () => {
-    expect(colors).toMatch(/--blok-table-border:\s*#e6e5e3;/);
+    const border = /--blok-table-border:\s*([^;]+);/.exec(colors)?.[1].trim() ?? '';
+
+    expect(resolveColor(border, 'light')).toBe('rgb(230, 229, 227)');
   });
 
   describe('toolbox preview matches the real table', () => {

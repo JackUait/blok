@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, it, expect } from 'vitest';
 import { readMainCss } from './helpers/read-main-css';
 
@@ -74,9 +77,23 @@ function altInputRule(): string {
   return css.slice(open + 1, findMatchingBrace(css, open));
 }
 
-// Anchors on a light-only value; the dark palettes declare this token as rgba().
-const light = tokenMap(blockContaining('--blok-selection-inline: #d4ecff'));
-const dark = tokenMap(blockContaining('--blok-popover-bg: #252525'));
+const notion = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf8');
+const notionLight = tokenMap(notion.slice(0, notion.indexOf('@media (prefers-color-scheme: dark)')));
+const notionDark = tokenMap(notion.slice(
+  notion.indexOf('@media (prefers-color-scheme: dark)'),
+  notion.indexOf(':where([data-blok-theme="dark"]'),
+));
+
+/** Swaps each `var(--blok-...)` that notion-colors.css declares for its value in that theme. */
+const deref = (palette: Map<string, string>, notionTokens: Map<string, string>): Map<string, string> =>
+  new Map([...palette].map(([name, value]) => [
+    name,
+    value.replace(/var\((--blok-[\w-]+)\)/g, (match: string, token: string) => notionTokens.get(token) ?? match),
+  ]));
+
+// Light anchors on a light-only value; the first dark block is the system dark one.
+const light = deref(tokenMap(blockContaining('--blok-selection-inline: #d4ecff')), notionLight);
+const dark = deref(tokenMap(blockContaining('--blok-selection-inline: rgba(35, 131, 226, 0.3)')), notionDark);
 
 function declLine(body: string, prop: string): string {
   const m = new RegExp(`\\b${prop}\\s*:[^;]+;`).exec(body);

@@ -3,6 +3,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor } from './helpers/notion-color';
+
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
 
@@ -16,6 +18,10 @@ const exactRule = (selector: string): string =>
   Array.from(css.matchAll(/([^{}]+)\{([^{}]*)\}/g)).filter((match) => (match[1] ?? '').trim() === selector).at(-1)?.[2] ?? '';
 
 /** Everything from the table view's first rule on. */
+/** A token's first (light) value, resolved through notion-colors.css. */
+const lightColor = (name: string): string =>
+  resolveColor(new RegExp(`${name}:\\s*([^;]+);`).exec(css)?.[1].trim() ?? '', 'light');
+
 const tableCss = css.slice(css.indexOf('[data-blok-database-table] {'));
 
 const TOKENS = [
@@ -628,7 +634,7 @@ describe('database table frozen edge', () => {
     const edge = ruleBody('[data-blok-database-table-grid] [data-frozen][data-frozen-edge]');
 
     expect(edge).toMatch(/border-inline-end:\s*1px solid var\(--blok-database-table-control-border\)/);
-    expect(css).toMatch(/--blok-database-table-control-border:\s*rgba\(28, 19, 1, 0\.11\)/);
+    expect(lightColor('--blok-database-table-control-border')).toBe('rgba(28, 19, 1, 0.11)');
   });
 
   // notion-motion.md Round 29 §5: the shadow fades in and out, opacity 0↔1 over 200ms ease.
@@ -681,7 +687,7 @@ describe('database table frozen edge', () => {
     const dots = ruleBody('[data-blok-database-table-load-limit-menu]');
 
     expect(css.match(/--blok-database-table-load-more-hover-bg:/g)?.length).toBe(3);
-    expect(css).toMatch(/--blok-database-table-load-more-hover-bg:\s*rgba\(55, 53, 47, 0\.024\)/);
+    expect(lightColor('--blok-database-table-load-more-hover-bg')).toBe('rgba(55, 53, 47, 0.024)');
     expect(colors).not.toContain('--blok-database-table-load-more-hover-bg:');
     expect(line).toMatch(/display:\s*flex/);
     expect(line).toMatch(/align-self:\s*stretch/);

@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { normalizeColor, resolveThemed } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -26,13 +28,19 @@ const tokenValues = (name: string): string[] =>
 describe('view hover chrome tokens', () => {
   it.each([
     ['--blok-database-feed-card-hover-shadow', 'rgba(0, 0, 0, 0.03) 0 12px 32px, rgba(0, 0, 0, 0.086) 0 0 0 1px', 'rgba(255, 255, 255, 0.1) 0 0 0 1px inset'],
+  ])('%s takes the measured light and dark values, outside colors.css', (token, light, dark) => {
+    expect(tokenValues(token)).toEqual([light, dark, dark]);
+    expect(colors).not.toContain(`${token}:`);
+  });
+
+  it.each([
     ['--blok-database-feed-actions-bg', '#ffffff', 'rgb(47, 47, 47)'],
     ['--blok-database-feed-actions-border', 'rgb(240, 239, 237)', 'rgb(44, 44, 43)'],
     ['--blok-database-timeline-arrow-border', '#ffffff', 'rgb(25, 25, 25)'],
     ['--blok-database-form-question-bg', '#ffffff', 'rgb(25, 25, 25)'],
     ['--blok-database-form-question-ring', 'rgb(182, 212, 243)', 'rgb(53, 95, 139)'],
   ])('%s takes the measured light and dark values, outside colors.css', (token, light, dark) => {
-    expect(tokenValues(token)).toEqual([light, dark, dark]);
+    expect(resolveThemed(tokenValues(token))).toEqual([light, dark, dark].map(normalizeColor));
     expect(colors).not.toContain(`${token}:`);
   });
 
@@ -399,7 +407,7 @@ describe('form builder question card (research/21 §1k)', () => {
     expect(removeSvg).toContain('block-size: 20px');
     expect(ruleBody('[data-blok-database-form-option-handle]')).toContain('color: var(--blok-database-table-gutter-icon)');
     expect(ruleBody('[data-blok-database-form-option-delete]')).toContain('color: var(--blok-database-table-header-icon)');
-    expect(tokenValues('--blok-database-table-gutter-icon')).toEqual(['rgb(173, 169, 163)', 'rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
+    expect(resolveThemed(tokenValues('--blok-database-table-gutter-icon'))).toEqual(['rgb(173, 169, 163)', 'rgb(125, 122, 117)', 'rgb(125, 122, 117)']);
     expect(tokenValues('--blok-database-table-header-icon')).toEqual(['rgb(142, 139, 134)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
   });
 

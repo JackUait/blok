@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveThemed } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -261,8 +263,8 @@ describe('database row page layout css', () => {
     const values = (name: string): string[] => [...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g'))].map((m) => m[1].trim());
 
     expect(values('--blok-database-builder-backdrop')).toEqual(['rgb(249, 248, 247)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
-    expect(values('--blok-database-builder-canvas-bg')).toEqual(['#ffffff', 'rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
-    expect(values('--blok-database-builder-tile-bg')).toEqual(['#ffffff', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
+    expect(resolveThemed(values('--blok-database-builder-canvas-bg'))).toEqual(['rgb(255, 255, 255)', 'rgb(25, 25, 25)', 'rgb(25, 25, 25)']);
+    expect(resolveThemed(values('--blok-database-builder-tile-bg'))).toEqual(['rgb(255, 255, 255)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)']);
     expect(values('--blok-database-builder-tile-ring')).toEqual(['var(--blok-database-drawer-border)', 'rgb(55, 55, 55)', 'rgb(55, 55, 55)']);
     const card = ruleBody('[data-blok-database-layout-structure-card]');
 

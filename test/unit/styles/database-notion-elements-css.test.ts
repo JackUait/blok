@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { normalizeColor, resolveColor, resolveThemed } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -18,9 +20,19 @@ const ruleBody = (selector: string): string =>
     .map((rule) => rule[2])
     .join(';');
 
+/** Notion stores 8-digit hex, so alpha is compared as its byte. */
+const colorByte = (color: string): string => {
+  const rgba = normalizeColor(color).match(/^rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)$/);
+
+  return rgba === null ? color : `${rgba[1]}, ${rgba[2]}, ${rgba[3]}, ${Math.round(Number(rgba[4] ?? 1) * 255)}`;
+};
+
 /** A token's values in source order: light, system dark, forced dark. */
 const tokenValues = (name: string): string[] =>
   [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
+
+/** A token's three values resolved per theme, alpha as its byte. */
+const tokenBytes = (name: string): string[] => resolveThemed(tokenValues(name)).map(colorByte);
 
 const SORT_BUTTON = '[data-blok-database-sort-row] > [data-blok-database-panel-row]:not([data-blok-database-sort-remove])';
 const SORT_BUTTON_HOVER = '[data-blok-database-sort-row] > [data-blok-database-panel-row]:not([data-blok-database-sort-remove]):hover:not(:disabled)';
@@ -33,14 +45,14 @@ describe('sort panel buttons (research/26 §3a, §4a)', () => {
     expect(body).toContain('border: 1px solid var(--blok-database-table-control-border)');
     expect(body).toContain('border-radius: var(--blok-radius-inner, var(--blok-radius-control))');
     expect(body).toContain('font-weight: 500');
-    expect(tokenValues('--blok-database-table-control-border')).toEqual([ 'rgba(28, 19, 1, 0.11)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)' ]);
+    expect(tokenBytes('--blok-database-table-control-border')).toEqual([ 'rgba(28, 19, 1, 0.11)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)' ].map(colorByte));
   });
 
   it('sit on the measured rest fill and hover to the measured fill', () => {
     expect(ruleBody(SORT_BUTTON)).toContain('background-color: var(--blok-database-sort-button-bg)');
     expect(ruleBody(SORT_BUTTON_HOVER)).toContain('background-color: var(--blok-database-sort-button-hover-bg)');
-    expect(tokenValues('--blok-database-sort-button-bg')).toEqual([ 'rgb(255, 255, 255)', 'rgb(25, 25, 25)', 'rgb(25, 25, 25)' ]);
-    expect(tokenValues('--blok-database-sort-button-hover-bg')).toEqual([ 'rgb(244, 243, 243)', 'rgb(38, 38, 38)', 'rgb(38, 38, 38)' ]);
+    expect(resolveThemed(tokenValues('--blok-database-sort-button-bg'))).toEqual([ 'rgb(255, 255, 255)', 'rgb(25, 25, 25)', 'rgb(25, 25, 25)' ]);
+    expect(resolveThemed(tokenValues('--blok-database-sort-button-hover-bg'))).toEqual([ 'rgb(244, 243, 243)', 'rgb(38, 38, 38)', 'rgb(38, 38, 38)' ]);
   });
 });
 
@@ -50,7 +62,7 @@ describe('selection bar dividers (research/26 §3b, §4a)', () => {
     expect(ruleBody('[data-blok-database-table-selection-bar]')).toContain('gap: 0');
     expect(ruleBody('[data-blok-database-table-selection-bar] > :not(:last-child)')).toContain('box-shadow: var(--blok-database-table-border) 1px 0 0 0');
     expect(ruleBody('[dir="rtl"] [data-blok-database-table-selection-bar] > :not(:last-child)')).toContain('box-shadow: var(--blok-database-table-border) -1px 0 0 0');
-    expect(tokenValues('--blok-database-table-border')).toEqual([ 'rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)' ]);
+    expect(tokenBytes('--blok-database-table-border')).toEqual([ 'rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)' ].map(colorByte));
   });
 });
 
@@ -117,7 +129,7 @@ describe('property menu "Change icon" button (research/26 §3c, §4a)', () => {
     expect(body).toContain('color: var(--blok-database-property-icon-button-ink)');
     expect(ruleBody('[data-blok-database-property-menu-icon]:hover')).toContain('background-color: var(--blok-database-property-icon-button-hover-bg)');
     expect(tokenValues('--blok-database-property-icon-button-ink')).toEqual([ 'rgb(85, 83, 78)', 'rgb(211, 211, 211)', 'rgb(211, 211, 211)' ]);
-    expect(tokenValues('--blok-database-property-icon-button-hover-bg')).toEqual([ 'rgb(249, 248, 247)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)' ]);
+    expect(resolveThemed(tokenValues('--blok-database-property-icon-button-hover-bg'))).toEqual([ 'rgb(249, 248, 247)', 'rgb(32, 32, 32)', 'rgb(32, 32, 32)' ]);
   });
 });
 
@@ -156,7 +168,7 @@ describe('view settings Close × (research/26 §1b, §4a)', () => {
     expect(body).toContain('background-color: var(--blok-database-panel-close-bg)');
     expect(body).toContain('margin-inline-start: auto');
     expect(ruleBody('[data-blok-database-panel-close]:hover')).toContain('background-color: var(--blok-database-panel-close-hover-bg)');
-    expect(tokenValues('--blok-database-panel-close-bg')).toEqual([ 'rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)' ]);
+    expect(tokenBytes('--blok-database-panel-close-bg')).toEqual([ 'rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)' ].map(colorByte));
     expect(tokenValues('--blok-database-panel-close-hover-bg')).toEqual([ 'rgba(42, 28, 0, 0.106)', 'rgba(255, 255, 235, 0.153)', 'rgba(255, 255, 235, 0.153)' ]);
   });
 });
@@ -167,7 +179,7 @@ describe('pressed and hover fills, light and dark (research/27 §6)', () => {
   it('a View settings row presses to the measured fills: light is the hover ink at double alpha (research/30 B5)', () => {
     expect(tokenValues('--blok-database-panel-row-active-bg')).toEqual([ 'rgba(33, 27, 23, 0.102)', 'rgba(255, 255, 255, 0.11)', 'rgba(255, 255, 255, 0.11)' ]);
     expect(tokenValues('--blok-database-table-header-hover-bg')[0]).toBe('var(--blok-database-hover-bg)');
-    expect(tokenValues('--blok-database-hover-bg')[0]).toBe('rgba(33, 27, 23, 0.051)');
+    expect(resolveColor(tokenValues('--blok-database-hover-bg')[0] ?? '', 'light')).toBe('rgba(33, 27, 23, 0.051)');
     expect(ruleBody(ROW_ACTIVE)).toContain('background-color: var(--blok-database-panel-row-active-bg)');
     expect(tokenValues('--blok-database-table-header-hover-bg').slice(1)).toEqual([ 'rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)' ]);
     // The press rule must come after the hover rule, which it ties on specificity while both match.
@@ -183,14 +195,14 @@ describe('pressed and hover fills, light and dark (research/27 §6)', () => {
   it('Today and Now hover to the measured fills', () => {
     expect(ruleBody('[data-blok-database-date-today]:hover')).toContain('background-color: var(--blok-database-date-today-hover-bg)');
     expect(ruleBody('[data-blok-database-date-today]:hover')).not.toContain('--blok-item-hover-bg');
-    expect(tokenValues('--blok-database-date-today-hover-bg')).toEqual([ 'rgba(33, 27, 23, 0.051)', 'rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)' ]);
+    expect(resolveThemed(tokenValues('--blok-database-date-today-hover-bg'))).toEqual([ 'rgba(33, 27, 23, 0.051)', 'rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)' ]);
   });
 });
 
 describe('"Manage in Calendar" row arrow (research/26 §3d light, research/30 B4 dark)', () => {
   it('is the gutter ink: rgb(173, 169, 163) light, rgb(125, 122, 117) dark', () => {
     expect(ruleBody('[data-blok-database-panel-external]')).toContain('color: var(--blok-database-table-gutter-icon)');
-    expect(tokenValues('--blok-database-table-gutter-icon')).toEqual([ 'rgb(173, 169, 163)', 'rgb(125, 122, 117)', 'rgb(125, 122, 117)' ]);
+    expect(resolveThemed(tokenValues('--blok-database-table-gutter-icon'))).toEqual([ 'rgb(173, 169, 163)', 'rgb(125, 122, 117)', 'rgb(125, 122, 117)' ]);
   });
 });
 
@@ -206,7 +218,7 @@ describe('delete-last-view dialog × (research/26 §5a, research/30 B3)', () => 
     // A round icon button is not a chip. It sits 10px under the dialog's 12 corner, so it nests to 4.
     expect(body).toContain('border-radius: var(--blok-radius-control-sm)');
     expect(body).toContain('background-color: var(--blok-database-confirm-close-bg)');
-    expect(tokenValues('--blok-database-confirm-close-bg')).toEqual([ 'rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)' ]);
+    expect(tokenBytes('--blok-database-confirm-close-bg')).toEqual([ 'rgba(42, 28, 0, 0.07)', 'rgba(255, 255, 243, 0.082)', 'rgba(255, 255, 243, 0.082)' ].map(colorByte));
   });
 
   it('draws no ring on a pointer focus: its ring is an outline, which the preflight pointer guard hides', () => {

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { PopoverDesktop } from '../../../../../src/components/utils/popover/popover-desktop';
+import { resolveThemed } from '../../../styles/helpers/notion-color';
 import type { PopoverItemDefaultBaseParams } from '../../../../../types/utils/popover/popover-item';
 
 const item = (overrides: Partial<PopoverItemDefaultBaseParams> & { title: string }): PopoverItemDefaultBaseParams => ({
@@ -143,7 +144,7 @@ describe('the "· Database" suffix ink (research/28 §1b light, research/30 B4 d
   it('is rgb(161, 158, 153) in light and rgb(125, 122, 117) in both dark blocks', () => {
     const values = [...colors.matchAll(/--blok-popover-search-suffix-text:\s*([^;]+);/g)].map((match) => match[1]);
 
-    expect(values).toEqual([ 'rgb(161, 158, 153)', 'rgb(125, 122, 117)', 'rgb(125, 122, 117)' ]);
+    expect(resolveThemed(values)).toEqual([ 'rgb(161, 158, 153)', 'rgb(125, 122, 117)', 'rgb(125, 122, 117)' ]);
   });
 });
 

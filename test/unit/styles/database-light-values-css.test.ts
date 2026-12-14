@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { normalizeColor, resolveThemed } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -21,6 +23,13 @@ const ruleBody = (selector: string): string =>
 /** A token's value in the light block, then the two dark blocks. */
 const tokenValues = (name: string): string[] =>
   [ ...database.matchAll(new RegExp(`${name}: ([^;]+);`, 'g')) ].map((m) => m[1].trim());
+
+/** A color with its alpha as the byte CSS stores: Notion's 8-digit hex can't hold 0.1, so 0.1 and #…1a compare equal. */
+const byteColor = (color: string): string => {
+  const [r, g, b, a = '1'] = normalizeColor(color).match(/[\d.]+/g) ?? [];
+
+  return `${r}, ${g}, ${b}, ${Math.round(Number(a) * 255)}`;
+};
 
 describe('view settings titles (research/26 §1a)', () => {
   it('the root title is a 12px/16px 500 label in the panel secondary ink', () => {
@@ -97,8 +106,9 @@ describe('peek (research/26 §1e, §5f)', () => {
   });
 
   it('label cells and "Add a property" hover with the measured light fill; values have none', () => {
-    expect(tokenValues('--blok-database-peek-hover-bg'))
-      .toEqual(['rgba(33, 27, 23, 0.051)', 'var(--blok-database-hover-bg)', 'var(--blok-database-hover-bg)']);
+    // Dark is the database hover fill, rgba(255, 255, 255, 0.055).
+    expect(resolveThemed(tokenValues('--blok-database-peek-hover-bg')))
+      .toEqual(['rgba(33, 27, 23, 0.051)', 'rgba(255, 255, 255, 0.055)', 'rgba(255, 255, 255, 0.055)']);
     expect(ruleBody('[data-blok-database-drawer-prop-row]:not([data-blok-database-drawer-pin]) > [data-blok-database-drawer-prop-head]:has(> [data-blok-database-drawer-prop-label][role="button"]:hover)'))
       .toContain('background-color: var(--blok-database-peek-hover-bg)');
     expect(ruleBody('[data-blok-database-drawer-add-prop]:hover')).toContain('background-color: var(--blok-database-peek-hover-bg)');
@@ -113,14 +123,15 @@ describe('dark leftovers (research/26 §4c, §4e, §4f)', () => {
 
   it('gallery property text is primary ink', () => {
     expect(ruleBody('[data-blok-database-gallery-properties]')).toContain('color: var(--blok-database-gallery-title-text)');
-    expect(tokenValues('--blok-database-gallery-title-text')).toEqual(['rgb(44, 44, 43)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
+    expect(resolveThemed(tokenValues('--blok-database-gallery-title-text'))).toEqual(['rgb(44, 44, 43)', 'rgb(240, 239, 237)', 'rgb(240, 239, 237)']);
   });
 
   it('dark brown columns take the measured tint, ring, count, card and card hover', () => {
     const dark = (name: string): string[] => tokenValues(name).slice(-2);
 
-    expect(dark('--blok-database-column-brown-bg')).toEqual(Array(2).fill('rgba(253, 158, 101, 0.05)'));
-    expect(tokenValues('--blok-database-column-brown-ring')).toEqual(['rgba(139, 46, 0, 0.086)', 'rgba(255, 174, 122, 0.133)', 'rgba(255, 174, 122, 0.133)']);
+    expect(resolveThemed(tokenValues('--blok-database-column-brown-bg')).slice(-2).map(byteColor))
+      .toEqual(Array(2).fill(byteColor('rgba(253, 158, 101, 0.05)')));
+    expect(resolveThemed(tokenValues('--blok-database-column-brown-ring'))).toEqual(['rgba(139, 46, 0, 0.086)', 'rgba(255, 174, 122, 0.133)', 'rgba(255, 174, 122, 0.133)']);
     expect(dark('--blok-database-column-brown-accent')).toEqual(Array(2).fill('rgb(187, 142, 106)'));
     expect(tokenValues('--blok-database-column-brown-card-bg')).toEqual(Array(2).fill('rgb(56, 45, 38)'));
     expect(tokenValues('--blok-database-column-brown-card-hover-bg').slice(-2)).toEqual(Array(2).fill('rgb(64, 51, 43)'));
@@ -158,7 +169,7 @@ describe('dark leftovers (research/26 §4c, §4e, §4f)', () => {
     expect(body).toContain('text-decoration: none');
     expect(body).toContain('background-size: 100% 1px');
     expect(body).toContain('background-position: 0 100%');
-    expect(tokenValues('--blok-database-cell-link-underline'))
-      .toEqual(['rgba(28, 19, 1, 0.11)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)']);
+    expect(resolveThemed(tokenValues('--blok-database-cell-link-underline')).map(byteColor))
+      .toEqual(['rgba(28, 19, 1, 0.11)', 'rgba(255, 255, 235, 0.1)', 'rgba(255, 255, 235, 0.1)'].map(byteColor));
   });
 });

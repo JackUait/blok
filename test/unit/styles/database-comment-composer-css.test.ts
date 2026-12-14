@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor } from './helpers/notion-color';
+
 const css = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
 const ruleBody = (selector: string): string =>
@@ -45,7 +47,9 @@ describe('comment composer buttons', () => {
   it('Send is faded at 0.4 while empty and blue once there is text', () => {
     expect(ruleBody('[data-blok-database-comment-send]:disabled')).toContain('opacity: 0.4');
     expect(ruleBody('[data-blok-database-comment-send]:not(:disabled)')).toContain('color: var(--blok-database-comment-send-on)');
-    expect(css).toMatch(/--blok-database-comment-send-on:\s*rgb\(39, 131, 222\)/);
+    const sendOn = /--blok-database-comment-send-on:\s*([^;]+);/.exec(css)?.[1].trim() ?? '';
+
+    expect(resolveColor(sendOn, 'light')).toBe('rgb(39, 131, 222)');
   });
 
   // Round 62 §2 corrects R61: the feed composer's buttons are hidden at rest and on hover, and show at once with focus.

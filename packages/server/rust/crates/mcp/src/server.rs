@@ -243,6 +243,7 @@ pub fn surface_flags(options: &Value) -> Value {
         "richTextFields",
         "schema",
         "handleIdleMs",
+        "mediaOrigins",
     ] {
         if let Some(value) = opt(options, key) {
             flags.insert(key.to_owned(), value.clone());
@@ -2691,6 +2692,57 @@ pub(crate) mod tests {
 
     fn one(handle: &str, name: &str) -> Value {
         json!({ "handle": handle, "commands": [{ "name": name, "args": {} }] })
+    }
+
+    fn image(handle: &str, id: &str, url: &str) -> Value {
+        json!({ "handle": handle, "commands": [
+            { "name": "block.insert", "args": { "id": id, "type": "image", "data": { "url": url } } },
+        ] })
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn media_origins_refuse_an_image_from_an_origin_they_do_not_list() {
+        let bundle = Arc::new(Bundle::new(1).unwrap());
+        let (mcp, dir, handle) = stored_write_with(
+            bundle,
+            json!({ "mediaOrigins": ["https://cdn.example.com"] }),
+        )
+        .await;
+        let refused = execute(
+            &mcp,
+            "blok_execute",
+            image(&handle, "bad", "https://evil.example/x.png"),
+        )
+        .await
+        .unwrap();
+        let error = &serde_json::from_str::<Value>(&refused.structured).unwrap()["error"];
+        assert_eq!(error["code"], "DATA_REJECTED", "{}", refused.structured);
+        let kept = execute(
+            &mcp,
+            "blok_execute",
+            image(&handle, "good", "https://cdn.example.com/x.png"),
+        )
+        .await
+        .unwrap();
+        assert!(!kept.is_error, "{}", kept.structured);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn media_origins_with_a_path_are_refused_at_build() {
+        let bundle = Arc::new(Bundle::new(1).unwrap());
+        let options = json!({
+            "transport": { "kind": "stdio" }, "auth": { "kind": "none" },
+            "mediaOrigins": ["https://cdn.example.com/images"],
+        });
+        match Mcp::build(bundle, &options, Hooks::default()).await {
+            Err(BuildError::Config(message)) => assert!(
+                message.contains("mediaOrigins entry \"https://cdn.example.com/images\""),
+                "{message}"
+            ),
+            Err(other) => panic!("{other:?}"),
+            Ok(_) => panic!("a path in a media origin must be refused"),
+        }
     }
 
     // A save that never happened must leave memory as the source holds it,

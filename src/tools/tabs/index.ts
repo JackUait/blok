@@ -1112,6 +1112,7 @@ export class TabsTool implements BlockTool, TabsHandle {
     this.renaming = true;
     pill.setAttribute('data-renaming', '');
     const untitled = this.api.i18n.t('tools.tabs.untitled');
+    const removal = { armed: false };
 
     startInlineRename({
       target: label,
@@ -1132,7 +1133,20 @@ export class TabsTool implements BlockTool, TabsHandle {
           fitSize();
           this.followIndicator(id);
         });
-        input.addEventListener('keydown', event => event.stopPropagation());
+        input.addEventListener('keydown', (event) => {
+          event.stopPropagation();
+
+          // A held key that just emptied the name must not go on to delete the tab.
+          const removes = (event.key === 'Backspace' || event.key === 'Delete') && !event.repeat;
+
+          // Only a tab with no blocks: the key must never throw content away.
+          if (removes && input.value === '' && this.api.blocks.getChildren(id).length === 0) {
+            event.preventDefault();
+            removal.armed = true;
+            // The blur commits, and onCommit deletes instead of renaming.
+            input.blur();
+          }
+        });
         queueMicrotask(() => {
           input.focus();
           input.select();
@@ -1149,6 +1163,14 @@ export class TabsTool implements BlockTool, TabsHandle {
       },
       onCommit: (value) => {
         this.endRename(pill);
+
+        if (removal.armed) {
+          this.deleteTab({ id });
+          this.pills.get(this.activeId() ?? '')?.focus();
+
+          return;
+        }
+
         this.renameTab({ id, title: value });
       },
       onCancel: () => this.endRename(pill),

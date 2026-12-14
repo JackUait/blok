@@ -231,6 +231,44 @@ test.describe('Tabs tool', () => {
     ]);
   });
 
+  test('Backspace in the emptied name of an empty tab removes the tab', async ({ page }) => {
+    await createBlok(page, threeTabs);
+
+    await page.getByTestId('tabs').hover();
+    await page.getByRole('button', { name: 'Add tab' }).click();
+
+    const input = page.getByRole('textbox', { name: 'Tab title' });
+
+    await expect(input).toBeFocused();
+    await input.press('Backspace');
+    await expect(input).toHaveValue('');
+    await expect(page.getByRole('tab')).toHaveCount(4);
+
+    await input.press('Backspace');
+
+    await expect(page.getByRole('tab')).toHaveText(['Alpha', 'Beta', 'Gamma']);
+    await expect(input).toHaveCount(0);
+    await expect(tab(page, 'Gamma')).toHaveAttribute('aria-selected', 'true');
+    await expect(tab(page, 'Gamma')).toBeFocused();
+    await expect.poll(async () => (await saveBlok(page)).blocks.filter(block => block.type === 'tab').length).toBe(3);
+  });
+
+  test('Backspace in the emptied name of a tab with content keeps the tab', async ({ page }) => {
+    await createBlok(page, threeTabs);
+
+    await tab(page, 'Alpha').dblclick();
+    await page.getByRole('menuitem', { name: 'Rename' }).click();
+
+    const input = page.getByRole('textbox', { name: 'Tab title' });
+
+    await input.press('Backspace');
+    await input.press('Backspace');
+
+    await expect(page.getByRole('tab')).toHaveCount(3);
+    await expect(input).toBeFocused();
+    await expect(input).toHaveValue('');
+  });
+
   test('typing a tab name never shifts the row', async ({ page }) => {
     await createBlok(page, [
       { id: 'tabs1', type: 'tabs', data: {}, content: ['t1', 't2', 't3'] },

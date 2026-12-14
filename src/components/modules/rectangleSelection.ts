@@ -14,6 +14,7 @@ import {
 import { Dom as $ } from '../dom';
 import { SelectionUtils } from '../selection/index';
 import { announce } from '../utils/announcer';
+import { blockSelectedByPress } from '../utils/select-on-click';
 import { throttle } from '../utils';
 
 import { findScrollableAncestor } from './drag/utils/findScrollableAncestor';
@@ -264,6 +265,15 @@ export class RectangleSelection extends Module {
       this.Blok.BlockSelection.disableNavigationMode();
       this.clearSelection();
       this.stackOfSelected = [];
+      // A block that selects on click (the breadcrumb) is selected by this very press.
+      // Here, not on pointerdown: the clear just above would undo it.
+      const pressed = blockSelectedByPress((node) => this.Blok.BlockManager.getBlockByChildNode(node), elemWhereSelectionStart);
+
+      if (pressed !== undefined) {
+        window.getSelection()?.removeAllRanges();
+        this.Blok.BlockSelection.selectBlock(pressed);
+        this.Blok.BlockManager.currentBlock = pressed;
+      }
     }
 
     const selectorsToAvoid = [

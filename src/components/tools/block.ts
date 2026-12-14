@@ -158,6 +158,11 @@ export class BlockToolAdapter extends BaseToolAdapter<ToolType.Block, IBlockTool
     return (this.constructable as unknown as Record<string, boolean | undefined>)[InternalBlockToolSettings.AcceptsChildren] !== false;
   }
 
+  /** True when a click on the block's empty room selects the block, as a click on Notion's breadcrumb does. */
+  public get selectsOnClick(): boolean {
+    return (this.constructable as unknown as Record<string, boolean | undefined>)[InternalBlockToolSettings.SelectsOnClick] === true;
+  }
+
   /**
    * How the block menu is laid out: `titled` heads it with the tool's name
    * and puts Turn into first; `trash` reads Delete as "Move to Trash",

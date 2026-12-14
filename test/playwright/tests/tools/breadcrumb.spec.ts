@@ -138,6 +138,42 @@ test.describe('Breadcrumb block', () => {
     expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([]);
   });
 
+  test('a click on the row beside the crumbs selects the block, as in Notion', async ({ page }) => {
+    await mount(page, trailOf(2), [{ type: 'paragraph', data: { text: 'Above' } }, { type: 'breadcrumb', data: {} }]);
+    const holder = page.locator('[data-blok-component="breadcrumb"]');
+    const box = await holder.boundingBox();
+
+    if (box === null) {
+      throw new Error('no breadcrumb');
+    }
+    // Empty room to the right of the last crumb.
+    await page.mouse.click(box.x + box.width - 40, box.y + box.height / 2);
+
+    await expect(holder).toHaveAttribute('data-blok-selected', 'true');
+    expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([]);
+  });
+
+  test('a click on a crumb opens its page and selects nothing', async ({ page }) => {
+    await mount(page, trailOf(2), [{ type: 'breadcrumb', data: {} }]);
+    await crumbs(page).first().click();
+
+    expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual(['p1']);
+    await expect(page.locator('[data-blok-component="breadcrumb"]')).not.toHaveAttribute('data-blok-selected', 'true');
+  });
+
+  test('its block menu is headed "Breadcrumb" and has no Turn into or Color, as in Notion', async ({ page }) => {
+    await mount(page, trailOf(2), [{ type: 'paragraph', data: { text: 'Above' } }, { type: 'breadcrumb', data: {} }]);
+    const holder = page.locator('[data-blok-component="breadcrumb"]');
+
+    await holder.hover();
+    await page.getByTestId('settings-toggler').click();
+    const menu = page.getByTestId('block-tunes-popover');
+
+    await expect(menu.getByTestId('block-menu-title')).toHaveText('Breadcrumb');
+    await expect(menu.getByRole('menuitem', { name: 'Turn into' })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: 'Color' })).toHaveCount(0);
+  });
+
   test('opens a page on a plain click on a crumb', async ({ page }) => {
     await mount(page, trailOf(3), [{ type: 'breadcrumb', data: {} }]);
     await crumbs(page).nth(1).click();

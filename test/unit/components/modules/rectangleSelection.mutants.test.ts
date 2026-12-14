@@ -127,6 +127,8 @@ interface BlockSelectionMock {
 interface BlockManagerMock {
   blocks: BlockType[];
   getBlockById: Mock<(id: string | null) => BlockType | undefined>;
+  /** No block here declares `selectsOnClick`, so a press selects nothing by itself. */
+  getBlockByChildNode: Mock<(node: Node) => BlockType | undefined>;
   isSelectionUnit: Mock<(block: BlockType) => boolean>;
   getBlockDepth: Mock<(block: BlockType) => number>;
 }
@@ -433,6 +435,7 @@ const createHarness = (options: HarnessOptions = {}): Harness => {
 
   const blockManager: BlockManagerMock = {
     blocks: asBlocks,
+    getBlockByChildNode: vi.fn<(node: Node) => BlockType | undefined>(() => undefined),
     getBlockById: vi.fn<(id: string | null) => BlockType | undefined>((id) => {
       const found = byId(id);
 

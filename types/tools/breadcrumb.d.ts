@@ -21,6 +21,10 @@ export declare class Breadcrumb implements BlockTool {
   static sanitize?: SanitizerConfig;
   static isReadOnlySupported?: boolean;
   static acceptsChildren?: boolean;
+  /** Its block menu is headed with its name, as in Notion. */
+  static blockMenu?: { titled: boolean };
+  /** A click beside the crumbs selects the block, as in Notion. */
+  static selectsOnClick?: boolean;
   /** "Breadcrumb" in the "/" menu, in Advanced blocks. */
   static toolbox?: ToolboxConfig;
   /** Hides "Breadcrumb" unless the config has `trail`. */

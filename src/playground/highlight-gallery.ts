@@ -484,7 +484,7 @@ export const renderHighlightGallery = ({ container, mount }: { container: HTMLEl
   const textReadout = el('div', 'hg-swatches');
   const textSpecimen = stageFor(textSection, [p('t1', 'Select a word in this line to see the text selection.')]);
   const selectWord = (): void => {
-    const line = textSpecimen.stage.querySelector(`[${DATA_ATTR.elementContent}] [contenteditable], [${DATA_ATTR.elementContent}]`);
+    const line = textSpecimen.stage.querySelector(`[${DATA_ATTR.elementContent}] [contenteditable]:not([data-blok-mutation-free]), [${DATA_ATTR.elementContent}]`);
     const walker = line === null ? null : document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
     const text = walker?.nextNode() ?? null;
     const at = text?.textContent?.indexOf('word') ?? -1;

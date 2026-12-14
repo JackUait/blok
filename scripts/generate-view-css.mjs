@@ -254,6 +254,28 @@ const isTokenCarrier = (rule) => {
   return sawDeclaration;
 };
 
+/**
+ * The selection plate (main.css) is drawn only in a live editor: a view selects nothing.
+ * Its private --_blok-plate-* values would otherwise ride along as token carriers.
+ * @param root - the compiled stylesheet
+ */
+const dropSelectionPlate = (root) => {
+  root.walkAtRules('property', (rule) => {
+    if (rule.params.trim().startsWith('--_blok-plate-')) {
+      rule.remove();
+    }
+  });
+  root.walkDecls(/^--_blok-plate-/, (decl) => {
+    const parent = decl.parent;
+
+    decl.remove();
+
+    if (parent?.type === 'rule' && (parent.nodes?.length ?? 0) === 0) {
+      parent.remove();
+    }
+  });
+};
+
 /** At-rules kept wholesale: they define reusable values, not element styling. */
 const KEPT_AT_RULES = new Set(['keyframes', '-webkit-keyframes', 'property', 'layer', 'media', 'supports', 'charset']);
 
@@ -615,6 +637,7 @@ const main = async () => {
 
   const parsed = postcss.parse(compiler.build(candidates));
 
+  dropSelectionPlate(parsed);
   prune(parsed, root);
   dropUnusedKeyframes(parsed);
   dropPageTitleRules(parsed);

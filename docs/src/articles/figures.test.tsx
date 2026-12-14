@@ -32,7 +32,7 @@ describe('the cover', () => {
     render(<ArticleCover entries={entries} />);
     const blocks = screen.getAllByTestId('cover-block');
 
-    expect(blocks).toHaveLength(15);
+    expect(blocks).toHaveLength(10);
     expect(blocks.map((b) => b.dataset.score)).toEqual(entries.map((e) => String(scoreOf(e)?.total)));
     expect(blocks[0].querySelector('.ar-cover-face svg')).not.toBeNull();
   });
@@ -51,7 +51,7 @@ describe('the scores chart', () => {
     render(<ScoresChart entries={entries} />);
     const rows = screen.getAllByTestId('scores-row');
 
-    expect(rows).toHaveLength(15);
+    expect(rows).toHaveLength(10);
     expect(rows[0]).toHaveTextContent('Blok');
     expect(rows[0]).toHaveTextContent('17');
     expect(within(rows[0]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual(['10', '7']);
@@ -62,10 +62,10 @@ describe('the scores chart', () => {
 
   it('links each editor name to its place in the ranking', () => {
     render(<ScoresChart entries={entries} />);
-    const link = within(screen.getAllByTestId('scores-row')[13]).getByRole('link');
+    const link = within(screen.getAllByTestId('scores-row')[8]).getByRole('link');
 
-    expect(link).toHaveTextContent('14. Lexical');
-    expect(link).toHaveAttribute('href', '#lexical');
+    expect(link).toHaveTextContent('9. Univer');
+    expect(link).toHaveAttribute('href', '#univer');
   });
 
   it('names the group, its points and each measure in it on hover', () => {

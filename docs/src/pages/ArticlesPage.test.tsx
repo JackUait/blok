@@ -114,15 +114,35 @@ describe('an article', () => {
   });
 });
 
-// The first article: fifteen ranked editors, each with its facts, and its sources listed.
+// The first article: ten ranked editors, each with its facts, and its sources listed.
 describe('the published articles', () => {
-  it('ship the open-source editors ranking with fifteen entries', () => {
+  it('ship the open-source editors ranking with ten entries', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     const entries = article?.blocks.filter((b) => b.t === 'entry') ?? [];
 
-    expect(entries.map((e) => e.t === 'entry' && e.rank)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
+    expect(entries.map((e) => e.t === 'entry' && e.rank)).toEqual(Array.from({ length: 10 }, (_, i) => i + 1));
     expect(article?.meta.description.length).toBeLessThanOrEqual(160);
     expect(article?.blocks.some((b) => b.t === 'h2' && b.text === 'Sources')).toBe(true);
+  });
+
+  // The method's counts must add up to the tables below them.
+  it('accounts for every checked editor: ranked, scored lower, or no longer maintained', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    const blocks = article?.blocks ?? [];
+    const ranked = blocks.filter((b) => b.t === 'entry').length;
+    const tables = blocks.flatMap((b) => (b.t === 'table' ? [b] : []));
+    const lower = tables.find((t) => t.head.includes('What it is'))?.rows ?? [];
+    const stopped = tables.find((t) => t.head.includes('Why it is out'))?.rows ?? [];
+    const steps = blocks.flatMap((b) => (b.t === 'ul' ? b.items : [])).flatMap((item) => {
+      const m = /^\*\*(\d+)\*\* /.exec(item);
+      return m ? [Number(m[1])] : [];
+    });
+    const [checked, maintained, rankedCount] = steps;
+
+    expect(rankedCount).toBe(ranked);
+    expect(lower.map((row) => Number(row[0]))).toEqual(Array.from({ length: lower.length }, (_, i) => ranked + 1 + i));
+    expect(ranked + lower.length).toBe(maintained);
+    expect(maintained + stopped.length).toBe(checked);
   });
 
   it('ends with the note on Blok, after the sources', () => {
@@ -137,10 +157,10 @@ describe('the published articles', () => {
     if (!article) throw new Error('article missing');
     const { container } = wrap(<ArticleView article={article} />);
 
-    expect(screen.getAllByTestId('cover-block')).toHaveLength(15);
-    expect(screen.getAllByTestId('scores-row')).toHaveLength(15);
-    expect(screen.getAllByTestId('stars-row')).toHaveLength(15);
-    expect(container.querySelectorAll('.ar-cells')).toHaveLength(15);
+    expect(screen.getAllByTestId('cover-block')).toHaveLength(10);
+    expect(screen.getAllByTestId('scores-row')).toHaveLength(10);
+    expect(screen.getAllByTestId('stars-row')).toHaveLength(10);
+    expect(container.querySelectorAll('.ar-cells')).toHaveLength(10);
     expect(screen.getAllByTestId('source-card').length).toBeGreaterThan(20);
   });
 
@@ -149,7 +169,7 @@ describe('the published articles', () => {
     if (!article) throw new Error('article missing');
     wrap(<ArticleView article={article} />);
 
-    expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['80', '63', '15']);
+    expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['80', '63', '10']);
     const cards = screen.getAllByTestId('measure-card');
     expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '1', '2', '1', '2', '1']);
     expect(cards[0]).toHaveTextContent('Typed blocks saved as JSON');
@@ -185,7 +205,7 @@ describe('the published articles', () => {
     const tiptap = screen.getByRole('article', { name: '4. Tiptap' });
 
     expect(within(tiptap).getByTestId('entry-logo').querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/tiptap.svg');
-    expect(within(tiptap).getByTestId('entry-rank')).toHaveTextContent('4');
+    expect(within(tiptap).getByTestId('entry-rank')).toHaveTextContent(/^4\.$/);
     // A plain number, not a colored block.
     expect(within(tiptap).getByTestId('entry-rank')).not.toHaveAttribute('data-toy');
     expect(within(tiptap).getByRole('heading', { level: 3 })).toContainElement(within(tiptap).getByTestId('entry-rank'));
@@ -205,7 +225,7 @@ describe('the published articles', () => {
     const { container } = wrap(<ArticleView article={article} />);
     const logos = [...container.querySelectorAll<HTMLImageElement>('[data-blok-testid=entry-logo] img')];
 
-    expect(logos.length).toBe(13);
+    expect(logos.length).toBe(8);
     for (const img of logos) {
       expect(() => readFileSync(join(__dirname, '../../public', img.getAttribute('src') ?? ''))).not.toThrow();
     }
@@ -235,7 +255,7 @@ describe('the published articles', () => {
     const { container } = wrap(<ArticleView article={article} />);
     const shots = [...container.querySelectorAll<HTMLImageElement>('.ar-shot img')];
 
-    expect(shots.length).toBeGreaterThan(10);
+    expect(shots.length).toBe(10);
     for (const img of shots) {
       const file = readFileSync(join(__dirname, '../../public', img.getAttribute('src') ?? ''));
       expect(webpSize(file)).toEqual([

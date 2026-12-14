@@ -11,8 +11,7 @@ import { ArticleCover, Crown, MeasureCards, NumberSteps, ScoresChart, SourceList
 /** Official logo files, by entry id, each from the project's own repo or site. Mina Rich Editor has no logo. */
 const LOGOS: Record<string, string> = {
   'editor-js': 'editor-js.svg', blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', milkdown: 'milkdown.svg',
-  gutenberg: 'gutenberg.svg', trix: 'trix.svg', 'yoopta-editor': 'yoopta-editor.png', lexical: 'lexical.svg',
-  prosemirror: 'prosemirror.svg', univer: 'univer.svg', notectl: 'notectl.svg', 'wangeditor-next': 'wangeditor-next.png', yiitap: 'yiitap.svg',
+  gutenberg: 'gutenberg.svg', trix: 'trix.svg', univer: 'univer.svg', notectl: 'notectl.svg',
 };
 // A fixed ink: the tile is light in both themes. Body only: the crown sits where the tuft would be.
 const BLOK_MARK = { __html: markSvg('#1f2328', { doodle: false }) };
@@ -216,7 +215,7 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
           </span>
           <div className="ar-body">
             <h3>
-              <span className="ar-h3-rank" data-blok-testid="entry-rank">{block.rank}</span>
+              <span className="ar-h3-rank" data-blok-testid="entry-rank">{block.rank}.</span>
               <a href={block.url} {...OUTSIDE}>{block.name}</a>
             </h3>
             {block.body.map((child, index) => <Block key={index} block={child} entries={entries} />)}

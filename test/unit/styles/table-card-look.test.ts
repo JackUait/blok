@@ -211,7 +211,7 @@ describe('table card look', () => {
   });
 
   it('fills the heading row with the warm light gray', () => {
-    expect(colors).toMatch(/--blok-table-heading-bg:\s*var\(--blok-table-header-row-column-background\);/);
-    expect(notionLight).toMatch(/--blok-table-header-row-column-background:\s*#f7f6f3;/);
+    expect(colors).toMatch(/--blok-table-heading-bg:\s*var\(--blok-table-header-row-column-fill\);/);
+    expect(notionLight).toMatch(/--blok-table-header-row-column-fill:\s*#f7f6f3;/);
   });
 });

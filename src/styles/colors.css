@@ -54,7 +54,7 @@
      on any container above the editor. Dangling with a fallback keeps the
      hook overridable from anywhere (and tracks --blok-gray-text so dark
      themes inherit it). */
-  --color-block-placeholder: var(--blok-placeholder-color, var(--blok-text-disabled-translucent));
+  --color-block-placeholder: var(--blok-placeholder-color, var(--blok-text-off-overlay));
   --color-link-input-border: var(--blok-link-input-border);
   --color-popover-icon-bg: var(--blok-popover-icon-bg);
   --color-popover-icon-active-bg: var(--blok-popover-icon-active-bg);
@@ -104,7 +104,7 @@
   --blok-link: #1b6fc2;
   --blok-line-gray: #eff0f1;
   --blok-tooltip-bg: rgb(44, 44, 43);
-  --blok-tooltip-font: var(--blok-text-inverse);
+  --blok-tooltip-font: var(--blok-text-on-accent);
   /* Selected is gray, never blue (CLAUDE.md). */
   --blok-icon-active-bg: rgba(55, 53, 47, 0.1);
   --blok-icon-active-text: var(--blok-text-primary);
@@ -169,7 +169,7 @@
 
   /* Table */
   --blok-table-border: #e6e5e3;
-  --blok-table-heading-bg: var(--blok-table-header-row-column-background);
+  --blok-table-heading-bg: var(--blok-table-header-row-column-fill);
   --blok-table-text: #2c2c2b;
   /* Page-colored ring around an idle grip, so it reads as cut out of the line. */
   --blok-table-grip-outline: #ffffff;

@@ -1,41 +1,119 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOOLTIP_MUTED_INK } from '../../../src/components/modules/toolbar/tooltip';
+import { existsSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildCss, buildManifest, findMappedBlok } from '../../../scripts/generate-notion-colors.mjs';
+import { readMainCss } from './helpers/read-main-css';
 
 /**
- * Notion's color categories that Blok had no token for. Each one is defined with
- * Notion's own light and dark value (measured in Notion's live app), and the Blok
- * parts that paint the same element as Notion use it.
+ * Notion's full color system: every token with Notion's light, dark and
+ * high-contrast values (measured in Notion's live app), under Blok's plain names.
  */
 
-interface NotionColor { name: string; notion: string; light: string | null; dark: string }
+interface NotionColor {
+  name: string;
+  path: string;
+  light: string | null;
+  dark: string;
+  hcLight: string | null;
+  hcDark: string | null;
+}
 
 const root = resolve(__dirname, '../../..');
 const read = (path: string): string => readFileSync(resolve(root, path), 'utf8');
 const COLORS: NotionColor[] = JSON.parse(read('scripts/notion-colors.json'));
-const sheet = read('src/styles/notion-colors.css');
-
-/** The body of the first rule whose selector list starts with `head`. */
-const block = (head: string): string => {
-  const start = sheet.indexOf(head);
-
-  expect(start, `no block starting with ${head}`).toBeGreaterThanOrEqual(0);
-
-  return sheet.slice(sheet.indexOf('{', start) + 1, sheet.indexOf('}', start));
-};
+const SHEET = read('src/styles/notion-colors.css');
 
 const declarations = (token: string, source: string): string[] =>
   [...source.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map(match => match[1].trim());
+
+type Theme = 'light' | 'dark' | 'auto-os-light' | 'auto-os-dark';
+type Contrast = 'high' | 'normal' | 'auto-more' | 'auto-none';
+
+interface State { theme: Theme; contrast: Contrast }
+
+const STATES: State[] = (['light', 'dark', 'auto-os-light', 'auto-os-dark'] as const).flatMap(theme =>
+  (['high', 'normal', 'auto-more', 'auto-none'] as const).map(contrast => ({ theme, contrast })));
+
+const isDark = ({ theme }: State): boolean => theme === 'dark' || theme === 'auto-os-dark';
+const isHigh = ({ contrast }: State): boolean => contrast === 'high' || contrast === 'auto-more';
+
+/** One media feature of the sheet, judged for a state. Unknown features fail the test. */
+const mediaFeature = (feature: string, state: State): boolean => {
+  const osDark = state.theme === 'auto-os-dark';
+  const osMore = state.contrast === 'auto-more';
+
+  switch (feature.trim()) {
+    case '(prefers-color-scheme: dark)': return osDark;
+    case '(prefers-color-scheme: light)': return !osDark;
+    case '(prefers-contrast: more)': return osMore;
+    default: throw new Error(`unknown media feature: ${feature}`);
+  }
+};
+
+const mediaMatches = (node: postcss.Node, state: State): boolean => {
+  const parent = node.parent;
+
+  if (parent === undefined || parent.type === 'root') return true;
+  if (parent.type !== 'atrule' || (parent as postcss.AtRule).name !== 'media') {
+    throw new Error('unexpected wrapper');
+  }
+
+  return (parent as postcss.AtRule).params.split(' and ').every(feature => mediaFeature(feature, state))
+    && mediaMatches(parent, state);
+};
+
+const SCOPES = [
+  { name: 'editor', attribute: 'data-blok-interface' },
+  { name: 'popover', attribute: 'data-blok-popover' },
+  { name: 'top layer', attribute: 'data-blok-top-layer' },
+];
+
+/** What each token resolves to on a scope element, by the cascade (every rule is zero-specificity, so source order decides). */
+const resolveAll = (css: string, state: State, attribute: string): Map<string, string> => {
+  const html = document.documentElement;
+
+  html.removeAttribute('data-blok-theme');
+  html.removeAttribute('data-blok-contrast');
+  if (state.theme === 'light' || state.theme === 'dark') html.setAttribute('data-blok-theme', state.theme);
+  if (state.contrast === 'high' || state.contrast === 'normal') html.setAttribute('data-blok-contrast', state.contrast);
+
+  const element = document.createElement('div');
+
+  element.setAttribute(attribute, '');
+  document.body.append(element);
+
+  const values = new Map<string, string>();
+
+  postcss.parse(css).walkRules((rule) => {
+    if (!mediaMatches(rule, state)) return;
+    if (!rule.selectors.some(selector => element.matches(selector))) return;
+    rule.each((node) => {
+      if (node.type === 'decl') values.set(node.prop, node.value);
+    });
+  });
+  element.remove();
+
+  return values;
+};
+
+const expected = (color: NotionColor, state: State): string | undefined => {
+  if (isDark(state)) return isHigh(state) ? color.hcDark ?? color.dark : color.dark;
+
+  return (isHigh(state) ? color.hcLight ?? color.light : color.light) ?? undefined;
+};
 
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.restoreAllMocks());
 
 describe('Notion color tokens', () => {
-  it('lists every proposed token once', () => {
+  it('lists every Notion token once', () => {
     const names = COLORS.map(color => color.name);
 
-    expect(names.length).toBe(541);
+    expect(names.length).toBe(755);
     expect(new Set(names).size).toBe(names.length);
   });
 
@@ -43,22 +121,94 @@ describe('Notion color tokens', () => {
     expect(read('src/styles/main.css')).toMatch(/@import '\.\/colors\.css';\s*@import '\.\/notion-colors\.css';/);
   });
 
-  it('defines each light value in the light block', () => {
-    const light = block(':where([data-blok-interface])');
-
-    for (const color of COLORS.filter(entry => entry.light !== null)) {
-      expect(declarations(color.name, light), color.name).toEqual([color.light]);
-    }
+  it('is the generator output', () => {
+    expect(buildCss(COLORS)).toBe(SHEET);
   });
 
-  it('defines each dark value for the system dark theme and the explicit one', () => {
-    const system = block(':where(:root:not([data-blok-theme="light"]) [data-blok-interface])');
-    const explicit = block(':where([data-blok-theme="dark"] [data-blok-interface])');
+  it('wraps every selector in :where(), so a host rule always wins', () => {
+    postcss.parse(SHEET).walkRules((rule) => {
+      rule.selectors.forEach(selector => expect(selector).toMatch(/^:where\(.*\)$/));
+    });
+  });
 
-    for (const color of COLORS) {
-      expect(declarations(color.name, system), color.name).toEqual([color.dark]);
-      expect(declarations(color.name, explicit), color.name).toEqual([color.dark]);
-    }
+  it('declares its tokens in no other sheet, so its contrast blocks come last', () => {
+    const others = readMainCss().replace(read('src/styles/notion-colors.css'), '');
+
+    COLORS.forEach(color => expect(declarations(color.name, others), color.name).toEqual([]));
+  });
+
+  it('emits a contrast value only where it differs from the normal one', () => {
+    const hcLight = COLORS.filter(color => color.hcLight !== null && color.hcLight !== color.light).length;
+    const hcDark = COLORS.filter(color => color.hcDark !== null && color.hcDark !== color.dark).length;
+
+    expect(declarations('--blok-text', SHEET)).toHaveLength(3 + 4 * 2);
+    expect(hcLight).toBeGreaterThan(0);
+    expect(hcDark).toBeGreaterThan(0);
+  });
+
+  describe.each(SCOPES)('in the $name scope', ({ attribute }) => {
+    it.each(STATES)('resolves every token for theme $theme, contrast $contrast', (state) => {
+      const values = resolveAll(SHEET, state, attribute);
+      const wrong = COLORS
+        .filter(color => values.get(color.name) !== expected(color, state))
+        .map(color => `${color.name}: ${values.get(color.name)} != ${expected(color, state)}`);
+
+      expect(wrong).toEqual([]);
+    });
+  });
+
+  it.each(STATES)('sets the hover helpers for theme $theme, contrast $contrast', (state) => {
+    const values = resolveAll(SHEET, state, 'data-blok-interface');
+
+    expect(values.get('--blok-hover-dir')).toBe(isDark(state) ? '1' : '-1');
+    expect(values.get('--blok-hover-mult')).toBe(isHigh(state) ? '3' : '1');
+  });
+
+  it('keeps a light-only contrast value out of dark', () => {
+    const color = COLORS.find(entry => entry.hcLight !== null && entry.hcLight !== entry.light && (entry.hcDark === null || entry.hcDark === entry.dark));
+
+    expect(color).toBeDefined();
+    if (color === undefined) return;
+
+    expect(resolveAll(SHEET, { theme: 'auto-os-dark', contrast: 'auto-more' }, 'data-blok-interface').get(color.name)).toBe(color.dark);
+    expect(resolveAll(SHEET, { theme: 'dark', contrast: 'high' }, 'data-blok-interface').get(color.name)).toBe(color.dark);
+  });
+
+  it('keeps a top layer inside the editor on the editor scope only', () => {
+    document.body.innerHTML = '<div data-blok-interface><div data-blok-top-layer></div></div>';
+    const nested = document.querySelector('[data-blok-top-layer]');
+
+    expect(nested?.matches(':where([data-blok-top-layer]:not([data-blok-interface] *))')).toBe(false);
+    document.body.innerHTML = '';
+  });
+
+  it('names Notion gray.text.primary apart from the shipped --blok-gray-text', () => {
+    expect(COLORS.find(color => color.path === 'gray.text.primary')?.name).toBe('--blok-gray-text-main');
+    expect(declarations('--blok-gray-text', read('src/styles/colors.css'))[0]).toBe('#6b6a65');
+  });
+});
+
+const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap((name) => {
+  const path = join(dir, name);
+
+  if (statSync(path).isDirectory()) return sourceFiles(path);
+
+  return /\.(css|ts|tsx|mjs|js)$/.test(name) && !name.endsWith('notion-colors.css') ? [path] : [];
+});
+
+describe('design token manifest', () => {
+  const manifest: Array<Record<string, unknown>> = JSON.parse(read('scripts/design-tokens.json'));
+
+  it('lists every token with the contract fields', () => {
+    expect(manifest).toHaveLength(755);
+    manifest.forEach(entry => expect(Object.keys(entry)).toEqual(['name', 'path', 'notion', 'group', 'class', 'light', 'dark', 'hcLight', 'hcDark', 'mappedBlok', 'use']));
+  });
+
+  it('is the generator output, with the Blok tokens that follow each one', () => {
+    const usesPath = resolve(root, 'scripts/design-token-uses.json');
+    const uses: Record<string, string> = existsSync(usesPath) ? JSON.parse(read('scripts/design-token-uses.json')) : {};
+
+    expect(manifest).toEqual(buildManifest(COLORS, findMappedBlok(sourceFiles(resolve(root, 'src'))), uses));
   });
 });
 
@@ -67,18 +217,18 @@ describe('Blok parts that paint the same element as Notion', () => {
 
   it.each([
     ['--blok-item-destructive-text', '--blok-red-text-accent'],
-    ['--blok-table-heading-bg', '--blok-table-header-row-column-background'],
-    ['--blok-tooltip-font', '--blok-text-inverse'],
+    ['--blok-table-heading-bg', '--blok-table-header-row-column-fill'],
+    ['--blok-tooltip-font', '--blok-text-on-accent'],
   ])('%s follows %s in every theme', (token, notion) => {
     expect(declarations(token, colors)).toEqual([`var(${notion})`]);
   });
 
   it('paints the tooltip hint with the inverse secondary text', () => {
-    expect(TOOLTIP_MUTED_INK).toBe('var(--blok-text-inverse-soft)');
+    expect(TOOLTIP_MUTED_INK).toBe('var(--blok-text-on-accent-soft)');
   });
 
   it('defaults the empty-block placeholder to the translucent disabled text', () => {
-    expect(colors).toContain('--color-block-placeholder: var(--blok-placeholder-color, var(--blok-text-disabled-translucent));');
+    expect(colors).toContain('--color-block-placeholder: var(--blok-placeholder-color, var(--blok-text-off-overlay));');
   });
 
   it('defaults the page title placeholder to its Notion color', () => {
@@ -86,10 +236,10 @@ describe('Blok parts that paint the same element as Notion', () => {
   });
 
   it.each(['brown', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'red'])('the %s tag text follows Notion', (hue) => {
-    expect(new Set(declarations(`--blok-database-option-${hue}-text`, read('src/styles/database.css')))).toEqual(new Set([`var(--blok-${hue}-text-primary)`]));
+    expect(new Set(declarations(`--blok-database-option-${hue}-text`, read('src/styles/database.css')))).toEqual(new Set([`var(--blok-${hue}-text)`]));
   });
 
   it.each(['gray', 'brown', 'orange', 'yellow', 'green', 'blue', 'red'])('the %s tag fill follows Notion', (hue) => {
-    expect(new Set(declarations(`--blok-database-option-${hue}-bg`, read('src/styles/database.css')))).toEqual(new Set([`var(--blok-${hue}-bg-tertiary-translucent)`]));
+    expect(new Set(declarations(`--blok-database-option-${hue}-bg`, read('src/styles/database.css')))).toEqual(new Set([`var(--blok-${hue}-fill-strong-overlay)`]));
   });
 });

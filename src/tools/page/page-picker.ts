@@ -687,7 +687,7 @@ export class PagePicker {
         const dash = document.createElement('span');
         const detail = document.createElement('span');
 
-        dash.className = 'mx-1.5 text-[color:var(--blok-text-disabled)]';
+        dash.className = 'mx-1.5 text-[color:var(--blok-text-off)]';
         dash.textContent = '—';
         detail.className = 'text-text-secondary';
         detail.textContent = day.detail;

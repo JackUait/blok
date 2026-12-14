@@ -18,15 +18,16 @@ const declarationsOf = (css: string): Map<string, string> =>
 
 const darkMedia = source.indexOf('@media (prefers-color-scheme: dark)');
 const forcedDark = source.indexOf(':where([data-blok-theme="dark"]');
+const contrast = source.indexOf(':where(:root[data-blok-theme="light"][data-blok-contrast="high"]');
 
-if (darkMedia < 0 || forcedDark < darkMedia) {
+if (darkMedia < 0 || forcedDark < darkMedia || contrast < forcedDark) {
   throw new Error('notion-colors.css: theme blocks not found in the expected order');
 }
 
 const tokens: Record<NotionTheme, Map<string, string>> = {
   light: declarationsOf(source.slice(0, darkMedia)),
   'system-dark': declarationsOf(source.slice(darkMedia, forcedDark)),
-  dark: declarationsOf(source.slice(forcedDark)),
+  dark: declarationsOf(source.slice(forcedDark, contrast)),
 };
 
 const format = (r: number, g: number, b: number, a: number): string => {

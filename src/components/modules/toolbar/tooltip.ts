@@ -19,7 +19,7 @@ export interface TooltipSegment {
 export type TooltipLine = string | TooltipSegment[];
 
 /** The muted ink of a two-tone hint (Notion's inverse secondary, research/31 §1); the bright part uses the tooltip font colour. */
-export const TOOLTIP_MUTED_INK = 'var(--blok-text-inverse-soft)';
+export const TOOLTIP_MUTED_INK = 'var(--blok-text-on-accent-soft)';
 
 /**
  * Applies highlight styling (the tooltip ink, semibold weight) to a span element.

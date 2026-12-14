@@ -276,14 +276,14 @@ export function createColorPicker(options: ColorPickerOptions): ColorPickerHandl
       tile.classList.add(TILE_LETTER_CLASS);
       style.color = ink;
       style.backgroundColor = 'var(--blok-popover-bg)';
-      style.boxShadow = 'inset 0 0 0 1px var(--blok-gray-border-primary-translucent)';
+      style.boxShadow = 'inset 0 0 0 1px var(--blok-gray-line-overlay)';
 
       return;
     }
 
     style.backgroundColor = preset?.bg ?? SWATCH_NEUTRAL_BG;
     // The pale fills need an edge to read on the popover; Notion edges each in its hue's translucent border.
-    style.boxShadow = `inset 0 0 0 1px var(--blok-${preset?.name ?? 'gray'}-border-primary-translucent)`;
+    style.boxShadow = `inset 0 0 0 1px var(--blok-${preset?.name ?? 'gray'}-line-overlay)`;
   };
 
   const recentSectionHost = document.createElement('div');

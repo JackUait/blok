@@ -2206,8 +2206,9 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const INLINE_CODE_LINE_BYTES = 194;
     // block-gaps.css: a first page link child takes a first toggle child's room, as in Notion (2026-12-14, measured growth).
     const PAGE_LINK_FIRST_CHILD_BYTES = 780;
-    // Notion color tokens: notion-colors.css, 541 tokens in 3 theme blocks (~72 KB raw, ~10 KB gzip).
-    const NOTION_COLOR_TOKENS_BYTES = 73_000;
+    // Notion color tokens: notion-colors.css, all 755 tokens in 3 theme blocks plus 8 high-contrast
+    // blocks and the hover helpers (~216 KB raw, ~23 KB gzip).
+    const NOTION_COLOR_TOKENS_BYTES = 73_000 + 144_000;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES

@@ -258,7 +258,7 @@ describe('Host customization tokens (public --blok-* contract)', () => {
   describe('block placeholder color', () => {
     it('maps a Tailwind color to the --blok-placeholder-color token with a disabled-translucent text fallback', () => {
       expect(css).toMatch(
-        /--color-block-placeholder:\s*var\(--blok-placeholder-color,\s*var\(--blok-text-disabled-translucent\)\)/
+        /--color-block-placeholder:\s*var\(--blok-placeholder-color,\s*var\(--blok-text-off-overlay\)\)/
       );
     });
 

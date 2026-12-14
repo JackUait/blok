@@ -246,9 +246,9 @@ describe('color-picker mutant kills', () => {
     it('edges every tile with the Notion border of its hue, default and text tiles in gray', () => {
       const { element } = createColorPicker(createOptions());
 
-      expect(tileOf(element, 'test-swatch-text-red').style.boxShadow).toBe('inset 0 0 0 1px var(--blok-gray-border-primary-translucent)');
-      expect(tileOf(element, 'test-swatch-bg-red').style.boxShadow).toBe('inset 0 0 0 1px var(--blok-red-border-primary-translucent)');
-      expect(tileOf(element, 'test-swatch-bg-default').style.boxShadow).toBe('inset 0 0 0 1px var(--blok-gray-border-primary-translucent)');
+      expect(tileOf(element, 'test-swatch-text-red').style.boxShadow).toBe('inset 0 0 0 1px var(--blok-gray-line-overlay)');
+      expect(tileOf(element, 'test-swatch-bg-red').style.boxShadow).toBe('inset 0 0 0 1px var(--blok-red-line-overlay)');
+      expect(tileOf(element, 'test-swatch-bg-default').style.boxShadow).toBe('inset 0 0 0 1px var(--blok-gray-line-overlay)');
     });
   });
 

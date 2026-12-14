@@ -158,10 +158,10 @@ describe('tooltips take Notion\'s look in both themes (research/26 §5, research
   });
 
   it('a hint\'s second line is Notion\'s inverse secondary ink', () => {
-    expect(TOOLTIP_MUTED_INK).toBe('var(--blok-text-inverse-soft)');
+    expect(TOOLTIP_MUTED_INK).toBe('var(--blok-text-on-accent-soft)');
 
     for (const theme of ['light', 'media', 'attr'] as const) {
-      const ink = resolved(theme, '--blok-text-inverse-soft');
+      const ink = resolved(theme, '--blok-text-on-accent-soft');
 
       expect(ink).toBe('rgb(173, 169, 163)');
       expect(contrast(ink, [44, 44, 43])).toBeGreaterThanOrEqual(4.5);

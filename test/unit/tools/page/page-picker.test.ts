@@ -862,7 +862,7 @@ describe('PagePicker sections', () => {
 
       const dash = [...rows()[0]?.querySelectorAll('span') ?? []].find((span) => span.textContent === '—');
 
-      expect(dash?.className).toContain('text-[color:var(--blok-text-disabled)]');
+      expect(dash?.className).toContain('text-[color:var(--blok-text-off)]');
     });
 
     it('does not say nothing found while a day matches', () => {

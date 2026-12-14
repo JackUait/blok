@@ -50,11 +50,11 @@ describe('createTooltipContent', () => {
     expect(result.style.display).toBe('flex');
     expect(result.style.flexDirection).toBe('column');
     expect(result.style.gap).toBe('0px');
-    expect(result.style.color).toBe('var(--blok-text-inverse-soft)');
+    expect(result.style.color).toBe('var(--blok-text-on-accent-soft)');
 
-    // The token is Notion's #ada9a3 = rgb(173, 169, 163) in the light block and both dark blocks.
-    const css = readFileSync(resolve(__dirname, '../../../../../src/styles/notion-colors.css'), 'utf8');
-    const declared = [ ...css.matchAll(/--blok-text-inverse-soft:\s*#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2});/gi) ]
+    // The token is Notion's #ada9a3 = rgb(173, 169, 163) in the light block and both dark blocks (high contrast comes after).
+    const css = readFileSync(resolve(__dirname, '../../../../../src/styles/notion-colors.css'), 'utf8').split('/* High contrast')[0];
+    const declared = [ ...css.matchAll(/--blok-text-on-accent-soft:\s*#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2});/gi) ]
       .map((m) => `rgb(${m.slice(1).map((h) => parseInt(h, 16)).join(', ')})`);
 
     expect(declared).toEqual(['rgb(173, 169, 163)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);

@@ -130,6 +130,23 @@ test.describe('playground page title', () => {
     await expect(page.getByTestId('page-link').getByTestId('page-title')).toHaveText('Keyboard shortcuts 2');
   });
 
+  test('a page opened from a breadcrumb starts at its top', async ({ page }) => {
+    await page.goto(url('/editor'));
+    const link = page.getByTestId('page-link').first();
+
+    await link.scrollIntoViewIfNeeded();
+    const remembered = await page.evaluate(() => window.scrollY);
+
+    expect(remembered).toBeGreaterThan(300);
+    await link.getByTestId('page-title').click();
+    await expect(page).toHaveURL(/\/editor\/page\//);
+
+    await crumbs(page).getByRole('link').first().click();
+
+    await expect(page).toHaveURL(/\/editor(\?|$)/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
   test('a rename followed at once by navigation never renames the next page', async ({ page }) => {
     await page.goto(url('/editor/page/getting-started'));
     await expect(titleOf(page)).toHaveText('Getting started');
@@ -192,7 +209,7 @@ test.describe('playground page icon undo', () => {
     }, withoutIcon);
     await page.goto(url('/editor/page/getting-started'));
 
-    // The current crumb is a span with no role; aria-current is its accessible marker.
+    // aria-current marks the current crumb; its role is button, so it has no link name.
     const current = crumbs(page).locator('[aria-current="page"]');
     const icon = page.getByTestId('page-header-icon');
 

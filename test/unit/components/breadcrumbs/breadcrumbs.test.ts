@@ -167,6 +167,16 @@ describe('Breadcrumbs', () => {
     crumbs.destroy();
   });
 
+  it('scrolls the page to its top on a click on the current page', () => {
+    const crumbs = new Breadcrumbs({ holder, trail: [page('Home'), page('Plans')] });
+    const windowScroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+    crumb(holder, 'Plans').click();
+
+    expect(windowScroll).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+    crumbs.destroy();
+  });
+
   it('opens a page through `open` from a row and closes its cards', async () => {
     const open = vi.fn();
     const crumbs = new Breadcrumbs({ holder, trail: [page('Home'), page('Plans')], pages: { children, open } });

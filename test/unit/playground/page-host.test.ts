@@ -511,7 +511,7 @@ describe('root page header', () => {
     renderPageHeader(host, headerOptions(pages, 'keys'));
 
     expect(pages.info('keys')?.path).toEqual(['Workspace', 'Guide']);
-    expect(host.querySelector('.pg-crumb')?.textContent).toBe('🏠Workspace');
+    expect(host.querySelector('[data-blok-crumb]')?.textContent).toBe('🏠Workspace');
   });
 
   it('hands the clicked crumb to navigate, so the page can open from where it was clicked', () => {
@@ -520,11 +520,23 @@ describe('root page header', () => {
     const options = headerOptions(pages, 'keys');
 
     renderPageHeader(host, options);
-    const crumb = host.querySelector<HTMLAnchorElement>('a.pg-crumb');
+    const crumb = host.querySelector<HTMLAnchorElement>('a[data-blok-crumb]');
 
     crumb?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }));
 
     expect(options.navigate).toHaveBeenCalledWith(null, crumb);
+  });
+
+  it('draws its crumbs with the Breadcrumbs bar Blok ships, root first', () => {
+    const pages = new PageRegistry(seed());
+    const host = document.createElement('header');
+
+    renderPageHeader(host, headerOptions(pages, 'keys'));
+    const bar = host.querySelector('nav[data-blok-interface="breadcrumbs"]');
+
+    expect(bar?.querySelector('[data-blok-breadcrumb="bar"]')).not.toBeNull();
+    expect([...host.querySelectorAll('[data-blok-crumb]')].map((el) => el.textContent)).toEqual(['Blok', '📘Guide', 'Keys']);
+    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe('Keys');
   });
 
   it('an empty root title reads New page in paths', () => {
@@ -786,7 +798,7 @@ describe('page trash', () => {
     });
 
     const rounded = [
-      ...host.querySelectorAll('.pg-crumb'),
+      ...host.querySelectorAll('[data-blok-crumb]'),
       ...host.querySelectorAll('button'),
       host.querySelector('.pg-trash-banner'),
     ];

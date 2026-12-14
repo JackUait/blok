@@ -82,37 +82,8 @@
 .pg-trash-action:hover { border-color: var(--pg-page-ink); }
 html[data-pg-modality="keyboard"] :where([data-blok-focus-mark]):focus-visible:not(:not(.pg-trash-action)) { outline: 2px solid var(--pg-page-ink); outline-offset: 2px; }
 
-.pg-crumbs ol {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px;
-  margin: 0 0 28px -6px;
-  padding: 0;
-  list-style: none;
-  font-family: var(--pg-font);
-  font-size: 14px;
-  line-height: 20px;
-}
-.pg-crumbs li { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.pg-crumb-sep { color: var(--pg-page-faint); padding: 0 2px; }
-.pg-crumb {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  max-width: 220px;
-  padding: 2px 6px;
-  border-radius: var(--blok-radius-control);
-  color: var(--pg-page-muted);
-  text-decoration: none;
-  transition: background-color 120ms ease, color 120ms ease;
-}
-.pg-crumb-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-crumb-icon { font-size: 15px; line-height: 1; }
-a.pg-crumb:hover { background: var(--pg-page-hover); color: var(--pg-page-ink); }
-.pg-crumb[aria-current="page"] { color: var(--pg-page-ink); font-weight: 500; }
-html[data-pg-modality="keyboard"] :where([data-blok-focus-mark]):focus-visible:not(:not(.pg-crumb)) { outline: 2px solid var(--blok-focus-ring); outline-offset: 1px; }
+/* The shipped Breadcrumbs bar: its crumbs' 6px padding hangs left, so their text lines up with the title. */
+.pg-crumbs { margin: 0 0 28px -6px; }
 
 /* Page navigation: the body slides, the title and icon morph (page-host.ts runPageTransition). */
 html.pg-page-nav {

@@ -14,6 +14,8 @@ export interface CrumbRowOptions {
   open?: (pageId: string, ctx: { event: MouseEvent }) => void;
   /** "…" was pressed. `hidden` are the pages it stands for, top first. */
   onMore: (button: HTMLElement, hidden: PageSearchResult[]) => void;
+  /** The current page's crumb was clicked, or Enter or Space pressed on it. */
+  onCurrent?: (crumb: HTMLElement) => void;
   /** Shows every page, even past the fold: the bar after its "…" is pressed. */
   unfolded?: boolean;
 }
@@ -70,14 +72,25 @@ const ancestorCrumb = (page: PageSearchResult, options: CrumbRowOptions): HTMLEl
   return link;
 };
 
-const currentCrumb = (page: PageSearchResult, untitled: string): HTMLElement => {
+const currentCrumb = (page: PageSearchResult, options: CrumbRowOptions): HTMLElement => {
   const crumb = document.createElement('span');
 
   crumb.setAttribute('data-blok-crumb', '');
   crumb.setAttribute('data-blok-crumb-current', '');
   crumb.setAttribute('data-blok-crumb-page', page.pageId);
   crumb.setAttribute('aria-current', 'page');
-  fillCrumb(crumb, page, untitled);
+  // Notion's current crumb is a button too.
+  crumb.setAttribute('role', 'button');
+  crumb.tabIndex = 0;
+  fillCrumb(crumb, page, options.untitled);
+  crumb.addEventListener('click', () => options.onCurrent?.(crumb));
+  crumb.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' && event.key !== ' ') {
+      return;
+    }
+    event.preventDefault();
+    options.onCurrent?.(crumb);
+  });
 
   return crumb;
 };
@@ -108,7 +121,7 @@ export const buildCrumbRow = (trail: readonly PageSearchResult[], options: Crumb
     : splitTrail(trail, options.look);
   const last = trail[trail.length - 1];
   const crumbFor = (page: PageSearchResult): HTMLElement =>
-    page === last ? currentCrumb(page, options.untitled) : ancestorCrumb(page, options);
+    page === last ? currentCrumb(page, options) : ancestorCrumb(page, options);
   const parts: HTMLElement[] = head.map(crumbFor);
 
   if (hidden.length > 0) {

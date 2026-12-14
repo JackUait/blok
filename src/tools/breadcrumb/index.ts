@@ -9,6 +9,7 @@ import type {
 import { DATA_ATTR } from '../../components/constants/data-attributes';
 import { IconBreadcrumb20 } from '../../components/icons';
 import { buildCrumbRow } from '../../components/breadcrumbs/crumb-row';
+import { scrollPageToTop } from '../../components/breadcrumbs/scroll-to-top';
 import { PageMenu } from '../../components/breadcrumbs/page-menu';
 import { overrideStatic } from '../../components/utils/override-static';
 import { describeBreadcrumb } from '../../shared/tool-descriptions/breadcrumb';
@@ -178,6 +179,7 @@ export class BreadcrumbTool implements BlockTool {
       moreLabel: this.api.i18n.t('tools.breadcrumb.showHidden'),
       href: this.config.href,
       open: this.config.open === undefined ? undefined : (pageId, ctx) => this.config.open?.(pageId, ctx),
+      onCurrent: (crumb) => scrollPageToTop(crumb),
       onMore: (button, hidden) => this.toggleMenu(button, hidden),
     }));
   }

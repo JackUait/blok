@@ -124,6 +124,20 @@ test.describe('Breadcrumb block', () => {
     expect((await box(crumbs(page).first().locator('[data-blok-crumb-title]'))).width).toBe(200);
   });
 
+  test('a click on the current page\'s crumb scrolls the page to its top', async ({ page }) => {
+    const lines = Array.from({ length: 80 }, (_, index) => ({ type: 'paragraph', data: { text: `Line ${index}` } }));
+
+    await mount(page, trailOf(2), [{ type: 'breadcrumb', data: {} }, ...lines, { type: 'breadcrumb', data: {} }]);
+    const lastCurrent = page.locator('[data-blok-crumb-current]').last();
+
+    await lastCurrent.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+    await lastCurrent.click();
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual([]);
+  });
+
   test('opens a page on a plain click on a crumb', async ({ page }) => {
     await mount(page, trailOf(3), [{ type: 'breadcrumb', data: {} }]);
     await crumbs(page).nth(1).click();

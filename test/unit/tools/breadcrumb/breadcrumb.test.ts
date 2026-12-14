@@ -99,6 +99,19 @@ describe('BreadcrumbTool', () => {
     expect(open).toHaveBeenCalledWith('p1', expect.objectContaining({ event: expect.any(MouseEvent) }));
   });
 
+  it('scrolls the page to its top on a click on the current page', async () => {
+    const tool = make({ trail: () => trail(2) });
+    const root = tool.render();
+    const windowScroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+
+    document.body.append(root);
+    tool.rendered();
+    await flush();
+    root.querySelector<HTMLElement>('[data-blok-crumb-current]')?.click();
+
+    expect(windowScroll).toHaveBeenCalledWith(expect.objectContaining({ top: 0 }));
+  });
+
   it('lists the folded pages under "…", nested ones with an arrow, and opens one', async () => {
     const open = vi.fn();
     const tool = make({ trail: () => trail(7), open });

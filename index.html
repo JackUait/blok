@@ -2196,7 +2196,7 @@
               ...(pageId === null ? [] : pages.trail(pageId).map((entry) => crumb(entry.id, entry.title, entry.icon))),
             ],
             href: (id) => pagePath(real(id), window.location.search),
-            open: (id) => setTimeout(() => goToPage(real(id)), 0),
+            open: (id) => setTimeout(() => goToPage(real(id), { top: true }), 0),
           },
         };
       }
@@ -2416,7 +2416,7 @@
         pages,
         search: window.location.search,
         readOnly: state.readOnly,
-        navigate: (id, link) => goToPage(id, { from: link }),
+        navigate: (id, link) => goToPage(id, { from: link, top: true }),
         restore: (id) => restorePage(id),
         purge: (id) => goToPage(pages.purge(id)),
       });
@@ -2519,7 +2519,8 @@
      * editor (page tree, crumb, tab): the page grows out of it, since its
      * row in the editor may be anywhere or off screen.
      */
-    function goToPage(pageId, { push = true, from: opener } = {}) {
+    // `top`: a page opened from a breadcrumb starts at its top; browser back and forward keep their spot.
+    function goToPage(pageId, { push = true, from: opener, top = false } = {}) {
       return queueEditorWork(async () => {
         if (pageId !== null && !pages.has(pageId)) pages.reload();
         if (pageId !== null && !pages.has(pageId)) return;
@@ -2549,7 +2550,7 @@
           // The new snapshot must be the real page, not an empty editor.
           await waitForPageContent(document.getElementById('blok'), PAGE_CONTENT_WAIT_MS);
           renderHeader();
-          const saved = back ? scrollByPage.get(target) : undefined;
+          const saved = back && !top ? scrollByPage.get(target) : undefined;
           // The page's blocks may still be loading; without the hold the offset clamps to the empty page.
           if (saved !== undefined) holdPageHeight(saved.height);
           window.scrollTo(0, saved?.y ?? 0);

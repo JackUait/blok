@@ -5,6 +5,7 @@ import { ensureBlokStyles } from '../utils/blok-styles';
 import type { PageConfig, PageSearchResult } from '../../tools/page/types';
 import { buildCrumbRow } from './crumb-row';
 import { PageNavigator } from './navigator';
+import { scrollPageToTop } from './scroll-to-top';
 import type { TrailLook } from './trail';
 
 export type BreadcrumbTrail = readonly PageSearchResult[];
@@ -141,6 +142,7 @@ export class Breadcrumbs {
       moreLabel: this.t('tools.breadcrumb.showHidden'),
       href: this.options.pages?.href,
       open: this.options.pages?.open === undefined ? undefined : (pageId, ctx) => this.options.pages?.open?.(pageId, ctx),
+      onCurrent: (crumb) => scrollPageToTop(crumb),
       onMore: () => {
         this.unfolded = true;
         this.paint();

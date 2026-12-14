@@ -1,6 +1,7 @@
 import type { OutputBlockData, OutputData } from '../../types';
 import type { PageInfo, PageSearchResult } from '../../types/tools/page';
 import seedPages from '../../playground-pages.json';
+import { Breadcrumbs } from '../components/breadcrumbs';
 
 /**
  * The playground's own "host app" for page blocks. Blok only links to pages;
@@ -623,36 +624,18 @@ export const pageLinkSelector = (pageId: string, part = 'page-title'): string =>
  */
 const takeRadiusRoles = (el: HTMLElement): void => el.setAttribute('data-blok-interface', 'page-header');
 
-const isPlainClick = (event: MouseEvent): boolean =>
-  event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+/** The root document has no page id; the bar carries it under this one. */
+const ROOT_CRUMB = '__playground-root__';
+const realId = (pageId: string): string | null => (pageId === ROOT_CRUMB ? null : pageId);
 
-const crumb = (label: string, icon: string | undefined, href: string | null): HTMLElement => {
-  const el = document.createElement(href === null ? 'span' : 'a');
+/** Each header keeps one bar, so a redraw closes the old bar's menus. */
+const headerBars = new WeakMap<HTMLElement, Breadcrumbs>();
 
-  el.className = 'pg-crumb';
-  takeRadiusRoles(el);
-  if (href === null) {
-    el.setAttribute('aria-current', 'page');
-  } else {
-    el.setAttribute('href', href);
-  }
-  if (icon !== undefined) {
-    const glyph = document.createElement('span');
-
-    glyph.className = 'pg-crumb-icon';
-    glyph.setAttribute('aria-hidden', 'true');
-    glyph.textContent = icon;
-    el.append(glyph);
-  }
-
-  const text = document.createElement('span');
-
-  text.className = 'pg-crumb-text';
-  text.textContent = label;
-  el.append(text);
-
-  return el;
-};
+const crumbOf = (pageId: string, title: string | undefined, icon: string | undefined): PageSearchResult => ({
+  pageId,
+  title: untitled(title ?? ''),
+  ...(icon !== undefined && { icon: { type: 'emoji' as const, value: icon } }),
+});
 
 /**
  * Draws the breadcrumbs and Trash banner of the page being shown. Hidden for
@@ -671,51 +654,36 @@ export const renderPageHeader = (host: HTMLElement, options: PageHeaderOptions):
 
   host.toggleAttribute('hidden', false);
 
-  const nav = document.createElement('nav');
-  const list = document.createElement('ol');
-
-  nav.className = 'pg-crumbs';
-  nav.setAttribute('aria-label', 'Breadcrumb');
-
   const root = pages.root();
   const trail = pageId === null ? [] : pages.trail(pageId);
-  const items: Array<{ id: string | null; el: HTMLElement }> = [
-    { id: null, el: crumb(untitled(root.title), root.icon, pageId === null ? null : pagePath(null, search)) },
-    ...trail.map((entry) => ({
-      id: entry.id,
-      el: crumb(untitled(entry.title), entry.icon, entry.id === pageId ? null : pagePath(entry.id, search)),
-    })),
-  ];
+  const holder = document.createElement('div');
 
-  items.forEach(({ id, el }, index) => {
-    const li = document.createElement('li');
-
-    if (index > 0) {
-      const sep = document.createElement('span');
-
-      sep.className = 'pg-crumb-sep';
-      sep.setAttribute('aria-hidden', 'true');
-      sep.textContent = '/';
-      li.append(sep);
-    }
-    if (el instanceof HTMLAnchorElement) {
-      el.addEventListener('click', (event) => {
-        if (!isPlainClick(event)) {
-          return;
-        }
-        event.preventDefault();
-        options.navigate(id, el);
-      });
-    }
-    li.append(el);
-    list.append(li);
+  holder.className = 'pg-crumbs';
+  headerBars.get(host)?.destroy();
+  headerBars.delete(host);
+  // The Breadcrumbs bar Blok ships, as a host wires it: hover a crumb for its sibling pages.
+  const bar = pageId === null ? null : new Breadcrumbs({
+    holder,
+    trail: [crumbOf(ROOT_CRUMB, root.title, root.icon), ...trail.map((entry) => crumbOf(entry.id, entry.title, entry.icon))],
+    pages: {
+      // The root is the only page at its level; the top-level pages sit under it.
+      children: (parentId) => parentId === null
+        ? Promise.resolve([{ ...crumbOf(ROOT_CRUMB, root.title, root.icon), hasChildren: true }])
+        : pages.children(realId(parentId)),
+      href: (id) => pagePath(realId(id), search),
+      open: (id, ctx) => options.navigate(realId(id), ctx.event?.currentTarget instanceof HTMLElement ? ctx.event.currentTarget : holder),
+    },
+    label: untitled(root.title),
   });
-  nav.append(list);
+
+  if (bar !== null) {
+    headerBars.set(host, bar);
+  }
 
   const trashed = pageId === null ? null : pages.trashedIn(pageId);
   const banner = pageId === null || trashed === null ? [] : [trashBanner(trashed, pageId, options)];
 
-  const crumbs = pageId === null ? [] : [nav];
+  const crumbs = pageId === null ? [] : [holder];
 
   host.replaceChildren(...banner, ...crumbs);
 };

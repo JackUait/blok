@@ -78,12 +78,20 @@ describe('buildCrumbRow', () => {
     expect(open).toHaveBeenCalledWith('p1', { event: plain });
   });
 
-  it('does nothing on a click on the current page', () => {
+  it('hands a click, Enter or Space on the current page to onCurrent, and never to open', () => {
     const open = vi.fn();
-    const row = buildCrumbRow(trail(2), options({ open }));
+    const onCurrent = vi.fn();
+    const row = buildCrumbRow(trail(2), options({ open, onCurrent }));
+    const current = crumbs(row)[1];
 
-    crumbs(row)[1].click();
+    expect(current.getAttribute('role')).toBe('button');
+    expect(current.tabIndex).toBe(0);
+    current.click();
+    current.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    current.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    current.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
 
+    expect(onCurrent).toHaveBeenCalledTimes(3);
     expect(open).not.toHaveBeenCalled();
   });
 

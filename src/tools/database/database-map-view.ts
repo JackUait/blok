@@ -36,6 +36,8 @@ export interface DatabaseMapViewOptions {
   rowHasBody?: (rowId: string) => boolean;
   /** Adds a Place property. With `writable`, a map with none shows a pin button for it. */
   addPlace?: () => void;
+  /** Opens in add pin mode: Notion's pin button adds the Place property and starts the mode in one click. */
+  startAddingPin?: boolean;
 }
 
 export const MAP_HEIGHTS: readonly MapHeight[] = ['small', 'medium', 'large', 'extraLarge'];
@@ -68,7 +70,9 @@ export class DatabaseMapView implements DatabaseViewRenderer {
   /** The "No place" list a row page opened over, shown again when that page closes. */
   private underPage: { anchor: HTMLElement; unplaced: DatabaseRow[]; query: string } | null = null;
 
-  constructor(private readonly options: DatabaseMapViewOptions) {}
+  constructor(private readonly options: DatabaseMapViewOptions) {
+    this.addingPin = options.startAddingPin === true;
+  }
 
   createView(): HTMLDivElement {
     const root = document.createElement('div');
@@ -204,13 +208,13 @@ export class DatabaseMapView implements DatabaseViewRenderer {
     return pill;
   }
 
-  /** The map's pin button when there is no Place property: it adds one. */
+  /** The map's pin button when there is no Place property. It reads like the add pin button; the tool adds the property, then redraws in add pin mode. */
   private addPlacePill(): HTMLElement | undefined {
     const { addPlace } = this.options;
 
     if (addPlace === undefined) return undefined;
     const button = document.createElement('button');
-    const label = this.options.i18n.t('tools.database.mapNoPlace');
+    const label = this.options.i18n.t('tools.database.mapEnableAddPin');
 
     button.type = 'button';
     // The add-pin attribute gives it the add-pin button's look.
@@ -218,7 +222,7 @@ export class DatabaseMapView implements DatabaseViewRenderer {
     button.setAttribute('data-blok-database-map-add-place', '');
     button.setAttribute('aria-label', label);
     button.innerHTML = IconEmojiMap16;
-    onHover(button, label);
+    onHover(button, this.options.i18n.t('tools.database.mapAddPin'));
     button.addEventListener('click', () => addPlace());
 
     return this.pill(button);

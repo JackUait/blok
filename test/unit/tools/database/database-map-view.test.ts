@@ -157,6 +157,23 @@ describe('DatabaseMapView', () => {
     expect(render.mock.calls[0][1]).toEqual([]);
   });
 
+  it('without a place property the pin button reads like Notion\'s add pin button', async () => {
+    const { root } = mount({ schema: [schema[0]], render: vi.fn(), writable: true, addPin: vi.fn(), addPlace: vi.fn() });
+
+    await flush();
+
+    expect(root.querySelector('[data-blok-database-map-add-pin-pill] button')?.getAttribute('aria-label')).toBe('tools.database.mapEnableAddPin');
+  });
+
+  it('a map told to start in add pin mode starts in it, as after Notion\'s one click', async () => {
+    const { root } = mount({ render: vi.fn(), writable: true, addPin: vi.fn(), startAddingPin: true });
+
+    await flush();
+
+    expect(root.querySelector('[data-blok-database-map-canvas]')?.hasAttribute('data-blok-database-map-adding-pin')).toBe(true);
+    expect(root.querySelector('[data-blok-database-map-add-pin-pill] button')?.getAttribute('aria-label')).toBe('tools.database.mapCancelAddPin');
+  });
+
   it('without a place property the map\'s pin button adds one', async () => {
     const addPlace = vi.fn();
     const { root } = mount({ schema: [schema[0]], render: vi.fn(), writable: true, addPin: vi.fn(), addPlace });
@@ -164,7 +181,6 @@ describe('DatabaseMapView', () => {
     await flush();
     const button = root.querySelector<HTMLButtonElement>('[data-blok-database-map-add-pin-pill] button');
 
-    expect(button?.getAttribute('aria-label')).toBe('tools.database.mapNoPlace');
     expect(button?.innerHTML).toBe(asHtml(IconEmojiMap16));
     button?.click();
 

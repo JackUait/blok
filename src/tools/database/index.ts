@@ -750,6 +750,7 @@ export class DatabaseTool implements BlockTool {
   private readonly offeredDue = new Set<string>();
   /** The host's backlinks of the last row whose page opened. */
   private hostBacklinks: { rowId: string; items: DatabaseBacklink[] } | null = null;
+  private mapPinModeViewId: string | null = null;
   private unknown: Record<string, unknown>;
   private savedAutomations: DatabaseSavedAutomations | undefined;
   /** Set when the insert data carried the toolbox seed, which the document still holds. */
@@ -5572,6 +5573,15 @@ export class DatabaseTool implements BlockTool {
   }
 
   /** A map needs a place: Notion adds one named "Place" when there is none (research/20 §1a). */
+  /** True once for the view whose no-Place pin button was just clicked: its redraw opens in add pin mode. */
+  private takeMapPinMode(viewId: string): boolean {
+    const on = this.mapPinModeViewId === viewId;
+
+    this.mapPinModeViewId = null;
+
+    return on;
+  }
+
   private ensurePlaceProperty(): void {
     if (this.model.getSchema().some((p) => p.type === 'place')) return;
     this.addProperty({ name: '', type: 'place' });
@@ -6302,7 +6312,11 @@ export class DatabaseTool implements BlockTool {
         open: (rowId) => this.handleRowClick(rowId),
         writable: !this.readOnly,
         addPin: (lngLat) => this.addMapPin(viewConfig.id, lngLat),
-        addPlace: () => this.ensurePlaceProperty(),
+        addPlace: () => {
+          this.mapPinModeViewId = viewConfig.id;
+          this.ensurePlaceProperty();
+        },
+        startAddingPin: this.takeMapPinMode(viewConfig.id),
         rowHasBody: (rowId) => this.rowHasBody(rowId),
       });
     } else if (viewConfig.type === 'dashboard') {

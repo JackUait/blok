@@ -302,4 +302,18 @@ describe('ThemeManager', () => {
       expect(document.documentElement.hasAttribute('data-blok-theme')).toBe(false);
     });
   });
+
+  it('keeps one OS listener when set to auto before prepare, and none after destroy', () => {
+    const { manager, stub } = createThemeManager();
+
+    manager.setMode('auto');
+    manager.prepare();
+    manager.setMode('auto');
+    manager.destroy();
+
+    const added = vi.mocked(stub.mql.addEventListener).mock.calls.length;
+    const removed = vi.mocked(stub.mql.removeEventListener).mock.calls.length;
+
+    expect(added - removed).toBe(0);
+  });
 });

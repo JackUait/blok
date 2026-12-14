@@ -144,7 +144,7 @@
   --blok-icon-bg: rgba(0, 0, 0, 0.04);
   --blok-item-confirm-bg: #c93636;
   --blok-item-confirm-hover-bg: #b92f2f;
-  --blok-item-destructive-text: var(--blok-red-text-accent);
+  --blok-item-destructive-text: #c93636;
   --blok-item-destructive-hover-bg: rgba(201, 54, 54, 0.08);
   --blok-notify-success-bg: #fafffe;
   --blok-notify-success-bar: #41ffb1;
@@ -561,7 +561,7 @@
   --blok-image-lightbox-shortcut-fg: rgb(173, 169, 163);
 
   /* Image empty-state embed submit (high-contrast fg on accent). */
-  --blok-image-embed-submit-fg: var(--blok-text-on-accent);
+  --blok-image-embed-submit-fg: #fff;
 
   /* Crop editor composite-shadow leaf literals. */
   --blok-crop-rect-drop-shadow: 0 8px 32px -8px rgba(0, 0, 0, 0.8);
@@ -649,7 +649,7 @@
   /* The Replace button's fill. The same in both themes: white text needs the deeper blue. */
   --blok-find-primary-bg: #2383e2;
   --blok-find-primary-bg-hover: #1f76cc;
-  --blok-find-primary-text: var(--blok-text-on-accent);
+  --blok-find-primary-text: #ffffff;
   --blok-find-bar-width: 362px;
   /* Distance from the window edges named by the find.placement config; find.offset overrides per editor. */
   --blok-find-offset-x: 16px;
@@ -709,6 +709,7 @@
     --blok-icon-bg: rgba(255, 255, 255, 0.07);
     --blok-item-confirm-bg: #3d1f1f;
     --blok-item-confirm-hover-bg: #4a2020;
+    --blok-item-destructive-text: #fb5d5d;
     --blok-item-destructive-hover-bg: rgba(251, 93, 93, 0.1);
     --blok-notify-success-bg: #1a2e22;
     --blok-notify-success-bar: #41ffb1;
@@ -943,6 +944,7 @@
   --blok-icon-bg: rgba(255, 255, 255, 0.07);
   --blok-item-confirm-bg: #3d1f1f;
   --blok-item-confirm-hover-bg: #4a2020;
+  --blok-item-destructive-text: #fb5d5d;
   --blok-item-destructive-hover-bg: rgba(251, 93, 93, 0.1);
   --blok-notify-success-bg: #1a2e22;
   --blok-notify-success-bar: #41ffb1;

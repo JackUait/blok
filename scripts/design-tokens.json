@@ -5003,9 +5003,7 @@
   "dark": "#e56458",
   "hcLight": "#ac3329",
   "hcDark": "#e68977",
-  "mappedBlok": [
-   "--blok-item-destructive-text"
-  ],
+  "mappedBlok": [],
   "use": "Error, destructive action, stop; strong red accent text."
  },
  {
@@ -6378,8 +6376,6 @@
   "hcLight": "#fff",
   "hcDark": "#fff",
   "mappedBlok": [
-   "--blok-find-primary-text",
-   "--blok-image-embed-submit-fg",
    "--blok-tooltip-font"
   ],
   "use": "Text on a solid dark or accent fill (tooltip first line, primary button)."

@@ -214,11 +214,17 @@ describe('Blok parts that paint the same element as Notion', () => {
   const colors = read('src/styles/colors.css');
 
   it.each([
-    ['--blok-item-destructive-text', '--blok-red-text-accent'],
     ['--blok-table-heading-bg', '--blok-table-header-row-column-fill'],
     ['--blok-tooltip-font', '--blok-text-on-accent'],
   ])('%s follows %s in every theme', (token, notion) => {
     expect(declarations(token, colors)).toEqual([`var(${notion})`]);
+  });
+
+  it('keeps destructive text and white button text at AA contrast, darker than Notion', () => {
+    // Notion's red accent (#e56458) is 3.3:1 on white and its inverse ink #f0efed is 3.4:1 on blue.
+    expect(declarations('--blok-item-destructive-text', colors)).toEqual(['#c93636', '#fb5d5d', '#fb5d5d']);
+    expect(declarations('--blok-image-embed-submit-fg', colors)).toEqual(['#fff']);
+    expect(declarations('--blok-find-primary-text', colors)).toEqual(['#ffffff']);
   });
 
   it('paints the tooltip hint with the inverse secondary text', () => {

@@ -147,6 +147,9 @@ export class ContrastManager extends Module {
   }
 
   private addMediaListener(): void {
+    // set('auto') before prepare() would otherwise leave the first listener behind.
+    this.removeMediaListener();
+
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
       return;
     }

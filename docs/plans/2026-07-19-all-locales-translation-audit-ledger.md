@@ -509,7 +509,7 @@ locale returns to `pending`.
 | `ur` | `root-global554-callers` | `sha256:ea5e8106bde08475483ab2e511ea7882ad0df3421e54b018b2a28d40fb42bbc5` | `root-global554-crosscheck` | `sha256:ea5e8106bde08475483ab2e511ea7882ad0df3421e54b018b2a28d40fb42bbc5` |
 | `vi` | `root-global554-callers` | `sha256:488941d10cd8d39b1d0d0644d2f0b7a5d184f3ee0d31bb26435ec49004c1670d` | `root-global554-crosscheck` | `sha256:488941d10cd8d39b1d0d0644d2f0b7a5d184f3ee0d31bb26435ec49004c1670d` |
 | `yi` | `root-global554-callers` | `sha256:75409b68b0e2061bbc02f389c63013752d8bf5050ddc8d5291350cb46f7648b7` | `root-global554-crosscheck` | `sha256:75409b68b0e2061bbc02f389c63013752d8bf5050ddc8d5291350cb46f7648b7` |
-| `zh` | `root-global554-callers` | `sha256:8adf1e87b4645a54489843e27f42606410023885cbd0f074fb249f1a79e49a09` | `root-global554-crosscheck` | `sha256:8adf1e87b4645a54489843e27f42606410023885cbd0f074fb249f1a79e49a09` |
+| `zh` | `root-global554-callers` | `sha256:02ae01daa025b778a1edae22429d9d829a3caf8ed58ff56cea01e94810397d0a` | `root-global554-crosscheck` | `sha256:02ae01daa025b778a1edae22429d9d829a3caf8ed58ff56cea01e94810397d0a` |
 | `zh-TW` | `root-global554-callers` | `sha256:42a39b6f12ec4cc1feb22748f487b76fa7b1fe15babaa4c7f271d677c7a1ddd5` | `root-global554-crosscheck` | `sha256:42a39b6f12ec4cc1feb22748f487b76fa7b1fe15babaa4c7f271d677c7a1ddd5` |
 
 ## 546-Key Recently-Used Label Migration

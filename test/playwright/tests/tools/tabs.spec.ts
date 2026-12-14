@@ -244,15 +244,36 @@ test.describe('Tabs tool', () => {
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down();
 
-      // Past the transition, so a scale would have landed.
-      await page.waitForTimeout(400);
-      const transform = await tab(page, name).evaluate(el => getComputedStyle(el).transform);
+      // After any running transition, so a scale would have landed.
+      const transform = await tab(page, name).evaluate(async (el) => {
+        await Promise.all(el.getAnimations().map(animation => animation.finished));
+
+        return getComputedStyle(el).transform;
+      });
 
       await page.mouse.up();
 
       expect(transform).toBe('none');
     });
   }
+
+  test('Delete and Backspace on a focused tab keep it', async ({ page }) => {
+    await createBlok(page, [
+      { id: 'tabs1', type: 'tabs', data: {}, content: ['t1', 't2'] },
+      { id: 't1', type: 'tab', data: { title: 'Alpha' }, parent: 'tabs1', content: [] },
+      { id: 't2', type: 'tab', data: { title: 'Beta' }, parent: 'tabs1', content: [] },
+    ]);
+
+    await tab(page, 'Alpha').focus();
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Delete');
+    await page.keyboard.press('Backspace');
+
+    await expect(page.getByRole('tab')).toHaveText(['Alpha', 'Beta']);
+    expect((await saveBlok(page)).blocks.filter(block => block.type === 'tab')).toHaveLength(2);
+  });
 
   test('Backspace in the emptied name of an empty tab removes the tab', async ({ page }) => {
     await createBlok(page, threeTabs);
@@ -304,7 +325,10 @@ test.describe('Tabs tool', () => {
     await page.getByRole('button', { name: 'Add tab' }).click();
     await page.getByRole('textbox', { name: 'Tab title' }).press('Backspace');
 
-    const firstLeft = (): Promise<number> => tab(page, 'Overview').evaluate(el => el.getBoundingClientRect().left);
+    // Read in a frame callback: after scroll events, before paint, so it is what the user sees.
+    const firstLeft = (): Promise<number> => tab(page, 'Overview').evaluate(el => new Promise<number>((resolve) => {
+      requestAnimationFrame(() => resolve(el.getBoundingClientRect().left));
+    }));
     const start = await firstLeft();
     const lefts: number[] = [];
 

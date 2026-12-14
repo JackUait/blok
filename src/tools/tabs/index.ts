@@ -147,7 +147,7 @@ export class TabsTool implements BlockTool, TabsHandle {
 
     scroller.setAttribute(TABS_ATTR.scroller, '');
     scroller.setAttribute('role', 'tablist');
-    // Arrows, Home/End, Enter, Delete and the menu key belong to the strip.
+    // Arrows, Home/End, Enter and the menu key belong to the strip.
     scroller.setAttribute(DATA_ATTR.keyboardOwner, '');
     scroller.addEventListener('scroll', this.updateOverflow, { passive: true });
 
@@ -853,11 +853,6 @@ export class TabsTool implements BlockTool, TabsHandle {
       } else if (event.key === 'F2' && !this.readOnly) {
         event.preventDefault();
         this.startRename(id);
-      } else if ((event.key === 'Delete' || event.key === 'Backspace') && !this.readOnly && pill.getAttribute('aria-selected') === 'true') {
-        event.preventDefault();
-        this.deleteTab({ id });
-        this.pills.get(this.activeId() ?? '')?.focus();
-        recordActionKey();
       }
     });
 
@@ -1167,6 +1162,7 @@ export class TabsTool implements BlockTool, TabsHandle {
         if (removal.armed) {
           this.deleteTab({ id });
           this.pills.get(this.activeId() ?? '')?.focus();
+          recordActionKey();
 
           return;
         }

@@ -4,7 +4,7 @@ import { DESIGN_SECTIONS, parseRoute, sectionPath } from '../../../src/playgroun
 
 describe('playground route', () => {
   it('lists the Design System sections in tab order', () => {
-    expect(DESIGN_SECTIONS).toEqual(['icons', 'rounding', 'spacing', 'previews', 'menus', 'mascots']);
+    expect(DESIGN_SECTIONS).toEqual(['icons', 'colors', 'rounding', 'spacing', 'previews', 'menus', 'mascots']);
   });
 
   it('opens the first section on a bare /design-system', () => {

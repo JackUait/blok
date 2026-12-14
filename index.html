@@ -731,6 +731,46 @@
     .gg-token { white-space: nowrap; font-family: var(--blok-font-mono, ui-monospace, monospace); font-size: 12px; color: var(--pg-muted); }
     .dark-mode .gg { --pg-ink: #ffffff; --pg-muted: #a8a8a8; --pg-line: #2f2f2f; --pg-line-strong: #3d3d3d; --gg-band: rgba(235, 87, 87, 0.2); --gg-band-ink: #ff8a8a; }
 
+    /* Colors page (color-gallery.ts). Swatch paints are inline styles on the swatch itself. */
+    .color-gallery.pg-sheet { padding: 40px 40px 88px; }
+    .cg { font-family: var(--pg-font); color: var(--pg-ink); }
+    .cg-heading { font-size: 32px; font-weight: 700; margin: 0 0 6px; }
+    .cg-text { font-size: 14px; line-height: 1.5; color: var(--pg-muted); margin: 0 0 16px; max-width: 680px; }
+    .cg-section { margin: 32px 0 40px; }
+    .cg-title { font-size: 18px; font-weight: 600; margin: 32px 0 8px; }
+    .cg-ramps { display: grid; gap: 2px; margin-bottom: 16px; }
+    .cg-ramp { display: grid; grid-template-columns: 72px repeat(17, 1fr); gap: 2px; align-items: center; }
+    .cg-ramp__name { font-size: 12px; color: var(--pg-muted); }
+    .cg-ramp__step { height: 22px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06); }
+    .cg-ramp__number { font-size: 11px; color: var(--pg-muted); text-align: center; font-variant-numeric: tabular-nums; }
+    .cg-roles { border-collapse: collapse; font-size: 13px; }
+    .cg-roles th { text-align: left; font-weight: 500; color: var(--pg-muted); padding: 4px 16px 4px 0; border-bottom: 1px solid var(--pg-line-strong); }
+    .cg-roles td { padding: 4px 16px 4px 0; border-bottom: 1px solid var(--pg-line); font-variant-numeric: tabular-nums; }
+    .cg-controls { position: sticky; top: calc(var(--pg-header-height, 80px) + 12px); z-index: 2; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px 0; background: var(--pg-sheet); }
+    .cg-field { font: inherit; font-size: 14px; height: 32px; padding: 0 8px; border: 1px solid var(--pg-line-strong); border-radius: 7px; background: transparent; color: inherit; }
+    input.cg-field { width: 240px; }
+    .cg-count { font-size: 13px; color: var(--pg-muted); font-variant-numeric: tabular-nums; }
+    .cg-columns { display: grid; grid-template-columns: minmax(0, 1fr) repeat(4, 128px); gap: 4px; font-size: 12px; font-weight: 500; color: var(--pg-muted); padding: 8px 0; border-bottom: 1px solid var(--pg-line-strong); }
+    .cg-columns__theme { text-align: center; }
+    .cg-group[hidden], .cg-row[hidden] { display: none; }
+    /* 755 rows: the browser skips layout and paint of rows out of view. */
+    .cg-row { display: grid; grid-template-columns: minmax(0, 1fr) 516px; gap: 4px; padding: 6px 0; border-bottom: 1px solid var(--pg-line); align-items: start; content-visibility: auto; contain-intrinsic-size: auto 76px; }
+    .cg-row__about { min-width: 0; }
+    .cg-row__name { font-family: 'PT Mono', ui-monospace, monospace; font-size: 12px; color: var(--pg-ink); word-break: break-all; }
+    .cg-row__meta { font-size: 12px; color: var(--pg-muted); margin-top: 2px; word-break: break-word; }
+    .cg-row__blok { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+    .cg-row__use { font-size: 13px; line-height: 1.4; margin: 4px 0 0; }
+    .cg-row__swatches { display: grid; grid-template-columns: repeat(4, 128px); gap: 4px; }
+    .cg-swatch { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.2); min-height: 52px; box-sizing: border-box; }
+    .cg-swatch__paint { position: relative; z-index: 1; display: block; height: 24px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, 0.25); }
+    .cg-swatch__paint--card { margin: 2px 6px; height: 20px; box-shadow: none; }
+    /* Checker under the left half of a see-through paint; the right half shows the page color. */
+    .cg-swatch[data-translucent]::before { content: ''; position: absolute; left: 8px; top: 8px; width: calc((100% - 16px) / 2); height: 24px; border-radius: 4px 0 0 4px; background: repeating-conic-gradient(#c8c8c8 0 25%, #ffffff 0 50%) 0 0 / 8px 8px; }
+    .cg-swatch__value { font-family: 'PT Mono', ui-monospace, monospace; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cg-swatch__note { font-size: 11px; }
+    .cg-swatch__none { font-size: 12px; margin: auto; }
+    .dark-mode .cg { --pg-ink: #ffffff; --pg-muted: #a8a8a8; --pg-line: #2f2f2f; --pg-line-strong: #3d3d3d; }
+
     @media (max-width: 760px) {
       .rg-demo { grid-template-columns: 1fr; }
     }
@@ -1731,6 +1771,7 @@
     <div id="tab-design-system" class="hidden" role="tabpanel">
       <nav role="tablist" class="pg-ds-nav" aria-label="Design System sections">
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/icons" data-section="icons" aria-controls="tab-icons"><span class="pg-ds-tab__icon" data-icon="IconHexagon16" aria-hidden="true"></span>Icons</a>
+        <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/colors" data-section="colors" aria-controls="tab-colors"><span class="pg-ds-tab__icon" data-icon="IconPaintRoller16" aria-hidden="true"></span>Colors</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/rounding" data-section="rounding" aria-controls="tab-rounding"><span class="pg-ds-tab__icon" data-icon="IconRoundedRectangle16" aria-hidden="true"></span>Rounding</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/spacing" data-section="spacing" aria-controls="tab-spacing"><span class="pg-ds-tab__icon" data-icon="IconSpacer16" aria-hidden="true"></span>Spacing</a>
         <a class="pg-ds-tab" role="tab" aria-selected="false" href="/design-system/previews" data-section="previews" aria-controls="tab-previews"><span class="pg-ds-tab__icon" data-icon="IconPreview16" aria-hidden="true"></span>Previews</a>
@@ -1741,6 +1782,11 @@
       <!-- Icons tab -->
       <div id="tab-icons" class="hidden" role="tabpanel">
         <div class="pg-sheet icon-gallery" id="icon-gallery"></div>
+      </div>
+
+      <!-- Colors tab: every color token in four themes (color-gallery.ts) -->
+      <div id="tab-colors" class="hidden" role="tabpanel">
+        <div class="pg-sheet color-gallery max-md:px-5" id="color-gallery"></div>
       </div>
 
       <!-- Rounding tab -->
@@ -1914,6 +1960,8 @@
     import { renderIconGallery } from './src/playground/icon-gallery.ts';
     import { renderRadiusGallery } from './src/playground/radius-gallery.ts';
     import { renderGapGallery } from './src/playground/gap-gallery.ts';
+    import { renderColorGallery } from './src/playground/color-gallery.ts';
+    import colorRamps from './src/playground/color-ramps.json';
     import { renderPreviewGallery } from './src/playground/preview-gallery.ts';
     import { renderMenuGallery } from './src/playground/menu-gallery.ts';
     import { renderMascotGallery } from './src/playground/mascot-gallery.ts';
@@ -2652,6 +2700,7 @@
     let menuGalleryHandle = null;
     let mascotGalleryMounted = false;
     let gapGalleryHandle = null;
+    let colorGalleryMounted = false;
 
     const designPage = document.getElementById('tab-design-system');
     const sectionTabs = designPage.querySelectorAll('.pg-ds-nav [role="tab"]');
@@ -2699,6 +2748,14 @@
         } else {
           menuGalleryHandle.setRoute(subpath);
         }
+      }
+
+      // 755 rows, built only when the page is first opened. The manifest loads with them.
+      if (page === 'colors' && !colorGalleryMounted) {
+        colorGalleryMounted = true;
+        import('./scripts/design-tokens.json').then(({ default: tokens }) => {
+          renderColorGallery({ container: document.getElementById('color-gallery'), tokens, ramps: colorRamps });
+        });
       }
 
       if (page === 'rounding') {

@@ -80,6 +80,9 @@
   --_blok-gap-first-in-toggle: -4px;
   --_blok-gap-last-in-toggle: -8px;
   --_blok-gap-after-list-in-toggle: -16px;
+  /* A first page link child sits this much lower than the pair rules put it, so it takes
+     the room a first toggle child takes (Notion, under every parent measured). */
+  --_blok-gap-page-link-first-child: 0.298px;
   /* Notion: 2.5px under the quote line's glyph box, which is the 2.5px of leading at its line box bottom. */
   --_blok-gap-quote-kids-top: 0px;
   --_blok-gap-toggle-heading-hint-top: -1.5px;
@@ -262,7 +265,11 @@
 }
 
 [data-blok-follows="parent-list"] {
-  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle));
+  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-first-in-toggle) + var(--_blok-gap-page-link-first-child));
+}
+
+[data-blok-component="page"][data-blok-follows="parent"] {
+  margin-top: calc(-1 * var(--blok-gap-nested) + var(--_blok-gap-page-link-first-child));
 }
 
 /* One rule per level, not a custom property: a custom property inherits into a container's
@@ -326,6 +333,14 @@
 /* A toggle, page link or list item first in a toggle closes up 4px more. */
 [data-blok-toggle-children] > :is([data-blok-component="toggle"], [data-blok-component="page"], [data-blok-component="list"]):first-child {
   margin-top: var(--_blok-gap-first-in-toggle);
+}
+
+/* A callout's line is its first child, so the page link right under it is the second. */
+[data-blok-component="toggle"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > [data-blok-component="page"]:first-child,
+[data-blok-component="header"] > [data-blok-element-content] > * > [data-blok-toggle-children] > [data-blok-component="page"]:first-child,
+[data-blok-component="callout"] > [data-blok-element-content] > [data-blok-tool] > [data-blok-toggle-children] > [data-blok-component="page"]:is(:first-child, :nth-child(2)),
+[data-blok-component="quote"] > [data-blok-element-content] > [data-blok-tool="quote"] > [data-blok-nested-blocks] > [data-blok-component="page"]:first-child {
+  --_blok-gap-top: calc(var(--blok-gap-page-link-above) - 1.886px + var(--_blok-gap-page-link-first-child));
 }
 
 /* A toggle or page link last in a toggle does not add the 6px. Its margin folds

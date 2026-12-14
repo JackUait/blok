@@ -163,6 +163,16 @@ describe('Spacing page', () => {
     expect(spaces?.text).toContain('page mention');
   });
 
+  it('shows a page link as a toggle\'s first child', () => {
+    const containers = SPECIMENS.find((specimen) => specimen.title === 'Containers');
+    const toggles = new Set(containers?.blocks.filter((block) => block.type === 'toggle').map((block) => block.id));
+    const firsts = containers?.blocks.filter((block) => block.parent !== undefined && toggles.has(block.parent)
+      && containers.blocks.find((parent) => parent.id === block.parent)?.content?.[0] === block.id);
+
+    expect(firsts?.some((block) => block.type === 'page')).toBe(true);
+    expect(containers?.text).toContain('page link first child');
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

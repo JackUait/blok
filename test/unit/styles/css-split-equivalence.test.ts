@@ -2204,6 +2204,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const EMPTY_TOGGLE_HEADING_HINT_BYTES = 563;
     // preflight.css: inline code never makes its line taller (2026-12-14, measured growth).
     const INLINE_CODE_LINE_BYTES = 194;
+    // block-gaps.css: a first page link child takes a first toggle child's room, as in Notion (2026-12-14, measured growth).
+    const PAGE_LINK_FIRST_CHILD_BYTES = 780;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2923,7 +2925,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + DATABASE_GAPS_BYTES
       + DATABASE_TEXT_GAPS_BYTES
       + EMPTY_TOGGLE_HEADING_HINT_BYTES
-      + INLINE_CODE_LINE_BYTES;
+      + INLINE_CODE_LINE_BYTES
+      + PAGE_LINK_FIRST_CHILD_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

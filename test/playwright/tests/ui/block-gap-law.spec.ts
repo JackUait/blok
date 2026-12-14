@@ -294,6 +294,11 @@ type NestNode = { id: string; kind: GapKind; kids?: NestNode[] };
 
 const NESTED_CLOSER = 6;
 const LIST_CLOSE_UP = 10;
+/**
+ * Notion (gap2 edge pages, s4 probe): a first page link child sits this much lower than the
+ * nested pair rules put it, so its parent is as tall as with a first toggle child.
+ */
+const PAGE_LINK_FIRST = 0.298;
 const TOP = NOTION.contexts.top as Record<string, number>;
 const LIST_PARENTS: GapKind[] = ['UL', 'OL', 'TD'];
 
@@ -340,7 +345,7 @@ test('a first child sits 6px closer to its parent, and each level it closes adds
   const expected: Record<string, number> = {
     'm2>mCOL': TOP['P>COL'], 'mCOL>m3': TOP['COL>P'], 'm3>m4': TOP['P>P'] + 6,
     ...Object.fromEntries(kinds.flatMap((kind) => [
-      [`a${kind}>k${kind}`, TOP[`P>${kind}`] - NESTED_CLOSER],
+      [`a${kind}>k${kind}`, TOP[`P>${kind}`] - NESTED_CLOSER + (kind === 'PG' ? PAGE_LINK_FIRST : 0)],
       [`k${kind}>n${kind}`, TOP[`${kind}>P`] + NESTED_CLOSER],
     ])),
     'aTOC>kTOC': gaps['fa>fTOC'] - NESTED_CLOSER, 'kTOC>nTOC': gaps['fTOC>fn'] + NESTED_CLOSER,
@@ -419,7 +424,7 @@ test('under a list item a toggle or page link closes up 4px more and adds nothin
     return [
       [`${id}t>${id}tg`, TOP[`${parent}>TG`]],
       [`${id}tg>${id}tn`, TOP['TG>P']],
-      [`${id}p>${id}pg`, TOP[`${parent}>PG`] - LIST_CLOSE_UP],
+      [`${id}p>${id}pg`, TOP[`${parent}>PG`] - LIST_CLOSE_UP + PAGE_LINK_FIRST],
       [`${id}pg>${id}pn`, TOP['PG>P']],
     ];
   })))).toEqual([]);
@@ -432,7 +437,58 @@ test('a toggle heading keeps a toggle or page link first child at the plain nest
 
   // Notion: the title line to a first toggle and to a first paragraph are the same 14.195px glyph gap.
   expect(gaps['th1>th1c']).toBeCloseTo(paragraph + TOP['P>TG'] - TOP['P>P'], 1);
-  expect(gaps['th2>th2c']).toBeCloseTo(paragraph + TOP['P>PG'] - TOP['P>P'], 1);
+  expect(gaps['th2>th2c']).toBeCloseTo(paragraph + TOP['P>PG'] - TOP['P>P'] + PAGE_LINK_FIRST, 1);
+});
+
+/**
+ * Notion, 2026-12-14, line top to line top of the paragraphs around the container: a toggle
+ * whose only child is a page link 110, a callout whose first child is a page link 162.
+ * Its page link sits 0.298px lower than the same pair between siblings.
+ */
+test('a page link first in a toggle or a callout keeps Notion\'s pitch', async ({ page }) => {
+  await openPage(page, [
+    n('t1', 'P'), n('t', 'TG', [n('tc', 'PG')]), n('t2', 'P'),
+    n('c1', 'P'), n('c', 'C', [n('cc', 'PG')]), n('c2', 'P'),
+  ]);
+  const lineTop = (id: string): Promise<number> => page.locator(`[data-blok-id="${id}"] [contenteditable="true"]`).evaluate((el) => el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).paddingTop));
+  // Off by more than the tolerance, in px; 0 when within it.
+  const off = async (above: string, below: string, notion: number): Promise<number> => {
+    const delta = await lineTop(below) - await lineTop(above) - notion;
+
+    return Math.abs(delta) <= TOLERANCE ? 0 : Math.round(delta * 1000) / 1000;
+  };
+
+  expect({ toggle: await off('t1', 't2', 110), callout: await off('c1', 'c2', 162) }).toEqual({ toggle: 0, callout: 0 });
+});
+
+/**
+ * Notion (gap2 edge pages): a parent whose first child is a page link is exactly as tall as one
+ * whose first child is a toggle, under a bullet, numbered item, to-do, toggle, toggle heading,
+ * quote, callout and column. Under a paragraph the notes give the same difference as under a
+ * toggle heading.
+ */
+test('a page link first child takes the room a toggle first child takes', async ({ page }) => {
+  const parents: GapKind[] = ['P', 'UL', 'OL', 'TD', 'TG', 'TH', 'Q', 'C'];
+
+  await openPage(page, parents.flatMap((parent) => {
+    const id = parent.toLowerCase();
+
+    return [
+      n(`${id}p`, parent, [n(`${id}pc`, 'PG')]), n(`${id}pn`, 'P'),
+      n(`${id}t`, parent, [n(`${id}tc`, 'TG')]), n(`${id}tn`, 'P'),
+    ];
+  }));
+  const top = (id: string): Promise<number> => page.locator(`[data-blok-id="${id}"]`).evaluate((el) => el.getBoundingClientRect().top);
+  const off: Record<string, number> = {};
+
+  for (const parent of parents) {
+    const id = parent.toLowerCase();
+    const delta = (await top(`${id}pn`) - await top(`${id}p`)) - (await top(`${id}tn`) - await top(`${id}t`));
+
+    off[parent] = Math.abs(delta) <= TOLERANCE ? 0 : Math.round(delta * 1000) / 1000;
+  }
+
+  expect(off).toEqual(Object.fromEntries(parents.map((parent) => [parent, 0])));
 });
 
 test('nesting inside a toggle, a quote and a callout adds its 6px inside the container', async ({ page }) => {
@@ -476,7 +532,7 @@ test('a quote\'s first child sits 2.5px under the quote\'s text line, plus its o
   // box, is the nested paragraph pair less the paragraph's space below.
   expect(offBy(gaps, Object.fromEntries(kinds.map((kind) => [
     `q${kind}>k${kind}`,
-    QUOTE_UNDER_LINE - PARAGRAPH_LEADING + nested[`P>${kind}`] - PARAGRAPH.below,
+    QUOTE_UNDER_LINE - PARAGRAPH_LEADING + nested[`P>${kind}`] - PARAGRAPH.below + (kind === 'PG' ? PAGE_LINK_FIRST : 0),
   ])))).toEqual([]);
 });
 

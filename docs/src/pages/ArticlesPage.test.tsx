@@ -166,6 +166,19 @@ describe('the published articles', () => {
     expect(maintained + stopped.length + notEditors).toBe(checked);
   });
 
+  it('ends every entry with a verdict: when to pick it, when to skip it, and what to know', () => {
+    wrap(<ArticleView article={published()} />);
+    for (const entry of published().blocks.filter((b): b is Extract<typeof b, { t: 'entry' }> => b.t === 'entry')) {
+      const article = articleOf(entry.name);
+      const verdict = within(article).getByTestId('entry-verdict');
+      for (const kind of ['pick', 'skip', 'know']) {
+        expect(verdict.querySelectorAll(`[data-kind=${kind}] li`).length, `${entry.name} ${kind}`).toBeGreaterThan(0);
+      }
+      // No slab of prose: past the one-line summary, an entry has no paragraph.
+      expect(entry.body.filter((b) => b.t === 'p').length, entry.name).toBe(1);
+    }
+  });
+
   it('has no side-by-side table: each entry carries its own short answers', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     const sections = article?.blocks.flatMap((b) => (b.t === 'h2' ? [b.text] : [])) ?? [];

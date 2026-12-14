@@ -384,6 +384,23 @@
 .ar-what { margin-top: 6px; font-size: 16px; color: var(--ink2); }
 .ar-body > p { max-width: 760px; font-size: 16px; line-height: 1.7; color: var(--ink); }
 .ar-body .ar-pick { margin-top: 12px; font-weight: 600; }
+/* Verdict: Pick and Skip side by side, Good to know across the bottom. */
+.ar-verdict { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
+.ar-verdict-part { padding: 16px 18px; border-radius: 14px; background: var(--fill); }
+.ar-verdict-part[data-kind="know"] { grid-column: 1 / -1; background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.ar-verdict-part h4 { margin: 0 0 10px; font: 600 15px/1.3 var(--text); color: var(--ink); }
+.ar-body .ar-verdict-part ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ar-body .ar-verdict-part li { display: flex; gap: 10px; align-items: baseline; margin: 0; font-size: 15px; line-height: 1.45; }
+.ar-verdict-mark { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; align-self: flex-start; margin-top: 2px;
+  font: 600 11px/1 var(--text); background: var(--ink); color: var(--paper); }
+.ar-verdict-part[data-kind="skip"] .ar-verdict-mark { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.ar-verdict-mark svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.ar-verdict-part[data-kind="know"] ul { grid-template-columns: 1fr 1fr; column-gap: 24px; }
+.ar-verdict-part[data-kind="know"] li::before { content: ""; flex: none; width: 5px; height: 5px; border-radius: 999px; background: var(--ink2); align-self: flex-start; margin-top: 9px; }
+@media (max-width: 700px) {
+  .ar-verdict { grid-template-columns: 1fr; }
+  .ar-verdict-part[data-kind="know"] ul { grid-template-columns: 1fr; }
+}
 .ar-table-tile { padding: 8px; }
 .ar-table-scroll { overflow-x: auto; }
 .ar-table { width: 100%; border-collapse: collapse; font-size: 14px; }

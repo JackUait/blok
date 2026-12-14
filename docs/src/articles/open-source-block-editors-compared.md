@@ -81,9 +81,15 @@ A headless block editor in the style of Notion that saves typed JSON blocks.
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 20 of Notion's 23, 9 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: yes.
 - **Score:** 42 of 48 (block 4, maintenance 2, adoption 0, license 2, reach 2, activity 6, nesting 1, ui 2, free 1, blocks 9, inline 12, collab 1)
 
-Blok is the editor this site documents, so read this entry with that in mind. It got the same measures and the same kind of sources as every other entry. It started as a fork of Editor.js and keeps its JSON blocks, but blocks can now hold other blocks. It ships its own toolbox, block menu, inline toolbar and drag handle, and more than 20 block tools, from tables and toggles to databases. Nothing is paid. Adoption is its weak spot: 68 stars puts it at zero on that measure.
-
-**Pick it if** you want Notion-style blocks saved as JSON, with official React, Vue and Angular packages.
+- **Pick it if** you want Notion-style blocks saved as typed JSON.
+- **Pick it if** you want a ready UI: toolbox, block menu, inline toolbar and drag handle.
+- **Pick it if** you need databases, tables and toggles, with official React, Vue and Angular packages.
+- **Skip it if** you need a large community: it has 68 stars.
+- **Skip it if** you need comments or @person mentions in text.
+- **Good to know** It is the editor this site documents. It got the same measures and the same kind of sources as every other entry.
+- **Good to know** It started as a fork of Editor.js and keeps its JSON blocks, but blocks can hold other blocks.
+- **Good to know** Live collaboration is free, with a server in Node, Go, Rust or .NET.
+- **Good to know** Apache-2.0, and nothing is paid.
 
 ### 2. [Plate](https://platejs.org)
 
@@ -103,9 +109,13 @@ A plugin system and component kit for building editors on Slate.
 - **What you get:** Nested blocks: yes. Ready-made UI: some, such as a toolbar. Paid parts: yes. Block types: 17 of Notion's 23, 7 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: yes.
 - **Score:** 36 of 48 (block 2, maintenance 2, adoption 2, license 2, reach 0, activity 6, nesting 1, ui 1, free 0, blocks 7, inline 12, collab 1)
 
-Plate adds plugins and copy-in UI kits on top of Slate. Its README shows starters you create with the shadcn CLI, including an AI editor starter. It inherits Slate's React tie and node-tree model. Some starters and modules are paid, per the README's license section.
-
-**Pick it if** you like Slate's model but want ready plugins and shadcn-style components.
+- **Pick it if** you build in React and like Slate's model.
+- **Pick it if** you want ready plugins and shadcn-style components you copy in.
+- **Skip it if** you are not on React.
+- **Skip it if** you want it all free: `@plate-pro/*` and some templates are paid.
+- **Good to know** The document is a Slate node tree, not a list of typed blocks.
+- **Good to know** Starters come through the shadcn CLI, including an AI editor starter.
+- **Good to know** Collaboration is free through `@platejs/yjs`.
 
 ### 3. [BlockNote](https://www.blocknotejs.org)
 
@@ -125,9 +135,13 @@ A block-based React editor in the style of Notion, built on ProseMirror and Tipt
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 12 of Notion's 23, 5 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
 - **Score:** 31 of 48 (block 4, maintenance 2, adoption 1, license 1, reach 0, activity 4, nesting 1, ui 2, free 0, blocks 5, inline 10, collab 1)
 
-A BlockNote document is a JSON array of blocks, each with an id, type, props, content and children. `@blocknote/react` comes with a fully styled UI, so you get a working editor fast. It is React only. MPL-2.0 asks you to publish changes to its own files, and the XL packages need GPL-3.0 or a paid license.
-
-**Pick it if** you want a Notion-like block editor in React with little setup.
+- **Pick it if** you want a Notion-like block editor in React with little setup.
+- **Pick it if** you want a fully styled UI out of the box.
+- **Skip it if** you are not on React: there is no official Vue package.
+- **Skip it if** you can't take GPL-3.0 or pay: the `@blocknote/xl-*` packages need one or the other.
+- **Good to know** Each block is JSON with an id, type, props, content and children.
+- **Good to know** MPL-2.0 asks you to publish changes to BlockNote's own files.
+- **Good to know** Collaboration is free, on Yjs.
 
 ### 4. [Yoopta-Editor](https://yoopta.dev)
 
@@ -145,9 +159,13 @@ A block-based React editor built on Slate, aimed at Notion-like apps.
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 14 of Notion's 23, 6 of 10 points. Inline tools: 11 of Notion's 14. Free live collaboration: yes.
 - **Score:** 31 of 48 (block 4, maintenance 1, adoption 0, license 2, reach 0, activity 2, nesting 1, ui 2, free 1, blocks 6, inline 11, collab 1)
 
-The README lists a headless core, 20+ ready plugins and pre-built UI parts such as a slash menu and block actions. It exports HTML, Markdown, plain text and email templates. It is React only. Its last npm release was in May 2026, and its adoption is small next to the leaders.
-
-**Pick it if** you want a Notion-like block editor in React under a permissive license.
+- **Pick it if** you want a Notion-like block editor in React under MIT.
+- **Pick it if** you want to export HTML, Markdown, plain text or email templates.
+- **Skip it if** you are not on React.
+- **Skip it if** you need frequent releases: the last npm release was in May 2026.
+- **Good to know** The README lists 20+ ready plugins, a slash menu and block actions.
+- **Good to know** It is built on Slate.
+- **Good to know** Collaboration is free through `@yoopta/collaboration`.
 
 ### 5. [Tiptap](https://tiptap.dev)
 
@@ -167,9 +185,15 @@ A headless, framework-agnostic editor built on ProseMirror and extended through 
 - **What you get:** Nested blocks: yes. Ready-made UI: none, you build the controls. Paid parts: yes. Block types: 11 of Notion's 23, 4 of 10 points. Inline tools: 11 of Notion's 14. Free live collaboration: yes.
 - **Score:** 31 of 48 (block 2, maintenance 2, adoption 3, license 2, reach 2, activity 3, nesting 1, ui 0, free 0, blocks 4, inline 11, collab 1)
 
-Tiptap ships no UI, so you design every control yourself. The README counts over 100 extensions, and `getJSON()` and `getHTML()` give you either format. The document is a ProseMirror node tree, not a list of blocks. The README lists Pro Extensions for commenting, versioning, document conversion and AI. The screenshot shows the Notion-like template on tiptap.dev, which Tiptap's docs mark as paid.
-
-**Pick it if** you want a widely used headless core with first-party React and Vue packages.
+- **Pick it if** you want to design every control yourself on a widely used core.
+- **Pick it if** you need first-party React, Vue 2 and Vue 3 packages.
+- **Pick it if** you want JSON or HTML: `getJSON()` and `getHTML()` give either.
+- **Skip it if** you want a ready UI: Tiptap ships none.
+- **Skip it if** you need comments, versioning, document conversion or AI for free: those are paid Pro Extensions.
+- **Good to know** The document is a ProseMirror node tree, not a list of blocks.
+- **Good to know** The README counts over 100 extensions.
+- **Good to know** Collaboration is free with the open-source Hocuspocus backend.
+- **Good to know** The screenshot shows the Notion-like template on tiptap.dev, which Tiptap's docs mark as paid.
 
 ### 6. [Univer](https://univer.ai)
 
@@ -189,9 +213,14 @@ An Office SDK from DreamNum. Next to its better-known spreadsheet, it has an ope
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 10 of Notion's 23, 4 of 10 points. Inline tools: 9 of Notion's 14. Free live collaboration: no.
 - **Score:** 31 of 48 (block 2, maintenance 2, adoption 3, license 2, reach 1, activity 5, nesting 1, ui 2, free 0, blocks 4, inline 9, collab 0)
 
-Univer is best known as a spreadsheet, and its star count covers the whole repo, Sheets included. The Docs editor lays text out in pages, with headers, footers and section breaks. It saves one text stream with ranges for paragraphs, styles and tables, not a list of blocks. The core preset ships a ribbon toolbar and a paragraph handle you can drag, with a menu that inserts lists, tables and lines. The screenshot shows the official demo, which Univer's README says includes commercial features. Its callouts, quotes and code blocks are not in the open-source repo, and collaboration needs a commercial license.
-
-**Pick it if** you want a page-based document editor next to an open-source spreadsheet, and can pay for collaboration.
+- **Pick it if** you want a page-based document editor next to an open-source spreadsheet.
+- **Pick it if** you need pages with headers, footers and section breaks.
+- **Skip it if** you need free collaboration: it needs a commercial license.
+- **Skip it if** you need callouts, quotes or code blocks: they are not in the open-source repo.
+- **Good to know** It draws pages on a canvas.
+- **Good to know** It saves one text stream with ranges for paragraphs, styles and tables, not a list of blocks.
+- **Good to know** Its star count covers the whole repo, Sheets included.
+- **Good to know** The screenshot shows the official demo, which Univer's README says includes commercial features.
 
 ### 7. [Umo Editor](https://www.umodoc.com/en)
 
@@ -211,9 +240,13 @@ A document editor for Vue 3, built on Tiptap, with pages and a ribbon toolbar in
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 15 of Notion's 23, 6 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: no.
 - **Score:** 30 of 48 (block 2, maintenance 1, adoption 0, license 2, reach 0, activity 4, nesting 1, ui 2, free 0, blocks 6, inline 12, collab 0)
 
-Umo Editor lays a document out in pages, like Word, or in a plain web layout. A ribbon with Home, Insert, Table, Page and Export tabs sits on top, and selected text gets a bubble toolbar. Each block has a "+" and a drag handle. The document is a Tiptap node tree, and on save you get it as HTML, JSON and text together. It needs Vue 3. Collaboration, comments and track changes are in the paid Umo Editor Next.
-
-**Pick it if** you build in Vue 3 and want a Word-style page editor with print and export.
+- **Pick it if** you build in Vue 3 and want a Word-style page editor.
+- **Pick it if** you need print and export, with a ribbon toolbar.
+- **Skip it if** you are not on Vue 3: the docs suggest an iframe.
+- **Skip it if** you need collaboration, comments or track changes for free: they are in the paid Umo Editor Next.
+- **Good to know** MIT, but the README asks you to keep the Umo notice and link in the interface.
+- **Good to know** On save you get HTML, JSON and text together.
+- **Good to know** The document is a Tiptap node tree.
 
 ### 8. [ProseKit](https://prosekit.dev)
 
@@ -233,9 +266,14 @@ A headless editor toolkit on ProseMirror, with bindings for many frameworks and 
 - **What you get:** Nested blocks: yes. Ready-made UI: some, as copy-in components. Paid parts: no. Block types: 8 of Notion's 23, 3 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
 - **Score:** 30 of 48 (block 2, maintenance 2, adoption 0, license 2, reach 2, activity 5, nesting 1, ui 1, free 1, blocks 3, inline 10, collab 1)
 
-ProseKit is built on ProseMirror and ships no styles of its own. The package holds the editor core, the extensions, and unstyled parts such as a block handle, a slash menu and an inline menu, for each framework. Styled toolbars and menus are Tailwind components you copy into your project with the shadcn CLI. The document is a ProseMirror node tree, saved with `getDocJSON()` or `getDocHTML()`. The screenshot shows the full example in the official playground, with the slash menu open. The project takes GitHub sponsorships and sells nothing paid.
-
-**Pick it if** you want a ProseMirror editor that works the same way in React, Vue, Svelte, Solid or plain JavaScript.
+- **Pick it if** you want one ProseMirror editor across React, Vue, Preact, Svelte, Solid or plain JavaScript.
+- **Pick it if** you want free collaboration on Yjs or Loro.
+- **Pick it if** you want nothing paid, under MIT.
+- **Skip it if** you want styled menus in the package: they are Tailwind components you copy in.
+- **Skip it if** you need many block types: it has 8 of Notion's 23.
+- **Good to know** The package holds unstyled parts: a block handle, a slash menu and an inline menu.
+- **Good to know** The document is a ProseMirror node tree, saved with `getDocJSON()` or `getDocHTML()`.
+- **Good to know** The screenshot shows the full example in the official playground.
 
 ### 9. [wangEditor-next](https://wangeditor-next.github.io/docs/)
 
@@ -255,9 +293,14 @@ A maintained fork of wangEditor, a toolbar-driven rich text editor built on Slat
 - **What you get:** Nested blocks: yes. Ready-made UI: some, such as a toolbar. Paid parts: none. Block types: 8 of Notion's 23, 3 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
 - **Score:** 30 of 48 (block 2, maintenance 2, adoption 0, license 2, reach 2, activity 5, nesting 1, ui 1, free 1, blocks 3, inline 10, collab 1)
 
-wangEditor-next is a fork of wangEditor, which has about 18.3k stars but was last pushed on 2024-10-11. Its README says the original is not maintained for the author's personal reasons, and the fork carries on with as few breaking changes as possible. It is built on Slate but does not need React. `getHtml()` gives HTML and `editor.children` gives the Slate JSON, and table cells can hold other blocks. The default bundle has a toolbar with tables, images, video, code blocks, quotes and dividers, but no insert menu or way to move blocks. The fork's own star count is still small.
-
-**Pick it if** you want a ready toolbar editor under MIT, with official React and Vue packages and free Yjs collaboration.
+- **Pick it if** you want a ready toolbar editor under MIT.
+- **Pick it if** you need official React, Vue 3 and Vue 2 packages, and free Yjs collaboration.
+- **Skip it if** you want an insert menu or a way to move blocks: the default bundle has neither.
+- **Skip it if** you need many block types: it has 8 of Notion's 23.
+- **Good to know** It is a fork of wangEditor (about 18.3k stars), which is no longer maintained.
+- **Good to know** It is built on Slate but does not need React.
+- **Good to know** `getHtml()` gives HTML and `editor.children` gives the Slate JSON.
+- **Good to know** Table cells can hold other blocks.
 
 ### 10. [Yiitap](https://yiitap.pileax.ai)
 
@@ -277,9 +320,13 @@ A Notion-style block editor for Vue, built on Tiptap, with AI features.
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 14 of Notion's 23, 5 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
 - **Score:** 30 of 48 (block 2, maintenance 2, adoption 0, license 2, reach 0, activity 4, nesting 1, ui 2, free 1, blocks 5, inline 10, collab 1)
 
-Yiitap wraps Tiptap in a ready Vue component, `YiiEditor`, with a slash menu, bubble menu and side menu with a drag handle. `@yiitap/vue` ships callouts, tables, columns, toggles, math, video, audio, embeds and AI blocks. The document is a Tiptap node tree, not a list of blocks, and you can read it as JSON, HTML or Markdown. React support is not published yet. It is on 0.x versions and has few stars.
-
-**Pick it if** you build in Vue and want a Notion-style editor with AI blocks, under MIT.
+- **Pick it if** you build in Vue and want a Notion-style editor with AI blocks.
+- **Pick it if** you want callouts, tables, columns, toggles and math ready to use, under MIT.
+- **Skip it if** you are on React: `@yiitap/react` is not published.
+- **Skip it if** you need a mature project: it is on 0.x versions with few stars.
+- **Good to know** It wraps Tiptap in one Vue component, `YiiEditor`.
+- **Good to know** You can read the document as JSON, HTML or Markdown.
+- **Good to know** Collaboration needs a Hocuspocus server you run.
 
 ## Who did not make the list
 

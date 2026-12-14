@@ -137,6 +137,36 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ f
   );
 };
 
+const VERDICT = /^\*\*(Pick it if|Skip it if|Good to know)\*\*\s+(.*)$/;
+const VERDICT_KINDS = [['Pick it if', 'pick'], ['Skip it if', 'skip'], ['Good to know', 'know']] as const;
+
+const Cross: React.FC = () => (
+  <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" /></svg>
+);
+
+/** An entry's verdict: when to pick it and when to skip it side by side, then the facts worth knowing. */
+const Verdict: React.FC<{ items: string[] }> = ({ items }) => {
+  const parsed = items.map((item) => VERDICT.exec(item)).flatMap((m) => (m ? [{ label: m[1], text: m[2] }] : []));
+  const group = (label: string) => parsed.filter((p) => p.label === label).map((p) => p.text);
+  return (
+    <div className="ar-verdict" data-blok-testid="entry-verdict">
+      {VERDICT_KINDS.map(([label, kind]) => (
+        <section key={kind} className="ar-verdict-part" data-kind={kind}>
+          <h4>{label}</h4>
+          <ul>
+            {group(label).map((text) => (
+              <li key={text}>
+                {kind !== 'know' && <span className="ar-verdict-mark" aria-hidden="true">{kind === 'pick' ? '✓' : <Cross />}</span>}
+                <span><Inline text={text} /></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+};
+
 const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, entries }) => {
   switch (block.t) {
     case 'figure':
@@ -155,6 +185,7 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, ent
     case 'ul': {
       if (block.items.every((item) => /^<https?:\/\//.test(item))) return <SourceList items={block.items} />;
       if (block.items.every((item) => /^\*\*\d+\*\* /.test(item))) return <NumberSteps items={block.items} />;
+      if (block.items.every((item) => VERDICT.test(item))) return <Verdict items={block.items} />;
       const facts = block.items.map((item) => FACT.exec(item));
       if (facts.every(Boolean)) {
         return (

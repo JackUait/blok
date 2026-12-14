@@ -1,6 +1,6 @@
 import { AgentFailure, failure, problemOf } from './errors';
 import { applyEdits } from './json-applier';
-import { mediaProblems } from './media-gate';
+import { mediaProblems, unsafeUrlProblems } from './media-gate';
 import { PREPARE_PENDING } from './plan-state';
 import { fieldRules } from './variant-hint';
 
@@ -126,7 +126,13 @@ export const validateWrites = (state: PlanState, snapshot: DocSnapshot): void =>
       case 'setTunes':
         break;
     }
-    mediaProblems(state.ctx.ports.media, edit, commandIndex, id => replay.get(id)?.type).forEach(add);
+    const unsafe = unsafeUrlProblems(edit, commandIndex, id => replay.get(id));
+
+    unsafe.forEach(add);
+    // A script URL is refused once, not again by the host's hook.
+    if (unsafe.length === 0) {
+      mediaProblems(state.ctx.ports.media, edit, commandIndex, id => replay.get(id)?.type).forEach(add);
+    }
     applyEdits(replay, [edit], null);
   }
 

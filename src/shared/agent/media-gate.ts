@@ -1,23 +1,39 @@
 import { AgentFailure, failure } from './errors';
+import { hasUnsafeImageUrl, hasUnsafeUrlProtocol } from '../url-policy';
 
 import type { AgentError, Edit } from '../../../types/agent';
 import type { AgentPorts } from './types';
 
 type MediaPort = NonNullable<AgentPorts['media']>;
 
+/** Where a URL ends up: a link, a loaded source, or an <img> source, where SVG data: cannot run. */
+type Sink = 'href' | 'src' | 'img';
+
+interface UrlField {
+  sink: Sink;
+  /** Loads as soon as the block renders, so the host's media hook checks it. A link a person must click does not. */
+  loads: boolean;
+}
+
+const field = (sink: Sink, loads = true): UrlField => ({ sink, loads });
+
 /**
- * Fields whose URL the block loads as soon as it renders. A link a person must click
- * (a bookmark's `url`, a link mark) is not here. Inline HTML is checked in every field.
+ * Every URL field an agent can write into block data. The sinks follow the renderers
+ * (`src/view/emitters.ts`). A file url takes `src`, not `href`: the default uploader stores
+ * `blob:` file URLs. The renderer rebuilds the embed frame from `source`, so the hook skips `embed`.
  */
-const MEDIA_FIELDS: Readonly<Record<string, readonly string[]>> = {
-  image: ['url', 'variants'],
-  video: ['url', 'variants'],
-  audio: ['url', 'coverUrl'],
-  file: ['url'],
-  bookmark: ['image', 'favicon'],
+const URL_FIELDS: Readonly<Record<string, Readonly<Record<string, UrlField>>>> = {
+  image: { url: field('img'), variants: field('img') },
+  video: { url: field('src'), variants: field('src') },
+  audio: { url: field('src'), coverUrl: field('img') },
+  file: { url: field('src') },
+  bookmark: { url: field('href', false), image: field('img'), favicon: field('img') },
+  embed: { source: field('href', false), embed: field('src', false) },
   // `properties` holds file cells as { url } objects.
-  'database-row': ['cover', 'properties'],
+  'database-row': { cover: field('img'), properties: field('src') },
 };
+
+const PAGE_FIELDS: Readonly<Record<string, UrlField>> = { icon: field('img'), cover: field('img') };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -46,19 +62,67 @@ const htmlUrls = (value: unknown, media: MediaPort): string[] => {
   return isRecord(value) ? Object.values(value).flatMap(inner => htmlUrls(inner, media)) : [];
 };
 
-const dataUrls = (type: string | undefined, data: Record<string, unknown>, media: MediaPort): string[] => {
-  const fields = type === undefined ? [] : MEDIA_FIELDS[type] ?? [];
-  const direct = fields.flatMap(field => {
-    const value = data[field];
+/** Data an edit writes, one entry per block. Only the edit's own values: a setData patch, not the whole block. */
+interface Written {
+  fields: Readonly<Record<string, UrlField>>;
+  data: Record<string, unknown>;
+  blockId: string | undefined;
+  html: boolean;
+}
 
-    return typeof value === 'string' ? [value] : nestedUrls(value);
-  });
+const fieldsOf = (type: string | undefined): Readonly<Record<string, UrlField>> =>
+  type === undefined ? {} : URL_FIELDS[type] ?? {};
 
-  return [...direct, ...htmlUrls(data, media)];
+const writtenData = (edit: Edit, typeOf: (id: string) => string | undefined): Written[] => {
+  const block = (type: string | undefined, data: Record<string, unknown>, blockId: string): Written =>
+    ({ fields: fieldsOf(type), data, blockId, html: true });
+
+  switch (edit.op) {
+    case 'insert': {
+      const walk = (planned: typeof edit.block): Written[] =>
+        [block(planned.type, planned.data, planned.id), ...planned.children.flatMap(walk)];
+
+      return walk(edit.block);
+    }
+    case 'replaceType':
+      return [block(edit.type, edit.data, edit.id)];
+    case 'setData':
+      return [block(typeOf(edit.id), edit.patch, edit.id)];
+    case 'setRichText':
+      return [block(undefined, { [edit.field]: edit.value }, edit.id)];
+    case 'setPageField':
+      return [{ fields: PAGE_FIELDS, data: { [edit.key]: edit.value }, blockId: undefined, html: false }];
+    case 'move':
+    case 'remove':
+    case 'setTunes':
+      return [];
+  }
 };
 
+const fieldUrls = (written: Written): Array<{ field: string; url: string } & UrlField> =>
+  Object.entries(written.fields).flatMap(([name, how]) => {
+    const value = written.data[name];
+    const urls = typeof value === 'string' ? [value] : nestedUrls(value);
+
+    return urls.map(url => ({ field: name, url, ...how }));
+  });
+
+const isUnsafe = (url: string, sink: Sink): boolean =>
+  sink === 'img' ? hasUnsafeImageUrl(url) : hasUnsafeUrlProtocol(url, sink);
+
+/** Every string at any depth. */
+const strings = (value: unknown): string[] => {
+  if (typeof value === 'string') {
+    return [value];
+  }
+
+  return Array.isArray(value) || isRecord(value) ? Object.values(value).flatMap(strings) : [];
+};
+
+const subject = (blockId: string | undefined): string => blockId === undefined ? 'This command' : `Block "${blockId}"`;
+
 const refused = (url: string, commandIndex: number, blockId: string | undefined): AgentError =>
-  failure('DATA_REJECTED', `${blockId === undefined ? 'This command' : `Block "${blockId}"`} would load ${url}, and this host does not let agents load media from there. Leave it out, or use a URL the host allows.`, {
+  failure('DATA_REJECTED', `${subject(blockId)} would load ${url}, and this host does not let agents load media from there. Leave it out, or use a URL the host allows.`, {
     commandIndex, path: `/commands/${commandIndex}`,
     details: { ...(blockId !== undefined && { blockId }), reason: 'media-url', url },
   }).error;
@@ -104,33 +168,31 @@ export const mediaProblems = (
   edit: Edit,
   commandIndex: number,
   typeOf: (id: string) => string | undefined
+): AgentError[] => media === undefined ? [] : writtenData(edit, typeOf).flatMap(written => {
+  const urls = [
+    ...fieldUrls(written).filter(found => found.loads).map(found => found.url),
+    ...written.html ? htmlUrls(written.data, media) : [],
+  ];
+
+  return [...new Set(urls)].filter(url => !media.allows(url)).map(url => refused(url, commandIndex, written.blockId));
+});
+
+/**
+ * The refusals for script-capable URLs an edit writes into a URL field, on every host.
+ * Inline HTML is left out: the sanitizer already cleans it.
+ * A URL a convert carries over from the block's own data is not the agent's, so it stays.
+ */
+export const unsafeUrlProblems = (
+  edit: Edit,
+  commandIndex: number,
+  blockOf: (id: string) => { type: string; data: Record<string, unknown> } | undefined
 ): AgentError[] => {
-  if (media === undefined) {
-    return [];
-  }
-  const check = (urls: string[], blockId: string | undefined): AgentError[] =>
-    [...new Set(urls)].filter(url => !media.allows(url)).map(url => refused(url, commandIndex, blockId));
+  const carried = new Set(edit.op === 'replaceType' ? strings(blockOf(edit.id)?.data) : []);
 
-  switch (edit.op) {
-    case 'insert': {
-      const walk = (block: typeof edit.block): AgentError[] => [
-        ...check(dataUrls(block.type, block.data, media), block.id),
-        ...block.children.flatMap(walk),
-      ];
-
-      return walk(edit.block);
-    }
-    case 'replaceType':
-      return check(dataUrls(edit.type, edit.data, media), edit.id);
-    case 'setData':
-      return check(dataUrls(typeOf(edit.id), edit.patch, media), edit.id);
-    case 'setRichText':
-      return check(htmlUrls(edit.value, media), edit.id);
-    case 'setPageField':
-      return isRecord(edit.value) && edit.value.type === 'image' ? check(nestedUrls(edit.value), undefined) : [];
-    case 'move':
-    case 'remove':
-    case 'setTunes':
-      return [];
-  }
+  return writtenData(edit, id => blockOf(id)?.type).flatMap(written => fieldUrls(written)
+    .filter(found => isUnsafe(found.url, found.sink) && !carried.has(found.url))
+    .map(({ field: name, url }) => failure('DATA_REJECTED', `${subject(written.blockId)} sets ${name} to ${url}, a script-capable URL. Blok never stores one there: use an http(s) URL.`, {
+      commandIndex, path: `/commands/${commandIndex}`,
+      details: { ...(written.blockId !== undefined && { blockId: written.blockId }), reason: 'unsafe-url', field: name, url },
+    }).error));
 };

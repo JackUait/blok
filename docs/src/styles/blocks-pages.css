@@ -415,15 +415,41 @@
 .ar-step-note { margin-top: 2px; font-size: 13.5px; line-height: 1.45; color: var(--ink2); }
 
 /* Measures: one card each, in its chart color, with what earns each point. */
-.ar-measures { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin: 22px 0 26px; }
-.ar-measure { padding: 18px 20px; border-radius: 16px; background: var(--fill); box-shadow: inset 4px 0 0 var(--m); }
-.ar-measure header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.ar-measure h3 { font: 600 17px var(--text); color: var(--ink); }
-.ar-measure-max { font-size: 13px; color: var(--ink2); white-space: nowrap; }
-.ar-measure-max b { font: 500 22px var(--disp); color: var(--ink); }
-.ar-measure-lead { margin-top: 2px; font-size: 13.5px; color: var(--ink2); }
-.ar-measure ul { display: grid; gap: 8px; margin-top: 14px; }
-.ar-measure li { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 10px; font-size: 14px; line-height: 1.4; color: var(--ink); }
+/* How we ranked them: the 20 points as one strip, then the measures in their two groups. */
+.ar-mx { display: grid; gap: 30px; margin: 22px 0 26px; }
+.ar-budget { display: flex; gap: 8px; }
+.ar-budget-seg { display: flex; flex-direction: column; gap: 7px; flex-basis: 0; min-width: 0; }
+.ar-budget-cells { display: flex; gap: 3px; }
+.ar-budget-cells i { flex: 1; height: 34px; border-radius: 6px; background: var(--m); }
+.ar-budget-name { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-mgroup { display: grid; gap: 12px; }
+.ar-mgroup-head { display: flex; align-items: baseline; gap: 12px; }
+.ar-mgroup-head h3 { font: 500 24px var(--disp); color: var(--ink); }
+.ar-mgroup-head span { font-size: 14px; color: var(--ink2); }
+.ar-mgroup-head b { font: 600 14px var(--text); color: var(--m); }
+/* Six tracks: the first two cards of a group take half each, the other three a third each. */
+.ar-measures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.ar-measure { grid-column: span 2; padding: 18px 20px 20px; border-radius: 18px; background: var(--fill); }
+.ar-measure[data-wide] { grid-column: span 3; }
+.ar-measure header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ar-measure h4 { font: 600 17px var(--text); color: var(--ink); }
+.ar-measure-max { display: inline-flex; gap: 3px; }
+.ar-measure-max i { width: 12px; height: 20px; border-radius: 4px; background: var(--m); }
+.ar-prose .ar-measure-lead { margin-top: 4px; font-size: 13.5px; line-height: 1.4; color: var(--ink2); }
+.ar-measure ul { display: grid; gap: 12px; margin-top: 16px; }
+.ar-measure li { display: grid; grid-template-columns: 52px 1fr; align-items: center; column-gap: 10px; row-gap: 6px; font-size: 14px; line-height: 1.4; color: var(--ink); }
+.ar-level-who { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; }
+.bento .ar-level-who a { padding: 2px 9px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; color: var(--ink); text-decoration: none; }
+.bento .ar-level-who a:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+@media (max-width: 900px) {
+  .ar-measures { grid-template-columns: minmax(0, 1fr); }
+  .ar-measure, .ar-measure[data-wide] { grid-column: auto; }
+  /* Too narrow for names under one-point segments: the groups below name every measure. */
+  .ar-budget { gap: 4px; }
+  .ar-budget-cells { gap: 2px; }
+  .ar-budget-cells i { height: 24px; border-radius: 4px; }
+  .ar-budget-name { display: none; }
+}
 .ar-pips { display: inline-flex; gap: 3px; }
 .ar-pips i { width: 9px; height: 16px; border-radius: 3px; background: var(--line); }
 .ar-pips i[data-on="true"] { background: var(--m); }

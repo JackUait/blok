@@ -177,6 +177,22 @@ describe('the published articles', () => {
     expect(cards[2]).toHaveTextContent('GitHub stars');
   });
 
+  it('shows the 20 points as one strip, the two groups with their totals, and who lands on each level', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    if (!article) throw new Error('article missing');
+    wrap(<ArticleView article={article} />);
+
+    const strip = screen.getByTestId('measure-budget');
+    expect(strip.querySelectorAll('[data-blok-testid=budget-point]')).toHaveLength(20);
+    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['13', '7']);
+
+    const [block] = screen.getAllByTestId('measure-card');
+    const top = block.querySelectorAll('[data-blok-testid=measure-level]')[0];
+    const names = within(top as HTMLElement).getAllByRole('link').map((a) => a.textContent);
+    expect(names).toEqual(['Blok', 'Editor.js', 'BlockNote', 'Mina Rich Editor', 'notectl']);
+    expect(within(top as HTMLElement).getByRole('link', { name: 'Blok' })).toHaveAttribute('href', '#blok');
+  });
+
   it('crowns the first entry\'s rank', () => {
     wrap(<ArticleView article={ARTICLE} />);
     const [first, second] = screen.getAllByRole('article');

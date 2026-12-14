@@ -165,7 +165,7 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[]; glance?: Glance }
       return <ul>{block.items.map((item) => <li key={item}><Inline text={item} /></li>)}</ul>;
     }
     case 'table':
-      if (block.head.join('|') === 'Measure|Points|How we scored it') return <MeasureCards rows={block.rows} />;
+      if (block.head.join('|') === 'Measure|Points|How we scored it') return <MeasureCards rows={block.rows} entries={entries} />;
       return (
         <div className="ar-table-scroll">
           <table className="ar-table">

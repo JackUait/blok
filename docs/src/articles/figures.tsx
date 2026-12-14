@@ -270,31 +270,80 @@ const levelsOf = (text: string): { lead: string; levels: { points: number; text:
   return { lead, levels };
 };
 
-/** The scoring table as one card per measure: its color, its top score, and what earns each point. */
-export const MeasureCards: React.FC<{ rows: string[][] }> = ({ rows }) => (
-  <div className="ar-measures">
-    {rows.map(([name, , how], i) => {
-      const { lead, levels } = levelsOf(how ?? '');
-      const max = Math.max(...levels.map((l) => l.points), 0);
-      return (
-        <section key={name} className="ar-measure" data-group={MEASURES[i]?.group ?? 0} data-blok-testid="measure-card" data-max={max}>
-          <header>
-            <h3>{name}</h3>
-            <span className="ar-measure-max">up to <b>{max}</b></span>
-          </header>
-          {lead && <p className="ar-measure-lead">{lead}</p>}
-          <ul>
-            {levels.map((level) => (
-              <li key={level.points} data-blok-testid="measure-level">
-                <span className="ar-pips" aria-label={`${level.points} of ${max}`}>
-                  {Array.from({ length: max }, (_, n) => <i key={n} data-on={n < level.points} />)}
-                </span>
-                <span>{level.text}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      );
-    })}
+/** Each measure's short name, as the score lines in the article spell it. */
+const SHORT = ['Block', 'Maintenance', 'Adoption', 'License', 'Reach', 'Nesting', 'UI', 'Free', 'Blocks', 'Collab'];
+
+/** The 20 points in one strip, cut into the ten measures and tinted by group. */
+const Budget: React.FC = () => (
+  <div className="ar-budget" data-blok-testid="measure-budget" role="img" aria-label="20 points in all, split over ten measures">
+    {MEASURES.map((m, i) => (
+      <span key={m.label} className="ar-budget-seg" data-group={m.group} style={{ flexGrow: m.max }}>
+        <span className="ar-budget-cells">
+          {Array.from({ length: m.max }, (_, n) => <i key={n} data-blok-testid="budget-point" />)}
+        </span>
+        <span className="ar-budget-name">{SHORT[i]}</span>
+      </span>
+    ))}
   </div>
 );
+
+/**
+ * The scoring table as cards in its two groups. Each level of a measure lists the ranked
+ * editors that scored it, so every rule shows on real editors.
+ */
+export const MeasureCards: React.FC<{ rows: string[][]; entries?: Entry[] }> = ({ rows, entries = [] }) => {
+  const scores = entries.map((entry) => ({ entry, parts: scoreOf(entry)?.parts }));
+  const cards = rows.map(([name, , how], i) => {
+    const { lead, levels } = levelsOf(how ?? '');
+    const max = Math.max(...levels.map((l) => l.points), 0);
+    return { name, lead, levels, max, index: i, group: MEASURES[i]?.group ?? 0 };
+  });
+  return (
+    <div className="ar-mx">
+      <Budget />
+      {MEASURE_GROUPS.map((group, g) => {
+        const inGroup = cards.filter((c) => c.group === g);
+        const points = inGroup.reduce((sum, c) => sum + c.max, 0);
+        return (
+          <section key={group} className="ar-mgroup" data-group={g} data-blok-testid="measure-group" data-points={points}>
+            <header className="ar-mgroup-head">
+              <h3>{group}</h3>
+              <span><b>{points}</b> points</span>
+            </header>
+            <div className="ar-measures">
+              {inGroup.map((card, n) => (
+                <section key={card.name} className="ar-measure" data-group={g} data-wide={n < 2 || undefined} data-blok-testid="measure-card" data-max={card.max}>
+                  <header>
+                    <h4>{card.name}</h4>
+                    <span className="ar-measure-max" aria-label={`up to ${card.max} points`}>
+                      {Array.from({ length: card.max }, (_, k) => <i key={k} />)}
+                    </span>
+                  </header>
+                  {card.lead && <p className="ar-measure-lead">{card.lead}</p>}
+                  <ul>
+                    {card.levels.map((level) => {
+                      const who = scores.filter((s) => s.parts?.[card.index] === level.points).map((s) => s.entry);
+                      return (
+                        <li key={level.points} data-blok-testid="measure-level" data-empty={who.length === 0 || undefined}>
+                          <span className="ar-pips" aria-label={`${level.points} of ${card.max}`}>
+                            {Array.from({ length: card.max }, (_, k) => <i key={k} data-on={k < level.points} />)}
+                          </span>
+                          <span className="ar-level-text">{level.text}</span>
+                          {who.length > 0 && (
+                            <span className="ar-level-who">
+                              {who.map((entry) => <a key={entry.name} href={`#${entryId(entry)}`}>{entry.name}</a>)}
+                            </span>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+};

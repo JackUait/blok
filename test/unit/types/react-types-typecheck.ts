@@ -9,6 +9,7 @@ import type {
   UseBlokConfig as PublishedUseBlokConfig,
   BlokContentProps as PublishedBlokContentProps,
   BlokTitleProps as PublishedBlokTitleProps,
+  BreadcrumbsProps as PublishedBreadcrumbsProps,
   BlokEditorProps as PublishedBlokEditorProps,
   BlockNode as PublishedBlockNode,
   CaretTarget as PublishedCaretTarget,
@@ -50,6 +51,7 @@ import type { UseBlokConfig as SourceUseBlokConfig } from '../../../packages/rea
 import type { BlokEditorProps as SourceBlokEditorProps } from '../../../packages/react/src/BlokEditor';
 import type { BlokContentProps as SourceBlokContentProps } from '../../../packages/react/src/types';
 import type { BlokTitleProps as SourceBlokTitleProps } from '../../../packages/react/src/types';
+import type { BreadcrumbsProps as SourceBreadcrumbsProps } from '../../../packages/react/src/types';
 import type {
   BlockNode as SourceBlockNode,
   CaretTarget as SourceCaretTarget,
@@ -84,6 +86,7 @@ const _useBlokConfig: AssertEqual<PublishedUseBlokConfig, SourceUseBlokConfig> =
 const _editorHandle: AssertEqual<keyof PublishedBlokEditorHandle, keyof SourceBlokEditorHandle> = true;
 const _contentProps: AssertEqual<PublishedBlokContentProps, SourceBlokContentProps> = true;
 const _titleProps: AssertExact<PublishedBlokTitleProps, SourceBlokTitleProps> = true;
+const _breadcrumbsProps: AssertExact<PublishedBreadcrumbsProps, SourceBreadcrumbsProps> = true;
 const _editorProps: AssertEqual<PublishedBlokEditorProps, SourceBlokEditorProps> = true;
 const _viewProps: AssertEqual<keyof PublishedBlokViewProps, keyof SourceBlokViewProps> = true;
 

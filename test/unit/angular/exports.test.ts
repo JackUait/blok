@@ -24,4 +24,8 @@ describe('@bloklabs/angular exports', () => {
   it('exports BlokTitleComponent (places the page title)', () => {
     expect(AngularApi.BlokTitleComponent).toBeDefined();
   });
+
+  it('exports BreadcrumbsComponent (the breadcrumb bar)', () => {
+    expect(AngularApi.BreadcrumbsComponent).toBeDefined();
+  });
 });

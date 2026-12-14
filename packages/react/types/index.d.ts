@@ -4,6 +4,7 @@ import type { BlockAPI, BlockOrigin, BlockToolConstructable, ToolboxConfigEntry 
 import type { InlineToolConstructable, SanitizerConfig } from '@bloklabs/core';
 import type { API, MarkSnapshot, MarkSpec } from '@bloklabs/core';
 import type { Blok, EditorWidth, BlockRenderedPayload, BlocksRenderedPayload } from '@bloklabs/core';
+import type { BreadcrumbsOptions } from '@bloklabs/core';
 import type { BlockTuneData } from '@bloklabs/core';
 import type { MarkdownImportConfig } from '@bloklabs/core/markdown';
 import type React from 'react';
@@ -129,6 +130,31 @@ export type BlokTitleProps = {
  * ```
  */
 export declare const BlokTitle: React.ForwardRefExoticComponent<BlokTitleProps & React.RefAttributes<HTMLDivElement>>;
+
+/**
+ * Props for the Breadcrumbs component: the core `Breadcrumbs` options
+ * without `holder` (the component's div), plus div attributes.
+ * Children are not rendered: the div belongs to Blok.
+ */
+export type BreadcrumbsProps = Omit<BreadcrumbsOptions, 'holder'> & Omit<React.HTMLAttributes<HTMLDivElement>, 'children'>;
+
+/**
+ * Notion's breadcrumb bar in a div of your own: the core `Breadcrumbs`, kept
+ * in step with the props. A new `trail` array is drawn in place. A new `trail`
+ * function is read again, so keep its identity stable (`useCallback`). `pages`
+ * hooks are read live. A change to `look`, `navigator`, `label`, `messages` or
+ * `nonce` rebuilds the bar.
+ *
+ * @example
+ * ```tsx
+ * <Breadcrumbs
+ *   trail={trail}
+ *   pages={{ children: (id) => api.children(id), href: (id) => `/p/${id}` }}
+ *   label="Workspace"
+ * />
+ * ```
+ */
+export declare const Breadcrumbs: React.ForwardRefExoticComponent<BreadcrumbsProps & React.RefAttributes<HTMLDivElement>>;
 
 /**
  * Props for the BlokEditor component — all useBlok config (except `onReady`,

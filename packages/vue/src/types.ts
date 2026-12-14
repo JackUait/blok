@@ -1,4 +1,4 @@
-import type { BlokConfig, Blok, EditorWidth } from '@/types';
+import type { BlokConfig, Blok, BreadcrumbsOptions, EditorWidth } from '@/types';
 
 /**
  * Configuration for the `useBlok` composable and the `<BlokEditor>` component.
@@ -40,3 +40,6 @@ export interface BlokTitleProps {
   /** The Blok editor instance, or null while it is not ready. */
   editor: Blok | null;
 }
+
+/** Props for the `Breadcrumbs` component: the core `Breadcrumbs` options without `holder`. Other attributes fall through to its `<div>`. */
+export type BreadcrumbsProps = Omit<BreadcrumbsOptions, 'holder'>;

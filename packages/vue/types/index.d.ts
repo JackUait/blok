@@ -8,6 +8,7 @@ import type {
   BlockToolConstructable,
   BlockToolData,
   BlokConfig,
+  BreadcrumbsOptions,
   EditorWidth,
   OutputBlockData,
   OutputData,
@@ -103,6 +104,23 @@ export interface BlokTitleProps {
  * ```
  */
 export declare const BlokTitle: DefineComponent<BlokTitleProps>;
+
+/** Props for the `Breadcrumbs` component: the core `Breadcrumbs` options without `holder`. Other attributes fall through to its `<div>`. */
+export type BreadcrumbsProps = Omit<BreadcrumbsOptions, 'holder'>;
+
+/**
+ * Notion's breadcrumb bar in a `<div>` of your own: the core `Breadcrumbs`,
+ * kept in step with the props. A new `trail` array is drawn in place; a new
+ * `trail` function is read again. `pages` hooks are read live. A change to
+ * `look`, `navigator`, `label`, `messages` or `nonce` rebuilds the bar.
+ * Slot content is not rendered.
+ *
+ * @example
+ * ```ts
+ * h(Breadcrumbs, { trail, pages: { href: (id) => `/p/${id}` }, label: 'Workspace' })
+ * ```
+ */
+export declare const Breadcrumbs: DefineComponent<BreadcrumbsProps>;
 
 /**
  * Props for `<BlokEditor>` — every `UseBlokConfig` option except the callbacks

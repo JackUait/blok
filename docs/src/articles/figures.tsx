@@ -28,6 +28,36 @@ export const logoOf = (entry: Entry, slug: string): string | undefined => {
   return file ? `/articles/${slug}/logos/${file}` : undefined;
 };
 
+/** One editor's points as bricks, bottom up: the project's measures first, then what you get. */
+const bricksOf = (parts: number[]): number[] =>
+  MEASURE_GROUPS.flatMap((_, g) => MEASURES.flatMap((m, i) => (m.group === g ? Array.from({ length: parts[i] }, () => g) : [])));
+
+/** The card a hovered block shows: what you get on top, then the project, each measure with its pips. */
+const ScoreCard: React.FC<{ entry: Entry; parts: number[]; total: number; side: 'left' | 'right' }> = ({ entry, parts, total, side }) => (
+  <span className="ar-shelf-card" data-blok-testid="cover-card" data-side={side} aria-hidden="true">
+    <span className="ar-shelf-card-head"><b>{entry.name}</b><span>{total} <small>of {MAX_SCORE}</small></span></span>
+    {[1, 0].map((g) => {
+      const measures = MEASURES.map((m, i) => ({ ...m, points: parts[i] })).filter((m) => m.group === g).reverse();
+      const got = measures.reduce((sum, m) => sum + m.points, 0);
+      const max = measures.reduce((sum, m) => sum + m.max, 0);
+      return (
+        <span key={g} className="ar-shelf-card-group" data-group={g}>
+          <span className="ar-shelf-card-title"><i />{MEASURE_GROUPS[g]}<span>{got} of {max}</span></span>
+          {measures.map((m) => (
+            <span key={m.label} className="ar-shelf-card-row" data-blok-testid="cover-card-row" data-zero={m.points === 0 || undefined}>
+              <span className="ar-shelf-card-pips">
+                {Array.from({ length: m.max }, (_, k) => <i key={k} data-on={k < m.points} />)}
+              </span>
+              <span className="ar-shelf-card-name">{m.label}</span>
+              <span>{m.points}</span>
+            </span>
+          ))}
+        </span>
+      );
+    })}
+  </span>
+);
+
 /**
  * The ranking as toy blocks standing on a shelf, each as tall as its score, with guides at 10 and 20.
  * Each block wears its editor's logo; Blok wears his own face and the crown.
@@ -43,7 +73,8 @@ export const ArticleCover: React.FC<{ entries: Entry[]; slug?: string }> = ({ en
         ))}
       </div>
       {entries.map((entry, i) => {
-        const total = scoreOf(entry)?.total ?? 0;
+        const score = scoreOf(entry);
+        const total = score?.total ?? 0;
         const face = entry.name === 'Blok';
         const logo = logoOf(entry, slug);
         return (
@@ -68,6 +99,18 @@ export const ArticleCover: React.FC<{ entries: Entry[]; slug?: string }> = ({ en
                   </span>
                 )}
               <span className="ar-shelf-score">{total}</span>
+              {score && bricksOf(score.parts).map((group, n) => (
+                <span
+                  key={n}
+                  className="ar-shelf-brick"
+                  data-blok-testid="cover-brick"
+                  data-group={group}
+                  data-top={n === total - 1 || undefined}
+                  style={{ '--n': n } as React.CSSProperties}
+                />
+              ))}
+              {/* The first seven open to the right, the last three to the left, so the card stays on the shelf. */}
+              {score && <ScoreCard entry={entry} parts={score.parts} total={total} side={i < 7 ? 'right' : 'left'} />}
             </span>
             <span className="ar-shelf-rank">{entry.rank}</span>
             <span className="ar-shelf-name">{entry.name}</span>

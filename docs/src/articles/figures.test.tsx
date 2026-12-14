@@ -49,6 +49,28 @@ describe('the cover', () => {
     expect(screen.getByTestId('cover-shelf')).toBeInTheDocument();
   });
 
+  // Hover: the block splits into one brick per point, the project's first, and a card lists every measure.
+  it('builds each block from its points, project first, with a card of every measure', () => {
+    render(<ArticleCover entries={entries} slug="open-source-block-editors-compared" />);
+    const blocks = screen.getAllByTestId('cover-block');
+    const tiptap = blocks[2];
+    const score = scoreOf(entries[2]);
+    if (!score) throw new Error('score missing');
+
+    const bricks = [...tiptap.querySelectorAll<HTMLElement>('[data-blok-testid=cover-brick]')];
+    expect(bricks).toHaveLength(score.total);
+    const project = score.parts.slice(0, 5).reduce((a, b) => a + b, 0);
+    expect(bricks.map((b) => b.dataset.group)).toEqual([...Array(project).fill('0'), ...Array(score.total - project).fill('1')]);
+
+    const card = within(tiptap).getByTestId('cover-card');
+    expect(card).toHaveTextContent('What you get');
+    expect(card).toHaveTextContent('The project');
+    expect(card.querySelectorAll('[data-blok-testid=cover-card-row]')).toHaveLength(10);
+    // Cards open toward the middle: right of the first seven blocks, left of the last three.
+    expect(card.dataset.side).toBe('right');
+    expect(within(blocks[8]).getByTestId('cover-card').dataset.side).toBe('left');
+  });
+
   it('shows an editor with no logo of its own by its initial', () => {
     const nameless = { ...entries[1], name: 'Quiet Editor' };
     render(<ArticleCover entries={[entries[0], nameless]} slug="open-source-block-editors-compared" />);

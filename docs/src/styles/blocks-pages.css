@@ -470,7 +470,6 @@
 .ar-shelf-block[data-toy="green"] { --side: #4db47f; }
 .ar-shelf-block[data-toy="orange"] { --side: #d67e3f; }
 /* Each block jumps to its entry. Under the pointer its ink line thickens; it never lifts. */
-.bento a.ar-cover-block:hover .ar-shelf-block { box-shadow: inset -9px 0 0 var(--side), inset 0 0 0 1.5px var(--toy-ink); }
 .bento a.ar-cover-block:hover .ar-shelf-name { text-decoration: underline; }
 /* Faces sit in the lit part of the block, left of its 9px shaded side. */
 .ar-shelf-logo { position: absolute; top: 12px; left: calc((100% - 9px - 46px) / 2); width: 46px; height: 46px; box-sizing: border-box; display: grid; place-items: center;
@@ -479,6 +478,49 @@
 .ar-shelf-score { position: absolute; left: 0; right: 9px; bottom: 14px; text-align: center; font: 700 30px/40px var(--disp); }
 .ar-shelf-board { grid-row: 2; grid-column: 1 / -1; z-index: 1; height: 24px; margin: -2px -8px 0; box-sizing: border-box;
   background: #fff; border: 2.5px solid var(--toy-ink); border-radius: 4px 4px 6px 6px; box-shadow: inset 0 -8px 0 #e6e2d6; }
+/* Hover: the block splits into its points. One 16px brick per 14px point, overlapping 2px, bottom up;
+   the project's points in the block's color, what you get in a 38% tint. A card lists every measure. */
+.ar-shelf-block[data-toy] { --tint: color-mix(in srgb, var(--toy) 38%, #fff); --tint-side: color-mix(in srgb, var(--side) 45%, #fff); }
+.ar-shelf-block[data-toy="yellow"] { --toy: var(--toy-yellow); }
+.ar-shelf-block[data-toy="pink"] { --toy: var(--toy-pink); }
+.ar-shelf-block[data-toy="blue"] { --toy: var(--toy-blue); }
+.ar-shelf-block[data-toy="green"] { --toy: var(--toy-green); }
+.ar-shelf-block[data-toy="orange"] { --toy: var(--toy-orange); }
+.ar-shelf-brick { position: absolute; z-index: 4; left: -2.5px; right: -2.5px; bottom: calc(var(--n) * var(--pt) + 2.5px); height: calc(var(--pt) + 2px); box-sizing: border-box;
+  background: var(--toy); border: 2px solid var(--toy-ink); border-radius: 3px; box-shadow: inset -7px 0 0 var(--side); opacity: 0; transition: opacity .14s ease-out; }
+.ar-shelf-brick[data-group="1"] { background: var(--tint); box-shadow: inset -7px 0 0 var(--tint-side); }
+.ar-shelf-brick[data-top] { border-radius: 10px 10px 3px 3px; }
+.ar-shelf-logo, .ar-cover-face, .ar-shelf-score, .ar-cover-crown { transition: opacity .14s ease-out; }
+.ar-shelf-card { position: absolute; z-index: 6; bottom: 4px; width: 214px; box-sizing: border-box; padding: 10px 12px; display: flex; flex-direction: column;
+  background: #fff; border: 2.5px solid var(--toy-ink); border-radius: 10px; box-shadow: 0 3px 0 var(--toy-ink); color: var(--toy-ink);
+  font: 600 12px/16px var(--text); text-align: left; opacity: 0; pointer-events: none; transition: opacity .2s ease-out; }
+.ar-shelf-card[data-side="right"] { left: calc(100% + 14px); }
+.ar-shelf-card[data-side="left"] { right: calc(100% + 14px); }
+.ar-shelf-card-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.ar-shelf-card-head b { font: 800 14px var(--text); }
+.ar-shelf-card-head > span { font: 700 15px var(--disp); }
+.ar-shelf-card-head small { font: 600 11.5px var(--text); color: #57564f; }
+.ar-shelf-card-group + .ar-shelf-card-group { margin-top: 10px; }
+.ar-shelf-card-group { display: flex; flex-direction: column; }
+.ar-shelf-card-title { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font: 800 12.5px/16px var(--text); }
+.ar-shelf-card-title i { width: 16px; height: 12px; box-sizing: border-box; border-radius: 3px; border: 2px solid var(--toy-ink); background: var(--toy); }
+.ar-shelf-card-group[data-group="1"] .ar-shelf-card-title i, .ar-shelf-card-group[data-group="1"] .ar-shelf-card-pips i[data-on="true"] { background: var(--tint); }
+.ar-shelf-card-title > span { margin-left: auto; }
+.ar-shelf-card-row { display: flex; align-items: center; gap: 8px; height: 17px; }
+.ar-shelf-card-row > span:last-child { font-weight: 700; }
+.ar-shelf-card-row[data-zero] { color: #8a877d; }
+.ar-shelf-card-pips { flex: none; width: 34px; display: flex; gap: 2px; }
+.ar-shelf-card-pips i { width: 7px; height: 7px; box-sizing: border-box; border-radius: 2px; border: 1.5px solid #b9b6ac; }
+.ar-shelf-card-pips i[data-on="true"] { border-color: var(--toy-ink); background: var(--toy); }
+.ar-shelf-card-name { flex: 1; white-space: nowrap; }
+/* Only where a pointer can hover: on touch, a tap goes straight to the entry. */
+@media (hover: hover) {
+  .ar-cover-block:hover, .ar-cover-block:focus-visible { position: relative; z-index: 3; }
+  :is(.ar-cover-block:hover, .ar-cover-block:focus-visible) .ar-shelf-brick { opacity: 1; transition-delay: calc(var(--n) * 11ms); }
+  :is(.ar-cover-block:hover, .ar-cover-block:focus-visible) :is(.ar-shelf-logo, .ar-cover-face, .ar-shelf-score, .ar-cover-crown) { opacity: 0; }
+  :is(.ar-cover-block:hover, .ar-cover-block:focus-visible) .ar-shelf-card { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .ar-shelf-brick, .ar-shelf-card, .ar-shelf-logo, .ar-cover-face, .ar-shelf-score, .ar-cover-crown { transition: none; } }
 .ar-shelf-rank { grid-row: 3; margin-top: 10px; font: 700 22px/26px var(--disp); }
 .ar-shelf-name { grid-row: 4; margin-top: 2px; font: 700 13px/16px var(--text); text-align: center; }
 /* Blok wears his own face, body only: the crown sits where his tuft would be. */

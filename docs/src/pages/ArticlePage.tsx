@@ -193,16 +193,12 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[]; glance?: Glance }
 const keepHyphenated = (text: string): React.ReactNode =>
   text.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? <span key={i} className="ar-nowrap">{part}</span> : part));
 
-/** A title that opens with a number gets that number on a toy block. A second sentence starts its own line. */
+/** A second sentence of a title starts its own line. */
 const titleParts = (title: string): React.ReactNode => {
   const [head, ...rest] = title.split(/(?<=\.)\s+/);
-  const match = /^(\d+)\s+(.*)$/.exec(head);
-  const lead = match
-    ? <><span className="ar-title-num" data-toy="yellow" data-blok-testid="title-number">{match[1]}</span> {keepHyphenated(match[2])}</>
-    : keepHyphenated(head);
   return (
     <>
-      {lead}
+      {keepHyphenated(head)}
       {rest.length > 0 && <> <span className="ar-title-tail">{rest.join(' ')}</span></>}
     </>
   );

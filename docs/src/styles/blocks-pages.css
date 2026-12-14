@@ -355,8 +355,6 @@
 .ar-meta { font-size: 13.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
 .ar-head h1.ar-title { max-width: none; font-size: clamp(34px, 6vw, 70px); line-height: 1.04; letter-spacing: -0.02em; text-wrap: balance; }
 /* The number sits on a toy block, like the cover's: ink edge, flat color. */
-/* text-box trims the line box to the digits' height, so even padding centers them. */
-.ar-title-num { display: inline-block; padding: .17em .2em; margin-right: .04em; border: 3px solid var(--ink); border-radius: .2em; color: #1c1c1b; line-height: 1; text-box: trim-both cap alphabetic; vertical-align: .04em; }
 .ar-nowrap { white-space: nowrap; }
 .ar-title-tail { display: block; margin-top: .3em; font-size: .56em; line-height: 1.15; color: var(--ink2); }
 .ar-head .ar-lead { margin-top: 22px; max-width: 700px; font-size: 19px; line-height: 1.5; color: var(--ink2); text-wrap: pretty; }

@@ -8,11 +8,11 @@
     "date": "2026-12-13"
   },
   "/articles": {
-    "hash": "4b8ce32ae6dbea7f",
+    "hash": "45cfd829fad253d8",
     "date": "2026-12-14"
   },
   "/articles/open-source-block-editors-compared": {
-    "hash": "1cb6c7b6d09f4ca8",
+    "hash": "adab0e573804c51f",
     "date": "2026-12-14"
   },
   "/changelog": {
@@ -24,8 +24,8 @@
     "date": "2026-12-13"
   },
   "/docs": {
-    "hash": "f45f9a285b18d85d",
-    "date": "2026-12-13"
+    "hash": "ac6af95a4f3ca099",
+    "date": "2026-12-14"
   },
   "/docs/agent-api": {
     "hash": "e0c74d5aa95ad766",
@@ -62,6 +62,10 @@
   "/docs/bookmark": {
     "hash": "118db6ad390f9227",
     "date": "2026-09-08"
+  },
+  "/docs/breadcrumb": {
+    "hash": "4b147c219cbf1dba",
+    "date": "2026-12-14"
   },
   "/docs/callout": {
     "hash": "1af22bd9e34104f5",

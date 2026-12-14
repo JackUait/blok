@@ -18,8 +18,8 @@ const MAX_SCORE = MEASURES.reduce((sum, m) => sum + m.max, 0);
 
 /** Official logo files, by entry id, each from the project's own repo or site. An editor without one shows its initial. */
 const LOGOS: Record<string, string> = {
-  blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', yiitap: 'yiitap.svg', gutenberg: 'gutenberg.svg', univer: 'univer.svg',
-  'yoopta-editor': 'yoopta-editor.png', plate: 'plate.svg', 'umo-editor': 'umo-editor.svg', 'wangeditor-next': 'wangeditor-next.png',
+  blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', yiitap: 'yiitap.svg', univer: 'univer.svg',
+  'yoopta-editor': 'yoopta-editor.png', plate: 'plate.svg', 'umo-editor': 'umo-editor.svg', 'wangeditor-next': 'wangeditor-next.png', prosekit: 'prosekit.svg',
 };
 
 /** An editor's logo file under its article, or undefined when it has none. */
@@ -334,22 +334,8 @@ const levelsOf = (text: string): { lead: string; levels: { points: number; text:
 };
 
 /** Each measure's short name, as the score lines in the article spell it. */
-const SHORT = ['Block', 'Maintenance', 'Adoption', 'License', 'Reach', 'Activity', 'Nesting', 'UI', 'Free', 'Blocks', 'Inline', 'Collab'];
 
 /** The 20 points in one strip, cut into the ten measures and tinted by group. */
-const Budget: React.FC = () => (
-  <div className="ar-budget" data-blok-testid="measure-budget" role="img" aria-label="20 points in all, split over ten measures">
-    {MEASURES.map((m, i) => (
-      <span key={m.label} className="ar-budget-seg" data-group={m.group} style={{ flexGrow: m.max }}>
-        <span className="ar-budget-cells">
-          {Array.from({ length: m.max }, (_, n) => <i key={n} data-blok-testid="budget-point" />)}
-        </span>
-        <span className="ar-budget-name">{SHORT[i]}</span>
-      </span>
-    ))}
-  </div>
-);
-
 /**
  * The scoring table as cards in its two groups. Each level of a measure lists the ranked
  * editors that scored it, so every rule shows on real editors.
@@ -364,7 +350,6 @@ export const MeasureCards: React.FC<{ rows: string[][]; entries?: Entry[] }> = (
   });
   return (
     <div className="ar-mx">
-      <Budget />
       {MEASURE_GROUPS.map((group, g) => {
         const inGroup = cards.filter((c) => c.group === g);
         const points = inGroup.reduce((sum, c) => sum + c.max, 0);

@@ -414,11 +414,6 @@
 /* Measures: one card each, in its chart color, with what earns each point. */
 /* How we ranked them: the 20 points as one strip, then the measures in their two groups. */
 .ar-mx { display: grid; gap: 30px; margin: 22px 0 26px; }
-.ar-budget { display: flex; gap: 8px; }
-.ar-budget-seg { display: flex; flex-direction: column; gap: 7px; flex-basis: 0; min-width: 0; }
-.ar-budget-cells { display: flex; gap: 3px; }
-.ar-budget-cells i { flex: 1; height: 34px; border-radius: 6px; background: var(--m); }
-.ar-budget-name { font-size: 12px; color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-mgroup { display: grid; gap: 12px; }
 .ar-mgroup-head { display: flex; align-items: baseline; gap: 12px; }
 .ar-mgroup-head h3 { font: 500 24px var(--disp); color: var(--ink); }
@@ -451,10 +446,6 @@
   .ar-measures { grid-template-columns: minmax(0, 1fr); }
   .ar-measure, .ar-measure[data-wide] { grid-column: auto; }
   /* Too narrow for names under one-point segments: the groups below name every measure. */
-  .ar-budget { gap: 4px; }
-  .ar-budget-cells { gap: 2px; }
-  .ar-budget-cells i { height: 24px; border-radius: 4px; }
-  .ar-budget-name { display: none; }
 }
 .ar-pips { display: inline-flex; gap: 3px; }
 .ar-pips i { width: 9px; height: 16px; border-radius: 3px; background: var(--line); }
@@ -573,7 +564,20 @@
 .ar-stat-text { font: 600 17px/1.35 var(--text); white-space: normal; padding-top: 6px; }
 .ar-stat-note { font-size: 12.5px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ar-stat-code { font: 12px var(--mono); }
-.ar-stat-score .ar-cells { margin-top: 4px; }
+/* Score: a row per group. The earned points are one solid toy block with a seam per point; the points missed are an
+   empty dashed slot after it. */
+.ar-score-bar { display: grid; gap: 9px; margin-top: 8px; }
+.ar-score-run { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 8px; }
+.ar-score-slot { grid-column: 1 / -1; grid-row: 2; display: block; height: 16px; box-sizing: border-box; border: 1.5px dashed var(--line); border-radius: 6px; }
+.ar-score-fill { display: block; box-sizing: border-box; height: calc(100% + 3px); margin: -1.5px; width: calc(var(--pts) / var(--max) * (100% + 3px));
+  border: 2px solid var(--toy-ink); border-radius: 6px; background-color: var(--m);
+  background-image: linear-gradient(to right, transparent calc(100% - 1.5px), rgba(0, 0, 0, .24) 0); background-size: calc(100% / var(--pts)) 100%;
+  background-position: -1px 0; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .14); }
+.ar-score-run[data-points="0"] .ar-score-fill { display: none; }
+.ar-score-name { font-size: 12.5px; line-height: 1.25; color: var(--ink2); }
+.ar-score-num { font: 600 13.5px/1 var(--text); color: var(--ink); }
+.ar-score-num small { font-size: 12px; font-weight: 400; color: var(--ink2); }
+
 .ar-stats { grid-template-columns: 1.1fr 1fr 1.2fr 1.1fr; }
 /* What you get: the five measures as plain marks. Missed ones stay readable, only quieter. */
 .ar-stats .ar-stat-note { white-space: normal; }
@@ -583,6 +587,7 @@
 .ar-get-mark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; font: 600 11px/1 var(--text); background: var(--ink); color: var(--paper); }
 .ar-gets li[data-level="part"] .ar-get-mark { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .ar-gets li[data-level="none"] .ar-get-mark { background: transparent; color: var(--ink2); }
+.ar-get-mark svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 .ar-rows { margin: 14px 0 0; }
 .ar-rows div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
 .ar-rows div:last-child { border-bottom: 1px solid var(--line); }
@@ -592,11 +597,6 @@
 @media (max-width: 720px) { .ar-rows div { grid-template-columns: 1fr; gap: 2px; } }
 
 /* An entry's score: its total, then 13 cells colored by the measure each point came from. */
-.ar-cells { display: inline-flex; align-items: center; gap: 10px; }
-.ar-cells b { font-size: 15px; }
-.ar-cells > span { display: inline-flex; gap: 2px; }
-.ar-cells i { width: 6px; height: 14px; border-radius: 2px; background: var(--line); }
-.ar-cells i[data-on="true"] { background: var(--m); }
 
 /* Screenshots: the real demo, framed like a block. */
 .ar-shot { margin: 20px 0 4px; }

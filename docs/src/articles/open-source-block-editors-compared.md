@@ -1,7 +1,7 @@
 ---
 title: "10 best open-source rich text editors for JavaScript"
 slug: open-source-block-editors-compared
-description: "The ten best of 63 maintained open-source rich text and block editors, ranked on twelve measures: how the project is run and what you get, every fact sourced."
+description: "The ten best of 62 maintained open-source rich text and block editors, ranked on twelve measures: how the project is run and what you get, every fact sourced."
 date: 2026-12-14
 readingTime: "10 min"
 ---
@@ -12,14 +12,14 @@ readingTime: "10 min"
 
 Your editor decides the format every document is saved in. Switch later, and all of that content has to be migrated. So it pays to pick well the first time.
 
-We checked 80 open-source editors and ranked the 10 that score highest, from Editor.js and Tiptap to Gutenberg and Plate.
+We checked 80 open-source editors and ranked the 10 that score highest, from Blok and Tiptap to BlockNote and Plate.
 
 Every fact comes from the project's own GitHub repo, npm package or docs, read on Dec 14, 2026. Star counts move daily, so take them as a snapshot.
 
 ## How we ranked them
 
 - **80** editors checked
-- **63** still maintained
+- **62** still maintained
 - **10** ranked
 
 Twelve measures give points, 48 in all. Six are about the project, and six are about what you get when you install it.
@@ -100,36 +100,14 @@ A plugin system and component kit for building editors on Slate.
 - **Collaboration:** Yes, through the `@platejs/yjs` plugin.
 - **Maintained:** yes. Last npm release `platejs` 53.5.8 on 2026-12-04.
 - **Activity:** In the last 12 months, 5,881 commits, 100 npm releases and 346 merged pull requests. 17 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: some, such as a toolbar. Paid parts: yes. Block types: 17 of Notion's 23, 7 of 10 points. Inline tools: 14 of Notion's 14. Free live collaboration: yes.
-- **Score:** 38 of 48 (block 2, maintenance 2, adoption 2, license 2, reach 0, activity 6, nesting 1, ui 1, free 0, blocks 7, inline 14, collab 1)
+- **What you get:** Nested blocks: yes. Ready-made UI: some, such as a toolbar. Paid parts: yes. Block types: 17 of Notion's 23, 7 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: yes.
+- **Score:** 36 of 48 (block 2, maintenance 2, adoption 2, license 2, reach 0, activity 6, nesting 1, ui 1, free 0, blocks 7, inline 12, collab 1)
 
 Plate adds plugins and copy-in UI kits on top of Slate. Its README shows starters you create with the shadcn CLI, including an AI editor starter. It inherits Slate's React tie and node-tree model. Some starters and modules are paid, per the README's license section.
 
 **Pick it if** you like Slate's model but want ready plugins and shadcn-style components.
 
-### 3. [Gutenberg](https://github.com/WordPress/gutenberg)
-
-The WordPress block editor, also published as standalone npm packages.
-
-![Gutenberg demo](/articles/open-source-block-editors-compared/gutenberg.webp)
-
-- **License:** GPL-2.0-or-later (contributions since 2021 also MPL-2.0)
-- **GitHub stars:** ≈11.8k as of 2026-12-14
-- **Data format:** Block tree, saved as HTML with block comment delimiters
-- **Saves as:** Block tree, saved as HTML with block comment delimiters
-- **Works with:** React
-- **Frameworks:** React (peer dependency of `@wordpress/block-editor`).
-- **Collaboration:** Not verified.
-- **Maintained:** yes. Last npm release `@wordpress/block-editor` 20.2.0 on 2026-12-02.
-- **Activity:** In the last 12 months, 22,641 commits, 60 npm releases and 8,195 merged pull requests. 3,262 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 17 of Notion's 23, 7 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: yes.
-- **Score:** 34 of 48 (block 3, maintenance 2, adoption 1, license 0, reach 0, activity 4, nesting 1, ui 2, free 1, blocks 7, inline 12, collab 1)
-
-Every piece of content is a block, and the in-memory form is a tree of block objects. Saved posts keep block names and attributes in HTML comments, so the HTML stays readable by other tools. The packages come from WordPress, need React and are GPL-licensed. That makes it a harder fit for a closed-source app outside WordPress.
-
-**Pick it if** you build for WordPress, or GPL suits your project.
-
-### 4. [BlockNote](https://www.blocknotejs.org)
+### 3. [BlockNote](https://www.blocknotejs.org)
 
 A block-based React editor in the style of Notion, built on ProseMirror and Tiptap.
 
@@ -151,7 +129,7 @@ A BlockNote document is a JSON array of blocks, each with an id, type, props, co
 
 **Pick it if** you want a Notion-like block editor in React with little setup.
 
-### 5. [Yoopta-Editor](https://yoopta.dev)
+### 4. [Yoopta-Editor](https://yoopta.dev)
 
 A block-based React editor built on Slate, aimed at Notion-like apps.
 
@@ -171,7 +149,7 @@ The README lists a headless core, 20+ ready plugins and pre-built UI parts such 
 
 **Pick it if** you want a Notion-like block editor in React under a permissive license.
 
-### 6. [Tiptap](https://tiptap.dev)
+### 5. [Tiptap](https://tiptap.dev)
 
 A headless, framework-agnostic editor built on ProseMirror and extended through extensions.
 
@@ -193,7 +171,7 @@ Tiptap ships no UI, so you design every control yourself. The README counts over
 
 **Pick it if** you want a widely used headless core with first-party React and Vue packages.
 
-### 7. [Univer](https://univer.ai)
+### 6. [Univer](https://univer.ai)
 
 An Office SDK from DreamNum. Next to its better-known spreadsheet, it has an open-source Docs editor that draws pages on a canvas.
 
@@ -215,7 +193,7 @@ Univer is best known as a spreadsheet, and its star count covers the whole repo,
 
 **Pick it if** you want a page-based document editor next to an open-source spreadsheet, and can pay for collaboration.
 
-### 8. [Umo Editor](https://www.umodoc.com/en)
+### 7. [Umo Editor](https://www.umodoc.com/en)
 
 A document editor for Vue 3, built on Tiptap, with pages and a ribbon toolbar in the style of Microsoft Word.
 
@@ -236,6 +214,28 @@ A document editor for Vue 3, built on Tiptap, with pages and a ribbon toolbar in
 Umo Editor lays a document out in pages, like Word, or in a plain web layout. A ribbon with Home, Insert, Table, Page and Export tabs sits on top, and selected text gets a bubble toolbar. Each block has a "+" and a drag handle. The document is a Tiptap node tree, and on save you get it as HTML, JSON and text together. It needs Vue 3. Collaboration, comments and track changes are in the paid Umo Editor Next.
 
 **Pick it if** you build in Vue 3 and want a Word-style page editor with print and export.
+
+### 8. [ProseKit](https://prosekit.dev)
+
+A headless editor toolkit on ProseMirror, with bindings for many frameworks and copy-in Tailwind components.
+
+![ProseKit demo](/articles/open-source-block-editors-compared/prosekit.webp)
+
+- **License:** MIT
+- **GitHub stars:** ≈1.2k as of 2026-12-14
+- **Data format:** JSON (ProseMirror node tree) or HTML
+- **Saves as:** JSON or HTML
+- **Works with:** Plain JS, React, Vue, Preact, Svelte, Solid
+- **Frameworks:** Plain JavaScript, plus official `prosekit/react`, `prosekit/vue`, `prosekit/preact`, `prosekit/svelte` and `prosekit/solid`, all in the one `prosekit` package.
+- **Collaboration:** Yes, on Yjs or Loro, through `prosekit/extensions/yjs` and `prosekit/extensions/loro`.
+- **Maintained:** yes. Last npm release `prosekit` 0.23.8 on 2026-12-14.
+- **Activity:** In the last 12 months, 397 commits, 64 npm releases and 398 merged pull requests. 16 open issues today.
+- **What you get:** Nested blocks: yes. Ready-made UI: some, as copy-in components. Paid parts: no. Block types: 8 of Notion's 23, 3 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
+- **Score:** 30 of 48 (block 2, maintenance 2, adoption 0, license 2, reach 2, activity 5, nesting 1, ui 1, free 1, blocks 3, inline 10, collab 1)
+
+ProseKit is built on ProseMirror and ships no styles of its own. The package holds the editor core, the extensions, and unstyled parts such as a block handle, a slash menu and an inline menu, for each framework. Styled toolbars and menus are Tailwind components you copy into your project with the shadcn CLI. The document is a ProseMirror node tree, saved with `getDocJSON()` or `getDocHTML()`. The screenshot shows the full example in the official playground, with the slash menu open. The project takes GitHub sponsorships and sells nothing paid.
+
+**Pick it if** you want a ProseMirror editor that works the same way in React, Vue, Svelte, Solid or plain JavaScript.
 
 ### 9. [wangEditor-next](https://wangeditor-next.github.io/docs/)
 
@@ -289,61 +289,62 @@ None of the reasons below is about quality. Most of these editors are maintained
 
 | # | Editor | Score | Stars | What it is |
 | --- | --- | --- | --- | --- |
-| 11 | [ProseKit](https://github.com/prosekit/prosekit) | 29 | ≈1.2k | A headless, type-safe ProseMirror toolkit with bindings for six UI frameworks |
-| 12 | [notectl](https://github.com/Samyssmile/notectl) | 28 | 214 | A rich text editor shipped as a Web Component, the `<notectl-editor>` element |
-| 13 | [reactjs-tiptap-editor](https://github.com/hunghg255/reactjs-tiptap-editor) | 28 | 750 | A Tiptap-based React rich text editor with ready-made shadcn-style controls |
-| 14 | [Domternal](https://github.com/domternal/domternal) | 28 | 236 | A ProseMirror editor toolkit with Angular, React, Vue and vanilla components |
-| 15 | [Canvas Editor](https://github.com/Hufe921/canvas-editor) | 27 | ≈5.3k | A Word-like document editor drawn on canvas, with pagination, tables and form controls |
-| 16 | [Lobe Editor](https://github.com/lobehub/lobe-editor) | 27 | 189 | A Lexical-based React rich text editor for AI chat composers and documents |
-| 17 | [TinyMCE](https://github.com/tinymce/tinymce) | 27 | ≈16.3k | An HTML WYSIWYG editor with official framework components |
-| 18 | [Lexical](https://github.com/meta/lexical) | 26 | ≈24.1k | An extensible text editor framework from Meta |
-| 19 | [Milkdown](https://github.com/Milkdown/milkdown) | 26 | ≈12.1k | A plugin-driven WYSIWYG Markdown editor inspired by Typora, built on ProseMirror and remark |
-| 20 | [Gravity UI Markdown Editor](https://github.com/gravity-ui/markdown-editor) | 26 | 428 | A React Markdown editor with WYSIWYG and markup modes, from Gravity UI |
-| 21 | [Textbus](https://github.com/textbus/textbus) | 25 | ≈1.4k | A component-based rich text framework that renders through Viewfly, Vue or React adapters |
-| 22 | [CKEditor 5](https://github.com/ckeditor/ckeditor5) | 25 | ≈10.5k | A TypeScript rich text editor with paid premium features |
-| 23 | [SunEditor](https://github.com/JiHong88/suneditor) | 25 | ≈2.0k | A modular WYSIWYG HTML editor with toolbar, tables and media built in |
-| 24 | [Editor.js](https://github.com/codex-team/editor.js) | 24 | ≈32.0k | A block-style editor that saves clean JSON instead of HTML |
-| 25 | [Mina Rich Editor](https://github.com/Mina-Massoud/Mina-Rich-Editor) | 24 | 356 | A block-based React editor in the style of Notion, with AI generation and collaboration built in |
-| 26 | [Portable Text Editor](https://github.com/portabletext/editor) | 24 | 290 | A headless React editor for Portable Text, a JSON spec for structured block content |
-| 27 | [AiEditor](https://github.com/aieditor-team/AiEditor) | 24 | ≈1.8k | An AI-focused rich text editor on Tiptap, packaged as a web component |
-| 28 | [Edra](https://github.com/Tsuzat/Edra) | 24 | 681 | A Notion-style Tiptap editor for Svelte 5, installed through a shadcn-svelte registry |
-| 29 | [svelte-lexical](https://github.com/umaranis/svelte-lexical) | 24 | 602 | A rich text editor for Svelte, built on Meta's Lexical |
-| 30 | [Deditor](https://github.com/ximing/deditor) | 24 | 106 | A pageless Google Docs-style document editor SDK on ProseMirror with comments |
-| 31 | [Vditor](https://github.com/Vanessa219/vditor) | 24 | ≈11.5k | A browser Markdown editor with WYSIWYG, Typora-like instant rendering and split view modes |
-| 32 | [Jodit](https://github.com/xdan/jodit) | 24 | ≈2.0k | An HTML editor with paid Pro plugins |
-| 33 | [RoosterJs](https://github.com/microsoft/roosterjs) | 23 | ≈1.3k | Microsoft's framework-independent HTML rich text editor built on a Content Model layer |
-| 34 | [Lexxy](https://github.com/basecamp/lexxy) | 23 | ≈1.3k | A Rails editor built on Lexical |
-| 35 | [DOCX Editor (EigenPal)](https://github.com/eigenpal/docx-editor) | 23 | 632 | A WYSIWYG .docx editor for React and Vue, with paid Pro modules |
-| 36 | [TinyEditor](https://github.com/opentiny/tiny-editor) | 22 | 538 | A Quill 2 based rich text editor with tables, files, math and a slash menu |
-| 37 | [Vuetify Pro Tiptap](https://github.com/yikoyu/vuetify-pro-tiptap) | 21 | 277 | A Vue 3 and Vuetify WYSIWYG editor built on Tiptap, with ready toolbar |
-| 38 | [SuperDoc](https://github.com/superdoc/docx-editor) | 21 | ≈1.2k | A browser DOCX editor and agent SDK that edits Word files natively |
-| 39 | [HugeRTE](https://github.com/hugerte/hugerte) | 21 | 645 | An MIT-licensed fork of TinyMCE that edits HTML |
-| 40 | [ReactPage](https://github.com/react-page/react-page) | 20 | ≈9.5k | A React page builder of drag-and-drop rows and cells filled by content plugins |
-| 41 | [Dante](https://github.com/michelson/Dante) | 20 | ≈2.0k | A Medium-style React editor built on Tiptap, with media and recorder blocks |
-| 42 | [ngx-editor](https://github.com/sibiraj-s/ngx-editor) | 20 | 502 | A ProseMirror-based rich text editor for Angular |
-| 43 | [SmartBlock](https://github.com/appleple/smartblock) | 20 | 317 | A block-based React WYSIWYG editor on ProseMirror, built for phone editing |
-| 44 | [BlockKit](https://github.com/WindRunnerMax/BlockKit) | 20 | 110 | A WYSIWYG editor framework built from scratch on a flat Delta data model |
-| 45 | [MDXEditor](https://github.com/mdx-editor/editor) | 20 | ≈3.7k | A Markdown editor for React |
-| 46 | [ProseMirror](https://github.com/ProseMirror/prosemirror) | 19 | ≈8.7k | A toolkit for building schema-based rich text editors, and the base under Tiptap, BlockNote and Milkdown |
-| 47 | [Rhino Editor](https://github.com/KonnorRogers/rhino-editor) | 19 | 336 | A Tiptap-based web component editor for Rails ActionText, a drop-in for Trix |
-| 48 | [LexKit](https://github.com/novincode/lexkit) | 19 | 118 | A type-safe, headless React rich text editor built on Lexical |
-| 49 | [Typist](https://github.com/todoist/typist) | 19 | 603 | Todoist's Tiptap-based React rich text editor that reads and writes Markdown |
-| 50 | [Banger Editor](https://github.com/bangle-io/banger-editor) | 18 | 679 | Batteries-included ProseMirror components, vanilla JS at the core, with shadcn-like styling |
-| 51 | [mui-tiptap](https://github.com/sjdemartini/mui-tiptap) | 18 | 476 | A Material UI styled rich text editor built on Tiptap, for React |
-| 52 | [Trix](https://github.com/basecamp/trix) | 17 | ≈20.0k | A WYSIWYG editor from Basecamp for messages, comments, articles and lists |
-| 53 | [Tipex](https://github.com/friendofsvelte/tipex) | 17 | 434 | A styled Tiptap-based rich text editor for Svelte 5 and SvelteKit |
-| 54 | [TEX](https://github.com/marcellov7/tex) | 17 | 236 | A tiny dependency-free WYSIWYG editor for textarea or div elements |
-| 55 | [Slate](https://github.com/ianstormtaylor/slate) | 16 | ≈31.8k | A framework for building editors in React, on a nested JSON tree |
-| 56 | [AngularEditor](https://github.com/kolkov/angular-editor) | 16 | 721 | A simple native WYSIWYG rich text editor component for Angular |
-| 57 | [DOMD](https://github.com/do-md/domd) | 16 | 595 | A Markdown-native WYSIWYG editor kernel for React, built for streaming AI output |
-| 58 | [Squire](https://github.com/fastmail/Squire) | 16 | ≈4.9k | A lightweight HTML rich text engine for email composing, with no UI of its own |
-| 59 | [Stacks-Editor](https://github.com/StackExchange/Stacks-Editor) | 15 | 443 | Stack Overflow's combined rich text and Markdown post editor |
-| 60 | [SCEditor](https://github.com/samclarke/SCEditor) | 15 | 708 | A lightweight WYSIWYG BBCode and XHTML editor that turns a textarea into an editor |
-| 61 | [editable.js](https://github.com/livingdocsIO/editable.js) | 14 | 242 | A low-level, browser-consistent contenteditable API for single block elements |
-| 62 | [LiteEditor](https://github.com/appleple/lite-editor) | 12 | 177 | A small WYSIWYG editor for inline formatting such as bold and links |
-| 63 | [ngx-wig](https://github.com/bampakoa/ngx-wig) | 11 | 238 | A small Angular WYSIWYG HTML editor component |
+| 11 | [notectl](https://github.com/Samyssmile/notectl) | 28 | 214 | A rich text editor shipped as a Web Component, the `<notectl-editor>` element |
+| 12 | [reactjs-tiptap-editor](https://github.com/hunghg255/reactjs-tiptap-editor) | 28 | 750 | A Tiptap-based React rich text editor with ready-made shadcn-style controls |
+| 13 | [Domternal](https://github.com/domternal/domternal) | 28 | 236 | A ProseMirror editor toolkit with Angular, React, Vue and vanilla components |
+| 14 | [Canvas Editor](https://github.com/Hufe921/canvas-editor) | 27 | ≈5.3k | A Word-like document editor drawn on canvas, with pagination, tables and form controls |
+| 15 | [Lobe Editor](https://github.com/lobehub/lobe-editor) | 27 | 189 | A Lexical-based React rich text editor for AI chat composers and documents |
+| 16 | [TinyMCE](https://github.com/tinymce/tinymce) | 27 | ≈16.3k | An HTML WYSIWYG editor with official framework components |
+| 17 | [Lexical](https://github.com/meta/lexical) | 26 | ≈24.1k | An extensible text editor framework from Meta |
+| 18 | [Milkdown](https://github.com/Milkdown/milkdown) | 26 | ≈12.1k | A plugin-driven WYSIWYG Markdown editor inspired by Typora, built on ProseMirror and remark |
+| 19 | [Gravity UI Markdown Editor](https://github.com/gravity-ui/markdown-editor) | 26 | 428 | A React Markdown editor with WYSIWYG and markup modes, from Gravity UI |
+| 20 | [Textbus](https://github.com/textbus/textbus) | 25 | ≈1.4k | A component-based rich text framework that renders through Viewfly, Vue or React adapters |
+| 21 | [CKEditor 5](https://github.com/ckeditor/ckeditor5) | 25 | ≈10.5k | A TypeScript rich text editor with paid premium features |
+| 22 | [SunEditor](https://github.com/JiHong88/suneditor) | 25 | ≈2.0k | A modular WYSIWYG HTML editor with toolbar, tables and media built in |
+| 23 | [Editor.js](https://github.com/codex-team/editor.js) | 24 | ≈32.0k | A block-style editor that saves clean JSON instead of HTML |
+| 24 | [Mina Rich Editor](https://github.com/Mina-Massoud/Mina-Rich-Editor) | 24 | 356 | A block-based React editor in the style of Notion, with AI generation and collaboration built in |
+| 25 | [Portable Text Editor](https://github.com/portabletext/editor) | 24 | 290 | A headless React editor for Portable Text, a JSON spec for structured block content |
+| 26 | [AiEditor](https://github.com/aieditor-team/AiEditor) | 24 | ≈1.8k | An AI-focused rich text editor on Tiptap, packaged as a web component |
+| 27 | [Edra](https://github.com/Tsuzat/Edra) | 24 | 681 | A Notion-style Tiptap editor for Svelte 5, installed through a shadcn-svelte registry |
+| 28 | [svelte-lexical](https://github.com/umaranis/svelte-lexical) | 24 | 602 | A rich text editor for Svelte, built on Meta's Lexical |
+| 29 | [Deditor](https://github.com/ximing/deditor) | 24 | 106 | A pageless Google Docs-style document editor SDK on ProseMirror with comments |
+| 30 | [Vditor](https://github.com/Vanessa219/vditor) | 24 | ≈11.5k | A browser Markdown editor with WYSIWYG, Typora-like instant rendering and split view modes |
+| 31 | [Jodit](https://github.com/xdan/jodit) | 24 | ≈2.0k | An HTML editor with paid Pro plugins |
+| 32 | [RoosterJs](https://github.com/microsoft/roosterjs) | 23 | ≈1.3k | Microsoft's framework-independent HTML rich text editor built on a Content Model layer |
+| 33 | [Lexxy](https://github.com/basecamp/lexxy) | 23 | ≈1.3k | A Rails editor built on Lexical |
+| 34 | [DOCX Editor (EigenPal)](https://github.com/eigenpal/docx-editor) | 23 | 632 | A WYSIWYG .docx editor for React and Vue, with paid Pro modules |
+| 35 | [TinyEditor](https://github.com/opentiny/tiny-editor) | 22 | 538 | A Quill 2 based rich text editor with tables, files, math and a slash menu |
+| 36 | [Vuetify Pro Tiptap](https://github.com/yikoyu/vuetify-pro-tiptap) | 21 | 277 | A Vue 3 and Vuetify WYSIWYG editor built on Tiptap, with ready toolbar |
+| 37 | [SuperDoc](https://github.com/superdoc/docx-editor) | 21 | ≈1.2k | A browser DOCX editor and agent SDK that edits Word files natively |
+| 38 | [HugeRTE](https://github.com/hugerte/hugerte) | 21 | 645 | An MIT-licensed fork of TinyMCE that edits HTML |
+| 39 | [ReactPage](https://github.com/react-page/react-page) | 20 | ≈9.5k | A React page builder of drag-and-drop rows and cells filled by content plugins |
+| 40 | [Dante](https://github.com/michelson/Dante) | 20 | ≈2.0k | A Medium-style React editor built on Tiptap, with media and recorder blocks |
+| 41 | [ngx-editor](https://github.com/sibiraj-s/ngx-editor) | 20 | 502 | A ProseMirror-based rich text editor for Angular |
+| 42 | [SmartBlock](https://github.com/appleple/smartblock) | 20 | 317 | A block-based React WYSIWYG editor on ProseMirror, built for phone editing |
+| 43 | [BlockKit](https://github.com/WindRunnerMax/BlockKit) | 20 | 110 | A WYSIWYG editor framework built from scratch on a flat Delta data model |
+| 44 | [MDXEditor](https://github.com/mdx-editor/editor) | 20 | ≈3.7k | A Markdown editor for React |
+| 45 | [ProseMirror](https://github.com/ProseMirror/prosemirror) | 19 | ≈8.7k | A toolkit for building schema-based rich text editors, and the base under Tiptap, BlockNote and Milkdown |
+| 46 | [Rhino Editor](https://github.com/KonnorRogers/rhino-editor) | 19 | 336 | A Tiptap-based web component editor for Rails ActionText, a drop-in for Trix |
+| 47 | [LexKit](https://github.com/novincode/lexkit) | 19 | 118 | A type-safe, headless React rich text editor built on Lexical |
+| 48 | [Typist](https://github.com/todoist/typist) | 19 | 603 | Todoist's Tiptap-based React rich text editor that reads and writes Markdown |
+| 49 | [Banger Editor](https://github.com/bangle-io/banger-editor) | 18 | 679 | Batteries-included ProseMirror components, vanilla JS at the core, with shadcn-like styling |
+| 50 | [mui-tiptap](https://github.com/sjdemartini/mui-tiptap) | 18 | 476 | A Material UI styled rich text editor built on Tiptap, for React |
+| 51 | [Trix](https://github.com/basecamp/trix) | 17 | ≈20.0k | A WYSIWYG editor from Basecamp for messages, comments, articles and lists |
+| 52 | [Tipex](https://github.com/friendofsvelte/tipex) | 17 | 434 | A styled Tiptap-based rich text editor for Svelte 5 and SvelteKit |
+| 53 | [TEX](https://github.com/marcellov7/tex) | 17 | 236 | A tiny dependency-free WYSIWYG editor for textarea or div elements |
+| 54 | [Slate](https://github.com/ianstormtaylor/slate) | 16 | ≈31.8k | A framework for building editors in React, on a nested JSON tree |
+| 55 | [AngularEditor](https://github.com/kolkov/angular-editor) | 16 | 721 | A simple native WYSIWYG rich text editor component for Angular |
+| 56 | [DOMD](https://github.com/do-md/domd) | 16 | 595 | A Markdown-native WYSIWYG editor kernel for React, built for streaming AI output |
+| 57 | [Squire](https://github.com/fastmail/Squire) | 16 | ≈4.9k | A lightweight HTML rich text engine for email composing, with no UI of its own |
+| 58 | [Stacks-Editor](https://github.com/StackExchange/Stacks-Editor) | 15 | 443 | Stack Overflow's combined rich text and Markdown post editor |
+| 59 | [SCEditor](https://github.com/samclarke/SCEditor) | 15 | 708 | A lightweight WYSIWYG BBCode and XHTML editor that turns a textarea into an editor |
+| 60 | [editable.js](https://github.com/livingdocsIO/editable.js) | 14 | 242 | A low-level, browser-consistent contenteditable API for single block elements |
+| 61 | [LiteEditor](https://github.com/appleple/lite-editor) | 12 | 177 | A small WYSIWYG editor for inline formatting such as bold and links |
+| 62 | [ngx-wig](https://github.com/bampakoa/ngx-wig) | 11 | 238 | A small Angular WYSIWYG HTML editor component |
 
 ProseMirror's star count is frozen on its archived GitHub mirror.
+
+**Not an editor.** [Gutenberg](https://github.com/WordPress/gutenberg), WordPress's block editor, is left out. It builds WordPress sites and pages; it is not an editor you embed in your own app.
 
 **No longer maintained.** These have no npm release in the last 12 months, or are archived or deprecated.
 
@@ -504,8 +505,6 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://api.github.com/repos/wangeditor-team/wangEditor> (read 2026-12-14)
 - <https://api.github.com/repos/WindRunnerMax/BlockKit/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/WindRunnerMax/BlockKit> (read 2026-12-14)
-- <https://api.github.com/repos/WordPress/gutenberg/stats/commit_activity> (read 2026-12-14)
-- <https://api.github.com/repos/WordPress/gutenberg> (read 2026-12-14)
 - <https://api.github.com/repos/xdan/jodit/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/xdan/jodit> (read 2026-12-14)
 - <https://api.github.com/repos/ximing/deditor/stats/commit_activity> (read 2026-12-14)
@@ -531,7 +530,6 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://dev.umodoc.com/en/docs/editor/methods> (read 2026-12-14)
 - <https://dev.umodoc.com/en/docs/next> (read 2026-12-14)
 - <https://dev.umodoc.com/en/docs/server> (read 2026-12-14)
-- <https://developer.wordpress.org/block-editor/explanations/architecture/data-flow/> (read 2026-12-14)
 - <https://developers.notion.com/reference/block> (read 2026-12-14)
 - <https://developers.notion.com/reference/rich-text> (read 2026-12-14)
 - <https://docs.slatejs.org/concepts/02-nodes> (read 2026-12-14)
@@ -991,6 +989,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/portabletext/editor/blob/main/packages/plugin-paste-link/src/plugin.paste-link.tsx> (read 2026-12-14)
 - <https://github.com/portabletext/editor/blob/main/packages/plugin-table/README.md> (read 2026-12-14)
 - <https://github.com/portabletext/editor/blob/main/packages/plugin-typeahead-picker/README.md> (read 2026-12-14)
+- <https://github.com/prosekit/prosekit/blob/master/packages/extensions/src/blockquote/blockquote-spec.ts> (read 2026-12-14)
 - <https://github.com/prosekit/prosekit/blob/master/packages/extensions/src/list/list-types.ts> (read 2026-12-14)
 - <https://github.com/prosekit/prosekit/blob/master/packages/extensions/src/math/math-block.ts> (read 2026-12-14)
 - <https://github.com/prosekit/prosekit/blob/master/packages/extensions/src/math/math-inline.ts> (read 2026-12-14)
@@ -1008,6 +1007,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/prosekit/prosekit/tree/master/packages/extensions/src/table> (read 2026-12-14)
 - <https://github.com/prosekit/prosekit/tree/master/packages/extensions/src/text-color> (read 2026-12-14)
 - <https://github.com/prosekit/prosekit/tree/master/packages/extensions/src/underline> (read 2026-12-14)
+- <https://github.com/prosekit/prosekit> (read 2026-12-14)
 - <https://github.com/ProseMirror/prosemirror#readme> (read 2026-12-14)
 - <https://github.com/ProseMirror/prosemirror-schema-basic/blob/HEAD/src/schema-basic.ts> (read 2026-12-14)
 - <https://github.com/ProseMirror/prosemirror-schema-basic/blob/master/src/schema-basic.ts> (read 2026-12-14)
@@ -1259,36 +1259,6 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/WindRunnerMax/BlockKit/tree/master/packages/plugin/src/quote> (read 2026-12-14)
 - <https://github.com/WindRunnerMax/BlockKit/tree/master/packages/plugin/src/strike> (read 2026-12-14)
 - <https://github.com/WindRunnerMax/BlockKit/tree/master/packages/plugin/src/underline> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/README.md> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-serialization-default-parser/README.md> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/LICENSE.md> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/packages/block-library/src/block/block.json> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/packages/block-library/src/breadcrumbs/block.json> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/packages/block-library/src/file/save.tsx> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/packages/block-library/src/table-of-contents/block.json> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/packages/editor/src/components/autocompleters/link.tsx> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/packages/editor/src/components/autocompleters/user.tsx> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/packages/editor/src/hooks/note-format.ts> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/packages/format-library/src/default-formats.ts> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/packages/format-library/src/math/index.tsx> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/blob/trunk/packages/format-library/src/text-color/inline.tsx> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/audio> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/code> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/columns> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/details> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/embed> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/file> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/footnotes> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/image> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/math> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/quote> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/separator> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/spacer> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/table> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/tabs> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/block-library/src/video> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/format-library/src/code> (read 2026-12-14)
-- <https://github.com/WordPress/gutenberg/tree/trunk/packages/format-library/src/link> (read 2026-12-14)
 - <https://github.com/WordPress/gutenberg> (read 2026-12-14)
 - <https://github.com/xdan/jodit#readme> (read 2026-12-14)
 - <https://github.com/xdan/jodit/blob/main/src/plugins/bold/config.ts> (read 2026-12-14)
@@ -1361,6 +1331,15 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://platejs.org/docs/font> (read 2026-12-14)
 - <https://platejs.org/docs/link> (read 2026-12-14)
 - <https://platejs.org/docs/mention> (read 2026-12-14)
+- <https://prosekit.dev/> (read 2026-12-14)
+- <https://prosekit.dev/components/overview/> (read 2026-12-14)
+- <https://prosekit.dev/examples/save-html/> (read 2026-12-14)
+- <https://prosekit.dev/examples/save-json/> (read 2026-12-14)
+- <https://prosekit.dev/extensions/loro/> (read 2026-12-14)
+- <https://prosekit.dev/extensions/yjs/> (read 2026-12-14)
+- <https://prosekit.dev/favicon.svg> (read 2026-12-14)
+- <https://prosekit.dev/getting-started/introduction/> (read 2026-12-14)
+- <https://prosekit.dev/playground/react/full> (read 2026-12-14)
 - <https://prosemirror.net/docs/guide/> (read 2026-12-14)
 - <https://raw.githubusercontent.com/dream-num/univer/dev/README.md> (read 2026-12-14)
 - <https://registry.npmjs.org/@37signals%2Flexxy> (read 2026-12-14)
@@ -1448,7 +1427,6 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://registry.npmjs.org/@wangeditor-next%2Fyjs-for-vue> (read 2026-12-14)
 - <https://registry.npmjs.org/@wangeditor-next%2Fyjs> (read 2026-12-14)
 - <https://registry.npmjs.org/@wangeditor-next/editor> (read 2026-12-14)
-- <https://registry.npmjs.org/@wordpress%2Fblock-editor> (read 2026-12-14)
 - <https://registry.npmjs.org/@yiitap%2Fcore> (read 2026-12-14)
 - <https://registry.npmjs.org/@yiitap%2Freact> (read 2026-12-14)
 - <https://registry.npmjs.org/@yiitap%2Fvue-preset> (read 2026-12-14)
@@ -1531,6 +1509,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://www.npmjs.com/package/@univerjs-pro/docs-latex> (read 2026-12-14)
 - <https://www.npmjs.com/package/@univerjs-pro/docs-quote> (read 2026-12-14)
 - <https://www.npmjs.com/package/@univerjs-pro/docs-reference> (read 2026-12-14)
+- <https://www.npmjs.com/package/prosekit> (read 2026-12-14)
 - <https://www.tiny.cloud/docs/tinymce/latest/apis/tinymce.editor/> (read 2026-12-14)
 - <https://www.tiny.cloud/docs/tinymce/latest/available-menu-items/> (read 2026-12-14)
 - <https://www.tiny.cloud/docs/tinymce/latest/available-toolbar-buttons/> (read 2026-12-14)
@@ -1561,4 +1540,4 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 
 ## A note on Blok
 
-This article is published on Blok's own site. To keep the ranking fair, Blok was scored with the same ten measures and read from the same kind of sources as every other editor: its repo, its npm package and its docs. The five measures of what you get were added after the first draft and were then applied to all 63 maintained editors the same way. So were the activity, inline-tools and block-types measures, which counts the block types Notion offers, official add-ons included, and weighs each by what it lets you build. Blok places first on them. On adoption it scores zero, and the editors around it have tens of thousands of stars.
+This article is published on Blok's own site. To keep the ranking fair, Blok was scored with the same twelve measures and read from the same kind of sources as every other editor: its repo, its npm package and its docs. The five measures of what you get were added after the first draft and were then applied to all 63 maintained editors the same way. So were the activity, inline-tools and block-types measures, which counts the block types Notion offers, official add-ons included, and weighs each by what it lets you build. Blok places first on them. On adoption it scores zero, and the editors around it have tens of thousands of stars.

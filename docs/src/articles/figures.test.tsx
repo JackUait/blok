@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { parseArticle, scoreOf } from './markdown';
+import { factOf, parseArticle, scoreOf } from './markdown';
 import { ArticleCover, ScoresChart, SourceList } from './figures';
 import { ARTICLES } from '.';
 
@@ -28,6 +28,20 @@ describe('article Markdown, figures and pictures', () => {
       const each = scoreOf(entry);
       expect(each?.parts.reduce((a, b) => a + b, 0)).toBe(each?.total);
     }
+  });
+
+  it('states the same inline-tools count in What you get as in the score', () => {
+    for (const entry of entries) {
+      const said = /Inline tools: (\d+) of Notion's 14/.exec(factOf(entry, 'What you get') ?? '');
+      expect(Number(said?.[1]), entry.name).toBe(scoreOf(entry)?.parts[10]);
+    }
+  });
+
+  it('counts only released inline tools, and a page mention only when one ships', () => {
+    // Plate's smart chip is beta-only (not in npm latest), and its mention is a generic one, like Tiptap's.
+    const plate = entries.find((e) => e.name === 'Plate');
+    if (!plate) throw new Error('Plate missing');
+    expect(scoreOf(plate)?.parts[10]).toBe(12);
   });
 });
 

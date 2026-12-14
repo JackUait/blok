@@ -16,18 +16,30 @@ const BLOK_MARK = { __html: markSvg('#1f2328', { doodle: false }) };
 const FACT = /^\*\*(.+?):\*\*\s*(.*)$/;
 
 /** A score as 13 cells, colored by the measure each point came from. */
-const ScoreCells: React.FC<{ text: string; bare?: boolean }> = ({ text, bare }) => {
+const GROUP_NAMES = ['The project', 'What you get'];
+
+/** The score as one bar per group of measures: earned points as a solid block, the rest as an empty slot. */
+const ScoreBar: React.FC<{ text: string }> = ({ text }) => {
   const score = parseScore(text);
   if (!score) return <Inline text={text} />;
+  const runs = GROUP_NAMES.map((name, group) => ({
+    name,
+    group,
+    points: MEASURES.reduce((sum, m, i) => sum + (m.group === group ? score.parts[i] : 0), 0),
+    max: MEASURES.reduce((sum, m) => sum + (m.group === group ? m.max : 0), 0),
+  }));
   return (
-    <span className="ar-cells" role="img" aria-label={text}>
-      {!bare && <b>{score.total}</b>}
-      <span>
-        {MEASURES.flatMap((m, i) => Array.from({ length: m.max }, (_, n) => (
-          <i key={`${i}-${n}`} data-group={m.group} data-on={n < score.parts[i]} />
-        )))}
-      </span>
-    </span>
+    <div className="ar-score-bar" data-blok-testid="score-bar" role="img"
+      aria-label={runs.map((r) => `${r.name}: ${r.points} of ${r.max}`).join('. ')}>
+      {runs.map((r) => (
+        <div key={r.name} className="ar-score-run" data-blok-testid="score-run" data-group={r.group} data-points={r.points} data-max={r.max}
+          style={{ '--pts': r.points, '--max': r.max } as React.CSSProperties}>
+          <span className="ar-score-slot" aria-hidden="true"><span className="ar-score-fill" /></span>
+          <span className="ar-score-name">{r.name}</span>
+          <span className="ar-score-num">{r.points}<small>/{r.max}</small></span>
+        </div>
+      ))}
+    </div>
   );
 };
 
@@ -72,7 +84,7 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ f
           <div className="ar-stat ar-stat-score" data-blok-testid="entry-stat" data-label="Score">
             <span className="ar-stat-label">Score</span>
             <span className="ar-stat-value">{score.total}<small>/{/ of (\d+)/.exec(get('Score') ?? '')?.[1]}</small></span>
-            <ScoreCells text={get('Score') ?? ''} bare />
+            <ScoreBar text={get('Score') ?? ''} />
           </div>
         )}
         {savesAs && (
@@ -101,7 +113,11 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ f
             const level = levelOf(score.parts[m.index], m.max);
             return (
               <li key={m.label} data-blok-testid="entry-get" data-label={m.label} data-level={level}>
-                <span className="ar-get-mark" aria-hidden="true">{level === 'full' ? '✓' : level === 'part' ? '½' : '–'}</span>
+                <span className="ar-get-mark" aria-hidden="true">
+                  {level === 'none' ? (
+                    <svg data-blok-testid="get-cross" viewBox="0 0 10 10" width="10" height="10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5" /></svg>
+                  ) : level === 'full' ? '✓' : '½'}
+                </span>
                 {m.label}
                 <span className="sr-only">{level === 'full' ? ': yes' : level === 'part' ? ': partly' : ': no'}</span>
               </li>

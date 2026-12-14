@@ -145,7 +145,7 @@ describe('the published articles', () => {
   });
 
   // The method's counts must add up to the tables below them.
-  it('accounts for every checked editor: ranked, scored lower, or no longer maintained', () => {
+  it('accounts for every checked editor: ranked, scored lower, not an editor, or no longer maintained', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     const blocks = article?.blocks ?? [];
     const ranked = blocks.filter((b) => b.t === 'entry').length;
@@ -157,11 +157,13 @@ describe('the published articles', () => {
       return m ? [Number(m[1])] : [];
     });
     const [checked, maintained, rankedCount] = steps;
+    // Editors left out as not editors at all (Gutenberg, a site builder) are named in their own note.
+    const notEditors = blocks.flatMap((b) => (b.t === 'p' && b.text.startsWith('**Not an editor.**') ? [...b.text.matchAll(/\]\(/g)] : [])).length;
 
     expect(rankedCount).toBe(ranked);
     expect(lower.map((row) => Number(row[0]))).toEqual(Array.from({ length: lower.length }, (_, i) => ranked + 1 + i));
     expect(ranked + lower.length).toBe(maintained);
-    expect(maintained + stopped.length).toBe(checked);
+    expect(maintained + stopped.length + notEditors).toBe(checked);
   });
 
   it('has no side-by-side table: each entry carries its own short answers', () => {
@@ -192,7 +194,7 @@ describe('the published articles', () => {
     expect(screen.getAllByTestId('cover-block')).toHaveLength(10);
     expect(screen.getAllByTestId('scores-row')).toHaveLength(10);
     expect(screen.queryAllByTestId('stars-row')).toHaveLength(0);
-    expect(container.querySelectorAll('.ar-cells')).toHaveLength(10);
+    expect(screen.getAllByTestId('score-bar')).toHaveLength(10);
     expect(screen.getAllByTestId('source-card').length).toBeGreaterThan(20);
   });
 
@@ -201,7 +203,7 @@ describe('the published articles', () => {
     if (!article) throw new Error('article missing');
     wrap(<ArticleView article={article} />);
 
-    expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['80', '63', '10']);
+    expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['80', '62', '10']);
     const cards = screen.getAllByTestId('measure-card');
     expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '6', '1', '2', '1', '10', '14', '1']);
     expect(cards[0]).toHaveTextContent('Typed blocks saved as JSON');
@@ -223,13 +225,12 @@ describe('the published articles', () => {
     expect(rows).toHaveLength(10);
   });
 
-  it('shows the 28 points as one strip, the two groups with their totals, and who lands on each level', () => {
+  it('shows the two groups with their totals, no points strip, and who lands on each level', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');
     wrap(<ArticleView article={article} />);
 
-    const strip = screen.getByTestId('measure-budget');
-    expect(strip.querySelectorAll('[data-blok-testid=budget-point]')).toHaveLength(48);
+    expect(screen.queryByTestId('measure-budget')).toBeNull();
     expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['19', '29']);
 
     const [block] = screen.getAllByTestId('measure-card');
@@ -300,6 +301,14 @@ describe('the published articles', () => {
     const tiptap = articleOf('Tiptap');
 
     const stats = within(tiptap).getAllByTestId('entry-stat');
+    // The score card splits the total into its two groups, each a run of bricks with its points and its max.
+    const parts = partsOf('Tiptap').parts;
+    const sumOf = (group: number) => MEASURES.reduce((sum, m, k) => sum + (m.group === group ? parts[k] : 0), 0);
+    const maxOf = (group: number) => MEASURES.reduce((sum, m) => sum + (m.group === group ? m.max : 0), 0);
+    const runs = within(within(tiptap).getByTestId('score-bar')).getAllByTestId('score-run');
+    expect(runs.map((r) => [r.dataset.points, r.dataset.max])).toEqual([[String(sumOf(0)), String(maxOf(0))], [String(sumOf(1)), String(maxOf(1))]]);
+    expect(runs[0]).toHaveTextContent(`The project${sumOf(0)}/${maxOf(0)}`);
+    expect(runs[1]).toHaveTextContent(`What you get${sumOf(1)}/${maxOf(1)}`);
     expect(stats.map((s) => s.dataset.label)).toEqual(['Score', 'Saves as', 'Works with', 'Free to use']);
     expect(stats[0]).toHaveTextContent(`${partsOf('Tiptap').total}/${MEASURES.reduce((sum, m) => sum + m.max, 0)}`);
     expect(stats[1]).toHaveTextContent('JSON or HTML');
@@ -317,6 +326,11 @@ describe('the published articles', () => {
       ['Inline tools', partsOf('Tiptap').parts[10] === 14 ? 'full' : 'part'],
       ['Free collaboration', 'full'],
     ]);
+    // A missed measure is marked with a drawn cross, not a dash.
+    for (const get of gets.filter((g) => g.dataset.level === 'none')) {
+      expect(get.querySelector('[data-blok-testid=get-cross]')).not.toBeNull();
+      expect(get.querySelector('.ar-get-mark')?.textContent).toBe('');
+    }
 
     const rows = within(tiptap).getAllByTestId('entry-fact');
     expect(rows.map((r) => r.dataset.label)).toEqual(['Frameworks', 'License', 'Collaboration', 'Activity', 'GitHub stars', 'Last release']);

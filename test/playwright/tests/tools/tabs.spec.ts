@@ -231,6 +231,31 @@ test.describe('Tabs tool', () => {
     ]);
   });
 
+  test('typing a tab name never shifts the row', async ({ page }) => {
+    await createBlok(page, [
+      { id: 'tabs1', type: 'tabs', data: {}, content: ['t1', 't2', 't3'] },
+      { id: 't1', type: 'tab', data: { title: 'Overview' }, parent: 'tabs1', content: [] },
+      { id: 't2', type: 'tab', data: { title: 'Setup' }, parent: 'tabs1', content: [] },
+      { id: 't3', type: 'tab', data: { title: 'FAQ' }, parent: 'tabs1', content: [] },
+    ]);
+
+    await page.getByTestId('tabs').hover();
+    await page.getByRole('button', { name: 'Add tab' }).click();
+    await page.getByRole('textbox', { name: 'Tab title' }).press('Backspace');
+
+    const firstLeft = (): Promise<number> => tab(page, 'Overview').evaluate(el => el.getBoundingClientRect().left);
+    const start = await firstLeft();
+    const lefts: number[] = [];
+
+    // Each length gives the row a different fractional width.
+    for (const char of 'Testing') {
+      await page.keyboard.type(char);
+      lefts.push(await firstLeft());
+    }
+
+    expect(lefts).toEqual(lefts.map(() => start));
+  });
+
   test('typing right after Add tab names the new tab', async ({ page }) => {
     await insertTabsViaSlash(page);
 

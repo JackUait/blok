@@ -1016,6 +1016,13 @@ export class TabsTool implements BlockTool, TabsHandle {
 
     // A column shows every tab: nothing hides behind a fade.
     const max = this.view === 'side' ? 0 : scroller.scrollWidth - scroller.clientWidth;
+
+    // Fractional tab widths round to a 1px scroll range. The rename caret then
+    // scrolls it, and every tab jumps a pixel.
+    if (max <= 1 && scroller.scrollLeft !== 0) {
+      scroller.scrollLeft = 0;
+    }
+
     const fromStart = Math.abs(scroller.scrollLeft);
 
     scroller.toggleAttribute('data-overflow-start', fromStart > 1);

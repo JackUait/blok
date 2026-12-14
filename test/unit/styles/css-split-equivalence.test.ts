@@ -2209,7 +2209,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // breadcrumb.css + its gap, separator token and tab corner: the Breadcrumb block and its page menus (2026-12-14, measured growth).
     const BREADCRUMB_BYTES = 8_977;
     // main.css + colors.css: the selection plate's Notion box, joins and fade, less the database's own fade (2026-12-15, measured growth).
-    const SELECTION_PLATE_BYTES = 8_705;
+    const SELECTION_PLATE_BYTES = 9_711;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES

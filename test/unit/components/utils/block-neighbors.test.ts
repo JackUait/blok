@@ -324,4 +324,26 @@ describe('watchBlockNeighbors: plate marks', () => {
     await settle();
     expect(content.hasAttribute('data-blok-plate-cover')).toBe(false);
   });
+
+  it('starts a selected nested list item\'s plate at its own indent, and its family\'s too', async () => {
+    const nested = (id: string, depth: number): HTMLElement => {
+      const el = holder('list', id, depth);
+      const wrapper = document.createElement('div');
+
+      wrapper.setAttribute('data-list-depth', String(depth));
+      el.append(wrapper);
+
+      return el;
+    };
+
+    root.append(nested('a', 0), nested('b', 1), nested('c', 2), holder('paragraph', 'p', 3));
+    stop = watchBlockNeighbors(root);
+
+    expect(attr('data-blok-plate-indent')).toEqual([null, null, null, null]);
+
+    select(root.children[1]);
+    await settle();
+
+    expect(attr('data-blok-plate-indent')).toEqual([null, '1', '1', '1']);
+  });
 });

@@ -35,6 +35,7 @@ const PRECEDES = 'data-blok-precedes';
 const PLATE_JOIN = 'data-blok-plate-join';
 const PLATE_COVER = 'data-blok-plate-cover';
 const PLATE_REACH = 'data-blok-plate-reach';
+const PLATE_INDENT = 'data-blok-plate-indent';
 
 /** Set for 200ms on a block just deselected, while its plate fades out (selection-manager.ts). */
 export const PLATE_LEAVING = 'data-blok-plate-leaving';
@@ -166,6 +167,13 @@ const stateOfHolder = (holder: Element): 'in' | 'out' | null => {
   return holder.hasAttribute(PLATE_LEAVING) ? 'out' : null;
 };
 
+/** A list item is a flush holder that indents its own row; its plate starts there. Read only for painted blocks. */
+const listIndentOf = (holder: Element): string | null => {
+  const depth = toolOf(holder) === 'list' ? Number(findOwn(holder, '[data-list-depth]')?.getAttribute('data-list-depth') ?? 0) : 0;
+
+  return depth > 0 ? String(Math.min(depth, MAX_NEST_OUT)) : null;
+};
+
 const joinOf = (top: boolean, bottom: boolean): string | null => {
   if (top) {
     return bottom ? 'middle' : 'end';
@@ -236,6 +244,7 @@ const markPlates = (list: Element, holders: HTMLElement[], levels: number[], mar
       }
     }
     put(holder, PLATE_REACH, reach > 0 ? String(Math.min(reach, MAX_NEST_OUT)) : null);
+    put(holder, PLATE_INDENT, top || stateOfHolder(holder) !== null ? listIndentOf(root) : null);
   });
 };
 

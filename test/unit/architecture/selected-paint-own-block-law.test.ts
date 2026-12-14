@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
  * block. That cleared a selected toggle's fill whenever a list sat anywhere
  * inside it, and painted the nested list a second time.
  *
- * The law: after a `[data-blok-selected="true"]` holder or a `.bg-selection`
+ * The law: after a `[data-blok-selected="true"]` holder, a plate mark or a `.bg-selection`
  * content wrapper, the selector reaches the block's own tool root through `>`
  * only (holder > content > tool root), and every `:has()` on that path starts
  * with `>`. Past the tool root anything goes.
@@ -32,7 +32,9 @@ const listCss = (dir: string): string[] => readdirSync(dir, { withFileTypes: tru
 type Node = selectorParser.Node;
 
 const isSelectedHolder = (node: Node): boolean => node.type === 'attribute' && node.attribute === 'data-blok-selected';
-const isSelectedContent = (node: Node): boolean => node.type === 'class' && node.value === 'bg-selection';
+/** The plate's own marks on the content wrapper (selection-manager.ts, block-neighbors.ts). */
+const isPlateContent = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-plate' || node.attribute === 'data-blok-plate-cover');
+const isSelectedContent = (node: Node): boolean => (node.type === 'class' && node.value === 'bg-selection') || isPlateContent(node);
 const isContent = (node: Node): boolean => node.type === 'attribute' && node.attribute === 'data-blok-element-content';
 const isToolRoot = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-tool' || node.attribute === 'data-list-style');
 
@@ -147,7 +149,7 @@ const cssOffenders = (css: string, name: string): string[] => {
   });
 
   rules.forEach((rule) => {
-    fullSelectors(rule).filter((full) => /data-blok-selected|bg-selection/.test(full)).forEach((full) => {
+    fullSelectors(rule).filter((full) => /data-blok-selected|bg-selection|data-blok-plate/.test(full)).forEach((full) => {
       selectorParser((selectors) => {
         selectors.each((selector) => {
           const why = leak(selector);
@@ -193,6 +195,12 @@ describe('selected-state CSS styles only the selected block', () => {
     const found = SOURCE_ROOTS.flatMap(listSources).flatMap((file) => tsOffenders(readFileSync(file, 'utf8'), relative(SRC, file)));
 
     expect(found).toEqual([]);
+  });
+
+  it('sees the plate marks on a content wrapper too', () => {
+    expect(cssOffenders('[data-blok-element-content][data-blok-plate] [data-list-style] { color: red; }', 'x.css')).toHaveLength(1);
+    expect(cssOffenders('[data-blok-element-content][data-blok-plate-cover] .y { color: red; }', 'x.css')).toHaveLength(1);
+    expect(cssOffenders('[data-blok-element-content][data-blok-plate] > [data-blok-tool] .y { color: red; }', 'x.css')).toHaveLength(0);
   });
 
   it('sees a trigger wrapped in :is() or :where()', () => {

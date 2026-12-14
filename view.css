@@ -1430,6 +1430,11 @@
   inherits: false;
   initial-value: 0px;
 }
+@property --_blok-plate-indent {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
 @property --_blok-plate-square-top {
   syntax: '<number>';
   inherits: false;
@@ -1555,6 +1560,30 @@
 }
 [data-blok-plate-reach="8"] {
   --_blok-plate-reach: calc(8 * var(--_blok-slot-indent-step, 30px));
+}
+[data-blok-plate-indent="1"] {
+  --_blok-plate-indent: calc(1 * 32px);
+}
+[data-blok-plate-indent="2"] {
+  --_blok-plate-indent: calc(2 * 32px);
+}
+[data-blok-plate-indent="3"] {
+  --_blok-plate-indent: calc(3 * 32px);
+}
+[data-blok-plate-indent="4"] {
+  --_blok-plate-indent: calc(4 * 32px);
+}
+[data-blok-plate-indent="5"] {
+  --_blok-plate-indent: calc(5 * 32px);
+}
+[data-blok-plate-indent="6"] {
+  --_blok-plate-indent: calc(6 * 32px);
+}
+[data-blok-plate-indent="7"] {
+  --_blok-plate-indent: calc(7 * 32px);
+}
+[data-blok-plate-indent="8"] {
+  --_blok-plate-indent: calc(8 * 32px);
 }
 [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child h1) {
   --_blok-callout-heading-size: var(--blok-heading-1-font-size, 1.875rem);
@@ -1930,6 +1959,7 @@
       --_blok-plate-pull-bottom: 0px;
       --_blok-plate-nest: 0px;
       --_blok-plate-reach: 0px;
+      --_blok-plate-indent: 0px;
       --_blok-plate-square-top: 0;
       --_blok-plate-square-bottom: 0;
       --_blok-plate-seam: 0;

@@ -72,8 +72,12 @@ describe('block highlights', () => {
     expect(ruleBody(main, '[data-blok-element-content]')).toMatch(/--blok-radius-frame:\s*initial;/);
   });
 
-  it('the selection layer takes the content wrapper radius, which StyleManager sets to the selection role', () => {
-    expect(radiusOf(main, '[data-blok-selected="true"] > [data-blok-element-content]::after')).toBe('inherit');
+  // Its own corner, not the content wrapper's: the wrapper's class goes on deselect, the plate fades out after.
+  it('the selection plate takes the selection role, squared only where a joined plate meets the next piece', () => {
+    const radius = radiusOf(main, '[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after') ?? '';
+
+    expect(radius.match(/var\(--blok-radius-selection\)/g)).toHaveLength(4);
+    expect(radius).not.toContain('inherit');
   });
 
   it('drop indicator bars have square ends, as in Notion', () => {

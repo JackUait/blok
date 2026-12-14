@@ -202,5 +202,26 @@ test.describe('Block selection plate', () => {
     // The callout's other 299 lines (about 6 elements each) stay put.
     expect(select).toBeLessThan(SELECT_BUDGET);
     expect(clear).toBeLessThan(SELECT_BUDGET);
+
+    // The callout's plate itself: its content element's mark (selection-manager.ts). Its plate
+    // covers the lines, but no line's style depends on it. The holder's data-blok-selected is
+    // left out: tables.css keys a sibling rule on it, which restyles the whole callout.
+    const mark = (on: boolean): Promise<void> => page.evaluate((selected) => {
+      const content = document.querySelector('[data-blok-id="box"] > [data-blok-element-content]');
+
+      if (selected) {
+        content?.setAttribute('data-blok-plate', 'in');
+      } else {
+        content?.removeAttribute('data-blok-plate');
+      }
+    }, on);
+    const container = await countStyled(page, async () => {
+      await mark(true);
+      await settle(page);
+      await mark(false);
+      await settle(page);
+    });
+
+    expect(container).toBeLessThan(SELECT_BUDGET);
   });
 });

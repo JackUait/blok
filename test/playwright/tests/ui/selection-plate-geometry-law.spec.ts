@@ -260,7 +260,10 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
     const overlapTop = prev === null ? 0 : Math.max(0, prev.getBoundingClientRect().bottom - h.top);
     const overlapBottom = next === null ? 0 : Math.max(0, h.bottom - next.getBoundingClientRect().top);
     const root = join === null ? holder : rootOf(holder);
-    const column = contentOf(root)?.getBoundingClientRect() ?? c;
+    // A list item indents its own row, not its holder: its column starts at the row.
+    const row = toolOf(root) === 'list' ? root.querySelector(':scope > [data-blok-element-content] [role="listitem"]') : null;
+    const rootColumn = contentOf(root)?.getBoundingClientRect() ?? c;
+    const column = row === null ? rootColumn : new DOMRect(row.getBoundingClientRect().left, rootColumn.top, rootColumn.right - row.getBoundingClientRect().left, rootColumn.height);
     const joinedTop = join === 'middle' || join === 'end';
     const joinedBottom = join === 'start' || join === 'middle';
     // A table alone fits its grid; as a piece of a joined plate it spans the column like the rest.
@@ -352,6 +355,24 @@ test.describe('the selection plate has Notion\'s box', () => {
     expect(gap('run-a', 'run-b')).toBeCloseTo(2, 1);
     expect(gap('run-b', 'run-t')).toBeCloseTo(2, 1);
     expect(gap('run-p', 'run-q')).toBeCloseTo(4, 1);
+  });
+
+  test('a nested list item alone starts its plate at its own row, as in Notion', async ({ page }) => {
+    await mount(page, [
+      { id: 'a', type: 'list', data: { text: 'An item', style: 'unordered' }, content: [ 'b' ] },
+      { id: 'b', type: 'list', data: { text: 'A nested item', style: 'unordered', depth: 1 }, parent: 'a' },
+    ]);
+    await page.locator('[data-blok-id="b"] [contenteditable="true"]').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-blok-id="b"]')).toHaveAttribute('data-blok-selected', 'true');
+
+    const plates = await readPlates(page);
+    const row = await page.locator('[data-blok-id="b"] [role="listitem"]').boundingBox();
+
+    expect(plates.map((plate) => plate.id)).toEqual([ 'b' ]);
+    expect(row).not.toBeNull();
+    expect(plates[0].plate.left).toBeCloseTo((row?.x ?? 0) - OVERHANG, 0);
+    expect(wrongBoxes(plates)).toEqual([]);
   });
 
   test('Escape on a parent paints its flat children as one plate with it', async ({ page }) => {

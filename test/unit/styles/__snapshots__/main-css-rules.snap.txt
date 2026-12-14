@@ -3771,6 +3771,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --_blok-plate-pull-bottom: inherit;
   --_blok-plate-nest: inherit;
   --_blok-plate-reach: inherit;
+  --_blok-plate-indent: inherit;
   --_blok-plate-square-top: inherit;
   --_blok-plate-square-bottom: inherit;
   --_blok-plate-seam: inherit;
@@ -3784,6 +3785,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --_blok-plate-pull-bottom: inherit;
   --_blok-plate-nest: inherit;
   --_blok-plate-reach: inherit;
+  --_blok-plate-indent: inherit;
   --_blok-plate-square-top: inherit;
   --_blok-plate-square-bottom: inherit;
   --_blok-plate-seam: inherit;
@@ -3791,7 +3793,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   position: absolute;
   top: calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top) - var(--_blok-gap-top, 0px));
   bottom: calc(var(--_blok-plate-bottom) - var(--_blok-gap-bottom, 0px) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)));
-  inset-inline-start: calc(-6px - var(--_blok-plate-reach));
+  inset-inline-start: calc(-6px - var(--_blok-plate-reach) + var(--_blok-plate-indent));
   inset-inline-end: -6px;
   z-index: 2147483647;
   border-radius: calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-top))) calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-top))) calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-bottom))) calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-bottom)));
@@ -3808,7 +3810,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   animation: none;
 }
 
-[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) :is([data-blok-plate], [data-blok-plate-cover])::after {
   display: none;
 }
 
@@ -3957,6 +3959,38 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 [data-blok-plate-reach="8"] {
   --_blok-plate-reach: calc(8 * var(--_blok-slot-indent-step, 30px));
+}
+
+[data-blok-plate-indent="1"] {
+  --_blok-plate-indent: calc(1 * 32px);
+}
+
+[data-blok-plate-indent="2"] {
+  --_blok-plate-indent: calc(2 * 32px);
+}
+
+[data-blok-plate-indent="3"] {
+  --_blok-plate-indent: calc(3 * 32px);
+}
+
+[data-blok-plate-indent="4"] {
+  --_blok-plate-indent: calc(4 * 32px);
+}
+
+[data-blok-plate-indent="5"] {
+  --_blok-plate-indent: calc(5 * 32px);
+}
+
+[data-blok-plate-indent="6"] {
+  --_blok-plate-indent: calc(6 * 32px);
+}
+
+[data-blok-plate-indent="7"] {
+  --_blok-plate-indent: calc(7 * 32px);
+}
+
+[data-blok-plate-indent="8"] {
+  --_blok-plate-indent: calc(8 * 32px);
 }
 
 [data-blok-component="table"]:not([data-blok-plate-join]) > [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {

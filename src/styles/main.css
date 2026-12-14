@@ -729,12 +729,15 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   transform: rotate(calc((1 - var(--_blok-inline-sign, 1)) * 90deg));
 }
 
-/**
- * Multi-block drag visual feedback
- * Makes selected blocks semi-transparent during multi-block drag operation
+/*
+ * While dragging, the dragged blocks stay at full opacity and show no
+ * selection plate, as in Notion. Hides the plate drawn by the "Block
+ * selection" rules below: if that plate leaves ::after, update this.
+ * Keyed on the dragged holders, not the wrapper: a wrapper key restyles
+ * every block when a drag starts and ends.
  */
-[data-blok-dragging-multi="true"] [data-blok-selected="true"] {
-  @apply opacity-40 transition-opacity duration-200;
+[data-blok-selected="true"][data-blok-drag-source] > [data-blok-element-content]::after {
+  display: none;
 }
 
 /*

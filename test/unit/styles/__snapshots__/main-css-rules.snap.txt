@@ -3747,8 +3747,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   transform: rotate(calc((1 - var(--_blok-inline-sign, 1)) * 90deg));
 }
 
-[data-blok-dragging-multi="true"] [data-blok-selected="true"] {
-
+[data-blok-selected="true"][data-blok-drag-source] > [data-blok-element-content]::after {
+  display: none;
 }
 
 [data-list-style] {

@@ -441,6 +441,8 @@ export class DragController extends Module {
       wrapper.setAttribute(DATA_ATTR.draggingMulti, 'true');
     }
 
+    this.stateMachine.getSourceBlocks()?.forEach(block => block.holder.setAttribute(DATA_ATTR.dragSource, ''));
+
     // Clear selection for single-block drags only
     if (blockCount === 1) {
       this.Blok.BlockSelection.clearSelection();
@@ -993,13 +995,14 @@ export class DragController extends Module {
     };
 
     if (!targetBlock || !targetEdge) {
-      const locked = this.carriesLock;
-
       this.cleanup();
-      // The drag start cleared the selection; Notion leaves a locked database selected (notion-motion.md Round 68 §1).
-      if (locked) {
+      // A drop that moves nothing still leaves the dragged block selected, as in Notion.
+      // A single drag cleared the selection at its start; a multi drag kept it.
+      if (!sourceBlock.selected) {
         this.Blok.BlockSelection.selectBlock(sourceBlock);
       }
+      this.dropCaret();
+
       return;
     }
 
@@ -2184,6 +2187,7 @@ export class DragController extends Module {
     wrapper.removeAttribute(DATA_ATTR.dragging);
     wrapper.removeAttribute(DATA_ATTR.draggingMulti);
     wrapper.removeAttribute(DATA_ATTR.duplicating);
+    this.stateMachine.getSourceBlocks()?.forEach(block => block.holder.removeAttribute(DATA_ATTR.dragSource));
 
     if (this.boundHandlers) {
       document.removeEventListener('mousemove', this.boundHandlers.onMouseMove);

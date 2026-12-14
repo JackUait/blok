@@ -3828,6 +3828,28 @@ describe("DragManager - Component Integration", () => {
     });
   });
 
+  describe("a drop that moves nothing", () => {
+    it("leaves the dragged block selected", () => {
+      const { dragManager, blocks, modules, wrapper } = createDragManager();
+      const source = blocks[1];
+
+      document.body.appendChild(wrapper);
+      blocks.forEach((block) => wrapper.appendChild(block.holder));
+
+      const dragHandle = document.createElement("div");
+
+      dragManager.setupDragHandle(dragHandle, source);
+      dragHandle.dispatchEvent(createMouseEvent("mousedown", { clientX: 100, clientY: 100 }));
+      vi.mocked(document.elementFromPoint).mockReturnValue(null);
+      document.dispatchEvent(createMouseEvent("mousemove", { clientX: 110, clientY: 100 }));
+      expect(dragManager.isDragging).toBe(true);
+
+      document.dispatchEvent(createMouseEvent("mouseup"));
+
+      expect(modules.BlockSelection.selectBlock).toHaveBeenCalledWith(source);
+    });
+  });
+
   // Notion U117: the dragged block stays block-selected after a column drop, and undo selects it again.
   describe("column side-drop leaves the dragged blocks selected", () => {
     it("marks the dragged blocks before the writes and selects them after the drop", () => {

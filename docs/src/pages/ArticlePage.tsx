@@ -8,16 +8,14 @@ import { markSvg } from '../brand/logo-geometry';
 import { ArticleCover, Crown, MeasureCards, NumberSteps, ScoresChart, SourceList, StarsChart } from '../articles/figures';
 
 /** The ranks cycle through the toy colors, top to bottom. */
-const RANK_TOYS = ['yellow', 'pink', 'blue', 'green', 'orange'] as const;
-
 /** Official logo files, by entry id, each from the project's own repo or site. Mina Rich Editor has no logo. */
 const LOGOS: Record<string, string> = {
   'editor-js': 'editor-js.svg', blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', milkdown: 'milkdown.svg',
   gutenberg: 'gutenberg.svg', trix: 'trix.svg', 'yoopta-editor': 'yoopta-editor.png', lexical: 'lexical.svg',
   prosemirror: 'prosemirror.svg', univer: 'univer.svg', notectl: 'notectl.svg', 'wangeditor-next': 'wangeditor-next.png', yiitap: 'yiitap.svg',
 };
-// A fixed ink: the tile is light in both themes.
-const BLOK_MARK = { __html: markSvg('#1f2328') };
+// A fixed ink: the tile is light in both themes. Body only: the crown sits where the tuft would be.
+const BLOK_MARK = { __html: markSvg('#1f2328', { doodle: false }) };
 
 /** "**License:** MIT" — a list made only of these reads as facts. */
 const FACT = /^\*\*(.+?):\*\*\s*(.*)$/;
@@ -208,7 +206,7 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
       flush();
       out.push(
         <article key={`e-${block.rank}`} id={entryId(block)} className="tile ar-entry" aria-label={`${block.rank}. ${block.name}`}>
-          <span className="ar-rank ar-logo" data-blok-testid="entry-logo" aria-hidden="true">
+          <span className="ar-rank ar-logo" data-blok-testid="entry-logo" data-face={entryId(block) === 'blok' ? '' : undefined} aria-hidden="true">
             {block.rank === 1 && <Crown className="ar-rank-crown" />}
             {entryId(block) === 'blok'
               ? <span className="ar-logo-mark" dangerouslySetInnerHTML={BLOK_MARK} />
@@ -218,7 +216,7 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
           </span>
           <div className="ar-body">
             <h3>
-              <span className="ar-h3-rank" data-toy={RANK_TOYS[(block.rank - 1) % RANK_TOYS.length]} data-blok-testid="entry-rank">{block.rank}</span>
+              <span className="ar-h3-rank" data-blok-testid="entry-rank">{block.rank}</span>
               <a href={block.url} {...OUTSIDE}>{block.name}</a>
             </h3>
             {block.body.map((child, index) => <Block key={index} block={child} entries={entries} />)}

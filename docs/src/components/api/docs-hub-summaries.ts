@@ -44,6 +44,7 @@ export const DOCS_HUB_SUMMARIES: Record<Locale, Record<string, string>> = {
     'readonly-api': 'Turn editing on and off at runtime.',
     'i18n-api': 'Translate interface strings and switch the language at runtime.',
     'embed-safety': 'What Blok enforces when it frames a link, and the headers your app must send.',
+    accessibility: 'Keyboard paths, screen reader messages and roles, and what is still missing.',
     'dev-override-seam': 'How the development override in every published entry works, and how to remove it.',
     'output-data': 'The data structure that saving the editor returns.',
     'block-data': 'The shape of each block in the saved blocks array.',

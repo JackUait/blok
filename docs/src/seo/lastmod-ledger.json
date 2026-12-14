@@ -24,7 +24,11 @@
     "date": "2026-12-13"
   },
   "/docs": {
-    "hash": "ac6af95a4f3ca099",
+    "hash": "736d854cfd096bcf",
+    "date": "2026-12-14"
+  },
+  "/docs/accessibility": {
+    "hash": "34c5d210a3cfa7bf",
     "date": "2026-12-14"
   },
   "/docs/agent-api": {

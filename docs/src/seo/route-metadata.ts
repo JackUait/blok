@@ -356,6 +356,12 @@ const MODULE_COPY: Record<string, Copy> = {
       'What Blok enforces when it frames a link, and the CSP, COOP and Permissions-Policy headers your app must send.',
     h1: 'Embedding any URL safely',
   },
+  accessibility: {
+    title: 'Blok Accessibility — Keyboard, Screen Readers and Known Gaps',
+    description:
+      'How the Blok editor works with a keyboard and a screen reader: shortcuts, live announcements, ARIA roles, focus rings, reduced motion and what is still missing.',
+    h1: 'Accessibility',
+  },
   'dev-override-seam': {
     title: 'Blok Dev Override Seam — Threat Model & Opt-Out',
     description:

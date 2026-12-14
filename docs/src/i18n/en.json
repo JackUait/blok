@@ -100,6 +100,7 @@
       "uploader": "Uploader",
       "devOverrideSeam": "Dev override seam",
       "embedSafety": "Embedding any URL safely",
+      "accessibility": "Accessibility",
       "outputData": "OutputData",
       "blockData": "BlockData",
       "everythingIsABlock": "Everything is a block",
@@ -1127,6 +1128,51 @@
       "measured": {
         "title": "What we measured",
         "body": "The popup and PDF results above come from runs on 3 November 2026, on a local test server. The browsers were Chrome 156 and Playwright's own builds of Firefox 146 and WebKit 26. Those two builds are patched, so stock Firefox and Safari may differ.\n\n- A frame sandboxed without `allow-popups-to-escape-sandbox` opened popups that kept the sandbox. They could not move the editor's tab in any browser.\n- With that token, the Firefox popup moved the editor's tab. `same-origin-allow-popups` did not stop it. With `same-origin`, the popup had no `window.opener` in all three browsers.\n- An HTML page framed with no sandbox ran its script and could move the editor's tab. A `.pdf` address proves nothing, because the server's `Content-Type` decides.\n- A `text/html` blob opened in a new tab ran as the page that made it, even with `rel=\"noopener\"`.\n- An `image/svg+xml` blob opened in a new tab ran its script as the page that made it, and read its storage. The same SVG as a data: URL showed in `<img>` in all three browsers. Opened in a tab, it did not open, or it ran with origin `null` and no storage.\n- Chrome blocks its PDF viewer in every sandboxed frame, `sandbox=\"\"` included. That is why remote PDFs open in a new tab."
+      }
+    },
+    "accessibility": {
+      "title": "Accessibility",
+      "badge": "Guide",
+      "description": "How Blok works with a keyboard and a screen reader, what you can change, and what is still missing.",
+      "overview": {
+        "title": "What Blok covers",
+        "body": "Blok is built to work with a keyboard alone and with a screen reader. This page lists what the editor does for you, what your app can change, and what is still missing.\n\nEvery claim here is checked by Blok's own tests. The last section says how."
+      },
+      "keyboard": {
+        "title": "Use it from the keyboard",
+        "body": "Every action that needs a pointer also has a keyboard path. On Windows and Linux, press `Ctrl` where this page says `Cmd`.\n\n- `/` in an empty paragraph opens the block list. Type to filter it.\n- `Alt+F10` moves focus from a block into its toolbar. Arrow keys move between the buttons, and `Escape` puts the caret back in the block.\n- `Shift+F10` opens the block menu for the current block, like a right-click.\n- `Cmd+Shift+↑` and `Cmd+Shift+↓` move a block up or down. This is the keyboard way to do what dragging does.\n- `Cmd+D` duplicates the block.\n- `Tab` nests a block under the one above it, and `Shift+Tab` moves it back out. Inside a table cell, the table handles `Tab` itself.\n\n`Escape` while you type starts navigation mode.\n\n- Arrow keys move between blocks.\n- `Enter` edits the current block.\n- `Escape` leaves navigation mode.\n\nOne `Escape` closes one layer. If a menu is open, `Escape` closes the menu and does not start navigation mode.\n\nIn menus, arrow keys, `Home` and `End` move between items, and `Enter` picks one. When a submenu or a modal dialog closes, focus goes back to what opened it."
+      },
+      "announcements": {
+        "title": "What screen readers hear",
+        "body": "Blok tells screen readers about changes that only the screen would show. It writes short messages to two hidden live regions on `document.body`.\n\n- One is polite: `role=\"status\"`.\n- One is assertive: `role=\"alert\"`.\n- Several editors on one page share the same two regions.\n\nBlok announces these events:\n\n- A block moved, by drag or by keyboard, and a move stopped at the top or the bottom.\n- Each drop position while you drag, and a cancelled drag.\n- Blocks duplicated, deleted, selected or converted to another type.\n- Undo and redo, and when there is nothing to undo.\n- Entering and leaving navigation mode, and the type and place of the block you are on, such as \"3 of 12\".\n- The number of results while you search a menu.\n- Content that is still loading. The editor also carries `aria-busy` until it is ready.\n\nThere is no public `announce()` method. Your app can make Blok speak in two ways.\n\n- Show an alert toast with the notifier and set `announce`. Screen readers hear that text instead of the toast's message.\n- Call `blocks.scrollToBlock(id)`. Blok scrolls to the block, selects it and announces the jump."
+      },
+      "roles": {
+        "title": "Roles and names",
+        "body": "Blok uses native elements where they exist and ARIA roles where they do not.\n\n- The block toolbar and the inline formatting toolbar are named `role=\"toolbar\"` groups. Their buttons are not in the `Tab` order. `Alt+F10` reaches them.\n- The + button and the drag handle say which menu they open and whether it is open. The drag handle lists its move shortcuts in `aria-keyshortcuts`.\n- Menus are `role=\"menu\"` or `role=\"listbox\"`. Items carry their checked, disabled and expanded state.\n- While the `/` menu is open, the block you type in is a `combobox`. The highlighted item is its `aria-activedescendant`.\n- Tooltips are `role=\"tooltip\"` and describe their target through `aria-describedby`.\n- A table is a real `<table>`. Header cells are marked as column or row headers.\n- A checklist item uses a native checkbox, labeled by the item's text.\n- A toggle's arrow is a button with `aria-expanded`.\n- An image takes its alt text from the `alt` field of its data. Writers edit it with the image's Alt button.\n\nIn read-only mode, blocks stop being editable and checklist boxes are disabled."
+      },
+      "focus": {
+        "title": "Focus rings",
+        "body": "Blok draws its focus ring for the keyboard, not for the mouse. It tracks the last kind of input. After a click or a tap, buttons and menu items show no ring. The next key press brings it back.\n\nThe ring is a 2px outline in `--blok-focus-ring`. It is `#2383e2` in the light theme and `#4c9fff` in the dark theme. Set the token through `style.tokens` or `editor.tokens.set()` to use your own color."
+      },
+      "motion": {
+        "title": "Reduced motion",
+        "body": "Blok follows the reader's `prefers-reduced-motion` setting. With it on, the editor's animations are cut back, drag and drop included. Jumping to a block scrolls there at once instead of smoothly.\n\nThere is nothing to configure. Blok reads the system setting."
+      },
+      "translate": {
+        "title": "Translate what is spoken",
+        "body": "Every label and message a screen reader hears is a translated string. These strings use the `a11y.` key prefix, next to the rest of Blok's interface text. All 69 built-in languages include them.\n\nTo change one, pass it in `i18n.messages`, for example `{ 'a11y.blockMoved': 'Moved to {position} of {total}' }`. Keep the placeholders in braces, because Blok fills them in.\n\n`editor.i18n.update()` changes the language at runtime. Labels and announcements follow the new language."
+      },
+      "customTools": {
+        "title": "Accessible custom tools",
+        "body": "A custom tool sits on the same page as the built-in ones, so it needs the same care.\n\n- Give every button a name. A button that shows only an icon needs `aria-label`.\n- Hide decorative icons with `aria-hidden=\"true\"`.\n- Ask for alt text wherever your tool shows a picture.\n\nIf part of your tool has its own keys, such as a grid or a list of options, put `data-blok-keyboard-owner` on that part. Blok then stops handling keys inside it.\n\n- Undo and redo still reach Blok. Call `preventDefault` to keep them.\n- With the value `select-all`, `Cmd+A` there selects every block.\n- At your part's edge, dispatch a bubbling `blok-keyboard-owner-edge` event with `detail.direction` set to `'next'` or `'previous'`. Blok then selects the next or previous block."
+      },
+      "gaps": {
+        "title": "Known gaps",
+        "body": "Some parts are not done yet.\n\n- Windows forced colors mode (high contrast) gets no styles of its own. Blok does not read `forced-colors` or `prefers-contrast`.\n- The editor's root element has no role and no name. If readers need one, wrap the editor in a labeled landmark, such as a `<section>` with `aria-label`.\n- In read-only mode the editor does not set `aria-readonly`. Its blocks are simply not editable.\n- Dragging has no keyboard pick-up-and-drop mode. Use the move shortcuts instead.\n- Closing the inline toolbar with `Escape` can still, now and then, leave focus on the page body."
+      },
+      "testing": {
+        "title": "How it is tested",
+        "body": "Blok's accessibility tests run in Chromium, Firefox and WebKit.\n\n- axe scans every built-in tool in edit and read-only mode. It also scans every toolbar and menu after opening it.\n- Keyboard tests check the toolbar's focus order, `Escape`, focus return and focus trapping in dialogs.\n- Announcement tests check what each live region says.\n\nA static check fails when a control with a role has no name or an icon is not hidden from screen readers. It also fails when an `a11y.` key is used in code but missing from the English messages."
       }
     },
     "uiApi": {

@@ -113,6 +113,7 @@ describe("API_SECTIONS", () => {
       "view-api",
       "embed-safety",
       "dev-override-seam",
+      "accessibility",
     ];
 
     const actualIds = API_SECTIONS.map((s) => s.id);

@@ -27,6 +27,7 @@ const SIDEBAR_LINK_KEYS: Record<string, string> = {
   'notifier-api': 'api.links.notifier',
   'sanitizer-api': 'api.links.sanitizer',
   'embed-safety': 'api.links.embedSafety',
+  'accessibility': 'api.links.accessibility',
   'dev-override-seam': 'api.links.devOverrideSeam',
   'tooltip-api': 'api.links.tooltip',
   'theme-api': 'api.links.theme',

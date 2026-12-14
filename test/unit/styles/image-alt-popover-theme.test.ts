@@ -74,8 +74,8 @@ function altInputRule(): string {
   return css.slice(open + 1, findMatchingBrace(css, open));
 }
 
-// Anchors on a light-only value; the dark palettes declare this token as rgba().
-const light = tokenMap(blockContaining('--blok-selection-inline: #d4ecff'));
+// Anchors on a light-only value.
+const light = tokenMap(blockContaining('--blok-stub-hatch: rgba(55, 53, 47, 0.07)'));
 const dark = tokenMap(blockContaining('--blok-popover-bg: #252525'));
 
 function declLine(body: string, prop: string): string {

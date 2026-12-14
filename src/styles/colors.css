@@ -87,10 +87,10 @@
 :where([data-blok-top-layer]:not([data-blok-interface] *)) {
   /* Translucent: block selection is drawn OVER the block (see main.css), so the block must show through. */
   --blok-selection: rgba(35, 131, 226, 0.14);
-  --blok-selection-inline: #d4ecff;
+  --blok-selection-inline: rgba(35, 131, 226, 0.28);
   /* Gray: text Ask AI works on, while focus is in its field. */
   --blok-selection-inactive: rgba(55, 53, 47, 0.16);
-  --blok-selection-highlight: rgba(46, 170, 220, 0.2);
+  --blok-selection-highlight: var(--blok-selection);
   --blok-bg-light: #eff2f5;
   /* Diagonal lines on the unknown-block placeholder. */
   --blok-stub-hatch: rgba(55, 53, 47, 0.07);
@@ -668,10 +668,10 @@
   :where(:root:not([data-blok-theme="light"]) [data-blok-interface]),
   :where(:root:not([data-blok-theme="light"]) [data-blok-popover]),
   :where(:root:not([data-blok-theme="light"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
-    --blok-selection: rgba(35, 131, 226, 0.2);
-    --blok-selection-inline: rgba(35, 131, 226, 0.3);
+    --blok-selection: rgba(35, 131, 226, 0.14);
+    --blok-selection-inline: rgba(35, 131, 226, 0.28);
     --blok-selection-inactive: rgba(255, 255, 255, 0.16);
-    --blok-selection-highlight: rgba(35, 131, 226, 0.25);
+    --blok-selection-highlight: var(--blok-selection);
     --blok-bg-light: rgba(255, 255, 255, 0.08);
     --blok-stub-hatch: rgba(255, 255, 255, 0.07);
     --blok-gray-text: #a39e98;
@@ -906,10 +906,10 @@
 :where([data-blok-theme="dark"] [data-blok-interface]),
 :where([data-blok-theme="dark"] [data-blok-popover]),
 :where([data-blok-theme="dark"] [data-blok-top-layer]:not([data-blok-interface] *)) {
-  --blok-selection: rgba(35, 131, 226, 0.2);
-  --blok-selection-inline: rgba(35, 131, 226, 0.3);
+  --blok-selection: rgba(35, 131, 226, 0.14);
+  --blok-selection-inline: rgba(35, 131, 226, 0.28);
   --blok-selection-inactive: rgba(255, 255, 255, 0.16);
-  --blok-selection-highlight: rgba(35, 131, 226, 0.25);
+  --blok-selection-highlight: var(--blok-selection);
   --blok-bg-light: rgba(255, 255, 255, 0.08);
   --blok-stub-hatch: rgba(255, 255, 255, 0.07);
   --blok-gray-text: #a39e98;

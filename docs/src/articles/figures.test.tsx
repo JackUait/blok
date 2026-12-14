@@ -90,37 +90,37 @@ describe('the cover', () => {
     expect(screen.getByTestId('cover-shelf')).toBeInTheDocument();
   });
 
-  // Hover: the block splits into one brick per point, the project's first, and a card lists every measure.
-  it('builds each block from its points, project first, with a card of every measure', () => {
+  // Hover: the block stays whole (no bricks); a card lists every measure.
+  it('keeps each block whole on hover, with a card of every measure', () => {
     render(<ArticleCover entries={entries} slug="open-source-block-editors-compared" />);
     const blocks = screen.getAllByTestId('cover-block');
     const tiptap = blocks[2];
     const score = scoreOf(entries[2]);
     if (!score) throw new Error('score missing');
 
-    const bricks = [...tiptap.querySelectorAll<HTMLElement>('[data-blok-testid=cover-brick]')];
-    expect(bricks).toHaveLength(score.total);
-    const project = score.parts.slice(0, 6).reduce((a, b) => a + b, 0);
-    expect(bricks.map((b) => b.dataset.group)).toEqual([...Array(project).fill('0'), ...Array(score.total - project).fill('1')]);
-
+    expect(tiptap.querySelectorAll('[data-blok-testid=cover-brick]')).toHaveLength(0);
     const card = within(tiptap).getByTestId('cover-card');
+    expect(card).toHaveTextContent(`${entries[2].name}`);
+    expect(card).toHaveTextContent(`#${entries[2].rank}`);
+    expect(within(card).getByTestId('cover-card-total')).toHaveTextContent(`${score.total}/100`);
     expect(card).toHaveTextContent('What you get');
     expect(card).toHaveTextContent('The project');
-    expect(card.querySelectorAll('[data-blok-testid=cover-card-row]')).toHaveLength(14);
-    // Cards open toward the middle: right of the first seven blocks, left of the last three.
+    // Cards open toward the middle: right of the first six blocks, left of the last four.
     expect(card.dataset.side).toBe('right');
-    expect(within(blocks[8]).getByTestId('cover-card').dataset.side).toBe('left');
+    expect(within(blocks[5]).getByTestId('cover-card').dataset.side).toBe('right');
+    expect(within(blocks[6]).getByTestId('cover-card').dataset.side).toBe('left');
   });
 
-  // Ten pips do not fit a card row: a measure worth more than four shows a filled bar instead.
-  it('shows a wide measure in the card as a filled bar, not a row of pips', () => {
+  it('lists every measure in the card with a bar and its points out of its max', () => {
     render(<ArticleCover entries={entries} slug="open-source-block-editors-compared" />);
     const card = within(screen.getAllByTestId('cover-block')[0]).getByTestId('cover-card');
-    const row = within(card).getAllByTestId('cover-card-row').find((r) => r.textContent?.includes('Block types'));
+    const rows = within(card).getAllByTestId('cover-card-row');
+    expect(rows).toHaveLength(14);
+    const parts = scoreOf(entries[0])?.parts ?? [];
+    const row = rows.find((r) => r.textContent?.includes('Block types'));
     if (!row) throw new Error('block types row missing');
-
-    expect(row.querySelector('.ar-shelf-card-pips i')).toBeNull();
-    expect(row.querySelector<HTMLElement>('[data-blok-testid=cover-card-bar]')?.style.getPropertyValue('--fill')).toBe(`${((scoreOf(entries[0])?.parts[9] ?? 0) / 32) * 100}%`);
+    expect(row).toHaveTextContent(`${parts[9]}/32`);
+    expect(row.querySelector<HTMLElement>('[data-blok-testid=cover-card-bar]')?.style.getPropertyValue('--fill')).toBe(`${(parts[9] / 32) * 100}%`);
   });
 
   it('shows an editor with no logo of its own by its initial', () => {

@@ -218,7 +218,7 @@ describe('the published articles', () => {
 
     expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['80', '62', '10']);
     const cards = screen.getAllByTestId('measure-card');
-    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '6', '1', '2', '1', '10', '14', '1']);
+    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '6', '3', '2', '1', '10', '14', '1']);
     expect(cards[0]).toHaveTextContent('Typed blocks saved as JSON');
     expect(cards[0].querySelectorAll('[data-blok-testid=measure-level]')).toHaveLength(5);
     expect(cards[2]).toHaveTextContent('GitHub stars');
@@ -244,7 +244,7 @@ describe('the published articles', () => {
     wrap(<ArticleView article={article} />);
 
     expect(screen.queryByTestId('measure-budget')).toBeNull();
-    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['19', '29']);
+    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['19', '31']);
 
     const [block] = screen.getAllByTestId('measure-card');
     const top = block.querySelectorAll('[data-blok-testid=measure-level]')[0];
@@ -332,7 +332,7 @@ describe('the published articles', () => {
     // The five measures of what you get, each as reached, partly reached or missed.
     const gets = within(tiptap).getAllByTestId('entry-get');
     expect(gets.map((g) => [g.dataset.label, g.dataset.level])).toEqual([
-      ['Nested blocks', 'full'],
+      ['Nested blocks', 'part'],
       ['Ready-made UI', 'none'],
       ['No paid parts', 'none'],
       ['Block types', partsOf('Tiptap').parts[9] === 10 ? 'full' : 'part'],

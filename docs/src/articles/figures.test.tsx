@@ -37,6 +37,12 @@ describe('article Markdown, figures and pictures', () => {
     }
   });
 
+  it('gives full nesting points only where any block can hold any block', () => {
+    // Only Blok and BlockNote let any block hold any other block, as in Notion.
+    const full = entries.filter((e) => scoreOf(e)?.parts[6] === 3).map((e) => e.name);
+    expect(full.sort()).toEqual(['BlockNote', 'Blok']);
+  });
+
   it('counts only released inline tools, and a page mention only when one ships', () => {
     // Plate's smart chip is beta-only (not in npm latest), and its mention is a generic one, like Tiptap's.
     const plate = entries.find((e) => e.name === 'Plate');
@@ -151,7 +157,7 @@ describe('the scores chart', () => {
     render(<ScoresChart entries={entries} />);
     fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[0]).getAllByTestId('scores-part')[1]);
 
-    expect(screen.getByRole('tooltip')).toHaveTextContent(`Blok · What you get: ${(scoreOf(entries[0])?.parts ?? []).slice(6).reduce((a, b) => a + b, 0)} of 29`);
+    expect(screen.getByRole('tooltip')).toHaveTextContent(`Blok · What you get: ${(scoreOf(entries[0])?.parts ?? []).slice(6).reduce((a, b) => a + b, 0)} of 31`);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Ready-made UI 2');
   });
 });

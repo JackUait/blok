@@ -137,7 +137,7 @@ export const MEASURES = [
   { label: 'License', max: 2, group: 0 },
   { label: 'Framework reach', max: 2, group: 0 },
   { label: 'Activity', max: 6, group: 0 },
-  { label: 'Nested blocks', max: 1, group: 1 },
+  { label: 'Nested blocks', max: 3, group: 1 },
   { label: 'Ready-made UI', max: 2, group: 1 },
   { label: 'No paid parts', max: 1, group: 1 },
   { label: 'Block types', max: 10, group: 1 },

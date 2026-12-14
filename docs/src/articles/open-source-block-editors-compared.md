@@ -22,7 +22,7 @@ Every fact comes from the project's own GitHub repo, npm package or docs, read o
 - **62** still maintained
 - **10** ranked
 
-Twelve measures give points, 48 in all. Six are about the project, and six are about what you get when you install it.
+Twelve measures give points, 50 in all. Six are about the project, and six are about what you get when you install it.
 
 - **The total decides the order.** Ties go to the higher block-model score, then to more GitHub stars.
 - **The main package counts.** Each measure is judged on the main package, or the default bundle the quick start uses.
@@ -42,7 +42,7 @@ Where the candidates come from:
 | License freedom | 0 to 2 | 2: MIT, Apache or BSD. 1: MPL-2.0. 0: GPL, or GPL-or-commercial. |
 | Framework reach | 0 to 2 | 2: works without a framework and has official adapters for two or more. 1: works without a framework. 0: needs one specific framework. |
 | Activity | 0 to 6 | From GitHub and npm, over the last 12 months. 2 points for 1,000 or more commits, or 1 for 200 or more. 1 point for 12 or more npm releases. 1 point for 100 or more merged pull requests. Open issues count against an editor: 2 points for fewer than 25 open today, 1 for fewer than 100, and none for 100 or more. |
-| Nested blocks | 0 to 1 | 1: a block can hold other blocks in the saved data. 0: a flat list of blocks. |
+| Nested blocks | 0 to 3 | 3: any block can hold any other block, as in Notion. 1: only some blocks hold others, such as quotes, list items, toggles, columns or table cells. 0: a flat list of blocks. |
 | Ready-made UI | 0 to 2 | 2: an insert menu, a formatting toolbar and a way to move blocks. 1: some of these. 0: none, you build the controls. |
 | No paid parts | 0 to 1 | 1: the maintainers sell no paid tier, pro extensions or premium plugins. 0: they do. |
 | Block types | 0 to 10 | Notion is the yardstick: we count which of the 23 rich block types Notion offers an editor has, in its core package or official add-ons. Each counts by what it lets you build. A database counts 4. A table, columns, tabs, page link, table of contents, math equation or synced block counts 3. An embed, bookmark, video, audio, file, PDF, toggle, callout, code block or template button counts 2. An image, quote, divider, to-do or breadcrumb counts 1. The points are the share of the 50 possible, out of 10. |
@@ -57,7 +57,7 @@ Block types weighs most, up to 10 points, because the blocks an editor offers ar
 
 ## The scores at a glance
 
-Each bar is one editor's total out of 48, split into the project's measures and what you get. Hover a part to see the points behind it.
+Each bar is one editor's total out of 50, split into the project's measures and what you get. Hover a part to see the points behind it.
 
 ::figure scores
 
@@ -78,8 +78,8 @@ A headless block editor in the style of Notion that saves typed JSON blocks.
 - **Collaboration:** Yes, on Yjs, built in. The server comes in Node, Go, Rust and .NET.
 - **Maintained:** yes. Last npm release `@bloklabs/core` 3.0.2 on 2026-12-09.
 - **Activity:** In the last 12 months, 18,925 commits, 38 npm releases and 118 merged pull requests. 0 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 20 of Notion's 23, 9 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: yes.
-- **Score:** 42 of 48 (block 4, maintenance 2, adoption 0, license 2, reach 2, activity 6, nesting 1, ui 2, free 1, blocks 9, inline 12, collab 1)
+- **What you get:** Nested blocks: any block in any block. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 20 of Notion's 23, 9 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: yes.
+- **Score:** 44 of 50 (block 4, maintenance 2, adoption 0, license 2, reach 2, activity 6, nesting 3, ui 2, free 1, blocks 9, inline 12, collab 1)
 
 - **Pick it if** you want Notion-style blocks saved as typed JSON.
 - **Pick it if** you want a ready UI: toolbox, block menu, inline toolbar and drag handle.
@@ -106,8 +106,8 @@ A plugin system and component kit for building editors on Slate.
 - **Collaboration:** Yes, through the `@platejs/yjs` plugin.
 - **Maintained:** yes. Last npm release `platejs` 53.5.8 on 2026-12-04.
 - **Activity:** In the last 12 months, 5,881 commits, 100 npm releases and 346 merged pull requests. 17 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: some, such as a toolbar. Paid parts: yes. Block types: 17 of Notion's 23, 7 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: yes.
-- **Score:** 36 of 48 (block 2, maintenance 2, adoption 2, license 2, reach 0, activity 6, nesting 1, ui 1, free 0, blocks 7, inline 12, collab 1)
+- **What you get:** Nested blocks: only in some blocks, such as quotes or list items. Ready-made UI: some, such as a toolbar. Paid parts: yes. Block types: 17 of Notion's 23, 7 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: yes.
+- **Score:** 36 of 50 (block 2, maintenance 2, adoption 2, license 2, reach 0, activity 6, nesting 1, ui 1, free 0, blocks 7, inline 12, collab 1)
 
 - **Pick it if** you build in React and like Slate's model.
 - **Pick it if** you want ready plugins and shadcn-style components you copy in.
@@ -132,8 +132,8 @@ A block-based React editor in the style of Notion, built on ProseMirror and Tipt
 - **Collaboration:** Yes, on Yjs.
 - **Maintained:** yes. Last npm release `@blocknote/core` 0.57.1 on 2026-12-06.
 - **Activity:** In the last 12 months, 737 commits, 27 npm releases and 475 merged pull requests. 61 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 12 of Notion's 23, 5 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
-- **Score:** 31 of 48 (block 4, maintenance 2, adoption 1, license 1, reach 0, activity 4, nesting 1, ui 2, free 0, blocks 5, inline 10, collab 1)
+- **What you get:** Nested blocks: any block in any block. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 12 of Notion's 23, 5 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
+- **Score:** 33 of 50 (block 4, maintenance 2, adoption 1, license 1, reach 0, activity 4, nesting 3, ui 2, free 0, blocks 5, inline 10, collab 1)
 
 - **Pick it if** you want a Notion-like block editor in React with little setup.
 - **Pick it if** you want a fully styled UI out of the box.
@@ -156,8 +156,8 @@ A block-based React editor built on Slate, aimed at Notion-like apps.
 - **Collaboration:** Yes, through `@yoopta/collaboration` on Yjs.
 - **Maintained:** yes. Last npm release `@yoopta/editor` 6.0.5 on 2026-05-11.
 - **Activity:** In the last 12 months, 88 commits, 27 npm releases and 20 merged pull requests. 86 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 14 of Notion's 23, 6 of 10 points. Inline tools: 11 of Notion's 14. Free live collaboration: yes.
-- **Score:** 31 of 48 (block 4, maintenance 1, adoption 0, license 2, reach 0, activity 2, nesting 1, ui 2, free 1, blocks 6, inline 11, collab 1)
+- **What you get:** Nested blocks: only in some blocks, such as quotes or list items. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 14 of Notion's 23, 6 of 10 points. Inline tools: 11 of Notion's 14. Free live collaboration: yes.
+- **Score:** 31 of 50 (block 4, maintenance 1, adoption 0, license 2, reach 0, activity 2, nesting 1, ui 2, free 1, blocks 6, inline 11, collab 1)
 
 - **Pick it if** you want a Notion-like block editor in React under MIT.
 - **Pick it if** you want to export HTML, Markdown, plain text or email templates.
@@ -182,8 +182,8 @@ A headless, framework-agnostic editor built on ProseMirror and extended through 
 - **Collaboration:** Yes, on Yjs, through `@tiptap/extension-collaboration` and the open-source Hocuspocus backend.
 - **Maintained:** yes. Last npm release `@tiptap/core` 3.35.2 on 2026-12-07.
 - **Activity:** In the last 12 months, 780 commits, 66 npm releases and 666 merged pull requests. 726 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: none, you build the controls. Paid parts: yes. Block types: 11 of Notion's 23, 4 of 10 points. Inline tools: 11 of Notion's 14. Free live collaboration: yes.
-- **Score:** 31 of 48 (block 2, maintenance 2, adoption 3, license 2, reach 2, activity 3, nesting 1, ui 0, free 0, blocks 4, inline 11, collab 1)
+- **What you get:** Nested blocks: only in some blocks, such as quotes or list items. Ready-made UI: none, you build the controls. Paid parts: yes. Block types: 11 of Notion's 23, 4 of 10 points. Inline tools: 11 of Notion's 14. Free live collaboration: yes.
+- **Score:** 31 of 50 (block 2, maintenance 2, adoption 3, license 2, reach 2, activity 3, nesting 1, ui 0, free 0, blocks 4, inline 11, collab 1)
 
 - **Pick it if** you want to design every control yourself on a widely used core.
 - **Pick it if** you need first-party React, Vue 2 and Vue 3 packages.
@@ -210,8 +210,8 @@ An Office SDK from DreamNum. Next to its better-known spreadsheet, it has an ope
 - **Collaboration:** Yes, but paid. `@univerjs/preset-docs-collaboration` depends on `@univerjs-pro` packages under the "Univer Office SDK Licensing" license. The README puts real-time collaboration in the separately licensed Server SDK.
 - **Maintained:** yes. Last npm release `@univerjs/preset-docs-core` 1.6.3 on 2026-12-05.
 - **Activity:** In the last 12 months, 1,460 commits, 103 npm releases and 1,425 merged pull requests. 86 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 10 of Notion's 23, 4 of 10 points. Inline tools: 9 of Notion's 14. Free live collaboration: no.
-- **Score:** 31 of 48 (block 2, maintenance 2, adoption 3, license 2, reach 1, activity 5, nesting 1, ui 2, free 0, blocks 4, inline 9, collab 0)
+- **What you get:** Nested blocks: only in some blocks, such as quotes or list items. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 10 of Notion's 23, 4 of 10 points. Inline tools: 9 of Notion's 14. Free live collaboration: no.
+- **Score:** 31 of 50 (block 2, maintenance 2, adoption 3, license 2, reach 1, activity 5, nesting 1, ui 2, free 0, blocks 4, inline 9, collab 0)
 
 - **Pick it if** you want a page-based document editor next to an open-source spreadsheet.
 - **Pick it if** you need pages with headers, footers and section breaks.
@@ -237,8 +237,8 @@ A document editor for Vue 3, built on Tiptap, with pages and a ribbon toolbar in
 - **Collaboration:** Yes, but paid. Real-time collaboration is part of the commercial Umo Editor Next and its Umo Editor Server.
 - **Maintained:** yes. Last npm release `@umoteam/editor` 11.1.1 on 2026-08-04.
 - **Activity:** In the last 12 months, 442 commits, 18 npm releases and 5 merged pull requests. 0 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 15 of Notion's 23, 6 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: no.
-- **Score:** 30 of 48 (block 2, maintenance 1, adoption 0, license 2, reach 0, activity 4, nesting 1, ui 2, free 0, blocks 6, inline 12, collab 0)
+- **What you get:** Nested blocks: only in some blocks, such as quotes or list items. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 15 of Notion's 23, 6 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: no.
+- **Score:** 30 of 50 (block 2, maintenance 1, adoption 0, license 2, reach 0, activity 4, nesting 1, ui 2, free 0, blocks 6, inline 12, collab 0)
 
 - **Pick it if** you build in Vue 3 and want a Word-style page editor.
 - **Pick it if** you need print and export, with a ribbon toolbar.
@@ -263,8 +263,8 @@ A headless editor toolkit on ProseMirror, with bindings for many frameworks and 
 - **Collaboration:** Yes, on Yjs or Loro, through `prosekit/extensions/yjs` and `prosekit/extensions/loro`.
 - **Maintained:** yes. Last npm release `prosekit` 0.23.8 on 2026-12-14.
 - **Activity:** In the last 12 months, 397 commits, 64 npm releases and 398 merged pull requests. 16 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: some, as copy-in components. Paid parts: no. Block types: 8 of Notion's 23, 3 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
-- **Score:** 30 of 48 (block 2, maintenance 2, adoption 0, license 2, reach 2, activity 5, nesting 1, ui 1, free 1, blocks 3, inline 10, collab 1)
+- **What you get:** Nested blocks: only in some blocks, such as quotes or list items. Ready-made UI: some, as copy-in components. Paid parts: no. Block types: 8 of Notion's 23, 3 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
+- **Score:** 30 of 50 (block 2, maintenance 2, adoption 0, license 2, reach 2, activity 5, nesting 1, ui 1, free 1, blocks 3, inline 10, collab 1)
 
 - **Pick it if** you want one ProseMirror editor across React, Vue, Preact, Svelte, Solid or plain JavaScript.
 - **Pick it if** you want free collaboration on Yjs or Loro.
@@ -290,8 +290,8 @@ A maintained fork of wangEditor, a toolbar-driven rich text editor built on Slat
 - **Collaboration:** Yes, on Yjs, through `@wangeditor-next/yjs`, with `-yjs-for-react` and `-yjs-for-vue`.
 - **Maintained:** yes. Last npm release `@wangeditor-next/editor` 6.7.3 on 2026-12-12.
 - **Activity:** In the last 12 months, 313 commits, 45 npm releases and 249 merged pull requests. 24 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: some, such as a toolbar. Paid parts: none. Block types: 8 of Notion's 23, 3 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
-- **Score:** 30 of 48 (block 2, maintenance 2, adoption 0, license 2, reach 2, activity 5, nesting 1, ui 1, free 1, blocks 3, inline 10, collab 1)
+- **What you get:** Nested blocks: only in some blocks, such as quotes or list items. Ready-made UI: some, such as a toolbar. Paid parts: none. Block types: 8 of Notion's 23, 3 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
+- **Score:** 30 of 50 (block 2, maintenance 2, adoption 0, license 2, reach 2, activity 5, nesting 1, ui 1, free 1, blocks 3, inline 10, collab 1)
 
 - **Pick it if** you want a ready toolbar editor under MIT.
 - **Pick it if** you need official React, Vue 3 and Vue 2 packages, and free Yjs collaboration.
@@ -317,8 +317,8 @@ A Notion-style block editor for Vue, built on Tiptap, with AI features.
 - **Collaboration:** Yes, on Yjs, through Tiptap's collaboration extensions. The official demo connects to a Hocuspocus server you run.
 - **Maintained:** yes. Last npm release `@yiitap/vue` 0.21.1 on 2026-12-02.
 - **Activity:** In the last 12 months, 213 commits, 25 npm releases and 81 merged pull requests. 2 open issues today.
-- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 14 of Notion's 23, 5 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
-- **Score:** 30 of 48 (block 2, maintenance 2, adoption 0, license 2, reach 0, activity 4, nesting 1, ui 2, free 1, blocks 5, inline 10, collab 1)
+- **What you get:** Nested blocks: only in some blocks, such as quotes or list items. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 14 of Notion's 23, 5 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
+- **Score:** 30 of 50 (block 2, maintenance 2, adoption 0, license 2, reach 0, activity 4, nesting 1, ui 2, free 1, blocks 5, inline 10, collab 1)
 
 - **Pick it if** you build in Vue and want a Notion-style editor with AI blocks.
 - **Pick it if** you want callouts, tables, columns, toggles and math ready to use, under MIT.
@@ -358,9 +358,9 @@ None of the reasons below is about quality. Most of these editors are maintained
 | 30 | [Vditor](https://github.com/Vanessa219/vditor) | 24 | ≈11.5k | A browser Markdown editor with WYSIWYG, Typora-like instant rendering and split view modes |
 | 31 | [Jodit](https://github.com/xdan/jodit) | 24 | ≈2.0k | An HTML editor with paid Pro plugins |
 | 32 | [RoosterJs](https://github.com/microsoft/roosterjs) | 23 | ≈1.3k | Microsoft's framework-independent HTML rich text editor built on a Content Model layer |
-| 33 | [Lexxy](https://github.com/basecamp/lexxy) | 23 | ≈1.3k | A Rails editor built on Lexical |
-| 34 | [DOCX Editor (EigenPal)](https://github.com/eigenpal/docx-editor) | 23 | 632 | A WYSIWYG .docx editor for React and Vue, with paid Pro modules |
-| 35 | [TinyEditor](https://github.com/opentiny/tiny-editor) | 22 | 538 | A Quill 2 based rich text editor with tables, files, math and a slash menu |
+| 33 | [TinyEditor](https://github.com/opentiny/tiny-editor) | 23 | 538 | A Quill 2 based rich text editor with tables, files, math and a slash menu |
+| 34 | [Lexxy](https://github.com/basecamp/lexxy) | 23 | ≈1.3k | A Rails editor built on Lexical |
+| 35 | [DOCX Editor (EigenPal)](https://github.com/eigenpal/docx-editor) | 23 | 632 | A WYSIWYG .docx editor for React and Vue, with paid Pro modules |
 | 36 | [Vuetify Pro Tiptap](https://github.com/yikoyu/vuetify-pro-tiptap) | 21 | 277 | A Vue 3 and Vuetify WYSIWYG editor built on Tiptap, with ready toolbar |
 | 37 | [SuperDoc](https://github.com/superdoc/docx-editor) | 21 | ≈1.2k | A browser DOCX editor and agent SDK that edits Word files natively |
 | 38 | [HugeRTE](https://github.com/hugerte/hugerte) | 21 | 645 | An MIT-licensed fork of TinyMCE that edits HTML |
@@ -378,11 +378,11 @@ None of the reasons below is about quality. Most of these editors are maintained
 | 50 | [mui-tiptap](https://github.com/sjdemartini/mui-tiptap) | 18 | 476 | A Material UI styled rich text editor built on Tiptap, for React |
 | 51 | [Trix](https://github.com/basecamp/trix) | 17 | ≈20.0k | A WYSIWYG editor from Basecamp for messages, comments, articles and lists |
 | 52 | [Tipex](https://github.com/friendofsvelte/tipex) | 17 | 434 | A styled Tiptap-based rich text editor for Svelte 5 and SvelteKit |
-| 53 | [TEX](https://github.com/marcellov7/tex) | 17 | 236 | A tiny dependency-free WYSIWYG editor for textarea or div elements |
-| 54 | [Slate](https://github.com/ianstormtaylor/slate) | 16 | ≈31.8k | A framework for building editors in React, on a nested JSON tree |
-| 55 | [AngularEditor](https://github.com/kolkov/angular-editor) | 16 | 721 | A simple native WYSIWYG rich text editor component for Angular |
-| 56 | [DOMD](https://github.com/do-md/domd) | 16 | 595 | A Markdown-native WYSIWYG editor kernel for React, built for streaming AI output |
-| 57 | [Squire](https://github.com/fastmail/Squire) | 16 | ≈4.9k | A lightweight HTML rich text engine for email composing, with no UI of its own |
+| 53 | [Slate](https://github.com/ianstormtaylor/slate) | 16 | ≈31.8k | A framework for building editors in React, on a nested JSON tree |
+| 54 | [DOMD](https://github.com/do-md/domd) | 16 | 595 | A Markdown-native WYSIWYG editor kernel for React, built for streaming AI output |
+| 55 | [Squire](https://github.com/fastmail/Squire) | 16 | ≈4.9k | A lightweight HTML rich text engine for email composing, with no UI of its own |
+| 56 | [TEX](https://github.com/marcellov7/tex) | 16 | 236 | A tiny dependency-free WYSIWYG editor for textarea or div elements |
+| 57 | [AngularEditor](https://github.com/kolkov/angular-editor) | 15 | 721 | A simple native WYSIWYG rich text editor component for Angular |
 | 58 | [Stacks-Editor](https://github.com/StackExchange/Stacks-Editor) | 15 | 443 | Stack Overflow's combined rich text and Markdown post editor |
 | 59 | [SCEditor](https://github.com/samclarke/SCEditor) | 15 | 708 | A lightweight WYSIWYG BBCode and XHTML editor that turns a textarea into an editor |
 | 60 | [editable.js](https://github.com/livingdocsIO/editable.js) | 14 | 242 | A low-level, browser-consistent contenteditable API for single block elements |
@@ -607,18 +607,22 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/aieditor-team/AiEditor/tree/main/src/extensions/image> (read 2026-12-14)
 - <https://github.com/aieditor-team/AiEditor/tree/main/src/extensions/table> (read 2026-12-14)
 - <https://github.com/aieditor-team/AiEditor/tree/main/src/extensions/task-list> (read 2026-12-14)
+- <https://github.com/appleple/lite-editor/blob/master/README.md:> (read 2026-12-14)
 - <https://github.com/appleple/lite-editor/blob/master/src/core/index.js> (read 2026-12-14)
 - <https://github.com/appleple/smartblock/blob/master/src/extensions/blockquote.tsx> (read 2026-12-14)
 - <https://github.com/appleple/smartblock/blob/master/src/extensions/embed/index.tsx> (read 2026-12-14)
 - <https://github.com/appleple/smartblock/blob/master/src/extensions/emphasis.tsx> (read 2026-12-14)
 - <https://github.com/appleple/smartblock/blob/master/src/extensions/link/index.tsx> (read 2026-12-14)
+- <https://github.com/appleple/smartblock/blob/master/src/extensions/list-item.tsx> (read 2026-12-14)
 - <https://github.com/appleple/smartblock/blob/master/src/extensions/strike.tsx> (read 2026-12-14)
 - <https://github.com/appleple/smartblock/blob/master/src/extensions/strong.tsx> (read 2026-12-14)
 - <https://github.com/appleple/smartblock/blob/master/src/extensions/underline.tsx> (read 2026-12-14)
 - <https://github.com/appleple/smartblock/tree/master/src/extensions/code> (read 2026-12-14)
 - <https://github.com/appleple/smartblock/tree/master/src/extensions/image> (read 2026-12-14)
 - <https://github.com/appleple/smartblock/tree/master/src/extensions/table> (read 2026-12-14)
+- <https://github.com/bampakoa/ngx-wig/blob/master/projects/ngx-wig/src/lib/config.ts:> (read 2026-12-14)
 - <https://github.com/bampakoa/ngx-wig/blob/master/projects/ngx-wig/src/lib/config.ts> (read 2026-12-14)
+- <https://github.com/bampakoa/ngx-wig/blob/master/projects/ngx-wig/src/lib/ngx-wig.component.ts:> (read 2026-12-14)
 - <https://github.com/bangle-io/banger-editor/blob/dev/packages/banger-editor/src/blockquote.ts> (read 2026-12-14)
 - <https://github.com/bangle-io/banger-editor/blob/dev/packages/banger-editor/src/bold.ts> (read 2026-12-14)
 - <https://github.com/bangle-io/banger-editor/blob/dev/packages/banger-editor/src/code-block.ts> (read 2026-12-14)
@@ -628,6 +632,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/bangle-io/banger-editor/blob/dev/packages/banger-editor/src/list.ts> (read 2026-12-14)
 - <https://github.com/bangle-io/banger-editor/blob/dev/packages/banger-editor/src/strike.ts> (read 2026-12-14)
 - <https://github.com/bangle-io/banger-editor/blob/dev/packages/banger-editor/src/underline.ts> (read 2026-12-14)
+- <https://github.com/bangle-io/banger-editor/blob/HEAD/packages/banger-editor/src/blockquote.ts> (read 2026-12-14)
 - <https://github.com/bangle-io/banger-editor/tree/dev/packages/banger-editor/src/link> (read 2026-12-14)
 - <https://github.com/basecamp/lexxy#readme> (read 2026-12-14)
 - <https://github.com/basecamp/lexxy/blob/main/home/docs/highlighting.md> (read 2026-12-14)
@@ -646,12 +651,14 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/basecamp/trix/blob/main/src/trix/config/block_attributes.js> (read 2026-12-14)
 - <https://github.com/basecamp/trix/blob/main/src/trix/config/text_attributes.js> (read 2026-12-14)
 - <https://github.com/basecamp/trix/blob/main/src/trix/models/attachment.js> (read 2026-12-14)
+- <https://github.com/basecamp/trix/blob/main/src/trix/models/composition.js> (read 2026-12-14)
 - <https://github.com/basecamp/trix> (read 2026-12-14)
 - <https://github.com/ckeditor/ckeditor5#readme> (read 2026-12-14)
 - <https://github.com/ckeditor/ckeditor5-mermaid> (read 2026-12-14)
 - <https://github.com/ckeditor/ckeditor5/blob/master/docs/features/mermaid.md> (read 2026-12-14)
 - <https://github.com/ckeditor/ckeditor5/blob/master/packages/ckeditor5-basic-styles/src/code.ts> (read 2026-12-14)
 - <https://github.com/ckeditor/ckeditor5/blob/master/packages/ckeditor5-block-quote/src/blockquoteediting.ts> (read 2026-12-14)
+- <https://github.com/ckeditor/ckeditor5/blob/master/packages/ckeditor5-engine/src/model/model.ts#L124-L131:> (read 2026-12-14)
 - <https://github.com/ckeditor/ckeditor5/blob/master/packages/ckeditor5/LICENSE.md> (read 2026-12-14)
 - <https://github.com/ckeditor/ckeditor5/tree/master/packages/ckeditor5-block-quote> (read 2026-12-14)
 - <https://github.com/ckeditor/ckeditor5/tree/master/packages/ckeditor5-code-block> (read 2026-12-14)
@@ -664,6 +671,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/codex-team/editor.js/blob/next/src/components/inline-tools/inline-tool-bold.ts> (read 2026-12-14)
 - <https://github.com/codex-team/editor.js/blob/next/src/components/inline-tools/inline-tool-italic.ts> (read 2026-12-14)
 - <https://github.com/codex-team/editor.js/blob/next/src/components/inline-tools/inline-tool-link.ts> (read 2026-12-14)
+- <https://github.com/codex-team/editor.js/blob/next/types/data-formats/output-data.d.ts> (read 2026-12-14)
 - <https://github.com/codex-team/editor.js> (read 2026-12-14)
 - <https://github.com/do-md/domd/blob/main/.packages/@do-md/core/README.md> (read 2026-12-14)
 - <https://github.com/do-md/domd/blob/main/.packages/@do-md/core/src/data-parse/inline-rules.ts> (read 2026-12-14)
@@ -708,6 +716,8 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/dream-num/univer/blob/dev/packages/docs-ui/src/views/__tests__/ParagraphMenu.spec.ts> (read 2026-12-14)
 - <https://github.com/dream-num/univer/blob/dev/packages/docs-ui/src/views/ParagraphMenu.tsx> (read 2026-12-14)
 - <https://github.com/dream-num/univer/blob/dev/packages/drawing-ui/src/services/ole-ui.service.ts> (read 2026-12-14)
+- <https://github.com/dream-num/univer/blob/HEAD/packages/core/src/docs/data-model/text-x/structure-validator.ts:> (read 2026-12-14)
+- <https://github.com/dream-num/univer/blob/HEAD/packages/core/src/types/interfaces/i-document-data.ts:> (read 2026-12-14)
 - <https://github.com/dream-num/univer/tree/dev/packages/docs-drawing-ui> (read 2026-12-14)
 - <https://github.com/dream-num/univer/tree/dev/packages/docs-hyper-link-ui> (read 2026-12-14)
 - <https://github.com/dream-num/univer/tree/dev/packages/docs-thread-comment-ui> (read 2026-12-14)
@@ -723,6 +733,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/editor-js/image> (read 2026-12-14)
 - <https://github.com/editor-js/inline-code> (read 2026-12-14)
 - <https://github.com/editor-js/link> (read 2026-12-14)
+- <https://github.com/editor-js/list/blob/main/README.md> (read 2026-12-14)
 - <https://github.com/editor-js/list> (read 2026-12-14)
 - <https://github.com/editor-js/marker/blob/master/src/index.css> (read 2026-12-14)
 - <https://github.com/editor-js/quote> (read 2026-12-14)
@@ -730,22 +741,32 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/editor-js/table> (read 2026-12-14)
 - <https://github.com/editor-js/underline> (read 2026-12-14)
 - <https://github.com/editor-js/warning> (read 2026-12-14)
+- <https://github.com/eigenpal/docx-editor/blob/HEAD/docs/api/docx-editor-core/contracts-document.api.md:> (read 2026-12-14)
+- <https://github.com/eigenpal/docx-editor/blob/HEAD/packages/core/src/binding/tree-schema.ts:> (read 2026-12-14)
 - <https://github.com/eigenpal/docx-editor/blob/main/packages/core/src/editor/chrome-insert-menu.ts> (read 2026-12-14)
 - <https://github.com/eigenpal/docx-editor/blob/main/packages/core/src/store/store/tree-op-equation-insert.ts> (read 2026-12-14)
 - <https://github.com/facebook/lexical#readme> (read 2026-12-14)
 - <https://github.com/facebook/lexical/blob/HEAD/packages/lexical/src/nodes/LexicalElementNode.ts> (read 2026-12-14)
 - <https://github.com/facebook/lexical/blob/main/packages/lexical-code-core/src/CodeNode.ts> (read 2026-12-14)
 - <https://github.com/facebook/lexical/blob/main/packages/lexical-extension/src/HorizontalRuleExtension.ts> (read 2026-12-14)
+- <https://github.com/facebook/lexical/blob/main/packages/lexical-list/src/LexicalListItemNode.ts> (read 2026-12-14)
 - <https://github.com/facebook/lexical/blob/main/packages/lexical-list/src/LexicalListNode.ts> (read 2026-12-14)
 - <https://github.com/facebook/lexical/blob/main/packages/lexical-rich-text/src/index.ts> (read 2026-12-14)
 - <https://github.com/facebook/lexical/blob/main/packages/lexical-website/docs/collaboration/comments.md> (read 2026-12-14)
 - <https://github.com/facebook/lexical/blob/main/packages/lexical/src/LexicalConstants.ts> (read 2026-12-14)
+- <https://github.com/facebook/lexical/blob/v0.42.0/packages/lexical-list/src/utils.ts#L137-L144> (read 2026-12-14)
+- <https://github.com/facebook/lexical/blob/v0.42.0/packages/lexical-table/src/LexicalTableCellNode.ts#L309> (read 2026-12-14)
+- <https://github.com/facebook/lexical/blob/v0.42.0/packages/lexical/src/nodes/LexicalElementNode.ts#L947-L953:> (read 2026-12-14)
 - <https://github.com/facebook/lexical/tree/main/packages/lexical-link> (read 2026-12-14)
 - <https://github.com/facebook/lexical/tree/main/packages/lexical-table> (read 2026-12-14)
+- <https://github.com/fastmail/Squire/blob/master/README.md> (read 2026-12-14)
 - <https://github.com/fastmail/Squire/blob/master/source/Editor.ts> (read 2026-12-14)
+- <https://github.com/fastmail/Squire/blob/master/source/node/Category.ts> (read 2026-12-14)
 - <https://github.com/friendofsvelte/tipex/blob/main/src/lib/tipex/Controls.svelte> (read 2026-12-14)
+- <https://github.com/friendofsvelte/tipex/blob/main/src/lib/tipex/default.ts:> (read 2026-12-14)
 - <https://github.com/friendofsvelte/tipex/blob/main/src/lib/tipex/default.ts> (read 2026-12-14)
 - <https://github.com/gravity-ui/markdown-editor/blob/main/packages/editor-yfm-latex-extension/README.md> (read 2026-12-14)
+- <https://github.com/gravity-ui/markdown-editor/blob/main/packages/editor/src/wysiwyg/extensions/base/BaseSchema/BaseSchemaSpecs/index.ts> (read 2026-12-14)
 - <https://github.com/gravity-ui/markdown-editor/blob/main/packages/editor/src/wysiwyg/extensions/markdown/Mark/MarkSpecs/index.ts> (read 2026-12-14)
 - <https://github.com/gravity-ui/markdown-editor/blob/main/packages/editor/src/wysiwyg/extensions/yfm/Video/VideoSpecs/index.ts> (read 2026-12-14)
 - <https://github.com/gravity-ui/markdown-editor/tree/main/packages/editor-yfm-html-block-extension> (read 2026-12-14)
@@ -771,12 +792,19 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/Hufe921/canvas-editor-plugin/blob/main/packages/mention/src/mention/index.ts> (read 2026-12-14)
 - <https://github.com/Hufe921/canvas-editor-plugin/tree/main/packages/codeblock> (read 2026-12-14)
 - <https://github.com/Hufe921/canvas-editor-plugin/tree/main/packages/diagram> (read 2026-12-14)
+- <https://github.com/Hufe921/canvas-editor/blob/34aa9ed273d5f8abb3dbcf494f9b58f067460b78/docs/en/guide/schema.md:> (read 2026-12-14)
+- <https://github.com/Hufe921/canvas-editor/blob/34aa9ed273d5f8abb3dbcf494f9b58f067460b78/src/editor/core/position/Position.ts#L1146-L1170:> (read 2026-12-14)
+- <https://github.com/Hufe921/canvas-editor/blob/34aa9ed273d5f8abb3dbcf494f9b58f067460b78/src/editor/dataset/constant/Element.ts:> (read 2026-12-14)
+- <https://github.com/Hufe921/canvas-editor/blob/34aa9ed273d5f8abb3dbcf494f9b58f067460b78/src/editor/interface/table/Td.ts> (read 2026-12-14)
+- <https://github.com/Hufe921/canvas-editor/blob/34aa9ed273d5f8abb3dbcf494f9b58f067460b78/src/editor/utils/element.ts#L176-L300:> (read 2026-12-14)
 - <https://github.com/Hufe921/canvas-editor/blob/main/docs/en/guide/command-execute.md> (read 2026-12-14)
 - <https://github.com/Hufe921/canvas-editor/blob/main/docs/en/guide/features.md> (read 2026-12-14)
 - <https://github.com/Hufe921/canvas-editor/blob/main/src/editor/core/command/Command.ts> (read 2026-12-14)
 - <https://github.com/Hufe921/canvas-editor/blob/main/src/editor/dataset/enum/Block.ts> (read 2026-12-14)
 - <https://github.com/Hufe921/canvas-editor/blob/main/src/editor/dataset/enum/Element.ts> (read 2026-12-14)
 - <https://github.com/Hufe921/canvas-editor/blob/main/src/editor/dataset/enum/List.ts> (read 2026-12-14)
+- <https://github.com/hugerte/hugerte/blob/c6c195ae01c8d5a2812823cd78c01898d2db0f79/modules/hugerte/src/core/main/ts/schema/SchemaLookupTable.ts#L79-L145:> (read 2026-12-14)
+- <https://github.com/hugerte/hugerte/blob/c6c195ae01c8d5a2812823cd78c01898d2db0f79/modules/hugerte/src/plugins/accordion/main/ts/core/Actions.ts#L21-L30> (read 2026-12-14)
 - <https://github.com/hugerte/hugerte/blob/HEAD/modules/hugerte/src/core/main/ts/schema/SchemaLookupTable.ts> (read 2026-12-14)
 - <https://github.com/hugerte/hugerte/blob/main/modules/hugerte/src/core/main/ts/api/commands/ContentCommands.ts> (read 2026-12-14)
 - <https://github.com/hugerte/hugerte/blob/main/modules/hugerte/src/core/main/ts/fmt/DefaultFormats.ts> (read 2026-12-14)
@@ -813,6 +841,8 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/hunghg255/reactjs-tiptap-editor/tree/main/src/extensions/Table> (read 2026-12-14)
 - <https://github.com/hunghg255/reactjs-tiptap-editor/tree/main/src/extensions/TaskList> (read 2026-12-14)
 - <https://github.com/ianstormtaylor/slate#readme> (read 2026-12-14)
+- <https://github.com/ianstormtaylor/slate/blob/main/packages/slate/src/core/normalize-node.ts:> (read 2026-12-14)
+- <https://github.com/ianstormtaylor/slate/blob/main/packages/slate/src/interfaces/element.ts> (read 2026-12-14)
 - <https://github.com/ianstormtaylor/slate> (read 2026-12-14)
 - <https://github.com/JackUait/blok/blob/main/src/components/inline-tools/inline-tool-bold.ts> (read 2026-12-14)
 - <https://github.com/JackUait/blok/blob/main/src/components/inline-tools/inline-tool-code.ts> (read 2026-12-14)
@@ -848,7 +878,9 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/JackUait/blok/tree/main/src/tools/tabs> (read 2026-12-14)
 - <https://github.com/JackUait/blok/tree/main/src/tools/toggle> (read 2026-12-14)
 - <https://github.com/JackUait/blok/tree/main/src/tools/video> (read 2026-12-14)
+- <https://github.com/JiHong88/suneditor/blob/master/src/core/logic/dom/format.js:> (read 2026-12-14)
 - <https://github.com/JiHong88/suneditor/blob/master/src/core/logic/shell/_commandExecutor.js> (read 2026-12-14)
+- <https://github.com/JiHong88/suneditor/blob/master/src/core/schema/options.js> (read 2026-12-14)
 - <https://github.com/JiHong88/suneditor/blob/master/src/plugins/command/blockquote.js> (read 2026-12-14)
 - <https://github.com/JiHong88/suneditor/blob/master/src/plugins/command/codeBlock.js> (read 2026-12-14)
 - <https://github.com/JiHong88/suneditor/blob/master/src/plugins/command/fileUpload.js> (read 2026-12-14)
@@ -867,16 +899,20 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/JiHong88/suneditor/tree/master/src/plugins/modal/video> (read 2026-12-14)
 - <https://github.com/kolkov/angular-editor/blob/main/projects/angular-editor/src/lib/ae-toolbar/ae-toolbar.component.html> (read 2026-12-14)
 - <https://github.com/kolkov/angular-editor/blob/main/projects/angular-editor/src/lib/ae-toolbar/ae-toolbar.component.ts> (read 2026-12-14)
+- <https://github.com/kolkov/angular-editor/blob/main/projects/angular-editor/src/lib/angular-editor.service.ts> (read 2026-12-14)
+- <https://github.com/KonnorRogers/rhino-editor/blob/HEAD/src/exports/elements/tip-tap-editor-base.ts:928> (read 2026-12-14)
 - <https://github.com/KonnorRogers/rhino-editor/blob/main/src/exports/elements/tip-tap-editor-base.ts> (read 2026-12-14)
 - <https://github.com/KonnorRogers/rhino-editor/blob/main/src/exports/elements/tip-tap-editor.ts> (read 2026-12-14)
 - <https://github.com/KonnorRogers/rhino-editor/blob/main/src/exports/extensions/attachment.ts> (read 2026-12-14)
 - <https://github.com/KonnorRogers/rhino-editor/blob/main/src/exports/extensions/rhino-starter-kit.ts> (read 2026-12-14)
 - <https://github.com/KonnorRogers/rhino-editor/blob/main/src/exports/extensions/strike.ts> (read 2026-12-14)
 - <https://github.com/livingdocsIO/editable.js/blob/main/src/selection.js> (read 2026-12-14)
+- <https://github.com/livingdocsIO/editable.js> (read 2026-12-14)
 - <https://github.com/lobehub/lobe-editor/blob/master/src/plugins/alert/index.mdx> (read 2026-12-14)
 - <https://github.com/lobehub/lobe-editor/blob/master/src/plugins/code/index.mdx> (read 2026-12-14)
 - <https://github.com/lobehub/lobe-editor/blob/master/src/plugins/codemirror-block/node/CodeMirrorNode.ts> (read 2026-12-14)
 - <https://github.com/lobehub/lobe-editor/blob/master/src/plugins/codemirror-block/react/CodemirrorNode.tsx> (read 2026-12-14)
+- <https://github.com/lobehub/lobe-editor/blob/master/src/plugins/collapsible/index.mdx> (read 2026-12-14)
 - <https://github.com/lobehub/lobe-editor/blob/master/src/plugins/collapsible/node/CollapsibleNode.ts> (read 2026-12-14)
 - <https://github.com/lobehub/lobe-editor/blob/master/src/plugins/common/command/index.ts> (read 2026-12-14)
 - <https://github.com/lobehub/lobe-editor/blob/master/src/plugins/footnote/index.mdx> (read 2026-12-14)
@@ -892,8 +928,11 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/lobehub/lobe-editor/blob/master/src/react/hooks/useEditorState/index.ts> (read 2026-12-14)
 - <https://github.com/lobehub/lobe-editor/tree/master/src/plugins/link> (read 2026-12-14)
 - <https://github.com/lobehub/lobe-editor/tree/master/src/plugins/table> (read 2026-12-14)
+- <https://github.com/marcellov7/tex/blob/03b8d7536a61982335aedc686b16553d31f8f519/src/tex.js#L61-L64> (read 2026-12-14)
 - <https://github.com/marcellov7/tex/blob/main/src/tex.js> (read 2026-12-14)
 - <https://github.com/mdx-editor/editor#readme> (read 2026-12-14)
+- <https://github.com/mdx-editor/editor/blob/355f1c420f75f96561b1ba1ee99c76de30ca17eb/src/directive-editors/AdmonitionDirectiveDescriptor.tsx#L35-L40> (read 2026-12-14)
+- <https://github.com/mdx-editor/editor/blob/355f1c420f75f96561b1ba1ee99c76de30ca17eb/src/plugins/core/NestedLexicalEditor.tsx#L176-L180> (read 2026-12-14)
 - <https://github.com/mdx-editor/editor/blob/main/docs/admonitions.md> (read 2026-12-14)
 - <https://github.com/mdx-editor/editor/blob/main/src/directive-editors/AdmonitionDirectiveDescriptor.tsx> (read 2026-12-14)
 - <https://github.com/mdx-editor/editor/blob/main/src/plugins/lists/index.ts> (read 2026-12-14)
@@ -913,13 +952,17 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/michelson/Dante/blob/main/packages/dante3/src/blocks/code.tsx> (read 2026-12-14)
 - <https://github.com/michelson/Dante/blob/main/packages/dante3/src/blocks/divider.tsx> (read 2026-12-14)
 - <https://github.com/michelson/Dante/blob/main/packages/dante3/src/blocks/embed.tsx> (read 2026-12-14)
+- <https://github.com/michelson/Dante/blob/main/packages/dante3/src/blocks/extension.js#L9:> (read 2026-12-14)
 - <https://github.com/michelson/Dante/blob/main/packages/dante3/src/blocks/file.tsx> (read 2026-12-14)
 - <https://github.com/michelson/Dante/blob/main/packages/dante3/src/blocks/image.tsx> (read 2026-12-14)
 - <https://github.com/michelson/Dante/blob/main/packages/dante3/src/blocks/video.tsx> (read 2026-12-14)
 - <https://github.com/michelson/Dante/blob/main/packages/dante3/src/blocks/videoRecorder/index.js> (read 2026-12-14)
+- <https://github.com/michelson/Dante/blob/main/packages/dante3/src/editor/index.tsx#L70:> (read 2026-12-14)
 - <https://github.com/michelson/Dante/blob/main/packages/dante3/src/editor/index.tsx> (read 2026-12-14)
 - <https://github.com/michelson/Dante/blob/main/packages/dante3/src/plugins/colorStyle.js> (read 2026-12-14)
 - <https://github.com/michelson/Dante/blob/main/packages/dante3/src/popovers/menuBar.tsx> (read 2026-12-14)
+- <https://github.com/microsoft/roosterjs/blob/b88c6b30ca70a1fc2c151fc3e78f60d2df2ed795/packages/roosterjs-content-model-dom/lib/domToModel/processors/formatContainerProcessor.ts> (read 2026-12-14)
+- <https://github.com/microsoft/roosterjs/blob/b88c6b30ca70a1fc2c151fc3e78f60d2df2ed795/packages/roosterjs-content-model-types/lib/contentModel/blockGroup/ContentModelBlockGroupBase.ts> (read 2026-12-14)
 - <https://github.com/microsoft/roosterjs/blob/master/packages/roosterjs-content-model-api/lib/publicApi/block/insertHorizontalLine.ts> (read 2026-12-14)
 - <https://github.com/microsoft/roosterjs/blob/master/packages/roosterjs-content-model-api/lib/publicApi/block/toggleBlockQuote.ts> (read 2026-12-14)
 - <https://github.com/microsoft/roosterjs/blob/master/packages/roosterjs-content-model-api/lib/publicApi/image/insertImage.ts> (read 2026-12-14)
@@ -944,6 +987,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/Milkdown/milkdown/blob/main/packages/plugins/preset-commonmark/src/node/blockquote.ts> (read 2026-12-14)
 - <https://github.com/Milkdown/milkdown/blob/main/packages/plugins/preset-commonmark/src/node/code-block.ts> (read 2026-12-14)
 - <https://github.com/Milkdown/milkdown/blob/main/packages/plugins/preset-commonmark/src/node/hr.ts> (read 2026-12-14)
+- <https://github.com/Milkdown/milkdown/blob/main/packages/plugins/preset-commonmark/src/node/paragraph.ts#L22> (read 2026-12-14)
 - <https://github.com/Milkdown/milkdown/blob/main/packages/plugins/preset-gfm/src/mark/strike-through.ts> (read 2026-12-14)
 - <https://github.com/Milkdown/milkdown/blob/main/packages/plugins/preset-gfm/src/node/footnote/definition.ts> (read 2026-12-14)
 - <https://github.com/Milkdown/milkdown/blob/main/packages/plugins/preset-gfm/src/node/table/schema.ts> (read 2026-12-14)
@@ -975,8 +1019,10 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/Mina-Massoud/Mina-Rich-Editor/blob/main/src/lib/extensions/nodes/table.ts> (read 2026-12-14)
 - <https://github.com/Mina-Massoud/Mina-Rich-Editor/blob/main/src/lib/extensions/nodes/video.ts> (read 2026-12-14)
 - <https://github.com/Mina-Massoud/Mina-Rich-Editor/blob/main/src/lib/extensions/starter-kit.ts> (read 2026-12-14)
+- <https://github.com/Mina-Massoud/Mina-Rich-Editor/blob/main/src/lib/handlers/node-operation-handlers.ts#L185-L186:> (read 2026-12-14)
 - <https://github.com/Mina-Massoud/Mina-Rich-Editor/blob/main/src/lib/index.ts> (read 2026-12-14)
 - <https://github.com/Mina-Massoud/Mina-Rich-Editor/blob/main/src/lib/tailwind-classes.ts> (read 2026-12-14)
+- <https://github.com/Mina-Massoud/Mina-Rich-Editor/blob/main/src/lib/types.ts#L152-L207:> (read 2026-12-14)
 - <https://github.com/Mina-Massoud/Mina-Rich-Editor/blob/main/src/lib/types.ts> (read 2026-12-14)
 - <https://github.com/Mina-Massoud/Mina-Rich-Editor> (read 2026-12-14)
 - <https://github.com/nhn/tui.editor#readme> (read 2026-12-14)
@@ -987,13 +1033,17 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/novincode/lexkit/blob/main/packages/editor/src/extensions/formatting/HorizontalRuleExtension.tsx> (read 2026-12-14)
 - <https://github.com/novincode/lexkit/blob/main/packages/editor/src/extensions/formatting/ItalicExtension.tsx> (read 2026-12-14)
 - <https://github.com/novincode/lexkit/blob/main/packages/editor/src/extensions/formatting/LinkExtension.tsx> (read 2026-12-14)
+- <https://github.com/novincode/lexkit/blob/main/packages/editor/src/extensions/formatting/ListExtension.tsx> (read 2026-12-14)
 - <https://github.com/novincode/lexkit/blob/main/packages/editor/src/extensions/formatting/StrikethroughExtension.tsx> (read 2026-12-14)
+- <https://github.com/novincode/lexkit/blob/main/packages/editor/src/extensions/formatting/TableExtension.tsx:295> (read 2026-12-14)
 - <https://github.com/novincode/lexkit/blob/main/packages/editor/src/extensions/formatting/TableExtension.tsx> (read 2026-12-14)
 - <https://github.com/novincode/lexkit/blob/main/packages/editor/src/extensions/formatting/UnderlineExtension.tsx> (read 2026-12-14)
 - <https://github.com/novincode/lexkit/blob/main/packages/editor/src/extensions/media/HTMLEmbedExtension.tsx> (read 2026-12-14)
 - <https://github.com/novincode/lexkit/blob/main/packages/editor/src/extensions/media/ImageExtension.tsx> (read 2026-12-14)
+- <https://github.com/ocavue/prosemirror-flat-list/blob/HEAD/packages/core/src/schema/node-spec.ts> (read 2026-12-14)
 - <https://github.com/opentiny/tiny-editor/blob/dev/packages/docs/fluent-editor/docs/demo/formula.md> (read 2026-12-14)
 - <https://github.com/opentiny/tiny-editor/blob/dev/packages/docs/fluent-editor/docs/demo/mention.md> (read 2026-12-14)
+- <https://github.com/opentiny/tiny-editor/blob/dev/packages/fluent-editor/package.json> (read 2026-12-14)
 - <https://github.com/opentiny/tiny-editor/blob/dev/packages/fluent-editor/src/config/editor.config.ts> (read 2026-12-14)
 - <https://github.com/opentiny/tiny-editor/blob/dev/packages/fluent-editor/src/formats/strike.ts> (read 2026-12-14)
 - <https://github.com/opentiny/tiny-editor/blob/dev/packages/fluent-editor/src/formats/video.ts> (read 2026-12-14)
@@ -1031,11 +1081,15 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/pileax-ai/yiitap/tree/main/packages/vue/src/components/common/o-side-menu> (read 2026-12-14)
 - <https://github.com/pileax-ai/yiitap/tree/main/packages/vue/src/extensions/block-math> (read 2026-12-14)
 - <https://github.com/pileax-ai/yiitap/tree/main/packages/vue/src/extensions/horizontal-rule> (read 2026-12-14)
+- <https://github.com/portabletext/editor/blob/main/apps/docs/src/content/docs/editor/concepts/containers.mdx:> (read 2026-12-14)
 - <https://github.com/portabletext/editor/blob/main/packages/editor/src/behaviors/behavior.core.decorators.ts> (read 2026-12-14)
 - <https://github.com/portabletext/editor/blob/main/packages/plugin-markdown-shortcuts/README.md> (read 2026-12-14)
 - <https://github.com/portabletext/editor/blob/main/packages/plugin-paste-link/src/plugin.paste-link.tsx> (read 2026-12-14)
+- <https://github.com/portabletext/editor/blob/main/packages/plugin-table/README.md:> (read 2026-12-14)
 - <https://github.com/portabletext/editor/blob/main/packages/plugin-table/README.md> (read 2026-12-14)
 - <https://github.com/portabletext/editor/blob/main/packages/plugin-typeahead-picker/README.md> (read 2026-12-14)
+- <https://github.com/portabletext/editor/blob/main/packages/schema/README.md:> (read 2026-12-14)
+- <https://github.com/prosekit/prosekit/blob/HEAD/packages/extensions/src/blockquote/blockquote-spec.ts> (read 2026-12-14)
 - <https://github.com/prosekit/prosekit/blob/master/packages/extensions/src/blockquote/blockquote-spec.ts> (read 2026-12-14)
 - <https://github.com/prosekit/prosekit/blob/master/packages/extensions/src/list/list-types.ts> (read 2026-12-14)
 - <https://github.com/prosekit/prosekit/blob/master/packages/extensions/src/math/math-block.ts> (read 2026-12-14)
@@ -1057,14 +1111,19 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/prosekit/prosekit> (read 2026-12-14)
 - <https://github.com/ProseMirror/prosemirror#readme> (read 2026-12-14)
 - <https://github.com/ProseMirror/prosemirror-schema-basic/blob/HEAD/src/schema-basic.ts> (read 2026-12-14)
+- <https://github.com/ProseMirror/prosemirror-schema-basic/blob/master/src/schema-basic.ts:> (read 2026-12-14)
 - <https://github.com/ProseMirror/prosemirror-schema-basic/blob/master/src/schema-basic.ts> (read 2026-12-14)
+- <https://github.com/ProseMirror/prosemirror-schema-list/blob/master/src/schema-list.ts:> (read 2026-12-14)
+- <https://github.com/ProseMirror/prosemirror-tables/blob/master/src/schema.ts:> (read 2026-12-14)
 - <https://github.com/ProseMirror/prosemirror-tables/blob/master/src/schema.ts> (read 2026-12-14)
 - <https://github.com/ProseMirror/prosemirror> (read 2026-12-14)
+- <https://github.com/ProseMirror/website/blob/master/example/basic/index.js:> (read 2026-12-14)
 - <https://github.com/ProseMirror/website/blob/master/markdown/guide/collab.md> (read 2026-12-14)
 - <https://github.com/ProseMirror/website/blob/master/markdown/guide/intro.md> (read 2026-12-14)
 - <https://github.com/ProseMirror/website/blob/master/pages/index.html> (read 2026-12-14)
 - <https://github.com/react-page/react-page/blob/master/docs/builtin_plugins.md> (read 2026-12-14)
 - <https://github.com/react-page/react-page/blob/master/packages/editor/src/core/components/Row/index.tsx> (read 2026-12-14)
+- <https://github.com/react-page/react-page/blob/master/packages/editor/src/core/types/node.ts> (read 2026-12-14)
 - <https://github.com/react-page/react-page/blob/master/packages/plugins/content/slate/src/plugins/code/index.tsx> (read 2026-12-14)
 - <https://github.com/react-page/react-page/blob/master/packages/plugins/content/slate/src/plugins/emphasize/em.tsx> (read 2026-12-14)
 - <https://github.com/react-page/react-page/blob/master/packages/plugins/content/slate/src/plugins/emphasize/strong.tsx> (read 2026-12-14)
@@ -1074,6 +1133,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/react-page/react-page/blob/master/packages/plugins/content/video/src/default/settings.tsx> (read 2026-12-14)
 - <https://github.com/react-page/react-page/tree/master/packages/plugins/content/html5-video> (read 2026-12-14)
 - <https://github.com/react-page/react-page/tree/master/packages/plugins/content/image> (read 2026-12-14)
+- <https://github.com/samclarke/SCEditor/blob/master/src/formats/bbcode.js:> (read 2026-12-14)
 - <https://github.com/samclarke/SCEditor/blob/master/src/lib/defaultCommands.js> (read 2026-12-14)
 - <https://github.com/samclarke/SCEditor/blob/master/src/lib/templates.js> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl#readme> (read 2026-12-14)
@@ -1087,13 +1147,18 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/Samyssmile/notectl/blob/main/docs-site/src/content/docs/plugins/table.md> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/docs-site/src/content/docs/plugins/video.md> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/media/logo.svg> (read 2026-12-14)
+- <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/editor/BuiltinSpecs.ts:> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/editor/NotectlEditor.ts> (read 2026-12-14)
+- <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/model/ContentModel.ts:> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/model/Document.ts> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/plugins/blockquote/BlockquotePlugin.ts> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/plugins/formula/InlineMathNodeSpec.ts> (read 2026-12-14)
+- <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/plugins/heading/HeadingPlugin.ts:> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/plugins/inline-code/InlineCodePlugin.ts> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/plugins/link/LinkPlugin.ts> (read 2026-12-14)
+- <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/plugins/list/ListPlugin.ts> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/plugins/strikethrough/StrikethroughPlugin.ts> (read 2026-12-14)
+- <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/plugins/table/TablePlugin.ts> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/plugins/text-color/TextColorPlugin.ts> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/plugins/text-formatting/TextFormattingPlugin.ts> (read 2026-12-14)
 - <https://github.com/Samyssmile/notectl/blob/main/packages/core/src/presets/FullPreset.ts> (read 2026-12-14)
@@ -1112,17 +1177,22 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/sjdemartini/mui-tiptap/blob/main/src/extensions/LinkBubbleMenuHandler.ts> (read 2026-12-14)
 - <https://github.com/sjdemartini/mui-tiptap/blob/main/src/extensions/ResizableImage.ts> (read 2026-12-14)
 - <https://github.com/sjdemartini/mui-tiptap/blob/main/src/extensions/TableImproved.ts> (read 2026-12-14)
+- <https://github.com/sjdemartini/mui-tiptap/tree/main/src/extensions> (read 2026-12-14)
+- <https://github.com/slab/quill/blob/main/packages/quill/src/formats/list.ts> (read 2026-12-14)
+- <https://github.com/StackExchange/Stacks-Editor/blob/HEAD/src/rich-text/schema.ts:> (read 2026-12-14)
 - <https://github.com/StackExchange/Stacks-Editor/blob/main/src/rich-text/commands/index.ts> (read 2026-12-14)
 - <https://github.com/StackExchange/Stacks-Editor/blob/main/src/rich-text/plugins/link-editor.ts> (read 2026-12-14)
 - <https://github.com/StackExchange/Stacks-Editor/blob/main/src/rich-text/schema.ts> (read 2026-12-14)
 - <https://github.com/StackExchange/Stacks-Editor/blob/main/src/shared/menu/entries.ts> (read 2026-12-14)
 - <https://github.com/superdoc/docx-editor/blob/main/apps/docs/content/docs/document-api/rich-content.mdx> (read 2026-12-14)
 - <https://github.com/superdoc/docx-editor/blob/main/apps/docs/content/docs/editor/comments.mdx> (read 2026-12-14)
+- <https://github.com/superdoc/docx-editor/blob/main/packages/document-api/src/contract/__snapshots__/contract-schema/defs/SDInboundContentNode.txt> (read 2026-12-14)
 - <https://github.com/superdoc/docx-editor/blob/main/packages/document-api/src/contract/__snapshots__/contract-schema/operations/create.image.txt> (read 2026-12-14)
 - <https://github.com/superdoc/docx-editor/blob/main/packages/document-api/src/contract/__snapshots__/contract-schema/operations/create.table.txt> (read 2026-12-14)
 - <https://github.com/superdoc/docx-editor/blob/main/packages/document-api/src/contract/__snapshots__/contract-schema/operations/create.tableOfContents.txt> (read 2026-12-14)
 - <https://github.com/superdoc/docx-editor/blob/main/packages/document-api/src/contract/__snapshots__/contract-schema/operations/footnotes.insert.txt> (read 2026-12-14)
 - <https://github.com/superdoc/docx-editor/blob/main/packages/superdoc/src/internal/toolbar/built-in/default-items.ts> (read 2026-12-14)
+- <https://github.com/textbus/textbus/blob/main/docs/en/guide/introduction.md> (read 2026-12-14)
 - <https://github.com/textbus/xnote/blob/master/packages/editor/src/textbus/components/at/at.component.ts> (read 2026-12-14)
 - <https://github.com/textbus/xnote/blob/master/packages/editor/src/textbus/components/katex/katex.component.tsx> (read 2026-12-14)
 - <https://github.com/textbus/xnote/blob/master/packages/editor/src/textbus/formatters/background-color.ts> (read 2026-12-14)
@@ -1140,6 +1210,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/textbus/xnote/tree/master/packages/editor/src/textbus/components/source-code> (read 2026-12-14)
 - <https://github.com/textbus/xnote/tree/master/packages/editor/src/textbus/components/table> (read 2026-12-14)
 - <https://github.com/textbus/xnote/tree/master/packages/editor/src/textbus/components/todolist> (read 2026-12-14)
+- <https://github.com/textbus/xnote/tree/master/packages/editor/src/textbus/components> (read 2026-12-14)
 - <https://github.com/tinymce/tinymce#readme> (read 2026-12-14)
 - <https://github.com/tinymce/tinymce/blob/main/LICENSE.md> (read 2026-12-14)
 - <https://github.com/tinymce/tinymce/blob/main/modules/tinymce/src/core/main/ts/api/commands/ContentCommands.ts> (read 2026-12-14)
@@ -1153,25 +1224,33 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/tinymce/tinymce> (read 2026-12-14)
 - <https://github.com/todoist/typist/blob/main/src/extensions/rich-text/rich-text-code.ts> (read 2026-12-14)
 - <https://github.com/todoist/typist/blob/main/src/extensions/rich-text/rich-text-image.ts> (read 2026-12-14)
+- <https://github.com/todoist/typist/blob/main/src/extensions/rich-text/rich-text-kit.ts:> (read 2026-12-14)
 - <https://github.com/todoist/typist/blob/main/src/extensions/rich-text/rich-text-kit.ts> (read 2026-12-14)
 - <https://github.com/todoist/typist/blob/main/src/extensions/rich-text/rich-text-link.ts> (read 2026-12-14)
 - <https://github.com/todoist/typist/blob/main/src/extensions/rich-text/rich-text-strikethrough.ts> (read 2026-12-14)
 - <https://github.com/todoist/typist/blob/main/src/factories/create-suggestion-extension.ts> (read 2026-12-14)
 - <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/commands/commands.ts> (read 2026-12-14)
+- <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/extensions.ts:> (read 2026-12-14)
 - <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/extensions.ts> (read 2026-12-14)
 - <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/shadcn/components/menu/MathInline.svelte> (read 2026-12-14)
 - <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/shadcn/editor.ts> (read 2026-12-14)
 - <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/tiptap/extensions/audio/index.ts> (read 2026-12-14)
+- <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/tiptap/extensions/Callout.ts:> (read 2026-12-14)
 - <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/tiptap/extensions/Callout.ts> (read 2026-12-14)
 - <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/tiptap/extensions/iframe/index.ts> (read 2026-12-14)
 - <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/tiptap/extensions/mermaid/index.ts> (read 2026-12-14)
+- <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/tiptap/extensions/table/table-cell.ts:> (read 2026-12-14)
 - <https://github.com/Tsuzat/Edra/blob/next/src/lib/edra/tiptap/extensions/video/VideoExtended.ts> (read 2026-12-14)
 - <https://github.com/TypeCellOS/BlockNote#readme> (read 2026-12-14)
 - <https://github.com/TypeCellOS/BlockNote/blob/main/docs/content/docs/foundations/document-structure.mdx> (read 2026-12-14)
 - <https://github.com/TypeCellOS/BlockNote/blob/main/LICENSE.txt> (read 2026-12-14)
+- <https://github.com/TypeCellOS/BlockNote/blob/main/packages/core/src/api/blockManipulation/commands/nestBlock/nestBlock.ts> (read 2026-12-14)
 - <https://github.com/TypeCellOS/BlockNote/blob/main/packages/core/src/blocks/defaultBlocks.ts> (read 2026-12-14)
 - <https://github.com/TypeCellOS/BlockNote/blob/main/packages/core/src/comments/mark.ts> (read 2026-12-14)
 - <https://github.com/TypeCellOS/BlockNote/blob/main/packages/core/src/extensions/tiptap-extensions/Link/link.ts> (read 2026-12-14)
+- <https://github.com/TypeCellOS/BlockNote/blob/main/packages/core/src/pm-nodes/BlockContainer.ts> (read 2026-12-14)
+- <https://github.com/TypeCellOS/BlockNote/blob/main/packages/core/src/pm-nodes/BlockGroup.ts> (read 2026-12-14)
+- <https://github.com/TypeCellOS/BlockNote/blob/main/packages/core/src/pm-nodes/README.md> (read 2026-12-14)
 - <https://github.com/TypeCellOS/BlockNote/blob/main/packages/math-block/src/inlineContent/createReactMathInlineContentSpec.tsx> (read 2026-12-14)
 - <https://github.com/TypeCellOS/BlockNote/tree/main/packages/diagram-block/src/block> (read 2026-12-14)
 - <https://github.com/TypeCellOS/BlockNote/tree/main/packages/math-block/src/block> (read 2026-12-14)
@@ -1192,10 +1271,13 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/ueberdosis/tiptap-docs/blob/main/content/docs/pages/core-concepts/footnotes.mdx> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap-docs/blob/main/content/docs/ui-components/node-components/table-of-contents-node.mdx> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap/blob/HEAD/packages/core/src/types.ts> (read 2026-12-14)
+- <https://github.com/ueberdosis/tiptap/blob/HEAD/packages/extension-blockquote/src/blockquote.tsx> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap/blob/HEAD/packages/starter-kit/src/starter-kit.ts> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap/blob/main/packages/extension-horizontal-rule/src/horizontal-rule.ts> (read 2026-12-14)
+- <https://github.com/ueberdosis/tiptap/blob/main/packages/extension-list/src/task-item/task-item.ts> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap/blob/main/packages/extension-mathematics/src/extensions/BlockMath.ts> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap/blob/main/packages/extension-mathematics/src/extensions/InlineMath.ts> (read 2026-12-14)
+- <https://github.com/ueberdosis/tiptap/blob/main/packages/extension-paragraph/src/paragraph.ts> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap/tree/main/packages/extension-audio> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap/tree/main/packages/extension-blockquote> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap/tree/main/packages/extension-bold> (read 2026-12-14)
@@ -1211,7 +1293,11 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/ueberdosis/tiptap/tree/main/packages/extension-twitch> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap/tree/main/packages/extension-underline> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap/tree/main/packages/extension-youtube> (read 2026-12-14)
+- <https://github.com/ueberdosis/tiptap/tree/main/packages> (read 2026-12-14)
 - <https://github.com/ueberdosis/tiptap> (read 2026-12-14)
+- <https://github.com/umaranis/svelte-lexical/blob/e34f7d19d0188690564f62f5e864836c96648e8d/packages/svelte-lexical/package.json> (read 2026-12-14)
+- <https://github.com/umaranis/svelte-lexical/blob/e34f7d19d0188690564f62f5e864836c96648e8d/packages/svelte-lexical/src/lib/core/plugins/ColumnsLayout/LayoutItemNode.ts#L90> (read 2026-12-14)
+- <https://github.com/umaranis/svelte-lexical/blob/e34f7d19d0188690564f62f5e864836c96648e8d/packages/svelte-lexical/src/lib/core/plugins/Table/TablePlugin.svelte#L30-L35> (read 2026-12-14)
 - <https://github.com/umaranis/svelte-lexical/blob/master/packages/svelte-lexical/src/lib/components/toolbar/BoldButton.svelte> (read 2026-12-14)
 - <https://github.com/umaranis/svelte-lexical/blob/master/packages/svelte-lexical/src/lib/components/toolbar/DropDownBackColorPicker.svelte> (read 2026-12-14)
 - <https://github.com/umaranis/svelte-lexical/blob/master/packages/svelte-lexical/src/lib/components/toolbar/DropDownTextColorPicker.svelte> (read 2026-12-14)
@@ -1243,8 +1329,11 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/umodoc/editor/blob/main/src/components/menus/toolbar/tools/math.vue> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/components/menus/toolbar/tools/mermaid.vue> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/extensions/audio/index.js> (read 2026-12-14)
+- <https://github.com/umodoc/editor/blob/main/src/extensions/bullet-list.js:> (read 2026-12-14)
+- <https://github.com/umodoc/editor/blob/main/src/extensions/callout/index.js:> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/extensions/callout/index.js> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/extensions/code-block/index.js> (read 2026-12-14)
+- <https://github.com/umodoc/editor/blob/main/src/extensions/columns/index.js:> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/extensions/columns/index.js> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/extensions/datetime/index.js> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/extensions/file/index.js> (read 2026-12-14)
@@ -1255,6 +1344,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/umodoc/editor/blob/main/src/extensions/index.js> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/extensions/mention/index.js> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/extensions/table.js> (read 2026-12-14)
+- <https://github.com/umodoc/editor/blob/main/src/extensions/text-box/index.js:> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/extensions/toc/index.js> (read 2026-12-14)
 - <https://github.com/umodoc/editor/blob/main/src/extensions/video/index.js> (read 2026-12-14)
 - <https://github.com/umodoc/editor> (read 2026-12-14)
@@ -1265,6 +1355,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/Vanessa219/vditor/blob/master/src/ts/upload/index.ts> (read 2026-12-14)
 - <https://github.com/Vanessa219/vditor/blob/master/src/ts/util/Options.ts> (read 2026-12-14)
 - <https://github.com/Vanessa219/vditor/tree/master/src/ts/markdown> (read 2026-12-14)
+- <https://github.com/Vanessa219/vditor> (read 2026-12-14)
 - <https://github.com/wangeditor-next/docs/blob/HEAD/docs/.vitepress/config/shared.ts> (read 2026-12-14)
 - <https://github.com/wangeditor-next/docs/blob/HEAD/docs/en/guide/content.md> (read 2026-12-14)
 - <https://github.com/wangeditor-next/docs/blob/HEAD/docs/en/guide/for-frame.md> (read 2026-12-14)
@@ -1281,6 +1372,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/wangeditor-next/wangEditor-next/blob/master/packages/basic-modules/src/modules/todo/custom-types.ts> (read 2026-12-14)
 - <https://github.com/wangeditor-next/wangEditor-next/blob/master/packages/editor/src/init-default-config/config/toolbar.ts> (read 2026-12-14)
 - <https://github.com/wangeditor-next/wangEditor-next/blob/master/packages/editor/src/register-builtin-modules/index.ts> (read 2026-12-14)
+- <https://github.com/wangeditor-next/wangEditor-next/blob/master/packages/list-module/src/module/custom-types.ts> (read 2026-12-14)
 - <https://github.com/wangeditor-next/wangEditor-next/blob/master/packages/plugin-formula/src/register-custom-elem/index.ts> (read 2026-12-14)
 - <https://github.com/wangeditor-next/wangEditor-next/blob/master/packages/plugin-link-card/src/module/plugin.ts> (read 2026-12-14)
 - <https://github.com/wangeditor-next/wangEditor-next/blob/master/packages/plugin-mention/README.md> (read 2026-12-14)
@@ -1294,6 +1386,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/wangeditor-next/wangEditor-next/tree/master/packages/basic-modules/src/modules/divider> (read 2026-12-14)
 - <https://github.com/wangeditor-next/wangEditor-next/tree/master/packages/basic-modules/src/modules/link> (read 2026-12-14)
 - <https://github.com/wangeditor-next/wangEditor-next/tree/master/packages/table-module> (read 2026-12-14)
+- <https://github.com/WindRunnerMax/BlockKit/blob/HEAD/packages/core/src/state/modules/block-state.ts:> (read 2026-12-14)
 - <https://github.com/WindRunnerMax/BlockKit/blob/master/packages/plugin/src/divider/index.tsx> (read 2026-12-14)
 - <https://github.com/WindRunnerMax/BlockKit/blob/master/packages/plugin/src/image/index.tsx> (read 2026-12-14)
 - <https://github.com/WindRunnerMax/BlockKit/blob/master/packages/plugin/src/mention/index.tsx> (read 2026-12-14)
@@ -1310,6 +1403,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/xdan/jodit#readme> (read 2026-12-14)
 - <https://github.com/xdan/jodit/blob/main/src/plugins/bold/config.ts> (read 2026-12-14)
 - <https://github.com/xdan/jodit/blob/main/src/plugins/color/README.md> (read 2026-12-14)
+- <https://github.com/xdan/jodit/blob/main/src/plugins/dtd/config.ts#L34-L66:> (read 2026-12-14)
 - <https://github.com/xdan/jodit/blob/main/src/plugins/dtd/README.md> (read 2026-12-14)
 - <https://github.com/xdan/jodit/blob/main/src/plugins/format-block/config.ts> (read 2026-12-14)
 - <https://github.com/xdan/jodit/blob/main/src/plugins/hr/README.md> (read 2026-12-14)
@@ -1344,8 +1438,10 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://github.com/yikoyu/vuetify-pro-tiptap/blob/master/src/extensions/task-list.ts> (read 2026-12-14)
 - <https://github.com/yikoyu/vuetify-pro-tiptap/blob/master/src/extensions/underline.ts> (read 2026-12-14)
 - <https://github.com/yikoyu/vuetify-pro-tiptap/blob/master/src/extensions/video.ts> (read 2026-12-14)
+- <https://github.com/yikoyu/vuetify-pro-tiptap/tree/master/src/extensions:> (read 2026-12-14)
 - <https://github.com/yoopta-editor/Yoopta-Editor#readme> (read 2026-12-14)
 - <https://github.com/yoopta-editor/Yoopta-Editor/blob/HEAD/web/next-app-example/components/playground/examples/inject-plugins/initial-value.ts> (read 2026-12-14)
+- <https://github.com/yoopta-editor/Yoopta-Editor/blob/master/packages/core/editor/src/editor/types.ts> (read 2026-12-14)
 - <https://github.com/yoopta-editor/Yoopta-Editor/blob/master/packages/marks/src/components/bold.tsx> (read 2026-12-14)
 - <https://github.com/yoopta-editor/Yoopta-Editor/blob/master/packages/marks/src/components/code.tsx> (read 2026-12-14)
 - <https://github.com/yoopta-editor/Yoopta-Editor/blob/master/packages/marks/src/components/highlight.tsx> (read 2026-12-14)
@@ -1520,6 +1616,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://registry.npmjs.org/vditor> (read 2026-12-14)
 - <https://registry.npmjs.org/vuetify-pro-tiptap> (read 2026-12-14)
 - <https://samyssmile.github.io/notectl/playground/> (read 2026-12-14)
+- <https://spec.commonmark.org/0.31.2/#container-blocks-and-leaf-blocks:> (read 2026-12-14)
 - <https://tiptap.dev/docs/comments/getting-started/install> (read 2026-12-14)
 - <https://tiptap.dev/docs/editor/api/editor> (read 2026-12-14)
 - <https://tiptap.dev/docs/editor/extensions/functionality/background-color> (read 2026-12-14)
@@ -1528,6 +1625,18 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://tiptap.dev/docs/editor/extensions/nodes/mention> (read 2026-12-14)
 - <https://univer.ai/demo/docs> (read 2026-12-14)
 - <https://univer.ai/favicon.svg> (read 2026-12-14)
+- <https://unpkg.com/@do-md/core-react@0.15.0/index.d.ts> (read 2026-12-14)
+- <https://unpkg.com/@platejs/basic-nodes@53.0.0/dist/> (read 2026-12-14)
+- <https://unpkg.com/@platejs/callout@53.0.0/dist/> (read 2026-12-14)
+- <https://unpkg.com/@platejs/layout@53.0.0/dist/> (read 2026-12-14)
+- <https://unpkg.com/@platejs/table@53.0.9/dist/> (read 2026-12-14)
+- <https://unpkg.com/@platejs/toggle@53.0.0/README.md:> (read 2026-12-14)
+- <https://unpkg.com/@tiptap/extension-blockquote@3.20.0/src/blockquote.tsx> (read 2026-12-14)
+- <https://unpkg.com/@tiptap/extension-blockquote@3.31.1/src/blockquote.tsx#L52:> (read 2026-12-14)
+- <https://unpkg.com/@tiptap/extension-list-item@2.27.3:> (read 2026-12-14)
+- <https://unpkg.com/@tiptap/extension-list@3.20.0/src/item/list-item.ts> (read 2026-12-14)
+- <https://unpkg.com/@tiptap/extension-list@3.31.1/src/item/list-item.ts#L72:> (read 2026-12-14)
+- <https://unpkg.com/@tiptap/extension-list@3.31.1/src/task-item/task-item.ts#L103-L104:> (read 2026-12-14)
 - <https://wangeditor-next.github.io/demo/?lang=en> (read 2026-12-14)
 - <https://wangeditor-next.github.io/docs/> (read 2026-12-14)
 - <https://www.blocknotejs.org/docs/features/collaboration> (read 2026-12-14)

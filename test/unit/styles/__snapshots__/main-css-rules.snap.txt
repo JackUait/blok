@@ -35293,10 +35293,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   background-color: var(--blok-item-hover-bg);
 }
 
-[data-blok-tabs-pill]:active:not([data-renaming]) {
-  transform: scale(0.96);
-}
-
 [data-blok-tabs-pill]:focus-visible {
   outline-offset: -2px;
 }
@@ -35441,10 +35437,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [@media (prefers-reduced-motion: reduce)] [data-blok-tabs-indicator], [data-blok-tabs-indicator]::before, [data-blok-tabs-panels], [data-blok-tabs-pill], [data-blok-tabs-pill]::before, [data-blok-tabs-add], [data-blok-tabs-add-label], [data-blok-tabs-tray], [data-blok-tab-empty] {
   transition: none;
-}
-
-[@media (prefers-reduced-motion: reduce)] [data-blok-tabs-pill]:active:not([data-renaming]) {
-  transform: none;
 }
 
 [data-blok-tabs-strip][data-lifted] {

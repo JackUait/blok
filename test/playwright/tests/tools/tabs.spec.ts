@@ -231,6 +231,29 @@ test.describe('Tabs tool', () => {
     ]);
   });
 
+  for (const name of ['Alpha', 'Beta']) {
+    test(`pressing tab ${name} does not shrink it`, async ({ page }) => {
+      await createBlok(page, threeTabs);
+
+      const box = await tab(page, name).boundingBox();
+
+      if (box === null) {
+        throw new Error(`${name} tab has no box`);
+      }
+
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+
+      // Past the transition, so a scale would have landed.
+      await page.waitForTimeout(400);
+      const transform = await tab(page, name).evaluate(el => getComputedStyle(el).transform);
+
+      await page.mouse.up();
+
+      expect(transform).toBe('none');
+    });
+  }
+
   test('Backspace in the emptied name of an empty tab removes the tab', async ({ page }) => {
     await createBlok(page, threeTabs);
 

@@ -193,12 +193,13 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - **Flat children** (`data-blok-depth`): a selected parent and its children are one plate. The pieces meet with square corners, and each spans the parent's column. Delete and copy take the children too, so Escape or the handle on a parent paints them.
 - A table's plate is the grid a user sees. A line in a table cell keeps its own box.
 - Colour `--blok-selection`, `rgba(35,131,226,0.14)` in both themes. Corner: a flat 4.
-- **Motion**: fades in 200ms ease and out 200ms ease. A deselected block keeps `data-blok-plate-leaving` for the fade, then drops it, so idle blocks have no layer. Reduced motion: no fade.
+- **Motion**: fades in 200ms ease and out 200ms ease. A deselected block's content keeps `data-blok-plate="out"` for the fade, then drops it, so idle blocks have no layer. Reduced motion: no fade.
 - The marks come from `src/components/utils/block-neighbors.ts` (`data-blok-plate-*`, `data-blok-precedes`). Never pair holders with `+` or `~`.
 - `test/unit/architecture/selected-paint-own-block-law.test.ts` scans every stylesheet and TS class string.
 - `test/playwright/tests/ui/selection-plate-geometry-law.spec.ts` checks every plate's box to 0.5px, at the top level and in every container, plus list gaps, the flat-children join, clipping and the fade.
 - `test/playwright/tests/ui/selection-paint-matrix.spec.ts` checks pixels: every tool, at the top level and inside every container, light and dark, must show exactly one tint.
 - `test/unit/architecture/selection-paint-coverage-law.test.ts` fails when a built-in tool, or an opt-in one `src/tools` exports, is missing from that matrix's fixture table (`test/playwright/fixtures/selection-paint-fixtures.ts`).
+- A flash is the plate shown for 750ms, then faded out. `flashBlock` (`src/components/utils/flash-block.ts`) sets `data-blok-flash` on the holder, and the plate's own `::after` rule draws it, so a flash never gets a look of its own. A jump that selects shows only the selection, never a flash.
 
 ## Code Conventions
 

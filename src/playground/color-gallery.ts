@@ -240,8 +240,13 @@ export const renderColorGallery = ({ container, tokens, ramps }: { container: HT
   usePick.append(new Option('Any use', ''), new Option('Used in Blok', 'used'), new Option('No use yet', 'unused'));
 
   const controls = el('div', 'cg-controls');
+  const head = el('div', 'cg-columns');
 
-  controls.append(search, groupPick, usePick, count);
+  controls.setAttribute('data-color-controls', '');
+  head.setAttribute('data-color-columns', '');
+  head.append(el('span', undefined, 'Token'), ...THEMES.map(({ label }) => el('span', 'cg-columns__theme', label)));
+  // The theme names ride in the pinned bar so they stay over the columns while scrolling.
+  controls.append(search, groupPick, usePick, count, head);
   root.append(
     el('h1', 'cg-heading', 'Colors'),
     el('p', 'cg-text', 'Every color token, in light, dark and both high-contrast themes. Swatches come from scripts/design-tokens.json, each drawn on its theme\'s page color. A checkered swatch is see-through.'),
@@ -249,10 +254,6 @@ export const renderColorGallery = ({ container, tokens, ramps }: { container: HT
     controls,
   );
 
-  const head = el('div', 'cg-columns');
-
-  head.append(el('span', undefined, 'Token'), ...THEMES.map(({ label }) => el('span', 'cg-columns__theme', label)));
-  root.append(head);
 
   const entries: Array<{ token: DesignToken; row: HTMLElement; text: string }> = [];
   const sections: Array<{ group: string; node: HTMLElement; rows: HTMLElement[] }> = [];

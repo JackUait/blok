@@ -50,6 +50,15 @@ describe('Colors page', () => {
     }
   }, 30_000); // builds all 755 rows on first render
 
+  it('keeps the theme names over the columns while the filters stay pinned', () => {
+    renderColorGallery({ container, tokens: manifest, ramps });
+
+    const search = control(container, 'Find a token', HTMLInputElement);
+    const pinned = search.closest('[data-color-controls]');
+
+    expect(pinned?.querySelector('[data-color-columns]')?.textContent).toContain('HC dark');
+  });
+
   it('shows the name, the Notion path and CSS name, and the four theme values', () => {
     renderColorGallery({ container, tokens: manifest, ramps });
     const row = container.querySelector<HTMLElement>('[data-token="--blok-blue-text"]');

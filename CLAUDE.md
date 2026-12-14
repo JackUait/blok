@@ -226,6 +226,21 @@ An icon is NEVER faded (USER, 2026-12-01). It is drawn in solid, full ink, in ev
 - Text next to an icon may be secondary. The icon is not.
 - One exception (USER, 2026-12-04): the find bar's icons are one solid gray, `--blok-find-icon`, the same in both themes. It is a solid colour, never an alpha. A disabled one is `--blok-text-tertiary`.
 
+### Highlight rules
+Every highlight on a block is one of these kinds, measured from Notion (USER, 2026-12-15). Each kind has one look. It holds for every block, now and in future. A block gets the look from core; it never paints its own.
+
+1. **Selection plate**: says "this block is selected". One blue plate over the block. Box, colour and motion are in the Block selection paint law above.
+2. **Flash**: says "look here" when a jump does not select. It is the plate, shown for 750ms (`flashBlock`). A jump that selects (a link to a block, `scrollToBlock`) shows only the selection. Undo shows nothing.
+3. **Lasso rectangle**: the plate's colour, a 1px clear border, square corners, drawn over the plates. The gutter hides while it runs.
+4. **Text selection**: `--blok-selection-inline`, `rgba(35,131,226,0.28)` in both themes. The fake selection a menu keeps is the same colour.
+5. **Hover**: see Hover below. A block never takes a hover paint; only its row-like parts do.
+6. **Drag**: the ghost is a clone at 0.4. The dragged blocks stay in place at full ink, with their plates hidden. The drop line is 4px of `rgba(35,131,226,0.43)` with a 2px notch in the page colour at its start. A drop into a block fills it with the plate's colour, square. After a drop the moved blocks are selected.
+7. **Rules for kinds Blok does not draw yet**, so a new feature starts from them: comments are yellow `rgb(255,203,0)` (rest 0.12 fill + 2px underline at 0.35; hovered or open 0.24 + solid underline; resolved nothing). A synced block shows a 2px `#f3ddcb` (dark `#53361f`) border, corner 6, only while the caret is in it. A table cell range is a 2px blue ring, corner 2, no fill.
+
+- Every value lives in a token in `src/styles/colors.css`. Never write a highlight colour by hand.
+- Notion's numbers and the evidence: `~/Packages/.blok-undo/highlight-lab/rules.md`. The playground's Design System → Highlights page shows each kind live.
+- A new block is not done until it is in the selection paint fixtures and the hover paint fixtures, and both specs are green.
+
 ### Hover
 A block never takes a hover fill, shadow or outline (Notion). Hovering a block shows only its gutter (+ and ⋮⋮) and its own controls.
 

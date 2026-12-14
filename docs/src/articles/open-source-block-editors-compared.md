@@ -75,7 +75,7 @@ A headless block editor in the style of Notion that saves typed JSON blocks.
 - **Maintained:** yes. Last npm release `@bloklabs/core` 3.0.2 on 2026-12-09.
 - **Activity:** In the last 12 months, 18,925 commits, 38 npm releases and 118 merged pull requests. 0 open issues today.
 - **What you get:** Nested blocks: any block in any block. Ready-made UI: 16 of Notion's 16 controls. Paid parts: none. Block types: 20 of Notion's 23, 28 of 32 points. Inline tools: 12 of Notion's 14. Collaboration: 7 of 8 features. Import and export: Exports HTML and Markdown; imports HTML and Markdown.
-- **Score:** 86 of 100 (block 4, maintenance 2, adoption 0, license 2, reach 2, activity 4, nesting 3, ui 16, free 1, blocks 28, inline 12, collab 7, io 4, extras 1)
+- **Score:** 87 of 100 (block 4, maintenance 2, adoption 0, license 2, reach 2, activity 4, nesting 3, ui 16, free 1, blocks 28, inline 12, collab 7, io 4, extras 2)
 
 - **Pick it if** you want Notion-style blocks saved as typed JSON.
 - **Pick it if** you want a ready UI: toolbox, block menu, inline toolbar and drag handle.
@@ -568,6 +568,7 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 - <https://api.github.com/repos/yoopta-editor/Yoopta-Editor> (read 2026-12-14)
 - <https://appleple.github.io/lite-editor/methods.html> (read 2026-12-14)
 - <https://appleple.github.io/lite-editor/options.html> (read 2026-12-14)
+- <https://blokeditor.com/docs/accessibility> (read 2026-12-14)
 - <https://ckeditor.com/docs/ckeditor5/latest/api/module_core_editor_editor-Editor.html> (read 2026-12-14)
 - <https://ckeditor.com/docs/ckeditor5/latest/features/accessibility.html> (read 2026-12-14)
 - <https://ckeditor.com/docs/ckeditor5/latest/features/basic-styles.html> (read 2026-12-14)

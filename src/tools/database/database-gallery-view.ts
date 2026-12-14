@@ -691,7 +691,6 @@ export class DatabaseGalleryView implements DatabaseViewRenderer {
       height: `${box.height}px`,
     });
     copyGhostContext(drag.card, drag.card.closest('[data-blok-database-gallery]'), ghost, {
-      properties: ['--blok-database-gallery-preview-ratio', '--blok-database-gallery-preview-height'],
       attributes: ['data-fit-image', 'data-card-layout'],
     });
     mountGhost(drag.card, ghost);

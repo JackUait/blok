@@ -69,17 +69,22 @@ describe('database gallery and calendar styles', () => {
     expect(ruleBody('[data-blok-database-gallery-title]')).toMatch(/font-weight:\s*500/);
   });
 
-  // research/07 §Gallery, 08:317, listgallery.png (side-by-side-v1): a medium preview is 146.25px at 296 and 338 wide.
-  // Small and large keep 16:9 (notion-motion.md "Round 6"). The card is preview + title, no bottom padding.
-  it('draws a medium preview 146.25px tall border to border, other sizes 16:9, with no padding under the card', () => {
+  // Notion, measured 2026-12-14: every card size's preview is 16:9 of the card width (338 wide -> 190.1).
+  // The card is preview + title, no bottom padding.
+  it('draws every preview 16:9 of the card width border to border, with no padding under the card', () => {
     const preview = ruleBody('[data-blok-database-gallery-preview]');
 
     expect(preview).toContain('box-sizing: border-box');
-    expect(preview).toContain('aspect-ratio: var(--blok-database-gallery-preview-ratio, 16 / 9)');
-    expect(ruleBody('[data-blok-database-gallery][data-card-size="medium"]')).toContain('--blok-database-gallery-preview-ratio: auto');
-    expect(ruleBody('[data-blok-database-gallery][data-card-size="medium"]')).toContain('--blok-database-gallery-preview-height: 146.25px');
-    expect(preview).toContain('block-size: var(--blok-database-gallery-preview-height, auto)');
+    expect(preview).toContain('aspect-ratio: 16 / 9');
+    expect(preview).not.toContain('block-size');
+    expect(css).not.toContain('--blok-database-gallery-preview-height');
+    expect(css).not.toContain('--blok-database-gallery-preview-ratio');
     expect(ruleBody('[data-blok-database-gallery-card]')).not.toContain('padding-block-end');
+  });
+
+  // Notion, measured 2026-12-14: the card name starts 11px in from the card's left edge.
+  it('starts the card name 11px in', () => {
+    expect(ruleBody('[data-blok-database-gallery-title]')).toContain('padding-inline-start: var(--blok-space-2-75)');
   });
 
   // notion-motion.md Round 86 §1 #4, Round 24 §4: alone on its row the tile is 40 tall; a row with cards stretches it (L12).

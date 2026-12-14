@@ -1488,7 +1488,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const DATABASE_CARD_MOTION_BYTES = 725;
     // database.css: a dragged board group moves only its header strip; the other headers slide.
     const DATABASE_GROUP_DRAG_BYTES = 932;
-    // database.css: a medium gallery preview is Notion's 146.25px, and the "+ New page" tile matches it.
+    // database.css: the gallery preview and the "+ New page" tile follow Notion's sizes.
     const DATABASE_GALLERY_PREVIEW_BYTES = 662;
     // database.css: a list title gives way to the properties.
     const DATABASE_LIST_TITLE_BYTES = 116;

@@ -16455,13 +16455,8 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   --blok-database-gallery-card-min: 180px;
 }
 
-/* research/07 §Gallery, 08:317 and listgallery.png: Notion's medium preview is 146.25px at 296 and 338 wide.
-   It grows on wider cards (166.5 at 388, 218.3 at 492), which a fixed height does not follow.
-   notion-motion.md "Round 6" saw 146.25 after a tab switch but 190.125 (9:16 of 338) after a reload. Notion is inconsistent, so 146.25 stays. */
 [data-blok-database-gallery][data-card-size="medium"] {
   --blok-database-gallery-card-min: 260px;
-  --blok-database-gallery-preview-ratio: auto;
-  --blok-database-gallery-preview-height: 146.25px;
 }
 
 [data-blok-database-gallery][data-card-size="large"] {
@@ -16554,12 +16549,11 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
   border-radius: var(--blok-radius-block);
 }
 
-/* Small and large covers are 9/16 of the card width (notion-motion.md "Round 6"). */
+/* Every card size's cover is 9/16 of the card width (notion-motion.md "Round 6"; medium measured again, USER 2026-12-14). */
 [data-blok-database-gallery-preview] {
   flex: none;
   box-sizing: border-box;
-  aspect-ratio: var(--blok-database-gallery-preview-ratio, 16 / 9);
-  block-size: var(--blok-database-gallery-preview-height, auto);
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background-color: var(--blok-database-gallery-preview-bg);
   border-block-end: 1px solid var(--blok-database-gallery-preview-border);
@@ -16608,7 +16602,10 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-gallery-title] {
-  padding: var(--blok-space-2) var(--blok-space-2-5);
+  padding-block: var(--blok-space-2);
+  /* Notion's name starts 11 in (USER, 2026-12-14). */
+  padding-inline-start: var(--blok-space-2-75);
+  padding-inline-end: var(--blok-space-2-5);
   min-height: 38px;
   font-size: 15px;
   line-height: 22.5px;

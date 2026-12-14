@@ -138,10 +138,34 @@ test.describe('gallery', () => {
 
     await expect(page.locator('[data-blok-database-gallery-card]')).toHaveCount(3);
     await expect(card(page, 'r1').locator('[data-blok-database-gallery-title]')).toHaveText('Launch');
-    // research/07, 08:317, listgallery.png: a medium preview is 146.25px tall; the card adds the 38.5px title.
-    expect((await card(page, 'r1').locator('[data-blok-database-gallery-preview]').boundingBox())?.height).toBeCloseTo(146.25, 1);
-    expect((await card(page, 'r1').boundingBox())?.height).toBeCloseTo(184.75, 1);
     await expect(page.locator('[data-blok-database-gallery-grid]')).toHaveCSS('gap', '16px');
+  });
+
+  // Notion, measured 2026-12-14 (USER picked "like Notion"): a default card 338 wide is 228.63 tall, its empty
+  // preview 16:9 (190.1); the name text starts 11 in and 10 under the preview.
+  test('a default card has a 16:9 preview and its name 11px in, like Notion', async ({ page }) => {
+    await mount(page, blocks({ type: 'gallery', name: 'Gallery' }));
+    await page.locator('[data-blok-database-gallery-grid]').evaluate((grid) => {
+      grid.style.setProperty('width', '692px');
+    });
+
+    const box = await card(page, 'r1').evaluate((el) => {
+      const range = document.createRange();
+      const title = el.querySelector('[data-blok-database-gallery-title]');
+
+      range.selectNodeContents(title as Node);
+      const text = range.getBoundingClientRect();
+      const self = el.getBoundingClientRect();
+      const preview = el.querySelector('[data-blok-database-gallery-preview]')?.getBoundingClientRect();
+
+      return { width: self.width, height: self.height, preview: preview?.height ?? 0, textLeft: text.left - self.left, textTop: text.top - self.top };
+    });
+
+    expect(box.width).toBe(338);
+    expect(box.preview).toBeCloseTo(190.125, 1);
+    expect(box.height).toBeCloseTo(228.63, 1);
+    expect(box.textLeft).toBeCloseTo(11, 1);
+    expect(box.textTop).toBeCloseTo(200.13, 1);
   });
 
   /** Opens Settings › Layout, then the menu behind `row`, and reads boxes once the motion is done. */
@@ -256,8 +280,10 @@ test.describe('gallery', () => {
 
     await mount(page, blocks({ type: 'gallery', cardPreview: 'property:p-image' }, rows));
 
-    // The empty cover keeps the medium preview height (research/07, 08:317).
-    expect((await card(page, 'r2').locator('[data-blok-database-gallery-preview]').boundingBox())?.height).toBeCloseTo(146.25, 1);
+    // The empty cover keeps the 16:9 preview.
+    const bare = await card(page, 'r2').evaluate((el) => ({ width: el.getBoundingClientRect().width, preview: el.querySelector('[data-blok-database-gallery-preview]')?.getBoundingClientRect().height ?? 0 }));
+
+    expect(bare.preview).toBeCloseTo(bare.width * 9 / 16, 1);
   });
 
   test('"Page cover" shows the row\'s own cover, and follows a cover set in the drawer', async ({ page }) => {

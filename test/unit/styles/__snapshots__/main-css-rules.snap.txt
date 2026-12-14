@@ -19498,8 +19498,6 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 
 [data-blok-database-gallery][data-card-size="medium"] {
   --blok-database-gallery-card-min: 260px;
-  --blok-database-gallery-preview-ratio: auto;
-  --blok-database-gallery-preview-height: 146.25px;
 }
 
 [data-blok-database-gallery][data-card-size="large"] {
@@ -19589,8 +19587,7 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 [data-blok-database-gallery-preview] {
   flex: none;
   box-sizing: border-box;
-  aspect-ratio: var(--blok-database-gallery-preview-ratio, 16 / 9);
-  block-size: var(--blok-database-gallery-preview-height, auto);
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   background-color: var(--blok-database-gallery-preview-bg);
   border-block-end: 1px solid var(--blok-database-gallery-preview-border);
@@ -19636,7 +19633,9 @@ button[data-blok-database-color-rule-value] > [data-blok-database-color-rule-fie
 }
 
 [data-blok-database-gallery-title] {
-  padding: var(--blok-space-2) var(--blok-space-2-5);
+  padding-block: var(--blok-space-2);
+  padding-inline-start: var(--blok-space-2-75);
+  padding-inline-end: var(--blok-space-2-5);
   min-height: 38px;
   font-size: 15px;
   line-height: 22.5px;

@@ -199,6 +199,16 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - Three similar lines > premature abstraction
 - Only comment where logic isn't self-evident
 
+### Color tokens
+Every color comes from a token. Blok uses Notion's full system: 755 tokens, each with light, dark and high contrast values.
+
+- Names read `--blok-[color]-[part]-[strength]-[state]-[overlay]`. Pick by job: find the job in `src/styles/COLOR-TOKENS.md`, take its token. A colored part takes the same role in its color.
+- Never write a raw color (hex, `rgb()`, `hsl()`, `oklch()`) outside the token sheets. `test/unit/architecture/raw-color-law.test.ts` fails on a new one. Its per-file budget only goes down.
+- A hover or press is computed from the part's token, not a new token. See-through fill: alpha ×1.5 (press ×2). Solid fill: lightness 5 toward contrast (press 10). Write it with `--blok-hover-dir` (-1 light, +1 dark) and `--blok-hover-mult` (1, or 3 in high contrast), e.g. `hsl(from var(--blok-x) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha)`. Rows hover to `--blok-fill-hover-overlay`.
+- High contrast: `data-blok-contrast="high"|"normal"` on `<html>`; absent follows `prefers-contrast: more`.
+- A standing user decision beats Notion (switch on stays blue, warm grays, no blue selected states, …). The list is in `COLOR-TOKENS.md`.
+- Every token has a "when to use it" sentence in `scripts/design-token-uses.json`, rebuilt by `scripts/generate-design-token-uses.mjs`. `test/unit/architecture/design-token-uses-law.test.ts` fails when a token in `scripts/design-tokens.json` has none.
+
 ### No blue selected states
 A selected, current, or active item is NEVER blue: no blue fill, no blue text, no blue icon. Mark it the Notion way, with a checkmark or primary ink on a neutral surface (`--blok-text-primary`, `--blok-item-hover-bg` at most). Blue stays for links and focus rings only.
 

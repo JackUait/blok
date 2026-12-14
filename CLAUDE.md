@@ -186,10 +186,19 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - *Why no wrappers*: `hierarchy.setBlockParent` finds a holder's next sibling with `b.holder.parentElement === newContainer` and otherwise appends at the container's end, `mountChildBlocks` assumes the same, and `caret.ts` decides "same DOM container" by comparing sibling `holder.parentElement` by identity. A per-child wrapper corrupts reparent ordering and makes every sibling pair look cross-container.
 - This is what the framework adapters' declarative per-child channel is built on — `<BlockChildren childAttributes>` (React/Vue) and `ctx.mountChildren(host, childAttributes)` (Angular).
 
-**Block selection paint law**: a selected block shows ONE translucent tint drawn OVER it: `[data-blok-selected="true"] > [data-blok-element-content]::after` in `main.css`, and no second tint on a block inside a selected block. Never paint selection as a fill under a tool, and never re-tint a tool's own parts. A fill under a tool is hidden by the tool's own opaque surfaces (code card, callout, bookmark), and a fill on nested blocks stacks. Selection CSS may reach only the selected block's own tool, with `>` steps from the holder.
+**Block selection paint law**: a selected block shows ONE translucent plate drawn OVER it: the `::after` of its `[data-blok-element-content]`, in `main.css`, and no second plate on a block inside a selected block. Never paint selection as a fill under a tool, and never re-tint a tool's own parts. A fill under a tool is hidden by the tool's own opaque surfaces (code card, callout, bookmark), and a fill on nested blocks stacks. Selection CSS may reach only the selected block's own tool, with `>` steps from the holder.
+- **Box** (Notion's halo, USER 2026-12-15). The holder box 2px in on top and bottom; the text column 6px out on each side. A heading's plate covers its space above.
+- **List items and toggles**: an edge next to a list sibling is 1px in. Else 0px if the parent is a list item or toggle. Else 2px.
+- **Overlaps**: where a holder's margin pulls it over the holder above, both plates stop at the middle of the overlap.
+- **Flat children** (`data-blok-depth`): a selected parent and its children are one plate. The pieces meet with square corners, and each spans the parent's column. Delete and copy take the children too, so Escape or the handle on a parent paints them.
+- A table's plate is the grid a user sees. A line in a table cell keeps its own box.
+- Colour `--blok-selection`, `rgba(35,131,226,0.14)` in both themes. Corner: a flat 4.
+- **Motion**: fades in 200ms ease and out 200ms ease. A deselected block keeps `data-blok-plate-leaving` for the fade, then drops it, so idle blocks have no layer. Reduced motion: no fade.
+- The marks come from `src/components/utils/block-neighbors.ts` (`data-blok-plate-*`, `data-blok-precedes`). Never pair holders with `+` or `~`.
 - `test/unit/architecture/selected-paint-own-block-law.test.ts` scans every stylesheet and TS class string.
+- `test/playwright/tests/ui/selection-plate-geometry-law.spec.ts` checks every plate's box to 0.5px, at the top level and in every container, plus list gaps, the flat-children join, clipping and the fade.
 - `test/playwright/tests/ui/selection-paint-matrix.spec.ts` checks pixels: every tool, at the top level and inside every container, light and dark, must show exactly one tint.
-- `test/unit/architecture/selection-paint-coverage-law.test.ts` fails when a new built-in tool is missing from that matrix's fixture table (`test/playwright/fixtures/selection-paint-fixtures.ts`).
+- `test/unit/architecture/selection-paint-coverage-law.test.ts` fails when a built-in tool, or an opt-in one `src/tools` exports, is missing from that matrix's fixture table (`test/playwright/fixtures/selection-paint-fixtures.ts`).
 
 ## Code Conventions
 

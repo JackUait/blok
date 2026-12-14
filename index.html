@@ -729,6 +729,19 @@
     .gg-table td { padding: 6px 8px; border-bottom: 1px solid var(--pg-line); }
     .gg-num { font-variant-numeric: tabular-nums; width: 64px; }
     .gg-token { white-space: nowrap; font-family: var(--blok-font-mono, ui-monospace, monospace); font-size: 12px; color: var(--pg-muted); }
+    /* Highlights page (highlight-gallery.ts): reuses the Spacing page's .gg look. */
+    .hg-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .hg-btn { font: inherit; font-size: 14px; height: 32px; padding: 0 12px; border: 1px solid var(--pg-line-strong); border-radius: var(--blok-radius-control); background: transparent; color: inherit; cursor: pointer; }
+    .hg-btn:hover { background: var(--blok-item-hover-bg); }
+    .hg-readout { font-size: 13px; line-height: 1.5; color: var(--pg-muted); margin: 12px 0; }
+    .hg-table { margin-top: 12px; }
+    .hg-marks { position: absolute; inset: 0; pointer-events: none; }
+    .hg-mark { position: absolute; box-sizing: border-box; outline: 1px dashed var(--gg-band-line); }
+    .hg-mark__px { position: absolute; right: -64px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 600; color: var(--gg-band-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .hg-swatches { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+    .hg-swatch { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+    .hg-swatch__chip { width: 20px; height: 20px; flex-shrink: 0; box-shadow: inset 0 0 0 1px var(--pg-line-strong); }
+    .hg-ghost-slot { margin-top: 12px; }
     .dark-mode .gg { --pg-ink: #ffffff; --pg-muted: #a8a8a8; --pg-line: #2f2f2f; --pg-line-strong: #3d3d3d; --gg-band: rgba(235, 87, 87, 0.2); --gg-band-ink: #ff8a8a; }
 
     @media (max-width: 760px) {
@@ -1920,6 +1933,7 @@
     import { renderIconGallery } from './src/playground/icon-gallery.ts';
     import { renderRadiusGallery } from './src/playground/radius-gallery.ts';
     import { renderGapGallery } from './src/playground/gap-gallery.ts';
+    import { renderHighlightGallery } from './src/playground/highlight-gallery.ts';
     import { renderPreviewGallery } from './src/playground/preview-gallery.ts';
     import { renderMenuGallery } from './src/playground/menu-gallery.ts';
     import { renderMascotGallery } from './src/playground/mascot-gallery.ts';
@@ -2666,6 +2680,7 @@
     let menuGalleryHandle = null;
     let mascotGalleryMounted = false;
     let gapGalleryHandle = null;
+    let highlightGalleryHandle = null;
 
     const designPage = document.getElementById('tab-design-system');
     const sectionTabs = designPage.querySelectorAll('.pg-ds-nav [role="tab"]');
@@ -2737,6 +2752,26 @@
           }); });
         } else {
           requestAnimationFrame(() => gapGalleryHandle.refresh());
+        }
+      }
+
+      // Real editors, made only when the page is first opened. The mount resolves the editor: the page drives its API.
+      if (page === 'highlights') {
+        if (highlightGalleryHandle === null) {
+          highlightGalleryHandle = { refresh: () => {} };
+          queueMicrotask(() => { highlightGalleryHandle = renderHighlightGallery({
+            container: document.getElementById('highlight-gallery'),
+            mount: (holder, blocks, options = { readOnly: true }) => {
+              mountStateSegment(holder, { blocks, readOnly: options.readOnly });
+              const instance = blockStatesInstances[blockStatesInstances.length - 1];
+              return instance.isReady.then(() => {
+                blocks.filter((block) => block.data?.isOpen === true).forEach((block) => instance.blocks.getById(block.id)?.call('expand'));
+                return instance;
+              });
+            },
+          }); });
+        } else {
+          requestAnimationFrame(() => highlightGalleryHandle.refresh());
         }
       }
 

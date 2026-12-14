@@ -86,7 +86,7 @@ A headless block editor in the style of Notion that saves typed JSON blocks.
 - **Good to know** It started as a fork of Editor.js and keeps its JSON blocks, but blocks can hold other blocks.
 - **Good to know** Live collaboration is free, with a server in Node, Go, Rust or .NET.
 - **Good to know** Apache-2.0, and nothing is paid.
-- **Good to know** The screenshot shows a launch plan built from Blok's free packages: columns, to-dos, nested lists, a toggle, a table, a callout, highlighted code and a database, with date mentions and math inline.
+- **Good to know** The screenshot shows a one-column launch plan built from Blok's free packages: a callout, a to-do, a toggle with a numbered list, highlighted code and a database with colored labels, with date mentions, inline math, highlights and a link in the text.
 
 ### 2. [Plate](https://platejs.org)
 
@@ -113,7 +113,7 @@ A plugin system and component kit for building editors on Slate.
 - **Good to know** The document is a Slate node tree, not a list of typed blocks.
 - **Good to know** Starters come through the shadcn CLI, including an AI editor starter.
 - **Good to know** Collaboration is free through `@platejs/yjs`.
-- **Good to know** The screenshot shows a launch plan built from Plate's free packages and registry kit: its toolbar, a callout, columns, to-dos, nested lists, a toggle with an equation, a table and highlighted code.
+- **Good to know** The screenshot shows a one-column launch plan built from Plate's free packages and registry kit: a callout, to-dos, a numbered list, an open toggle with an equation, a table with colored cells and highlighted code, with mentions, dates and inline math in the text.
 
 ### 3. [BlockNote](https://www.blocknotejs.org)
 
@@ -140,7 +140,7 @@ A block-based React editor in the style of Notion, built on ProseMirror and Tipt
 - **Good to know** Each block is JSON with an id, type, props, content and children.
 - **Good to know** MPL-2.0 asks you to publish changes to BlockNote's own files.
 - **Good to know** Collaboration is free, on Yjs.
-- **Good to know** The screenshot shows a launch plan built from BlockNote's free packages (multi-column is GPL-3.0): columns, to-dos, nested lists, a table, highlighted code, a Mermaid chart and KaTeX math. It has no callout block, so the blue box is a paragraph with a background.
+- **Good to know** The screenshot shows a one-column launch plan built from BlockNote's free packages: headings, a background-colored note (it has no callout block), to-do, numbered, nested and toggle lists, inline math, a table, highlighted code and a quote.
 
 ### 4. [Umo Editor](https://www.umodoc.com/en)
 
@@ -167,7 +167,7 @@ A document editor for Vue 3, built on Tiptap, with pages and a ribbon toolbar in
 - **Good to know** MIT, but the README asks you to keep the Umo notice and link in the interface.
 - **Good to know** On save you get HTML, JSON and text together.
 - **Good to know** The document is a Tiptap node tree.
-- **Good to know** The screenshot shows a launch plan in Umo Editor's free package: a callout, three columns with a task list, highlighted code, a formula, the document map and a toggle, above a table.
+- **Good to know** The screenshot shows a one-column launch plan on Umo Editor's Word-style page under its ribbon, from the free package: tag chips and a mention, a callout, rich inline marks with inline math, a task list and highlighted TypeScript code.
 
 ### 5. [Yoopta-Editor](https://yoopta.dev)
 
@@ -275,7 +275,7 @@ A Notion-style block editor for Vue, built on Tiptap, with AI features.
 - **Good to know** It wraps Tiptap in one Vue component, `YiiEditor`.
 - **Good to know** You can read the document as JSON, HTML or Markdown.
 - **Good to know** Collaboration needs a Hocuspocus server you run.
-- **Good to know** The screenshot shows a launch plan built from Yiitap's free packages: a callout, two-column layouts with to-dos, nested lists and a quote, a table, highlighted code, a toggle and a formula.
+- **Good to know** The screenshot shows a one-column launch plan built from Yiitap's free packages: a callout, a to-do list, a table with colored status highlights, an open toggle and highlighted code, with mentions, inline math, highlights and links in the text.
 
 ### 9. [reactjs-tiptap-editor](https://reactjs-tiptap-editor.vercel.app/)
 
@@ -302,7 +302,7 @@ A React rich text editor built on Tiptap 3, with shadcn-style controls and about
 - **Skip it if** you need real-time collaboration, because the package ships no collaboration feature.
 - **Good to know** The document is a Tiptap JSON tree, read with `editor.getJSON()` or `editor.getHTML()`, and the 1.x API has you compose the toolbar from separate controls.
 - **Good to know** Its callout is a single node with a title and a body string, so it cannot hold other blocks.
-- **Good to know** The screenshot shows a launch plan built from the package's free extensions in its default look: a tip callout, three columns with nested to-dos, an inline KaTeX formula, a table of contents, a table and a toggle with highlighted code. Nested to-dos need `taskItem: { nested: true }`, which is off by default.
+- **Good to know** The screenshot shows a one-column launch plan built from the package's free extensions in its default look: a tip callout, nested to-dos with an inline KaTeX formula, a table with mentions and a quote. Nested to-dos need `taskItem: { nested: true }`, which is off by default.
 
 ### 10. [Univer](https://univer.ai)
 
@@ -329,7 +329,7 @@ An Office SDK from DreamNum. Next to its better-known spreadsheet, it has an ope
 - **Good to know** It draws pages on a canvas.
 - **Good to know** It saves one text stream with ranges for paragraphs, styles and tables, not a list of blocks.
 - **Good to know** Its star count covers the whole repo, Sheets included.
-- **Good to know** The screenshot shows a launch plan in Univer's free Docs editor: a page header, a table and two columns of lists. Its callout, quote and code blocks do not draw in the free packages, so those are styled paragraphs.
+- **Good to know** The screenshot shows a one-column launch plan in Univer's free Docs editor: a page header, a table, a checklist and a numbered list. Its callout, quote and code blocks do not draw in the free packages, so those are styled paragraphs.
 
 ## Who did not make the list
 

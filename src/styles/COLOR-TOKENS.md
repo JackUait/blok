@@ -135,7 +135,7 @@ What each color means:
 
 | Meaning | Token |
 | --- | --- |
-| Error, destructive action, stop | `--blok-red-text-accent` |
+| Error, destructive action, stop | `--blok-red-text-accent`; small text on a menu row: `--blok-item-destructive-text` |
 | Warning, pending | `--blok-yellow-fill-page` |
 | Success, connected | `--blok-green-text-accent` |
 | Link, primary action, selection, focus | `--blok-blue-text-accent` (in Blok: not for selection, see below) |
@@ -209,7 +209,7 @@ Per-token status: `~/Packages/.blok-undo/notion-tokens-lab/hover-status.json`.
 1. A row-like item (menu row, list row, sidebar item, tab) hovers to the row hover fill. Notion's is `--blok-fill-hover-overlay`; Blok's is `--blok-item-hover-bg` (warm gray, a user decision). Press is the same color with the alpha ×2.
 2. A control with its own fill hovers by the function. A see-through fill: alpha ×1.5, press ×2. A solid fill: lightness 5 toward contrast, press 10. Never add a new hover token for it.
 3. High contrast multiplies the step by 3.
-4. A text link's ink goes one strength up on hover (`soft` to main). A destructive row's ink goes to `--blok-red-text-accent`.
+4. A text link's ink goes one strength up on hover (`soft` to main). A destructive row's ink is `--blok-item-destructive-text`, at rest and on hover (see the contrast floor below).
 5. A colored part (pill, card) hovers inside its own color, with that color's hover tokens.
 6. A control that uses its color as hovered does not change on hover, except in high contrast.
 
@@ -254,6 +254,15 @@ When a user decision and Notion disagree, the decision wins. These stand today:
 - **Field focus ring.** Every keyboard focus ring reads `--blok-focus-ring` (`#2383e2` light, `#4c9fff` dark). `test/unit/styles/focus-ring-token.test.ts`.
 
 A new decision goes in this list, with its test.
+
+## Text keeps 4.5:1 contrast
+
+Small text must keep a 4.5:1 contrast with its fill, even where Notion's token is paler. Keep Blok's darker value then.
+
+- **Destructive menu text** stays `#c93636` light and `#fb5d5d` dark (`--blok-item-destructive-text`). Notion's `--blok-red-text-accent` (`#e56458`) is 3.3:1 on white.
+- **Text on a blue button** stays white (`--blok-find-primary-text`, `--blok-image-embed-submit-fg`). Notion's `--blok-text-on-accent` (`#f0efed`) is 3.4:1 on `#2383e2`.
+- **Steps from the contrast audit** in `colors.css` keep their values. A comment next to each one says so.
+- `test/unit/styles/notion-colors.test.ts` pins the first two.
 
 ## Tests
 

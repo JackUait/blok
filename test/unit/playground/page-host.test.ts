@@ -549,6 +549,24 @@ describe('root page header', () => {
     expect(host.querySelector('[aria-current="page"]')?.textContent).toBe('Blok');
   });
 
+  it('hovering the home crumb lists the pages under the home page, as Notion\'s top crumb lists the top level', async () => {
+    const pages = new PageRegistry(seed());
+    const host = document.createElement('header');
+
+    document.body.append(host);
+    renderPageHeader(host, headerOptions(pages, 'keys'));
+    host.querySelector('[data-blok-crumb]')?.dispatchEvent(new PointerEvent('pointerenter'));
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const expected = (await pages.children(null)).map((page) => page.title);
+    const rows = [...document.querySelectorAll('[data-blok-page-menu] [data-blok-page-menu-title]')].map((el) => el.textContent);
+
+    expect(expected.length).toBeGreaterThan(0);
+    expect(rows).toEqual(expected.slice(0, 5));
+    expect(rows).not.toContain('Blok');
+    renderPageHeader(host, headerOptions(pages, null));
+    host.remove();
+  });
+
   it('an empty root title reads New page in paths', () => {
     const pages = new PageRegistry(seed());
 

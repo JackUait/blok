@@ -665,10 +665,9 @@ export const renderPageHeader = (host: HTMLElement, options: PageHeaderOptions):
     holder,
     trail: [crumbOf(ROOT_CRUMB, root.title, root.icon), ...trail.map((entry) => crumbOf(entry.id, entry.title, entry.icon))],
     pages: {
-      // The root is the only page at its level; the top-level pages sit under it.
-      children: (parentId) => parentId === null
-        ? Promise.resolve([{ ...crumbOf(ROOT_CRUMB, root.title, root.icon), hasChildren: true }])
-        : pages.children(realId(parentId)),
+      // The home crumb lists the top-level pages, as Notion's top crumb lists the top level.
+      // Under the root crumb (parentId ROOT_CRUMB) realId gives null too: the same list.
+      children: (parentId) => pages.children(parentId === null ? null : realId(parentId)),
       href: (id) => pagePath(realId(id), search),
       open: (id, ctx) => options.navigate(realId(id), ctx.event?.currentTarget instanceof HTMLElement ? ctx.event.currentTarget : holder),
     },

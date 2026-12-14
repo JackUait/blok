@@ -483,6 +483,15 @@
 .ar-stat-note { font-size: 12.5px; color: var(--ink2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ar-stat-code { font: 12px var(--mono); }
 .ar-stat-score .ar-cells { margin-top: 4px; }
+.ar-stats { grid-template-columns: 1.1fr 1fr 1.2fr 1.1fr; }
+/* What you get: the five measures as plain marks. Missed ones stay readable, only quieter. */
+.ar-stats .ar-stat-note { white-space: normal; }
+.ar-gets { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.ar-gets li { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 8px; border-radius: 999px; background: var(--fill); font-size: 13.5px; color: var(--ink); }
+.ar-gets li[data-level="none"] { color: var(--ink2); background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
+.ar-get-mark { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; font: 600 11px/1 var(--text); background: var(--ink); color: var(--paper); }
+.ar-gets li[data-level="part"] .ar-get-mark { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.ar-gets li[data-level="none"] .ar-get-mark { background: transparent; color: var(--ink2); }
 .ar-rows { margin: 14px 0 0; }
 .ar-rows div { display: grid; grid-template-columns: 140px 1fr; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line); }
 .ar-rows div:last-child { border-bottom: 1px solid var(--line); }

@@ -44,14 +44,42 @@ const releaseOf = (value: string): { date: string; what: string } | null => {
   return found ? { date: articleDate(found[2]), what: found[1].replace(/`/g, '') } : null;
 };
 
-/** An entry's facts: four big stats on top, then the longer facts as labeled rows. */
-const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ facts }) => {
+/** One editor's short answers, from the article's side-by-side table. */
+interface Glance { license: string; format: string; frameworks: string }
+
+/** The side-by-side table, as short answers by editor name. */
+const glanceOf = (blocks: ArticleBlock[]): Map<string, Glance> => {
+  const table = blocks.find((b): b is Extract<ArticleBlock, { t: 'table' }> => b.t === 'table' && b.head.includes('Frameworks'));
+  const map = new Map<string, Glance>();
+  if (!table) return map;
+  const col = (name: string) => table.head.indexOf(name);
+  for (const row of table.rows) {
+    const name = /\[([^\]]+)\]/.exec(row[col('Editor')])?.[1];
+    if (name) map.set(name, { license: row[col('License')], format: row[col('Data format')], frameworks: row[col('Frameworks')] });
+  }
+  return map;
+};
+
+/** The five measures of what you get, each as reached (full), partly reached (part) or missed (none). */
+const GETS = MEASURES.map((m, i) => ({ ...m, index: i })).filter((m) => m.group === 1);
+const levelOf = (points: number, max: number): 'full' | 'part' | 'none' => (points >= max ? 'full' : points > 0 ? 'part' : 'none');
+
+/** An entry's facts: what a reader picks on first, what they get, then the longer facts as rows. */
+const EntryFacts: React.FC<{ facts: { label: string; value: string }[]; glance?: Glance }> = ({ facts, glance }) => {
   const get = (label: string) => facts.find((fact) => fact.label === label)?.value;
   const score = parseScore(get('Score') ?? '');
   const stars = get('GitHub stars');
-  const license = get('License');
   const release = releaseOf(get('Maintained') ?? '');
-  const rest = facts.filter((fact) => !['Score', 'GitHub stars', 'License', 'Maintained'].includes(fact.label));
+  const free = score ? score.parts[MEASURES.findIndex((m) => m.label === 'No paid parts')] > 0 : undefined;
+  const rows = [
+    // Data format is left out: "Saves as" above already says it.
+    ...['Frameworks', 'License', 'Collaboration'].flatMap((label) => {
+      const value = get(label);
+      return value ? [{ label, value }] : [];
+    }),
+    ...(stars ? [{ label: 'GitHub stars', value: `${shortStars(stars)} on Dec 14, 2026` }] : []),
+    ...(release ? [{ label: 'Last release', value: `${release.date} · \`${release.what}\`` }] : []),
+  ];
 
   return (
     <div className="ar-facts">
@@ -63,29 +91,42 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ f
             <ScoreCells text={get('Score') ?? ''} bare />
           </div>
         )}
-        {stars && (
-          <div className="ar-stat" data-blok-testid="entry-stat" data-label="GitHub stars">
-            <span className="ar-stat-label">GitHub stars</span>
-            <span className="ar-stat-value">{shortStars(stars)}</span>
-            <span className="ar-stat-note">on Dec 14, 2026</span>
-          </div>
+        {glance && (
+          <>
+            <div className="ar-stat" data-blok-testid="entry-stat" data-label="Saves as">
+              <span className="ar-stat-label">Saves as</span>
+              <span className="ar-stat-value ar-stat-text"><Inline text={glance.format} /></span>
+            </div>
+            <div className="ar-stat" data-blok-testid="entry-stat" data-label="Works with">
+              <span className="ar-stat-label">Works with</span>
+              <span className="ar-stat-value ar-stat-text"><Inline text={glance.frameworks} /></span>
+            </div>
+          </>
         )}
-        {license && (
-          <div className="ar-stat" data-blok-testid="entry-stat" data-label="License">
-            <span className="ar-stat-label">License</span>
-            <span className="ar-stat-value ar-stat-text"><Inline text={license} /></span>
-          </div>
-        )}
-        {release && (
-          <div className="ar-stat" data-blok-testid="entry-stat" data-label="Last release">
-            <span className="ar-stat-label">Last release</span>
-            <span className="ar-stat-value ar-stat-text">{release.date}</span>
-            <span className="ar-stat-note ar-stat-code">{release.what}</span>
+        {free !== undefined && (
+          <div className="ar-stat" data-blok-testid="entry-stat" data-label="Free to use">
+            <span className="ar-stat-label">Free to use</span>
+            <span className="ar-stat-value ar-stat-text">{free ? 'Free, no paid parts' : 'Has paid parts'}</span>
+            {glance && <span className="ar-stat-note"><Inline text={glance.license} /></span>}
           </div>
         )}
       </div>
+      {score && (
+        <ul className="ar-gets" aria-label="What you get">
+          {GETS.map((m) => {
+            const level = levelOf(score.parts[m.index], m.max);
+            return (
+              <li key={m.label} data-blok-testid="entry-get" data-label={m.label} data-level={level}>
+                <span className="ar-get-mark" aria-hidden="true">{level === 'full' ? '✓' : level === 'part' ? '½' : '–'}</span>
+                {m.label}
+                <span className="sr-only">{level === 'full' ? ': yes' : level === 'part' ? ': partly' : ': no'}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
       <dl className="ar-rows">
-        {rest.map((fact) => (
+        {rows.map((fact) => (
           <div key={fact.label} data-blok-testid="entry-fact" data-label={fact.label}>
             <dt>{fact.label}</dt>
             <dd><Inline text={fact.value} /></dd>
@@ -96,7 +137,7 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ f
   );
 };
 
-const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, entries }) => {
+const Block: React.FC<{ block: ArticleBlock; entries: Entry[]; glance?: Glance }> = ({ block, entries, glance }) => {
   switch (block.t) {
     case 'figure':
       if (block.name === 'scores') return <ScoresChart entries={entries} />;
@@ -118,7 +159,7 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, ent
       const facts = block.items.map((item) => FACT.exec(item));
       if (facts.every(Boolean)) {
         return (
-          <EntryFacts facts={facts.flatMap((fact) => (fact ? [{ label: fact[1], value: fact[2] }] : []))} />
+          <EntryFacts facts={facts.flatMap((fact) => (fact ? [{ label: fact[1], value: fact[2] }] : []))} glance={glance} />
         );
       }
       return <ul>{block.items.map((item) => <li key={item}><Inline text={item} /></li>)}</ul>;
@@ -174,6 +215,7 @@ const titleParts = (title: string): React.ReactNode => {
 export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
   const { t } = useI18n();
   const entries = article.blocks.flatMap((block) => (block.t === 'entry' ? [block] : []));
+  const glances = glanceOf(article.blocks);
   const out: React.ReactNode[] = [];
   let tile: ArticleBlock[] = [];
   let seenSection = false;
@@ -218,7 +260,7 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
               <span className="ar-h3-rank" data-blok-testid="entry-rank">{block.rank}.</span>
               <a href={block.url} {...OUTSIDE}>{block.name}</a>
             </h3>
-            {block.body.map((child, index) => <Block key={index} block={child} entries={entries} />)}
+            {block.body.map((child, index) => <Block key={index} block={child} entries={entries} glance={glances.get(block.name)} />)}
           </div>
         </article>,
       );

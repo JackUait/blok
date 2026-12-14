@@ -83,7 +83,7 @@ describe('an article', () => {
     expect(screen.getByRole('heading', { level: 2, name: named('How we ranked them') })).toBeInTheDocument();
     expect(screen.getAllByRole('article').map((e) => e.getAttribute('aria-label'))).toEqual(['1. Alpha', '2. Beta']);
     expect(screen.getByRole('link', { name: 'Alpha' })).toHaveAttribute('href', 'https://example.com/alpha');
-    expect(screen.getByTestId('entry-stat')).toHaveTextContent('LicenseMIT');
+    expect(screen.getByTestId('entry-fact')).toHaveTextContent('LicenseMIT');
     expect(container.querySelector('.ar-pick')).toHaveTextContent('Pick it if you need things.');
     expect(screen.getByRole('table')).toHaveTextContent('Apache-2.0');
   });
@@ -231,21 +231,35 @@ describe('the published articles', () => {
     }
   });
 
-  it('leads each entry with big stats, then the longer facts as rows', () => {
+  it('leads each entry with what a reader picks on: score, format, frameworks, cost, then what you get', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');
     wrap(<ArticleView article={article} />);
     const tiptap = screen.getByRole('article', { name: '4. Tiptap' });
 
     const stats = within(tiptap).getAllByTestId('entry-stat');
-    expect(stats.map((s) => s.dataset.label)).toEqual(['Score', 'GitHub stars', 'License', 'Last release']);
+    expect(stats.map((s) => s.dataset.label)).toEqual(['Score', 'Saves as', 'Works with', 'Free to use']);
     expect(stats[0]).toHaveTextContent('14/20');
-    expect(stats[1]).toHaveTextContent('39.3k');
-    expect(stats[2]).toHaveTextContent('MIT');
-    expect(stats[3]).toHaveTextContent('Dec 7, 2026');
-    expect(stats[3]).toHaveTextContent('@tiptap/core 3.35.2');
+    expect(stats[1]).toHaveTextContent('JSON or HTML');
+    expect(stats[2]).toHaveTextContent('Plain JS, React, Vue 2, Vue 3');
+    expect(stats[3]).toHaveTextContent('Has paid parts');
+    expect(stats[3]).toHaveTextContent('MIT');
+
+    // The five measures of what you get, each as reached, partly reached or missed.
+    const gets = within(tiptap).getAllByTestId('entry-get');
+    expect(gets.map((g) => [g.dataset.label, g.dataset.level])).toEqual([
+      ['Nested blocks', 'full'],
+      ['Ready-made UI', 'none'],
+      ['No paid parts', 'none'],
+      ['Blocks in the package', 'part'],
+      ['Free collaboration', 'full'],
+    ]);
+
     const rows = within(tiptap).getAllByTestId('entry-fact');
-    expect(rows.map((r) => r.dataset.label)).toEqual(['Data format', 'Frameworks', 'Collaboration', 'What you get']);
+    expect(rows.map((r) => r.dataset.label)).toEqual(['Frameworks', 'License', 'Collaboration', 'GitHub stars', 'Last release']);
+    expect(rows[3]).toHaveTextContent('39.3k');
+    expect(rows[4]).toHaveTextContent('Dec 7, 2026');
+    expect(rows[4]).toHaveTextContent('@tiptap/core 3.35.2');
   });
 
   // A lazy image with no size takes no room until it loads, so a jump to an entry lands short.

@@ -430,7 +430,6 @@ describe('root page header', () => {
     expect(host.querySelector('h1')).toBeNull();
     expect(host.querySelector('button')).toBeNull();
     expect(host.querySelector('[role="status"]')).toBeNull();
-    expect(host.querySelector('nav')).toBeNull();
   });
 
   it('keeps the root title and icon in localStorage, and reset brings back the default', () => {
@@ -537,6 +536,17 @@ describe('root page header', () => {
     expect(bar?.querySelector('[data-blok-breadcrumb="bar"]')).not.toBeNull();
     expect([...host.querySelectorAll('[data-blok-crumb]')].map((el) => el.textContent)).toEqual(['Blok', '📘Guide', 'Keys']);
     expect(host.querySelector('[aria-current="page"]')?.textContent).toBe('Keys');
+  });
+
+  it('draws the bar on the root page too, as Notion\'s top bar does', () => {
+    const pages = new PageRegistry(seed());
+    const host = document.createElement('header');
+
+    renderPageHeader(host, headerOptions(pages, null));
+
+    expect(host.querySelector('nav[data-blok-interface="breadcrumbs"]')).not.toBeNull();
+    expect([...host.querySelectorAll('[data-blok-crumb]')].map((el) => el.textContent)).toEqual(['Blok']);
+    expect(host.querySelector('[aria-current="page"]')?.textContent).toBe('Blok');
   });
 
   it('an empty root title reads New page in paths', () => {

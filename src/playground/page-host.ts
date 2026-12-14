@@ -662,7 +662,7 @@ export const renderPageHeader = (host: HTMLElement, options: PageHeaderOptions):
   headerBars.get(host)?.destroy();
   headerBars.delete(host);
   // The Breadcrumbs bar Blok ships, as a host wires it: hover a crumb for its sibling pages.
-  const bar = pageId === null ? null : new Breadcrumbs({
+  const bar = new Breadcrumbs({
     holder,
     trail: [crumbOf(ROOT_CRUMB, root.title, root.icon), ...trail.map((entry) => crumbOf(entry.id, entry.title, entry.icon))],
     pages: {
@@ -676,16 +676,12 @@ export const renderPageHeader = (host: HTMLElement, options: PageHeaderOptions):
     label: untitled(root.title),
   });
 
-  if (bar !== null) {
-    headerBars.set(host, bar);
-  }
+  headerBars.set(host, bar);
 
   const trashed = pageId === null ? null : pages.trashedIn(pageId);
   const banner = pageId === null || trashed === null ? [] : [trashBanner(trashed, pageId, options)];
 
-  const crumbs = pageId === null ? [] : [holder];
-
-  host.replaceChildren(...banner, ...crumbs);
+  host.replaceChildren(...banner, holder);
 };
 
 const trashBanner = (trashed: PageRecord & { id: string }, pageId: string, options: PageHeaderOptions): HTMLElement => {

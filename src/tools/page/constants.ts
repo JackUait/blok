@@ -83,11 +83,9 @@ export const PAGE_REFERENCE_DRAFT_CLASSES = [
  * so the fill hugs the icon and title instead of the whole line.
  */
 export const PAGE_REFERENCE_HOVER_CLASSES = [
-  // The page block row's insets and corners, in em so they scale with the text.
-  'px-[0.25em]',
-  'py-[0.25em]',
-  'rounded-(--blok-radius-control)',
+  // Notion's plate: no padding, so the text never moves; a 3px spread of the fill reaches past the token.
+  'rounded-(--blok-radius-mark)',
   'box-decoration-clone',
-  'transition-colors duration-120 ease-out motion-reduce:transition-none',
-  'can-hover:hover:bg-item-hover-bg',
+  'can-hover:hover:bg-(--blok-mention-hover-bg)',
+  'can-hover:hover:[box-shadow:0_0_0_3px_var(--blok-mention-hover-bg)]',
 ].join(' ');

@@ -131,6 +131,8 @@
   /* The one keyboard focus ring. Every :focus-visible ring reads it (focus-ring-token.test.ts). */
   --blok-focus-ring: #2383e2;
   --blok-item-hover-bg: rgba(55, 53, 47, 0.055);
+  /* A page mention's hover plate. Notion's gray, the same in both themes. */
+  --blok-mention-hover-bg: rgba(148, 148, 148, 0.15);
   /* The "/" between breadcrumbs (Notion's --c-borPri). */
   --blok-breadcrumb-separator: #e6e5e3;
   /* Block menu: soft label, solid gray icons and hints. The gray stays above the 4.5:1 floor on the popover. */

@@ -2606,6 +2606,7 @@
   --blok-item-focus-shadow: rgba(55, 53, 47, 0.08);
   --blok-focus-ring: #2383e2;
   --blok-item-hover-bg: rgba(55, 53, 47, 0.055);
+  --blok-mention-hover-bg: rgba(148, 148, 148, 0.15);
   --blok-breadcrumb-separator: #e6e5e3;
   --blok-block-menu-label: #37352f;
   --blok-block-menu-hint: #6f6e69;
@@ -3389,13 +3390,7 @@
 }
 
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:not(:disabled):not(:checked):hover {
-  border-color: var(--blok-active-icon);
-  transform: scale(1.06);
-  box-shadow: 0 0 0 3px var(--blok-checklist-hover-ring), inset 0 1px 2px var(--blok-checklist-shadow);
-}
-
-[data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:not(:disabled):checked:hover {
-  box-shadow: 0 0 0 3px var(--blok-checklist-hover-ring);
+  background-color: var(--blok-item-hover-bg);
 }
 
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"]:disabled:not(:checked) {
@@ -29903,11 +29898,6 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
   transition: box-shadow var(--blok-duration-base) ease, border-color var(--blok-duration-base) ease;
 }
 
-[data-blok-tool="audio"] .blok-audio-inner:hover {
-  box-shadow: var(--blok-video-shadow-hover);
-  border-color: var(--blok-border-secondary);
-}
-
 [data-blok-tool="audio"] [data-role="audio-media"] {
   display: none;
 }
@@ -32729,7 +32719,7 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 
 [data-blok-tool="file"] .blok-file-card:hover {
   border-color: var(--blok-border-strong);
-  background: var(--blok-bg-hover);
+  background: var(--blok-item-hover-bg);
 }
 
 [data-blok-tool="file"] .blok-file-icon {

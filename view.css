@@ -607,6 +607,7 @@
   --blok-item-focus-shadow: rgba(55, 53, 47, 0.08);
   --blok-focus-ring: #2383e2;
   --blok-item-hover-bg: rgba(55, 53, 47, 0.055);
+  --blok-mention-hover-bg: rgba(148, 148, 148, 0.15);
   --blok-breadcrumb-separator: #e6e5e3;
   --blok-block-menu-label: #37352f;
   --blok-block-menu-hint: #6f6e69;

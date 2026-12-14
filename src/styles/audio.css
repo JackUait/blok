@@ -86,10 +86,6 @@
   text-align: start;
   transition: box-shadow var(--blok-duration-base) ease, border-color var(--blok-duration-base) ease;
 }
-[data-blok-tool="audio"] .blok-audio-inner:hover {
-  box-shadow: var(--blok-video-shadow-hover);
-  border-color: var(--blok-border-secondary);
-}
 [data-blok-tool="audio"] [data-role="audio-media"] {
   display: none;
 }

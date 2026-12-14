@@ -549,7 +549,6 @@
 .ar-rank-crown { position: absolute; top: -22px; left: 50%; width: 38px; transform: translateX(-50%) rotate(-8deg); }
 
 /* Bar charts: name, a track out of the max, the value in text ink. */
-  font-size: 12.5px; white-space: nowrap; pointer-events: none; }
 
 /* An entry's facts: four stats in a row, then labeled rows split by hairlines. */
 .ar-facts { margin: 18px 0 20px; }

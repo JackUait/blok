@@ -357,7 +357,6 @@
 /* The number sits on a toy block, like the cover's: ink edge, flat color. */
 .ar-nowrap { white-space: nowrap; }
 .ar-title-tail { display: block; margin-top: .3em; font-size: .56em; line-height: 1.15; color: var(--ink2); }
-.ar-head .ar-lead { margin-top: 22px; max-width: 700px; font-size: 19px; line-height: 1.5; color: var(--ink2); text-wrap: pretty; }
 .ar-head .ar-meta { margin-top: 14px; display: block; }
 .ar-wide { grid-column: 1 / -1; }
 .ar-prose { padding: 32px 36px; }
@@ -436,6 +435,11 @@
 .ar-prose .ar-measure-lead { margin-top: 4px; font-size: 13.5px; line-height: 1.4; color: var(--ink2); }
 .ar-measure ul { display: grid; gap: 12px; margin-top: 16px; }
 .ar-measure li { display: grid; grid-template-columns: 52px 1fr; align-items: center; column-gap: 10px; row-gap: 6px; font-size: 14px; line-height: 1.4; color: var(--ink); }
+.ar-measure-points { display: grid; gap: 6px; margin: 16px 0 0; padding: 0; list-style: none; }
+.ar-measure-points li { display: grid; grid-template-columns: minmax(0, 1fr) auto 22px; align-items: center; gap: 10px; font-size: 14px; }
+.bento .ar-measure-points a { color: var(--ink); text-decoration: none; }
+.bento .ar-measure-points a:hover { text-decoration: underline; }
+.ar-measure-points b { text-align: right; font-variant-numeric: tabular-nums; }
 .ar-level-who { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px; }
 .bento .ar-level-who a { padding: 2px 9px; border-radius: 999px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); font-size: 12.5px; color: var(--ink); text-decoration: none; }
 .bento .ar-level-who a:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
@@ -452,10 +456,10 @@
 .ar-pips i { width: 9px; height: 16px; border-radius: 3px; background: var(--line); }
 .ar-pips i[data-on="true"] { background: var(--m); }
 
-/* The cover: the ranking as toy blocks standing on a shelf, 14px a point, guides at 10 and 20.
+/* The cover: the ranking as toy blocks standing on a shelf, 10px a point, guides at 10 and 20.
    Rows: the blocks, the shelf, the rank, the name. Each link spans all four through subgrid. */
 .ar-cover { margin: 0; padding: 36px 36px 28px; overflow: hidden; }
-.ar-shelf { --pt: 14px; display: grid; grid-template-columns: 44px repeat(10, minmax(0, 1fr)); column-gap: 16px;
+.ar-shelf { --pt: 10px; display: grid; grid-template-columns: 44px repeat(10, minmax(0, 1fr)); column-gap: 16px;
   grid-template-rows: calc(var(--max) * var(--pt) + 40px) 22px auto auto; }
 .ar-shelf-guides { grid-row: 1; grid-column: 1 / -1; position: relative; }
 .ar-shelf-guide { position: absolute; left: 52px; right: 0; bottom: calc(var(--at) * var(--pt) + 2px); border-top: 1.5px dashed var(--line); }
@@ -478,7 +482,7 @@
 .ar-shelf-score { position: absolute; left: 0; right: 9px; bottom: 14px; text-align: center; font: 700 30px/40px var(--disp); }
 .ar-shelf-board { grid-row: 2; grid-column: 1 / -1; z-index: 1; height: 24px; margin: -2px -8px 0; box-sizing: border-box;
   background: #fff; border: 2.5px solid var(--toy-ink); border-radius: 4px 4px 6px 6px; box-shadow: inset 0 -8px 0 #e6e2d6; }
-/* Hover: the block splits into its points. One 16px brick per 14px point, overlapping 2px, bottom up;
+/* Hover: the block splits into its points. One brick per point, 2px taller than a point so they overlap, bottom up;
    the project's points in the block's color, what you get in a 38% tint. A card lists every measure. */
 .ar-shelf-block[data-toy] { --tint: color-mix(in srgb, var(--toy) 38%, #fff); --tint-side: color-mix(in srgb, var(--side) 45%, #fff); }
 .ar-shelf-block[data-toy="yellow"] { --toy: var(--toy-yellow); }
@@ -513,6 +517,9 @@
 .ar-shelf-card-pips i { width: 7px; height: 7px; box-sizing: border-box; border-radius: 2px; border: 1.5px solid #b9b6ac; }
 .ar-shelf-card-pips i[data-on="true"] { border-color: var(--toy-ink); background: var(--toy); }
 .ar-shelf-card-name { flex: 1; white-space: nowrap; }
+.ar-shelf-card-bar { display: block; width: 100%; height: 7px; box-sizing: border-box; border-radius: 2px; border: 1.5px solid var(--toy-ink);
+  background: linear-gradient(to right, var(--toy) var(--fill), transparent var(--fill)); }
+.ar-shelf-card-group[data-group="1"] .ar-shelf-card-bar { background: linear-gradient(to right, var(--tint) var(--fill), transparent var(--fill)); }
 /* Only where a pointer can hover: on touch, a tap goes straight to the entry. */
 @media (hover: hover) {
   .ar-cover-block:hover, .ar-cover-block:focus-visible { position: relative; z-index: 3; }
@@ -617,7 +624,7 @@
   .ar-rank { width: 52px; height: 52px; font-size: 24px; border-radius: 14px; }
   .ar-prose, .bento a.ar-card { padding: 24px 22px; }
   .ar-cover { padding: 24px 12px 18px; }
-  .ar-shelf { --pt: 8px; grid-template-columns: 22px repeat(10, minmax(0, 1fr)); column-gap: 4px; grid-template-rows: calc(var(--max) * var(--pt) + 24px) 14px auto 0; }
+  .ar-shelf { --pt: 6px; grid-template-columns: 22px repeat(10, minmax(0, 1fr)); column-gap: 4px; grid-template-rows: calc(var(--max) * var(--pt) + 24px) 14px auto 0; }
   .ar-shelf-guide { left: 26px; }
   .ar-shelf-guide b { left: -26px; width: 20px; font-size: 11px; }
   .ar-shelf-block { border-width: 2px; border-radius: 7px 7px 0 0; box-shadow: inset -4px 0 0 var(--side); }

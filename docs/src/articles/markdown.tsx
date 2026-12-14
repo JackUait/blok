@@ -139,7 +139,7 @@ export const MEASURES = [
   { label: 'Nested blocks', max: 1, group: 1 },
   { label: 'Ready-made UI', max: 2, group: 1 },
   { label: 'No paid parts', max: 1, group: 1 },
-  { label: 'Block types', max: 2, group: 1 },
+  { label: 'Block types', max: 10, group: 1 },
   { label: 'Free collaboration', max: 1, group: 1 },
 ] as const;
 

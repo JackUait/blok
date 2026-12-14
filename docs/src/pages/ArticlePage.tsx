@@ -284,7 +284,6 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
       <div className="bento ar-page">
         <header className="pg-head ar-head">
           <h1 className="ar-title" tabIndex={-1}>{titleParts(article.meta.title)}</h1>
-          <p className="ar-lead" data-blok-testid="article-lead">{article.meta.description}</p>
           <p className="ar-meta">
             {articleDate(article.meta.date)} · {article.meta.readingMinutes}-{t('articles.minuteRead')}
           </p>

@@ -18,7 +18,7 @@ const MAX_SCORE = MEASURES.reduce((sum, m) => sum + m.max, 0);
 
 /** Official logo files, by entry id, each from the project's own repo or site. An editor without one shows its initial. */
 const LOGOS: Record<string, string> = {
-  'editor-js': 'editor-js.svg', blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', milkdown: 'milkdown.svg',
+  'editor-js': 'editor-js.svg', blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', yiitap: 'yiitap.svg',
   gutenberg: 'gutenberg.svg', univer: 'univer.svg', notectl: 'notectl.svg', 'yoopta-editor': 'yoopta-editor.png', plate: 'plate.svg',
 };
 
@@ -46,7 +46,9 @@ const ScoreCard: React.FC<{ entry: Entry; parts: number[]; total: number; side: 
           {measures.map((m) => (
             <span key={m.label} className="ar-shelf-card-row" data-blok-testid="cover-card-row" data-zero={m.points === 0 || undefined}>
               <span className="ar-shelf-card-pips">
-                {Array.from({ length: m.max }, (_, k) => <i key={k} data-on={k < m.points} />)}
+                {m.max > 4
+                  ? <b className="ar-shelf-card-bar" data-blok-testid="cover-card-bar" style={{ '--fill': `${(m.points / m.max) * 100}%` } as React.CSSProperties} />
+                  : Array.from({ length: m.max }, (_, k) => <i key={k} data-on={k < m.points} />)}
               </span>
               <span className="ar-shelf-card-name">{m.label}</span>
               <span>{m.points}</span>
@@ -356,7 +358,8 @@ export const MeasureCards: React.FC<{ rows: string[][]; entries?: Entry[] }> = (
   const scores = entries.map((entry) => ({ entry, parts: scoreOf(entry)?.parts }));
   const cards = rows.map(([name, , how], i) => {
     const { lead, levels } = levelsOf(how ?? '');
-    const max = Math.max(...levels.map((l) => l.points), 0);
+    // A weighted measure has no levels to read its top from: it takes its own maximum.
+    const max = levels.length > 0 ? Math.max(...levels.map((l) => l.points)) : MEASURES[i]?.max ?? 0;
     return { name, lead, levels, max, index: i, group: MEASURES[i]?.group ?? 0 };
   });
   return (
@@ -381,6 +384,23 @@ export const MeasureCards: React.FC<{ rows: string[][]; entries?: Entry[] }> = (
                     </span>
                   </header>
                   {card.lead && <p className="ar-measure-lead">{card.lead}</p>}
+                  {card.levels.length === 0 && (
+                    // A weighted measure has no fixed levels: each ranked editor with its points, most first.
+                    <ol className="ar-measure-points">
+                      {scores
+                        .map((s) => ({ entry: s.entry, points: s.parts?.[card.index] ?? 0 }))
+                        .sort((a, b) => b.points - a.points)
+                        .map(({ entry, points }) => (
+                          <li key={entry.name} data-blok-testid="measure-points" data-points={points}>
+                            <a href={`#${entryId(entry)}`}>{entry.name}</a>
+                            <span className="ar-pips" aria-label={`${points} of ${card.max}`}>
+                              {Array.from({ length: card.max }, (_, k) => <i key={k} data-on={k < points} />)}
+                            </span>
+                            <b>{points}</b>
+                          </li>
+                        ))}
+                    </ol>
+                  )}
                   <ul>
                     {card.levels.map((level) => {
                       const who = scores.filter((s) => s.parts?.[card.index] === level.points).map((s) => s.entry);

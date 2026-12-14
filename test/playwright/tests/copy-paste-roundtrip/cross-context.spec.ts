@@ -443,6 +443,8 @@ const KNOWN_RED: Record<string, string> = {
   'leaf-spacer html': 'atomic-html-spacer-toc-ui-leak: a spacer writes nothing to html by design',
   'leaf-spacer plain': 'atomic-plain-spacer-toc: a spacer has no Markdown form by design',
   'leaf-table_of_contents html': 'atomic-html-spacer-toc-ui-leak: a table of contents writes nothing to html by design',
+  'leaf-breadcrumb html': 'atomic-html-spacer-toc-ui-leak: a breadcrumb writes nothing to html by design, as Notion copies it',
+  'leaf-breadcrumb plain': 'atomic-plain-spacer-toc: a breadcrumb has no Markdown form by design',
   'leaf-table_of_contents plain': 'atomic-plain-spacer-toc: a table of contents has no Markdown form by design',
   'leaf-image html': 'atomic-html-image: the caption pastes back as its own paragraph',
   'leaf-image plain': 'atomic-plain-image-caption: a Markdown image has no caption',

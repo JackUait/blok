@@ -56,7 +56,7 @@ const openHiddenPages = async (page: Page): Promise<Locator> => {
 const openNavigator = async (page: Page, deeper: boolean | 'views'): Promise<Locator> => {
   await page.evaluate(() => {
     const win = window as unknown as { BlokBreadcrumbs: new (options: unknown) => unknown };
-    const tree: Record<string, Array<{ pageId: string; title: string; hasChildren?: boolean; icon?: { type: 'emoji'; value: string } }>> = {
+    const tree: Record<string, Array<{ pageId: string; title: string; hasChildren?: boolean; icon?: { type: 'emoji'; value: string }; views?: Array<{ viewId: string; name: string; type: string }> }>> = {
       root: [
         { pageId: 'home', title: 'Home', hasChildren: true, icon: { type: 'emoji', value: '🏠' } },
         { pageId: 'notes', title: 'Meeting notes' },

@@ -1,3 +1,4 @@
+import { DATA_ATTR } from '../constants/data-attributes';
 import { IconArrowTurnDownRight16, IconChevronRight16, IconPage20 } from '../icons';
 import { safeHref } from '../utils/sanitize-url';
 import { createPositionTracker, positionFixedAnchored, type PositionTracker } from '../utils/popover/anchored-position';
@@ -87,6 +88,8 @@ export class PageMenu {
     this.element.setAttribute('data-blok-page-menu', '');
     this.element.setAttribute('data-blok-interface', 'page-menu');
     this.element.setAttribute('role', 'menu');
+    // Its arrow keys are its own: the editor would move its current block instead.
+    this.element.setAttribute(DATA_ATTR.keyboardOwner, '');
     this.list.setAttribute('data-blok-page-menu-list', '');
     this.element.addEventListener('keydown', this.onKeydown);
     if (options.label !== undefined) {

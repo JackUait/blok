@@ -171,6 +171,33 @@ test.describe('Breadcrumb block', () => {
   });
 });
 
+test.describe('Breadcrumb block keyboard', () => {
+  test.beforeEach(async ({ page }) => {
+    await gotoTestPage(page);
+  });
+
+  test('arrow keys move through the "…" list, and the editor stays where it was', async ({ page }) => {
+    await mount(page, trailOf(7), [{ type: 'breadcrumb', data: {} }, { type: 'paragraph', data: { text: 'A' } }, { type: 'paragraph', data: { text: 'B' } }]);
+    const current = (): Promise<number> => page.evaluate(() =>
+      (window as unknown as { blokInstance: { blocks: { getCurrentBlockIndex: () => number } } }).blokInstance.blocks.getCurrentBlockIndex());
+
+    await page.locator('[data-blok-crumb-more]').click();
+    const rows = page.locator('[data-blok-page-menu]').getByRole('menuitem');
+
+    await expect(rows.first()).toBeFocused();
+    const before = await current();
+
+    await page.keyboard.press('ArrowDown');
+    await expect(rows.nth(1)).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await expect(rows.nth(2)).toBeFocused();
+    expect(await current()).toBe(before);
+
+    await page.keyboard.press('Enter');
+    expect(await page.evaluate(() => (window as unknown as { opened: string[] }).opened)).toEqual(['p4']);
+  });
+});
+
 test.describe('Breadcrumbs, outside the editor', () => {
   test.beforeEach(async ({ page }) => {
     await gotoTestPage(page);

@@ -11,6 +11,7 @@ import type {
   EditorWidth,
   OutputBlockData,
   OutputData,
+  ResolvedContrast,
   ResolvedTheme,
   ToolboxConfig,
 } from '@bloklabs/core';
@@ -106,12 +107,12 @@ export declare const BlokTitle: DefineComponent<BlokTitleProps>;
 
 /**
  * Props for `<BlokEditor>` — every `UseBlokConfig` option except the callbacks
- * surfaced as emits (`onReady`/`onChange`/`onSave`/`onAfterRender`/`onThemeChange`),
+ * surfaced as emits (`onReady`/`onChange`/`onSave`/`onAfterRender`/`onThemeChange`/`onContrastChange`),
  * plus `recreateKey`. The return-valued transform hooks (`onBeforeRender`,
  * `onBeforePaste`) stay props. Any extra attribute falls through to the container.
  */
 export interface BlokEditorProps
-  extends Partial<Omit<UseBlokConfig, 'onReady' | 'onChange' | 'onSave' | 'onAfterRender' | 'onThemeChange'>> {
+  extends Partial<Omit<UseBlokConfig, 'onReady' | 'onChange' | 'onSave' | 'onAfterRender' | 'onThemeChange' | 'onContrastChange'>> {
   /** Changing this prop's identity destroys and recreates the editor. */
   recreateKey?: unknown;
 }
@@ -130,6 +131,8 @@ export interface BlokEditorEmits {
   (event: 'after-render', api: API): void;
   /** Fires when the resolved theme changes (core `onThemeChange`). */
   (event: 'theme-change', resolvedTheme: ResolvedTheme): void;
+  /** Fires when the resolved contrast changes (core `onContrastChange`). */
+  (event: 'contrast-change', resolvedContrast: ResolvedContrast): void;
   /** Fires after a batch render completes (core `blocks:rendered`). */
   (event: 'blocks-rendered', payload: unknown): void;
   /** Fires for each block rendered into the DOM (core `block:rendered`). */

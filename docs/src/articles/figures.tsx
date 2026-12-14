@@ -16,32 +16,65 @@ const COVER_TOYS = ['yellow', 'pink', 'blue', 'green', 'orange'] as const;
 const BLOK_FACE = { __html: characterMarkup() };
 const MAX_SCORE = MEASURES.reduce((sum, m) => sum + m.max, 0);
 
-/** The ranking as a row of toy blocks, each as tall as its score. Blok wears its face. */
-export const ArticleCover: React.FC<{ entries: Entry[] }> = ({ entries }) => (
+/** Official logo files, by entry id, each from the project's own repo or site. Mina Rich Editor has no logo. */
+const LOGOS: Record<string, string> = {
+  'editor-js': 'editor-js.svg', blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', milkdown: 'milkdown.svg',
+  gutenberg: 'gutenberg.svg', trix: 'trix.svg', univer: 'univer.svg', notectl: 'notectl.svg',
+};
+
+/** An editor's logo file under its article, or undefined when it has none. */
+export const logoOf = (entry: Entry, slug: string): string | undefined => {
+  const file = LOGOS[entryId(entry)];
+  return file ? `/articles/${slug}/logos/${file}` : undefined;
+};
+
+/**
+ * The ranking as toy blocks standing on a shelf, each as tall as its score, with guides at 10 and 20.
+ * Each block wears its editor's logo; Blok wears his own face and the crown.
+ */
+export const ArticleCover: React.FC<{ entries: Entry[]; slug?: string }> = ({ entries, slug = '' }) => (
   <figure className="tile ar-cover ar-wide" aria-label="Every ranked editor as a block as tall as its score">
-    <div className="ar-cover-row">
-      {entries.map((entry) => {
+    <div className="ar-shelf" style={{ '--max': MAX_SCORE } as React.CSSProperties}>
+      <div className="ar-shelf-guides" aria-hidden="true">
+        {[20, 10].map((at) => (
+          <span key={at} className="ar-shelf-guide" data-blok-testid="cover-guide" data-at={at} style={{ '--at': at } as React.CSSProperties}>
+            <b>{at}</b>
+          </span>
+        ))}
+      </div>
+      {entries.map((entry, i) => {
         const total = scoreOf(entry)?.total ?? 0;
+        const face = entry.name === 'Blok';
+        const logo = logoOf(entry, slug);
         return (
           <a
             key={entry.name}
             href={`#${entryId(entry)}`}
             aria-label={`${entry.rank}. ${entry.name}`}
             data-name={entry.name}
-            data-face={entry.name === 'Blok' || undefined}
+            data-face={face || undefined}
             className="ar-cover-block"
             data-blok-testid="cover-block"
             data-score={total}
-            data-toy={COVER_TOYS[(entry.rank - 1) % COVER_TOYS.length]}
-            style={{ height: `${(total / MAX_SCORE) * 100}%` }}
+            style={{ gridColumn: i + 2, '--score': total } as React.CSSProperties}
           >
-            {entry.rank === 1 && <Crown className="ar-cover-crown" />}
-            {entry.name === 'Blok' && <span className="ar-cover-face" aria-hidden="true" dangerouslySetInnerHTML={BLOK_FACE} />}
-            <b>{entry.rank}</b>
-            <span className="ar-cover-name">{entry.name}</span>
+            <span className="ar-shelf-block" data-toy={COVER_TOYS[(entry.rank - 1) % COVER_TOYS.length]}>
+              {entry.rank === 1 && <Crown className="ar-cover-crown" />}
+              {face
+                ? <span className="ar-cover-face" aria-hidden="true" dangerouslySetInnerHTML={BLOK_FACE} />
+                : (
+                  <span className="ar-shelf-logo" data-blok-testid="cover-logo" aria-hidden="true">
+                    {logo ? <img src={logo} alt="" loading="lazy" decoding="async" /> : entry.name.charAt(0)}
+                  </span>
+                )}
+              <span className="ar-shelf-score">{total}</span>
+            </span>
+            <span className="ar-shelf-rank">{entry.rank}</span>
+            <span className="ar-shelf-name">{entry.name}</span>
           </a>
         );
       })}
+      <span className="ar-shelf-board" data-blok-testid="cover-shelf" aria-hidden="true" />
     </div>
   </figure>
 );

@@ -5,14 +5,9 @@ import { NAV_LINKS } from '../utils/constants';
 import { useI18n } from '../contexts/I18nContext';
 import { Inline, MEASURES, OUTSIDE, articleDate, entryId, parseScore, type Article, type ArticleBlock, type Entry } from '../articles/markdown';
 import { markSvg } from '../brand/logo-geometry';
-import { ArticleCover, Crown, MeasureCards, NumberSteps, ScoresChart, SourceList, StarsChart } from '../articles/figures';
+import { ArticleCover, Crown, logoOf, MeasureCards, NumberSteps, ScoresChart, SourceList, StarsChart } from '../articles/figures';
 
 /** The ranks cycle through the toy colors, top to bottom. */
-/** Official logo files, by entry id, each from the project's own repo or site. Mina Rich Editor has no logo. */
-const LOGOS: Record<string, string> = {
-  'editor-js': 'editor-js.svg', blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', milkdown: 'milkdown.svg',
-  gutenberg: 'gutenberg.svg', trix: 'trix.svg', univer: 'univer.svg', notectl: 'notectl.svg',
-};
 // A fixed ink: the tile is light in both themes. Body only: the crown sits where the tuft would be.
 const BLOK_MARK = { __html: markSvg('#1f2328', { doodle: false }) };
 
@@ -221,7 +216,7 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
   for (const block of article.blocks) {
     if (block.t === 'figure' && block.name === 'cover') {
       flush();
-      out.push(<ArticleCover key="cover" entries={entries} />);
+      out.push(<ArticleCover key="cover" entries={entries} slug={article.meta.slug} />);
     } else if (block.t === 'h2') {
       flush();
       seenSection = true;
@@ -234,8 +229,8 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
             {block.rank === 1 && <Crown className="ar-rank-crown" />}
             {entryId(block) === 'blok'
               ? <span className="ar-logo-mark" dangerouslySetInnerHTML={BLOK_MARK} />
-              : LOGOS[entryId(block)]
-                ? <img src={`/articles/${article.meta.slug}/logos/${LOGOS[entryId(block)]}`} alt="" loading="lazy" decoding="async" />
+              : logoOf(block, article.meta.slug)
+                ? <img src={logoOf(block, article.meta.slug)} alt="" loading="lazy" decoding="async" />
                 : block.name.charAt(0)}
           </span>
           <div className="ar-body">

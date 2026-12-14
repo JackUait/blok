@@ -37,6 +37,21 @@ describe('the cover', () => {
     expect(blocks[0].querySelector('.ar-cover-face svg')).not.toBeNull();
   });
 
+  // The shelf: each block wears its editor's logo, shows its score, and sits over its rank and name.
+  it('puts every editor on a shelf, wearing its logo, with its score, rank and name', () => {
+    render(<ArticleCover entries={entries} slug="open-source-block-editors-compared" />);
+    const blocks = screen.getAllByTestId('cover-block');
+
+    expect(blocks[1].querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/editor-js.svg');
+    expect(blocks[1]).toHaveTextContent('14');
+    expect(blocks[1]).toHaveTextContent('2');
+    expect(blocks[1]).toHaveTextContent('Editor.js');
+    // No logo of its own: its initial.
+    expect(within(blocks[5]).getByTestId('cover-logo')).toHaveTextContent(/^M$/);
+    expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['20', '10']);
+    expect(screen.getByTestId('cover-shelf')).toBeInTheDocument();
+  });
+
   it('crowns the first place, and only it', () => {
     render(<ArticleCover entries={entries} />);
     const crowns = screen.getAllByTestId('crown');

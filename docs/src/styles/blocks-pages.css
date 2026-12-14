@@ -452,29 +452,43 @@
 .ar-pips i { width: 9px; height: 16px; border-radius: 3px; background: var(--line); }
 .ar-pips i[data-on="true"] { background: var(--m); }
 
-/* The cover: the ranking as toy blocks standing on one line. */
-.ar-cover { margin: 0; padding: 40px 36px 0; overflow: hidden; }
-.ar-cover-row { display: flex; align-items: flex-end; gap: 10px; height: 340px; border-bottom: 2px solid var(--ink); }
-.ar-cover-block { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 12px;
-  border-radius: 14px 14px 0 0; box-shadow: inset 0 0 0 2px var(--toy-ink); color: var(--toy-ink); }
-.ar-cover-block b { font: 500 22px var(--disp); }
-/* Each block jumps to its entry. Under the pointer its ink line thickens; it never lifts. */
+/* The cover: the ranking as toy blocks standing on a shelf, 14px a point, guides at 10 and 20.
+   Rows: the blocks, the shelf, the rank, the name. Each link spans all four through subgrid. */
+.ar-cover { margin: 0; padding: 36px 36px 28px; overflow: hidden; }
+.ar-shelf { --pt: 14px; display: grid; grid-template-columns: 44px repeat(10, minmax(0, 1fr)); column-gap: 16px;
+  grid-template-rows: calc(var(--max) * var(--pt) + 40px) 22px auto auto; }
+.ar-shelf-guides { grid-row: 1; grid-column: 1 / -1; position: relative; }
+.ar-shelf-guide { position: absolute; left: 52px; right: 0; bottom: calc(var(--at) * var(--pt) + 2px); border-top: 1.5px dashed var(--line); }
+.ar-shelf-guide b { position: absolute; left: -52px; top: -10px; width: 40px; text-align: right; font: 700 14px/18px var(--disp); color: var(--ink2); }
+.ar-cover-block { grid-row: 1 / 5; display: grid; grid-template-rows: subgrid; justify-items: center; min-width: 0; color: var(--ink); }
 .bento a.ar-cover-block { text-decoration: none; }
-.bento a.ar-cover-block:hover { box-shadow: inset 0 0 0 3.5px var(--toy-ink); }
+.ar-shelf-block { grid-row: 1; align-self: end; position: relative; width: 100%; height: calc(var(--score) * var(--pt) + 2px); box-sizing: border-box;
+  border: 2.5px solid var(--toy-ink); border-bottom: 0; border-radius: 12px 12px 0 0; box-shadow: inset -9px 0 0 var(--side); color: var(--toy-ink); }
+.ar-shelf-block[data-toy="yellow"] { --side: #d6af2f; }
+.ar-shelf-block[data-toy="pink"] { --side: #d67395; }
+.ar-shelf-block[data-toy="blue"] { --side: #5e98d6; }
+.ar-shelf-block[data-toy="green"] { --side: #4db47f; }
+.ar-shelf-block[data-toy="orange"] { --side: #d67e3f; }
+/* Each block jumps to its entry. Under the pointer its ink line thickens; it never lifts. */
+.bento a.ar-cover-block:hover .ar-shelf-block { box-shadow: inset -9px 0 0 var(--side), inset 0 0 0 1.5px var(--toy-ink); }
+.bento a.ar-cover-block:hover .ar-shelf-name { text-decoration: underline; }
+/* Faces sit in the lit part of the block, left of its 9px shaded side. */
+.ar-shelf-logo { position: absolute; top: 12px; left: calc((100% - 9px - 46px) / 2); width: 46px; height: 46px; box-sizing: border-box; display: grid; place-items: center;
+  border-radius: 12px; background: #fff; border: 2px solid var(--toy-ink); font: 700 23px/1 var(--disp); color: var(--toy-ink); }
+.ar-shelf-logo img { display: block; width: 29px; height: 29px; object-fit: contain; }
+.ar-shelf-score { position: absolute; left: 0; right: 9px; bottom: 14px; text-align: center; font: 700 30px/40px var(--disp); }
+.ar-shelf-board { grid-row: 2; grid-column: 1 / -1; z-index: 1; height: 24px; margin: -2px -8px 0; box-sizing: border-box;
+  background: #fff; border: 2.5px solid var(--toy-ink); border-radius: 4px 4px 6px 6px; box-shadow: inset 0 -8px 0 #e6e2d6; }
+.ar-shelf-rank { grid-row: 3; margin-top: 10px; font: 700 22px/26px var(--disp); }
+.ar-shelf-name { grid-row: 4; margin-top: 2px; font: 700 13px/16px var(--text); text-align: center; }
+/* Blok wears his own face, body only: the crown sits where his tuft would be. */
+.ar-cover-face { position: absolute; top: 12px; left: calc((100% - 9px - 58px) / 2); width: 58px; color: var(--toy-ink); }
+.ar-cover-face svg { display: block; width: 100%; height: auto; }
+.ar-cover-face svg > path:first-child { display: none; }
+.ar-cover-crown { position: absolute; z-index: 2; top: 2px; left: calc((100% - 9px - 43px) / 2 + 1px); width: 43px; transform: rotate(-6deg); }
 /* Lands below the floating top bar. */
 .ar-entry { scroll-margin-top: 110px; }
-.ar-cover-name { writing-mode: vertical-rl; transform: rotate(180deg); font: 600 14px var(--text); white-space: nowrap; overflow: hidden; }
-/* Blok sits on top of its own block. */
-.ar-cover-face { position: absolute; bottom: calc(100% - 4px); left: 50%; width: 46px; transform: translateX(-50%); color: var(--ink); }
-.ar-cover-face svg { display: block; width: 100%; height: auto; }
-/* The crown sits on the first block, tilted a little, like it was set there by hand. */
-.ar-cover-crown { position: absolute; bottom: calc(100% - 6px); left: 50%; width: 44px; transform: translateX(-50%) rotate(-8deg); }
 .ar-rank { position: relative; }
-/* Blok's block: the crown sits on Blok's head, as wide as the head, its base a hair into it.
-   The head's top is 28px above the block (face box 46px, head drawn from 14 to 43 of it). */
-/* The tuft is the mascot drawing's first path; it would peek between the crown's points. */
-.ar-cover-block[data-face] .ar-cover-face svg > path:first-child { display: none; }
-.ar-cover-block[data-face] .ar-cover-crown { bottom: calc(100% + 23px); width: 34px; z-index: 1; transform: translateX(-50%) rotate(-6deg); }
 .ar-rank-crown { position: absolute; top: -22px; left: 50%; width: 38px; transform: translateX(-50%) rotate(-8deg); }
 
 /* Bar charts: name, a track out of the max, the value in text ink. */
@@ -559,21 +573,26 @@
   .ar-entry { flex-direction: column; gap: 16px; padding: 24px 22px; }
   .ar-rank { width: 52px; height: 52px; font-size: 24px; border-radius: 14px; }
   .ar-prose, .bento a.ar-card { padding: 24px 22px; }
-  .ar-cover { padding: 28px 16px 0; }
-  .ar-cover-row { height: 220px; gap: 4px; }
-  .ar-cover-block { border-radius: 8px 8px 0 0; padding-top: 6px; }
-  .ar-cover-block b { font-size: 11px; letter-spacing: -.04em; }
-  .ar-cover-row { gap: 3px; }
-  .ar-cover-name { display: none; }
+  .ar-cover { padding: 24px 12px 18px; }
+  .ar-shelf { --pt: 8px; grid-template-columns: 22px repeat(10, minmax(0, 1fr)); column-gap: 4px; grid-template-rows: calc(var(--max) * var(--pt) + 24px) 14px auto 0; }
+  .ar-shelf-guide { left: 26px; }
+  .ar-shelf-guide b { left: -26px; width: 20px; font-size: 11px; }
+  .ar-shelf-block { border-width: 2px; border-radius: 7px 7px 0 0; box-shadow: inset -4px 0 0 var(--side); }
+  .bento a.ar-cover-block:hover .ar-shelf-block { box-shadow: inset -4px 0 0 var(--side); }
+  .ar-shelf-logo { top: 5px; left: calc((100% - 4px - 24px) / 2); width: 24px; height: 24px; border-width: 1.5px; border-radius: 7px; font-size: 13px; }
+  .ar-shelf-logo img { width: 15px; height: 15px; }
+  .ar-shelf-score { right: 4px; bottom: 4px; font-size: 13px; line-height: 18px; }
+  .ar-shelf-board { height: 16px; margin: -2px -4px 0; border-width: 2px; box-shadow: inset 0 -5px 0 #e6e2d6; }
+  .ar-shelf-rank { margin-top: 6px; font-size: 13px; line-height: 16px; }
+  .ar-shelf-name { display: none; }
+  .ar-cover-face { top: 4px; left: calc((100% - 4px - 32px) / 2); width: 32px; }
+  .ar-cover-crown { top: -4px; left: calc((100% - 4px - 24px) / 2); width: 24px; }
   .ar-steps { gap: 8px; }
   .ar-step-stage { height: 130px; }
   .ar-step-block { padding: 10px 12px; border-radius: 12px; }
   .ar-step-block b { font-size: 32px; }
   .ar-step-title { font-size: 14px; }
   .ar-step-note { display: none; }
-  .ar-cover-face { width: 26px; }
-  .ar-cover-crown { width: 24px; }
-  .ar-cover-block[data-face] .ar-cover-crown { bottom: calc(100% + 13px); width: 19px; }
   .ar-bar-row { grid-template-columns: 96px 1fr 36px; gap: 8px; font-size: 13px; }
 }
 

@@ -60,6 +60,8 @@ A headless block editor in the style of Notion that saves typed JSON blocks.
 - **License:** Apache-2.0
 - **GitHub stars:** 68 as of 2026-12-14
 - **Data format:** JSON (blocks)
+- **Saves as:** JSON (blocks)
+- **Works with:** Plain JS, React, Vue, Angular
 - **Frameworks:** Plain JavaScript, plus official `@bloklabs/react`, `@bloklabs/vue` and `@bloklabs/angular`.
 - **Collaboration:** Yes, on Yjs, built in. The server comes in Node, Go, Rust and .NET.
 - **Maintained:** yes. Last npm release `@bloklabs/core` 3.0.2 on 2026-12-09.
@@ -79,6 +81,8 @@ A block-style editor that saves clean JSON instead of HTML.
 - **License:** Apache-2.0
 - **GitHub stars:** ≈32.0k as of 2026-12-14
 - **Data format:** JSON (blocks)
+- **Saves as:** JSON (blocks)
+- **Works with:** Plain JS
 - **Frameworks:** Plain JavaScript. No official framework adapter found (`@editorjs/react` does not exist on npm).
 - **Collaboration:** In progress. The README roadmap marks five collaboration steps done and one open: update basic tools to fit the new API.
 - **Maintained:** yes. Last npm release `@editorjs/editorjs` 2.31.7 on 2026-09-17.
@@ -98,6 +102,8 @@ A block-based React editor in the style of Notion, built on ProseMirror and Tipt
 - **License:** MPL-2.0, except the `@blocknote/xl-*` packages (GPL-3.0 or commercial)
 - **GitHub stars:** ≈10.4k as of 2026-12-14
 - **Data format:** JSON (blocks with nested children)
+- **Saves as:** JSON (blocks with nested children)
+- **Works with:** React
 - **Frameworks:** React (`@blocknote/react`, with Mantine and shadcn UI packages). No official Vue package found on npm.
 - **Collaboration:** Yes, on Yjs.
 - **Maintained:** yes. Last npm release `@blocknote/core` 0.57.1 on 2026-12-06.
@@ -117,6 +123,8 @@ A headless, framework-agnostic editor built on ProseMirror and extended through 
 - **License:** MIT
 - **GitHub stars:** ≈39.3k as of 2026-12-14
 - **Data format:** JSON or HTML
+- **Saves as:** JSON or HTML
+- **Works with:** Plain JS, React, Vue 2, Vue 3
 - **Frameworks:** Plain JavaScript, plus official `@tiptap/react`, `@tiptap/vue-2` and `@tiptap/vue-3`.
 - **Collaboration:** Yes, on Yjs, through `@tiptap/extension-collaboration` and the open-source Hocuspocus backend.
 - **Maintained:** yes. Last npm release `@tiptap/core` 3.35.2 on 2026-12-07.
@@ -136,6 +144,8 @@ A plugin-driven WYSIWYG Markdown editor inspired by Typora, built on ProseMirror
 - **License:** MIT
 - **GitHub stars:** ≈12.1k as of 2026-12-14
 - **Data format:** Markdown
+- **Saves as:** Markdown
+- **Works with:** Plain JS, React, Vue
 - **Frameworks:** Plain JavaScript (`@milkdown/kit`, `@milkdown/crepe`), plus official `@milkdown/react` and `@milkdown/vue`.
 - **Collaboration:** Yes, through `@milkdown/plugin-collab` on Yjs.
 - **Maintained:** yes. Last npm release `@milkdown/core` 7.25.0 on 2026-12-09.
@@ -155,6 +165,8 @@ A block-based React editor in the style of Notion, with AI generation and collab
 - **License:** MIT
 - **GitHub stars:** 356 as of 2026-12-14
 - **Data format:** JSON (node tree under a root container)
+- **Saves as:** JSON (node tree under a root container)
+- **Works with:** React
 - **Frameworks:** React (`react` and `react-dom` are peer dependencies of `@mina-editor/core`).
 - **Collaboration:** Yes, on Yjs, through its `CollaborationProvider` and a y-websocket server you run.
 - **Maintained:** yes. Last npm release `@mina-editor/core` 0.3.2 on 2026-03-16.
@@ -174,6 +186,8 @@ A rich text editor shipped as a Web Component, the `<notectl-editor>` element.
 - **License:** MIT
 - **GitHub stars:** 214 as of 2026-12-14
 - **Data format:** JSON (blocks with nested children) or HTML
+- **Saves as:** JSON (blocks with nested children) or HTML
+- **Works with:** Plain JS (custom element), Angular
 - **Frameworks:** Plain JavaScript (a custom element), plus official `@notectl/angular`. The `@notectl/react`, `@notectl/vue` and `@notectl/svelte` packages stopped at 0.0.4 in October 2025 and are no longer in the repo.
 - **Collaboration:** No official package found.
 - **Maintained:** yes. Last npm release `@notectl/core` 2.5.0 on 2026-11-19.
@@ -193,6 +207,8 @@ The WordPress block editor, also published as standalone npm packages.
 - **License:** GPL-2.0-or-later (contributions since 2021 also MPL-2.0)
 - **GitHub stars:** ≈11.8k as of 2026-12-14
 - **Data format:** Block tree, saved as HTML with block comment delimiters
+- **Saves as:** Block tree, saved as HTML with block comment delimiters
+- **Works with:** React
 - **Frameworks:** React (peer dependency of `@wordpress/block-editor`).
 - **Collaboration:** Not verified.
 - **Maintained:** yes. Last npm release `@wordpress/block-editor` 20.2.0 on 2026-12-02.
@@ -212,6 +228,8 @@ An Office SDK from DreamNum. Next to its better-known spreadsheet, it has an ope
 - **License:** Apache-2.0 for the open-source packages. Collaboration, file conversion and other commercial plugins are licensed separately.
 - **GitHub stars:** ≈32.6k as of 2026-12-14 (one repo for Sheets and Docs)
 - **Data format:** JSON (`IDocumentData`: one text stream, with paragraphs, styles, tables and block ranges marked by offsets)
+- **Saves as:** JSON (one text stream with ranges)
+- **Works with:** Plain JS
 - **Frameworks:** Plain JavaScript: `createUniver` mounts it into a container. Its UI is built on React, which is a peer dependency. The docs have setup guides for React, Vue and Angular, but no official wrapper package was found on npm (`@univerjs/react` and `@univerjs/vue` do not exist).
 - **Collaboration:** Yes, but paid. `@univerjs/preset-docs-collaboration` depends on `@univerjs-pro` packages under the "Univer Office SDK Licensing" license. The README puts real-time collaboration in the separately licensed Server SDK.
 - **Maintained:** yes. Last npm release `@univerjs/preset-docs-core` 1.6.3 on 2026-12-05.
@@ -231,6 +249,8 @@ A WYSIWYG editor from Basecamp for messages, comments, articles and lists.
 - **License:** MIT
 - **GitHub stars:** ≈20.0k as of 2026-12-14
 - **Data format:** HTML through a form field, or JSON editor state
+- **Saves as:** HTML through a form field, or JSON editor state
+- **Works with:** Plain JS (custom element)
 - **Frameworks:** A plain `<trix-editor>` element. No framework needed.
 - **Collaboration:** Not verified. The README does not mention it.
 - **Maintained:** yes. Last npm release `trix` 2.1.21 on 2026-12-10.
@@ -240,23 +260,6 @@ A WYSIWYG editor from Basecamp for messages, comments, articles and lists.
 You drop in one `<trix-editor>` tag and it fills a hidden form input with HTML. The README says it runs input through its own document model and avoids `execCommand` entirely. It can also save its state as JSON, selection included, for restoring later. The README scopes it to "the simple documents most web apps are made of".
 
 **Pick it if** you need a simple, dependable editor for comments or posts in a server-rendered app.
-
-## All ten side by side
-
-| # | Editor | License | Stars | Data format | Frameworks | Collaboration | Last release | Score |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | [Blok](https://github.com/JackUait/blok) | Apache-2.0 | 68 | JSON (blocks) | Plain JS, React, Vue, Angular | Yes (Yjs) | 2026-12-09 | 17 |
-| 2 | [Editor.js](https://github.com/codex-team/editor.js) | Apache-2.0 | ≈32.0k | JSON (blocks) | Plain JS | On roadmap, not finished | 2026-09-17 | 14 |
-| 3 | [BlockNote](https://github.com/TypeCellOS/BlockNote) | MPL-2.0 (XL: GPL-3.0 or commercial) | ≈10.4k | JSON (blocks with nested children) | React | Yes (Yjs) | 2026-12-06 | 14 |
-| 4 | [Tiptap](https://github.com/ueberdosis/tiptap) | MIT | ≈39.3k | JSON or HTML | Plain JS, React, Vue 2, Vue 3 | Yes (Yjs) | 2026-12-07 | 14 |
-| 5 | [Milkdown](https://github.com/Milkdown/milkdown) | MIT | ≈12.1k | Markdown | Plain JS, React, Vue | Yes (Yjs plugin) | 2026-12-09 | 14 |
-| 6 | [Mina Rich Editor](https://github.com/Mina-Massoud/Mina-Rich-Editor) | MIT | 356 | JSON (node tree under a root container) | React | Yes (Yjs) | 2026-03-16 | 13 |
-| 7 | [notectl](https://github.com/Samyssmile/notectl) | MIT | 214 | JSON (blocks with nested children) or HTML | Plain JS (custom element), Angular | No official package found | 2026-11-19 | 13 |
-| 8 | [Gutenberg](https://github.com/WordPress/gutenberg) | GPL-2.0-or-later | ≈11.8k | Block tree, saved as HTML with block comment delimiters | React | Not verified | 2026-12-02 | 13 |
-| 9 | [Univer](https://github.com/dream-num/univer) | Apache-2.0 (commercial plugins separate) | ≈32.6k | JSON (one text stream with ranges) | Plain JS | Paid | 2026-12-05 | 13 |
-| 10 | [Trix](https://github.com/basecamp/trix) | MIT | ≈20.0k | HTML through a form field, or JSON editor state | Plain JS (custom element) | Not verified | 2026-12-10 | 13 |
-
-Stars and release dates were read on 2026-12-14.
 
 ## GitHub stars
 

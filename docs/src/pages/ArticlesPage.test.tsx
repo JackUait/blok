@@ -145,6 +145,17 @@ describe('the published articles', () => {
     expect(maintained + stopped.length).toBe(checked);
   });
 
+  it('has no side-by-side table: each entry carries its own short answers', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    const sections = article?.blocks.flatMap((b) => (b.t === 'h2' ? [b.text] : [])) ?? [];
+
+    expect(sections).not.toContain('All ten side by side');
+    for (const entry of article?.blocks.flatMap((b) => (b.t === 'entry' ? [b] : [])) ?? []) {
+      expect(entry.body.some((b) => b.t === 'ul' && b.items.some((i) => i.startsWith('**Saves as:**')))).toBe(true);
+      expect(entry.body.some((b) => b.t === 'ul' && b.items.some((i) => i.startsWith('**Works with:**')))).toBe(true);
+    }
+  });
+
   it('ends with the note on Blok, after the sources', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     const sections = article?.blocks.flatMap((b) => (b.t === 'h2' ? [b.text] : [])) ?? [];

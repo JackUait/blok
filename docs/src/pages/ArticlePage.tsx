@@ -44,32 +44,20 @@ const releaseOf = (value: string): { date: string; what: string } | null => {
   return found ? { date: articleDate(found[2]), what: found[1].replace(/`/g, '') } : null;
 };
 
-/** One editor's short answers, from the article's side-by-side table. */
-interface Glance { license: string; format: string; frameworks: string }
-
-/** The side-by-side table, as short answers by editor name. */
-const glanceOf = (blocks: ArticleBlock[]): Map<string, Glance> => {
-  const table = blocks.find((b): b is Extract<ArticleBlock, { t: 'table' }> => b.t === 'table' && b.head.includes('Frameworks'));
-  const map = new Map<string, Glance>();
-  if (!table) return map;
-  const col = (name: string) => table.head.indexOf(name);
-  for (const row of table.rows) {
-    const name = /\[([^\]]+)\]/.exec(row[col('Editor')])?.[1];
-    if (name) map.set(name, { license: row[col('License')], format: row[col('Data format')], frameworks: row[col('Frameworks')] });
-  }
-  return map;
-};
-
 /** The five measures of what you get, each as reached (full), partly reached (part) or missed (none). */
 const GETS = MEASURES.map((m, i) => ({ ...m, index: i })).filter((m) => m.group === 1);
 const levelOf = (points: number, max: number): 'full' | 'part' | 'none' => (points >= max ? 'full' : points > 0 ? 'part' : 'none');
 
 /** An entry's facts: what a reader picks on first, what they get, then the longer facts as rows. */
-const EntryFacts: React.FC<{ facts: { label: string; value: string }[]; glance?: Glance }> = ({ facts, glance }) => {
+const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ facts }) => {
   const get = (label: string) => facts.find((fact) => fact.label === label)?.value;
   const score = parseScore(get('Score') ?? '');
   const stars = get('GitHub stars');
   const release = releaseOf(get('Maintained') ?? '');
+  const savesAs = get('Saves as');
+  const worksWith = get('Works with');
+  // "MPL-2.0, except the …" → "MPL-2.0": the full license is a row below.
+  const license = get('License')?.split(/[ ,(]/)[0];
   const free = score ? score.parts[MEASURES.findIndex((m) => m.label === 'No paid parts')] > 0 : undefined;
   const rows = [
     // Data format is left out: "Saves as" above already says it.
@@ -91,23 +79,23 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[]; glance?:
             <ScoreCells text={get('Score') ?? ''} bare />
           </div>
         )}
-        {glance && (
-          <>
-            <div className="ar-stat" data-blok-testid="entry-stat" data-label="Saves as">
-              <span className="ar-stat-label">Saves as</span>
-              <span className="ar-stat-value ar-stat-text"><Inline text={glance.format} /></span>
-            </div>
-            <div className="ar-stat" data-blok-testid="entry-stat" data-label="Works with">
-              <span className="ar-stat-label">Works with</span>
-              <span className="ar-stat-value ar-stat-text"><Inline text={glance.frameworks} /></span>
-            </div>
-          </>
+        {savesAs && (
+          <div className="ar-stat" data-blok-testid="entry-stat" data-label="Saves as">
+            <span className="ar-stat-label">Saves as</span>
+            <span className="ar-stat-value ar-stat-text"><Inline text={savesAs} /></span>
+          </div>
+        )}
+        {worksWith && (
+          <div className="ar-stat" data-blok-testid="entry-stat" data-label="Works with">
+            <span className="ar-stat-label">Works with</span>
+            <span className="ar-stat-value ar-stat-text"><Inline text={worksWith} /></span>
+          </div>
         )}
         {free !== undefined && (
           <div className="ar-stat" data-blok-testid="entry-stat" data-label="Free to use">
             <span className="ar-stat-label">Free to use</span>
             <span className="ar-stat-value ar-stat-text">{free ? 'Free, no paid parts' : 'Has paid parts'}</span>
-            {glance && <span className="ar-stat-note"><Inline text={glance.license} /></span>}
+            {license && <span className="ar-stat-note">{license}</span>}
           </div>
         )}
       </div>
@@ -137,7 +125,7 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[]; glance?:
   );
 };
 
-const Block: React.FC<{ block: ArticleBlock; entries: Entry[]; glance?: Glance }> = ({ block, entries, glance }) => {
+const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, entries }) => {
   switch (block.t) {
     case 'figure':
       if (block.name === 'scores') return <ScoresChart entries={entries} />;
@@ -159,7 +147,7 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[]; glance?: Glance }
       const facts = block.items.map((item) => FACT.exec(item));
       if (facts.every(Boolean)) {
         return (
-          <EntryFacts facts={facts.flatMap((fact) => (fact ? [{ label: fact[1], value: fact[2] }] : []))} glance={glance} />
+          <EntryFacts facts={facts.flatMap((fact) => (fact ? [{ label: fact[1], value: fact[2] }] : []))} />
         );
       }
       return <ul>{block.items.map((item) => <li key={item}><Inline text={item} /></li>)}</ul>;
@@ -211,7 +199,6 @@ const titleParts = (title: string): React.ReactNode => {
 export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
   const { t } = useI18n();
   const entries = article.blocks.flatMap((block) => (block.t === 'entry' ? [block] : []));
-  const glances = glanceOf(article.blocks);
   const out: React.ReactNode[] = [];
   let tile: ArticleBlock[] = [];
   let seenSection = false;
@@ -256,7 +243,7 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
               <span className="ar-h3-rank" data-blok-testid="entry-rank">{block.rank}.</span>
               <a href={block.url} {...OUTSIDE}>{block.name}</a>
             </h3>
-            {block.body.map((child, index) => <Block key={index} block={child} entries={entries} glance={glances.get(block.name)} />)}
+            {block.body.map((child, index) => <Block key={index} block={child} entries={entries} />)}
           </div>
         </article>,
       );

@@ -104,6 +104,19 @@ const SECOND_JOBS: Record<string, string> = {
   '--blok-blue-fill-strong-overlay': 'Tag fill',
 };
 
+/**
+ * Where a standing user decision beats Notion, the token's text must say
+ * what Blok uses instead (src/styles/COLOR-TOKENS.md lists the decisions).
+ */
+const USER_OVERRIDES: Record<string, string> = {
+  '--blok-fill-hover-overlay': '--blok-item-hover-bg',
+  '--blok-text-soft': '--blok-text-secondary',
+  '--blok-blue-line-accent': 'never blue',
+  '--blok-blue-text-accent': 'never blue',
+  '--blok-button-blue-focus-ring': '--blok-focus-ring',
+  '--blok-input-blue-focus-ring': '--blok-focus-ring',
+};
+
 describe('Color token use law: every color token says when to use it', () => {
   it('the token manifest exists', () => {
     expect(existsSync(MANIFEST), 'scripts/design-tokens.json is missing').toBe(true);
@@ -142,6 +155,19 @@ describe('Color token use law: every color token says when to use it', () => {
       .map(([name, job]) => `${name}: ${job}`);
 
     expect(lost).toEqual([]);
+  });
+
+  it('says what Blok uses where a user decision beats Notion', () => {
+    const uses = readUses();
+    const missing = Object.entries(USER_OVERRIDES)
+      .filter(([name, note]) => {
+        const text = uses[name];
+
+        return typeof text !== 'string' || !text.includes(`In Blok`) || !text.includes(note);
+      })
+      .map(([name, note]) => `${name}: ${note}`);
+
+    expect(missing).toEqual([]);
   });
 
   it('applies a colored job to every color, not only blue', () => {

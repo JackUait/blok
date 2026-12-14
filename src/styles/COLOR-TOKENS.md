@@ -86,7 +86,8 @@ Notion ships all 755 as plain hex values. No token refers to another.
 
 ### High contrast
 
-- 384 tokens have their own high contrast values (`hcLight`, `hcDark`). The other 371 have none in Notion: palette steps, pills and app components.
+- 384 tokens have high contrast values (`hcLight`, `hcDark`); 355 of them differ from the normal light value. The other 371 have none in Notion: mostly palette steps, pills and app components.
+- A token with no high contrast value keeps its normal value in high contrast (unverified: depends on how the token sheet is generated).
 - The switch is the `data-blok-contrast` attribute on `<html>`: `"high"` or `"normal"`.
 - With no attribute, Blok follows `@media (prefers-contrast: more)`.
 - The config key is `contrast?: 'auto' | 'high' | 'normal'` (default `'auto'`). It works like `data-blok-theme`.
@@ -98,7 +99,7 @@ Find the job, take its token. Each job below is what Notion paints with that tok
 | Job | Token |
 | --- | --- |
 | Main text: content, titles, selected tab, current item | `--blok-text` |
-| Supporting text: descriptions, sidebar labels, text beside an icon | `--blok-text-soft` |
+| Supporting text: descriptions, sidebar labels, text beside an icon | `--blok-text-soft` (in Blok: `--blok-text-secondary`, see below) |
 | Quiet text: metadata, captions, section labels, search placeholder | `--blok-text-faint` |
 | Disabled controls, separators | `--blok-text-off` |
 | Placeholder in an editable field | `--blok-text-off-overlay` |
@@ -115,7 +116,7 @@ Find the job, take its token. Each job below is what Notion paints with that tok
 | Badges, pills, skeletons, drag handle | `--blok-fill-strong` |
 | Raised surfaces: cards, popups, buttons | `--blok-fill-raised` |
 | Tooltips and other dark surfaces | `--blok-fill-accent` |
-| Hover on a row, menu item, sidebar item, tab; the current sidebar item | `--blok-fill-hover-overlay` |
+| Hover on a row, menu item, sidebar item, tab; the current sidebar item | `--blok-fill-hover-overlay` (in Blok: `--blok-item-hover-bg`, see below) |
 | Hover on a neutral button or card | `--blok-fill-soft-overlay` |
 | Press on a neutral button, skeleton shimmer | `--blok-fill-strong-overlay` |
 | Card and input outlines, database grid | `--blok-line` |
@@ -137,7 +138,7 @@ What each color means:
 | Error, destructive action, stop | `--blok-red-text-accent` |
 | Warning, pending | `--blok-yellow-fill-page` |
 | Success, connected | `--blok-green-text-accent` |
-| Link, primary action, selection, focus | `--blok-blue-text-accent` |
+| Link, primary action, selection, focus | `--blok-blue-text-accent` (in Blok: not for selection, see below) |
 | Light warning, type error, temporary filter | `--blok-orange-text-soft` |
 | Automation, code, paused | `--blok-purple-text-soft` |
 
@@ -152,7 +153,7 @@ Inside a colored part (a tag, a board column, a colored button), swap the color 
 | Board card on a colored column | `--blok-blue-fill-raised` |
 | Number bar and ring | `--blok-blue-icon-accent` |
 
-Selection stays blue in Notion's system: a selected option or active chip outline is `--blok-blue-line-accent`. In Blok, selected rows are not blue (see below).
+Selection is blue in Notion's system: a selected option or active chip outline is `--blok-blue-line-accent`. Blok does not follow that: a selected or current item is never blue (see below).
 
 ## A part Notion does not have
 
@@ -161,7 +162,7 @@ Selection stays blue in Notion's system: a selected option or active chip outlin
 3. If the part is colored, take the same role in the part's color: `--blok-<color>-...`.
 4. No job fits? Read `scripts/design-token-uses.json`. Every token has a sentence there.
 5. A hover or press is not a new token. Write it from the part's own token with the hover formula (see Hover and press).
-6. Never write a raw color. `test/unit/architecture/raw-color-law.test.ts` fails on a new hex, `rgb()`, `hsl()` or `oklch()` outside the token sheets.
+6. Never write a raw color. `test/unit/architecture/raw-color-law.test.ts` fails on a new hex, `rgb()`, `hsl()` or `oklch()` in a CSS declaration or a Tailwind `[...]` class outside the token sheets. It does not see named colors, Tailwind palette classes (`bg-red-500`) or colors set from TS (`el.style.color = ...`). Those are still banned; the law just cannot catch them yet.
 7. Prefer a role token over a palette step or a component color. Component tokens (pills, marketplace, home cards) belong to Notion's app; use one only for that exact part.
 
 ## Hover and press
@@ -195,7 +196,7 @@ Counts are hover changes in the live sweep.
 
 ### Blok rules
 
-1. A row-like item (menu row, list row, sidebar item, tab) hovers to `--blok-fill-hover-overlay`. Press is the same color with the alpha ×2.
+1. A row-like item (menu row, list row, sidebar item, tab) hovers to the row hover fill. Notion's is `--blok-fill-hover-overlay`; Blok's is `--blok-item-hover-bg` (warm gray, a user decision). Press is the same color with the alpha ×2.
 2. A control with its own fill hovers by the function. A see-through fill: alpha ×1.5, press ×2. A solid fill: lightness 5 toward contrast, press 10. Never add a new hover token for it.
 3. High contrast multiplies the step by 3.
 4. A text link's ink goes one strength up on hover (`soft` to main). A destructive row's ink goes to `--blok-red-text-accent`.
@@ -231,6 +232,7 @@ These are relative colors from a token, so the raw-color law allows them.
 
 When a user decision and Notion disagree, the decision wins. These stand today:
 
+- **Selected and current items are not blue, but links and focus rings are.**
 - **Switch on stays blue.** A switch's on track keeps `--blok-toggle-on-bg` (blue).
 - **Warm grays.** Secondary text is `#6b6a65` (`--blok-text-secondary`). Row hover is `rgba(55, 53, 47, 0.055)` (`--blok-item-hover-bg`). `test/unit/styles/warm-gray-light.test.ts`.
 - **No blue selected states.** A selected or current item is never blue. Use `--blok-icon-active-bg`, `--blok-icon-active-text` and `--blok-popover-icon-active-bg`. `test/unit/styles/selected-state-neutral.test.ts`.
@@ -246,4 +248,4 @@ A new decision goes in this list, with its test.
 ## Tests
 
 - `test/unit/architecture/design-token-uses-law.test.ts`: every token in `scripts/design-tokens.json` has a use, and the measured jobs stay in it.
-- `test/unit/architecture/raw-color-law.test.ts`: no new raw color outside the token sheets. Today's literals are a budget per file that only goes down.
+- `test/unit/architecture/raw-color-law.test.ts`: no new raw color in CSS declarations or Tailwind `[...]` classes outside the token sheets (`colors.css`, `notion-colors.css`, `tokens.css`). Today's literals are a budget per file that only goes down. A new token sheet must be added to its `TOKEN_SHEETS`.

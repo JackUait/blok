@@ -344,6 +344,21 @@ for (const [name, job] of Object.entries(measured)) {
   uses[name] = template && MEANING_JOB.test(job) ? `${job}; ${template.charAt(0).toLowerCase()}${template.slice(1)}` : `${job}.`;
 }
 
+// A standing user decision beats Notion. Keep in step with the list in
+// src/styles/COLOR-TOKENS.md.
+const USER_OVERRIDES = {
+  '--blok-fill-hover-overlay': 'In Blok, a row hover uses --blok-item-hover-bg (warm gray, user decision).',
+  '--blok-text-soft': 'In Blok, supporting text uses --blok-text-secondary (#6b6a65 warm gray, user decision).',
+  '--blok-blue-line-accent': 'In Blok, a selected or current item is never blue: mark it neutral (user decision).',
+  '--blok-blue-text-accent': 'In Blok, a selected or current item is never blue; links and focus stay blue (user decision).',
+  '--blok-button-blue-focus-ring': 'In Blok, every keyboard focus ring reads --blok-focus-ring (user decision).',
+  '--blok-input-blue-focus-ring': 'In Blok, every keyboard focus ring reads --blok-focus-ring (user decision).',
+};
+
+for (const [name, note] of Object.entries(USER_OVERRIDES)) {
+  uses[name] = `${uses[name]} ${note}`;
+}
+
 const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const sorted = Object.fromEntries(Object.keys(uses).sort().map((name) => [name, capital(uses[name])]));
 

@@ -199,7 +199,7 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - `test/playwright/tests/ui/selection-plate-geometry-law.spec.ts` checks every plate's box to 0.5px, at the top level and in every container, plus list gaps, the flat-children join, clipping and the fade.
 - `test/playwright/tests/ui/selection-paint-matrix.spec.ts` checks pixels: every tool, at the top level and inside every container, light and dark, must show exactly one tint.
 - `test/unit/architecture/selection-paint-coverage-law.test.ts` fails when a built-in tool, or an opt-in one `src/tools` exports, is missing from that matrix's fixture table (`test/playwright/fixtures/selection-paint-fixtures.ts`).
-- A flash is the plate shown for 750ms, then faded out. `flashBlock` (`src/components/utils/flash-block.ts`) sets `data-blok-flash` on the holder, and the plate's own `::after` rule draws it, so a flash never gets a look of its own. A jump that selects shows only the selection, never a flash.
+- A flash is the plate shown for 750ms, then faded out. `flashBlock` (`src/components/utils/flash-block.ts`) sets `data-blok-flash` on the content element, like the plate marks, and the plate's own `::after` rule draws it, so a flash never gets a look of its own. A jump that selects shows only the selection, never a flash.
 
 ## Code Conventions
 

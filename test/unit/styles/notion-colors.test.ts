@@ -1,10 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOOLTIP_MUTED_INK } from '../../../src/components/modules/toolbar/tooltip';
-import { existsSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { buildCss, buildManifest, findMappedBlok } from '../../../scripts/generate-notion-colors.mjs';
 import { readMainCss } from './helpers/read-main-css';
 
@@ -270,7 +268,7 @@ describe('Blok tokens kept off Notion tokens by user decisions', () => {
   it('never points an icon token at a see-through Notion color', () => {
     const translucent = (value: string | null): boolean => value !== null && /^#(?:[0-9a-f]{4}|[0-9a-f]{8})$/i.test(value) && !/f{1,2}$/i.test(value.slice(value.length === 5 ? 4 : 7));
     const byName = new Map(COLORS.map(color => [color.name, color]));
-    const wrong = [...blok.matchAll(/(--blok-[\w-]*icon[\w-]*):\s*var\((--blok-[\w-]+)\);/g)]
+    const wrong = [...blok.matchAll(/(--blok-[\w-]*(?:icon|glyph|chevron|arrow)[\w-]*):\s*var\((--blok-[\w-]+)\);/g)]
       .filter(([, , target]) => {
         const color = byName.get(target);
 

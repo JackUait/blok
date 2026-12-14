@@ -195,7 +195,7 @@ export const guardedServices = (
 
 /**
  * The refusals for media URLs an edit writes that the host's hook refuses. Without a hook
- * (MCP, the store, the server runtimes) nothing is checked.
+ * (the store, the server runtimes, MCP with no mediaOrigins) nothing is checked.
  * `blockOf` reads a block in the document as the batch has changed it so far.
  */
 export const mediaProblems = (

@@ -38,6 +38,12 @@ export interface BlokMcpOptions {
    * On by default.
    */
   comments?: boolean;
+  /**
+   * Where agent-written media may load from: origins (`https://cdn.example.com`) or schemes
+   * (`https:`). A URL elsewhere is refused with DATA_REJECTED, reason `media-url`, as with the
+   * editor's `allowMediaUrl`. Absent or empty: every URL loads.
+   */
+  mediaOrigins?: string[];
 }
 
 /**

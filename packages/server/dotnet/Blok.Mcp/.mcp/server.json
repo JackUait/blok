@@ -68,6 +68,13 @@
           "isRequired": false,
           "isSecret": false,
           "format": "string"
+        },
+        {
+          "name": "BLOK_MCP_MEDIA_ORIGINS",
+          "description": "Where agent-written media may load from, as --media-origins.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
         }
       ]
     }

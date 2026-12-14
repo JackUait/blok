@@ -371,6 +371,57 @@ describe('parseMcpArgs', () => {
     expect(parseMcpArgs(['--comments'], {}).options).not.toHaveProperty('comments');
   });
 
+  describe('--media-origins', () => {
+    it('leaves media unchecked when neither the flag nor the env var is set', () => {
+      expect(parseMcpArgs([], {}).options).not.toHaveProperty('mediaOrigins');
+    });
+
+    it('reads a comma-separated list and normalises each origin', () => {
+      const { options } = parseMcpArgs(['--media-origins', ' HTTPS://CDN.Example.com:443/ , https:,http://img.example:8080'], {});
+
+      expect(options.mediaOrigins).toEqual(['https://cdn.example.com', 'https:', 'http://img.example:8080']);
+    });
+
+    it('drops repeated entries', () => {
+      expect(parseMcpArgs(['--media-origins', 'https://a.example,https://A.example/'], {}).options.mediaOrigins).toEqual(['https://a.example']);
+    });
+
+    it('reads BLOK_MCP_MEDIA_ORIGINS, and the flag overrides it', () => {
+      const env = { BLOK_MCP_MEDIA_ORIGINS: 'https://env.example' };
+
+      expect(parseMcpArgs([], env).options.mediaOrigins).toEqual(['https://env.example']);
+      expect(parseMcpArgs(['--media-origins', 'https://flag.example'], env).options.mediaOrigins).toEqual(['https://flag.example']);
+    });
+
+    it('takes an empty value as unset', () => {
+      expect(parseMcpArgs(['--media-origins', ' '], {}).options).not.toHaveProperty('mediaOrigins');
+      expect(parseMcpArgs([], { BLOK_MCP_MEDIA_ORIGINS: '' }).options).not.toHaveProperty('mediaOrigins');
+    });
+
+    it.each([
+      ['https://cdn.example.com/images'],
+      ['https://cdn.example.com?x=1'],
+      ['https://cdn.example.com#x'],
+      ['https://user@cdn.example.com'],
+      ['cdn.example.com'],
+      ['ftp://cdn.example.com'],
+      ['ftp:'],
+      ['data:'],
+      ['https://'],
+      ['https://cdn.example.com:99999'],
+      ['https://cdn example.com'],
+    ])('refuses the entry %s', (entry) => {
+      expect(() => parseMcpArgs(['--media-origins', `https://ok.example,${entry}`], {})).toThrow(new McpConfigError(
+        `--media-origins entry "${entry}" must be an http(s) origin like https://cdn.example.com, or a scheme like https:`
+      ));
+    });
+
+    it('refuses an empty entry in a list', () => {
+      expect(() => parseMcpArgs(['--media-origins', 'https://a.example,,https://b.example'], {}))
+        .toThrow(new McpConfigError('--media-origins has an empty entry'));
+    });
+  });
+
   it('refuses --public without --http, where it would mean nothing', () => {
     expect(() => parseMcpArgs(['--public'], {})).toThrow(McpConfigError);
   });
@@ -737,6 +788,10 @@ describe('checkOptionSafety', () => {
       ['handleIdleMs 1.5', { handleIdleMs: 1.5 }, /^handleIdleMs must be a positive integer, got 1.5$/],
       ['handleIdleMs text', { handleIdleMs: '600' }, /^handleIdleMs must be a positive integer, got "600"$/],
       ['maxHandlesPerPrincipal 0', { maxHandlesPerPrincipal: 0 }, /^maxHandlesPerPrincipal must be a positive integer, got 0$/],
+      ['mediaOrigins text', { mediaOrigins: 'https://a.example' }, /^mediaOrigins must be a list of origins or schemes$/],
+      ['mediaOrigins number entry', { mediaOrigins: [1] }, /^mediaOrigins must be a list of origins or schemes$/],
+      ['mediaOrigins with a path', { mediaOrigins: ['https://a.example/x'] },
+        /^mediaOrigins entry "https:\/\/a\.example\/x" must be an http\(s\) origin like https:\/\/cdn\.example\.com, or a scheme like https:$/],
     ];
 
     it.each(cases)('refuses %s as a config error', (_label, extra, message) => {
@@ -751,6 +806,8 @@ describe('checkOptionSafety', () => {
         ...base, schema: 'full', pageTitles: 'page-map', handleIdleMs: 1, maxHandlesPerPrincipal: 1,
       })).not.toThrow();
       expect(() => checkOptionSafety({ ...base, handleIdleMs: 2 ** 53, maxHandlesPerPrincipal: 2 ** 53 })).not.toThrow();
+      expect(() => checkOptionSafety({ ...base, mediaOrigins: [] })).not.toThrow();
+      expect(() => checkOptionSafety({ ...base, mediaOrigins: ['https://cdn.example.com', 'http:'] })).not.toThrow();
     });
   });
 });

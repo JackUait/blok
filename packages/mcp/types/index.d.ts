@@ -95,6 +95,13 @@ export interface BlokMcpOptions {
    * On by default.
    */
   comments?: boolean;
+  /**
+   * Where agent-written media may load from: origins like `https://cdn.example.com`, or schemes
+   * like `https:` for any host on that scheme. Elsewhere, an image, video, file or inline HTML
+   * URL is refused with `DATA_REJECTED` (reason `media-url`), and copying a file by URL never
+   * fetches it. `data:`, `blob:` and relative URLs are not checked. Absent or empty: every URL loads.
+   */
+  mediaOrigins?: string[];
 }
 
 /**

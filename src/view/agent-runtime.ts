@@ -65,6 +65,7 @@ export const createHeadlessPorts = (input: {
   openPageDocument?: AgentPorts['openPageDocument'];
   createPageDocument?: AgentPorts['createPageDocument'];
   newId?: () => string;
+  media?: AgentPorts['media'];
 }): AgentPorts => {
   const global = input.globalSanitizer ?? {};
 
@@ -112,6 +113,7 @@ export const createHeadlessPorts = (input: {
     newId: input.newId ?? (() => mintId()),
     ...(input.openPageDocument !== undefined && { openPageDocument: input.openPageDocument }),
     ...(input.createPageDocument !== undefined && { createPageDocument: input.createPageDocument }),
+    ...(input.media !== undefined && { media: input.media }),
   };
 };
 

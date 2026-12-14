@@ -154,6 +154,14 @@ describe('server runtime mcpSurface', () => {
     expect(surface.instructions).toBe(node.instructions);
   });
 
+  it('keeps the surface and its revision the same with mediaOrigins, which only changes what a batch may write', async () => {
+    const combo = { pageMap: false, sync: false, source: true, uploads: false, comments: true };
+    const plain = await call('mcpSurface', surfaceInput(combo));
+
+    expect(await call('mcpSurface', surfaceInput(combo, { mediaOrigins: ['https://cdn.example.com'] }))).toEqual(plain);
+    expect(await nodeSurface(nodeOptions(combo, { mediaOrigins: ['https://cdn.example.com'] }))).toEqual(await nodeSurface(nodeOptions(combo)));
+  });
+
   it('gives stored and live their own contract revision', async () => {
     const surface = await call('mcpSurface', surfaceInput({ pageMap: false, sync: true, source: false, uploads: false, comments: true }));
     const revisions = surface.contractRevision;
@@ -495,6 +503,33 @@ describe('server runtime MCP sessions against blok-mcp over a files source', () 
 
       expect(ran.save).toBe(false);
       expect(await call('mcpExecuteAnswer', { result: ran.result })).toEqual({ answer: node });
+    } finally {
+      await assembled.stop();
+    }
+  });
+
+  it.each([
+    ['an image from an origin it does not list', 'https://evil.example/x.png'],
+    ['an image from a listed origin', 'https://cdn.example.com/a.png'],
+  ])('checks %s against mediaOrigins as Node does', async (_label, url) => {
+    const mediaOrigins = ['https://cdn.example.com'];
+    const assembled = assembleMcp({ transport: { kind: 'stdio' }, auth: { kind: 'none' }, source: { kind: 'files', dir }, mediaOrigins });
+
+    try {
+      const opened = await assembled.dispatch('blok_open', { documentId: 'doc', write: true }, caller);
+      const batch = { commands: [{ name: 'block.insert', args: { id: 'img', type: 'image', data: { url } } }] };
+      const node = await assembled.dispatch('blok_execute', { handle: opened.structuredContent.handle, ...batch }, caller);
+      const ran = await call('agentExecute', {
+        mcp: { ...mcpFlags, mode: 'stored', write: true, mediaOrigins }, document: docFixture, actor, batch, documentText: 'file',
+      });
+      const delivery = ran.save === true && typeof ran.documentText === 'string'
+        ? { durable: true, pending: false, serverSequence: null, savedVersion: createHash('sha256').update(ran.documentText).digest('hex') }
+        : undefined;
+
+      expect(ran.result).toMatchObject(url.includes('evil')
+        ? { ok: false, error: { code: 'DATA_REJECTED', details: { reason: 'media-url', url } } }
+        : { ok: true });
+      expect(await call('mcpExecuteAnswer', { result: ran.result, ...(delivery !== undefined && { delivery }) })).toEqual({ answer: node });
     } finally {
       await assembled.stop();
     }

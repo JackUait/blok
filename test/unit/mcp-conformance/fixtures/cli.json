@@ -1451,6 +1451,91 @@
         "signal": null,
         "stderr": "blok-mcp: --http needs a port from 0 to 65535 after the last \":\", got \"127.0.0.1:0x2710\"\n"
       }
+    },
+    {
+      "name": "--media-origins with a path in an entry",
+      "transport": "cli",
+      "argv": [
+        "--media-origins",
+        "https://cdn.example.com/images"
+      ],
+      "env": {},
+      "expectExit": {
+        "code": 2,
+        "signal": null,
+        "stderr": "blok-mcp: --media-origins entry \"https://cdn.example.com/images\" must be an http(s) origin like https://cdn.example.com, or a scheme like https:\n"
+      }
+    },
+    {
+      "name": "--media-origins with a scheme other than http(s)",
+      "transport": "cli",
+      "argv": [
+        "--media-origins",
+        "https:,ftp:"
+      ],
+      "env": {},
+      "expectExit": {
+        "code": 2,
+        "signal": null,
+        "stderr": "blok-mcp: --media-origins entry \"ftp:\" must be an http(s) origin like https://cdn.example.com, or a scheme like https:\n"
+      }
+    },
+    {
+      "name": "--media-origins with an empty entry",
+      "transport": "cli",
+      "argv": [
+        "--media-origins",
+        "https://a.example,,https://b.example"
+      ],
+      "env": {},
+      "expectExit": {
+        "code": 2,
+        "signal": null,
+        "stderr": "blok-mcp: --media-origins has an empty entry\n"
+      }
+    },
+    {
+      "name": "BLOK_MCP_MEDIA_ORIGINS with a bad entry",
+      "transport": "cli",
+      "argv": [],
+      "env": {
+        "BLOK_MCP_MEDIA_ORIGINS": "cdn.example.com"
+      },
+      "expectExit": {
+        "code": 2,
+        "signal": null,
+        "stderr": "blok-mcp: --media-origins entry \"cdn.example.com\" must be an http(s) origin like https://cdn.example.com, or a scheme like https:\n"
+      }
+    },
+    {
+      "name": "--media-origins overrides a bad BLOK_MCP_MEDIA_ORIGINS",
+      "transport": "cli",
+      "argv": [
+        "--source",
+        "files:${dir}",
+        "--media-origins",
+        "https://cdn.example.com"
+      ],
+      "env": {
+        "BLOK_MCP_MEDIA_ORIGINS": "nope"
+      },
+      "expectExit": {
+        "code": 0
+      }
+    },
+    {
+      "name": "stdio with --media-origins",
+      "transport": "cli",
+      "argv": [
+        "--source",
+        "files:${dir}",
+        "--media-origins",
+        "HTTPS://CDN.Example.com:443/, http:"
+      ],
+      "env": {},
+      "expectExit": {
+        "code": 0
+      }
     }
   ]
 }

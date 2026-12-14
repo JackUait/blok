@@ -1,3 +1,4 @@
+import { mediaOriginOf } from './media-origins';
 import type { BlokMcpOptions } from './options';
 
 export class McpConfigError extends Error {
@@ -16,7 +17,7 @@ export interface ParsedCli {
 const VALUE_FLAGS = new Set([
   '--http', '--auth', '--sync-url', '--origin', '--ticket-url', '--oauth-issuer', '--oauth-audience', '--oauth-jwks',
   '--source', '--source-list', '--page-titles', '--rich-text-fields', '--schema', '--handle-idle-ms', '--max-handles',
-  '--principal', '--manifest', '--manifest-overrides', '--authorize', '--create-page', '--handle-store',
+  '--principal', '--manifest', '--manifest-overrides', '--authorize', '--create-page', '--handle-store', '--media-origins',
 ]);
 // --comments stays a no-op: comments are on by default.
 const SWITCH_FLAGS = new Set(['--public', '--comments', '--no-comments']);
@@ -153,6 +154,30 @@ const parseRichTextFields = (raw: string | undefined): BlokMcpOptions['richTextF
   return parsed;
 };
 
+const mediaOriginsOf = (name: string, entries: readonly string[]): string[] => [...new Set(entries.map((entry) => {
+  const origin = mediaOriginOf(entry);
+
+  if (origin === null) {
+    throw new McpConfigError(`${name} entry "${entry}" must be an http(s) origin like https://cdn.example.com, or a scheme like https:`);
+  }
+
+  return origin;
+}))];
+
+/** A comma-separated list. Empty means unset: every media URL loads. */
+const parseMediaOrigins = (raw: string | undefined): string[] | undefined => {
+  if (raw === undefined || raw.trim() === '') {
+    return undefined;
+  }
+  const entries = raw.split(',').map(entry => entry.trim());
+
+  if (entries.includes('')) {
+    throw new McpConfigError('--media-origins has an empty entry');
+  }
+
+  return mediaOriginsOf('--media-origins', entries);
+};
+
 const parseAuth = (argv: string[], kind: 'none' | 'oauth'): BlokMcpOptions['auth'] => {
   if (kind === 'none') {
     return { kind: 'none' };
@@ -199,6 +224,7 @@ export const parseMcpArgs = (
   const ticketUrl = flag(argv, '--ticket-url') ?? env.BLOK_TICKET_URL;
   const auth = parseAuth(argv, authKind);
   const tickets = parseTickets(ticketUrl, env);
+  const mediaOrigins = parseMediaOrigins(flag(argv, '--media-origins') ?? env.BLOK_MCP_MEDIA_ORIGINS);
 
   if (http === undefined && argv.includes('--public')) {
     throw new McpConfigError('--public applies to --http only');
@@ -219,6 +245,7 @@ export const parseMcpArgs = (
     maxHandlesPerPrincipal: positiveInt('--max-handles', flag(argv, '--max-handles')),
     principal: flag(argv, '--principal'),
     ...(argv.includes('--no-comments') && { comments: false }),
+    ...(mediaOrigins !== undefined && { mediaOrigins }),
   };
   const manifest = flag(argv, '--manifest');
   const overrides = flag(argv, '--manifest-overrides');
@@ -315,6 +342,15 @@ const checkValues = (options: BlokMcpOptions): void => {
       throw new McpConfigError(`${name} must be a positive integer, got ${shown(value)}`);
     }
   }
+  const mediaOrigins: unknown = options.mediaOrigins;
+
+  if (mediaOrigins === undefined) {
+    return;
+  }
+  if (!Array.isArray(mediaOrigins) || !mediaOrigins.every((entry: unknown) => typeof entry === 'string')) {
+    throw new McpConfigError('mediaOrigins must be a list of origins or schemes');
+  }
+  mediaOriginsOf('mediaOrigins', mediaOrigins);
 };
 
 // The hook replaces only the stored create, so a live room would still make Blok's own pages.

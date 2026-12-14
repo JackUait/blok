@@ -68,7 +68,7 @@ export interface AgentPorts {
   htmlToBlocks?(html: string): Promise<{ blocks: OutputBlockData[]; warnings: AgentWarning[] }>;
   newId(): string;
   /**
-   * The host's filter for media URLs agents write (agent.assistant.allowMediaUrl). Absent: every URL loads.
+   * The host's filter for media URLs agents write (agent.assistant.allowMediaUrl, MCP mediaOrigins). Absent: every URL loads.
    * `allows` gets the URL as written; `urlsInHtml` lists the URLs an HTML string would load.
    */
   media?: { allows(url: string): boolean; urlsInHtml(html: string): string[] };

@@ -156,6 +156,13 @@ describe('Spacing page', () => {
     expect(spaces?.text).toContain('inline code');
   });
 
+  it('shows a page mention in a heading', () => {
+    const spaces = SPECIMENS.find((specimen) => specimen.title === 'Spaces add up');
+
+    expect(spaces?.blocks.some((block) => block.type === 'header' && String(block.data.text).includes('data-blok-page-id'))).toBe(true);
+    expect(spaces?.text).toContain('page mention');
+  });
+
   it('shows px with at most two decimals', () => {
     expect(formatPx(26.09375)).toBe('26.09');
     expect(formatPx(44)).toBe('44');

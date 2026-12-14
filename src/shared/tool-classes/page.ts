@@ -110,6 +110,9 @@ export const PAGE_REFERENCE_ICON_CLASSES: readonly string[] = [
   'size-[1.2em]',
   'me-[0.375em]',
   'align-middle',
+  // The icon takes no height in the line, so a heading line never grows (Notion).
+  // Equal margins keep it where align-middle puts it.
+  '-my-[0.6em]',
   'leading-none',
   'text-text-secondary',
   // Only with an emoji: an empty ::before would become the box's baseline.

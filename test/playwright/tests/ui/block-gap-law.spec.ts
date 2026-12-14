@@ -691,3 +691,34 @@ test('inline code never makes its line taller', async ({ page }) => {
     step: step(`${kind}-code`) - step(`${kind}-plain`),
   }]))).toEqual(Object.fromEntries(kinds.map(([kind]) => [kind, { height: 0, step: 0 }])));
 });
+
+test('an inline page mention never makes its line taller', async ({ page }) => {
+  const kinds: Array<[string, (text: string) => Pick<OutputData['blocks'][number], 'type' | 'data'>]> = [
+    ['h1', (text) => ({ type: 'header', data: { text, level: 1 } })],
+    ['h2', (text) => ({ type: 'header', data: { text, level: 2 } })],
+    ['h3', (text) => ({ type: 'header', data: { text, level: 3 } })],
+    ['p', (text) => ({ type: 'paragraph', data: { text } })],
+    ['li', (text) => ({ type: 'list', data: { text, style: 'unordered' } })],
+  ];
+
+  await page.goto(TEST_PAGE_URL);
+  await page.waitForFunction(() => typeof window.Blok === 'function');
+  await mount(page, kinds.flatMap(([kind, make]) => [
+    { id: `${kind}-plain`, ...make('See the plan') },
+    { id: `${kind}-plain-next`, type: 'paragraph', data: { text: 'Next line' } },
+    { id: `${kind}-page`, ...make('See <a data-blok-page-id="p1">Page</a> now') },
+    { id: `${kind}-page-next`, type: 'paragraph', data: { text: 'Next line' } },
+  ]));
+  await expect(page.locator('[data-blok-testid="page-reference-icon"]')).toHaveCount(kinds.length);
+  const box = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('[data-blok-id]')].map((el): [string, { top: number; height: number }] => {
+    const rect = el.getBoundingClientRect();
+
+    return [el.getAttribute('data-blok-id') ?? '', { top: rect.top, height: rect.height }];
+  })));
+  const step = (id: string): number => box[`${id}-next`].top - box[id].top;
+
+  expect(Object.fromEntries(kinds.map(([kind]) => [kind, {
+    height: box[`${kind}-page`].height - box[`${kind}-plain`].height,
+    step: step(`${kind}-page`) - step(`${kind}-plain`),
+  }]))).toEqual(Object.fromEntries(kinds.map(([kind]) => [kind, { height: 0, step: 0 }])));
+});

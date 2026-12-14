@@ -117,45 +117,39 @@ test.describe('caret restoration regressions', () => {
     await expect(getBlockWrapper(page, 0).locator('[contenteditable="true"]')).toHaveText('Hello');
   });
 
-  test('BUG #2: Cmd/Ctrl+D highlights the duplicated copy with the blue "just-added" pulse', async ({ page }) => {
+  test('Cmd/Ctrl+D puts the caret in the copy with no pulse or flash', async ({ page }) => {
     await createParagraphBlok(page, ['Hello']);
 
     const firstInput = getBlockWrapper(page, 0).locator('[contenteditable="true"]');
 
     await firstInput.click();
 
-    // Record any block that gains the arrival-pulse class. The class is removed
-    // on animationend (~1.5s), so poll-based assertions can race it — an
-    // observer captures the transient state deterministically.
+    // An observer catches a cue that comes and goes between polls.
     await page.evaluate(() => {
       const seen: string[] = [];
 
-      (window as unknown as { __pulseSeen: string[] }).__pulseSeen = seen;
+      (window as unknown as { __cueSeen: string[] }).__cueSeen = seen;
 
       const observer = new MutationObserver((mutations) => {
         for (const mutation of mutations) {
           const element = mutation.target;
 
-          if (element instanceof Element && element.classList.contains('blok-block--target')) {
+          if (element instanceof Element && (element.classList.contains('blok-block--target') || element.hasAttribute('data-blok-flash'))) {
             seen.push(element.textContent ?? '');
           }
         }
       });
 
-      observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+      observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'data-blok-flash'] });
     });
 
     await page.keyboard.press(`${MODIFIER_KEY}+d`);
 
     await expect(page.locator(BLOCK_WRAPPER_SELECTOR)).toHaveCount(2);
 
-    // The duplicated copy (text "Hello") received the blue arrival pulse — the
-    // same "just added" cue a hash-navigated block gets (Notion parity).
-    const pulseSeen = await page.evaluate(() => (window as unknown as { __pulseSeen: string[] }).__pulseSeen);
+    const cueSeen = await page.evaluate(() => (window as unknown as { __cueSeen: string[] }).__cueSeen);
 
-    expect(pulseSeen.some((text) => text.includes('Hello'))).toBe(true);
-
-    // The caret still lands in the copy (BUG #9 is preserved alongside the pulse).
+    expect(cueSeen).toEqual([]);
     expect(await caretIsInEditor(page)).toBe(true);
   });
 

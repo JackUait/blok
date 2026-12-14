@@ -1025,7 +1025,7 @@ describe('BlocksAPI', () => {
       expect(blok.Renderer.pendingHashScroll).toBeNull();
     });
 
-    it('adds and removes blok-block--target class on the target holder after deferred render', async () => {
+    it('selects the target after deferred render, with no pulse or flash', async () => {
       const targetBlock = createBlockStub({ id: 'Wioa6QcE52' });
       const { blocksApi, blok, blockManager } = createBlocksApi({ blocks: [ targetBlock ] });
 
@@ -1054,10 +1054,9 @@ describe('BlocksAPI', () => {
 
       await blocksApi.render(data);
 
-      expect(el.classList.contains('blok-block--target')).toBe(true);
-
-      el.dispatchEvent(new Event('animationend'));
-
+      expect(blok.BlockSelection.selectBlock).toHaveBeenCalledWith(targetBlock);
+      expect(el.hasAttribute('data-blok-flash')).toBe(false);
+      expect(targetBlock.holder.hasAttribute('data-blok-flash')).toBe(false);
       expect(el.classList.contains('blok-block--target')).toBe(false);
     });
 
@@ -1199,7 +1198,7 @@ describe('BlocksAPI', () => {
       expect(typeof blocksApi.methods.scrollToBlock).toBe('function');
     });
 
-    it('scrolls to, selects, highlights and announces the target block by id', () => {
+    it('scrolls to, selects and announces the target block by id; the selection is the only cue', () => {
       const targetBlock = createBlockStub({ id: 'target-1' });
       const { blocksApi, blok, blockManager } = createBlocksApi({ blocks: [ targetBlock ] });
 
@@ -1217,7 +1216,8 @@ describe('BlocksAPI', () => {
 
       expect(mockScrollTo).toHaveBeenCalledWith({ top: 320, behavior: 'smooth' });
       expect(blok.BlockSelection.selectBlock).toHaveBeenCalledWith(targetBlock);
-      expect(el.classList.contains('blok-block--target')).toBe(true);
+      expect(targetBlock.holder.hasAttribute('data-blok-flash')).toBe(false);
+      expect(el.classList.contains('blok-block--target')).toBe(false);
       expect(mockAnnounce).toHaveBeenCalledWith('a11y.navigatedToBlock');
     });
 
@@ -1239,7 +1239,7 @@ describe('BlocksAPI', () => {
       expect(calls).toEqual(['clear', 'select']);
     });
 
-    it('scrolls, highlights and announces without selecting when asked not to select', () => {
+    it('scrolls, flashes the plate on the holder and announces without selecting when asked not to select', () => {
       const targetBlock = createBlockStub({ id: 'target-1' });
       const { blocksApi, blok, blockManager } = createBlocksApi({ blocks: [ targetBlock ] });
       const el = stubElement(200);
@@ -1254,7 +1254,8 @@ describe('BlocksAPI', () => {
       expect(blok.BlockSelection.selectBlock).not.toHaveBeenCalled();
       expect(blok.BlockSelection.clearSelection).not.toHaveBeenCalled();
       expect(mockScrollTo).toHaveBeenCalledWith({ top: 200, behavior: 'smooth' });
-      expect(el.classList.contains('blok-block--target')).toBe(true);
+      expect(targetBlock.holder.hasAttribute('data-blok-flash')).toBe(true);
+      expect(el.classList.contains('blok-block--target')).toBe(false);
       expect(mockAnnounce).toHaveBeenCalledWith('a11y.navigatedToBlock');
     });
 
@@ -1289,7 +1290,7 @@ describe('BlocksAPI', () => {
 
       expect(mockScrollTo).toHaveBeenCalledWith({ top: 240, behavior: 'smooth' });
       expect(blok.BlockSelection.selectBlock).toHaveBeenCalledWith(targetBlock);
-      expect(heading.classList.contains('blok-block--target')).toBe(true);
+      expect(heading.classList.contains('blok-block--target')).toBe(false);
 
       holder.remove();
     });

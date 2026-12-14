@@ -27,7 +27,7 @@ import type { Mock } from 'vitest';
  */
 
 const SPRING_LOADING_ATTR = 'data-blok-spring-loading';
-const SPRING_LOADED_ATTR = 'data-blok-spring-loaded';
+const FLASH_ATTR = 'data-blok-flash';
 
 type BlockStub = {
   block: Block;
@@ -73,7 +73,7 @@ describe('ToggleSpringLoader', () => {
     expect(target.holder.getAttribute(SPRING_LOADING_ATTR)).toBe('');
   });
 
-  it('expands the toggle after the hover delay and flags it as loaded', () => {
+  it('expands the toggle after the hover delay and flashes it', () => {
     const target = makeBlock('false');
 
     new ToggleSpringLoader().update(target.block);
@@ -82,11 +82,11 @@ describe('ToggleSpringLoader', () => {
 
     expect(target.call.mock.calls).toStrictEqual([['expand']]);
     expect(target.holder.hasAttribute(SPRING_LOADING_ATTR)).toBe(false);
-    expect(target.holder.getAttribute(SPRING_LOADED_ATTR)).toBe('');
+    expect(target.holder.getAttribute(FLASH_ATTR)).toBe('');
 
-    vi.advanceTimersByTime(700);
+    vi.advanceTimersByTime(950);
 
-    expect(target.holder.hasAttribute(SPRING_LOADED_ATTR)).toBe(false);
+    expect(target.holder.hasAttribute(FLASH_ATTR)).toBe(false);
   });
 
   it('ignores an open toggle and a plain block', () => {

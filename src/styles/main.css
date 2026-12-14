@@ -400,29 +400,6 @@
   --blok-radius-frame: initial;
 }
 
-/* Spring-loaded: flash selection highlight on toggle after it auto-expands */
-[data-blok-spring-loaded] [data-blok-element-content] {
-  animation: spring-loaded-flash 700ms ease-out forwards;
-  border-radius: var(--blok-radius-selection);
-}
-
-/*
- * Arrival pulse: briefly highlight the block that a #<id> URL points to
- * after scroll + select. Class is applied/removed by highlightBlockArrival().
- */
-.blok-block--target {
-  animation: blok-block-target-pulse 1.5s ease-out;
-  border-radius: var(--blok-radius-selection);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .blok-block--target {
-    /* Skip the keyframe tween but keep the hold so the class still clears. */
-    animation: none;
-    background-color: var(--blok-selection);
-  }
-}
-
 /**
  * Content alignment
  * Applies horizontal alignment to block content based on the editor's contentAlign setting.
@@ -848,7 +825,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   initial-value: 0;
 }
 
-[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) {
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]),
+[data-blok-flash] > [data-blok-element-content] {
   --_blok-plate-top: inherit;
   --_blok-plate-bottom: inherit;
   --_blok-plate-pull-top: inherit;
@@ -871,7 +849,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  * data-blok-follows mark), each plate stops at the middle of the overlap: the seam.
  * The flat corner is CLAUDE.md corner rule 7, set here so it lasts through the fade-out.
  */
-[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after,
+[data-blok-flash] > [data-blok-element-content]::after {
   --_blok-plate-top: inherit;
   --_blok-plate-bottom: inherit;
   --_blok-plate-pull-top: inherit;
@@ -922,7 +901,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 /* The subject names only the plate marks: Chrome then restyles just the marked blocks
    inside when a container's mark changes, not every block in it. */
-[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) :is([data-blok-plate], [data-blok-plate-cover])::after {
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) :is([data-blok-plate], [data-blok-plate-cover])::after,
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) [data-blok-flash] > [data-blok-element-content]::after,
+[data-blok-flash] [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after,
+[data-blok-flash] [data-blok-flash] > [data-blok-element-content]::after {
   display: none;
 }
 
@@ -1122,7 +1104,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  * inheritance so a write on scroll restyles only this plate; `inherit` pulls them in.
  * As a piece of a joined plate it keeps the column, or the plate would break around it.
  */
-[data-blok-component="table"]:not([data-blok-plate-join]) > [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
+[data-blok-component="table"]:not([data-blok-plate-join]) > [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after,
+[data-blok-component="table"][data-blok-flash] > [data-blok-element-content]::after {
   --_blok-selection-top: inherit;
   --_blok-selection-right: inherit;
   --_blok-selection-bottom: inherit;
@@ -1134,6 +1117,18 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 /* A line in a table cell keeps the cell's own look (tables.css): the plate is its box. */
 [data-blok-table-cell-blocks] > * > [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
   inset: 0;
+}
+
+/* A flash (flash-block.ts) is the plate above, shown for a moment on a block that is not selected.
+   It never fades a real plate: a selected block keeps its own animation. */
+[data-blok-flash] > [data-blok-element-content]:not([data-blok-plate])::after {
+  animation: blok-flash 950ms ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-blok-flash] > [data-blok-element-content]:not([data-blok-plate])::after {
+    animation: none;
+  }
 }
 
 /**

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ToggleSpringLoader } from '../../../../../../src/components/modules/drag/utils/ToggleSpringLoader';
 import type { Block } from '../../../../../../src/components/block';
+import { FLASH_MS } from '../../../../../../src/components/utils/flash-block';
 
 const makeBlock = (isToggle: boolean, isOpen: boolean): Block => {
   const holder = document.createElement('div');
@@ -136,19 +137,18 @@ describe('ToggleSpringLoader', () => {
     expect(block.holder.hasAttribute('data-blok-spring-loading')).toBe(false);
   });
 
-  it('sets data-blok-spring-loaded attribute on holder after expand fires', () => {
+  it('flashes the plate on the toggle after expand fires', () => {
     const block = makeBlock(true, false);
     springLoader.update(block);
     vi.advanceTimersByTime(500);
-    expect(block.holder.hasAttribute('data-blok-spring-loaded')).toBe(true);
+    expect(block.holder.hasAttribute('data-blok-flash')).toBe(true);
   });
 
-  it('removes data-blok-spring-loaded attribute after 700ms', () => {
+  it('clears the flash when it is over', () => {
     const block = makeBlock(true, false);
     springLoader.update(block);
     vi.advanceTimersByTime(500);
-    expect(block.holder.hasAttribute('data-blok-spring-loaded')).toBe(true);
-    vi.advanceTimersByTime(700);
-    expect(block.holder.hasAttribute('data-blok-spring-loaded')).toBe(false);
+    vi.advanceTimersByTime(FLASH_MS);
+    expect(block.holder.hasAttribute('data-blok-flash')).toBe(false);
   });
 });

@@ -529,14 +529,15 @@ describe('scroll-to-block', () => {
   });
 
   // -------------------------------------------------------------------------
-  // Arrival highlight pulse
+  // Arrival: the selection is the cue
   // -------------------------------------------------------------------------
 
   describe('arrival highlight', () => {
-    it('adds blok-block--target class on the target block after scroll from hash', async () => {
+    it('selects the target and adds no pulse or flash of its own, as Notion does', async () => {
       setHash('#abc123XYZ0');
 
       const el = fakeEl(200);
+      const fakeBlock = { id: 'abc123XYZ0' } as unknown as Block;
 
       document.querySelector = vi.fn((selector: string): Element | null => {
         if (selector === '[data-blok-id="abc123XYZ0"]') {
@@ -545,68 +546,15 @@ describe('scroll-to-block', () => {
 
         return originalQuerySelector(selector);
       });
+      mockGetBlockById.mockImplementation((id: string) => (id === 'abc123XYZ0' ? fakeBlock : undefined));
 
       const editor = new Blok({});
 
       await editor.isReady;
 
-      expect(el.classList.contains('blok-block--target')).toBe(true);
-    });
-
-    it('removes the highlight class on animationend', async () => {
-      setHash('#abc123XYZ0');
-
-      const el = fakeEl(200);
-
-      document.querySelector = vi.fn((selector: string): Element | null => {
-        if (selector === '[data-blok-id="abc123XYZ0"]') {
-          return el;
-        }
-
-        return originalQuerySelector(selector);
-      });
-
-      const editor = new Blok({});
-
-      await editor.isReady;
-
-      expect(el.classList.contains('blok-block--target')).toBe(true);
-
-      // Dispatch animationend → class removed
-      el.dispatchEvent(new Event('animationend'));
-
+      expect(el.hasAttribute('data-blok-flash')).toBe(false);
       expect(el.classList.contains('blok-block--target')).toBe(false);
-    });
-
-    it('removes the highlight class via fallback timeout when animationend never fires', async () => {
-      vi.useFakeTimers();
-
-      try {
-        setHash('#abc123XYZ0');
-
-        const el = fakeEl(200);
-
-        document.querySelector = vi.fn((selector: string): Element | null => {
-          if (selector === '[data-blok-id="abc123XYZ0"]') {
-            return el;
-          }
-
-          return originalQuerySelector(selector);
-        });
-
-        const editor = new Blok({});
-
-        await editor.isReady;
-
-        expect(el.classList.contains('blok-block--target')).toBe(true);
-
-        // Advance past the 1500ms animation window (with a safety buffer)
-        vi.advanceTimersByTime(2000);
-
-        expect(el.classList.contains('blok-block--target')).toBe(false);
-      } finally {
-        vi.useRealTimers();
-      }
+      expect(mockSelectBlock).toHaveBeenCalledWith(fakeBlock);
     });
 
     it('does not add the highlight class when hash does not match any block', async () => {

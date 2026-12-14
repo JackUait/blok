@@ -2212,6 +2212,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     const SELECTION_PLATE_BYTES = 9_711;
     // main.css + colors.css: drop-line notch, drop-into fill and the drag rule that hides the dragged blocks' plates (highlight rules, measured growth).
     const DRAG_HIGHLIGHT_BYTES = 1_086;
+    // main.css + keyframes.css: a flash is the selection plate for a moment, replacing the old pulses (2026-12-15, measured growth).
+    const BLOCK_FLASH_BYTES = 252;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2935,7 +2937,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + PAGE_LINK_FIRST_CHILD_BYTES
       + BREADCRUMB_BYTES
       + SELECTION_PLATE_BYTES
-      + DRAG_HIGHLIGHT_BYTES;
+      + DRAG_HIGHLIGHT_BYTES
+      + BLOCK_FLASH_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

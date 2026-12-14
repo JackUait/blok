@@ -1467,7 +1467,7 @@ describe('in-editor assistant bar', () => {
 
       expect(await texts(editor)).toEqual(['Hello', 'From AI']);
       expect(document.querySelector('[data-blok-presence-caret], [data-blok-agent-marker]')).toBeNull();
-      expect(document.querySelector('.blok-block--target')).toBeNull();
+      expect(document.querySelector('[data-blok-flash]')).toBeNull();
     });
   });
 

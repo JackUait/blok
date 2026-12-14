@@ -224,15 +224,15 @@ describe('agent presence — pulse', () => {
 
   afterEach(reset);
 
-  it('pulses created, updated and moved holders, never removed ones', () => {
+  it('flashes the plate on created, updated and moved holders, never removed ones', () => {
     ['a', 'b', 'c', 'd'].forEach((id) => addBlock(id));
     const presence = createAgentPresence(options());
 
     presence.start(AGENT, { follow: false });
     presence.show({ changed: { created: ['a'], updated: ['b', 'a'], moved: ['c'], removed: ['d'] } });
 
-    expect(['a', 'b', 'c'].filter((id) => holderOf(id).classList.contains('blok-block--target'))).toEqual(['a', 'b', 'c']);
-    expect(holderOf('d').classList.contains('blok-block--target')).toBe(false);
+    expect(['a', 'b', 'c'].filter((id) => holderOf(id).hasAttribute('data-blok-flash'))).toEqual(['a', 'b', 'c']);
+    expect(holderOf('d').hasAttribute('data-blok-flash')).toBe(false);
     presence.stop();
   });
 
@@ -247,13 +247,13 @@ describe('agent presence — pulse', () => {
     presence.start(AGENT, { follow: false });
 
     expect(() => presence.show({ changed: { ...NONE, created: ['missing', ...ids] } })).not.toThrow();
-    expect(document.querySelectorAll('.blok-block--target')).toHaveLength(50);
+    expect(document.querySelectorAll('[data-blok-flash]')).toHaveLength(50);
     expect(MAX_PULSES).toBe(50);
-    expect(holderOf('b0').classList.contains('blok-block--target')).toBe(true);
+    expect(holderOf('b0').hasAttribute('data-blok-flash')).toBe(true);
     presence.stop();
   });
 
-  it('a show after stop pulses nothing', () => {
+  it('a show after stop flashes nothing', () => {
     addBlock('a');
     const presence = createAgentPresence(options());
 
@@ -261,7 +261,7 @@ describe('agent presence — pulse', () => {
     presence.stop();
     presence.show({ changed: { ...NONE, created: ['a'] } });
 
-    expect(holderOf('a').classList.contains('blok-block--target')).toBe(false);
+    expect(holderOf('a').hasAttribute('data-blok-flash')).toBe(false);
   });
 });
 
@@ -402,7 +402,7 @@ describe('agent presence — agentCursor publish (test 25)', () => {
     presence.show({ changed: { ...NONE, updated: ['b1'] }, lastRange: { blockId: 'b1', field: 'text', start: 2, end: 5 } }, { draw: false });
 
     expect(document.querySelector(DRAWN)).toBeNull();
-    expect(holderOf('b1').classList.contains('blok-block--target')).toBe(false);
+    expect(holderOf('b1').hasAttribute('data-blok-flash')).toBe(false);
     expect(publish).toHaveBeenCalledExactlyOnceWith({
       actorId: 'bot', name: 'Bot', color: agentColorFor('bot'), blockId: 'b1', field: 'text', start: 2, end: 5,
     });

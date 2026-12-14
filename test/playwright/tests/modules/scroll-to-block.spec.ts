@@ -215,12 +215,25 @@ test.describe('scroll to block on hash', () => {
     expect(isInViewport).toBe(true);
   });
 
-  test('briefly applies and removes blok-block--target highlight class on hash arrival', async ({ page }) => {
+  test('hash arrival selects the block and adds no pulse or flash on top', async ({ page }) => {
     await gotoTestPage(page);
     await page.addStyleTag({ content: 'body { min-height: 3000px; }' });
 
     await page.evaluate((hash) => {
       window.history.replaceState(null, '', '#' + hash);
+
+      const seen: string[] = [];
+
+      (window as unknown as { __cueSeen: string[] }).__cueSeen = seen;
+      new MutationObserver((records) => {
+        records.forEach((record) => {
+          const el = record.target;
+
+          if (el instanceof Element && (el.hasAttribute('data-blok-flash') || el.classList.contains('blok-block--target'))) {
+            seen.push(el.getAttribute('data-blok-id') ?? '');
+          }
+        });
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class', 'data-blok-flash'] });
     }, TARGET_BLOCK_ID);
 
     await createEditorWithData(page, { blocks: SCROLL_TEST_BLOCKS });
@@ -229,8 +242,8 @@ test.describe('scroll to block on hash', () => {
 
     const target = page.locator(`[data-blok-id="${TARGET_BLOCK_ID}"]`);
 
-    await expect(target).toHaveClass(/blok-block--target/, { timeout: 1000 });
-    await expect(target).not.toHaveClass(/blok-block--target/, { timeout: 3000 });
+    await expect(target).toHaveAttribute('data-blok-selected', 'true');
+    expect(await page.evaluate(() => (window as unknown as { __cueSeen: string[] }).__cueSeen)).toEqual([]);
   });
 
   test('visually selects (highlights) the target block after scrolling', async ({ page }) => {

@@ -628,19 +628,19 @@ export const surfaces: Surface[] = [
     },
   },
   {
-    id: 'block-arrival-pulse',
-    title: 'Block a link jumped to, mid pulse',
+    id: 'block-flash',
+    title: 'Block a jump flashed without selecting it',
     group: 'Block states',
-    source: ['src/components/utils/highlight-block-arrival.ts'],
+    source: ['src/components/utils/flash-block.ts'],
     open: async (page) => {
       await boot(page, [{ id: 'p1', type: 'paragraph', data: { text: 'First line' } }, { id: 'p2', type: 'paragraph', data: { text: 'Second line' } }]);
-      // The pulse leaves on animationend or after 1800ms. A paused clock and a cancelled pulse hold it.
+      // The flash leaves after 950ms; a paused clock holds it.
       await page.clock.install();
       await page.clock.pauseAt(new Date(Date.now() + 60000));
       await page.evaluate(() => (window as unknown as { blokInstance: { blocks: { scrollToBlock(id: string, o: unknown): void } } }).blokInstance.blocks.scrollToBlock('p2', { select: false }));
       const target = page.locator('[data-blok-id="p2"]');
 
-      await target.evaluate((el) => el.getAnimations().forEach((a) => a.cancel()));
+      await target.and(page.locator('[data-blok-flash]')).waitFor({ state: 'attached' });
 
       return target;
     },
@@ -686,7 +686,7 @@ export const surfaces: Surface[] = [
         { id: 'tg', type: 'toggle', data: { text: 'Closed toggle' } },
         { id: 'p1', type: 'paragraph', data: { text: 'Drag me' } },
       ]);
-      // The flash attribute leaves 700ms after the toggle opens; a paused clock holds it.
+      // The flash leaves 950ms after the toggle opens; a paused clock holds it.
       await page.clock.install();
       await page.clock.pauseAt(new Date(Date.now() + 60000));
       await page.getByText('Drag me').hover();
@@ -702,7 +702,7 @@ export const surfaces: Surface[] = [
       await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
       await page.locator('[data-blok-spring-loading]').waitFor({ state: 'attached' });
       await page.clock.runFor(600);
-      await page.locator('[data-blok-spring-loaded]').waitFor({ state: 'attached' });
+      await page.locator('[data-blok-flash]').waitFor({ state: 'attached' });
 
       return content(page, 'tg');
     },

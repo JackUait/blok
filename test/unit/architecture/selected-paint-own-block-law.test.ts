@@ -31,7 +31,8 @@ const listCss = (dir: string): string[] => readdirSync(dir, { withFileTypes: tru
 
 type Node = selectorParser.Node;
 
-const isSelectedHolder = (node: Node): boolean => node.type === 'attribute' && node.attribute === 'data-blok-selected';
+// A flash is the plate for a moment, so it obeys the same one-tint law.
+const isSelectedHolder = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-selected' || node.attribute === 'data-blok-flash');
 /** The plate's own marks on the content wrapper (selection-manager.ts, block-neighbors.ts). */
 const isPlateContent = (node: Node): boolean => node.type === 'attribute' && (node.attribute === 'data-blok-plate' || node.attribute === 'data-blok-plate-cover');
 const isSelectedContent = (node: Node): boolean => (node.type === 'class' && node.value === 'bg-selection') || isPlateContent(node);
@@ -149,7 +150,7 @@ const cssOffenders = (css: string, name: string): string[] => {
   });
 
   rules.forEach((rule) => {
-    fullSelectors(rule).filter((full) => /data-blok-selected|bg-selection|data-blok-plate/.test(full)).forEach((full) => {
+    fullSelectors(rule).filter((full) => /data-blok-selected|data-blok-flash|bg-selection|data-blok-plate/.test(full)).forEach((full) => {
       selectorParser((selectors) => {
         selectors.each((selector) => {
           const why = leak(selector);

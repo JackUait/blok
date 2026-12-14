@@ -118,12 +118,6 @@
   to { opacity: 1; transform: translateY(0) }
 }
 
-@keyframes blok-block-target-pulse {
-  0% { background-color: var(--blok-selection) }
-  60% { background-color: var(--blok-selection) }
-  100% { background-color: transparent }
-}
-
 @keyframes blok-bookmark-breathe {
   50% { opacity: 0.45 }
 }
@@ -379,6 +373,13 @@
 @keyframes blok-find-roll-out {
   from { color: var(--blok-text-secondary) }
   to { color: transparent }
+}
+
+@keyframes blok-flash {
+  0% { opacity: 0 }
+  21.05% { opacity: 1 }
+  78.95% { opacity: 1 }
+  100% { opacity: 0 }
 }
 
 @keyframes blok-image-develop {
@@ -1278,11 +1279,6 @@
   0%, 100% { transform: scale3d(1, 1, 1) }
   50% { transform: scale3d(1.01, 1.01, 1.01) }
   70% { transform: scale3d(1, 1, 1) }
-}
-
-@keyframes spring-loaded-flash {
-  0% { background-color: var(--blok-selection) }
-  100% { background-color: transparent }
 }
 
 @keyframes wobble {

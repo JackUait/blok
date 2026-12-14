@@ -3597,21 +3597,6 @@
   --blok-radius-frame: initial;
 }
 
-[data-blok-spring-loaded] [data-blok-element-content] {
-  animation: spring-loaded-flash 700ms ease-out forwards;
-  border-radius: var(--blok-radius-selection);
-}
-
-.blok-block--target {
-  animation: blok-block-target-pulse 1.5s ease-out;
-  border-radius: var(--blok-radius-selection);
-}
-
-[@media (prefers-reduced-motion: reduce)] .blok-block--target {
-  animation: none;
-  background-color: var(--blok-selection);
-}
-
 [data-blok-content-align="left"] [data-blok-element-content] {
   margin-left: 0;
 }
@@ -3771,7 +3756,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --_blok-list-pad: var(--blok-checklist-padding-start, var(--blok-list-padding-start, 0px));
 }
 
-[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) {
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]), [data-blok-flash] > [data-blok-element-content] {
   --_blok-plate-top: inherit;
   --_blok-plate-bottom: inherit;
   --_blok-plate-pull-top: inherit;
@@ -3785,7 +3770,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   isolation: isolate;
 }
 
-[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after, [data-blok-flash] > [data-blok-element-content]::after {
   --_blok-plate-top: inherit;
   --_blok-plate-bottom: inherit;
   --_blok-plate-pull-top: inherit;
@@ -3817,7 +3802,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   animation: none;
 }
 
-[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) :is([data-blok-plate], [data-blok-plate-cover])::after {
+[data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) :is([data-blok-plate], [data-blok-plate-cover])::after, [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover]) [data-blok-flash] > [data-blok-element-content]::after, [data-blok-flash] [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after, [data-blok-flash] [data-blok-flash] > [data-blok-element-content]::after {
   display: none;
 }
 
@@ -4000,7 +3985,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --_blok-plate-indent: calc(8 * 32px);
 }
 
-[data-blok-component="table"]:not([data-blok-plate-join]) > [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
+[data-blok-component="table"]:not([data-blok-plate-join]) > [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after, [data-blok-component="table"][data-blok-flash] > [data-blok-element-content]::after {
   --_blok-selection-top: inherit;
   --_blok-selection-right: inherit;
   --_blok-selection-bottom: inherit;
@@ -4010,6 +3995,14 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 [data-blok-table-cell-blocks] > * > [data-blok-element-content]:is([data-blok-plate], [data-blok-plate-cover])::after {
   inset: 0;
+}
+
+[data-blok-flash] > [data-blok-element-content]:not([data-blok-plate])::after {
+  animation: blok-flash 950ms ease both;
+}
+
+[@media (prefers-reduced-motion: reduce)] [data-blok-flash] > [data-blok-element-content]:not([data-blok-plate])::after {
+  animation: none;
 }
 
 [data-blok-component="callout"] button:has(+ [data-blok-toggle-children] > :first-child :is(h1, h2, h3)) {

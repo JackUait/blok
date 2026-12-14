@@ -13,17 +13,166 @@ type MediaPort = NonNullable<AgentPorts['media']>;
 // href loads only on these; on <a> it is a link.
 const HREF_LOADS = new Set(['image', 'use', 'feimage', 'link']);
 const LOADING_ATTRIBUTES = new Set(['src', 'poster', 'data', 'background']);
-const CSS_URL = /url\(\s*(['"]?)([^'")]*)\1\s*\)/gi;
+// The parser reads these as text, but a browser with scripting off (or another parser) may read markup.
+const RAW_TEXT = new Set(['noscript', 'noembed', 'noframes', 'xmp', 'iframe']);
+// Lower case: the parser gives SVG names in camel case (animateMotion).
+const ANIMATIONS = new Set(['set', 'animate', 'animatemotion', 'animatetransform']);
+const URL_ATTRIBUTES = new Set(['href', 'xlink:href', 'src']);
 
-const srcsetUrls = (value: string): string[] =>
-  value.split(',').map(candidate => candidate.trim().split(/\s+/)[0]).filter(url => url !== '');
+/**
+ * Stands for HTML whose loads this port cannot list. It is not an http(s) URL, so `allows` must
+ * refuse it by name; the gate shows it as the URL it refused.
+ */
+const UNREADABLE = 'blok:html-the-media-check-cannot-read';
 
-const cssUrls = (css: string): string[] => [...css.matchAll(CSS_URL)].map(match => match[2]);
+// More candidates than any real srcset; past it the port refuses rather than parse agent-sized input.
+const MAX_SRCSET_CANDIDATES = 64;
+
+const isSrcsetGap = (char: string): boolean => char === ',' || /\s/.test(char);
+
+/**
+ * Split as a browser does: a URL keeps the commas inside it, and descriptors run to a comma
+ * outside brackets. Walks one index over the string: the agent picks the srcset, and goja, Jint
+ * and QuickJS have small stacks.
+ */
+const srcsetUrls = (value: string): string[] => {
+  const urls: string[] = [];
+  const at = { index: 0 };
+  const skip = (stop: (char: string) => boolean): number => {
+    const start = at.index;
+
+    while (at.index < value.length && !stop(value[at.index])) {
+      at.index += 1;
+    }
+
+    return start;
+  };
+
+  for (;;) {
+    skip(char => !isSrcsetGap(char));
+    if (at.index === value.length) {
+      return urls;
+    }
+    if (urls.length === MAX_SRCSET_CANDIDATES) {
+      return [UNREADABLE];
+    }
+    const raw = value.slice(skip(char => /\s/.test(char)), at.index);
+    const url = raw.replace(/,+$/, '');
+
+    if (url.includes(',')) {
+      return [UNREADABLE];
+    }
+    urls.push(url);
+    // A URL that ended in commas has no descriptors.
+    const descriptors = raw === url ? value.slice(skip(char => char === ','), at.index) : '';
+
+    if (descriptors.includes('(') || descriptors.includes(')')) {
+      return [UNREADABLE];
+    }
+  }
+};
+
+/** The first index at or after `from` where `stop` holds, or the length. */
+const scanTo = (css: string, from: number, stop: (char: string) => boolean): number => {
+  const at = { index: from };
+
+  while (at.index < css.length && !stop(css[at.index])) {
+    at.index += 1;
+  }
+
+  return at.index;
+};
+
+const skipSpace = (css: string, from: number): number => scanTo(css, from, char => !/\s/.test(char));
+
+/**
+ * One `url(...)` whose name ends before `from`: its URL and where it ends, or null when it is
+ * not a plain quoted or unquoted URL. A scan, not a regex: a backtracking regex here took
+ * seconds on a few thousand spaces an agent can write.
+ */
+const cssUrlAt = (css: string, from: number): { url: string; end: number } | null => {
+  const start = skipSpace(css, from);
+  const quote = css[start] === '"' || css[start] === "'" ? css[start] : '';
+  const urlStart = start + quote.length;
+  const urlEnd = scanTo(css, urlStart, char => (quote === '' ? `'")`.includes(char) : char === quote));
+  const url = css.slice(urlStart, urlEnd);
+
+  if (urlEnd === css.length || /['")]/.test(url)) {
+    return null;
+  }
+  const close = quote === '' ? urlEnd : skipSpace(css, urlEnd + 1);
+
+  return css[close] === ')' ? { url, end: close + 1 } : null;
+};
+
+/** Fails closed on CSS it might misread: escapes, imports, image-set, a url( it cannot read. */
+const cssUrls = (css: string): string[] => {
+  const lower = css.toLowerCase();
+
+  if (css.includes('\\') || lower.includes('@import') || lower.includes('image-set(')) {
+    return [UNREADABLE];
+  }
+  const urls: string[] = [];
+  const at = { index: lower.indexOf('url(') };
+
+  while (at.index !== -1) {
+    const found = cssUrlAt(css, at.index + 'url('.length);
+
+    if (found === null) {
+      return [UNREADABLE];
+    }
+    urls.push(found.url);
+    at.index = lower.indexOf('url(', found.end);
+  }
+
+  // A url( inside a URL it read is one this scan skipped.
+  return lower.split('url(').length - 1 === urls.length ? urls : [UNREADABLE];
+};
 
 const isElement = (node: HtmlChildNode): node is HtmlElement => 'tagName' in node;
 
-const textOf = (element: HtmlElement): string =>
-  element.childNodes.map(child => (child.nodeName === '#text' && 'value' in child ? child.value : '')).join('');
+/** Every node below `nodes`, template content too. A loop: the parser does not cap nesting depth. */
+const descendants = (nodes: readonly HtmlChildNode[]): HtmlChildNode[] => {
+  const found: HtmlChildNode[] = [];
+  const pending = [...nodes].reverse();
+
+  for (;;) {
+    const node = pending.pop();
+
+    if (node === undefined) {
+      return found;
+    }
+    found.push(node);
+    if (isElement(node)) {
+      const inner = 'content' in node ? [...node.childNodes, ...node.content.childNodes] : node.childNodes;
+
+      // One at a time: spreading a huge child list into push() overflows the stack.
+      [...inner].reverse().forEach(child => pending.push(child));
+    }
+  }
+};
+
+/**
+ * The element's own text, or null when it holds markup. In HTML these elements hold only text;
+ * an element inside (SVG style) is markup this port does not read.
+ */
+const textOf = (element: HtmlElement): string | null =>
+  element.childNodes.some(isElement)
+    ? null
+    : element.childNodes.map(child => (child.nodeName === '#text' && 'value' in child ? child.value : '')).join('');
+
+const animationUrls = (element: HtmlElement): string[] => {
+  const attribute = (name: string): string | undefined => element.attrs.find(attr => attr.name.toLowerCase() === name)?.value;
+  const target = attribute('attributename')?.trim().toLowerCase();
+
+  if (target !== undefined && URL_ATTRIBUTES.has(target)) {
+    return [UNREADABLE];
+  }
+  const values = (attribute('values') ?? '').split(';');
+
+  return [attribute('from'), attribute('to'), attribute('by'), ...values]
+    .flatMap(value => value === undefined || value.trim() === '' ? [] : [value.trim()]);
+};
 
 const elementUrls = (element: HtmlElement): string[] => {
   const tag = element.tagName.toLowerCase();
@@ -38,44 +187,63 @@ const elementUrls = (element: HtmlElement): string[] => {
       return cssUrls(attr.value);
     }
     if (name === 'href' || name === 'xlink:href') {
-      return HREF_LOADS.has(tag) ? [attr.value] : [];
+      if (HREF_LOADS.has(tag)) {
+        return [attr.value];
+      }
+
+      // <base href> moves every relative URL to another server.
+      return tag === 'base' ? [UNREADABLE] : [];
     }
 
     return LOADING_ATTRIBUTES.has(name) ? [attr.value] : [];
   });
+  const fromTag = ((): string[] => {
+    const text = tag === 'style' || RAW_TEXT.has(tag) ? textOf(element) : '';
 
-  return tag === 'style' ? [...fromAttributes, ...cssUrls(textOf(element))] : fromAttributes;
+    if (text === null) {
+      return [UNREADABLE];
+    }
+    if (tag === 'style') {
+      return cssUrls(text);
+    }
+    if (RAW_TEXT.has(tag)) {
+      return text.trim() === '' ? [] : [UNREADABLE];
+    }
+
+    return ANIMATIONS.has(tag) ? animationUrls(element) : [];
+  })();
+
+  return [...fromAttributes, ...fromTag];
 };
 
 // Template content too: the editor's DOMParser skips it, but listing more only refuses more.
-const nodeUrls = (nodes: readonly HtmlChildNode[]): string[] => nodes.flatMap((node) => {
-  if (!isElement(node)) {
-    return [];
-  }
-  const inner = 'content' in node ? [...node.childNodes, ...node.content.childNodes] : node.childNodes;
+const nodeUrls = (nodes: readonly HtmlChildNode[]): string[] =>
+  descendants(nodes).flatMap(node => (isElement(node) ? elementUrls(node) : []));
 
-  return [...elementUrls(node), ...nodeUrls(inner)];
-});
-
-/** Every URL `html` would load once rendered. */
+/** Every URL `html` would load once rendered, or UNREADABLE for what this cannot tell. */
 const urlsInHtml = (html: string): string[] => nodeUrls(parseFragment(html).childNodes);
 
 /**
- * Undefined for no list or an empty one: nothing is checked. Entries that are not origins or
- * schemes are dropped, so a list of only bad entries refuses every server URL.
+ * Undefined when the option is absent or an empty list: nothing is checked. Any other value that
+ * is not a list of strings refuses every server URL, and so does a list of only bad entries.
  */
-export const mediaOriginsPort = (origins: readonly unknown[] | undefined): MediaPort | undefined => {
-  if (origins === undefined || origins.length === 0) {
+export const mediaOriginsPort = (origins: unknown): MediaPort | undefined => {
+  if (origins === undefined || (Array.isArray(origins) && origins.length === 0)) {
     return undefined;
   }
-  const allowed = new Set(origins.flatMap(entry => {
+  const entries: unknown[] = Array.isArray(origins) ? origins : [];
+  const readable = Array.isArray(origins) && entries.every(entry => typeof entry === 'string');
+  const allowed = new Set(readable ? entries.flatMap(entry => {
     const origin = typeof entry === 'string' ? mediaOriginOf(entry) : null;
 
     return origin === null ? [] : [origin];
-  }));
+  }) : []);
 
   return {
     allows: (url) => {
+      if (url === UNREADABLE) {
+        return false;
+      }
       const server = mediaServerOf(url);
 
       if (typeof server === 'string') {

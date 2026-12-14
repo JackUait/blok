@@ -535,6 +535,28 @@ describe('server runtime MCP sessions against blok-mcp over a files source', () 
     }
   });
 
+  it.each<[string, unknown]>([
+    ['a bare string', 'https://cdn.example.com'],
+    ['a number', 5],
+    ['null', null],
+    ['a list with a non-string entry', ['https://cdn.example.com', 5]],
+  ])('refuses every server URL when mediaOrigins is %s, which it cannot read', async (_label, mediaOrigins) => {
+    const url = 'https://cdn.example.com/a.png';
+    const batch = { commands: [{ name: 'block.insert', args: { id: 'img', type: 'image', data: { url } } }] };
+    const ran = await call('agentExecute', {
+      mcp: { ...mcpFlags, mode: 'stored', write: true, mediaOrigins }, document: docFixture, actor, batch, documentText: 'file',
+    });
+
+    expect(ran.result).toMatchObject({ ok: false, error: { code: 'DATA_REJECTED', details: { reason: 'media-url', url } } });
+  });
+
+  it('checks nothing when mediaOrigins is not given', async () => {
+    const batch = { commands: [{ name: 'block.insert', args: { id: 'img', type: 'image', data: { url: 'https://evil.example/x.png' } } }] };
+    const ran = await call('agentExecute', { mcp: { ...mcpFlags, mode: 'stored', write: true }, document: docFixture, actor, batch, documentText: 'file' });
+
+    expect(ran.result).toMatchObject({ ok: true });
+  });
+
   it('refuses a write on a read-only handle before it runs, as Node does', async () => {
     const assembled = assembleMcp({ transport: { kind: 'stdio' }, auth: { kind: 'none' }, source: { kind: 'files', dir } });
 

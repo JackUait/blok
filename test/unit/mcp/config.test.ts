@@ -420,6 +420,14 @@ describe('parseMcpArgs', () => {
       expect(() => parseMcpArgs(['--media-origins', 'https://a.example,,https://b.example'], {}))
         .toThrow(new McpConfigError('--media-origins has an empty entry'));
     });
+
+    it('names BLOK_MCP_MEDIA_ORIGINS when the bad value came from it', () => {
+      expect(() => parseMcpArgs([], { BLOK_MCP_MEDIA_ORIGINS: 'cdn.example.com' })).toThrow(new McpConfigError(
+        'BLOK_MCP_MEDIA_ORIGINS entry "cdn.example.com" must be an http(s) origin like https://cdn.example.com, or a scheme like https:'
+      ));
+      expect(() => parseMcpArgs([], { BLOK_MCP_MEDIA_ORIGINS: 'https:,' }))
+        .toThrow(new McpConfigError('BLOK_MCP_MEDIA_ORIGINS has an empty entry'));
+    });
   });
 
   it('refuses --public without --http, where it would mean nothing', () => {

@@ -28,6 +28,19 @@ describe('mediaOriginsPort', () => {
     expect(mediaOriginsPort([])).toBeUndefined();
   });
 
+  it.each([
+    ['a bare string', 'https://cdn.example.com'],
+    ['a number', 5],
+    ['null', null],
+    ['an object', { origin: 'https://cdn.example.com' }],
+    ['a list with a non-string entry', ['https://cdn.example.com', 5]],
+  ])('refuses every server URL when the option is %s, which it cannot read', (_label, origins) => {
+    const port = mediaOriginsPort(origins);
+
+    expect(port?.allows('https://cdn.example.com/a.png')).toBe(false);
+    expect(port?.allows('/files/a.png')).toBe(true);
+  });
+
   describe('allows', () => {
     const port = portFor(['https://cdn.example.com', 'http://img.example:8080']);
 
@@ -150,6 +163,89 @@ describe('mediaOriginsPort', () => {
 
     it('lists nothing for plain text', () => {
       expect(urlsInHtml('a < b and c > d')).toEqual([]);
+    });
+
+    describe('refuses HTML it cannot fully read', () => {
+      const port = portFor(['https:']);
+      const refused = (html: string): boolean => port.urlsInHtml(html).some(url => !port.allows(url));
+
+      it.each([
+        ['a CSS escape in a style attribute', '<span style="background: u\\72 l(https://evil.example/x.png)">x</span>'],
+        ['an entity-encoded CSS escape', '<span style="background: u&#92;72 l(https://evil.example/x.png)">x</span>'],
+        ['@import in a style element', '<style>@import "https://evil.example/s.css";</style>'],
+        ['@IMPORT in upper case', '<style>@IMPORT "https://evil.example/s.css";</style>'],
+        ['image-set in a style attribute', '<span style="background: image-set(\'https://evil.example/x.png\' 1x)">x</span>'],
+        ['-webkit-image-set', '<span style="background: -webkit-image-set(\'https://evil.example/x.png\' 1x)">x</span>'],
+        ['a url( the regex cannot read', '<span style="background: url(\'https://evil.example/a)b.png\')">x</span>'],
+        ['URL( in upper case it cannot read', '<style>p { background: URL("x\'y") }</style>'],
+        ['markup inside noscript', '<noscript><img src="https://evil.example/x.png"></noscript>'],
+        ['markup inside noembed', '<noembed><img src="https://evil.example/x.png"></noembed>'],
+        ['markup inside noframes', '<noframes><img src="https://evil.example/x.png"></noframes>'],
+        ['markup inside xmp', '<xmp><img src="https://evil.example/x.png"></xmp>'],
+        ['text inside iframe', '<iframe><img src="https://evil.example/x.png"></iframe>'],
+        ['a srcset URL with a comma inside', '<img srcset="https://cdn.example.com,x@evil.example/p.png 1x">'],
+        ['a srcset descriptor with an open bracket', '<img srcset="a.png (1x, https://evil.example/b.png 2x">'],
+        ['a base href', '<base href="https://evil.example/"><img src="x.png">'],
+        ['set animating href', '<svg><image><set attributeName="href" to="https://evil.example/x.png"></set></image></svg>'],
+        ['animate animating xlink:href', '<svg><image><animate attributeName="xlink:href" values="a.png"></animate></image></svg>'],
+        ['set animating src', '<svg><set attributeName=" SRC " to="x"></set></svg>'],
+      ])('refuses %s', (_label, html) => {
+        expect(refused(html)).toBe(true);
+      });
+
+      it('reads the URLs an animation would set', () => {
+        const strict = portFor(['https://cdn.example.com']);
+
+        expect(strict.urlsInHtml('<svg><animate attributeName="fill" from="https://evil.example/a" to="red" values="x;https://evil.example/b"></animate></svg>'))
+          .toEqual(expect.arrayContaining(['https://evil.example/a', 'https://evil.example/b']));
+      });
+
+      it('reads a srcset the way a browser splits it', () => {
+        expect(urlsInHtml('<img srcset="https://a.example/1.png 1x,https://a.example/2.png 2x, https://a.example/3.png,">').sort())
+          .toEqual(['https://a.example/1.png', 'https://a.example/2.png', 'https://a.example/3.png']);
+      });
+
+      it('refuses a srcset with very many candidates, quickly and without running out of stack', () => {
+        const started = Date.now();
+
+        expect(refused(`<img srcset="${'a, '.repeat(100_000)}">`)).toBe(true);
+        expect(Date.now() - started).toBeLessThan(1000);
+      });
+
+      it('reads a srcset of 64 candidates', () => {
+        expect(urlsInHtml(`<img srcset="${'a.png 1x, '.repeat(64)}">`)).toHaveLength(64);
+      });
+
+      it('walks deeply nested HTML without running out of stack', () => {
+        const deep = `${'<span>'.repeat(50_000)}<img src="https://evil.example/x.png">`;
+
+        expect(port.urlsInHtml(deep)).toEqual(['https://evil.example/x.png']);
+      });
+
+      it('walks an element with very many children without running out of stack', () => {
+        expect(port.urlsInHtml(`<div>${'<b></b>'.repeat(200_000)}<img src="https://a.example/x.png"></div>`)).toEqual(['https://a.example/x.png']);
+      });
+
+      it('reads CSS in linear time, so an agent cannot stall the check', () => {
+        const started = Date.now();
+
+        expect(refused(`<span style="background: url(${' '.repeat(1000)}">x</span>`)).toBe(true);
+        expect(refused(`<style>${'url('.repeat(50_000)}</style>`)).toBe(true);
+        expect(port.urlsInHtml(`<style>${'p { background: url( "a.png" ) } '.repeat(10_000)}</style>`)).toHaveLength(10_000);
+        expect(Date.now() - started).toBeLessThan(1000);
+      });
+
+      it('refuses an SVG style with markup inside, quickly', () => {
+        const started = Date.now();
+
+        expect(refused(`<svg>${'<style>'.repeat(30_000)}x</svg>`)).toBe(true);
+        expect(refused('<svg><style><a>p { color: red }</a></style></svg>')).toBe(true);
+        expect(Date.now() - started).toBeLessThan(1000);
+      });
+
+      it('keeps base without href and empty raw-text elements', () => {
+        expect(refused('<base target="_blank"><noscript> </noscript><iframe></iframe><span style="color: red">x</span>')).toBe(false);
+      });
     });
   });
 });

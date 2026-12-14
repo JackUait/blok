@@ -164,18 +164,18 @@ const mediaOriginsOf = (name: string, entries: readonly string[]): string[] => [
   return origin;
 }))];
 
-/** A comma-separated list. Empty means unset: every media URL loads. */
-const parseMediaOrigins = (raw: string | undefined): string[] | undefined => {
+/** A comma-separated list. Empty means unset: every media URL loads. `name` is where the value came from. */
+const parseMediaOrigins = (name: string, raw: string | undefined): string[] | undefined => {
   if (raw === undefined || raw.trim() === '') {
     return undefined;
   }
   const entries = raw.split(',').map(entry => entry.trim());
 
   if (entries.includes('')) {
-    throw new McpConfigError('--media-origins has an empty entry');
+    throw new McpConfigError(`${name} has an empty entry`);
   }
 
-  return mediaOriginsOf('--media-origins', entries);
+  return mediaOriginsOf(name, entries);
 };
 
 const parseAuth = (argv: string[], kind: 'none' | 'oauth'): BlokMcpOptions['auth'] => {
@@ -224,7 +224,10 @@ export const parseMcpArgs = (
   const ticketUrl = flag(argv, '--ticket-url') ?? env.BLOK_TICKET_URL;
   const auth = parseAuth(argv, authKind);
   const tickets = parseTickets(ticketUrl, env);
-  const mediaOrigins = parseMediaOrigins(flag(argv, '--media-origins') ?? env.BLOK_MCP_MEDIA_ORIGINS);
+  const mediaOriginsFlag = flag(argv, '--media-origins');
+  const mediaOrigins = mediaOriginsFlag === undefined
+    ? parseMediaOrigins('BLOK_MCP_MEDIA_ORIGINS', env.BLOK_MCP_MEDIA_ORIGINS)
+    : parseMediaOrigins('--media-origins', mediaOriginsFlag);
 
   if (http === undefined && argv.includes('--public')) {
     throw new McpConfigError('--public applies to --http only');

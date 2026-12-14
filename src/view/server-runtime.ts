@@ -785,7 +785,7 @@ const mcpSetup = (options: Record<string, unknown>): ServerSetup => {
     ports: createHeadlessPorts({
       sanitizeFor: type => built.runtimes.get(type)?.sanitize,
       richTextFieldsFor: built.richTextFieldsFor,
-      media: mediaOriginsPort(Array.isArray(options.mediaOrigins) ? options.mediaOrigins : undefined),
+      media: mediaOriginsPort(options.mediaOrigins),
     }),
     richTextFieldsFor: built.richTextFieldsFor,
     // buildMcpContracts lets a sync URL's history restore.

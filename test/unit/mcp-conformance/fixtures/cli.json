@@ -1504,7 +1504,7 @@
       "expectExit": {
         "code": 2,
         "signal": null,
-        "stderr": "blok-mcp: --media-origins entry \"cdn.example.com\" must be an http(s) origin like https://cdn.example.com, or a scheme like https:\n"
+        "stderr": "blok-mcp: BLOK_MCP_MEDIA_ORIGINS entry \"cdn.example.com\" must be an http(s) origin like https://cdn.example.com, or a scheme like https:\n"
       }
     },
     {

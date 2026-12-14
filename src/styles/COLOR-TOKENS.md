@@ -194,6 +194,16 @@ Counts are hover changes in the live sweep.
 - **Cards** (marketplace, home): the line and fill move to the card color's hover tokens. A neutral card gets a `border.primary` line and a `background.secondary` or `tertiary` fill.
 - **Icons in a hovered row** keep their icon token in most cases.
 
+- **Inherited ink:** 680 changes had no rule of their own. The text took its color from a hovered parent, so the parent's rule covers them.
+- **Not Notion tokens:** a few hover colors come from third-party widgets, for example the date picker's own blue (`--rdp-accent-color`). Do not copy them.
+
+Full sweep: 235 screens, 4273 controls hovered, light and dark. Of the 115 hover, press and interactive tokens:
+- 25 were seen painting a hover.
+- 41 are press states. The sweep does not click, because a click can trigger Notion actions. Use the press rule: the hover step ×2.
+- 17 are the per-color `<color>.background.interactive` tiers and their overlays. No free Notion screen paints them. Use them for the hover of a part filled with that color's `soft` fill.
+- The rest are marketplace pills, home cards and AI chat buttons in other colors. They follow rule 5.
+Per-token status: `~/Packages/.blok-undo/notion-tokens-lab/hover-status.json`.
+
 ### Blok rules
 
 1. A row-like item (menu row, list row, sidebar item, tab) hovers to the row hover fill. Notion's is `--blok-fill-hover-overlay`; Blok's is `--blok-item-hover-bg` (warm gray, a user decision). Press is the same color with the alpha ×2.

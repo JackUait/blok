@@ -5,8 +5,7 @@ import { Breadcrumbs } from '../components/breadcrumbs';
 
 /**
  * The playground's own "host app" for page blocks. Blok only links to pages;
- * this file keeps them: a registry in localStorage, routes, the page header,
- * and the transition between pages.
+ * this file keeps them: a registry in localStorage, routes and the page header.
  */
 
 export interface PageRecord {
@@ -717,91 +716,7 @@ const trashBanner = (trashed: PageRecord & { id: string }, pageId: string, optio
   return banner;
 };
 
-/* ------------------------------------------------------------ transition */
-
-/** The elements of one page end that morph into the other end's. */
-export interface PageMorph {
-  title: string;
-  icon: string;
-}
-
-/** Blok's header. Never `page-header-add-icon`: a page with no icon morphs no icon. */
-export const PAGE_HEADER_MORPH: PageMorph = {
-  title: '[data-blok-testid="page-header-title"]',
-  icon: '[data-blok-testid="page-header-icon"]',
-};
-
-/** The page block for `pageId`, as the parent page renders it. */
-export const pageLinkMorph = (pageId: string): PageMorph => ({
-  title: pageLinkSelector(pageId),
-  icon: pageLinkSelector(pageId, 'page-icon'),
-});
-
-export interface PageTransitionOptions {
-  direction: 'forward' | 'back';
-  /** The page being left. */
-  from: PageMorph | null;
-  to: PageMorph | null;
-  /**
-   * Viewport point of a link outside the editor (the page tree, a crumb).
-   * The new page then grows out of it instead of morphing parts.
-   */
-  origin?: { x: number; y: number };
-}
-
-/*
- * Two elements with one name make the browser skip the whole transition, and
- * a page can be linked twice, so a part that matches more than once stays unnamed.
- */
-const morphRules = (morph: PageMorph | null): string => {
-  if (morph === null) {
-    return '';
-  }
-
-  return (['title', 'icon'] as const)
-    .filter((part) => document.querySelectorAll(morph[part]).length === 1)
-    .map((part) => `${morph[part]} { view-transition-name: pg-page-${part}; }`)
-    .join('\n');
-};
-
-/*
- * The leaving and arriving bodies get different names. One shared name would
- * animate the body's box from the old scroll offset to the new one, sliding
- * the page by the whole scroll distance.
- */
-const bodyRule = (side: 'out' | 'in'): string => `#tab-editor { view-transition-name: pg-page-${side}; }`;
-
-/*
- * A body snapshot is as tall as the whole page, so scaling it around its own
- * middle would slide what is on screen. Scale around the viewport's middle.
- */
-const setBodyOrigin = (side: 'out' | 'in'): void => {
-  const top = document.getElementById('tab-editor')?.getBoundingClientRect().top ?? 0;
-
-  document.documentElement.style.setProperty(`--pg-page-${side}-origin`, `50% ${Math.round(window.innerHeight / 2 - top)}px`);
-};
-
-/*
- * Body snapshots span the whole page, so the click point is set against each
- * body's own box: before the swap for the old one, after the scroll restore
- * for the new one.
- */
-const setPortalPoint = (side: 'out' | 'in', origin: { x: number; y: number }): void => {
-  const box = document.getElementById('tab-editor')?.getBoundingClientRect();
-
-  document.documentElement.style.setProperty(
-    `--pg-portal-${side}`,
-    `${Math.round(origin.x - (box?.left ?? 0))}px ${Math.round(origin.y - (box?.top ?? 0))}px`
-  );
-};
-
-/* The reveal must reach the farthest corner of the screen from the click. */
-const portalReach = (origin: { x: number; y: number }): string => {
-  const dx = Math.max(origin.x, window.innerWidth - origin.x);
-  const dy = Math.max(origin.y, window.innerHeight - origin.y);
-
-  return `${Math.ceil(Math.hypot(dx, dy))}px`;
-};
+/* ------------------------------------------------------------ page switch */
 
 /* A page that came back shorter (a peer deleted blocks) must not keep a blank tail forever. */
 const HOLD_LIMIT_MS = 4000;
@@ -828,22 +743,17 @@ export const holdPageHeight = (height: number): void => {
   watch.observe(document.body);
 };
 
-/*
- * Must stay under Chrome's 4s update-callback abort. Navigation swaps also pass
- * it as the loader delay, so a page that loads in time never paints a skeleton.
- */
+/* Navigation swaps pass it as the loader delay, so a page that loads in time never paints a skeleton. */
 export const PAGE_CONTENT_WAIT_MS = 1200;
 
 /**
  * Resolves once the editor in `holder` shows its blocks and the loading
- * skeleton has let go, or at `limitMs`. Inside a transition's update this
- * makes the new snapshot the real page, and keeps the heavy first render
- * off the animation's main thread.
+ * skeleton has let go, or at `limitMs`, so a restored scroll offset lands on
+ * the real page, not an empty editor.
  */
 export const waitForPageContent = (holder: HTMLElement, limitMs: number): Promise<void> => new Promise((resolve) => {
   const ready = (): boolean => holder.querySelector('[data-blok-element]') !== null && holder.querySelector('[data-blok-loading]') === null;
 
-  // No frame yield here: rAF never fires while a transition's update is pending.
   if (ready()) {
     resolve();
 
@@ -866,28 +776,6 @@ export const waitForPageContent = (holder: HTMLElement, limitMs: number): Promis
 });
 
 /**
- * Which parts morph on a page change. Going down, the row grows into the
- * header; going up to the direct parent, the header shrinks back into its row.
- * Any other jump has no row for the page, so nothing morphs.
- */
-export const pageNavMorphs = (nav: {
-  back: boolean;
-  from: string | null;
-  target: string | null;
-  parentOf: (pageId: string) => string | null | undefined;
-}): { from: PageMorph | null; to: PageMorph | null } => {
-  if (!nav.back) {
-    return nav.target === null ? { from: null, to: null } : { from: pageLinkMorph(nav.target), to: PAGE_HEADER_MORPH };
-  }
-
-  if (nav.from !== null && nav.parentOf(nav.from) === nav.target) {
-    return { from: PAGE_HEADER_MORPH, to: pageLinkMorph(nav.from) };
-  }
-
-  return { from: null, to: null };
-};
-
-/**
  * A soft gray wash that fades off the row of the page just left, so the eye
  * lands where it came from. An animation, not a class: Blok's DOM stays untouched.
  */
@@ -902,59 +790,6 @@ export const flashArrivalRow = (pageId: string): void => {
     [{ backgroundColor: 'var(--blok-item-hover-bg)' }, { backgroundColor: 'var(--blok-item-hover-bg)', offset: 0.35 }, { backgroundColor: 'transparent' }],
     { duration: 1100, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' }
   );
-};
-
-/**
- * Runs `update` inside a view transition: the body slides, and the `from`
- * title and icon morph into the `to` ones (a page row into the page header).
- * Instant when the API is missing or the user asked for reduced motion.
- */
-export const runPageTransition = async (update: () => Promise<void>, options: PageTransitionOptions): Promise<void> => {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (typeof document.startViewTransition !== 'function' || reduced) {
-    await update();
-
-    return;
-  }
-
-  const root = document.documentElement;
-  // A name set on Blok's DOM through a sheet, not inline: the old editor is
-  // still live when the old snapshot is taken.
-  const morph = document.createElement('style');
-
-  morph.textContent = [bodyRule('out'), morphRules(options.from)].join('\n');
-  document.head.append(morph);
-  root.classList.add('pg-page-nav');
-  root.setAttribute('data-pg-page-dir', options.direction);
-  setBodyOrigin('out');
-  if (options.origin !== undefined) {
-    root.setAttribute('data-pg-page-via', 'portal');
-    root.style.setProperty('--pg-portal-reach', portalReach(options.origin));
-    setPortalPoint('out', options.origin);
-  }
-
-  const transition = document.startViewTransition(async () => {
-    await update();
-    morph.textContent = [bodyRule('in'), morphRules(options.to)].join('\n');
-    setBodyOrigin('in');
-    if (options.origin !== undefined) {
-      setPortalPoint('in', options.origin);
-    }
-  });
-
-  try {
-    await transition.updateCallbackDone;
-    await transition.finished;
-  } catch {
-    // A skipped transition (a hidden tab, a named element replaced mid-way) still ran update.
-  } finally {
-    morph.remove();
-    root.classList.remove('pg-page-nav');
-    root.removeAttribute('data-pg-page-dir');
-    root.removeAttribute('data-pg-page-via');
-    ['--pg-page-out-origin', '--pg-page-in-origin', '--pg-portal-out', '--pg-portal-in', '--pg-portal-reach'].forEach((name) => root.style.removeProperty(name));
-  }
 };
 
 /* ------------------------------------------------------------------ seed */

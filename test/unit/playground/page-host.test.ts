@@ -890,13 +890,10 @@ describe('playground follows a link to a page this tab has no record of', () => 
       pagePath,
       scrollByPage: new Map(),
       snapshotEditor: vi.fn(),
-      runPageTransition: async (run: () => Promise<void>) => run(),
       swapEditor: vi.fn(),
       waitForPageContent: vi.fn(),
       renderHeader: vi.fn(),
       holdPageHeight: vi.fn(),
-      pageNavMorphs: () => ({}),
-      flashArrivalRow: vi.fn(),
       state: { readOnly: false },
       PAGE_CONTENT_WAIT_MS: 0,
     };
@@ -908,7 +905,7 @@ describe('playground follows a link to a page this tab has no record of', () => 
   });
 });
 
-describe('playground opens a page from a link outside the editor', () => {
+describe('playground switches pages with no animation', () => {
   const html = readFileSync(resolve(__dirname, '../../../index.html'), 'utf-8');
   const from = html.indexOf('function goToPage(');
   const source = html.slice(from, html.indexOf('let blok = new Blok(', from));
@@ -923,8 +920,9 @@ describe('playground opens a page from a link outside the editor', () => {
     localStorage.clear();
   });
 
-  const navigate = async (link: unknown): Promise<Record<string, unknown>> => {
-    const calls: Array<Record<string, unknown>> = [];
+  it('swaps the page without a view transition', async () => {
+    const startViewTransition = vi.fn();
+    const swapEditor = vi.fn();
     const context = {
       pages: new PageRegistry(seed()),
       editorPageId: null as string | null,
@@ -934,38 +932,23 @@ describe('playground opens a page from a link outside the editor', () => {
       queueEditorWork: (work: () => Promise<void>) => work(),
       history: { pushState: vi.fn() },
       window: { location: { search: '' }, scrollY: 0, scrollTo: vi.fn() },
-      document: { body: { getBoundingClientRect: () => ({ height: 0 }) }, getElementById: vi.fn(), querySelector: vi.fn() },
+      document: { body: { getBoundingClientRect: () => ({ height: 0 }) }, getElementById: vi.fn(), querySelector: vi.fn(), startViewTransition },
       pagePath,
       scrollByPage: new Map(),
       snapshotEditor: vi.fn(),
-      runPageTransition: async (run: () => Promise<void>, options: Record<string, unknown>) => {
-        calls.push(options);
-        await run();
-      },
-      swapEditor: vi.fn(),
+      swapEditor,
       waitForPageContent: vi.fn(),
       renderHeader: vi.fn(),
       holdPageHeight: vi.fn(),
-      pageNavMorphs: () => ({ from: 'row', to: 'header' }),
-      flashArrivalRow: vi.fn(),
       state: { readOnly: false },
       PAGE_CONTENT_WAIT_MS: 0,
-      link,
     };
 
-    await runInNewContext(`${source}; goToPage('guide', { from: link })`, context);
+    await runInNewContext(`${source}; goToPage('guide')`, context);
 
-    return calls[0];
-  };
-
-  it('grows the page out of the clicked row and morphs no part from the editor', async () => {
-    const row = { getBoundingClientRect: () => ({ left: 20, top: 100, width: 200, height: 30 }) };
-
-    expect(await navigate(row)).toMatchObject({ from: null, to: null, origin: { x: 120, y: 115 } });
-  });
-
-  it('keeps the row-to-header morph for a page link inside the editor', async () => {
-    expect(await navigate(undefined)).toMatchObject({ from: 'row', to: 'header' });
+    expect(swapEditor).toHaveBeenCalledTimes(1);
+    expect(startViewTransition).not.toHaveBeenCalled();
+    expect(html).not.toContain('runPageTransition');
   });
 });
 

@@ -459,10 +459,6 @@ Readers often weigh these three against each other. They placed first, second an
 
 Where Tiptap and Editor.js lead is adoption. They have about 39k and 32k GitHub stars, and years of production use behind them.
 
-## A note on Blok
-
-This article is published on Blok's own site. To keep the ranking fair, Blok was scored with the same ten measures and read from the same kind of sources as every other editor: its repo, its npm package and its docs. The five measures of what you get were added after the first draft and were then applied to all 63 maintained editors the same way. Blok places first on them. On adoption it scores zero, and the editors around it have tens of thousands of stars.
-
 ## Sources
 All read on 2026-12-14. `api.github.com` pages give stars, license and push dates. `registry.npmjs.org` pages give versions, release dates, licenses and dependencies.
 
@@ -818,3 +814,7 @@ All read on 2026-12-14. `api.github.com` pages give stars, license and push date
 - <https://yiitap.pileax.ai/guide/introduction> (read 2026-12-14)
 - <https://yiitap.pileax.ai/logo.svg> (read 2026-12-14)
 - <https://yoopta.dev> (read 2026-12-14)
+
+## A note on Blok
+
+This article is published on Blok's own site. To keep the ranking fair, Blok was scored with the same ten measures and read from the same kind of sources as every other editor: its repo, its npm package and its docs. The five measures of what you get were added after the first draft and were then applied to all 63 maintained editors the same way. Blok places first on them. On adoption it scores zero, and the editors around it have tens of thousands of stars.

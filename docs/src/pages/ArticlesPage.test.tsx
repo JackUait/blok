@@ -125,6 +125,13 @@ describe('the published articles', () => {
     expect(article?.blocks.some((b) => b.t === 'h2' && b.text === 'Sources')).toBe(true);
   });
 
+  it('ends with the note on Blok, after the sources', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    const sections = article?.blocks.flatMap((b) => (b.t === 'h2' ? [b.text] : [])) ?? [];
+
+    expect(sections.slice(-2)).toEqual(['Sources', 'A note on Blok']);
+  });
+
   it('shows the cover, both charts, a score bar per entry and the sources as cards', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');

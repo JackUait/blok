@@ -266,6 +266,10 @@
    * depth indent (list nesting) is added on the inline-start side. */
   left: calc(var(--drop-line-start) - var(--blok-dnd-drop-indicator-overhang));
   right: calc(var(--drop-line-end) - var(--blok-dnd-drop-indicator-overhang));
+  /* Notion's notch: a 2px cap in the page colour just before the line's
+   * inline start. An outer shadow paints only outside the box, so it shows as
+   * a 2x4 strip on that side. */
+  box-shadow: calc(-2px * var(--_blok-inline-sign, 1)) 0 0 0 var(--blok-bg-primary);
 }
 
 /* `--drop-line-gap-shift` (half the gap to the next block, set by DragController)

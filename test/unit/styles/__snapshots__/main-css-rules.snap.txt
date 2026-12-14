@@ -2769,12 +2769,12 @@
   --blok-text-on-dark: #ffffff;
   --blok-database-card-actions-bg: #1e2533;
   --blok-button-focus-bg-hover: #fbfcfe;
-  --blok-dnd-drop-indicator-bg: rgba(35, 131, 226, 0.47);
+  --blok-dnd-drop-indicator-bg: rgba(35, 131, 226, 0.43);
   --blok-dnd-drop-indicator-lead-bg: #dcdcda;
   --blok-dnd-drop-indicator-thickness: 4px;
   --blok-dnd-drop-indicator-thickness-vertical: 4px;
   --blok-dnd-drop-indicator-overhang: 8px;
-  --blok-dnd-drop-indicator-side-offset: 14px;
+  --blok-dnd-drop-indicator-side-offset: 6px;
   --blok-dnd-drop-parent-bg: rgba(35, 131, 226, 0.07);
   --blok-dnd-drop-parent-bleed: 6px;
   --blok-table-add-pill-border: #ededeb;
@@ -3151,7 +3151,7 @@
   --blok-text-on-dark: #ffffff;
   --blok-database-card-actions-bg: #0f1420;
   --blok-button-focus-bg-hover: #2d2d2c;
-  --blok-dnd-drop-indicator-bg: rgba(35, 131, 226, 0.47);
+  --blok-dnd-drop-indicator-bg: rgba(35, 131, 226, 0.43);
   --blok-dnd-drop-parent-bg: rgba(35, 131, 226, 0.07);
   --blok-dnd-drop-indicator-lead-bg: #3a3d42;
   --blok-table-add-pill-border: rgba(255, 255, 255, 0.17);
@@ -3350,7 +3350,7 @@
   --blok-text-on-dark: #ffffff;
   --blok-database-card-actions-bg: #0f1420;
   --blok-button-focus-bg-hover: #2d2d2c;
-  --blok-dnd-drop-indicator-bg: rgba(35, 131, 226, 0.47);
+  --blok-dnd-drop-indicator-bg: rgba(35, 131, 226, 0.43);
   --blok-dnd-drop-parent-bg: rgba(35, 131, 226, 0.07);
   --blok-dnd-drop-indicator-lead-bg: #3a3d42;
   --blok-table-add-pill-border: rgba(255, 255, 255, 0.17);
@@ -3514,6 +3514,7 @@
   height: var(--blok-dnd-drop-indicator-thickness);
   left: calc(var(--drop-line-start) - var(--blok-dnd-drop-indicator-overhang));
   right: calc(var(--drop-line-end) - var(--blok-dnd-drop-indicator-overhang));
+  box-shadow: calc(-2px * var(--_blok-inline-sign, 1)) 0 0 0 var(--blok-bg-primary);
 }
 
 [data-drop-indicator="bottom"]::before {

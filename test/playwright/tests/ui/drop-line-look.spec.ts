@@ -4,11 +4,13 @@ import { ensureBlokBundleBuilt } from '../helpers/ensure-build';
 import { expect, gotoTestPage, test } from '../helpers/shared-page';
 
 /*
- * The drop line copies Notion's, measured from a screen recording at 2x:
- * - a 4px square-ended rule, rgba(35, 131, 226, 0.47);
+ * The drop line copies Notion's:
+ * - a 4px square-ended rule, rgba(35, 131, 226, 0.43) (Notion's code and live computed style);
  * - 8px past the block's content box on both sides;
- * - a side (column) bar 4px wide, centered 14px out from the content edge,
- *   8px past the block's top and bottom;
+ * - a 2px notch in the page colour at the line's inline start;
+ * - a side (column) bar 4px wide, 4-8px out from the content edge (Notion's
+ *   `inset-inline-end: -8px; width: 4px`, centre 6px out), 8px past the
+ *   block's top and bottom;
  * - a drop inside a container tints the container 6px past its box,
  *   rgba(35, 131, 226, 0.07), side drops included. Root drops tint nothing.
  * - inside a container, a side bar keeps clear of the container's border and
@@ -17,8 +19,9 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
  */
 
 const SETTINGS_BUTTON = '[data-blok-interface=blok] [data-blok-testid="settings-toggler"]';
-const LINE_BG = 'rgba(35, 131, 226, 0.47)';
+const LINE_BG = 'rgba(35, 131, 226, 0.43)';
 const TINT_BG = 'rgba(35, 131, 226, 0.07)';
+const PAGE_BG = 'rgb(255, 255, 255)';
 
 declare global {
   interface Window {
@@ -176,6 +179,46 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
+  test('a drop line has a 2px notch in the page colour at its inline start', async ({ page }) => {
+    const target = await contentBox(page, 'p3');
+
+    await startDrag(page);
+    await page.mouse.move(target.x + 40, target.y + target.height - 3, { steps: 15 });
+    await expect(page.locator('[data-blok-id="p3"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    const shadow = await page.evaluate(() => {
+      const el = document.querySelector('[data-blok-id="p3"]');
+
+      return el === null ? '' : getComputedStyle(el, '::before').boxShadow;
+    });
+
+    expect(shadow).toBe(`${PAGE_BG} -2px 0px 0px 0px`);
+
+    await page.mouse.up();
+  });
+
+  test('in RTL the notch sits at the right end of the line', async ({ page }) => {
+    await page.evaluate(async () => {
+      await window.blokInstance?.i18n.update({ direction: 'rtl' });
+    });
+
+    const target = await contentBox(page, 'p3');
+
+    await startDrag(page);
+    await page.mouse.move(target.x + target.width - 40, target.y + target.height - 3, { steps: 15 });
+    await expect(page.locator('[data-blok-id="p3"]')).toHaveAttribute('data-drop-indicator', 'bottom');
+
+    const shadow = await page.evaluate(() => {
+      const el = document.querySelector('[data-blok-id="p3"]');
+
+      return el === null ? '' : getComputedStyle(el, '::before').boxShadow;
+    });
+
+    expect(shadow).toBe(`${PAGE_BG} 2px 0px 0px 0px`);
+
+    await page.mouse.up();
+  });
+
   test('a root drop line sits in the middle of the gap between two blocks', async ({ page }) => {
     const target = await contentBox(page, 'p3');
     const above = await page.locator('[data-blok-id="p3"]').boundingBox();
@@ -196,7 +239,7 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
-  test('a side bar is 4px wide, 14px out from the content edge and 8px past top and bottom', async ({ page }) => {
+  test('a side bar is 4px wide, 6px out from the content edge and 8px past top and bottom', async ({ page }) => {
     const target = await contentBox(page, 'p3');
 
     await startDrag(page);
@@ -206,7 +249,7 @@ test.describe('drop line look', () => {
     const bar = await pseudoBox(page, '[data-blok-id="p3"]', '::before');
 
     expect(bar.right - bar.left).toBeCloseTo(4, 1);
-    expect((bar.left + bar.right) / 2).toBeCloseTo(target.x - 14, 1);
+    expect((bar.left + bar.right) / 2).toBeCloseTo(target.x - 6, 1);
     expect(bar.top).toBeCloseTo(target.y - 8, 1);
     expect(bar.bottom).toBeCloseTo(target.y + target.height + 8, 1);
     expect(bar.background).toBe(LINE_BG);
@@ -289,12 +332,13 @@ test.describe('drop line look', () => {
 
     expect(bar.left).toBeGreaterThanOrEqual(innerRight - 0.5);
     expect(bar.right).toBeLessThanOrEqual(calloutRight + 0.5);
-    expect((bar.left + bar.right) / 2).toBeCloseTo((innerRight + calloutRight) / 2, 1);
+    // The room is wide enough for the bar's own 6px offset, so it keeps it.
+    expect((bar.left + bar.right) / 2).toBeCloseTo(Math.min(innerRight + 6, (innerRight + calloutRight) / 2), 1);
 
     await page.mouse.up();
   });
 
-  test('a root side bar beside a callout keeps the 14px offset', async ({ page }) => {
+  test('a root side bar beside a callout keeps the 6px offset', async ({ page }) => {
     const callout = await contentBox(page, 'c');
 
     await startDrag(page);
@@ -303,7 +347,7 @@ test.describe('drop line look', () => {
 
     const bar = await pseudoBox(page, '[data-blok-id="c"]', '::before');
 
-    expect((bar.left + bar.right) / 2).toBeCloseTo(callout.x + callout.width + 14, 1);
+    expect((bar.left + bar.right) / 2).toBeCloseTo(callout.x + callout.width + 6, 1);
     await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
 
     await page.mouse.up();

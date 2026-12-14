@@ -5,6 +5,7 @@ import type { BlokConfig, API, EditorWidth, Tokens, EditorI18n, I18nUpdateOption
 import { DATA_ATTR } from './components/constants/data-attributes';
 import { Core } from './components/core';
 import { SettingChanged } from './components/events/SettingChanged';
+import { ContrastChanged } from './components/events/ContrastChanged';
 import type { SettingChangedPayload } from './components/events/SettingChanged';
 import { getBlokVersion, isObject, isFunction, logLabeled } from './components/utils';
 import { announce } from './components/utils/announcer';
@@ -363,6 +364,44 @@ class Blok {
     };
 
     /**
+     * Contrast API — exposed immediately and buffered until ready, like theme.
+     */
+    type ContrastMode = Parameters<BlokModules['ContrastManager']['setMode']>[0];
+
+    const contrastBuffer = { pendingMode: null as ContrastMode | null };
+
+    const getContrastManager = (): BlokModules['ContrastManager'] | undefined =>
+      (blok.moduleInstances as Partial<BlokModules>).ContrastManager;
+
+    (this as Record<string, unknown>).contrast = {
+      get: (): ContrastMode => {
+        const cm = getContrastManager();
+
+        return cm !== undefined ? cm.getMode() : (contrastBuffer.pendingMode ?? 'auto');
+      },
+      set: (mode: ContrastMode): void => {
+        contrastBuffer.pendingMode = mode;
+
+        const cm = getContrastManager();
+
+        if (cm !== undefined) {
+          const changed = cm.getMode() !== mode;
+
+          // Always applied: it re-asserts the page attribute another editor may have changed.
+          cm.setMode(mode);
+          if (changed) {
+            (blok.moduleInstances as Partial<BlokModules>).EventsAPI?.methods.emit(ContrastChanged, { value: mode });
+          }
+        }
+      },
+      getResolved: () => {
+        const cm = getContrastManager();
+
+        return cm !== undefined ? cm.getResolved() : 'normal';
+      },
+    };
+
+    /**
      * Width API — expose it on the instance immediately (mirrors the theme API),
      * so host apps can call instance.width.set('full') before isReady without a
      * silent no-op. The chosen mode is buffered and replayed once UI is ready.
@@ -611,6 +650,11 @@ class Blok {
           tm.setMode(themeBuffer.pendingMode);
         }
         themeBuffer.pendingMode = null;
+      }
+
+      if (contrastBuffer.pendingMode !== null) {
+        getContrastManager()?.setMode(contrastBuffer.pendingMode);
+        contrastBuffer.pendingMode = null;
       }
 
       // Apply any width mode buffered before isReady resolved.

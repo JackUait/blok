@@ -1,3 +1,4 @@
+import type { ContrastMode } from '../../../../types/api/contrast';
 import type { ThemeMode } from '../../../../types/api/theme';
 import type { EditorWidth } from '../../../../types/api/width';
 
@@ -10,6 +11,7 @@ export const SETTINGS_CHANNEL = `blok-tab:${TAB_SYNC_PROTOCOL}:settings`;
 export type SettingMessage =
   | { setting: 'locale'; value: string }
   | { setting: 'theme'; value: ThemeMode }
+  | { setting: 'contrast'; value: ContrastMode }
   | { setting: 'width'; value: EditorWidth; documentKey?: string };
 
 interface SettingsChannelDeps {
@@ -24,6 +26,9 @@ interface SettingsChannelDeps {
 
 const isThemeMode = (value: string): value is ThemeMode =>
   value === 'light' || value === 'dark' || value === 'auto';
+
+const isContrastMode = (value: string): value is ContrastMode =>
+  value === 'high' || value === 'normal' || value === 'auto';
 
 const isWidth = (value: string): value is EditorWidth => value === 'narrow' || value === 'full';
 
@@ -48,6 +53,9 @@ const decode = (data: unknown): { message: SettingMessage; documentKey: unknown 
   if (data.setting === 'theme' && isThemeMode(value)) {
     return { message: { setting: 'theme', value }, documentKey };
   }
+  if (data.setting === 'contrast' && isContrastMode(value)) {
+    return { message: { setting: 'contrast', value }, documentKey };
+  }
   if (data.setting === 'width' && isWidth(value)) {
     return { message: { setting: 'width', value }, documentKey };
   }
@@ -56,7 +64,7 @@ const decode = (data: unknown): { message: SettingMessage; documentKey: unknown 
 };
 
 /**
- * Carries locale, theme mode and width between the open tabs of the site.
+ * Carries locale, theme mode, contrast mode and width between the open tabs of the site.
  * @param deps - platform, local source and silent apply
  */
 export const createSettingsChannel = (deps: SettingsChannelDeps): { close(): void } => {

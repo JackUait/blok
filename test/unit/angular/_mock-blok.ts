@@ -26,6 +26,7 @@ export interface MockBlokRecord {
   tools: { setInlineToolbar: ReturnType<typeof vi.fn> };
   handlers: { set: ReturnType<typeof vi.fn> };
   theme: { set: ReturnType<typeof vi.fn> };
+  contrast: { set: ReturnType<typeof vi.fn> };
   width: { set: ReturnType<typeof vi.fn> };
   placeholder: { set: ReturnType<typeof vi.fn> };
   tokens: { set: ReturnType<typeof vi.fn>; get: ReturnType<typeof vi.fn> };
@@ -57,6 +58,7 @@ export class MockBlok {
   public tools = { setInlineToolbar: vi.fn() };
   public handlers = { set: vi.fn() };
   public theme = { set: vi.fn() };
+  public contrast = { set: vi.fn() };
   public width = { set: vi.fn() };
   public placeholder = { set: vi.fn() };
 
@@ -90,6 +92,7 @@ export class MockBlok {
       tools: this.tools,
       handlers: this.handlers,
       theme: this.theme,
+      contrast: this.contrast,
       width: this.width,
       placeholder: this.placeholder,
       tokens: this.tokens,

@@ -5,7 +5,7 @@ import { TAB_SYNC_PROTOCOL } from '../../../../../src/components/modules/tabSync
 import { SETTINGS_CHANNEL, createSettingsChannel } from '../../../../../src/components/modules/tabSync/settings-channel';
 import type { SettingMessage } from '../../../../../src/components/modules/tabSync/settings-channel';
 import type { TabPlatform } from '../../../../../src/components/modules/tabSync/platform';
-import { I18nChanged, SettingChanged } from '../../../../../src/components/events';
+import { ContrastChanged, I18nChanged, SettingChanged } from '../../../../../src/components/events';
 import type { BlokEventMap } from '../../../../../src/components/events';
 import { EventsDispatcher } from '../../../../../src/components/utils/events';
 import { expandPersistenceConfig } from '../../../../../src/components/utils/persistence';
@@ -73,6 +73,17 @@ describe('settings channel', () => {
     await flush();
 
     expect(b.apply).toHaveBeenCalledWith({ setting: 'theme', value: 'dark' });
+  });
+
+  it('contrast mode follows', async () => {
+    const platform = createFakePlatform();
+    const a = side(platform);
+    const b = side(platform);
+
+    a.change({ setting: 'contrast', value: 'high' });
+    await flush();
+
+    expect(b.apply).toHaveBeenCalledWith({ setting: 'contrast', value: 'high' });
   });
 
   it('width applies only to the same document', async () => {
@@ -184,6 +195,7 @@ describe('settings channel', () => {
 
     raw?.post({ protocol: TAB_SYNC_PROTOCOL + 1, kind: 'setting', setting: 'theme', value: 'dark' });
     raw?.post({ protocol: TAB_SYNC_PROTOCOL, kind: 'setting', setting: 'theme', value: 'purple' });
+    raw?.post({ protocol: TAB_SYNC_PROTOCOL, kind: 'setting', setting: 'contrast', value: 'dark' });
     raw?.post({ protocol: TAB_SYNC_PROTOCOL, kind: 'setting', setting: 'width', value: 'huge', documentKey: 'doc-1' });
     raw?.post({ protocol: TAB_SYNC_PROTOCOL, kind: 'setting', setting: 'readOnly', value: 'true' });
     raw?.post({ protocol: TAB_SYNC_PROTOCOL, kind: 'setting', setting: 'locale', value: 7 });
@@ -239,6 +251,7 @@ describe('TabSync — settings', () => {
       ...createFakeBlok({ minted }),
       I18n: { getLocale: vi.fn(() => 'en'), update: vi.fn(async (_options: { locale: string }): Promise<void> => undefined) },
       ThemeManager: { setMode: vi.fn() },
+      ContrastManager: { setMode: vi.fn() },
       UI: { setWidthMode: vi.fn() },
     };
     const config = expandPersistenceConfig({
@@ -284,6 +297,23 @@ describe('TabSync — settings', () => {
     expect(b.fake.I18n.update).toHaveBeenCalledWith({ locale: 'ru' });
     expect(b.fake.ThemeManager.setMode).toHaveBeenCalledWith('dark');
     expect(b.fake.UI.setWidthMode).toHaveBeenCalledWith('full');
+    a.sync.destroy();
+    b.sync.destroy();
+  });
+
+  it('carries the contrast mode from one editor to the other', async () => {
+    const platform = createFakePlatform();
+    const a = makeTab(platform);
+    const b = makeTab(platform);
+
+    await a.sync.start(CONTEXT);
+    await b.sync.start(CONTEXT);
+    await flush();
+
+    a.bus.emit(ContrastChanged, { value: 'high' });
+    await flush();
+
+    expect(b.fake.ContrastManager.setMode).toHaveBeenCalledWith('high');
     a.sync.destroy();
     b.sync.destroy();
   });

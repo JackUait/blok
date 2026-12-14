@@ -87,6 +87,7 @@ export class API extends Module {
       readOnly: this.Blok.ReadOnlyAPI.methods,
       ui: this.Blok.UiAPI.methods,
       theme: this.Blok.ThemeAPI.methods,
+      contrast: this.Blok.ContrastAPI.methods,
       viewState: this.Blok.ViewStateAPI.methods,
       agent: this.Blok.AgentAPI.methods,
       config: {

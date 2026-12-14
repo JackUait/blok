@@ -56,16 +56,18 @@ describe('BlokEditorComponent reactive inputs', () => {
     const editor = blokRegistry.last;
 
     expect(editor.theme.set).not.toHaveBeenCalled();
+    expect(editor.contrast.set).not.toHaveBeenCalled();
     expect(editor.width.set).not.toHaveBeenCalled();
     expect(editor.placeholder.set).not.toHaveBeenCalled();
     void fixture;
   });
 
   it('syncs theme/width/placeholder when defined', async () => {
-    const fixture = await mountAndReady({ theme: 'dark', width: 'full', placeholder: 'Type…' });
+    const fixture = await mountAndReady({ theme: 'dark', contrast: 'high', width: 'full', placeholder: 'Type…' });
     const editor = blokRegistry.last;
 
     expect(editor.theme.set).toHaveBeenCalledWith('dark');
+    expect(editor.contrast.set).toHaveBeenCalledWith('high');
     expect(editor.width.set).toHaveBeenCalledWith('full');
     expect(editor.placeholder.set).toHaveBeenCalledWith('Type…');
     void fixture;

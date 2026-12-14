@@ -25,6 +25,7 @@ export interface MockBlokInstance {
   render: ReturnType<typeof vi.fn>;
   readOnly: { set: ReturnType<typeof vi.fn>; togglesInPlace: true };
   theme: { set: ReturnType<typeof vi.fn> };
+  contrast: { set: ReturnType<typeof vi.fn> };
   width: { set: ReturnType<typeof vi.fn> };
   placeholder: { set: ReturnType<typeof vi.fn> };
   toolbar: { setHidden: ReturnType<typeof vi.fn>; setPosition: ReturnType<typeof vi.fn> };
@@ -48,6 +49,7 @@ class MockBlok implements MockBlokInstance {
   public render = vi.fn().mockResolvedValue(undefined);
   public readOnly = { set: vi.fn().mockResolvedValue(false), togglesInPlace: true as const };
   public theme = { set: vi.fn() };
+  public contrast = { set: vi.fn() };
   public width = { set: vi.fn() };
   public placeholder = { set: vi.fn() };
   public toolbar = { setHidden: vi.fn(), setPosition: vi.fn() };

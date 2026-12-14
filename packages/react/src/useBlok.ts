@@ -693,6 +693,15 @@ export function useBlok(configInput: UseBlokConfig, deps?: DependencyList): Blok
     editor.theme.set(theme);
   }, [editor, theme]);
 
+  // Reactive: contrast
+  const { contrast } = config;
+  useEffect(() => {
+    if (editor === null || contrast === undefined) {
+      return;
+    }
+    editor.contrast.set(contrast);
+  }, [editor, contrast]);
+
   // Reactive: width
   const { width } = config;
   useEffect(() => {

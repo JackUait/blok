@@ -46,6 +46,8 @@ export const USE_BLOK_CONFIG_KEYS = [
   'style',
   'theme',
   'onThemeChange',
+  'contrast',
+  'onContrastChange',
   'scrollToBlock',
   'user',
   'resolveUser',

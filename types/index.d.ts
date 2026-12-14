@@ -42,6 +42,9 @@ import {
   Theme,
   ThemeMode,
   ResolvedTheme,
+  Contrast,
+  ContrastMode,
+  ResolvedContrast,
   ViewState,
   Width,
   Placeholder,
@@ -136,6 +139,7 @@ export {
   OnBeforeRenderHandler,
   OnAfterRenderHandler,
   OnThemeChangeHandler,
+  OnContrastChangeHandler,
   OnBeforePasteHandler,
   BlokStyleConfig,
   BlokLinkConfig,
@@ -263,6 +267,9 @@ export {
   Theme,
   ThemeMode,
   ResolvedTheme,
+  Contrast,
+  ContrastMode,
+  ResolvedContrast,
   ViewState,
   Width,
   EditorWidth,
@@ -360,6 +367,7 @@ export interface API {
   readOnly: ReadOnly;
   ui: Ui;
   theme: Theme;
+  contrast: Contrast;
   /** This browser's personal block state, never saved in the document (see {@link ViewState}). */
   viewState: ViewState;
   /**
@@ -703,6 +711,8 @@ export interface PendingBlok {
   destroy(): void;
   /** Theme API, exposed immediately after construction. */
   theme: Theme;
+  /** Contrast API, exposed immediately after construction. */
+  contrast: Contrast;
   /** Width API, exposed immediately after construction. */
   width: Width;
   /** Placeholder API, exposed immediately after construction. */

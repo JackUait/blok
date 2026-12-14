@@ -40,6 +40,7 @@ export const BLOK_EDITOR_CONFIG_KEYS = [
   'tunes',
   'style',
   'theme',
+  'contrast',
   'scrollToBlock',
   'user',
   'resolveUser',
@@ -72,7 +73,7 @@ export type BlokEditorConfigKey = (typeof BLOK_EDITOR_CONFIG_KEYS)[number];
  * Config callbacks that `<BlokEditor>` surfaces as Vue emits (gated on listener
  * presence) instead of declared props.
  */
-export type EmitMappedConfigKey = 'onReady' | 'onChange' | 'onSave' | 'onAfterRender' | 'onThemeChange';
+export type EmitMappedConfigKey = 'onReady' | 'onChange' | 'onSave' | 'onAfterRender' | 'onThemeChange' | 'onContrastChange';
 
 /**
  * Compile-time exhaustiveness guard: every `UseBlokConfig` key must be either a

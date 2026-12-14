@@ -2,7 +2,8 @@ import { nanoid } from 'nanoid';
 import { mergeUpdates } from 'yjs';
 
 import type { ModuleConfig } from '../../../types-internal/module-config';
-import { I18nChanged, SettingChanged } from '../../events';
+import { ContrastChanged, I18nChanged, SettingChanged } from '../../events';
+import type { ContrastChangedPayload } from '../../events/ContrastChanged';
 import type { I18nChangedPayload } from '../../events/I18nChanged';
 import type { SettingChangedPayload } from '../../events/SettingChanged';
 import { Module } from '../../__module';
@@ -443,7 +444,7 @@ export class TabSync extends Module {
   }
 
   /**
-   * @param listener - gets each local locale, theme or width change
+   * @param listener - gets each local locale, theme, contrast or width change
    */
   private onLocalSetting(listener: (setting: SettingMessage) => void): () => void {
     // I18nChanged also fires for messages-only and direction-only updates
@@ -457,18 +458,21 @@ export class TabSync extends Module {
       listener({ setting: 'locale', value: locale });
     };
     const onSetting = (payload: SettingChangedPayload): void => listener(payload);
+    const onContrast = ({ value }: ContrastChangedPayload): void => listener({ setting: 'contrast', value });
 
     this.eventsDispatcher.on(I18nChanged, onLocale);
     this.eventsDispatcher.on(SettingChanged, onSetting);
+    this.eventsDispatcher.on(ContrastChanged, onContrast);
 
     return () => {
       this.eventsDispatcher.off(I18nChanged, onLocale);
       this.eventsDispatcher.off(SettingChanged, onSetting);
+      this.eventsDispatcher.off(ContrastChanged, onContrast);
     };
   }
 
   /**
-   * Theme and width use the plain setters, which never emit SettingChanged.
+   * Theme, contrast and width use the plain setters, which never emit SettingChanged.
    * @param setting - a setting another tab changed
    */
   private applySetting(setting: SettingMessage): void {
@@ -480,6 +484,9 @@ export class TabSync extends Module {
         break;
       case 'theme':
         this.Blok.ThemeManager.setMode(setting.value);
+        break;
+      case 'contrast':
+        this.Blok.ContrastManager.setMode(setting.value);
         break;
       case 'width':
         this.Blok.UI.setWidthMode(setting.value);

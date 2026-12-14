@@ -21,6 +21,7 @@ import type {
   OnBeforeRenderHandler,
   OnAfterRenderHandler,
   OnThemeChangeHandler,
+  OnContrastChangeHandler,
   OnBeforePasteHandler,
   BlokStyleConfig,
   BlokLinkConfig,
@@ -45,6 +46,7 @@ const _onSubmit: Exact<OnSubmitHandler, NonNullable<BlokConfig['onSubmit']>> = t
 const _onBeforeRender: Exact<OnBeforeRenderHandler, NonNullable<BlokConfig['onBeforeRender']>> = true;
 const _onAfterRender: Exact<OnAfterRenderHandler, NonNullable<BlokConfig['onAfterRender']>> = true;
 const _onThemeChange: Exact<OnThemeChangeHandler, NonNullable<BlokConfig['onThemeChange']>> = true;
+const _onContrastChange: Exact<OnContrastChangeHandler, NonNullable<BlokConfig['onContrastChange']>> = true;
 const _onBeforePaste: Exact<OnBeforePasteHandler, NonNullable<BlokConfig['onBeforePaste']>> = true;
 const _style: Exact<BlokStyleConfig, NonNullable<BlokConfig['style']>> = true;
 const _link: Exact<BlokLinkConfig, NonNullable<BlokConfig['link']>> = true;

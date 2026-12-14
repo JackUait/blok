@@ -44910,7 +44910,11 @@ button[data-blok-database-feed-reaction]:hover, [data-blok-database-feed-add-rea
 }
 
 [data-blok-find-primary]:hover:not(:disabled) {
-  background: var(--blok-find-primary-bg-hover);
+  background: hsl(from var(--blok-find-primary-bg) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 5) / alpha);
+}
+
+[data-blok-find-primary]:active:not(:disabled) {
+  background: hsl(from var(--blok-find-primary-bg) h s calc(l + var(--blok-hover-dir) * var(--blok-hover-mult) * 10) / alpha);
 }
 
 [data-blok-find-primary]:disabled {

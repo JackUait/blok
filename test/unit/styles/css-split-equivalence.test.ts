@@ -2210,6 +2210,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // blocks and the hover helpers (~216 KB raw, ~23 KB gzip).
     // Blok tokens that follow a Notion token by var() (colors.css, database.css), measured +293.
     const NOTION_COLOR_TOKENS_BYTES = 73_000 + 144_000 + 400;
+    // Find bar primary button hovers and presses by Notion's hover function (find.css), measured +353.
+    const HOVER_FUNCTION_BYTES = 353;
     const CEILING = Math.floor(PRE_SPLIT_BYTES * 1.4805) + 1_162 + 2_854 + 9_383 + 3_437 + 952
       + CONVERSION_TYPOGRAPHY_PICKER_BYTES + REMOTE_SELECTION_SHADE_BYTES + EQUATION_EDITING_CHIP_BYTES + INLINE_MENU_MOTION_BYTES
       + SLASH_PILL_SPAN_BYTES
@@ -2931,7 +2933,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + EMPTY_TOGGLE_HEADING_HINT_BYTES
       + INLINE_CODE_LINE_BYTES
       + PAGE_LINK_FIRST_CHILD_BYTES
-      + NOTION_COLOR_TOKENS_BYTES;
+      + NOTION_COLOR_TOKENS_BYTES
+      + HOVER_FUNCTION_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.
     const actual = lazyEntries().reduce(

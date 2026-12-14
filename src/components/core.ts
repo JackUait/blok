@@ -456,6 +456,7 @@ export class Core {
       'CrossBlockSelection',
       'ReadOnly',
       'ThemeManager',
+      'ContrastManager',
       'Find',
       'FrameFocus',
       'AgentAPI',

@@ -1,4 +1,5 @@
 import type { ThemeMode, ResolvedTheme } from '../api/theme';
+import type { ContrastMode, ResolvedContrast } from '../api/contrast';
 import type { TitleConfig } from '../api/title';
 import {ToolConstructable, ToolSettings} from '../tools';
 import {API, Blok, LogLevels, LooseOutputData, OutputBlockData, OutputData} from '../index';
@@ -1348,6 +1349,21 @@ export interface BlokMountOptions {
   onThemeChange?: (resolvedTheme: ResolvedTheme) => void;
 
   /**
+   * Contrast mode.
+   * - 'auto': follow OS preference via prefers-contrast: more (default)
+   * - 'high': force high contrast
+   * - 'normal': force normal contrast
+   */
+  contrast?: ContrastMode;
+
+  /**
+   * Called when the resolved contrast changes (e.g. OS preference switches in 'auto' mode).
+   * Does not fire on initialization — only on subsequent changes.
+   * @param resolvedContrast - the resolved contrast ('high' or 'normal')
+   */
+  onContrastChange?: (resolvedContrast: ResolvedContrast) => void;
+
+  /**
    * Options for the automatic scroll-to-block behavior on hash navigation.
    * When the page URL contains a hash (`#<blockId>`) that matches a block ID,
    * the editor smooth-scrolls to that block once all blocks are rendered.
@@ -1490,6 +1506,8 @@ export type OnBeforeRenderHandler = NonNullable<BlokState['onBeforeRender']>;
 export type OnAfterRenderHandler = NonNullable<BlokState['onAfterRender']>;
 /** {@link BlokMountOptions.onThemeChange} handler. */
 export type OnThemeChangeHandler = NonNullable<BlokMountOptions['onThemeChange']>;
+/** {@link BlokMountOptions.onContrastChange} handler. */
+export type OnContrastChangeHandler = NonNullable<BlokMountOptions['onContrastChange']>;
 /** {@link BlokMountOptions.onBeforePaste} handler. */
 export type OnBeforePasteHandler = NonNullable<BlokMountOptions['onBeforePaste']>;
 /** {@link BlokMountOptions.style} — the editor style/theming config object. */

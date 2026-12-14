@@ -21,6 +21,7 @@ import { TooltipAPI } from '../components/modules/api/tooltip';
 import { UiAPI } from '../components/modules/api/ui';
 
 import { ThemeAPI } from '../components/modules/api/theme';
+import { ContrastAPI } from '../components/modules/api/contrast';
 import { ViewStateAPI } from '../components/modules/api/viewState';
 /** ./toolbar */
 import { BlockSettings } from '../components/modules/toolbar/blockSettings';
@@ -57,6 +58,7 @@ import { I18n } from '../components/modules/i18n';
 import { Collaboration } from '../components/modules/collaboration';
 import { TabSync } from '../components/modules/tabSync';
 import { ThemeManager } from '../components/modules/themeManager';
+import { ContrastManager } from '../components/modules/contrastManager';
 import { UserDirectory } from '../components/modules/userDirectory';
 import { YjsManager } from '../components/modules/yjs';
 
@@ -86,6 +88,7 @@ export interface BlokModules {
   TooltipAPI: TooltipAPI,
   UiAPI: UiAPI,
   ThemeAPI: ThemeAPI,
+  ContrastAPI: ContrastAPI,
   ViewStateAPI: ViewStateAPI,
 
   // Toolbar Modules
@@ -117,6 +120,7 @@ export interface BlokModules {
   Tools: Tools,
   UI: UI,
   ThemeManager: ThemeManager,
+  ContrastManager: ContrastManager,
   UserDirectory: UserDirectory,
   Collaboration: Collaboration,
   TabSync: TabSync,

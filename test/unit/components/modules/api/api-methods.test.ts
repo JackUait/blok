@@ -66,6 +66,7 @@ const createBlokStub = (rectangleSelection: Record<string, unknown>): BlokModule
     ReadOnlyAPI: emptyMethods,
     UiAPI: emptyMethods,
     ThemeAPI: emptyMethods,
+    ContrastAPI: emptyMethods,
     ViewStateAPI: emptyMethods,
     AgentAPI: emptyMethods,
     RectangleSelection: rectangleSelection,

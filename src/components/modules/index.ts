@@ -23,6 +23,7 @@ import { TooltipAPI } from './api/tooltip';
 import { UiAPI } from './api/ui';
 
 import { ThemeAPI } from './api/theme';
+import { ContrastAPI } from './api/contrast';
 import { ViewStateAPI } from './api/viewState';
 import { Assistant } from './assistant';
 import { BlockEvents } from './blockEvents';
@@ -53,6 +54,7 @@ import { UI } from './ui';
 import { Collaboration } from './collaboration';
 import { TabSync } from './tabSync';
 import { ThemeManager } from './themeManager';
+import { ContrastManager } from './contrastManager';
 import { UserDirectory } from './userDirectory';
 import { YjsManager } from './yjs';
 
@@ -85,6 +87,7 @@ export const Modules = {
   TooltipAPI,
   UiAPI,
   ThemeAPI,
+  ContrastAPI,
   ViewStateAPI,
 
   // Toolbar Modules
@@ -117,6 +120,7 @@ export const Modules = {
   UI,
   PageTitle,
   ThemeManager,
+  ContrastManager,
   UserDirectory,
 
   // Collaboration and TabSync come BEFORE YjsManager: destroy walks this map in

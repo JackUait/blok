@@ -16,6 +16,8 @@ import type { BlockSettingsOpenedPayload } from './BlockSettingsOpened';
 import { BlockSettingsOpened } from './BlockSettingsOpened';
 import type { CollaborationStatusChangedPayload } from './CollaborationStatusChanged';
 import { CollaborationStatusChanged } from './CollaborationStatusChanged';
+import type { ContrastChangedPayload } from './ContrastChanged';
+import { ContrastChanged } from './ContrastChanged';
 import type { BlokMobileLayoutToggledPayload } from './BlokMobileLayoutToggled';
 import { BlokMobileLayoutToggled } from './BlokMobileLayoutToggled';
 import type { FakeCursorAboutToBeToggledPayload } from './FakeCursorAboutToBeToggled';
@@ -51,6 +53,7 @@ export {
   I18nChanged,
   SaveFailed,
   SettingChanged,
+  ContrastChanged,
   CollaborationStatusChanged,
   HistoryDraftsCommit,
 };
@@ -74,6 +77,7 @@ export interface BlokEventMap {
   [I18nChanged]: I18nChangedPayload;
   [SaveFailed]: SaveFailedPayload;
   [SettingChanged]: SettingChangedPayload;
+  [ContrastChanged]: ContrastChangedPayload;
   [CollaborationStatusChanged]: CollaborationStatusChangedPayload;
   [HistoryDraftsCommit]: HistoryDraftsCommitPayload;
 }

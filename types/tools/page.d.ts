@@ -108,6 +108,20 @@ export interface PageSearchResult {
    * "›" on the row and opens `children(pageId)` beside it on hover.
    */
   hasChildren?: boolean;
+  /**
+   * A database page's views. The breadcrumb navigator gives the row a "›" and
+   * lists them under "Views"; a click calls `open` with that `viewId`.
+   */
+  views?: readonly PageView[];
+}
+
+/** One view of a database page. */
+export interface PageView {
+  viewId: string;
+  /** The view's name, e.g. "Table". */
+  name?: string;
+  /** A database view type, e.g. `'table'`, `'board'`, `'calendar'`: picks the row's icon. */
+  type?: string;
 }
 
 /** What `PageConfig.create` gets. */
@@ -191,7 +205,7 @@ export interface PageConfig {
    * Without it the link navigates to `href`. Also called once after the user
    * inserts a new page from the toolbox and `create` succeeds.
    */
-  open?(pageId: string, ctx: { event?: MouseEvent | KeyboardEvent }): void;
+  open?(pageId: string, ctx: { event?: MouseEvent | KeyboardEvent; viewId?: string }): void;
   /**
    * Authorized metadata, asked on render and on each `subscribe` change.
    * `null` means missing; `undefined` means unresolved; `access: 'none'` means denied.

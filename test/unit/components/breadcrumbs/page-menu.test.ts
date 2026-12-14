@@ -83,8 +83,8 @@ describe('PageMenu', () => {
     menu.close();
   });
 
-  it('gives a page with children a "›"', () => {
-    const menu = new PageMenu(options({ rows: [{ page: page('a', { hasChildren: true }) }, { page: page('b') }] }));
+  it('gives a page with children a "›" in a card that opens submenus', () => {
+    const menu = new PageMenu(options({ rows: [{ page: page('a', { hasChildren: true }) }, { page: page('b') }], onRowActive: vi.fn() }));
 
     menu.show();
     const [parent, leaf] = rows(menus()[0]);

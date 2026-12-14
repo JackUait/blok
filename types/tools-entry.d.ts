@@ -140,7 +140,7 @@ export { EmbedData, EmbedKind, EmbedAlignment, EmbedMatch, EmbedServiceType } fr
 // Embed-registry lookup for migrating stored links; the registry data stays private.
 export { matchEmbedService, buildEmbedUrl } from './tools/embed';
 export { BookmarkData, BookmarkConfig, BookmarkMeta } from './tools/bookmark';
-export { PageData, PageConfig, PageCreateInit, PageCreateResult, PageInfo, PageIcon, PageCover, PageCache, PageSearchResult, PageTrashed } from './tools/page';
+export { PageData, PageConfig, PageCreateInit, PageCreateResult, PageInfo, PageIcon, PageCover, PageCache, PageSearchResult, PageTrashed, PageView } from './tools/page';
 export { PageLinkData } from './tools/page-link';
 export { BreadcrumbData } from './tools/breadcrumb';
 export { MediaSource } from './tools/media-source';

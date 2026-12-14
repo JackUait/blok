@@ -332,6 +332,7 @@
   "tools.breadcrumb.more_one": "Уште {count}",
   "tools.breadcrumb.more_other": "Уште {count}",
   "tools.breadcrumb.loading": "Се вчитува…",
+  "tools.breadcrumb.views": "Прикази",
   "tools.columns.col2": "2 колони",
   "tools.columns.col3": "3 колони",
   "tools.columns.col4": "4 колони",

@@ -332,6 +332,7 @@
   "tools.breadcrumb.more_one": "{count}개 더",
   "tools.breadcrumb.more_other": "{count}개 더",
   "tools.breadcrumb.loading": "로드 중…",
+  "tools.breadcrumb.views": "보기",
   "tools.columns.col2": "2단",
   "tools.columns.col3": "3단",
   "tools.columns.col4": "4단",

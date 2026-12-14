@@ -312,6 +312,7 @@
   "tools.breadcrumb.more_one": "อีก {count}",
   "tools.breadcrumb.more_other": "อีก {count}",
   "tools.breadcrumb.loading": "กำลังโหลด…",
+  "tools.breadcrumb.views": "มุมมอง",
   "tools.columns.col2": "2 คอลัมน์",
   "tools.columns.col3": "3 คอลัมน์",
   "tools.columns.col4": "4 คอลัมน์",

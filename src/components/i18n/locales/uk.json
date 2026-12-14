@@ -316,6 +316,7 @@
   "tools.breadcrumb.more_many": "Ще {count}",
   "tools.breadcrumb.more_other": "Ще {count}",
   "tools.breadcrumb.loading": "Завантаження…",
+  "tools.breadcrumb.views": "Подання",
   "tools.columns.col2": "2 стовпці",
   "tools.columns.col3": "3 стовпці",
   "tools.columns.col4": "4 стовпці",

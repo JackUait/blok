@@ -253,6 +253,39 @@ test.describe('Breadcrumbs, outside the editor', () => {
     await gotoTestPage(page);
   });
 
+  test('a database page lists its views under "Views" and opens the picked one', async ({ page }) => {
+    await page.evaluate(() => {
+      const win = window as unknown as { BlokBreadcrumbs: new (options: unknown) => unknown; opened: Array<[string, string | undefined]> };
+      const holder = document.createElement('div');
+
+      win.opened = [];
+      holder.setAttribute('data-blok-testid', 'views-bar');
+      holder.style.cssText = 'position:fixed;top:10px;left:42px';
+      document.body.append(holder);
+      new win.BlokBreadcrumbs({
+        holder,
+        trail: [{ pageId: 'notes', title: 'Notes' }, { pageId: 'leaf', title: 'Leaf' }],
+        pages: {
+          children: async () => [
+            { pageId: 'notes', title: 'Notes' },
+            { pageId: 'tasks', title: 'Tasks', views: [{ viewId: 'v1', name: 'Table', type: 'table' }, { viewId: 'v2', name: 'Board', type: 'board' }] },
+          ],
+          open: (id: string, ctx: { viewId?: string }) => win.opened.push([id, ctx.viewId]),
+        },
+      });
+    });
+    await page.getByTestId('views-bar').locator('[data-blok-crumb]').first().hover();
+    const menus = page.locator('[data-blok-page-menu]');
+
+    await menus.first().getByRole('menuitem', { name: 'Tasks' }).hover();
+    await expect(menus).toHaveCount(2);
+    await expect(menus.nth(1).locator('[data-blok-page-menu-label]')).toHaveText('Views');
+    await expect(menus.nth(1).getByRole('menuitem')).toHaveText(['Table', 'Board']);
+    await menus.nth(1).getByRole('menuitem', { name: 'Board' }).click();
+
+    expect(await page.evaluate(() => (window as unknown as { opened: unknown[] }).opened)).toEqual([['tasks', 'v2']]);
+  });
+
   test('opens a crumb\'s sibling pages on hover, and a row\'s children beside it', async ({ page }) => {
     await page.evaluate(() => {
       const win = window as unknown as { BlokBreadcrumbs: new (options: unknown) => unknown };

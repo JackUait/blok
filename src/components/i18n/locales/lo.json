@@ -332,6 +332,7 @@
   "tools.breadcrumb.more_one": "ອີກ {count}",
   "tools.breadcrumb.more_other": "ອີກ {count}",
   "tools.breadcrumb.loading": "ກຳລັງໂຫຼດ…",
+  "tools.breadcrumb.views": "ມຸມມອງ",
   "tools.columns.col2": "2 ຖັນ",
   "tools.columns.col3": "3 ຖັນ",
   "tools.columns.col4": "4 ຖັນ",

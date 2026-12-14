@@ -332,6 +332,7 @@
   "tools.breadcrumb.more_one": "နောက်ထပ် {count} ခု",
   "tools.breadcrumb.more_other": "နောက်ထပ် {count} ခု",
   "tools.breadcrumb.loading": "ဖွင့်နေသည်…",
+  "tools.breadcrumb.views": "မြင်ကွင်းများ",
   "tools.columns.col2": "ကော်လံ ၂ ခု",
   "tools.columns.col3": "ကော်လံ ၃ ခု",
   "tools.columns.col4": "ကော်လံ ၄ ခု",

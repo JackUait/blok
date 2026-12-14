@@ -12,7 +12,13 @@ export interface PageMenuRow {
   arrow?: boolean;
   /** The page being shown. */
   current?: boolean;
+  /** A row that stands for one view of the page: its icon markup and its id, handed to `open`. */
+  view?: { viewId: string; glyph: string };
 }
+
+/** A row with pages or views under it gets a "›" and opens them beside it. */
+export const opensSubmenu = (page: PageSearchResult): boolean =>
+  page.hasChildren === true || (page.views?.length ?? 0) > 0;
 
 export interface PageMenuOptions {
   /** What the card hangs off: a crumb or "…" (below it), or a row (beside it). Focus goes back here on Escape. */
@@ -32,7 +38,7 @@ export interface PageMenuOptions {
   /** How many pages show before the "N more" row. All by default. */
   limit?: number;
   href?: (pageId: string) => string;
-  open?: (pageId: string, ctx: { event: MouseEvent | KeyboardEvent }) => void;
+  open?: (pageId: string, ctx: { event: MouseEvent | KeyboardEvent; viewId?: string }) => void;
   /** The pointer, or the keyboard, is on a row: the navigator opens its children. */
   onRowActive?: (row: HTMLElement, page: PageSearchResult, by: 'pointer' | 'keyboard') => void;
   /** ArrowLeft in the card: the navigator goes back to the menu it came from. */
@@ -78,6 +84,7 @@ export class PageMenu {
   private readonly options: PageMenuOptions;
   private rows: readonly PageMenuRow[] = [];
   private expanded = false;
+  private readonly entries = new WeakMap<HTMLElement, PageMenuRow>();
   private closed = false;
   private tracker: PositionTracker | null = null;
 
@@ -224,7 +231,8 @@ export class PageMenu {
     return spinner;
   }
 
-  private buildRow({ page, arrow = false, current = false }: PageMenuRow): HTMLElement {
+  private buildRow(entry: PageMenuRow): HTMLElement {
+    const { page, arrow = false, current = false, view } = entry;
     const row = document.createElement('a');
     const icon = document.createElement('span');
     const title = document.createElement('span');
@@ -250,11 +258,12 @@ export class PageMenu {
     }
     icon.setAttribute('data-blok-page-menu-icon', '');
     icon.setAttribute('aria-hidden', 'true');
-    icon.append(dropBlankText(pageIconNode(page.icon, IconPage20)));
+    icon.append(view === undefined ? dropBlankText(pageIconNode(page.icon, IconPage20)) : svg(view.glyph));
     title.setAttribute('data-blok-page-menu-title', '');
     title.textContent = page.title !== undefined && page.title !== '' ? page.title : this.options.untitled;
     row.append(icon, title);
-    if (page.hasChildren === true) {
+    // Only a card that opens submenus (the navigator's) shows where one opens.
+    if (view === undefined && this.options.onRowActive !== undefined && opensSubmenu(page)) {
       const chevron = document.createElement('span');
 
       chevron.setAttribute('data-blok-page-menu-chevron', '');
@@ -268,10 +277,11 @@ export class PageMenu {
         return;
       }
       event.preventDefault();
-      this.options.open(page.pageId, { event });
+      this.options.open(page.pageId, { event, ...(view !== undefined && { viewId: view.viewId }) });
       this.close();
     });
     row.addEventListener('pointerenter', () => this.options.onRowActive?.(row, page, 'pointer'));
+    this.entries.set(row, entry);
 
     return row;
   }
@@ -302,7 +312,8 @@ export class PageMenu {
     const rows = this.rowElements();
     const index = rows.indexOf(document.activeElement as HTMLElement);
     const row = rows[index];
-    const page = this.rows.find((entry) => entry.page.pageId === row?.getAttribute('data-blok-page-menu-page'))?.page;
+    const entry = row === undefined ? undefined : this.entries.get(row);
+    const page = entry?.page;
 
     switch (event.key) {
       case 'ArrowDown':
@@ -323,12 +334,12 @@ export class PageMenu {
           break;
         }
         if (page !== undefined) {
-          this.options.open?.(page.pageId, { event });
+          this.options.open?.(page.pageId, { event, ...(entry?.view !== undefined && { viewId: entry.view.viewId }) });
           this.close();
         }
         break;
       case 'ArrowRight':
-        if (row === undefined || page?.hasChildren !== true) {
+        if (row === undefined || page === undefined || entry?.view !== undefined || !opensSubmenu(page)) {
           return;
         }
         this.options.onRowActive?.(row, page, 'keyboard');

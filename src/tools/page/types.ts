@@ -78,6 +78,15 @@ export interface PageSearchResult {
   status?: 'draft' | 'published';
   /** True when pages sit under it: the breadcrumb navigator gives the row a "›" and a submenu. */
   hasChildren?: boolean;
+  /** A database page's views: the breadcrumb navigator lists them under "Views" instead of its pages. */
+  views?: readonly PageView[];
+}
+
+/** One view of a database page. `type` is a database view type, such as `'table'` or `'board'`. */
+export interface PageView {
+  viewId: string;
+  name?: string;
+  type?: string;
 }
 
 /** Page tool config. Every hook is optional. */
@@ -97,7 +106,8 @@ export interface PageConfig {
   /** The reverse of `href`: the page an absolute URL points at, or `null`. */
   pageIdFromHref?(href: string): string | null | undefined;
   /** Opens the page on a plain click. Without it the link navigates to `href`. */
-  open?(pageId: string, ctx: { event?: MouseEvent | KeyboardEvent }): void;
+  /** `viewId`: the database view picked in the breadcrumb navigator. */
+  open?(pageId: string, ctx: { event?: MouseEvent | KeyboardEvent; viewId?: string }): void;
   /** Authorized metadata. `null` means missing; `undefined` means unresolved. Paste keeps a pasted page id only when this grants it or the page is already in the document. */
   resolve?(pageId: string): PageInfo | null | undefined | Promise<PageInfo | null | undefined>;
   /** Makes the page a new page block points at. May answer with the host's own id. */

@@ -469,6 +469,7 @@ export type BlokMessageKey =
   | 'tools.breadcrumb.more_one'
   | 'tools.breadcrumb.more_other'
   | 'tools.breadcrumb.showHidden'
+  | 'tools.breadcrumb.views'
   | 'tools.callout.addEmoji'
   | 'tools.callout.calloutEmojiCategory'
   | 'tools.callout.clearEmojiSearch'

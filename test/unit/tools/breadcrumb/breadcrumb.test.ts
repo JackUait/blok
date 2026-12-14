@@ -136,6 +136,20 @@ describe('BreadcrumbTool', () => {
     expect(root.querySelector('[data-blok-crumb-more]')?.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('draws no "›" in the "…" list, which opens no submenus', async () => {
+    const pages = trail(6).map((page) => ({ ...page, hasChildren: true }));
+    const tool = make({ trail: () => pages });
+    const root = tool.render();
+
+    document.body.append(root);
+    tool.rendered();
+    await flush();
+    root.querySelector<HTMLElement>('[data-blok-crumb-more]')?.click();
+
+    expect(document.querySelectorAll('[data-blok-page-menu] [role="menuitem"]').length).toBeGreaterThan(0);
+    expect(document.querySelector('[data-blok-page-menu-chevron]')).toBeNull();
+  });
+
   it('closes the "…" list on a press outside it', async () => {
     const tool = make({ trail: () => trail(6) });
     const root = tool.render();

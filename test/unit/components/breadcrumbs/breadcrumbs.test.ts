@@ -6,7 +6,7 @@ import type { PageSearchResult } from '../../../../src/tools/page/types';
 const page = (id: string, extra: Partial<PageSearchResult> = {}): PageSearchResult => ({ pageId: id, title: id, ...extra });
 
 const TREE: Record<string, PageSearchResult[]> = {
-  root: [page('Home', { hasChildren: true }), page('Notes'), page('Archive', { hasChildren: true })],
+  root: [page('Home', { hasChildren: true }), page('Notes'), page('Archive', { hasChildren: true }), page('Tasks', { views: [{ viewId: 'v1', name: 'Table', type: 'table' }, { viewId: 'v2', name: 'Board', type: 'board' }] })],
   Home: [page('Plans', { hasChildren: true }), page('Ideas')],
   Plans: [page('Q1'), page('Q2')],
   Archive: [page('Old')],
@@ -72,7 +72,7 @@ describe('Breadcrumbs', () => {
 
     expect(children).toHaveBeenCalledWith(null);
     expect(menu.querySelector('[data-blok-page-menu-label]')?.textContent).toBe('Private');
-    expect(rowTexts(menu)).toEqual(['Home', 'Notes', 'Archive']);
+    expect(rowTexts(menu)).toEqual(['Home', 'Notes', 'Archive', 'Tasks']);
     expect(menu.querySelector('[aria-current="page"]')?.textContent).toBe('Home');
     crumbs.destroy();
   });
@@ -100,12 +100,37 @@ describe('Breadcrumbs', () => {
 
     home?.dispatchEvent(new PointerEvent('pointerenter'));
     await settle(120);
-    expect(menus().map(rowTexts)).toEqual([['Home', 'Notes', 'Archive'], ['Plans', 'Ideas']]);
+    expect(menus().map(rowTexts)).toEqual([['Home', 'Notes', 'Archive', 'Tasks'], ['Plans', 'Ideas']]);
     expect(home?.hasAttribute('data-open')).toBe(true);
 
     menus()[0].querySelector<HTMLElement>('[data-blok-page-menu-page="Notes"]')?.dispatchEvent(new PointerEvent('pointerenter'));
     await settle(120);
-    expect(menus().map(rowTexts)).toEqual([['Home', 'Notes', 'Archive']]);
+    expect(menus().map(rowTexts)).toEqual([['Home', 'Notes', 'Archive', 'Tasks']]);
+    crumbs.destroy();
+  });
+
+  it('lists a database page\'s views under "Views", and opens the page at the picked view', async () => {
+    const open = vi.fn();
+    const crumbs = new Breadcrumbs({ holder, trail: [page('Home'), page('Plans')], pages: { children, open } });
+
+    crumb(holder, 'Home').dispatchEvent(new PointerEvent('pointerenter'));
+    await settle(120);
+    const tasks = menus()[0].querySelector<HTMLElement>('[data-blok-page-menu-page="Tasks"]');
+
+    expect(tasks?.querySelector('[data-blok-page-menu-chevron]')).not.toBeNull();
+    tasks?.dispatchEvent(new PointerEvent('pointerenter'));
+    await settle(120);
+    const views = menus()[1];
+
+    expect(views.querySelector('[data-blok-page-menu-label]')?.textContent).toBe('Views');
+    expect(rowTexts(views)).toEqual(['Table', 'Board']);
+    expect(views.querySelectorAll('[data-blok-page-menu-icon] svg')).toHaveLength(2);
+    expect(children).not.toHaveBeenCalledWith('Tasks');
+
+    views.querySelectorAll<HTMLElement>('[data-blok-page-menu-row]')[1].click();
+
+    expect(open).toHaveBeenCalledWith('Tasks', expect.objectContaining({ viewId: 'v2' }));
+    expect(menus()).toEqual([]);
     crumbs.destroy();
   });
 

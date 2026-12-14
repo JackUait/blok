@@ -1,5 +1,9 @@
 import type { PageConfig, PageSearchResult } from '../../tools/page/types';
-import { PageMenu, type PageMenuOptions } from './page-menu';
+import {
+  IconChart20, IconForm20, IconGallery20, IconListBulleted20, IconMap20, IconTable20,
+  IconViewBoard20, IconViewCalendar20, IconViewDashboard20, IconViewFeed20, IconViewTimeline20,
+} from '../icons';
+import { opensSubmenu, PageMenu, type PageMenuOptions, type PageMenuRow } from './page-menu';
 
 /*
  * Notion's top bar, measured 2026-12-14. These are menus, not hints: USER chose
@@ -13,6 +17,21 @@ export const ROW_OPEN_DELAY = 110;
 export const CLOSE_DELAY = 200;
 /** The gap between a crumb and its menu. */
 const CRUMB_GAP = 4;
+/** The database tool's view glyphs, kept here so the navigator does not load the database tool. */
+const VIEW_GLYPHS: Record<string, string> = {
+  table: IconTable20,
+  board: IconViewBoard20,
+  list: IconListBulleted20,
+  gallery: IconGallery20,
+  calendar: IconViewCalendar20,
+  timeline: IconViewTimeline20,
+  chart: IconChart20,
+  feed: IconViewFeed20,
+  form: IconForm20,
+  map: IconMap20,
+  dashboard: IconViewDashboard20,
+};
+
 /** A row's edge to its card's edge: the card's padding, --blok-menu-plate-inset. */
 const ROW_TO_CARD_EDGE = 4;
 /** A level shows this many pages before its "N more" row. */
@@ -101,7 +120,7 @@ export class PageNavigator {
   private openLevel(
     level: number,
     owner: string,
-    look: Pick<PageMenuOptions, 'anchor' | 'side' | 'offset' | 'label'> & { rows: Promise<Array<{ page: PageSearchResult; current?: boolean }>> },
+    look: Pick<PageMenuOptions, 'anchor' | 'side' | 'offset' | 'label'> & { rows: Promise<PageMenuRow[]> },
     focus: boolean
   ): void {
     const { t } = this.options;
@@ -151,7 +170,7 @@ export class PageNavigator {
     }
     const open = (): void => {
       this.closeFrom(child);
-      if (page.hasChildren !== true) {
+      if (!opensSubmenu(page)) {
         return;
       }
       row.setAttribute('data-open', '');
@@ -160,8 +179,7 @@ export class PageNavigator {
         anchor: row,
         side: 'right',
         offset: ROW_TO_CARD_EDGE,
-        rows: this.options.children(page.pageId).then((pages) =>
-          pages.filter((entry) => entry.access !== 'none').map((entry) => ({ page: entry }))),
+        ...this.submenuOf(page),
       }, by === 'keyboard');
     };
 
@@ -172,6 +190,26 @@ export class PageNavigator {
       return;
     }
     this.schedule(ROW_OPEN_DELAY, open);
+  }
+
+  /** A database page lists its views under "Views", as in Notion; any other page lists its pages. */
+  private submenuOf(page: PageSearchResult): { rows: Promise<PageMenuRow[]>; label?: string } {
+    const views = page.views ?? [];
+
+    if (views.length > 0) {
+      return {
+        label: this.options.t('tools.breadcrumb.views'),
+        rows: Promise.resolve(views.map((view) => ({
+          page: { pageId: page.pageId, title: view.name },
+          view: { viewId: view.viewId, glyph: VIEW_GLYPHS[view.type ?? ''] ?? IconTable20 },
+        }))),
+      };
+    }
+
+    return {
+      rows: this.options.children(page.pageId).then((pages) =>
+        pages.filter((entry) => entry.access !== 'none').map((entry) => ({ page: entry }))),
+    };
   }
 
   private readonly leave = (): void => {

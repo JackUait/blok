@@ -312,6 +312,7 @@
   "tools.breadcrumb.more_one": "আরও {count}টি",
   "tools.breadcrumb.more_other": "আরও {count}টি",
   "tools.breadcrumb.loading": "লোড হচ্ছে…",
+  "tools.breadcrumb.views": "ভিউ",
   "tools.columns.col2": "২ কলাম",
   "tools.columns.col3": "৩ কলাম",
   "tools.columns.col4": "৪ কলাম",

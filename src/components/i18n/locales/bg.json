@@ -312,6 +312,7 @@
   "tools.breadcrumb.more_one": "Още {count}",
   "tools.breadcrumb.more_other": "Още {count}",
   "tools.breadcrumb.loading": "Зареждане…",
+  "tools.breadcrumb.views": "Изгледи",
   "tools.columns.col2": "2 колони",
   "tools.columns.col3": "3 колони",
   "tools.columns.col4": "4 колони",

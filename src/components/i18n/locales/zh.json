@@ -312,6 +312,7 @@
   "tools.breadcrumb.more_one": "还有 {count} 个",
   "tools.breadcrumb.more_other": "还有 {count} 个",
   "tools.breadcrumb.loading": "正在加载…",
+  "tools.breadcrumb.views": "视图",
   "tools.columns.col2": "2 栏",
   "tools.columns.col3": "3 栏",
   "tools.columns.col4": "4 栏",

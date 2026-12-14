@@ -316,6 +316,7 @@
   "tools.breadcrumb.more_many": "Jeszcze {count}",
   "tools.breadcrumb.more_other": "Jeszcze {count}",
   "tools.breadcrumb.loading": "Ładowanie…",
+  "tools.breadcrumb.views": "Widoki",
   "tools.columns.col2": "2 kolumny",
   "tools.columns.col3": "3 kolumny",
   "tools.columns.col4": "4 kolumny",

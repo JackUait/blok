@@ -342,6 +342,7 @@
   "tools.breadcrumb.more_one": "還有 {count} 個",
   "tools.breadcrumb.more_other": "還有 {count} 個",
   "tools.breadcrumb.loading": "載入中…",
+  "tools.breadcrumb.views": "檢視",
   "tools.columns.col2": "2 欄",
   "tools.columns.col3": "3 欄",
   "tools.columns.col4": "4 欄",

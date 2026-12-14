@@ -53,7 +53,7 @@ const openHiddenPages = async (page: Page): Promise<Locator> => {
 };
 
 /** The standalone bar, with its first crumb's menu open and, with `deeper`, its first row's children. */
-const openNavigator = async (page: Page, deeper: boolean): Promise<Locator> => {
+const openNavigator = async (page: Page, deeper: boolean | 'views'): Promise<Locator> => {
   await page.evaluate(() => {
     const win = window as unknown as { BlokBreadcrumbs: new (options: unknown) => unknown };
     const tree: Record<string, Array<{ pageId: string; title: string; hasChildren?: boolean; icon?: { type: 'emoji'; value: string } }>> = {
@@ -65,6 +65,7 @@ const openNavigator = async (page: Page, deeper: boolean): Promise<Locator> => {
         { pageId: 'wiki', title: 'Wiki' },
         { pageId: 'archive', title: 'Archive' },
         { pageId: 'drafts', title: 'Drafts' },
+        { pageId: 'tasks', title: 'Tasks', views: [{ viewId: 'v1', name: 'Table', type: 'table' }, { viewId: 'v2', name: 'Board', type: 'board' }] },
       ],
       home: [{ pageId: 'plans', title: 'Plans', hasChildren: true }, { pageId: 'ideas', title: 'Ideas' }],
     };
@@ -90,7 +91,11 @@ const openNavigator = async (page: Page, deeper: boolean): Promise<Locator> => {
   if (!deeper) {
     return menus.first();
   }
-  await menus.first().getByRole('menuitem').first().hover();
+  if (deeper === 'views') {
+    // "Tasks" sits past the first 5 rows, behind "N more".
+    await menus.first().locator('[data-blok-page-menu-more]').click();
+  }
+  await (deeper === 'views' ? menus.first().getByRole('menuitem', { name: 'Tasks' }) : menus.first().getByRole('menuitem').first()).hover();
   await menus.nth(1).getByRole('menuitem').first().waitFor();
 
   return menus.nth(1);
@@ -100,4 +105,5 @@ export const BREADCRUMB: MenuSurface[] = [
   { id: 'breadcrumb-hidden-pages', source: ['src/components/breadcrumbs/page-menu.ts', 'src/tools/breadcrumb/index.ts'], open: openHiddenPages, parts: PAGE_MENU },
   { id: 'breadcrumb-navigator', source: ['src/components/breadcrumbs/page-menu.ts', 'src/components/breadcrumbs/navigator.ts'], open: (page) => openNavigator(page, false), parts: PAGE_MENU },
   { id: 'breadcrumb-navigator-children', source: ['src/components/breadcrumbs/page-menu.ts', 'src/components/breadcrumbs/navigator.ts'], open: (page) => openNavigator(page, true), parts: PAGE_MENU },
+  { id: 'breadcrumb-navigator-views', source: ['src/components/breadcrumbs/page-menu.ts', 'src/components/breadcrumbs/navigator.ts'], open: (page) => openNavigator(page, 'views'), parts: PAGE_MENU },
 ];

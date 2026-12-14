@@ -312,6 +312,7 @@
   "tools.breadcrumb.more_one": "További {count}",
   "tools.breadcrumb.more_other": "További {count}",
   "tools.breadcrumb.loading": "Betöltés…",
+  "tools.breadcrumb.views": "Nézetek",
   "tools.columns.col2": "2 oszlop",
   "tools.columns.col3": "3 oszlop",
   "tools.columns.col4": "4 oszlop",

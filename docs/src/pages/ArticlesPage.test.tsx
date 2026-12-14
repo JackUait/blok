@@ -88,6 +88,16 @@ describe('an article', () => {
     expect(screen.getByRole('table')).toHaveTextContent('Apache-2.0');
   });
 
+  it('sets a leading number of the title on a block, and leads with the description', () => {
+    const numbered = { ...ARTICLE, meta: { ...ARTICLE.meta, title: '15 editors. One crown.' } };
+    wrap(<ArticleView article={numbered} />);
+    const title = screen.getByRole('heading', { level: 1 });
+
+    expect(title.textContent?.replace(/\u00a0/g, ' ')).toBe('15 editors. One crown.');
+    expect(within(title).getByTestId('title-number')).toHaveTextContent('15');
+    expect(screen.getByTestId('article-lead')).toHaveTextContent('What the sample says.');
+  });
+
   it('marks every outside link as external and unendorsed', () => {
     wrap(<ArticleView article={ARTICLE} />);
 

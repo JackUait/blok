@@ -353,7 +353,12 @@
 .ar-card p { font-size: 16px; line-height: 1.6; color: var(--ink2); max-width: 720px; }
 .bento a.ar-card:is(:hover, :focus-visible) h2 { text-decoration: underline; text-decoration-color: var(--toy-yellow); text-decoration-thickness: 4px; text-underline-offset: 6px; }
 .ar-meta { font-size: 13.5px; color: var(--ink2); font-variant-numeric: tabular-nums; }
-.ar-head h1 { max-width: 900px; }
+.ar-head h1.ar-title { max-width: none; font-size: clamp(34px, 6vw, 70px); line-height: 1.04; letter-spacing: -0.02em; text-wrap: balance; }
+/* The number sits on a toy block, like the cover's: ink edge, flat color. */
+.ar-title-num { display: inline-block; padding: 0 .2em; margin-right: .04em; border: 3px solid var(--ink); border-radius: .2em; color: #1c1c1b; line-height: 1.08; vertical-align: .04em; }
+.ar-nowrap { white-space: nowrap; }
+.ar-title-tail { display: block; margin-top: .3em; font-size: .56em; line-height: 1.15; color: var(--ink2); }
+.ar-head .ar-lead { margin-top: 22px; max-width: 700px; font-size: 19px; line-height: 1.5; color: var(--ink2); text-wrap: pretty; }
 .ar-head .ar-meta { margin-top: 14px; display: block; }
 .ar-wide { grid-column: 1 / -1; }
 .ar-prose { padding: 32px 36px; }

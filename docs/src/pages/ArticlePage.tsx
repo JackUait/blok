@@ -141,6 +141,25 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, ent
   }
 };
 
+/** A big title must not break "open-source" at its hyphen on a phone. */
+const keepHyphenated = (text: string): React.ReactNode =>
+  text.split(/(\S+-\S+)/).map((part, i) => (i % 2 ? <span key={i} className="ar-nowrap">{part}</span> : part));
+
+/** A title that opens with a number gets that number on a toy block. A second sentence starts its own line. */
+const titleParts = (title: string): React.ReactNode => {
+  const [head, ...rest] = title.split(/(?<=\.)\s+/);
+  const match = /^(\d+)\s+(.*)$/.exec(head);
+  const lead = match
+    ? <><span className="ar-title-num" data-toy="yellow" data-blok-testid="title-number">{match[1]}</span> {keepHyphenated(match[2])}</>
+    : keepHyphenated(head);
+  return (
+    <>
+      {lead}
+      {rest.length > 0 && <> <span className="ar-title-tail">{rest.join(' ')}</span></>}
+    </>
+  );
+};
+
 /**
  * One article. Each h2 opens a section; the blocks under it share one tile,
  * except ranked entries, which are tiles of their own.
@@ -192,7 +211,8 @@ export const ArticleView: React.FC<{ article: Article }> = ({ article }) => {
     <div className="s-wrap">
       <div className="bento ar-page">
         <header className="pg-head ar-head">
-          <h1>{article.meta.title}</h1>
+          <h1 className="ar-title">{titleParts(article.meta.title)}</h1>
+          <p className="ar-lead" data-blok-testid="article-lead">{article.meta.description}</p>
           <p className="ar-meta">
             {articleDate(article.meta.date)} · {article.meta.readingMinutes} {t('articles.minRead')}
           </p>

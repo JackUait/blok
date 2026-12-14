@@ -1,12 +1,12 @@
 ---
-title: "15 open-source block and rich text editors, ranked"
+title: "15 best open-source rich text editors, ranked"
 slug: open-source-block-editors-compared
-description: "Fifteen maintained open-source rich text editors ranked on ten measures: how the project is run and what you get, with every fact sourced."
+description: "Fifteen maintained open-source rich text and block editors ranked on ten measures: how the project is run and what you get, with every fact sourced."
 date: 2026-12-14
 readingTime: "15 min"
 ---
 
-# 15 open-source block and rich text editors, ranked
+# 15 best open-source rich text editors, ranked
 
 ::figure cover
 

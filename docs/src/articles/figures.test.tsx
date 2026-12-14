@@ -41,13 +41,19 @@ describe('the cover', () => {
     const blocks = screen.getAllByTestId('cover-block');
 
     expect(blocks[1].querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/editor-js.svg');
-    expect(blocks[1]).toHaveTextContent('14');
+    expect(blocks[1]).toHaveTextContent('15');
     expect(blocks[1]).toHaveTextContent('2');
     expect(blocks[1]).toHaveTextContent('Editor.js');
     // No logo of its own: its initial.
-    expect(within(blocks[5]).getByTestId('cover-logo')).toHaveTextContent(/^M$/);
     expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['20', '10']);
     expect(screen.getByTestId('cover-shelf')).toBeInTheDocument();
+  });
+
+  it('shows an editor with no logo of its own by its initial', () => {
+    const nameless = { ...entries[1], name: 'Quiet Editor' };
+    render(<ArticleCover entries={[entries[0], nameless]} slug="open-source-block-editors-compared" />);
+
+    expect(within(screen.getAllByTestId('cover-block')[1]).getByTestId('cover-logo')).toHaveTextContent(/^Q$/);
   });
 
   it('crowns the first place, and only it', () => {
@@ -75,9 +81,9 @@ describe('the scores chart', () => {
 
   it('links each editor name to its place in the ranking', () => {
     render(<ScoresChart entries={entries} />);
-    const link = within(screen.getAllByTestId('scores-row')[8]).getByRole('link');
+    const link = within(screen.getAllByTestId('scores-row')[3]).getByRole('link');
 
-    expect(link).toHaveTextContent('9. Univer');
+    expect(link).toHaveTextContent('4. Univer');
     expect(link).toHaveAttribute('href', '#univer');
   });
 
@@ -91,6 +97,30 @@ describe('the scores chart', () => {
 });
 
 describe('the sources', () => {
+  it('tells apart links that would share a name, and lists one link once', () => {
+    render(<SourceList items={[
+      '<https://github.com/pileax-ai/yiitap/blob/main/packages/vue/package.json>',
+      '<https://github.com/pileax-ai/yiitap/blob/main/packages/react/package.json>',
+      '<https://github.com/pileax-ai/yiitap/tree/main/packages/extensions>',
+      '<https://registry.npmjs.org/@yiitap%2Fvue>',
+      '<https://registry.npmjs.org/@yiitap/vue>',
+    ]} />);
+    const [repo, npm] = screen.getAllByTestId('source-card');
+
+    expect(within(repo).getAllByRole('link').map((a) => a.textContent)).toEqual(['vue/package.json', 'react/package.json', 'extensions']);
+    expect(within(npm).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('names each file link by its file, so links from one repo tell apart', () => {
+    render(<SourceList items={[
+      '<https://github.com/ProseMirror/website/blob/master/src/docs/guide/index.md>',
+      '<https://github.com/ProseMirror/website/blob/master/logo.svg>',
+    ]} />);
+    const card = screen.getByTestId('source-card');
+
+    expect(within(card).getAllByRole('link').map((a) => a.textContent)).toEqual(['index.md', 'logo.svg']);
+  });
+
   const items = [
     '<https://api.github.com/repos/codex-team/editor.js>',
     '<https://github.com/codex-team/editor.js#readme>',

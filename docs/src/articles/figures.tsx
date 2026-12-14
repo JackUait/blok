@@ -16,10 +16,10 @@ const COVER_TOYS = ['yellow', 'pink', 'blue', 'green', 'orange'] as const;
 const BLOK_FACE = { __html: characterMarkup() };
 const MAX_SCORE = MEASURES.reduce((sum, m) => sum + m.max, 0);
 
-/** Official logo files, by entry id, each from the project's own repo or site. Mina Rich Editor has no logo. */
+/** Official logo files, by entry id, each from the project's own repo or site. An editor without one shows its initial. */
 const LOGOS: Record<string, string> = {
   'editor-js': 'editor-js.svg', blocknote: 'blocknote.svg', tiptap: 'tiptap.svg', milkdown: 'milkdown.svg',
-  gutenberg: 'gutenberg.svg', trix: 'trix.svg', univer: 'univer.svg', notectl: 'notectl.svg',
+  gutenberg: 'gutenberg.svg', univer: 'univer.svg', notectl: 'notectl.svg', 'yoopta-editor': 'yoopta-editor.png', plate: 'plate.svg',
 };
 
 /** An editor's logo file under its article, or undefined when it has none. */
@@ -159,7 +159,11 @@ const classify = (item: string): { key: string; kind: SourceCard['kind']; label:
   const missing = /\b404\b/.test(note);
   const repo = /^https:\/\/(?:api\.github\.com\/repos|github\.com)\/([^/#]+\/[^/#]+)/.exec(url);
   if (repo) {
-    const label = GITHUB_LINK.find(([pattern]) => pattern.test(url))?.[1] ?? 'Repo';
+    const fixed = GITHUB_LINK.find(([pattern]) => pattern.test(url))?.[1] ?? 'Repo';
+    // Several files from one repo must tell apart: a file or folder link is named by its file or folder.
+    const named = fixed === 'File' || (fixed === 'Repo' && /\/tree\//.test(url));
+    const file = named ? decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '') : '';
+    const label = file || fixed;
     return { key: repo[1], kind: 'repo', label, url, missing };
   }
   const npm = /^https:\/\/registry\.npmjs\.org\/(.+)$/.exec(url);
@@ -187,9 +191,20 @@ export const SourceList: React.FC<{ items: string[] }> = ({ items }) => {
     if (!source) continue;
     const id = `${source.kind}:${source.key.toLowerCase()}`;
     const card = cards.get(id) ?? { key: source.key, kind: source.kind, links: [], missing: false };
-    card.links.push({ label: source.label, url: source.url });
+    // One link once, however its URL is spelled ("%2F" or "/").
+    if (!card.links.some((link) => decodeURIComponent(link.url) === decodeURIComponent(source.url))) {
+      card.links.push({ label: source.label, url: source.url });
+    }
     card.missing ||= source.missing;
     cards.set(id, card);
+  }
+  // Two files with one name in a card: each shows its folder too.
+  for (const card of cards.values()) {
+    const shared = card.links.filter((link) => card.links.filter((other) => other.label === link.label).length > 1);
+    for (const link of shared) {
+      const parts = new URL(link.url).pathname.split('/').filter(Boolean);
+      if (parts.length >= 2 && parts[parts.length - 1] === link.label) link.label = `${parts[parts.length - 2]}/${link.label}`;
+    }
   }
   const groups = (['repo', 'npm', 'docs'] as const)
     .map((kind) => ({ kind, cards: [...cards.values()].filter((card) => card.kind === kind) }))

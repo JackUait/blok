@@ -202,7 +202,7 @@ describe('the published articles', () => {
     const [block] = screen.getAllByTestId('measure-card');
     const top = block.querySelectorAll('[data-blok-testid=measure-level]')[0];
     const names = within(top as HTMLElement).getAllByRole('link').map((a) => a.textContent);
-    expect(names).toEqual(['Blok', 'Editor.js', 'BlockNote', 'Mina Rich Editor', 'notectl']);
+    expect(names).toEqual(['Blok', 'Editor.js', 'BlockNote', 'Yoopta-Editor', 'notectl']);
     expect(within(top as HTMLElement).getByRole('link', { name: 'Blok' })).toHaveAttribute('href', '#blok');
   });
 
@@ -231,10 +231,10 @@ describe('the published articles', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');
     wrap(<ArticleView article={article} />);
-    const tiptap = screen.getByRole('article', { name: '4. Tiptap' });
+    const tiptap = screen.getByRole('article', { name: '3. Tiptap' });
 
     expect(within(tiptap).getByTestId('entry-logo').querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/tiptap.svg');
-    expect(within(tiptap).getByTestId('entry-rank')).toHaveTextContent(/^4\.$/);
+    expect(within(tiptap).getByTestId('entry-rank')).toHaveTextContent(/^3\.$/);
     // A plain number, not a colored block.
     expect(within(tiptap).getByTestId('entry-rank')).not.toHaveAttribute('data-toy');
     expect(within(tiptap).getByRole('heading', { level: 3 })).toContainElement(within(tiptap).getByTestId('entry-rank'));
@@ -244,8 +244,7 @@ describe('the published articles', () => {
     expect(blokTile.querySelector('svg[aria-label="Blok"]')?.getAttribute('viewBox')).not.toBe('0 0 20 20');
     expect(blokTile.dataset.face).toBe('');
     // Mina Rich Editor has no logo of its own: its tile shows its initial.
-    expect(within(screen.getByRole('article', { name: '6. Mina Rich Editor' })).getByTestId('entry-logo')).toHaveTextContent(/^M$/);
-    expect(within(screen.getByRole('article', { name: '9. Univer' })).getByTestId('entry-logo').querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/univer.svg');
+    expect(within(screen.getByRole('article', { name: '4. Univer' })).getByTestId('entry-logo').querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/univer.svg');
   });
 
   it('points every logo at a file that exists', () => {
@@ -254,7 +253,7 @@ describe('the published articles', () => {
     const { container } = wrap(<ArticleView article={article} />);
     const logos = [...container.querySelectorAll<HTMLImageElement>('[data-blok-testid=entry-logo] img')];
 
-    expect(logos.length).toBe(8);
+    expect(logos.length).toBe(9);
     for (const img of logos) {
       expect(() => readFileSync(join(__dirname, '../../public', img.getAttribute('src') ?? ''))).not.toThrow();
     }
@@ -264,11 +263,11 @@ describe('the published articles', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');
     wrap(<ArticleView article={article} />);
-    const tiptap = screen.getByRole('article', { name: '4. Tiptap' });
+    const tiptap = screen.getByRole('article', { name: '3. Tiptap' });
 
     const stats = within(tiptap).getAllByTestId('entry-stat');
     expect(stats.map((s) => s.dataset.label)).toEqual(['Score', 'Saves as', 'Works with', 'Free to use']);
-    expect(stats[0]).toHaveTextContent('14/20');
+    expect(stats[0]).toHaveTextContent('15/20');
     expect(stats[1]).toHaveTextContent('JSON or HTML');
     expect(stats[2]).toHaveTextContent('Plain JS, React, Vue 2, Vue 3');
     expect(stats[3]).toHaveTextContent('Has paid parts');
@@ -280,7 +279,7 @@ describe('the published articles', () => {
       ['Nested blocks', 'full'],
       ['Ready-made UI', 'none'],
       ['No paid parts', 'none'],
-      ['Blocks in the package', 'part'],
+      ['Block types', 'full'],
       ['Free collaboration', 'full'],
     ]);
 
@@ -298,8 +297,8 @@ describe('the published articles', () => {
     const { container } = wrap(<ArticleView article={article} />);
 
     expect(container.querySelectorAll('.ar-shot figcaption')).toHaveLength(0);
-    expect(screen.getByRole('article', { name: '4. Tiptap' })).toHaveTextContent('mark as paid');
-    expect(screen.getByRole('article', { name: '9. Univer' })).toHaveTextContent('commercial features');
+    expect(screen.getByRole('article', { name: '3. Tiptap' })).toHaveTextContent('mark as paid');
+    expect(screen.getByRole('article', { name: '4. Univer' })).toHaveTextContent('commercial features');
   });
 
   it('reserves each screenshot\'s room before it loads, at the files\' real size', () => {
@@ -308,7 +307,8 @@ describe('the published articles', () => {
     const { container } = wrap(<ArticleView article={article} />);
     const shots = [...container.querySelectorAll<HTMLImageElement>('.ar-shot img')];
 
-    expect(shots.length).toBe(10);
+    // Yoopta-Editor has no screenshot: its demo site is down.
+    expect(shots.length).toBe(9);
     for (const img of shots) {
       const file = readFileSync(join(__dirname, '../../public', img.getAttribute('src') ?? ''));
       expect(webpSize(file)).toEqual([

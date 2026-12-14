@@ -58,7 +58,7 @@ describe("tab sync guide", () => {
   it("lists what syncs and what never does", () => {
     const text = body("whatSyncs");
 
-    for (const fact of ["locale", "theme", "width", "toggle", "selection", "scroll", "read-only", "playback"]) {
+    for (const fact of ["locale", "theme", "contrast", "width", "toggle", "selection", "scroll", "read-only", "playback"]) {
       expect(text.toLowerCase()).toContain(fact);
     }
     // Stored preferences belong to the browser, not to tab sync.

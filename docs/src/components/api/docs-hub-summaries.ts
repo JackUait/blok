@@ -33,6 +33,7 @@ export const DOCS_HUB_SUMMARIES: Record<Locale, Record<string, string>> = {
     'notifier-api': 'Show notifications to users, or plug in your own renderer.',
     'tooltip-api': 'Show tooltip hints on interface elements.',
     'theme-api': 'Read and switch the editor color theme at runtime.',
+    'contrast-api': 'Read and switch high contrast at runtime.',
     'width-api': 'Switch the editor between narrow and full-width content.',
     'placeholder-api': 'Read and change the empty-editor placeholder without recreating the editor.',
     'title-api': 'Read and change the page title and icon, and place them in your own layout.',

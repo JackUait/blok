@@ -272,6 +272,12 @@ const MODULE_COPY: Record<string, Copy> = {
       "Read and switch the editor's light, dark, or auto theme at runtime, and resolve what auto currently evaluates to.",
     h1: 'Theme API: switch light, dark, and auto',
   },
+  'contrast-api': {
+    title: 'Blok Contrast API — high contrast at runtime',
+    description:
+      "Turn the editor's high-contrast colors on or off at runtime, or follow the OS setting, and read which one is painted.",
+    h1: 'Contrast API: high, normal, and auto',
+  },
   'width-api': {
     title: 'Blok Width API — narrow and full layouts',
     description:

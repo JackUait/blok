@@ -94,6 +94,7 @@ describe("API_SECTIONS", () => {
       "sanitizer-api",
       "tooltip-api",
       "theme-api",
+      "contrast-api",
       "width-api",
       "placeholder-api",
       "title-api",
@@ -352,6 +353,21 @@ describe("API_SECTIONS", () => {
 
       const example = stylesSection!.example ?? "";
       expect(example).toContain("nativeSelection: true");
+    });
+
+    it("documents high contrast and the hover helpers in the styles guide", () => {
+      const description = API_SECTIONS.find((s) => s.id === "styles-api")?.description ?? "";
+
+      expect(description).toContain("data-blok-contrast");
+      expect(description).toContain("--blok-hover-dir");
+      expect(description).toContain("--blok-hover-mult");
+    });
+
+    it("says tabSync settings cover the contrast mode", () => {
+      const config = API_SECTIONS.find((s) => s.id === "config");
+      const row = config?.table?.find((r) => r.option === "tabSync");
+
+      expect(row?.description).toContain("contrast mode");
     });
 
     it("documents that style.tokens values are fixed across theme/read-only state and that gutter keys are ignored", () => {
@@ -748,6 +764,8 @@ describe("API_SECTIONS", () => {
         "deps / recreateKey",
         "readOnly",
         "theme",
+        "contrast",
+        "onContrastChange",
         "width",
         "autofocus",
         "placeholder",

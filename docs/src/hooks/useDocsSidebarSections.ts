@@ -30,6 +30,7 @@ const SIDEBAR_LINK_KEYS: Record<string, string> = {
   'dev-override-seam': 'api.links.devOverrideSeam',
   'tooltip-api': 'api.links.tooltip',
   'theme-api': 'api.links.theme',
+  'contrast-api': 'api.links.contrast',
   'width-api': 'api.links.width',
   'placeholder-api': 'api.links.placeholder',
   'title-api': 'api.links.title',

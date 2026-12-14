@@ -32,6 +32,7 @@ export const SECTION_TRANSLATION_KEYS: Record<string, string> = {
   'dev-override-seam': 'api.devOverrideSeam',
   'tooltip-api': 'api.tooltipApi',
   'theme-api': 'api.themeApi',
+  'contrast-api': 'api.contrastApi',
   'width-api': 'api.widthApi',
   'placeholder-api': 'api.placeholderApi',
   'title-api': 'api.titleApi',

@@ -24,8 +24,8 @@
     "date": "2026-12-13"
   },
   "/docs": {
-    "hash": "f45f9a285b18d85d",
-    "date": "2026-12-13"
+    "hash": "c05c56ae195cf4f7",
+    "date": "2026-12-14"
   },
   "/docs/agent-api": {
     "hash": "e0c74d5aa95ad766",
@@ -52,8 +52,8 @@
     "date": "2026-11-25"
   },
   "/docs/blok-editor": {
-    "hash": "159dec624ac8fe26",
-    "date": "2026-11-25"
+    "hash": "41893a05085dfb81",
+    "date": "2026-12-14"
   },
   "/docs/bold": {
     "hash": "1cd15e772c819125",
@@ -92,8 +92,12 @@
     "date": "2026-12-13"
   },
   "/docs/config": {
-    "hash": "d6144111d3b8cac1",
-    "date": "2026-12-04"
+    "hash": "3fb3a8559159fffa",
+    "date": "2026-12-14"
+  },
+  "/docs/contrast-api": {
+    "hash": "3cd165ff9c247086",
+    "date": "2026-12-14"
   },
   "/docs/core": {
     "hash": "65a488f21448319b",
@@ -256,8 +260,8 @@
     "date": "2026-10-07"
   },
   "/docs/styles-api": {
-    "hash": "c1c6bd1daa58a168",
-    "date": "2026-12-13"
+    "hash": "9566a85857053068",
+    "date": "2026-12-14"
   },
   "/docs/supSub": {
     "hash": "f4182c1d77d1a87b",
@@ -268,8 +272,8 @@
     "date": "2026-10-06"
   },
   "/docs/tab-sync": {
-    "hash": "f2192073472be2c2",
-    "date": "2026-10-06"
+    "hash": "8f171b982c903f7f",
+    "date": "2026-12-14"
   },
   "/docs/table": {
     "hash": "7ae14fead3460363",

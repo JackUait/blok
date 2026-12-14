@@ -844,7 +844,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 }
 
 /*
- * The box: the holder 2px in on top and bottom, the text column 6px out on each side.
+ * The box: the holder 2px in on top and bottom, the content box 4px out on each side (Notion: its text sits 2px in, so 6px past the text).
  * The holder's padding is the block's own space (block-gaps.css), so the plate reads
  * --_blok-gap-top/bottom to reach past the content box to the holder's edges.
  * Where the holder below pulls up over this one (a negative margin from its
@@ -870,8 +870,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   /* Past the seam only when joined: the space a last child adds after its parents
      (data-blok-nest-out) belongs to the parents' plate. */
   bottom: calc(var(--_blok-plate-bottom) - var(--_blok-gap-bottom, 0px) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)));
-  inset-inline-start: calc(-6px - var(--_blok-plate-reach) + var(--_blok-plate-indent));
-  inset-inline-end: -6px;
+  inset-inline-start: calc(-4px - var(--_blok-plate-reach) + var(--_blok-plate-indent));
+  inset-inline-end: -4px;
   z-index: 2147483647;
   border-radius:
     calc(var(--blok-radius-selection) * var(--_blok-plate-round-top))

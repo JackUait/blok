@@ -14,7 +14,7 @@ declare global {
 
 /**
  * The selection plate's box, as Notion draws its halo (CLAUDE.md "Block selection paint law"):
- * - the holder box 2px in on top and bottom, the text column 6px out on each side;
+ * - the holder box 2px in on top and bottom, the content box 4px out on each side (6px past the text, which sits 2px in);
  * - a list item or toggle edge: 1px by a list sibling, else 0px under a list parent, else 2px;
  * - where a holder's margin pulls it over the one above, both plates stop at the middle;
  * - a selected parent and its flat children are one plate: the pieces meet, square there,
@@ -27,7 +27,7 @@ declare global {
 const HOLDER_ID = 'blok';
 const EMBED_ROUTE = 'https://codepen.io/**';
 const TOLERANCE = 0.5;
-const OVERHANG = 6;
+const OVERHANG = 4;
 const LIST_KINDS = [ 'list', 'toggle' ];
 
 /** A parent whose children are flat holders beside it, not inside it. */
@@ -355,6 +355,25 @@ test.describe('the selection plate has Notion\'s box', () => {
     expect(gap('run-a', 'run-b')).toBeCloseTo(2, 1);
     expect(gap('run-b', 'run-t')).toBeCloseTo(2, 1);
     expect(gap('run-p', 'run-q')).toBeCloseTo(4, 1);
+  });
+
+  // Notion's halo starts 4px before its content box, and its text sits 2px inside that box.
+  test('a paragraph\'s text starts 6px inside its plate, as in Notion', async ({ page }) => {
+    await mount(page, [ { id: 'p', type: 'paragraph', data: { text: 'Paragraph one here' } } ]);
+    await page.locator('[data-blok-id="p"] [contenteditable="true"]').click();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-blok-id="p"]')).toHaveAttribute('data-blok-selected', 'true');
+
+    const [ plate ] = await readPlates(page);
+    const textLeft = await page.locator('[data-blok-id="p"] [contenteditable="true"]').evaluate((editable) => {
+      const range = document.createRange();
+
+      range.selectNodeContents(editable);
+
+      return range.getClientRects()[0].left;
+    });
+
+    expect(textLeft - plate.plate.left).toBeCloseTo(6, 0);
   });
 
   test('a nested list item alone starts its plate at its own row, as in Notion', async ({ page }) => {

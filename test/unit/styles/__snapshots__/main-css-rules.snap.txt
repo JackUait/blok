@@ -3764,8 +3764,8 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --_blok-plate-nest: inherit;
   --_blok-plate-reach: inherit;
   --_blok-plate-indent: inherit;
-  --_blok-plate-square-top: inherit;
-  --_blok-plate-square-bottom: inherit;
+  --_blok-plate-round-top: inherit;
+  --_blok-plate-round-bottom: inherit;
   --_blok-plate-seam: inherit;
   isolation: isolate;
 }
@@ -3778,17 +3778,17 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --_blok-plate-nest: inherit;
   --_blok-plate-reach: inherit;
   --_blok-plate-indent: inherit;
-  --_blok-plate-square-top: inherit;
-  --_blok-plate-square-bottom: inherit;
+  --_blok-plate-round-top: inherit;
+  --_blok-plate-round-bottom: inherit;
   --_blok-plate-seam: inherit;
   content: '';
   position: absolute;
   top: calc(var(--_blok-plate-top) + var(--_blok-plate-pull-top) - var(--_blok-gap-top, 0px));
   bottom: calc(var(--_blok-plate-bottom) - var(--_blok-gap-bottom, 0px) + max(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)) + var(--_blok-plate-seam) * min(0px, var(--_blok-plate-pull-bottom) - var(--_blok-plate-nest)));
-  inset-inline-start: calc(-6px - var(--_blok-plate-reach) + var(--_blok-plate-indent));
-  inset-inline-end: -6px;
+  inset-inline-start: calc(-4px - var(--_blok-plate-reach) + var(--_blok-plate-indent));
+  inset-inline-end: -4px;
   z-index: 2147483647;
-  border-radius: calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-top))) calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-top))) calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-bottom))) calc(var(--blok-radius-selection) * (1 - var(--_blok-plate-square-bottom)));
+  border-radius: calc(var(--blok-radius-selection) * var(--_blok-plate-round-top)) calc(var(--blok-radius-selection) * var(--_blok-plate-round-top)) calc(var(--blok-radius-selection) * var(--_blok-plate-round-bottom)) calc(var(--blok-radius-selection) * var(--_blok-plate-round-bottom));
   background-color: var(--blok-selection);
   pointer-events: none;
   animation: blok-plate-in 200ms ease;
@@ -3908,13 +3908,13 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 :is([data-blok-plate-join="start"], [data-blok-plate-join="middle"]) {
   --_blok-plate-bottom: 0px;
-  --_blok-plate-square-bottom: 1;
+  --_blok-plate-round-bottom: 0;
   --_blok-plate-seam: 1;
 }
 
 :is([data-blok-plate-join="middle"], [data-blok-plate-join="end"]) {
   --_blok-plate-top: 0px;
-  --_blok-plate-square-top: 1;
+  --_blok-plate-round-top: 0;
 }
 
 [data-blok-plate-join="end"] {

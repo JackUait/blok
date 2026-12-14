@@ -187,7 +187,7 @@ The law applies to **tags and downstream parsing too**, not just attributes:
 - This is what the framework adapters' declarative per-child channel is built on — `<BlockChildren childAttributes>` (React/Vue) and `ctx.mountChildren(host, childAttributes)` (Angular).
 
 **Block selection paint law**: a selected block shows ONE translucent plate drawn OVER it: the `::after` of its `[data-blok-element-content]`, in `main.css`, and no second plate on a block inside a selected block. Never paint selection as a fill under a tool, and never re-tint a tool's own parts. A fill under a tool is hidden by the tool's own opaque surfaces (code card, callout, bookmark), and a fill on nested blocks stacks. Selection CSS may reach only the selected block's own tool, with `>` steps from the holder.
-- **Box** (Notion's halo, USER 2026-12-15). The holder box 2px in on top and bottom; the text column 6px out on each side. A heading's plate covers its space above.
+- **Box** (Notion's halo, USER 2026-12-15). The holder box 2px in on top and bottom; the content box 4px out on each side, so 6px past the text. A heading's plate covers its space above.
 - **List items and toggles**: an edge next to a list sibling is 1px in. Else 0px if the parent is a list item or toggle. Else 2px.
 - **Overlaps**: where a holder's margin pulls it over the holder above, both plates stop at the middle of the overlap.
 - **Flat children** (`data-blok-depth`): a selected parent and its children are one plate. The pieces meet with square corners, and each spans the parent's column. Delete and copy take the children too, so Escape or the handle on a parent paints them.

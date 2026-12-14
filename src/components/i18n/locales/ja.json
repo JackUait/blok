@@ -279,7 +279,7 @@
   "toolNames.divider": "区切り線",
   "toolNames.spacer": "スペーサー",
   "toolNames.tableOfContents": "目次",
-  "toolNames.breadcrumb": "パンくずリスト",
+  "toolNames.breadcrumb": "階層リンク",
   "toolNames.quote": "引用",
   "toolNames.columns": "段組み",
   "toolNames.page": "ページ",

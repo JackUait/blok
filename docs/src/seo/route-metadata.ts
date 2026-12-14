@@ -432,6 +432,12 @@ const TOOL_COPY: Record<string, Copy> = {
       'A collapsible block that owns nested child blocks, including toggle headings that keep their level.',
     h1: 'Toggle block: collapsible content',
   },
+  breadcrumb: {
+    title: 'Breadcrumb Block — Where a Page Sits',
+    description:
+      'Shows the pages above the current one, top first, as in Notion. It saves nothing and folds long trails into "…".',
+    h1: 'Breadcrumb block: where a page sits',
+  },
   callout: {
     title: 'Callout Block — Highlighted Notes and Tips',
     description:

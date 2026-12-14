@@ -34,6 +34,7 @@ const blocks = (css: string): [string, string, string] => {
 
 const [dbLight, dbMedia, dbAttr] = blocks(database);
 const [colorsLight, colorsMedia, colorsAttr] = blocks(colors);
+const [notionLight, notionMedia, notionAttr] = blocks(read('notion-colors.css'));
 
 const value = (block: string, name: string): string | undefined =>
   block.match(new RegExp(`${name}: ([^;]+);`))?.[1].trim();
@@ -56,6 +57,35 @@ const ruleBody = (selector: string): string =>
     .filter((rule) => rule[1].split(/,(?![^(]*\))/).map((part) => part.trim()).includes(selector))
     .map((rule) => rule[2])
     .join(';');
+
+type Theme = 'light' | 'media' | 'attr';
+
+const THEMES: Record<Theme, string[]> = {
+  light: [colorsLight, notionLight],
+  media: [colorsMedia, notionMedia],
+  attr: [colorsAttr, notionAttr],
+};
+
+/** A token's colour in one theme, following var() into notion-colors.css. An unset dark token keeps its light value. */
+const resolved = (theme: Theme, name: string): string => {
+  const found = [...THEMES[theme], ...THEMES.light]
+    .map((block) => value(block, name))
+    .find((v) => v !== undefined);
+
+  if (found === undefined) {
+    throw new Error(`${name} is not declared`);
+  }
+
+  const ref = found.match(/^var\((--[\w-]+)\)$/);
+
+  if (ref !== null) {
+    return resolved(theme, ref[1]);
+  }
+
+  const hex = found.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+
+  return hex === null ? found : `rgb(${hex.slice(1).map((h) => parseInt(h, 16)).join(', ')})`;
+};
 
 const channels = (css: string): number[] => {
   const match = css.match(/rgba?\(([^)]+)\)/);
@@ -101,13 +131,13 @@ beforeEach(() => vi.clearAllMocks());
 afterEach(() => vi.restoreAllMocks());
 
 describe('tooltips take Notion\'s look in both themes (research/26 §5, research/31 §1)', () => {
-  it.each([
-    ['light', colorsLight],
-    ['dark (media)', colorsMedia],
-    ['dark (attribute)', colorsAttr],
-  ])('%s: bg rgb(44, 44, 43), ink rgb(240, 239, 237)', (_theme, block) => {
-    expect(value(block, '--blok-tooltip-bg')).toBe('rgb(44, 44, 43)');
-    expect(value(block, '--blok-tooltip-font')).toBe('rgb(240, 239, 237)');
+  it.each<[string, Theme]>([
+    ['light', 'light'],
+    ['dark (media)', 'media'],
+    ['dark (attribute)', 'attr'],
+  ])('%s: bg rgb(44, 44, 43), ink rgb(240, 239, 237)', (_label, theme) => {
+    expect(resolved(theme, '--blok-tooltip-bg')).toBe('rgb(44, 44, 43)');
+    expect(resolved(theme, '--blok-tooltip-font')).toBe('rgb(240, 239, 237)');
   });
 
   it('the tooltip shadow is Notion\'s soft drop plus a 5% inner ring', () => {
@@ -128,8 +158,14 @@ describe('tooltips take Notion\'s look in both themes (research/26 §5, research
   });
 
   it('a hint\'s second line is Notion\'s inverse secondary ink', () => {
-    expect(TOOLTIP_MUTED_INK).toBe('rgb(173, 169, 163)');
-    expect(contrast(TOOLTIP_MUTED_INK, [44, 44, 43])).toBeGreaterThanOrEqual(4.5);
+    expect(TOOLTIP_MUTED_INK).toBe('var(--blok-text-inverse-soft)');
+
+    for (const theme of ['light', 'media', 'attr'] as const) {
+      const ink = resolved(theme, '--blok-text-inverse-soft');
+
+      expect(ink).toBe('rgb(173, 169, 163)');
+      expect(contrast(ink, [44, 44, 43])).toBeGreaterThanOrEqual(4.5);
+    }
   });
 });
 

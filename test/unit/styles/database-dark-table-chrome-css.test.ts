@@ -8,6 +8,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveThemed } from './helpers/notion-color';
+
 const database = readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ');
@@ -146,8 +148,8 @@ describe('select pills in dark (research/22 §12)', () => {
     ['brown', 'rgba(255, 184, 132, 0.365)', 'rgb(245, 237, 233)'],
     ['red', 'rgba(255, 116, 105, 0.525)', 'rgb(252, 233, 231)'],
   ])('%s keeps the measured dark fill and ink', (color, bg, ink) => {
-    expect(tokenValues(`--blok-database-option-${color}-bg`).slice(1)).toEqual([bg, bg]);
-    expect(tokenValues(`--blok-database-option-${color}-text`).slice(1)).toEqual([ink, ink]);
+    expect(resolveThemed(tokenValues(`--blok-database-option-${color}-bg`)).slice(1)).toEqual([bg, bg]);
+    expect(resolveThemed(tokenValues(`--blok-database-option-${color}-text`)).slice(1)).toEqual([ink, ink]);
   });
 });
 

@@ -1,0 +1,3248 @@
+[
+ {
+  "name": "--blok-text-disabled",
+  "notion": "text.disabled",
+  "light": "#bcbab6",
+  "dark": "#5f5e59"
+ },
+ {
+  "name": "--blok-text-inverse",
+  "notion": "text.inversePrimary",
+  "light": "#f0efed",
+  "dark": "#f0efed"
+ },
+ {
+  "name": "--blok-text-inverse-soft",
+  "notion": "text.inverseSecondary",
+  "light": "#ada9a3",
+  "dark": "#ada9a3"
+ },
+ {
+  "name": "--blok-text-disabled-translucent",
+  "notion": "text.disabledTranslucent",
+  "light": "#150e0049",
+  "dark": "#fffceb4e"
+ },
+ {
+  "name": "--blok-icon-disabled",
+  "notion": "icon.disabled",
+  "light": "#bcbab6",
+  "dark": "#5f5e59"
+ },
+ {
+  "name": "--blok-icon-accent",
+  "notion": "icon.accentPrimary",
+  "light": "#7d7a75",
+  "dark": "#bcbab6"
+ },
+ {
+  "name": "--blok-border-inverse",
+  "notion": "border.inversePrimary",
+  "light": "#5f5e59",
+  "dark": "#5f5e59"
+ },
+ {
+  "name": "--blok-border-accent",
+  "notion": "border.accentPrimary",
+  "light": "#8e8b86",
+  "dark": "#8e8b86"
+ },
+ {
+  "name": "--blok-bg-accent-soft",
+  "notion": "background.accentSecondary",
+  "light": "#a19e99",
+  "dark": "#a19e99"
+ },
+ {
+  "name": "--blok-bg-primary-translucent",
+  "notion": "background.primaryTranslucent",
+  "light": "#fff0",
+  "dark": "#19191900"
+ },
+ {
+  "name": "--blok-hover",
+  "notion": "state.hover",
+  "light": "#37352f0a",
+  "dark": "#ffffff0e"
+ },
+ {
+  "name": "--blok-pressed",
+  "notion": "state.pressed",
+  "light": "#37352f1a",
+  "dark": "#ffffff21"
+ },
+ {
+  "name": "--blok-shadow-base-diffuse",
+  "notion": "shadow.base.diffuse",
+  "light": "0px 12px 32px 0px #19191907",
+  "dark": "0px 12px 32px 0px #19191966"
+ },
+ {
+  "name": "--blok-shadow-base-lg",
+  "notion": "shadow.base.lg",
+  "light": "0px 20px 24px 0px #1919190d, 0px 5px 8px 0px #19191907",
+  "dark": "0px 14px 28px -6px #19191933, 0px 2px 4px -1px #1919191e"
+ },
+ {
+  "name": "--blok-shadow-base-md",
+  "notion": "shadow.base.md",
+  "light": "0px 8px 12px 0px #19191907, 0px 2px 6px 0px #19191907",
+  "dark": "0px 4px 12px -2px #19191914"
+ },
+ {
+  "name": "--blok-shadow-base-scrim",
+  "notion": "shadow.base.scrim",
+  "light": "0px 24px 48px 0px #1919193d, 0px 4px 12px 0px #19191924",
+  "dark": "0px 24px 48px 0px #191919a3, 0px 4px 12px 0px #1919198f"
+ },
+ {
+  "name": "--blok-shadow-base-sm",
+  "notion": "shadow.base.sm",
+  "light": "0px 4px 12px 0px #19191907, 0px 1px 2px 0px #19191905",
+  "dark": "0px 2px 4px 0px #19191914"
+ },
+ {
+  "name": "--blok-shadow-outline-diffuse",
+  "notion": "shadow.outline.diffuse",
+  "light": "0px 12px 32px 0px #19191907, 0px 0px 0px 1px #2a1c0012",
+  "dark": "0px 0px 0px 1px #383836, 0px 12px 32px 0px #19191966"
+ },
+ {
+  "name": "--blok-shadow-outline-md",
+  "notion": "shadow.outline.md",
+  "light": "0px 8px 12px 0px #19191907, 0px 2px 6px 0px #19191907, 0px 0px 0px 1px #2a1c0012",
+  "dark": "0px 0px 0px 1px #383836, 0px 4px 12px -2px #19191914"
+ },
+ {
+  "name": "--blok-shadow-outline-scrim",
+  "notion": "shadow.outline.scrim",
+  "light": "0px 24px 48px 0px #1919193d, 0px 4px 12px 0px #19191924, 0px 0px 0px 1px #2a1c0012",
+  "dark": "0px 0px 0px 1px #383836, 0px 24px 48px 0px #191919a3, 0px 4px 12px 0px #1919198f"
+ },
+ {
+  "name": "--blok-gray-text-tertiary",
+  "notion": "gray.text.tertiary",
+  "light": "#ada9a3",
+  "dark": "#5f5e59"
+ },
+ {
+  "name": "--blok-gray-text-disabled",
+  "notion": "gray.text.disabled",
+  "light": "#bcbab6",
+  "dark": "#494846"
+ },
+ {
+  "name": "--blok-gray-text-inverse",
+  "notion": "gray.text.inversePrimary",
+  "light": "#f9f8f7",
+  "dark": "#f9f8f7"
+ },
+ {
+  "name": "--blok-gray-text-inverse-soft",
+  "notion": "gray.text.inverseSecondary",
+  "light": "#d4d3cf",
+  "dark": "#d4d3cf"
+ },
+ {
+  "name": "--blok-gray-text-disabled-translucent",
+  "notion": "gray.text.disabledTranslucent",
+  "light": "#150e0049",
+  "dark": "#fefaf035"
+ },
+ {
+  "name": "--blok-gray-icon-primary",
+  "notion": "gray.icon.primary",
+  "light": "#494846",
+  "dark": "#f0efed"
+ },
+ {
+  "name": "--blok-gray-icon-secondary",
+  "notion": "gray.icon.secondary",
+  "light": "#7d7a75",
+  "dark": "#7d7a75"
+ },
+ {
+  "name": "--blok-gray-icon-tertiary",
+  "notion": "gray.icon.tertiary",
+  "light": "#ada9a3",
+  "dark": "#5f5e59"
+ },
+ {
+  "name": "--blok-gray-icon-disabled",
+  "notion": "gray.icon.disabled",
+  "light": "#bcbab6",
+  "dark": "#494846"
+ },
+ {
+  "name": "--blok-gray-icon-inverse",
+  "notion": "gray.icon.inversePrimary",
+  "light": "#f9f8f7",
+  "dark": "#f9f8f7"
+ },
+ {
+  "name": "--blok-gray-icon-inverse-soft",
+  "notion": "gray.icon.inverseSecondary",
+  "light": "#d4d3cf",
+  "dark": "#d4d3cf"
+ },
+ {
+  "name": "--blok-gray-border-primary",
+  "notion": "gray.border.primary",
+  "light": "#e6e5e3",
+  "dark": "#383836"
+ },
+ {
+  "name": "--blok-gray-border-secondary",
+  "notion": "gray.border.secondary",
+  "light": "#f0efed",
+  "dark": "#2c2c2b"
+ },
+ {
+  "name": "--blok-gray-border-inverse",
+  "notion": "gray.border.inversePrimary",
+  "light": "#5f5e59",
+  "dark": "#5f5e59"
+ },
+ {
+  "name": "--blok-gray-border-accent",
+  "notion": "gray.border.accentPrimary",
+  "light": "#8e8b86",
+  "dark": "#8e8b86"
+ },
+ {
+  "name": "--blok-gray-border-strong",
+  "notion": "gray.border.strong",
+  "light": "#d4d3cf",
+  "dark": "#5f5e59"
+ },
+ {
+  "name": "--blok-gray-border-primary-translucent",
+  "notion": "gray.border.primaryTranslucent",
+  "light": "#1c13011c",
+  "dark": "#ffffeb1a"
+ },
+ {
+  "name": "--blok-gray-border-secondary-translucent",
+  "notion": "gray.border.secondaryTranslucent",
+  "light": "#2a1c0012",
+  "dark": "#fffff315"
+ },
+ {
+  "name": "--blok-gray-border-strong-translucent",
+  "notion": "gray.border.strongTranslucent",
+  "light": "#1b150030",
+  "dark": "#fffceb4e"
+ },
+ {
+  "name": "--blok-gray-bg-tertiary",
+  "notion": "gray.background.tertiary",
+  "light": "#e6e5e3",
+  "dark": "#5f5e59"
+ },
+ {
+  "name": "--blok-gray-bg-elevated",
+  "notion": "gray.background.elevated",
+  "light": "#fff",
+  "dark": "#2c2c2b"
+ },
+ {
+  "name": "--blok-gray-bg-accent-soft",
+  "notion": "gray.background.accentSecondary",
+  "light": "#a19e99",
+  "dark": "#a19e99"
+ },
+ {
+  "name": "--blok-gray-bg-tertiary-translucent",
+  "notion": "gray.background.tertiaryTranslucent",
+  "light": "#1c13011c",
+  "dark": "#fffceb4e"
+ },
+ {
+  "name": "--blok-gray-bg-interactive",
+  "notion": "gray.background.interactive",
+  "light": "#f4f3f3",
+  "dark": "#262626"
+ },
+ {
+  "name": "--blok-brown-text-primary",
+  "notion": "brown.text.primary",
+  "light": "#584437",
+  "dark": "#f5ede9"
+ },
+ {
+  "name": "--blok-brown-text-tertiary",
+  "notion": "brown.text.tertiary",
+  "light": "#bca290",
+  "dark": "#6d5340"
+ },
+ {
+  "name": "--blok-brown-text-disabled",
+  "notion": "brown.text.disabled",
+  "light": "#cfb8a8",
+  "dark": "#584437"
+ },
+ {
+  "name": "--blok-brown-text-accent",
+  "notion": "brown.text.accentPrimary",
+  "light": "#b68965",
+  "dark": "#b68965"
+ },
+ {
+  "name": "--blok-brown-text-inverse",
+  "notion": "brown.text.inversePrimary",
+  "light": "#faf8f6",
+  "dark": "#faf8f6"
+ },
+ {
+  "name": "--blok-brown-text-inverse-soft",
+  "notion": "brown.text.inverseSecondary",
+  "light": "#e0cdc0",
+  "dark": "#e0cdc0"
+ },
+ {
+  "name": "--blok-brown-text-disabled-translucent",
+  "notion": "brown.text.disabledTranslucent",
+  "light": "#722f0057",
+  "dark": "#ffb68746"
+ },
+ {
+  "name": "--blok-brown-icon-primary",
+  "notion": "brown.icon.primary",
+  "light": "#584437",
+  "dark": "#f5ede9"
+ },
+ {
+  "name": "--blok-brown-icon-secondary",
+  "notion": "brown.icon.secondary",
+  "light": "#9f765a",
+  "dark": "#bca290"
+ },
+ {
+  "name": "--blok-brown-icon-tertiary",
+  "notion": "brown.icon.tertiary",
+  "light": "#bca290",
+  "dark": "#9f765a"
+ },
+ {
+  "name": "--blok-brown-icon-disabled",
+  "notion": "brown.icon.disabled",
+  "light": "#cfb8a8",
+  "dark": "#584437"
+ },
+ {
+  "name": "--blok-brown-icon-accent",
+  "notion": "brown.icon.accentPrimary",
+  "light": "#b68965",
+  "dark": "#b68965"
+ },
+ {
+  "name": "--blok-brown-icon-inverse",
+  "notion": "brown.icon.inversePrimary",
+  "light": "#faf8f6",
+  "dark": "#faf8f6"
+ },
+ {
+  "name": "--blok-brown-icon-inverse-soft",
+  "notion": "brown.icon.inverseSecondary",
+  "light": "#e0cdc0",
+  "dark": "#e0cdc0"
+ },
+ {
+  "name": "--blok-brown-border-primary",
+  "notion": "brown.border.primary",
+  "light": "#ebdfd7",
+  "dark": "#45362d"
+ },
+ {
+  "name": "--blok-brown-border-secondary",
+  "notion": "brown.border.secondary",
+  "light": "#f5ede9",
+  "dark": "#382d26"
+ },
+ {
+  "name": "--blok-brown-border-inverse",
+  "notion": "brown.border.inversePrimary",
+  "light": "#6d5340",
+  "dark": "#6d5340"
+ },
+ {
+  "name": "--blok-brown-border-accent",
+  "notion": "brown.border.accentPrimary",
+  "light": "#b68965",
+  "dark": "#b68965"
+ },
+ {
+  "name": "--blok-brown-border-strong",
+  "notion": "brown.border.strong",
+  "light": "#e0cdc0",
+  "dark": "#6d5340"
+ },
+ {
+  "name": "--blok-brown-border-primary-translucent",
+  "notion": "brown.border.primaryTranslucent",
+  "light": "#7f330028",
+  "dark": "#ffb18131"
+ },
+ {
+  "name": "--blok-brown-border-strong-translucent",
+  "notion": "brown.border.strongTranslucent",
+  "light": "#8134003f",
+  "dark": "#ffb8845d"
+ },
+ {
+  "name": "--blok-brown-bg-primary",
+  "notion": "brown.background.primary",
+  "light": "#faf8f6",
+  "dark": "#25201d"
+ },
+ {
+  "name": "--blok-brown-bg-elevated",
+  "notion": "brown.background.elevated",
+  "light": "#fff",
+  "dark": "#382d26"
+ },
+ {
+  "name": "--blok-brown-bg-accent-soft",
+  "notion": "brown.background.accentSecondary",
+  "light": "#bd9576",
+  "dark": "#bd9576"
+ },
+ {
+  "name": "--blok-brown-bg-secondary-translucent",
+  "notion": "brown.background.secondaryTranslucent",
+  "light": "#8b2e0016",
+  "dark": "#ffb18131"
+ },
+ {
+  "name": "--blok-brown-bg-tertiary-translucent",
+  "notion": "brown.background.tertiaryTranslucent",
+  "light": "#7f330028",
+  "dark": "#ffb8845d"
+ },
+ {
+  "name": "--blok-orange-text-primary",
+  "notion": "orange.text.primary",
+  "light": "#6a4222",
+  "dark": "#fbebde"
+ },
+ {
+  "name": "--blok-orange-text-tertiary",
+  "notion": "orange.text.tertiary",
+  "light": "#cba27d",
+  "dark": "#88522f"
+ },
+ {
+  "name": "--blok-orange-text-disabled",
+  "notion": "orange.text.disabled",
+  "light": "#dab798",
+  "dark": "#6a4222"
+ },
+ {
+  "name": "--blok-orange-text-accent",
+  "notion": "orange.text.accentPrimary",
+  "light": "#d5803b",
+  "dark": "#d5803b"
+ },
+ {
+  "name": "--blok-orange-text-inverse",
+  "notion": "orange.text.inversePrimary",
+  "light": "#fcf7f4",
+  "dark": "#fcf7f4"
+ },
+ {
+  "name": "--blok-orange-text-inverse-soft",
+  "notion": "orange.text.inverseSecondary",
+  "light": "#eaccb2",
+  "dark": "#eaccb2"
+ },
+ {
+  "name": "--blok-orange-text-disabled-translucent",
+  "notion": "orange.text.disabledTranslucent",
+  "light": "#a34d0067",
+  "dark": "#bb6b2b80"
+ },
+ {
+  "name": "--blok-orange-icon-primary",
+  "notion": "orange.icon.primary",
+  "light": "#6a4222",
+  "dark": "#fbebde"
+ },
+ {
+  "name": "--blok-orange-icon-secondary",
+  "notion": "orange.icon.secondary",
+  "light": "#d27b2d",
+  "dark": "#cba27d"
+ },
+ {
+  "name": "--blok-orange-icon-tertiary",
+  "notion": "orange.icon.tertiary",
+  "light": "#cba27d",
+  "dark": "#d27b2d"
+ },
+ {
+  "name": "--blok-orange-icon-disabled",
+  "notion": "orange.icon.disabled",
+  "light": "#dab798",
+  "dark": "#6a4222"
+ },
+ {
+  "name": "--blok-orange-icon-accent",
+  "notion": "orange.icon.accentPrimary",
+  "light": "#d5803b",
+  "dark": "#d5803b"
+ },
+ {
+  "name": "--blok-orange-icon-inverse",
+  "notion": "orange.icon.inversePrimary",
+  "light": "#fcf7f4",
+  "dark": "#fcf7f4"
+ },
+ {
+  "name": "--blok-orange-icon-inverse-soft",
+  "notion": "orange.icon.inverseSecondary",
+  "light": "#eaccb2",
+  "dark": "#eaccb2"
+ },
+ {
+  "name": "--blok-orange-border-primary",
+  "notion": "orange.border.primary",
+  "light": "#f3ddcb",
+  "dark": "#53361f"
+ },
+ {
+  "name": "--blok-orange-border-secondary",
+  "notion": "orange.border.secondary",
+  "light": "#fbebde",
+  "dark": "#3d2a1d"
+ },
+ {
+  "name": "--blok-orange-border-inverse",
+  "notion": "orange.border.inversePrimary",
+  "light": "#88522f",
+  "dark": "#88522f"
+ },
+ {
+  "name": "--blok-orange-border-accent",
+  "notion": "orange.border.accentPrimary",
+  "light": "#d5803b",
+  "dark": "#d5803b"
+ },
+ {
+  "name": "--blok-orange-border-strong",
+  "notion": "orange.border.strong",
+  "light": "#eaccb2",
+  "dark": "#88522f"
+ },
+ {
+  "name": "--blok-orange-border-primary-translucent",
+  "notion": "orange.border.primaryTranslucent",
+  "light": "#c4580034",
+  "dark": "#ff934b47"
+ },
+ {
+  "name": "--blok-orange-border-strong-translucent",
+  "notion": "orange.border.strongTranslucent",
+  "light": "#ba56004d",
+  "dark": "#ff8f477b"
+ },
+ {
+  "name": "--blok-orange-bg-primary",
+  "notion": "orange.background.primary",
+  "light": "#fcf7f4",
+  "dark": "#231e1b"
+ },
+ {
+  "name": "--blok-orange-bg-tertiary",
+  "notion": "orange.background.tertiary",
+  "light": "#f3ddcb",
+  "dark": "#88522f"
+ },
+ {
+  "name": "--blok-orange-bg-elevated",
+  "notion": "orange.background.elevated",
+  "light": "#fff",
+  "dark": "#3d2a1d"
+ },
+ {
+  "name": "--blok-orange-bg-accent-soft",
+  "notion": "orange.background.accentSecondary",
+  "light": "#de9255",
+  "dark": "#de9255"
+ },
+ {
+  "name": "--blok-orange-bg-secondary-translucent",
+  "notion": "orange.background.secondaryTranslucent",
+  "light": "#e0650121",
+  "dark": "#ff934b47"
+ },
+ {
+  "name": "--blok-orange-bg-tertiary-translucent",
+  "notion": "orange.background.tertiaryTranslucent",
+  "light": "#c4580034",
+  "dark": "#ff8f477b"
+ },
+ {
+  "name": "--blok-yellow-text-primary",
+  "notion": "yellow.text.primary",
+  "light": "#655121",
+  "dark": "#f9f3dc"
+ },
+ {
+  "name": "--blok-yellow-text-tertiary",
+  "notion": "yellow.text.tertiary",
+  "light": "#d8c283",
+  "dark": "#836426"
+ },
+ {
+  "name": "--blok-yellow-text-disabled",
+  "notion": "yellow.text.disabled",
+  "light": "#e2ca88",
+  "dark": "#655121"
+ },
+ {
+  "name": "--blok-yellow-text-accent",
+  "notion": "yellow.text.accentPrimary",
+  "light": "#d8a32f",
+  "dark": "#d8a32f"
+ },
+ {
+  "name": "--blok-yellow-text-inverse",
+  "notion": "yellow.text.inversePrimary",
+  "light": "#fcfaef",
+  "dark": "#fcfaef"
+ },
+ {
+  "name": "--blok-yellow-text-inverse-soft",
+  "notion": "yellow.text.inverseSecondary",
+  "light": "#e8d497",
+  "dark": "#e8d497"
+ },
+ {
+  "name": "--blok-yellow-text-disabled-translucent",
+  "notion": "yellow.text.disabledTranslucent",
+  "light": "#c18d0077",
+  "dark": "#ffc23154"
+ },
+ {
+  "name": "--blok-yellow-icon-secondary",
+  "notion": "yellow.icon.secondary",
+  "light": "#cb9434",
+  "dark": "#d8c283"
+ },
+ {
+  "name": "--blok-yellow-icon-tertiary",
+  "notion": "yellow.icon.tertiary",
+  "light": "#d8c283",
+  "dark": "#cb9434"
+ },
+ {
+  "name": "--blok-yellow-icon-disabled",
+  "notion": "yellow.icon.disabled",
+  "light": "#e8d497",
+  "dark": "#655121"
+ },
+ {
+  "name": "--blok-yellow-icon-accent",
+  "notion": "yellow.icon.accentPrimary",
+  "light": "#d8a32f",
+  "dark": "#d8a32f"
+ },
+ {
+  "name": "--blok-yellow-icon-inverse",
+  "notion": "yellow.icon.inversePrimary",
+  "light": "#fcfaef",
+  "dark": "#fcfaef"
+ },
+ {
+  "name": "--blok-yellow-icon-inverse-soft",
+  "notion": "yellow.icon.inverseSecondary",
+  "light": "#e8d497",
+  "dark": "#d8c283"
+ },
+ {
+  "name": "--blok-yellow-border-primary",
+  "notion": "yellow.border.primary",
+  "light": "#f2e3b7",
+  "dark": "#504425"
+ },
+ {
+  "name": "--blok-yellow-border-secondary",
+  "notion": "yellow.border.secondary",
+  "light": "#f9f3dc",
+  "dark": "#373325"
+ },
+ {
+  "name": "--blok-yellow-border-inverse",
+  "notion": "yellow.border.inversePrimary",
+  "light": "#836426",
+  "dark": "#836426"
+ },
+ {
+  "name": "--blok-yellow-border-accent",
+  "notion": "yellow.border.accentPrimary",
+  "light": "#d8a32f",
+  "dark": "#d8a32f"
+ },
+ {
+  "name": "--blok-yellow-border-strong",
+  "notion": "yellow.border.strong",
+  "light": "#e8d497",
+  "dark": "#836426"
+ },
+ {
+  "name": "--blok-yellow-border-primary-translucent",
+  "notion": "yellow.border.primaryTranslucent",
+  "light": "#d19c0048",
+  "dark": "#ffcd4b3d"
+ },
+ {
+  "name": "--blok-yellow-border-strong-translucent",
+  "notion": "yellow.border.strongTranslucent",
+  "light": "#c7960068",
+  "dark": "#ffbc3575"
+ },
+ {
+  "name": "--blok-yellow-bg-primary",
+  "notion": "yellow.background.primary",
+  "light": "#fcfaef",
+  "dark": "#23221a"
+ },
+ {
+  "name": "--blok-yellow-bg-tertiary",
+  "notion": "yellow.background.tertiary",
+  "light": "#f2e3b7",
+  "dark": "#836426"
+ },
+ {
+  "name": "--blok-yellow-bg-elevated",
+  "notion": "yellow.background.elevated",
+  "light": "#fff",
+  "dark": "#373325"
+ },
+ {
+  "name": "--blok-yellow-bg-accent-soft",
+  "notion": "yellow.background.accentSecondary",
+  "light": "#eac26b",
+  "dark": "#eac26b"
+ },
+ {
+  "name": "--blok-yellow-bg-secondary-translucent",
+  "notion": "yellow.background.secondaryTranslucent",
+  "light": "#d3a80023",
+  "dark": "#ffcd4b3d"
+ },
+ {
+  "name": "--blok-yellow-bg-tertiary-translucent",
+  "notion": "yellow.background.tertiaryTranslucent",
+  "light": "#d19c0048",
+  "dark": "#ffbc3575"
+ },
+ {
+  "name": "--blok-yellow-bg-interactive-translucent",
+  "notion": "yellow.background.interactiveTranslucent",
+  "light": "#eba30019",
+  "dark": "#ffe86a16"
+ },
+ {
+  "name": "--blok-yellow-bg-interactive",
+  "notion": "yellow.background.interactive",
+  "light": "#fdf6e6",
+  "dark": "#2d2b20"
+ },
+ {
+  "name": "--blok-green-text-primary",
+  "notion": "green.text.primary",
+  "light": "#2a533c",
+  "dark": "#e8f1ec"
+ },
+ {
+  "name": "--blok-green-text-tertiary",
+  "notion": "green.text.tertiary",
+  "light": "#8bb79d",
+  "dark": "#37674c"
+ },
+ {
+  "name": "--blok-green-text-disabled",
+  "notion": "green.text.disabled",
+  "light": "#a6c7b4",
+  "dark": "#2a533c"
+ },
+ {
+  "name": "--blok-green-text-accent",
+  "notion": "green.text.accentPrimary",
+  "light": "#46a171",
+  "dark": "#46a171"
+ },
+ {
+  "name": "--blok-green-text-inverse",
+  "notion": "green.text.inversePrimary",
+  "light": "#f6f9f7",
+  "dark": "#f6f9f7"
+ },
+ {
+  "name": "--blok-green-text-inverse-soft",
+  "notion": "green.text.inverseSecondary",
+  "light": "#bed9c9",
+  "dark": "#bed9c9"
+ },
+ {
+  "name": "--blok-green-text-disabled-translucent",
+  "notion": "green.text.disabledTranslucent",
+  "light": "#005f2859",
+  "dark": "#5dffa440"
+ },
+ {
+  "name": "--blok-green-icon-primary",
+  "notion": "green.icon.primary",
+  "light": "#2a533c",
+  "dark": "#e8f1ec"
+ },
+ {
+  "name": "--blok-green-icon-secondary",
+  "notion": "green.icon.secondary",
+  "light": "#50946e",
+  "dark": "#8bb79d"
+ },
+ {
+  "name": "--blok-green-icon-tertiary",
+  "notion": "green.icon.tertiary",
+  "light": "#8bb79d",
+  "dark": "#50946e"
+ },
+ {
+  "name": "--blok-green-icon-disabled",
+  "notion": "green.icon.disabled",
+  "light": "#a6c7b4",
+  "dark": "#2a533c"
+ },
+ {
+  "name": "--blok-green-icon-accent",
+  "notion": "green.icon.accentPrimary",
+  "light": "#46a171",
+  "dark": "#46a171"
+ },
+ {
+  "name": "--blok-green-icon-inverse",
+  "notion": "green.icon.inversePrimary",
+  "light": "#f6f9f7",
+  "dark": "#f6f9f7"
+ },
+ {
+  "name": "--blok-green-icon-inverse-soft",
+  "notion": "green.icon.inverseSecondary",
+  "light": "#bed9c9",
+  "dark": "#bed9c9"
+ },
+ {
+  "name": "--blok-green-border-primary",
+  "notion": "green.border.primary",
+  "light": "#d7e6dd",
+  "dark": "#263d30"
+ },
+ {
+  "name": "--blok-green-border-secondary",
+  "notion": "green.border.secondary",
+  "light": "#e8f1ec",
+  "dark": "#24342b"
+ },
+ {
+  "name": "--blok-green-border-inverse",
+  "notion": "green.border.inversePrimary",
+  "light": "#37674c",
+  "dark": "#37674c"
+ },
+ {
+  "name": "--blok-green-border-accent",
+  "notion": "green.border.accentPrimary",
+  "light": "#46a171",
+  "dark": "#46a171"
+ },
+ {
+  "name": "--blok-green-border-strong",
+  "notion": "green.border.strong",
+  "light": "#bed9c9",
+  "dark": "#37674c"
+ },
+ {
+  "name": "--blok-green-border-primary-translucent",
+  "notion": "green.border.primaryTranslucent",
+  "light": "#00602628",
+  "dark": "#6cffac28"
+ },
+ {
+  "name": "--blok-green-border-strong-translucent",
+  "notion": "green.border.strongTranslucent",
+  "light": "#006a2b41",
+  "dark": "#71ffaf56"
+ },
+ {
+  "name": "--blok-green-bg-primary",
+  "notion": "green.background.primary",
+  "light": "#f6f9f7",
+  "dark": "#1b211d"
+ },
+ {
+  "name": "--blok-green-bg-tertiary",
+  "notion": "green.background.tertiary",
+  "light": "#d7e6dd",
+  "dark": "#37674c"
+ },
+ {
+  "name": "--blok-green-bg-elevated",
+  "notion": "green.background.elevated",
+  "light": "#fff",
+  "dark": "#24342b"
+ },
+ {
+  "name": "--blok-green-bg-accent-soft",
+  "notion": "green.background.accentSecondary",
+  "light": "#72bc8f",
+  "dark": "#72bc8f"
+ },
+ {
+  "name": "--blok-green-bg-secondary-translucent",
+  "notion": "green.background.secondaryTranslucent",
+  "light": "#00642d17",
+  "dark": "#6cffac28"
+ },
+ {
+  "name": "--blok-green-bg-tertiary-translucent",
+  "notion": "green.background.tertiaryTranslucent",
+  "light": "#00602628",
+  "dark": "#71ffaf56"
+ },
+ {
+  "name": "--blok-teal-text-primary",
+  "notion": "teal.text.primary",
+  "light": "#18505b",
+  "dark": "#e0f3f7"
+ },
+ {
+  "name": "--blok-teal-text-secondary",
+  "notion": "teal.text.secondary",
+  "light": "#2c8b9e",
+  "dark": "#2c8b9e"
+ },
+ {
+  "name": "--blok-teal-text-tertiary",
+  "notion": "teal.text.tertiary",
+  "light": "#7eb6c2",
+  "dark": "#226471"
+ },
+ {
+  "name": "--blok-teal-text-disabled",
+  "notion": "teal.text.disabled",
+  "light": "#99c8d3",
+  "dark": "#18505b"
+ },
+ {
+  "name": "--blok-teal-text-accent",
+  "notion": "teal.text.accentPrimary",
+  "light": "#37a4b4",
+  "dark": "#37a4b4"
+ },
+ {
+  "name": "--blok-teal-text-inverse",
+  "notion": "teal.text.inversePrimary",
+  "light": "#f3fafb",
+  "dark": "#f3fafb"
+ },
+ {
+  "name": "--blok-teal-text-inverse-soft",
+  "notion": "teal.text.inverseSecondary",
+  "light": "#b0dbe4",
+  "dark": "#b0dbe4"
+ },
+ {
+  "name": "--blok-teal-text-disabled-translucent",
+  "notion": "teal.text.disabledTranslucent",
+  "light": "#00769166",
+  "dark": "#16d9ff49"
+ },
+ {
+  "name": "--blok-teal-icon-primary",
+  "notion": "teal.icon.primary",
+  "light": "#18505b",
+  "dark": "#e0f3f7"
+ },
+ {
+  "name": "--blok-teal-icon-secondary",
+  "notion": "teal.icon.secondary",
+  "light": "#2c8b9e",
+  "dark": "#7eb6c2"
+ },
+ {
+  "name": "--blok-teal-icon-tertiary",
+  "notion": "teal.icon.tertiary",
+  "light": "#7eb6c2",
+  "dark": "#2c8b9e"
+ },
+ {
+  "name": "--blok-teal-icon-disabled",
+  "notion": "teal.icon.disabled",
+  "light": "#99c8d3",
+  "dark": "#18505b"
+ },
+ {
+  "name": "--blok-teal-icon-accent",
+  "notion": "teal.icon.accentPrimary",
+  "light": "#37a4b4",
+  "dark": "#37a4b4"
+ },
+ {
+  "name": "--blok-teal-icon-inverse",
+  "notion": "teal.icon.inversePrimary",
+  "light": "#f3fafb",
+  "dark": "#f3fafb"
+ },
+ {
+  "name": "--blok-teal-icon-inverse-soft",
+  "notion": "teal.icon.inverseSecondary",
+  "light": "#b0dbe4",
+  "dark": "#b0dbe4"
+ },
+ {
+  "name": "--blok-teal-border-primary",
+  "notion": "teal.border.primary",
+  "light": "#cae9f0",
+  "dark": "#143d45"
+ },
+ {
+  "name": "--blok-teal-border-secondary",
+  "notion": "teal.border.secondary",
+  "light": "#e0f3f7",
+  "dark": "#193439"
+ },
+ {
+  "name": "--blok-teal-border-inverse",
+  "notion": "teal.border.inversePrimary",
+  "light": "#226471",
+  "dark": "#226471"
+ },
+ {
+  "name": "--blok-teal-border-accent",
+  "notion": "teal.border.accentPrimary",
+  "light": "#37a4b4",
+  "dark": "#37a4b4"
+ },
+ {
+  "name": "--blok-teal-border-strong",
+  "notion": "teal.border.strong",
+  "light": "#b0dbe4",
+  "dark": "#226471"
+ },
+ {
+  "name": "--blok-teal-border-primary-translucent",
+  "notion": "teal.border.primaryTranslucent",
+  "light": "#0095b735",
+  "dark": "#00cdf533"
+ },
+ {
+  "name": "--blok-teal-border-secondary-translucent",
+  "notion": "teal.border.secondaryTranslucent",
+  "light": "#019dbd1f",
+  "dark": "#19dbff23"
+ },
+ {
+  "name": "--blok-teal-border-strong-translucent",
+  "notion": "teal.border.strongTranslucent",
+  "light": "#008ba84f",
+  "dark": "#31ddff61"
+ },
+ {
+  "name": "--blok-teal-bg-primary",
+  "notion": "teal.background.primary",
+  "light": "#f3fafb",
+  "dark": "#172124"
+ },
+ {
+  "name": "--blok-teal-bg-secondary",
+  "notion": "teal.background.secondary",
+  "light": "#e0f3f7",
+  "dark": "#143d45"
+ },
+ {
+  "name": "--blok-teal-bg-tertiary",
+  "notion": "teal.background.tertiary",
+  "light": "#cae9f0",
+  "dark": "#226471"
+ },
+ {
+  "name": "--blok-teal-bg-elevated",
+  "notion": "teal.background.elevated",
+  "light": "#fff",
+  "dark": "#193439"
+ },
+ {
+  "name": "--blok-teal-bg-accent",
+  "notion": "teal.background.accentPrimary",
+  "light": "#37a4b4",
+  "dark": "#37a4b4"
+ },
+ {
+  "name": "--blok-teal-bg-accent-soft",
+  "notion": "teal.background.accentSecondary",
+  "light": "#4fb9c9",
+  "dark": "#4fb9c9"
+ },
+ {
+  "name": "--blok-teal-bg-primary-translucent",
+  "notion": "teal.background.primaryTranslucent",
+  "light": "#0396ab0c",
+  "dark": "#007ea414"
+ },
+ {
+  "name": "--blok-teal-bg-secondary-translucent",
+  "notion": "teal.background.secondaryTranslucent",
+  "light": "#019dbd1f",
+  "dark": "#00cdf533"
+ },
+ {
+  "name": "--blok-teal-bg-tertiary-translucent",
+  "notion": "teal.background.tertiaryTranslucent",
+  "light": "#0095b735",
+  "dark": "#31ddff61"
+ },
+ {
+  "name": "--blok-blue-text-primary",
+  "notion": "blue.text.primary",
+  "light": "#264a72",
+  "dark": "#e5f2fc"
+ },
+ {
+  "name": "--blok-blue-text-tertiary",
+  "notion": "blue.text.tertiary",
+  "light": "#83abe1",
+  "dark": "#355f8b"
+ },
+ {
+  "name": "--blok-blue-text-disabled",
+  "notion": "blue.text.disabled",
+  "light": "#9dc0ea",
+  "dark": "#264a72"
+ },
+ {
+  "name": "--blok-blue-text-accent",
+  "notion": "blue.text.accentPrimary",
+  "light": "#2783de",
+  "dark": "#2783de"
+ },
+ {
+  "name": "--blok-blue-text-inverse-soft",
+  "notion": "blue.text.inverseSecondary",
+  "light": "#b6d4f3",
+  "dark": "#b6d4f3"
+ },
+ {
+  "name": "--blok-blue-text-disabled-translucent",
+  "notion": "blue.text.disabledTranslucent",
+  "light": "#005bc862",
+  "dark": "#3b98ff62"
+ },
+ {
+  "name": "--blok-blue-icon-primary",
+  "notion": "blue.icon.primary",
+  "light": "#264a72",
+  "dark": "#e5f2fc"
+ },
+ {
+  "name": "--blok-blue-icon-secondary",
+  "notion": "blue.icon.secondary",
+  "light": "#387dc9",
+  "dark": "#83abe1"
+ },
+ {
+  "name": "--blok-blue-icon-tertiary",
+  "notion": "blue.icon.tertiary",
+  "light": "#83abe1",
+  "dark": "#387dc9"
+ },
+ {
+  "name": "--blok-blue-icon-disabled",
+  "notion": "blue.icon.disabled",
+  "light": "#9dc0ea",
+  "dark": "#264a72"
+ },
+ {
+  "name": "--blok-blue-icon-inverse",
+  "notion": "blue.icon.inversePrimary",
+  "light": "#f3f9fd",
+  "dark": "#f3f9fd"
+ },
+ {
+  "name": "--blok-blue-icon-inverse-soft",
+  "notion": "blue.icon.inverseSecondary",
+  "light": "#b6d4f3",
+  "dark": "#b6d4f3"
+ },
+ {
+  "name": "--blok-blue-border-primary",
+  "notion": "blue.border.primary",
+  "light": "#cee3f7",
+  "dark": "#233850"
+ },
+ {
+  "name": "--blok-blue-border-secondary",
+  "notion": "blue.border.secondary",
+  "light": "#e5f2fc",
+  "dark": "#213041"
+ },
+ {
+  "name": "--blok-blue-border-inverse",
+  "notion": "blue.border.inversePrimary",
+  "light": "#355f8b",
+  "dark": "#355f8b"
+ },
+ {
+  "name": "--blok-blue-border-primary-translucent",
+  "notion": "blue.border.primaryTranslucent",
+  "light": "#0076d934",
+  "dark": "#439bff3d"
+ },
+ {
+  "name": "--blok-blue-border-strong-translucent",
+  "notion": "blue.border.strongTranslucent",
+  "light": "#0070db49",
+  "dark": "#51a6ff7e"
+ },
+ {
+  "name": "--blok-blue-bg-primary",
+  "notion": "blue.background.primary",
+  "light": "#f3f9fd",
+  "dark": "#1a2027"
+ },
+ {
+  "name": "--blok-blue-bg-tertiary",
+  "notion": "blue.background.tertiary",
+  "light": "#cee3f7",
+  "dark": "#355f8b"
+ },
+ {
+  "name": "--blok-blue-bg-elevated",
+  "notion": "blue.background.elevated",
+  "light": "#fff",
+  "dark": "#213041"
+ },
+ {
+  "name": "--blok-blue-bg-accent-soft",
+  "notion": "blue.background.accentSecondary",
+  "light": "#5e9fe8",
+  "dark": "#5e9fe8"
+ },
+ {
+  "name": "--blok-blue-bg-secondary-translucent",
+  "notion": "blue.background.secondaryTranslucent",
+  "light": "#007cd718",
+  "dark": "#439bff3d"
+ },
+ {
+  "name": "--blok-blue-bg-tertiary-translucent",
+  "notion": "blue.background.tertiaryTranslucent",
+  "light": "#0076d934",
+  "dark": "#51a6ff7e"
+ },
+ {
+  "name": "--blok-blue-bg-interactive-translucent",
+  "notion": "blue.background.interactiveTranslucent",
+  "light": "#0079e413",
+  "dark": "#4499ff1e"
+ },
+ {
+  "name": "--blok-purple-text-primary",
+  "notion": "purple.text.primary",
+  "light": "#553b69",
+  "dark": "#f3ebf9"
+ },
+ {
+  "name": "--blok-purple-text-tertiary",
+  "notion": "purple.text.tertiary",
+  "light": "#b49cc6",
+  "dark": "#674d7b"
+ },
+ {
+  "name": "--blok-purple-text-disabled",
+  "notion": "purple.text.disabled",
+  "light": "#c7b3d5",
+  "dark": "#553b69"
+ },
+ {
+  "name": "--blok-purple-text-accent",
+  "notion": "purple.text.accentPrimary",
+  "light": "#b577d6",
+  "dark": "#b577d6"
+ },
+ {
+  "name": "--blok-purple-text-inverse",
+  "notion": "purple.text.inversePrimary",
+  "light": "#faf7fc",
+  "dark": "#faf7fc"
+ },
+ {
+  "name": "--blok-purple-text-inverse-soft",
+  "notion": "purple.text.inverseSecondary",
+  "light": "#dbc8e8",
+  "dark": "#dbc8e8"
+ },
+ {
+  "name": "--blok-purple-text-disabled-translucent",
+  "notion": "purple.text.disabledTranslucent",
+  "light": "#4300724c",
+  "dark": "#c57bff58"
+ },
+ {
+  "name": "--blok-purple-icon-secondary",
+  "notion": "purple.icon.secondary",
+  "light": "#9a6bb4",
+  "dark": "#9a6bb4"
+ },
+ {
+  "name": "--blok-purple-icon-tertiary",
+  "notion": "purple.icon.tertiary",
+  "light": "#b49cc6",
+  "dark": "#9a6bb4"
+ },
+ {
+  "name": "--blok-purple-icon-disabled",
+  "notion": "purple.icon.disabled",
+  "light": "#c7b3d5",
+  "dark": "#553b69"
+ },
+ {
+  "name": "--blok-purple-icon-accent",
+  "notion": "purple.icon.accentPrimary",
+  "light": "#b577d6",
+  "dark": "#b577d6"
+ },
+ {
+  "name": "--blok-purple-icon-inverse",
+  "notion": "purple.icon.inversePrimary",
+  "light": "#faf7fc",
+  "dark": "#faf7fc"
+ },
+ {
+  "name": "--blok-purple-icon-inverse-soft",
+  "notion": "purple.icon.inverseSecondary",
+  "light": "#dbc8e8",
+  "dark": "#dbc8e8"
+ },
+ {
+  "name": "--blok-purple-border-primary",
+  "notion": "purple.border.primary",
+  "light": "#e8dbf2",
+  "dark": "#3c2d47"
+ },
+ {
+  "name": "--blok-purple-border-secondary",
+  "notion": "purple.border.secondary",
+  "light": "#f3ebf9",
+  "dark": "#36293f"
+ },
+ {
+  "name": "--blok-purple-border-inverse",
+  "notion": "purple.border.inversePrimary",
+  "light": "#674d7b",
+  "dark": "#674d7b"
+ },
+ {
+  "name": "--blok-purple-border-accent",
+  "notion": "purple.border.accentPrimary",
+  "light": "#b577d6",
+  "dark": "#b577d6"
+ },
+ {
+  "name": "--blok-purple-border-strong",
+  "notion": "purple.border.strong",
+  "light": "#dbc8e8",
+  "dark": "#674d7b"
+ },
+ {
+  "name": "--blok-purple-border-primary-translucent",
+  "notion": "purple.border.primaryTranslucent",
+  "light": "#5c00a324",
+  "dark": "#c87dff33"
+ },
+ {
+  "name": "--blok-purple-border-secondary-translucent",
+  "notion": "purple.border.secondaryTranslucent",
+  "light": "#6600b214",
+  "dark": "#c97aff2a"
+ },
+ {
+  "name": "--blok-purple-border-strong-translucent",
+  "notion": "purple.border.strongTranslucent",
+  "light": "#58019537",
+  "dark": "#d093ff6d"
+ },
+ {
+  "name": "--blok-purple-bg-primary",
+  "notion": "purple.background.primary",
+  "light": "#faf7fc",
+  "dark": "#221d25"
+ },
+ {
+  "name": "--blok-purple-bg-tertiary",
+  "notion": "purple.background.tertiary",
+  "light": "#e8dbf2",
+  "dark": "#674d7b"
+ },
+ {
+  "name": "--blok-purple-bg-elevated",
+  "notion": "purple.background.elevated",
+  "light": "#fff",
+  "dark": "#36293f"
+ },
+ {
+  "name": "--blok-purple-bg-accent-soft",
+  "notion": "purple.background.accentSecondary",
+  "light": "#bf8eda",
+  "dark": "#bf8eda"
+ },
+ {
+  "name": "--blok-purple-bg-secondary-translucent",
+  "notion": "purple.background.secondaryTranslucent",
+  "light": "#6600b214",
+  "dark": "#c87dff33"
+ },
+ {
+  "name": "--blok-pink-text-primary",
+  "notion": "pink.text.primary",
+  "light": "#68354e",
+  "dark": "#fae9f1"
+ },
+ {
+  "name": "--blok-pink-text-tertiary",
+  "notion": "pink.text.tertiary",
+  "light": "#c897ad",
+  "dark": "#7b4760"
+ },
+ {
+  "name": "--blok-pink-text-disabled",
+  "notion": "pink.text.disabled",
+  "light": "#d8afc1",
+  "dark": "#68354e"
+ },
+ {
+  "name": "--blok-pink-text-accent",
+  "notion": "pink.text.accentPrimary",
+  "light": "#db6999",
+  "dark": "#db6999"
+ },
+ {
+  "name": "--blok-pink-text-inverse",
+  "notion": "pink.text.inversePrimary",
+  "light": "#fcf7f9",
+  "dark": "#fcf7f9"
+ },
+ {
+  "name": "--blok-pink-text-inverse-soft",
+  "notion": "pink.text.inverseSecondary",
+  "light": "#eac4d5",
+  "dark": "#eac4d5"
+ },
+ {
+  "name": "--blok-pink-text-disabled-translucent",
+  "notion": "pink.text.disabledTranslucent",
+  "light": "#83003950",
+  "dark": "#ff6bb457"
+ },
+ {
+  "name": "--blok-pink-icon-secondary",
+  "notion": "pink.icon.secondary",
+  "light": "#c14c8a",
+  "dark": "#c897ad"
+ },
+ {
+  "name": "--blok-pink-icon-tertiary",
+  "notion": "pink.icon.tertiary",
+  "light": "#c897ad",
+  "dark": "#c14c8a"
+ },
+ {
+  "name": "--blok-pink-icon-disabled",
+  "notion": "pink.icon.disabled",
+  "light": "#d8afc1",
+  "dark": "#68354e"
+ },
+ {
+  "name": "--blok-pink-icon-accent",
+  "notion": "pink.icon.accentPrimary",
+  "light": "#db6999",
+  "dark": "#db6999"
+ },
+ {
+  "name": "--blok-pink-icon-inverse",
+  "notion": "pink.icon.inversePrimary",
+  "light": "#fcf7f9",
+  "dark": "#fcf7f9"
+ },
+ {
+  "name": "--blok-pink-icon-inverse-soft",
+  "notion": "pink.icon.inverseSecondary",
+  "light": "#eac4d5",
+  "dark": "#eac4d5"
+ },
+ {
+  "name": "--blok-pink-border-primary",
+  "notion": "pink.border.primary",
+  "light": "#f4d8e4",
+  "dark": "#4e2b3c"
+ },
+ {
+  "name": "--blok-pink-border-secondary",
+  "notion": "pink.border.secondary",
+  "light": "#fae9f1",
+  "dark": "#3f2631"
+ },
+ {
+  "name": "--blok-pink-border-inverse",
+  "notion": "pink.border.inversePrimary",
+  "light": "#7b4760",
+  "dark": "#7b4760"
+ },
+ {
+  "name": "--blok-pink-border-accent",
+  "notion": "pink.border.accentPrimary",
+  "light": "#db6999",
+  "dark": "#db6999"
+ },
+ {
+  "name": "--blok-pink-border-strong",
+  "notion": "pink.border.strong",
+  "light": "#eac4d5",
+  "dark": "#7b4760"
+ },
+ {
+  "name": "--blok-pink-border-primary-translucent",
+  "notion": "pink.border.primaryTranslucent",
+  "light": "#b7004e27",
+  "dark": "#ff67b13b"
+ },
+ {
+  "name": "--blok-pink-border-secondary-translucent",
+  "notion": "pink.border.secondaryTranslucent",
+  "light": "#c5005d16",
+  "dark": "#ff68ab2a"
+ },
+ {
+  "name": "--blok-pink-border-strong-translucent",
+  "notion": "pink.border.strongTranslucent",
+  "light": "#a400493b",
+  "dark": "#ff85c06d"
+ },
+ {
+  "name": "--blok-pink-bg-primary",
+  "notion": "pink.background.primary",
+  "light": "#fcf7f9",
+  "dark": "#261c20"
+ },
+ {
+  "name": "--blok-pink-bg-tertiary",
+  "notion": "pink.background.tertiary",
+  "light": "#f4d8e4",
+  "dark": "#7b4760"
+ },
+ {
+  "name": "--blok-pink-bg-elevated",
+  "notion": "pink.background.elevated",
+  "light": "#fff",
+  "dark": "#3f2631"
+ },
+ {
+  "name": "--blok-pink-bg-accent-soft",
+  "notion": "pink.background.accentSecondary",
+  "light": "#df84a8",
+  "dark": "#df84a8"
+ },
+ {
+  "name": "--blok-pink-bg-primary-translucent",
+  "notion": "pink.background.primaryTranslucent",
+  "light": "#a1034208",
+  "dark": "#ff4e950e"
+ },
+ {
+  "name": "--blok-pink-bg-secondary-translucent",
+  "notion": "pink.background.secondaryTranslucent",
+  "light": "#c5005d16",
+  "dark": "#ff67b13b"
+ },
+ {
+  "name": "--blok-pink-bg-interactive-translucent",
+  "notion": "pink.background.interactiveTranslucent",
+  "light": "#bf006010",
+  "dark": "#ff60a71d"
+ },
+ {
+  "name": "--blok-pink-bg-interactive",
+  "notion": "pink.background.interactive",
+  "light": "#fbeff5",
+  "dark": "#332129"
+ },
+ {
+  "name": "--blok-red-text-primary",
+  "notion": "red.text.primary",
+  "light": "#6d3531",
+  "dark": "#fce9e7"
+ },
+ {
+  "name": "--blok-red-text-tertiary",
+  "notion": "red.text.tertiary",
+  "light": "#d0988d",
+  "dark": "#924943"
+ },
+ {
+  "name": "--blok-red-text-disabled",
+  "notion": "red.text.disabled",
+  "light": "#e0aea6",
+  "dark": "#6d3531"
+ },
+ {
+  "name": "--blok-red-text-accent",
+  "notion": "red.text.accentPrimary",
+  "light": "#e56458",
+  "dark": "#e56458"
+ },
+ {
+  "name": "--blok-red-text-inverse",
+  "notion": "red.text.inversePrimary",
+  "light": "#fdf6f6",
+  "dark": "#fdf6f6"
+ },
+ {
+  "name": "--blok-red-text-inverse-soft",
+  "notion": "red.text.inverseSecondary",
+  "light": "#f0c5be",
+  "dark": "#f0c5be"
+ },
+ {
+  "name": "--blok-red-text-disabled-translucent",
+  "notion": "red.text.disabledTranslucent",
+  "light": "#a6170059",
+  "dark": "#ff665b5d"
+ },
+ {
+  "name": "--blok-red-icon-secondary",
+  "notion": "red.icon.secondary",
+  "light": "#cf5148",
+  "dark": "#d0988d"
+ },
+ {
+  "name": "--blok-red-icon-tertiary",
+  "notion": "red.icon.tertiary",
+  "light": "#d0988d",
+  "dark": "#cf5148"
+ },
+ {
+  "name": "--blok-red-icon-disabled",
+  "notion": "red.icon.disabled",
+  "light": "#e0aea6",
+  "dark": "#6d3531"
+ },
+ {
+  "name": "--blok-red-icon-accent",
+  "notion": "red.icon.accentPrimary",
+  "light": "#e56458",
+  "dark": "#e56458"
+ },
+ {
+  "name": "--blok-red-icon-inverse-soft",
+  "notion": "red.icon.inverseSecondary",
+  "light": "#f0c5be",
+  "dark": "#f0c5be"
+ },
+ {
+  "name": "--blok-red-border-primary",
+  "notion": "red.border.primary",
+  "light": "#f7d9d5",
+  "dark": "#502c29"
+ },
+ {
+  "name": "--blok-red-border-secondary",
+  "notion": "red.border.secondary",
+  "light": "#fce9e7",
+  "dark": "#412725"
+ },
+ {
+  "name": "--blok-red-border-inverse",
+  "notion": "red.border.inversePrimary",
+  "light": "#924943",
+  "dark": "#924943"
+ },
+ {
+  "name": "--blok-red-border-accent",
+  "notion": "red.border.accentPrimary",
+  "light": "#e56458",
+  "dark": "#e56458"
+ },
+ {
+  "name": "--blok-red-border-strong",
+  "notion": "red.border.strong",
+  "light": "#f0c5be",
+  "dark": "#924943"
+ },
+ {
+  "name": "--blok-red-border-primary-translucent",
+  "notion": "red.border.primaryTranslucent",
+  "light": "#ce18002a",
+  "dark": "#ff685c3d"
+ },
+ {
+  "name": "--blok-red-border-strong-translucent",
+  "notion": "red.border.strongTranslucent",
+  "light": "#c41b0041",
+  "dark": "#ff746986"
+ },
+ {
+  "name": "--blok-red-bg-primary",
+  "notion": "red.background.primary",
+  "light": "#fdf6f6",
+  "dark": "#241d1d"
+ },
+ {
+  "name": "--blok-red-bg-tertiary",
+  "notion": "red.background.tertiary",
+  "light": "#f7d9d5",
+  "dark": "#924943"
+ },
+ {
+  "name": "--blok-red-bg-elevated",
+  "notion": "red.background.elevated",
+  "light": "#fff",
+  "dark": "#412725"
+ },
+ {
+  "name": "--blok-red-bg-accent-soft",
+  "notion": "red.background.accentSecondary",
+  "light": "#e97366",
+  "dark": "#e56458"
+ },
+ {
+  "name": "--blok-red-bg-secondary-translucent",
+  "notion": "red.background.secondaryTranslucent",
+  "light": "#df160018",
+  "dark": "#ff685c3d"
+ },
+ {
+  "name": "--blok-red-bg-tertiary-translucent",
+  "notion": "red.background.tertiaryTranslucent",
+  "light": "#ce18002a",
+  "dark": "#ff746986"
+ },
+ {
+  "name": "--blok-red-bg-interactive",
+  "notion": "red.background.interactive",
+  "light": "#fdf0ef",
+  "dark": "#332221"
+ },
+ {
+  "name": "--blok-pill-bg-blue",
+  "notion": "pill.background.blue",
+  "light": "#2383e209",
+  "dark": "#337ea914"
+ },
+ {
+  "name": "--blok-pill-bg-red",
+  "notion": "pill.background.red",
+  "light": "#f3887612",
+  "dark": "#de55581a"
+ },
+ {
+  "name": "--blok-pill-bg-white",
+  "notion": "pill.background.white",
+  "light": "#5448310a",
+  "dark": "#202020"
+ },
+ {
+  "name": "--blok-pill-bg-yellow",
+  "notion": "pill.background.yellow",
+  "light": "#d7b11812",
+  "dark": "#a269321a"
+ },
+ {
+  "name": "--blok-pill-border-blue",
+  "notion": "pill.border.blue",
+  "light": "#2383e212",
+  "dark": "#2383e212"
+ },
+ {
+  "name": "--blok-pill-border-red",
+  "notion": "pill.border.red",
+  "light": "#fdebec",
+  "dark": "#362422"
+ },
+ {
+  "name": "--blok-pill-border-white",
+  "notion": "pill.border.white",
+  "light": "#54483114",
+  "dark": "#ffffff0e"
+ },
+ {
+  "name": "--blok-pill-border-yellow",
+  "notion": "pill.border.yellow",
+  "light": "#fbf3db",
+  "dark": "#98663026"
+ },
+ {
+  "name": "--blok-pill-hover-bg-blue",
+  "notion": "pill.hover.background.blue",
+  "light": "#2383e224",
+  "dark": "#2383e224"
+ },
+ {
+  "name": "--blok-pill-hover-bg-red",
+  "notion": "pill.hover.background.red",
+  "light": "#fdebec",
+  "dark": "#362422"
+ },
+ {
+  "name": "--blok-pill-hover-bg-white",
+  "notion": "pill.hover.background.white",
+  "light": "#0000001a",
+  "dark": "#0000001a"
+ },
+ {
+  "name": "--blok-pill-hover-bg-yellow",
+  "notion": "pill.hover.background.yellow",
+  "light": "#fbf3db",
+  "dark": "#392e1e"
+ },
+ {
+  "name": "--blok-pill-hover-border-red",
+  "notion": "pill.hover.border.red",
+  "light": "#f4ab9f66",
+  "dark": "#de555540"
+ },
+ {
+  "name": "--blok-pill-hover-border-white",
+  "notion": "pill.hover.border.white",
+  "light": "#54483126",
+  "dark": "#ffffff18"
+ },
+ {
+  "name": "--blok-pill-hover-border-yellow",
+  "notion": "pill.hover.border.yellow",
+  "light": "#ecbf4263",
+  "dark": "#392e1e"
+ },
+ {
+  "name": "--blok-pill-hover-text-red",
+  "notion": "pill.hover.text.red",
+  "light": "#cd3c3a",
+  "dark": "#de5550"
+ },
+ {
+  "name": "--blok-pill-hover-text-white",
+  "notion": "pill.hover.text.white",
+  "light": "#73726e",
+  "dark": "#7f7f7f"
+ },
+ {
+  "name": "--blok-pill-hover-text-yellow",
+  "notion": "pill.hover.text.yellow",
+  "light": "#402c1b",
+  "dark": "#ffffffde"
+ },
+ {
+  "name": "--blok-pill-icon-blue",
+  "notion": "pill.icon.blue",
+  "light": "#2383e2",
+  "dark": "#2383e2"
+ },
+ {
+  "name": "--blok-pill-icon-red",
+  "notion": "pill.icon.red",
+  "light": "#cd3c3a",
+  "dark": "#de5550"
+ },
+ {
+  "name": "--blok-pill-icon-white",
+  "notion": "pill.icon.white",
+  "light": "#47464499",
+  "dark": "#7f7f7f"
+ },
+ {
+  "name": "--blok-pill-icon-yellow",
+  "notion": "pill.icon.yellow",
+  "light": "#ffb110",
+  "dark": "#ffb110"
+ },
+ {
+  "name": "--blok-pill-outline-blue",
+  "notion": "pill.outline.blue",
+  "light": "#2383e224",
+  "dark": "#2383e259"
+ },
+ {
+  "name": "--blok-pill-outline-red",
+  "notion": "pill.outline.red",
+  "light": "#f4ab9f66",
+  "dark": "#de555373"
+ },
+ {
+  "name": "--blok-pill-outline-white",
+  "notion": "pill.outline.white",
+  "light": "#54483114",
+  "dark": "#1c1c1c"
+ },
+ {
+  "name": "--blok-pill-outline-yellow",
+  "notion": "pill.outline.yellow",
+  "light": "#ecbf4263",
+  "dark": "#fab14380"
+ },
+ {
+  "name": "--blok-pill-pressed-bg-blue",
+  "notion": "pill.pressed.background.blue",
+  "light": "#2383e236",
+  "dark": "#2383e233"
+ },
+ {
+  "name": "--blok-pill-pressed-bg-red",
+  "notion": "pill.pressed.background.red",
+  "light": "#f4ab9f66",
+  "dark": "#de555540"
+ },
+ {
+  "name": "--blok-pill-pressed-bg-white",
+  "notion": "pill.pressed.background.white",
+  "light": "#0003",
+  "dark": "#0003"
+ },
+ {
+  "name": "--blok-pill-pressed-bg-yellow",
+  "notion": "pill.pressed.background.yellow",
+  "light": "#ecbf4263",
+  "dark": "#b3813d33"
+ },
+ {
+  "name": "--blok-pill-pressed-border-blue",
+  "notion": "pill.pressed.border.blue",
+  "light": "#2383e212",
+  "dark": "#2383e212"
+ },
+ {
+  "name": "--blok-pill-pressed-border-red",
+  "notion": "pill.pressed.border.red",
+  "light": "#f4ab9f66",
+  "dark": "#522e2a"
+ },
+ {
+  "name": "--blok-pill-pressed-border-white",
+  "notion": "pill.pressed.border.white",
+  "light": "#51493c52",
+  "dark": "#ffffff18"
+ },
+ {
+  "name": "--blok-pill-pressed-border-yellow",
+  "notion": "pill.pressed.border.yellow",
+  "light": "#ecbf4263",
+  "dark": "#392e1e"
+ },
+ {
+  "name": "--blok-pill-selected-bg-blue",
+  "notion": "pill.selected.background.blue",
+  "light": "#2383e212",
+  "dark": "#1d282e"
+ },
+ {
+  "name": "--blok-pill-selected-bg-red",
+  "notion": "pill.selected.background.red",
+  "light": "#fdebec",
+  "dark": "#362422"
+ },
+ {
+  "name": "--blok-pill-selected-bg-yellow",
+  "notion": "pill.selected.background.yellow",
+  "light": "#fbf3db",
+  "dark": "#98663026"
+ },
+ {
+  "name": "--blok-pill-selected-border-blue",
+  "notion": "pill.selected.border.blue",
+  "light": "#2383e259",
+  "dark": "#2383e2"
+ },
+ {
+  "name": "--blok-pill-selected-border-red",
+  "notion": "pill.selected.border.red",
+  "light": "#d7261580",
+  "dark": "#de555299"
+ },
+ {
+  "name": "--blok-pill-selected-border-white",
+  "notion": "pill.selected.border.white",
+  "light": "#47464499",
+  "dark": "#ffffff2e"
+ },
+ {
+  "name": "--blok-pill-selected-border-yellow",
+  "notion": "pill.selected.border.yellow",
+  "light": "#ffb11080",
+  "dark": "#ffb11080"
+ },
+ {
+  "name": "--blok-pill-selected-hover-bg-blue",
+  "notion": "pill.selected.hover.background.blue",
+  "light": "#2383e224",
+  "dark": "#2383e224"
+ },
+ {
+  "name": "--blok-pill-selected-hover-bg-red",
+  "notion": "pill.selected.hover.background.red",
+  "light": "#f4ab9f66",
+  "dark": "#de555540"
+ },
+ {
+  "name": "--blok-pill-selected-hover-bg-white",
+  "notion": "pill.selected.hover.background.white",
+  "light": "#54483126",
+  "dark": "#0000001a"
+ },
+ {
+  "name": "--blok-pill-selected-hover-bg-yellow",
+  "notion": "pill.selected.hover.background.yellow",
+  "light": "#ecbf4263",
+  "dark": "#392e1e"
+ },
+ {
+  "name": "--blok-pill-selected-hover-border-blue",
+  "notion": "pill.selected.hover.border.blue",
+  "light": "#2383e259",
+  "dark": "#2383e2"
+ },
+ {
+  "name": "--blok-pill-selected-hover-border-red",
+  "notion": "pill.selected.hover.border.red",
+  "light": "#d7261580",
+  "dark": "#de555299"
+ },
+ {
+  "name": "--blok-pill-selected-hover-border-white",
+  "notion": "pill.selected.hover.border.white",
+  "light": "#47464499",
+  "dark": "#ffffff2e"
+ },
+ {
+  "name": "--blok-pill-selected-hover-border-yellow",
+  "notion": "pill.selected.hover.border.yellow",
+  "light": "#ffb11080",
+  "dark": "#ffb11080"
+ },
+ {
+  "name": "--blok-pill-selected-pressed-bg-blue",
+  "notion": "pill.selected.pressed.background.blue",
+  "light": "#2383e236",
+  "dark": "#2383e259"
+ },
+ {
+  "name": "--blok-pill-selected-pressed-bg-red",
+  "notion": "pill.selected.pressed.background.red",
+  "light": "#d7261552",
+  "dark": "#522e2a"
+ },
+ {
+  "name": "--blok-pill-selected-pressed-bg-white",
+  "notion": "pill.selected.pressed.background.white",
+  "light": "#51493c52",
+  "dark": "#0003"
+ },
+ {
+  "name": "--blok-pill-selected-pressed-bg-yellow",
+  "notion": "pill.selected.pressed.background.yellow",
+  "light": "#fce2ab",
+  "dark": "#564328"
+ },
+ {
+  "name": "--blok-pill-selected-pressed-border-blue",
+  "notion": "pill.selected.pressed.border.blue",
+  "light": "#2383e259",
+  "dark": "#2383e2"
+ },
+ {
+  "name": "--blok-pill-selected-pressed-border-red",
+  "notion": "pill.selected.pressed.border.red",
+  "light": "#d7261580",
+  "dark": "#de555299"
+ },
+ {
+  "name": "--blok-pill-selected-pressed-border-white",
+  "notion": "pill.selected.pressed.border.white",
+  "light": "#47464499",
+  "dark": "#ffffff2e"
+ },
+ {
+  "name": "--blok-pill-selected-pressed-border-yellow",
+  "notion": "pill.selected.pressed.border.yellow",
+  "light": "#ffb11080",
+  "dark": "#ffb11080"
+ },
+ {
+  "name": "--blok-palette-blue-100",
+  "notion": "palette.blue.100",
+  "light": "#5da5ce45",
+  "dark": "#1d282e"
+ },
+ {
+  "name": "--blok-palette-blue-200",
+  "notion": "palette.blue.200",
+  "light": "#3987b866",
+  "dark": "#337ea933"
+ },
+ {
+  "name": "--blok-palette-blue-30",
+  "notion": "palette.blue.30",
+  "light": "#5ba6d112",
+  "dark": "#cbe6f7"
+ },
+ {
+  "name": "--blok-palette-blue-300",
+  "notion": "palette.blue.300",
+  "light": "#3f89b8a6",
+  "dark": "#143a4e"
+ },
+ {
+  "name": "--blok-palette-blue-400",
+  "notion": "palette.blue.400",
+  "light": "#3681b1d1",
+  "dark": "#337ea980"
+ },
+ {
+  "name": "--blok-palette-blue-50",
+  "notion": "palette.blue.50",
+  "light": "#e7f3f8",
+  "dark": "#337ea914"
+ },
+ {
+  "name": "--blok-palette-blue-500",
+  "notion": "palette.blue.500",
+  "light": "#337ea9",
+  "dark": "#337ea9a6"
+ },
+ {
+  "name": "--blok-palette-blue-600",
+  "notion": "palette.blue.600",
+  "light": "#2d6387",
+  "dark": "#337ea9d1"
+ },
+ {
+  "name": "--blok-palette-blue-700",
+  "notion": "palette.blue.700",
+  "light": "#1f4a68",
+  "dark": "#337ea9e8"
+ },
+ {
+  "name": "--blok-palette-blue-75",
+  "notion": "palette.blue.75",
+  "light": null,
+  "dark": "#337ea91f"
+ },
+ {
+  "name": "--blok-palette-blue-800",
+  "notion": "palette.blue.800",
+  "light": "#183347",
+  "dark": "#388ebf"
+ },
+ {
+  "name": "--blok-palette-blue-900",
+  "notion": "palette.blue.900",
+  "light": "#0c1d2b",
+  "dark": "#379ad3"
+ },
+ {
+  "name": "--blok-palette-brown-100",
+  "notion": "palette.brown.100",
+  "light": "#d2a28d59",
+  "dark": "#2f2723"
+ },
+ {
+  "name": "--blok-palette-brown-200",
+  "notion": "palette.brown.200",
+  "light": "#9c4c2852",
+  "dark": "#b8654540"
+ },
+ {
+  "name": "--blok-palette-brown-30",
+  "notion": "palette.brown.30",
+  "light": "#d2a28d12",
+  "dark": "#f4f4d3"
+ },
+ {
+  "name": "--blok-palette-brown-300",
+  "notion": "palette.brown.300",
+  "light": "#9c4c2880",
+  "dark": "#4a3228"
+ },
+ {
+  "name": "--blok-palette-brown-400",
+  "notion": "palette.brown.400",
+  "light": "#9c4c28ad",
+  "dark": "#b8654373"
+ },
+ {
+  "name": "--blok-palette-brown-50",
+  "notion": "palette.brown.50",
+  "light": "#f4eeee",
+  "dark": "#b8654814"
+ },
+ {
+  "name": "--blok-palette-brown-500",
+  "notion": "palette.brown.500",
+  "light": "#9f6b53",
+  "dark": "#ef997699"
+ },
+ {
+  "name": "--blok-palette-brown-600",
+  "notion": "palette.brown.600",
+  "light": "#80543f",
+  "dark": "#d18a6dbf"
+ },
+ {
+  "name": "--blok-palette-brown-700",
+  "notion": "palette.brown.700",
+  "light": "#613e2e",
+  "dark": "#bb7d64e8"
+ },
+ {
+  "name": "--blok-palette-brown-75",
+  "notion": "palette.brown.75",
+  "light": null,
+  "dark": "#b8654726"
+ },
+ {
+  "name": "--blok-palette-brown-800",
+  "notion": "palette.brown.800",
+  "light": "#442a1e",
+  "dark": "#b27e67"
+ },
+ {
+  "name": "--blok-palette-brown-900",
+  "notion": "palette.brown.900",
+  "light": "#2d1506",
+  "dark": "#ba856f"
+ },
+ {
+  "name": "--blok-palette-gray-100",
+  "notion": "palette.gray.100",
+  "light": "#54483126",
+  "dark": "#202020"
+ },
+ {
+  "name": "--blok-palette-gray-200",
+  "notion": "palette.gray.200",
+  "light": "#51493c52",
+  "dark": "#252525"
+ },
+ {
+  "name": "--blok-palette-gray-30",
+  "notion": "palette.gray.30",
+  "light": "#5448310a",
+  "dark": "#151515"
+ },
+ {
+  "name": "--blok-palette-gray-300",
+  "notion": "palette.gray.300",
+  "light": "#46444073",
+  "dark": "#2f2f2f"
+ },
+ {
+  "name": "--blok-palette-gray-400",
+  "notion": "palette.gray.400",
+  "light": "#47464499",
+  "dark": "#373737"
+ },
+ {
+  "name": "--blok-palette-gray-500",
+  "notion": "palette.gray.500",
+  "light": "#73726e",
+  "dark": "#5a5a5a"
+ },
+ {
+  "name": "--blok-palette-gray-600",
+  "notion": "palette.gray.600",
+  "light": "#5f5e5b",
+  "dark": "#7f7f7f"
+ },
+ {
+  "name": "--blok-palette-gray-700",
+  "notion": "palette.gray.700",
+  "light": "#484743",
+  "dark": "#9b9b9b"
+ },
+ {
+  "name": "--blok-palette-gray-75",
+  "notion": "palette.gray.75",
+  "light": "#54483114",
+  "dark": "#1c1c1c"
+ },
+ {
+  "name": "--blok-palette-gray-800",
+  "notion": "palette.gray.800",
+  "light": "#32302c",
+  "dark": "#d3d3d3"
+ },
+ {
+  "name": "--blok-palette-gray-850",
+  "notion": "palette.gray.850",
+  "light": null,
+  "dark": "#e1e1e1"
+ },
+ {
+  "name": "--blok-palette-gray-90",
+  "notion": "palette.gray.90",
+  "light": "#e3e2e0b3",
+  "dark": "#1e1e1e"
+ },
+ {
+  "name": "--blok-palette-green-100",
+  "notion": "palette.green.100",
+  "light": "#7bb78145",
+  "dark": "#222b26"
+ },
+ {
+  "name": "--blok-palette-green-200",
+  "notion": "palette.green.200",
+  "light": "#50906766",
+  "dark": "#2d996433"
+ },
+ {
+  "name": "--blok-palette-green-30",
+  "notion": "palette.green.30",
+  "light": "#7bb78112",
+  "dark": "#d7e8d9"
+ },
+ {
+  "name": "--blok-palette-green-300",
+  "notion": "palette.green.300",
+  "light": "#509067a6",
+  "dark": "#243d30"
+ },
+ {
+  "name": "--blok-palette-green-400",
+  "notion": "palette.green.400",
+  "light": "#42855ad1",
+  "dark": "#2d996480"
+ },
+ {
+  "name": "--blok-palette-green-50",
+  "notion": "palette.green.50",
+  "light": "#edf3ec",
+  "dark": "#2d996414"
+ },
+ {
+  "name": "--blok-palette-green-500",
+  "notion": "palette.green.500",
+  "light": "#448361",
+  "dark": "#2ca76aa6"
+ },
+ {
+  "name": "--blok-palette-green-600",
+  "notion": "palette.green.600",
+  "light": "#33684e",
+  "dark": "#2ca76ad1"
+ },
+ {
+  "name": "--blok-palette-green-700",
+  "notion": "palette.green.700",
+  "light": "#1f4f3b",
+  "dark": "#2ca76ae8"
+ },
+ {
+  "name": "--blok-palette-green-75",
+  "notion": "palette.green.75",
+  "light": null,
+  "dark": "#2d99641f"
+ },
+ {
+  "name": "--blok-palette-green-800",
+  "notion": "palette.green.800",
+  "light": "#1c3829",
+  "dark": "#3c9d6a"
+ },
+ {
+  "name": "--blok-palette-green-900",
+  "notion": "palette.green.900",
+  "light": "#102416",
+  "dark": "#529e72"
+ },
+ {
+  "name": "--blok-palette-orange-100",
+  "notion": "palette.orange.100",
+  "light": "#e07c3945",
+  "dark": "#38281e"
+ },
+ {
+  "name": "--blok-palette-orange-200",
+  "notion": "palette.orange.200",
+  "light": "#d95f0d66",
+  "dark": "#e97e2533"
+ },
+ {
+  "name": "--blok-palette-orange-30",
+  "notion": "palette.orange.30",
+  "light": "#e07c3912",
+  "dark": "#f0e0c8"
+ },
+ {
+  "name": "--blok-palette-orange-300",
+  "notion": "palette.orange.300",
+  "light": "#d95f0da6",
+  "dark": "#5c3b23"
+ },
+ {
+  "name": "--blok-palette-orange-400",
+  "notion": "palette.orange.400",
+  "light": "#d95f0dd1",
+  "dark": "#e97e2373"
+ },
+ {
+  "name": "--blok-palette-orange-50",
+  "notion": "palette.orange.50",
+  "light": "#fbecdd",
+  "dark": "#e97e280f"
+ },
+ {
+  "name": "--blok-palette-orange-500",
+  "notion": "palette.orange.500",
+  "light": "#d9730d",
+  "dark": "#e97e2299"
+ },
+ {
+  "name": "--blok-palette-orange-600",
+  "notion": "palette.orange.600",
+  "light": "#8d4e17",
+  "dark": "#e97e21cc"
+ },
+ {
+  "name": "--blok-palette-orange-700",
+  "notion": "palette.orange.700",
+  "light": "#6a3b12",
+  "dark": "#e97e20e8"
+ },
+ {
+  "name": "--blok-palette-orange-75",
+  "notion": "palette.orange.75",
+  "light": null,
+  "dark": "#e97e2726"
+ },
+ {
+  "name": "--blok-palette-orange-800",
+  "notion": "palette.orange.800",
+  "light": "#49290e",
+  "dark": "#e48539"
+ },
+ {
+  "name": "--blok-palette-orange-900",
+  "notion": "palette.orange.900",
+  "light": "#281809",
+  "dark": "#c77d48"
+ },
+ {
+  "name": "--blok-palette-page-glass-0",
+  "notion": "palette.pageGlass.0",
+  "light": "#fffc",
+  "dark": "#191919cc"
+ },
+ {
+  "name": "--blok-palette-pink-100",
+  "notion": "palette.pink.100",
+  "light": "#e188b345",
+  "dark": "#302228"
+ },
+ {
+  "name": "--blok-palette-pink-200",
+  "notion": "palette.pink.200",
+  "light": "#cc5c9266",
+  "dark": "#dc4c9138"
+ },
+ {
+  "name": "--blok-palette-pink-30",
+  "notion": "palette.pink.30",
+  "light": "#e793bc12",
+  "dark": "#f6daf7"
+ },
+ {
+  "name": "--blok-palette-pink-300",
+  "notion": "palette.pink.300",
+  "light": "#d15b94a6",
+  "dark": "#4e2c3c"
+ },
+ {
+  "name": "--blok-palette-pink-400",
+  "notion": "palette.pink.400",
+  "light": "#c4548ad1",
+  "dark": "#dc4c9166"
+ },
+ {
+  "name": "--blok-palette-pink-50",
+  "notion": "palette.pink.50",
+  "light": "#fcf1f6",
+  "dark": "#dc4c910f"
+ },
+ {
+  "name": "--blok-palette-pink-500",
+  "notion": "palette.pink.500",
+  "light": "#c14c8a",
+  "dark": "#dc4c9199"
+ },
+ {
+  "name": "--blok-palette-pink-600",
+  "notion": "palette.pink.600",
+  "light": "#a2336f",
+  "dark": "#dc4c91d1"
+ },
+ {
+  "name": "--blok-palette-pink-700",
+  "notion": "palette.pink.700",
+  "light": "#6f3151",
+  "dark": "#d85795e8"
+ },
+ {
+  "name": "--blok-palette-pink-75",
+  "notion": "palette.pink.75",
+  "light": null,
+  "dark": "#dc4c9117"
+ },
+ {
+  "name": "--blok-palette-pink-800",
+  "notion": "palette.pink.800",
+  "light": "#4c2337",
+  "dark": "#c94b8c"
+ },
+ {
+  "name": "--blok-palette-pink-900",
+  "notion": "palette.pink.900",
+  "light": "#2c1420",
+  "dark": "#d15796"
+ },
+ {
+  "name": "--blok-palette-purple-100",
+  "notion": "palette.purple.100",
+  "light": "#a881c545",
+  "dark": "#2b2431"
+ },
+ {
+  "name": "--blok-palette-purple-200",
+  "notion": "palette.purple.200",
+  "light": "#8d62ae66",
+  "dark": "#9b61d32e"
+ },
+ {
+  "name": "--blok-palette-purple-30",
+  "notion": "palette.purple.30",
+  "light": "#ceafe512",
+  "dark": "#e8def6"
+ },
+ {
+  "name": "--blok-palette-purple-300",
+  "notion": "palette.purple.300",
+  "light": "#9a72b9a6",
+  "dark": "#3c2d49"
+ },
+ {
+  "name": "--blok-palette-purple-400",
+  "notion": "palette.purple.400",
+  "light": "#9467b6d1",
+  "dark": "#a85bf257"
+ },
+ {
+  "name": "--blok-palette-purple-50",
+  "notion": "palette.purple.50",
+  "light": "#f8f3fc",
+  "dark": "#9b61d314"
+ },
+ {
+  "name": "--blok-palette-purple-500",
+  "notion": "palette.purple.500",
+  "light": "#9065b0",
+  "dark": "#9b61d3a6"
+ },
+ {
+  "name": "--blok-palette-purple-600",
+  "notion": "palette.purple.600",
+  "light": "#754d92",
+  "dark": "#9b61d3d1"
+ },
+ {
+  "name": "--blok-palette-purple-700",
+  "notion": "palette.purple.700",
+  "light": "#5a3872",
+  "dark": "#9b61d3e8"
+ },
+ {
+  "name": "--blok-palette-purple-75",
+  "notion": "palette.purple.75",
+  "light": null,
+  "dark": "#9b61d31a"
+ },
+ {
+  "name": "--blok-palette-purple-800",
+  "notion": "palette.purple.800",
+  "light": "#412454",
+  "dark": "#9d67d2"
+ },
+ {
+  "name": "--blok-palette-purple-900",
+  "notion": "palette.purple.900",
+  "light": "#26152e",
+  "dark": "#9d68d3"
+ },
+ {
+  "name": "--blok-palette-red-100",
+  "notion": "palette.red.100",
+  "light": "#f4ab9f66",
+  "dark": "#362422"
+ },
+ {
+  "name": "--blok-palette-red-200",
+  "notion": "palette.red.200",
+  "light": "#d7261552",
+  "dark": "#de555540"
+ },
+ {
+  "name": "--blok-palette-red-30",
+  "notion": "palette.red.30",
+  "light": "#f3887612",
+  "dark": "#fddada"
+ },
+ {
+  "name": "--blok-palette-red-300",
+  "notion": "palette.red.300",
+  "light": "#d7261580",
+  "dark": "#522e2a"
+ },
+ {
+  "name": "--blok-palette-red-400",
+  "notion": "palette.red.400",
+  "light": "#d72615ad",
+  "dark": "#de555373"
+ },
+ {
+  "name": "--blok-palette-red-50",
+  "notion": "palette.red.50",
+  "light": "#fdebec",
+  "dark": "#de55581a"
+ },
+ {
+  "name": "--blok-palette-red-500",
+  "notion": "palette.red.500",
+  "light": "#cd3c3a",
+  "dark": "#de555299"
+ },
+ {
+  "name": "--blok-palette-red-600",
+  "notion": "palette.red.600",
+  "light": "#ae2f2e",
+  "dark": "#de5551cc"
+ },
+ {
+  "name": "--blok-palette-red-700",
+  "notion": "palette.red.700",
+  "light": "#862120",
+  "dark": "#de5550e8"
+ },
+ {
+  "name": "--blok-palette-red-75",
+  "notion": "palette.red.75",
+  "light": null,
+  "dark": "#de555726"
+ },
+ {
+  "name": "--blok-palette-red-800",
+  "notion": "palette.red.800",
+  "light": "#5d1715",
+  "dark": "#de5550"
+ },
+ {
+  "name": "--blok-palette-red-900",
+  "notion": "palette.red.900",
+  "light": "#30130f",
+  "dark": "#e65b58"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-100",
+  "notion": "palette.translucentGray.100",
+  "light": "#0000000f",
+  "dark": "#ffffff08"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-200",
+  "notion": "palette.translucentGray.200",
+  "light": "#00000012",
+  "dark": "#ffffff0e"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-30",
+  "notion": "palette.translucentGray.30",
+  "light": "#00000003",
+  "dark": "#151515"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-300",
+  "notion": "palette.translucentGray.300",
+  "light": "#0000001c",
+  "dark": "#ffffff18"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-400",
+  "notion": "palette.translucentGray.400",
+  "light": "#00000028",
+  "dark": "#ffffff21"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-50",
+  "notion": "palette.translucentGray.50",
+  "light": "#0000000a",
+  "dark": "#191919"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-500",
+  "notion": "palette.translucentGray.500",
+  "light": "#0005",
+  "dark": "#ffffff48"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-600",
+  "notion": "palette.translucentGray.600",
+  "light": "#00000075",
+  "dark": "#ffffff75"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-700",
+  "notion": "palette.translucentGray.700",
+  "light": "#0000009e",
+  "dark": "#ffffff90"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-75",
+  "notion": "palette.translucentGray.75",
+  "light": "#0000000d",
+  "dark": "#ffffff04"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-800",
+  "notion": "palette.translucentGray.800",
+  "light": "#000000d0",
+  "dark": "#ffffffcf"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-850",
+  "notion": "palette.translucentGray.850",
+  "light": "#000000e3",
+  "dark": "#ffffffde"
+ },
+ {
+  "name": "--blok-palette-translucent-gray-900",
+  "notion": "palette.translucentGray.900",
+  "light": "#000000fc",
+  "dark": "#fffffff5"
+ },
+ {
+  "name": "--blok-palette-ui-blue-100",
+  "notion": "palette.uiBlue.100",
+  "light": "#2383e212",
+  "dark": "#2383e212"
+ },
+ {
+  "name": "--blok-palette-ui-blue-150",
+  "notion": "palette.uiBlue.150",
+  "light": null,
+  "dark": "#2383e21a"
+ },
+ {
+  "name": "--blok-palette-ui-blue-200",
+  "notion": "palette.uiBlue.200",
+  "light": "#2383e224",
+  "dark": "#2383e224"
+ },
+ {
+  "name": "--blok-palette-ui-blue-300",
+  "notion": "palette.uiBlue.300",
+  "light": "#2383e236",
+  "dark": "#2383e233"
+ },
+ {
+  "name": "--blok-palette-ui-blue-400",
+  "notion": "palette.uiBlue.400",
+  "light": "#2383e259",
+  "dark": "#2383e259"
+ },
+ {
+  "name": "--blok-palette-ui-blue-50",
+  "notion": "palette.uiBlue.50",
+  "light": "#2383e209",
+  "dark": "#2383e209"
+ },
+ {
+  "name": "--blok-palette-ui-blue-500",
+  "notion": "palette.uiBlue.500",
+  "light": "#2383e291",
+  "dark": "#2383e291"
+ },
+ {
+  "name": "--blok-palette-ui-blue-700",
+  "notion": "palette.uiBlue.700",
+  "light": "#105fad",
+  "dark": "#4fa7ff"
+ },
+ {
+  "name": "--blok-palette-ui-blue-75",
+  "notion": "palette.uiBlue.75",
+  "light": "#2383e20d",
+  "dark": "#2383e20d"
+ },
+ {
+  "name": "--blok-palette-wash-glass-0",
+  "notion": "palette.washGlass.0",
+  "light": "#f9f9f8cc",
+  "dark": "#202020cc"
+ },
+ {
+  "name": "--blok-palette-yellow-100",
+  "notion": "palette.yellow.100",
+  "light": "#ecbf4263",
+  "dark": "#392e1e"
+ },
+ {
+  "name": "--blok-palette-yellow-200",
+  "notion": "palette.yellow.200",
+  "light": "#e5af198c",
+  "dark": "#b3813d33"
+ },
+ {
+  "name": "--blok-palette-yellow-30",
+  "notion": "palette.yellow.30",
+  "light": "#d7b11812",
+  "dark": "#f0e2cb"
+ },
+ {
+  "name": "--blok-palette-yellow-300",
+  "notion": "palette.yellow.300",
+  "light": "#d79609bf",
+  "dark": "#564328"
+ },
+ {
+  "name": "--blok-palette-yellow-400",
+  "notion": "palette.yellow.400",
+  "light": "#c07d00d1",
+  "dark": "#fab14380"
+ },
+ {
+  "name": "--blok-palette-yellow-50",
+  "notion": "palette.yellow.50",
+  "light": "#fbf3db",
+  "dark": "#a269321a"
+ },
+ {
+  "name": "--blok-palette-yellow-500",
+  "notion": "palette.yellow.500",
+  "light": "#cb912f",
+  "dark": "#f0a63399"
+ },
+ {
+  "name": "--blok-palette-yellow-600",
+  "notion": "palette.yellow.600",
+  "light": "#835e33",
+  "dark": "#e8a225cc"
+ },
+ {
+  "name": "--blok-palette-yellow-700",
+  "notion": "palette.yellow.700",
+  "light": "#5f4023",
+  "dark": "#dd9a22e8"
+ },
+ {
+  "name": "--blok-palette-yellow-75",
+  "notion": "palette.yellow.75",
+  "light": null,
+  "dark": "#98663026"
+ },
+ {
+  "name": "--blok-palette-yellow-800",
+  "notion": "palette.yellow.800",
+  "light": "#402c1b",
+  "dark": "#d99e35"
+ },
+ {
+  "name": "--blok-palette-yellow-900",
+  "notion": "palette.yellow.900",
+  "light": "#251910",
+  "dark": "#ca984d"
+ },
+ {
+  "name": "--blok-select-light-gray-100",
+  "notion": "selectLightGray.100",
+  "light": "#e3e2e080",
+  "dark": "#202020"
+ },
+ {
+  "name": "--blok-select-light-gray-200",
+  "notion": "selectLightGray.200",
+  "light": "#c7c6c480",
+  "dark": "#252525"
+ },
+ {
+  "name": "--blok-select-light-gray-30",
+  "notion": "selectLightGray.30",
+  "light": "#f9f9f580",
+  "dark": "#151515"
+ },
+ {
+  "name": "--blok-select-light-gray-300",
+  "notion": "selectLightGray.300",
+  "light": "#acaba980",
+  "dark": "#2f2f2f"
+ },
+ {
+  "name": "--blok-select-light-gray-50",
+  "notion": "selectLightGray.50",
+  "light": "#f1f1ef80",
+  "dark": "#191919"
+ },
+ {
+  "name": "--blok-select-light-gray-700",
+  "notion": "selectLightGray.700",
+  "light": "#48474380",
+  "dark": "#9b9b9b"
+ },
+ {
+  "name": "--blok--u-i-user-avatar-idle-outline",
+  "notion": "UIUserAvatarIdleOutline",
+  "light": "#f1f1ef",
+  "dark": "#555553"
+ },
+ {
+  "name": "--blok--u-i-user-avatar-inner-outline",
+  "notion": "UIUserAvatarInnerOutline",
+  "light": "#ffffff4d",
+  "dark": "#1919194d"
+ },
+ {
+  "name": "--blok-assistant-corner-button-background",
+  "notion": "assistantCornerButtonBackground",
+  "light": "#fff",
+  "dark": "#d3d3d3"
+ },
+ {
+  "name": "--blok-assistant-corner-button-background-hovered",
+  "notion": "assistantCornerButtonBackgroundHovered",
+  "light": "#efefee",
+  "dark": "#efefee"
+ },
+ {
+  "name": "--blok-assistant-corner-button-background-pressed",
+  "notion": "assistantCornerButtonBackgroundPressed",
+  "light": "#dfdfde",
+  "dark": "#dfdfde"
+ },
+ {
+  "name": "--blok-avatar-box-shadow",
+  "notion": "avatarBoxShadow",
+  "light": "0 2px 4px #0f0f0f1a",
+  "dark": "0 2px 4px #0f0f0f33"
+ },
+ {
+  "name": "--blok-beige-banner-background",
+  "notion": "beigeBannerBackground",
+  "light": "#fbf8f3",
+  "dark": "#373c3f"
+ },
+ {
+  "name": "--blok-blue-button-hovered-background",
+  "notion": "blueButtonHoveredBackground",
+  "light": "#0077d4",
+  "dark": "#0077d4"
+ },
+ {
+  "name": "--blok-blue-button-pressed-background",
+  "notion": "blueButtonPressedBackground",
+  "light": "#006bc7",
+  "dark": "#006bc7"
+ },
+ {
+  "name": "--blok-board-item-default-background",
+  "notion": "boardItemDefaultBackground",
+  "light": "#fff",
+  "dark": "#ffffff0e"
+ },
+ {
+  "name": "--blok-bottom-action-bar-shadow",
+  "notion": "bottomActionBarShadow",
+  "light": "0 -1px 0 1px #0f0f0f0d, 0 -3px 6px #0f0f0f1a",
+  "dark": "0 -1px 0 1px #0f0f0f0d, 0 -3px 6px #0f0f0f1a"
+ },
+ {
+  "name": "--blok-button-blue-focus-ring",
+  "notion": "buttonBlueFocusRing",
+  "light": "0px 0px 0px 2px #f8f8f7, 0px 0px 0px 4px #2383e2, 0px 0px 0px 6px #ffffff40",
+  "dark": "0px 0px 0px 2px #191919, 0px 0px 0px 4px #2383e2, 0px 0px 0px 6px #191919"
+ },
+ {
+  "name": "--blok-button-box-shadow",
+  "notion": "buttonBoxShadow",
+  "light": "inset 0 0 0 1px #0f0f0f1a, 0 1px 2px #0f0f0f1a",
+  "dark": "inset 0 0 0 1px #0f0f0f33, 0 1px 2px #0f0f0f1a"
+ },
+ {
+  "name": "--blok-button-hovered-background",
+  "notion": "buttonHoveredBackground",
+  "light": "#37352f0f",
+  "dark": "#ffffff0e"
+ },
+ {
+  "name": "--blok-button-pressed-background-light",
+  "notion": "buttonPressedBackgroundLight",
+  "light": "#37352f1a",
+  "dark": "#ffffff08"
+ },
+ {
+  "name": "--blok-card-content-background-transparent",
+  "notion": "cardContentBackgroundTransparent",
+  "light": "#fff0",
+  "dark": "#e3e2e000"
+ },
+ {
+  "name": "--blok-code-block-background",
+  "notion": "codeBlockBackground",
+  "light": "#f7f6f3",
+  "dark": "#ffffff08"
+ },
+ {
+  "name": "--blok-code-sticky-block-background",
+  "notion": "codeStickyBlockBackground",
+  "light": "#f7f6f3",
+  "dark": "#272727"
+ },
+ {
+  "name": "--blok-collection-gallery-preview-card-background",
+  "notion": "collectionGalleryPreviewCardBackground",
+  "light": "#fff",
+  "dark": "#ffffff0e"
+ },
+ {
+  "name": "--blok-dark-banner-background",
+  "notion": "darkBannerBackground",
+  "light": "#eae9e7",
+  "dark": "#373c3f"
+ },
+ {
+  "name": "--blok-embed-placeholder-background",
+  "notion": "embedPlaceholderBackground",
+  "light": "#f2f1ee",
+  "dark": "#ffffff08"
+ },
+ {
+  "name": "--blok-equation-temporary-placeholder-background",
+  "notion": "equationTemporaryPlaceholderBackground",
+  "light": "#2383e224",
+  "dark": "#ffffff08"
+ },
+ {
+  "name": "--blok-find-highlight-match-selected-background",
+  "notion": "findHighlightMatch.selectedBackground",
+  "light": "#ffcd38e6",
+  "dark": "#ffcd38e6"
+ },
+ {
+  "name": "--blok-find-highlight-match-unselected-background",
+  "notion": "findHighlightMatch.unselectedBackground",
+  "light": "#ffcd3866",
+  "dark": "#444137"
+ },
+ {
+  "name": "--blok-focused-shadow",
+  "notion": "focusedShadow",
+  "light": "#2383e291 0px 0px 0px 1px inset, #2383e259 0px 0px 0px 2px",
+  "dark": "#2383e291 0px 0px 0px 1px inset, #2383e259 0px 0px 0px 2px"
+ },
+ {
+  "name": "--blok-frozen-column-divider-shadow-background",
+  "notion": "frozenColumnDividerShadowBackground",
+  "light": "linear-gradient(to right, #87837859, #87837833, #0000)",
+  "dark": "linear-gradient(to right, #78818759, #78818733, #0000)"
+ },
+ {
+  "name": "--blok-frozen-column-divider-shadow-background-filtered",
+  "notion": "frozenColumnDividerShadowBackgroundFiltered",
+  "light": "linear-gradient(to right, #87837826, #8783781a, #0000)",
+  "dark": "linear-gradient(to right, #78818726, #7881871a, #0000)"
+ },
+ {
+  "name": "--blok-hovered-discussion-background",
+  "notion": "hoveredDiscussionBackground",
+  "light": "#37352f08",
+  "dark": "#202020"
+ },
+ {
+  "name": "--blok-hovered-margin-discussion-background",
+  "notion": "hoveredMarginDiscussionBackground",
+  "light": "#f9f9f8",
+  "dark": "#202020"
+ },
+ {
+  "name": "--blok-input-blue-focus-ring",
+  "notion": "inputBlueFocusRing",
+  "light": "0px 0px 0px 1px #2383e2 inset, 0px 0px 0px 1px #2383e2",
+  "dark": "0px 0px 0px 1px #2383e2 inset, 0px 0px 0px 1px #2383e2"
+ },
+ {
+  "name": "--blok-input-red-focus-ring",
+  "notion": "inputRedFocusRing",
+  "light": "0px 0px 0px 1px #cd3c3a inset, 0px 0px 0px 1px #cd3c3a",
+  "dark": "0px 0px 0px 1px #cd3c3a inset, 0px 0px 0px 1px #cd3c3a"
+ },
+ {
+  "name": "--blok-light-gray-button-hovered-background",
+  "notion": "lightGrayButtonHoveredBackground",
+  "light": "#e3e2e0b3",
+  "dark": "#ffffff0e"
+ },
+ {
+  "name": "--blok-link-decoration-color",
+  "notion": "linkDecorationColor",
+  "light": "#37352f40",
+  "dark": "#373737"
+ },
+ {
+  "name": "--blok-opacity-link-decoration-color",
+  "notion": "opacityLinkDecorationColor",
+  "light": "#37352f66",
+  "dark": "#ffffff48"
+ },
+ {
+  "name": "--blok-outline-button-hovered-background",
+  "notion": "outlineButtonHoveredBackground",
+  "light": "#37352f0f",
+  "dark": "#ffffff0e"
+ },
+ {
+  "name": "--blok-outline-button-pressed-background",
+  "notion": "outlineButtonPressedBackground",
+  "light": "#37352f29",
+  "dark": "#252525"
+ },
+ {
+  "name": "--blok-overlay-smokescreen",
+  "notion": "overlaySmokescreen",
+  "light": "#0f0f0f99",
+  "dark": "#0f0f0fcc"
+ },
+ {
+  "name": "--blok-page-title-placeholder-text-color",
+  "notion": "pageTitlePlaceholderTextColor",
+  "light": "#37352f26",
+  "dark": "#373737"
+ },
+ {
+  "name": "--blok-peek-timeline-background",
+  "notion": "peekTimelineBackground",
+  "light": "#fdfdfd",
+  "dark": "#202020"
+ },
+ {
+  "name": "--blok-popover-wax-paper-background",
+  "notion": "popoverWaxPaperBackground",
+  "light": "#ffffffe6",
+  "dark": "#202020e6"
+ },
+ {
+  "name": "--blok-popup-overlay-background",
+  "notion": "popupOverlayBackground",
+  "light": "#0f0f0f99",
+  "dark": "#0f0f0f99"
+ },
+ {
+  "name": "--blok-regular-emoji-color",
+  "notion": "regularEmojiColor",
+  "light": "#000",
+  "dark": "#fff"
+ },
+ {
+  "name": "--blok-selected-margin-discussion-background",
+  "notion": "selectedMarginDiscussionBackground",
+  "light": "#fff",
+  "dark": "#252525"
+ },
+ {
+  "name": "--blok-shadow-m-d-primary-outline",
+  "notion": "shadowMDPrimaryOutline",
+  "light": "0px 14px 28px -6px #0000001a, 0px 2px 4px -1px #0000000f, 0 0 0 1px #1c13011c",
+  "dark": "inset 0 0 0 1px #ffffeb1a, 0px 14px 28px -6px #0003, 0px 2px 4px -1px #0000001f"
+ },
+ {
+  "name": "--blok-shadow-m-d-thicker-outline",
+  "notion": "shadowMDThickerOutline",
+  "light": "0px 14px 28px -6px #0000001a, 0px 2px 4px -1px #0000000f, 0 0 0 2px #54483114",
+  "dark": "0 0 0 2px #383836, 0px 14px 28px -6px #0003, 0px 2px 4px -1px #0000001f"
+ },
+ {
+  "name": "--blok-shadow-s-m-thicker-outline",
+  "notion": "shadowSMThickerOutline",
+  "light": "0px 4px 12px -2px #00000014, 0 0 0 2px #54483114",
+  "dark": "0 0 0 2px #383836, 0px 4px 12px -2px #00000029"
+ },
+ {
+  "name": "--blok-suspended-u-i-user-avatar-background",
+  "notion": "suspendedUIUserAvatarBackground",
+  "light": "#54483114",
+  "dark": "#373737"
+ },
+ {
+  "name": "--blok-switcher-toggle-desktop-track-bg",
+  "notion": "switcherToggleDesktopTrackBg",
+  "light": "#87837866",
+  "dark": "#78818766"
+ },
+ {
+  "name": "--blok-table-frozen-filter-divider-color",
+  "notion": "tableFrozenFilterDividerColor",
+  "light": "#d5d4d2",
+  "dark": "#464646"
+ },
+ {
+  "name": "--blok-table-frozen-selected-divider-color",
+  "notion": "tableFrozenSelectedDividerColor",
+  "light": "#cad4e1",
+  "dark": "#2f3a48"
+ },
+ {
+  "name": "--blok-table-header-row-column-background",
+  "notion": "tableHeaderRowColumnBackground",
+  "light": "#f7f6f3",
+  "dark": "#ffffff08"
+ },
+ {
+  "name": "--blok-table-row-hovered-background",
+  "notion": "tableRowHoveredBackground",
+  "light": "#37352f06",
+  "dark": "#ffffff0e"
+ },
+ {
+  "name": "--blok-topbar-favorite",
+  "notion": "topbarFavorite",
+  "light": "#f6c050",
+  "dark": "#ca984d"
+ },
+ {
+  "name": "--blok-white",
+  "notion": "white",
+  "light": "#fff",
+  "dark": "#000"
+ },
+ {
+  "name": "--blok-white-button-background",
+  "notion": "whiteButtonBackground",
+  "light": "#fff",
+  "dark": "#252525"
+ },
+ {
+  "name": "--blok-white-button-hovered-background",
+  "notion": "whiteButtonHoveredBackground",
+  "light": "#efefee",
+  "dark": "#2f2f2f"
+ },
+ {
+  "name": "--blok-white-button-pressed-background",
+  "notion": "whiteButtonPressedBackground",
+  "light": "#dfdfde",
+  "dark": "#252525"
+ }
+]

@@ -54,7 +54,7 @@
      on any container above the editor. Dangling with a fallback keeps the
      hook overridable from anywhere (and tracks --blok-gray-text so dark
      themes inherit it). */
-  --color-block-placeholder: var(--blok-placeholder-color, var(--blok-gray-text));
+  --color-block-placeholder: var(--blok-placeholder-color, var(--blok-text-disabled-translucent));
   --color-link-input-border: var(--blok-link-input-border);
   --color-popover-icon-bg: var(--blok-popover-icon-bg);
   --color-popover-icon-active-bg: var(--blok-popover-icon-active-bg);
@@ -104,7 +104,7 @@
   --blok-link: #1b6fc2;
   --blok-line-gray: #eff0f1;
   --blok-tooltip-bg: rgb(44, 44, 43);
-  --blok-tooltip-font: rgb(240, 239, 237);
+  --blok-tooltip-font: var(--blok-text-inverse);
   /* Selected is gray, never blue (CLAUDE.md). */
   --blok-icon-active-bg: rgba(55, 53, 47, 0.1);
   --blok-icon-active-text: var(--blok-text-primary);
@@ -144,7 +144,7 @@
   --blok-icon-bg: rgba(0, 0, 0, 0.04);
   --blok-item-confirm-bg: #c93636;
   --blok-item-confirm-hover-bg: #b92f2f;
-  --blok-item-destructive-text: #c93636;
+  --blok-item-destructive-text: var(--blok-red-text-accent);
   --blok-item-destructive-hover-bg: rgba(201, 54, 54, 0.08);
   --blok-notify-success-bg: #fafffe;
   --blok-notify-success-bar: #41ffb1;
@@ -169,7 +169,7 @@
 
   /* Table */
   --blok-table-border: #e6e5e3;
-  --blok-table-heading-bg: #f7f6f3;
+  --blok-table-heading-bg: var(--blok-table-header-row-column-background);
   --blok-table-text: #2c2c2b;
   /* Page-colored ring around an idle grip, so it reads as cut out of the line. */
   --blok-table-grip-outline: #ffffff;
@@ -679,7 +679,6 @@
     --blok-link: #529cca;
     --blok-line-gray: #37352f;
     --blok-tooltip-bg: rgb(44, 44, 43);
-    --blok-tooltip-font: rgb(240, 239, 237);
     --blok-icon-active-bg: rgba(255, 255, 255, 0.09);
     --blok-icon-active-text: var(--blok-text-primary);
     --blok-text-primary: #e2e0dc;
@@ -710,7 +709,6 @@
     --blok-icon-bg: rgba(255, 255, 255, 0.07);
     --blok-item-confirm-bg: #3d1f1f;
     --blok-item-confirm-hover-bg: #4a2020;
-    --blok-item-destructive-text: #fb5d5d;
     --blok-item-destructive-hover-bg: rgba(251, 93, 93, 0.1);
     --blok-notify-success-bg: #1a2e22;
     --blok-notify-success-bar: #41ffb1;
@@ -731,7 +729,6 @@
 
     /* Table */
     --blok-table-border: #3e3e3d;
-    --blok-table-heading-bg: #272725;
     --blok-table-text: var(--blok-text-primary);
     --blok-table-grip-outline: rgba(255, 255, 255, 0.12);
     --blok-table-grip-hover-border: transparent;
@@ -916,7 +913,6 @@
   --blok-link: #529cca;
   --blok-line-gray: #37352f;
   --blok-tooltip-bg: rgb(44, 44, 43);
-  --blok-tooltip-font: rgb(240, 239, 237);
   --blok-icon-active-bg: rgba(255, 255, 255, 0.09);
   --blok-icon-active-text: var(--blok-text-primary);
   --blok-text-primary: #e2e0dc;
@@ -947,7 +943,6 @@
   --blok-icon-bg: rgba(255, 255, 255, 0.07);
   --blok-item-confirm-bg: #3d1f1f;
   --blok-item-confirm-hover-bg: #4a2020;
-  --blok-item-destructive-text: #fb5d5d;
   --blok-item-destructive-hover-bg: rgba(251, 93, 93, 0.1);
   --blok-notify-success-bg: #1a2e22;
   --blok-notify-success-bar: #41ffb1;
@@ -968,7 +963,6 @@
 
   /* Table */
   --blok-table-border: #3e3e3d;
-  --blok-table-heading-bg: #272725;
   --blok-table-text: var(--blok-text-primary);
   --blok-table-grip-outline: rgba(255, 255, 255, 0.12);
   --blok-table-grip-hover-border: transparent;

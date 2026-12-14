@@ -14,6 +14,9 @@ import { readMainCss } from './helpers/read-main-css';
 
 const css = readMainCss();
 const colors = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf-8');
+const notionColors = readFileSync(resolve(__dirname, '../../../src/styles/notion-colors.css'), 'utf-8');
+// The light block is everything before the first dark-theme block.
+const notionLight = notionColors.slice(0, notionColors.indexOf('@media'));
 
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -208,6 +211,7 @@ describe('table card look', () => {
   });
 
   it('fills the heading row with the warm light gray', () => {
-    expect(colors).toMatch(/--blok-table-heading-bg:\s*#f7f6f3;/);
+    expect(colors).toMatch(/--blok-table-heading-bg:\s*var\(--blok-table-header-row-column-background\);/);
+    expect(notionLight).toMatch(/--blok-table-header-row-column-background:\s*#f7f6f3;/);
   });
 });

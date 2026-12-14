@@ -142,7 +142,7 @@
   content: attr(data-placeholder);
   /* Not var(--color-block-placeholder): that one resolves on :root, where
      --blok-gray-text is undefined, so it would fall back to the text ink. */
-  color: var(--blok-placeholder-color, var(--blok-gray-text));
+  color: var(--blok-placeholder-color, var(--blok-page-title-placeholder-text-color));
   pointer-events: none;
 }
 

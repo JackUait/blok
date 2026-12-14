@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createTooltipContent } from '../../../../../src/components/modules/toolbar/tooltip';
 
 vi.mock('../../../../../src/components/dom', () => {
@@ -37,13 +40,24 @@ describe('createTooltipContent', () => {
     vi.clearAllMocks();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('creates a container element with flex column layout and the Notion muted hint ink', () => {
     const result = createTooltipContent(['Line 1', 'Line 2']);
 
     expect(result.style.display).toBe('flex');
     expect(result.style.flexDirection).toBe('column');
     expect(result.style.gap).toBe('0px');
-    expect(result.style.color).toBe('rgb(173, 169, 163)');
+    expect(result.style.color).toBe('var(--blok-text-inverse-soft)');
+
+    // The token is Notion's #ada9a3 = rgb(173, 169, 163) in the light block and both dark blocks.
+    const css = readFileSync(resolve(__dirname, '../../../../../src/styles/notion-colors.css'), 'utf8');
+    const declared = [ ...css.matchAll(/--blok-text-inverse-soft:\s*#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2});/gi) ]
+      .map((m) => `rgb(${m.slice(1).map((h) => parseInt(h, 16)).join(', ')})`);
+
+    expect(declared).toEqual(['rgb(173, 169, 163)', 'rgb(173, 169, 163)', 'rgb(173, 169, 163)']);
   });
 
   it('creates a single line element without space', () => {

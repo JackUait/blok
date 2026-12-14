@@ -6,6 +6,8 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { resolveColor } from './helpers/notion-color';
+
 const strip = (css: string): string => css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ');
 const database = strip(readFileSync(resolve(__dirname, '../../../src/styles/database.css'), 'utf8'));
 const colors = strip(readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8'));
@@ -305,8 +307,10 @@ describe('cell editor CSS', () => {
   });
 
   it('uses the measured light values for a measured color', () => {
-    expect(database).toContain('--blok-database-option-blue-bg: rgba(0, 118, 217, 0.204);');
-    expect(database).toContain('--blok-database-option-blue-text: rgb(38, 74, 114);');
+    const light = (name: string): string => resolveColor(database.match(new RegExp(`${name}: ([^;]+);`))?.[1] ?? '', 'light');
+
+    expect(light('--blok-database-option-blue-bg')).toBe('rgba(0, 118, 217, 0.204)');
+    expect(light('--blok-database-option-blue-text')).toBe('rgb(38, 74, 114)');
   });
 
   // view.css copies every token in colors.css and has a byte budget. The view

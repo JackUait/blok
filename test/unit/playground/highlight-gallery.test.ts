@@ -9,6 +9,7 @@ import {
   renderHighlightGallery,
   themeValues,
   type HighlightEditor,
+  type MountHighlightEditor,
 } from '../../../src/playground/highlight-gallery';
 
 const COLORS_CSS = readFileSync(resolve(__dirname, '../../../src/styles/colors.css'), 'utf8');
@@ -63,7 +64,7 @@ describe('Highlights page', () => {
 
   it('shows a heading for every highlight kind, a selection specimen, and the Notion reference', () => {
     const container = document.createElement('div');
-    const mount = vi.fn(() => Promise.resolve(editor));
+    const mount = vi.fn<MountHighlightEditor>(() => Promise.resolve(editor));
 
     document.body.append(container);
     renderHighlightGallery({ container, mount });
@@ -76,7 +77,7 @@ describe('Highlights page', () => {
     expect(container.textContent).toContain('Notion reference');
 
     const plateBlocks = mount.mock.calls[0]?.[1] ?? [];
-    const types = new Set(plateBlocks.map((block: { type: string }) => block.type));
+    const types = new Set(plateBlocks.map((block) => block.type));
 
     expect([...types]).toEqual(expect.arrayContaining(['paragraph', 'header', 'list', 'callout', 'code', 'image', 'table', 'toggle']));
   });

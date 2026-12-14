@@ -1,7 +1,7 @@
 ---
 title: "10 best open-source rich text editors for JavaScript"
 slug: open-source-block-editors-compared
-description: "The ten best of 63 maintained open-source rich text and block editors, ranked on eleven measures: how the project is run and what you get, every fact sourced."
+description: "The ten best of 63 maintained open-source rich text and block editors, ranked on twelve measures: how the project is run and what you get, every fact sourced."
 date: 2026-12-14
 readingTime: "10 min"
 ---
@@ -22,7 +22,7 @@ Every fact comes from the project's own GitHub repo, npm package or docs, read o
 - **63** still maintained
 - **10** ranked
 
-Eleven measures give points, 42 in all. Five are about the project, and six are about what you get when you install it.
+Twelve measures give points, 48 in all. Six are about the project, and six are about what you get when you install it.
 
 - **The total decides the order.** Ties go to the higher block-model score, then to more GitHub stars.
 - **The main package counts.** Each measure is judged on the main package, or the default bundle the quick start uses.
@@ -41,6 +41,7 @@ Where the candidates come from:
 | Adoption | 0 to 3 | GitHub stars. 3: 30k or more. 2: 15k or more. 1: 5k or more. 0: under 5k. |
 | License freedom | 0 to 2 | 2: MIT, Apache or BSD. 1: MPL-2.0. 0: GPL, or GPL-or-commercial. |
 | Framework reach | 0 to 2 | 2: works without a framework and has official adapters for two or more. 1: works without a framework. 0: needs one specific framework. |
+| Activity | 0 to 6 | From GitHub and npm, over the last 12 months. 2 points for 1,000 or more commits, or 1 for 200 or more. 1 point for 12 or more npm releases. 1 point for 100 or more merged pull requests. Open issues count against an editor: 2 points for fewer than 25 open today, 1 for fewer than 100, and none for 100 or more. |
 | Nested blocks | 0 to 1 | 1: a block can hold other blocks in the saved data. 0: a flat list of blocks. |
 | Ready-made UI | 0 to 2 | 2: an insert menu, a formatting toolbar and a way to move blocks. 1: some of these. 0: none, you build the controls. |
 | No paid parts | 0 to 1 | 1: the maintainers sell no paid tier, pro extensions or premium plugins. 0: they do. |
@@ -50,11 +51,13 @@ Where the candidates come from:
 
 We used stars, not npm downloads, for adoption. Downloads count indirect installs. For example, `prosemirror-view` is pulled in by Tiptap, BlockNote and Milkdown, so its download count says little about direct use.
 
+Activity counts commits across a whole repository. Blok's repository also holds its collaboration servers, so its commit count covers more than the editor. ProseMirror is split across many repositories; its count is for `prosemirror-view`.
+
 Block types weighs most, up to 10 points, because the blocks an editor offers are what you can build with it. Notion sets the list of types, and a database is worth far more than a divider, so each type counts by what it lets you build. Block model comes next, because this is a comparison of editors for structured content. If your content is classic HTML pages, weigh it less and read the facts directly.
 
 ## The scores at a glance
 
-Each bar is one editor's total out of 42, split into the project's measures and what you get. Hover a part to see the points behind it.
+Each bar is one editor's total out of 48, split into the project's measures and what you get. Hover a part to see the points behind it.
 
 ::figure scores
 
@@ -74,8 +77,9 @@ A headless block editor in the style of Notion that saves typed JSON blocks.
 - **Frameworks:** Plain JavaScript, plus official `@bloklabs/react`, `@bloklabs/vue` and `@bloklabs/angular`.
 - **Collaboration:** Yes, on Yjs, built in. The server comes in Node, Go, Rust and .NET.
 - **Maintained:** yes. Last npm release `@bloklabs/core` 3.0.2 on 2026-12-09.
+- **Activity:** In the last 12 months, 18,925 commits, 38 npm releases and 118 merged pull requests. 0 open issues today.
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 20 of Notion's 23, 9 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: yes.
-- **Score:** 36 of 42 (block 4, maintenance 2, adoption 0, license 2, reach 2, nesting 1, ui 2, free 1, blocks 9, inline 12, collab 1)
+- **Score:** 42 of 48 (block 4, maintenance 2, adoption 0, license 2, reach 2, activity 6, nesting 1, ui 2, free 1, blocks 9, inline 12, collab 1)
 
 Blok is the editor this site documents, so read this entry with that in mind. It got the same measures and the same kind of sources as every other entry. It started as a fork of Editor.js and keeps its JSON blocks, but blocks can now hold other blocks. It ships its own toolbox, block menu, inline toolbar and drag handle, and more than 20 block tools, from tables and toggles to databases. Nothing is paid. Adoption is its weak spot: 68 stars puts it at zero on that measure.
 
@@ -95,8 +99,9 @@ A plugin system and component kit for building editors on Slate.
 - **Frameworks:** React (`react` is a peer dependency of `@platejs/core`).
 - **Collaboration:** Yes, through the `@platejs/yjs` plugin.
 - **Maintained:** yes. Last npm release `platejs` 53.5.8 on 2026-12-04.
+- **Activity:** In the last 12 months, 5,881 commits, 100 npm releases and 346 merged pull requests. 17 open issues today.
 - **What you get:** Nested blocks: yes. Ready-made UI: some, such as a toolbar. Paid parts: yes. Block types: 17 of Notion's 23, 7 of 10 points. Inline tools: 14 of Notion's 14. Free live collaboration: yes.
-- **Score:** 32 of 42 (block 2, maintenance 2, adoption 2, license 2, reach 0, nesting 1, ui 1, free 0, blocks 7, inline 14, collab 1)
+- **Score:** 38 of 48 (block 2, maintenance 2, adoption 2, license 2, reach 0, activity 6, nesting 1, ui 1, free 0, blocks 7, inline 14, collab 1)
 
 Plate adds plugins and copy-in UI kits on top of Slate. Its README shows starters you create with the shadcn CLI, including an AI editor starter. It inherits Slate's React tie and node-tree model. Some starters and modules are paid, per the README's license section.
 
@@ -116,54 +121,15 @@ The WordPress block editor, also published as standalone npm packages.
 - **Frameworks:** React (peer dependency of `@wordpress/block-editor`).
 - **Collaboration:** Not verified.
 - **Maintained:** yes. Last npm release `@wordpress/block-editor` 20.2.0 on 2026-12-02.
+- **Activity:** In the last 12 months, 22,641 commits, 60 npm releases and 8,195 merged pull requests. 3,262 open issues today.
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 17 of Notion's 23, 7 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: yes.
-- **Score:** 30 of 42 (block 3, maintenance 2, adoption 1, license 0, reach 0, nesting 1, ui 2, free 1, blocks 7, inline 12, collab 1)
+- **Score:** 34 of 48 (block 3, maintenance 2, adoption 1, license 0, reach 0, activity 4, nesting 1, ui 2, free 1, blocks 7, inline 12, collab 1)
 
 Every piece of content is a block, and the in-memory form is a tree of block objects. Saved posts keep block names and attributes in HTML comments, so the HTML stays readable by other tools. The packages come from WordPress, need React and are GPL-licensed. That makes it a harder fit for a closed-source app outside WordPress.
 
 **Pick it if** you build for WordPress, or GPL suits your project.
 
-### 4. [Yoopta-Editor](https://yoopta.dev)
-
-A block-based React editor built on Slate, aimed at Notion-like apps.
-
-- **License:** MIT
-- **GitHub stars:** ≈3.1k as of 2026-12-14
-- **Data format:** JSON (Yoopta block value)
-- **Saves as:** JSON (Yoopta block value)
-- **Works with:** React
-- **Frameworks:** React (README: built for React apps).
-- **Collaboration:** Yes, through `@yoopta/collaboration` on Yjs.
-- **Maintained:** yes. Last npm release `@yoopta/editor` 6.0.5 on 2026-05-11.
-- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 14 of Notion's 23, 6 of 10 points. Inline tools: 11 of Notion's 14. Free live collaboration: yes.
-- **Score:** 29 of 42 (block 4, maintenance 1, adoption 0, license 2, reach 0, nesting 1, ui 2, free 1, blocks 6, inline 11, collab 1)
-
-The README lists a headless core, 20+ ready plugins and pre-built UI parts such as a slash menu and block actions. It exports HTML, Markdown, plain text and email templates. It is React only. Its last npm release was in May 2026, and its adoption is small next to the leaders.
-
-**Pick it if** you want a Notion-like block editor in React under a permissive license.
-
-### 5. [Tiptap](https://tiptap.dev)
-
-A headless, framework-agnostic editor built on ProseMirror and extended through extensions.
-
-![Tiptap demo](/articles/open-source-block-editors-compared/tiptap.webp)
-
-- **License:** MIT
-- **GitHub stars:** ≈39.3k as of 2026-12-14
-- **Data format:** JSON or HTML
-- **Saves as:** JSON or HTML
-- **Works with:** Plain JS, React, Vue 2, Vue 3
-- **Frameworks:** Plain JavaScript, plus official `@tiptap/react`, `@tiptap/vue-2` and `@tiptap/vue-3`.
-- **Collaboration:** Yes, on Yjs, through `@tiptap/extension-collaboration` and the open-source Hocuspocus backend.
-- **Maintained:** yes. Last npm release `@tiptap/core` 3.35.2 on 2026-12-07.
-- **What you get:** Nested blocks: yes. Ready-made UI: none, you build the controls. Paid parts: yes. Block types: 11 of Notion's 23, 4 of 10 points. Inline tools: 11 of Notion's 14. Free live collaboration: yes.
-- **Score:** 28 of 42 (block 2, maintenance 2, adoption 3, license 2, reach 2, nesting 1, ui 0, free 0, blocks 4, inline 11, collab 1)
-
-Tiptap ships no UI, so you design every control yourself. The README counts over 100 extensions, and `getJSON()` and `getHTML()` give you either format. The document is a ProseMirror node tree, not a list of blocks. The README lists Pro Extensions for commenting, versioning, document conversion and AI. The screenshot shows the Notion-like template on tiptap.dev, which Tiptap's docs mark as paid.
-
-**Pick it if** you want a widely used headless core with first-party React and Vue packages.
-
-### 6. [BlockNote](https://www.blocknotejs.org)
+### 4. [BlockNote](https://www.blocknotejs.org)
 
 A block-based React editor in the style of Notion, built on ProseMirror and Tiptap.
 
@@ -177,12 +143,55 @@ A block-based React editor in the style of Notion, built on ProseMirror and Tipt
 - **Frameworks:** React (`@blocknote/react`, with Mantine and shadcn UI packages). No official Vue package found on npm.
 - **Collaboration:** Yes, on Yjs.
 - **Maintained:** yes. Last npm release `@blocknote/core` 0.57.1 on 2026-12-06.
+- **Activity:** In the last 12 months, 737 commits, 27 npm releases and 475 merged pull requests. 61 open issues today.
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 12 of Notion's 23, 5 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
-- **Score:** 27 of 42 (block 4, maintenance 2, adoption 1, license 1, reach 0, nesting 1, ui 2, free 0, blocks 5, inline 10, collab 1)
+- **Score:** 31 of 48 (block 4, maintenance 2, adoption 1, license 1, reach 0, activity 4, nesting 1, ui 2, free 0, blocks 5, inline 10, collab 1)
 
 A BlockNote document is a JSON array of blocks, each with an id, type, props, content and children. `@blocknote/react` comes with a fully styled UI, so you get a working editor fast. It is React only. MPL-2.0 asks you to publish changes to its own files, and the XL packages need GPL-3.0 or a paid license.
 
 **Pick it if** you want a Notion-like block editor in React with little setup.
+
+### 5. [Yoopta-Editor](https://yoopta.dev)
+
+A block-based React editor built on Slate, aimed at Notion-like apps.
+
+- **License:** MIT
+- **GitHub stars:** ≈3.1k as of 2026-12-14
+- **Data format:** JSON (Yoopta block value)
+- **Saves as:** JSON (Yoopta block value)
+- **Works with:** React
+- **Frameworks:** React (README: built for React apps).
+- **Collaboration:** Yes, through `@yoopta/collaboration` on Yjs.
+- **Maintained:** yes. Last npm release `@yoopta/editor` 6.0.5 on 2026-05-11.
+- **Activity:** In the last 12 months, 88 commits, 27 npm releases and 20 merged pull requests. 86 open issues today.
+- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 14 of Notion's 23, 6 of 10 points. Inline tools: 11 of Notion's 14. Free live collaboration: yes.
+- **Score:** 31 of 48 (block 4, maintenance 1, adoption 0, license 2, reach 0, activity 2, nesting 1, ui 2, free 1, blocks 6, inline 11, collab 1)
+
+The README lists a headless core, 20+ ready plugins and pre-built UI parts such as a slash menu and block actions. It exports HTML, Markdown, plain text and email templates. It is React only. Its last npm release was in May 2026, and its adoption is small next to the leaders.
+
+**Pick it if** you want a Notion-like block editor in React under a permissive license.
+
+### 6. [Tiptap](https://tiptap.dev)
+
+A headless, framework-agnostic editor built on ProseMirror and extended through extensions.
+
+![Tiptap demo](/articles/open-source-block-editors-compared/tiptap.webp)
+
+- **License:** MIT
+- **GitHub stars:** ≈39.3k as of 2026-12-14
+- **Data format:** JSON or HTML
+- **Saves as:** JSON or HTML
+- **Works with:** Plain JS, React, Vue 2, Vue 3
+- **Frameworks:** Plain JavaScript, plus official `@tiptap/react`, `@tiptap/vue-2` and `@tiptap/vue-3`.
+- **Collaboration:** Yes, on Yjs, through `@tiptap/extension-collaboration` and the open-source Hocuspocus backend.
+- **Maintained:** yes. Last npm release `@tiptap/core` 3.35.2 on 2026-12-07.
+- **Activity:** In the last 12 months, 780 commits, 66 npm releases and 666 merged pull requests. 726 open issues today.
+- **What you get:** Nested blocks: yes. Ready-made UI: none, you build the controls. Paid parts: yes. Block types: 11 of Notion's 23, 4 of 10 points. Inline tools: 11 of Notion's 14. Free live collaboration: yes.
+- **Score:** 31 of 48 (block 2, maintenance 2, adoption 3, license 2, reach 2, activity 3, nesting 1, ui 0, free 0, blocks 4, inline 11, collab 1)
+
+Tiptap ships no UI, so you design every control yourself. The README counts over 100 extensions, and `getJSON()` and `getHTML()` give you either format. The document is a ProseMirror node tree, not a list of blocks. The README lists Pro Extensions for commenting, versioning, document conversion and AI. The screenshot shows the Notion-like template on tiptap.dev, which Tiptap's docs mark as paid.
+
+**Pick it if** you want a widely used headless core with first-party React and Vue packages.
 
 ### 7. [Univer](https://univer.ai)
 
@@ -198,8 +207,9 @@ An Office SDK from DreamNum. Next to its better-known spreadsheet, it has an ope
 - **Frameworks:** Plain JavaScript: `createUniver` mounts it into a container. Its UI is built on React, which is a peer dependency. The docs have setup guides for React, Vue and Angular, but no official wrapper package was found on npm (`@univerjs/react` and `@univerjs/vue` do not exist).
 - **Collaboration:** Yes, but paid. `@univerjs/preset-docs-collaboration` depends on `@univerjs-pro` packages under the "Univer Office SDK Licensing" license. The README puts real-time collaboration in the separately licensed Server SDK.
 - **Maintained:** yes. Last npm release `@univerjs/preset-docs-core` 1.6.3 on 2026-12-05.
+- **Activity:** In the last 12 months, 1,460 commits, 103 npm releases and 1,425 merged pull requests. 86 open issues today.
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 10 of Notion's 23, 4 of 10 points. Inline tools: 9 of Notion's 14. Free live collaboration: no.
-- **Score:** 26 of 42 (block 2, maintenance 2, adoption 3, license 2, reach 1, nesting 1, ui 2, free 0, blocks 4, inline 9, collab 0)
+- **Score:** 31 of 48 (block 2, maintenance 2, adoption 3, license 2, reach 1, activity 5, nesting 1, ui 2, free 0, blocks 4, inline 9, collab 0)
 
 Univer is best known as a spreadsheet, and its star count covers the whole repo, Sheets included. The Docs editor lays text out in pages, with headers, footers and section breaks. It saves one text stream with ranges for paragraphs, styles and tables, not a list of blocks. The core preset ships a ribbon toolbar and a paragraph handle you can drag, with a menu that inserts lists, tables and lines. The screenshot shows the official demo, which Univer's README says includes commercial features. Its callouts, quotes and code blocks are not in the open-source repo, and collaboration needs a commercial license.
 
@@ -219,35 +229,15 @@ A document editor for Vue 3, built on Tiptap, with pages and a ribbon toolbar in
 - **Frameworks:** Vue 3 (`@umoteam/editor`), plus a Nuxt module. The docs suggest an iframe for projects without Vue 3.
 - **Collaboration:** Yes, but paid. Real-time collaboration is part of the commercial Umo Editor Next and its Umo Editor Server.
 - **Maintained:** yes. Last npm release `@umoteam/editor` 11.1.1 on 2026-08-04.
+- **Activity:** In the last 12 months, 442 commits, 18 npm releases and 5 merged pull requests. 0 open issues today.
 - **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: yes. Block types: 15 of Notion's 23, 6 of 10 points. Inline tools: 12 of Notion's 14. Free live collaboration: no.
-- **Score:** 26 of 42 (block 2, maintenance 1, adoption 0, license 2, reach 0, nesting 1, ui 2, free 0, blocks 6, inline 12, collab 0)
+- **Score:** 30 of 48 (block 2, maintenance 1, adoption 0, license 2, reach 0, activity 4, nesting 1, ui 2, free 0, blocks 6, inline 12, collab 0)
 
 Umo Editor lays a document out in pages, like Word, or in a plain web layout. A ribbon with Home, Insert, Table, Page and Export tabs sits on top, and selected text gets a bubble toolbar. Each block has a "+" and a drag handle. The document is a Tiptap node tree, and on save you get it as HTML, JSON and text together. It needs Vue 3. Collaboration, comments and track changes are in the paid Umo Editor Next.
 
 **Pick it if** you build in Vue 3 and want a Word-style page editor with print and export.
 
-### 9. [Yiitap](https://yiitap.pileax.ai)
-
-A Notion-style block editor for Vue, built on Tiptap, with AI features.
-
-![Yiitap demo](/articles/open-source-block-editors-compared/yiitap.webp)
-
-- **License:** MIT
-- **GitHub stars:** 137 as of 2026-12-14
-- **Data format:** JSON (Tiptap node tree), HTML or Markdown
-- **Saves as:** JSON (Tiptap node tree), HTML or Markdown
-- **Works with:** Vue 3
-- **Frameworks:** Vue 3 (`@yiitap/vue`). Its docs say the React components are still under construction, and `@yiitap/react` is not on npm.
-- **Collaboration:** Yes, on Yjs, through Tiptap's collaboration extensions. The official demo connects to a Hocuspocus server you run.
-- **Maintained:** yes. Last npm release `@yiitap/vue` 0.21.1 on 2026-12-02.
-- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 14 of Notion's 23, 5 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
-- **Score:** 26 of 42 (block 2, maintenance 2, adoption 0, license 2, reach 0, nesting 1, ui 2, free 1, blocks 5, inline 10, collab 1)
-
-Yiitap wraps Tiptap in a ready Vue component, `YiiEditor`, with a slash menu, bubble menu and side menu with a drag handle. `@yiitap/vue` ships callouts, tables, columns, toggles, math, video, audio, embeds and AI blocks. The document is a Tiptap node tree, not a list of blocks, and you can read it as JSON, HTML or Markdown. React support is not published yet. It is on 0.x versions and has few stars.
-
-**Pick it if** you build in Vue and want a Notion-style editor with AI blocks, under MIT.
-
-### 10. [wangEditor-next](https://wangeditor-next.github.io/docs/)
+### 9. [wangEditor-next](https://wangeditor-next.github.io/docs/)
 
 A maintained fork of wangEditor, a toolbar-driven rich text editor built on Slate.
 
@@ -261,12 +251,35 @@ A maintained fork of wangEditor, a toolbar-driven rich text editor built on Slat
 - **Frameworks:** Plain JavaScript, plus official `@wangeditor-next/editor-for-react`, `-for-vue` (Vue 3) and `-for-vue2`.
 - **Collaboration:** Yes, on Yjs, through `@wangeditor-next/yjs`, with `-yjs-for-react` and `-yjs-for-vue`.
 - **Maintained:** yes. Last npm release `@wangeditor-next/editor` 6.7.3 on 2026-12-12.
+- **Activity:** In the last 12 months, 313 commits, 45 npm releases and 249 merged pull requests. 24 open issues today.
 - **What you get:** Nested blocks: yes. Ready-made UI: some, such as a toolbar. Paid parts: none. Block types: 8 of Notion's 23, 3 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
-- **Score:** 25 of 42 (block 2, maintenance 2, adoption 0, license 2, reach 2, nesting 1, ui 1, free 1, blocks 3, inline 10, collab 1)
+- **Score:** 30 of 48 (block 2, maintenance 2, adoption 0, license 2, reach 2, activity 5, nesting 1, ui 1, free 1, blocks 3, inline 10, collab 1)
 
 wangEditor-next is a fork of wangEditor, which has about 18.3k stars but was last pushed on 2024-10-11. Its README says the original is not maintained for the author's personal reasons, and the fork carries on with as few breaking changes as possible. It is built on Slate but does not need React. `getHtml()` gives HTML and `editor.children` gives the Slate JSON, and table cells can hold other blocks. The default bundle has a toolbar with tables, images, video, code blocks, quotes and dividers, but no insert menu or way to move blocks. The fork's own star count is still small.
 
 **Pick it if** you want a ready toolbar editor under MIT, with official React and Vue packages and free Yjs collaboration.
+
+### 10. [Yiitap](https://yiitap.pileax.ai)
+
+A Notion-style block editor for Vue, built on Tiptap, with AI features.
+
+![Yiitap demo](/articles/open-source-block-editors-compared/yiitap.webp)
+
+- **License:** MIT
+- **GitHub stars:** 137 as of 2026-12-14
+- **Data format:** JSON (Tiptap node tree), HTML or Markdown
+- **Saves as:** JSON (Tiptap node tree), HTML or Markdown
+- **Works with:** Vue 3
+- **Frameworks:** Vue 3 (`@yiitap/vue`). Its docs say the React components are still under construction, and `@yiitap/react` is not on npm.
+- **Collaboration:** Yes, on Yjs, through Tiptap's collaboration extensions. The official demo connects to a Hocuspocus server you run.
+- **Maintained:** yes. Last npm release `@yiitap/vue` 0.21.1 on 2026-12-02.
+- **Activity:** In the last 12 months, 213 commits, 25 npm releases and 81 merged pull requests. 2 open issues today.
+- **What you get:** Nested blocks: yes. Ready-made UI: full: insert menu, formatting toolbar and a way to move blocks. Paid parts: none. Block types: 14 of Notion's 23, 5 of 10 points. Inline tools: 10 of Notion's 14. Free live collaboration: yes.
+- **Score:** 30 of 48 (block 2, maintenance 2, adoption 0, license 2, reach 0, activity 4, nesting 1, ui 2, free 1, blocks 5, inline 10, collab 1)
+
+Yiitap wraps Tiptap in a ready Vue component, `YiiEditor`, with a slash menu, bubble menu and side menu with a drag handle. `@yiitap/vue` ships callouts, tables, columns, toggles, math, video, audio, embeds and AI blocks. The document is a Tiptap node tree, not a list of blocks, and you can read it as JSON, HTML or Markdown. React support is not published yet. It is on 0.x versions and has few stars.
+
+**Pick it if** you build in Vue and want a Notion-style editor with AI blocks, under MIT.
 
 ## Who did not make the list
 
@@ -276,59 +289,59 @@ None of the reasons below is about quality. Most of these editors are maintained
 
 | # | Editor | Score | Stars | What it is |
 | --- | --- | --- | --- | --- |
-| 11 | [reactjs-tiptap-editor](https://github.com/hunghg255/reactjs-tiptap-editor) | 25 | 750 | A Tiptap-based React rich text editor with ready-made shadcn-style controls |
-| 12 | [notectl](https://github.com/Samyssmile/notectl) | 24 | 214 | A rich text editor shipped as a Web Component, the `<notectl-editor>` element |
-| 13 | [ProseKit](https://github.com/prosekit/prosekit) | 24 | ≈1.2k | A headless, type-safe ProseMirror toolkit with bindings for six UI frameworks |
-| 14 | [TinyMCE](https://github.com/tinymce/tinymce) | 24 | ≈16.3k | An HTML WYSIWYG editor with official framework components |
-| 15 | [Editor.js](https://github.com/codex-team/editor.js) | 23 | ≈32.0k | A block-style editor that saves clean JSON instead of HTML |
-| 16 | [Canvas Editor](https://github.com/Hufe921/canvas-editor) | 23 | ≈5.3k | A Word-like document editor drawn on canvas, with pagination, tables and form controls |
-| 17 | [AiEditor](https://github.com/aieditor-team/AiEditor) | 23 | ≈1.8k | An AI-focused rich text editor on Tiptap, packaged as a web component |
-| 18 | [Domternal](https://github.com/domternal/domternal) | 23 | 236 | A ProseMirror editor toolkit with Angular, React, Vue and vanilla components |
-| 19 | [Mina Rich Editor](https://github.com/Mina-Massoud/Mina-Rich-Editor) | 22 | 356 | A block-based React editor in the style of Notion, with AI generation and collaboration built in |
-| 20 | [Lexical](https://github.com/meta/lexical) | 22 | ≈24.1k | An extensible text editor framework from Meta |
-| 21 | [Edra](https://github.com/Tsuzat/Edra) | 22 | 681 | A Notion-style Tiptap editor for Svelte 5, installed through a shadcn-svelte registry |
-| 22 | [Lobe Editor](https://github.com/lobehub/lobe-editor) | 22 | 189 | A Lexical-based React rich text editor for AI chat composers and documents |
-| 23 | [Deditor](https://github.com/ximing/deditor) | 22 | 106 | A pageless Google Docs-style document editor SDK on ProseMirror with comments |
-| 24 | [Gravity UI Markdown Editor](https://github.com/gravity-ui/markdown-editor) | 22 | 428 | A React Markdown editor with WYSIWYG and markup modes, from Gravity UI |
-| 25 | [Textbus](https://github.com/textbus/textbus) | 21 | ≈1.4k | A component-based rich text framework that renders through Viewfly, Vue or React adapters |
-| 26 | [svelte-lexical](https://github.com/umaranis/svelte-lexical) | 21 | 602 | A rich text editor for Svelte, built on Meta's Lexical |
-| 27 | [Milkdown](https://github.com/Milkdown/milkdown) | 21 | ≈12.1k | A plugin-driven WYSIWYG Markdown editor inspired by Typora, built on ProseMirror and remark |
-| 28 | [Vditor](https://github.com/Vanessa219/vditor) | 21 | ≈11.5k | A browser Markdown editor with WYSIWYG, Typora-like instant rendering and split view modes |
-| 29 | [CKEditor 5](https://github.com/ckeditor/ckeditor5) | 21 | ≈10.5k | A TypeScript rich text editor with paid premium features |
-| 30 | [SunEditor](https://github.com/JiHong88/suneditor) | 21 | ≈2.0k | A modular WYSIWYG HTML editor with toolbar, tables and media built in |
-| 31 | [TinyEditor](https://github.com/opentiny/tiny-editor) | 20 | 538 | A Quill 2 based rich text editor with tables, files, math and a slash menu |
-| 32 | [RoosterJs](https://github.com/microsoft/roosterjs) | 19 | ≈1.3k | Microsoft's framework-independent HTML rich text editor built on a Content Model layer |
-| 33 | [Vuetify Pro Tiptap](https://github.com/yikoyu/vuetify-pro-tiptap) | 19 | 277 | A Vue 3 and Vuetify WYSIWYG editor built on Tiptap, with ready toolbar |
-| 34 | [Jodit](https://github.com/xdan/jodit) | 19 | ≈2.0k | An HTML editor with paid Pro plugins |
-| 35 | [HugeRTE](https://github.com/hugerte/hugerte) | 19 | 645 | An MIT-licensed fork of TinyMCE that edits HTML |
-| 36 | [ReactPage](https://github.com/react-page/react-page) | 18 | ≈9.5k | A React page builder of drag-and-drop rows and cells filled by content plugins |
-| 37 | [Portable Text Editor](https://github.com/portabletext/editor) | 18 | 290 | A headless React editor for Portable Text, a JSON spec for structured block content |
-| 38 | [Dante](https://github.com/michelson/Dante) | 18 | ≈2.0k | A Medium-style React editor built on Tiptap, with media and recorder blocks |
-| 39 | [ngx-editor](https://github.com/sibiraj-s/ngx-editor) | 18 | 502 | A ProseMirror-based rich text editor for Angular |
-| 40 | [MDXEditor](https://github.com/mdx-editor/editor) | 18 | ≈3.7k | A Markdown editor for React |
-| 41 | [DOCX Editor (EigenPal)](https://github.com/eigenpal/docx-editor) | 18 | 632 | A WYSIWYG .docx editor for React and Vue, with paid Pro modules |
-| 42 | [Trix](https://github.com/basecamp/trix) | 17 | ≈20.0k | A WYSIWYG editor from Basecamp for messages, comments, articles and lists |
-| 43 | [mui-tiptap](https://github.com/sjdemartini/mui-tiptap) | 17 | 476 | A Material UI styled rich text editor built on Tiptap, for React |
-| 44 | [Rhino Editor](https://github.com/KonnorRogers/rhino-editor) | 17 | 336 | A Tiptap-based web component editor for Rails ActionText, a drop-in for Trix |
-| 45 | [SmartBlock](https://github.com/appleple/smartblock) | 17 | 317 | A block-based React WYSIWYG editor on ProseMirror, built for phone editing |
-| 46 | [LexKit](https://github.com/novincode/lexkit) | 17 | 118 | A type-safe, headless React rich text editor built on Lexical |
-| 47 | [BlockKit](https://github.com/WindRunnerMax/BlockKit) | 17 | 110 | A WYSIWYG editor framework built from scratch on a flat Delta data model |
-| 48 | [Lexxy](https://github.com/basecamp/lexxy) | 17 | ≈1.3k | A Rails editor built on Lexical |
-| 49 | [SuperDoc](https://github.com/superdoc/docx-editor) | 17 | ≈1.2k | A browser DOCX editor and agent SDK that edits Word files natively |
-| 50 | [ProseMirror](https://github.com/ProseMirror/prosemirror) | 16 | ≈8.7k | A toolkit for building schema-based rich text editors, and the base under Tiptap, BlockNote and Milkdown |
-| 51 | [Banger Editor](https://github.com/bangle-io/banger-editor) | 16 | 679 | Batteries-included ProseMirror components, vanilla JS at the core, with shadcn-like styling |
-| 52 | [Tipex](https://github.com/friendofsvelte/tipex) | 15 | 434 | A styled Tiptap-based rich text editor for Svelte 5 and SvelteKit |
-| 53 | [AngularEditor](https://github.com/kolkov/angular-editor) | 15 | 721 | A simple native WYSIWYG rich text editor component for Angular |
-| 54 | [Typist](https://github.com/todoist/typist) | 15 | 603 | Todoist's Tiptap-based React rich text editor that reads and writes Markdown |
-| 55 | [Squire](https://github.com/fastmail/Squire) | 15 | ≈4.9k | A lightweight HTML rich text engine for email composing, with no UI of its own |
-| 56 | [SCEditor](https://github.com/samclarke/SCEditor) | 15 | 708 | A lightweight WYSIWYG BBCode and XHTML editor that turns a textarea into an editor |
-| 57 | [TEX](https://github.com/marcellov7/tex) | 15 | 236 | A tiny dependency-free WYSIWYG editor for textarea or div elements |
-| 58 | [Stacks-Editor](https://github.com/StackExchange/Stacks-Editor) | 14 | 443 | Stack Overflow's combined rich text and Markdown post editor |
-| 59 | [DOMD](https://github.com/do-md/domd) | 13 | 595 | A Markdown-native WYSIWYG editor kernel for React, built for streaming AI output |
-| 60 | [Slate](https://github.com/ianstormtaylor/slate) | 11 | ≈31.8k | A framework for building editors in React, on a nested JSON tree |
-| 61 | [editable.js](https://github.com/livingdocsIO/editable.js) | 10 | 242 | A low-level, browser-consistent contenteditable API for single block elements |
-| 62 | [LiteEditor](https://github.com/appleple/lite-editor) | 10 | 177 | A small WYSIWYG editor for inline formatting such as bold and links |
-| 63 | [ngx-wig](https://github.com/bampakoa/ngx-wig) | 9 | 238 | A small Angular WYSIWYG HTML editor component |
+| 11 | [ProseKit](https://github.com/prosekit/prosekit) | 29 | ≈1.2k | A headless, type-safe ProseMirror toolkit with bindings for six UI frameworks |
+| 12 | [notectl](https://github.com/Samyssmile/notectl) | 28 | 214 | A rich text editor shipped as a Web Component, the `<notectl-editor>` element |
+| 13 | [reactjs-tiptap-editor](https://github.com/hunghg255/reactjs-tiptap-editor) | 28 | 750 | A Tiptap-based React rich text editor with ready-made shadcn-style controls |
+| 14 | [Domternal](https://github.com/domternal/domternal) | 28 | 236 | A ProseMirror editor toolkit with Angular, React, Vue and vanilla components |
+| 15 | [Canvas Editor](https://github.com/Hufe921/canvas-editor) | 27 | ≈5.3k | A Word-like document editor drawn on canvas, with pagination, tables and form controls |
+| 16 | [Lobe Editor](https://github.com/lobehub/lobe-editor) | 27 | 189 | A Lexical-based React rich text editor for AI chat composers and documents |
+| 17 | [TinyMCE](https://github.com/tinymce/tinymce) | 27 | ≈16.3k | An HTML WYSIWYG editor with official framework components |
+| 18 | [Lexical](https://github.com/meta/lexical) | 26 | ≈24.1k | An extensible text editor framework from Meta |
+| 19 | [Milkdown](https://github.com/Milkdown/milkdown) | 26 | ≈12.1k | A plugin-driven WYSIWYG Markdown editor inspired by Typora, built on ProseMirror and remark |
+| 20 | [Gravity UI Markdown Editor](https://github.com/gravity-ui/markdown-editor) | 26 | 428 | A React Markdown editor with WYSIWYG and markup modes, from Gravity UI |
+| 21 | [Textbus](https://github.com/textbus/textbus) | 25 | ≈1.4k | A component-based rich text framework that renders through Viewfly, Vue or React adapters |
+| 22 | [CKEditor 5](https://github.com/ckeditor/ckeditor5) | 25 | ≈10.5k | A TypeScript rich text editor with paid premium features |
+| 23 | [SunEditor](https://github.com/JiHong88/suneditor) | 25 | ≈2.0k | A modular WYSIWYG HTML editor with toolbar, tables and media built in |
+| 24 | [Editor.js](https://github.com/codex-team/editor.js) | 24 | ≈32.0k | A block-style editor that saves clean JSON instead of HTML |
+| 25 | [Mina Rich Editor](https://github.com/Mina-Massoud/Mina-Rich-Editor) | 24 | 356 | A block-based React editor in the style of Notion, with AI generation and collaboration built in |
+| 26 | [Portable Text Editor](https://github.com/portabletext/editor) | 24 | 290 | A headless React editor for Portable Text, a JSON spec for structured block content |
+| 27 | [AiEditor](https://github.com/aieditor-team/AiEditor) | 24 | ≈1.8k | An AI-focused rich text editor on Tiptap, packaged as a web component |
+| 28 | [Edra](https://github.com/Tsuzat/Edra) | 24 | 681 | A Notion-style Tiptap editor for Svelte 5, installed through a shadcn-svelte registry |
+| 29 | [svelte-lexical](https://github.com/umaranis/svelte-lexical) | 24 | 602 | A rich text editor for Svelte, built on Meta's Lexical |
+| 30 | [Deditor](https://github.com/ximing/deditor) | 24 | 106 | A pageless Google Docs-style document editor SDK on ProseMirror with comments |
+| 31 | [Vditor](https://github.com/Vanessa219/vditor) | 24 | ≈11.5k | A browser Markdown editor with WYSIWYG, Typora-like instant rendering and split view modes |
+| 32 | [Jodit](https://github.com/xdan/jodit) | 24 | ≈2.0k | An HTML editor with paid Pro plugins |
+| 33 | [RoosterJs](https://github.com/microsoft/roosterjs) | 23 | ≈1.3k | Microsoft's framework-independent HTML rich text editor built on a Content Model layer |
+| 34 | [Lexxy](https://github.com/basecamp/lexxy) | 23 | ≈1.3k | A Rails editor built on Lexical |
+| 35 | [DOCX Editor (EigenPal)](https://github.com/eigenpal/docx-editor) | 23 | 632 | A WYSIWYG .docx editor for React and Vue, with paid Pro modules |
+| 36 | [TinyEditor](https://github.com/opentiny/tiny-editor) | 22 | 538 | A Quill 2 based rich text editor with tables, files, math and a slash menu |
+| 37 | [Vuetify Pro Tiptap](https://github.com/yikoyu/vuetify-pro-tiptap) | 21 | 277 | A Vue 3 and Vuetify WYSIWYG editor built on Tiptap, with ready toolbar |
+| 38 | [SuperDoc](https://github.com/superdoc/docx-editor) | 21 | ≈1.2k | A browser DOCX editor and agent SDK that edits Word files natively |
+| 39 | [HugeRTE](https://github.com/hugerte/hugerte) | 21 | 645 | An MIT-licensed fork of TinyMCE that edits HTML |
+| 40 | [ReactPage](https://github.com/react-page/react-page) | 20 | ≈9.5k | A React page builder of drag-and-drop rows and cells filled by content plugins |
+| 41 | [Dante](https://github.com/michelson/Dante) | 20 | ≈2.0k | A Medium-style React editor built on Tiptap, with media and recorder blocks |
+| 42 | [ngx-editor](https://github.com/sibiraj-s/ngx-editor) | 20 | 502 | A ProseMirror-based rich text editor for Angular |
+| 43 | [SmartBlock](https://github.com/appleple/smartblock) | 20 | 317 | A block-based React WYSIWYG editor on ProseMirror, built for phone editing |
+| 44 | [BlockKit](https://github.com/WindRunnerMax/BlockKit) | 20 | 110 | A WYSIWYG editor framework built from scratch on a flat Delta data model |
+| 45 | [MDXEditor](https://github.com/mdx-editor/editor) | 20 | ≈3.7k | A Markdown editor for React |
+| 46 | [ProseMirror](https://github.com/ProseMirror/prosemirror) | 19 | ≈8.7k | A toolkit for building schema-based rich text editors, and the base under Tiptap, BlockNote and Milkdown |
+| 47 | [Rhino Editor](https://github.com/KonnorRogers/rhino-editor) | 19 | 336 | A Tiptap-based web component editor for Rails ActionText, a drop-in for Trix |
+| 48 | [LexKit](https://github.com/novincode/lexkit) | 19 | 118 | A type-safe, headless React rich text editor built on Lexical |
+| 49 | [Typist](https://github.com/todoist/typist) | 19 | 603 | Todoist's Tiptap-based React rich text editor that reads and writes Markdown |
+| 50 | [Banger Editor](https://github.com/bangle-io/banger-editor) | 18 | 679 | Batteries-included ProseMirror components, vanilla JS at the core, with shadcn-like styling |
+| 51 | [mui-tiptap](https://github.com/sjdemartini/mui-tiptap) | 18 | 476 | A Material UI styled rich text editor built on Tiptap, for React |
+| 52 | [Trix](https://github.com/basecamp/trix) | 17 | ≈20.0k | A WYSIWYG editor from Basecamp for messages, comments, articles and lists |
+| 53 | [Tipex](https://github.com/friendofsvelte/tipex) | 17 | 434 | A styled Tiptap-based rich text editor for Svelte 5 and SvelteKit |
+| 54 | [TEX](https://github.com/marcellov7/tex) | 17 | 236 | A tiny dependency-free WYSIWYG editor for textarea or div elements |
+| 55 | [Slate](https://github.com/ianstormtaylor/slate) | 16 | ≈31.8k | A framework for building editors in React, on a nested JSON tree |
+| 56 | [AngularEditor](https://github.com/kolkov/angular-editor) | 16 | 721 | A simple native WYSIWYG rich text editor component for Angular |
+| 57 | [DOMD](https://github.com/do-md/domd) | 16 | 595 | A Markdown-native WYSIWYG editor kernel for React, built for streaming AI output |
+| 58 | [Squire](https://github.com/fastmail/Squire) | 16 | ≈4.9k | A lightweight HTML rich text engine for email composing, with no UI of its own |
+| 59 | [Stacks-Editor](https://github.com/StackExchange/Stacks-Editor) | 15 | 443 | Stack Overflow's combined rich text and Markdown post editor |
+| 60 | [SCEditor](https://github.com/samclarke/SCEditor) | 15 | 708 | A lightweight WYSIWYG BBCode and XHTML editor that turns a textarea into an editor |
+| 61 | [editable.js](https://github.com/livingdocsIO/editable.js) | 14 | 242 | A low-level, browser-consistent contenteditable API for single block elements |
+| 62 | [LiteEditor](https://github.com/appleple/lite-editor) | 12 | 177 | A small WYSIWYG editor for inline formatting such as bold and links |
+| 63 | [ngx-wig](https://github.com/bampakoa/ngx-wig) | 11 | 238 | A small Angular WYSIWYG HTML editor component |
 
 ProseMirror's star count is frozen on its archived GitHub mirror.
 
@@ -357,86 +370,149 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 ## Sources
 
 - <http://aieditor.com.cn/pro/configuration/> (read 2026-12-14)
+- <https://api.github.com/repos/aieditor-team/AiEditor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/aieditor-team/AiEditor> (read 2026-12-14)
 - <https://api.github.com/repos/Alex-D/Trumbowyg> (read 2026-12-14)
 - <https://api.github.com/repos/alohaeditor/Aloha-Editor> (read 2026-12-14)
+- <https://api.github.com/repos/appleple/lite-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/appleple/lite-editor> (read 2026-12-14)
+- <https://api.github.com/repos/appleple/smartblock/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/appleple/smartblock> (read 2026-12-14)
+- <https://api.github.com/repos/bampakoa/ngx-wig/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/bampakoa/ngx-wig> (read 2026-12-14)
+- <https://api.github.com/repos/bangle-io/banger-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/bangle-io/banger-editor> (read 2026-12-14)
+- <https://api.github.com/repos/basecamp/lexxy/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/basecamp/lexxy> (read 2026-12-14)
+- <https://api.github.com/repos/basecamp/trix/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/basecamp/trix> (read 2026-12-14)
 - <https://api.github.com/repos/brijeshb42/medium-draft> (read 2026-12-14)
 - <https://api.github.com/repos/bustle/mobiledoc-kit> (read 2026-12-14)
 - <https://api.github.com/repos/capricorncd/zx-editor> (read 2026-12-14)
+- <https://api.github.com/repos/ckeditor/ckeditor5/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/ckeditor/ckeditor5> (read 2026-12-14)
+- <https://api.github.com/repos/codex-team/editor.js/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/codex-team/editor.js> (read 2026-12-14)
+- <https://api.github.com/repos/do-md/domd/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/do-md/domd> (read 2026-12-14)
+- <https://api.github.com/repos/domternal/domternal/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/domternal/domternal> (read 2026-12-14)
 - <https://api.github.com/repos/donotebase/quasar-tiptap> (read 2026-12-14)
+- <https://api.github.com/repos/dream-num/univer/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/dream-num/univer> (read 2026-12-14)
+- <https://api.github.com/repos/eigenpal/docx-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/eigenpal/docx-editor> (read 2026-12-14)
 - <https://api.github.com/repos/facebook/lexical> (read 2026-12-14)
+- <https://api.github.com/repos/fastmail/Squire/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/fastmail/Squire> (read 2026-12-14)
+- <https://api.github.com/repos/friendofsvelte/tipex/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/friendofsvelte/tipex> (read 2026-12-14)
 - <https://api.github.com/repos/fvilers/tiny-editor> (read 2026-12-14)
+- <https://api.github.com/repos/gravity-ui/markdown-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/gravity-ui/markdown-editor> (read 2026-12-14)
+- <https://api.github.com/repos/Hufe921/canvas-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/Hufe921/canvas-editor> (read 2026-12-14)
+- <https://api.github.com/repos/hugerte/hugerte/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/hugerte/hugerte> (read 2026-12-14)
+- <https://api.github.com/repos/hunghg255/reactjs-tiptap-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/hunghg255/reactjs-tiptap-editor> (read 2026-12-14)
+- <https://api.github.com/repos/ianstormtaylor/slate/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/ianstormtaylor/slate> (read 2026-12-14)
+- <https://api.github.com/repos/JackUait/blok/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/JackUait/blok> (read 2026-12-14)
+- <https://api.github.com/repos/JiHong88/suneditor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/JiHong88/suneditor> (read 2026-12-14)
+- <https://api.github.com/repos/kolkov/angular-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/kolkov/angular-editor> (read 2026-12-14)
+- <https://api.github.com/repos/KonnorRogers/rhino-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/KonnorRogers/rhino-editor> (read 2026-12-14)
+- <https://api.github.com/repos/livingdocsIO/editable.js/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/livingdocsIO/editable.js> (read 2026-12-14)
+- <https://api.github.com/repos/lobehub/lobe-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/lobehub/lobe-editor> (read 2026-12-14)
 - <https://api.github.com/repos/lynhan318/nextlint> (read 2026-12-14)
+- <https://api.github.com/repos/marcellov7/tex/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/marcellov7/tex> (read 2026-12-14)
+- <https://api.github.com/repos/mdx-editor/editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/mdx-editor/editor> (read 2026-12-14)
+- <https://api.github.com/repos/meta/lexical/stats/commit_activity> (read 2026-12-14)
+- <https://api.github.com/repos/michelson/Dante/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/michelson/Dante> (read 2026-12-14)
+- <https://api.github.com/repos/microsoft/roosterjs/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/microsoft/roosterjs> (read 2026-12-14)
+- <https://api.github.com/repos/Milkdown/milkdown/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/Milkdown/milkdown> (read 2026-12-14)
+- <https://api.github.com/repos/Mina-Massoud/Mina-Rich-Editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/Mina-Massoud/Mina-Rich-Editor> (read 2026-12-14)
 - <https://api.github.com/repos/nhn/tui.editor> (read 2026-12-14)
+- <https://api.github.com/repos/novincode/lexkit/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/novincode/lexkit> (read 2026-12-14)
+- <https://api.github.com/repos/opentiny/tiny-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/opentiny/tiny-editor> (read 2026-12-14)
 - <https://api.github.com/repos/outline/rich-markdown-editor> (read 2026-12-14)
+- <https://api.github.com/repos/pileax-ai/yiitap/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/pileax-ai/yiitap> (read 2026-12-14)
+- <https://api.github.com/repos/portabletext/editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/portabletext/editor> (read 2026-12-14)
+- <https://api.github.com/repos/prosekit/prosekit/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/prosekit/prosekit> (read 2026-12-14)
+- <https://api.github.com/repos/ProseMirror/prosemirror-view/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/ProseMirror/prosemirror> (read 2026-12-14)
+- <https://api.github.com/repos/react-page/react-page/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/react-page/react-page> (read 2026-12-14)
 - <https://api.github.com/repos/remirror/remirror> (read 2026-12-14)
+- <https://api.github.com/repos/samclarke/SCEditor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/samclarke/SCEditor> (read 2026-12-14)
+- <https://api.github.com/repos/Samyssmile/notectl/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/Samyssmile/notectl> (read 2026-12-14)
+- <https://api.github.com/repos/sibiraj-s/ngx-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/sibiraj-s/ngx-editor> (read 2026-12-14)
+- <https://api.github.com/repos/sjdemartini/mui-tiptap/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/sjdemartini/mui-tiptap> (read 2026-12-14)
 - <https://api.github.com/repos/slab/quill> (read 2026-12-14)
+- <https://api.github.com/repos/StackExchange/Stacks-Editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/StackExchange/Stacks-Editor> (read 2026-12-14)
 - <https://api.github.com/repos/steven-tey/novel> (read 2026-12-14)
 - <https://api.github.com/repos/substance/substance> (read 2026-12-14)
 - <https://api.github.com/repos/summernote/summernote> (read 2026-12-14)
+- <https://api.github.com/repos/superdoc/docx-editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/superdoc/docx-editor> (read 2026-12-14)
+- <https://api.github.com/repos/textbus/textbus/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/textbus/textbus> (read 2026-12-14)
+- <https://api.github.com/repos/tinymce/tinymce/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/tinymce/tinymce> (read 2026-12-14)
+- <https://api.github.com/repos/todoist/typist/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/todoist/typist> (read 2026-12-14)
 - <https://api.github.com/repos/toeverything/blocksuite> (read 2026-12-14)
+- <https://api.github.com/repos/Tsuzat/Edra/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/Tsuzat/Edra> (read 2026-12-14)
+- <https://api.github.com/repos/TypeCellOS/BlockNote/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/TypeCellOS/BlockNote> (read 2026-12-14)
+- <https://api.github.com/repos/udecode/plate/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/udecode/plate> (read 2026-12-14)
+- <https://api.github.com/repos/ueberdosis/tiptap/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/ueberdosis/tiptap> (read 2026-12-14)
+- <https://api.github.com/repos/umaranis/svelte-lexical/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/umaranis/svelte-lexical> (read 2026-12-14)
+- <https://api.github.com/repos/umodoc/editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/umodoc/editor> (read 2026-12-14)
+- <https://api.github.com/repos/Vanessa219/vditor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/Vanessa219/vditor> (read 2026-12-14)
 - <https://api.github.com/repos/wagtail/draftail> (read 2026-12-14)
+- <https://api.github.com/repos/wangeditor-next/wangEditor-next/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/wangeditor-next/wangEditor-next> (read 2026-12-14)
 - <https://api.github.com/repos/wangeditor-team/wangEditor> (read 2026-12-14)
+- <https://api.github.com/repos/WindRunnerMax/BlockKit/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/WindRunnerMax/BlockKit> (read 2026-12-14)
+- <https://api.github.com/repos/WordPress/gutenberg/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/WordPress/gutenberg> (read 2026-12-14)
+- <https://api.github.com/repos/xdan/jodit/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/xdan/jodit> (read 2026-12-14)
+- <https://api.github.com/repos/ximing/deditor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/ximing/deditor> (read 2026-12-14)
+- <https://api.github.com/repos/yikoyu/vuetify-pro-tiptap/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/yikoyu/vuetify-pro-tiptap> (read 2026-12-14)
+- <https://api.github.com/repos/yoopta-editor/Yoopta-Editor/stats/commit_activity> (read 2026-12-14)
 - <https://api.github.com/repos/yoopta-editor/Yoopta-Editor> (read 2026-12-14)
 - <https://ckeditor.com/docs/ckeditor5/latest/api/module_core_editor_editor-Editor.html> (read 2026-12-14)
 - <https://ckeditor.com/docs/ckeditor5/latest/features/basic-styles.html> (read 2026-12-14)
@@ -1485,4 +1561,4 @@ ProseMirror's star count is frozen on its archived GitHub mirror.
 
 ## A note on Blok
 
-This article is published on Blok's own site. To keep the ranking fair, Blok was scored with the same ten measures and read from the same kind of sources as every other editor: its repo, its npm package and its docs. The five measures of what you get were added after the first draft and were then applied to all 63 maintained editors the same way. So were the inline-tools measure and the block-types measure, which counts the block types Notion offers, official add-ons included, and weighs each by what it lets you build. Blok places first on them. On adoption it scores zero, and the editors around it have tens of thousands of stars.
+This article is published on Blok's own site. To keep the ranking fair, Blok was scored with the same ten measures and read from the same kind of sources as every other editor: its repo, its npm package and its docs. The five measures of what you get were added after the first draft and were then applied to all 63 maintained editors the same way. So were the activity, inline-tools and block-types measures, which counts the block types Notion offers, official add-ons included, and weighs each by what it lets you build. Blok places first on them. On adoption it scores zero, and the editors around it have tens of thousands of stars.

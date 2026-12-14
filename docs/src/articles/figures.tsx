@@ -334,7 +334,7 @@ const levelsOf = (text: string): { lead: string; levels: { points: number; text:
 };
 
 /** Each measure's short name, as the score lines in the article spell it. */
-const SHORT = ['Block', 'Maintenance', 'Adoption', 'License', 'Reach', 'Nesting', 'UI', 'Free', 'Blocks', 'Inline', 'Collab'];
+const SHORT = ['Block', 'Maintenance', 'Adoption', 'License', 'Reach', 'Activity', 'Nesting', 'UI', 'Free', 'Blocks', 'Inline', 'Collab'];
 
 /** The 20 points in one strip, cut into the ten measures and tinted by group. */
 const Budget: React.FC = () => (
@@ -376,7 +376,7 @@ export const MeasureCards: React.FC<{ rows: string[][]; entries?: Entry[] }> = (
             </header>
             <div className="ar-measures">
               {inGroup.map((card, n) => (
-                <section key={card.name} className="ar-measure" data-group={g} data-wide={n < 2 || undefined} data-blok-testid="measure-card" data-max={card.max}>
+                <section key={card.name} className="ar-measure" data-group={g} data-wide={(inGroup.length % 3 === 2 && n < 2) || undefined} data-many={card.max > 6 || undefined} data-blok-testid="measure-card" data-max={card.max}>
                   <header>
                     <h4>{card.name}</h4>
                     <span className="ar-measure-max" aria-label={`up to ${card.max} points`}>

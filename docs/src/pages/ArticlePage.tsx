@@ -57,7 +57,7 @@ const EntryFacts: React.FC<{ facts: { label: string; value: string }[] }> = ({ f
   const free = score ? score.parts[MEASURES.findIndex((m) => m.label === 'No paid parts')] > 0 : undefined;
   const rows = [
     // Data format is left out: "Saves as" above already says it.
-    ...['Frameworks', 'License', 'Collaboration'].flatMap((label) => {
+    ...['Frameworks', 'License', 'Collaboration', 'Activity'].flatMap((label) => {
       const value = get(label);
       return value ? [{ label, value }] : [];
     }),

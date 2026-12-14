@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { I18nProvider } from '../contexts/I18nContext';
 import { ArticlesList } from './ArticlesPage';
 import { ArticleView } from './ArticlePage';
-import { parseArticle, scoreOf } from '../articles/markdown';
+import { MEASURES, parseArticle, scoreOf } from '../articles/markdown';
 import { ARTICLES } from '../articles';
 
 const ARTICLE = parseArticle(`---
@@ -203,7 +203,7 @@ describe('the published articles', () => {
 
     expect(screen.getAllByTestId('method-step').map((s) => s.dataset.value)).toEqual(['80', '63', '10']);
     const cards = screen.getAllByTestId('measure-card');
-    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '1', '2', '1', '10', '14', '1']);
+    expect(cards.map((c) => c.dataset.max)).toEqual(['4', '2', '3', '2', '2', '6', '1', '2', '1', '10', '14', '1']);
     expect(cards[0]).toHaveTextContent('Typed blocks saved as JSON');
     expect(cards[0].querySelectorAll('[data-blok-testid=measure-level]')).toHaveLength(5);
     expect(cards[2]).toHaveTextContent('GitHub stars');
@@ -217,7 +217,7 @@ describe('the published articles', () => {
     if (!card) throw new Error('block types card missing');
 
     const rows = within(card).getAllByTestId('measure-points');
-    expect(rows[0]).toHaveTextContent(`Blok${partsOf('Blok').parts[8]}`);
+    expect(rows[0]).toHaveTextContent(`Blok${partsOf('Blok').parts[9]}`);
     const points = rows.map((r) => Number(r.dataset.points));
     expect(points).toEqual([...points].sort((a, b) => b - a));
     expect(rows).toHaveLength(10);
@@ -229,8 +229,8 @@ describe('the published articles', () => {
     wrap(<ArticleView article={article} />);
 
     const strip = screen.getByTestId('measure-budget');
-    expect(strip.querySelectorAll('[data-blok-testid=budget-point]')).toHaveLength(42);
-    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['13', '29']);
+    expect(strip.querySelectorAll('[data-blok-testid=budget-point]')).toHaveLength(48);
+    expect(screen.getAllByTestId('measure-group').map((g) => g.dataset.points)).toEqual(['19', '29']);
 
     const [block] = screen.getAllByTestId('measure-card');
     const top = block.querySelectorAll('[data-blok-testid=measure-level]')[0];
@@ -301,7 +301,7 @@ describe('the published articles', () => {
 
     const stats = within(tiptap).getAllByTestId('entry-stat');
     expect(stats.map((s) => s.dataset.label)).toEqual(['Score', 'Saves as', 'Works with', 'Free to use']);
-    expect(stats[0]).toHaveTextContent(`${partsOf('Tiptap').total}/42`);
+    expect(stats[0]).toHaveTextContent(`${partsOf('Tiptap').total}/${MEASURES.reduce((sum, m) => sum + m.max, 0)}`);
     expect(stats[1]).toHaveTextContent('JSON or HTML');
     expect(stats[2]).toHaveTextContent('Plain JS, React, Vue 2, Vue 3');
     expect(stats[3]).toHaveTextContent('Has paid parts');
@@ -313,16 +313,17 @@ describe('the published articles', () => {
       ['Nested blocks', 'full'],
       ['Ready-made UI', 'none'],
       ['No paid parts', 'none'],
-      ['Block types', partsOf('Tiptap').parts[8] === 10 ? 'full' : 'part'],
-      ['Inline tools', partsOf('Tiptap').parts[9] === 14 ? 'full' : 'part'],
+      ['Block types', partsOf('Tiptap').parts[9] === 10 ? 'full' : 'part'],
+      ['Inline tools', partsOf('Tiptap').parts[10] === 14 ? 'full' : 'part'],
       ['Free collaboration', 'full'],
     ]);
 
     const rows = within(tiptap).getAllByTestId('entry-fact');
-    expect(rows.map((r) => r.dataset.label)).toEqual(['Frameworks', 'License', 'Collaboration', 'GitHub stars', 'Last release']);
-    expect(rows[3]).toHaveTextContent('39.3k');
-    expect(rows[4]).toHaveTextContent('Dec 7, 2026');
-    expect(rows[4]).toHaveTextContent('@tiptap/core 3.35.2');
+    expect(rows.map((r) => r.dataset.label)).toEqual(['Frameworks', 'License', 'Collaboration', 'Activity', 'GitHub stars', 'Last release']);
+    expect(rows[3]).toHaveTextContent('commits');
+    expect(rows[4]).toHaveTextContent('39.3k');
+    expect(rows[5]).toHaveTextContent('Dec 7, 2026');
+    expect(rows[5]).toHaveTextContent('@tiptap/core 3.35.2');
   });
 
   // A lazy image with no size takes no room until it loads, so a jump to an entry lands short.

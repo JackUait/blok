@@ -424,7 +424,7 @@
 .ar-mgroup-head h3 { font: 500 24px var(--disp); color: var(--ink); }
 .ar-mgroup-head span { font-size: 14px; color: var(--ink2); }
 .ar-mgroup-head b { font: 600 14px var(--text); color: var(--m); }
-/* Six tracks: the first two cards of a group take half each, the other three a third each. */
+/* Six tracks: cards take a third each; a group of 5 (or 8) opens with two halves so no row is left short. */
 .ar-measures { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .ar-measure { grid-column: span 2; padding: 18px 20px 20px; border-radius: 18px; background: var(--fill); }
 .ar-measure[data-wide] { grid-column: span 3; }
@@ -432,6 +432,10 @@
 .ar-measure h4 { font: 600 17px var(--text); color: var(--ink); }
 .ar-measure-max { display: inline-flex; gap: 3px; }
 .ar-measure-max i { width: 12px; height: 20px; border-radius: 4px; background: var(--m); }
+/* A measure worth many points draws narrower pips, so they fit beside its title. */
+.ar-measure[data-many] .ar-measure-max { gap: 2px; }
+.ar-measure[data-many] .ar-measure-max i { width: 6px; height: 16px; border-radius: 2px; }
+.ar-measure header h4 { min-width: 0; }
 .ar-prose .ar-measure-lead { margin-top: 4px; font-size: 13.5px; line-height: 1.4; color: var(--ink2); }
 .ar-measure ul { display: grid; gap: 12px; margin-top: 16px; }
 .ar-measure li { display: grid; grid-template-columns: 52px 1fr; align-items: center; column-gap: 10px; row-gap: 6px; font-size: 14px; line-height: 1.4; color: var(--ink); }

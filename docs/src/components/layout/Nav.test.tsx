@@ -156,6 +156,17 @@ describe('Nav', () => {
     expect(screen.getByRole('link', { name: 'Migration' })).not.toHaveAttribute('aria-current');
   });
 
+  it('marks a section link on the pages inside that section', () => {
+    render(
+      <TestWrapper initialPath="/demo/some-page">
+        <Nav links={mockLinks} />
+      </TestWrapper>
+    );
+
+    expect(screen.getByRole('link', { name: 'Demo' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Docs' })).not.toHaveAttribute('aria-current');
+  });
+
   it('should render external links with anchor tags', () => {
     render(
       <TestWrapper>
@@ -218,23 +229,6 @@ describe('Nav', () => {
         expect(node?.style.transform ?? '').toBe('');
       }
       expect(nav.parentElement).toHaveClass('s-wrap');
-    });
-
-    it('does not follow the scroll', () => {
-      const added = vi.spyOn(window, 'addEventListener');
-      render(
-        <TestWrapper>
-          <Nav links={mockLinks} />
-        </TestWrapper>
-      );
-
-      expect(added.mock.calls.map(([type]) => type)).not.toContain('scroll');
-
-      const nav = screen.getByRole('navigation');
-      Object.defineProperty(window, 'scrollY', { configurable: true, value: 600 });
-      fireEvent.scroll(window);
-      expect(nav.style.transform).toBe('');
-      Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
     });
   });
 
@@ -493,5 +487,76 @@ describe('Nav', () => {
         skipLink.compareDocumentPosition(nav) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });
+  });
+});
+
+describe('Nav: the bar follows the page', () => {
+  const scrollTo = (y: number) => {
+    Object.defineProperty(window, 'scrollY', { value: y, configurable: true });
+    fireEvent.scroll(window);
+  };
+  const bar = () => screen.getByTestId('top-bar');
+  const show = () => render(
+    <TestWrapper>
+      <Nav links={mockLinks} />
+    </TestWrapper>
+  );
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    scrollTo(0);
+  });
+
+  afterEach(() => {
+    scrollTo(0);
+    vi.restoreAllMocks();
+  });
+
+  it('hides on scroll down and comes back on scroll up', () => {
+    show();
+    expect(bar()).not.toHaveAttribute('data-hidden');
+
+    scrollTo(400);
+    expect(bar()).toHaveAttribute('data-hidden');
+    expect(document.documentElement).not.toHaveAttribute('data-nav-shown');
+
+    scrollTo(380);
+    expect(bar()).not.toHaveAttribute('data-hidden');
+    expect(document.documentElement).toHaveAttribute('data-nav-shown');
+  });
+
+  it('stays at the top of the page while the page is near its top', () => {
+    show();
+    scrollTo(40);
+
+    expect(bar()).not.toHaveAttribute('data-hidden');
+    expect(document.documentElement).not.toHaveAttribute('data-nav-shown');
+  });
+
+  it('stays out of the way while a jump to an anchor scrolls the page up', () => {
+    show();
+    scrollTo(3000);
+    const anchor = document.createElement('a');
+    anchor.href = '#somewhere';
+    document.body.append(anchor);
+
+    fireEvent.click(anchor);
+    scrollTo(1200);
+    expect(bar()).toHaveAttribute('data-hidden');
+
+    fireEvent.wheel(window);
+    scrollTo(1100);
+    expect(bar()).not.toHaveAttribute('data-hidden');
+    anchor.remove();
+  });
+
+  it('stays while the search is open', () => {
+    show();
+    scrollTo(400);
+    scrollTo(300);
+    fireEvent.click(screen.getByRole('button', { name: /search/i }));
+
+    scrollTo(900);
+    expect(bar()).not.toHaveAttribute('data-hidden');
   });
 });

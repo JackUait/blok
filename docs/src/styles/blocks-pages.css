@@ -440,6 +440,8 @@
 .ar-bars { display: grid; gap: 6px; }
 .ar-bar-row { display: grid; grid-template-columns: 150px 1fr 44px; align-items: center; gap: 14px; font-size: 14px; }
 .ar-bar-name { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bento a.ar-bar-name { justify-self: start; max-width: 100%; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 4px; }
+.bento a.ar-bar-name:is(:hover, :focus-visible) { text-decoration-color: currentColor; }
 .ar-bar-track { display: flex; height: 22px; }
 .ar-bar-part { height: 100%; background: var(--m); margin-right: 2px; }
 .ar-bar-part:last-child { border-radius: 0 4px 4px 0; margin-right: 0; }
@@ -520,3 +522,8 @@
   .ar-cover-block[data-face] .ar-cover-crown { bottom: calc(100% + 16px); }
   .ar-bar-row { grid-template-columns: 96px 1fr 36px; gap: 8px; font-size: 13px; }
 }
+
+/* While the top bar is back over the page, the sticky rails sit below it. */
+.mr-rail, .cl-side > div { transition: top .22s ease; }
+:root[data-nav-shown] .mr-rail { top: calc(var(--nav-room) + 16px); }
+:root[data-nav-shown] .cl-side > div { top: calc(var(--nav-room) + 34px); }

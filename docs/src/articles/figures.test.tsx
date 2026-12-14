@@ -60,6 +60,14 @@ describe('the scores chart', () => {
     }
   });
 
+  it('links each editor name to its place in the ranking', () => {
+    render(<ScoresChart entries={entries} />);
+    const link = within(screen.getAllByTestId('scores-row')[13]).getByRole('link');
+
+    expect(link).toHaveTextContent('14. CKEditor 5');
+    expect(link).toHaveAttribute('href', '#ckeditor-5');
+  });
+
   it('names the group, its points and each measure in it on hover', () => {
     render(<ScoresChart entries={entries} />);
     fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[0]).getAllByTestId('scores-part')[1]);
@@ -78,6 +86,13 @@ describe('the stars chart', () => {
     expect(rows[0]).toHaveTextContent('39.3k');
     expect(rows[rows.length - 1]).toHaveTextContent('Blok');
     expect(rows[rows.length - 1]).toHaveTextContent('68');
+  });
+
+  it('links each editor name to its place in the ranking', () => {
+    render(<StarsChart entries={entries} />);
+    const rows = screen.getAllByTestId('stars-row');
+
+    expect(within(rows[rows.length - 1]).getByRole('link', { name: 'Blok' })).toHaveAttribute('href', '#blok');
   });
 });
 

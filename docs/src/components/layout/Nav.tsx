@@ -8,6 +8,7 @@ import { GitHubLink } from "../common/GitHubLink";
 import { VersionPicker } from "../../versioning/VersionPicker";
 import { VersionBanner } from "../../versioning/VersionBanner";
 import { MAIN_CONTENT_ID } from "./PageMain";
+import { useBarFollows } from "./useBarFollows";
 import { useI18n } from "../../contexts/I18nContext";
 import { splitLocalePath } from "../../seo/locales";
 import type { NavLink } from "@/types/navigation";
@@ -26,6 +27,8 @@ export const Nav: React.FC<NavProps> = ({ links }) => {
   const [searchFloats, setSearchFloats] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const barHidden = useBarFollows(barRef, menuOpen || searchOpen);
 
   // NAV_LINKS carry unprefixed addresses, so compare against the locale-stripped path.
   const linksWithActive = useMemo(() => {
@@ -34,7 +37,7 @@ export const Nav: React.FC<NavProps> = ({ links }) => {
     return links.map((link) => {
       if (link.external) return link;
       const linkPath = link.href.replace(/\/#.*$/, "");
-      const isActive = path === linkPath;
+      const isActive = path === linkPath || path.startsWith(`${linkPath}/`);
       return { ...link, active: isActive };
     });
   }, [links, location.pathname]);
@@ -65,13 +68,13 @@ export const Nav: React.FC<NavProps> = ({ links }) => {
     };
   }, [menuOpen]);
 
-  // The bar scrolls away with the page. Opened from further down, the panel
-  // is pinned to the screen instead of to the field nobody can see.
+  // Opened with the field off screen, the panel is pinned to the screen instead.
+  // A bar that slid away comes back for the search, so that one does not count.
   const openSearch = useCallback(() => {
     const field = searchTriggerRef.current;
-    setSearchFloats(field !== null && field.getBoundingClientRect().bottom <= 0);
+    setSearchFloats(!barHidden && field !== null && field.getBoundingClientRect().bottom <= 0);
     setSearchOpen(true);
-  }, []);
+  }, [barHidden]);
 
   // Handle Cmd/Ctrl + K to open search. Closing is the panel's own job.
   useEffect(() => {
@@ -135,7 +138,7 @@ export const Nav: React.FC<NavProps> = ({ links }) => {
       >
         {t("common.skipToContent")}
       </a>
-      <div className="s-wrap s-top">
+      <div ref={barRef} className="s-wrap s-top" data-blok-testid="top-bar" data-hidden={barHidden ? "" : undefined}>
         <VersionBanner />
         <nav className="s-nav" data-nav data-blok-testid="nav">
           <Link

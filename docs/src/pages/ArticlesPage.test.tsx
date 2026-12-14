@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { I18nProvider } from '../contexts/I18nContext';
@@ -44,6 +46,15 @@ A second editor.
 | Alpha | MIT |
 | Beta | Apache-2.0 |
 `);
+
+/** Width and height from a WebP header: lossy (VP8), lossless (VP8L) or extended (VP8X). */
+const webpSize = (file: Buffer): number[] => {
+  const chunk = file.toString('ascii', 12, 16);
+  if (chunk === 'VP8X') return [file.readUIntLE(24, 3) + 1, file.readUIntLE(27, 3) + 1];
+  if (chunk === 'VP8 ') return [file.readUInt16LE(26) & 0x3fff, file.readUInt16LE(28) & 0x3fff];
+  const bits = file.readUInt32LE(21);
+  return [(bits & 0x3fff) + 1, ((bits >> 14) & 0x3fff) + 1];
+};
 
 /** Typo puts no-break spaces after short words; accessible names compare as plain text. */
 const named = (text: string) => (name: string) => name.replace(/ /g, ' ') === text;
@@ -158,5 +169,22 @@ describe('the published articles', () => {
     expect(stats[3]).toHaveTextContent('@tiptap/core 3.35.2');
     const rows = within(tiptap).getAllByTestId('entry-fact');
     expect(rows.map((r) => r.dataset.label)).toEqual(['Data format', 'Frameworks', 'Collaboration', 'What you get']);
+  });
+
+  // A lazy image with no size takes no room until it loads, so a jump to an entry lands short.
+  it('reserves each screenshot\'s room before it loads, at the files\' real size', () => {
+    const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+    if (!article) throw new Error('article missing');
+    const { container } = wrap(<ArticleView article={article} />);
+    const shots = [...container.querySelectorAll<HTMLImageElement>('.ar-shot img')];
+
+    expect(shots.length).toBeGreaterThan(10);
+    for (const img of shots) {
+      const file = readFileSync(join(__dirname, '../../public', img.getAttribute('src') ?? ''));
+      expect(webpSize(file)).toEqual([
+        Number(img.getAttribute('width')),
+        Number(img.getAttribute('height')),
+      ]);
+    }
   });
 });

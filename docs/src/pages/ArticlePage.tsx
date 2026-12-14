@@ -98,7 +98,8 @@ const Block: React.FC<{ block: ArticleBlock; entries: Entry[] }> = ({ block, ent
     case 'img':
       return (
         <figure className="ar-shot">
-          <img src={block.src} alt={block.alt} loading="lazy" decoding="async" />
+          {/* Every article screenshot is shot at 1600×1000; ArticlesPage.test.tsx checks the files. */}
+          <img src={block.src} alt={block.alt} width={1600} height={1000} loading="lazy" decoding="async" />
           {block.caption && <figcaption><Inline text={block.caption} /></figcaption>}
         </figure>
       );

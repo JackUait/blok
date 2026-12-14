@@ -78,7 +78,7 @@ export const ScoresChart: React.FC<{ entries: Entry[] }> = ({ entries }) => {
           if (!score) return null;
           return (
             <div key={entry.name} className="ar-bar-row" data-blok-testid="scores-row">
-              <span className="ar-bar-name">{entry.rank}. {entry.name}</span>
+              <a className="ar-bar-name" href={`#${entryId(entry)}`}>{entry.rank}. {entry.name}</a>
               <span className="ar-bar-track">
                 {MEASURE_GROUPS.map((group, g) => {
                   const members = MEASURES.map((m, i) => ({ ...m, points: score.parts[i] })).filter((m) => m.group === g);
@@ -122,7 +122,7 @@ export const StarsChart: React.FC<{ entries: Entry[] }> = ({ entries }) => {
       <div className="ar-bars">
         {rows.map(({ entry, stars }) => (
           <div key={entry.name} className="ar-bar-row" data-blok-testid="stars-row">
-            <span className="ar-bar-name">{entry.name}</span>
+            <a className="ar-bar-name" href={`#${entryId(entry)}`}>{entry.name}</a>
             <span className="ar-bar-track">
               <span
                 className="ar-bar-part ar-bar-stars"

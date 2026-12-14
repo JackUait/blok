@@ -15,8 +15,14 @@ body { background: var(--frame); }
 
 /* Full width, or a flex-column page (the demo) shrinks the column to its content. */
 .s-top, .s-foot { width: 100%; }
-/* Later blocks are positioned too, so without this they paint over the bar's menus. */
-.s-top { z-index: 30; }
+/* Later blocks are positioned too, so without this they paint over the bar's menus.
+   Pinned under the frame's top edge; useBarFollows slides it away on scroll down.
+   flow-root keeps the bar's top margin inside, so -100% moves all of it.
+   No transform at rest: a transform would trap the search panel's position: fixed. */
+.s-top { z-index: 30; position: sticky; top: var(--sheet-inset); display: flow-root; transition: transform .22s ease; }
+.s-top[data-hidden]:not(:focus-within) { transform: translateY(calc(-100% - var(--sheet-inset))); }
+:root[data-nav-shown] .s-nav { box-shadow: 0 0 0 1px var(--line), 0 10px 30px -12px rgb(0 0 0 / .18); }
+@media (prefers-reduced-motion: reduce) { .s-top { transition: none; } }
 
 /* The bar sits in the page flow. Its menus and the search panel hang from it. */
 .s-nav { position: relative; margin-top: 16px; height: 64px; display: flex; align-items: center; gap: 36px; padding: 0 22px; border-radius: calc(var(--r) - 6px); background: var(--paper); color: var(--ink); font: 16px/1.6 var(--text); }

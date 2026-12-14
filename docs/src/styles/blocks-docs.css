@@ -269,3 +269,7 @@
   .hub-top { padding: 28px 24px; }
   .hub-card { min-height: 0; }
 }
+
+/* While the top bar is back over the page, the sticky panels sit below it. */
+.d-side, .d-toc { transition: top .22s ease, max-height .22s ease; }
+:root[data-nav-shown] :is(.d-side, .d-toc) { top: calc(var(--nav-room) + 16px); max-height: calc(100vh - 32px - var(--nav-room)); }

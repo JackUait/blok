@@ -6,7 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { I18nProvider } from '../contexts/I18nContext';
 import { ArticlesList } from './ArticlesPage';
 import { ArticleView } from './ArticlePage';
-import { parseArticle } from '../articles/markdown';
+import { parseArticle, scoreOf } from '../articles/markdown';
 import { ARTICLES } from '../articles';
 
 const ARTICLE = parseArticle(`---
@@ -115,6 +115,24 @@ describe('an article', () => {
   });
 });
 
+// Ranks and scores move when the ranking is re-scored: read them from the article, never pin them.
+const published = () => {
+  const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
+  if (!article) throw new Error('article missing');
+  return article;
+};
+const entryNamed = (name: string) => {
+  const entry = published().blocks.find((b): b is Extract<typeof b, { t: 'entry' }> => b.t === 'entry' && b.name === name);
+  if (!entry) throw new Error(`${name} missing`);
+  return entry;
+};
+const articleOf = (name: string) => screen.getByRole('article', { name: `${entryNamed(name).rank}. ${name}` });
+const partsOf = (name: string) => {
+  const score = scoreOf(entryNamed(name));
+  if (!score) throw new Error(`${name} has no score`);
+  return score;
+};
+
 // The first article: ten ranked editors, each with its facts, and its sources listed.
 describe('the published articles', () => {
   it('ship the open-source editors ranking with ten entries', () => {
@@ -199,7 +217,7 @@ describe('the published articles', () => {
     if (!card) throw new Error('block types card missing');
 
     const rows = within(card).getAllByTestId('measure-points');
-    expect(rows[0]).toHaveTextContent('Blok8');
+    expect(rows[0]).toHaveTextContent(`Blok${partsOf('Blok').parts[8]}`);
     const points = rows.map((r) => Number(r.dataset.points));
     expect(points).toEqual([...points].sort((a, b) => b - a));
     expect(rows).toHaveLength(10);
@@ -217,7 +235,9 @@ describe('the published articles', () => {
     const [block] = screen.getAllByTestId('measure-card');
     const top = block.querySelectorAll('[data-blok-testid=measure-level]')[0];
     const names = within(top as HTMLElement).getAllByRole('link').map((a) => a.textContent);
-    expect(names).toEqual(['Blok', 'Editor.js', 'Yoopta-Editor', 'BlockNote', 'notectl']);
+    const typed = published().blocks.flatMap((b) => (b.t === 'entry' && scoreOf(b)?.parts[0] === 4 ? [b.name] : []));
+    expect(names).toEqual(typed);
+    expect(names).toContain('Blok');
     expect(within(top as HTMLElement).getByRole('link', { name: 'Blok' })).toHaveAttribute('href', '#blok');
   });
 
@@ -246,20 +266,19 @@ describe('the published articles', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');
     wrap(<ArticleView article={article} />);
-    const tiptap = screen.getByRole('article', { name: '2. Tiptap' });
+    const tiptap = articleOf('Tiptap');
 
     expect(within(tiptap).getByTestId('entry-logo').querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/tiptap.svg');
-    expect(within(tiptap).getByTestId('entry-rank')).toHaveTextContent(/^2\.$/);
+    expect(within(tiptap).getByTestId('entry-rank')).toHaveTextContent(new RegExp(`^${entryNamed('Tiptap').rank}\\.$`));
     // A plain number, not a colored block.
     expect(within(tiptap).getByTestId('entry-rank')).not.toHaveAttribute('data-toy');
     expect(within(tiptap).getByRole('heading', { level: 3 })).toContainElement(within(tiptap).getByTestId('entry-rank'));
-    const blokTile = within(screen.getByRole('article', { name: '1. Blok' })).getByTestId('entry-logo');
+    const blokTile = within(articleOf('Blok')).getByTestId('entry-logo');
     expect(blokTile.querySelector('svg[aria-label="Blok"]')).not.toBeNull();
     // The crown sits on Blok's head, so the mark is cropped to his body, leaving the tuft out.
     expect(blokTile.querySelector('svg[aria-label="Blok"]')?.getAttribute('viewBox')).not.toBe('0 0 20 20');
     expect(blokTile.dataset.face).toBe('');
-    // Mina Rich Editor has no logo of its own: its tile shows its initial.
-    expect(within(screen.getByRole('article', { name: '6. Univer' })).getByTestId('entry-logo').querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/univer.svg');
+    expect(within(articleOf('Univer')).getByTestId('entry-logo').querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/univer.svg');
   });
 
   it('points every logo at a file that exists', () => {
@@ -278,11 +297,11 @@ describe('the published articles', () => {
     const article = ARTICLES.find((a) => a.meta.slug === 'open-source-block-editors-compared');
     if (!article) throw new Error('article missing');
     wrap(<ArticleView article={article} />);
-    const tiptap = screen.getByRole('article', { name: '2. Tiptap' });
+    const tiptap = articleOf('Tiptap');
 
     const stats = within(tiptap).getAllByTestId('entry-stat');
     expect(stats.map((s) => s.dataset.label)).toEqual(['Score', 'Saves as', 'Works with', 'Free to use']);
-    expect(stats[0]).toHaveTextContent('18/28');
+    expect(stats[0]).toHaveTextContent(`${partsOf('Tiptap').total}/28`);
     expect(stats[1]).toHaveTextContent('JSON or HTML');
     expect(stats[2]).toHaveTextContent('Plain JS, React, Vue 2, Vue 3');
     expect(stats[3]).toHaveTextContent('Has paid parts');
@@ -294,7 +313,7 @@ describe('the published articles', () => {
       ['Nested blocks', 'full'],
       ['Ready-made UI', 'none'],
       ['No paid parts', 'none'],
-      ['Block types', 'part'],
+      ['Block types', partsOf('Tiptap').parts[8] === 10 ? 'full' : 'part'],
       ['Free collaboration', 'full'],
     ]);
 
@@ -312,8 +331,8 @@ describe('the published articles', () => {
     const { container } = wrap(<ArticleView article={article} />);
 
     expect(container.querySelectorAll('.ar-shot figcaption')).toHaveLength(0);
-    expect(screen.getByRole('article', { name: '2. Tiptap' })).toHaveTextContent('mark as paid');
-    expect(screen.getByRole('article', { name: '6. Univer' })).toHaveTextContent('commercial features');
+    expect(articleOf('Tiptap')).toHaveTextContent('mark as paid');
+    expect(articleOf('Univer')).toHaveTextContent('commercial features');
   });
 
   it('reserves each screenshot\'s room before it loads, at the files\' real size', () => {

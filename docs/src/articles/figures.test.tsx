@@ -21,7 +21,13 @@ describe('article Markdown, figures and pictures', () => {
     const blok = entries.find((e) => e.name === 'Blok');
     if (!blok) throw new Error('Blok missing');
 
-    expect(scoreOf(blok)).toEqual({ total: 23, parts: [4, 2, 0, 2, 2, 1, 2, 1, 8, 1] });
+    const score = scoreOf(blok);
+    expect(score?.parts).toHaveLength(10);
+    // The parts add up to the total the article states.
+    for (const entry of entries) {
+      const each = scoreOf(entry);
+      expect(each?.parts.reduce((a, b) => a + b, 0)).toBe(each?.total);
+    }
   });
 });
 
@@ -40,10 +46,13 @@ describe('the cover', () => {
     render(<ArticleCover entries={entries} slug="open-source-block-editors-compared" />);
     const blocks = screen.getAllByTestId('cover-block');
 
-    expect(blocks[1].querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/tiptap.svg');
-    expect(blocks[1]).toHaveTextContent('18');
-    expect(blocks[1]).toHaveTextContent('2');
-    expect(blocks[1]).toHaveTextContent('Tiptap');
+    const tiptap = blocks.find((b) => b.dataset.name === 'Tiptap');
+    const tiptapEntry = entries.find((e) => e.name === 'Tiptap');
+    if (!tiptap || !tiptapEntry) throw new Error('Tiptap missing');
+    expect(tiptap.querySelector('img')).toHaveAttribute('src', '/articles/open-source-block-editors-compared/logos/tiptap.svg');
+    expect(tiptap).toHaveTextContent(String(scoreOf(tiptapEntry)?.total));
+    expect(tiptap).toHaveTextContent(String(tiptapEntry.rank));
+    expect(tiptap).toHaveTextContent('Tiptap');
     // No logo of its own: its initial.
     expect(screen.getAllByTestId('cover-guide').map((g) => g.dataset.at)).toEqual(['20', '10']);
     expect(screen.getByTestId('cover-shelf')).toBeInTheDocument();
@@ -79,7 +88,7 @@ describe('the cover', () => {
     if (!row) throw new Error('block types row missing');
 
     expect(row.querySelector('.ar-shelf-card-pips i')).toBeNull();
-    expect(row.querySelector<HTMLElement>('[data-blok-testid=cover-card-bar]')?.style.getPropertyValue('--fill')).toBe('80%');
+    expect(row.querySelector<HTMLElement>('[data-blok-testid=cover-card-bar]')?.style.getPropertyValue('--fill')).toBe(`${((scoreOf(entries[0])?.parts[8] ?? 0) / 10) * 100}%`);
   });
 
   it('shows an editor with no logo of its own by its initial', () => {
@@ -105,8 +114,10 @@ describe('the scores chart', () => {
 
     expect(rows).toHaveLength(10);
     expect(rows[0]).toHaveTextContent('Blok');
-    expect(rows[0]).toHaveTextContent('23');
-    expect(within(rows[0]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual(['10', '13']);
+    expect(rows[0]).toHaveTextContent(String(scoreOf(entries[0])?.total));
+    const blokParts = scoreOf(entries[0])?.parts ?? [];
+    const sum = (from: number, to: number) => String(blokParts.slice(from, to).reduce((a, b) => a + b, 0));
+    expect(within(rows[0]).getAllByTestId('scores-part').map((p) => p.dataset.points)).toEqual([sum(0, 5), sum(5, 10)]);
     for (const word of ['The project', 'What you get']) {
       expect(screen.getAllByText(word).length).toBeGreaterThan(0);
     }
@@ -114,9 +125,11 @@ describe('the scores chart', () => {
 
   it('links each editor name to its place in the ranking', () => {
     render(<ScoresChart entries={entries} />);
-    const link = within(screen.getAllByTestId('scores-row')[5]).getByRole('link');
+    const univer = entries.find((e) => e.name === 'Univer');
+    if (!univer) throw new Error('Univer missing');
+    const link = within(screen.getAllByTestId('scores-row')[univer.rank - 1]).getByRole('link');
 
-    expect(link).toHaveTextContent('6. Univer');
+    expect(link).toHaveTextContent(`${univer.rank}. Univer`);
     expect(link).toHaveAttribute('href', '#univer');
   });
 
@@ -124,7 +137,7 @@ describe('the scores chart', () => {
     render(<ScoresChart entries={entries} />);
     fireEvent.mouseEnter(within(screen.getAllByTestId('scores-row')[0]).getAllByTestId('scores-part')[1]);
 
-    expect(screen.getByRole('tooltip')).toHaveTextContent('Blok · What you get: 13 of 15');
+    expect(screen.getByRole('tooltip')).toHaveTextContent(`Blok · What you get: ${(scoreOf(entries[0])?.parts ?? []).slice(5).reduce((a, b) => a + b, 0)} of 15`);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Ready-made UI 2');
   });
 });

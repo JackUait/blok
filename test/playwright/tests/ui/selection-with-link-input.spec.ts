@@ -250,7 +250,14 @@ test.describe('selection with link input', () => {
       if (elements.length === 0) return null;
       const firstEl = elements[0] as HTMLElement;
       const wrapper = firstEl.closest('[data-blok-interface]') ?? document.documentElement;
-      const selectionToken = getComputedStyle(wrapper).getPropertyValue('--blok-selection-fake').trim();
+      // The built CSS is minified, so read the token as a resolved color, not as written.
+      const probe = document.createElement('span');
+
+      probe.style.color = 'var(--blok-selection-fake)';
+      wrapper.appendChild(probe);
+      const selectionToken = getComputedStyle(probe).color;
+
+      probe.remove();
 
       return {
         boxDecorationBreak: firstEl.style.boxDecorationBreak,

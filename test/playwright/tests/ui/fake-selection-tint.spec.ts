@@ -138,7 +138,7 @@ test.describe('the fake text selection is gray over the same text', () => {
       expect(native.once).toBeGreaterThan(1000);
       expect(fake.twice).toBe(0);
       // The same area, give or take the ends of the lines.
-      expect(Math.abs(fake.once - native.once) / native.once).toBeLessThan(0.08);
+      expect(Math.abs(fake.once - native.once) / native.once, JSON.stringify({ native, fake })).toBeLessThan(0.08);
     });
   }
 });

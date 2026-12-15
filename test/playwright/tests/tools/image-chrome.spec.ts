@@ -222,7 +222,7 @@ test('an image as the first block puts its toolbar inside', async ({ page }) => 
   expect(bar.y).toBeGreaterThanOrEqual(fig.y);
 });
 
-test('dragging a handle shows only the two handles, snaps to 50% and saves it', async ({ page }) => {
+test('dragging a handle shows only the two handles, snaps to Notion\'s 48px steps and saves it', async ({ page }) => {
   await createBlok(page, { blocks: [...ROOM_ABOVE, { id: 'img', type: 'image', data: { ...IMAGE, width: 60, alignment: 'left' } }] });
   await hoverLoadedFigure(page);
   const handle = imageBlock(page).locator('[data-role="resize-handle"][data-edge="right"]');
@@ -248,7 +248,11 @@ test('dragging a handle shows only the two handles, snaps to 50% and saves it', 
     return out?.blocks.find((b) => b.id === 'img')?.data?.width;
   });
 
-  expect(saved).toBe(50);
+  // Notion snaps the block box (picture + 16px) to 48px steps.
+  const wanted = container.width * 0.6 + (container.x + container.width * 0.51 - (h.x + h.width / 2));
+  const block = Math.round((wanted + 16) / 48) * 48 - 16;
+
+  expect(saved).toBeCloseTo((block / container.width) * 100, 1);
 });
 
 test('alt: hint on hover, no hint while editing, Enter saves', async ({ page }) => {

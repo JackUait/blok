@@ -31,59 +31,19 @@
   display: block;
 }
 
-/* resize handle visual — Notion-style pill straddling the edge */
+/* resize handles: the look is shared (resize-cue.css); they sit in the frame. */
 [data-blok-tool="embed"] [data-role="resize-handle"] {
-  position: absolute;
-  top: 50%;
-  width: 6px;
-  height: clamp(24px, 25%, 50px);
-  background: var(--blok-embed-block-resizer-inner-bg);
-  border: 1px solid var(--blok-icon-on-accent);
-  border-radius: var(--blok-radius-pill);
-  cursor: ew-resize;
-  opacity: 0;
-  transform: translateY(-50%) scale(1);
-  transform-origin: center;
-  transition:
-    opacity 120ms ease,
-    background-color 120ms ease,
-    transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  z-index: 2;
-}
-[data-blok-tool="embed"] [data-role="resize-handle"]::before {
-  content: '';
-  position: absolute;
-  inset: -8px -6px;
-}
-[data-blok-tool="embed"] [data-role="resize-handle"][data-edge="left"]  { left: 8px; }
-[data-blok-tool="embed"] [data-role="resize-handle"][data-edge="right"] { right: 8px; }
-/* bottom handle (height-resizable document embeds) — same pill, rotated 90° */
-[data-blok-tool="embed"] [data-role="resize-handle"][data-edge="bottom"] {
-  top: auto;
-  bottom: 8px;
-  left: 50%;
-  width: clamp(24px, 25%, 50px);
-  height: 6px;
-  cursor: ns-resize;
-  transform: translateX(-50%) scale(1);
-}
-[data-blok-tool="embed"] [data-role="resize-handle"][data-edge="bottom"]:hover,
-[data-blok-tool="embed"] [data-role="resize-handle"][data-edge="bottom"]:active {
-  transform: translateX(-50%) scale(1.15);
+  height: 100%;
 }
 [data-blok-tool="embed"] [data-role="embed-figure"]:hover [data-role="resize-handle"],
 [data-blok-tool="embed"][data-selected="true"] [data-role="resize-handle"],
 [data-blok-tool="embed"][data-settings-open="true"] [data-role="resize-handle"] {
   opacity: 1;
 }
-[data-blok-tool="embed"] [data-role="resize-handle"]:hover {
-  background: rgb(from var(--blok-embed-block-resizer-inner-bg) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult))));
-  transform: translateY(-50%) scale(1.15);
-}
-[data-blok-tool="embed"] [data-role="resize-handle"]:active {
-  background: rgb(from var(--blok-embed-block-resizer-inner-bg) r g b / calc(alpha * (1 + 0.5 * var(--blok-hover-mult) * 2)));
-  transform: translateY(-50%) scale(1.15);
-  transition-duration: 0s;
+/* As in Notion, the pointer on the page inside lets go of the handles. */
+[data-blok-tool="embed"] [data-role="embed-aspect"]:has(> iframe:hover) [data-role="resize-handle"] {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* hover toolbar — mirrors the image overlay, scoped to embed */

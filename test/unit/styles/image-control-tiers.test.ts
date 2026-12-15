@@ -45,27 +45,24 @@ describe('Image control size tiers (src/styles/image.css)', () => {
     expect(body).toContain('height: 16px');
   });
 
-  it('handles are 3x32 bars 8px inside the picture, in the overlay ink', () => {
-    const body = findRuleBody('[data-blok-tool="image"] [data-role="resize-handle"]');
+  it('handles are 15px strips over the picture, as in Notion', () => {
+    const shared = readFileSync(resolve(__dirname, '../../../src/styles/resize-cue.css'), 'utf8');
+    const strip = /\[data-role="resize-handle"\] \{([^}]*)\}/.exec(shared)?.[1] ?? '';
+    const pill = /\[data-role="resize-handle"\]::after \{([^}]*)\}/.exec(shared)?.[1] ?? '';
 
-    expect(body).not.toBeNull();
-    expect(body).toContain('width: 3px');
-    expect(body).toContain('height: 32px');
-    // Inverted against the cards: tone-sampler.ts puts a paper area in the light scope (dark ink), a graphite one in the dark scope (light ink).
-    expect(body).toContain('background: var(--blok-text-soft)');
-    expect(findRuleBody('[data-blok-tool="image"] [data-role="resize-handle"][data-edge="left"]')).toContain('left: var(--blok-space-2)');
-    expect(findRuleBody('[data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"]')).toContain('right: var(--blok-space-2)');
+    expect(strip).toContain('width: 15px;');
+    expect(strip).toContain('cursor: col-resize;');
+    expect(strip).toContain('transition: opacity 200ms ease-in-out;');
+    expect(pill).toContain('width: 6px;');
+    expect(pill).toContain('height: 48px;');
+    expect(pill).toContain('max-height: 50%;');
+    expect(pill).toContain('background: var(--blok-embed-block-resizer-inner-bg);');
+    expect(pill).toContain('border: var(--blok-border-width-hairline) solid var(--blok-icon-on-accent);');
+    expect(findRuleBody('[data-blok-tool="image"] [data-role="resize-handle"]')).toContain('height: var(--blok-image-media-height, 100%)');
   });
 
   it('a hidden handle keeps its box, so tone-sampler can read what is under it', () => {
-    const body = findRuleBody('[data-blok-tool="image"] [data-role="resize-handle"]');
-
-    expect(body).toContain('transform: translateY(-50%)');
-    expect(css).not.toMatch(/\[data-role="resize-handle"\][^{]*\{[^}]*scale\(/);
-  });
-
-  it('the hit area is 16px wide', () => {
-    expect(findRuleBody('[data-blok-tool="image"] [data-role="resize-handle"]::before')).toContain('inset: -4px -6.5px');
+    expect(css).not.toMatch(/\[data-role="resize-handle"\][^{]*\{[^}]*(display: none|scale\()/);
   });
 
   it('a table cell needs no handle override: the handles are already inside', () => {

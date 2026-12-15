@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { renderVideo, renderCaptionRow, renderErrorState } from '../../../../src/tools/video/ui';
@@ -43,6 +45,13 @@ describe('renderVideo', () => {
   it('omits inline figure width when absent so CSS default applies', () => {
     const fig = renderVideo({ url: 'u' });
     expect(fig.style.width).toBe('');
+  });
+
+  it('fills the column by default, as a Notion video does', () => {
+    const css = readFileSync(resolve(__dirname, '../../../../src/styles/video.css'), 'utf8');
+    const rule = /\n\[data-blok-tool="video"\] \.blok-video-inner \{([^}]*)\}/.exec(css)?.[1] ?? '';
+
+    expect(rule).toMatch(/\bwidth: 100%;/);
   });
 
   it('sets aspect-ratio on the media wrapper to prevent squeeze-on-load layout shift', () => {

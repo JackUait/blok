@@ -223,14 +223,16 @@ describe('video — resize handles keep clear of the controls', () => {
     expect(handle).not.toMatch(/top: 50%/);
   });
 
-  it('holds the handle between the space kept at the top and at the bottom', () => {
+  it('holds the pill between the space kept at the top and at the bottom', () => {
     const handle = block(HANDLE);
+    const pill = block(`${HANDLE}::after`);
 
-    expect(handle).toMatch(/top: clamp\(/);
-    expect(handle).toContain('var(--blok-video-keep-top)');
+    expect(handle).toMatch(/--blok-video-handle-h: min\(48px/);
     expect(handle).toContain('var(--blok-video-keep-bottom)');
-    expect(handle).toMatch(/--blok-video-handle-h: min\(/);
-    expect(handle).toContain('height: var(--blok-video-handle-h)');
+    expect(pill).toMatch(/top: clamp\(/);
+    expect(pill).toContain('var(--blok-video-keep-top)');
+    expect(pill).toContain('var(--blok-video-keep-bottom)');
+    expect(pill).toContain('max-height: var(--blok-video-handle-h)');
   });
 
   it('keeps the bar clear on a wide player', () => {

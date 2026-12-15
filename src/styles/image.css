@@ -253,33 +253,13 @@
 [data-blok-tool="image"] .blok-image-toolbar__align { position: relative; }
 [data-blok-tool="image"] .blok-image-toolbar__align-popover[hidden] { display: none; }
 
-/* resize handles — bars inside the picture, so a table cell's overflow never clips them.
-   Hidden is opacity only: tone-sampler.ts reads each handle's box while it is hidden. */
+/* resize handles: the look is shared (resize-cue.css). Strips cover the picture, not the caption. */
 [data-blok-tool="image"] [data-role="resize-handle"] {
-  position: absolute;
-  top: calc(var(--blok-image-media-height, 100%) / 2);
-  width: 3px;
-  height: 32px;
-  border-radius: var(--blok-radius-pill);
-  /* Ink on the picture: dark on a light one, light on a dark one (the tone sets the scope). */
-  background: var(--blok-text-soft);
-  box-shadow: var(--blok-shadow-base-sm);
-  cursor: ew-resize;
-  opacity: 0;
-  transform: translateY(-50%);
-  transition: opacity 120ms ease, height 120ms ease, box-shadow 120ms ease;
-  z-index: 2;
+  height: var(--blok-image-media-height, 100%);
 }
-[data-blok-tool="image"] [data-role="resize-handle"]::before {
-  content: '';
-  position: absolute;
-  inset: -4px -6.5px;
-}
-[data-blok-tool="image"] [data-role="resize-handle"][data-edge="left"]  { left: var(--blok-space-2); }
-[data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] { right: var(--blok-space-2); }
 /* In a table cell the table's full-screen button sits at the cell's top end:
-   the right handle steps clear of it, where it can be clicked. */
-[data-blok-table-cell-blocks] [data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] { right: calc(var(--blok-space-2) + var(--blok-space-3)); }
+   the right strip steps clear of it, where it can be clicked. */
+[data-blok-table-cell-blocks] [data-blok-tool="image"] [data-role="resize-handle"][data-edge="right"] { right: var(--blok-space-3); }
 [data-blok-tool="image"] .blok-image-inner:hover [data-role="resize-handle"],
 [data-blok-selected="true"] > [data-blok-element-content] > [data-blok-tool="image"] [data-role="resize-handle"],
 [data-blok-tool="image"][data-alt-open="true"] [data-role="resize-handle"],
@@ -287,14 +267,6 @@
 [data-blok-tool="image"][data-align-open="true"] [data-role="resize-handle"],
 [data-blok-tool="image"][data-resizing="true"] [data-role="resize-handle"] {
   opacity: 1;
-}
-/* Stronger ink while grabbed: a ring of the same ink makes the bar read thicker. */
-[data-blok-tool="image"] [data-role="resize-handle"]:hover,
-[data-blok-tool="image"] [data-role="resize-handle"]:active {
-  height: 40px;
-  box-shadow:
-    0 0 0 1px var(--blok-embed-block-resizer-inner-bg),
-    var(--blok-shadow-base-sm);
 }
 
 /* ----- Fullscreen lightbox ----- */

@@ -133,6 +133,37 @@ describe('preprocessAiChatHtml', () => {
     });
   });
 
+  describe('ChatGPT — "Copy response" button code blocks', () => {
+    // The shape the button writes (2026-12-15): a label line, then <pre><code data-code-language>.
+    const html = '<section dir="auto"><h3>Python function</h3><div><span></span><div><span>python</span></div>'
+      + '<pre><code data-code-language="python"><span>def</span><span> add():</span><span>\n</span><span>    return 1</span></code></pre></div></section>';
+
+    it('moves the code language onto the pre', () => {
+      const root = parse(preprocessAiChatHtml(html));
+
+      expect(root.querySelector('pre')?.getAttribute(CODE_LANGUAGE_ATTR)).toBe('python');
+    });
+
+    it('drops the language label line above the code', () => {
+      const root = parse(preprocessAiChatHtml(html));
+
+      expect(root.textContent?.replace(root.querySelector('pre')?.textContent ?? '', '')).toBe('Python function');
+    });
+
+    it('keeps the code text and its line breaks', () => {
+      const root = parse(preprocessAiChatHtml(html));
+
+      expect(root.querySelector('pre')?.textContent).toBe('def add():\n    return 1');
+    });
+
+    it('keeps a line above the code that is not its label', () => {
+      const other = html.replace('<span>python</span>', '<span>Here is the code</span>');
+      const root = parse(preprocessAiChatHtml(other));
+
+      expect(root.textContent).toContain('Here is the code');
+    });
+  });
+
   describe('Gemini — code blocks', () => {
     const html = fixture('gemini-response.html');
 

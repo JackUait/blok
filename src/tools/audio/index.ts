@@ -667,7 +667,7 @@ export class AudioTool implements BlockTool {
     this.root.replaceChildren();
     this.uploadingEl = null;
     this.syncRootAttributes();
-    this.root.toggleAttribute(DATA_ATTR.frameSpans, this.state === 'RENDERED');
+    this.root.toggleAttribute(DATA_ATTR.plateFlat, this.state === 'RENDERED');
 
     if (this.state === 'EMPTY') {
       this.renderEmpty();

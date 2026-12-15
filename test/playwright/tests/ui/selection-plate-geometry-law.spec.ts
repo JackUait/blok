@@ -330,12 +330,32 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
       return { left, right: left + Math.min(box.width, 708) - 4 };
     };
 
+    /** The widest drawn rounded frame inside a part, for a part that hugs its picture or player. */
+    const frameRadiusIn = (part: HTMLElement): number => {
+      let best = { width: 0, radius: 0 };
+
+      for (const el of Array.from(part.querySelectorAll('*'))) {
+        const style = getComputedStyle(el);
+        const radius = px(style.borderTopLeftRadius);
+        const box = el.getBoundingClientRect();
+
+        if (radius > 0 && box.height >= 16 && visible(el, style) && box.width > best.width) {
+          best = { width: box.width, radius };
+        }
+      }
+
+      return best.radius;
+    };
+
     return [ ...slab, ...parts.map((part, index) => {
       const after = getComputedStyle(part, '::after');
       const r = part.getBoundingClientRect();
       const box = partBox(part);
       const side = sideOf(box);
       const drawn = after.content !== 'none' && after.display !== 'none';
+      // A picture or player with its caption: the plate hugs it, the gap out on every side, and shares its centre.
+      const hug = part.hasAttribute('data-blok-plate-hug');
+      const gap = overhang + 2;
 
       return {
         id: `${id}#${index}`,
@@ -344,9 +364,11 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
         plate: drawn
           ? { top: r.top + px(after.top), bottom: r.bottom - px(after.bottom), left: r.left + px(after.left), right: r.right - px(after.right) }
           : { top: NaN, bottom: NaN, left: NaN, right: NaN },
-        expected: { top: box.top + 2, bottom: box.bottom - 2, ...side },
+        expected: hug
+          ? { top: r.top - gap, bottom: r.bottom + gap, left: r.left - gap, right: r.right + gap }
+          : { top: box.top + 2, bottom: box.bottom - 2, ...side },
         radius: [ after.borderTopLeftRadius, after.borderTopRightRadius, after.borderBottomRightRadius, after.borderBottomLeftRadius ],
-        corner: { expected: flatCorner, why: 'a part' },
+        corner: hug ? { expected: frameRadiusIn(part) + gap, why: `hugged frame + gap ${gap}` } : { expected: flatCorner, why: 'a part' },
         clippedBy: drawn ? [] : [ 'no plate' ],
       };
     }) ];
@@ -413,6 +435,9 @@ const readPlates = (page: Page): Promise<Plate[]> => page.evaluate(({ overhang, 
       }
       if (frame === null) {
         return { expected: flatCorner, why: 'no frame' };
+      }
+      if (content.querySelector(':scope > [data-blok-plate-flat]') !== null) {
+        return { expected: flatCorner, why: 'keeps 4, as in Notion' };
       }
       if (Math.abs(frame.left - frame.right) > 0.5) {
         return { expected: NaN, why: `${frame.name} off centre: ${frame.left.toFixed(2)} left, ${frame.right.toFixed(2)} right` };
@@ -531,7 +556,8 @@ test.describe('the selection plate has Notion\'s box', () => {
       }
       await expect(page.locator(`[data-blok-id="${ids.at(-1)}"]`)).toHaveAttribute('data-blok-selected', 'true');
 
-      const plates = (await readPlates(page)).filter((plate) => ids.includes(plate.id));
+      // A picture or player's plate is its hugging part, `<id>#0`.
+      const plates = (await readPlates(page)).filter((plate) => ids.includes(plate.id.split('#')[0]));
 
       checked += plates.length;
       problems.push(...wrongCorners(plates), ...wrongBoxes(plates));
@@ -651,8 +677,9 @@ test.describe('the selection plate has Notion\'s box', () => {
     expect(plates.p.right - plates.p.left).toBeCloseTo(716, 1);
     expect(textLeft - plates.p.left).toBeCloseTo(6, 1);
     expect(picture?.width).toBeCloseTo(704, 1);
-    expect((picture?.x ?? 0) - plates.im.left).toBeCloseTo(6, 1);
-    expect(plates.im.right - (picture?.x ?? 0) - (picture?.width ?? 0)).toBeCloseTo(6, 1);
+    // The picture's plate hugs it (USER 2026-12-15).
+    expect((picture?.x ?? 0) - plates['im#0'].left).toBeCloseTo(6, 1);
+    expect(plates['im#0'].right - (picture?.x ?? 0) - (picture?.width ?? 0)).toBeCloseTo(6, 1);
   });
 
   // Notion: a database's halos are 704 wide and start 6px before its text, which sits on the
@@ -702,22 +729,48 @@ test.describe('the selection plate has Notion\'s box', () => {
     expect((rowLine?.x ?? 0) + (rowLine?.width ?? 0)).toBeCloseTo(plateRight + 2, 1);
   });
 
-  // A video's frame follows its media: full width it shares the frame's centre, resized narrower it keeps 4.
-  test('a video that fills the column takes its frame\'s corner, a narrower one keeps 4', async ({ page }) => {
-    const video = LEAF_FIXTURES.find((leaf) => leaf.tool === 'video')?.blocks(null, 'v')[0];
-    const data = video?.data ?? {};
+  // USER 2026-12-15: a selected picture or player shows a plate over the picture, not the row:
+  // the frame and its caption plus 6 on every side, with the frame's corner plus 6.
+  test('an image, video or embed plate hugs its frame and caption, at any width', async ({ page }) => {
+    const image = LEAF_FIXTURES.find((leaf) => leaf.tool === 'image')?.blocks(null, 'i')[0]?.data ?? {};
+    const video = LEAF_FIXTURES.find((leaf) => leaf.tool === 'video')?.blocks(null, 'v')[0]?.data ?? {};
+    const embed = LEAF_FIXTURES.find((leaf) => leaf.tool === 'embed')?.blocks(null, 'e')[0]?.data ?? {};
+    const ids = [ 'im-sm', 'im-md', 'im-full', 'vd-half', 'vd-full', 'em-half', 'em-full' ];
 
     await mount(page, [
-      { id: 'wide', type: 'video', data: { ...data, width: 100 } },
-      { id: 'narrow', type: 'video', data: { ...data, width: 50 } },
+      { id: 'im-sm', type: 'image', data: { ...image, size: 'sm' } },
+      { id: 'im-md', type: 'image', data: { ...image, size: 'md' } },
+      { id: 'im-full', type: 'image', data: { ...image, size: 'full', caption: 'A caption under the picture' } },
+      { id: 'vd-half', type: 'video', data: { ...video, width: 50 } },
+      { id: 'vd-full', type: 'video', data: { ...video, width: 100 } },
+      { id: 'em-half', type: 'embed', data: { ...embed, widthPercent: 50 } },
+      { id: 'em-full', type: 'embed', data: embed },
     ], { width: WIDE_HOST });
     await selectAll(page);
 
-    const plates = Object.fromEntries((await readPlates(page)).map((plate) => [ plate.id, plate ]));
+    const plates = (await readPlates(page)).filter((plate) => ids.some((id) => plate.id.startsWith(`${id}#`)));
+    const block = await page.locator('[data-blok-id="im-sm"]').boundingBox();
+    const small = plates.find((plate) => plate.id.startsWith('im-sm#'));
 
-    expect(plates.wide.corner.why).toContain('+ gap');
-    expect(wrongCorners([ plates.wide, plates.narrow ])).toEqual([]);
-    expect(plates.narrow.radius[0]).toBe('4px');
+    expect(plates.map((plate) => plate.id.split('#')[0])).toEqual(ids);
+    expect(wrongBoxes(plates)).toEqual([]);
+    expect(wrongCorners(plates)).toEqual([]);
+    expect(plates.every((plate) => plate.corner.why.startsWith('hugged frame'))).toBe(true);
+    // A small picture's plate is the picture's, not the row's.
+    expect((small?.plate.right ?? 0) - (small?.plate.left ?? 0)).toBeLessThan((block?.width ?? 0) / 2);
+  });
+
+  // USER 2026-12-15: a bookmark and an audio player keep the flat 4 plate corner, as in Notion.
+  test('a bookmark and an audio player keep a 4 corner over their rounded card', async ({ page }) => {
+    const pick = (tool: string): OutputData['blocks'] => LEAF_FIXTURES.find((leaf) => leaf.tool === tool)?.blocks(null, tool) ?? [];
+
+    await mount(page, [ ...pick('bookmark'), ...pick('audio') ], { width: WIDE_HOST });
+    await selectAll(page);
+
+    const plates = (await readPlates(page)).filter((plate) => [ 'bookmark', 'audio' ].includes(plate.id));
+
+    expect(plates.map((plate) => [ plate.id, plate.radius[0] ])).toEqual([ [ 'bookmark', '4px' ], [ 'audio', '4px' ] ]);
+    expect(wrongCorners(plates)).toEqual([]);
   });
 
   // Notion: the ⋮⋮ handle's right edge is 18px left of the text.

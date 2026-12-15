@@ -83,7 +83,7 @@ import { overrideStatic } from '../../components/utils/override-static';
 import type { LazySheet } from '../../components/utils/lazy-styles';
 import { createSafeObjectUrl } from '../../shared/safe-object-url';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
-import { DATA_ATTR } from '../../components/constants/data-attributes';
+import { hugPlate } from '../../components/utils/plate-hug';
 
 type ToolState = 'EMPTY' | 'LOADING' | 'RENDERED' | 'ERROR';
 
@@ -1313,18 +1313,6 @@ export class ImageTool implements BlockTool {
     this.slotObserver.observe(root);
   }
 
-  /**
-   * The picture spans the column at full or large size, or when a tiny one is
-   * stretched (data-auto-full). A square picture has no corner for the plate to follow.
-   */
-  private syncFrameSpan(): void {
-    if (!this.root) return;
-    const size = this.data.size ?? 'full';
-    const wide = size === 'full' || size === 'lg' || this.root.getAttribute('data-auto-full') === 'true';
-
-    this.root.toggleAttribute(DATA_ATTR.frameSpans, this.state === 'RENDERED' && this.data.rounded !== false && wide);
-  }
-
   private syncRootAttributes(): void {
     if (!this.root) return;
     const r = this.root;
@@ -1333,7 +1321,6 @@ export class ImageTool implements BlockTool {
     r.setAttribute('data-align', this.data.alignment ?? 'center');
     r.setAttribute('data-frame', this.data.frame ?? 'none');
     r.setAttribute('data-rounded', this.data.rounded === false ? 'off' : 'on');
-    this.syncFrameSpan();
     r.setAttribute(
       'data-caption',
       this.data.captionVisible === false ? 'off' : 'on'
@@ -1368,6 +1355,7 @@ export class ImageTool implements BlockTool {
     if (!this.root) return;
     this.detachResize();
     this.root.replaceChildren();
+    hugPlate(this.root, null);
     // Any other state (replace, a new upload…) ends the retry; left on, its
     // CSS would hide that state's DOM.
     if (this.state !== 'RENDERED') this.mending = false;
@@ -1387,6 +1375,7 @@ export class ImageTool implements BlockTool {
     }
 
     this.renderRendered();
+    hugPlate(this.root, this.root.querySelector<HTMLElement>(':scope > .blok-image-inner'));
   }
 
   private renderEmpty(): void {
@@ -1626,7 +1615,6 @@ export class ImageTool implements BlockTool {
         const oriented = orientedSize({ w: img.naturalWidth, h: img.naturalHeight }, readGeometry(this.data));
 
         applyAutoFull(this.root, { naturalWidth: oriented.w, naturalHeight: oriented.h }, containerWidth);
-        this.syncFrameSpan();
       }
       updateOverlayTier(overlay, figure.clientWidth, figure.clientHeight);
       syncMediaHeight(figure);

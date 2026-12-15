@@ -547,6 +547,12 @@ export const DATA_ATTR = {
   ownControls: 'data-blok-own-controls',
   /** A direct child of a `plateParts` element that gets its own plate. */
   platePart: 'data-blok-plate-part',
+  /** On a `platePart`: the part is a framed picture or player (with its caption).
+   *  Its plate hugs it, 6px out, with the corner of its frame (`frameRadius`) plus 6. */
+  plateHug: 'data-blok-plate-hug',
+  /** On a tool root: keep the flat 4 plate corner over the tool's rounded frame,
+   *  as Notion does for a bookmark and an audio player (USER, 2026-12-15). */
+  plateFlat: 'data-blok-plate-flat',
   /** Marks a subtree whose items the tool selects itself (cards, events).
    *  A Shift-click inside it is not a block range. A lasso from the page
    *  margin that crosses only this block and reaches the subtree fires a

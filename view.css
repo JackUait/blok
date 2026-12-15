@@ -1765,9 +1765,6 @@
 [data-list-style="checklist"] {
   --_blok-list-pad: var(--blok-checklist-padding-start, var(--blok-list-padding-start, 0px));
 }
-:not([data-blok-plate-join]) > [data-blok-element-content]:has(> [data-blok-frame-spans]):is([data-blok-plate], [data-blok-plate-cover], [data-blok-flash])::after {
-  --blok-plate-radius: calc(var(--blok-radius-frame) + var(--blok-plate-overhang) + var(--blok-frame-inset));
-}
 [data-blok-component="header"] > [data-blok-element-content] {
   display: flow-root;
 }
@@ -1784,6 +1781,9 @@
   syntax: '<color>';
   inherits: true;
   initial-value: transparent;
+}
+[data-blok-table-cell-blocks] [data-blok-tool="image"] {
+  --_blok-image-inset-end: var(--blok-space-3-5);
 }
 @property --blok-image-mend-angle {
   syntax: '<angle>';

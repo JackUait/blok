@@ -58,7 +58,7 @@ import { overrideStatic } from '../../components/utils/override-static';
 import { whenNearViewport } from '../../components/utils/near-viewport';
 import type { LazySheet } from '../../components/utils/lazy-styles';
 import { menuWidthPx } from '../../components/utils/popover/menu-width';
-import { watchFrameSpan } from '../../components/utils/frame-span';
+import { hugPlate } from '../../components/utils/plate-hug';
 
 type ToolState = 'EMPTY' | 'LOADING' | 'RENDERED' | 'ERROR';
 
@@ -773,6 +773,7 @@ export class VideoTool implements BlockTool {
     this.controlsHandle?.destroy();
     this.controlsHandle = null;
     this.root.replaceChildren();
+    hugPlate(this.root, null);
     this.uploadingEl = null;
     this.syncRootAttributes();
 
@@ -789,8 +790,7 @@ export class VideoTool implements BlockTool {
       return;
     }
     this.renderRendered();
-    const media = this.root.querySelector<HTMLElement>('[data-role="video-media"]');
-    if (media !== null) this.resizeDetach.push(watchFrameSpan(this.root, media));
+    hugPlate(this.root, this.root.querySelector<HTMLElement>(':scope > .blok-video-inner'));
     if (this.converting !== null) this.showConverting(this.converting);
   }
 

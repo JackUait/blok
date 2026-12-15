@@ -3618,27 +3618,20 @@ describe('ImageTool — whole-pixel slot, as Notion draws a page', () => {
   });
 });
 
-describe('ImageTool — the selection plate follows a picture that spans the column', () => {
+describe('ImageTool — the selection plate hugs the picture', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => vi.restoreAllMocks());
 
-  const spans = (data: Partial<ImageData>): boolean => new ImageTool(createOptions({ url: 'https://x/y.png', ...data })).render().hasAttribute('data-blok-frame-spans');
+  it('makes the figure, with its caption, the block\'s one hugging plate part', () => {
+    const root = new ImageTool(createOptions({ url: 'https://x/y.png', size: 'sm' })).render();
+    const figure = root.querySelector(':scope > .blok-image-inner');
 
-  it('marks a full or large rounded picture', () => {
-    expect(spans({})).toBe(true);
-    expect(spans({ size: 'lg' })).toBe(true);
+    expect(root.hasAttribute('data-blok-plate-parts')).toBe(true);
+    expect(figure?.hasAttribute('data-blok-plate-part')).toBe(true);
+    expect(figure?.hasAttribute('data-blok-plate-hug')).toBe(true);
   });
 
-  it('does not mark a small or medium picture', () => {
-    expect(spans({ size: 'sm' })).toBe(false);
-    expect(spans({ size: 'md' })).toBe(false);
-  });
-
-  it('does not mark a square picture', () => {
-    expect(spans({ rounded: false })).toBe(false);
-  });
-
-  it('does not mark an empty block', () => {
-    expect(new ImageTool(createOptions()).render().hasAttribute('data-blok-frame-spans')).toBe(false);
+  it('gives an empty block its plain plate', () => {
+    expect(new ImageTool(createOptions()).render().hasAttribute('data-blok-plate-parts')).toBe(false);
   });
 });

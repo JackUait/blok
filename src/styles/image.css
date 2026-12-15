@@ -14,6 +14,11 @@
   position: relative;
   padding-inline: var(--_blok-image-inset-start) var(--_blok-image-inset-end);
 }
+/* In a table cell the table's full-screen button sits at the cell's top end:
+   this inset keeps the right resize handle clear of it, where it can be clicked. */
+[data-blok-table-cell-blocks] [data-blok-tool="image"] {
+  --_blok-image-inset-end: var(--blok-space-3-5);
+}
 [data-blok-tool="image"][data-align="left"]   { text-align: left; }
 [data-blok-tool="image"][data-align="center"] { text-align: center; }
 [data-blok-tool="image"][data-align="right"]  { text-align: right; }
@@ -47,6 +52,8 @@
   transition: box-shadow 150ms ease;
 }
 [data-blok-tool="image"][data-rounded="off"] .blok-image-inner img { border-radius: 0; }
+/* A square picture: its selection plate (main.css, plate hug) shares a square frame's centre. */
+[data-blok-tool="image"][data-rounded="off"] { --blok-radius-frame: 0; }
 /* A crop wrapper is the visible frame; the scaled img inside it overflows. */
 [data-blok-tool="image"] .blok-image-crop { border-radius: var(--blok-radius-block); }
 [data-blok-tool="image"][data-rounded="off"] .blok-image-crop { border-radius: 0; }

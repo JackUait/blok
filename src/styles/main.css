@@ -874,10 +874,10 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   inset-inline-end: calc(0px - var(--blok-plate-overhang));
   z-index: 2147483647;
   border-radius:
-    calc(var(--blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-top))
-    calc(var(--blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-top))
-    calc(var(--blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-bottom))
-    calc(var(--blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-bottom));
+    calc(var(--_blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-top))
+    calc(var(--_blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-top))
+    calc(var(--_blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-bottom))
+    calc(var(--_blok-plate-radius, var(--blok-radius-selection)) * var(--_blok-plate-round-bottom));
   background-color: var(--blok-selection);
   pointer-events: none;
   animation: blok-plate-in 200ms ease;
@@ -890,7 +890,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
  * parent's column, so the frame is not at its corners.
  */
 :not([data-blok-plate-join]) > [data-blok-element-content]:has(> [data-blok-frame-spans]):is([data-blok-plate], [data-blok-plate-cover], [data-blok-flash])::after {
-  --blok-plate-radius: calc(var(--blok-radius-frame) + var(--blok-plate-overhang) + var(--blok-frame-inset));
+  --_blok-plate-radius: calc(var(--blok-radius-frame) + var(--blok-plate-overhang) + var(--blok-frame-inset));
 }
 
 [data-blok-element-content]:is([data-blok-plate="out"], [data-blok-plate-cover="out"])::after {
@@ -1132,7 +1132,7 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   --_blok-selection-left: inherit;
 
   /* On the grid itself: no gap, so the grid's own corner. */
-  --blok-plate-radius: var(--blok-radius-frame);
+  --_blok-plate-radius: var(--blok-radius-frame);
 
   inset: var(--_blok-selection-top, 0px) var(--_blok-selection-right, 0px) var(--_blok-selection-bottom, 0px) var(--_blok-selection-left, 0px);
 }
@@ -1164,10 +1164,20 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
   inset-block: calc(2px + var(--_blok-plate-part-top, 0px)) calc(2px + var(--_blok-plate-part-bottom, 0px));
   inset-inline: calc(2px + var(--_blok-plate-part-start, 0px)) calc(2px + var(--_blok-plate-part-end, 0px));
   z-index: 2147483647;
-  border-radius: var(--blok-radius-selection);
+  border-radius: var(--_blok-plate-part-radius, var(--blok-radius-selection));
   background-color: var(--blok-selection);
   pointer-events: none;
   animation: blok-plate-in 200ms ease;
+}
+
+/* A picture or player with its caption (plate-hug.ts): the plate hugs it, the plate's gap out on
+   every side, and shares its frame's centre. The 2px take back the inset every part gets. */
+[data-blok-plate-parts] > [data-blok-plate-hug]::after {
+  --_blok-plate-part-top: calc(-2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-bottom: calc(-2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-start: calc(-2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-end: calc(-2px - var(--blok-plate-overhang) - var(--blok-frame-inset));
+  --_blok-plate-part-radius: calc(var(--blok-radius-frame) + var(--blok-plate-overhang) + var(--blok-frame-inset));
 }
 
 [data-blok-element-content][data-blok-plate="out"] > [data-blok-plate-parts] > [data-blok-plate-part]::after,

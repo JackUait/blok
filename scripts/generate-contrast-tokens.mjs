@@ -48,6 +48,8 @@ const LIKE = {
   '--blok-video-island-play-bg-hover': '--blok-fill-hover',
 };
 
+const SELECTION = new Set(['--blok-selection', '--blok-selection-inline']);
+
 const PALETTE = {
   light: ':where([data-blok-interface])',
   osDark: ':where(:root:not([data-blok-theme="light"]) [data-blok-interface])',
@@ -85,6 +87,13 @@ const asRgb = (hex) => {
  * @returns {string}
  */
 export const contrastFor = (name, value, theme) => {
+  // Selection is one blue in both themes (CLAUDE.md); high contrast raises its alpha by 1.5.
+  const selection = SELECTION.has(name) && parseColor(value);
+
+  if (selection) {
+    return `rgba(${selection.slice(0, 3).map((channel) => Math.round(channel * 255)).join(', ')}, ${Math.round(selection[3] * 1.5 * 1000) / 1000})`;
+  }
+
   const named = value.replace(/\b(black|white)\b/gi, (word) => NAMED[word.toLowerCase()]);
   const hc = contrast.value(named, { theme, like: LIKE[name] ?? name });
   const rgba = parseColor(hc);

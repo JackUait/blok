@@ -189,7 +189,8 @@ const COLOR = /#[0-9a-fA-F]{3,8}\b|\brgba?\(/;
 
 /** Files whose palette rules lane P's sheets own. Their component rules are still twinned here. */
 const PALETTE_FILES = new Set(['src/styles/colors.css', 'src/styles/notion-colors.css', 'src/styles/database.css']);
-const SKIPPED_FILES = new Set(['src/styles/colors.css', 'src/styles/notion-colors.css']);
+// The generated high-contrast sheets are outputs, never inputs.
+const SKIPPED_FILES = new Set(['src/styles/colors.css', 'src/styles/notion-colors.css', 'src/styles/colors-contrast.css', 'src/styles/database-contrast.css']);
 
 const norm = (text) => text.replace(/\s+/g, ' ').trim();
 const rel = (file) => relative(root, file);
@@ -277,7 +278,7 @@ export const inventory = (chunk) => {
   const found = [];
 
   for (const { file, rule } of chunkRules(chunk).rules) {
-    if (SKIPPED_FILES.has(file) || inKeyframes(rule)) continue;
+    if (SKIPPED_FILES.has(file) || file.startsWith('src/styles/high-contrast/') || inKeyframes(rule)) continue;
     if (PALETTE_FILES.has(file) && rule.selectors.every((item) => item.startsWith(':where('))) continue;
 
     rule.each((decl) => {

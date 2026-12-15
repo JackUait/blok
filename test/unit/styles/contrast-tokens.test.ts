@@ -103,7 +103,7 @@ describe('contrastFor', () => {
   it('writes a value in the syntax of its source', () => {
     expect(contrastFor('--blok-selection-inactive', 'rgba(55, 53, 47, 0.16)', 'light')).toMatch(/^rgba\(\d+, \d+, \d+, [\d.]+\)$/);
     expect(contrastFor('--blok-gray-text', '#6b6a65', 'light')).toMatch(/^#[0-9a-f]{6}$/);
-    expect(contrastFor('--blok-image-handle-shadow', '0 1px 3px rgba(0, 0, 0, 0.15)', 'light')).toMatch(/^0 1px 3px rgba\(\d+, \d+, \d+, [\d.]+\)$/);
+    expect(contrastFor('--blok-image-handle-shadow', '0 0 0 1px rgba(0, 0, 0, 0.15)', 'light')).toMatch(/^0 0 0 1px rgba?\([\d, .]+\)$/);
   });
 });
 
@@ -131,6 +131,14 @@ describe('standing decisions hold in high contrast', () => {
 
     expect(controls.length).toBeGreaterThan(0);
     controls.forEach(rgb => expect(Math.max(...rgb) - Math.min(...rgb)).toBeLessThanOrEqual(12));
+  });
+
+  it.each([['--blok-selection', 'rgba(35, 131, 226, 0.21)'], ['--blok-selection-inline', 'rgba(35, 131, 226, 0.42)']])('gives %s one see-through blue in both themes', (token, expected) => {
+    // Selection is one color in both themes (CLAUDE.md); high contrast raises its alpha by 1.5.
+    const declared = [...sheet.matchAll(new RegExp(`${token}:\\s*([^;]+);`, 'g'))].map(([, value]) => value.trim()).filter((value) => value !== 'Highlight');
+
+    expect(declared.length).toBeGreaterThan(0);
+    expect(new Set(declared)).toEqual(new Set([expected]));
   });
 
   it.each(['--blok-selection', '--blok-selection-inline', '--blok-focus-ring'])('keeps %s blue', (token) => {
@@ -263,7 +271,8 @@ describe.each([
   });
 
   it('keeps the light high-contrast value out of dark', () => {
-    const name = names.find(token => kindOf(tokens.light.get(token) ?? '') === 'color' && tokens.attrDark.has(token));
+    // Selection is one color in both themes on purpose, so it cannot show a leak.
+    const name = names.find(token => kindOf(tokens.light.get(token) ?? '') === 'color' && tokens.attrDark.has(token) && !token.startsWith('--blok-selection'));
 
     expect(name).toBeDefined();
     if (name === undefined) return;

@@ -8,7 +8,9 @@ import { createContrastRule, parseColor, toOklch } from '../../../scripts/lib/co
 interface NotionColor { name: string; path: string; light: string | null; dark: string | null; hcLight: string | null; hcDark: string | null }
 
 const tokens: NotionColor[] = JSON.parse(readFileSync(resolve(__dirname, '../../../scripts/notion-colors.json'), 'utf8'));
+const map: Record<string, string> = JSON.parse(readFileSync(resolve(__dirname, '../../../scripts/blok-token-map.json'), 'utf8'));
 const rule = createContrastRule(tokens);
+const blokRule = createContrastRule(tokens, map);
 
 /** OKLab distance ×100, so 1 is about one visible step. */
 const distance = (a: string, b: string): number => {
@@ -52,11 +54,13 @@ describe('contrast rule', () => {
     expect(errors[Math.floor(errors.length * 0.9)]).toBeLessThan(8);
   });
 
-  it('moves every color inside a shadow and keeps the rest of it', () => {
-    const out = rule.value('0 1px 2px rgba(15, 15, 15, 0.1), inset 0 0 0 1px #e9e9e7', { theme: 'light', like: '--blok-shadow-outline-md' });
+  it('strengthens the outline ring of a shadow and keeps its soft layers, as Notion does', () => {
+    const out = rule.value('0 1px 2px rgba(15, 15, 15, 0.1), inset 0 0 0 1px #e9e9e7', { theme: 'light', like: '--blok-image-shadow-popover' });
+    const [soft, ring] = out.split(', inset ');
 
-    expect(out).toMatch(/^0 1px 2px #[0-9a-f]{8}, inset 0 0 0 1px #[0-9a-f]{6,8}$/);
-    expect(out).not.toBe('0 1px 2px rgba(15, 15, 15, 0.1), inset 0 0 0 1px #e9e9e7');
+    expect(soft).toBe('0 1px 2px rgba(15, 15, 15, 0.1)');
+    expect(ring).toMatch(/^0 0 0 1px #[0-9a-f]{6,8}$/);
+    expect(distance(ring.replace('0 0 0 1px ', ''), '#e9e9e7')).toBeGreaterThan(10);
   });
 
   it('leaves values that are not colors alone', () => {
@@ -80,5 +84,73 @@ describe('contrast rule', () => {
 
     expect(lightAfter).toBeLessThan(lightBefore);
     expect(darkAfter).toBeGreaterThan(darkBefore);
+  });
+
+  it('keeps the hue of a color at the edge of the color range', () => {
+    // Text keeps its color in Notion's own high contrast; borders lose it on purpose.
+    const cases = [['#ffb110', 'dark', '--blok-orange-text-accent'], ['#ff6b00', 'light', '--blok-orange-text-accent'], ['#e56458', 'light', '--blok-red-text-accent']] as const;
+
+    for (const [value, theme, like] of cases) {
+      const [, chroma, hue] = toOklch(parseColor(value) ?? [0, 0, 0, 1]);
+      const [, chromaAfter, hueAfter] = toOklch(parseColor(rule.color(value, { theme, like })) ?? [0, 0, 0, 1]);
+
+      expect(chroma).toBeGreaterThan(0.04);
+      expect(chromaAfter, value).toBeGreaterThan(0.02);
+      expect(Math.abs(((hueAfter - hue + 540) % 360) - 180), value).toBeLessThan(6);
+    }
+  });
+
+  it('makes text, icons, lines and shadows stronger, never the same', () => {
+    const inks: Array<[string, string]> = [
+      ['--blok-darkroom-ink-muted', 'rgba(255, 255, 255, 0.72)'],
+      ['--blok-toast-text', '#37352f'],
+      ['--blok-border-subtle', '#ededec'],
+      ['--blok-file-frame-border', 'rgba(55, 53, 47, 0.16)'],
+    ];
+
+    for (const [name, value] of inks) {
+      for (const theme of ['light', 'dark'] as const) {
+        const after = blokRule.color(value, { theme, like: name });
+        const alphaMove = 50 * Math.abs((parseColor(after)?.[3] ?? 1) - (parseColor(value)?.[3] ?? 1));
+
+        expect(distance(after, value) + alphaMove, `${name} ${theme}`).toBeGreaterThan(2);
+      }
+    }
+  });
+
+  it('follows a mapped Notion token only when it does the same kind of job', () => {
+    // A Blok text token mapped to a Notion background must still change like text.
+    const fake = createContrastRule(tokens, { '--blok-test-ink': '--blok-fill-page' });
+    const [before] = toOklch(parseColor('#787774') ?? [0, 0, 0, 1]);
+    const [after] = toOklch(parseColor(fake.color('#787774', { theme: 'light', like: '--blok-test-ink' })) ?? [0, 0, 0, 1]);
+
+    expect(after).toBeLessThan(before - 0.02);
+  });
+
+  it('moves ink and lines toward contrast: lighter in dark, darker in light, never more see-through', () => {
+    const cases = [['rgba(255, 255, 255, 0.72)', 'dark', '--blok-darkroom-ink-muted'], ['rgba(255, 255, 255, 0.5)', 'dark', '--blok-overlay-fg'], ['rgba(55, 53, 47, 0.45)', 'light', '--blok-placeholder-text']] as const;
+
+    for (const [value, theme, like] of cases) {
+      const before = parseColor(value) ?? [0, 0, 0, 1];
+      const after = parseColor(blokRule.color(value, { theme, like })) ?? [0, 0, 0, 1];
+      const [lightnessBefore] = toOklch(before);
+      const [lightnessAfter] = toOklch(after);
+
+      expect(after[3], `${like} alpha`).toBeGreaterThanOrEqual(before[3]);
+      // 0.002 covers rounding to 8-bit channels.
+      if (theme === 'dark') {
+        expect(lightnessAfter, like).toBeGreaterThanOrEqual(lightnessBefore - 0.002);
+      } else {
+        expect(lightnessAfter, like).toBeLessThanOrEqual(lightnessBefore + 0.002);
+      }
+    }
+  });
+
+  it('takes the job from the mapped Notion token when the name does not say it', () => {
+    // --blok-darkroom-soft maps to gray accent text: text on a dark surface gets lighter.
+    const [before] = toOklch(parseColor('#a39e98') ?? [0, 0, 0, 1]);
+    const [after] = toOklch(parseColor(blokRule.color('#a39e98', { theme: 'dark', like: '--blok-darkroom-soft' })) ?? [0, 0, 0, 1]);
+
+    expect(after).toBeGreaterThan(before);
   });
 });

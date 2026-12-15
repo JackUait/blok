@@ -67,19 +67,42 @@ export const toOklch = ([r, g, b, a]) => {
   return [L, Math.hypot(A, B), ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360, a];
 };
 
-const fromOklch = ([L, C, H, a]) => {
+const rawRgb = ([L, C, H]) => {
   const A = C * Math.cos((H * Math.PI) / 180);
   const B = C * Math.sin((H * Math.PI) / 180);
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
   const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
   const s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
-  const rgb = [
+
+  return [
     4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
     -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
     -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
   ];
+};
 
-  return [...rgb.map((c) => Math.min(1, Math.max(0, fromLinear(Math.min(1, Math.max(0, c)))))), a];
+const inGamut = (rgb) => rgb.every((c) => c >= -1e-4 && c <= 1 + 1e-4);
+
+/** Out-of-range colors lose chroma, not a channel, so the hue survives. */
+const fromOklch = ([L, C, H, a]) => {
+  let chroma = C;
+
+  if (!inGamut(rawRgb([L, chroma, H]))) {
+    let low = 0;
+
+    for (let i = 0; i < 24; i++) {
+      const mid = (low + chroma) / 2;
+
+      if (inGamut(rawRgb([L, mid, H]))) {
+        low = mid;
+      } else {
+        chroma = mid;
+      }
+    }
+    chroma = low;
+  }
+
+  return [...rawRgb([L, chroma, H]).map((c) => Math.min(1, Math.max(0, fromLinear(Math.min(1, Math.max(0, c)))))), a];
 };
 
 const toHex = ([r, g, b, a]) => {
@@ -96,10 +119,20 @@ const median = (values) => {
 };
 
 const partOf = (path) => PARTS.find((part) => path.toLowerCase().includes(part)) ?? 'background';
+const NAME_PARTS = [
+  ['shadow', /shadow/],
+  ['border', /border|line|divider|outline|ring|separator|stroke|edge|rule/],
+  ['icon', /icon|glyph|chevron|arrow|handle|grip|caret|check/],
+  ['text', /text|ink|font|placeholder|label|caption|fg\b|-fg-|title|link/],
+];
+/** The job a Blok token name says it does. */
+const partOfName = (name) => NAME_PARTS.find(([, re]) => re.test(name))?.[0] ?? null;
+// Notion keeps soft shadows as they are in high contrast; only an outline ring changes.
+const STRONGER = new Set(['text', 'icon', 'border']);
 const roleOf = (path) => path.split('.').slice(-2).join('.');
 
 /**
- * @typedef {{ theme: 'light' | 'dark', like: string, leaveOut?: boolean }} ContrastOptions
+ * @typedef {{ theme: 'light' | 'dark', like: string, leaveOut?: boolean, part?: 'text' | 'icon' | 'border' | 'background' | 'shadow' }} ContrastOptions
  * @param {Array<{ name: string, path: string, light: string | null, dark: string | null, hcLight: string | null, hcDark: string | null }>} tokens - scripts/notion-colors.json entries
  * @param {Record<string, string>} [map] - Blok token → Notion plain name (scripts/blok-token-map.json)
  * @returns {{ color: (value: string, opts: ContrastOptions) => string, value: (css: string, opts: ContrastOptions) => string }}
@@ -122,43 +155,59 @@ export const createContrastRule = (tokens, map = {}) => {
 
       pairs.push({
         name: token.name, theme, role: roleOf(token.path), part: partOf(token.path), seeThrough: A < 1,
-        L, C, H, A, dL: L2 - L, cr: C > 0.02 ? C2 / C : 1, ar: A > 0 ? A2 / A : 1,
+        L, C, H, A, dL: L2 - L, cr: C > 0.05 ? C2 / C : null, ar: A > 0 ? A2 / A : 1,
       });
     }
   }
 
-  const change = (lch, theme, token, leaveOut) => {
-    const own = !leaveOut && token && pairs.find((p) => p.name === token.name && p.theme === theme);
+  /** The typical real change of a part, from the pairs that do change. */
+  const typical = (part, theme, seeThrough) => {
+    const moving = pairs.filter((p) => p.part === part && p.theme === theme && p.seeThrough === seeThrough && (Math.abs(p.dL) > 0.01 || p.ar > 1.05));
+    const pool = moving.length > 0 ? moving : pairs.filter((p) => p.part === part && p.theme === theme && (Math.abs(p.dL) > 0.01 || p.ar > 1.05));
 
-    if (own) {
-      return own;
+    return { dL: median(pool.map((p) => p.dL)), cr: 1, ar: median(pool.map((p) => p.ar)) };
+  };
+
+  const change = (lch, theme, token, leaveOut, part) => {
+    const own = !leaveOut && token && pairs.find((p) => p.name === token.name && p.theme === theme && p.part !== 'shadow');
+
+    if (own && part !== 'shadow') {
+      return { ...own, cr: own.cr ?? 1 };
     }
 
     const others = pairs.filter((p) => p.theme === theme && p.name !== token?.name);
-    const role = token ? others.filter((p) => p.role === roleOf(token.path)) : [];
-    const part = token ? partOf(token.path) : null;
-    const pool = role.length >= 2 ? role : others.filter((p) => (part === null || p.part === part) && p.seeThrough === (lch[3] < 1));
+    const role = token && part !== 'shadow' ? others.filter((p) => p.role === roleOf(token.path)) : [];
+    const pool = role.length >= 2 ? role : others.filter((p) => p.part === part && p.seeThrough === (lch[3] < 1));
     const near = (pool.length > 0 ? pool : others)
       .map((p) => ({ p, d: Math.hypot(...lab(lch).map((v, i) => v - lab([p.L, p.C, p.H])[i])) }))
       .sort((x, y) => x.d - y.d)
       .slice(0, role.length >= 2 ? 3 : 5)
       .map(({ p }) => p);
+    const ratios = near.map((p) => p.cr).filter((r) => r !== null);
 
-    return { dL: median(near.map((p) => p.dL)), cr: median(near.map((p) => p.cr)), ar: median(near.map((p) => p.ar)) };
+    return { dL: median(near.map((p) => p.dL)), cr: ratios.length > 0 ? median(ratios) : 1, ar: median(near.map((p) => p.ar)) };
   };
+
+  const apply = (lch, { dL, cr, ar }) => [Math.min(1, Math.max(0, lch[0] + dL)), lch[1] * cr, lch[2], Math.min(1, lch[3] * ar)];
+  const moved = (a, b) => 100 * Math.hypot(...lab(a).map((v, i) => v - lab(b)[i]), (a[3] - b[3]) * 0.5);
 
   /**
    * @param value - one color
    * @param opts - theme, `like` (a Notion plain name or a mapped Blok token), `leaveOut` (ignore the token's own pair)
    */
-  const color = (value, { theme, like, leaveOut = false }) => {
+  const color = (value, { theme, like, leaveOut = false, part: asPart }) => {
     const rgba = parseColor(value);
 
     if (!rgba) {
       return value;
     }
 
-    const token = byName.get(like) ?? byName.get(map[like]);
+    const direct = byName.get(like);
+    const mapped = byName.get(map[like]);
+    // A name that does not say its job takes the job of its mapped Notion token.
+    const part = asPart ?? (direct ? partOf(direct.path) : partOfName(like) ?? (mapped ? partOf(mapped.path) : 'background'));
+    // A mapped Notion token counts only when it does the same kind of job.
+    const token = direct ?? (mapped && partOf(mapped.path) === part ? mapped : undefined);
     const hc = token && (theme === 'light' ? token.hcLight : token.hcDark);
 
     // The Notion token's own value maps to its own high-contrast value exactly.
@@ -169,14 +218,24 @@ export const createContrastRule = (tokens, map = {}) => {
     }
 
     const lch = toOklch(rgba);
-    const { dL, cr, ar } = change(lch, theme, token, leaveOut);
+    let out = apply(lch, change(lch, theme, token, leaveOut, part));
 
-    return toHex(fromOklch([Math.min(1, Math.max(0, lch[0] + dL)), lch[1] * cr, lch[2], Math.min(1, lch[3] * ar)]));
+    // Ink and lines always get stronger: at least their part's typical step.
+    if (STRONGER.has(part) && !direct && moved(out, lch) < 2) {
+      out = apply(lch, typical(part, theme, lch[3] < 1));
+    }
+
+    // ...and only toward contrast: lighter in dark, darker in light, never more see-through.
+    if (STRONGER.has(part) && !direct) {
+      out = [theme === 'dark' ? Math.max(out[0], lch[0]) : Math.min(out[0], lch[0]), out[1], out[2], Math.max(out[3], lch[3])];
+    }
+
+    return toHex(fromOklch(out));
   };
 
   /** Moves every color inside a CSS value (a shadow, a gradient) and keeps the rest. */
   const value = (css, opts) => {
-    const token = byName.get(opts.like) ?? byName.get(map[opts.like]);
+    const token = byName.get(opts.like);
     const hc = token && (opts.theme === 'light' ? token.hcLight : token.hcDark);
 
     // A Notion shadow keeps Notion's own high-contrast shadow.
@@ -184,7 +243,18 @@ export const createContrastRule = (tokens, map = {}) => {
       return hc;
     }
 
-    return css.replace(COLOR, (match) => color(match, opts));
+    if (!/\d(px|em|rem)?\s/.test(css) || parseColor(css)) {
+      return css.replace(COLOR, (match) => color(match, opts));
+    }
+
+    // A shadow, layer by layer: a ring (no blur, some spread) is a line; a soft layer stays.
+    return css.split(/,(?![^(]*\))/).map((layer) => {
+      const lengths = layer.replace(COLOR, ' ').match(/-?\d*\.?\d+(px|em|rem)?/g) ?? [];
+      const [, , blur = '0', spread = '0'] = lengths.map((n) => n.replace(/[a-z]+$/, ''));
+      const ring = parseFloat(blur) === 0 && parseFloat(spread) > 0;
+
+      return ring ? layer.replace(COLOR, (match) => color(match, { ...opts, part: 'border' })) : layer;
+    }).join(',');
   };
 
   return { color, value };

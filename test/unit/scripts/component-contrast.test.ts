@@ -1,5 +1,4 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
 import { JSDOM } from 'jsdom';
@@ -29,8 +28,9 @@ afterEach(() => vi.restoreAllMocks());
 /** The colors the engine moves. Any other color syntax would pass through it unchanged. */
 const MOVED = /#[0-9a-fA-F]{3,8}\b|\brgba?\(/;
 const UNMOVED = /\b(?:hsla?|hwb|lab|lch|oklab|oklch|color)\(/;
-const colorNames = createRequire(resolve(ROOT, 'package.json'))('color-name') as Record<string, number[]>;
-const NAMED = new RegExp(`(?<![\\w-])(?:${Object.keys(colorNames).join('|')})(?![\\w-])`, 'i');
+// The CSS named colors (CSS Color 4).
+const COLOR_NAMES = 'aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen'.split(' ');
+const NAMED = new RegExp(`(?<![\\w-])(?:${COLOR_NAMES.join('|')})(?![\\w-])`, 'i');
 const COLORS = /#[0-9a-fA-F]{3,8}\b|\brgba?\([^)]*\)/g;
 
 /** The value with every var(...) and url(...) taken out, so token names never read as color words. */
@@ -130,7 +130,7 @@ const insideKeyframes = (decl: postcss.Declaration): boolean => ancestors(decl)
   .some((node) => node.type === 'atrule' && /keyframes$/.test((node as postcss.AtRule).name));
 
 describe('component contrast law', () => {
-  const lanePFiles = new Set(['src/styles/colors.css', 'src/styles/notion-colors.css']);
+  const lanePFiles = new Set(['src/styles/colors.css', 'src/styles/notion-colors.css', 'src/styles/colors-contrast.css', 'src/styles/database-contrast.css']);
   const files = [...new Set(CHUNKS.flatMap((chunk) => chunkFiles(chunk)))].filter((file) => !lanePFiles.has(file));
 
   it('finds the component color tokens', () => {

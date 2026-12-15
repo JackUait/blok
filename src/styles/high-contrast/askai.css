@@ -31,14 +31,14 @@
 }
 [data-blok-assistant]:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *) {
   --blok-ai-hue-1: rgb(228, 131, 171);
-  --blok-ai-hue-2: rgb(255, 208, 124);
+  --blok-ai-hue-2: rgb(255, 214, 162);
   --blok-ai-hue-3: rgb(180, 234, 158);
   --blok-ai-hue-4: rgb(174, 144, 222);
 }
 @media (prefers-contrast: more) {
   [data-blok-assistant]:where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *) {
     --blok-ai-hue-1: rgb(228, 131, 171);
-    --blok-ai-hue-2: rgb(255, 208, 124);
+    --blok-ai-hue-2: rgb(255, 214, 162);
     --blok-ai-hue-3: rgb(180, 234, 158);
     --blok-ai-hue-4: rgb(174, 144, 222);
   }
@@ -46,7 +46,7 @@
 @media (prefers-color-scheme: dark) {
   [data-blok-assistant]:where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *) {
     --blok-ai-hue-1: rgb(228, 131, 171);
-    --blok-ai-hue-2: rgb(255, 208, 124);
+    --blok-ai-hue-2: rgb(255, 214, 162);
     --blok-ai-hue-3: rgb(180, 234, 158);
     --blok-ai-hue-4: rgb(174, 144, 222);
   }
@@ -54,7 +54,7 @@
 @media (prefers-color-scheme: dark) and (prefers-contrast: more) {
   [data-blok-assistant]:where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *), [data-blok-assistant][data-blok-top-layer][popover]:where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *) {
     --blok-ai-hue-1: rgb(228, 131, 171);
-    --blok-ai-hue-2: rgb(255, 208, 124);
+    --blok-ai-hue-2: rgb(255, 214, 162);
     --blok-ai-hue-3: rgb(180, 234, 158);
     --blok-ai-hue-4: rgb(174, 144, 222);
   }
@@ -91,14 +91,14 @@
 }
 [data-blok-ask-ai]:where(:root[data-blok-theme="dark"][data-blok-contrast="high"] *) {
   --blok-ai-hue-1: rgb(228, 131, 171);
-  --blok-ai-hue-2: rgb(255, 208, 124);
+  --blok-ai-hue-2: rgb(255, 214, 162);
   --blok-ai-hue-3: rgb(180, 234, 158);
   --blok-ai-hue-4: rgb(174, 144, 222);
 }
 @media (prefers-contrast: more) {
   [data-blok-ask-ai]:where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) *) {
     --blok-ai-hue-1: rgb(228, 131, 171);
-    --blok-ai-hue-2: rgb(255, 208, 124);
+    --blok-ai-hue-2: rgb(255, 214, 162);
     --blok-ai-hue-3: rgb(180, 234, 158);
     --blok-ai-hue-4: rgb(174, 144, 222);
   }
@@ -106,7 +106,7 @@
 @media (prefers-color-scheme: dark) {
   [data-blok-ask-ai]:where(:root:not([data-blok-theme="light"])[data-blok-contrast="high"] *) {
     --blok-ai-hue-1: rgb(228, 131, 171);
-    --blok-ai-hue-2: rgb(255, 208, 124);
+    --blok-ai-hue-2: rgb(255, 214, 162);
     --blok-ai-hue-3: rgb(180, 234, 158);
     --blok-ai-hue-4: rgb(174, 144, 222);
   }
@@ -114,7 +114,7 @@
 @media (prefers-color-scheme: dark) and (prefers-contrast: more) {
   [data-blok-ask-ai]:where(:root:not([data-blok-theme="light"]):not([data-blok-contrast="normal"]) *) {
     --blok-ai-hue-1: rgb(228, 131, 171);
-    --blok-ai-hue-2: rgb(255, 208, 124);
+    --blok-ai-hue-2: rgb(255, 214, 162);
     --blok-ai-hue-3: rgb(180, 234, 158);
     --blok-ai-hue-4: rgb(174, 144, 222);
   }

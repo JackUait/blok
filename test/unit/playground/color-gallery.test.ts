@@ -90,8 +90,10 @@ describe('Colors page', () => {
     expect(shadow?.style.boxShadow).toContain('rgb(56, 56, 54) 0px 0px 0px 1px');
   });
 
-  it('draws the normal value in a high-contrast column that has none, labeled "same as normal"', () => {
-    const missing = manifest.find((token) => token.hcLight === null && token.hcDark === null && token.light !== null && token.dark !== null && !isShadow(token.light));
+  it('labels a high-contrast value that equals the normal one "same as normal"', () => {
+    const missing = manifest.find((token) => token.hcLight === token.light && token.hcDark === token.dark && token.light !== null && token.dark !== null && !isShadow(token.light));
+
+    expect(missing).toBeDefined();
 
     renderColorGallery({ container, tokens: manifest, ramps });
     const hcLight = container.querySelector<HTMLElement>(`[data-token="${missing?.name}"] [data-theme-swatch="hcLight"]`);

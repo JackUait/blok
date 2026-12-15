@@ -1,26 +1,28 @@
 #!/usr/bin/env node
 // Writes src/styles/notion-colors.css and scripts/design-tokens.json from
 // scripts/notion-colors.json (Notion's light, dark and high-contrast values).
+// A token Notion gives no high-contrast value gets one from the contrast rule.
 // Every block is zero-specificity like colors.css, so a host's
 // [data-blok-interface] { --blok-*: … } still overrides any of them.
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createContrastRule } from './lib/contrast-rule.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const SCOPES = ['[data-blok-interface]', '[data-blok-popover]', '[data-blok-top-layer]:not([data-blok-interface] *)'];
+export const SCOPES = ['[data-blok-interface]', '[data-blok-popover]', '[data-blok-top-layer]:not([data-blok-interface] *)'];
 
-const THEME_LIGHT = '[data-blok-theme="light"]';
-const THEME_DARK = '[data-blok-theme="dark"]';
-const CONTRAST_HIGH = '[data-blok-contrast="high"]';
-const CONTRAST_AUTO = ':not([data-blok-contrast="normal"])';
-const OS_DARK = '(prefers-color-scheme: dark)';
-const OS_LIGHT = '(prefers-color-scheme: light)';
-const OS_MORE = '(prefers-contrast: more)';
+export const THEME_LIGHT = '[data-blok-theme="light"]';
+export const THEME_DARK = '[data-blok-theme="dark"]';
+export const CONTRAST_HIGH = '[data-blok-contrast="high"]';
+export const CONTRAST_AUTO = ':not([data-blok-contrast="normal"])';
+export const OS_DARK = '(prefers-color-scheme: dark)';
+export const OS_LIGHT = '(prefers-color-scheme: light)';
+export const OS_MORE = '(prefers-contrast: more)';
 
 /** One rule: every scope under an ancestor condition, optionally inside a media query. */
-const rule = (prefix, media, declarations) => {
+export const rule = (prefix, media, declarations) => {
   if (declarations.length === 0) return '';
   const selectors = SCOPES.map((scope) => `:where(${prefix}${scope})`);
 
@@ -29,6 +31,20 @@ const rule = (prefix, media, declarations) => {
   }
 
   return `@media ${media} {\n  ${selectors.join(',\n  ')} {\n${declarations.map((line) => `    ${line}`).join('\n')}\n  }\n}\n`;
+};
+
+/**
+ * Fills each missing high-contrast value from the contrast rule and records
+ * where it came from. The rule learns only from the raw file, so a derived
+ * value never shapes another.
+ */
+export const fillContrast = (colors) => {
+  const contrast = createContrastRule(colors);
+  const derive = (normal, theme, name) => (normal === null ? null : contrast.value(normal, { theme, like: name }));
+
+  return colors.map((color) => (color.hcLight === null && color.hcDark === null
+    ? { ...color, hcLight: derive(color.light, 'light', color.name), hcDark: derive(color.dark, 'dark', color.name), hcSource: 'derived' }
+    : { ...color, hcSource: 'notion' }));
 };
 
 const differs = (contrast, normal) => contrast !== null && contrast !== normal;
@@ -100,12 +116,13 @@ export const buildManifest = (colors, mapped, uses) => colors.map((color) => ({
   dark: color.dark,
   hcLight: color.hcLight,
   hcDark: color.hcDark,
+  hcSource: color.hcSource,
   mappedBlok: [...(mapped.get(color.name) ?? [])].filter((name) => name !== color.name).sort(),
   use: uses[color.name] ?? null,
 }));
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const colors = JSON.parse(readFileSync(resolve(root, 'scripts/notion-colors.json'), 'utf8'));
+  const colors = fillContrast(JSON.parse(readFileSync(resolve(root, 'scripts/notion-colors.json'), 'utf8')));
   const usesPath = resolve(root, 'scripts/design-token-uses.json');
   const uses = existsSync(usesPath) ? JSON.parse(readFileSync(usesPath, 'utf8')) : {};
   const mapped = findMappedBlok(sourceFiles(resolve(root, 'src')).filter((file) => !file.endsWith('notion-colors.css')));

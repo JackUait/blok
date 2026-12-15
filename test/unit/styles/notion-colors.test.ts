@@ -3,7 +3,7 @@ import { join, resolve } from 'node:path';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TOOLTIP_MUTED_INK } from '../../../src/components/modules/toolbar/tooltip';
-import { buildCss, buildManifest, findMappedBlok } from '../../../scripts/generate-notion-colors.mjs';
+import { buildCss, buildManifest, fillContrast, findMappedBlok } from '../../../scripts/generate-notion-colors.mjs';
 import { readMainCss } from './helpers/read-main-css';
 
 /**
@@ -20,9 +20,14 @@ interface NotionColor {
   hcDark: string | null;
 }
 
+interface FilledColor extends NotionColor {
+  hcSource: 'notion' | 'derived';
+}
+
 const root = resolve(__dirname, '../../..');
 const read = (path: string): string => readFileSync(resolve(root, path), 'utf8');
-const COLORS: NotionColor[] = JSON.parse(read('scripts/notion-colors.json'));
+const RAW: NotionColor[] = JSON.parse(read('scripts/notion-colors.json'));
+const COLORS: FilledColor[] = fillContrast(RAW);
 const SHEET = read('src/styles/notion-colors.css');
 
 const declarations = (token: string, source: string): string[] =>
@@ -98,7 +103,7 @@ const resolveAll = (css: string, state: State, attribute: string): Map<string, s
   return values;
 };
 
-const expected = (color: NotionColor, state: State): string | undefined => {
+const expected = (color: FilledColor, state: State): string | undefined => {
   if (isDark(state)) return isHigh(state) ? color.hcDark ?? color.dark : color.dark;
 
   return (isHigh(state) ? color.hcLight ?? color.light : color.light) ?? undefined;
@@ -121,6 +126,25 @@ describe('Notion color tokens', () => {
 
   it('is the generator output', () => {
     expect(buildCss(COLORS)).toBe(SHEET);
+  });
+
+  it('gives every token a high-contrast value: Notion\'s own, else derived by the contrast rule', () => {
+    const missing = COLORS.filter(color => (color.light !== null && color.hcLight === null) || color.hcDark === null);
+
+    expect(missing.map(color => color.name)).toEqual([]);
+    expect(COLORS.filter(color => color.hcSource === 'notion')).toHaveLength(384);
+    expect(COLORS.filter(color => color.hcSource === 'derived')).toHaveLength(371);
+  });
+
+  it('keeps Notion\'s own high-contrast values as they are', () => {
+    const changed = COLORS.filter((color, index) => color.hcSource === 'notion'
+      && (color.hcLight !== RAW[index].hcLight || color.hcDark !== RAW[index].hcDark));
+
+    expect(changed).toEqual([]);
+  });
+
+  it('derives only from Notion\'s own pairs, so a derived value never feeds another', () => {
+    expect(RAW.filter(color => color.hcLight === null && color.hcDark === null)).toHaveLength(371);
   });
 
   it('wraps every selector in :where(), so a host rule always wins', () => {
@@ -199,7 +223,7 @@ describe('design token manifest', () => {
 
   it('lists every token with the contract fields', () => {
     expect(manifest).toHaveLength(755);
-    manifest.forEach(entry => expect(Object.keys(entry)).toEqual(['name', 'path', 'notion', 'group', 'class', 'light', 'dark', 'hcLight', 'hcDark', 'mappedBlok', 'use']));
+    manifest.forEach(entry => expect(Object.keys(entry)).toEqual(['name', 'path', 'notion', 'group', 'class', 'light', 'dark', 'hcLight', 'hcDark', 'hcSource', 'mappedBlok', 'use']));
   });
 
   it('is the generator output, with the Blok tokens that follow each one', () => {

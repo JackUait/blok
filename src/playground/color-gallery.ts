@@ -139,10 +139,9 @@ const tokenRow = (token: DesignToken, looks: Record<ThemeKey, ThemeLook>): HTMLE
   const swatches = el('div', 'cg-row__swatches');
 
   for (const { key } of THEMES) {
-    // High contrast overrides only some tokens; the rest keep their normal value.
     const normal = key === 'hcLight' ? token.light : token.dark;
     const own = token[key];
-    const fallsBack = (key === 'hcLight' || key === 'hcDark') && own === null && normal !== null;
+    const fallsBack = (key === 'hcLight' || key === 'hcDark') && (own === null || own === normal) && normal !== null;
 
     swatches.append(swatch(fallsBack ? normal : own, key, looks[key], fallsBack));
   }

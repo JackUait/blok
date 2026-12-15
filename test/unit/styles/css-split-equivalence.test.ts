@@ -2210,6 +2210,8 @@ describe('main.css split — cascade-preserving equivalence', () => {
     // blocks and the hover helpers (~216 KB raw, ~23 KB gzip).
     // Blok tokens that follow a Notion token by var() (colors.css, database.css), measured +293.
     const NOTION_COLOR_TOKENS_BYTES = 73_000 + 144_000 + 400;
+    // notion-colors.css: derived high-contrast values for the 371 tokens Notion gives none, measured +110,566.
+    const NOTION_DERIVED_CONTRAST_BYTES = 110_566;
     // Find bar primary button hovers and presses by Notion's hover function (find.css), measured +353.
     const HOVER_FUNCTION_BYTES = 353;
     // breadcrumb.css + its gap, separator token and tab corner: the Breadcrumb block and its page menus (2026-12-14, measured growth).
@@ -2946,6 +2948,7 @@ describe('main.css split — cascade-preserving equivalence', () => {
       + DRAG_HIGHLIGHT_BYTES
       + BLOCK_FLASH_BYTES
       + NOTION_COLOR_TOKENS_BYTES
+      + NOTION_DERIVED_CONTRAST_BYTES
       + HOVER_FUNCTION_BYTES;
     const counted = new Set<string>();
     // A lazy entry holds no rules of its own, only the import of the sheet it loads.

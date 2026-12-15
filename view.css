@@ -1379,6 +1379,7 @@
   --blok-line-strong: #2c2c2b;
   --blok-line-overlay: #010100d4;
   --blok-fill-accent: #202020;
+  --blok-popover-fill: #ffffff;
   --blok-shadow-outline-lg: 0px 20px 24px 0px #1919190d, 0px 5px 8px 0px #19191907, 0px 0px 0px 1px #2c2c2b;
 }
 @media (prefers-contrast: more) {
@@ -1391,6 +1392,7 @@
     --blok-line-strong: #2c2c2b;
     --blok-line-overlay: #010100d4;
     --blok-fill-accent: #202020;
+    --blok-popover-fill: #ffffff;
     --blok-shadow-outline-lg: 0px 20px 24px 0px #1919190d, 0px 5px 8px 0px #19191907, 0px 0px 0px 1px #2c2c2b;
   }
 }
@@ -1404,6 +1406,7 @@
     --blok-line-strong: #2c2c2b;
     --blok-line-overlay: #010100d4;
     --blok-fill-accent: #202020;
+    --blok-popover-fill: #ffffff;
     --blok-shadow-outline-lg: 0px 20px 24px 0px #1919190d, 0px 5px 8px 0px #19191907, 0px 0px 0px 1px #2c2c2b;
   }
 }
@@ -1417,6 +1420,7 @@
     --blok-line-strong: #2c2c2b;
     --blok-line-overlay: #010100d4;
     --blok-fill-accent: #202020;
+    --blok-popover-fill: #ffffff;
     --blok-shadow-outline-lg: 0px 20px 24px 0px #1919190d, 0px 5px 8px 0px #19191907, 0px 0px 0px 1px #2c2c2b;
   }
 }
@@ -1429,6 +1433,7 @@
   --blok-line-strong: #f9f8f7;
   --blok-line-overlay: #fffefcee;
   --blok-shadow-outline-lg: 0px 14px 28px -6px #0009, 0px 2px 4px -1px #0006, 0px 0px 0px 1px #f9f8f7;
+  --blok-embed-block-resizer-inner-bg: #030303c2;
 }
 @media (prefers-contrast: more) {
   :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-interface]), :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-popover]), :where(:root[data-blok-theme="dark"]:not([data-blok-contrast="normal"]) [data-blok-top-layer]:not([data-blok-interface] *)) {
@@ -1440,6 +1445,7 @@
     --blok-line-strong: #f9f8f7;
     --blok-line-overlay: #fffefcee;
     --blok-shadow-outline-lg: 0px 14px 28px -6px #0009, 0px 2px 4px -1px #0006, 0px 0px 0px 1px #f9f8f7;
+    --blok-embed-block-resizer-inner-bg: #030303c2;
   }
 }
 @media (prefers-color-scheme: dark) {
@@ -1452,6 +1458,7 @@
     --blok-line-strong: #f9f8f7;
     --blok-line-overlay: #fffefcee;
     --blok-shadow-outline-lg: 0px 14px 28px -6px #0009, 0px 2px 4px -1px #0006, 0px 0px 0px 1px #f9f8f7;
+    --blok-embed-block-resizer-inner-bg: #030303c2;
   }
 }
 @media (prefers-color-scheme: dark) and (prefers-contrast: more) {
@@ -1464,6 +1471,7 @@
     --blok-line-strong: #f9f8f7;
     --blok-line-overlay: #fffefcee;
     --blok-shadow-outline-lg: 0px 14px 28px -6px #0009, 0px 2px 4px -1px #0006, 0px 0px 0px 1px #f9f8f7;
+    --blok-embed-block-resizer-inner-bg: #030303c2;
   }
 }
 [data-blok-interface] [data-list-style="checklist"] input[type="checkbox"] {

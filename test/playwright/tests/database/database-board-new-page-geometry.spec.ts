@@ -188,7 +188,8 @@ test('a card\'s ⋯ menu opens at the click point, with Notion\'s rows and its s
 /** notion-motion.md, Round 9: the menu's top-left is the click point, 1px down, on board and gallery cards. */
 const menuCorner = async (page: Page, button: ReturnType<Page['locator']>, dx: number, dy: number): Promise<{ click: { x: number; y: number }; box: { x: number; y: number } }> => {
   const anchor = await button.boundingBox();
-  const click = { x: (anchor?.x ?? 0) + dx, y: (anchor?.y ?? 0) + dy };
+  // Whole pixels: Chrome's click event truncates its coordinates, and the card may sit at a fractional y.
+  const click = { x: Math.round((anchor?.x ?? 0) + dx), y: Math.round((anchor?.y ?? 0) + dy) };
 
   await page.mouse.click(click.x, click.y);
   await expect(page.getByPlaceholder('Search actions…')).toBeFocused();

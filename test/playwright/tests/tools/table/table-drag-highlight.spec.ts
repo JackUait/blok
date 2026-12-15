@@ -182,12 +182,13 @@ test.describe('Drag Reorder Selection Highlighting', () => {
     const row1Cell = getCell(page, 1, 0);
     const row1Box = assertBoundingBox(await row1Cell.boundingBox(), 'Row 1 first cell');
 
-    // 4. Press and hold row grip, drag down past second row, release
+    // 4. Press and hold row grip, drag onto the second row, release.
+    // The row lands next to the row under the pointer, on its edge facing the drag (Notion, 46fb96e9d6).
     await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
     await page.mouse.down();
     await page.mouse.move(
       gripBox.x + gripBox.width / 2,
-      row1Box.y + row1Box.height + 10,
+      row1Box.y + row1Box.height / 2,
       { steps: 10 }
     );
     await page.mouse.up();
@@ -241,11 +242,11 @@ test.describe('Drag Reorder Selection Highlighting', () => {
     const col1Cell = getCell(page, 0, 1);
     const col1Box = assertBoundingBox(await col1Cell.boundingBox(), 'Column 1 first cell');
 
-    // 4. Show column grip for col 0, drag right past col 1, release
+    // 4. Show column grip for col 0, drag right onto col 1, release
     await page.mouse.move(gripBox.x + gripBox.width / 2, gripBox.y + gripBox.height / 2);
     await page.mouse.down();
     await page.mouse.move(
-      col1Box.x + col1Box.width + 10,
+      col1Box.x + col1Box.width / 2,
       gripBox.y + gripBox.height / 2,
       { steps: 10 }
     );

@@ -259,7 +259,8 @@
   width: 3px;
   height: 32px;
   border-radius: var(--blok-radius-pill);
-  background: var(--blok-embed-block-resizer-inner-bg);
+  /* Ink on the picture: dark on a light one, light on a dark one (the tone sets the scope). */
+  background: var(--blok-text-soft);
   box-shadow: var(--blok-shadow-base-sm);
   cursor: ew-resize;
   opacity: 0;

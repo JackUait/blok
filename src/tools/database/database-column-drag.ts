@@ -250,7 +250,7 @@ export class DatabaseColumnDrag {
       } else {
         header.style.transform = `translateX(${dx}px)`;
       }
-      // A moved header carries its own tint over the column it now sits on.
+      // Marks a moved header; it paints no strip of its own (database.css).
       header.toggleAttribute(SLIDING, dx !== 0);
     });
   }

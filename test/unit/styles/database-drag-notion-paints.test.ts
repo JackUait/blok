@@ -41,6 +41,14 @@ describe('table column headers', () => {
     expect(ruleBody(database, '[data-blok-database-table-column-header]')).toContain('cursor: grab');
   });
 
+  // Notion's cursor over the dragged header is `pointer`: the header itself sits under the pointer.
+  it('the dragged header copy takes the pointer and shows `pointer`', () => {
+    const body = ruleBody(database, '[data-blok-database-table-column-ghost]');
+
+    expect(body).toContain('pointer-events: auto');
+    expect(body).toContain('cursor: pointer');
+  });
+
   it('the table drop line has the 2px page-colour notch at its start', () => {
     expect(ruleBody(database, '[data-blok-database-table-drop-line]')).toContain('box-shadow: -2px 0 0 0 var(--blok-bg-primary)');
   });
@@ -54,6 +62,15 @@ describe('board drag box', () => {
 
 describe('selection highlights are Notion blue', () => {
   // Cell range and fill handle paints: database-table-view-css.test.ts and database-look-parity-css.test.ts.
+
+  // Notion: a selected list row gets the 0.14 plate, 2px in (688x26 on a 692x30 row).
+  it('paints a selected list row with the selection plate, 2px in', () => {
+    const body = ruleBody(database, '[data-blok-database-list-row][data-blok-database-row-selected]');
+
+    expect(body).toContain('linear-gradient(var(--blok-selection), var(--blok-selection))');
+    expect(body).toContain('background-size: calc(100% - 4px) calc(100% - 4px)');
+  });
+
   // Notion: a box-selected card gets a 0.14 blue plate, 2px in, with the card's corner.
   it('paints a box-selected card with the selection plate', () => {
     expect(ruleBody(database, '[data-blok-database-card][data-blok-database-row-selected]::after'))

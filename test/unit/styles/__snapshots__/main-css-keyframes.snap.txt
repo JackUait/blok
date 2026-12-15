@@ -209,7 +209,7 @@
 }
 
 @keyframes blok-database-leaving-tint {
-  from { --blok-database-landed-tint: var(--blok-icon-active-bg) }
+  from { --blok-database-landed-tint: var(--_blok-pick-tint, var(--blok-icon-active-bg)) }
 }
 
 @keyframes blok-dice-impact {

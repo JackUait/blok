@@ -45,10 +45,11 @@ describe('database drop line css', () => {
     expect(ruleBody(database, '[data-blok-database-column-ghost] [data-blok-database-column-actions]')).toContain('opacity: 1');
   });
 
-  it('hides the dragged header in its slot and slides the others over 200ms ease, each on its own tint', () => {
+  // research/live-db-views-1.md, db-board-column-reorder: a slid header carries no tinted strip of its own.
+  it('hides the dragged header in its slot and slides the others over 200ms ease, with no strip of their own', () => {
     expect(ruleBody(database, '[data-blok-database-drag-source] > [data-blok-database-column-header]')).toContain('visibility: hidden');
     expect(ruleBody(database, '[data-blok-database-column-reordering] [data-blok-database-column-header]')).toContain('transition: transform 200ms ease');
-    expect(ruleBody(database, '[data-blok-database-column-sliding]')).toContain('background-color: var(--_blok-group-tint, var(--blok-database-column-bg))');
+    expect(ruleBody(database, '[data-blok-database-column-sliding]')).not.toContain('background');
     expect(database).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\[data-blok-database-column-reordering\] \[data-blok-database-column-header\][^{]*\{ transition: none;/);
   });
 
@@ -98,7 +99,10 @@ describe('database drop line css', () => {
     const body = ruleBody(database, landed);
 
     expect(database).toMatch(/@property --blok-database-landed-tint \{ syntax: '<color>'; inherits: false; initial-value: transparent; \}/);
-    expect(body).toContain('--blok-database-landed-tint: var(--blok-icon-active-bg)');
+    // A list row's pick is the blue plate (--_blok-pick-tint); a gallery card's stays gray.
+    expect(body).toContain('--blok-database-landed-tint: var(--_blok-pick-tint, var(--blok-icon-active-bg))');
+    expect(ruleBody(database, '[data-blok-database-list-row]:is([data-blok-database-row-landed], [data-blok-database-row-leaving])'))
+      .toContain('--_blok-pick-tint: var(--blok-selection)');
     expect(body).toContain('background-image: linear-gradient(var(--blok-database-landed-tint), var(--blok-database-landed-tint))');
     expect(body).toContain('animation: blok-database-landed-tint 200ms ease');
     expect(database).toMatch(/@keyframes blok-database-landed-tint \{ from \{ --blok-database-landed-tint: transparent; \} \}/);
@@ -115,7 +119,7 @@ describe('database drop line css', () => {
 
     expect(body).toContain('background-image: linear-gradient(var(--blok-database-landed-tint), var(--blok-database-landed-tint))');
     expect(body).toContain('animation: blok-database-leaving-tint 200ms ease');
-    expect(database).toMatch(/@keyframes blok-database-leaving-tint \{ from \{ --blok-database-landed-tint: var\(--blok-icon-active-bg\); \} \}/);
+    expect(database).toMatch(/@keyframes blok-database-leaving-tint \{ from \{ --blok-database-landed-tint: var\(--_blok-pick-tint, var\(--blok-icon-active-bg\)\); \} \}/);
     const off = database.lastIndexOf(`${leaving} { animation: none; }`);
 
     expect(off).toBeGreaterThan(database.indexOf(`${leaving} {`));

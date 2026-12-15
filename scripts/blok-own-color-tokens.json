@@ -108,6 +108,15 @@
   "hcDark": "#94949426"
  },
  {
+  "name": "--blok-fill-presence-paper",
+  "replaces": "--blok-presence-paper",
+  "reason": "The paper under a nameless peer's face drawing: the drawings fill with white, so the wash under them is white in every theme.",
+  "light": "#ffffff",
+  "dark": "#ffffff",
+  "hcLight": "#ffffff",
+  "hcDark": "#ffffff"
+ },
+ {
   "name": "--blok-fill-row-hover-overlay",
   "replaces": "--blok-item-hover-bg",
   "reason": "A hovered, pressed or keyboard-picked row. Notion uses its row hover color as hovered: the same in normal contrast, alpha x2.5 in high contrast (measured).",

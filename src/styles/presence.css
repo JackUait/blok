@@ -204,9 +204,10 @@
 }
 
 /* A nameless peer: an ink drawing on a pale wash of their colour. A host
-   face sets --_blok-presence-color; an inline background would beat the wash. */
+   face sets --_blok-presence-color; an inline background would beat the wash.
+   The drawings fill with white, so the wash mixes over white in every theme. */
 [data-blok-presence-glyph] {
-  background: color-mix(in oklab, var(--_blok-presence-color) 24%, var(--blok-fill-page, #fff));
+  background: color-mix(in oklab, var(--_blok-presence-color) 24%, var(--blok-fill-presence-paper));
 }
 
 /* Block copy unwraps the gutter. Keep artwork in a CSS image, never child SVG. */

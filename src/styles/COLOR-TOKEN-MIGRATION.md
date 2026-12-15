@@ -43,11 +43,14 @@ Blok paints every part with the Notion token Notion uses for that job. The old c
 | `--blok-audio-well-sheen` | `--blok-fill-strong` |  |
 | `--blok-bg-hover` | `--blok-fill-strong-overlay` |  |
 | `--blok-bg-light` | internal: no longer a token |  |
+| `--blok-bg-primary` | `--blok-fill-page`, `--blok-fill-raised`, `--blok-popover-fill`, `--blok-text-on-accent` | depends on the part |
+| `--blok-bg-secondary` | `--blok-fill-soft`, `--blok-fill-strong`, `--blok-embed-placeholder-fill`, `--blok-purple-fill-strong-overlay` | depends on the part |
 | `--blok-bg-tertiary` | `--blok-fill-hover-overlay`, `--blok-table-header-row-column-fill`, `--blok-code-block-fill`, `--blok-gray-fill-page-overlay` | depends on the part |
 | `--blok-block-control` | `--blok-icon-soft` |  |
 | `--blok-block-menu-field-bg` | `--blok-fill-soft-overlay` |  |
 | `--blok-block-menu-hint` | `--blok-text-faint`, `--blok-icon-soft` | depends on the part |
 | `--blok-block-menu-label` | `--blok-text`, `--blok-icon`, `--blok-line-strong-overlay` | depends on the part |
+| `--blok-border-primary` | `--blok-line`, `--blok-line-overlay`, `--blok-line-soft-overlay`, `--blok-line-soft` | depends on the part |
 | `--blok-border-secondary` | `--blok-line-code`, `--blok-line-soft`, `--blok-line` | depends on the part |
 | `--blok-border-strong` | `--blok-line-strong` |  |
 | `--blok-border-subtle` | `--blok-line`, `--blok-line-soft`, `--blok-line-overlay`, `--blok-shadow-outline-md` | depends on the part |
@@ -81,6 +84,8 @@ Blok paints every part with the Notion token Notion uses for that job. The old c
 | `--blok-code-property` | `--blok-text-code-property` |  |
 | `--blok-code-punctuation` | `--blok-text-code-punctuation` |  |
 | `--blok-code-string` | `--blok-text-code-string` |  |
+| `--blok-color-` | `--blok-${name}-text-soft | --blok-${name}-fill-soft-overlay`, `--blok-${name}-text-deep` | depends on the part |
+| `--blok-color-accent` | `--blok-blue-icon-accent`, `--blok-blue-line-accent`, `--blok-blue-text-link`, `--blok-blue-fill-button` | depends on the part |
 | `--blok-color-blue-bg` | `--blok-blue-fill-soft-overlay`, `--blok-blue-fill-soft` | depends on the part |
 | `--blok-color-blue-text` | `--blok-blue-text-soft` |  |
 | `--blok-color-blue-text-on-fill` | removed | nothing read it |
@@ -562,6 +567,7 @@ Blok paints every part with the Notion token Notion uses for that job. The old c
 | `--blok-dnd-drop-parent-bg` | `--blok-blue-fill-hover-overlay`, `--blok-blue-fill-selection-overlay` | depends on the part |
 | `--blok-docx-ink` | `--blok-fill-accent` |  |
 | `--blok-docx-paper` | `--blok-text-on-accent` |  |
+| `--blok-embed-window-tone` | internal: no longer a token |  |
 | `--blok-file-badge` | internal: no longer a token |  |
 | `--blok-file-badge-color` | internal: no longer a token |  |
 | `--blok-file-badge-wash` | `--blok-fill-strong` |  |
@@ -609,10 +615,13 @@ Blok paints every part with the Notion token Notion uses for that job. The old c
 | `--blok-find-primary-bg` | `--blok-blue-fill-button` |  |
 | `--blok-find-primary-bg-hover` | computed | from the part's own token |
 | `--blok-find-primary-text` | `--blok-blue-text-on-accent` |  |
+| `--blok-focus-ring` | `--blok-blue-line-focus` |  |
+| `--blok-gray-text` | `--blok-text-soft`, `--blok-icon-soft`, `--blok-text-off-overlay`, `--blok-text-faint` | depends on the part |
 | `--blok-handle-bg-active` | computed | from the part's own token |
 | `--blok-handle-bg-default` | `--blok-embed-block-resizer-inner-bg` |  |
 | `--blok-handle-bg-hover` | computed | from the part's own token |
 | `--blok-handle-fg-default` | `--blok-icon-on-accent` |  |
+| `--blok-haze-color` | internal: no longer a token |  |
 | `--blok-icon-active-bg` | `--blok-fill-strong-overlay`, `--blok-fill-hover-overlay`, `--blok-line`, `--blok-blue-fill-selection-overlay` | depends on the part |
 | `--blok-icon-active-text` | `--blok-icon`, `--blok-text`, `--blok-line-accent` | depends on the part |
 | `--blok-icon-bg` | `--blok-fill-soft-overlay`, `--blok-fill-strong` | depends on the part |
@@ -702,6 +711,7 @@ Blok paints every part with the Notion token Notion uses for that job. The old c
 | `--blok-notify-success-bg` | `--blok-green-fill-page` |  |
 | `--blok-overlay-danger-bg` | computed | from the part's own token |
 | `--blok-overlay-danger-fg` | `--blok-red-icon-accent` |  |
+| `--blok-overlay-dark` | `--blok-fill-accent`, `--blok-modal-underlay-fill` | depends on the part |
 | `--blok-overlay-divider` | `--blok-line-soft-overlay` |  |
 | `--blok-overlay-fg` | `--blok-icon`, `--blok-embed-block-resizer-inner-bg`, `--blok-text-soft` | depends on the part |
 | `--blok-overlay-fg-hover` | computed | from the part's own token |
@@ -710,6 +720,7 @@ Blok paints every part with the Notion token Notion uses for that job. The old c
 | `--blok-overlay-handle-ring` | removed | nothing read it |
 | `--blok-overlay-ring` | `--blok-shadow-outline-lg`, `--blok-line-soft-overlay`, `--blok-line-overlay` | depends on the part |
 | `--blok-overlay-shimmer` | removed | nothing read it |
+| `--blok-overlay-surface` | `--blok-popover-fill`, `--blok-fill-raised` | depends on the part |
 | `--blok-page-cover-blue` | `--blok-blue-fill-accent` |  |
 | `--blok-page-cover-controls-shadow` | `--blok-shadow-base-md` |  |
 | `--blok-page-cover-gray` | `--blok-gray-fill-accent` |  |
@@ -723,15 +734,19 @@ Blok paints every part with the Notion token Notion uses for that job. The old c
 | `--blok-page-cover-red` | `--blok-red-fill-accent` |  |
 | `--blok-page-cover-yellow` | `--blok-yellow-fill-accent-soft` |  |
 | `--blok-pdf-paper` | `--blok-text-on-accent` |  |
+| `--blok-placeholder-color` | `--blok-text-off-overlay` |  |
+| `--blok-popover-bg` | `--blok-popover-fill`, `--blok-blue-text-on-accent`, `--blok-fill-raised`, `--blok-fill-page` | depends on the part |
 | `--blok-popover-border` | `--blok-line-soft-overlay`, `--blok-line-overlay`, `--blok-line`, `--blok-line-strong-overlay` | depends on the part |
 | `--blok-popover-border-icon` | `--blok-line` |  |
 | `--blok-popover-border-icon-disabled` | `--blok-line-soft` |  |
+| `--blok-popover-box-shadow` | `--blok-shadow-outline-lg` |  |
 | `--blok-popover-icon-active-bg` | `--blok-fill-strong-overlay` |  |
 | `--blok-popover-icon-bg` | `--blok-fill-soft-overlay` |  |
 | `--blok-popover-item-label-text` | `--blok-text` |  |
 | `--blok-popover-search-suffix-text` | `--blok-text-faint` |  |
 | `--blok-popover-shadow` | computed | from the part's own token |
 | `--blok-pptx-paper` | `--blok-text-on-accent` |  |
+| `--blok-presence-color` | internal: no longer a token |  |
 | `--blok-presence-paper` | `--blok-fill-page` |  |
 | `--blok-preview-card-shadow` | `--blok-shadow-outline-md` |  |
 | `--blok-preview-lift-shadow-color` | computed | from the part's own token |
@@ -744,6 +759,7 @@ Blok paints every part with the Notion token Notion uses for that job. The old c
 | `--blok-selection-` | `--blok-blue-fill-text-selection-overlay` |  |
 | `--blok-selection-highlight` | `--blok-blue-fill-selection-overlay` |  |
 | `--blok-selection-inactive` | `--blok-fill-selection-inactive-overlay` |  |
+| `--blok-selection-inline` | `--blok-blue-fill-text-selection-overlay` |  |
 | `--blok-shadow-drawer-side` | removed | nothing read it |
 | `--blok-shadow-tab-ghost` | `--blok-shadow-base-md` |  |
 | `--blok-skeleton-bar` | `--blok-fill-strong-overlay`, `--blok-fill-strong` | depends on the part |
@@ -775,7 +791,10 @@ Blok paints every part with the Notion token Notion uses for that job. The old c
 | `--blok-tabs-edge` | internal: no longer a token |  |
 | `--blok-tabs-sheet` | `--blok-fill-page` |  |
 | `--blok-tabs-tray-shade` | computed | from the part's own token |
+| `--blok-text-on-dark` | `--blok-text-on-accent`, `--blok-icon-on-accent` | depends on the part |
 | `--blok-text-primary` | `--blok-text`, `--blok-icon`, `--blok-fill-strong-overlay`, `--blok-fill-accent` | depends on the part |
+| `--blok-text-secondary` | `--blok-text-soft`, `--blok-icon-soft`, `--blok-text-faint`, `--blok-text-off` | depends on the part |
+| `--blok-text-tertiary` | `--blok-text-faint`, `--blok-icon-faint`, `--blok-text-off-overlay`, `--blok-text-off` | depends on the part |
 | `--blok-toast-clear-bg` | `--blok-fill-accent` |  |
 | `--blok-toast-clear-hover` | computed | from the part's own token |
 | `--blok-toast-clear-ink` | `--blok-text-on-accent` |  |

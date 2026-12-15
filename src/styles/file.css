@@ -2285,7 +2285,7 @@
 /* The page is a picture under clear text: a solid fill would cover the word, and ink would draw it twice. */
 .blok-file-preview-pdf-text::highlight(blok-find-match-active) {
   color: transparent;
-  background-color: var(--blok-find-highlight-match-selected-fill);
+  background-color: var(--blok-orange-fill-strong-overlay);
 }
 
 /* Links sit over the text; only the links themselves take the pointer. */

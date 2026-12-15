@@ -13,6 +13,7 @@ import { isCellWithBlocks } from './types';
 import { alignRowsToColumns } from './table-ids';
 import { ownPastedCells } from './table-cell-paste';
 import { cellTextColor } from '../../shared/text-on-fill';
+import { upgradeLegacyColorVars } from '../../shared/color-presets';
 
 // ─── Pure DOM helpers ───────────────────────────────────────────────
 
@@ -754,6 +755,21 @@ const keepOneColumn = (content: LegacyCellContent[][]): LegacyCellContent[][] =>
     ? content.map((_, index) => [{ blocks: [], id: 'kept-col', rowId: `kept-row-${index}` }])
     : content;
 
+/** A cell saved before the color token rename holds `var(--blok-color-<name>-…)`; it loads under today's name. */
+const upgradeCellColors = (cell: LegacyCellContent): LegacyCellContent => {
+  if (typeof cell !== 'object' || cell === null) {
+    return cell;
+  }
+
+  const { color, textColor } = cell as { color?: unknown; textColor?: unknown };
+
+  return {
+    ...cell,
+    ...(typeof color === 'string' ? { color: upgradeLegacyColorVars(color) } : {}),
+    ...(typeof textColor === 'string' ? { textColor: upgradeLegacyColorVars(textColor) } : {}),
+  };
+};
+
 export const normalizeTableData = (
   data: TableData | Record<string, never>,
   config: { withHeadings?: boolean; withHeadingColumn?: boolean; stretched?: boolean },
@@ -775,7 +791,7 @@ export const normalizeTableData = (
   const rows = Array.isArray(tableData.content)
     ? tableData.content.map(row => (Array.isArray(row) ? row : []))
     : [];
-  const content = keepOneColumn(rectangularizeContent(alignIdCarryingRows(rows)));
+  const content = keepOneColumn(rectangularizeContent(alignIdCarryingRows(rows))).map(row => row.map(upgradeCellColors));
   const cols = content[0]?.length;
   const colWidths = tableData.colWidths;
   const validWidths = colWidths

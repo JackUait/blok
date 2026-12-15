@@ -274,25 +274,24 @@
   box-shadow: calc(-2px * var(--_blok-inline-sign, 1)) 0 0 0 var(--blok-bg-primary);
 }
 
-/* A drop into a block: a square fill over the whole block, no line. */
+/* A drop into a block: a square fill over its block box, no line. */
 [data-drop-indicator="into"]::before {
   top: 0;
   bottom: 0;
-  left: var(--drop-indicator-side-left, 0px);
-  right: var(--drop-indicator-side-right, 0px);
+  left: calc(var(--drop-indicator-side-left, 0px) - var(--blok-dnd-drop-indicator-overhang));
+  right: calc(var(--drop-indicator-side-right, 0px) - var(--blok-dnd-drop-indicator-overhang));
   background-color: var(--blok-dnd-drop-into-bg);
 }
 
-/* `--drop-line-gap-shift` (half the gap to the next block, set by DragController)
- * moves the line off the block's edge into the middle of the gap, as in Notion. */
+/* Just outside the holder's edge, as Notion's `bottom: -4px` / `top: -4px`. */
 [data-drop-indicator="bottom"]::before {
   @apply bottom-0;
-  transform: translateY(calc(50% + var(--drop-line-gap-shift, 0px)));
+  transform: translateY(100%);
 }
 
 [data-drop-indicator="top"]::before {
   @apply top-0;
-  transform: translateY(calc(-50% - var(--drop-line-gap-shift, 0px)));
+  transform: translateY(-100%);
 }
 
 /*
@@ -318,12 +317,12 @@
 
 [data-drop-indicator-lead][data-drop-indicator="bottom"]::after {
   @apply bottom-0;
-  transform: translateY(calc(50% + var(--drop-line-gap-shift, 0px)));
+  transform: translateY(100%);
 }
 
 [data-drop-indicator-lead][data-drop-indicator="top"]::after {
   @apply top-0;
-  transform: translateY(calc(-50% - var(--drop-line-gap-shift, 0px)));
+  transform: translateY(-100%);
 }
 
 /*
@@ -335,11 +334,10 @@
 [data-drop-indicator="left"]::before,
 [data-drop-indicator="right"]::before {
   width: var(--blok-dnd-drop-indicator-thickness-vertical);
-  /* Span the full column-row height when the target sits in a column_list: the
-   * controller sets these to the row's top/bottom offset (negative, so the bar
-   * grows past the single block). Default 0/0 → the bar matches the block. */
-  top: calc(var(--drop-indicator-side-top, var(--_blok-gap-top, 0px)) - var(--blok-dnd-drop-indicator-overhang));
-  bottom: calc(var(--drop-indicator-side-bottom, var(--_blok-gap-bottom, 0px)) - var(--blok-dnd-drop-indicator-overhang));
+  /* As tall as the holder, Notion's `top: 0; bottom: 0`. In a column_list the
+   * controller sets these to the row's top/bottom offset, so the bar spans the row. */
+  top: var(--drop-indicator-side-top, 0px);
+  bottom: var(--drop-indicator-side-bottom, 0px);
 }
 
 /* DragController.centerSideIndicatorInGutter adds this offset back for a bar between columns. */

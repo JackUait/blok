@@ -6,17 +6,20 @@ import { expect, gotoTestPage, test } from '../helpers/shared-page';
 /*
  * The drop line copies Notion's:
  * - a 4px square-ended rule, rgba(35, 131, 226, 0.43) (Notion's code and live computed style);
- * - 8px past the block's content box on both sides;
+ * - exactly as wide as Notion's block box: the 704px text column plus 8px on
+ *   each side, which is the content box plus 6px (the text sits 2px inside it);
+ * - just outside the block's top or bottom edge (Notion's `top: -4px` /
+ *   `bottom: -4px`, height 4), not in the middle of the gap;
  * - a 2px notch in the page colour at the line's inline start;
- * - a side (column) bar 4px wide, 4-8px out from the content edge (Notion's
- *   `inset-inline-end: -8px; width: 4px`, centre 6px out), 8px past the
- *   block's top and bottom;
+ * - a side (column) bar 4px wide, its outer edge 8px out of the block box
+ *   (Notion's `inset-inline-end: -8px; width: 4px`, centre 12px out of the
+ *   content box), as tall as the block's holder: Notion's `top: 0; bottom: 0`;
  * - a drop inside a container tints the container 6px past its box,
  *   rgba(35, 131, 226, 0.07), side drops included. Root drops tint nothing.
  * - inside a container, a side bar keeps clear of the container's border and
  *   of its icon.
  * - a side drop (new column) needs a block that already has content.
- * - a drop into a block (an empty tab) fills the whole block,
+ * - a drop into a block (an empty tab) fills the block box,
  *   rgba(35, 131, 226, 0.14), square, instead of drawing a line.
  */
 
@@ -162,7 +165,7 @@ test.describe('drop line look', () => {
     await createBlok(page);
   });
 
-  test('a root drop line is a 4px square rule 8px past the content box on both sides', async ({ page }) => {
+  test('a root drop line is a 4px square rule as wide as the block box, 6px past the content box', async ({ page }) => {
     const target = await contentBox(page, 'p3');
 
     await startDrag(page);
@@ -172,8 +175,8 @@ test.describe('drop line look', () => {
     const line = await pseudoBox(page, '[data-blok-id="p3"]', '::before');
 
     expect(line.bottom - line.top).toBeCloseTo(4, 1);
-    expect(line.left).toBeCloseTo(target.x - 8, 1);
-    expect(line.right).toBeCloseTo(target.x + target.width + 8, 1);
+    expect(line.left).toBeCloseTo(target.x - 6, 1);
+    expect(line.right).toBeCloseTo(target.x + target.width + 6, 1);
     expect(line.background).toBe(LINE_BG);
     expect(line.radius).toBe('0px');
 
@@ -222,7 +225,7 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
-  test('a root drop line sits in the middle of the gap between two blocks', async ({ page }) => {
+  test('a root drop line sits just below the block\'s bottom edge', async ({ page }) => {
     const target = await contentBox(page, 'p3');
     const above = await page.locator('[data-blok-id="p3"]').boundingBox();
     const below = await page.locator('[data-blok-id="c"]').boundingBox();
@@ -237,13 +240,19 @@ test.describe('drop line look', () => {
 
     const line = await pseudoBox(page, '[data-blok-id="p3"]', '::before');
 
-    expect((line.top + line.bottom) / 2).toBeCloseTo((above.y + above.height + below.y) / 2, 1);
+    expect(line.top).toBeCloseTo(above.y + above.height, 1);
+    expect(line.bottom).toBeCloseTo(above.y + above.height + 4, 1);
 
     await page.mouse.up();
   });
 
-  test('a side bar is 4px wide, 6px out from the content edge and 8px past top and bottom', async ({ page }) => {
+  test('a side bar is 4px wide, 12px out from the content edge and as tall as the holder', async ({ page }) => {
     const target = await contentBox(page, 'p3');
+    const holder = await page.locator('[data-blok-id="p3"]').boundingBox();
+
+    if (!holder) {
+      throw new Error('missing holder box');
+    }
 
     await startDrag(page);
     await page.mouse.move(target.x + 4, target.y + target.height / 2, { steps: 15 });
@@ -252,9 +261,9 @@ test.describe('drop line look', () => {
     const bar = await pseudoBox(page, '[data-blok-id="p3"]', '::before');
 
     expect(bar.right - bar.left).toBeCloseTo(4, 1);
-    expect((bar.left + bar.right) / 2).toBeCloseTo(target.x - 6, 1);
-    expect(bar.top).toBeCloseTo(target.y - 8, 1);
-    expect(bar.bottom).toBeCloseTo(target.y + target.height + 8, 1);
+    expect((bar.left + bar.right) / 2).toBeCloseTo(target.x - 12, 1);
+    expect(bar.top).toBeCloseTo(holder.y, 1);
+    expect(bar.bottom).toBeCloseTo(holder.y + holder.height, 1);
     expect(bar.background).toBe(LINE_BG);
     expect(bar.radius).toBe('0px');
 
@@ -340,7 +349,7 @@ test.describe('drop line look', () => {
     await page.mouse.up();
   });
 
-  test('a root side bar beside a callout keeps the 6px offset', async ({ page }) => {
+  test('a root side bar beside a callout keeps the 12px offset', async ({ page }) => {
     const callout = await contentBox(page, 'c');
 
     await startDrag(page);
@@ -349,7 +358,7 @@ test.describe('drop line look', () => {
 
     const bar = await pseudoBox(page, '[data-blok-id="c"]', '::before');
 
-    expect((bar.left + bar.right) / 2).toBeCloseTo(callout.x + callout.width + 6, 1);
+    expect((bar.left + bar.right) / 2).toBeCloseTo(callout.x + callout.width + 12, 1);
     await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
 
     await page.mouse.up();
@@ -408,7 +417,7 @@ test.describe('drop into a block', () => {
     });
   });
 
-  test('a drop into an empty tab fills the whole tab, square, with no line', async ({ page }) => {
+  test('a drop into an empty tab fills the tab\'s block box, square, with no line or tint', async ({ page }) => {
     const empty = page.getByText('Empty tab. Click or drop blocks inside.');
     const emptyBox = await empty.boundingBox();
 
@@ -435,8 +444,9 @@ test.describe('drop into a block', () => {
     expect(fill.radius).toBe('0px');
     expect(fill.top).toBeCloseTo(holder.y, 1);
     expect(fill.bottom).toBeCloseTo(holder.y + holder.height, 1);
-    expect(fill.left).toBeCloseTo(content.x, 1);
-    expect(fill.right).toBeCloseTo(content.x + content.width, 1);
+    expect(fill.left).toBeCloseTo(content.x - 6, 1);
+    expect(fill.right).toBeCloseTo(content.x + content.width + 6, 1);
+    await expect(page.locator('[data-blok-drop-parent]')).toHaveCount(0);
 
     await page.mouse.up();
 

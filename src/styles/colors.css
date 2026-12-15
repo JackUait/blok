@@ -381,11 +381,12 @@
   --blok-dnd-drop-indicator-lead-bg: #dcdcda;
   --blok-dnd-drop-indicator-thickness: 4px;
   --blok-dnd-drop-indicator-thickness-vertical: 4px;
-  /* How far the line runs past the block's content box, on every end. */
-  --blok-dnd-drop-indicator-overhang: 8px;
+  /* Notion's block box, which the drop line and the drop-into fill span: the
+     text column plus 8px on each side. The text sits 2px inside the content box. */
+  --blok-dnd-drop-indicator-overhang: 6px;
   /* Side bar centre, out from the content edge. Notion: 4px wide, its outer
-     edge 8px out of the 720px block box (= Blok's content box). */
-  --blok-dnd-drop-indicator-side-offset: 6px;
+     edge 8px out of the block box, which is 6px out of the content box. */
+  --blok-dnd-drop-indicator-side-offset: 12px;
   --blok-dnd-drop-parent-bg: rgba(35, 131, 226, 0.07);
   /* A drop into a block (an empty tab): Notion's drop-onto fill, both themes. */
   --blok-dnd-drop-into-bg: rgba(35, 131, 226, 0.14);

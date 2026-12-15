@@ -754,7 +754,6 @@ export class DragController extends Module {
     if (edge === 'top' || edge === 'bottom') {
       this.applyBlockDepthStep(block, holderRect, contentRect);
       this.applyListItemTextOffsets(block, holderRect, depth);
-      this.applyGapShift(block, holderRect, edge);
     }
   }
 
@@ -774,32 +773,6 @@ export class DragController extends Module {
     }
 
     block.holder.style.setProperty('--drop-indicator-step', `${this.sourceIndentStep}px`);
-  }
-
-  /**
-   * Moves a top/bottom line into the middle of the gap between the block and
-   * its neighbor holder, as Notion does, instead of on the block's edge.
-   * No shift when there is no neighbor holder in the same container.
-   */
-  private applyGapShift(block: Block, holderRect: DOMRect, edge: 'top' | 'bottom'): void {
-    const neighbor = edge === 'bottom' ? block.holder.nextElementSibling : block.holder.previousElementSibling;
-
-    if (!(neighbor instanceof HTMLElement) || !neighbor.hasAttribute(DATA_ATTR.element)) {
-      return;
-    }
-
-    const neighborRect = neighbor.getBoundingClientRect();
-
-    // A hidden neighbor (a closed toggle's child) has an empty box at 0,0.
-    if (neighborRect.height === 0) {
-      return;
-    }
-
-    const gap = edge === 'bottom' ? neighborRect.top - holderRect.bottom : holderRect.top - neighborRect.bottom;
-
-    if (gap > 0) {
-      block.holder.style.setProperty('--drop-line-gap-shift', `${gap / 2}px`);
-    }
   }
 
   /**
@@ -983,7 +956,6 @@ export class DragController extends Module {
     block.holder.style.removeProperty('--drop-indicator-side-right');
     block.holder.style.removeProperty('--drop-indicator-side-top');
     block.holder.style.removeProperty('--drop-indicator-side-bottom');
-    block.holder.style.removeProperty('--drop-line-gap-shift');
     block.holder.style.removeProperty('--drop-indicator-step');
     block.holder.removeAttribute('data-drop-indicator-lead');
   }

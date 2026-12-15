@@ -2440,14 +2440,14 @@ describe('TableCellSelection — mutation gaps', () => {
       expect(overlay?.style.position).toBe('absolute');
       expect(overlay?.style.pointerEvents).toBe('none');
       expect(overlay?.style.boxSizing).toBe('border-box');
-      expect(overlay?.style.borderRadius).toBe('');
+      expect(overlay?.style.borderRadius).toBe('var(--blok-radius-mark)');
       expect(overlay?.style.border).toBe('2px solid var(--blok-table-accent)');
       expect(pill?.getAttribute('data-blok-table-cell-menu')).toBe('');
       expect(pill?.getAttribute('contenteditable')).toBe('false');
       expect(pill?.style.pointerEvents).toBe('auto');
       expect(pill?.style.transform).toBe('translate(-50%, -50%)');
-      expect(pill?.style.height).toBe('8px');
-      expect(pill?.style.width).toBe('2px');
+      expect(pill?.style.height).toBe('12px');
+      expect(pill?.style.width).toBe('6px');
     });
 
     it('draws the pill menu dots as a cropped three-dot glyph', () => {
@@ -3048,7 +3048,7 @@ describe('TableCellSelection — mutation gaps', () => {
 
       pill.dispatchEvent(new MouseEvent('mouseleave'));
 
-      expect(pill.style.width).toBe('2px');
+      expect(pill.style.width).toBe('6px');
       expect(svg.classList.contains('opacity-0')).toBe(true);
       expect(svg.classList.contains('opacity-100')).toBe(false);
     });
@@ -4362,7 +4362,7 @@ describe('TableCellSelection — mutation gaps', () => {
       (popoverState.closed as () => void)();
 
       expect(popoverState.destroyed).toBe(1);
-      expect(pill.style.width).toBe('2px');
+      expect(pill.style.width).toBe('6px');
     });
 
     it('keeps the pill press away from the document listeners', () => {

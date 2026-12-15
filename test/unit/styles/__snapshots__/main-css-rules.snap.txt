@@ -10574,7 +10574,14 @@ span[data-blok-annotation]:hover::highlight(blok-annotation-open) {
 
 [data-blok-table-grip].bg-blue-500, [data-blok-table-selection-pill] {
   background-color: var(--blok-table-accent);
+}
+
+[data-blok-table-grip].bg-blue-500 {
   border-color: var(--blok-table-accent);
+}
+
+[data-blok-table-selection-pill] {
+  border-color: var(--blok-table-grip-outline);
 }
 
 [data-blok-popover][data-blok-popover-custom-class~='blok-table-menu'] {

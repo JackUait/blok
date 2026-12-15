@@ -300,7 +300,13 @@
 [data-blok-table-grip].bg-blue-500,
 [data-blok-table-selection-pill] {
   background-color: var(--blok-table-accent);
+}
+[data-blok-table-grip].bg-blue-500 {
   border-color: var(--blok-table-accent);
+}
+/* The idle pill's 2px ring is a border inside its box (Notion). */
+[data-blok-table-selection-pill] {
+  border-color: var(--blok-table-grip-outline);
 }
 
 /*

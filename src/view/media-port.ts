@@ -18,11 +18,16 @@ const LOADING_ATTRIBUTES = new Set(['src', 'poster', 'data', 'background']);
 const RAW_TEXT = new Set(['noscript', 'noembed', 'noframes', 'xmp', 'iframe']);
 // Lower case: the parser gives SVG names in camel case (animateMotion).
 const ANIMATIONS = new Set(['set', 'animate', 'animatemotion', 'animatetransform', 'animatecolor']);
+// Paint and colour may name a url() paint server, so their values must be plain colours.
+const COLOUR_ANIMATION_TARGETS = new Set(['fill', 'stroke', 'color', 'stop-color', 'flood-color', 'lighting-color']);
 // What an animation may change. Anything else (href, filter, mask, cursor) can make it load.
 const SAFE_ANIMATION_TARGETS = new Set([
+  ...COLOUR_ANIMATION_TARGETS,
   'opacity', 'fill-opacity', 'stroke-opacity', 'transform', 'x', 'y', 'cx', 'cy', 'r', 'rx', 'ry',
-  'width', 'height', 'stroke-width', 'offset', 'points', 'd', 'fill', 'stroke', 'color', 'stop-color',
+  'width', 'height', 'stroke-width', 'offset', 'points', 'd',
 ]);
+// Hex, rgb()/hsl() with numbers, or a keyword (a named colour, none, currentColor, inherit).
+const PLAIN_COLOUR = /^(?:#[0-9a-f]{3,8}|(?:rgba?|hsla?)\([0-9a-z.,%/+\-\s]*\)|[a-z]+)$/i;
 
 /**
  * Stands for HTML whose loads this port cannot list. It is not an http(s) URL, so `allows` must
@@ -132,8 +137,9 @@ const animationUrls = (element: HtmlElement): string[] => {
   const values = [attribute('from'), attribute('to'), attribute('by'), ...(attribute('values') ?? '').split(';')]
     .flatMap(value => value === undefined || value.trim() === '' ? [] : [value.trim()]);
 
-  // A color may be a url( to a paint server.
-  if (!safeTarget || values.some(value => value.toLowerCase().includes('url('))) {
+  const plainColours = target === undefined || !COLOUR_ANIMATION_TARGETS.has(target) || values.every(value => PLAIN_COLOUR.test(value));
+
+  if (!safeTarget || !plainColours || values.some(value => value.toLowerCase().includes('url('))) {
     return [UNREADABLE];
   }
 
@@ -169,7 +175,11 @@ const elementUrls = (element: HtmlElement): string[] => {
   // The parser moves `xlink:href` to name `href` with prefix `xlink`.
   const fromAttributes = element.attrs.flatMap((attr) => {
     const name = attr.name.toLowerCase();
-    // SVG fill, filter, mask, clip-path, marker-* and cursor load a url( too.
+    // SVG fill, filter, mask, clip-path, marker-* and cursor load a url( too. A CSS escape
+    // (u\72l) hides the url( from this check. The parser has already turned NUL into U+FFFD.
+    if (name !== 'style' && attr.value.includes('\\')) {
+      return [UNREADABLE];
+    }
     const fromUrlValue = name !== 'style' && attr.value.toLowerCase().includes('url(') ? cssUrls(attr.value) : [];
 
     return [...attributeUrls(tag, name, attr.value), ...fromUrlValue];

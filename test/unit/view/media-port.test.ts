@@ -229,6 +229,34 @@ describe('mediaOriginsPort', () => {
         expect(refused(html)).toBe(true);
       });
 
+      it.each([
+        ['a CSS escape in fill', '<svg><rect fill="u\\72l(https://evil.example/x.svg#a)"></rect></svg>'],
+        ['an entity-encoded CSS escape in mask', '<svg><rect mask="&#92;75rl(https://evil.example/m.svg#m)"></rect></svg>'],
+        ['a backslash in any attribute', '<span title="C:\\files">x</span>'],
+        ['a CSS escape in an animation value', '<svg><animate attributeName="fill" to="\\75rl(https://evil.example/x)"></animate></svg>'],
+        ['a fill animation to a function that is not a colour', '<svg><animate attributeName="fill" to="var(--x)"></animate></svg>'],
+        ['a stroke animation to something that is not a colour', '<svg><animate attributeName="stroke" values="red;paint(x)"></animate></svg>'],
+        ['a stop-color animation with a quote', '<svg><set attributeName="stop-color" to="\'red\'"></set></svg>'],
+      ])('refuses %s', (_label, html) => {
+        expect(refused(html)).toBe(true);
+      });
+
+      it('gets no NUL: the parser turns it into U+FFFD, as a browser does, so it hides no url(', () => {
+        expect(urlsInHtml('<svg><rect filter="u\u0000rl(https://evil.example/f.svg#f)"></rect></svg>')).toEqual([]);
+      });
+
+      it('lets colour animations to plain colours through', () => {
+        const html = [
+          '<svg><animate attributeName="fill" values="#fff;red;currentColor;none;inherit;transparent"></animate>',
+          '<animate attributeName="stroke" from="rgb(1, 2, 3)" to="rgba(1,2,3,0.5)"></animate>',
+          '<animate attributeName="color" to="hsl(120deg 50% 50% / 0.5)"></animate>',
+          '<set attributeName="flood-color" to="HSLA(10, 20%, 30%, .5)"></set>',
+          '<set attributeName="lighting-color" to="#a0b1c2d3"></set></svg>',
+        ].join('');
+
+        expect(refused(html)).toBe(false);
+      });
+
       it('lets safe animations through', () => {
         const html = [
           '<svg><animate attributeName="opacity" from="0" to="1"></animate>',
@@ -243,7 +271,7 @@ describe('mediaOriginsPort', () => {
       it('reads the URLs an animation would set', () => {
         const strict = portFor(['https://cdn.example.com']);
 
-        expect(strict.urlsInHtml('<svg><animate attributeName="fill" from="https://evil.example/a" to="red" values="x;https://evil.example/b"></animate></svg>'))
+        expect(strict.urlsInHtml('<svg><animate attributeName="x" from="https://evil.example/a" to="1" values="2;https://evil.example/b"></animate></svg>'))
           .toEqual(expect.arrayContaining(['https://evil.example/a', 'https://evil.example/b']));
       });
 
